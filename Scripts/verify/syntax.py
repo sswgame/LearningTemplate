@@ -66,10 +66,11 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, validate_skipped,
+from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, find_change_base,
+                                     validate_skipped,
                                      lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
 from common.exit_code import ExitCode
-from common.git import find_merge_base, list_changed_files, run_git_or_raise
+from common.git import list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.paths import get_project_root, is_test_path
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
@@ -908,7 +909,7 @@ class SyntaxCommand(Command):
             if list_export_problem:
                 print(f"[syntax] FAIL — DLL 경계(링크) 문제 {len(list_export_problem)}개")
                 result = ExitCode.FAILURE
-            list_rebake = find_material_graph_rebake(list_changed_files(tree_root, find_merge_base(tree_root, args.changed)))
+            list_rebake = find_material_graph_rebake(list_changed_files(tree_root, find_change_base(tree_root, args.changed)))
             if list_rebake:
                 # 작업자는 빌드하지 않으므로 실패로 세지 않는다 — 통합이 빌드 뒤 다시 굽고 생성물을 커밋한다.
                 print(f"[syntax] 알림 — 머티리얼 그래프 생성물 다시 굽기 필요: 입력 {len(list_rebake)}개({', '.join(list_rebake[:3])}{' …' if len(list_rebake) > 3 else ''})가 바뀌었는데 생성물은 그대로다. "
@@ -988,7 +989,7 @@ class SyntaxCommand(Command):
         if not ninja.is_file():
             return [f"{ninja} 가 없다 — DLL 경계를 볼 수 없다(본 트리를 `cmake --preset {args.preset}` 로 구성한 뒤 돌린다)"]
         map_binary = read_link_binaries(read_database(main_root, args.preset), ninja.read_text(encoding="utf-8", errors="replace"), main_root, build_root)
-        return find_export_problems(list_header, find_merge_base(tree_root, args.changed), map_binary, tree_root)
+        return find_export_problems(list_header, find_change_base(tree_root, args.changed), map_binary, tree_root)
 
     @staticmethod
     def _validate_skipped(args: argparse.Namespace, list_file: list[Path], list_skipped: list[str], unit_count: int, tree_root: Path) -> tuple[list[str], bool]:

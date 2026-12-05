@@ -40,10 +40,10 @@ from pathlib import Path
 
 from common.project_constants import RELEASE_PRESET
 from common.command import Command, ScriptContext
-from common.compile_database import DEFAULT_BASE, lower_priority
+from common.compile_database import DEFAULT_BASE, find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
-from common.git import find_merge_base, list_changed_files, list_tracked_files
+from common.git import list_changed_files, list_tracked_files
 from common.parallel import map_in_threads
 from common.verify_config import VERIFY_CONFIG_PATH
 from common.host_platform import executable_name, is_windows_host
@@ -224,7 +224,7 @@ class ShaderSyntaxCommand(Command):
         tree_root, main_root = context.root, context.main_root
         list_changed = [path if path.is_absolute() else tree_root / path for path in args.files]
         if args.changed is not None:
-            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, args.changed), pathspec=["Content"], diff_filter="ACM")]
+            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=["Content"], diff_filter="ACM")]
         elif args.headers and not args.files:
             list_changed = [tree_root / path for path in list_tracked_files(tree_root, "Content/*.hlsli")]
         list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_EXTENSIONS)]

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from common.config_file import read_json
-from common.git import find_merge_base, list_changed_files
+from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
 
 DEFAULT_BASE = "origin/main"
@@ -102,15 +102,28 @@ def require_current_build(list_command: list[str], main_root: Path, tree_root: P
         raise RuntimeError(describe_stale_build(list_missing, preset))
 
 
+def find_change_base(tree_root: Path, base: str) -> str:
+    """
+    `--changed` 가 견줄 갈라진 커밋. 기본 기준(origin/main)을 받았는데 main 이 아닌 갈래에 있으면 로컬 main 과 갈라진 커밋을 쓴다.
+    작업자 갈래는 push 전 main 에서 갈라지므로, origin/main 과 견주면 아직 push 하지 않은 main 의 병합 전부가 갈래 몫으로 잡혀
+    트리 전체를 다시 컴파일했다(2026-12-05, 작업자 여섯이 동시에 한 시간 넘게 막혔다).
+    """
+    if base == DEFAULT_BASE:
+        branch = run_git(["branch", "--show-current"], cwd=tree_root).stdout.strip()
+        if branch not in ("", "main") and run_git(["rev-parse", "--verify", "-q", "main"], cwd=tree_root).return_code == 0:
+            return find_merge_base(tree_root, "main")
+    return find_merge_base(tree_root, base)
+
+
 def changed_files(tree_root: Path, base: str, folders: Sequence[str] = TIDY_FOLDERS) -> list[Path]:
     """기준과 HEAD 가 갈라진 커밋에서 작업 트리까지 @p folders 아래 바뀐 C++ 파일(지운 것은 뺀다). 갈라진 뒤 기준에 들어온 남의 변화는 섞지 않는다."""
-    return [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=list(folders), diff_filter="ACM")
+    return [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, base), pathspec=list(folders), diff_filter="ACM")
             if Path(path).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
 
 
 def added_files(tree_root: Path, base: str, folders: Sequence[str] = TIDY_FOLDERS) -> set[str]:
     """기준과 갈라진 커밋에 없고 작업 트리에 새로 더한 @p folders 아래 파일(`Source/…` 꼴 소문자)."""
-    return {path.lower() for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=list(folders), diff_filter="A")}
+    return {path.lower() for path in list_changed_files(tree_root, find_change_base(tree_root, base), pathspec=list(folders), diff_filter="A")}
 
 
 def read_other_platform_folders(tree_root: Path) -> set[str]:
