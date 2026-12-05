@@ -19,8 +19,9 @@ namespace
     class ScopedCommand
     {
     public:
-        ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunc pFunc )
-            : _registration{ pName, pUsage, "help", pFunc, nullptr }
+        /** @param secretArgumentMask 가릴 인자 자리 비트(콘솔 가림은 등록이 밝힌 자리만 본다). */
+        ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunc pFunc, uint32 secretArgumentMask = 0 )
+            : _registration{ pName, pUsage, "help", pFunc, nullptr, nullptr, nullptr, secretArgumentMask }
             , _bRegistered{ engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE }
         {
         }
@@ -87,7 +88,7 @@ SW_TEST_CASE( DevConsoleTest, CommandFailureIsAFailedLine )
 SW_TEST_CASE( DevConsoleTest, SecretArgumentStaysOutOfHistoryAndOutput )
 {
     // 틀리면: 친 줄을 그대로 남기면 출력 · 기록 단언이, 가린 줄로 실행하면 답 단언이 진다.
-    const ScopedCommand command( "test.secretlogin", "test.secretlogin <account> <password>", &runSecretLogin );
+    const ScopedCommand command( "test.secretlogin", "test.secretlogin <account> <password>", &runSecretLogin, 1u << 2 );
     SW_REQUIRE_TRUE( command.isRegistered() );
     DevConsole console( nullptr );
     SW_EXPECT_TRUE( console.submit( "test.secretlogin alice hunter2" ) == DevConsoleResult::Ok );

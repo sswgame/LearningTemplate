@@ -190,7 +190,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
     HubCardTestWorld arrClient[2] = { HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) };
     for ( int32 index = 0; index < 2; ++index )
     {
-        server._peers.connect( index );
+        server._peers.connect( index, 1000u + static_cast<uint64>( index ) ); // 티켓을 받는 링크라 연결마다 계정이 있다 — 계정 없는 주체는 방을 만들지 못한다(`ITurnPolicy::canCreateRoom`)
         arrClient[index]._peers.connect( 0 );
     }
 
