@@ -39,6 +39,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved           : 4;
 
         RHIGraphicsShaderRequest() noexcept;
+
+        /** @brief 붙는 스테이지 요청을 VS · PS · GS · HS · DS 차례로 줍니다. 붙는지 판정은 여기 하나라 define 붙이기 · 셰이더 데우기가 PSO 생성과 같은 스테이지를 본다. */
+        [[nodiscard]] vector<ShaderCompileDesc*> listStages();
     };
 } // namespace sw
 
@@ -49,13 +52,13 @@ namespace sw
     {
         /**
          * @brief 그래픽스 파이프라인 디스크립터를 해석합니다.
-         * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_listShaderDefine` 은 두 스테이지에 같이 붙고,
+         * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_listShaderDefine` 은 붙는 스테이지 모두에 같이 붙고,
          *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
          *          아니면 1 이상으로 정규화합니다.
          */
         static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
-        /** @brief 매크로 목록("NAME" 또는 "NAME=VALUE")을 컴파일 요청의 define 에 붙입니다. 컴퓨트 요청(`resolveCompute`)이 씁니다(그래픽스는 `resolveGraphics` 가 같은 규칙으로 붙인다). */
+        /** @brief 매크로 목록("NAME" 또는 "NAME=VALUE")을 컴파일 요청의 define 에 붙입니다. 컴퓨트 요청(`resolveCompute`)과 그래픽스의 각 스테이지(`resolveGraphics`)가 씁니다. */
         static void appendDefines( ShaderCompileDesc& inoutDesc, const vector<string>& listDefine );
 
         /**
@@ -64,7 +67,7 @@ namespace sw
          */
         static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat );
         /**
-         * @brief 그래픽스 서술 @p desc 의 스테이지 요청(VS · 붙는 PS · 테셀레이션이면 HS · DS)을 @p inoutListShader 뒤에 더합니다 — 셰이더 데우기 · 미리 요청이 쓴다.
+         * @brief 그래픽스 서술 @p desc 의 붙는 스테이지 요청(`RHIGraphicsShaderRequest::listStages`)을 @p inoutListShader 뒤에 더합니다. 셰이더 데우기 · 미리 요청이 쓴다.
          * @details 백엔드 팩토리와 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다.
          */
         static void appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader );

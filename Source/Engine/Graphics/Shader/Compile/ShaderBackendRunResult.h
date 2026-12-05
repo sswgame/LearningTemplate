@@ -50,6 +50,12 @@ namespace sw
         [[nodiscard]] static const utf8* getTargetProfile( ShaderStage stage, RHIBackend targetFormat );
 
         /**
+         * @brief 컴파일러에 `-D` 로 넘길 요청 define 입니다. 이름 없는 줄과, 형식 인자가 이미 넣는 매크로(`ShaderTargetFormatInfo::_bNoWaveOperations` 의 `SW_NO_WAVE_OPS`)는 뺍니다.
+         * @details FXC · DXC 가 이것 하나를 읽는다. 같은 이름을 두 번 넘기면 재정의 경고가 경고 목록(`ShaderWarningPolicy`) 밖이라 컴파일이 진다.
+         */
+        [[nodiscard]] static vector<ShaderMacroDefine> makeRequestDefines( const ShaderCompileDesc& desc );
+
+        /**
          * @brief 명령줄 컴파일러(dxc · fxc 실행 파일)로 이 형식 · 스테이지를 엔진과 같게 컴파일하는 인자입니다. 첫 칸은 도구(`dxc` · `fxc`), 그 뒤는 프로파일 · 형식 인자 · 백엔드 매크로입니다.
          * @details 소스 · 진입점 · include · define 은 부르는 쪽이 붙인다. 인자는 컴파일에 쓰는 표(`getDxcTargetRow` · FXC 플래그 표)에서 만든다. 워크트리처럼 엔진을 짓지 않은 곳에서
          *          셰이더를 확인하는 도구(`py -3 -m Scripts shader-syntax`)가 쿠커의 계획 덤프(`--cook-shaders -shader-plan`)로 읽는다. 이 플랫폼에서 낼 수 없는 형식이면 빈 목록입니다.

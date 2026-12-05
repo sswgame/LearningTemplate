@@ -130,17 +130,19 @@ namespace sw
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
         uint8              _bSpirv : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSpirv`)
+        /// 웨이브 연산이 없는 형식이다. 컴파일러가 `SW_NO_WAVE_OPS=1` 을 늘 넣고, 요청 define 의 같은 이름은 뺀다(`ShaderBackendCall::makeRequestDefines`). SM5.0 · WebGPU 의 subgroups(선택 기능)
+        uint8 _bNoWaveOperations : 1;
     };
 
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
         static constexpr ShaderTargetFormatInfo kArrRow[] = {
-            {RHIBackend::DirectX11, ShaderCompilerTool::Fxc, ".dxbc", 0}, // DXBC(d3dcompiler)
-            {RHIBackend::DirectX12, ShaderCompilerTool::Dxc, ".dxil", 0}, // DXIL
-            {   RHIBackend::Vulkan, ShaderCompilerTool::Dxc,  ".spv", 1}, // Vulkan 1.2 SPIR-V(dxc -spirv)
-            {   RHIBackend::OpenGL, ShaderCompilerTool::Dxc,  ".spv", 1}, // OpenGL SPIR-V(dxc -spirv)
-            {   RHIBackend::WebGPU, ShaderCompilerTool::Dxc, ".wgsl", 1}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
+            {RHIBackend::DirectX11, ShaderCompilerTool::Fxc, ".dxbc", 0, 1}, // DXBC(d3dcompiler)
+            {RHIBackend::DirectX12, ShaderCompilerTool::Dxc, ".dxil", 0, 0}, // DXIL
+            {   RHIBackend::Vulkan, ShaderCompilerTool::Dxc,  ".spv", 1, 0}, // Vulkan 1.2 SPIR-V(dxc -spirv)
+            {   RHIBackend::OpenGL, ShaderCompilerTool::Dxc,  ".spv", 1, 0}, // OpenGL SPIR-V(dxc -spirv)
+            {   RHIBackend::WebGPU, ShaderCompilerTool::Dxc, ".wgsl", 1, 1}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
         };
 
         /** @brief 백엔드의 행입니다. `Count` 이상이면 nullptr 입니다. */
@@ -174,15 +176,16 @@ namespace sw
         string _value;
 
         /**
-         * @brief `"NAME=VALUE"` 또는 `"NAME"`(값 1) 한 줄을 매크로로 해석합니다.
-         * @details PSO 생성 경로(DX11, DX12, GL)와 바인딩 레이아웃 캐시가 같은 문자열 형식을 쓰므로 파싱은 여기 하나다.
+         * @brief `"NAME=VALUE"` · `"NAME"` · `"NAME="` 한 줄을 매크로로 해석합니다. 값이 없거나 비면 1 입니다.
+         * @details PSO 생성 경로(DX11, DX12, GL)와 바인딩 레이아웃 캐시가 같은 문자열 형식을 쓰므로 파싱은 여기 하나다. 캐시 키(`ShaderCooker::makeCanonicalDefines`)는
+         *          컴파일러에 넘기는 이름 · 값을 그대로 적으므로, 빈 값을 여기서 1 로 맞춰야 `FOO` · `FOO=` · `FOO=1` 이 같은 바이트코드 · 같은 키가 된다.
          */
         static ShaderMacroDefine parse( string_view define )
         {
             string_view name  = StringUtil::trim( define );
             string_view value = "1";
-            (void)StringUtil::trySplitKeyValue( define, name, value ); // `=` 가 없으면 이름만 있는 매크로(값 1)다
-            return ShaderMacroDefine{ string( name ), string( value ) };
+            (void)StringUtil::trySplitKeyValue( define, name, value );
+            return ShaderMacroDefine{ string( name ), string( value.empty() ? string_view( "1" ) : value ) };
         }
     };
 } // namespace sw

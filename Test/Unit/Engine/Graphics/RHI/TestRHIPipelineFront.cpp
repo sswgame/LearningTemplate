@@ -48,6 +48,31 @@ SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejecte
 }
 
 /**
+ * @brief [RHIPipelineFrontTest] 셰이더 데우기(`appendGraphicsStages`)는 PSO 생성이 컴파일하는 스테이지를 모두 낸다 — 지오메트리 · 테셀레이션 포함, define 도 같다
+ * @details 변이: 데우기가 지오메트리 스테이지를 빼면 목록이 VS · PS · HS · DS 넷이라 첫 단언이 지고, 데운 캐시가 지오메트리 PSO 에 적중하지 않는다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
+{
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath   = "engine/shaders/forward_lit.hlsl";
+    desc._pixelShaderPath    = "engine/shaders/forward_lit.hlsl";
+    desc._geometryEntryPoint = "GSMain";
+    desc._hullEntryPoint     = "HSMain";
+    desc._domainEntryPoint   = "DSMain";
+    desc._listShaderDefine   = { "SW_FORWARD" };
+    vector<ShaderCompileDesc> listShader;
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::Vulkan, desc, listShader );
+    SW_REQUIRE_EQUAL( size_t( 5 ), listShader.size() );
+    const ShaderStage arrStage[] = { ShaderStage::Vertex, ShaderStage::Pixel, ShaderStage::Geometry, ShaderStage::Hull, ShaderStage::Domain };
+    for ( size_t index = 0; index < listShader.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listShader[index]._stage == arrStage[index] );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listShader[index]._listDefine.size() );
+        SW_EXPECT_EQUAL( string( "SW_FORWARD" ), listShader[index]._listDefine[0]._name );
+    }
+}
+
+/**
  * @brief [RHIPipelineFrontTest] 정점 속성 마스크는 리플렉션의 시맨틱으로 정한다 — 입력이 없으면 0, POSITION 을 읽으면 위치 슬롯이 켜진다
  * @details 변이: 시맨틱 대조를 빼거나 리플렉션 대신 늘 전체 표를 내면 둘째 · 셋째 단언이 진다.
  */

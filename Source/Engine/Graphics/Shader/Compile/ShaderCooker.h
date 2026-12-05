@@ -133,19 +133,22 @@ namespace sw
         /** @brief 셰이더 파일의 스템을 소문자로 반환합니다. 쿠킹된 파일 이름의 앞부분입니다(`computeBinaryFileName` 의 짝). */
         static string getStemLower( string_view filePath );
 
-        /** @brief 매크로 퍼뮤테이션(문자열 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). define 목록의 해시는 이것 하나다(머티리얼 퍼뮤테이션 해시도 이 값에 렌더 칸을 섞는다). */
+        /** @brief 매크로 퍼뮤테이션(문자열 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). `makeCompileDefines` 로 푼 뒤 define 판과 같은 해시다(머티리얼 퍼뮤테이션 해시도 이 값에 렌더 칸을 섞는다). */
         static uint64 computePermutationHash( const vector<string>& listPermutation );
 
         /** @brief 매크로 퍼뮤테이션(ShaderMacroDefine 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). */
         static uint64 computePermutationHash( const vector<ShaderMacroDefine>& listDefine );
 
+        /** @brief 퍼뮤테이션 글 목록을 컴파일러에 넘길 매크로로 풉니다(`ShaderMacroDefine::parse`, 빈 줄은 뺀다). 쿠킹 요청 · 해시 · 정본이 모두 이것을 거친다. */
+        [[nodiscard]] static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& listPermutation );
+
         /**
-         * @brief define 집합의 정본 글 목록입니다 — `NAME=VALUE`(값 없으면 `=1`)를 정렬했고 이름 없는 줄은 뺍니다. 받은 차례와 무관합니다.
+         * @brief define 집합의 정본 글 목록입니다. 컴파일러에 넘기는 `NAME=VALUE` 를 그대로 적어 정렬했고 이름 없는 줄은 뺍니다. 받은 차례와 무관합니다.
          * @details 쿠킹 파일 이름(`computePermutationHash`) · 메모리 캐시 키(`ShaderCacheSubsystem`) · 셰이더 DDC 키가 모두 이것으로 define 을 적는다 — 받은 차례로 적으면
          *          같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓인다. 언리얼도 셰이더 컴파일 환경의 정의를 정렬해 DDC 키를 만든다.
          */
         [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<ShaderMacroDefine>& listDefine );
-        /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_listPermutation` — `FOO` 는 `FOO=1`, 빈 줄은 뺀다, 정렬). 문자열 판 `computePermutationHash` 가 이것을 해시한다. */
+        /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_listPermutation`). `makeCompileDefines` 로 푼 뒤 define 판과 같다(`FOO` · `FOO=` 는 `FOO=1`). */
         [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<string>& listPermutation );
 
         /**

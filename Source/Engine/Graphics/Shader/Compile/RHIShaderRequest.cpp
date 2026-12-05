@@ -60,6 +60,21 @@ namespace sw
     {
     }
 
+    vector<ShaderCompileDesc*> RHIGraphicsShaderRequest::listStages()
+    {
+        vector<ShaderCompileDesc*> listStage{ &_vertex };
+        if ( _bHasPixelShader != SW_FALSE )
+            listStage.push_back( &_pixel );
+        if ( _bHasGeometryShader != SW_FALSE )
+            listStage.push_back( &_geometry );
+        if ( _bHasTessellation != SW_FALSE )
+        {
+            listStage.push_back( &_hull );
+            listStage.push_back( &_domain );
+        }
+        return listStage;
+    }
+
     RHIGraphicsShaderRequest RHIShaderRequest::resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
     {
         RHIGraphicsShaderRequest request;
@@ -104,19 +119,9 @@ namespace sw
         }
 
         // define 은 모든 스테이지에 같이 붙는다. 퍼뮤테이션은 파이프라인 단위다.
-        for ( const string& define : desc._listShaderDefine )
+        for ( ShaderCompileDesc* pStage : request.listStages() )
         {
-            const ShaderMacroDefine parsed = ShaderMacroDefine::parse( define );
-            request._vertex._listDefine.push_back( parsed );
-            if ( request._bHasPixelShader != SW_FALSE )
-                request._pixel._listDefine.push_back( parsed );
-            if ( request._bHasGeometryShader != SW_FALSE )
-                request._geometry._listDefine.push_back( parsed );
-            if ( request._bHasTessellation != SW_FALSE )
-            {
-                request._hull._listDefine.push_back( parsed );
-                request._domain._listDefine.push_back( parsed );
-            }
+            appendDefines( *pStage, desc._listShaderDefine );
         }
         return request;
     }
@@ -143,13 +148,9 @@ namespace sw
     void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
     {
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
-        inoutListShader.push_back( std::move( request._vertex ) );
-        if ( request._bHasPixelShader != SW_FALSE )
-            inoutListShader.push_back( std::move( request._pixel ) );
-        if ( request._bHasTessellation != SW_FALSE )
+        for ( ShaderCompileDesc* pStage : request.listStages() )
         {
-            inoutListShader.push_back( std::move( request._hull ) );
-            inoutListShader.push_back( std::move( request._domain ) );
+            inoutListShader.push_back( std::move( *pStage ) );
         }
     }
 

@@ -11,7 +11,10 @@
 
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -342,4 +345,64 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     SW_EXPECT_TRUE( texture.isFullyResident() );
     SW_EXPECT_EQUAL( mipCount, texture.getMipCount() );
     texture.releaseRHI( &device );
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] CPU 원본 쓰기는 uint32 로 넘치는 구간(`_x + _width` 가 감아 작아지는 값)을 거절하고, 안쪽 구간은 받는다
+ * @details 변이: 범위 검사를 덧셈(`_x + _width <= 너비`)으로 되돌리면 첫 쓰기가 검사를 지나 `_cpuBytes` 밖에 쓰고 `Rejected` 단언이 진다(ASan 은 힙 넘침으로 잡는다).
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, CPUByteWriteRejectsAWrappingRegion )
+{
+    Texture2D texture;
+    texture.setCPUBytes( "cpu/overflow", 2u, 2u, vector<uint8>( MathUtil::multiplySize( 2u, 2u, kRGBA8BytesPerPixel ), 0u ) );
+    const vector<uint8>        row( MathUtil::multiplySize( 2u, 1u, kRGBA8BytesPerPixel ), 255u );
+    RHITextureRegionUploadDesc desc{};
+    desc._pData     = row.data();
+    desc._sizeBytes = static_cast<uint32>( row.size() );
+    desc._x         = 0xFFFFFFFFu; // 0xFFFFFFFF + 2 는 uint32 로 1 이다
+    desc._width     = 2u;
+    desc._height    = 1u;
+    SW_EXPECT_TRUE( texture.writeCPUBytes( nullptr, desc ) == RHISubmitResult::Rejected );
+    desc._x = 0u;
+    desc._y = 0xFFFFFFFFu;
+    SW_EXPECT_TRUE( texture.writeCPUBytes( nullptr, desc ) == RHISubmitResult::Rejected );
+    desc._y = 1u;
+    SW_EXPECT_TRUE( texture.writeCPUBytes( nullptr, desc ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( uint8( 255u ), texture.getCPUBytes().back() );
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 로드 중 텍스처 번호 예약(장치 호출)은 캐시 잠금 밖에서 하고, 예약한 번호가 완료 뒤에도 그 텍스처의 번호다
+ * @details 변이: `request` 가 쓰기 잠금을 쥔 채 `reserveBindlessTexture` 를 부르면 가짜 장치가 잰 잠금 깊이가 1 이 되어 둘째 단언이 진다(검사 구성).
+ *          완료(`markCompleting`)가 예약을 기다리지 않거나 번호를 붙이지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock )
+{
+    // 서버 단위 실행은 임포트 단계 없이 돌아 엔진 자리 텍스처 .dds 가 없다.
+    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
+        SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
+    FakeBindlessFactory   device;
+    constexpr string_view kPath = "rendertarget/test_reserve_outside_lock";
+    TextureCache          cache;
+    cache.linkDevice( &device );
+    cache.ensureStandInTextures();
+    const uint32 reserveCountBefore = device._reserveCount;
+    device._reserveHeldLockDepth    = 0; // 자리 텍스처 올리기는 `_standInMutex` 를 쥔 채 요청한다(이 테스트가 보는 자리가 아니다)
+
+    TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    SW_REQUIRE_EQUAL( reserveCountBefore + 1u, device._reserveCount );
+    SW_EXPECT_EQUAL( 0u, device._reserveHeldLockDepth );
+    Texture2D* const pTexture = load.getOperation()->getTexture();
+    SW_REQUIRE_NOT_NULL( pTexture );
+    const RHITextureSRVIndex reserved = pTexture->getStableSRV();
+    SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
+
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
+    SW_REQUIRE_TRUE( load.isReady() );
+    SW_EXPECT_EQUAL( reserved, pTexture->getSRV() );
+    load.reset();
+    cache.releaseStandInTextures();
+    cache.linkDevice( nullptr );
 }

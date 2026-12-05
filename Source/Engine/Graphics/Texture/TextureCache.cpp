@@ -131,6 +131,11 @@ namespace sw
             uint32                          _framesSinceChange{ 0 };                               ///< 밉을 마지막으로 바꾼 뒤 지난 `updateStreaming` 수(R6-6 — 경계 흔들림 막기)
             TextureStreamingGroup           _streamingGroup{ TextureStreamingGroup::NeverStream }; ///< 요청한 쪽이 정한다(`request` 가 새 항목에 적는다) — 하나라도 `NeverStream` 이면 그것이다
             bool                            _bDemoted{ false };                                    ///< 예산 때문에 내렸다 — 다시 보이면 정책이 다시 올린다(처음 올리기는 로드가 줄에 넣는다)
+            /// `request` 가 잠금 밖에서 bindless 번호를 예약하는 중이다(장치 호출은 잠금 밖). 같은 키의 다른 요청은 `_cvLoaded` 로 기다려 번호가 붙은 텍스처를 받고,
+            /// 로드 작업의 완료(`markCompleting`)도 기다려 예약한 번호를 놓치지 않는다
+            bool _bReservingSRV{ false };
+            /// 로드 작업이 완료 단계(`concludeCompletion` → `finishLoad`)에 들어섰다. 지키는 번호를 이미 읽었을 수 있어 `request` 는 새로 예약하지 않고 끝나기를 기다린다
+            bool _bCompleting{ false };
         };
         /** @brief 참조 수 표의 정책입니다. 올리는 중(로드 · 다시 읽기 · 크기 바꾸기 · 밉 올리기)이면 그 스레드가 끝날 때 지우고, CPU 텍스처는 소유자가 놓을 때까지 남긴다. */
         struct EntryPolicy
@@ -360,6 +365,24 @@ namespace sw
          * @brief 로드 작업의 완료 단계가 끝났음을 항목에 적습니다. 성공하면 공개하고 로드 작업 몫의 참조를 하나 셉니다. 실패하면 아무도 쥐지 않은 항목을 지웁니다.
          * @details 진행 중 표시를 내리는 곳은 여기 하나다 — 로드 단계가 실패해도 완료 단계를 거쳐 여기로 온다(`TextureLoadOperation` 머리말).
          */
+        /** @brief 로드 작업이 완료 단계에 들어섭니다. `request` 가 잠금 밖에서 예약 중인 번호가 있으면 붙을 때까지 기다리고, 그 뒤로는 새 예약을 막습니다(`finishLoad` 가 푼다). */
+        void markCompleting( const string& key )
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            for ( ;; )
+            {
+                // 로드 중 항목은 지워지지 않는다. 기다리는 사이 다른 키가 표에 들어 반복자가 바뀔 수 있어 매번 다시 찾는다.
+                const EntryTable::iterator it = _entryTable.find( key );
+                SW_ASSERT( it != _entryTable.end() && it->second._bLoading );
+                if ( it->second._bReservingSRV == false )
+                {
+                    it->second._bCompleting = true;
+                    return;
+                }
+                _cvLoaded.wait( lock );
+            }
+        }
+
         void finishLoad( const string& key, bool bReady )
         {
             unique_ptr<Texture2D> pFailed; // 아무도 쥐지 않은 실패 항목의 텍스처 — 잠금을 놓은 뒤 사라진다
@@ -369,6 +392,7 @@ namespace sw
                 SW_ASSERT( it != _entryTable.end() && it->second._bLoading );
                 EntryTable::Slot& entry = it->second;
                 entry._bLoading         = false;
+                entry._bCompleting      = false;
                 entry._pLoadOperation   = weak_ptr<TextureLoadOperation>{};
                 if ( bReady )
                 {
@@ -521,13 +545,16 @@ namespace sw
         if ( placement == ExecutionPlacement::Worker )
             ensureStandInTextures();
         Texture2D* const pLoadingStandIn = _impl->_pLoadingStandIn.load( std::memory_order_acquire );
-        // 번호를 예약해 로드 중 텍스처를 가리키게 한다 — 업로드가 끝나면 같은 번호를 진짜 텍스처로 다시 묶는다(R-6). 잠금 안에서 맡겨, 같은 로드를 받는 다른 요청도
-        // 처음부터 같은 번호를 본다. 동기 요청도 자리 텍스처가 이미 있으면 예약한다 — 그 로드를 기다리던 비동기 요청이 번호 없는 로드를 받지 않게.
-        // 장치가 바뀌면 진행 중이던 로드의 번호는 옛 장치와 함께 갔다 — 새 장치의 요청이 그 로드를 이어받을 때 다시 예약한다.
-        const auto reserveStableSRV = [pDevice, pLoadingStandIn, &key]( Texture2D& texture )
+        // 번호를 예약해 로드 중 텍스처를 가리키게 한다 — 업로드가 끝나면 같은 번호를 진짜 텍스처로 다시 묶는다(R-6). 동기 요청도 자리 텍스처가 이미 있으면 예약한다 — 그 로드를
+        // 기다리던 비동기 요청이 번호 없는 로드를 받지 않게. 장치가 바뀌면 진행 중이던 로드의 번호는 옛 장치와 함께 갔다 — 새 장치의 요청이 그 로드를 이어받을 때 다시 예약한다.
+        // 예약은 장치 호출이라 잠금 밖에서 한다(잠금은 잎, `releaseReference` 와 같다). 잠금 안에서 항목에 `_bReservingSRV` 를 세워 같은 키의 다른 요청은 기다렸다가
+        // 번호가 붙은 텍스처를 받고, 로드 작업의 완료(`markCompleting`)도 예약이 끝난 뒤에 지키는 번호를 읽는다.
+        const auto needsStableSRV = [pLoadingStandIn]( const Texture2D& texture )
         {
-            if ( pLoadingStandIn == nullptr || pLoadingStandIn == &texture || pLoadingStandIn->isRHIValid() == false || texture.getStableSRV() != kInvalidDescriptorIndex )
-                return;
+            return pLoadingStandIn != nullptr && pLoadingStandIn != &texture && pLoadingStandIn->isRHIValid() && texture.getStableSRV() == kInvalidDescriptorIndex;
+        };
+        const auto reserveStableSRV = [pDevice, pLoadingStandIn, &key]( Texture2D& texture ) // 잠금 밖에서 부른다
+        {
             const RHITextureSRVIndex reserved = pDevice->reserveBindlessTexture( pLoadingStandIn->getHandle() );
             if ( reserved != kInvalidDescriptorIndex )
                 texture.attachReservedSRV( reserved, pDevice );
@@ -567,15 +594,25 @@ namespace sw
             if ( entry._bLoading )
             {
                 shared_ptr<TextureLoadOperation> pInFlight = entry._pLoadOperation.lock();
-                if ( pInFlight != nullptr )
+                // 다른 요청이 번호를 예약하는 중이거나 로드가 끝나는 중이면 기다린다 — 끝나면 번호가 붙었거나 항목이 공개 · 정리됐다.
+                if ( pInFlight != nullptr && entry._bReservingSRV == false && entry._bCompleting == false )
                 {
                     // 기다린 쪽이 완료를 이 디바이스로 실행한다 — 앞선 요청의 디바이스는 내려갔을 수 있다(펌프 없는 테스트의 디바이스 차례).
                     pInFlight->_pDevice.store( pDevice, std::memory_order_release );
-                    reserveStableSRV( *entry._texture );
+                    Texture2D& texture = *entry._texture;
+                    if ( needsStableSRV( texture ) )
+                    {
+                        entry._bReservingSRV = true;
+                        lock.unlock();
+                        reserveStableSRV( texture );
+                        lock.lock();
+                        _impl->_entryTable.getOrCreate( key )._bReservingSRV = false; // 로드 중이고 완료는 이 표시를 기다리므로 항목은 그대로 있다
+                        _impl->_cvLoaded.notify_all();
+                    }
                     getTextureCacheStats().recordHit();
                     return TextureHandle{ std::move( pInFlight ) };
                 }
-                // 로드 작업이 아닌 길(`reload` · `resizeRenderTarget`, 디바이스 스레드)이 올리는 중이다 — 짧게 기다린다.
+                // 로드 작업이 아닌 길(`reload` · `resizeRenderTarget`, 디바이스 스레드)이 올리는 중이거나, 위의 예약 · 완료가 진행 중이다. 짧게 기다린다.
                 _impl->_cvLoaded.wait( lock );
                 continue;
             }
@@ -616,8 +653,18 @@ namespace sw
                 pTexture->setRenderTargetColorSpace( declarationIter->second._colorSpace ); // 만드는 단계(`beginRenderTarget`)가 이 값을 넘긴다
             }
         }
-        reserveStableSRV( *pTexture );
-        _impl->_entryTable.getOrCreate( key )._pLoadOperation = pOperation;
+        Impl::EntryTable::Slot& newEntry = _impl->_entryTable.getOrCreate( key );
+        newEntry._pLoadOperation         = pOperation;
+        if ( needsStableSRV( *pTexture ) )
+        {
+            // 로드를 시작하기 전이라 완료와 겹치지 않는다. 그사이 같은 키의 요청은 표시를 보고 기다린다.
+            newEntry._bReservingSRV = true;
+            lock.unlock();
+            reserveStableSRV( *pTexture );
+            lock.lock();
+            _impl->_entryTable.getOrCreate( key )._bReservingSRV = false;
+            _impl->_cvLoaded.notify_all();
+        }
         lock.unlock();
 
         AssetLoadOperation::startLoad( pOperation, placement );
@@ -1848,6 +1895,8 @@ namespace sw
         _tailBytes = vector<uint8>{};
         _mipLayout = TextureMipLayout{};
         // 실패 — 텍스처가 지키던 번호(예약 · 옛 텍스처)를 이 로드 작업이 맡아 누락 체커로 다시 묶는다. 실패한 항목은 지워질 수 있으므로(`finishLoad`) 텍스처에 두지 않는다(R-6).
+        // 그 번호를 읽기 전에 `request` 의 잠금 밖 예약이 끝나기를 기다리고 새 예약을 막는다. 아니면 읽은 뒤 붙은 번호를 아무도 맡지 않는다.
+        cache.markCompleting( getPath() );
         IRHIDevice* const pDevice      = _pDevice.load( std::memory_order_acquire );
         const bool        bTakeKeptSRV = bReady == false && _pTexture != nullptr && pDevice != nullptr && _pTexture->getKeptSRV() != kInvalidDescriptorIndex;
         if ( bTakeKeptSRV )
