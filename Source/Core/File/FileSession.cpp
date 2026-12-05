@@ -97,7 +97,7 @@ namespace sw
                 const expected<void> opened   = pSession->open( root );
                 if ( opened.has_value() == false )
                     reportFatalError( "FileSession: could not open the process file session under '%#': %# (%#)", root.str(), opened.error().message(), opened.error().detail() );
-                FileSession::recoverAbandoned( root, nullptr );
+                FileSession::recoverAbandoned( root );
                 return *pSession;
             }
         };
@@ -219,7 +219,7 @@ namespace sw
             endTemp( tempPath );
     }
 
-    void FileSession::recoverAbandoned( const AbsolutePath& root, const RecordRecoverFn recoverRecords )
+    void FileSession::recoverAbandonedWith( const AbsolutePath& root, const RecordRecoverFn recoverRecords, void* const pContext )
     {
         vector<AbsolutePath> listFolder;
         (void)FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ); // 뿌리가 없으면 거둘 세션도 없다
@@ -236,26 +236,12 @@ namespace sw
             }
             const bool bRecordedTempRemoved = FileSessionInternal::removeRecordedTempFiles( folder );
             if ( recoverRecords != nullptr )
-                recoverRecords( folder );
+                recoverRecords( pContext, folder );
             // 잠금 파일은 쥔 채 지운다 — 놓은 뒤 지우면 그 틈에 다른 회수가 잡아 같은 폴더를 거둔다
             const bool bOnlyLockLeft = bRecordedTempRemoved && FileSessionInternal::countEntries( folder ) == 1 && FileUtil::tryRemoveFile( lockPath );
             PlatformFileUtil::closeNativeFile( claim );
             if ( bOnlyLockLeft )
                 (void)FileUtil::removeFolder( folder ); // 못 지우면 removeFolder 가 알린다 — 빈 폴더는 다음 회수가 잠금 파일이 없는 폴더로 건너뛴다
         }
-    }
-
-    bool FileSession::isAlive( const AbsolutePath& root, const string_view sessionID )
-    {
-        vector<uint8> idBytes;
-        if ( sessionID.size() != kIDLength || HexUtil::decodeBytes( sessionID, idBytes ) == false )
-            return false; // 폴더 이름 하나가 아닌 글(구분자 · `..`)로 뿌리 밖을 보지 않는다
-        const AbsolutePath lockPath = root.join( sessionID ).join( kLockFileName );
-        const int64        claim    = PlatformFileUtil::tryOpenExclusiveFile( lockPath );
-        if ( claim == kInvalidNativeFileHandle )
-            return FileUtil::isRegularFile( lockPath ); // 쥔 쪽이 있다. 파일이 없으면 끝나 거둔 세션이다
-        const bool bLockEmpty = PlatformFileUtil::getNativeFileSize( claim ) <= 0;
-        PlatformFileUtil::closeNativeFile( claim );
-        return bLockEmpty;
     }
 } // namespace sw

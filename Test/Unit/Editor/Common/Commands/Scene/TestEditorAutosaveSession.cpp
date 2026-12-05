@@ -50,7 +50,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
     const Session sessionB{ fileSessionB.getID() };
     SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, listRecoveredFolder ) );
     SW_EXPECT_TRUE( listRecoveredFolder.empty() ); // A 는 살아 있다 — 복구 후보가 아니다
-    Session::removeOwned( root, sessionB._sessionID );
+    sessionB.removeOwned( root, sessionsRoot );
 
     SW_EXPECT_TRUE( sw::FileUtil::exists( copyA ) );
     SW_EXPECT_FALSE( sw::FileUtil::isFolder( sessionB.makeFolder( root ) ) );
@@ -84,9 +84,54 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
     SW_REQUIRE_TRUE( Session::readOwner( listRecoveredFolder[0], ownerID ) );
     SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );
     SW_EXPECT_TRUE( sw::FileUtil::exists( endedCopy ) ); // 넘겨받기는 사본을 지우지 않는다 — 복구 후보다
+    SW_EXPECT_FALSE( sw::FileUtil::isFolder( sessionsRoot.join( endedSession._sessionID ) ) ); // 넘겨줄 기록이 없어진 끝난 파일 세션은 거뒀다
 
-    Session::removeOwned( root, recoveringSession._sessionID );
+    recoveringSession.removeOwned( root, sessionsRoot );
     SW_EXPECT_FALSE( sw::FileUtil::exists( endedCopy ) );
+}
+
+/**
+ * @brief [EditorAutosaveSessionTest] 동시에 기동한 두 에디터 가운데 끝난 세션의 잠금을 잡은 쪽만 넘겨받는다
+ * @details 회수자 하나가 끝난 세션의 잠금을 쥔 동안(넘겨받는 중) 다른 에디터가 열면 그 세션을 잡지 못해 넘겨받지 않는다. 쥔 쪽이 놓은 뒤 연 에디터 A 가 넘겨받고,
+ *          그 뒤 연 에디터 B 는 주인이 A(살아 있다)라 넘겨받지 않는다. 잠금 없이 "끝났는가" 를 묻고 넘겨받으면 둘이 같은 사본을 함께 넘겨받는다.
+ */
+SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTakesItOver )
+{
+    using Session                       = sw::editor::EditorAutosaveSession;
+    using Internal                      = EditorAutosaveSessionTestInternal;
+    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    sw::FileSession        endedFileSession;
+    SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
+    const Session                endedSession{ endedFileSession.getID() };
+    sw::vector<sw::AbsolutePath> listRecoveredFolder;
+    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    (void)Internal::writeCopy( root, endedSession );
+    endedFileSession.close();
+
+    sw::FileSession editorA;
+    sw::FileSession editorB;
+    SW_REQUIRE_TRUE( editorA.open( sessionsRoot ).has_value() );
+    SW_REQUIRE_TRUE( editorB.open( sessionsRoot ).has_value() );
+    const Session sessionA{ editorA.getID() };
+    const Session sessionB{ editorB.getID() };
+    uint32        holdCount = 0;
+    sw::FileSession::recoverAbandoned( sessionsRoot, [&]( const sw::AbsolutePath& /*endedSessionFolder*/ )
+    {
+        ++holdCount; // 이 회수자가 끝난 세션을 쥔 동안 B 가 연다
+        sw::vector<sw::AbsolutePath> listHeldOut;
+        SW_EXPECT_TRUE( sessionB.open( root, sessionsRoot, listHeldOut ) );
+        SW_EXPECT_TRUE( listHeldOut.empty() );
+    } );
+    SW_REQUIRE_EQUAL( 1u, holdCount );
+
+    SW_REQUIRE_TRUE( sessionA.open( root, sessionsRoot, listRecoveredFolder ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listRecoveredFolder.size() );
+    SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, listRecoveredFolder ) );
+    SW_EXPECT_TRUE( listRecoveredFolder.empty() ); // 주인이 A 다
+    sw::string ownerID;
+    SW_REQUIRE_TRUE( Session::readOwner( endedSession.makeFolder( root ), ownerID ) );
+    SW_EXPECT_TRUE( ownerID == sessionA._sessionID );
 }
 
 /**

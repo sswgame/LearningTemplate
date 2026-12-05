@@ -58,11 +58,9 @@ SW_TEST_CASE( FileSessionTest, EndedSessionRemovesOnlyRecordedTemps )
     SW_REQUIRE_TRUE( FileUtil::writeFile( unrecordedTemp, "kept" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, "kept" ).has_value() );
     const AbsolutePath sessionFolder = ended.getFolder();
-    const string       sessionID     = ended.getID();
     ended.close(); // 주인 프로세스가 끝났다(커널이 잠금을 푸는 것과 같다)
 
-    SW_EXPECT_FALSE( FileSession::isAlive( root, sessionID ) );
-    FileSession::recoverAbandoned( root, nullptr );
+    FileSession::recoverAbandoned( root );
     SW_EXPECT_FALSE( FileUtil::exists( existingTemp ) );
     SW_EXPECT_FALSE( FileUtil::exists( firstTemp ) );
     string text;
@@ -86,17 +84,15 @@ SW_TEST_CASE( FileSessionTest, SessionsOfTheSamePidAreJudgedByTheirLocks )
     SW_REQUIRE_TRUE( live.open( root ).has_value() );
     SW_REQUIRE_TRUE( ended.open( root ).has_value() );
     const AbsolutePath liveTemp  = Internal::writeRecordedTemp( live, folder.join( "live.bin" ) );
-    const AbsolutePath endedTemp = Internal::writeRecordedTemp( ended, folder.join( "ended.bin" ) );
-    const string       endedID   = ended.getID();
+    const AbsolutePath endedTemp   = Internal::writeRecordedTemp( ended, folder.join( "ended.bin" ) );
+    const AbsolutePath endedFolder = ended.getFolder();
     ended.close();
 
-    SW_EXPECT_TRUE( FileSession::isAlive( root, live.getID() ) );
-    SW_EXPECT_FALSE( FileSession::isAlive( root, endedID ) );
-    SW_EXPECT_FALSE( FileSession::isAlive( root, "../escape" ) );
-    FileSession::recoverAbandoned( root, nullptr );
+    FileSession::recoverAbandoned( root );
     SW_EXPECT_TRUE( FileUtil::exists( liveTemp ) );
     SW_EXPECT_TRUE( FileUtil::isFolder( live.getFolder() ) );
     SW_EXPECT_FALSE( FileUtil::exists( endedTemp ) );
+    SW_EXPECT_FALSE( FileUtil::isFolder( endedFolder ) );
 }
 
 /** @brief [FileSessionTest] 기동 회수(기록 주인 없음)는 다른 기록이 남은 세션 폴더를 두고, 기록 주인이 거둔 뒤에야 폴더를 지운다 */
@@ -110,7 +106,7 @@ SW_TEST_CASE( FileSessionTest, RecordsOfAnEndedSessionWaitForTheirOwner )
     SW_REQUIRE_TRUE( FileUtil::writeFile( sessionFolder.join( "record.txt" ), "undo" ).has_value() );
     ended.close();
 
-    FileSession::recoverAbandoned( root, nullptr );
+    FileSession::recoverAbandoned( root );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( sessionFolder.join( "record.txt" ) ) );
     Internal::s_recoveredRecordCount = 0;
     FileSession::recoverAbandoned( root, &Internal::recoverRecord );

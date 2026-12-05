@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
@@ -20,7 +21,8 @@ namespace sw
      *          세션 id 는 OS 난수 64 비트의 16 진 글이고 뜻을 읽지 않는다.
      *          원자적 쓰기는 대상 옆에 임시를 만들기 전에 그 경로를 세션 기록에 덧붙이고(`beginTemp`), 바꿔 끼우거나 지운 뒤 지움 표시를 덧붙인다(`endTemp`).
      *          진행 중인 임시가 없어지면 기록을 비운다. 기동은 주인이 끝난 세션마다 기록에 남은 임시 가운데 지금도 있는 파일만 지운다(`recoverAbandoned`) — 기록이
-     *          소유 증거라 파일 이름을 읽지 않는다. 에디터의 복구 기록(파일 트랜잭션 저널 · 저장 잠금 장부)도 세션 폴더에 두고 같은 판정으로 거둔다.
+     *          소유 증거라 파일 이름을 읽지 않는다. 다른 복구 기록(파일 트랜잭션 저널 · 저장 잠금 장부 · 자동 저장 넘겨받기 · `Saved` 의 버릴 더미)도 세션 폴더에 두고,
+     *          그 주인이 끝난 세션의 잠금을 쥔 채 거둔다.
      *          SQLite 의 롤백 기록 + 파일 잠금, 언리얼 `FPlatformProcess` 의 프로세스 간 잠금 · `Saved` 폴더와 같은 자리다. Git 의 `.lock` 은 파일이 있는지가 잠금이라
      *          주인이 죽으면 사람이 지워야 한다. 그 꼴을 피한다.
      *          스레드: `beginTemp` · `endTemp` 는 어느 스레드에서나 부른다. `open` · `close` 는 한 스레드가 부른다.
@@ -32,11 +34,6 @@ namespace sw
         static constexpr const utf8* kLockFileName = "session.lock";
         /** @brief 세션 폴더 안의 원자적 쓰기 기록입니다. 줄마다 `+<임시 경로>` 이나 `-<임시 경로>` 다. */
         static constexpr const utf8* kWriteJournalFileName = "writes.journal";
-        /** @brief 세션 id 의 글자 수입니다(64 비트 16 진). */
-        static constexpr size_t kIDLength = 16;
-
-        /** @brief @p sessionFolder 의 남은 복구 기록을 거두는 함수입니다(`recoverAbandoned`). 기록마다 그 주인 형식이 하나씩 둔다. */
-        using RecordRecoverFn = void ( * )( const AbsolutePath& sessionFolder );
 
         FileSession();
         /** @brief 핸들을 닫습니다(`close`). */
@@ -78,18 +75,30 @@ namespace sw
         /** @brief 바꿔 끼우지 않을 임시를 지우고 `endTemp` 합니다. 지우지 못하면 기록에 남겨 이 프로세스가 끝난 뒤 회수가 지운다. */
         void discardTemp( const AbsolutePath& tempPath );
 
+        /** @brief @p root 아래 주인이 끝난 세션의 남은 임시만 거둡니다(기록 주인 없음 — 기동). 다른 기록이 남은 세션 폴더는 그 주인이 거둘 때까지 둔다. */
+        static void recoverAbandoned( const AbsolutePath& root ) { recoverAbandonedWith( root, nullptr, nullptr ); }
         /**
-         * @brief @p root 아래 주인이 끝난 세션(잠금을 잡을 수 있는 폴더)마다 잠금을 쥔 채 기록에 남은 임시를 지우고 @p recoverRecords 를 부릅니다.
+         * @brief @p root 아래 주인이 끝난 세션(잠금을 잡을 수 있는 폴더)마다 잠금을 쥔 채 기록에 남은 임시를 지우고 @p recoverRecords( 세션 폴더 ) 를 부릅니다.
          *        그 뒤 잠금 파일 말고 남은 것이 없으면 폴더를 지운다. 기록 주인이 거두지 못한 것이 남으면 폴더를 두고 다음 회수가 다시 본다.
-         * @details 임시는 기록에 `+` 로 적혔고 `-` 가 없으며 지금 있는 일반 파일일 때만 지운다. 덧붙이다 끊긴 마지막 줄(줄 바꿈 없음)은 그 임시를 아직 만들지 않은 줄이다.
-         * @param recoverRecords 세션 폴더의 다른 기록을 거둘 함수입니다. 없으면 nullptr 입니다.
+         * @details 잠금은 @p recoverRecords 가 돌아올 때까지 쥔다 — 같은 끝난 세션을 두 회수자(동시에 기동한 두 에디터)가 함께 넘겨받거나 지우지 않고, 잡은 쪽만 거둔다.
+         *          잡지 못한 세션(주인이 살아 있거나 다른 회수자가 쥐었다)은 건너뛴다. 주인이 살았는지 따로 묻는 입구는 두지 않는다 — 묻고 난 뒤 넘겨받으면 그 사이에 둘이 함께 넘겨받는다.
+         *          임시는 기록에 `+` 로 적혔고 `-` 가 없으며 지금 있는 일반 파일일 때만 지운다. 덧붙이다 끊긴 마지막 줄(줄 바꿈 없음)은 그 임시를 아직 만들지 않은 줄이다.
+         * @param recoverRecords `void( const AbsolutePath& sessionFolder )` 함수 · 함수 객체입니다. 그 세션의 기록(자동 저장 · 저널 · 장부 · 버릴 더미)을 거둔다.
          */
-        static void recoverAbandoned( const AbsolutePath& root, RecordRecoverFn recoverRecords );
-        /**
-         * @brief @p root 아래 세션 @p sessionID 의 주인이 살아 있으면 true 입니다(잠금을 잡을 수 없다). 폴더 · 잠금 파일이 없으면 끝난 세션이다.
-         * @details 잠금 파일을 잡았는데 비어 있으면 만드는 중인 세션이라 살아 있다고 본다. 세션 id 꼴(16 진 16 자)이 아니면 false 입니다.
-         */
-        [[nodiscard]] static bool isAlive( const AbsolutePath& root, string_view sessionID );
+        template <typename Func>
+        static void recoverAbandoned( const AbsolutePath& root, Func&& recoverRecords )
+        {
+            using FuncType = std::remove_reference_t<Func>;
+            recoverAbandonedWith( root, []( void* pContext, const AbsolutePath& sessionFolder )
+            { ( *static_cast<FuncType*>( pContext ) )( sessionFolder ); },
+                                  const_cast<void*>( static_cast<const void*>( std::addressof( recoverRecords ) ) ) );
+        }
+
+    private:
+        /** @brief 기록 주인 함수입니다(`recoverAbandoned` 의 함수 객체를 문맥 포인터로 넘긴다 — `FileUtil::forEachFolderEntry` 와 같은 꼴). */
+        using RecordRecoverFn = void ( * )( void* pContext, const AbsolutePath& sessionFolder );
+
+        static void recoverAbandonedWith( const AbsolutePath& root, RecordRecoverFn recoverRecords, void* pContext );
 
     private:
         mutable mutex                      _mutex;

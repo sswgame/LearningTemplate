@@ -73,6 +73,17 @@ namespace sw::editor
             /** @brief `<에디터 상태 폴더>/Autosave` 의 디스크 경로입니다. */
             static AbsolutePath getFolder() { return EditorPaths::resolveEditorStateFile( kFolderName ); }
 
+            /** @brief 파일 세션 기록 @p recordPath 에 자동 저장 폴더 @p listFolder 를 한 줄에 하나씩 씁니다(`EditorAutosaveSession::kRecordFileName`). */
+            [[nodiscard]] static bool writeSessionRecord( const AbsolutePath& recordPath, const vector<AbsolutePath>& listFolder )
+            {
+                string text;
+                for ( const AbsolutePath& folder : listFolder )
+                {
+                    text.append( folder.str() ).append( 1, '\n' );
+                }
+                return FileUtil::writeFile( recordPath, text ).has_value();
+            }
+
             /** @brief 폴더 안 사본의 세대 번호를 작은 것부터 모읍니다(`<세대>.scene.xml`). */
             static void collectGenerations( const AbsolutePath& slotFolder, vector<uint32>& outListGeneration )
             {
@@ -462,7 +473,7 @@ namespace sw::editor
         // 리로드 · 교체는 같은 프로세스라 다음 인스턴스가 같은 폴더에 이어 쓴다. 편집기 종료만 지운다:
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).
         if ( reason == EditorAutosaveSessionEnd::EditorExit && folder.empty() == false )
-            EditorAutosaveSession::removeOwned( folder, FileSession::get().getID() );
+            EditorAutosaveSession{ FileSession::get().getID() }.removeOwned( folder, FileSession::getDefaultRoot() );
         AssetPaths*                            pAssetPaths = editor::findSubsystem<AssetPaths>();
         fixed_string<constant::buffer::kMax64> sessionID;
         formatstring( sessionID.data(), sessionID.capacity(), "%#/session", kDomain );
@@ -726,29 +737,63 @@ namespace sw::editor
 
     bool EditorAutosaveSession::open( const AbsolutePath& root, const AbsolutePath& sessionsRoot, vector<AbsolutePath>& outListRecoveredFolder ) const
     {
+        using Internal = EditorAutosaveCommandsInternal;
         outListRecoveredFolder.clear();
         StringBuilder<constant::buffer::kMax64> ownerBuilder;
         ownerBuilder.appendFormat( "session=%#\n", _sessionID );
         const AbsolutePath   ownFolder = makeFolder( root );
+        const AbsolutePath   ownRecord = sessionsRoot.join( _sessionID ).join( kRecordFileName );
+        vector<AbsolutePath> listOwnedFolder{ ownFolder };
+        // 앞서 이 세션이 넘겨받은 폴더(모듈 리로드 · 백엔드 교체 뒤) — 주인 기록이 이 세션이다. 다시 복구 후보로 보인다.
         vector<AbsolutePath> listSessionFolder;
-        (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 넘겨받을 세션도 없다
+        (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 넘겨받은 폴더도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             string ownerID;
-            if ( PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) || readOwner( sessionFolder, ownerID ) == false )
-                continue;
-            const bool bSelf = ownerID == _sessionID;
-            // 주인 파일 세션의 OS 잠금을 잡을 수 있으면 주인이 끝났다(크래시 · 강제 종료 포함). pid 는 다시 쓰여 이 판정에 쓰지 않는다.
-            const bool bEnded = bSelf == false && FileSession::isAlive( sessionsRoot, ownerID ) == false;
-            if ( bEnded && FileUtil::writeFile( sessionFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value() == false )
-                continue; // 넘겨받지 못하면 다음 기동이 다시 묻는다
-            if ( bSelf || bEnded )
+            if ( PathText::isSameDiskPath( sessionFolder.str(), ownFolder.str() ) == false && readOwner( sessionFolder, ownerID ) && ownerID == _sessionID )
+            {
                 outListRecoveredFolder.push_back( sessionFolder );
+                listOwnedFolder.push_back( sessionFolder );
+            }
         }
+        if ( Internal::writeSessionRecord( ownRecord, listOwnedFolder ) == false )
+            return false;
+        // 주인이 끝난 파일 세션의 기록에 적힌 이 뿌리 아래 폴더를 넘겨받는다. 그 세션의 잠금을 쥔 채라, 동시에 기동한 다른 에디터는 잡지 못해 함께 넘겨받지 않는다.
+        FileSession::recoverAbandoned( sessionsRoot, [&]( const AbsolutePath& endedSessionFolder )
+        {
+            const AbsolutePath endedRecord = endedSessionFolder.join( kRecordFileName );
+            string             recordText;
+            if ( FileUtil::readOptionalTextFile( endedRecord, recordText ) != ReadResult::Read )
+                return;
+            vector<AbsolutePath> listLeftFolder; // 다른 에디터 상태 폴더(자동화 실행)의 것 · 넘겨받지 못한 것 — 그 뿌리를 여는 에디터가 거둔다
+            for ( const string_view line : StringUtil::split( recordText, "\n", { ._bDropEmpty = true } ) )
+            {
+                const optional<AbsolutePath> folder = AbsolutePath::tryMake( line );
+                if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
+                    continue; // 이미 지웠다
+                if ( FileUtil::isPathUnderFolder( root, *folder ) == false )
+                {
+                    listLeftFolder.push_back( *folder );
+                    continue;
+                }
+                // 이 세션의 기록에 먼저 적고 주인을 고친다 — 그 사이에 이 프로세스가 끝나도 다음 회수가 이 세션의 기록으로 넘겨받는다
+                VectorUtil::addUnique( listOwnedFolder, *folder );
+                if ( Internal::writeSessionRecord( ownRecord, listOwnedFolder ) == false || FileUtil::writeFile( folder->join( kOwnerFileName ), ownerBuilder.view() ).has_value() == false )
+                {
+                    listLeftFolder.push_back( *folder );
+                    continue;
+                }
+                VectorUtil::addUnique( outListRecoveredFolder, *folder );
+            }
+            if ( listLeftFolder.empty() )
+                (void)FileUtil::removeFile( endedRecord );
+            else
+                (void)Internal::writeSessionRecord( endedRecord, listLeftFolder );
+        } );
         return FileUtil::writeFile( ownFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value();
     }
 
-    void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const string_view sessionID )
+    void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const AbsolutePath& sessionsRoot ) const
     {
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 지울 것도 없다
@@ -756,9 +801,10 @@ namespace sw::editor
         {
             string ownerID;
             // 넘겨받은 폴더는 주인 기록을 이 세션 id 로 고쳐 썼다
-            if ( readOwner( sessionFolder, ownerID ) && string_view( ownerID ) == sessionID )
+            if ( readOwner( sessionFolder, ownerID ) && ownerID == _sessionID )
                 (void)FileUtil::removeFolder( sessionFolder );
         }
+        (void)FileUtil::removeFile( sessionsRoot.join( _sessionID ).join( kRecordFileName ) ); // 넘겨줄 것이 없다 — 남은 파일 세션 폴더는 다음 회수가 지운다
     }
 
     string EditorAutosaveCommands::makeSlotName( string_view sourceID )

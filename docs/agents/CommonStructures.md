@@ -26,4 +26,4 @@
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 있을 수도 있는 글 파일 읽기 | `readOptionalTextFile`(없음 · 읽기 실패 · 읽음을 가른다) | Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
-| 원자적 쓰기 임시 · 끊긴 쓰기 잔재 · 프로세스가 남기는 복구 기록의 주인 판정 | `FileSession`(세션 폴더 + OS 배타 잠금, `beginTemp` · `endTemp` 의도 기록, `recoverAbandoned` · `isAlive`) | Core/File/FileSession.h | 손으로 `.tmp` 붙이기, 이름 접미 · 부분 문자열로 임시를 골라 지우기, 파일 이름 · 내용의 pid 로 주인이 살았는지 묻기, 부르는 쪽마다 잔재 정리 |
+| 원자적 쓰기 임시 · 끊긴 쓰기 잔재 · 프로세스가 남기는 복구 기록(저널 · 장부 · 자동 저장 넘겨받기 · 버릴 더미)의 주인 판정 | `FileSession`(세션 폴더 + OS 배타 잠금, `beginTemp` · `endTemp` 의도 기록, 끝난 세션의 잠금을 쥔 채 기록 주인이 거두는 `recoverAbandoned`) | Core/File/FileSession.h | 손으로 `.tmp` 붙이기, 이름 머리 · 접미 · 부분 문자열로 임시 · 더미를 골라 지우기, 파일 이름 · 내용의 pid 로 주인이 살았는지 묻기, 잠금 없이 "끝났나" 를 물은 뒤 넘겨받기, 부르는 쪽마다 잔재 정리 |

@@ -4,14 +4,11 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/StopToken.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
@@ -25,9 +22,6 @@ namespace sw
     {
         struct SavedCleanupSubsystemInternal
         {
-            /** @brief 지우려고 차지한 더미의 이름 머리입니다(`claimed-<프로세스>-<시각>-<번호>`). */
-            static constexpr const utf8* kClaimPrefix = "claimed-";
-
             struct Entry
             {
                 AbsolutePath _path;
@@ -66,8 +60,27 @@ namespace sw
                 return listEntry;
             }
 
-            /** @brief @p folder 에서 최신 @p keepCount 개 뒤의 오래된 항목을 @p trash 로 옮깁니다(이름만 바꿔 곧바로 끝난다). 옮긴 수를 @p inoutMoved 에 더합니다. */
-            static void moveOld( const AbsolutePath& folder, uint32 keepCount, int64 minAgeTicks, int64 nowTicks, const AbsolutePath& trash, uint32& inoutMoved, const StopToken& stopToken )
+            /** @brief 이 프로세스의 버릴 더미입니다. 처음 옮기기 전에 더미 경로를 파일 세션 기록에 적는다 — 지우다 끝나면 다음 기동이 그 기록으로 거둔다. */
+            struct TrashPile
+            {
+                AbsolutePath _folder;           ///< `<버릴 자리>/<파일 세션 id>`
+                AbsolutePath _record;           ///< 파일 세션 폴더의 `kTrashRecordFileName`
+                bool         _bOpened{ false }; ///< 기록을 적고 폴더를 만들었다
+
+                /** @brief 기록을 적고 폴더를 만듭니다. 이미 했으면 true 입니다. */
+                [[nodiscard]] bool open()
+                {
+                    if ( _bOpened )
+                        return true;
+                    string recordText{ _folder.str() };
+                    recordText.append( 1, '\n' );
+                    _bOpened = FileUtil::writeFile( _record, recordText ).has_value() && FileUtil::ensureFolderExists( _folder ).has_value();
+                    return _bOpened;
+                }
+            };
+
+            /** @brief @p folder 에서 최신 @p keepCount 개 뒤의 오래된 항목을 @p pile 로 옮깁니다(이름만 바꿔 곧바로 끝난다). 옮긴 수를 @p inoutMoved 에 더합니다. */
+            static void moveOld( const AbsolutePath& folder, uint32 keepCount, int64 minAgeTicks, int64 nowTicks, TrashPile& pile, uint32& inoutMoved, const StopToken& stopToken )
             {
                 const vector<Entry> listEntry = listNewestFirst( folder );
                 for ( size_t index = keepCount; index < listEntry.size() && stopToken.isStopRequested() == false; ++index )
@@ -75,11 +88,35 @@ namespace sw
                     const Entry& entry = listEntry[index];
                     if ( nowTicks - entry._writeTicks < minAgeTicks )
                         continue;
-                    if ( inoutMoved == 0 && FileUtil::ensureFolderExists( trash ).has_value() == false )
+                    if ( pile.open() == false )
                         return;
-                    if ( FileUtil::renamePath( entry._path, trash.join( to_string( inoutMoved ) ) ).has_value() ) // 다른 폴더의 같은 이름과 겹치지 않게 번호로
+                    if ( FileUtil::renamePath( entry._path, pile._folder.join( to_string( inoutMoved ) ) ).has_value() ) // 다른 폴더의 같은 이름과 겹치지 않게 번호로
                         ++inoutMoved;
                 }
+            }
+
+            /**
+             * @brief 더미 기록 @p record 에 적힌 더미를 지우고, 다 지웠으면 기록도 지웁니다. 기록이 없으면 할 일이 없다.
+             * @details 기록은 `Saved` 아래 파일이지만 믿지 않는다 — @p saved 아래가 아닌 줄은 지우지 않고 기록에 남긴다(그 세션 폴더도 남는다).
+             */
+            static void removeRecordedPiles( const AbsolutePath& record, const AbsolutePath& saved )
+            {
+                string text;
+                if ( FileUtil::readOptionalTextFile( record, text ) != ReadResult::Read )
+                    return; // 없거나 못 읽었다(못 읽은 것은 읽기가 알렸다)
+                bool bAllRemoved = true;
+                for ( const string_view line : StringUtil::split( text, "\n", { ._bDropEmpty = true } ) )
+                {
+                    const optional<AbsolutePath> pile = AbsolutePath::tryMake( line );
+                    if ( pile.has_value() == false || FileUtil::isPathUnderFolder( saved, *pile ) == false )
+                    {
+                        bAllRemoved = false;
+                        continue;
+                    }
+                    bAllRemoved = FileUtil::removeFolder( *pile ).has_value() && bAllRemoved;
+                }
+                if ( bAllRemoved )
+                    (void)FileUtil::removeFile( record );
             }
         };
     } // namespace
@@ -111,15 +148,13 @@ namespace sw
             SW_LOG_ERROR_ID( "SavedCleanup.ConfigInvalid", "Saved retention rules: %# (%#) - nothing is removed", loaded.error().message(), loaded.error().detail() );
             return;
         }
-        const RetentionSettings&               settings  = *loaded;
-        const AbsolutePath                     saved     = ProcessRoots::get()._saved;
-        const AbsolutePath                     trashRoot = saved.join( settings._trashFolder );
-        fixed_string<constant::buffer::kMax64> trashName;
-        formatstring( trashName.data(), trashName.capacity(), "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
-        const AbsolutePath trash       = trashRoot.join( trashName.view() );
-        const int64        nowTicks    = FileUtil::getCurrentFileWriteTime();
-        const int64        minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
-        uint32             moved       = 0;
+        const RetentionSettings&                 settings = *loaded;
+        const AbsolutePath                       saved    = ProcessRoots::get()._saved;
+        const FileSession&                       session  = FileSession::get();
+        SavedCleanupSubsystemInternal::TrashPile pile{ saved.join( settings._trashFolder ).join( session.getID() ), session.getFolder().join( kTrashRecordFileName ) };
+        const int64                              nowTicks    = FileUtil::getCurrentFileWriteTime();
+        const int64                              minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;
+        uint32                                   moved       = 0;
         for ( const RetentionRule& rule : settings._listRule )
         {
             const AbsolutePath folder = saved.join( rule._folder );
@@ -127,37 +162,31 @@ namespace sw
                 continue;
             if ( rule._bPerChild == false )
             {
-                SavedCleanupSubsystemInternal::moveOld( folder, rule._keepCount, minAgeTicks, nowTicks, trash, moved, stopToken );
+                SavedCleanupSubsystemInternal::moveOld( folder, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
                 continue;
             }
             for ( const SavedCleanupSubsystemInternal::Entry& child : SavedCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
                 if ( child._bFolder && VectorUtil::contains( rule._listSkipChild, PathText::getFileNamePart( child._path.str() ) ) == false )
-                    SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, trash, moved, stopToken );
+                    SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, pile, moved, stopToken );
             }
         }
         if ( moved > 0 )
             SW_LOG_INFO_ID( "SavedCleanup.Pruned", "Saved: moved %# old run output(s) aside to delete (%#)", moved, RetentionSettings::kConfigFile.getPath() );
-        // 버릴 자리를 통째로 지운다 — 앞 실행이 덜 지운 것도 함께. 종료가 멈추라 하면 그만두고 다음 기동이 잇는다.
-        // 나란히 뜬 다른 프로세스(넷 플레이의 서버 · 클라이언트, ctest 의 백엔드 넷)도 같은 자리를 비운다 — 둘이 한 더미를 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다.
-        // 그래서 이름을 바꿔 차지한 더미만 지운다(같은 더미를 두 프로세스가 바꾸면 하나만 이긴다). 남이 차지한 더미는 오래된 것(그 프로세스가 지우다 죽었다)만 다시 차지한다.
-        fixed_string<constant::buffer::kMax64> claimPrefix;
-        formatstring( claimPrefix.data(), claimPrefix.capacity(), "%#%#-%#-", SavedCleanupSubsystemInternal::kClaimPrefix, Process::getCurrentProcessID(), MonotonicClock::now().count() );
-        uint32 claimCount = 0;
-        for ( const SavedCleanupSubsystemInternal::Entry& pile : SavedCleanupSubsystemInternal::listNewestFirst( trashRoot ) )
+        // 자기 더미를 지운다. 멈추라 하면 기록과 함께 남겨 다음 기동이 잇는다.
+        if ( pile._bOpened && stopToken.isStopRequested() == false )
+            SavedCleanupSubsystemInternal::removeRecordedPiles( pile._record, saved );
+        removeEndedTrashPiles( FileSession::getDefaultRoot(), saved, stopToken );
+    }
+
+    void SavedCleanupSubsystem::removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& saved, const StopToken& stopToken )
+    {
+        // 나란히 뜬 다른 프로세스(넷 플레이의 서버 · 클라이언트, ctest 의 백엔드 넷)도 같은 더미를 거두려 한다 — 그 세션의 잠금을 잡은 한 프로세스만 지운다.
+        FileSession::recoverAbandoned( sessionsRoot, [&saved, &stopToken]( const AbsolutePath& sessionFolder )
         {
-            if ( stopToken.isStopRequested() )
-                return;
-            const bool bClaimedRecently = StringUtil::startsWith( PathText::getFileNamePart( pile._path.str() ), SavedCleanupSubsystemInternal::kClaimPrefix ) && nowTicks - pile._writeTicks < minAgeTicks;
-            if ( bClaimedRecently )
-                continue;
-            fixed_string<constant::buffer::kMax128> claimedName;
-            formatstring( claimedName.data(), claimedName.capacity(), "%#%#", claimPrefix.view(), claimCount++ );
-            const AbsolutePath claimedPath = trashRoot.join( claimedName.view() );
-            if ( FileUtil::renamePath( pile._path, claimedPath ).has_value() == false )
-                continue; // 다른 프로세스가 먼저 차지했다(또는 아직 채우는 중이다) — 그쪽이 지운다
-            (void)FileUtil::removeFolder( claimedPath );
-        }
+            if ( stopToken.isStopRequested() == false )
+                SavedCleanupSubsystemInternal::removeRecordedPiles( sessionFolder.join( kTrashRecordFileName ), saved );
+        } );
     }
 
     void SavedCleanupSubsystem::shutdownSubsystem()

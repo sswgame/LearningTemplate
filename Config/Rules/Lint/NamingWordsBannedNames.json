@@ -7369,6 +7369,7 @@
     "readOwnerProcessID": "FileSession::recoverAbandoned — 저널 이름 앞 숫자를 pid 로 읽지 않는다. 저널은 쓴 프로세스의 파일 세션 폴더(EditorFileTransaction::kJournalFolderName)에 둔다",
     "takeOrMakeSession": "FileSession::get().getID() — 자동 저장 세션 id 는 프로세스의 파일 세션 id 라 모듈 리로드 · 백엔드 교체 뒤에도 같다",
     "getLedgerFolder": "FileSession::get().getFolder() 의 EditorSaveFileLock::kLedgerFileName — 저장 잠금 장부는 프로세스 파일 세션 폴더에 하나다",
+    "kClaimPrefix": "SavedCleanupSubsystem::kTrashRecordFileName · FileSession::recoverAbandoned — 버릴 더미의 차지는 이름 머리와 시각 창이 아니라 주인 파일 세션의 잠금으로 가른다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
