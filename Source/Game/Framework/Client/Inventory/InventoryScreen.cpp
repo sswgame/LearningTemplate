@@ -177,15 +177,17 @@ namespace sw
         if ( pEquipment != nullptr )
         {
             const vector<EquipmentSlot>& listSlot = pCharacter->getEquipment().getSlots();
-            for ( uint32 index = 0; index < pEquipment->getChildCount() && index < listSlot.size(); ++index )
+            // 패널에는 문서가 둔 다른 자식이 섞일 수 있다 — 장비 칸 단추만 골라 제 칸 값으로 짝짓는다.
+            for ( uint32 index = 0; index < pEquipment->getChildCount(); ++index )
             {
-                const EquipmentSlot& equipSlot = listSlot[index];
-                const ItemDef*       pDef      = pCatalog != nullptr && equipSlot._item.isEmpty() == false ? pCatalog->find( equipSlot._item._itemID ) : nullptr;
-                Widget*              pButton   = pEquipment->getChild( index );
-                PanelWidget*         pPanel    = castTo<PanelWidget>( pButton );
-                TextWidget*          pText     = pPanel != nullptr && pPanel->getChildCount() > 0 ? castTo<TextWidget>( pPanel->getChild( 0 ) ) : nullptr;
+                InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( pEquipment->getChild( index ) );
+                const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( listSlot ) : nullptr;
+                if ( pSlot == nullptr )
+                    continue;
+                const ItemDef* pDef  = pCatalog != nullptr && pSlot->_item.isEmpty() == false ? pCatalog->find( pSlot->_item._itemID ) : nullptr;
+                TextWidget*    pText = pButton->getChildCount() > 0 ? castTo<TextWidget>( pButton->getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
-                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", equipSlot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
+                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", pSlot->_name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
                 pButton->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, 1 ) : string{} );
             }
         }

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Widgets/ButtonWidget.h"
@@ -15,6 +16,7 @@
 namespace sw
 {
     class InventoryScreen;
+    struct EquipmentSlot;
     struct InventoryCommand;
 
     /**
@@ -60,6 +62,8 @@ namespace sw
         const TypeInfo* getTypeInfo() const override { return StaticType(); }
 
         const hashed_string& getEquipSlot() const { return _equipSlot; }
+        /** @brief @p listSlot 에서 이 단추의 칸입니다(칸 이름으로 찾고 순서는 보지 않는다). 없으면 nullptr 입니다. */
+        const EquipmentSlot* findSlot( const vector<EquipmentSlot>& listSlot ) const;
         /** @brief 집은 가방 칸 @p heldSlot 을 이 칸에 끼는 명령입니다. 집은 것이 없으면(`InventoryCommand::kNoSlot`) 이 칸을 벗기는 명령입니다. */
         InventoryCommand makeCommand( int32 heldSlot ) const;
 

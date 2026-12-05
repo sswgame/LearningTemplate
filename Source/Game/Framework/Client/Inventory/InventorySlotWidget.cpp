@@ -2,7 +2,10 @@
 
 #include "Game/Framework/Client/Inventory/InventorySlotWidget.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 namespace sw
@@ -39,6 +42,11 @@ namespace sw
     }
 
     InventoryEquipSlotWidget::~InventoryEquipSlotWidget() = default;
+
+    const EquipmentSlot* InventoryEquipSlotWidget::findSlot( const vector<EquipmentSlot>& listSlot ) const
+    {
+        return VectorUtil::findBy<&EquipmentSlot::_name>( listSlot, _equipSlot );
+    }
 
     InventoryCommand InventoryEquipSlotWidget::makeCommand( int32 heldSlot ) const
     {
