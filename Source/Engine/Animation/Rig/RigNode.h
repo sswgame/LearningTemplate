@@ -325,13 +325,8 @@ namespace sw
         virtual void reset() {}
         /** @brief 월드 자리로 든 시뮬레이션 상태를 @p delta 만큼 옮깁니다(월드 원점 이동). */
         virtual void applyWorldOffset( const float3& delta ) { (void)delta; }
-        /** @brief 이름 붙은 조절 값을 받습니다(부모 바꾸기의 활성 부모 등). 모르는 조절이면 false 입니다. */
-        virtual bool setControl( const hashed_string& control, float32 value )
-        {
-            (void)control;
-            (void)value;
-            return false;
-        }
+        /** @brief 이름 붙은 조절 값을 받습니다(부모 바꾸기의 활성 부모 등). 모르는 조절이거나 값이 NaN · 무한대면 false 이고 상태는 그대로입니다. */
+        bool setControl( const hashed_string& control, float32 value );
         /**
          * @brief 이름 붙은 출력 값을 읽습니다(마지막 평가의 상태 — 발 디딤의 골반 · 발 높이 등). 모르는 출력이면 false 입니다.
          * @details 시나리오 감시 · 진단이 게임 스레드에서 읽는다. 평가는 워커에서 돌므로 노드는 출력 값을 게임 스레드 준비 단계(`prepare`)에서 지난 평가의 상태로부터
@@ -357,6 +352,15 @@ namespace sw
         const optional<int32>& getMaxLODGrade() const { return _common._maxLODGrade; }
         /** @brief 공통 키(name, weight, weight_curve, weight_slot, max_lod, enabled — 적지 않으면 켜짐)를 읽습니다(에셋이 호출합니다). */
         [[nodiscard]] bool parseCommon( RigXMLReader& reader );
+
+    protected:
+        /** @brief 노드가 받는 조절 값입니다. @p value 는 `setControl` 이 유한한 수만 넘긴다. 모르는 조절이면 false 입니다. */
+        virtual bool applyControl( const hashed_string& control, float32 value )
+        {
+            (void)control;
+            (void)value;
+            return false;
+        }
 
     protected:
         RigNodeCommonParams _common; ///< 공통 키 · 기본값 · 범위(RigNodeParams.h)

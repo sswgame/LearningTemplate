@@ -48,6 +48,12 @@ namespace sw
         SW_DATA_INHERITANCE_SCHEMA( AnimationSet, &AnimationSetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
 
+    struct AnimationSet::ChainLoad
+    {
+        unordered_map<string, AnimationSet> _mapLoaded;   ///< 다 읽은 셋(경로 → 표). 줄마다 다시 읽으면 줄 수 k 에 깊이 d 면 k^d 번 읽는다
+        vector<string>                      _listLoading; ///< 읽는 중인 경로. 여기 있는 경로를 다시 열면 순환이다
+    };
+
     AnimationSetClipParams::AnimationSetClipParams() = default;
 
     const string* AnimationSet::findClipPath( const hashed_string& name ) const
@@ -93,8 +99,9 @@ namespace sw
     bool AnimationSet::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema );
+        ChainLoad                 chain;
         return StagedRead::into( *this, [&]( AnimationSet& staged )
-        { return staged.parseChained( xml, sourceLabel, 0, context ); } );
+        { return staged.parseChained( xml, sourceLabel, 0, context, chain ); } );
     }
 
     bool AnimationSet::loadFromAsset( const AssetID& assetID )
@@ -106,28 +113,50 @@ namespace sw
             return false;
         }
         const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID );
+        ChainLoad                 chain;
+        chain._listLoading.emplace_back( assetID.view() );
         return StagedRead::into( *this, [&]( AnimationSet& staged )
-        { return staged.parseChained( text, assetID.view(), 0, context ); } );
+        { return staged.parseChained( text, assetID.view(), 0, context, chain ); } );
     }
 
-    bool AnimationSet::loadChained( string_view path, uint32 depth )
+    const AnimationSet* AnimationSet::loadChained( string_view path, uint32 depth, ChainLoad& chain )
     {
+        const string key{ path };
+        const auto   itLoaded = chain._mapLoaded.find( key );
+        if ( itLoaded != chain._mapLoaded.end() )
+            return &itLoaded->second;
+        if ( std::find( chain._listLoading.begin(), chain._listLoading.end(), key ) != chain._listLoading.end() )
+        {
+            SW_LOG_ERROR_ID( "AnimationSet.ChainLoop", "Animation set 'set' chain comes back to '%#' - the set is not loaded", path );
+            return nullptr;
+        }
         if ( depth >= kMaxChainDepth )
         {
-            SW_LOG_ERROR_ID( "AnimationSet.ChainTooDeep", "Animation set 'set' chain is deeper than %# at '%#' (a loop?) - the set is not loaded", kMaxChainDepth, path );
-            return false;
+            SW_LOG_ERROR_ID( "AnimationSet.ChainTooDeep", "Animation set 'set' chain is deeper than %# at '%#' - the set is not loaded", kMaxChainDepth, path );
+            return nullptr;
+        }
+        if ( chain._mapLoaded.size() + chain._listLoading.size() >= kMaxChainedSets )
+        {
+            SW_LOG_ERROR_ID( "AnimationSet.TooManyChainedSets", "Animation set reaches more than %# sets through 'set' at '%#' - the set is not loaded", kMaxChainedSets, path );
+            return nullptr;
         }
         const AssetID assetID{ path };
         string        text;
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "AnimationSet.ChainNotFound", "Animation set '%#' could not be read - the set that points at it is not loaded", path );
-            return false;
+            return nullptr;
         }
-        return parseChained( text, path, depth, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ) );
+        chain._listLoading.push_back( key );
+        AnimationSet loaded;
+        const bool   bParsed = loaded.parseChained( text, path, depth, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ), chain );
+        chain._listLoading.pop_back();
+        if ( bParsed == false )
+            return nullptr;
+        return &chain._mapLoaded.emplace( key, std::move( loaded ) ).first->second;
     }
 
-    bool AnimationSet::parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context )
+    bool AnimationSet::parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain )
     {
         // 바탕은 공통 상속(`_base`)이 펼친다 — 같은 이름은 합치고(`_op="Replace"` 는 바꾸고) `_op="Remove"` 는 뺀다. 쿠킹본은 이미 펼친 한 벌이다.
         string flatText;
@@ -183,11 +212,11 @@ namespace sw
                 insertEntry( name, params._path.path() );
                 continue;
             }
-            AnimationSet other;
-            if ( other.loadChained( params._set, depth + 1 ) == false )
+            const AnimationSet* const pOther = loadChained( params._set, depth + 1, chain );
+            if ( pOther == nullptr )
                 return false;
             const string        sourceName = params._source.empty() ? name : StringUtil::toLower( params._source.c_str() );
-            const string* const pClipPath  = other.findClipPath( hashed_string( string_view{ sourceName } ) );
+            const string* const pClipPath  = pOther->findClipPath( hashed_string( string_view{ sourceName } ) );
             if ( pClipPath == nullptr )
             {
                 issues.addError( "AnimationSet.ClipNotInSet", "clip '%#' is not in set '%#'", sourceName.c_str(), params._set.c_str() );

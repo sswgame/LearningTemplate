@@ -33,7 +33,7 @@ namespace sw
     /** @brief 엔진 노드 등록 함수 모음입니다(`RigNodeRegistrySubsystem` 의 생성자가 부릅니다). */
     struct RigNodeLibrary
     {
-        /** @brief 엔진 노드 종류를 모두 등록합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
+        /** @brief 엔진 노드 종류를 모두 등록합니다. 한 묶음이 거절돼도 나머지 묶음을 등록하고, 거절이 있었으면 false 입니다. */
         [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry );
     };
 } // namespace sw
@@ -42,7 +42,15 @@ namespace sw
 {
     bool RigNodeLibrary::registerEngineNodes( RigNodeRegistrySubsystem& registry )
     {
-        return RigIKNodes::registerNodes( registry ) && RigConstraintNodes::registerNodes( registry ) && RigSecondaryNodes::registerNodes( registry ) && RigJiggleNode::registerNodes( registry );
+        static constexpr bool ( *kArrRegister[] )( RigNodeRegistrySubsystem& ) = { &RigIKNodes::registerNodes, &RigConstraintNodes::registerNodes, &RigSecondaryNodes::registerNodes,
+                                                                                   &RigJiggleNode::registerNodes };
+        bool bAllRegistered                                                    = true;
+        for ( bool ( *pRegister )( RigNodeRegistrySubsystem& ) : kArrRegister )
+        {
+            if ( pRegister( registry ) == false )
+                bAllRegistered = false;
+        }
+        return bAllRegistered;
     }
 } // namespace sw
 
@@ -69,15 +77,22 @@ namespace sw
 
     RigNodeRegistrySubsystem::RigNodeRegistrySubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        , _bEngineNodesRegistered{ SW_FALSE }
     {
-        (void)RigNodeLibrary::registerEngineNodes( *this ); // 빈 표의 엔진 이름이다 — 겹치면 레지스트리가 오류로 알린다
+        _bEngineNodesRegistered = RigNodeLibrary::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE;
     }
 
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( RigNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( RigNodeRegistrySubsystem ) );
 
-    bool RigNodeRegistrySubsystem::registerNode( const hashed_string& typeName, RigNodeFactory factory )
+    bool RigNodeRegistrySubsystem::registerNodes( span<const RigNodeType> listType )
     {
-        return _registry.addOwnedLogged( make_unique<RigNodeFactory>( factory ), "Rig node type", typeName.view() ) == RegistrationResult::Added;
+        bool bAllAdded = true;
+        for ( const RigNodeType& type : listType )
+        {
+            if ( _registry.addOwnedLogged( make_unique<RigNodeFactory>( type._factory ), "Rig node type", type._name ) != RegistrationResult::Added )
+                bAllAdded = false;
+        }
+        return bAllAdded;
     }
 
     unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const

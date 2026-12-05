@@ -217,11 +217,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationPoseNode.MontageNeedsSamplerParameter", "MontagePoseNode needs a sampler and a parameter set" );
             return false;
         }
-        const Cursor cursor = findCursor( time, *params._pParameter );
-        _currentSection     = cursor._section;
-        _clipTime           = cursor._clipTime;
-        _lastTime           = time;
-        params._pSampler->samplePose( *_pInput, _clipTime, inoutPose );
+        params._pSampler->samplePose( *_pInput, commitCursor( time, findCursor( time, *params._pParameter ) )._clipTime, inoutPose );
         return true;
     }
 
@@ -230,7 +226,7 @@ namespace sw
         // 다시 재생한 걸음(시각이 뒤로 갔다)은 처음부터 지금까지다.
         const float32 previousTime = step._currentTime < step._previousTime ? 0.0f : step._previousTime;
         _listScratchSpan.clear();
-        (void)advanceCursor( findCursor( previousTime, parameter ), step._currentTime - previousTime, parameter, &_listScratchSpan );
+        (void)commitCursor( step._currentTime, advanceCursor( findCursor( previousTime, parameter ), step._currentTime - previousTime, parameter, &_listScratchSpan ) );
         // 조각은 차례로 잇는다 — 클립의 반복 경계 잇기(`AnimationClip::computeRootMotionDelta`)와 같은 합(이동은 더하고 회전은 곱한다).
         BoneTransform total{};
         for ( const ClipSpan& span : _listScratchSpan )
@@ -247,7 +243,15 @@ namespace sw
 
     void MontagePoseNode::accumulateCurves( const AnimationParameterSet& parameter, float32 time, float32 weight, IAnimationCurveSink& sink ) const
     {
-        sink.accumulateCurves( *_pInput, findCursor( time, parameter )._clipTime, weight );
+        sink.accumulateCurves( *_pInput, commitCursor( time, findCursor( time, parameter ) )._clipTime, weight );
+    }
+
+    MontagePoseNode::Cursor MontagePoseNode::commitCursor( float32 time, Cursor cursor ) const
+    {
+        _currentSection = cursor._section;
+        _clipTime       = cursor._clipTime;
+        _lastTime       = time;
+        return cursor;
     }
 
     MontagePoseNode::Cursor MontagePoseNode::findCursor( float32 time, const AnimationParameterSet& parameter ) const
@@ -261,8 +265,15 @@ namespace sw
     MontagePoseNode::Cursor MontagePoseNode::advanceCursor( Cursor cursor, float32 delta, const AnimationParameterSet& parameter, vector<ClipSpan>* pOutListSpan ) const
     {
         float32 remaining = delta;
-        while ( remaining > 0.0f )
+        for ( uint32 hop = 0; remaining > 0.0f; ++hop )
         {
+            if ( hop >= kMaxSectionsPerStep )
+            {
+                // 반복 섹션에 큰 걸음(긴 멈춤 뒤 · 먼 시각으로 건너뛰기)이 오면 섹션 수만큼 돌고 구간을 쌓는다. 여기서 끊고 이 섹션 처음에 둔다.
+                SW_LOG_WARNING_ONCE_ID( "AnimationPoseNode.MontageStepTooLong", "MontagePoseNode: a %# s step crosses more than %# sections - the montage stops at the start of section %#", delta,
+                                        kMaxSectionsPerStep, cursor._section );
+                return cursor;
+            }
             const Section& section = _listSection[cursor._section];
             const float32  toEnd   = section._endSeconds - cursor._clipTime;
             if ( remaining < toEnd )
@@ -407,12 +418,27 @@ namespace sw
 
     AnimationPoseNodeRegistrySubsystem::AnimationPoseNodeRegistrySubsystem()
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
+        , _bEngineTypesRegistered{ SW_FALSE }
     {
         using Internal = AnimationPoseNodeInternal;
-        // 빈 표의 엔진 이름들이다 — 겹치면 레지스트리가 오류로 알린다.
-        (void)registerType( hashed_string( "BlendPoses" ), AnimationPoseNodeType{ 2u, &Internal::createBlendPoses, &Internal::validateBlendPoses, &Internal::fillBlendPoses } );
-        (void)registerType( hashed_string( "Mirror" ), AnimationPoseNodeType{ 1u, &Internal::createMirror, &Internal::validateMirror, &Internal::fillMirror } );
-        (void)registerType( hashed_string( "Montage" ), AnimationPoseNodeType{ 1u, &Internal::createMontage, &Internal::validateMontage, &Internal::fillMontage } );
+        struct EngineType
+        {
+            const utf8*           _pName;
+            AnimationPoseNodeType _type;
+        };
+        // 하나가 거절돼도 나머지를 등록하고, 거절이 있으면 초기화가 실패한다(`initializeSubsystem`).
+        const EngineType arrEngineType[] = {
+            {"BlendPoses", AnimationPoseNodeType{ 2u, &Internal::createBlendPoses, &Internal::validateBlendPoses, &Internal::fillBlendPoses }},
+            {    "Mirror",             AnimationPoseNodeType{ 1u, &Internal::createMirror, &Internal::validateMirror, &Internal::fillMirror }},
+            {   "Montage",          AnimationPoseNodeType{ 1u, &Internal::createMontage, &Internal::validateMontage, &Internal::fillMontage }},
+        };
+        bool bAllRegistered = true;
+        for ( const EngineType& engineType : arrEngineType )
+        {
+            if ( registerType( hashed_string( engineType._pName ), engineType._type ) == false )
+                bAllRegistered = false;
+        }
+        _bEngineTypesRegistered = bAllRegistered ? SW_TRUE : SW_FALSE;
     }
 
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( AnimationPoseNodeRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AnimationPoseNodeRegistrySubsystem ) );

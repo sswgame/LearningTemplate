@@ -44,6 +44,7 @@ namespace sw
         , _pSkeletalMesh{ nullptr }
         , _pBoundSourceSkeleton{ nullptr }
         , _pBoundTargetSkeleton{ nullptr }
+        , _bBindFailed{ SW_FALSE }
         , _bSourceFromParent{ SW_FALSE }
         , _bProfileReady{ SW_FALSE }
         , _bReferenceOverride{ SW_FALSE }
@@ -141,6 +142,7 @@ namespace sw
         _pSkeletalMesh = pSkeletalMesh;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
+                .withFinish<&PoseRetargetComponent::finishAnimationFrame>()
                 .withMeshDetached<&PoseRetargetComponent::onAnimationMeshDetached>();
         if ( _pSkeletalMesh != nullptr )
             _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
@@ -164,8 +166,7 @@ namespace sw
             const bool bOverride = _bReferenceOverride == SW_TRUE && _targetReference.getBoneCount() == targetSkeleton.getBoneCount();
             if ( _retargeter.initialize( *_pProfile, sourceSkeleton, targetSkeleton, bOverride ? &_targetReference : nullptr ) == false )
             {
-                SW_LOG_ERROR_ID( "PoseRetarget.RetargetProfileDoesNot", "Retarget profile '%#' does not fit the source/target skeletons", _profilePath.c_str() );
-                _bProfileReady = SW_FALSE;
+                _bBindFailed = SW_TRUE; // `_bProfileReady` 는 게임 스레드가 읽으므로 마무리(`finishAnimationFrame`)가 끈다
                 return;
             }
             _pBoundSourceSkeleton = &sourceSkeleton;
@@ -174,5 +175,14 @@ namespace sw
         // 원본은 의존이라 이 유닛보다 먼저 모든 단계를 마쳤다(`AnimationDependencyEdge`) — 원본의 후처리(IK · 스프링)와 부착까지 적용된 최종 로컬 포즈를 옮긴다.
         // 이 유닛 자신의 후처리(리그)는 그 위에서 다시 돈다.
         _retargeter.retarget( pSource->getLocalPose(), skeletalMesh.getLocalPose() );
+    }
+
+    void PoseRetargetComponent::finishAnimationFrame( SkeletalMeshComponent& /*skeletalMesh*/ )
+    {
+        if ( _bBindFailed == SW_FALSE )
+            return;
+        _bBindFailed = SW_FALSE;
+        SW_LOG_ERROR_ID( "PoseRetarget.RetargetProfileDoesNot", "Retarget profile '%#' does not fit the source/target skeletons", _profilePath.c_str() );
+        _bProfileReady = SW_FALSE;
     }
 } // namespace sw

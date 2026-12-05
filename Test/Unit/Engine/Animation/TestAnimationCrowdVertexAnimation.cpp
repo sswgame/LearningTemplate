@@ -76,7 +76,10 @@ namespace
             _mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
         }
 
-        shared_ptr<Mesh> find( AnimationCrowd& crowd ) const { return crowd.findVertexAnimationMesh( _mesh, _skeleton, _clip, false, string_view{} ); }
+        shared_ptr<Mesh> find( AnimationCrowd& crowd, SkinningMethod skinningMethod = SkinningMethod::Linear ) const
+        {
+            return crowd.findVertexAnimationMesh( _mesh, _skeleton, _clip, false, skinningMethod, string_view{} );
+        }
     };
 } // namespace
 
@@ -96,8 +99,32 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAnd
     AnimationCrowdVertexAnimationRig staticRig;
     staticRig._mesh->setSkin( {}, MeshSkinBinding{} );
     SW_EXPECT_LOG( "MeshVertexAnimationBaker.VertexAnimationBakeSkipped" );
+    SW_EXPECT_LOG( "AnimationCrowd.VertexAnimationUnavailable" );
     SW_EXPECT_TRUE( staticRig.find( crowd ) == nullptr );
     SW_EXPECT_TRUE( staticRig.find( crowd ) == nullptr ); // 다시 굽지 않는다(경고가 한 번이다)
+}
+
+/**
+ * @brief [AnimationCrowdVertexAnimationTest] 듀얼 쿼터니언 유닛은 VAT 를 받지 않고(선형으로 구운 표라 관절 모양이 바뀐다), 관절 번호가 바인드 밖인 메시는 다른 본에 붙여 굽지 않는다
+ */
+SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNoVertexAnimation )
+{
+    const ScopedFinishAssetJobs            finishNow{ true };
+    const AnimationCrowdVertexAnimationRig rig;
+    AnimationCrowd                         crowd;
+    SW_EXPECT_TRUE( rig.find( crowd, SkinningMethod::DualQuaternion ) == nullptr );
+
+    AnimationCrowdVertexAnimationRig badJointRig;
+    vector<MeshSkinVertex>           listSkin( 3u );
+    for ( MeshSkinVertex& skin : listSkin )
+    {
+        skin._arrJoint[0]  = 5; // 바인드는 본 둘이다
+        skin._arrWeight[0] = 1.0f;
+    }
+    badJointRig._mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
+    SW_EXPECT_LOG( "MeshVertexAnimationBaker.JointOutsideBinding" );
+    SW_EXPECT_LOG( "AnimationCrowd.VertexAnimationUnavailable" );
+    SW_EXPECT_TRUE( badJointRig.find( crowd ) == nullptr );
 }
 
 /** @brief [AnimationCrowdVertexAnimationTest] 평소 실행은 처음 청할 때 기다리지 않는다 — 굽는 중에 원본이 사라지거나 군중을 비워도 안전하다 */

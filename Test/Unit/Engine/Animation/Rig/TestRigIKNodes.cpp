@@ -762,6 +762,21 @@ SW_TEST_CASE_F( RigIKTest, StrideScalesAlongTheDirectionOnly )
     SW_EXPECT_FALSE( _instance.setNodeControl( hashed_string( "NoNode" ), hashed_string( "stride_scale" ), 1.0f ) );
 }
 
+// 조절 값의 NaN · 무한대는 거절하고 앞 값을 지킨다. 유한하지만 제곱하면 넘치는 방향은 워핑하지 않는다 — 어느 쪽도 포즈가 NaN 이 되지 않는다.
+SW_TEST_CASE_F( RigIKTest, StrideRejectsNonFiniteControls )
+{
+    SW_REQUIRE_TRUE( load( makeStride() ) );
+    SW_EXPECT_TRUE( _instance.setNodeControl( hashed_string( "Stride" ), hashed_string( "stride_scale" ), 1.25f ) );
+    SW_EXPECT_FALSE( _instance.setNodeControl( hashed_string( "Stride" ), hashed_string( "stride_scale" ), std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_FALSE( _instance.setNodeControl( hashed_string( "Stride" ), hashed_string( "direction_z" ), std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_TRUE( _instance.setNodeControl( hashed_string( "Stride" ), hashed_string( "direction_x" ), 1.0e30f ) );
+    const quaternion swing = quaternion::makeFromAxisAngle( float3{ 1.0f, 0.0f, 0.0f }, -0.3f );
+    setBone( kHipL, _pose.getBoneTransform( kHipL )._translation, swing );
+    const float3 before = position( kFootL );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - before ).getLength(), 0.0f, 1.0e-4f );
+}
+
 // 보폭을 늘려 다리가 닿지 않으면 골반을 내려 닿게 한다. 발 높이는 땅 그대로다.
 SW_TEST_CASE_F( RigIKTest, StrideDropsThePelvisToReach )
 {

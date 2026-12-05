@@ -866,14 +866,14 @@ namespace sw
         else if ( clip != nullptr )
         {
             // 아주 멀면 VAT — 따르는 유닛이 없고 재생 속도가 1 일 때(셰이더는 VAT 시계를 그대로 흘린다).
-            // VAT 는 선형으로 굽는다(`MeshVertexAnimationBaker`) — 듀얼 쿼터니언 유닛은 묶음으로 남는다.
+            // 듀얼 쿼터니언 유닛은 군중이 VAT 를 주지 않아 묶음으로 남는다(VAT 는 선형으로 굽는다).
             // 본을 판정에 쓰는 유닛(`AlwaysTickPoseAndRefreshBones`)은 VAT 로 가지 않는다 — VAT 는 본을 갱신하지 않아 히트 존 · 소켓이 굳는다(묶음은 모델 공간을 준다).
-            const bool bUseVertexAnimation = _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && hasBonesWhenNotRendered() == false &&
-                                             request._playRate == 1.0f && _skinningMethod == SkinningMethod::Linear;
+            const bool bUseVertexAnimation =
+                _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && hasBonesWhenNotRendered() == false && request._playRate == 1.0f;
             if ( bUseVertexAnimation )
             {
                 shared_ptr<Mesh> vertexMesh =
-                    crowd.findVertexAnimationMesh( _skinSourceMesh, _skeleton.snapshot(), clip, request._bAnchorRootMotion == SW_TRUE, getMeshID() );
+                    crowd.findVertexAnimationMesh( _skinSourceMesh, _skeleton.snapshot(), clip, request._bAnchorRootMotion == SW_TRUE, _skinningMethod, getMeshID() );
                 if ( vertexMesh != nullptr )
                 {
                     const bool bEntering = _crowdMode != AnimationCrowdMode::VertexAnimation || _pVertexAnimationClip != clip.get();

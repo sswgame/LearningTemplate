@@ -171,10 +171,11 @@ namespace sw
                 return true;
             }
 
-            bool setControl( const hashed_string& control, float32 value ) override
+            bool applyControl( const hashed_string& control, float32 value ) override
             {
-                const bool bInvalidParentControl = control != hashed_string( "parent" ) || value < 0.0f || static_cast<uint32>( value ) >= _listParent.size();
-                if ( bInvalidParentControl )
+                // 범위는 실수로 먼저 본다 — 2^32 이상을 uint32 로 바꾸면 UB 다.
+                const bool bParentInRange = 0.0f <= value && value < static_cast<float32>( _listParent.size() );
+                if ( control != hashed_string( "parent" ) || bParentInRange == false )
                     return false;
                 const uint32 parent = static_cast<uint32>( value );
                 if ( parent != _activeParent )
@@ -490,13 +491,16 @@ namespace sw
 {
     bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        return registry.registerNode( "CopyTransform", &RigConstraintNodesFactory::createCopyTransform ) &&
-               registry.registerNode( "Position", &RigConstraintNodesFactory::createPosition ) &&
-               registry.registerNode( "Rotation", &RigConstraintNodesFactory::createRotation ) &&
-               registry.registerNode( "ParentSwitch", &RigConstraintNodesFactory::createParentSwitch ) &&
-               registry.registerNode( "Distance", &RigConstraintNodesFactory::createDistance ) &&
-               registry.registerNode( "LimitRotation", &RigConstraintNodesFactory::createLimitRotation ) &&
-               registry.registerNode( "TwistDistribution", &RigConstraintNodesFactory::createTwistDistribution ) &&
-               registry.registerNode( "ScaleBone", &RigConstraintNodesFactory::createScaleBone );
+        static constexpr RigNodeType kArrType[] = {
+            {    "CopyTransform",     &RigConstraintNodesFactory::createCopyTransform},
+            {         "Position",          &RigConstraintNodesFactory::createPosition},
+            {         "Rotation",          &RigConstraintNodesFactory::createRotation},
+            {     "ParentSwitch",      &RigConstraintNodesFactory::createParentSwitch},
+            {         "Distance",          &RigConstraintNodesFactory::createDistance},
+            {    "LimitRotation",     &RigConstraintNodesFactory::createLimitRotation},
+            {"TwistDistribution", &RigConstraintNodesFactory::createTwistDistribution},
+            {        "ScaleBone",         &RigConstraintNodesFactory::createScaleBone},
+        };
+        return registry.registerNodes( kArrType );
     }
 } // namespace sw

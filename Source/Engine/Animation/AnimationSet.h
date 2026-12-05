@@ -86,8 +86,10 @@ namespace sw
         };
         /** @brief 이 에셋 종류입니다(등록은 `AnimationSet.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "AnimationSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
-        /** @brief `set` 사슬의 최대 길이입니다. 넘으면 순환으로 보고 오류입니다(`_base` 사슬은 `DataInheritance` 가 본다). */
+        /** @brief `set` 사슬의 최대 길이입니다. 넘으면 오류입니다(`_base` 사슬은 `DataInheritance` 가 본다). */
         static constexpr uint32 kMaxChainDepth = 8;
+        /** @brief 한 번 읽을 때 `set` 으로 여는 서로 다른 셋 파일의 최대 수입니다. 같은 파일은 한 번만 읽으므로 이 수가 디스크 읽기 상한입니다. */
+        static constexpr uint32 kMaxChainedSets = 64;
 
         /** @brief 이름의 클립 경로입니다(대소문자 무시). 없으면 nullptr 입니다. */
         [[nodiscard]] const string* findClipPath( const hashed_string& name ) const;
@@ -111,12 +113,15 @@ namespace sw
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
 
     private:
+        /** @brief 한 번 읽는 동안 `set` 으로 연 셋들입니다. 같은 파일을 줄마다 다시 읽지 않고, 읽는 중인 파일을 다시 열면 순환으로 멈춘다. */
+        struct ChainLoad;
+
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationSet>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief @p depth 번째 사슬 칸을 읽어 쌓습니다. 틀린 줄에서 멈추면 앞 줄이 남으므로 새 셋에만 부릅니다. */
-        [[nodiscard]] bool parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context );
-        /** @brief 에셋 경로의 셋 파일을 @p depth 번째 사슬 칸으로 읽습니다. */
-        [[nodiscard]] bool loadChained( string_view path, uint32 depth );
+        [[nodiscard]] bool parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain );
+        /** @brief 셋 파일을 @p depth 번째 사슬 칸으로 읽습니다. 이미 읽은 파일은 @p chain 이 쥔 것을 돌려줍니다. 틀리면 nullptr 입니다. */
+        [[nodiscard]] static const AnimationSet* loadChained( string_view path, uint32 depth, ChainLoad& chain );
         /** @brief 정렬을 지키며 한 줄을 넣습니다. */
         void insertEntry( string name, string clipPath );
 

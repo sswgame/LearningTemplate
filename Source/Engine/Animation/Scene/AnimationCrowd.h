@@ -303,10 +303,11 @@ namespace sw
          *        (`MeshVertexAnimationBaker`. 쿠커와 같은 함수입니다). 아직 준비되지 않았거나 베이크하지 못하면 nullptr 입니다 — 유닛은 그동안 묶음 포즈로 그린다.
          * @details 같은 (원본, 클립)을 쓰는 먼 캐릭터가 모두 이 메시 하나를 그려 한 배치가 된다. 읽기 · 베이크(프레임 × 정점)는 워커가 하고 게임 스레드는 끝난 결과만 받는다 —
          *          처음 멀어진 군중이 그 프레임을 멈추지 않는다(언리얼이 준비되지 않은 자원 대신 다음 단계를 그리는 자리). 결정적 실행이면 그 자리에서 끝낸다.
+         * @param skinningMethod 유닛의 스키닝 방식입니다. VAT 는 선형으로 굽으므로 `DualQuaternion` 이면 늘 nullptr 이다(넘어가면 관절 모양이 바뀐다).
          * @param meshPath 스킨 원본의 메시 경로(`.mesh`)입니다. 쿠킹본 이름을 만드는 데 씁니다. 비었으면 베이크만 합니다.
          */
         shared_ptr<Mesh> findVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
-                                                  bool bAnchorRootMotion, string_view meshPath );
+                                                  bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath );
 
         /** @brief 군중 시계(초)입니다. 셰이더로는 접어 보낸다(`getShaderClock`). */
         float64 getClock() const { return _clock; }

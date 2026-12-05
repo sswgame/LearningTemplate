@@ -403,9 +403,9 @@ namespace sw
     }
 
     shared_ptr<Mesh> AnimationCrowd::findVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
-                                                              bool bAnchorRootMotion, string_view meshPath )
+                                                              bool bAnchorRootMotion, SkinningMethod skinningMethod, string_view meshPath )
     {
-        if ( sourceMesh == nullptr || skeleton == nullptr || clip == nullptr )
+        if ( sourceMesh == nullptr || skeleton == nullptr || clip == nullptr || skinningMethod != SkinningMethod::Linear )
             return nullptr;
         AnimationCrowdBucketKey key{};
         key._pSkeleton               = skeleton.get();
@@ -456,7 +456,11 @@ namespace sw
     {
         const unique_ptr<VertexAnimationBake> bake = std::move( inoutEntry._bake );
         if ( bake->_bReady == SW_FALSE )
+        {
+            // 이 조합은 다시 굽지 않는다 — 먼 유닛은 계속 묶음 포즈로 그린다. 까닭은 베이커가 남겼다.
+            SW_LOG_WARNING_ID( "AnimationCrowd.VertexAnimationUnavailable", "Vertex animation for clip '%#' could not be made - distant units keep the shared pose", inoutEntry._clip->getName().c_str() );
             return;
+        }
         inoutEntry._mesh = Mesh::create( MeshCPUAccess::Keep );
         (void)inoutEntry._mesh->setGeometryWithTangents( vector<MeshVertex>( bake->_skinMesh->getCPUView().getVertices() ), vector<uint32>( bake->_skinMesh->getIndices() ) );
         (void)inoutEntry._mesh->setSections( bake->_skinMesh->getSections() );

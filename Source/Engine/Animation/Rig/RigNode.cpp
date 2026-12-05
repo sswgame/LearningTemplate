@@ -263,6 +263,14 @@ namespace sw
     {
     }
 
+    bool RigNode::setControl( const hashed_string& control, float32 value )
+    {
+        // 조절 값은 게임 코드 · 시나리오가 넣는다. NaN 은 범위 비교를 모두 통과해 정수 변환(UB)이나 풀이로 들어가 포즈를 NaN 으로 만든다.
+        if ( MathUtil::isFinite( value ) == false )
+            return false;
+        return applyControl( control, value );
+    }
+
     bool RigNode::parseCommon( RigXMLReader& reader )
     {
         auto [common, bOk] = reader.readProperties<RigNodeCommonParams>(); // 키 · 기본값 · 범위(가중치 0..1, 화면 크기 >= 0)는 RigNodeCommonParams 의 PROPERTY

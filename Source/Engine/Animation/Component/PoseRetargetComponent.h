@@ -62,12 +62,15 @@ namespace sw
         /** @brief 이번 기본 포즈 단계가 원본을 옮겨 쓸지 반환합니다(프로필이 준비되고 원본을 찾을 수 있다). 포즈 접근 선언과 `populateBasePose` 가 같은 판정을 쓴다. 감시 값도 읽는다. */
         bool isRetargeting() const;
 
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
+        void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        /** @brief 워커 단계가 남긴 묶기 실패를 게임 스레드에서 프로필 꺼짐으로 옮깁니다. */
+        void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+
     private:
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
         bool isAnimationActive() const;
         /** @brief 원본을 옮겨 쓸 때(프로필이 준비되고 원본이 있다)만 포즈를 쓴다. 원본이 없거나 프로필이 없으면 이 유닛은 읽기만 하는 작업만 남는다. */
         AnimationPoseAccess getPoseAccess() const;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         /** @brief 같은 오브젝트의 유닛에 붙고, 원본 의존을 맞춥니다. */
         void linkToUnit();
@@ -88,6 +91,7 @@ namespace sw
         SkeletalMeshComponent*                               _pSkeletalMesh;
         const Skeleton*                                      _pBoundSourceSkeleton; ///< 리타기터를 묶은 원본 스켈레톤(정체성만 본다)
         const Skeleton*                                      _pBoundTargetSkeleton;
+        SW_TRANSIENT uint8                                   _bBindFailed; ///< 워커가 쓰고 게임 스레드 마무리가 읽는다. 게임 스레드가 읽는 비트 칸과 같은 바이트에 두면 경쟁이라 따로 둔다
         PROPERTY( Category = "Retarget", DisplayName = "Source From Parent", Tooltip = "Use the parent object's skeletal mesh as the source" )
         uint8                  _bSourceFromParent  : 1;
         SW_TRANSIENT uint8     _bProfileReady      : 1;

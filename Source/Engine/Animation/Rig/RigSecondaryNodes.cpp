@@ -478,7 +478,10 @@ namespace sw
 {
     bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
-        return registry.registerNode( "SpringChain", &RigSecondaryNodesFactory::createSpringChain ) &&
-               registry.registerNode( "PoseDriver", &RigSecondaryNodesFactory::createPoseDriver );
+        static constexpr RigNodeType kArrType[] = {
+            {"SpringChain", &RigSecondaryNodesFactory::createSpringChain},
+            { "PoseDriver",  &RigSecondaryNodesFactory::createPoseDriver},
+        };
+        return registry.registerNodes( kArrType );
     }
 } // namespace sw

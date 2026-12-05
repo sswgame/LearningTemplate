@@ -1,6 +1,7 @@
 // RigAssetTest — 리그 파일(`*.rig.xml`) 읽기: 노드 종류마다의 칸(RigNodeParams.h)과 목록 원소, 모르는 키 · 범위 밖 값 · 모드에 없는 키를 막는지.
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -256,4 +257,18 @@ SW_TEST_CASE( RigAssetTest, RetargetChildSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( pReloaded != nullptr );
     SW_EXPECT_EQUAL( profile.toXML(), pReloaded->toXML() );
     SW_EXPECT_EQUAL( baseID, pReloaded->getBaseID() );
+}
+
+/**
+ * @brief [RigAssetTest] 종류 표에서 한 줄이 거절돼도 뒤 줄은 등록된다 — 거절은 false 로 알리고 엔진 종류가 다 든 레지스트리는 초기화에 성공한다
+ */
+SW_TEST_CASE( RigAssetTest, RejectedNodeTypeDoesNotDropLaterTypes )
+{
+    RigNodeRegistrySubsystem registry;
+    SW_EXPECT_TRUE( registry.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const RigNodeFactory createNothing = []() -> unique_ptr<RigNode> { return nullptr; };
+    const RigNodeType    arrType[]     = { { "TwoBoneIK", createNothing }, { "TestLaterType", createNothing } };
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
+    SW_EXPECT_FALSE( registry.registerNodes( arrType ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( registry.getTypeNames(), hashed_string( "TestLaterType" ) ) );
 }

@@ -3,10 +3,14 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Component/PoseRetargetComponent.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
@@ -70,4 +74,34 @@ SW_TEST_CASE( PoseRetargeterTest, ChainOfOtherBoneCountPairsByChainLength )
     const uint32 hand  = *target.findBoneIndex( hashed_string( "t_hand" ) );
     SW_EXPECT_NEAR( 0.0f, quaternion::getAngleBetween( quaternion::Identity, targetPose.getBoneTransform( lower )._rotation ), 1.0e-3f );                             // 아래팔은 돌지 않는다
     SW_EXPECT_NEAR( 60.0f * MathUtil::kDegreeToRadian, quaternion::getAngleBetween( quaternion::Identity, targetPose.getBoneTransform( hand )._rotation ), 1.0e-3f ); // 꺾임은 손이 받는다
+}
+
+/**
+ * @brief [PoseRetargeterTest] 맞지 않는 프로필은 워커 단계에서 묶기만 실패하고, 프로필을 끄는 일은 게임 스레드 마무리가 한다
+ * @details 워커가 게임 스레드가 읽는 준비 표시(같은 바이트의 비트 칸)를 쓰면 경쟁이다. 단계 뒤에도 마무리 전까지는 판정이 그대로여야 한다.
+ */
+SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
+{
+    shared_ptr<RetargetProfile> pProfile = make_shared<RetargetProfile>();
+    SW_REQUIRE_TRUE( pProfile->loadFromDetachedText( R"(<RetargetProfile translation="None"><root source="root" target="root" /><pelvis source="hips" target="hips" /></RetargetProfile>)",
+                                                     "nohips.retarget.xml" ) );
+    GameObjectManager      manager;
+    GameObject*            pSourceObject = manager.createGameObject( hashed_string( "Source" ) );
+    GameObject*            pTargetObject = manager.createGameObject( hashed_string( "Target" ) );
+    SkeletalMeshComponent* pSource       = pSourceObject->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent* pTarget       = pTargetObject->addComponent<SkeletalMeshComponent>();
+    PoseRetargetComponent* pRetarget     = pTargetObject->addComponent<PoseRetargetComponent>();
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pTarget );
+    SW_REQUIRE_NOT_NULL( pRetarget );
+    pRetarget->setProfile( std::move( pProfile ) );
+    pRetarget->setSource( pSource );
+    SW_REQUIRE_TRUE( pRetarget->isRetargeting() );
+
+    SW_EXPECT_LOG( "PoseRetargeter.RetargetSkeletonNoBone" ); // 암묵 스켈레톤(본 "root" 하나)에 "hips" 가 없다
+    pRetarget->runAnimationPhase( AnimationPhase::BasePose, *pTarget, AnimationFrameContext{} );
+    SW_EXPECT_TRUE( pRetarget->isRetargeting() );
+    SW_EXPECT_LOG( "PoseRetarget.RetargetProfileDoesNot" );
+    pRetarget->finishAnimationFrame( *pTarget );
+    SW_EXPECT_FALSE( pRetarget->isRetargeting() );
 }
