@@ -185,15 +185,14 @@ namespace sw
         if ( _pPackManager == nullptr )
             return false;
 
-        // 패치 목록 서명 — 엔진 설정에 공개 키가 있으면 마운트 전에 신뢰 설정을 건다(키가 있는데 제공자 칸이 비었거나 키가 틀리면 기동을 멈춘다. 서명 없이 패치를 올리지 않는다).
-        // 설정이 없는 채널(스팀)은 서명을 보지 않는다.
-        if ( const EngineConfig* pEngineConfig = engine::findSubsystem<EngineConfig>() )
+        // 서명을 요구하는 채널(`Signed`)은 마운트 전에 신뢰 설정을 건다. 키나 제공자가 없으면 기동을 멈춘다(서명 없이 패치를 올리지 않는다). 스토어 채널은 서명을 보지 않는다.
+        const EngineConfig* pEngineConfig = engine::findSubsystem<EngineConfig>();
+        if ( pEngineConfig != nullptr && pEngineConfig->_patchSignaturePolicy == PatchSignaturePolicy::Signed )
         {
             PackPatchTrust trust;
-            const auto     trustResult = PackPatchTrust::resolve( pEngineConfig->_patchTrustPublicKeyXHex, pEngineConfig->_patchTrustPublicKeyYHex, trust );
-            if ( trustResult == PackPatchTrustResult::Invalid )
+            if ( PackPatchTrust::resolve( pEngineConfig->_patchTrustPublicKeyXHex, pEngineConfig->_patchTrustPublicKeyYHex, trust ) != PackPatchTrustResult::Ready )
                 return false;
-            if ( trustResult == PackPatchTrustResult::Ready && _pPackManager->setPatchTrust( trust ) == false )
+            if ( _pPackManager->setPatchTrust( trust ) == false )
                 return false;
         }
 

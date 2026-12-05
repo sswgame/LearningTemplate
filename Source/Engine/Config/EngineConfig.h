@@ -34,9 +34,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        string _clearColor{}; ///< 백버퍼 클리어 색(공백 또는 쉼표로 구분한 RGBA)
-
         PROPERTY( Min = 1 )
         uint32 _width{}; ///< 클라이언트 영역 너비(픽셀)
 
@@ -122,7 +119,7 @@ namespace sw
         Duration _reopenFirstDelayMs{}; ///< 첫 다시 열기 간격의 위 끝(ms) — 첫 시도는 [0, 이 값] 안이다
 
         PROPERTY( Min = 1 )
-        Duration _reopenMaxDelayMs{}; ///< 다시 열기 간격의 상한(ms) — `_reopenFirstDelayMs` 보다 작으면 오디오 초기화가 실패한다
+        Duration _reopenMaxDelayMs{}; ///< 다시 열기 간격의 상한(ms). `_reopenFirstDelayMs` 이상이어야 한다(`validate`)
 
         /**
          * @brief 디코드한 클립 캐시(`AudioClipCache`)의 예산(MB)입니다. 넘으면 재생 중이 아닌 클립을 가장 오래 안 쓴 것부터 뺀다.
@@ -138,6 +135,13 @@ namespace sw
         /** @brief 한 프레임에 가림을 다시 측정하는 에미터 수입니다(레이 셋씩). 에미터가 더 많으면 프레임마다 돌아가며 잰다. */
         PROPERTY( Required, Min = 1, Max = 1024 )
         uint32 _occlusionChecksPerFrame{};
+
+        /** @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 백오프 상한이 첫 간격보다 작으면 다시 열기 간격이 줄어드는 백오프가 된다. */
+        void validate( ValidationContext& context ) const
+        {
+            if ( _reopenMaxDelayMs < _reopenFirstDelayMs )
+                context.addError( "AudioSettings.ReopenMaxBelowFirst", "_audio reopen max %# ms is below first %# ms", _reopenMaxDelayMs.toMilliseconds(), _reopenFirstDelayMs.toMilliseconds() );
+        }
     };
 } // namespace sw
 
@@ -753,9 +757,20 @@ namespace sw
         PROPERTY()
         RenderScaleAdjusterSettings _autoRenderScale{};
 
-        /** @brief 기본 파이프라인 파일이 계열 안에 있는지 봅니다(`EngineConfig::validate` 가 부른다). */
-        void validateRenderPipeline( ValidationContext& context ) const
+        /**
+         * @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 기본 파이프라인이 계열 안에 있는지, 짝을 이루는 하한 · 상한의 순서.
+         * @details TAA 기록 비율 · 자동 노출 값은 쿠킹 define 으로 셰이더에 그대로 가서(`ShaderCompiler::appendEngineDefines`) 런타임에는 아무도 다시 보지 않는다.
+         */
+        void validate( ValidationContext& context ) const
         {
+            _occlusionCulling.validate( context );
+            _autoRenderScale.validate( context );
+            if ( _taaHistoryWeight < _taaMinHistoryWeight )
+                context.addError( "RenderSettings.TAAMinHistoryAboveMax", "_render._taaMinHistoryWeight %# is above _taaHistoryWeight %#", _taaMinHistoryWeight, _taaHistoryWeight );
+            if ( _autoExposureHighPercent <= _autoExposureLowPercent )
+                context.addError( "RenderSettings.AutoExposurePercentOrder", "_render._autoExposureHighPercent %# must be above _autoExposureLowPercent %#", _autoExposureHighPercent, _autoExposureLowPercent );
+            if ( _autoExposureHistogramLogMax <= _autoExposureHistogramLogMin )
+                context.addError( "RenderSettings.AutoExposureHistogramOrder", "_render auto exposure histogram log max %# must be above min %#", _autoExposureHistogramLogMax, _autoExposureHistogramLogMin );
             const string_view defaultPath = _defaultRenderPipeline.isSet() ? string_view( _defaultRenderPipeline.get() ) : string_view{};
             for ( const DataPath& path : _listRenderPipeline )
             {
@@ -973,6 +988,18 @@ namespace sw
     };
 
     /**
+     * @brief 패치 목록 서명을 요구하는지입니다(`EngineConfig::_patchSignaturePolicy`). 빈 키 칸으로 "서명 없음" 을 뜻하면 키를 빠뜨린 배포가 조용히 서명 확인을 끈다.
+     * @details 스팀처럼 스토어가 무결성을 맡는 채널은 `Unsigned`, 직접 배포 · 핫픽스 채널은 `Signed` 다(언리얼 pak 서명은 프로젝트 설정의 켬 칸과 키가 따로다).
+     */
+    ENUM()
+    enum class PatchSignaturePolicy : uint8
+    {
+        None     = 0, ///< 파일에 값이 없다 — 엔진 설정 읽기 오류다
+        Unsigned = 1, ///< 서명을 보지 않는다. 키 칸은 비어 있어야 한다
+        Signed   = 2, ///< 마운트 전에 패치 목록 서명을 확인한다. 키 칸 둘이 모두 64 자리 16 진이어야 한다
+    };
+
+    /**
      * @struct EngineConfig
      * @brief `Config/Engine/EngineConfig.json` 이 담는 엔진 기동 설정입니다.
      * @details 이 헤더는 형식(타입 · 범위)만 정하고 값은 모두 그 파일에 있습니다(언리얼 `BaseEngine.ini` 와 같은 바탕 층). 그래서 파일은 모든 키를 적고
@@ -1028,8 +1055,11 @@ namespace sw
         PROPERTY( Min = 1 )
         uint32 _dataInheritanceMaxDepth{};
 
+        PROPERTY()
+        PatchSignaturePolicy _patchSignaturePolicy{ PatchSignaturePolicy::None }; ///< 패치 목록 서명을 요구하는지(`None` 이면 엔진 설정 읽기 오류)
+
         /**
-         * @brief 패치 목록 서명 확인용 공개 키(ES256 P-256)의 x 좌표입니다(64 자리 16 진). `_patchTrustPublicKeyYHex` 와 함께 비어 있으면 서명을 요구하지 않습니다(스토어가 무결성을 맡는 채널).
+         * @brief 패치 목록 서명 확인용 공개 키(ES256 P-256)의 x 좌표입니다(64 자리 16 진). `_patchSignaturePolicy` 가 `Signed` 일 때만 적는다.
          * @details 공개 키는 비밀이 아니다. 개인 키는 이 파일에 두지 않고 패치를 만드는 쪽이 `-patch-sign-key <PEM 경로>` 로만 받는다(`PackPatchTrust::resolve`).
          */
         PROPERTY()
@@ -1109,14 +1139,7 @@ namespace sw
          * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigSubsystem::readConfigJSON` 이 부른다.
          * @details 칸 하나의 범위는 `PROPERTY( Min/Max )` 가 보고, 여기는 칸 사이 규칙과 이름 표 대조다. 틀리면 엔진 설정 읽기가 실패해 기동이 멈춘다.
          */
-        void validate( ValidationContext& context ) const
-        {
-            _render._occlusionCulling.validate( context );
-            _render._autoRenderScale.validate( context );
-            _render.validateRenderPipeline( context );
-            _netSendThrottle.validate( context );
-            _memoryBudget.validate( context );
-        }
+        void validate( ValidationContext& context ) const;
 
         SW_SUBSYSTEM_SLOT_CONST( EngineConfig, Required );
     };

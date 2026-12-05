@@ -691,8 +691,8 @@ namespace sw
                     const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
                     for ( const string& domain : listDomain )
                     {
-                        if ( PathText::normalizePath( domain ) == packRoot )
-                            inoutRules.mergeGameRules( packRoot.str(), gameConfig._cookRules );
+                        if ( PathText::normalizePath( domain ) == packRoot && inoutRules.mergeGameRules( packRoot.str(), gameConfig._cookRules ) == false )
+                            return false;
                     }
                 }
                 return true;

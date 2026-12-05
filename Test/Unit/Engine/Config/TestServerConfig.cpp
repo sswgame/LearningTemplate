@@ -89,3 +89,39 @@ SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
         SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ), pOldKey );
     }
 }
+
+namespace
+{
+    /** @brief 칸 하나는 범위 안이지만 서버가 열 수 없는 설정 — 기동 때만 지던 규칙이다. */
+    struct InvalidServerConfig
+    {
+        const utf8* _pJSON; ///< 정책 칸 뒤에 붙일 JSON 칸
+        const utf8* _pExpectedID;
+    };
+
+    const InvalidServerConfig kArrInvalidServerConfig[] = {
+        {                                      R"("_listenAddress": "game.example")",       "ServerConfig.ListenAddressInvalid"},
+        {                                        R"("_listenAddress": "10.0.0.5")",   "ServerConfig.ListenAddressNotBindable"},
+        {         R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")",   "ServerConfig.AdminListenAddressPublic"},
+        {                    R"("_gamePort": 0, "_gamePortShardCount": 4)",        "ServerConfig.ShardsNeedFixedPort"},
+        {                 R"("_gamePort": 65534, "_gamePortShardCount": 4)",        "ServerConfig.ShardsPastPortRange"},
+        {                                         R"("_gameStreamPort": 7778)",        "ServerConfig.StreamLimitsMissing"},
+        {R"("_listGameStreamTrustedProxy": [ "proxy.example" ])",        "ServerConfig.TrustedProxyInvalid"},
+    };
+} // namespace
+
+/**
+ * @brief [ServerConfigTest] 서버가 열 수 없는 설정은 읽기가 거절한다 — `--check-config` 가 "ok" 라 한 설정이 기동(`makeServerParams`)에서 지지 않는다
+ * @details 검사가 `ServerConfig::validate` 하나라 읽기 · `--check-config` · 게임 세션이 같은 규칙을 지난다. 변이: 규칙 하나를 빼면 그 줄이 진다.
+ */
+SW_TEST_CASE_EACH( ServerConfigTest, InvalidConfigIsRejectedAtRead, kArrInvalidServerConfig )
+{
+    sw::string json = "{ ";
+    json += kPolicyJSON;
+    json += ", ";
+    json += param._pJSON;
+    json += " }";
+    SW_EXPECT_LOG( param._pExpectedID );
+    sw::ConfigSubsystem manager;
+    SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ), param._pJSON );
+}

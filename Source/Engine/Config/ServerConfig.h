@@ -21,6 +21,8 @@
 
 namespace sw
 {
+    class ValidationContext;
+
     /**
      * @brief 영속 저장소 하나입니다 — 온라인 설정의 `_storeName` 이 `ServerConfig::_mapStore` 의 키로 하나를 고르고 그 서버의 모든 키트가 나눠 씁니다(키트별 저장소가 아닙니다).
      * @details 드라이버는 필수입니다. 프로세스 안 저장소도 `memory` 라고 적습니다 — 항목을 빠뜨린 운영 서버가 재시작에 데이터를 잃는 저장소로 조용히 뜨지 않게 합니다(Nakama `database.address` 와 같은 자리, 기억에 의존).
@@ -296,5 +298,12 @@ namespace sw
         /** @brief 메모리 캐시 표입니다. 키는 온라인 설정의 `_cacheName` 이 고르는 이름이다(`_mapStore` 와 같은 까닭으로 표다). */
         PROPERTY()
         map<string, ServerCacheEntry> _mapCache{};
+
+        /**
+         * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
+         * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`GameNetSessionSubsystem::makeServerParams`)도
+         *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
+         */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

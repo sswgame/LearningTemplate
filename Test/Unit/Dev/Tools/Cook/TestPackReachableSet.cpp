@@ -628,7 +628,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     body._field                 = "body"; // 엔진 칸과 같은 이름
     body._kind                  = "preset";
 
-    rules.mergeGameRules( "game/x/", game );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x/", game ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
     const PackAlwaysCookRule& engineMaps = rules._listAlwaysCook[0];
     SW_EXPECT_TRUE( engineMaps._scope.isApplicableTo( "game/y/maps/a.scene.xml" ) );
@@ -642,9 +642,16 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     SW_EXPECT_EQUAL( string( "_listVillagerPreset" ), rules._listEntryIDField[2]._field );
     SW_EXPECT_EQUAL( string( "preset" ), rules._listEntryIDField[3]._kind );
 
-    rules.mergeGameRules( "game/x", game ); // 같은 게임을 다시 합쳐도 늘지 않는다
+    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", game ) ); // 같은 게임을 다시 합쳐도 늘지 않는다
     SW_EXPECT_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
     SW_EXPECT_EQUAL( size_t( 4 ), rules._listEntryIDField.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rules._listAlwaysCook[0]._scope._listExcludedPackRoot.size() ); // 엔진 규칙이 물러날 팩도 한 번만 든다
+    SW_EXPECT_EQUAL( size_t( 1 ), rules._listEntryIDField[1]._scope._listExcludedPackRoot.size() );
+
+    // 빈 루트는 패턴을 `/models/**` 로 만들고 엔진 규칙을 모든 팩에서 물린다 — 합치지 않고 거절한다.
+    SW_EXPECT_LOG( "PackCookRules.EmptyGamePackRoot" );
+    SW_EXPECT_FALSE( rules.mergeGameRules( "", game ) );
+    SW_EXPECT_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
 }
 
 /**
@@ -671,7 +678,7 @@ SW_TEST_CASE( PackReachabilityTest, OverriddenEngineRuleStillAppliesToOtherPacks
     PackAlwaysCookRule& levels = gameX._listAlwaysCook.emplace_back();
     levels._name               = "Maps";
     levels._listPattern.push_back( "levels/**" );
-    rules.mergeGameRules( "game/x", gameX );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
@@ -700,7 +707,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
     PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
     models._name               = "UnitModels_JoinedFromName";
     models._listPattern.push_back( "models/**" );
-    rules.mergeGameRules( "game/x", gameX );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
@@ -734,7 +741,7 @@ SW_TEST_CASE( PackReachabilityTest, GameExcludePatternKeepsUnreachedSharedImport
     models._name               = "UnitModels_JoinedFromName";
     models._listPattern.push_back( "models/**" );
     models._listExcludePattern.push_back( "models/_shared/**" );
-    rules.mergeGameRules( "game/x", gameX );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );

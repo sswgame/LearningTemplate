@@ -13,6 +13,8 @@
 
 namespace sw
 {
+    class ValidationContext;
+
     /**
      * @struct InputSettings
      * @brief 입력 판정 문턱입니다(모든 칸이 필수). 빠진 칸은 엔진 설정 읽기 오류다.
@@ -60,5 +62,11 @@ namespace sw
         float32 _uiStickNavigateMagnitude{ 0.0f };
         PROPERTY( Required, Min = 0.01, Max = 1.0, Tooltip = "Stick tilt below which a stick consumed by UI counts as released and reaches the game again" )
         float32 _uiStickReleaseMagnitude{ 0.0f };
+
+        /**
+         * @brief 짝을 이루는 문턱의 순서를 봅니다(`EngineConfig::validate` 가 부른다). 칸 하나의 범위는 `PROPERTY( Min/Max )` 가 본다.
+         * @details 뗌 문턱이 누름 문턱 이상이면 같은 기울기에서 누름 · 뗌이 틱마다 번갈아 난다(이력 폭 없음). 트리거 누름 문턱이 데드존 이하면 쉬는 잡음이 누름이 된다.
+         */
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

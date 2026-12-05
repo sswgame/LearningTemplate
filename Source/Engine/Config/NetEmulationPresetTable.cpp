@@ -74,12 +74,8 @@ namespace sw
     string NetEmulationPresetTable::makePresetNames() const
     {
         string names;
-        for ( const NetEmulationPresetDef& preset : _listPreset )
-        {
-            if ( names.empty() == false )
-                names += ", ";
-            names += preset._name;
-        }
+        StringUtil::appendJoined( names, _listPreset, ", ", []( const NetEmulationPresetDef& preset ) -> const string&
+        { return preset._name; } );
         return names;
     }
 } // namespace sw

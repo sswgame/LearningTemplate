@@ -37,6 +37,7 @@
 #include "Foundation/Network/Transport/UDPNetTransport.h"
 #include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
 
@@ -291,6 +292,8 @@ namespace sw
     bool GameNetSessionSubsystem::makeServerParams( const ServerConfig& config, GameNetSessionParams& outParams )
     {
         outParams = GameNetSessionParams{};
+        if ( ValidationContext::validateAndReport( config, "Server config" ) == false )
+            return false; // 설정 읽기와 같은 검사다 — 읽기를 거치지 않고 만든 설정(테스트 · 도구)도 같은 규칙을 지난다
         NetAddress listenAddress;
         if ( NetAddress::parse( config._listenAddress, 0, listenAddress ) == false )
         {
