@@ -18,21 +18,21 @@ SW_TEST_CASE( NetChallengeTest, SameSeedGivesSameSaltsAndTokens )
 {
     NetChallenge first;
     NetChallenge second;
-    first.initialize( 1234 );
-    second.initialize( 1234 );
+    SW_REQUIRE_TRUE( first.initialize( 1234, true ) );
+    SW_REQUIRE_TRUE( second.initialize( 1234, true ) );
     const NetAddress address = NetAddress::makeLoopback( 4000 );
     SW_EXPECT_EQUAL( first.makeToken( address, 77, kStart + Duration::fromSeconds( 1 ) ), second.makeToken( address, 77, kStart + Duration::fromSeconds( 1 ) ) );
     SW_EXPECT_EQUAL( first.nextSalt(), second.nextSalt() );
 
     NetChallenge other;
-    other.initialize( 4321 );
+    SW_REQUIRE_TRUE( other.initialize( 4321, true ) );
     SW_EXPECT_TRUE( other.makeToken( address, 77, kStart + Duration::fromSeconds( 1 ) ) != first.makeToken( address, 77, kStart + Duration::fromSeconds( 1 ) ) ); // 비밀 키가 다르다
 }
 
 SW_TEST_CASE( NetChallengeTest, TokenIsBoundToAddressSaltAndWindow )
 {
     NetChallenge challenge;
-    challenge.initialize( 99 );
+    SW_REQUIRE_TRUE( challenge.initialize( 99, true ) );
     const NetAddress           address = NetAddress::makeLoopback( 4000 );
     const MonotonicNanoseconds now     = kStart + Duration::fromSeconds( 12 );
     const uint64               token   = challenge.makeToken( address, 5, now );
@@ -52,8 +52,8 @@ SW_TEST_CASE( NetChallengeTest, ZeroSeedDrawsAnUnpredictableSecret )
 {
     NetChallenge first;
     NetChallenge second;
-    first.initialize( 0 );
-    second.initialize( 0 );
+    SW_REQUIRE_TRUE( first.initialize( 0, true ) );
+    SW_REQUIRE_TRUE( second.initialize( 0, true ) );
     const NetAddress address = NetAddress::makeLoopback( 4000 );
     SW_EXPECT_TRUE( first.makeToken( address, 1, kStart ) != second.makeToken( address, 1, kStart ) );
 }
@@ -64,7 +64,7 @@ SW_TEST_CASE( NetChallengeTest, ZeroSeedDrawsAnUnpredictableSecret )
 SW_TEST_CASE( NetChallengeTest, TokenIsBoundToTheWholeIpv6Address )
 {
     NetChallenge challenge;
-    challenge.initialize( 99 );
+    SW_REQUIRE_TRUE( challenge.initialize( 99, true ) );
     constexpr uint8  kArrHost[NetAddress::kByteCount]      = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01 };
     constexpr uint8  kArrNeighbour[NetAddress::kByteCount] = { 0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02 };
     const NetAddress address                               = NetAddress::makeIpv6( kArrHost, 4000 );
