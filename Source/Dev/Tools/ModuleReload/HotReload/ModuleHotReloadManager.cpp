@@ -177,6 +177,7 @@ namespace sw
         , _buildFinished{ MonotonicNanoseconds::min() }
         , _openMode{ openMode }
         , _completedReloadCount{ 0 }
+        , _finishedReloadCount{ 0 }
         , _bReloadGraphBroken{ SW_FALSE }
         , _bBuildMarkerPending{ SW_FALSE }
         , _bModuleFolderChanged{ SW_FALSE }
@@ -1158,6 +1159,7 @@ namespace sw
         _buildFinished                             = MonotonicNanoseconds::min();
         if ( runCascade( listSubgraphName ) == false )
             return;
+        ++_finishedReloadCount;
         HotReloadTrackerSubsystem* const pTracker = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<HotReloadTrackerSubsystem>() : nullptr;
         if ( pTracker == nullptr )
             return;

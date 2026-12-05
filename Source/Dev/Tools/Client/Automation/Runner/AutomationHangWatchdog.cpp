@@ -41,7 +41,7 @@ namespace sw
         {
             /** @brief 감시 스레드가 시한을 다시 보는 간격입니다. 합류가 이만큼 늦을 수 있다. */
             static constexpr Duration kPoll = Duration::fromMilliseconds( 10 );
-            /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프해도 넉넉하다. */
+            /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프한 크기를 잡는다. 모자라면 `format` 이 0 을 내고 보고를 쓰지 않는다. */
             static constexpr uint32 kReportCapacity = 8192;
             /** @brief 스냅샷이 게임 스레드의 갱신과 겹칠 때 다시 읽는 횟수입니다. 다 겹치면 빈 값으로 보고한다. */
             static constexpr uint32 kMaxSnapshotReadAttempts = 64;
@@ -142,9 +142,14 @@ namespace sw
         }
         report.endItem();
         report.finish();
-        // 실행기 보고(`AutomationReportWriter`)처럼 줄바꿈으로 끝낸다. 넘쳐 잘렸으면 덧붙이지 않는다.
+        if ( writer.isComplete() == false )
+        {
+            pOutText[0] = '\0';
+            return 0;
+        }
+        // 실행기 보고(`AutomationReportWriter`)처럼 줄바꿈으로 끝낸다.
         uint32 length = static_cast<uint32>( writer.getWrittenSize() );
-        if ( writer.isComplete() && length + 1 < capacity )
+        if ( length + 1 < capacity )
         {
             pOutText[length++] = '\n';
             pOutText[length]   = '\0';
@@ -221,7 +226,9 @@ namespace sw
             payload = AutomationHangPayload{}; // 한 번도 쓰지 못했거나 갱신 도중에 멈췄다 — 빈 값으로 쓴다
         utf8         arrReport[Internal::kReportCapacity]{};
         const uint32 length = AutomationHangPayload::format( payload, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
-        if ( payload._reportPath[0] != '\0' )
+        if ( length == 0 )
+            (void)std::fputs( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n", stderr );
+        else if ( payload._reportPath[0] != '\0' )
             (void)FileUtil::writeCrashFile( payload._reportPath, arrReport, length ); // 행 경로 — 못 써도 문맥 · 덤프를 이어 남긴다
         // 크래시와 같은 할당 없는 기록 — 컨텍스트 파일(`Scenario` 키)과 빵부스러기 파일.
         if ( _settings._pCrashHandler != nullptr )
