@@ -21,7 +21,10 @@
 namespace sw
 {
     class Duration;
-    struct Countdown;
+    struct GameClockTag;
+    template <typename TClockTag>
+    struct CountdownT;
+    using Countdown = CountdownT<GameClockTag>;
     struct DeterministicRandom32;
     struct FixedStepTimer;
     struct FormatDesc;

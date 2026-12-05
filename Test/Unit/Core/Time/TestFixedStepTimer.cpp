@@ -6,6 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
 #include <type_traits>
 
 using namespace sw;
@@ -44,9 +45,40 @@ SW_TEST_CASE( FixedStepTimerTest, LongFrameIsClampedAndBadDeltaIgnored )
     SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ) ); // 다음 프레임은 평소대로 — 따라잡지 않는다
 
     SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ -1.0f } ) );
+    // NaN 시간 길이는 `GameSeconds` 를 만들 때 멈춘다. 맨 float 인 배속만 여기서 거른다.
     const float32 notANumber = std::numeric_limits<float32>::quiet_NaN();
-    SW_EXPECT_EQUAL( 0, timer.consume( GameSeconds{ notANumber } ) );
+    SW_EXPECT_EQUAL( 0, timer.consumeScaled( GameSeconds{ 0.01f }, notANumber, 8 ) );
     SW_EXPECT_TRUE( timer.getAlpha() < 1.0f ); // NaN 이 누적기에 들어가지 않았다
+}
+
+/**
+ * @brief [FixedStepTimerTest] 배속 걸음은 한 번에 상한까지만 내고 남은 밀림은 버린다. 배속에는 위 끝이 없어 상한이 없으면 1e9 배속이 한 프레임을 끝없이 돌린다
+ */
+SW_TEST_CASE( FixedStepTimerTest, ScaledStepsStopAtTheCapAndDropTheRest )
+{
+    FixedStepTimer timer( 0.01f, 0.04f );
+    SW_EXPECT_EQUAL( 8, timer.consumeScaled( GameSeconds{ 0.04f }, 2.0f, 16 ) ); // 상한 아래면 배속만큼
+    SW_EXPECT_EQUAL( 16, timer.consumeScaled( GameSeconds{ 0.04f }, 1.0e9f, 16 ) );
+    SW_EXPECT_NEAR( 0.0f, timer.getAlpha(), 1.0e-6f ); // 남은 밀림은 다음 프레임으로 넘기지 않는다
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ) );
+}
+
+/**
+ * @brief [FixedStepTimerTest] 쌓인 시간은 0 이상 · 한 스텝과 한 프레임 상한 가운데 큰 것까지만 되돌리고, 거절하면 값을 둔다. 스텝을 바꿔도 쌓인 시간은 남는다
+ */
+SW_TEST_CASE( FixedStepTimerTest, RestoreAccumulatorRefusesOutOfRangeAndConfigureKeepsIt )
+{
+    FixedStepTimer timer( 0.05f, 0.25f );
+    SW_REQUIRE_TRUE( timer.restoreAccumulator( 0.03f ) );
+    SW_EXPECT_FALSE( timer.restoreAccumulator( -0.01f ) );
+    SW_EXPECT_FALSE( timer.restoreAccumulator( 0.26f ) );
+    SW_EXPECT_FALSE( timer.restoreAccumulator( std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
+
+    timer.configure( 0.02f, 0.1f );
+    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
+    SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.001f } ) ); // 0.031 → 한 걸음(0.02), 0.011 남음
+    SW_EXPECT_NEAR( 0.02f, timer.getStep().count(), 1.0e-7f );
 }
 
 /**

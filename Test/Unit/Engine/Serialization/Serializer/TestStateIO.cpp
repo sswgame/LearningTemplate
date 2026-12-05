@@ -4,6 +4,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -33,14 +34,15 @@ SW_TEST_CASE( StateIOTest, StepTimerRefusesAccumulatorPastOneFrame )
     };
     sw::FixedStepTimer timer( 0.05f, 0.25f );
     SW_REQUIRE_TRUE( readCrafted( 0.03f, timer ) );
-    SW_EXPECT_NEAR( 0.03f, timer._accumulator, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
     SW_EXPECT_TRUE( readCrafted( 0.2f, timer ) ); // 걸음을 줄인 핫 리로드는 그대로 읽힌다
     SW_EXPECT_TRUE( readCrafted( 0.03f, timer ) );
 
     SW_EXPECT_FALSE( readCrafted( -0.1f, timer ) );
     SW_EXPECT_FALSE( readCrafted( 0.26f, timer ) );
     SW_EXPECT_FALSE( readCrafted( 1.0e30f, timer ) );
-    SW_EXPECT_NEAR( 0.03f, timer._accumulator, 1.0e-6f );
+    SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), timer ) );
+    SW_EXPECT_NEAR( 0.03f, timer.getAccumulator(), 1.0e-6f );
 
     sw::FixedStepTimer longStep( 2.0f, 0.25f ); // 걸음이 한 프레임 상한보다 길면 걸음까지 찬다
     SW_EXPECT_TRUE( readCrafted( 1.5f, longStep ) );
@@ -66,6 +68,7 @@ SW_TEST_CASE( StateIOTest, RateAccumulatorRefusesWholeAmounts )
     SW_EXPECT_FALSE( readCrafted( -0.1f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0e30f, accumulator ) );
+    SW_EXPECT_FALSE( readCrafted( std::numeric_limits<float32>::quiet_NaN(), accumulator ) ); // 범위 밖 비교(f < 0 || 1 <= f)는 NaN 을 통과시켰다
     SW_EXPECT_NEAR( 0.5f, accumulator.getFraction(), 1.0e-6f );
 }
 
@@ -108,6 +111,33 @@ SW_TEST_CASE( StateIOTest, IDAllocatorRoundTripsNextID )
         SW_EXPECT_FALSE( io.isOk() );
     }
     SW_EXPECT_EQUAL( 5u, kept.getNextValue() );
+}
+
+/** @brief [StateIOTest] 걸음 수는 uint64 한 칸으로 놓이고 uint64 끝까지 그대로 왕복한다. 리플렉션 상태 칸도 같은 코덱을 찾는다 */
+SW_TEST_CASE( StateIOTest, StepCountRoundTripsTicks )
+{
+    struct MatchStepTag;
+    using MatchStep = sw::StepCount<MatchStepTag>;
+    static_assert( sw::StateIO::findStateValue<MatchStep>() != nullptr, "리플렉션 상태 칸이 StepCount 코덱을 찾아야 한다" );
+
+    for ( const uint64 ticks : { uint64{ 0 }, uint64{ 216000 }, std::numeric_limits<uint64>::max() } )
+    {
+        MatchStep   saved{ ticks };
+        sw::Archive written;
+        {
+            sw::StateIO io( written );
+            io.value( saved );
+        }
+        SW_EXPECT_EQUAL( sizeof( uint64 ), written.getSize() );
+        sw::Archive reading( written.getData(), written.getSize() );
+        MatchStep   restored;
+        {
+            sw::StateIO io( reading );
+            io.value( restored );
+            SW_REQUIRE_TRUE( io.isOk() );
+        }
+        SW_EXPECT_TRUE( saved == restored );
+    }
 }
 
 /**

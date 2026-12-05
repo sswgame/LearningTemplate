@@ -358,19 +358,14 @@ namespace sw
 
     void StateIO::writeStepTimer( Archive& outArchive, const FixedStepTimer& timer )
     {
-        outArchive << timer._accumulator;
+        outArchive << timer.getAccumulator();
     }
 
     bool StateIO::readStepTimer( Archive& archive, FixedStepTimer& inoutTimer )
     {
         float32 accumulator = 0.0f;
         archive >> accumulator;
-        // 터무니없는 값은 `consume` 의 빼기가 float 정밀도에 먹혀 끝나지 않는다(1e30 - 걸음 == 1e30). 한 프레임이 받는 시간까지만 받는다 — 걸음을 조정한 핫 리로드는 그대로 읽힌다.
-        const float32 maxAccumulator = inoutTimer._step > inoutTimer._maxFrameTime ? inoutTimer._step : inoutTimer._maxFrameTime;
-        if ( archive.isError() || accumulator < 0.0f || accumulator > maxAccumulator )
-            return false;
-        inoutTimer._accumulator = accumulator;
-        return true;
+        return archive.isError() == false && inoutTimer.restoreAccumulator( accumulator );
     }
 
     void StateIO::writeCountdown( Archive& outArchive, const Countdown& countdown )
@@ -398,7 +393,7 @@ namespace sw
     {
         float32 fraction = 0.0f;
         archive >> fraction;
-        // 정수가 된 몫은 그때그때 빼 간다. 터무니없는 값은 `takeOne` 고리가 끝나지 않고(1e30 - 1 == 1e30), NaN 은 `takeWhole` 의 정수 변환이 정의되지 않는다 — 비교를 참으로 적어 NaN 도 거절한다.
+        // 정수가 된 몫은 그때그때 빼 간다. 터무니없는 값은 `takeOne` 고리가 끝나지 않는다(1e30 - 1 == 1e30). NaN 은 비교가 모두 거짓이라 범위 안쪽 비교로 거른다.
         if ( archive.isError() || ( 0.0f <= fraction && fraction < 1.0f ) == false )
             return false;
         outAccumulator._fraction = fraction;

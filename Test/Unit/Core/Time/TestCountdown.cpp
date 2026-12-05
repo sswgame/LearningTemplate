@@ -17,6 +17,31 @@ static_assert( std::is_invocable_v<decltype( &Countdown::start ), Countdown&, fl
 static_assert( std::is_invocable_v<decltype( &RealCountdown::update ), RealCountdown&, RealSeconds> && std::is_invocable_v<decltype( &RealCountdown::update ), RealCountdown&, GameSeconds> == false &&
                    std::is_invocable_v<decltype( &RealCountdown::update ), RealCountdown&, float32> == false,
                "a real-time countdown takes only real time" );
+// 두 판은 한 몸통에 시계 꼬리표만 다르다. 서로 바뀌지 않으므로 실제 시간 판 안에서 게임 시간으로 바꿔 흘리는 길이 없다.
+static_assert( std::is_same_v<Countdown, CountdownT<GameClockTag>> && std::is_same_v<RealCountdown, CountdownT<RealClockTag>>, "one body, the clock is the tag" );
+static_assert( std::is_convertible_v<Countdown, RealCountdown> == false && std::is_convertible_v<RealCountdown, Countdown> == false, "game and real countdowns must not mix" );
+
+/**
+ * @brief [CountdownTest] 진행률은 부르는 쪽이 넘긴 전체 길이에서 지난 비율이다. 막 걸면 0, 끝나면 1, 전체보다 길게 남으면 0 이다
+ * @details 전체 길이는 정의가 가진 사실이라 남은 시간 칸에 함께 들지 않는다(상태 바이트는 `_remaining` 하나 그대로).
+ */
+SW_TEST_CASE( CountdownTest, ProgressIsElapsedShareOfTheGivenTotal )
+{
+    static_assert( sizeof( Countdown ) == sizeof( float32 ), "a countdown carries only the remaining time" );
+    const Duration total = Duration::fromSeconds( 4 );
+    Countdown      build( total );
+    SW_EXPECT_NEAR( 0.0f, build.getProgress( total ), 1.0e-6f );
+    (void)build.update( GameSeconds{ 1.0f } );
+    SW_EXPECT_NEAR( 0.25f, build.getProgress( total ), 1.0e-6f );
+    SW_EXPECT_TRUE( build.update( GameSeconds{ 3.5f } ) );
+    SW_EXPECT_NEAR( 1.0f, build.getProgress( total ), 1.0e-6f ); // 늦음(음수)은 1 을 넘기지 않는다
+    build.start( Duration::fromSeconds( 8 ) );
+    SW_EXPECT_NEAR( 0.0f, build.getProgress( total ), 1.0e-6f );
+
+    RealCountdown fade( Duration::fromSeconds( 2 ) );
+    (void)fade.update( RealSeconds{ 0.5f } );
+    SW_EXPECT_NEAR( 0.25f, fade.getProgress( Duration::fromSeconds( 2 ) ), 1.0e-6f );
+}
 
 /**
  * @brief [CountdownTest] `updateRepeatCount` 는 한 걸음에 밀린 간격 수만큼(상한까지) 내고, 상한을 넘은 밀림은 버린다

@@ -177,8 +177,6 @@ namespace
             resource.setValue( "gold", _gold );
             resource.writeState( written );
 
-            sw::FixedStepTimer timer( 0.5f, 1.0f );
-            timer._accumulator = _accumulator;
             written << 0.0f;
             written << _commanderHealth;
             sw::StateIO::writeCountdown( written, sw::Countdown{} );
@@ -192,7 +190,7 @@ namespace
             written << _moveAxis;
             written << _facing;
             written << _commanderAlive;
-            sw::StateIO::writeStepTimer( written, timer );
+            written << _accumulator; // 걸음 타이머 칸(`StateIO::writeStepTimer` 와 같은 float 하나) — 거절할 값(음수)도 쓰려고 타이머를 거치지 않는다
             // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::ConquestSimulation    reflected;
             const sw::TypeInfo* const pType                                                   = sw::ConquestSimulation::StaticType();

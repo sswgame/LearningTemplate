@@ -9,6 +9,7 @@
  *          `Duration`(정수 나노초, 벽시계 경과 · 시한)과 합치지 않는다. 게임 시간은 배율을 곱한 float 이고, 시뮬레이션 상태 바이트와 되감기가 그 float 를 그대로 적는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
 #include <type_traits>
@@ -19,14 +20,35 @@ namespace sw
     struct RealClockTag;
     struct StepClockTag;
 
-    /** @brief 시계 꼬리표가 붙은 초 길이입니다. 직접 쓰지 않고 아래 별칭을 씁니다. */
+    namespace TimeSecondsInternal
+    {
+        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
+        [[noreturn]] inline void reportNotFinite( float32 seconds ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "TimeSeconds: a time length must be finite (got %f)", static_cast<float64>( seconds ) );
+        }
+
+        /** @brief @p seconds 가 유한하면 그대로 돌려주고, NaN · 무한이면 멈춥니다. NaN · 무한에서는 `x - x` 가 NaN 이라 0 과 같지 않다. */
+        constexpr float32 requireFinite( float32 seconds ) noexcept
+        {
+            if ( ( seconds - seconds == 0.0f ) == false )
+                reportNotFinite( seconds );
+            return seconds;
+        }
+    } // namespace TimeSecondsInternal
+
+    /**
+     * @brief 시계 꼬리표가 붙은 초 길이입니다. 직접 쓰지 않고 아래 별칭을 씁니다.
+     * @details 값은 늘 유한하다. 만들 때와 더하고 뺄 때 NaN · 무한이면 멈춘다 — NaN 하나가 쿨다운 · 누적기 칸에 들어가면 그 칸은 비교가 모두 거짓이라 영영 끝나지 않고,
+     *          락스텝 상태 바이트와 체크섬에 그대로 실린다. 시간을 받는 모든 칸(`Countdown` · `FixedStepTimer`)이 이 형식으로만 받으므로 입구는 여기 한 곳이다.
+     */
     template <typename TClockTag>
     class TimeSeconds
     {
     public:
         constexpr TimeSeconds() noexcept = default;
         constexpr explicit TimeSeconds( float32 seconds ) noexcept
-            : _seconds{ seconds }
+            : _seconds{ TimeSecondsInternal::requireFinite( seconds ) }
         {
         }
         /**
@@ -51,12 +73,12 @@ namespace sw
         friend constexpr float32 operator/( TimeSeconds left, TimeSeconds right ) noexcept { return left._seconds / right._seconds; }
         constexpr TimeSeconds&   operator+=( TimeSeconds other ) noexcept
         {
-            _seconds += other._seconds;
+            _seconds = TimeSecondsInternal::requireFinite( _seconds + other._seconds );
             return *this;
         }
         constexpr TimeSeconds& operator-=( TimeSeconds other ) noexcept
         {
-            _seconds -= other._seconds;
+            _seconds = TimeSecondsInternal::requireFinite( _seconds - other._seconds );
             return *this;
         }
         friend constexpr bool operator==( TimeSeconds left, TimeSeconds right ) noexcept { return left._seconds == right._seconds; }

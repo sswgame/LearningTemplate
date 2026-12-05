@@ -491,7 +491,8 @@ namespace sw
             repaintGrid();
             _landRevision = _land.getRevision();
         }
-        const int32 stepCount = _stepTimer.consumeScaled( frameTime, timeScale );
+        constexpr int32 kMaxStepsPerFrame = 256; // 배속 상한 × 한 프레임 상한(0.25 초)이 내는 걸음의 몇 배다. 배속 값이 깨져도 한 프레임이 끝없이 돌지 않게 자른다
+        const int32     stepCount         = _stepTimer.consumeScaled( frameTime, timeScale, kMaxStepsPerFrame );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepFixed( _stepTimer.getStep() );

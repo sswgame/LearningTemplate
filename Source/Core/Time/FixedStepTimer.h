@@ -7,17 +7,30 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include <limits>
+
 namespace sw
 {
+    namespace FixedStepTimerInternal
+    {
+        /** @brief constexpr 가 아니라 상수 평가 중에 닿으면 컴파일 오류가 되고, 런타임에 닿으면 멈춘다. */
+        [[noreturn]] inline void reportInvalidPolicy( float32 step, float32 maxFrameTime ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "FixedStepTimer needs a positive step and frame limit (step %f, frame limit %f)", static_cast<float64>( step ), static_cast<float64>( maxFrameTime ) );
+        }
+    } // namespace FixedStepTimerInternal
+
     /**
      * @struct FixedStepTimer
-     * @brief 프레임 시간을 쌓아 `_step` 이 찰 때마다 한 스텝을 냅니다. 한 프레임에 받는 시간은 `_maxFrameTime` 에서 잘라, 디버거 정지 · 로딩 히치가 수천
+     * @brief 프레임 시간을 쌓아 한 스텝이 찰 때마다 한 스텝을 냅니다. 한 프레임에 받는 시간은 한 프레임 상한에서 잘라, 디버거 정지 · 로딩 히치가 수천
      *        스텝이 되거나 따라잡느라 다음 프레임이 더 길어지는 악순환을 막습니다(그 순간은 느리게 흐른다).
-     * @details 화면은 마지막 두 스텝 사이를 `getAlpha()` 로 보간해 그립니다(유니티 Rigidbody interpolation). 상태 바이트는 `_accumulator` 를 그대로 적습니다.
+     * @details 화면은 마지막 두 스텝 사이를 `getAlpha()` 로 보간해 그립니다(유니티 Rigidbody interpolation). 상태 바이트는 쌓인 시간(`getAccumulator`)을 그대로 적습니다.
+     *          칸은 비공개다. 스텝 · 상한은 생성자와 `configure` 만 바꾸고, 0 이하 · NaN 이면 멈춘다(0 스텝은 `getAlpha` 의 0 나눔이고, 폴백 값은 설정 오류를 숨긴다).
      * @code
      *     const int32 stepCount = _timer.consume( deltaTime ); // deltaTime 은 GameSeconds
      *     for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
@@ -26,48 +39,38 @@ namespace sw
      */
     struct FixedStepTimer
     {
-        float32 _step{ constant::time::kDefaultFixedStepSeconds };
-        float32 _maxFrameTime{ constant::time::kDefaultMaxFrameSeconds };
-        float32 _accumulator{ 0.0f };
-
         constexpr FixedStepTimer() = default;
         constexpr FixedStepTimer( float32 step, float32 maxFrameTime )
-            : _step{ step > 0.0f ? step : constant::time::kDefaultFixedStepSeconds }
+            : _step{ step }
             , _maxFrameTime{ maxFrameTime }
             , _accumulator{ 0.0f }
         {
+            requireValidPolicy( step, maxFrameTime );
+        }
+
+        /** @brief 쌓인 시간은 두고 스텝과 한 프레임 상한만 바꿉니다(설정을 늦게 읽는 씬 물리). 0 이하 · NaN 이면 멈춥니다. */
+        constexpr void configure( float32 step, float32 maxFrameTime )
+        {
+            requireValidPolicy( step, maxFrameTime );
+            _step         = step;
+            _maxFrameTime = maxFrameTime;
         }
 
         /**
-         * @brief 프레임의 게임 시간 @p deltaTime 을 쌓고 이번에 낼 스텝 수를 돌려줍니다(남은 시간은 다음 프레임으로). 0 이하 · NaN 은 쌓지 않습니다.
+         * @brief 프레임의 게임 시간 @p deltaTime 을 쌓고 이번에 낼 스텝 수를 돌려줍니다(남은 시간은 다음 프레임으로). 0 이하는 쌓지 않습니다.
          * @details 스텝의 10 만분의 1 은 봐 줍니다 — 1/60 초 프레임을 1/180 초 스텝 셋으로 나눌 때 float 반올림으로 한 스텝이 다음 프레임으로 밀려
-         *          2 · 4 스텝이 번갈아 나오지 않게 합니다.
+         *          2 · 4 스텝이 번갈아 나오지 않게 합니다. 걸음 수는 한 프레임 상한 ÷ 스텝으로 묶인다(쌓인 시간은 되돌릴 때도 그 상한까지만 받는다).
          */
-        constexpr int32 consume( GameSeconds deltaTime ) { return consumeScaled( deltaTime, 1.0f ); }
+        constexpr int32 consume( GameSeconds deltaTime ) { return accumulate( deltaTime.count(), 1.0f, std::numeric_limits<int32>::max() ); }
 
         /**
-         * @brief 배속 @p timeScale 을 걸음 수로 냅니다. 한 프레임 상한(`_maxFrameTime`)은 실제 프레임 시간에 걸고 배속은 그 뒤에 곱한다.
+         * @brief 배속 @p timeScale 을 걸음 수로 냅니다. 한 프레임 상한은 실제 프레임 시간에 걸고 배속은 그 뒤에 곱한다. 한 번에 내는 걸음은 @p maxStepCount 까지다.
          * @details 배속을 곱한 델타를 `consume` 에 넘기면 상한이 곱한 값을 잘라 8 배속이 30 fps 에서 7.5 배가 된다(감사 K-6). 유니티 `Time.maximumDeltaTime` 도
          *          배율을 곱하기 전의 실제 시간에 건다. 0 이하 · NaN 배속은 쌓지 않는다(일시정지).
+         *          배속에는 위 끝이 없어 걸음 상한을 따로 받는다. 상한에 닿으면 남은 밀림은 버려 멈춘 프레임 뒤에 쏟아지지 않는다(`Countdown::updateRepeatCount` 와 같은 규칙,
+         *          언리얼 물리 서브스텝의 `MaxSubsteps` 자리).
          */
-        constexpr int32 consumeScaled( GameSeconds frameTime, float32 timeScale )
-        {
-            const float32 deltaTime = frameTime.count();
-            const bool    bPositive = deltaTime > 0.0f && timeScale > 0.0f; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
-            if ( bPositive == false )
-                return 0;
-            _accumulator += MathUtil::min( deltaTime, _maxFrameTime ) * timeScale;
-            const float32 tolerance = _step * 1.0e-5f;
-            int32         stepCount = 0;
-            while ( _accumulator + tolerance >= _step )
-            {
-                _accumulator -= _step;
-                ++stepCount;
-            }
-            if ( _accumulator < 0.0f )
-                _accumulator = 0.0f;
-            return stepCount;
-        }
+        constexpr int32 consumeScaled( GameSeconds frameTime, float32 timeScale, int32 maxStepCount ) { return accumulate( frameTime.count(), timeScale, maxStepCount ); }
 
         /** @brief 초를 이 타이머의 스텝 수로 바꿉니다. 반올림하며 최소 @p minSteps 입니다(장치의 지연 · 간격). 스텝 크기를 타이머가 쥐므로 시계와 다른 스텝으로 셀 수 없습니다. */
         [[nodiscard]] int32 secondsToSteps( float32 seconds, int32 minSteps ) const
@@ -84,5 +87,50 @@ namespace sw
             const float32 alpha = _accumulator / _step;
             return MathUtil::min( alpha, 1.0f );
         }
+
+        /** @brief 쌓인 시간(s)입니다. 상태 바이트 · 세이브가 그대로 적습니다. */
+        constexpr float32 getAccumulator() const { return _accumulator; }
+        /**
+         * @brief 저장해 둔 쌓인 시간으로 되돌립니다. 0 이상이고 한 스텝 · 한 프레임 상한 가운데 큰 것까지만 받습니다. 아니면(NaN 포함) false 이고 값을 그대로 둡니다.
+         * @details 터무니없는 값은 `consume` 의 빼기가 float 정밀도에 먹혀 끝나지 않는다(1e30 - 걸음 == 1e30). 걸음을 줄인 핫 리로드는 그대로 읽힌다.
+         */
+        [[nodiscard]] constexpr bool restoreAccumulator( float32 accumulator )
+        {
+            const float32 maxAccumulator = _step > _maxFrameTime ? _step : _maxFrameTime;
+            if ( ( 0.0f <= accumulator && accumulator <= maxAccumulator ) == false ) // NaN 은 비교가 모두 거짓이라 여기서 걸린다
+                return false;
+            _accumulator = accumulator;
+            return true;
+        }
+
+    private:
+        static constexpr void requireValidPolicy( float32 step, float32 maxFrameTime )
+        {
+            if ( ( step > 0.0f && maxFrameTime > 0.0f ) == false )
+                FixedStepTimerInternal::reportInvalidPolicy( step, maxFrameTime );
+        }
+
+        constexpr int32 accumulate( float32 deltaTime, float32 timeScale, int32 maxStepCount )
+        {
+            const bool bPositive = deltaTime > 0.0f && timeScale > 0.0f; // NaN 배속은 비교가 모두 거짓이라 여기서 걸러진다
+            if ( bPositive == false )
+                return 0;
+            _accumulator += MathUtil::min( deltaTime, _maxFrameTime ) * timeScale;
+            const float32 tolerance = _step * 1.0e-5f;
+            int32         stepCount = 0;
+            while ( stepCount < maxStepCount && _accumulator + tolerance >= _step )
+            {
+                _accumulator -= _step;
+                ++stepCount;
+            }
+            if ( _accumulator < 0.0f || _accumulator + tolerance >= _step )
+                _accumulator = 0.0f; // 걸음 상한에 닿아 남은 밀림은 버린다
+            return stepCount;
+        }
+
+    private:
+        float32 _step{ constant::time::kDefaultFixedStepSeconds };
+        float32 _maxFrameTime{ constant::time::kDefaultMaxFrameSeconds };
+        float32 _accumulator{ 0.0f };
     };
 } // namespace sw
