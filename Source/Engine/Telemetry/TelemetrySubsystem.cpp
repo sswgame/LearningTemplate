@@ -22,7 +22,6 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
@@ -656,10 +655,9 @@ namespace sw
     void TelemetrySubsystem::onAfterSceneTick( const EngineFrameContext& context )
     {
         // 장면별 프레임 시간을 모으고 flush 시간이 되면 스풀 워커에 넘긴다(기록 → 시계 순서). 게임 스레드는 디스크 · 망을 기다리지 않는다.
-        // 프레임 문맥의 `_deltaSeconds` 는 게임 시간(정지면 0, 배율이 곱해짐)이라 쓰지 않는다. 언리얼 `stat unit` 도 배율 없는 실제 프레임 경과를 잰다.
-        const RealSeconds frameTime = engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
-        recordFrame( context._activeSceneID, frameTime );
-        update( frameTime );
+        // 프레임 시간 · flush 시계는 실제 경과다. 게임 시간이면 정지 동안 flush 가 서고 배율이 장면 요약을 바꾼다(언리얼 `stat unit` 도 배율 없는 경과를 잰다).
+        recordFrame( context._activeSceneID, context._unscaledDeltaTime );
+        update( context._unscaledDeltaTime );
     }
 
     void TelemetrySubsystem::emitSceneSummaryLocked()

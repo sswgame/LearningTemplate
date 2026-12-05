@@ -18,6 +18,8 @@
 #include "Engine/Window/WindowTextInputEvent.h"
 
 #if defined( SW_WITH_WAYLAND )
+    #include "Core/Process/Posix/ScopedPipeSignalBlock.h"
+
     #include <fcntl.h>
     #include <linux/input-event-codes.h>
     #include <poll.h>
@@ -36,7 +38,6 @@
     #include "xdg-shell-client-protocol.h"
 
     #include <cerrno>
-    #include <csignal>
     #include <cstring>
 #endif
 
@@ -614,17 +615,9 @@ namespace sw
                     return;
                 }
                 // 상대가 느리면 주 스레드가 오래 서지 않도록 막지 않는 쓰기로 한 번에 `kClipboardWaitMs`, 전체 클립보드 시한 안에 못 쓰면 포기한다.
-                // 상대가 읽기를 닫았으면 쓰기가 SIGPIPE 로 프로세스를 죽인다. 처리기를 전역 무시로 바꾸면 exec 를 넘어 이후의 모든 자식에 상속되므로
-                // 쓰는 동안 이 스레드에서만 막고, 이 쓰기가 만든 SIGPIPE 는 마스크를 되돌리기 전에 거둔다(`Process::writeInput` 과 같다). fd 는 파이프라 MSG_NOSIGNAL 이 없다.
-                sigset_t pipeSignal;
-                sigemptyset( &pipeSignal );
-                sigaddset( &pipeSignal, SIGPIPE );
-                sigset_t pendingSignal;
-                sigpending( &pendingSignal );
-                const bool bPipeSignalPending = sigismember( &pendingSignal, SIGPIPE ) == 1;
-                sigset_t   previousMask;
-                pthread_sigmask( SIG_BLOCK, &pipeSignal, &previousMask );
-                const int32 flags = fcntl( fd, F_GETFL, 0 );
+                // 상대가 읽기를 닫았으면 쓰기가 SIGPIPE 를 낸다(fd 는 파이프다).
+                ScopedPipeSignalBlock pipeSignalBlock;
+                const int32           flags = fcntl( fd, F_GETFL, 0 );
                 if ( flags != -1 )
                     fcntl( fd, F_SETFL, flags | O_NONBLOCK );
                 const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
@@ -641,11 +634,7 @@ namespace sw
                         continue;
                     }
                     const int32 writeError = written == -1 ? errno : 0;
-                    if ( writeError == EPIPE && bPipeSignalPending == false )
-                    {
-                        const timespec noWait{ 0, 0 };
-                        (void)sigtimedwait( &pipeSignal, nullptr, &noWait );
-                    }
+                    pipeSignalBlock.consumeBrokenPipeSignal( writeError );
                     pollfd     waitEntry{ fd, POLLOUT, 0 };
                     const bool bWouldBlock = ( writeError == EAGAIN || writeError == EWOULDBLOCK ) && deadline.isExpired() == false;
                     if ( bWouldBlock == false || poll( &waitEntry, 1, kClipboardWaitMs ) <= 0 )
@@ -654,7 +643,6 @@ namespace sw
                         break;
                     }
                 }
-                pthread_sigmask( SIG_SETMASK, &previousMask, nullptr );
                 close( fd );
                 if ( bCompleted == false )
                     SW_LOG_WARNING_ID( "WaylandWindow.WaylandClipboardReaderStopped", "Wayland clipboard: the reader stopped taking the text - %# bytes were not sent", static_cast<uint64>( remaining ) );

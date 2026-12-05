@@ -60,7 +60,7 @@
 - 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
 - `ModSession.cpp:312` 가 `mountPatchPack` 이 실패해도 계속 간다. 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
-- "확인한 뒤 실행" 경합: `Source/Editor/Common/Asset/EditorFileTransaction.cpp:85` 이 대상이 있는지 본 뒤 `copyFile` 을 불러 그 사이 생긴 파일을 덮는다(덮지 않는 복사 모드로). `Source/Engine/Window/Linux/Wayland/WaylandWindow.cpp:621` 이 SIGPIPE 를 전역으로 무시해 자식에 상속된다(쓰기 단위 마스크 · `MSG_NOSIGNAL` 로).
+- "확인한 뒤 실행" 경합: `Source/Editor/Common/Asset/EditorFileTransaction.cpp:85` 이 대상이 있는지 본 뒤 `copyFile` 을 불러 그 사이 생긴 파일을 덮는다(덮지 않는 복사 모드로).
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않고, 상품이 정의에 없는 자산(item. 등)을 발행하는지 카탈로그 사이 교차 검증이 없다. 파티 초대가 대상 계정이 있는지 보지 않는다.
@@ -96,7 +96,7 @@
 - `PackReachableSet.cpp:86` 의 `kListSeparators` 손 나누기를 `StringUtil::forEachToken` 으로 옮긴다.
 - 통합 끝에서 새로 갈라 `PassConstant` → `EngineConstant` 개명, `rename-symbol --reapply --dry-run` 의 옛 이름 75 개 확인, HousingLayout 류 배치 제외 칸 찾기를 한다.
 - Vulkan 핸들 소유 형식 `VulkanOwned<T>`(멤버 선언 순서로 해제)를 두고 손 해제 사슬 · `abandonReleases()` 두 번 부르기를 지운다.
-- 같은 일 두 벌: 형상 `MergedMesh::merge` · 메시 `CharacterMeshUtil::mergeMeshes`(메시 수준 하나로), 리매핑 파일 형식 `<UserBindings>` · `DebugKeyActionsSubsystem` `<bind>`, 입력 맵 세 목록을 한 구조체로(G2), 2D · 3D 강체 컴포넌트 몸통(S11), 스레드별 Windows 핸들 소유(`ThreadSleepTimer` · `ThreadReadEvent`), "테스트에서만 가로채고 아니면 멈춤" 보고 `reportMissingRequiredSubsystem` · `reportDuplicateSubsystem`(이름을 필수 값 부재 전반으로 넓힌다), 플랫폼 상수 `kbCanSharePort`(ServerConfig.cpp · GameNetSessionSubsystem.cpp).
+- 같은 일 두 벌: 형상 `MergedMesh::merge` · 메시 `CharacterMeshUtil::mergeMeshes`(메시 수준 하나로), 리매핑 파일 형식 `<UserBindings>` · `DebugKeyActionsSubsystem` `<bind>`, 입력 맵 세 목록을 한 구조체로(G2), 2D · 3D 강체 컴포넌트 몸통(S11).
 - 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), RHI 텍스처 한 변 상한 상수, WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
 - `PrimitiveRegistry::getAll` 을 `MeshComponent*` 로 바꿔 `SceneVoxelizer` 의 `static_cast` 를 지운다. 레지스트리 버퍼 표 키를 열거자로 바꿔 `getEngineStructuredBufferKey` 의 `g_` 떼기를 지운다.
 

@@ -15,6 +15,7 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
+    #include "Core/Base/Windows/ScopedWindowsHandle.h"
 
     #include <io.h>
     #include <share.h>
@@ -175,29 +176,15 @@ namespace sw
 #endif
 
 #if defined( SW_PLATFORM_WINDOWS )
-            /** @brief 스레드마다 하나인 수동 리셋 이벤트입니다 — 동기 위치 읽기가 완료를 기다린다. 스레드가 끝나면 닫는다. */
-            struct ThreadReadEvent
-            {
-                HANDLE _hEvent{ nullptr };
-
-                ~ThreadReadEvent()
-                {
-                    if ( _hEvent != nullptr )
-                        CloseHandle( _hEvent );
-                }
-
-                HANDLE get()
-                {
-                    if ( _hEvent == nullptr )
-                        _hEvent = CreateEventW( nullptr, TRUE, FALSE, nullptr );
-                    return _hEvent;
-                }
-            };
-
-            /** @brief 이 스레드의 읽기 이벤트입니다(처음 부를 때 만든다). 만들지 못하면 nullptr 입니다. */
+            /**
+             * @brief 이 스레드의 읽기 이벤트(수동 리셋)입니다. 동기 위치 읽기가 완료를 기다린다. 처음 부를 때 만들고 스레드가 끝나면 닫힌다.
+             *        만들지 못하면 nullptr 이고 다음 호출이 다시 만든다.
+             */
             static HANDLE getThreadReadEvent()
             {
-                thread_local ThreadReadEvent t_readEvent{};
+                thread_local ScopedWindowsHandle t_readEvent{};
+                if ( t_readEvent.get() == nullptr )
+                    t_readEvent.reset( CreateEventW( nullptr, TRUE, FALSE, nullptr ) );
                 return t_readEvent.get();
             }
 #endif

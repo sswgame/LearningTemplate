@@ -209,7 +209,7 @@ namespace sw::editor
     {
         EditorSelectionSubsystem* pSelection = findMainSceneSelectionInScope();
         if ( pSelection == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE ); // Release 에서도 멈춘다
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // Release 에서도 멈춘다
         return *pSelection;
     }
 

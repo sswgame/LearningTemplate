@@ -193,7 +193,7 @@ namespace sw
     {
         TypeRegistry* const pRegistry = findBound();
         if ( pRegistry == nullptr )
-            ::sw::internal::reportMissingRequiredSubsystem( kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
+            ::sw::internal::reportContractViolation( kSubsystemSlotTypeName ); // 모든 구성에서 멈춘다(엔진 창구와 같다)
         return *pRegistry;
     }
 

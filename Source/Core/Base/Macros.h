@@ -342,15 +342,22 @@ namespace sw::internal
     SW_API void reportLowLevel( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID = nullptr ) noexcept;
     /** @brief 단언 실패 하나를 `Error` 로 보고합니다(`SW_LOG_ASSERT` 와 같은 모양의 글, 로그 id `SW_ASSERT_LOG_ID`). */
     SW_API void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line ) noexcept;
+    /** @brief `reportContractViolation` 가 알리는, 부른 쪽이 깨뜨린 계약(전제 조건)의 종류입니다. 보고 글의 머리를 정한다. */
+    enum class ContractViolation : uint8
+    {
+        MissingValue,   ///< 반드시 있어야 하는 값 · 서비스 · 서브시스템 조회가 비었다(읽지 않은 칸, 닫힌 범위 포함)
+        DuplicateEntry, ///< 하나만 있어야 하는 등록이 이미 있다
+    };
+
     /**
-     * @brief 반드시 있어야 하는 서비스 · 서브시스템 조회가 비었을 때 부르는 유일한 보고 함수입니다. 모든 구성에서 `Error` 를 stderr 에 먼저 쓰고 로그로 남긴 뒤 `abort` 합니다.
-     *        @p pLookup 은 어느 조회였는지 알리는 글입니다(대개 `SW_FUNCTION_SIGNATURE` 나 타입 이름).
+     * @brief 부른 쪽이 전제 조건을 깨뜨렸을 때 부르는 유일한 보고 함수입니다. 모든 구성에서 `Error` 를 stderr 에 먼저 쓰고 로그로 남긴 뒤 `abort` 합니다.
+     *        @p pSubject 는 어느 호출이었는지 알리는 글입니다(대개 `SW_FUNCTION_SIGNATURE` 나 타입 이름).
      * @details `SW_ASSERT` 는 Release 에서 사라져 부른 쪽의 `*pFound` 가 조용한 널 역참조가 되고, `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 이어 가 같은 결과가 된다.
-     *          필수 서비스의 부재는 호출 순서의 결함이라 폴백 없이 모든 구성에서 멈춘다(`SubsystemCollection::get` · `engine::getSubsystem` · `game::getSubsystem` · `editor::getSubsystem` 이 모두 이것을 쓴다).
-     *          검사 구성에서 테스트가 단언 가로채기(`test::ScopedAssertCapture`)를 걸었을 때만 멈추지 않고 개수를 세고 반환한다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있으므로
+     *          필수 값의 부재 · 중복 등록은 호출 순서의 결함이라 폴백 없이 모든 구성에서 멈춘다(`SubsystemCollection::get` · `addSubsystem` · `engine::getSubsystem` · `AssetHandle` · `TaskFuture` · `DataPath` 가 쓴다).
+     *          검사 구성에서 테스트가 단언 가로채기(`test::ScopedAssertCapture`)를 걸었을 때만 멈추지 않고 개수를 세고 반환한다. 가로채기는 검사 구성(SW_DO_CHECKS)에만 있으므로
      *          멈춤을 프로세스 안에서 확인하는 테스트는 `ScopedAssertCapture::kAssertsAreActive` 인 구성에서만 부른다. 반환 뒤의 결과는 읽지 않는다.
      */
-    SW_ANALYZER_NO_RETURN SW_API void reportMissingRequiredSubsystem( const utf8* pLookup ) noexcept;
+    SW_ANALYZER_NO_RETURN SW_API void reportContractViolation( const utf8* pSubject, ContractViolation violation = ContractViolation::MissingValue ) noexcept;
     /**
      * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 부른다).
      * @details stderr 에 먼저 동기로 쓰고(로거 이전 · 정적 초기화 중에도 남는다) 로그 보고자에게 넘긴다. 보고자는 줄을 쓰고 비동기 백엔드를 비운다

@@ -533,20 +533,6 @@ namespace sw
         return true;
     }
 
-    void SubsystemCollection::reportDuplicateSubsystem( const utf8* pSignature )
-    {
-        utf8 arrText[::sw::internal::kLowLevelMessageCapacity];
-        ::sw::internal::formatLowLevelMessage( arrText, ::sw::internal::kLowLevelMessageCapacity, "SubsystemCollection::addSubsystem: the type is already in this collection: %s", pSignature );
-#if defined( SW_DO_CHECKS )
-        if ( ::sw::internal::tryCaptureAssert() )
-        {
-            ::sw::internal::reportLowLevel( ::sw::internal::LowLevelReportLevel::Error, __FILE__, static_cast<int32>( __LINE__ ), arrText, SW_ASSERT_LOG_ID );
-            return;
-        }
-#endif
-        ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), arrText );
-    }
-
     bool SubsystemCollection::publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner )
     {
         Entry* const pEntry = VectorUtil::findBy<&Entry::_typeHash>( _listEntry, typeHash );

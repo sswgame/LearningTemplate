@@ -514,8 +514,9 @@ namespace sw
             return _heldExitFrames == 0 ? _heldExit : kEngineFrameRunning;
         }
         // 녹화는 시나리오보다 먼저 이 프레임을 적는다 — 시나리오가 이 프레임에 끝나도 마지막 프레임이 녹화에 포함된다.
+        // 입력 장치는 실제 시간으로 돈다(`InputSubsystem::beginFrame`). 게임 시간을 적으면 정지 · 배율 동안의 입력 간격이 틀린다.
         if ( _recorder.isRecording() && context._pInput != nullptr )
-            _recorder.update( *context._pInput, context._deltaSeconds );
+            _recorder.update( *context._pInput, context._unscaledDeltaTime.count() );
         // `isActive` 가 아니라 `hasEnded` — 시작 프레임에서 진 시나리오(읽기 오류 · 시작 시한)도 여기서 끝맺고 그 코드로 끝난다.
         const bool bNoRunnerToUpdate = _pRunner == nullptr || _pRunner->hasEnded() || context._pInput == nullptr;
         if ( bNoRunnerToUpdate )

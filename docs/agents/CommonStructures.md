@@ -13,6 +13,7 @@
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률은 `getProgress( 정의의 전체 길이 )` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프, 전체 길이를 상태에 다시 적고 `getRemaining() / total` 을 손으로 쓰기 |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`, 쿨다운 · 만료는 `getElapsedSince( 그 걸음, step )`), "아직 없음" 은 `optional<StepCount<TTag>>`(상태 코덱 `StateIO::value( optional<T>& )`) | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
+| 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
 | 길이를 아는 글 | `fixed_string`(`assignFormat` · `appendFormat`, 넘치면 멈춤) | Core/String/fixed_string.h | `formatInto( x.data(), x.capacity() + 1, … )` 용량 짝짓기, 래퍼 함수, 길이를 아는데 `StringBuilder` |
 | 잘라도 되는 글(로그 백엔드처럼 경고가 재귀하는 곳, 길이를 모르는 표시 글) | `fixed_string::assignTruncated` · `appendTruncated` · `assignFormatTruncated` · `appendFormatTruncated`, 맨 버퍼는 `formatTruncated`(쓴 길이) | Core/String/fixed_string.h · formatString.h | 기본 대입 · 이어 붙이기의 잘림에 기대기, 경로 · 키 · 식별자 · 와이어 글에 쓰기 |
@@ -29,6 +30,10 @@
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
 | 등록 줄 거절 판정(null · 빈 이름 · 빈 필수 칸)과 사유 로그 | `validateRegistration`(이름 없는 표는 `validateUnnamedRegistration`) | Core/Registry/RegistrationList.h | 레지스트리마다 `p == nullptr \|\| isNullOrEmpty( p->_pName )` 손 조건 · 사유를 손으로 골라 `reportRegistrationRejected` 부르기 · 로그 없는 `return false` |
 | 믿을 수 없는 쪽(네트워크 · 파일)이 쌓고 한 스레드가 가져가는 큐 | `BoundedLockedSwapQueue`(용량은 생성 인자, 차면 `push` · `pushOrAssign` 이 false) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 쌓기, 쌓는 길마다 손 개수 검사 |
+| 부른 쪽이 깬 전제 조건(필수 값 없음 · 중복 등록): 모든 구성에서 멈추고 테스트 단언 가로채기에서만 센다 | `internal::reportContractViolation`(종류 `ContractViolation`) | Core/Base/Macros.h | `tryCaptureAssert` · `reportFatal` 손 조합, Release 에서 사라지는 `SW_ASSERT` 뒤 역참조 |
+| `CloseHandle` 로 닫는 Windows 핸들 소유(스레드별은 `thread_local`) | `ScopedWindowsHandle` | Core/Base/Windows/ScopedWindowsHandle.h | 파일마다 소멸자에서 `CloseHandle` 하는 지역 형식 |
+| 파이프에 쓰는 동안 SIGPIPE 막기(POSIX) | `ScopedPipeSignalBlock`(EPIPE 뒤 `consumeBrokenPipeSignal`), 소켓은 `MSG_NOSIGNAL` | Core/Process/Posix/ScopedPipeSignalBlock.h | `signal( SIGPIPE, SIG_IGN )` 전역 무시(자식에 상속), 손 `pthread_sigmask` · `sigtimedwait` |
+| 플랫폼이 UDP 포트 하나를 소켓 여럿에 나눌 수 있나 | `PlatformSocketUtil::kbCanShareUDPPort` | Foundation/Network/Transport/PlatformSocketUtil.h | 파일마다 `SW_PLATFORM_LINUX` 로 고른 상수 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |
 | 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · 표 줄 `XMLCatalogElement`, 더하기는 `[[nodiscard]] tryAdd`(XML 읽기는 `GameDataXML::addUnique`, 공개 더하기 API 의 결과는 `GameDataXML::isAdded`) | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 · 겹친 id 를 로그만 남기는 `add` · 결과를 돌려주지 않는 `void addX` |
 | XML 표 읽기 · 카탈로그 루트 읽기 결과 | `[[nodiscard]] XMLElementReadResult`(비공개 읽은 수 · 틀린 수, 판정은 `isClean` · 항목이 있어야 하면 `isLoaded`, 표로 못 적는 손 읽기만 `makeCounted`), 표 줄 · 몸통은 `XMLElementRow.h`, 카탈로그 루트는 `XMLCatalogLoader::readInDocumentOrder` · `readInTableOrder`, 필수 섹션은 표 줄 `.required()` | Engine/Serialization/XML/XMLElementReadResult.h · Game/Framework/Runtime/Base/GameData/XMLCatalog.h | `loadRoot` 가 `uint32` 읽은 수를 돌려줌 · `CatalogReadResult` · `XMLCatalogReadResult` · 공개 수 칸 · `_rulesCount` 를 세는 손 검사 |

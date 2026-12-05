@@ -3299,7 +3299,7 @@
     "kServiceSlotTypeName": "kSubsystemSlotTypeName — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "requireServiceSlotDeclaredBeforeUse": "requireSubsystemSlotDeclaredBeforeUse — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "recordServiceSlotLookup": "recordSubsystemSlotLookup — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
-    "reportMissingRequiredService": "reportMissingRequiredSubsystem — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
+    "reportMissingRequiredService": "reportContractViolation — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "EngineServiceRecord": "EngineSubsystemSlotRegistration — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "s_engineServiceRecord_": "s_engineSubsystemSlotRegistration_ — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
     "EngineServiceVisibility": "EngineSubsystemVisibility — 서브시스템 칸 · 묶기 낱말에서 Service 를 뺀다 — 칸에 드는 것은 엔진 범위의 서브시스템 조회 결과이고 창구는 engine::getSubsystem 이다(Service 는 온라인 · 서버 서비스만)",
@@ -7371,6 +7371,11 @@
     "formatstring": "formatInto · fixed_string::assignFormat · formatTruncated — 결과를 버려 잘림을 부른 쪽이 몰랐다(물결 1S)",
     "CatalogReadResult": "XMLElementReadResult — 엔진 표 읽기와 카탈로그 루트 읽기가 같은 결과(읽은 수 · 틀린 수)를 두 형식으로 들었다. 결과는 엔진 한 형식이고 카탈로그 표 읽기는 XMLCatalogLoader::readInDocumentOrder · readInTableOrder 다",
     "pushBounded": "BoundedLockedSwapQueue::push — 상한을 부르는 쪽이 매번 넘기면 다른 쌓는 길이 상한을 빼먹는다. 용량은 큐가 생성 인자로 든다",
+    "reportMissingRequiredSubsystem": "reportContractViolation — 필수 값 부재 · 중복 등록처럼 부른 쪽의 전제 조건이 깨진 보고 전반을 한 함수가 맡는다(서브시스템 조회만이 아니다)",
+    "reportDuplicateSubsystem": "internal::reportContractViolation( 서명, ContractViolation::DuplicateEntry ) — 테스트에서만 가로채고 아니면 멈추는 보고가 두 벌이었다. 보고 함수는 하나다",
+    "ThreadSleepTimer": "ScopedWindowsHandle — 스레드별 Windows 핸들 소유 형식이 파일마다 따로 있었다. CloseHandle 로 닫는 핸들은 Core/Base/Windows 의 한 형식이 든다",
+    "ThreadReadEvent": "ScopedWindowsHandle — 스레드별 Windows 핸들 소유 형식이 파일마다 따로 있었다. CloseHandle 로 닫는 핸들은 Core/Base/Windows 의 한 형식이 든다",
+    "kbCanSharePort": "PlatformSocketUtil::kbCanShareUDPPort — 플랫폼 상수가 설정 검사 · 세션에 두 벌이었고 소켓 열기는 따로 Windows 만 막았다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

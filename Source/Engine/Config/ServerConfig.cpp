@@ -5,26 +5,9 @@
 #include "Core/Base/Constants.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct ServerConfigInternal
-        {
-            /** @brief 리눅스만 한 포트를 `SO_REUSEPORT` 로 나눌 수 있다(`UDPPortSharing::ReusePort`). */
-#if defined( SW_PLATFORM_LINUX )
-            static constexpr bool kbCanSharePort = true;
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-            static constexpr bool kbCanSharePort = false;
-#else
-    #error "Unsupported platform"
-#endif
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -45,7 +28,7 @@ namespace sw
         // 샤드 여럿은 고정된 첫 포트가 있어야 한다 — 배정이 "첫 포트 + 샤드" 를 알려 주므로 운영체제가 고른 포트(0)로는 계약을 지킬 수 없다.
         if ( _gamePortShardCount > 1 && _gamePort == 0 )
             context.addError( "ServerConfig.ShardsNeedFixedPort", "_gamePortShardCount %# on _gamePort 0 - shards need a fixed first port", _gamePortShardCount );
-        if ( _bGamePortReuse && ( _gamePortShardCount < 2 || ServerConfigInternal::kbCanSharePort == false ) )
+        if ( _bGamePortReuse && ( _gamePortShardCount < 2 || PlatformSocketUtil::kbCanShareUDPPort == false ) )
             context.addError( "ServerConfig.PortReuseUnavailable", "_bGamePortReuse is for a Linux server with 2 or more shards (%# shard(s))", _gamePortShardCount );
         const int32 shardPortCount = _bGamePortReuse ? 1 : _gamePortShardCount;
         if ( constant::network::kMaxPort < _gamePort + shardPortCount - 1 )

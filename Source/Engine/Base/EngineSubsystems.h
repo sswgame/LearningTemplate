@@ -106,7 +106,7 @@ namespace sw
                 void* const          pService = slot._pBound;
                 recordSubsystemSlotLookup( slot );
                 if ( pService == nullptr )
-                    ::sw::internal::reportMissingRequiredSubsystem( Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
+                    ::sw::internal::reportContractViolation( Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
                 return *static_cast<typename Slot::Access*>( pService );
             }
         }

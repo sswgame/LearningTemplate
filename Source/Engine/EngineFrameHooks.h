@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
@@ -25,8 +26,10 @@ namespace sw
     {
         /** @brief 이번 프레임의 입력 관리자입니다. 입력 단계가 서지 않은 호스트에서는 nullptr 입니다. */
         InputSubsystem* _pInput = nullptr;
-        /** @brief 이번 프레임 시간(초, 시간 배율이 든 값 — 루프가 `beginFrame` · `tick` 에 받은 것)입니다. 창 닫힘에서는 마지막 프레임의 값입니다. */
-        float32 _deltaSeconds = 0.0f;
+        /** @brief 이번 프레임의 게임 시간입니다(정지면 0, 배율이 곱해짐 — 루프가 `beginFrame` · `update` 에 받은 값). 창 닫힘에서는 마지막 프레임의 값입니다. */
+        GameSeconds _deltaTime{};
+        /** @brief 이번 프레임의 실제 경과입니다(정지 · 배율과 무관). 입력 녹화 · 프레임 시간 계측처럼 벽시계를 따라야 하는 쪽이 읽는다. 창 닫힘에서는 마지막 프레임의 값입니다. */
+        RealSeconds _unscaledDeltaTime{};
         /**
          * @brief 그 훅을 부르는 시점의 활성 씬 식별자(원본 경로, 없으면 씬 이름)입니다. 활성 씬이 없으면 비어 있습니다.
          * @details 씬의 문자열을 가리키므로 훅 안에서만 유효합니다. 들고 있으려면 복사합니다. 씬 전환은 프레임 안에서 일어나므로 훅마다 다를 수 있습니다.

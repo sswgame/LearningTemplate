@@ -44,7 +44,7 @@ namespace sw
         {
             ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
             if ( pHost == nullptr )
-                ::sw::internal::reportMissingRequiredSubsystem( "ModuleRegistrationHostSubsystem" );
+                ::sw::internal::reportContractViolation( "ModuleRegistrationHostSubsystem" );
             return *pHost;
         }
 

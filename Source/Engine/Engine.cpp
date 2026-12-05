@@ -120,7 +120,8 @@ namespace sw
         , _rhiInitResult{ RHIInitResult::NotStarted }
         , _sceneDeltaSeconds{ 0.0f }
         , _bGamePaused{ SW_FALSE }
-        , _frameDeltaSeconds{ 0.0f }
+        , _frameDeltaTime{}
+        , _frameUnscaledDeltaTime{}
         , _exitCode{ ProcessExitCode::Passed }
         , _pQuitRequest{ nullptr }
         , _pMemoryBudget{ nullptr }
@@ -426,9 +427,10 @@ namespace sw
     EngineFrameContext Engine::makeFrameContext() const
     {
         EngineFrameContext context;
-        context._pInput           = _pInputManager;
-        context._deltaSeconds     = _frameDeltaSeconds;
-        const Scene* pActiveScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
+        context._pInput            = _pInputManager;
+        context._deltaTime         = _frameDeltaTime;
+        context._unscaledDeltaTime = _frameUnscaledDeltaTime;
+        const Scene* pActiveScene  = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pActiveScene != nullptr )
             context._activeSceneID = pActiveScene->getSourcePath().empty() ? pActiveScene->getName() : pActiveScene->getSourcePath();
         return context;
@@ -448,7 +450,8 @@ namespace sw
 
     void Engine::beginFrame( GameSeconds deltaTime, RealSeconds unscaledDeltaTime )
     {
-        _frameDeltaSeconds = deltaTime.count();
+        _frameDeltaTime         = deltaTime;
+        _frameUnscaledDeltaTime = unscaledDeltaTime;
         // 실제 경과는 호스트가 따로 적는 단계가 아니라 프레임 시작의 인자다 — 적지 않은 호스트가 생길 수 없다.
         engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
@@ -588,7 +591,7 @@ namespace sw
         const bool                 bHasOutput  = mainOutput._width > 0 && mainOutput._height > 0;
         const uint32               vpWidth     = bHasOutput ? mainOutput._width : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._width : ( pMainWindow != nullptr ? pMainWindow->getWidth() : 0 ) );
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
-        _frameDeltaSeconds                     = deltaTime;
+        _frameDeltaTime                        = GameSeconds{ deltaTime };
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
         _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 

@@ -50,13 +50,21 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
+        /** @brief 이 플랫폼이 한 UDP 포트를 소켓 여럿에 나눌 수 있습니다(`UDPPortSharing::ReusePort`). 리눅스 `SO_REUSEPORT` 만 커널이 4-튜플로 나눠 준다. */
+#if defined( SW_PLATFORM_LINUX )
+        static constexpr bool kbCanShareUDPPort = true;
+#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+        static constexpr bool kbCanShareUDPPort = false;
+#else
+    #error "Unsupported platform"
+#endif
 
         /** @brief 소켓 라이브러리를 엽니다(Windows 만 실제로 한다). 여러 번 불러도 됩니다. */
         [[nodiscard]] static bool initialize();
         /**
          * @brief 논블로킹 UDP 소켓을 @p port 에 엽니다(0 = 아무 포트). 실패하면 `kInvalidSocket` 입니다.
          * @param bLoopbackOnly true 이면 루프백(127.0.0.1 · `::1`)에만 묶는다 — 모든 인터페이스에 묶으면 Windows 방화벽이 실행 파일마다 허용 창을 띄운다.
-         * @param sharing `ReusePort` 는 리눅스에서만 열린다 — 다른 플랫폼은 `kInvalidSocket` 이다(배타 소켓으로 대신 열지 않는다).
+         * @param sharing `ReusePort` 는 `kbCanShareUDPPort` 인 플랫폼(리눅스)에서만 열린다. 다른 플랫폼은 `kInvalidSocket` 이다(배타 소켓으로 대신 열지 않는다).
          * @param family IPv6 소켓은 이중 스택(`IPV6_V6ONLY` 끔)이라 IPv4 상대도 받는다 — 보낼 때는 IPv4 상대를 `NetAddress::toIpv4Mapped` 로 바꿔 넘긴다(`UDPNetTransport`).
          *               IPv6 를 끈 기계에서는 열리지 않는다(IPv4 로 대신 열지 않는다).
          */

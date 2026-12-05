@@ -151,10 +151,10 @@ namespace sw
         return true;
     }
 
-    void DevToolsHostSubsystem::updateSessionInput( InputSubsystem& input, float32 deltaSeconds )
+    void DevToolsHostSubsystem::updateSessionInput( InputSubsystem& input, RealSeconds deltaTime )
     {
         if ( _sessionInput.isRecording() && input.getBeginFrameCount() != _sessionInputBeginFrame )
-            _sessionInput.recordFrame( deltaSeconds, input.getLastFrameEvents() );
+            _sessionInput.recordFrame( deltaTime.count(), input.getLastFrameEvents() );
         _sessionInputBeginFrame = input.getBeginFrameCount();
         // 재생은 끝 프레임이 맵까지 흐른 프레임의 끝에서 뗀다(떼면 장치 상태를 지운다).
         if ( input.getVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
@@ -279,7 +279,7 @@ namespace sw
         ProfilerTraceExport::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
         // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
         if ( context._pInput != nullptr )
-            updateSessionInput( *context._pInput, context._deltaSeconds );
+            updateSessionInput( *context._pInput, context._unscaledDeltaTime );
         // 프레임 프로파일 측정 — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
         EngineFrameExit exitCode = kEngineFrameRunning;
         if ( FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>() )
