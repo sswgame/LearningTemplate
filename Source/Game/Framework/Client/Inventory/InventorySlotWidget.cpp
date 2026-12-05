@@ -2,7 +2,11 @@
 
 #include "Game/Framework/Client/Inventory/InventorySlotWidget.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 namespace sw
 {
@@ -29,5 +33,27 @@ namespace sw
         if ( bLeft && event._kind == UIPointerEventKind::Up )
             _screen.onSlotReleased( _bagSlot, event._position );
         return reply;
+    }
+
+    InventoryEquipSlotWidget::InventoryEquipSlotWidget( const hashed_string& equipSlot )
+        : ButtonWidget{}
+        , _equipSlot{ equipSlot }
+    {
+    }
+
+    InventoryEquipSlotWidget::~InventoryEquipSlotWidget() = default;
+
+    const EquipmentSlot* InventoryEquipSlotWidget::findSlot( const vector<EquipmentSlot>& listSlot ) const
+    {
+        return VectorUtil::findBy<&EquipmentSlot::_name>( listSlot, _equipSlot );
+    }
+
+    InventoryCommand InventoryEquipSlotWidget::makeCommand( int32 heldSlot ) const
+    {
+        InventoryCommand command{};
+        command._equipSlot = _equipSlot;
+        command._kind      = heldSlot != InventoryCommand::kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
+        command._fromSlot  = heldSlot;
+        return command;
     }
 } // namespace sw

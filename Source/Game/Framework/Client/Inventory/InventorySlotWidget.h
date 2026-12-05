@@ -1,9 +1,11 @@
 /**
  * @file InventorySlotWidget.h
- * @brief 인벤토리 화면의 칸 단추입니다. 왼쪽 누름 · 끌어 놓기 · 오른쪽 누름 · 길게 누르기를 화면(`InventoryScreen`)에 알립니다.
+ * @brief 인벤토리 화면의 가방 칸 · 장비 칸 단추입니다. 가방 칸은 왼쪽 누름 · 끌어 놓기 · 오른쪽 누름 · 길게 누르기를 화면(`InventoryScreen`)에 알립니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Widgets/ButtonWidget.h"
 
@@ -14,6 +16,8 @@
 namespace sw
 {
     class InventoryScreen;
+    struct EquipmentSlot;
+    struct InventoryCommand;
 
     /**
      * @class InventorySlotWidget
@@ -39,5 +43,31 @@ namespace sw
     private:
         InventoryScreen& _screen; ///< 이 칸을 만든 화면(화면이 트리를 소유하므로 칸보다 오래 산다)
         int32            _bagSlot;
+    };
+
+    /**
+     * @class InventoryEquipSlotWidget
+     * @brief 장비 칸 하나의 단추입니다. 단추 명령은 `EquipSlot` 이고, 끼고 벗을 장비 칸 이름을 형식에 듭니다.
+     * @details 위젯 이름은 문서 · 스타일 · 시나리오가 찾는 글이라 칸을 정하지 않는다(이름을 바꿔도 같은 칸). 유니티 `VisualElement.userData`, 언리얼 `UListView` 항목 객체 자리.
+     */
+    REFLECT( Abstract )
+    class SW_GAME_API InventoryEquipSlotWidget : public ButtonWidget
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit InventoryEquipSlotWidget( const hashed_string& equipSlot );
+        ~InventoryEquipSlotWidget() override;
+
+        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+
+        const hashed_string& getEquipSlot() const { return _equipSlot; }
+        /** @brief @p listSlot 에서 이 단추의 칸입니다(칸 이름으로 찾고 순서는 보지 않는다). 없으면 nullptr 입니다. */
+        const EquipmentSlot* findSlot( const vector<EquipmentSlot>& listSlot ) const;
+        /** @brief 집은 가방 칸 @p heldSlot 을 이 칸에 끼는 명령입니다. 집은 것이 없으면(`InventoryCommand::kNoSlot`) 이 칸을 벗기는 명령입니다. */
+        InventoryCommand makeCommand( int32 heldSlot ) const;
+
+    private:
+        hashed_string _equipSlot; ///< `EquipmentSlot::_name`
     };
 } // namespace sw

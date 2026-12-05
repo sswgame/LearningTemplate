@@ -38,10 +38,9 @@ namespace sw
     {
         struct InventoryScreenInternal
         {
-            static constexpr const utf8* kCellClass       = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
-            static constexpr const utf8* kHeldCellClass   = "inventorycell selected";
-            static constexpr const utf8* kEquipNamePrefix = "Equip.";
-            static constexpr const utf8* kSlotNamePrefix  = "Slot";
+            static constexpr const utf8* kCellClass      = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
+            static constexpr const utf8* kHeldCellClass  = "inventorycell selected";
+            static constexpr const utf8* kSlotNamePrefix = "Slot";
 
             static unique_ptr<TextWidget> makeLabel()
             {
@@ -143,10 +142,8 @@ namespace sw
         pEquipment->clearChildren();
         for ( const EquipmentSlot& equipSlot : pCharacter->getEquipment().getSlots() )
         {
-            unique_ptr<ButtonWidget>                button = make_unique<ButtonWidget>();
-            fixed_string<constant::buffer::kMax128> name;
-            name.assignFormat( "%#%#", Internal::kEquipNamePrefix, equipSlot._name.c_str() );
-            button->setName( hashed_string( name.c_str() ) );
+            unique_ptr<InventoryEquipSlotWidget> button = make_unique<InventoryEquipSlotWidget>( equipSlot._name );
+            button->setName( equipSlot._name ); // 시나리오 · 스타일이 찾는 이름일 뿐, 칸은 `getEquipSlot` 이 정한다
             button->setCommand( hashed_string( getEnumName( InventoryScreenCommand::EquipSlot ) ) );
             (void)button->addChild( Internal::makeLabel() );
             (void)pEquipment->addChild( std::move( button ) );
@@ -180,15 +177,17 @@ namespace sw
         if ( pEquipment != nullptr )
         {
             const vector<EquipmentSlot>& listSlot = pCharacter->getEquipment().getSlots();
-            for ( uint32 index = 0; index < pEquipment->getChildCount() && index < listSlot.size(); ++index )
+            // 패널에는 문서가 둔 다른 자식이 섞일 수 있다 — 장비 칸 단추만 골라 제 칸 값으로 짝짓는다.
+            for ( uint32 index = 0; index < pEquipment->getChildCount(); ++index )
             {
-                const EquipmentSlot& equipSlot = listSlot[index];
-                const ItemDef*       pDef      = pCatalog != nullptr && equipSlot._item.isEmpty() == false ? pCatalog->find( equipSlot._item._itemID ) : nullptr;
-                Widget*              pButton   = pEquipment->getChild( index );
-                PanelWidget*         pPanel    = castTo<PanelWidget>( pButton );
-                TextWidget*          pText     = pPanel != nullptr && pPanel->getChildCount() > 0 ? castTo<TextWidget>( pPanel->getChild( 0 ) ) : nullptr;
+                InventoryEquipSlotWidget* const pButton = castTo<InventoryEquipSlotWidget>( pEquipment->getChild( index ) );
+                const EquipmentSlot* const      pSlot   = pButton != nullptr ? pButton->findSlot( listSlot ) : nullptr;
+                if ( pSlot == nullptr )
+                    continue;
+                const ItemDef* pDef  = pCatalog != nullptr && pSlot->_item.isEmpty() == false ? pCatalog->find( pSlot->_item._itemID ) : nullptr;
+                TextWidget*    pText = pButton->getChildCount() > 0 ? castTo<TextWidget>( pButton->getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
-                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", equipSlot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
+                    pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", pSlot->_name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
                 pButton->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, 1 ) : string{} );
             }
         }
@@ -371,7 +370,6 @@ namespace sw
 
     bool InventoryScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        using Internal                                = InventoryScreenInternal;
         CharacterEquipmentComponent* const pCharacter = _character.get();
         // 문서 글은 여기서 한 번 열거로 바꾼다. 모르는 글은 등록 명령 · 전역 명령 쪽으로 넘긴다.
         const optional<InventoryScreenCommand> parsed = tryParseEnum<InventoryScreenCommand>( command.view() );
@@ -389,13 +387,14 @@ namespace sw
             }
             case InventoryScreenCommand::EquipSlot:
             {
-                const string     name( source.getName().c_str() );
-                const size_t     prefix = string( Internal::kEquipNamePrefix ).size();
-                InventoryCommand equip{};
-                equip._equipSlot = hashed_string( name.size() > prefix ? name.substr( prefix ) : string{} );
-                equip._kind      = _heldSlot != kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
-                equip._fromSlot  = _heldSlot;
-                _heldSlot        = kNoSlot;
+                const InventoryEquipSlotWidget* pEquipSlot = castTo<InventoryEquipSlotWidget>( &source );
+                if ( pEquipSlot == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "InventoryScreen.EquipSlotSourceType", "Inventory command EquipSlot came from widget '%#' that is not an equipment slot button", source.getName().c_str() );
+                    return true;
+                }
+                const InventoryCommand equip = pEquipSlot->makeCommand( _heldSlot );
+                _heldSlot                    = kNoSlot;
                 (void)run( equip );
                 return true;
             }
