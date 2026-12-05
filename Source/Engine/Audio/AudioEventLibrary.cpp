@@ -321,7 +321,10 @@ namespace sw
         string saveText = saveToString();
         if ( saveText.empty() )
             return false; // 프리셋 차이를 쓰지 못했다(`saveToString` 가 알렸다)
-        if ( FileUtil::readOptionalTextFile( absPath, existingText ) == ReadResult::Read )
+        const ReadResult existingRead = FileUtil::readOptionalTextFile( absPath, existingText );
+        if ( existingRead == ReadResult::Invalid )
+            return false; // 못 읽은 파일을 덮으면 변형의 `_base` 를 잃는다. 이유는 읽기가 남겼다
+        if ( existingRead == ReadResult::Read )
         {
             const string baseID = DataInheritance::findBasePath( existingText );
             if ( baseID.empty() == false )

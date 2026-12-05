@@ -81,3 +81,19 @@ SW_TEST_CASE( EditorAutosaveSessionTest, DeadSessionIsRecoveredAndRemovedWithRec
     Session::removeOwned( root, recoveringSession._processID );
     SW_EXPECT_FALSE( sw::FileUtil::exists( deadCopy ) );
 }
+
+/**
+ * @brief [EditorAutosaveSessionTest] 폐기가 지울 수 있는 곳은 세션 폴더 안쪽뿐이다 — 뿌리 · 세션 폴더 통째 · 뿌리 밖 · `..` 로 빠지는 경로는 거절한다
+ */
+SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder )
+{
+    using Commands              = sw::editor::EditorAutosaveCommands;
+    const sw::AbsolutePath root = sw::test::makeScratchPath( "autosave" );
+    const sw::AbsolutePath slot = root.join( "123-456" ).join( "maps_test.scene.xml" );
+    SW_EXPECT_TRUE( Commands::isInsideSessionFolder( root, slot ) );
+    SW_EXPECT_TRUE( Commands::isInsideSessionFolder( root, slot.join( "1.scene.xml" ) ) );
+    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root ) );
+    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root.join( "123-456" ) ) );
+    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root.getParent() ) );
+    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root.getParent().join( "other" ).join( "slot" ) ) );
+}

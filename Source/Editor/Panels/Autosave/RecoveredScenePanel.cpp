@@ -145,7 +145,7 @@ namespace sw::editor
         if ( restoreIndex != MathUtil::kMaxUInt32 )
             RecoveredSceneViewModel::restore( restoreIndex );
         else if ( discardIndex != MathUtil::kMaxUInt32 )
-            RecoveredSceneViewModel::discard( discardIndex );
+            RecoveredSceneViewModel::discard( listRow[discardIndex] );
     }
 
     void RecoveredScenePanel::drawDocumentRows() const
@@ -200,6 +200,6 @@ namespace sw::editor
         if ( restoreIndex != MathUtil::kMaxUInt32 )
             RecoveredSceneViewModel::restoreDocument( restoreIndex );
         else if ( discardIndex != MathUtil::kMaxUInt32 )
-            RecoveredSceneViewModel::discardDocument( discardIndex );
+            RecoveredSceneViewModel::discardDocument( listRow[discardIndex] );
     }
 } // namespace sw::editor

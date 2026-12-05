@@ -1,7 +1,10 @@
-// 환경설정 JSON — 기본값과 다른 프로퍼티만 담은 글(makeDifferenceJSON)을 applyJSON 이 그대로 입히고, 모르는 키는 알려 주며, 오브젝트가 아닌 글은 거절한다(nogpu).
+// 환경설정 JSON — 기본값과 다른 프로퍼티만 담은 글(makeDifferenceJSON)을 applyJSON 이 그대로 입히고, 모르는 키는 알려 주며, 오브젝트가 아닌 글은 거절한다. 치우지 못한 깨진 파일은 덮지 않는다(nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/Config/EditorUserFile.h"
 
 #include "Engine/Config/EngineConfig.h"
 
@@ -44,4 +47,23 @@ SW_TEST_CASE( EditorPreferencesJSONTest, UnknownKeysAreListedAndNonObjectsRefuse
     SW_EXPECT_EQUAL( string( "_noSuchSetting" ), listUnknownKey[0] );
 
     SW_EXPECT_FALSE( EditorPreferencesStore::applyJSON( type, &target, "[1, 2]", listUnknownKey ) );
+}
+
+/**
+ * @brief [EditorPreferencesJSONTest] 깨진 파일을 `.corrupt` 로 치우지 못하면 loadAll 은 Failed 이고 saveAll 은 그 파일을 덮지 않는다
+ */
+SW_TEST_CASE( EditorPreferencesJSONTest, UnmovableCorruptFileIsNotOverwritten )
+{
+    const AbsolutePath folder   = test::makeScratchPath( "prefs" );
+    const AbsolutePath filePath = folder.join( "EditorPreferences.json" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( filePath.appendSuffix( EditorUserFile::kCorruptSuffix ) ).has_value() ); // 같은 이름의 폴더가 있어 옮기기가 진다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, "{ broken" ).has_value() );
+
+    SW_EXPECT_LOG( "EditorUserFile.UserFileBrokenCould" );
+    SW_EXPECT_TRUE( EditorPreferencesStore::loadAll( filePath ) == EditorUserFileResult::Failed );
+    SW_EXPECT_LOG( "EditorPreferences.NotOverwritten" );
+    SW_EXPECT_FALSE( EditorPreferencesStore::saveAll( filePath ) );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( filePath, text ).has_value() );
+    SW_EXPECT_EQUAL( string( "{ broken" ), text );
 }

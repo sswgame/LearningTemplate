@@ -41,9 +41,13 @@ namespace sw::editor
         reason.append( consistent.error().message() );
         if ( consistent.error().detail().empty() == false )
             reason.appendFormat( ": %#", consistent.error().detail() );
-        // 깨진 사용자 파일은 치우고 새로 쓴다 — 그대로 두면 다음 저장이 사용자가 고친 파일을 말없이 덮는다.
-        if ( EditorUserFile::quarantineCorruptFile( filePath, reason.view() ) )
-            (void)commitFile( EditorNetPlayPresetFile{} ); // 실패는 commitFile 이 오류로 남긴다
+        // 깨진 사용자 파일은 치우고 새로 쓴다. 치우지 못했으면 경로를 비워 뒤이은 commitFile 이 그 파일을 덮지 못하게 한다.
+        if ( EditorUserFile::quarantineCorruptFile( filePath, reason.view() ) == false )
+        {
+            _filePath = AbsolutePath{};
+            return EditorUserFileResult::Failed;
+        }
+        (void)commitFile( EditorNetPlayPresetFile{} ); // 실패는 commitFile 이 오류로 남긴다
         return EditorUserFileResult::Recovered;
     }
 

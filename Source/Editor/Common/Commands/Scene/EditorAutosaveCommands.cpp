@@ -619,14 +619,22 @@ namespace sw::editor
         return true;
     }
 
-    void EditorAutosaveCommands::discardDocument( uint32 index )
+    bool EditorAutosaveCommands::discardDocument( string_view copyPath )
     {
         vector<EditorDocumentAutosaveEntry>& listEntry = EditorAutosaveCommandsInternal::getState()._listRecoverableDocument;
-        if ( index >= listEntry.size() )
-            return;
-        (void)FileUtil::tryRemoveFile( listEntry[index]._textAbs );
-        SW_LOG_INFO_ID( "EditorAutosaveCommands.DocumentDiscarded", "Autosave: discarded the copy of document '%#'", listEntry[index]._documentPath );
-        listEntry.erase( listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+        const auto                           found     = std::find_if( listEntry.begin(), listEntry.end(), [copyPath]( const EditorDocumentAutosaveEntry& entry )
+                                      { return PathText::isSameDiskPath( entry._textAbs.str(), copyPath ); } );
+        if ( found == listEntry.end() )
+            return false;
+        if ( isInsideSessionFolder( EditorAutosaveCommandsInternal::getFolder(), found->_textAbs ) == false )
+        {
+            SW_LOG_ERROR_ID( "EditorAutosaveCommands.DiscardOutsideRoot", "Autosave: refused to discard '%#' - it is not under the autosave folder", found->_textAbs.str() );
+            return false;
+        }
+        (void)FileUtil::tryRemoveFile( found->_textAbs );
+        SW_LOG_INFO_ID( "EditorAutosaveCommands.DocumentDiscarded", "Autosave: discarded the copy of document '%#'", found->_documentPath );
+        listEntry.erase( found );
+        return true;
     }
 
     bool EditorAutosaveCommands::peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText )
@@ -697,16 +705,37 @@ namespace sw::editor
         return false;
     }
 
-    void EditorAutosaveCommands::discard( uint32 index )
+    bool EditorAutosaveCommands::discard( string_view snapshotID )
     {
         vector<EditorAutosaveEntry>& listEntry = EditorAutosaveCommandsInternal::getState()._listRecoverable;
-        if ( index >= listEntry.size() )
-            return;
+        uint32                       index{ 0 };
+        if ( findRecoverableIndex( listEntry, AssetPaths::normalizeAssetID( snapshotID ), index ) == false )
+            return false;
         const AbsolutePath slotFolder = listEntry[index]._snapshotAbs.getParent();
+        if ( isInsideSessionFolder( EditorAutosaveCommandsInternal::getFolder(), slotFolder ) == false )
+        {
+            SW_LOG_ERROR_ID( "EditorAutosaveCommands.DiscardOutsideRoot", "Autosave: refused to discard '%#' - it is not under the autosave folder", slotFolder.str() );
+            return false;
+        }
         if ( FileUtil::isFolder( slotFolder ) )
             (void)FileUtil::removeFolder( slotFolder );
         SW_LOG_INFO_ID( "EditorAutosaveCommands.Discarded", "Autosave: discarded the copies of '%#'", listEntry[index]._sourceID );
         listEntry.erase( listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+        return true;
+    }
+
+    bool EditorAutosaveCommands::isInsideSessionFolder( const AbsolutePath& autosaveRoot, const AbsolutePath& path )
+    {
+        string relative;
+        if ( FileUtil::makeRelativePath( autosaveRoot, path, relative ) == false )
+            return false;
+        const vector<string_view> listPart = StringUtil::split( relative, "/", StringUtil::kSplitDropEmpty );
+        for ( const string_view part : listPart )
+        {
+            if ( part == ".." || part == "." )
+                return false;
+        }
+        return listPart.size() >= 2; // 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다
     }
 
     uint32 EditorAutosaveCommands::getWrittenSnapshotCount()

@@ -18,10 +18,11 @@ namespace sw::editor
         for ( const EditorAutosaveEntry& entry : EditorAutosaveCommands::getRecoverable() )
         {
             RecoveredSceneRow row{};
-            row._sceneID   = entry._sourceID.empty() ? string( "Untitled (never saved)" ) : entry._sourceID;
-            row._savedAge  = formatSavedAge( entry._savedTicks, nowTicks );
-            row._copyCount = entry._generationCount;
-            row._refusal   = entry._refusal;
+            row._sceneID    = entry._sourceID.empty() ? string( "Untitled (never saved)" ) : entry._sourceID;
+            row._savedAge   = formatSavedAge( entry._savedTicks, nowTicks );
+            row._copyCount  = entry._generationCount;
+            row._refusal    = entry._refusal;
+            row._snapshotID = entry._snapshotID;
             outState._listRow.push_back( std::move( row ) );
         }
         outState._listDocumentRow.clear();
@@ -31,6 +32,7 @@ namespace sw::editor
             row._documentPath = entry._documentPath;
             row._savedAge     = formatSavedAge( entry._savedTicks, nowTicks );
             row._refusal      = entry._refusal;
+            row._copyPath     = string( entry._textAbs.str() );
             outState._listDocumentRow.push_back( std::move( row ) );
         }
     }
@@ -40,9 +42,9 @@ namespace sw::editor
         (void)EditorAutosaveCommands::restoreDocument( rowIndex ); // 거절 이유는 restoreDocument 가 알린다
     }
 
-    void RecoveredSceneViewModel::discardDocument( const uint32 rowIndex )
+    void RecoveredSceneViewModel::discardDocument( const RecoveredDocumentRow& row )
     {
-        EditorAutosaveCommands::discardDocument( rowIndex );
+        (void)EditorAutosaveCommands::discardDocument( row._copyPath ); // 없으면 그 사이 지웠거나 복원한 줄이다
     }
 
     void RecoveredSceneViewModel::restore( const uint32 rowIndex )
@@ -50,9 +52,9 @@ namespace sw::editor
         (void)EditorAutosaveCommands::requestRestore( rowIndex ); // 여는 일은 게임 단계가 한다(거절 이유는 그때 알린다). 범위 밖이면 그린 줄이 아니다
     }
 
-    void RecoveredSceneViewModel::discard( const uint32 rowIndex )
+    void RecoveredSceneViewModel::discard( const RecoveredSceneRow& row )
     {
-        EditorAutosaveCommands::discard( rowIndex );
+        (void)EditorAutosaveCommands::discard( row._snapshotID ); // 없으면 그 사이 지웠거나 복원한 줄이다
     }
 
     string RecoveredSceneViewModel::formatSavedAge( const int64 savedTicks, const int64 nowTicks )

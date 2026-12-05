@@ -18,6 +18,7 @@ namespace sw::editor
         string _savedAge;       ///< 사본을 쓴 지 얼마나 됐는지("4 min ago", 모르면 "-")
         uint32 _copyCount{ 0 }; ///< 남은 세대 수
         string _refusal;        ///< 복원할 수 없는 이유(비면 복원할 수 있다)
+        string _snapshotID;     ///< 사본 id. 폐기 명령이 이것으로 대상을 짚는다
     };
 
     /** @brief 문서 패널의 복구 후보 한 줄입니다(값만 — 감사 E-1). */
@@ -26,9 +27,10 @@ namespace sw::editor
         string _documentPath; ///< 문서의 에셋 id
         string _savedAge;     ///< 사본을 쓴 지 얼마나 됐는지("4 min ago", 모르면 "-")
         string _refusal;      ///< 복원할 수 없는 이유(비면 복원할 수 있다)
+        string _copyPath;     ///< 사본 파일의 디스크 경로. 폐기 명령이 이것으로 대상을 짚는다
     };
 
-    /** @brief 복구 창이 한 프레임 그릴 값입니다. 줄 번호가 명령의 대상이다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
+    /** @brief 복구 창이 한 프레임 그릴 값입니다. 복원은 줄 번호, 폐기는 줄의 사본 키가 대상이다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct RecoveredSceneViewState
     {
         vector<RecoveredSceneRow>    _listRow{};
@@ -43,12 +45,12 @@ namespace sw::editor
         static void gather( RecoveredSceneViewState& outState );
         /** @brief 줄 @p rowIndex 의 사본 복원을 요청합니다(`EditorAutosaveCommands::requestRestore` — 여는 일은 게임 단계, 거절 이유는 그때 알린다). */
         static void restore( uint32 rowIndex );
-        /** @brief 줄 @p rowIndex 의 사본을 지웁니다. */
-        static void discard( uint32 rowIndex );
+        /** @brief 줄 @p row 의 사본을 지웁니다. 그 사이 목록이 바뀌어도 그 줄의 사본만 지운다. */
+        static void discard( const RecoveredSceneRow& row );
         /** @brief 문서 줄 @p rowIndex 의 사본을 복원합니다 — 문서를 열고 사본 글을 저장하지 않은 편집으로 적용한다. 거절 이유는 `EditorAutosaveCommands::restoreDocument` 가 알린다. */
         static void restoreDocument( uint32 rowIndex );
-        /** @brief 문서 줄 @p rowIndex 의 사본을 지웁니다. */
-        static void discardDocument( uint32 rowIndex );
+        /** @brief 문서 줄 @p row 의 사본을 지웁니다. */
+        static void discardDocument( const RecoveredDocumentRow& row );
         /** @brief 사본을 쓴 시각 @p savedTicks 가 지금 @p nowTicks 에서 얼마나 지났는지 사람이 읽는 글로 냅니다(`FileUtil::getCurrentFileWriteTime` 눈금). 시각을 모르면 "-" 입니다. */
         static string formatSavedAge( int64 savedTicks, int64 nowTicks );
     };
