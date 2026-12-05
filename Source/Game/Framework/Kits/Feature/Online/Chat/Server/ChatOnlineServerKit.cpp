@@ -116,7 +116,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정의 귓속말 채널을 지운다(`ChatLogic::deleteAccount`, 보낸 사람 색인으로 찾는다). */
+            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정이 참여자인 귓속말 채널을 지운다(`ChatLogic::deleteAccount`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 채팅 기록 · 접속 상태 조회. */

@@ -870,6 +870,28 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_EXPECT_EQUAL( 0, database.countRecords( senderExpiryTable ) );
 }
 
+/**
+ * @brief [ChatLogicTest] 계정 삭제는 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
+ * @details 변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남는다.
+ */
+SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    SW_REQUIRE_TRUE( rig.whisper( kBob, kAlice, "to alice from bob" )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.whisper( kCarol, kAlice, "to alice from carol" )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.whisper( kCarol, kBob, "to bob" )._result == ChatResult::Ok );
+    rig.flush();
+    const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
+    SW_REQUIRE_EQUAL( 3, database.countRecords( historyTable ) );
+
+    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
+    SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
+    SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
+}
+
 /** @brief [ChatLogicTest] 채널 수 · 신고 문맥 수는 설정이 정한다 — 적지 않은 키트 설정은 읽지 못하고, 값이 없는 서비스 설정으로는 서지 않는다 */
 SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
 {

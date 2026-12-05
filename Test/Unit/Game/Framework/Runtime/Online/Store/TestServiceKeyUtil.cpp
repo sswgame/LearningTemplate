@@ -162,6 +162,79 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
     SW_EXPECT_EQUAL( job, ServiceKey<TestJobKeyShape>( board, season ).view() );
 }
 
+namespace
+{
+    // 아래 모양 글은 각 표의 kLayout 을 그대로 옮긴 것이다(친구 줄 · 막음 역색인, 통계 · 업적 · 계정 연동, 업적 보상 멱등 키, TTL 색인, 우편, 버스 채널).
+    struct TestAccountPairKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x/%x";
+    };
+    struct TestAccountNameKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x/%s";
+    };
+    struct TestAchievementMailKeyShape
+    {
+        static constexpr const utf8* kLayout = "ach.%x.%s";
+    };
+    struct TestTTLIndexKeyShape
+    {
+        static constexpr const utf8* kLayout = "%t/%s";
+    };
+    struct TestMailItemKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x/%t.%x";
+    };
+    struct TestBusChannelShape
+    {
+        static constexpr const utf8* kLayout = "bus:%s";
+    };
+} // namespace
+
+/** @brief [ServiceKeyUtilTest] 손 자르기로 읽던 표(친구 · 순위표 통계 · 업적 · 로그인 연동 · TTL 색인 · 우편 · 버스 채널)의 저장 키 표본을 모양으로 읽어 다시 만들면 같은 바이트다 */
+SW_TEST_CASE( ServiceKeyUtilTest, HandSlicedKeySamplesRoundTripByteForByte )
+{
+    // 틀리면: 모양 글이 옛 조립(appendFormat "%#/%#" · "ach.%#.%#" · 접두 상수 "bus:")과 한 글자라도 다르면 같음 단언이, 끝 글 칸이 구분 글자에서 끊기면 이름 단언이 진다.
+    const string_view link  = "000000000000000b/000000000000000c";
+    uint64            owner = 0;
+    uint64            other = 0;
+    SW_REQUIRE_TRUE( ServiceKey<TestAccountPairKeyShape>::tryParse( link, owner, other ) );
+    SW_EXPECT_EQUAL( uint64( 12 ), other );
+    SW_EXPECT_EQUAL( link, ServiceKey<TestAccountPairKeyShape>( owner, other ).view() );
+    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestAccountPairKeyShape>::makePrefix( uint64( 11 ) ) );
+
+    const string_view stat = "000000000000000b/kills.total/2";
+    string_view       name;
+    SW_REQUIRE_TRUE( ServiceKey<TestAccountNameKeyShape>::tryParse( stat, owner, name ) );
+    SW_EXPECT_EQUAL( string_view( "kills.total/2" ), name ); // 끝 칸은 구분 글자를 담아도 키 끝까지다
+    SW_EXPECT_EQUAL( stat, ServiceKey<TestAccountNameKeyShape>( owner, name ).view() );
+
+    const string_view mail = "ach.000000000000000b.first_win";
+    SW_REQUIRE_TRUE( ServiceKey<TestAchievementMailKeyShape>::tryParse( mail, owner, name ) );
+    SW_EXPECT_EQUAL( string_view( "first_win" ), name );
+    SW_EXPECT_EQUAL( mail, ServiceKey<TestAchievementMailKeyShape>( owner, name ).view() );
+
+    const string_view ttl = "0000018c2b3a4f00/000000000000000b/0000018c2b3a4f00.00000000000000ff";
+    UnixMilliseconds  time{};
+    string_view       target;
+    SW_REQUIRE_TRUE( ServiceKey<TestTTLIndexKeyShape>::tryParse( ttl, time, target ) );
+    SW_EXPECT_EQUAL( string_view( "000000000000000b/0000018c2b3a4f00.00000000000000ff" ), target );
+    SW_EXPECT_EQUAL( ttl, ServiceKey<TestTTLIndexKeyShape>( time, target ).view() );
+
+    uint64 recipient = 0;
+    uint64 hash      = 0;
+    SW_REQUIRE_TRUE( ServiceKey<TestMailItemKeyShape>::tryParse( target, recipient, time, hash ) );
+    SW_EXPECT_EQUAL( uint64( 11 ), recipient );
+    SW_EXPECT_EQUAL( int64( 0x18c2b3a4f00 ), time.count() );
+    SW_EXPECT_EQUAL( target, ServiceKey<TestMailItemKeyShape>( recipient, time, hash ).view() );
+
+    const string_view channel = "bus:chat.server.1";
+    string_view       topic;
+    SW_REQUIRE_TRUE( ServiceKey<TestBusChannelShape>::tryParse( channel, topic ) );
+    SW_EXPECT_EQUAL( string_view( "chat.server.1" ), topic );
+    SW_EXPECT_EQUAL( channel, ServiceKey<TestBusChannelShape>( topic ).view() );
+}
+
 /** @brief [ServiceKeyUtilTest] 길이 붙은 문자열은 상한 그대로를 받고, 상한 + 1 과 길이보다 짧은 몸은 거절한다 */
 SW_TEST_CASE( ServiceKeyUtilTest, ReadStringHonoursTheCapAndTheBody )
 {

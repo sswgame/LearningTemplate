@@ -560,18 +560,17 @@ namespace sw
             ++outStats._failedCount;
             return;
         }
-        const size_t width = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         for ( const ServiceRecord& index : listIndex )
         {
-            uint64 expiresMs = 0;
-            if ( index._key.size() <= width + 1 || ServiceKeyUtil::parseHex64( string_view( index._key ).substr( 0, width ), expiresMs ) == false )
+            UnixMilliseconds expires{};
+            string_view      mailKey;
+            if ( ServiceTTLRule::parseTTLIndexKey( index._key, expires, mailKey ) == false )
             {
                 ++outStats._failedCount;
                 continue;
             }
-            if ( UnixMilliseconds{ static_cast<int64>( expiresMs ) } > now )
+            if ( expires > now )
                 return; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
-            const string_view            mailKey = string_view( index._key ).substr( width + 1 );
             ServiceTransaction           transaction;
             bool                         bReturned  = false;
             bool                         bDiscarded = false;

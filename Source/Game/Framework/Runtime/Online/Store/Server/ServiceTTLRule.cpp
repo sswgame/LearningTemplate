@@ -11,7 +11,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
 
@@ -236,12 +235,12 @@ namespace sw
 
     bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget )
     {
-        const size_t width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-        uint64       timeMs = 0;
-        if ( indexKey.size() <= width + 1 || indexKey[width] != '/' || ServiceKeyUtil::parseHex64( indexKey.substr( 0, width ), timeMs ) == false )
+        UnixMilliseconds time{};
+        string_view      target;
+        if ( ServiceKey<ServiceTTLIndexKeyShape>::tryParse( indexKey, time, target ) == false || target.empty() )
             return false;
-        outTime   = UnixMilliseconds{ static_cast<int64>( timeMs ) };
-        outTarget = indexKey.substr( width + 1 );
+        outTime   = time;
+        outTarget = target;
         return true;
     }
 

@@ -322,19 +322,17 @@ namespace sw
         {
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
             {
-                ServiceStoreRead<vector<SocialLink>>     read;
-                vector<ServiceRecord>                    listRecord;
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-                const string prefix( prefixBuilder.view() );
-                read._result = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
+                ServiceStoreRead<vector<SocialLink>> read;
+                vector<ServiceRecord>                listRecord;
+                const string                         prefix = SocialLinkKey::makePrefix( accountID );
+                read._result                                = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
                 if ( read._result != ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
                 {
                     SocialLink link;
-                    const bool bParsed = ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), link._otherID ) &&
-                                         SocialLogicInternal::decodeLink( record, link._state, link._since );
+                    AccountID  ownerID = kInvalidAccountID;
+                    const bool bParsed = SocialLinkKey::tryParse( record._key, ownerID, link._otherID ) && SocialLogicInternal::decodeLink( record, link._state, link._since );
                     if ( bParsed )
                         read._value.push_back( link );
                 }
@@ -395,16 +393,15 @@ namespace sw
 
     ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
-        using Internal = SocialLogicInternal;
-        StringBuilder<constant::buffer::kMax128> prefixBuilder;
-        prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        const string    prefix( prefixBuilder.view() );
-        constexpr int32 kPage = 64;
+        using Internal           = SocialLogicInternal;
+        constexpr int32 kPage    = 64;
+        AccountID       parsedID = kInvalidAccountID; // 열거 접두로 고른 줄이라 첫 칸은 accountID 다
         // 내 줄과 상대 쪽 짝 줄
+        const string linkPrefix = SocialLinkKey::makePrefix( accountID );
         while ( true )
         {
             vector<ServiceRecord>    listLink;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", kPage, SortOrder::Ascending, listLink )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), linkPrefix, "", kPage, SortOrder::Ascending, listLink )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listLink.empty() )
@@ -412,7 +409,7 @@ namespace sw
             for ( const ServiceRecord& link : listLink )
             {
                 AccountID otherID = kInvalidAccountID;
-                if ( ServiceKeyUtil::parseHex64( string_view( link._key ).substr( prefix.size() ), otherID ) == false )
+                if ( SocialLinkKey::tryParse( link._key, parsedID, otherID ) == false )
                 {
                     ServiceTransaction broken; // 지운 계정의 깨진 줄이다 — 지우기만 한다
                     broken.erase( SocialLogic::getLinkTable(), link._key, link._version );
@@ -427,10 +424,11 @@ namespace sw
             }
         }
         // 나를 막은 사람 — 내 쪽 줄이 없어 역색인으로 찾는다
+        const string blockedByPrefix = SocialBlockedByKey::makePrefix( accountID );
         while ( true )
         {
             vector<ServiceRecord>    listBlocker;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getBlockedByTable(), prefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getBlockedByTable(), blockedByPrefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listBlocker.empty() )
@@ -438,7 +436,7 @@ namespace sw
             for ( const ServiceRecord& blocker : listBlocker )
             {
                 AccountID blockerID = kInvalidAccountID;
-                if ( ServiceKeyUtil::parseHex64( string_view( blocker._key ).substr( prefix.size() ), blockerID ) == false )
+                if ( SocialBlockedByKey::tryParse( blocker._key, parsedID, blockerID ) == false )
                 {
                     ServiceTransaction broken;
                     broken.erase( SocialLogic::getBlockedByTable(), blocker._key, blocker._version );

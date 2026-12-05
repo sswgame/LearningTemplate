@@ -326,9 +326,9 @@ namespace sw
             /** @brief 계정의 외부 연결(제공자에서 주체 다이제스트로 가는 맵)을 읽습니다. */
             static ServiceStoreResult listAccountLinks( IServiceStoreConnection& connection, uint64 accountID, vector<ServiceRecord>& outListLink )
             {
-                string prefix = ServiceKeyUtil::makeHex64( accountID );
-                prefix.push_back( '/' );
-                return ServiceRecordReader::readPage( connection, getAccountExternalTable(), prefix, "", kMaxLinkCount, SortOrder::Ascending, outListLink )._result;
+                return ServiceRecordReader::readPage( connection, getAccountExternalTable(), LoginAccountExternalKey::makePrefix( accountID ), "", kMaxLinkCount, SortOrder::Ascending,
+                                                      outListLink )
+                    ._result;
             }
 
             static AccountIdentity makeIdentity( uint64 accountID, const ProfileRecord& profile )
@@ -1018,10 +1018,12 @@ namespace sw
         vector<ServiceRecord> listLink;
         if ( Internal::listAccountLinks( _connection, identity._accountID, listLink ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const size_t prefixSize = ServiceKeyUtil::makeHex64( identity._accountID ).size() + 1;
+        uint64      ownerID = 0;
+        string_view provider;
         for ( const ServiceRecord& link : listLink )
         {
-            outSummary._listProvider.push_back( AccountLinkedProvider{ string( link._key.substr( prefixSize ) ) } );
+            if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) )
+                outSummary._listProvider.push_back( AccountLinkedProvider{ string( provider ) } );
         }
         outSummary._bHasCredential = profile._nameKey.empty() ? SW_FALSE : SW_TRUE;
         outSummary._bGuest         = profile._bGuest;
@@ -1187,12 +1189,12 @@ namespace sw
             transaction.erase( Internal::getAccountTable(), profile._nameKey );
         if ( profile._guestDigestHex.empty() == false )
             transaction.erase( Internal::getGuestTable(), profile._guestDigestHex );
-        const size_t prefixSize = accountKey.size() + 1;
         for ( const ServiceRecord& link : listLink )
         {
-            const string provider = link._key.substr( prefixSize );
-            string       digestHex;
-            if ( Internal::decodeSubjectDigest( link, digestHex ) == false )
+            uint64      ownerID = 0;
+            string_view provider;
+            string      digestHex;
+            if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) == false || Internal::decodeSubjectDigest( link, digestHex ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 외부 연결을 남긴 채 계정을 지우지 않는다
             transaction.erase( Internal::getAccountExternalTable(), link._key );
             transaction.erase( Internal::getExternalTable(), LoginExternalKey{ provider, digestHex }.view() );

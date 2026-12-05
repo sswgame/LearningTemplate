@@ -13,7 +13,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -65,17 +64,15 @@ namespace sw
 
     bool ServiceMail::readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
-        // 값은 우편 키 `<받는 계정 16 진>/<만든 시각 16 진>.<멱등 키 해시 16 진>` 이다
-        const size_t          width = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         ServiceMailSentRecord sent;
         if ( getSentTable().decode( record, sent ) == false )
             return false;
-        const string_view mailKey   = sent._mailKey;
-        uint64            createdMs = 0;
-        const bool        bShapeOk  = mailKey.size() == width * 3 + 2 && mailKey[width] == '/' && mailKey[width * 2 + 1] == '.';
-        if ( bShapeOk == false || ServiceKeyUtil::parseHex64( mailKey.substr( width + 1, width ), createdMs ) == false )
+        uint64           recipientID = 0;
+        UnixMilliseconds created{};
+        uint64           keyHash = 0;
+        if ( ServiceMailItemKey::tryParse( sent._mailKey, recipientID, created, keyHash ) == false )
             return false;
-        outTime = UnixMilliseconds{ static_cast<int64>( createdMs ) };
+        outTime = created;
         return true;
     }
 
@@ -231,12 +228,13 @@ namespace sw
         vector<ServiceMailNotification> listNotification;
         for ( const ServiceRecord& record : listRecord )
         {
-            const size_t                  separator = record._key.find( '/' );
+            UnixMilliseconds              created{};
+            string_view                   mailKey;
             ServiceMailNotificationRecord stored;
-            if ( separator == string::npos || getNotificationTable().decode( record, stored ) == false )
+            if ( ServiceTTLRule::parseTTLIndexKey( record._key, created, mailKey ) == false || getNotificationTable().decode( record, stored ) == false )
                 return ServiceStoreResult::Invalid;
             ServiceMailNotification& notification = listNotification.emplace_back();
-            notification._mailKey                 = record._key.substr( separator + 1 );
+            notification._mailKey                 = string( mailKey );
             notification._titleKey                = std::move( stored._titleKey );
             if ( parseRecipient( notification._mailKey, notification._recipientAccountID ) == false )
                 return ServiceStoreResult::Invalid;
@@ -260,10 +258,9 @@ namespace sw
 
     bool ServiceMail::parseRecipient( string_view mailKey, uint64& outAccountID )
     {
-        const size_t width = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-        if ( mailKey.size() <= width || mailKey[width] != '/' )
-            return false;
-        return ServiceKeyUtil::parseHex64( mailKey.substr( 0, width ), outAccountID );
+        UnixMilliseconds created{};
+        uint64           keyHash = 0;
+        return ServiceMailItemKey::tryParse( mailKey, outAccountID, created, keyHash );
     }
 
     ServiceMailStoreRecord ServiceMail::encodeRecord( const ServiceMailRecord& record )
