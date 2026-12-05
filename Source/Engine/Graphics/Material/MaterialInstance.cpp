@@ -152,11 +152,12 @@ namespace sw
 
     MaterialInstance::~MaterialInstance()
     {
-        // 텍스처를 요청한 디바이스가 죽었으면 clearRHI 가 이미 비웠다 — 남아 있으면 살아 있는 디바이스다. 상수 버퍼는 프록시가 놓는다.
-        releaseTextureOverrides();
+        // 지켜보기에서 먼저 뺀다. 묻는 중이면 끝날 때까지 기다리므로, 아래에서 놓는 덮어쓰기를 다른 스레드의 묻기가 읽지 않는다.
         MaterialCache* const pCache = MaterialCache::findBound();
         if ( pCache != nullptr )
-            pCache->getCompletionWatch().unwatch( this ); // 로드를 기다리던 중이면 지켜보기에서 뺀다(폴링과 같은 잠금 — 묻는 중에 사라지지 않는다)
+            pCache->getCompletionWatch().unwatch( this );
+        // 텍스처를 요청한 디바이스가 죽었으면 clearRHI 가 이미 비웠다. 남아 있으면 살아 있는 디바이스다. 상수 버퍼는 프록시가 놓는다.
+        releaseTextureOverrides();
     }
 
     MaterialCompletionWatch::PollResult MaterialInstance::pollTextureCompletion( void* pOwner )

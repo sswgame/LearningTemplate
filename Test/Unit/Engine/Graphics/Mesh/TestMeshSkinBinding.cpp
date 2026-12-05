@@ -148,3 +148,54 @@ SW_TEST_CASE( MeshSkinBindingTest, MatchesComparesLayoutAndInverseBinds )
     fewerBones._listInverseBind.pop_back();
     SW_EXPECT_FALSE( base.matches( fewerBones ) );
 }
+
+/**
+ * @brief [MeshSkinBindingTest] 본 수가 다른 바인드 자세로는 옮기기 행렬을 만들지 않는다. 짧은 쪽 목록 밖을 읽게 된다
+ */
+SW_TEST_CASE( MeshSkinBindingTest, RebindNeedsSameBoneCount )
+{
+    using Util                 = MeshSkinBindingTestUtil;
+    const MeshSkinBinding base = Util::makeBinding();
+    MeshSkinBinding       fewerBones = base;
+    fewerBones._listInverseBind.pop_back();
+    SW_EXPECT_FALSE( base.makeRebindMatrices( fewerBones ).has_value() );
+    SW_EXPECT_FALSE( fewerBones.makeRebindMatrices( base ).has_value() );
+
+    const expected<vector<float4x4>> listSame = base.makeRebindMatrices( base );
+    SW_REQUIRE_TRUE( listSame.has_value() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listSame->size() );
+}
+
+/**
+ * @brief [MeshSkinBindingTest] 기하 설정이 지면 스킨 · 구간 · 모프도 비워 빈 메시에 옛 정점 번호가 남지 않고, 내용 교체는 옛 스킨 · 모프를 지운다
+ */
+SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
+{
+    using Util            = MeshSkinBindingTestUtil;
+    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->replaceContent( Util::makeData() ) );
+    SW_REQUIRE_TRUE( mesh->hasSkin() );
+    MeshSection section{};
+    section._name       = hashed_string( "Body" );
+    section._indexCount = 3;
+    SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
+    MeshMorphTarget target{};
+    target._listDelta.push_back( MeshMorphDelta{} );
+    mesh->setMorphTargets( vector<MeshMorphTarget>{ target } );
+    SW_REQUIRE_EQUAL( 1u, mesh->getMorphTargetCount() );
+
+    SW_EXPECT_LOG( "Mesh.MeshIndicesOutOfRange" );
+    SW_EXPECT_FALSE( mesh->setGeometryWithTangents( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 7 } ) );
+    SW_EXPECT_FALSE( mesh->hasSkin() );
+    SW_EXPECT_EQUAL( 0u, mesh->getSkinBoneCount() );
+    SW_EXPECT_TRUE( mesh->getSections().empty() );
+    SW_EXPECT_EQUAL( 0u, mesh->getMorphTargetCount() );
+
+    // 스킨 없는 내용으로 바꾸면 옛 스킨이 남지 않는다(핫 리로드가 스킨을 뺀 파일을 다시 읽은 경우).
+    SW_REQUIRE_TRUE( mesh->replaceContent( Util::makeData() ) );
+    MeshAssetData rigidData = Util::makeData();
+    rigidData._listSkinVertex.clear();
+    rigidData._skinBinding = MeshSkinBinding{};
+    SW_REQUIRE_TRUE( mesh->replaceContent( std::move( rigidData ) ) );
+    SW_EXPECT_FALSE( mesh->hasSkin() );
+}

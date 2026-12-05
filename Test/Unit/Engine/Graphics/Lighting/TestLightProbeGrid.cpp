@@ -136,3 +136,30 @@ SW_TEST_CASE( LightProbeGridTest, ProbeIndexAndPositionAgree )
     SW_EXPECT_NEAR( 3.5f, position._y, 1e-5f );
     SW_EXPECT_NEAR( 7.0f, position._z, 1e-5f );
 }
+
+/**
+ * @brief [LightProbeGridTest] 볼륨이 만든 격자도 32 비트 곱이 넘치지 않는다. 상한을 넘거나 빈 축이 있으면 프로브 수가 0 이고 검증이 거절한다
+ * @details 65536³ 은 uint32 곱으로 0 이 되어, 프로브 없는 목록이 "모양만큼 있다" 로 통과했다.
+ */
+SW_TEST_CASE( LightProbeGridTest, OversizedOrEmptyLayoutHasNoProbes )
+{
+    sw::LightProbeGridLayout layout{};
+    layout._countX = 256;
+    layout._countY = 64;
+    layout._countZ = 256;
+    SW_EXPECT_EQUAL( sw::LightProbeGridLayout::kMaxProbeCount, layout.getProbeCount() );
+    layout._countZ = 257;
+    SW_EXPECT_EQUAL( 0u, layout.getProbeCount() );
+    layout._countX = 65536;
+    layout._countY = 65536;
+    layout._countZ = 65536;
+    SW_EXPECT_EQUAL( 0u, layout.getProbeCount() );
+    layout._countZ = 0;
+    SW_EXPECT_EQUAL( 0u, layout.getProbeCount() );
+
+    sw::LightProbeGrid wrapped{};
+    wrapped._layout          = layout;
+    wrapped._layout._countZ  = 65536;
+    wrapped._layout._spacing = sw::float3{ 1.0f, 1.0f, 1.0f };
+    SW_EXPECT_FALSE( sw::ValidationContext::validateToExpected( wrapped, {} ).has_value() );
+}

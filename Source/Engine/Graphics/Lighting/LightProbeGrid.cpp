@@ -21,16 +21,25 @@ namespace sw
             static constexpr size_t     kHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 6 + sizeof( uint32 ) * 3;
             /// @brief 프로브 하나의 바이트 수입니다.
             static constexpr size_t kProbeBytes = sizeof( float32 ) * SH9Color::kCoefficientCount;
-            /// @brief 한 파일의 프로브 수 상한 — 깨진 머리말이 큰 할당을 일으키지 않게 막는다(256 × 64 × 256).
-            static constexpr uint64 kMaxProbeCount = 4194304;
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
+    uint32 LightProbeGridLayout::getProbeCount() const
+    {
+        // 두 축의 곱은 64 비트에 들어가고, 상한 안이면 셋째 축을 곱해도 2^54 아래다.
+        const uint64 countXY = static_cast<uint64>( _countX ) * _countY;
+        if ( countXY > kMaxProbeCount )
+            return 0;
+        const uint64 count = countXY * _countZ;
+        return count <= kMaxProbeCount ? static_cast<uint32>( count ) : 0u;
+    }
+
     float3 LightProbeGridLayout::computeProbePosition( uint32 probeIndex ) const
     {
+        SW_CHECK_INDEX( probeIndex, getProbeCount() ); // 빈 격자면 아래 나눗셈이 0 으로 나눈다
         const uint32 cellX = probeIndex % _countX;
         const uint32 cellY = ( probeIndex / _countX ) % _countY;
         const uint32 cellZ = probeIndex / ( _countX * _countY );
@@ -52,7 +61,7 @@ namespace sw
     void LightProbeGrid::validate( ValidationContext& context ) const
     {
         const bool bPositiveSpacing   = _layout._spacing._x > 0.0f && _layout._spacing._y > 0.0f && _layout._spacing._z > 0.0f;
-        const bool bHasProbe          = _layout._countX > 0 && _layout._countY > 0 && _layout._countZ > 0;
+        const bool bHasProbe          = _layout.getProbeCount() > 0;
         const bool bMatchesProbeCount = _listProbe.size() == static_cast<size_t>( _layout.getProbeCount() );
         if ( bPositiveSpacing == false )
         {
@@ -61,7 +70,7 @@ namespace sw
         }
         if ( bHasProbe == false )
         {
-            context.addError( "LightProbeGrid.Invalid", "probe grid has no probe on some axis" );
+            context.addError( "LightProbeGrid.Invalid", "probe grid has no probe on some axis, or more probes than LightProbeGridLayout::kMaxProbeCount" );
             return;
         }
         if ( bMatchesProbeCount == false )
@@ -125,7 +134,7 @@ namespace sw
         // 셋의 곱은 64 비트로도 넘친다 — 2^31 × 2^31 × 4 는 0 이 되어 머리만 있는 파일이 "길이가 맞아" 보인다.
         uint64         probeCount = 0;
         LightProbeGrid staged{};
-        const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= Internal::kMaxProbeCount;
+        const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= LightProbeGridLayout::kMaxProbeCount;
         const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
                {
             for ( float32& coefficient : probe._arrCoefficient )

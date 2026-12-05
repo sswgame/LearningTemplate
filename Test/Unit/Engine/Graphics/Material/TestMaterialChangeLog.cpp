@@ -116,3 +116,42 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
     SW_EXPECT_EQUAL( afterComplete, log.getGeneration() );
     SW_EXPECT_EQUAL( 0u, watch.getWatchCount() );
 }
+
+namespace
+{
+    /** @brief 묻는 중에 지켜보기 자신을 부르는 주인입니다. 콜백이 잠금 안에서 돌면 같은 스레드가 그 잠금을 다시 잡아 멈춘다. */
+    struct NestedWatchOwner
+    {
+        MaterialCompletionWatch* _pWatch{ nullptr };
+        CompletionTestOwner*     _pLateOwner{ nullptr };
+        uint32                   _seenWatchCount{ 0 };
+
+        static MaterialCompletionWatch::PollResult poll( void* pOwner )
+        {
+            NestedWatchOwner* const pSelf = static_cast<NestedWatchOwner*>( pOwner );
+            pSelf->_seenWatchCount                = pSelf->_pWatch->getWatchCount();
+            pSelf->_pWatch->watch( pSelf->_pLateOwner, &CompletionTestOwner::poll );
+            return MaterialCompletionWatch::PollResult::Complete;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [MaterialChangeLogTest] 묻기 콜백은 지켜보기의 잠금 밖에서 돈다. 콜백이 지켜보기를 다시 불러도 멈추지 않고, 그 사이 더한 주인은 다음 묻기에 실린다
+ */
+SW_TEST_CASE( MaterialChangeLogTest, PollCallbackRunsOutsideTheWatchLock )
+{
+    MaterialChangeLog        log;
+    MaterialCompletionWatch  watch;
+    CompletionTestOwner      lateOwner;
+    NestedWatchOwner owner{ &watch, &lateOwner, 0u };
+    watch.watch( &owner, &NestedWatchOwner::poll );
+
+    SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
+    SW_EXPECT_EQUAL( 1u, owner._seenWatchCount );
+    SW_EXPECT_EQUAL( 1u, watch.getWatchCount() ); // 콜백이 더한 주인만 남는다
+
+    lateOwner._bDone = true;
+    SW_EXPECT_EQUAL( 1u, watch.pollAll( log ) );
+    SW_EXPECT_EQUAL( 0u, watch.getWatchCount() );
+}

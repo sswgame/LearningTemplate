@@ -580,8 +580,10 @@ namespace sw
                 if ( bSkinned )
                 {
                     // 합친 메시의 역 바인드는 첫 부품의 것 하나다 — 쓰는 본의 바인드 자세가 다른 부품은 그 자세로 옮긴다.
-                    const bool             bRebind    = mesh.getSkinBinding().matchesForVertices( first.getSkinBinding(), mesh.getSkinVertices() ) == false;
-                    const vector<float4x4> listRebind = bRebind ? mesh.getSkinBinding().makeRebindMatrices( first.getSkinBinding() ) : vector<float4x4>{};
+                    const bool                 bRebind    = mesh.getSkinBinding().matchesForVertices( first.getSkinBinding(), mesh.getSkinVertices() ) == false;
+                    expected<vector<float4x4>> listRebind = bRebind ? mesh.getSkinBinding().makeRebindMatrices( first.getSkinBinding() ) : expected<vector<float4x4>>{ vector<float4x4>{} };
+                    if ( listRebind.has_value() == false )
+                        return unexpected( std::move( listRebind.error() ) );
                     listSkin.resize( listVertex.size() );
                     for ( size_t vertex = 0; vertex < listNewIndex.size(); ++vertex )
                     {
@@ -590,7 +592,7 @@ namespace sw
                             continue;
                         listSkin[newIndex] = mesh.getSkinVertices()[vertex];
                         if ( bRebind )
-                            MeshSkinBinding::skinVertex( listRebind, listSkin[newIndex], listVertex[newIndex] );
+                            MeshSkinBinding::skinVertex( *listRebind, listSkin[newIndex], listVertex[newIndex] );
                     }
                 }
                 Internal::mergeMorphTargets( mesh, listNewIndex, listTarget );

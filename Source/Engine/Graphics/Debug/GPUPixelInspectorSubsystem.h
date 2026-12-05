@@ -4,7 +4,7 @@
  * @details 언리얼 `r.ShaderPrint` 의 커서 선택(`ShaderPrint::GetCursorPos`)과 RenderDoc 픽셀 기록 · PIX 픽셀 히스토리의 한 줄판이다. 선택은 둘로 쓰인다:
  *          - 셰이더 메시지 채널이 프레임마다 머리 칸에 올린다(`GPUMessageChannel::updateControl`) — 그 픽셀에서만 `SW_GPU_PRINT` 가 적는다.
  *          - 렌더 스레드가 프레임 끝에 한 번 공개된 첨부(`RenderTargetRegistrySubsystem`)를 읽어 그 픽셀 값을 `GPUInspect.Pixel` 줄로 낸다(`takeAttachmentDump` 를 개발 도구의 `IRenderDebugChecks::serviceAfterFrameEnd` 가 꺼낸다 — 한 번에 한 번, GPU 를 기다리는 읽기).
- *          상태는 서비스 범위의 서브시스템이 든다(개발 명령은 게임 스레드, 읽는 쪽은 렌더 스레드 — 원자 값과 잠금 하나).
+ *          상태는 서비스 범위의 서브시스템이 든다(개발 명령은 게임 스레드, 읽는 쪽은 렌더 스레드 — 잠금 하나).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -55,16 +55,14 @@ namespace sw
         [[nodiscard]] bool findVisualizedAttachment( string& outAttachment ) const;
 
     private:
-        atomic<uint32>               _pixelX{ SW_GPU_MESSAGE_NO_COORD };
-        atomic<uint32>               _pixelY{ SW_GPU_MESSAGE_NO_COORD };
-        atomic<uint32>               _thread{ SW_GPU_MESSAGE_NO_COORD };
-        mutable mutex                _mutex;
-        string _pendingAttachment    SW_GUARDED_BY( _mutex ); ///< 읽을 첨부 이름(비면 모두)
-        uint32 _pendingX             SW_GUARDED_BY( _mutex ){ 0 };
-        uint32 _pendingY             SW_GUARDED_BY( _mutex ){ 0 };
-        uint8 _bDumpPending          SW_GUARDED_BY( _mutex ){ SW_FALSE };
-        string _visualizedAttachment SW_GUARDED_BY( _mutex );   ///< Present 원본을 바꾼 첨부 이름(비면 바꾸지 않음)
-        atomic<uint8>                _bVisualizing{ SW_FALSE }; ///< `_visualizedAttachment` 가 비지 않았는지 — 렌더 스레드가 잠금 없이 먼저 본다
+        mutable mutex                  _mutex;
+        GPUMessageSelection _selection SW_GUARDED_BY( _mutex ); ///< 한 벌로 읽고 쓴다. 칸마다 원자 값이면 (새 x, 옛 y) 조합이 읽힌다
+        string _pendingAttachment      SW_GUARDED_BY( _mutex ); ///< 읽을 첨부 이름(비면 모두)
+        uint32 _pendingX               SW_GUARDED_BY( _mutex ){ 0 };
+        uint32 _pendingY               SW_GUARDED_BY( _mutex ){ 0 };
+        uint8 _bDumpPending            SW_GUARDED_BY( _mutex ){ SW_FALSE };
+        string _visualizedAttachment   SW_GUARDED_BY( _mutex );   ///< Present 원본을 바꾼 첨부 이름(비면 바꾸지 않음)
+        atomic<uint8>                  _bVisualizing{ SW_FALSE }; ///< `_visualizedAttachment` 가 비지 않았는지 — 렌더 스레드가 잠금 없이 먼저 본다
 
         SW_SUBSYSTEM_SLOT( GPUPixelInspectorSubsystem, Optional );
     };

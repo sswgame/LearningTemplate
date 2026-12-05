@@ -10,9 +10,9 @@ namespace sw
 {
     void GPUPixelInspectorSubsystem::requestPixelInspection( uint32 x, uint32 y, string_view attachment )
     {
-        _pixelX.store( x );
-        _pixelY.store( y );
         ScopedLock<mutex> lock{ _mutex };
+        _selection._pixelX = x;
+        _selection._pixelY = y;
         _pendingAttachment = string( attachment );
         _pendingX          = x;
         _pendingY          = y;
@@ -21,23 +21,20 @@ namespace sw
 
     void GPUPixelInspectorSubsystem::selectThread( uint32 thread )
     {
-        _thread.store( thread );
+        ScopedLock<mutex> lock{ _mutex };
+        _selection._thread = thread;
     }
 
     void GPUPixelInspectorSubsystem::clearSelection()
     {
-        _pixelX.store( SW_GPU_MESSAGE_NO_COORD );
-        _pixelY.store( SW_GPU_MESSAGE_NO_COORD );
-        _thread.store( SW_GPU_MESSAGE_NO_COORD );
+        ScopedLock<mutex> lock{ _mutex };
+        _selection = GPUMessageSelection{};
     }
 
     GPUMessageSelection GPUPixelInspectorSubsystem::getSelection() const
     {
-        GPUMessageSelection selection;
-        selection._pixelX = _pixelX.load();
-        selection._pixelY = _pixelY.load();
-        selection._thread = _thread.load();
-        return selection;
+        ScopedLock<mutex> lock{ _mutex };
+        return _selection;
     }
 
     void GPUPixelInspectorSubsystem::setVisualizedAttachment( string_view attachment )

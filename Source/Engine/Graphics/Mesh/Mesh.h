@@ -82,10 +82,10 @@ namespace sw
         /** @brief 본 수와 배치가 같으면 true 입니다. 같으면 정점을 옮겨(`makeRebindMatrices`) 한 팔레트로 그릴 수 있습니다. */
         bool hasSameLayout( const MeshSkinBinding& other ) const;
         /**
-         * @brief 이 묶음의 정점을 @p target 의 바인드 자세로 옮기는 본마다의 행렬입니다. 본 수가 같아야 합니다.
+         * @brief 이 묶음의 정점을 @p target 의 바인드 자세로 옮기는 본마다의 행렬입니다. 본 수가 다르면 오류입니다(짧은 쪽 밖을 읽게 된다).
          * @details 언리얼의 스켈레탈 메시 병합이 기준 자세를 맞추는 일과 같다. 본 하나에만 묶인 정점은 어느 자세에서든 정확하고, 여러 본에 걸친 정점은 가중 평균이라 자세가 바인드에서 멀수록 근사다.
          */
-        [[nodiscard]] vector<float4x4> makeRebindMatrices( const MeshSkinBinding& target ) const;
+        [[nodiscard]] expected<vector<float4x4>> makeRebindMatrices( const MeshSkinBinding& target ) const;
         /**
          * @brief @p inoutVertex 의 위치와 노멀을 본마다의 행렬 @p listMatrix 로 옮깁니다(선형 블렌드 — 가중치 합으로 나눈다). 목록 밖 본은 건너뛴다.
          * @details 행렬이 스킨 팔레트(`SkeletalMeshComponent::getSkinPalette`)면 CPU 스키닝(GPU 스키닝 컴퓨트와 같은 행렬 — 듀얼 쿼터니언 방식이면 근사)이고,
@@ -413,6 +413,11 @@ namespace sw
          * @details 메시 캐시의 로드가 쓰고, 캐시를 거치지 않고 디스크의 지금 바이트를 읽어야 하는 쪽(임포트 워커의 굽기 — 캐시의 살아 있는 메시는 방금 다시 임포트한 파일보다 낡을 수 있다)도 쓴다.
          */
         static shared_ptr<Mesh> createFromAssetData( const AssetID& sourceAsset, MeshAssetData&& data, MeshCPUAccess cpuAccess );
+        /**
+         * @brief 내용 전부(정점 · 스킨 · 모프 · 구간 · LOD · 임포스터)를 @p data 로 바꿉니다. 없는 칸은 지운다(옛 스킨 · 모프가 남지 않는다).
+         * @details 하나라도 맞지 않으면 false 이고 메시는 반쯤 바뀐 상태다. 제자리에서 바꾸는 쪽(핫 리로드)은 먼저 사본을 `createFromAssetData` 로 검사한 뒤 부른다.
+         */
+        [[nodiscard]] bool replaceContent( MeshAssetData&& data );
         /**
          * @brief 스킨 없는 모프 메시(블렌드 셰이프만 있는 소품 · 얼굴)를 본 하나에 가중치 1 로 묶은 스킨 원본을 돌려줍니다(정점 · 구간 · LOD · 모프 타깃 복사).
          * @details 모프 가중치는 GPU 스키닝 컴퓨트가 스키닝 앞에 건다. 스킨이 없으면 그 길에 들지 못하므로 고정 본 하나를 준다(임포트가 몸에 합칠 때와 같은 규칙).
