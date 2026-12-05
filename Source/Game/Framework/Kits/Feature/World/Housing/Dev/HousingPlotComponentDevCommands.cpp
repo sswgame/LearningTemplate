@@ -87,7 +87,7 @@ namespace sw
                 resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getLayout().getPlacements().size(), plot.getFunds() );
                 if ( result != HousingPlaceResult::Ok )
                     return DevCommandFailure::make( resultBuilder.view() );
-                return string( resultBuilder.view() );
+                return DevCommandReply::ok( string( resultBuilder.view() ) );
             }
 
             /** @brief 배치 id 인자입니다(1 이상). */
@@ -113,7 +113,7 @@ namespace sw
                 const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]` */
@@ -225,7 +225,7 @@ namespace sw
                     return DevCommandFailure::make( "housing: save failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
                 replyBuilder.appendFormat( "housing: saved %#", path.str() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
@@ -244,7 +244,7 @@ namespace sw
                     return DevCommandFailure::make( "housing: load failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
                 replyBuilder.appendFormat( "housing: loaded %#", path.str() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static const HousingPlotComponent* findTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )

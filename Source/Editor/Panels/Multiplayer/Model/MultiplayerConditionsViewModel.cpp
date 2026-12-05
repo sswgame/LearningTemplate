@@ -106,7 +106,7 @@ namespace sw::editor
                 replyBuilder.appendFormat( "sent to %# process(es): %#", sentCount, command );
                 if ( sentCount == 0 )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
@@ -162,7 +162,7 @@ namespace sw::editor
                 string      reply         = makeStatsReply( *pSession, answeredCount, askedCount );
                 if ( askedCount == 0 || answeredCount < askedCount )
                     return DevCommandFailure::make( reply ); // 시한 안에 모두 답하지 않았다
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             /**
@@ -210,7 +210,7 @@ namespace sw::editor
                     reply += replyPart.c_str();
                     return DevCommandFailure::make( reply );
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace

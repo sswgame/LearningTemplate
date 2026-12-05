@@ -110,7 +110,7 @@ namespace sw
                     return DevCommandFailure::make( "authority ghost service is not running in this host" );
                 if ( pGhost->describe( reply ) == false )
                     return DevCommandFailure::make( "no server poses received yet" );
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace
@@ -430,7 +430,7 @@ namespace sw
                 vector<AuthorityPose> listPose;
                 ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
                 ServerPoseOverlaySubsystem::writePoses( listPose, reply );
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace

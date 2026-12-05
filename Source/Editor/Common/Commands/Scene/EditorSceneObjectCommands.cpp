@@ -377,7 +377,7 @@ namespace sw::editor
                 EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, listObject );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
@@ -400,7 +400,7 @@ namespace sw::editor
                 replyBuilder.appendFormat( "added %# to %# object(s)", listArgument[0], addedCount );
                 if ( addedCount == 0 )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runSelectTag( const vector<string>& listArgument )
@@ -412,7 +412,7 @@ namespace sw::editor
                 EditorSceneCommands::collectObjectsWithTag( *pManager, TagID::request( listArgument[0] ), listObject );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

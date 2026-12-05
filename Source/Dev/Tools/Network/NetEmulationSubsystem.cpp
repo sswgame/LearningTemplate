@@ -72,16 +72,16 @@ namespace sw
                 GameNetSessionSubsystem* const pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 NetEmulationSubsystem* const   pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
-                    return "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
+                    return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
                 NetEmulationTransport* pEmulation = pTool->find( *pSession, 0 );
                 if ( pEmulation == nullptr )
-                    return "net emulation: the session opened before the emulation was installed";
+                    return DevCommandReply::ok( "net emulation: the session opened before the emulation was installed" );
                 if ( listArgument.empty() )
-                    return describeEmulation( *pEmulation );
+                    return DevCommandReply::ok( describeEmulation( *pEmulation ) );
                 const string& verb = listArgument[0];
                 if ( verb == "stats" )
-                    return pTool->makeReport( *pSession ).makeLine();
+                    return DevCommandReply::ok( pTool->makeReport( *pSession ).makeLine() );
                 if ( verb == "spike" )
                 {
                     float32    seconds                = 0.0f;
@@ -94,7 +94,7 @@ namespace sw
                     }
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );
-                    return string( reply.view() );
+                    return DevCommandReply::ok( string( reply.view() ) );
                 }
                 const bool bUp   = verb == "up" || verb == "both";
                 const bool bDown = verb == "down" || verb == "both";
@@ -117,7 +117,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax512> reply;
                         reply.appendFormat( "unknown preset '%#' (%#)", listArgument[1], presetTable.makePresetNames() );
-                        return string( reply.view() );
+                        return DevCommandReply::ok( string( reply.view() ) );
                     }
                     overrideStart = 2;
                 }
@@ -134,7 +134,7 @@ namespace sw
                     const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "net.emulation: %# '%#'", error.message(), error.detail() );
-                    return string( replyBuilder.view() );
+                    return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                 {
@@ -144,7 +144,7 @@ namespace sw
                     if ( bDown )
                         pShardEmulation->setIncomingConditions( *downConditions );
                 }
-                return describeEmulation( *pEmulation );
+                return DevCommandReply::ok( describeEmulation( *pEmulation ) );
             }
         };
     } // namespace

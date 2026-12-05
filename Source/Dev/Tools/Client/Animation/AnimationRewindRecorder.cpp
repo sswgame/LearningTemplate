@@ -210,8 +210,8 @@ namespace sw
                 const AnimationSubsystem*      pSystem = findActiveAnimationSystem();
                 const AnimationRewindRecorder* pRewind = pSystem != nullptr ? AnimationRewindRecorder::find( *pSystem ) : nullptr;
                 if ( pRewind != nullptr )
-                    return describeRewind( *pRewind );
-                return AnimationRewindRecorder::isRecordingRequested() ? "rewind on (no active scene)" : "rewind off (no active scene)";
+                    return DevCommandReply::ok( describeRewind( *pRewind ) );
+                return DevCommandReply::ok( AnimationRewindRecorder::isRecordingRequested() ? "rewind on (no active scene)" : "rewind off (no active scene)" );
             }
 
             /**
@@ -257,7 +257,7 @@ namespace sw
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runAnimationRewindScrub( const vector<string>& listArgument )
@@ -272,7 +272,7 @@ namespace sw
                 if ( listArgument.size() == 1 && StringUtil::equals( listArgument[0], "resume", TextCase::IgnoreCase ) )
                 {
                     rewind.clearScrub();
-                    return describeRewind( rewind );
+                    return DevCommandReply::ok( describeRewind( rewind ) );
                 }
                 float32    secondsAgo              = 0.0f;
                 const bool bInvalidRewindArguments = listArgument.size() != 1 || StringUtil::parseFloat( listArgument[0], secondsAgo ) == false || secondsAgo < 0.0f;
@@ -281,7 +281,7 @@ namespace sw
                 if ( rewind.getTracks().empty() )
                     return DevCommandFailure::make( "nothing recorded - turn on with 'anim.rewind on'" );
                 rewind.setScrubTime( rewind.getLatestTime() - static_cast<float64>( secondsAgo ) );
-                return describeRewind( rewind );
+                return DevCommandReply::ok( describeRewind( rewind ) );
             }
         };
     } // namespace

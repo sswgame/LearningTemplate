@@ -679,7 +679,7 @@ namespace sw
                     profiler.getTimeline().clear();
                 }
                 profiler.getTimeline().setRecording( bOn );
-                return bOn ? "timeline recording on" : "timeline recording off";
+                return DevCommandReply::ok( bOn ? "timeline recording on" : "timeline recording off" );
             }
             if ( word == ProfilerTraceExport::CommandWord::Record )
             {
@@ -869,7 +869,7 @@ namespace sw
             }
             StringBuilder<constant::buffer::kMax1024> reply;
             reply.appendFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
-            return string( reply.view() );
+            return DevCommandReply::ok( string( reply.view() ) );
         }
 
         /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
@@ -904,7 +904,7 @@ namespace sw
             reply.appendFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
         else
             reply.append( "recording until finished" );
-        return string( reply.view() );
+        return DevCommandReply::ok( string( reply.view() ) );
     }
 
     bool ProfilerTraceExport::isRecording( const FrameProfilerSubsystem& profiler )
@@ -1109,7 +1109,7 @@ namespace sw
             return DevCommandFailure::make( reply.view() );
         }
         reply.appendFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
-        return string( reply.view() );
+        return DevCommandReply::ok( string( reply.view() ) );
     }
 
     ProfilerTraceExport::CommandWord ProfilerTraceExport::parseCommandWord( string_view word, bool& outRecordingOn )

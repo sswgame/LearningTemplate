@@ -33,7 +33,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() );
-                    return string( replyBuilder.view() );
+                    return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
                 DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
@@ -41,7 +41,7 @@ namespace sw
                 pHost->getFrameHitchInjection().request( milliseconds );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "next game frame stalls %# ms", milliseconds );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

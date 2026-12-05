@@ -66,7 +66,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "theme %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runLayoutSave( const vector<string>& listArgument )
@@ -78,7 +78,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "saved layout %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runLayoutLoad( const vector<string>& listArgument )
@@ -90,7 +90,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "loading layout %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 패널을 열고 그 창을 앞으로 가져옵니다(같은 도크 영역의 탭이면 그 탭이 선택된다). 다음 프레임 시작에 적용됩니다. */
@@ -103,7 +103,7 @@ namespace sw::editor
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "focusing %#", pPanel->getPanelTitle() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runPanelFloat( const vector<string>& listArgument )
@@ -115,7 +115,7 @@ namespace sw::editor
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "floating %#", pPanel->getPanelTitle() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 인자의 id 가 문서 패널이면 그것을, 아니면 까닭을 담은 실패를 돌려줍니다(`panel.saveDocument` · `panel.reloadDocument`). */
@@ -151,7 +151,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "saved the document of %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 문서 패널의 문서를 dirty 와 무관하게 디스크에서 다시 읽습니다(`EditorDocumentPanelBase::reloadDocument`). */
@@ -164,7 +164,7 @@ namespace sw::editor
                 pDocument->reloadDocument();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reloaded the document of %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 문서 패널의 되돌리기가 문서를 그대로 돌리는지 봅니다(`EditorDocumentPanelBase::validateUndoRoundTrip`, 되돌리기 전수 시나리오의 문서 패널 단계). 아니면 실패입니다. */
@@ -183,7 +183,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "undo restores the document of %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /**
@@ -210,7 +210,7 @@ namespace sw::editor
                     return DevCommandFailure::make( AutomationStep::describeReason( locked.error() ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "locked %# file(s) of %#", listPath.size(), listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 문서 패널 저장이 거절되면(`saveDocumentAndClearDirty` 가 false) 성공입니다 — 잠근 파일 앞에서 쓰지 않고 알렸는지 본다(알림 · 로그는 시나리오가 따로 본다). */
@@ -228,7 +228,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the save of %# was refused", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `panel.lockSaveFiles` 로 잠근 파일의 쓰기를 다시 허락하고, 글이 그대로인지(없던 파일은 여전히 없는지) 견줍니다. 하나라도 바뀌었으면 실패입니다. */
@@ -245,7 +245,7 @@ namespace sw::editor
                         return DevCommandFailure::make( replyBuilder.view() );
                     }
                 }
-                return "unlocked and unchanged";
+                return DevCommandReply::ok( "unlocked and unchanged" );
             }
 
             static DevCommandResult runPanelClose( const vector<string>& listArgument )
@@ -257,7 +257,7 @@ namespace sw::editor
                 const EditorPanel*                       pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#%#", ( pPanel != nullptr && pPanel->isOpen() ? "waiting for the close confirmation of " : "closed " ), listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
@@ -269,7 +269,7 @@ namespace sw::editor
                 const uint32                             resetCount = editor::getSubsystem<EditorPanelRegistrySubsystem>().resetOptionalPanels();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reset %# optional panel(s)", resetCount );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runLayoutReset( const vector<string>& listArgument )
@@ -279,7 +279,7 @@ namespace sw::editor
                 if ( listArgument.empty() == false || pDock == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pDock->requestResetDefault();
-                return "resetting to the default layout";
+                return DevCommandReply::ok( "resetting to the default layout" );
             }
         };
     } // namespace

@@ -572,7 +572,6 @@ namespace sw
             /** @brief `surface.probe <object> [length]` — 오브젝트 발 아래의 표면(종류 · 형식 · 재질 · 지형 레이어 · 법선 · 표면 속도 · 물 깊이 · 젖음 · 이동 계수)을 적습니다. */
             static DevCommandResult runProbe( const vector<string>& listArgument )
             {
-                string     reply;
                 float32    length  = 1.0f;
                 const bool bParsed = ( listArgument.size() == 1 || listArgument.size() == 2 ) && ( listArgument.size() == 1 || StringUtil::parseFloat( listArgument[1], length ) );
                 if ( bParsed == false || length <= 0.0f )
@@ -582,16 +581,14 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> missingReply;
                     missingReply.appendFormat( "surface.probe: no object named '%#' in the active scene", listArgument[0] );
-                    reply.assign( missingReply.view() );
-                    return reply;
+                    return DevCommandFailure::make( missingReply.view() );
                 }
                 SurfaceSample sample;
                 if ( GroundSurfaceComponent::sampleUnder( *pObject, length, sample ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> missingReply;
                     missingReply.appendFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
-                    reply.assign( missingReply.view() );
-                    return reply;
+                    return DevCommandFailure::make( missingReply.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
@@ -599,7 +596,7 @@ namespace sw
                                            sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
                                            sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
                                            sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

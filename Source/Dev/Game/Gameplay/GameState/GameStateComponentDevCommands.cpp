@@ -66,7 +66,7 @@ namespace sw
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

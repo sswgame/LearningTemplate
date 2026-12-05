@@ -147,7 +147,7 @@ namespace sw
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr && *pbReturned == false )
                     return DevCommandFailure::make( reply.view() );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. */

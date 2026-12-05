@@ -137,7 +137,7 @@ namespace sw
                 const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, amount, now );
                 if ( ( bSent ) == false )
                     return DevCommandFailure::make( "playground.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
-                return "playground.online: mail queued";
+                return DevCommandReply::ok( "playground.online: mail queued" );
             }
         };
     } // namespace

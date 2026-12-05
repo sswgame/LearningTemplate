@@ -343,7 +343,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "saved %#", absolutePath.str() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runOpenScene( const vector<string>& listArgument )
@@ -371,7 +371,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "opening %#", absolutePath.str() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

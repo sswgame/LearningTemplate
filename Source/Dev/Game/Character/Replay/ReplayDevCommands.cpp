@@ -134,7 +134,7 @@ namespace sw
                     return fail( "seek", sought.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: seeking to tick %#", tick );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runSpeed( const vector<string>& listArgument )
@@ -150,7 +150,7 @@ namespace sw
                     return fail( "set the speed", set.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runFreeCamera( const vector<string>& listArgument )
@@ -167,7 +167,7 @@ namespace sw
                 const expected<void> set = ( *replay )->setFreeCamera( bOn );
                 if ( set.has_value() == false )
                     return fail( "switch the free camera", set.error() );
-                return bOn ? "replay: free camera on" : "replay: free camera off";
+                return DevCommandReply::ok( bOn ? "replay: free camera on" : "replay: free camera off" );
             }
 
             static DevCommandResult runKillcam( const vector<string>& listArgument )
@@ -188,7 +188,7 @@ namespace sw
                 const ReplayPlayer&                      player = *pReplay->findPlayer();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runDiff( const vector<string>& listArgument )
@@ -208,7 +208,7 @@ namespace sw
                 if ( mismatch.has_value() == false )
                     return fail( "compare", mismatch.error() );
                 if ( mismatch->has_value() == false )
-                    return "replay: no tick differs where both records have a state hash";
+                    return DevCommandReply::ok( "replay: no tick differs where both records have a state hash" );
                 const uint32                                               tick     = **mismatch;
                 const expected<vector<SceneObjectHash>, DevCommandFailure> listLeft = collectObjectsAt( **replay, std::move( *left ), tick, "play the first record" );
                 if ( listLeft.has_value() == false )
@@ -233,7 +233,7 @@ namespace sw
                     }
                 }
                 replyBuilder.append( ". The scene now stands at that tick of the second record" );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

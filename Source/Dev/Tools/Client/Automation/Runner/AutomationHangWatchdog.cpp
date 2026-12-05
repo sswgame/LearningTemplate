@@ -80,12 +80,12 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds );
-                    return string( replyBuilder.view() );
+                    return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
                 SystemMonotonicClock::sleep( hold );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

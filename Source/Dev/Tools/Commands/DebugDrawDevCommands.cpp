@@ -37,7 +37,7 @@ namespace sw
                         reply += category.c_str();
                         reply += queue.isCategoryEnabled( category ) ? "(on)" : "(off)";
                     }
-                    return reply;
+                    return DevCommandReply::ok( reply );
                 }
                 bool bOn{ false };
                 if ( listArgument.size() != 2 || StringUtil::tryParseBool( listArgument[1], bOn ) == false )
@@ -45,7 +45,7 @@ namespace sw
                 queue.setCategoryEnabled( hashed_string( listArgument[0] ), bOn );
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
-                return string( builder.view() );
+                return DevCommandReply::ok( string( builder.view() ) );
             }
 
             /** @brief 로거가 없을 때(엔진 서비스가 묶이지 않음)의 까닭입니다. */
@@ -62,7 +62,7 @@ namespace sw
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
                 pLogger->setEnabled( true );
-                return "vlog: recording";
+                return DevCommandReply::ok( "vlog: recording" );
             }
 
             static DevCommandResult runOff( const vector<string>& listArgument )
@@ -73,7 +73,7 @@ namespace sw
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
                 pLogger->setEnabled( false );
-                return "vlog: stopped (the recorded entries are kept)";
+                return DevCommandReply::ok( "vlog: stopped (the recorded entries are kept)" );
             }
 
             static DevCommandResult runClear( const vector<string>& listArgument )
@@ -84,7 +84,7 @@ namespace sw
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
                 pLogger->clear();
-                return "vlog: cleared";
+                return DevCommandReply::ok( "vlog: cleared" );
             }
 
             static DevCommandResult runStatus( const vector<string>& listArgument )
@@ -100,7 +100,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "vlog: %#, %# entries, frames %#..%#, now frame %#", pLogger->isEnabled() ? "recording" : "stopped",
                                            static_cast<uint64>( pLogger->getEntryCount() ), bHasRange ? firstFrame : uint64{ 0 }, bHasRange ? lastFrame : uint64{ 0 }, pLogger->getFrame() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runSave( const vector<string>& listArgument )
@@ -115,7 +115,7 @@ namespace sw
                     return DevCommandFailure::make( kNoLoggerReason );
                 if ( pLogger->saveToFile( *filePath ) == false )
                     return DevCommandFailure::make( "vlog: could not write the file" );
-                return "vlog: saved";
+                return DevCommandReply::ok( "vlog: saved" );
             }
 
             static DevCommandResult runReplay( const vector<string>& listArgument )
@@ -137,7 +137,7 @@ namespace sw
                 const uint32                             count = pLogger->replayFrame( *pQueue, pManager->getWorldOrigin(), static_cast<uint64>( frame ), 0, hashed_string{} );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "vlog: replayed %# entries of frame %#", count, static_cast<uint64>( frame ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 감시 값 `VisualLog.Recording` — 시각 로그가 기록 중이면 1 입니다. 로거가 없으면 읽지 못한다. */

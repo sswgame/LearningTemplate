@@ -67,7 +67,7 @@ namespace sw
                 const uint32                             sequence = pHub->getClient().callServerFunction( pFunctionName, { ReflectedValue::make( targetID ) } );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: %# %# sent (call %#)", pFunctionName, targetID, sequence );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runAttack( const vector<string>& listArgument ) { return runIDCommand( listArgument, "attackCreature" ); }
@@ -84,7 +84,7 @@ namespace sw
                     return DevCommandFailure::make( kNoHubReply );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runStatus( const vector<string>& listArgument )
@@ -99,7 +99,7 @@ namespace sw
                 replyBuilder.appendFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel, agent._shownExperience,
                                            agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize, pHub->getClient().getView().getNetObjectCount() );
                 SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 클라이언트가 서버의 값을 받았을 때만 값이 있습니다(받기 전에는 "값 없음" — 0 과 구분한다). */
@@ -236,7 +236,7 @@ namespace sw
                     bSent = pTable->requestPlay( listArgument[0] == "draw" );
                 if ( bSent == false )
                     return DevCommandFailure::make( "hub.cards: refused - already seated, not seated, or no game yet" );
-                return "hub.cards: sent";
+                return DevCommandReply::ok( "hub.cards: sent" );
             }
         };
     } // namespace

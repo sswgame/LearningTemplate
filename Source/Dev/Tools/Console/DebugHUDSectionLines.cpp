@@ -68,7 +68,7 @@ namespace sw
                     reply.appendFormat( "\n  %#: %#", line._label, line._value );
                 }
                 replyText.assign( reply.view() );
-                return replyText;
+                return DevCommandReply::ok( replyText );
             }
         };
     } // namespace

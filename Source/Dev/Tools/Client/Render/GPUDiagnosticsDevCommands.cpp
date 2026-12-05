@@ -61,7 +61,7 @@ namespace sw
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     pInspector->clearSelection();
-                    return "GPU pixel selection cleared";
+                    return DevCommandReply::ok( "GPU pixel selection cleared" );
                 }
                 uint32     x      = 0;
                 uint32     y      = 0;
@@ -72,7 +72,7 @@ namespace sw
                 pInspector->requestPixelInspection( x, y, attachment );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runThread( const vector<string>& listArgument )
@@ -84,7 +84,7 @@ namespace sw
                 pInspector->selectThread( thread );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runShow( const vector<string>& listArgument )
@@ -99,7 +99,7 @@ namespace sw
                     replyBuilder.append( "showing the normal output" );
                 else
                     replyBuilder.appendFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runRHIContract( const vector<string>& listArgument )
@@ -108,7 +108,7 @@ namespace sw
                 if ( pRegistry == nullptr || listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
                 pRegistry->requestRHIContractCheck();
-                return "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames";
+                return DevCommandReply::ok( "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames" );
             }
 
             static DevCommandResult runTimings( const vector<string>& listArgument )
@@ -122,7 +122,7 @@ namespace sw
                     if ( bOn == false && listArgument[0] != "off" )
                         return DevCommandFailure::invalidArguments();
                     pProfiler->setEnabled( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
-                    return bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off";
+                    return DevCommandReply::ok( bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off" );
                 }
                 if ( pProfiler->isEnabled() == false )
                     return DevCommandFailure::make( "the profiler is off - run gpu.timings on first" );
@@ -133,7 +133,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
 

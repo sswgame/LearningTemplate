@@ -62,7 +62,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "surface.set %# %# = %#", listArgument[0], listArgument[1], value );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
         };
     } // namespace

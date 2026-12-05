@@ -92,7 +92,7 @@ namespace sw::editor
                     return DevCommandFailure::make( "multiplayer session did not start (see the log)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "multiplayer session started on UDP port %#", pSession->getPort() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 감시 값 `Editor.NetPlayStopping` — `netplay.stop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직이면 1 입니다(시나리오가 `<WaitUntil>` 로 끝을 기다린다). */
@@ -124,9 +124,9 @@ namespace sw::editor
                 (void)listArgument;
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                    return "no multiplayer session is running";
+                    return DevCommandReply::ok( "no multiplayer session is running" );
                 pSession->requestStop();
-                return "multiplayer session stopping (done when Editor.NetPlayStopping is 0)";
+                return DevCommandReply::ok( "multiplayer session stopping (done when Editor.NetPlayStopping is 0)" );
             }
 
             /** @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 붙을 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다). */
@@ -147,7 +147,7 @@ namespace sw::editor
                 replyBuilder.appendFormat( "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount );
                 if ( pSession->getConnectedClientCount() < clientCount )
                     return DevCommandFailure::make( replyBuilder.view() ); // 시한 초과
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
@@ -168,7 +168,7 @@ namespace sw::editor
                     return DevCommandFailure::make( "no server to send to" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sent to the server: %#", command );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

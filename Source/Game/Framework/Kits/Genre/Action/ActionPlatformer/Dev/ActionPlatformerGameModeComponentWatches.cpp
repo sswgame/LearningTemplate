@@ -66,7 +66,7 @@ namespace sw
                     return DevCommandFailure::make( "actionplatformer.kill: no action platformer game mode in the active scene" );
                 if ( pGameMode->killPlayer() == false )
                     return DevCommandFailure::make( "actionplatformer.kill: the run is not playing or the player is already dead" );
-                return "actionplatformer.kill: the player died where it stood";
+                return DevCommandReply::ok( "actionplatformer.kill: the player died where it stood" );
             }
         };
     } // namespace

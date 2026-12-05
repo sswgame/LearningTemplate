@@ -77,7 +77,7 @@ namespace sw
                     } );
                     reply += '\n';
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             static DevCommandResult runObjectDump( const vector<string>& listArgument )
@@ -115,7 +115,7 @@ namespace sw
                         replyText += '\n';
                     }, true );
                 } );
-                return replyText;
+                return DevCommandReply::ok( replyText );
             }
 
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 위치 (x, y, z) 에 둡니다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계). */
@@ -142,7 +142,7 @@ namespace sw
                 else
                     pScene->setLocalPosition( position );
                 reply.appendFormat( "%# %#", bTeleport ? "placed" : "moved", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             static DevCommandResult runObjectPlace( const vector<string>& listArgument )
@@ -174,7 +174,7 @@ namespace sw
                 rotation._y += degrees * MathUtil::kDegreeToRadian;
                 pScene->setLocalRotation( rotation );
                 reply.appendFormat( "turned %#", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
@@ -192,7 +192,7 @@ namespace sw
                 }
                 pObject->setActive( listArgument[1] == "1" );
                 reply.appendFormat( "%#%#", listArgument[1] == "1" ? "activated " : "deactivated ", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
@@ -210,7 +210,7 @@ namespace sw
                 }
                 pManager->destroyGameObject( pObject );
                 reply.appendFormat( "destroyed %#", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
         };
     } // namespace

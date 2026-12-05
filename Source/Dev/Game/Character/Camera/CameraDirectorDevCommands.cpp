@@ -71,10 +71,14 @@ namespace sw
                     ++applied;
                 }
                 if ( applied == 0 )
-                    SW_LOG_ERROR_ID( "Camera.UnknownPreset", "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
+                {
+                    StringBuilder<constant::buffer::kMax256> failureBuilder;
+                    failureBuilder.appendFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
+                    return DevCommandFailure::make( failureBuilder.view() );
+                }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

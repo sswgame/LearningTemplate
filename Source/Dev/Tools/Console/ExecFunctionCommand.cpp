@@ -58,7 +58,7 @@ namespace sw
             reply.appendFormat( "%#.%# %#", pType->_name.c_str(), functionName, returned.toText() );
             if ( pbReturned != nullptr && *pbReturned == false )
                 return DevCommandFailure::make( reply.view() );
-            return string( reply.view() );
+            return DevCommandReply::ok( string( reply.view() ) );
         }
         reply.appendFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
         return DevCommandFailure::make( reply.view() );

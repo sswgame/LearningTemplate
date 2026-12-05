@@ -54,7 +54,7 @@ namespace sw
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no active scene" );
                 pManager->getCameraRegistry().getShakeChannel().broadcast( request );
-                return "camera shake requested";
+                return DevCommandReply::ok( "camera shake requested" );
             }
         };
     } // namespace

@@ -408,7 +408,7 @@ namespace sw::editor
             {
                 if ( listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
-                return EditorAutosaveCommands::writeSnapshotNow() ? "autosave copy written" : "no autosave copy (no saved scene, playing or nothing to write)";
+                return DevCommandReply::ok( EditorAutosaveCommands::writeSnapshotNow() ? "autosave copy written" : "no autosave copy (no saved scene, playing or nothing to write)" );
             }
 
             static DevCommandResult runRescan( const vector<string>& listArgument )
@@ -417,7 +417,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             [[nodiscard]] static bool readSnapshotCount( const GameObjectManager* /*pManager*/, float64& outValue )

@@ -36,7 +36,7 @@ namespace sw::editor
             static DevCommandResult runCameraReset( const vector<string>& /*listArgument*/ )
             {
                 SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestKind::CameraReset } );
-                return "scene view camera reset";
+                return DevCommandReply::ok( "scene view camera reset" );
             }
 
             /** @brief `camera.set <x> <y> <z> <pitch> <yaw>` — 씬 뷰 카메라를 그 위치 · 방향(도)에 둡니다(언리얼 `BugReportGoto x y z pitch yaw` 와 같은 쓰임). */
@@ -51,13 +51,13 @@ namespace sw::editor
                         return DevCommandFailure::invalidArguments();
                 }
                 SceneViewModel::postRequest( std::move( request ) );
-                return "scene view camera set";
+                return DevCommandReply::ok( "scene view camera set" );
             }
 
             static DevCommandResult runOverlayReset( const vector<string>& /*listArgument*/ )
             {
                 editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().resetToDefault();
-                return "scene view overlays reset";
+                return DevCommandReply::ok( "scene view overlays reset" );
             }
 
             static DevCommandResult runOverlayShow( const vector<string>& listArgument )
@@ -69,7 +69,7 @@ namespace sw::editor
                 (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "overlay %#%#", listArgument[0], ( bVisible ? " shown" : " hidden" ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

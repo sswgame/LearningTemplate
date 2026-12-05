@@ -276,7 +276,7 @@ namespace sw
             }
             if ( bOk == false )
                 return DevCommandFailure::make( "failed (unknown key name or injection rejected)" );
-            return "ok";
+            return DevCommandReply::ok( "ok" );
         }
     } // namespace
 

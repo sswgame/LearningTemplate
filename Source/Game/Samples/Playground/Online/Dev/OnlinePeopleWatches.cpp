@@ -53,13 +53,13 @@ namespace sw
                 {
                     if ( ( pFlow->getFriends().refresh() ) == false )
                         return DevCommandFailure::make( "playground.online.friend: the list is busy" );
-                    return "playground.online.friend: list sent";
+                    return DevCommandReply::ok( "playground.online.friend: list sent" );
                 }
                 else
                 {
                     return DevCommandFailure::invalidArguments();
                 }
-                return "playground.online.friend: sent";
+                return DevCommandReply::ok( "playground.online.friend: sent" );
             }
 
             static DevCommandResult runTrade( const vector<string>& listArgument )
@@ -109,7 +109,7 @@ namespace sw
                 {
                     return DevCommandFailure::invalidArguments();
                 }
-                return "playground.online.trade: sent";
+                return DevCommandReply::ok( "playground.online.trade: sent" );
             }
 
             /** @brief 흐름에서 감시 값 하나를 읽습니다. */

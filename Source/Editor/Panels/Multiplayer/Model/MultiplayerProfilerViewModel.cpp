@@ -63,7 +63,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "netplay profile has %# sample(s) from %# process(es), peak sent %# B/s", history.computeSampleCount(), history.getTrackCount(),
                                           static_cast<int64>( history.computePeak( EditorNetProfilerChannel::SentBytesPerSecond ) ) );
-                return string( textBuilder.view() );
+                return DevCommandReply::ok( string( textBuilder.view() ) );
             }
         };
     } // namespace

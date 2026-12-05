@@ -191,7 +191,7 @@ namespace sw::editor
             if ( listArgument.empty() == false )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::play( EditorPlaySessionWriteKey{} );
-            return "play";
+            return DevCommandReply::ok( "play" );
         }
 
         static DevCommandResult runSimulate( const vector<string>& listArgument )
@@ -199,7 +199,7 @@ namespace sw::editor
             if ( listArgument.empty() == false )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::simulate( EditorPlaySessionWriteKey{} );
-            return "simulate";
+            return DevCommandReply::ok( "simulate" );
         }
 
         static DevCommandResult runPause( const vector<string>& listArgument )
@@ -207,7 +207,7 @@ namespace sw::editor
             if ( listArgument.empty() == false )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::pause( EditorPlaySessionWriteKey{} );
-            return "pause";
+            return DevCommandReply::ok( "pause" );
         }
 
         static DevCommandResult runStop( const vector<string>& listArgument )
@@ -215,7 +215,7 @@ namespace sw::editor
             if ( listArgument.empty() == false )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} );
-            return "stop";
+            return DevCommandReply::ok( "stop" );
         }
 
         static DevCommandResult runStep( const vector<string>& listArgument )
@@ -227,7 +227,7 @@ namespace sw::editor
             EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
             StringBuilder<constant::buffer::kMax256> replyBuilder;
             replyBuilder.appendFormat( "step %#", frameCount );
-            return string( replyBuilder.view() );
+            return DevCommandReply::ok( string( replyBuilder.view() ) );
         }
     };
 

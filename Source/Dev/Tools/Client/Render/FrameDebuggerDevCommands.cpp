@@ -76,7 +76,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 }
                 pRegistry->setFrameDebugger( settings );
-                return describeStop( *pRegistry );
+                return DevCommandReply::ok( describeStop( *pRegistry ) );
             }
         };
     } // namespace
