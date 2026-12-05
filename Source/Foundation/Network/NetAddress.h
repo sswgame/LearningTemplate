@@ -114,8 +114,11 @@ namespace sw
                 return 0;
             return ( static_cast<uint32>( _arrByte[0] ) << 24 ) | ( static_cast<uint32>( _arrByte[1] ) << 16 ) | ( static_cast<uint32>( _arrByte[2] ) << 8 ) | _arrByte[3];
         }
-        /** @brief 이 기계의 루프백(127.0.0.1 · `::1`)이면 true 입니다(포트는 보지 않는다). 루프백에만 묶인 채널 · 세션이 받는 주소를 가린다. */
-        constexpr bool isLoopback() const { return hasSameHost( isIpv6() ? makeIpv6Loopback( 0 ) : makeLoopback( 0 ) ); }
+        /**
+         * @brief 이 기계의 루프백(IPv4 `127.0.0.0/8` · `::1`)이면 true 입니다(포트는 보지 않는다). 루프백에만 묶인 채널 · 세션이 받는 주소를 가린다.
+         * @details IPv4 는 블록 전체다(RFC 1122 3.2.1.3). `127.0.0.7` 에 띄운 캐시도 이 기계 밖으로 나가지 않는다.
+         */
+        constexpr bool isLoopback() const { return isIpv6() ? hasSameHost( makeIpv6Loopback( 0 ) ) : ( getIpv4() & kPrivateMask8 ) == kLoopbackBlock127; }
         /** @brief 모든 인터페이스(0.0.0.0 · `::`)면 true 입니다(포트는 보지 않는다). */
         constexpr bool isAnyInterface() const { return hasSameHost( isIpv6() ? makeIpv6AnyInterface( 0 ) : makeAnyInterface( 0 ) ); }
         /**
@@ -168,12 +171,13 @@ namespace sw
         /** @brief 이 기계(루프백)나 사설망 주소면 true 입니다. 인증이 약한 운영 · GM 포트가 받을 수 있는 바인드다. */
         constexpr bool isLoopbackOrPrivate() const { return isLoopback() || isPrivate(); }
 
-        static constexpr uint32 kPrivateBlock10  = 0x0A000000u; ///< 10.0.0.0/8
-        static constexpr uint32 kPrivateBlock172 = 0xAC100000u; ///< 172.16.0.0/12
-        static constexpr uint32 kPrivateBlock192 = 0xC0A80000u; ///< 192.168.0.0/16
-        static constexpr uint32 kPrivateMask8    = 0xFF000000u;
-        static constexpr uint32 kPrivateMask12   = 0xFFF00000u;
-        static constexpr uint32 kPrivateMask16   = 0xFFFF0000u;
+        static constexpr uint32 kLoopbackBlock127 = 0x7F000000u; ///< 127.0.0.0/8
+        static constexpr uint32 kPrivateBlock10   = 0x0A000000u; ///< 10.0.0.0/8
+        static constexpr uint32 kPrivateBlock172  = 0xAC100000u; ///< 172.16.0.0/12
+        static constexpr uint32 kPrivateBlock192  = 0xC0A80000u; ///< 192.168.0.0/16
+        static constexpr uint32 kPrivateMask8     = 0xFF000000u;
+        static constexpr uint32 kPrivateMask12    = 0xFFF00000u;
+        static constexpr uint32 kPrivateMask16    = 0xFFFF0000u;
 
         /** @brief 주소군과 16 바이트가 같은지입니다(포트는 보지 않는다). */
         constexpr bool hasSameHost( const NetAddress& other ) const

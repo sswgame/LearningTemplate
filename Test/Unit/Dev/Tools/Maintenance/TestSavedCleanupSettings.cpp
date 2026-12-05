@@ -71,7 +71,7 @@ SW_TEST_CASE( SavedCleanupSettingsTest, FoldersOutsideSavedAndNegativeAgeAreReje
     };
     SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<Settings>( makeConfig( "60", ".Trash", "Logs" ), "test" ).has_value() );
 
-    SW_EXPECT_LOG( "SavedCleanup.Invalid" );
+    // `parseConfig` 는 형식의 `validate` 오류를 로그가 아니라 반환값으로 돌려준다(`SavedCleanup.Invalid` 는 로그에 남지 않는다).
     for ( const utf8* pFolder : { "../Content", "Logs/../..", ".", "Logs/..", "/tmp/x" } )
     {
         SW_EXPECT_TRUE_MSG( ConfigSubsystem::parseConfig<Settings>( makeConfig( "60", ".Trash", pFolder ), "test" ).has_value() == false, pFolder );

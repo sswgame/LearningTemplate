@@ -24,7 +24,7 @@ namespace sw
     struct SW_API TransportSecurity
     {
         /**
-         * @brief 호스트 글이 이 기계를 가리키면 true 입니다: `localhost`, 루프백 주소(`127.0.0.1` · `::1`, `NetAddress::isLoopback`), 로컬 소켓 경로(`/…`, Windows 드라이브 절대 경로 `C:\…` · `C:/…`).
+         * @brief 호스트 글이 이 기계를 가리키면 true 입니다: `localhost`, 루프백 주소(`127.0.0.0/8` · `::1`, `NetAddress::isLoopback`), 로컬 소켓 경로(`/…`, Windows 드라이브 절대 경로 `C:\…` · `C:/…`).
          * @details 주소로 읽히는 글은 경로로 보지 않는다(`a::1` 은 드라이브 `a:` 가 아닌 IPv6). `127.0.0.1.example` 같은 이름은 루프백이 아니다.
          */
         [[nodiscard]] static bool isLocalHost( string_view host );

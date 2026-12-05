@@ -590,11 +590,12 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     LoginFixture rig( database, settings );
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
 
-    // 셋을 한꺼번에 — 앞 둘이 자리를 잡고, 셋째는 바로 kBusy 다(거두기 전).
+    // 셋을 한꺼번에 — 앞 둘이 자리를 잡고, 셋째는 해시 줄에 닿자마자 kBusy 다(해시를 거두기 전).
     for ( uint64 tag = 101; tag <= 103; ++tag )
     {
         rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
     }
+    (void)rig._router.poll(); // (이름, 주소) 쌍 시도 창의 답이 와야 해시 줄에 맡긴다
     vector<LoginCompletion> listImmediate;
     rig._service.takeCompletions( listImmediate );
     SW_REQUIRE_EQUAL( size_t( 1 ), listImmediate.size() );
