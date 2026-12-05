@@ -89,13 +89,37 @@ namespace sw
         /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
 
+        /** @enum IndirectDrawPath @brief 간접 드로우 하나를 내는 길입니다(`selectIndirectDrawPath`). */
+        enum class IndirectDrawPath : uint8
+        {
+            CountBuffer, ///< vkCmdDraw*IndirectCount 한 번
+            MultiDraw,   ///< vkCmdDraw*Indirect 한 번에 drawCount 개
+            EachCommand, ///< 멀티 드로우가 없어 커맨드마다 한 번
+            Drop,        ///< 준 개수 버퍼가 부서져 버린다
+        };
+        /**
+         * @brief 간접 드로우의 길을 고릅니다. 개수 버퍼 → 멀티 드로우 → 커맨드마다 차례다.
+         * @param bCountBufferGiven     부르는 쪽이 개수 버퍼를 줬는가
+         * @param bCountBufferSupported 장치가 개수 버퍼 그리기를 하는가(`_bDrawIndirectCount`)
+         * @param bCountBufferResolved  준 개수 버퍼가 산 VkBuffer 로 풀렸는가
+         * @details 개수 버퍼를 줬고 장치가 하는데 버퍼가 부서졌으면 버린다. 상한만큼 그리면 GPU 가 적지 않은 뒤쪽 인자까지 그린다.
+         *          장치가 못 하면 상한만큼 그리는 것이 `drawIndirect` 계약이다. 부르는 쪽은 `RHICapabilities::_bDrawIndirectCount` 로 압축 여부를 정한다.
+         */
+        static constexpr IndirectDrawPath selectIndirectDrawPath( bool bCountBufferGiven, bool bCountBufferSupported, bool bCountBufferResolved, uint32 drawCount, bool bMultiDrawIndirect )
+        {
+            if ( bCountBufferGiven && bCountBufferSupported )
+                return bCountBufferResolved ? IndirectDrawPath::CountBuffer : IndirectDrawPath::Drop;
+            return ( drawCount == 1 || bMultiDrawIndirect ) ? IndirectDrawPath::MultiDraw : IndirectDrawPath::EachCommand;
+        }
+
     private:
         /**
          * @brief 바뀐 셰이더 슬롯을 슬롯 세트(set 0)로 확정해 그 바인드 포인트에 바인딩하고 바뀐 루트 상수를 푸시합니다. 텍스처 세트(set 1)는 커맨드 버퍼마다 한 번 두 바인드 포인트에 바인딩합니다.
          * @details 언리얼 Vulkan RHI 처럼 드로우와 디스패치 직전에 부릅니다. 상태가 그대로면 아무것도 하지 않습니다.
          *          상수 칸(b)은 동적 UBO 라, 오프셋만 바뀐 드로우는 세트를 새로 받지 않고 같은 세트를 새 동적 오프셋으로 다시 겁니다.
+         * @return 바뀐 슬롯을 세트로 걸지 못했으면(커맨드 버퍼 · 파이프라인 레이아웃 · 세트 없음) false 입니다. 부르는 쪽은 그 드로우 · 디스패치를 버린다(세트 없이 또는 앞 세트로 내지 않는다).
          */
-        void flushBindings( RHIBindPoint point );
+        [[nodiscard]] bool flushBindings( RHIBindPoint point );
         /** @brief 세트를 하나 받아 @p state 의 디스크립터를 쓰고 `VulkanSlotState::_set` 에 둡니다. 세트를 받지 못하면 false 입니다. */
         [[nodiscard]] bool writeSlotSet( VulkanSlotState& state, bool bCompute );
         /** @brief 공용 표의 슬롯 하나를 버퍼 구간으로 풀어 세트 원소(@p bindingIndex = 종류별 시프트 + 레지스터)에 적습니다. 뗀 칸 · 등록되지 않은 번호는 비운다(뒤는 알린다). */
@@ -105,9 +129,12 @@ namespace sw
          * @return 걸 수 없으면(커맨드 버퍼 없음 · 빈 정점 슬롯 · 부서진 버퍼) false 이고 드로우를 내지 않습니다. 등록된 PSO 가 없으면 오류로 멈춥니다.
          */
         [[nodiscard]] bool prepareDraw( bool bIndexed );
-        /** @brief 디스패치 하나의 준비입니다: 컴퓨트 파이프라인 · 슬롯 세트 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 네 백엔드가 같습니다). */
-        void prepareDispatch();
-        /** @brief 간접 드로우를 기록합니다(@p bIndexed 면 인덱스 판). 개수 버퍼 → 멀티 드로우 → 커맨드마다 한 번 차례로 고릅니다. */
+        /**
+         * @brief 디스패치 하나의 준비입니다: 컴퓨트 파이프라인 · 슬롯 세트 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 네 백엔드가 같습니다).
+         * @return 슬롯 세트를 걸지 못했으면 false 이고 디스패치를 내지 않습니다.
+         */
+        [[nodiscard]] bool prepareDispatch();
+        /** @brief 간접 드로우를 기록합니다(@p bIndexed 면 인덱스 판). 길은 `selectIndirectDrawPath` 가 고릅니다. */
         void recordIndirectDraw( const RHICheckedIndirectArgs& args, bool bIndexed );
 
         /** @brief 파이프라인이 선언한 바인딩(@p layout — 셰이더가 읽는 슬롯)에만 정점 버퍼를 겁니다. 읽는 슬롯이 비었거나 건 버퍼가 부서졌으면 알리고 false 이며 드로우를 버립니다. */

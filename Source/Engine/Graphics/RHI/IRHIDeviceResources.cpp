@@ -140,6 +140,19 @@ namespace sw
                 SW_LOG_ERROR_ID( "RHI.BufferOverDeviceLimit", "%#: %# bytes is over the device limit %# = %# bytes - not created", pCaller, sizeBytes, pLimitName, maxBytes );
                 return false;
             }
+            /**
+             * @brief 상수 버퍼 @p sizeBytes 를 256 B 로 올려 프레임 칸 수만큼 잇댄 링이 32 비트에 담기면 true 입니다.
+             * @details 백엔드는 이 링 하나를 만들고 칸 오프셋을 32 비트로 센다. 장치 한도(`_maxUniformBufferRange`)가 4 GB 인 장치(AMD)와 한도를 보지 않는 페이지는
+             *          32 비트 곱이 감겨 작은 버퍼가 성공으로 만들어지고 칸 쓰기가 범위 밖으로 나간다.
+             */
+            static bool isValidConstantRing( uint32 sizeBytes, const utf8* pCaller )
+            {
+                const uint64 ringBytes = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ constant::render::kConstantBufferAlignment } ) * constant::render::kMaxFrameCountInFlight;
+                if ( ringBytes <= uint64{ std::numeric_limits<uint32>::max() } )
+                    return isValidBytes( sizeBytes, pCaller );
+                SW_LOG_ERROR_ID( "RHI.BufferSizeOverflow", "%#: %# bytes x %# frames in flight do not fit in a 32-bit size", pCaller, sizeBytes, constant::render::kMaxFrameCountInFlight );
+                return false;
+            }
         };
     } // namespace
 
@@ -242,13 +255,13 @@ namespace sw
             case RHIBufferKind::Constant:
             {
                 // 페이지(`ConstantPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
-                const bool bValid = Internal::isValidBytes( sizeBytes, "createBuffer(Constant)" ) &&
+                const bool bValid = Internal::isValidConstantRing( sizeBytes, "createBuffer(Constant)" ) &&
                                     Internal::isWithinLimit( sizeBytes, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createBuffer(Constant)" );
                 return bValid ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::ConstantPage:
             {
-                return Internal::isValidBytes( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+                return Internal::isValidConstantRing( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::Structured:
             {

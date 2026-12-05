@@ -73,10 +73,11 @@ namespace sw
             case RHIBufferKind::Constant:
             case RHIBufferKind::ConstantPage: // 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
             {
-                const uint32 aligned = MathUtil::align( desc._sizeBytes, constant::render::kConstantBufferAlignment );
-                const uint32 total   = aligned * constant::render::kMaxFrameCountInFlight;
+                // 링 전체가 32 비트에 담기는 것은 입구(`IRHIDevice::createBuffer` 의 isValidConstantRing)가 봤다. 곱은 64 비트로 한다.
+                const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), uint64{ constant::render::kConstantBufferAlignment } );
+                const uint64 total   = aligned * constant::render::kMaxFrameCountInFlight;
                 // 칸 크기는 레코드가 표에 오르기 전에 적힌다 — 렌더 스레드가 드로우마다 락 없이 읽는다.
-                return createVulkanBuffer( total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, aligned, VulkanBufferMemory::HostWrite, "ConstantBuffer" ); // 링 칸을 CPU 가 매핑해 쓴다
+                return createVulkanBuffer( total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, static_cast<uint32>( aligned ), VulkanBufferMemory::HostWrite, "ConstantBuffer" ); // 링 칸을 CPU 가 매핑해 쓴다
             }
             case RHIBufferKind::Structured:
             {
@@ -241,10 +242,11 @@ namespace sw
         constexpr uint32     kCopyAlignment = 4;
         vector<VkBufferCopy> listRegion;
         listRegion.reserve( regionCount );
-        uint32 totalSize = 0;
+        // 조각마다 버퍼 안이어도 합은 32 비트를 넘을 수 있다(겹친 조각). 64 비트로 더한다.
+        uint64 totalSize = 0;
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
+            totalSize += MathUtil::align( static_cast<uint64>( regions.getRegion( regionIndex )._sizeBytes ), uint64{ kCopyAlignment } );
         }
         if ( totalSize == 0 )
             return RHISubmitResult::Accepted;
@@ -289,7 +291,7 @@ namespace sw
             vkRegion.size      = region._sizeBytes;
             listRegion.push_back( vkRegion );
 
-            cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
+            cursor += MathUtil::align( static_cast<uint64>( region._sizeBytes ), uint64{ kCopyAlignment } );
         }
         if ( listRegion.empty() )
             return RHISubmitResult::Accepted;
@@ -904,14 +906,15 @@ namespace sw
         if ( texture == nullptr )
             return false;
 
-        VulkanRHIDevice::VulkanTextureRecord* pSlot = resolveTexture( texture );
-        if ( pSlot == nullptr )
+        // 레코드를 먼저 꺼낸다. 꺼내지 못하면 아무 정리도 하지 않고 거절한다(번호만 놓고 레코드가 남는 부분 성공이 없다).
+        VulkanRHIDevice::VulkanTextureRecord owned;
+        if ( _gpuTextures.take( texture, owned ) == false )
             return false;
 
         destroyCompositeFramebuffersUsing( texture );
 
         {
-            // 이 텍스처의 번호를 모두 놓는다 — SRV 배열 원소와 RW 텍스처 배열 원소(UAV 표) 둘 다. 예전에는 레코드 목록이 SRV 만 들어 텍스처 UAV 번호가 남았다.
+            // 이 텍스처의 번호를 모두 놓는다. SRV 배열 원소와 RW 텍스처 배열 원소(UAV 표) 둘 다다.
             UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
             _textureRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
             { scheduleTextureBindlessIndexFree( index ); } );
@@ -919,10 +922,7 @@ namespace sw
             { deferFreeBufferIndex( index, true ); } );
         }
 
-        destroyOffscreenFramebuffer( *pSlot );
-        VulkanRHIDevice::VulkanTextureRecord owned;
-        if ( _gpuTextures.take( texture, owned ) == false )
-            return false;
+        destroyOffscreenFramebuffer( owned );
         VkDevice            dev              = _device;
         VkImageView         view             = owned._imageView;
         VkImageView         sampleView       = owned._sampleView;
