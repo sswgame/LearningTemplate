@@ -82,6 +82,7 @@
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다. 원인을 찾는다(테스트는 노드 수 단언으로 되돌려 두었다).
 - 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
 - Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
+- 기계로 바꾼 `assignFormat` 742 곳 가운데 길이에 끝이 없는 글(대기 글 · 이름 · 경로 · 보고)을 고정 버퍼에 쓰는 자리를 `string` · `assignFormatTruncated` 로 가른다(에디터 자체 테스트 대기 글 282 자가 넘쳐 네 백엔드가 멈췄다). 넘침 멈춤 메시지에 서식 글을 함께 적는다.
 
 ## 3. 단일화
 
