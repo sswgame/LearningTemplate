@@ -1,13 +1,12 @@
 /**
  * @file ReadLimits.h
- * @brief 바깥 바이트(파일 · 패킷 · 세이브)를 읽고 쓸 때 지킬 상한입니다. 개수 · 바이트 · 중첩 깊이 · 유한 실수 판정과, 넓은 길이를 좁은 접두로 좁히는 `narrowLength` 를 한 곳에 둡니다.
- * @details 읽기기(`ByteReader` · `BitReader` · `Archive` · `LayoutSerializer`)마다 같은 판정을 따로 적던 자리다. 틀린 값은 읽기기의 끈적한 실패로 남긴다.
+ * @brief 바깥 바이트(파일 · 패킷 · 세이브)를 읽고 쓸 때 지킬 상한입니다. 개수 · 바이트 · 중첩 깊이 상한과, 넓은 길이를 좁은 접두로 좁히는 `narrowLength` 를 한 곳에 둡니다.
+ * @details 읽기기(`ByteReader` · `BitReader` · `Archive` · `LayoutSerializer`)마다 같은 판정을 따로 적던 자리다. 틀린 값은 읽기기의 끈적한 실패로 남긴다. 읽은 실수의 유한 검사는 `MathUtil::isFinite` 다.
  *          언리얼 `FArchive::ArMaxSerializeSize`(한 번에 잡는 크기 상한) · `IsError`(한 번 틀리면 아카이브 전체 실패)와 같은 자리다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Math/BitUtil.h"
 
 #include <limits>
 #include <type_traits>
@@ -42,18 +41,6 @@ namespace sw
         [[nodiscard]] static constexpr bool canHoldCount( uint64 declaredCount, uint64 minElementSize, uint64 availableSize ) noexcept
         {
             return declaredCount <= availableSize / ( minElementSize > 0 ? minElementSize : 1 );
-        }
-
-        /** @brief NaN · 무한대가 아니면 true 입니다. NaN 은 모든 비교를 빠져나가 뒤의 범위 검사를 지나 상태로 번지므로 읽은 실수는 여기서 거른다. */
-        [[nodiscard]] static constexpr bool isFinite( float32 value ) noexcept
-        {
-            constexpr uint32 kExponentMask = 0x7F800000u;
-            return ( BitUtil::floatToBits( value ) & kExponentMask ) != kExponentMask;
-        }
-        [[nodiscard]] static constexpr bool isFinite( float64 value ) noexcept
-        {
-            constexpr uint64 kExponentMask = 0x7FF0000000000000ull;
-            return ( BitUtil::doubleToBits( value ) & kExponentMask ) != kExponentMask;
         }
     };
 

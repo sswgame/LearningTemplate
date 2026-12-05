@@ -1,6 +1,7 @@
 // ReadLimits · WriteLimits · narrowLength — 위조 개수, NaN · 무한대, 길이 · 비트 수 넘침을 거르는지.
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -36,18 +37,18 @@ SW_TEST_CASE( ReadLimitsTest, CraftedCountsAreRefused )
  */
 SW_TEST_CASE( ReadLimitsTest, NonFiniteFloatsAreRefused )
 {
-    SW_EXPECT_FALSE( ReadLimits::isFinite( std::numeric_limits<float32>::quiet_NaN() ) );
-    SW_EXPECT_FALSE( ReadLimits::isFinite( std::numeric_limits<float32>::infinity() ) );
-    SW_EXPECT_FALSE( ReadLimits::isFinite( -std::numeric_limits<float32>::infinity() ) );
-    SW_EXPECT_FALSE( ReadLimits::isFinite( BitUtil::bitsToFloat( 0x7F800001u ) ) ); // 신호 NaN
-    SW_EXPECT_TRUE( ReadLimits::isFinite( std::numeric_limits<float32>::max() ) );
-    SW_EXPECT_TRUE( ReadLimits::isFinite( std::numeric_limits<float32>::denorm_min() ) );
-    SW_EXPECT_TRUE( ReadLimits::isFinite( -0.0f ) );
+    SW_EXPECT_FALSE( MathUtil::isFinite( std::numeric_limits<float32>::quiet_NaN() ) );
+    SW_EXPECT_FALSE( MathUtil::isFinite( std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_FALSE( MathUtil::isFinite( -std::numeric_limits<float32>::infinity() ) );
+    SW_EXPECT_FALSE( MathUtil::isFinite( BitUtil::bitsToFloat( 0x7F800001u ) ) ); // 신호 NaN
+    SW_EXPECT_TRUE( MathUtil::isFinite( std::numeric_limits<float32>::max() ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( std::numeric_limits<float32>::denorm_min() ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( -0.0f ) );
 
-    SW_EXPECT_FALSE( ReadLimits::isFinite( std::numeric_limits<float64>::quiet_NaN() ) );
-    SW_EXPECT_FALSE( ReadLimits::isFinite( -std::numeric_limits<float64>::infinity() ) );
-    SW_EXPECT_TRUE( ReadLimits::isFinite( std::numeric_limits<float64>::max() ) );
-    SW_EXPECT_TRUE( ReadLimits::isFinite( std::numeric_limits<float64>::denorm_min() ) );
+    SW_EXPECT_FALSE( MathUtil::isFinite( std::numeric_limits<float64>::quiet_NaN() ) );
+    SW_EXPECT_FALSE( MathUtil::isFinite( -std::numeric_limits<float64>::infinity() ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( std::numeric_limits<float64>::max() ) );
+    SW_EXPECT_TRUE( MathUtil::isFinite( std::numeric_limits<float64>::denorm_min() ) );
 }
 
 /**

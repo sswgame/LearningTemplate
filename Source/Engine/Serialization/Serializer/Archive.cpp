@@ -493,7 +493,7 @@ namespace sw
             return;
         for ( uint32 index = 0; index < count; ++index )
         {
-            if ( ReadLimits::isFinite( pOutValue[index] ) )
+            if ( MathUtil::isFinite( pOutValue[index] ) )
                 continue;
             for ( uint32 clearIndex = 0; clearIndex < count; ++clearIndex )
             {
@@ -513,7 +513,7 @@ namespace sw
     Archive& Archive::operator>>( float64& outData )
     {
         readLatched( &outData, sizeof( float64 ) );
-        if ( _bError == SW_FALSE && ReadLimits::isFinite( outData ) == false )
+        if ( _bError == SW_FALSE && MathUtil::isFinite( outData ) == false )
         {
             outData = 0.0;
             _bError = SW_TRUE;

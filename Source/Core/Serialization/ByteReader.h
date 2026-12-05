@@ -7,7 +7,7 @@
  *          부르는 쪽은 필드를 모두 읽은 뒤 한 번 확인합니다. `read*( T& )` 꼴(가변 정수 · 길이 붙은 글 · POD)은 바로 bool 로도 답한다(넘침 표시도 함께 남긴다).
  *          파일이 적은 개수는 이 타입의 개수 읽기(`readCount`)와 목록 읽기(`readList` · `readCountedList` · `readPodList`)로만 할당한다. 남은 바이트로 먼저 거르므로(`ReadLimits::canHoldCount`)
  *          위조된 개수 하나가 수십 기가 할당이 되지 못한다. 바이트 순서 읽기(`ByteOrderCodec::read*`)는 이 타입만 부른다(비공개 + friend). 언리얼 `FArchive::IsError` 처럼 끈적한 실패다.
- *          `readFloat32` 는 유한한 값만 받는다(`ReadLimits::isFinite`). 쓰기 쪽도 끈적한 실패(`ByteWriter::hasFailed`)를 둔다 — 길이 접두가 uint32 를 넘으면 잘라 쓰지 않는다.
+ *          `readFloat32` 는 유한한 값만 받는다(`MathUtil::isFinite`). 쓰기 쪽도 끈적한 실패(`ByteWriter::hasFailed`)를 둔다 — 길이 접두가 uint32 를 넘으면 잘라 쓰지 않는다.
  *          POD 통째 쓰기(`writePod` · `readPod`)는 호스트 바이트를 그대로 옮긴다. 지원 플랫폼이 모두 리틀 엔디언이라 정수 쓰기와 같은 바이트다(아래 static_assert).
  */
 #pragma once
@@ -16,6 +16,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ReadLimits.h"
@@ -203,7 +204,7 @@ namespace sw
             if ( pBytes == nullptr )
                 return 0.0f;
             const float32 value = ByteOrderCodec::readFloat32<kOrder>( pBytes );
-            return recordReadResult( ReadLimits::isFinite( value ) ) ? value : 0.0f;
+            return recordReadResult( MathUtil::isFinite( value ) ) ? value : 0.0f;
         }
         /** @brief @p byteCount 바이트를 @p pOutData 에 복사합니다. 모자라면 false 이고 아무것도 쓰지 않습니다. */
         [[nodiscard]] bool readBytes( uint8* pOutData, size_t byteCount )

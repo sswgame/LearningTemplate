@@ -76,7 +76,7 @@ namespace sw
 
             static bool isQuantizedRangeValid( const float32 minValue, const float32 maxValue, const float32 step ) noexcept
             {
-                const bool bFiniteRange = ReadLimits::isFinite( minValue ) && ReadLimits::isFinite( maxValue );
+                const bool bFiniteRange = MathUtil::isFinite( minValue ) && MathUtil::isFinite( maxValue );
                 return bFiniteRange && minValue < maxValue && step > 0.0f;
             }
         };
@@ -115,7 +115,7 @@ namespace sw
     bool LayoutFieldCodec::writeBoundedFloat32( BitWriter& writer, const float32 value, const float64 minValue, const float64 maxValue )
     {
         const float64 widened = static_cast<float64>( value );
-        if ( ReadLimits::isFinite( value ) == false || ( minValue <= widened && widened <= maxValue ) == false )
+        if ( MathUtil::isFinite( value ) == false || ( minValue <= widened && widened <= maxValue ) == false )
             return false;
         writer.writeFloat( value );
         return true;
@@ -126,7 +126,7 @@ namespace sw
         // 한쪽 경계만 적은 칸은 다른 쪽이 무한대라 범위 비교가 무한대를 통과시킨다 — 유한 검사를 따로 한다.
         const float32 value   = reader.readFloatBits();
         const float64 widened = static_cast<float64>( value );
-        if ( ReadLimits::isFinite( value ) == false || ( minValue <= widened && widened <= maxValue ) == false )
+        if ( MathUtil::isFinite( value ) == false || ( minValue <= widened && widened <= maxValue ) == false )
             return LayoutReadResult::OutOfRange;
         outValue = value;
         return LayoutReadResult::Ok;
@@ -144,7 +144,7 @@ namespace sw
 
     bool LayoutFieldCodec::writeBoundedFloat64( BitWriter& writer, const float64 value, const float64 minValue, const float64 maxValue )
     {
-        if ( ReadLimits::isFinite( value ) == false || ( minValue <= value && value <= maxValue ) == false )
+        if ( MathUtil::isFinite( value ) == false || ( minValue <= value && value <= maxValue ) == false )
             return false;
         writeFloat64( writer, value );
         return true;
@@ -153,7 +153,7 @@ namespace sw
     LayoutReadResult LayoutFieldCodec::readBoundedFloat64( BitReader& reader, const float64 minValue, const float64 maxValue, float64& outValue )
     {
         const float64 value = readFloat64( reader );
-        if ( ReadLimits::isFinite( value ) == false || ( minValue <= value && value <= maxValue ) == false )
+        if ( MathUtil::isFinite( value ) == false || ( minValue <= value && value <= maxValue ) == false )
             return LayoutReadResult::OutOfRange;
         outValue = value;
         return LayoutReadResult::Ok;
@@ -176,7 +176,7 @@ namespace sw
     bool LayoutFieldCodec::writeQuantizedFloat32( BitWriter& writer, const float32 value, const float32 minValue, const float32 maxValue, const float32 step )
     {
         uint32 indexCount = 0;
-        if ( ReadLimits::isFinite( value ) == false || computeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
+        if ( MathUtil::isFinite( value ) == false || computeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
             return false;
         const float32 clamped = MathUtil::clamp( value, minValue, maxValue );
         const uint32  index   = MathUtil::min( indexCount, MathUtil::roundToInt<uint32>( ( clamped - minValue ) / step ) );
@@ -501,7 +501,7 @@ namespace sw
                             return LayoutFieldCodec::writeBoundedFloat32( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
                                                                           loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
                         }
-                        if ( ReadLimits::isFinite( value ) == false )
+                        if ( MathUtil::isFinite( value ) == false )
                             return false; // 읽는 쪽이 거절할 값은 쓰지 않는다
                         writer.writeFloat( value );
                         return true;
@@ -514,7 +514,7 @@ namespace sw
                             return LayoutFieldCodec::writeBoundedFloat64( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
                                                                           loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
                         }
-                        if ( ReadLimits::isFinite( value ) == false )
+                        if ( MathUtil::isFinite( value ) == false )
                             return false;
                         LayoutFieldCodec::writeFloat64( writer, value );
                         return true;
@@ -672,7 +672,7 @@ namespace sw
                         }
                         // 범위 없는 실수도 유한해야 한다. `Archive` · `BinarySerializer` 와 같은 규칙이라 같은 값이 형식에 따라 다르게 받아지지 않는다.
                         const float32 read = reader.readFloatBits();
-                        if ( ReadLimits::isFinite( read ) == false )
+                        if ( MathUtil::isFinite( read ) == false )
                             return LayoutReadResult::OutOfRange;
                         value = read;
                         return LayoutReadResult::Ok;
@@ -686,7 +686,7 @@ namespace sw
                                                                          loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
                         }
                         const float64 read = LayoutFieldCodec::readFloat64( reader );
-                        if ( ReadLimits::isFinite( read ) == false )
+                        if ( MathUtil::isFinite( read ) == false )
                             return LayoutReadResult::OutOfRange;
                         value = read;
                         return LayoutReadResult::Ok;

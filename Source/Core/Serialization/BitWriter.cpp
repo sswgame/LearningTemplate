@@ -434,7 +434,7 @@ namespace sw
         const float32 value = readFloatBits();
         if ( hasFailed() )
             return 0.0f;
-        if ( ReadLimits::isFinite( value ) == false )
+        if ( MathUtil::isFinite( value ) == false )
         {
             _bOverflow = SW_TRUE; // 쓰는 쪽은 유한한 값만 보내므로 깨진(또는 꾸민) 데이터다
             return 0.0f;

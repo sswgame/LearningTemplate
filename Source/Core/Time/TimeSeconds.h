@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 
 #include <type_traits>
 
@@ -28,10 +29,10 @@ namespace sw
             SW_LOW_LEVEL_FATAL( "TimeSeconds: a time length must be finite (got %f)", static_cast<float64>( seconds ) );
         }
 
-        /** @brief @p seconds 가 유한하면 그대로 돌려주고, NaN · 무한이면 멈춥니다. NaN · 무한에서는 `x - x` 가 NaN 이라 0 과 같지 않다. */
+        /** @brief @p seconds 가 유한하면 그대로 돌려주고, NaN · 무한이면 멈춥니다. */
         constexpr float32 requireFinite( float32 seconds ) noexcept
         {
-            if ( ( seconds - seconds == 0.0f ) == false )
+            if ( MathUtil::isFinite( seconds ) == false )
                 reportNotFinite( seconds );
             return seconds;
         }

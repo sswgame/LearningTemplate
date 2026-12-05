@@ -210,10 +210,13 @@ namespace sw
 
         /** @brief NaN(Not a Number)인지 확인합니다. */
         [[nodiscard]] static SW_INLINE bool isNan( const float32 value ) noexcept { return std::isnan( value ); }
-        /** @brief 무한대도 NaN 도 아닌 수이면 true 입니다. */
-        [[nodiscard]] static SW_INLINE bool isFinite( const float32 value ) noexcept { return std::isfinite( value ); }
         [[nodiscard]] static SW_INLINE bool isNan( const float64 value ) noexcept { return std::isnan( value ); }
-        [[nodiscard]] static SW_INLINE bool isFinite( const float64 value ) noexcept { return std::isfinite( value ); }
+        /**
+         * @brief 무한대도 NaN 도 아닌 수이면 true 입니다. 읽은 실수 · 시간 길이처럼 상태로 번지기 전에 거르는 곳이 모두 이것을 쓴다.
+         * @details 상수 평가(`TimeSeconds` 생성자)에서도 부르도록 `std::isfinite` 대신 `x - x == 0` 으로 잰다. NaN · 무한대에서만 차가 NaN 이다.
+         */
+        [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float32 value ) noexcept { return ( value - value ) == 0.0f; }
+        [[nodiscard]] static SW_INLINE constexpr bool isFinite( const float64 value ) noexcept { return ( value - value ) == 0.0; }
 
         /** @brief |@p value| 가 @p epsilon 보다 작으면 true 입니다(언리얼 `FMath::IsNearlyZero`). 엄격한 `<` 라 꼭 @p epsilon 이면 false, NaN 도 false 입니다. */
         [[nodiscard]] static SW_INLINE bool nearZero( const float32 value, const float32 epsilon = kEpsilon ) noexcept { return abs( value ) < epsilon; }
