@@ -1124,10 +1124,26 @@ namespace sw
                     if ( manifest.addScene( std::move( entry ), "cook" ) == false )
                         return false;
                 }
-                for ( auto& [chunk, listPack] : mapChunkPack )
+                for ( auto& [chunk, listPackName] : mapChunkPack )
                 {
-                    VectorUtil::sort( listPack );
-                    if ( manifest.addChunk( PackChunkFiles{ chunk, listPack }, "cook" ) == false )
+                    VectorUtil::sort( listPackName );
+                    PackChunkFiles files{ chunk, {} };
+                    for ( const string& packName : listPackName )
+                    {
+                        // 받는 쪽(웹)이 받은 바이트를 견줄 크기 · 내용 해시다. 캐시로 건너뛴 팩도 디스크의 파일로 센다.
+                        PackChunkPackFile      pack{ packName };
+                        const AbsolutePath     packPath = packOutputDir.join( packName );
+                        const expected<uint64> hash     = ContentHash::computeFileStream( packPath, &pack._sizeBytes );
+                        if ( hash.has_value() == false )
+                        {
+                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackUnreadable", "Pack cook: chunk pack %# could not be read for the chunk manifest - %# (%#)", packPath.str(), hash.error().message(),
+                                             hash.error().detail() );
+                            return false;
+                        }
+                        pack._contentHash = *hash;
+                        files._listPack.push_back( std::move( pack ) );
+                    }
+                    if ( manifest.addChunk( std::move( files ), "cook" ) == false )
                         return false;
                 }
                 return PackCooker::writeChunkManifests( packOutputDir, listDomain, manifest );

@@ -39,23 +39,24 @@ namespace sw
 
     AsyncLoadState PackChunkLoader::prepareScene( string_view sceneID, vector<string>& outListToMount )
     {
-        vector<string> listPack;
+        vector<PackChunkPackFile> listPack;
         if ( _packs.getChunkManifest().appendScenePackFiles( sceneID, listPack ) == false )
             return AsyncLoadState::Failed;
         if ( listPack.empty() )
             return AsyncLoadState::Ready;
 
-        const AbsolutePath&               packsFolder = _packs.getPacksFolder();
-        const MonotonicNanoseconds        now         = _clock.now();
-        vector<std::pair<string, uint32>> listToFetch; // 팩 이름 · 받기 번호
-        bool                              bAllMounted = true;
-        bool                              bFailed     = false;
+        const AbsolutePath&                          packsFolder = _packs.getPacksFolder();
+        const MonotonicNanoseconds                   now         = _clock.now();
+        vector<std::pair<PackChunkPackFile, uint32>> listToFetch; // 팩 · 받기 번호
+        bool                                         bAllMounted = true;
+        bool                                         bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _pShared->_mutex };
-            for ( const string& packName : listPack )
+            for ( const PackChunkPackFile& pack : listPack )
             {
-                PackEntry& entry = _pShared->_mapEntry[packName];
+                const string& packName = pack._fileName;
+                PackEntry&    entry    = _pShared->_mapEntry[packName];
                 if ( entry._state == FileState::Fetching && now >= entry._fetchDeadline )
                 {
                     SW_LOG_ERROR_ID( "PackChunkLoader.FetchTimedOut", "Scene '%#' needs pack '%#' but fetch %# of %# did not finish in time", sceneID, packName, entry._fetchCount, kMaxFetchCount );
@@ -82,7 +83,7 @@ namespace sw
                         entry._state         = FileState::Fetching;
                         entry._fetchDeadline = now + kFetchTimeout;
                         ++entry._fetchCount;
-                        listToFetch.emplace_back( packName, entry._fetchCount );
+                        listToFetch.emplace_back( pack, entry._fetchCount );
                     }
                 }
                 if ( entry._state == FileState::Local )
@@ -101,10 +102,10 @@ namespace sw
             }
         }
         // 받기는 잠금 밖에서 건다 — 받기가 콜백을 바로 부를 수 있다.
-        for ( const auto& [packName, fetchNumber] : listToFetch )
+        for ( const auto& [pack, fetchNumber] : listToFetch )
         {
             const shared_ptr<SharedState> pShared = _pShared;
-            _pSource->fetch( packName, _packs.makePackPath( packName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName = packName, fetchNumber = fetchNumber]( bool bFetched )
+            _pSource->fetch( pack, _packs.makePackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName = pack._fileName, fetchNumber = fetchNumber]( bool bFetched )
             {
                 ScopedLock<mutex> lock{ pShared->_mutex };
                 PackEntry&        entry = pShared->_mapEntry[packName];

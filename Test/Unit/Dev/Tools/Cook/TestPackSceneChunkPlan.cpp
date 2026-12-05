@@ -10,6 +10,7 @@
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Config/PackConfig.h"
+#include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
@@ -180,21 +181,24 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
 SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 {
     PackChunkManifest gameManifest;
-    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_playground.scene_playground_alpha", { "game_playground.scene_playground_alpha.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_playground.scene_playground_alpha", { { "game_playground.scene_playground_alpha.0.pack", 4096, 0x1234ABCDull } } }, "test" ) );
     SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
         "game/playground/maps/alpha.scene.xml",
         { "common.shared", "game_playground.scene_playground_alpha" }
     }, "test" ) );
     PackChunkManifest commonManifest;
-    SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
 
     const string      text = PackManifestXML::makeText( gameManifest );
     PackChunkManifest read;
     SW_REQUIRE_TRUE( PackManifestXML::parse( text, "game", read ) );
     SW_EXPECT_EQUAL( text, PackManifestXML::makeText( read ) );
+    SW_REQUIRE_TRUE( read.getChunks().size() == 1 && read.getChunks()[0]._listPack.size() == 1 );
+    SW_EXPECT_EQUAL( uint64{ 4096 }, read.getChunks()[0]._listPack[0]._sizeBytes );
+    SW_EXPECT_EQUAL( uint64{ 0x1234ABCDull }, read.getChunks()[0]._listPack[0]._contentHash );
 
     SW_EXPECT_LOG( "PackChunkManifest.UnknownChunk" ); // 공용 목록을 합치기 전에는 `common.shared` 를 모른다
-    vector<string> listPack;
+    vector<PackChunkPackFile> listPack;
     SW_EXPECT_FALSE( read.appendScenePackFiles( "game/playground/maps/alpha.scene.xml", listPack ) );
 
     SW_REQUIRE_TRUE( read.merge( commonManifest, "common" ) );
@@ -202,7 +206,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_FALSE( read.isDeferredPack( "common.pack" ) );
     listPack.clear();
     SW_EXPECT_TRUE( read.appendScenePackFiles( "Game/Playground/Maps/Alpha.scene.xml", listPack ) );
-    SW_EXPECT_TRUE( listPack == ( vector<string>{ "common.shared.0.pack", "game_playground.scene_playground_alpha.0.pack" } ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPack.size() );
+    SW_EXPECT_EQUAL( string( "common.shared.0.pack" ), listPack[0]._fileName );
+    SW_EXPECT_EQUAL( string( "game_playground.scene_playground_alpha.0.pack" ), listPack[1]._fileName );
     listPack.clear();
     SW_EXPECT_TRUE( read.appendScenePackFiles( "game/playground/testbed/maps/editortest.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
     SW_EXPECT_TRUE( listPack.empty() );
@@ -220,19 +226,44 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 }
 
 /**
+ * @brief [PackSceneChunkPlanTest] 청크 팩은 크기 · 내용 해시를 든다. 둘이 빠진 목록은 읽기 오류이고, 받은 바이트는 크기와 해시가 모두 맞아야 그 팩이다
+ * @details 받아 오는 청크(웹)는 신뢰 없이 마운트하므로, 목록과 다른 바이트(잘린 받기 · 바뀐 청크)를 여기서 거절한다.
+ */
+SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
+{
+    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
+    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
+    PackChunkManifest read;
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk></PackChunks>", "test", read ) );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" hash=\"zz\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
+
+    const uint8             arrByte[] = { 1, 2, 3 };
+    const PackChunkPackFile pack{ "a.pack", sizeof( arrByte ), ContentHash::computeBytes( arrByte, sizeof( arrByte ) ) };
+    SW_EXPECT_TRUE( pack.matchesBytes( arrByte, sizeof( arrByte ), "test" ) );
+
+    SW_EXPECT_LOG( "PackChunkManifest.PackSizeMismatch" );
+    SW_EXPECT_FALSE( pack.matchesBytes( arrByte, sizeof( arrByte ) - 1, "test" ) );
+    SW_EXPECT_LOG( "PackChunkManifest.PackHashMismatch" );
+    const uint8 arrChanged[] = { 1, 2, 4 };
+    SW_EXPECT_FALSE( pack.matchesBytes( arrChanged, sizeof( arrChanged ), "test" ) );
+}
+
+/**
  * @brief [PackSceneChunkPlanTest] 한 목록 파일 안에 같은 청크 · 같은 씬(대소문자만 다른 id 포함)이 둘이면 읽기 오류다. 넣는 순서와 상관없이 이름순으로 든다
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
 {
     PackChunkManifest read;
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk><Chunk name=\"x\"><Pack>b.pack</Pack></Chunk></PackChunks>", "test", read ) );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"1\" hash=\"0000000000000001\">a.pack</Pack></Chunk>"
+                                             "<Chunk name=\"x\"><Pack size=\"1\" hash=\"0000000000000002\">b.pack</Pack></Chunk></PackChunks>",
+                                             "test", read ) );
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"/><Scene id=\"Game/A.scene.xml\"/></PackChunks>", "test", read ) );
 
     PackChunkManifest manifest;
-    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "b", { "b.pack" } }, "test" ) );
-    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { "a.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "b", { { "b.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { { "a.pack" } } }, "test" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, manifest.getChunks().size() );
     SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks()[0]._name );
 }
@@ -245,8 +276,8 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     const AbsolutePath root = test::makeScratchPath( "PackChunkManifests" );
 
     PackChunkManifest cookA;
-    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } }, "test" ) );
-    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "game_a.scene_a_one", { "game_a.scene_a_one.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "game_a.scene_a_one", { { "game_a.scene_a_one.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( cookA.addScene( PackSceneEntry{
         "game/a/maps/one.scene.xml",
         { "common.shared", "game_a.scene_a_one" }
@@ -254,7 +285,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/a" }, cookA ) );
 
     PackChunkManifest cookB;
-    SW_REQUIRE_TRUE( cookB.addChunk( PackChunkFiles{ "game_b.scene_b_two", { "game_b.scene_b_two.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( cookB.addChunk( PackChunkFiles{ "game_b.scene_b_two", { { "game_b.scene_b_two.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( cookB.addScene( PackSceneEntry{ "game/b/maps/two.scene.xml", { "game_b.scene_b_two" } }, "test" ) );
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/b" }, cookB ) );
 
@@ -282,8 +313,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     }
     SW_EXPECT_EQUAL( 4u, manifestCount ); // engine · common · game_a · game_b
     SW_EXPECT_EQUAL( size_t{ 2 }, merged.getScenes().size() );
-    vector<string> listPack;
+    vector<PackChunkPackFile> listPack;
     SW_EXPECT_TRUE( merged.appendScenePackFiles( "game/b/maps/two.scene.xml", listPack ) );
-    SW_EXPECT_TRUE( listPack == ( vector<string>{ "game_b.scene_b_two.0.pack" } ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPack.size() );
+    SW_EXPECT_EQUAL( string( "game_b.scene_b_two.0.pack" ), listPack[0]._fileName );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
