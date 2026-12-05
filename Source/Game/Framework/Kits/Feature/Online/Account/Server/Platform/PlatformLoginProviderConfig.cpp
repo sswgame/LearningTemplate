@@ -41,7 +41,7 @@ namespace sw
         vector<string> _listClientID{};
         PROPERTY()
         bool _bRequireNonce{ false };
-        PROPERTY()
+        PROPERTY( DefaultName ) // OIDC 표준 주체 클레임
         string _subjectPath{ "sub" };
         PROPERTY()
         string _displayNamePath{};
@@ -62,7 +62,7 @@ namespace sw
         vector<string> _listClientID{};
         PROPERTY()
         bool _bRequireNonce{ false };
-        PROPERTY()
+        PROPERTY( DefaultName ) // OIDC 표준 주체 클레임
         string _subjectPath{ "sub" };
         PROPERTY()
         string _displayNamePath{};
@@ -91,7 +91,7 @@ namespace sw
         string _audiencePath{};
         PROPERTY( Required, Name = "clientIds" )
         vector<string> _listClientID{};
-        PROPERTY()
+        PROPERTY( DefaultName ) // 프로필 응답의 흔한 사용자 id 칸
         string _subjectPath{ "id" };
         PROPERTY()
         string _displayNamePath{};
@@ -120,7 +120,7 @@ namespace sw
         string _resultPath{};
         PROPERTY( Required )
         string _resultValue{};
-        PROPERTY()
+        PROPERTY( DefaultName ) // 프로필 응답의 흔한 사용자 id 칸
         string _subjectPath{ "id" };
         PROPERTY()
         string _displayNamePath{};

@@ -1061,9 +1061,9 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalReadsStructElements )
     SW_REQUIRE_TRUE( bRead );
     SW_REQUIRE_EQUAL( size_t{ 2 }, list._listItem.size() );
     SW_EXPECT_TRUE( list._listItem[0]._itemID == "100" );
-    SW_EXPECT_EQUAL( sw::int64{ 1 }, list._listItem[0]._quantity );
+    SW_EXPECT_EQUAL( int64{ 1 }, list._listItem[0]._quantity );
     SW_EXPECT_TRUE( list._listItem[1]._itemID == "200" );
-    SW_EXPECT_EQUAL( sw::int64{ 3 }, list._listItem[1]._quantity );
+    SW_EXPECT_EQUAL( int64{ 3 }, list._listItem[1]._quantity );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listIgnored.size() );
     SW_EXPECT_TRUE( listIgnored[0] == "Answer.items[0].vat" );
 
@@ -1097,12 +1097,12 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalScalarShapeMustMatch )
     auto [subject, bRead] = sw::JSONFields::readExternal<sw::ExternalScalarSubject>( document.getRoot(), "Answer", listIgnored );
     SW_REQUIRE_TRUE( bRead );
     SW_EXPECT_TRUE( subject._text == "a" );
-    SW_EXPECT_EQUAL( sw::int64{ 9007199254740993 }, subject._count );
+    SW_EXPECT_EQUAL( int64{ 9007199254740993 }, subject._count );
     SW_EXPECT_TRUE( subject._bFlag );
     SW_EXPECT_EQUAL( 1.0f, subject._ratio );
     SW_EXPECT_FALSE( subject._when.has_value() );
     SW_EXPECT_TRUE( subject._looseText == "123" );
-    SW_EXPECT_EQUAL( sw::int64{ 42 }, subject._looseCount );
+    SW_EXPECT_EQUAL( int64{ 42 }, subject._looseCount );
 
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     for ( const char* pBody : { R"({ "text": 5 })", R"({ "text": { "a": 1 } })", R"({ "text": [ "a" ] })", R"({ "text": null })", R"({ "count": 1.5 })", R"({ "count": 3.0 })",
@@ -1121,7 +1121,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalScalarShapeMustMatch )
     auto [loose, bLooseRead] = sw::JSONFields::readProperties<sw::ExternalScalarSubject>( settings.getRoot(), "Settings" );
     SW_REQUIRE_TRUE( bLooseRead );
     SW_EXPECT_TRUE( loose._text == "5" );
-    SW_EXPECT_EQUAL( sw::int64{ 3 }, loose._count );
+    SW_EXPECT_EQUAL( int64{ 3 }, loose._count );
     SW_EXPECT_TRUE( loose._bFlag );
 }
 
@@ -1169,7 +1169,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalKeyKeepsLeadingUnderscore )
     auto [subject, bRead] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( document.getRoot(), "Material" );
     SW_REQUIRE_TRUE( bRead );
     SW_EXPECT_TRUE( subject._color == sw::float4( 1.0f, 0.5f, 0.0f, 1.0f ) );
-    SW_EXPECT_EQUAL( sw::int32{ 20 }, subject._minimum );
+    SW_EXPECT_EQUAL( int32{ 20 }, subject._minimum );
     SW_EXPECT_EQUAL( 2.0f, subject._plain );
 
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
