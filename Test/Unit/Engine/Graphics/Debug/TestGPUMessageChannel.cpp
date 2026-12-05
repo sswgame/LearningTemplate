@@ -211,9 +211,9 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     inspector.requestPixelInspection( 3u, 4u, "" );
     inspector.selectThread( 5u );
     const GPUMessageSelection picked = inspector.getSelection();
-    SW_EXPECT_EQ( 3u, picked._pixelX );
-    SW_EXPECT_EQ( 4u, picked._pixelY );
-    SW_EXPECT_EQ( 5u, picked._thread );
+    SW_EXPECT_EQUAL( 3u, picked._pixelX );
+    SW_EXPECT_EQUAL( 4u, picked._pixelY );
+    SW_EXPECT_EQUAL( 5u, picked._thread );
 
     atomic<bool> bStop{ false };
     std::thread  writer( [&inspector, &bStop]()
@@ -231,8 +231,8 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     }
     bStop.store( true );
     writer.join();
-    SW_EXPECT_EQ( 0u, tornCount );
+    SW_EXPECT_EQUAL( 0u, tornCount );
 
     inspector.clearSelection();
-    SW_EXPECT_EQ( SW_GPU_MESSAGE_NO_COORD, inspector.getSelection()._thread );
+    SW_EXPECT_EQUAL( SW_GPU_MESSAGE_NO_COORD, inspector.getSelection()._thread );
 }
