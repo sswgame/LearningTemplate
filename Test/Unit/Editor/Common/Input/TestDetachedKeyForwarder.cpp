@@ -1,4 +1,4 @@
-// 떼어 낸 창의 키 넘기기 — 누름을 넣고 아직 뗌을 넣지 않은 키를 기억했다가, 넘기기를 멈추면(포커스를 잃음 · 주 창으로 되돌림) 짝 뗌을 넣는다(nogpu, ImGui · 입력 매니저 없음).
+// 에디터 창의 키 넘기기 — 누름을 넣고 아직 뗌을 넣지 않은 키를 기억했다가, 큐가 뗌을 거절하거나 넘기기를 멈추면(포커스를 잃음 · 주 창으로 되돌림) 짝 뗌을 넣는다(nogpu, ImGui · 입력 매니저 없음).
 #include "pch.h"
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
@@ -13,7 +13,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
 {
-    DetachedKeyForwarder  forwarder;
+    HeldKeyForwarder      forwarder;
     vector<RawInputEvent> listPosted;
     const auto            post = [&listPosted]( const RawInputEvent& event )
     {
@@ -40,7 +40,7 @@ SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
  */
 SW_TEST_CASE( DetachedKeyForwarderTest, EventsTheQueueRefusedAreNotLost )
 {
-    DetachedKeyForwarder        forwarder;
+    HeldKeyForwarder            forwarder;
     const vector<RawInputEvent> listNoEvent;
     const auto                  refuse = []( const RawInputEvent& )
     { return false; };
@@ -55,4 +55,32 @@ SW_TEST_CASE( DetachedKeyForwarderTest, EventsTheQueueRefusedAreNotLost )
     SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
     forwarder.forward( false, listNoEvent, accept );
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
+}
+
+/**
+ * @brief [DetachedKeyForwarderTest] 넘기는 중 큐가 거절한 뗌은 버리지 않고 다음 프레임 첫머리에 다시 넣는다(ImGui 는 뗌을 다시 알리지 않는다)
+ */
+SW_TEST_CASE( DetachedKeyForwarderTest, RefusedKeyUpIsRetriedWhileForwarding )
+{
+    HeldKeyForwarder            forwarder;
+    const vector<RawInputEvent> listNoEvent;
+    vector<RawInputEvent>       listPosted;
+    const auto                  refuse = []( const RawInputEvent& )
+    { return false; };
+    const auto accept = [&listPosted]( const RawInputEvent& event )
+    {
+        listPosted.push_back( event );
+        return true;
+    };
+
+    forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::A ) }, accept );
+    forwarder.forward( true, { RawInputEvent::makeKeyUp( Key::A ) }, refuse );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
+
+    listPosted.clear();
+    forwarder.forward( true, listNoEvent, accept );
+    SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPosted.size() );
+    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventKind::KeyUp );
+    SW_EXPECT_TRUE( listPosted[0]._payload._keyData._key == Key::A );
 }

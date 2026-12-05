@@ -412,7 +412,7 @@ namespace sw::editor
         return bExecute;
     }
 
-    void QuickLauncherPopup::drawContent()
+    void QuickLauncherPopup::drawContent( bool& inoutKeepOpen )
     {
         // 파일 목록이 아직 안 왔는지는 꺼내기 전에 한 번 읽고, 이 프레임은 그 값만 쓴다. 꺼낸 뒤에 다시 물으면 그 사이 워커가 끝낸 결과가
         // "대기 아님 · 목록 비어 있음" 으로 보여 미뤄 둔 Enter 를 버린다(결과는 다음 프레임에야 꺼낸다).
@@ -423,7 +423,7 @@ namespace sw::editor
         const bool                      bQuickOpen = _mode == QuickLauncherMode::QuickOpen;
         editor::EditorSearchOverlayDesc overlayDesc{};
         overlayDesc._pID          = bQuickOpen ? "##QuickLauncherOverlay" : "##CommandPalette";
-        overlayDesc._pOpen        = &_bOpen;
+        overlayDesc._pOpen        = &inoutKeepOpen;
         overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickLauncherLayoutInternal::kQuickOpenColumns, QuickLauncherLayoutInternal::kQuickOpenRows )
                                                : EditorTextExtent::ofText( QuickLauncherLayoutInternal::kPaletteColumns, QuickLauncherLayoutInternal::kPaletteRows );
         overlayDesc._pFocusOnOpen = &_bJustOpened;

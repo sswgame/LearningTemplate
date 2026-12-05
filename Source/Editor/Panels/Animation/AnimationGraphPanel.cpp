@@ -356,21 +356,23 @@ namespace sw::editor
 
     void AnimationGraphPanel::updateUnreachableIssues()
     {
-        // 진입 노드(`entry`)에서 시작한다 — 나머지는 들어오는 전환이 없으면 닿지 않는다.
+        // 진입 노드(`entry`)에서 전환을 따라 닿지 못하는 상태는 재생되지 않는다.
         const GraphNode* pEntry = _graph.findEntryNode();
-        vector<uint32>   listInputNode;
+        vector<uint32>   listNode;
+        vector<uint32>   listStartNode;
         for ( const GraphNode& node : _graph._listNode )
         {
-            if ( &node != pEntry )
-                listInputNode.push_back( node._id );
+            listNode.push_back( node._id );
         }
+        if ( pEntry != nullptr )
+            listStartNode.push_back( pEntry->_id );
         vector<EditorGraphEdge> listEdge;
         for ( const GraphLink& link : _graph._listLink )
         {
             listEdge.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
         }
         vector<EditorGraphNodeIssue> listIssue;
-        EditorNodeGraphRules::collectUnreachableNodes( listInputNode, listEdge, listIssue );
+        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
         _nodeGraph.setNodeIssues( std::move( listIssue ) );
         _nodeGraph.drawNodeIssues();
     }

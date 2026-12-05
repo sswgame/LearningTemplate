@@ -213,3 +213,27 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AssetNodeKindIsPickedByExtension )
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( listRule, "" ).has_value() );
     SW_EXPECT_FALSE( EditorNodeGraphRules::findAssetNodeKind( vector<EditorGraphAssetNodeRule>{}, "a.png" ).has_value() );
 }
+
+/**
+ * @brief [EditorNodeGraphRulesTest] 도달 판정은 시작 노드에서 링크를 따라간다 — 들어오는 링크가 있어도 시작과 끊긴 순환 섬은 도달하지 못한다
+ */
+SW_TEST_CASE( EditorNodeGraphRulesTest, UnreachableNodesAreFoundFromTheStart )
+{
+    // 1 → 2 → 3 은 시작에서 이어지고, 4 ⇄ 5 는 서로 링크가 있지만 시작과 끊겼다.
+    const vector<uint32>          listNode{ 1, 2, 3, 4, 5 };
+    const vector<uint32>          listStartNode{ 1 };
+    const vector<EditorGraphEdge> listEdge{
+        EditorGraphEdge{1, 2},
+        EditorGraphEdge{2, 3},
+        EditorGraphEdge{4, 5},
+        EditorGraphEdge{5, 4},
+    };
+    vector<EditorGraphNodeIssue> listIssue;
+    EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listIssue.size() );
+    SW_EXPECT_EQUAL( 4u, listIssue[0]._nodeID );
+    SW_EXPECT_EQUAL( 5u, listIssue[1]._nodeID );
+
+    EditorNodeGraphRules::collectUnreachableNodes( listNode, vector<uint32>{}, listEdge, listIssue );
+    SW_EXPECT_EQUAL( size_t{ 5 }, listIssue.size() ); // 시작이 없으면 아무것도 돌지 않는다
+}

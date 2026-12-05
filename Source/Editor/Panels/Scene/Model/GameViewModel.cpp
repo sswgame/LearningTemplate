@@ -58,7 +58,7 @@ namespace sw::editor
     void GameViewModel::forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& listEvent )
     {
         InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
-        // 포커스를 잃었거나 패널을 주 창에 되돌렸으면 누른 채 남은 키를 놓는다(`DetachedKeyForwarder`).
+        // 포커스를 잃었거나 패널을 주 창에 되돌렸으면 누른 채 남은 키를 놓는다(`HeldKeyForwarder`).
         _keyForwarder.forward( bForward, listEvent, [&input]( const RawInputEvent& event )
         { return input.postRawEvent( event ); } );
     }

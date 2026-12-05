@@ -37,19 +37,18 @@ namespace sw::editor
 
     namespace
     {
-        /** @brief 에디터 UI 가 넘긴 키의 뗌 이벤트입니다(`_bEditorUI` — 배타 가상 입력이 OS 이벤트를 버려도 남는다). */
-        RawInputEvent makeForwardedKeyUp( Key key )
+        /** @brief 에디터 UI 가 넘긴 키 사건으로 넣습니다(`_bEditorUI` — 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 키는 남는다). 큐가 차면 false 입니다. */
+        bool postEditorKeyEvent( InputSubsystem& input, RawInputEvent event )
         {
-            RawInputEvent event = RawInputEvent::makeKeyUp( key );
-            event._bEditorUI    = SW_TRUE;
-            return event;
+            event._bEditorUI = SW_TRUE;
+            return input.postRawEvent( event );
         }
     } // namespace
 
     EditorInputActionSubsystem::EditorInputActionSubsystem()
         : _shortcuts{}
         , _listQueuedCommand{}
-        , _arrForwardedKey{}
+        , _keyForwarder{}
         , _toolFocus{}
         , _bCommandsSuspended{ SW_FALSE }
     {
@@ -72,8 +71,7 @@ namespace sw::editor
     void EditorInputActionSubsystem::shutdownSubsystem()
     {
         // 입력 매니저는 에디터보다 오래 산다 — 키보드 주인과 넣은 키를 돌려 두고, 맵이 그것을 가리킨 채 남지 않게 끊는다(끊긴 맵의 `update` 는 아무것도 하지 않는다).
-        InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
-        releaseForwardedKeys( input );
+        forwardEditorKeyboard( false );
         _toolFocus.reset();
         _shortcuts.disconnect();
     }
@@ -150,35 +148,12 @@ namespace sw::editor
 
     void EditorInputActionSubsystem::forwardEditorKeyboard( bool bEditorOwnsKeyboard )
     {
-        InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
-        if ( bEditorOwnsKeyboard == false )
-        {
-            releaseForwardedKeys( input );
-            return;
-        }
+        InputSubsystem&       input = editor::getSubsystem<InputSubsystem>();
         vector<RawInputEvent> listEvent;
-        ImGuiKeyForward::appendKeyChanges( listEvent );
-        for ( RawInputEvent& event : listEvent )
-        {
-            event._bEditorUI = SW_TRUE; // 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 키는 남는다
-            if ( input.postRawEvent( event ) == false )
-                continue; // 큐가 차면 이 사건만 잃는다
-            const Key key = event._payload._keyData._key;
-            if ( event._type == RawInputEventKind::KeyDown )
-                _arrForwardedKey[key] = true;
-            else if ( event._type == RawInputEventKind::KeyUp )
-                _arrForwardedKey[key] = false;
-        }
-    }
-
-    void EditorInputActionSubsystem::releaseForwardedKeys( InputSubsystem& input )
-    {
-        for ( const Key key : EnumRange<Key>{} )
-        {
-            // 큐가 차서 못 넣은 뗌은 다음 프레임에 다시 시도한다.
-            if ( _arrForwardedKey[key] && input.postRawEvent( makeForwardedKeyUp( key ) ) )
-                _arrForwardedKey[key] = false;
-        }
+        if ( bEditorOwnsKeyboard )
+            ImGuiKeyForward::appendKeyChanges( listEvent );
+        _keyForwarder.forward( bEditorOwnsKeyboard, listEvent, [&input]( const RawInputEvent& event )
+        { return postEditorKeyEvent( input, event ); } );
     }
 
     void EditorInputActionSubsystem::syncFocusedPanelLayer()

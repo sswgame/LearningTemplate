@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -105,8 +104,6 @@ namespace sw::editor
          *          자동화가 ImGui 에 넣은 키(`EditorKey`)도 같은 한 길로 에디터 입력 맵에 닿는다. 게임 뷰가 포커스면 OS 키가 그대로 간다(떼어 낸 게임 뷰는 `GameViewPanel` 이 넘긴다).
          */
         void forwardEditorKeyboard( bool bEditorOwnsKeyboard );
-        /** @brief 넣은 눌린 키를 모두 놓습니다. 큐가 차서 못 넣은 키는 다음에 다시 시도합니다. */
-        void releaseForwardedKeys( InputSubsystem& input );
         /** @brief 글을 치는 중이거나 재배치 창이 키를 받는 중이면 true 입니다 — 명령 · 패널 액션이 모두 멈춘다. */
         bool isEveryActionBlocked() const;
 
@@ -120,7 +117,7 @@ namespace sw::editor
 
         EditorShortcutMap     _shortcuts;              ///< 맵 · 판정 · 재배치(Model)
         vector<QueuedCommand> _listQueuedCommand;      ///< `queueCommand` 가 넣은 것(다음 `processFrame` 이 비운다)
-        EnumArray<Key, bool>  _arrForwardedKey;        ///< 에디터 창에서 넣은 눌린 키(키보드를 놓으면 놓는다)
+        HeldKeyForwarder      _keyForwarder;           ///< 에디터 창에서 넣은 눌린 키(키보드를 놓으면 놓는다. 큐가 거절한 뗌은 다음 프레임에 다시 넣는다)
         Subscription          _toolFocus;              ///< 에디터 창이 키보드를 가진 동안 쥔 `Tool` 포커스(게임 스레드 — `applyKeyboardOwner`)
         uint8                 _bCommandsSuspended : 1; ///< 재배치 창이 키를 받는 중이면 true
     };

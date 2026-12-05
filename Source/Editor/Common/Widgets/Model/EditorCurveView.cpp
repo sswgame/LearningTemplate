@@ -14,12 +14,21 @@ namespace sw::editor
     {
         struct EditorCurveViewInternal
         {
-            /** @brief 범위가 0 으로 무너지지 않게 하는 가장 작은 폭입니다. */
-            static constexpr float32 kMinSpan = 1e-4f;
+            static constexpr float32 kMinSpan = EditorCurveView::kMinSpan;
             /** @brief 값 범위 계산이 키 사이 곡선의 넘침을 잡는 표본 수입니다. */
             static constexpr uint32 kRangeSampleCount = 64;
 
             static float32 getSpan( float32 minValue, float32 maxValue ) { return MathUtil::max( maxValue - minValue, kMinSpan ); }
+
+            /** @brief 축 하나를 @p pivot 을 고정한 채 @p factor 배로 확대하되, 폭은 `[kMinSpan, kMaxSpan]` 안에 묶습니다. */
+            static void zoomAxis( float32& inoutMin, float32& inoutMax, float32 pivot, float32 factor )
+            {
+                const float32 span        = getSpan( inoutMin, inoutMax );
+                const float32 clampedSpan = MathUtil::clamp( span / factor, EditorCurveView::kMinSpan, EditorCurveView::kMaxSpan );
+                const float32 pivotRatio  = ( pivot - inoutMin ) / span; // 고정점이 폭 안에서 차지하는 비율은 그대로 둔다
+                inoutMin                  = pivot - pivotRatio * clampedSpan;
+                inoutMax                  = inoutMin + clampedSpan;
+            }
         };
     } // namespace
 
@@ -128,10 +137,8 @@ namespace sw::editor
         float32 pivotTime{ 0.0f };
         float32 pivotValue{ 0.0f };
         toCurve( screen, pivotTime, pivotValue );
-        _timeMin  = pivotTime + ( _timeMin - pivotTime ) / factor;
-        _timeMax  = pivotTime + ( _timeMax - pivotTime ) / factor;
-        _valueMin = pivotValue + ( _valueMin - pivotValue ) / factor;
-        _valueMax = pivotValue + ( _valueMax - pivotValue ) / factor;
+        EditorCurveViewInternal::zoomAxis( _timeMin, _timeMax, pivotTime, factor );
+        EditorCurveViewInternal::zoomAxis( _valueMin, _valueMax, pivotValue, factor );
     }
 
     void EditorCurveView::pan( const float2& delta )
@@ -167,6 +174,24 @@ namespace sw::editor
                 return power * multiplier;
         }
         return power * 10.0f;
+    }
+
+    void EditorCurveView::collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outListTick )
+    {
+        outListTick.clear();
+        if ( ( step > 0.0f ) == false || rangeMax < rangeMin )
+            return;
+        // float64 가 정수를 정확히 담는 2^53 을 넘는 번호(와 NaN)는 눈금 사이가 무너진 범위라 그리지 않는다.
+        constexpr float64 kMaxExactTick = 9007199254740992.0;
+        const float64     stepWide      = static_cast<float64>( step );
+        const float64     firstTick     = std::ceil( static_cast<float64>( rangeMin ) / stepWide );
+        const bool        bTickExact    = MathUtil::abs( firstTick ) <= kMaxExactTick && MathUtil::abs( static_cast<float64>( rangeMax ) / stepWide ) <= kMaxExactTick;
+        if ( bTickExact == false )
+            return;
+        for ( int64 tick = static_cast<int64>( firstTick ); static_cast<float64>( tick ) * stepWide <= static_cast<float64>( rangeMax ) && outListTick.size() < kMaxGridTickCount; ++tick )
+        {
+            outListTick.push_back( static_cast<float32>( static_cast<float64>( tick ) * stepWide ) );
+        }
     }
 
     bool EditorCurveView::computeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax )

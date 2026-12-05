@@ -63,7 +63,7 @@ namespace sw::editor
         static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
 
     protected:
-        void drawContent() override;
+        void drawContent( bool& inoutKeepOpen ) override;
         void onOpen() override;
 
     private:

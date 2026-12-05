@@ -48,3 +48,45 @@ SW_TEST_CASE( EditorCurveViewTest, KeyTimeStaysBetweenNeighbours )
     SW_EXPECT_EQUAL( 1.5f, sw::editor::EditorCurveView::clampKeyTime( curve, 1, 1.5f ) );
     SW_EXPECT_EQUAL( 9.0f, sw::editor::EditorCurveView::clampKeyTime( curve, 2, 9.0f ) );
 }
+
+/**
+ * @brief [EditorCurveViewTest] 휠 확대 · 축소를 거듭해도 축 폭은 `[kMinSpan, kMaxSpan]` 안에 머물고 고정점은 제자리다
+ */
+SW_TEST_CASE( EditorCurveViewTest, ZoomKeepsTheSpanBounded )
+{
+    EditorCurveView view;
+    view._frameSize    = float2{ 100.0f, 100.0f };
+    const float2 pivot = view.toScreen( 0.5f, 0.5f );
+    for ( uint32 step = 0; step < 200; ++step )
+    {
+        view.zoomAt( pivot, 2.0f );
+    }
+    SW_EXPECT_NEAR( EditorCurveView::kMinSpan, view._timeMax - view._timeMin, EditorCurveView::kMinSpan * 0.1f );
+    SW_EXPECT_NEAR( 0.5f, ( view._timeMin + view._timeMax ) * 0.5f, TestEditorCurveViewInternal::kTolerance );
+    for ( uint32 step = 0; step < 200; ++step )
+    {
+        view.zoomAt( pivot, 0.5f );
+    }
+    SW_EXPECT_TRUE( view._timeMax - view._timeMin <= EditorCurveView::kMaxSpan );
+    SW_EXPECT_TRUE( view._valueMax - view._valueMin <= EditorCurveView::kMaxSpan );
+}
+
+/**
+ * @brief [EditorCurveViewTest] 큰 시각에서 깊이 확대해도 눈금 번호가 넘치거나 반복이 멈추지 않고, 눈금 수는 상한을 넘지 않는다
+ */
+SW_TEST_CASE( EditorCurveViewTest, GridTicksSurviveLargeTimesAtDeepZoom )
+{
+    vector<float32> listTick;
+    EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.25f, listTick );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listTick.size() );
+    SW_EXPECT_EQUAL( 0.75f, listTick[3] );
+
+    // 시각 1e4 · 눈금 1e-6 이면 번호가 1e10 이라 int32 를 넘는다.
+    EditorCurveView::collectGridTicks( 10000.0f, 10000.001f, 1e-6f, listTick );
+    SW_EXPECT_TRUE( listTick.empty() == false );
+    SW_EXPECT_TRUE( listTick.size() <= EditorCurveView::kMaxGridTickCount );
+    SW_EXPECT_TRUE( listTick.front() >= 9999.99f );
+
+    EditorCurveView::collectGridTicks( 0.0f, 1.0f, 0.0f, listTick );
+    SW_EXPECT_TRUE( listTick.empty() );
+}

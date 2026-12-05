@@ -533,12 +533,17 @@ namespace sw::editor
 
     void DialogueGraphPanel::updateNodeIssues()
     {
-        vector<uint32> listInputNode;
+        // 들어오는 핀이 없는 노드(시작)에서 링크를 따라 닿지 못하는 노드는 대화 중에 돌지 않는다.
+        vector<uint32> listNode;
+        vector<uint32> listStartNode;
         for ( const DialogueNode& node : _graph._listNode )
         {
             const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( node._type );
-            if ( pInfo != nullptr && pInfo->_bHasInputPin )
-                listInputNode.push_back( node._id );
+            if ( pInfo == nullptr )
+                continue; // 모르는 종류는 본문이 따로 알린다
+            listNode.push_back( node._id );
+            if ( pInfo->_bHasInputPin == false )
+                listStartNode.push_back( node._id );
         }
         vector<EditorGraphEdge> listEdge;
         listEdge.reserve( _graph._listLink.size() );
@@ -547,7 +552,7 @@ namespace sw::editor
             listEdge.push_back( EditorGraphEdge{ DialogueGraphAsset::decodePinNodeID( link._fromPin ), DialogueGraphAsset::decodePinNodeID( link._toPin ) } );
         }
         vector<EditorGraphNodeIssue> listIssue;
-        EditorNodeGraphRules::collectUnreachableNodes( listInputNode, listEdge, listIssue );
+        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
         _nodeGraph.setNodeIssues( std::move( listIssue ) );
     }
 

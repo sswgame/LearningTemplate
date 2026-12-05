@@ -150,9 +150,9 @@ namespace sw::editor
         if ( _running._operation != SourceControlOperation::None || _listPending.empty() )
             return;
 
+        // 맨 앞 작업은 도구를 띄운 뒤에야 줄에서 뺀다. 먼저 빼면 띄우기가 거절될 때 작업이 사라진다.
         const PendingOperation next = _listPending.front();
-        _listPending.erase( _listPending.begin() );
-        ProcessCommand command;
+        ProcessCommand         command;
         switch ( next._operation )
         {
             case SourceControlOperation::Probe:
@@ -206,9 +206,16 @@ namespace sw::editor
             }
         }
         if ( command._executable.empty() )
+        {
+            // 그 사이 공급자가 바뀌어 이 작업을 할 수 없다. 띄우지 못한 작업으로 끝내 창 · 로그가 실패를 알린다.
+            _listPending.erase( _listPending.begin() );
+            applyResult( next, nullopt, false, { string( "the source control provider has no command for this operation" ) } );
             return;
-        if ( _pJob->request( std::move( command ), _repositoryRoot ) )
-            _running = next;
+        }
+        if ( _pJob->request( std::move( command ), _repositoryRoot ) == false )
+            return; // 앞 도구가 아직 끝나지 않았다. 다음 update 에서 다시 띄운다
+        _listPending.erase( _listPending.begin() );
+        _running = next;
     }
 
     void EditorSourceControlSubsystem::applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& listLine )

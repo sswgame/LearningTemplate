@@ -80,21 +80,28 @@ namespace sw::editor
         return true;
     }
 
-    void EditorNodeGraphRules::collectUnreachableNodes( const vector<uint32>& listInputNode, const vector<EditorGraphEdge>& listEdge, vector<EditorGraphNodeIssue>& outListIssue )
+    void EditorNodeGraphRules::collectUnreachableNodes( const vector<uint32>& listNode, const vector<uint32>& listStartNode, const vector<EditorGraphEdge>& listEdge,
+                                                        vector<EditorGraphNodeIssue>& outListIssue )
     {
         outListIssue.clear();
-        for ( const uint32 nodeID : listInputNode )
+        // 시작 노드에서 링크 방향으로 너비 우선 탐색한다. 들어오는 링크가 있어도 시작에서 이어지지 않는 섬(끊긴 순환)은 도달하지 못한다.
+        vector<uint32> listReached = listStartNode;
+        for ( size_t cursor = 0; cursor < listReached.size(); ++cursor )
         {
-            bool bReached = false;
+            const uint32 fromNode = listReached[cursor];
             for ( const EditorGraphEdge& edge : listEdge )
             {
-                bReached = bReached || ( edge._toNode == nodeID && edge._fromNode != nodeID );
+                if ( edge._fromNode == fromNode )
+                    (void)VectorUtil::addUnique( listReached, edge._toNode );
             }
-            if ( bReached )
+        }
+        for ( const uint32 nodeID : listNode )
+        {
+            if ( VectorUtil::contains( listReached, nodeID ) )
                 continue;
             EditorGraphNodeIssue issue{};
             issue._nodeID  = nodeID;
-            issue._message = "Nothing links into this node - it is never reached";
+            issue._message = "No path from a start node reaches this node - it never runs";
             outListIssue.push_back( std::move( issue ) );
         }
     }
