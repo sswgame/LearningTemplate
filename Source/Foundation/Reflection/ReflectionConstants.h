@@ -52,6 +52,12 @@ namespace sw::constant::reflection
      */
     inline constexpr uint32 kMaxParentChainDepth = 32;
     /**
+     * @brief 값 하나를 걸을 때(구조체 값 · 시퀀스 원소로 내려가기) 중첩 깊이의 상한입니다.
+     * @details 재귀 데이터(`struct Node { vector<Node> _listChild; }`)는 데이터가 깊이를 정해 상한에 닿을 수 있다. 닿으면 걷기 · 검증은 오류로 알리고 멈춘다.
+     *          조용히 끝내면 저장이 칸을 빠뜨리고 검증이 통과로 끝난다. 타입 그래프의 순환 막기(값 타입이 서로를 담는 사슬)도 이 상한을 쓴다.
+     */
+    inline constexpr uint32 kMaxValueDepth = 32;
+    /**
      * @brief 형식 하나가 (조상 포함) 내보내는 리플렉션 인터페이스(`REFLECT_INTERFACE`)의 상한입니다.
      * @details 찾기는 표를 선형으로 본다 — 상한이 작아야 컴포넌트마다 몇 칸 비교로 끝난다(언리얼 `UClass::Interfaces` 도 보통 한두 칸이다).
      */

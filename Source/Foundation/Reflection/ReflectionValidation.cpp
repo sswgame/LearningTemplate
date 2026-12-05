@@ -47,7 +47,7 @@ namespace sw
              */
             static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, const uint32 depth )
             {
-                if ( DataValidator::getEntries().getItems().empty() || depth > constant::reflection::kMaxParentChainDepth )
+                if ( DataValidator::getEntries().getItems().empty() || depth > constant::reflection::kMaxValueDepth )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -123,7 +123,7 @@ namespace sw
              */
             static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, const uint32 depth )
             {
-                if ( depth > constant::reflection::kMaxParentChainDepth )
+                if ( depth > constant::reflection::kMaxValueDepth )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
@@ -153,10 +153,16 @@ namespace sw
             /** @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`) */
             static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const uint32 depth, const TypeRegistry& registry )
             {
-                const bool bHasAny            = bReadOnly ? type.hasReadValidator() : hasAnyValidator( type, registry );
-                const bool bNothingToValidate = pInstance == nullptr || depth > constant::reflection::kMaxParentChainDepth || bHasAny == false;
-                if ( bNothingToValidate )
+                const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidator( type, registry );
+                if ( pInstance == nullptr || bHasAny == false )
                     return 0;
+                if ( depth > constant::reflection::kMaxValueDepth )
+                {
+                    context.setScope( type._fullyQualifiedName, hashed_string{} );
+                    context.addError( "Reflection.ValueNestingTooDeep", "Validation of '%#' went deeper than %# nested values - the rest of this value is not validated",
+                                      type._fullyQualifiedName.c_str(), constant::reflection::kMaxValueDepth );
+                    return 1;
+                }
                 const size_t issueCountBefore = context.getIssues().size();
 
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )

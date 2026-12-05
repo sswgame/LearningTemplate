@@ -320,7 +320,7 @@ namespace sw
         _bIsBitField = SW_TRUE;
         _offset      = 0;
         _bitOffset   = 0;
-        _bitMask     = 0; // 못 찾으면 읽기는 false 이고 쓰기는 무시한다
+        _bitMask     = 0;
         if ( pSetBit == nullptr || ownerSize == 0 )
             return false;
 
@@ -349,7 +349,7 @@ namespace sw
         const bool bSingleBit = changedBits != 0 && ( changedBits & static_cast<uint8>( changedBits - 1 ) ) == 0;
         if ( bSingleBit == false )
         {
-            SW_LOG_ERROR_ID( "Reflection.BitFieldNotLocated", "Bit field '%#' could not be located (%# bytes changed) - it will read as false and ignore writes",
+            SW_LOG_ERROR_ID( "Reflection.BitFieldNotLocated", "Bit field '%#' could not be located (%# bytes changed)",
                              _name.c_str(), static_cast<uint64>( changedByteCount ) );
             return false;
         }
@@ -482,8 +482,9 @@ namespace sw
         {
             _listAlias.push_back( hashed_string( binding._ppAlias[aliasIndex] ) );
         }
-        // 파서가 측정한 바이트를 박지 않는다 — 파서는 Debug 정의를 모르고 측정한다(`resolveBitField` 설명). 못 찾으면 그쪽이 이름과 함께 오류를 남긴다.
+        // 파서가 측정한 바이트를 박지 않는다. 파서는 Debug 정의를 모르고 측정한다(`resolveBitField` 설명).
+        // 못 찾은 칸을 "읽기 false · 쓰기 무시" 로 두면 세이브 · 씬 저장이 그 칸을 빼고 성공하므로 멈춘다(`TypeRegistry` 의 Min/Max 검사와 같은 규칙).
         if ( binding._pSetBit != nullptr && resolveBitField( binding._ownerSize, binding._pSetBit ) == false )
-            SW_ASSERT( false && "bit field not found in this build layout" );
+            reportFatalError( "Bit field '%#' (type '%#') could not be located in this build layout", _name.c_str(), _typeName.c_str() );
     }
 } // namespace sw

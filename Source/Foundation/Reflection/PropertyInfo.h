@@ -213,7 +213,7 @@ namespace sw
          *          씬을 읽을 때마다 그 위치의 다른 필드를 덮어쓴다. 비트필드가 아닌 프로퍼티는 `offsetof` 를 쓴다.
          * @param ownerSize 이 프로퍼티를 가진 타입의 크기(`sizeof`)
          * @param pSetBit   그 비트만 세우는 함수
-         * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고, 읽으면 false 이고 쓰면 무시되는 비트필드로 둡니다. 엉뚱한 바이트를 건드리지 않기 위해서입니다.
+         * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고 마스크를 0 으로 둡니다. 서술자로 만드는 생성자는 그때 멈춥니다(조용히 빠지는 칸을 남기지 않는다).
          */
         [[nodiscard]] bool resolveBitField( size_t ownerSize, SetBitFunction pSetBit );
 

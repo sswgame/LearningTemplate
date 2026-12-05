@@ -145,7 +145,11 @@ namespace sw
             (void)_busyOrder.erase( oldest );
             if ( resetForReuse( manager, *pObject ) == false )
                 continue;
-            pObject->invalidateHandles();
+            if ( pObject->invalidateHandles() == false )
+            {
+                manager.destroyGameObject( pObject ); // 세대가 끝이다. 더 돌려 쓰면 첫 생의 핸들이 이 생으로 풀린다
+                continue;
+            }
             _busyOrder.insertOrAssign( pObject->getHandle(), 0 );
             return pObject;
         }
@@ -161,13 +165,14 @@ namespace sw
         // 쉬는 수가 상한이라 지울 것도 먼저 되돌린다 — 되돌리기가 남에게 돌려줄 것(외형 부품 → 씬의 부품 풀, AI 조종자)을 돌려준 뒤 지운다.
         if ( resetForReuse( manager, *pObject ) == false )
             return;
-        if ( _listIdle.size() >= _maxIdleCount )
+        // 세대를 올려 앞 생을 겨누던 쪽(잠금 조준 · 킬캠 · 포탑 · 가해자)이 다시 꺼낸 생을 보지 않게 한다. 같은 핸들을 두 번 돌려줘도 두 번 쉬지 않는다.
+        // 세대가 끝이면 올리지 못하므로 지운다(감기면 첫 생의 핸들이 새 생으로 풀린다).
+        if ( _listIdle.size() >= _maxIdleCount || pObject->invalidateHandles() == false )
         {
             manager.destroyGameObject( pObject );
             return;
         }
         pObject->setActive( false );
-        pObject->invalidateHandles(); // 앞 생을 겨누던 쪽(잠금 조준 · 킬캠 · 포탑 · 가해자)이 다시 꺼낸 생을 보지 않는다 — 같은 핸들을 두 번 돌려줘도 두 번 쉬지 않는다
         _listIdle.push_back( pObject->getHandle() );
     }
 

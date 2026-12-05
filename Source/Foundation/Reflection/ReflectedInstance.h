@@ -35,7 +35,7 @@ namespace sw
 
         /**
          * @brief @p type 의 기본 생성자로 인스턴스를 만듭니다. 생성자(`$ctor`)나 소멸 함수(`_destroyInstance`)가 없으면 빈 소유자입니다.
-         * @details 블록은 `max_align_t` 정렬이다 — 리플렉션 타입은 그보다 큰 정렬을 요구하지 않는다(`TypeInfo::_size` 만 안다).
+         * @details 블록은 그 타입의 정렬(`TypeInfo::_alignment`)로 잡는다. `alignas( 32 )` 멤버를 가진 타입도 맞는 주소에 짓는다.
          */
         [[nodiscard]] static ReflectedInstance create( const TypeInfo& type );
 

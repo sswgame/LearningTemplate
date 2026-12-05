@@ -2293,3 +2293,41 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeI
     writer.join();
     SW_EXPECT_EQUAL( 0u, brokenCount );
 }
+
+/**
+ * @brief [ReflectionTypeInfoTest] 비트 하나를 가리키지 않는 SetBit 함수는 비트필드 찾기가 실패로 알린다
+ * @details 서술자 생성자는 이 실패에서 멈춘다(`PropertyInfo( const PropertyDesc& )`). 이 케이스는 실패 판정이 성공으로 새지 않는지만 본다 — 새면 칸이 세이브에서 조용히 빠진다.
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, BitFieldResolveFailsWhenSetterTouchesTwoBits )
+{
+    SW_EXPECT_LOG( "Reflection.BitFieldNotLocated" );
+    sw::PropertyInfo twoBits;
+    SW_EXPECT_FALSE( twoBits.resolveBitField( sizeof( uint32 ), []( void* pInstance ) { *static_cast<uint8*>( pInstance ) = 0x3; } ) );
+    SW_EXPECT_EQUAL( uint8{ 0 }, twoBits.getBitMask() );
+
+    sw::PropertyInfo oneBit;
+    SW_EXPECT_TRUE( oneBit.resolveBitField( sizeof( uint32 ), []( void* pInstance ) { static_cast<uint8*>( pInstance )[1] = 0x4; } ) );
+    SW_EXPECT_EQUAL( uint8{ 0x4 }, oneBit.getBitMask() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, oneBit.getOffset() );
+}
+
+namespace
+{
+    struct alignas( 32 ) Aligned32Sample
+    {
+        float32 _arrValue[8];
+    };
+} // namespace
+
+/**
+ * @brief [ReflectionTypeInfoTest] 서술자 · 타입 정보가 C++ 정렬을 싣는다 — `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(`max_align_t` 로 잡으면 AVX 멤버가 어긋난 주소에 지어진다)
+ */
+SW_TEST_CASE( ReflectionTypeInfoTest, TypeInfoCarriesTypeAlignment )
+{
+    const sw::TypeDesc desc = sw::TypeDesc::of<Aligned32Sample>( "Aligned32Sample", "swtest::Aligned32Sample", "", "TestAlignment" );
+    SW_EXPECT_EQUAL( uint32{ 32 }, desc._alignment );
+    const sw::TypeInfo info{ desc };
+    SW_EXPECT_EQUAL( uint32{ 32 }, static_cast<uint32>( info._alignment ) );
+    const sw::TypeInfo copy{ info };
+    SW_EXPECT_EQUAL( uint32{ 32 }, static_cast<uint32>( copy._alignment ) );
+}

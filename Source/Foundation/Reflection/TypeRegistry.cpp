@@ -1063,7 +1063,20 @@ namespace sw
         // 별칭은 같은 객체를 가리킨다(복사본이면 다시 등록된 열거자를 못 본다).
         EnumInfo* const     pEnumInfo = it->second;
         const hashed_string aliasName{ pAliasName };
-        string              wireNameClash;
+
+        // 타입 별칭과 같은 규칙: 이 이름이 이미 다른 열거형을 가리키면 덮지 않는다. 덮으면 그 옛 이름으로 저장된 값이 다른 열거형으로 풀린다.
+        // 내리는 모듈의 이름은 이 표에서 지우므로(`unregisterTypesByModule`) 남은 항목은 살아 있다. 같은 FQN 으로 다시 거는 것(핫 리로드)은 받는다.
+        const auto previousIt = _mapNameToEnum.find( aliasName );
+        if ( previousIt != _mapNameToEnum.end() && previousIt->second->_fullyQualifiedName != pEnumInfo->_fullyQualifiedName )
+        {
+            const hashed_string previousFqn = previousIt->second->_fullyQualifiedName;
+            lock.unlock();
+            SW_LOG_ERROR_ID( "Reflection.EnumAliasConflict", "Enum alias '%#' already names the enum '%#' - refused to point it at '%#'; rename one of the aliases",
+                             pAliasName, previousFqn.c_str(), pCanonicalName );
+            return;
+        }
+
+        string wireNameClash;
         _mapNameToEnum.insert_or_assign( aliasName, pEnumInfo );
         assignWireTypeNameLocked( aliasName, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
 

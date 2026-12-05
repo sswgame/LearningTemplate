@@ -377,6 +377,27 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
 }
 
 /**
+ * @brief [ReflectionEnumInfoTest] 다른 열거형을 이미 가리키는 별칭은 덮지 않는다(그 옛 이름으로 저장된 값이 다른 열거형으로 풀리지 않게)
+ */
+SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
+{
+    sw::TypeRegistry&      registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const ScopedTestModule scopedModule( "TestEnumAliasConflict" );
+    registry.registerEnum( makeTestEnum( "swtest::AliasEnumA", "TestEnumAliasConflict", { { "A0", 0 } } ) );
+    registry.registerEnum( makeTestEnum( "swtest::AliasEnumB", "TestEnumAliasConflict", { { "B0", 0 } } ) );
+    const sw::EnumInfo* pA = registry.findEnum( sw::hashed_string( "swtest::AliasEnumA" ) );
+    SW_REQUIRE_NOT_NULL( pA );
+
+    registry.registerEnumAlias( "OldAliasEnum", "swtest::AliasEnumA" );
+    SW_EXPECT_LOG( "Reflection.EnumAliasConflict" );
+    registry.registerEnumAlias( "OldAliasEnum", "swtest::AliasEnumB" );
+    SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
+
+    registry.registerEnumAlias( "OldAliasEnum", "swtest::AliasEnumA" ); // 같은 열거형으로 다시 거는 것(핫 리로드)은 받는다
+    SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
+}
+
+/**
  * @brief [ReflectionEnumInfoTest] 같은 값에 붙은 별칭 열거자(`Red` · `RED` · `Crimson` = 0)는 이름 해시가 겹쳐도 알리지 않는다
  * @details 알리면 이 케이스가 적지 않은 오류로 실패한다 — 짝인 `EnumeratorsWhoseNameHashesClashAreReported` 가 다른 값의 충돌을 본다.
  */

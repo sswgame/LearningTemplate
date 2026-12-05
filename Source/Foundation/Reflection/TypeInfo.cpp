@@ -113,6 +113,7 @@ namespace sw
         _parentFQN            = hashed_string( desc._pParentFQN );
         _moduleName           = hashed_string( desc._pModuleName );
         _size                 = desc._size;
+        _alignment            = static_cast<uint8>( desc._alignment );
         _destroyInstance      = desc._pDestroyInstance;
         _addComponent         = desc._pAddComponent;
         _pReadValidate        = desc._pReadValidate;
@@ -214,7 +215,8 @@ namespace sw
         , _bInterface{ SW_FALSE }
         , _bRegisteredComponent{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _reservedPadding{ 0, 0, 0 }
+        , _alignment{ alignof( std::max_align_t ) }
+        , _reservedPadding{ 0, 0 }
     {
     }
 
@@ -325,6 +327,7 @@ namespace sw
             return *this;
 
         _size                 = other._size;
+        _alignment            = other._alignment;
         _destroyInstance      = other._destroyInstance;
         _addComponent         = other._addComponent;
         _pReadValidate        = other._pReadValidate;
@@ -357,6 +360,7 @@ namespace sw
             return *this;
 
         _size                 = other._size;
+        _alignment            = other._alignment;
         _destroyInstance      = other._destroyInstance;
         _addComponent         = other._addComponent;
         _pReadValidate        = other._pReadValidate;

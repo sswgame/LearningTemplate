@@ -107,8 +107,15 @@ namespace sw
          * @brief 지금까지 받은 핸들이 이 오브젝트를 더는 가리키지 않게 합니다 — 풀이 돌려받을 때(앞 생이 끝날 때) 부릅니다. 파괴한 것처럼 앞 핸들은 nullptr 로 풀립니다.
          * @details 이 오브젝트의 `GameObjectHandle` 만 끊는다. 자식 오브젝트의 핸들과 `ComponentHandle` 은 프리팹 안의 참조(자식 · 형제 컴포넌트)라 생을 넘어 이어져야 하므로 그대로다.
          *          틱 밖 게임 스레드에서 부른다.
+         * @return 세대가 끝(`GameObjectHandle::kMaxGeneration`)이라 올리지 못했으면 false 입니다. 이때 부르는 쪽(풀)은 이 오브젝트를 다시 내주지 말고 지운다.
          */
-        void invalidateHandles() { ++_handleGeneration; }
+        [[nodiscard]] bool invalidateHandles()
+        {
+            if ( _handleGeneration == GameObjectHandle::kMaxGeneration )
+                return false;
+            ++_handleGeneration;
+            return true;
+        }
 
         /**
          * @brief 소유 매니저를 읽기 전용으로 반환합니다 — 틱 안에서 꺼내도 씬을 바꾸는 호출이 컴파일되지 않습니다(`TickContext.h`).

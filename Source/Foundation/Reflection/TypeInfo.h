@@ -387,7 +387,9 @@ namespace sw
         /** @brief 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트입니다(`SW_REGISTERED_COMPONENT` — 이 형식이 스스로 표시한 것만). */
         uint8                  _bRegisteredComponent : 1;
         [[maybe_unused]] uint8 _reservedFlags        : 3;
-        [[maybe_unused]] uint8 _reservedPadding[3];
+        /** @brief 인스턴스 정렬(`alignof`, 128 이하)입니다. `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(AVX 멤버 같은 큰 정렬을 어긋난 주소에 짓지 않게). */
+        uint8                  _alignment;
+        [[maybe_unused]] uint8 _reservedPadding[2];
 
         static constexpr uint8 kDerivedPODFastPath         = 1u << 0;
         static constexpr uint8 kDerivedHasSaveGameProperty = 1u << 1;
