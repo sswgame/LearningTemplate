@@ -45,6 +45,23 @@ namespace sw
             static inline optional<AbsolutePath> s_pathBaseFolder;
         };
 
+        /** @brief 잠금을 놓고 변수 정보 포인터를 쓰는 동안(방송) 수를 올려 둡니다. `unregisterVariablesByModule` 이 그동안 불리면 단언한다. */
+        class ScopedGlobalVariableBroadcast
+        {
+        public:
+            explicit ScopedGlobalVariableBroadcast( atomic<uint32>& broadcastCount )
+                : _broadcastCount{ broadcastCount }
+            {
+                _broadcastCount.fetch_add( 1 );
+            }
+            ~ScopedGlobalVariableBroadcast() { _broadcastCount.fetch_sub( 1 ); }
+            ScopedGlobalVariableBroadcast( const ScopedGlobalVariableBroadcast& )            = delete;
+            ScopedGlobalVariableBroadcast& operator=( const ScopedGlobalVariableBroadcast& ) = delete;
+
+        private:
+            atomic<uint32>& _broadcastCount;
+        };
+
         /**
          * @brief 타입 하나의 처리를 모은 처리 테이블의 행입니다. 모든 함수는 `_pData != nullptr` 인 변수만 받고, 변경 콜백은 부르지 않습니다(부르는 쪽이 부른다).
          * @details 프레임 경로가 아니다. 명령줄 적용 · 에디터 · 프리셋 · 기본값 되돌리기만 이 테이블을 거친다(변수 값은 C++ 변수로 직접 읽는다).
@@ -543,7 +560,9 @@ namespace sw
         if ( pCommandLineManager == nullptr )
             return;
 
-        // 표는 잠금 안에서 사본으로 훑고, 값 읽기 · 변경 알림(콜백)은 잠금 밖에서 한다 — 콜백이 이 관리자를 다시 부르면 같은 잠금에 멈춘다.
+        // 표는 잠금 안에서 사본으로 훑고, 값 읽기 · 변경 알림(콜백)은 잠금 밖에서 한다. 콜백이 이 관리자를 다시 부르면 같은 잠금에 멈추기 때문이다.
+        // 놓은 뒤 쓰는 포인터는 등록 해제가 방송 중에 오지 않아야 유효하다(`ScopedGlobalVariableBroadcast` 가 단언한다).
+        const ScopedGlobalVariableBroadcast       broadcast{ _broadcastCount };
         vector<pair<string, GlobalVariableInfo*>> listVariable;
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
@@ -611,29 +630,25 @@ namespace sw
         pInfo->_bTestOnly                    = bTestOnly;
         pInfo->_pEnumTextParser              = type == GlobalVariableType::Enum ? &_enumTextParser : nullptr;
 
-        const auto [iter, bInserted] = _mapVariable.emplace( stringName, std::move( pInfo ) );
+        GlobalVariableInfo* pInserted = pInfo.get();
+        _mapVariable.emplace( stringName, std::move( pInfo ) );
         _registrationGeneration.fetch_add( 1, std::memory_order_release );
+        const CommandLine* pCommandLine = _pCommandLine;
+        lock.unlock(); // 잠금은 잎이다. 명령줄 조회 · 값 쓰기 · 변경 콜백 · 경고 로그는 놓은 뒤에 한다
 
-        // 모듈(EditorModule · SWGame)이 선언한 변수는 커맨드라인 파싱이 이미 끝난 뒤 여기로 온다. 그 값은
-        // CommandLine 의 보류표에 남아 있으므로 등록 직후 꺼내 적용한다. 이것이 없으면 `-gv_editorPanelDump=25` 같은
-        // 모듈 스위치가 조용히 무시된다. 엔진 자체의 변수는 registerToCommandLine 전에 등록되므로 여기에 걸리지 않고
-        // updateFromCommandLine 이 맡는다. 잠금 안이므로 매니저의 setValueFromString(다시 잠근다)이 아니라 info 쪽을 직접 부른다.
-        if ( _pCommandLine != nullptr && bInserted )
-        {
-            string pendingValue;
-            if ( _pCommandLine->findPendingGlobalValue( stringName, pendingValue ) )
-            {
-                // 값이 타입에 맞지 않으면 여기서 알려 준다. 그러지 않으면 값을 빠뜨린 `-gv_editorPanelDump`(보류표에 "true" 로
-                // 남는다)가 int 변수에 닿아 조용히 실패하고, 사용자에게는 "스위치가 아무 일도 하지 않는다" 로만 보인다.
-                //
-                // 변경 알림은 여기서 따로 부르지 않는다. setValueFromString 이 거치는 setValueAs* 네 함수가 모두 이미
-                // _onValueChanged 를 부른다(여기서 한 번 더 부르면 모듈 변수만 콜백이 두 번 온다).
-                const expected<void> result = iter->second->setValueFromCommandLine( pendingValue );
-                if ( result.has_value() == false )
-                    SW_LOG_WARNING_ID( "GlobalVariableManager.Ignored", "-%#=%# : %# (%#). Ignored", stringName.c_str(), pendingValue.c_str(), result.error().message(), result.error().detail() );
-            }
-        }
-
+        // 모듈(EditorModule · SWGame)이 선언한 변수는 명령줄 파싱이 끝난 뒤 여기로 오고, 그 값은 명령줄의 보류표에 남아 있다.
+        // 등록 직후 꺼내 적용하지 않으면 `-gv_editorPanelDump=25` 같은 모듈 스위치가 조용히 무시된다. 엔진 변수는
+        // registerToCommandLine 전에 등록되므로 updateFromCommandLine 이 맡는다.
+        if ( pCommandLine == nullptr )
+            return true;
+        string pendingValue;
+        if ( pCommandLine->findPendingGlobalValue( stringName, pendingValue ) == false )
+            return true;
+        // 타입에 맞지 않는 값은 경고한다. 값을 빠뜨린 `-gv_editorPanelDump`(보류표에 "true")가 int 변수에서 조용히 실패하지 않게.
+        // 변경 알림은 setValueFromCommandLine 이 부른다.
+        const expected<void> result = pInserted->setValueFromCommandLine( pendingValue );
+        if ( result.has_value() == false )
+            SW_LOG_WARNING_ID( "GlobalVariableManager.Ignored", "-%#=%# : %# (%#). Ignored", stringName.c_str(), pendingValue.c_str(), result.error().message(), result.error().detail() );
         return true;
     }
 
@@ -666,6 +681,8 @@ namespace sw
      */
     void GlobalVariableManager::unregisterVariablesByModule( string_view moduleName )
     {
+        // 방송(updateFromCommandLine · resetAllToDefault)은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부른다. 그 사이에 지우면 해제된 칸을 쓴다.
+        SW_LOG_ASSERT( _broadcastCount.load() == 0, "unregisterVariablesByModule( %# ) called while variables are being broadcast (from a value-changed callback or another thread)", moduleName );
         UniqueLock<shared_mutex> lock{ _mutex };
         string                   stringModule{ moduleName };
         for ( auto it = _mapVariable.begin(); it != _mapVariable.end(); )
@@ -710,6 +727,7 @@ namespace sw
     void GlobalVariableManager::resetAllToDefault()
     {
         // 1단계: unique_lock 안에서 값만 직접 되돌리고, 부를 콜백 목록을 모은다
+        const ScopedGlobalVariableBroadcast                              broadcast{ _broadcastCount };
         vector<pair<GlobalVariableChangedDelegate, GlobalVariableInfo*>> listPendingCallback;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
@@ -732,21 +750,22 @@ namespace sw
         }
     }
 
-    /**
-     * @brief 이름(string_view)으로 전역 변수 정보를 찾습니다.
-     *
-     * std::shared_lock 이라 여러 스레드가 동시에 읽을 수 있고, 이종 조회라 임시 string 을 만들지 않습니다.
-     */
     void GlobalVariableManager::setEnumTextParser( const GlobalVariableEnumTextParser& parser )
     {
-        ScopedLock<shared_mutex> lock{ _mutex };
         _enumTextParser = parser;
     }
 
     bool GlobalVariableManager::applyPendingEnumText()
     {
+        // 표는 잠금 안에서 통째로 넘겨받는다. 쓰기(updateFromCommandLine)가 잠금 안이므로 읽기도 그래야 한다.
+        unordered_map<string, string> mapPendingEnumText;
+        {
+            ScopedLock<shared_mutex> lock{ _mutex };
+            mapPendingEnumText = std::move( _mapPendingEnumText );
+            _mapPendingEnumText.clear();
+        }
         bool bAllApplied{ true };
-        for ( const auto& [name, text] : _mapPendingEnumText )
+        for ( const auto& [name, text] : mapPendingEnumText )
         {
             GlobalVariableInfo*  pInfo  = findVariable( name );
             const expected<void> result = pInfo != nullptr ? pInfo->setValueFromCommandLine( text )
@@ -756,7 +775,6 @@ namespace sw
             SW_LOG_ERROR_ID( "GlobalVariable.EnumTextNotApplied", "-%#=%# : not applied, %# (%#)", name.c_str(), text.c_str(), result.error().message(), result.error().detail() );
             bAllApplied = false;
         }
-        _mapPendingEnumText.clear();
         return bAllApplied;
     }
 

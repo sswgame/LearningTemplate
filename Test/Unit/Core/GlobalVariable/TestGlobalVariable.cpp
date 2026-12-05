@@ -10,6 +10,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
@@ -476,6 +477,73 @@ SW_TEST_CASE( GlobalVariableTest, RegistrationGenerationTracksRegisterAndUnload 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listVariable.size() ) );
     SW_EXPECT_EQUAL( sw::string( "gv_genCore" ), listVariable[0]->_name );
 }
+
+/**
+ * @brief 명령줄 파싱 뒤에 등록한 모듈 변수의 보류 값이 형식에 맞지 않으면 경고하고, 그 경고는 관리자 잠금 밖에서 남긴다
+ * @details 관리자 잠금은 잎 잠금이다. 잠금을 쥔 채 경고를 남기면 검사 구성의 로그 백엔드가 "Logged while holding a sw::mutex" 로 단언한다.
+ */
+SW_TEST_CASE( GlobalVariableTest, ModulePendingValueOfWrongTypeWarnsOutsideTheLock )
+{
+    SW_EXPECT_LOG( "GlobalVariableManager.Ignored" ); // 정수 변수에 글을 줬다
+    sw::GlobalVariableManager manager;
+    sw::CommandLine           cmd;
+    cmd.initialize();
+    manager.registerToCommandLine( &cmd );
+    utf8  argument0[] = "CoreTest";
+    utf8  argument1[] = "-gv_testModuleLate=notANumber";
+    utf8  argument2[] = "-gv_testModuleLateGood=5";
+    utf8* argv[]      = { argument0, argument1, argument2 };
+    cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
+
+    int32 lateValue{ 1 };
+    int32 lateGoodValue{ 1 };
+    SW_EXPECT_TRUE( manager.registerVariable( "gv_testModuleLate", sw::GlobalVariableType::Int32, &lateValue, int32{ 1 }, "", "", "Game" ) );
+    SW_EXPECT_TRUE( manager.registerVariable( "gv_testModuleLateGood", sw::GlobalVariableType::Int32, &lateGoodValue, int32{ 1 }, "", "", "Game" ) );
+    SW_EXPECT_EQUAL( 1, lateValue );
+    SW_EXPECT_EQUAL( 5, lateGoodValue );
+}
+
+#if defined( SW_DO_CHECKS )
+namespace
+{
+    sw::GlobalVariableManager* s_pManagerToUnregisterFrom = nullptr;
+
+    /** @brief 변경 콜백 안에서 다른 모듈의 변수를 내립니다(방송 중 등록 해제). */
+    void unregisterOtherModuleOnValueChanged( sw::GlobalVariableInfo* /*pInfo*/ )
+    {
+        s_pManagerToUnregisterFrom->unregisterVariablesByModule( "Other" );
+    }
+} // namespace
+
+/**
+ * @brief 방송(`resetAllToDefault`) 중에 등록을 해제하면 단언한다
+ * @details 방송은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부른다. 그 사이에 해제된 정보는 해제된 칸이 된다.
+ */
+SW_TEST_CASE( GlobalVariableTest, UnregisterDuringBroadcastAsserts )
+{
+    sw::GlobalVariableManager manager;
+    int32                     watchedValue{ 1 };
+    int32                     otherValue{ 2 };
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastWatched", sw::GlobalVariableType::Int32, &watchedValue, int32{ 1 }, "", "", "Game" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testBroadcastOther", sw::GlobalVariableType::Int32, &otherValue, int32{ 2 }, "", "", "Other" ) );
+    sw::GlobalVariableInfo* pWatched = manager.findVariable( "gv_testBroadcastWatched" );
+    SW_REQUIRE_NOT_NULL( pWatched );
+    const sw::Subscription subscription = pWatched->registerOnValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &unregisterOtherModuleOnValueChanged ) );
+
+    s_pManagerToUnregisterFrom = &manager;
+    {
+        const sw::test::ScopedAssertCapture capture;
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 방송 중 등록 해제가 이 테스트가 보려는 단언이다
+        manager.resetAllToDefault();
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    }
+    s_pManagerToUnregisterFrom = nullptr;
+
+    // 방송이 끝난 뒤의 해제는 단언하지 않는다.
+    manager.unregisterVariablesByModule( "Game" );
+    SW_EXPECT_EQUAL( 0u, manager.getVariableCount() );
+}
+#endif
 
 /** @brief [GlobalSecretTest] 비밀 값은 글로 바꾸면 가린 글이고, 빈 값은 빈 글이다. 가린 글을 도로 쓰면 거절해 값이 그대로다 */
 SW_TEST_CASE( GlobalSecretTest, TextFormIsMaskedAndMaskIsRejected )

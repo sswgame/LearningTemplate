@@ -259,7 +259,7 @@ namespace sw
          * @param key 등록된 명령줄 철자(예: "W", "lang"). 앞의 하이픈은 파싱할 때 제거하므로 **조회 키에는 붙이지
          *            않습니다.** `"--W"` 로는 찾지 못합니다. 열거자 이름("WIDTH")은 키가 아닙니다.
          * @param outValue 찾은 값을 받을 변수
-         * @return 키가 있고 타입 변환에 성공하면 true
+         * @return 키가 있고 타입 변환에 성공하면 true. 정수 값이 @p T 의 범위 밖이면 false 이고 @p outValue 는 그대로다
          */
         template <typename T>
         bool getArgument( string_view key, T& outValue ) const;
@@ -482,9 +482,23 @@ namespace sw
                 return false;
 
             if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, string_view> )
+            {
                 outValue = T{ *pStoredValue };
+            }
+            else if constexpr ( std::is_same_v<StoredType, int32> )
+            {
+                // 요청 형식에 들지 않는 값은 거절한다. 잘라 넣으면 `-x=300` 이 uint8 에서 44 가 되고 읽는 쪽은 성공으로 본다.
+                const int64 storedValue = *pStoredValue;
+                if ( storedValue < static_cast<int64>( std::numeric_limits<T>::min() ) )
+                    return false;
+                if ( storedValue > 0 && static_cast<uint64>( storedValue ) > static_cast<uint64>( std::numeric_limits<T>::max() ) )
+                    return false;
+                outValue = static_cast<T>( storedValue );
+            }
             else
+            {
                 outValue = static_cast<T>( *pStoredValue );
+            }
 
             return true;
         }
