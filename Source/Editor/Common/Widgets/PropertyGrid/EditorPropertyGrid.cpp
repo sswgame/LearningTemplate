@@ -810,15 +810,15 @@ namespace sw::editor
             ImGui::SameLine();
         }
         // 원소는 텍스트 입력란이다. Enter 로 확정한 텍스트를 원소 타입으로 읽어 지우고 다시 넣는다. 원소가 곧 정렬 키이므로 제자리에 쓰면 트리가 깨진다.
-        fixed_string<constant::buffer::kMax256> elementText{ row._valueText.c_str() };
-        const bool                              bEditable = row._bReadOnly == SW_FALSE;
+        string     elementText = row._valueText;
+        const bool bEditable   = row._bReadOnly == SW_FALSE;
         ImGui::SetNextItemWidth( -FLT_MIN );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##element" ), elementText.data(), elementText.capacity(), bEditable ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_ReadOnly ) && bEditable )
+        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##element" ), elementText, bEditable ? ImGuiInputTextFlags_EnterReturnsTrue : ImGuiInputTextFlags_ReadOnly ) && bEditable )
         {
             _pendingEdit      = PendingRowEdit::ReplaceKeyedElement;
             _pendingEditRowID = row._parentRowID;
             _pendingEditIndex = row._ordinal;
-            _pendingEditText  = elementText.c_str();
+            _pendingEditText  = std::move( elementText );
         }
     }
 

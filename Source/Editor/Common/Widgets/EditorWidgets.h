@@ -582,8 +582,7 @@ namespace sw::editor
 
         /**
          * @brief `string` 을 직접 편집하는 한 줄 텍스트 입력을 그립니다. 값이 바뀌면 true 입니다.
-         * @note `string&` 을 받는 입력은 이 함수 하나입니다. 검색창이 필요하면 `drawSearchField`(호출하는 쪽이 버퍼를 소유한다)나
-         *       이 함수를 쓰세요.
+         * @note 저장되는 값을 고치는 칸은 `string&` 판(이것 · `inputText` · `drawHintField` · `drawAssetPathField`)을 쓴다. 검색창은 `drawSearchField`.
          * @details ImGui 의 크기 변경 콜백으로 `string` 자체를 버퍼로 쓰므로 길이 제한이 없다. `fixed_string<N>` 임시 버퍼에
          *          복사해 편집한 뒤 되쓰면 그 크기를 넘는 문자열이 잘려서 긴 대사의 뒷부분이 사라진다.
          * @param pLabel ImGui 라벨입니다. `##` 로 시작하면 라벨을 감추고, 보이는 부분이 있으면 칸 앞(왼쪽)에 흐린 이름표로 그립니다(ImGui 기본은 오른쪽).
@@ -643,6 +642,8 @@ namespace sw::editor
         static bool inputScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
                                   const utf8* pFormat = nullptr, int32 flags = 0 );
         static bool inputText( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr, void* pUserData = nullptr );
+        /** @brief @p text 자체를 버퍼로 쓰는 판입니다(크기 변경 콜백 — 길이 상한이 없다). 값을 되쓰는 칸은 이 판을 쓴다(`drawTextField` 의 까닭). */
+        static bool inputText( EditorWidgetID id, string& text, int32 flags = 0 );
         static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                         void* pUserData = nullptr );
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
@@ -735,6 +736,8 @@ namespace sw::editor
         {
             return drawHintField( pID, str.data(), str.capacity(), pHint, pMark, bSubmitOnEnter );
         }
+        /** @brief @p text 자체를 버퍼로 쓰는 판입니다(길이 상한이 없다). 있는 값을 고치는 칸(이름 바꾸기)은 이 판을 쓴다. */
+        static HintFieldResult drawHintField( const utf8* pID, string& text, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter = false );
         /**
          * @brief 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어 놓는 경로 칸입니다(`drawHintField` + 끌어 놓기). @p pExpectedExt 에 맞는 애셋만 받습니다(`drawAssetSlot` 과 같은 거르개).
          * @details 끌어 놓기만 받는 `drawAssetSlot` 과 달리 글로 칠 수 있다 — 시나리오가 경로를 치는 칸(골격 · 미리보기 프리팹 · 클립)이 쓴다.
@@ -745,6 +748,8 @@ namespace sw::editor
         {
             return drawAssetPathField( pID, str.data(), str.capacity(), pHint, pExpectedExt, pMark );
         }
+        /** @brief @p text 자체를 버퍼로 쓰는 판입니다(길이 상한이 없어 끌어 놓은 긴 경로도 받는다). */
+        static HintFieldResult drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark );
         /**
          * @brief @p path 의 고치는 글 칸을 그립니다. 사용자가 칸을 떠나거나 Enter 를 눌러 글이 확정 경로로 바뀌었을 때만 true 입니다.
          * @details 확정을 거절하면(`EditableAssetPath::commit`) 글은 남겨 사용자가 고치게 하고 로그로 이유를 알린다. 칸을 고치지 않는 동안은 확정 경로를 보인다.

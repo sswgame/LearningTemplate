@@ -362,7 +362,7 @@ namespace sw::editor
         {
             const GraphCommentBox* pComment = VectorUtil::findBy<&GraphCommentBox::_id>( listComment, doubleClicked - kCommentNodeIDBase );
             _renameCommentID                = pComment != nullptr ? pComment->_id : 0;
-            _renameText                     = fixed_string<constant::buffer::kMax64>{ pComment != nullptr ? pComment->_text.c_str() : "" };
+            _renameText                     = pComment != nullptr ? pComment->_text : string{};
             if ( pComment != nullptr )
                 EditorInputGUI::openPopup( "##graphCommentRename" );
         }
@@ -378,9 +378,9 @@ namespace sw::editor
             {
                 for ( GraphCommentBox& comment : listComment )
                 {
-                    if ( comment._id != _renameCommentID || comment._text == _renameText.c_str() )
+                    if ( comment._id != _renameCommentID || comment._text == _renameText )
                         continue;
-                    comment._text = _renameText.c_str();
+                    comment._text = _renameText;
                     bRenamed      = true;
                 }
                 ImGui::CloseCurrentPopup();
