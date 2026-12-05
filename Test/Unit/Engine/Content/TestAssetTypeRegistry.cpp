@@ -77,6 +77,30 @@ SW_TEST_CASE( AssetTypeRegistryTest, RegistrarCarriesRuleAndLoader )
 }
 
 /**
+ * @brief [AssetTypeRegistryTest] 점으로 시작하지 않는 접미사는 올리지 않고 문제로 낸다. 받으면 원본 이름 잇기(`AssetCookPath::toSourcePath`)가 마지막 확장자를 찾지 못한다
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, SuffixWithoutLeadingDotIsRejected )
+{
+    static constexpr AssetSuffix kArrSuffix[] = {
+        { "nodotsuffixtest", AssetSuffixRole::CookSource }
+    };
+    AssetTypeDef def{ "nodotsuffixtest" };
+    def._pSuffix     = kArrSuffix;
+    def._suffixCount = 1;
+    {
+        const AssetTypeRegistrar registrar{ def };
+        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "nodotsuffixtest" ) == nullptr );
+        vector<string> listProblem;
+        AssetTypeRegistry::collectProblems( listProblem );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listProblem.size() );
+        SW_EXPECT_TRUE( listProblem[0].find( "must start with '.'" ) != string::npos );
+    }
+    vector<string> listProblem;
+    AssetTypeRegistry::collectProblems( listProblem );
+    SW_EXPECT_TRUE( listProblem.empty() );
+}
+
+/**
  * @brief [AssetTypeRegistryTest] 로더 없는 종류의 검사는 실패이고, 올라온 데이터 종류는 모두 로더가 있으며 대표 경로가 자기 한 종류에만 맞는지 검증(한 파일은 정확히 한 종류)
  */
 SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )

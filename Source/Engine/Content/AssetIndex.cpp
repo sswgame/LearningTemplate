@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -20,7 +21,7 @@ namespace sw
     {
         struct AssetIndexInternal
         {
-            /** @brief 한 층 안에 GUID · 경로(대소문자 무시)가 겹치지 않으면 빈 결과, 겹치면 그 까닭입니다. */
+            /** @brief 한 층 안에 GUID · 경로(대소문자 무시) · 대체 줄의 옛 GUID 가 겹치지 않고 자기 자신으로 가는 대체 줄이 없으면 빈 결과, 아니면 그 까닭입니다. */
             [[nodiscard]] static expected<void> validateLayer( const AssetIndexLayer& layer )
             {
                 unordered_set<AssetGUID>  setGUID;
@@ -31,6 +32,15 @@ namespace sw
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
                     if ( entry._assetID.empty() || setPath.insert( AssetIDKey( entry._assetID ) ).second == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
+                }
+                // 같은 옛 GUID 의 두 줄을 합치기(`insert_or_assign`)에 맡기면 뒤 줄이 조용히 이긴다.
+                unordered_set<AssetGUID> setFrom;
+                for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
+                {
+                    if ( redirect._from == redirect._to )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
+                    if ( setFrom.insert( redirect._from ).second == false )
+                        return unexpected( Error{ ErrorKind::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
                 }
                 return {};
             }
@@ -77,14 +87,19 @@ namespace sw
             ScopedLock<shared_mutex> lock{ _mutex };
             _registry.assign( guid, assetID );
         }
-        bool move( string_view oldAssetID, string_view newAssetID )
+        /** @brief 옮겼으면 빈 결과, 옛 경로가 색인에 없으면 `NotFound`, 새 경로를 다른 GUID 가 쓰면 `AlreadyExists` 입니다. 로그는 잠금 밖에서 부르는 쪽이 남긴다. */
+        expected<void> move( string_view oldAssetID, string_view newAssetID )
         {
             ScopedLock<shared_mutex>  lock{ _mutex };
             const optional<AssetGUID> guid = _registry.findGUID( oldAssetID );
             if ( guid.has_value() == false )
-                return false;
+                return unexpected( Error{ ErrorKind::NotFound, "the old asset id is not in the index", oldAssetID } );
+            // `assign` 은 자리를 쓰던 다른 GUID 를 지운다. 옮기기가 그 규칙을 타면 그 에셋을 가리키던 GUID 참조가 모두 풀리지 않는다.
+            const optional<AssetGUID> occupant = _registry.findGUID( newAssetID );
+            if ( occupant.has_value() && *occupant != *guid )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "another asset already has the new asset id", newAssetID } );
             _registry.assign( *guid, newAssetID );
-            return true;
+            return {};
         }
 
     private:
@@ -186,7 +201,14 @@ namespace sw
     bool AssetIndex::move( string_view oldAssetID, string_view newAssetID )
     {
         AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
-        return pTable != nullptr && pTable->move( oldAssetID, newAssetID );
+        if ( pTable == nullptr )
+            return false;
+        const expected<void> moved = pTable->move( oldAssetID, newAssetID );
+        if ( moved.has_value() )
+            return true;
+        if ( moved.error().kind() == ErrorKind::AlreadyExists )
+            SW_LOG_ERROR_ID( "AssetIndex.MoveOntoOtherAsset", "Cannot move '%#' to '%#' in the asset index - another asset already has that id", oldAssetID, newAssetID );
+        return false;
     }
 
     optional<string> AssetIndex::resolve( const AssetGUID& guid )

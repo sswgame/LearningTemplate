@@ -159,9 +159,11 @@ namespace sw
         return result;
     }
 
-    string AssetGUIDHeader::write( string_view xmlText, const AssetGUID& guid )
+    optional<string> AssetGUIDHeader::write( string_view xmlText, const AssetGUID& guid )
     {
-        const AssetGUIDInternal::HeadSpan        span    = AssetGUIDInternal::findHead( xmlText );
+        const AssetGUIDInternal::HeadSpan span = AssetGUIDInternal::findHead( xmlText );
+        if ( span._bBrokenDeclaration )
+            return nullopt; // 넣을 자리(`_insertAt`)가 선언 앞이라 머리가 선언보다 먼저 선다
         const string_view                        newLine = xmlText.find( "\r\n" ) != string_view::npos ? string_view{ "\r\n" } : string_view{ "\n" };
         StringBuilder<constant::buffer::kMax128> header;
         header.appendFormat( "%# guid=\"%#\"?>", AssetGUIDInternal::kOpening, guid.toString() );
@@ -186,7 +188,7 @@ namespace sw
         const AssetGUIDHeader previous = read( previousText );
         if ( previous._state != AssetGUIDHeaderState::Found || read( newText )._state != AssetGUIDHeaderState::Missing )
             return string( newText );
-        return write( newText, *previous._guid );
+        return *write( newText, *previous._guid ); // `Missing` 인 글은 선언이 닫혀 있어 쓰기가 실패하지 않는다
     }
 
     string AssetGUIDHeader::remove( string_view xmlText )

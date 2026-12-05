@@ -81,7 +81,7 @@ namespace sw
         [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );
 
         /**
-         * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않습니다.
+         * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않고, 모르는 타깃 이름은 단언이다.
          * @details 팩 쿠커(`PackCooker`)가 그 타깃의 팩을 구울 때 쓴다. 호스트 상태(`setHostTarget`)를 바꾸지 않고 같은 표 · 같은 맞춤 규칙을 쓴다.
          */
         static bool isExcludedForTarget( string_view buildTargetName, string_view assetPath );
@@ -153,7 +153,7 @@ namespace sw
         string toAssetID( const DiskPath& diskPath ) const;
         /**
          * @brief 에셋 id 글을 맞춥니다(소문자 · `/` · 앞의 `./` 를 뗀다). 디스크를 보지 않는 순수 글 변환입니다.
-         * @return 맞춘 id 입니다. 비었거나 `..` 로 올라가거나 디스크 경로(절대)면 빈 문자열입니다.
+         * @return 맞춘 id 입니다. 비었거나 `..` 로 올라가거나 디스크 경로(절대)이거나 `:` · NUL 이 들었으면 빈 문자열입니다.
          */
         static string normalizeAssetID( string_view id );
         /**
@@ -168,8 +168,9 @@ namespace sw
          *        없는 것으로 취급합니다. 읽기는 조용히 false 를 반환하고 `hasAsset` 도 false 입니다("파일 없음" 경고와 오류를 남기지 않습니다).
          * @details 팩 쿠커(`PackCooker`, `isExcludedForTarget`)가 같은 테이블로 그 파일을 팩에서 뺀다. 엔진 기동 첫머리(`Engine::initialize`)에서
          *          한 번 부르고, 그 뒤로는 읽기만 한다. 비우면(`""`) 아무것도 빼지 않는다(테스트 하네스).
+         * @return 빌드 타깃 이름(`SW_BUILD_TARGET_TABLE` — `Game` · `Client` · `Server`, 대소문자 그대로)이 아니면 오류를 남기고 false 이며 표를 바꾸지 않는다.
          */
-        void setHostTarget( string_view buildTargetName );
+        [[nodiscard]] bool setHostTarget( string_view buildTargetName );
         /** @brief @p assetPath(에셋 id, 팩 상대 키, 절대 경로)가 이 호스트가 읽지 않는 에셋 종류면 true 입니다(`setHostTarget`). */
         bool isExcludedForHost( string_view assetPath ) const;
 
@@ -229,8 +230,20 @@ namespace sw
          */
         void clearPathCache();
 
+        /** @brief 쿠킹 세션(`CookSession`)이 열려 있으면 true 입니다. 어느 스레드에서도 된다. */
+        bool isCookSessionOpen() const;
+
         /**
-         * @brief 쿠킹 세션을 열고 닫습니다(`CookSession` 만 부른다. 겹쳐 열 수 있다). 열린 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 된다.
+         * @brief 상태 전부(불변 경로 표 · 붙인 디스크 도메인 · 해석 캐시)입니다. 정의는 .cpp 에 둔다 — 잠금 · 해시 맵이 헤더로 새지 않게.
+         * @details 이름만 공개다(.cpp 의 내부 도우미가 받는다). 밖에서는 불완전 형식이라 만들거나 읽을 수 없다.
+         */
+        struct State;
+
+    private:
+        friend class CookSession; // 열기 · 닫기는 RAII 토큰만 부른다. 짝 없는 닫기는 깊이를 -1 로 만들어 다음에 연 세션을 닫힌 것으로 보이게 한다
+
+        /**
+         * @brief 쿠킹 세션을 열고 닫습니다(겹쳐 열 수 있다). 열린 동안 작업 범위(`CookJob`) 밖의 에셋 읽기가 오류가 된다.
          * @details 에셋을 읽는 길의 상태라 경로 상태와 같은 주인이 든다(언리얼 쿠커의 `IsCookingInEditor` 상태가 쿠커 객체에 있는 자리).
          *          열린 동안 쿠킹 폴더 @p cookedFolder 를 콘텐츠 루트 위에 읽기 전용으로 덮는다. 콘텐츠 루트 아래 자리로 풀리는 id 는 쿠킹 폴더의 같은 상대 자리에 파일이 있으면
          *          그 파일로 풀린다(`findLooseFile`). 쿠킹본이 가리키는 산출물(`<씬>.cooked.heightfield` 따위)을 쿠킹의 검증 짓기가 배포와 같은 id 로 읽게 하려는 것이다.
@@ -239,14 +252,6 @@ namespace sw
          */
         [[nodiscard]] bool openCookSession( const AbsolutePath& cookedFolder );
         void               closeCookSession();
-        /** @brief 쿠킹 세션이 열려 있으면 true 입니다. 어느 스레드에서도 된다. */
-        bool isCookSessionOpen() const;
-
-        /**
-         * @brief 상태 전부(불변 경로 표 · 붙인 디스크 도메인 · 해석 캐시)입니다. 정의는 .cpp 에 둔다 — 잠금 · 해시 맵이 헤더로 새지 않게.
-         * @details 이름만 공개다(.cpp 의 내부 도우미가 받는다). 밖에서는 불완전 형식이라 만들거나 읽을 수 없다.
-         */
-        struct State;
 
     private:
         unique_ptr<State> _pState;

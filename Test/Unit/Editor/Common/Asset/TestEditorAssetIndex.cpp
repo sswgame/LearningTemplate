@@ -95,7 +95,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     const AbsolutePath root = sw::test::makeScratchPath( "removed" );
     const AssetGUID    guid = AssetGUID::create();
     Internal::write( root, "game/a/target.png", "png" );
-    Internal::write( root, "game/a/referrer.prefab.xml", AssetGUIDHeader::write( "<Prefab>\n  <Sprite _texture=\"game/a/target.png\"/>\n</Prefab>\n", guid ) );
+    Internal::write( root, "game/a/referrer.prefab.xml", AssetGUIDHeader::write( "<Prefab>\n  <Sprite _texture=\"game/a/target.png\"/>\n</Prefab>\n", guid ).value() );
     Internal::write( root, "game/b/one.png", "png" );
     Internal::write( root, "game/b/two.png", "png" );
     EditorAssetIndex index = Internal::scan( root );
@@ -133,7 +133,7 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     const AbsolutePath root       = sw::test::makeScratchPath( "moved" );
     const AssetGUID    prefabGUID = AssetGUID::create();
     const AssetGUID    soundGUID  = AssetGUID::create();
-    const string       prefabText = AssetGUIDHeader::write( "<Prefab/>\n", prefabGUID );
+    const string       prefabText = AssetGUIDHeader::write( "<Prefab/>\n", prefabGUID ).value();
     Internal::write( root, "game/a/hero.prefab.xml", prefabText );
     Internal::write( root, "game/a/hit.ogg", "ogg" );
     Internal::write( root, "game/a/hit.ogg.meta", AssetMeta::makeText( "game/a/hit.ogg", soundGUID ) );
@@ -214,8 +214,8 @@ SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
     using Internal             = EditorAssetIndexTestInternal;
     const AbsolutePath root    = sw::test::makeScratchPath( "copied" );
     const AssetGUID    guid    = AssetGUID::create();
-    const string       text    = AssetGUIDHeader::write( "<Prefab/>\n", guid );
-    const string       newText = AssetGUIDHeader::write( "<Prefab>\n</Prefab>\n", AssetGUID::create() );
+    const string       text    = AssetGUIDHeader::write( "<Prefab/>\n", guid ).value();
+    const string       newText = AssetGUIDHeader::write( "<Prefab>\n</Prefab>\n", AssetGUID::create() ).value();
     Internal::write( root, "game/a/hero.prefab.xml", text );
     StringBuilder<constant::buffer::kMax256> sceneText;
     sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n</Scene>\n", AssetIndex::makeReferenceText( guid ) );

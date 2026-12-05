@@ -127,6 +127,48 @@ SW_TEST_CASE( WriteIDTest, DiskPathIsNotAnAssetID )
     SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( ProcessRoots::get()._content.str() ).empty() );
 }
 
+/**
+ * @brief [WriteIDTest] `:` · NUL 이 든 글은 에셋 id 가 아니다. 받으면 Windows 에서 `engine/x.xml:stream` 이 대체 데이터 스트림으로 풀리고 NUL 은 OS 호출에서 글을 자른다
+ */
+SW_TEST_CASE( WriteIDTest, ColonOrNulIsNotAnAssetID )
+{
+    const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+    SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( "engine/x.xml:stream" ).empty() );
+    SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( string_view( "engine/x\0.xml", 13 ) ).empty() );
+    SW_EXPECT_FALSE( assetPaths.findLooseFile( "engine:x" ).has_value() );
+    SW_EXPECT_LOG( "AssetPaths.WriteNotAssetID" );
+    SW_EXPECT_FALSE( assetPaths.toDiskPath( "engine/x.xml:stream" ).has_value() );
+}
+
+/**
+ * @brief [WriteIDTest] 모르는 빌드 타깃 이름(대소문자가 다른 `server`)은 호스트 타깃으로 받지 않는다. 받으면 아무것도 빼지 않아 서버가 없는 텍스처 · 셰이더를 찾는다
+ */
+SW_TEST_CASE( WriteIDTest, UnknownHostTargetIsRefused )
+{
+    SW_EXPECT_LOG( "AssetPaths.UnknownBuildTarget" );
+    SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().setHostTarget( "server" ) );
+}
+
+namespace
+{
+    template <typename T, typename = void>
+    struct CanCloseCookSession : std::false_type
+    {
+    };
+    template <typename T>
+    struct CanCloseCookSession<T, std::void_t<decltype( std::declval<T&>().closeCookSession() )>> : std::true_type
+    {
+    };
+} // namespace
+
+/**
+ * @brief [WriteIDTest] 쿠킹 세션은 `CookSession` 토큰으로만 열고 닫는다. 밖에서 짝 없이 닫으면 깊이가 -1 이 되어 다음에 연 세션이 닫힌 것으로 보인다
+ */
+SW_TEST_CASE( WriteIDTest, CookSessionClosesOnlyThroughItsToken )
+{
+    SW_EXPECT_FALSE( CanCloseCookSession<AssetPaths>::value );
+}
+
 SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
 {
     // 도메인 이름만인 id 는 그 도메인 루트다(에디터의 도메인 폴더 - 콘텐츠 브라우저 루트). `game` 은 팩 이름까지가 도메인이다.

@@ -98,8 +98,11 @@ namespace sw
 
         /** @brief @p xmlText 의 GUID 머리를 찾습니다. */
         static AssetGUIDHeader read( string_view xmlText );
-        /** @brief @p xmlText 에 @p guid 머리를 쓴 글입니다. 이미 머리가 있으면 그 자리를 바꾸고, 없으면 XML 선언 뒤(없으면 맨 앞)에 한 줄 넣는다. 줄 끝은 글의 것(CRLF · LF)을 따른다. */
-        static string write( string_view xmlText, const AssetGUID& guid );
+        /**
+         * @brief @p xmlText 에 @p guid 머리를 쓴 글입니다. 이미 머리가 있으면 그 자리를 바꾸고, 없으면 XML 선언 뒤(없으면 맨 앞)에 한 줄 넣는다. 줄 끝은 글의 것(CRLF · LF)을 따른다.
+         * @return XML 선언이 `?>` 로 닫히지 않았으면 없음입니다. `read` 가 `Invalid` 로 보는 글에 머리를 붙여 정상 파일처럼 보이게 하지 않는다.
+         */
+        [[nodiscard]] static optional<string> write( string_view xmlText, const AssetGUID& guid );
         /** @brief 있던 글 @p previousText 에 다시 쓴 글 @p newText 를 쓰기 입구(`AssetIdentityRules::writeHeaderText`)가 머리를 옮겨 써도 @p previousText 와 같으면 true 입니다(쓸 것이 없다). */
         [[nodiscard]] static bool isSameAfterCarryOver( string_view previousText, string_view newText );
 

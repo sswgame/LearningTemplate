@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -87,7 +88,6 @@ namespace sw
             return false;
         VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
 
-        const string  root      = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
         const PathKey activeKey = PathText::normalizePath( PathText::trimTrailingSlashes( activePackRoot ) );
         for ( AbsolutePath& filePath : listFile )
         {
@@ -96,10 +96,16 @@ namespace sw
             {
                 bSuffix = bSuffix || StringUtil::endsWith( filePath.str(), suffix, TextCase::IgnoreCase );
             }
-            const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
-            if ( bSuffix == false || normalizedFile.size() <= root.size() + 1 )
+            if ( bSuffix == false )
                 continue;
-            string assetID = AssetPaths::normalizeAssetID( string_view( normalizedFile ).substr( root.size() + 1 ) ); // 팩 쿠커의 id(`AssetPaths::makeAssetID`)와 같은 정규화
+            // 루트 밖 파일(링크를 따라간 자리)을 루트 길이로 잘라 id 를 지으면 다른 에셋의 id 가 쿠킹 입력이 된다.
+            string underRoot;
+            string assetID = PathText::tryMakePathUnderRoot( contentRoot.str(), filePath.str(), underRoot ) ? AssetPaths::normalizeAssetID( underRoot ) : string{}; // 팩 쿠커의 id(`AssetPaths::makeAssetID`)와 같은 정규화
+            if ( assetID.empty() )
+            {
+                SW_LOG_ERROR_ID( "AssetCookPath.ScannedFileNotAssetID", "Cook scan listed '%#', which is not an asset id under the content root '%#'", filePath.str(), contentRoot.str() );
+                return false;
+            }
             // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다.
             const PathKey key           = PathText::normalizePath( assetID );
             const bool    bInactivePack = activeKey.str().empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) && key.isAtOrUnderComponent( activeKey.str() ) == false;
@@ -120,22 +126,20 @@ namespace sw
             return string( path );
 
         // 같은 종류의 쿠킹하지 않는 이름(쿠킹본 · 확장자 없는 이름)은 그 접미사를 원본으로 바꾼다.
-        const AssetSuffixMatch                   match       = AssetTypeRegistry::findSuffix( path );
-        const bool                               bSameType   = match.isMatched() && match._pType->_name == type._name;
-        const bool                               bCookedName = bSameType && ( match._pSuffix->_role == AssetSuffixRole::Cooked || match._pSuffix->_role == AssetSuffixRole::CookedAlias );
-        StringBuilder<constant::buffer::kMax512> builder;
+        const AssetSuffixMatch match       = AssetTypeRegistry::findSuffix( path );
+        const bool             bSameType   = match.isMatched() && match._pType->_name == type._name;
+        const bool             bCookedName = bSameType && ( match._pSuffix->_role == AssetSuffixRole::Cooked || match._pSuffix->_role == AssetSuffixRole::CookedAlias );
+        // 등록이 점 없는 접미사를 받지 않는다(`AssetTypeRegistry::registerType`). 끝의 확장자가 원본의 마지막 확장자(`.xml`)와 같으면 그 자리에 넣는다(`level.xml` → `level.scene.xml`).
+        const size_t lastDot = canonical.rfind( '.' );
+        SW_ASSERT( lastDot != string_view::npos );
+        const string_view lastExtension = canonical.substr( lastDot );
+        size_t            stemLength    = path.size();
         if ( bCookedName )
-        {
-            builder.appendFormat( "%#%#", path.substr( 0, path.size() - match._pSuffix->_text.size() ), canonical );
-            return string( builder.view() );
-        }
-
-        // 끝의 확장자가 원본의 마지막 확장자(`.xml`)와 같으면 그 자리에 넣는다 — `level.xml` → `level.scene.xml`.
-        const string_view lastExtension = canonical.substr( canonical.rfind( '.' ) );
-        if ( StringUtil::endsWith( path, lastExtension, TextCase::IgnoreCase ) )
-            builder.appendFormat( "%#%#", path.substr( 0, path.size() - lastExtension.size() ), canonical );
-        else
-            builder.appendFormat( "%#%#", path, canonical );
-        return string( builder.view() );
+            stemLength -= match._pSuffix->_text.size();
+        else if ( StringUtil::endsWith( path, lastExtension, TextCase::IgnoreCase ) )
+            stemLength -= lastExtension.size();
+        string sourcePath( path.substr( 0, stemLength ) );
+        sourcePath += canonical;
+        return sourcePath;
     }
 } // namespace sw
