@@ -58,6 +58,7 @@ namespace sw
                                              vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
+        removeExpiredImpacts( now );
         for ( const PhysicsContactEvent3D& event : listEvent )
         {
             if ( event.isOverlap() == false )
@@ -72,6 +73,7 @@ namespace sw
                                              vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
+        removeExpiredImpacts( now );
         for ( const PhysicsContactEvent2D& event : listEvent )
         {
             if ( event.isOverlap() == false )
@@ -80,6 +82,19 @@ namespace sw
                             Internal::toFloat3( event._point ), Internal::toFloat3( event._normal ), Internal::toFloat3( event._relativeVelocity ),
                             Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
             }
+        }
+    }
+
+    void RigidBodyReactionResolver::removeExpiredImpacts( float64 now )
+    {
+        // 사건 차례에 맡기지 않는다. 튀는 공처럼 억제 시간 안에 떨어진 짝은 End 를 지나도 남고, 다시 닿지 않으면 그대로 쌓인다.
+        const float64 interval = _config._repeatIntervalSeconds.toSeconds();
+        for ( auto it = _mapLastImpact.begin(); it != _mapLastImpact.end(); )
+        {
+            if ( now - it->second >= interval )
+                it = _mapLastImpact.erase( it );
+            else
+                ++it;
         }
     }
 
@@ -185,11 +200,7 @@ namespace sw
                     makeRequest( loopFound->second, false, 0.0f, SurfaceReactionAction::LoopStop );
                     _mapLoop.erase( loopFound );
                 }
-                // 억제 시간이 지난 충돌 기억은 지운다 — 떨어진 짝이 쌓이지 않게(튀어 다시 닿는 짝은 시간 안이라 남는다).
-                const auto lastFound = _mapLastImpact.find( pair );
-                if ( lastFound != _mapLastImpact.end() && now - lastFound->second >= _config._repeatIntervalSeconds.toSeconds() )
-                    _mapLastImpact.erase( lastFound );
-                break;
+                break; // 충돌 기억은 `removeExpiredImpacts` 가 시간으로 지운다
             }
         }
     }

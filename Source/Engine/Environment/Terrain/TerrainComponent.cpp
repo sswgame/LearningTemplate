@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Color.h"
@@ -1114,5 +1115,15 @@ namespace sw
             const float2 size   = terrain._heightfield.getSize();
             return origin._x <= worldX && worldX <= origin._x + size._x && origin._z <= worldZ && worldZ <= origin._z + size._y;
         } );
+    }
+
+    uint64 TerrainComponent::computeSceneEditSignature( const GameObjectManager& manager )
+    {
+        uint64 signature{};
+        for ( const TerrainComponent* pTerrain : manager.getComponentRegistry().getAll<TerrainComponent>() )
+        {
+            signature = Hash::compute<HashAlgorithm::Local>( signature, pTerrain->getComponentID(), pTerrain->getHeightfieldGeneration(), pTerrain->getSplatRevision() );
+        }
+        return signature;
     }
 } // namespace sw

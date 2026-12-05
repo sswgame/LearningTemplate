@@ -93,6 +93,27 @@ SW_TEST_CASE( SurfaceReactionTest, ImpactNeedsTheThresholdAndRepeatInterval )
 }
 
 /**
+ * @brief [SurfaceReactionTest] 억제 시간 안에 떨어진 짝(튀는 공)의 충돌 기억은 그 짝이 다시 닿지 않아도 시간이 지나면 지워진다
+ * @details 변이: 끝 사건에서만 지우면 짝마다 기억이 남아 마지막 단언이 진다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, ImpactMemoryExpiresWithoutAnotherContact )
+{
+    using Util = SurfaceReactionTestUtil;
+    SurfaceKindTable table;
+    SW_REQUIRE_TRUE( Util::loadTable( table ) );
+    RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
+
+    for ( uint64 pairIndex = 0; pairIndex < 8; ++pairIndex )
+    {
+        SW_EXPECT_EQUAL( size_t{ 1 }, Util::resolve( resolver, table, Util::makeEvent( 10 + pairIndex * 2, 11 + pairIndex * 2, PhysicsContactPhase::Begin, 5.0f, {}, {} ), 0.0 ).size() );
+        (void)Util::resolve( resolver, table, Util::makeEvent( 10 + pairIndex * 2, 11 + pairIndex * 2, PhysicsContactPhase::End, 0.0f, {}, {} ), 0.01 ); // 억제 시간 안에 떨어진다
+    }
+    SW_EXPECT_EQUAL( 8u, resolver.getImpactMemoryCount() );
+    (void)Util::resolve( resolver, table, Util::makeEvent( 1, 2, PhysicsContactPhase::Stay, 0.0f, {}, {} ), 0.5 ); // 다른 짝의 사건만 온다
+    SW_EXPECT_EQUAL( 0u, resolver.getImpactMemoryCount() );
+}
+
+/**
  * @brief [SurfaceReactionTest] 유지 사건은 접점이 미끄러지면 끌림, 몸은 가는데 접점이 서 있으면(각속도 × 반경 ≈ 속도) 구름을 잡고, 바뀌면 앞 소리를 놓고, 끝 사건에 놓는다
  * @details 변이: 접점 속도와 몸 속도를 가르지 않으면 굴러가는 공이 끌림을 내 진다. 끝에서 놓지 않으면 마지막 단언이 진다.
  */

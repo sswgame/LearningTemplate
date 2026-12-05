@@ -280,6 +280,11 @@ namespace sw
          * @details 포인터는 이 호출 안에서만 씁니다(빌린 것). 병렬 틱 안에서 불러도 됩니다(읽기만 합니다).
          */
         static TerrainComponent* findTerrainAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
+        /**
+         * @brief @p manager 의 지형들의 (컴포넌트 id, 높이장 세대, 스플랫 세대)를 접은 값입니다. 지형이 생기거나 사라지거나 편집되면 바뀝니다.
+         * @details 주소가 아니라 id 로 접는다. 지운 지형의 자리에 새 지형이 같은 주소로 서고 세대가 같으면(둘 다 0) 주소로는 바뀜을 놓친다.
+         */
+        static uint64 computeSceneEditSignature( const GameObjectManager& manager );
 
         const string& getHeightfieldPath() const { return _heightfieldPath.path(); }
         const string& getLayerWeightsPath() const { return _layerWeightsPath.path(); }
