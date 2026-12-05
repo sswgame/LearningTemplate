@@ -54,7 +54,10 @@ namespace sw
         [[nodiscard]] static bool makeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
                                                  const vector<NavOffMeshLink>& listLink, vector<uint8>& outBytes );
 
-        /** @brief 층 묶음을 끼웁니다 — 그 자리의 옛 층 · 내비메시 타일을 빼고, 새 층을 넣고, 지금 장애물로 내비메시 타일을 짓습니다. 바이트가 비면 빼기만 합니다. */
+        /**
+         * @brief 층 묶음을 끼웁니다. 그 자리의 옛 층 · 내비메시 타일을 빼고, 새 층을 넣고, 지금 장애물로 내비메시 타일을 짓습니다. 바이트가 비면 빼기만 합니다.
+         * @return 묶음이 깨졌거나 캐시 · 내비메시가 거절하면 오류를 남기고 false 입니다. 이때 그 자리는 옛 묶음으로 다시 지어 둔다(새 묶음의 앞 층이 반쯤 남지 않는다).
+         */
         [[nodiscard]] bool installPack( const NavTileData& pack, dtNavMesh& navMesh );
         /** @brief 끼운 층 묶음을 모두 베껴 냅니다(쿠킹). */
         void collectPacks( vector<NavTileData>& outListPack ) const;
@@ -70,6 +73,10 @@ namespace sw
         [[nodiscard]] bool update( float32 deltaSeconds, dtNavMesh& navMesh );
         /** @brief 지금 든 장애물 수입니다(진단 · 테스트). */
         uint32 getObstacleCount() const;
+
+    private:
+        /** @brief `installPack` 의 한 번 끼우기입니다. 실패하면 그 자리에 새 묶음의 일부가 남을 수 있다 — 부른 쪽이 옛 묶음으로 다시 부른다. */
+        [[nodiscard]] bool replacePackAt( const NavTileData& pack, dtNavMesh& navMesh );
 
     private:
         struct Parts;

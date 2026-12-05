@@ -226,3 +226,84 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdContinuesBitExact )
         SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
     }
 }
+
+namespace
+{
+    /** @brief 걷는 에이전트 둘의 키를 뜨고, 같은 이름의 에이전트 둘을 세운 되돌릴 씬을 마련합니다(되돌리기 전). */
+    struct NavRestorePair
+    {
+        NavRestoreWorld               _recorded;
+        NavRestoreWorld               _restored;
+        vector<uint8>                 _bytes;
+        unordered_map<uint64, uint64> _mapObjectID;
+
+        bool prepare()
+        {
+            const utf8* arrName[2] = { "Walker0", "Walker1" };
+            if ( _recorded.prepare() == false || _restored.prepare() == false )
+                return false;
+            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+            {
+                const float32 z = agentIndex == 0 ? -1.0f : 1.0f;
+                if ( _recorded.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, z }, float3{} ) == nullptr )
+                    return false;
+            }
+            _recorded.getObjects().beginPlay();
+            _recorded.step();
+            for ( NavMeshAgentComponent* pAgent : _recorded._listAgent )
+            {
+                pAgent->setDestination( float3{ 6.0f, 0.5f, 0.0f } );
+            }
+            for ( uint32 tick = 0; tick < 10; ++tick )
+            {
+                _recorded.step();
+            }
+            if ( _recorded.getNavigation().writeSimulationState( _bytes ) == false )
+                return false;
+            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+            {
+                NavMeshAgentComponent* pAgent = _restored.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
+                if ( pAgent == nullptr )
+                    return false;
+                _mapObjectID.emplace( _recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+            }
+            _restored.getObjects().beginPlay();
+            return true;
+        }
+
+        bool restore( const vector<uint8>& bytes ) { return _restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ _mapObjectID } ); }
+    };
+} // namespace
+
+/** @brief [NavSimulationStateTest] 결함: 상태 바이트에 판 표지가 없어 칸이 바뀐 옛 키를 길이로만 걸렀다 — 판이 다른 키는 읽지 않고 거절한다 */
+SW_TEST_CASE( NavSimulationStateTest, StateOfAnotherVersionIsRefused )
+{
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    NavRestorePair pair;
+    SW_REQUIRE_TRUE( pair.prepare() );
+    vector<uint8> other = pair._bytes;
+    SW_REQUIRE_TRUE( other.size() > 8u );
+    other[4] = static_cast<uint8>( other[4] + 1u ); // 판(머리의 둘째 uint32)
+    SW_EXPECT_FALSE( pair.restore( other ) );
+    for ( const NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        SW_EXPECT_FALSE( pAgent->hasDestination() );
+    }
+    SW_EXPECT_TRUE( pair.restore( pair._bytes ) );
+}
+
+/** @brief [NavSimulationStateTest] 결함: 가운데 에이전트에서 바이트가 깨지면 앞 에이전트는 이미 키의 상태로 바뀐 채 false 였다 — 이제 하나도 바꾸지 않는다 */
+SW_TEST_CASE( NavSimulationStateTest, BrokenStateLeavesEveryAgentUnchanged )
+{
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.SimulationStateUnread" );
+    NavRestorePair pair;
+    SW_REQUIRE_TRUE( pair.prepare() );
+    vector<uint8> cut = pair._bytes;
+    cut.pop_back(); // 마지막 에이전트의 꼬리만 깨진다
+    SW_EXPECT_FALSE( pair.restore( cut ) );
+    for ( const NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        SW_EXPECT_FALSE( pAgent->hasDestination() );
+        SW_EXPECT_TRUE( pAgent->getMoveStatus() != NavMoveStatus::Moving );
+    }
+}

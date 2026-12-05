@@ -87,9 +87,7 @@ namespace
             unique_ptr<INavMesh>  pBaked   = NavMeshBackend::createNavMesh();
             if ( pBaked == nullptr || pBaked->initialize( settings._listAgentType[0], settings, NavMeshAsset::computeBakeBounds( geometry ) ) == false )
                 return false;
-            const bool bBaked = NavMeshAsset::bakeAllTiles( *pBaked, geometry );
-            pBaked->collectClusterGraph( outGraph );
-            return bBaked;
+            return NavMeshAsset::bakeAllTiles( *pBaked, geometry ) && pBaked->collectClusterGraph( outGraph );
         }
     };
     using Util = NavClusterGraphTestUtil;

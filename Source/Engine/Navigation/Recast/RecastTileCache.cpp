@@ -377,6 +377,28 @@ namespace sw
             SW_LOG_ERROR_ID( "RecastTileCache.NavTileBytesNot", "Nav tile (%#, %#) bytes are not a tile-cache layer pack - the cooked navmesh does not match the obstacle mode", pack._tileX, pack._tileZ );
             return false;
         }
+        // 층 하나가 거절되면 앞 층은 이미 캐시에 들어갔다. 옛 묶음(없으면 빈 묶음)으로 다시 끼워 그 자리를 부르기 전 모양으로 되돌린다.
+        NavTileData oldPack{};
+        oldPack._tileX = pack._tileX;
+        oldPack._tileZ = pack._tileZ;
+        for ( const NavTileData& installed : _listPack )
+        {
+            if ( installed._tileX == pack._tileX && installed._tileZ == pack._tileZ )
+                oldPack._bytes = installed._bytes;
+        }
+        if ( replacePackAt( pack, navMesh ) )
+            return true;
+        if ( replacePackAt( oldPack, navMesh ) == false )
+            SW_LOG_ERROR_ID( "RecastTileCache.OldPackNotRestored", "Nav tile (%#, %#) could not be rebuilt from its old layer pack - that area has no navmesh", pack._tileX, pack._tileZ );
+        return false;
+    }
+
+    bool RecastTileCache::replacePackAt( const NavTileData& pack, dtNavMesh& navMesh )
+    {
+        using Internal = RecastTileCacheInternal;
+        Internal::ParsedPack parsed;
+        if ( pack._bytes.empty() == false && Internal::parsePack( pack._bytes, parsed ) == false )
+            return false; // `installPack` 이 읽어 본 바이트 · 끼워 둔 묶음이라 닿지 않는다
 
         // 옛것을 뺀다 — 압축 층, 그 자리의 모든 층의 내비메시 타일, 묶음.
         dtCompressedTileRef arrOldLayer[kMaxLayerCount * 2];
@@ -403,8 +425,7 @@ namespace sw
         if ( pack._bytes.empty() )
             return true;
 
-        // 새 층을 캐시에 넣는다(캐시가 복사본을 갖고 놓는다). 묶음은 메시 처리기가 링크를 찾도록 남긴다 — 짓기 전에 넣는다.
-        _listPack.push_back( pack );
+        // 새 층을 캐시에 넣는다(캐시가 복사본을 갖고 놓는다).
         for ( size_t layerIndex = 0; layerIndex < parsed._listLayer.size(); ++layerIndex )
         {
             const int32  layerSize = parsed._listLayerSize[layerIndex];
@@ -419,8 +440,15 @@ namespace sw
                 return false;
             }
         }
+        // 메시 처리기가 짓는 동안 이 묶음에서 링크를 찾는다 — 층이 다 들어간 뒤 짓기 전에 적는다.
+        _listPack.push_back( pack );
         // 지금 든 장애물로 이 타일의 층마다 내비메시 타일을 짓는다.
-        return dtStatusSucceed( _pTileCache->buildNavMeshTilesAt( pack._tileX, pack._tileZ, &navMesh ) );
+        if ( dtStatusFailed( _pTileCache->buildNavMeshTilesAt( pack._tileX, pack._tileZ, &navMesh ) ) )
+        {
+            SW_LOG_ERROR_ID( "RecastTileCache.NavTileBuildFailed", "Nav tile (%#, %#) could not be built from its layers (navmesh full or out of build memory)", pack._tileX, pack._tileZ );
+            return false;
+        }
+        return true;
     }
 
     void RecastTileCache::collectPacks( vector<NavTileData>& outListPack ) const

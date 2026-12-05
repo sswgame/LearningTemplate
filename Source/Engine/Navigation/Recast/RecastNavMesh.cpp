@@ -569,30 +569,52 @@ namespace sw
             return false;
         if ( _pTileCache != nullptr )
         {
-            // 바이트는 층 묶음이다 — 캐시가 옛 층 · 타일을 빼고 새 층에서 지금 장애물로 짓는다.
+            // 바이트는 층 묶음이다. 캐시가 옛 층 · 타일을 빼고 새 층에서 지금 장애물로 짓는다.
+            // 실패해도 옛 묶음을 다시 지어 폴리곤 참조가 바뀌므로 번호는 늘 올린다.
             ++_revision;
             const bool bInstalled = _pTileCache->installPack( tile, *_pNavMesh );
-            if ( bInstalled && _listDisabledLinkID.empty() == false )
+            if ( _listDisabledLinkID.empty() == false )
                 applyLinkFlags( tile._tileX, tile._tileZ );
             return bInstalled;
         }
+        // 새 바이트를 끼우지 못하면 옛 타일을 같은 참조(`lastRef`)로 되돌린다. 빈 자리로 두면 그 구역이 조용히 "경로 없음" 이 된다.
+        // 옛 바이트는 Detour 가 쥐고(`DT_TILE_FREE_DATA`) 빼면서 놓으므로 먼저 베낀다. 막은 링크 표시도 폴리곤 칸이라 함께 돌아온다.
         const dtTileRef oldRef = _pNavMesh->getTileRefAt( tile._tileX, tile._tileZ, 0 );
+        vector<uint8>   listOldByte;
         if ( oldRef != 0 )
+        {
+            const dtMeshTile* pOldTile = _pNavMesh->getTileByRef( oldRef );
+            listOldByte.resize( static_cast<size_t>( pOldTile->dataSize ) );
+            Memory::copy( listOldByte.data(), pOldTile->data, listOldByte.size() );
             _pNavMesh->removeTile( oldRef, nullptr, nullptr );
+        }
+        const auto addCopy = [this]( const vector<uint8>& bytes, dtTileRef lastRef ) -> bool
+        {
+            uint8* pData = static_cast<uint8*>( dtAlloc( bytes.size(), DT_ALLOC_PERM ) );
+            if ( pData == nullptr )
+                return false;
+            Memory::copy( pData, bytes.data(), bytes.size() );
+            if ( dtStatusFailed( _pNavMesh->addTile( pData, static_cast<int32>( bytes.size() ), DT_TILE_FREE_DATA, lastRef, nullptr ) ) )
+            {
+                dtFree( pData );
+                return false;
+            }
+            return true;
+        };
+        if ( tile._bytes.empty() == false && addCopy( tile._bytes, 0 ) == false )
+        {
+            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshRejectedTileBytes", "Navmesh '%#' rejected tile (%#, %#) - the bytes are not a tile of this layout; the old tile stays", _agentType._name.c_str(), tile._tileX,
+                             tile._tileZ );
+            if ( oldRef != 0 && addCopy( listOldByte, oldRef ) == false )
+            {
+                ++_revision; // 옛 폴리곤 참조가 사라졌다
+                SW_LOG_ERROR_ID( "RecastNavMesh.OldTileNotRestored", "Navmesh '%#' could not put back the old tile (%#, %#) - that area has no navmesh", _agentType._name.c_str(), tile._tileX, tile._tileZ );
+            }
+            return false;
+        }
         ++_revision;
         if ( tile._bytes.empty() )
             return true;
-        uint8* pData = static_cast<uint8*>( dtAlloc( tile._bytes.size(), DT_ALLOC_PERM ) );
-        if ( pData == nullptr )
-            return false;
-        Memory::copy( pData, tile._bytes.data(), tile._bytes.size() );
-        const dtStatus status = _pNavMesh->addTile( pData, static_cast<int32>( tile._bytes.size() ), DT_TILE_FREE_DATA, 0, nullptr );
-        if ( dtStatusFailed( status ) )
-        {
-            dtFree( pData );
-            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshRejectedTileBytes", "Navmesh '%#' rejected tile (%#, %#) - the bytes are not a tile of this layout", _agentType._name.c_str(), tile._tileX, tile._tileZ );
-            return false;
-        }
         // 새 타일은 베이크한 표시(모두 열림)로 들어온다 — 막힌 링크를 다시 막는다.
         if ( _listDisabledLinkID.empty() == false )
             applyLinkFlags( tile._tileX, tile._tileZ );
@@ -718,11 +740,11 @@ namespace sw
         }
     }
 
-    void RecastNavMesh::collectClusterGraph( NavClusterGraph& outGraph ) const
+    bool RecastNavMesh::collectClusterGraph( NavClusterGraph& outGraph ) const
     {
         outGraph.clear();
         if ( _pNavMesh == nullptr )
-            return;
+            return false;
         const dtNavMesh* const pConst    = _pNavMesh;
         const uint32           kNoIndex  = NavClusterGraph::kNoCluster;
         const int32            maxTiles  = pConst->getMaxTiles();
@@ -866,7 +888,7 @@ namespace sw
             link._from = listPolyCluster[link._from];
             link._to   = listPolyCluster[link._to];
         }
-        (void)outGraph.build( std::move( listCluster ), listCrossLink );
+        return outGraph.build( std::move( listCluster ), listCrossLink );
     }
 
     uint32 RecastNavMesh::getLoadedTileCount() const

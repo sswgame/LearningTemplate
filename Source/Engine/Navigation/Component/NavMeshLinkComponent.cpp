@@ -3,6 +3,7 @@
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 
 #include "Core/Hash/Hash.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -134,17 +135,24 @@ namespace sw
         outLink = NavOffMeshLink{};
         if ( computeWorldEndpoints( outLink._start, outLink._end ) == false )
             return false;
-        outLink._radius            = _width;
-        outLink._userID            = computeLinkID( toAbsolute( outLink._start ), toAbsolute( outLink._end ), _linkType );
-        outLink._bBidirectional    = _bBidirectional ? SW_TRUE : SW_FALSE;
-        const optional<uint8> area = _areaName.empty() ? optional<uint8>{} : settings.findAreaIndex( _areaName );
-        if ( _areaName.empty() == false && area.has_value() == false )
+        outLink._radius         = _width;
+        outLink._userID         = computeLinkID( toAbsolute( outLink._start ), toAbsolute( outLink._end ), _linkType );
+        outLink._bBidirectional = _bBidirectional ? SW_TRUE : SW_FALSE;
+        if ( _areaName.empty() )
+        {
+            outLink._area = fallbackArea;
+            return true;
+        }
+        // 모르는 영역을 오브젝트 영역으로 바꿔 넣으면 막으려던 링크가 열린다 — 넣지 않는다. 재베이크마다 되풀이하지 않게 영역 이름마다 한 번 남긴다.
+        const optional<uint8> area = settings.findAreaIndex( _areaName );
+        if ( area.has_value() == false )
         {
             const GameObject* pOwner = getOwner();
-            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavMeshLinkNamesUnknown", "NavMesh link on '%#' names unknown area '%#' - baked as the object's area", pOwner != nullptr ? pOwner->getName().c_str() : "",
-                             _areaName.c_str() );
+            SW_LOG_ERROR_ONCE_FOR_ID( "SceneNavigationSubsystem.NavMeshLinkNamesUnknown", _areaName.view(), "NavMesh link on '%#' names unknown area '%#' - the link is left out of the bake",
+                                      pOwner != nullptr ? pOwner->getName().c_str() : "", _areaName.c_str() );
+            return false;
         }
-        outLink._area = area.value_or( fallbackArea );
+        outLink._area = *area;
         return true;
     }
 

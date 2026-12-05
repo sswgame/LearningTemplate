@@ -12,9 +12,11 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/ContentSource.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
@@ -40,6 +42,8 @@ namespace sw
     namespace
     {
         constexpr float32 kNavIndexCellPerTile = 0.25f; ///< 기하 색인 셀은 타일보다 잘게 나눈다 — 타일 하나가 몇 셀만 훑게
+        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentCrowdSync::writeAgentState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
+        constexpr FormatDesc kSimulationStateFormat{ "SWNS" };
     } // namespace
 } // namespace sw
 
@@ -119,6 +123,7 @@ namespace sw
         vector<NavMeshAgentComponent*> listAgent = _listAgent;
         VectorUtil::sort( listAgent, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
         { return pLhs->getOwner()->getObjectID() < pRhs->getOwner()->getObjectID(); } );
+        kSimulationStateFormat.write( outBytes );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listAgent.size() ) );
         for ( const NavMeshAgentComponent* pAgent : listAgent )
         {
@@ -137,28 +142,34 @@ namespace sw
         {
             mapAgent.emplace( pAgent->getOwner()->getObjectID(), pAgent );
         }
-        ByteReader   reader{ bytes.data(), bytes.size() };
-        const uint32 agentCount = reader.readUint32();
-        for ( uint32 agentIndex = 0; agentIndex < agentCount && reader.hasFailed() == false; ++agentIndex )
+        // 두 번 읽는다. 첫 번은 에이전트 없이 끝까지 읽어 보기만 하고, 다 맞을 때만 둘째 번이 입힌다 — 가운데 에이전트에서 깨지면 앞 에이전트만 바뀐 채 남는다.
+        for ( const bool bApply : { false, true } )
         {
-            const uint64 savedID  = reader.readUint64();
-            const auto   mappedIt = mapObjectID.find( savedID );
-            const auto   agentIt  = mappedIt != mapObjectID.end() ? mapAgent.find( mappedIt->second ) : mapAgent.end();
-            if ( mappedIt != mapObjectID.end() && agentIt == mapAgent.end() )
+            ByteReader reader{ bytes.data(), bytes.size() };
+            if ( kSimulationStateFormat.read( reader, "navigation state of the replay key" ) == false )
+                return false;
+            const uint32 agentCount = reader.readUint32();
+            for ( uint32 agentIndex = 0; agentIndex < agentCount && reader.hasFailed() == false; ++agentIndex )
             {
-                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateAgentMissing", "The replay key carries a navmesh agent for object %# but the restored object has none - the navigation is not restored", mappedIt->second );
+                const uint64 savedID  = reader.readUint64();
+                const auto   mappedIt = mapObjectID.find( savedID );
+                const auto   agentIt  = mappedIt != mapObjectID.end() ? mapAgent.find( mappedIt->second ) : mapAgent.end();
+                if ( mappedIt != mapObjectID.end() && agentIt == mapAgent.end() )
+                {
+                    SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateAgentMissing", "The replay key carries a navmesh agent for object %# but the restored object has none - the navigation is not restored", mappedIt->second );
+                    return false;
+                }
+                // 표에 없는 주인은 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다 — 바이트만 넘긴다.
+                NavMeshAgentComponent* const pAgent = bApply && agentIt != mapAgent.end() ? agentIt->second : nullptr;
+                releaseAgent( pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
+                if ( NavAgentCrowdSync::readAgentState( pAgent, reader ) == false )
+                    break;
+            }
+            if ( reader.isFullyRead() == false )
+            {
+                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateUnread", "The navigation state of the replay key could not be read - the navigation is not restored" );
                 return false;
             }
-            // 표에 없는 주인은 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다 — 바이트만 넘긴다.
-            NavMeshAgentComponent* const pAgent = agentIt != mapAgent.end() ? agentIt->second : nullptr;
-            releaseAgent( pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
-            if ( NavAgentCrowdSync::readAgentState( pAgent, reader ) == false )
-                break;
-        }
-        if ( reader.isFullyRead() == false )
-        {
-            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateUnread", "The navigation state of the replay key could not be read - the navigation is not restored" );
-            return false;
         }
         return true;
     }
@@ -443,39 +454,45 @@ namespace sw
         return nullptr;
     }
 
-    bool SceneNavigationSubsystem::installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash )
+    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash )
     {
         // 스트리밍 씬은 셀이 반경 안에서만 오르므로 지금 모은 기하가 씬 전체가 아니다 — 전체 입력 해시 대신 타일마다 그 영역의 입력 해시를 타일을 올릴 때 견준다
         // (`updateTileStreaming`). 머리만 읽어 타일을 원점 둘레로 올리고 내린다(언리얼 World Partition 의 내비 데이터 청크).
         const bool                     bStreamTiles = _pManager != nullptr && _pManager->getSubsystem<SceneStreamingSubsystem>().isStreaming();
         const string                   cookedPath   = _pCookedAsset != nullptr ? string{ "(given)" } : NavMeshAsset::makeCookedPath( _sourcePath );
         shared_ptr<const NavMeshAsset> pAsset       = _pCookedAsset;
+        // 쿠킹본만 읽는 실행은 런타임에 굽지 않는다(언리얼 `RequiresCookedData` 실행도 내비 데이터를 굽지 않는다). 소스 실행만 경고하고 굽는다.
+        const auto reject = [&cookedPath, &agentType]( const utf8* pReason ) -> CookedInstall
+        {
+            if ( AssetIO::getContentSource() == ContentSource::Cooked )
+            {
+                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.CookedNavmeshRefused", "Cooked navmesh '%#' (%#) %# - cooked content does not bake at runtime; cook again", cookedPath.c_str(), agentType._name.c_str(),
+                                 pReason );
+                return CookedInstall::Refused;
+            }
+            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime", "Cooked navmesh '%#' (%#) %# - baking at runtime", cookedPath.c_str(), agentType._name.c_str(), pReason );
+            return CookedInstall::Bake;
+        };
         if ( pAsset == nullptr )
         {
             if ( cookedPath.empty() || AssetIO::hasAsset( AssetID{ cookedPath } ) == false )
-                return false;
+                return CookedInstall::Bake;
             shared_ptr<NavMeshAsset> pLoaded = make_shared<NavMeshAsset>();
             const bool               bLoaded = bStreamTiles ? pLoaded->loadHeadFromAsset( AssetID{ cookedPath } ) : pLoaded->loadFromAsset( AssetID{ cookedPath } );
             if ( bLoaded == false )
-                return false;
+                return reject( "could not be read" );
             pAsset = std::move( pLoaded );
         }
         const NavMeshAssetEntry* pEntry = pAsset->findEntry( agentType._name );
         if ( pEntry == nullptr )
-            return false;
+            return reject( "has no entry for this agent type" );
         if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) || ( bStreamTiles == false && pEntry->_inputHash != inputHash ) )
-        {
-            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshDoesNot", "Cooked navmesh '%#' (%#) does not match the scene or the settings - baking at runtime", cookedPath.c_str(), agentType._name.c_str() );
-            return false;
-        }
+            return reject( "does not match the scene or the settings" );
         const Stopwatch stopwatch;
         if ( bStreamTiles )
         {
             if ( runtime._pNavMesh->initialize( agentType, _settings, pEntry->_bounds ) == false )
-            {
-                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshCouldNot", "Cooked navmesh '%#' (%#) could not be installed - baking at runtime", cookedPath.c_str(), agentType._name.c_str() );
-                return false;
-            }
+                return reject( "could not be installed" );
             // 걸을 곳이 있는 타일만 자리를 둔다 — 빈 타일은 끼울 것이 없다. 타일은 다음 갱신부터 원점 둘레로 오른다.
             runtime._listStreamTile.clear();
             for ( size_t tileIndex = 0; tileIndex < pEntry->_listTile.size(); ++tileIndex )
@@ -505,14 +522,11 @@ namespace sw
             runtime._bFromCooked          = SW_TRUE;
             runtime._bakeStats            = NavMeshBakeStats{};
             runtime._bakeStats._tileCount = static_cast<uint32>( runtime._pNavMesh->getTileGrid().getTileCount() );
-            return true;
+            return CookedInstall::Installed;
         }
         if ( runtime._pNavMesh->initialize( agentType, _settings, pEntry->_bounds ) == false ||
              NavMeshAsset::installTiles( *runtime._pNavMesh, pEntry->_listTile ) == false )
-        {
-            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshCouldNot", "Cooked navmesh '%#' (%#) could not be installed - baking at runtime", cookedPath.c_str(), agentType._name.c_str() );
-            return false;
-        }
+            return reject( "could not be installed" );
         runtime._bounds                     = pEntry->_bounds;
         runtime._bFromCooked                = SW_TRUE;
         runtime._bakeStats                  = NavMeshBakeStats{};
@@ -520,7 +534,7 @@ namespace sw
         runtime._bakeStats._tileCount       = static_cast<uint32>( runtime._pNavMesh->getTileGrid().getTileCount() );
         runtime._bakeStats._filledTileCount = runtime._pNavMesh->getLoadedTileCount();
         runtime._bakeStats._polygonCount    = runtime._pNavMesh->getPolygonCount();
-        return true;
+        return CookedInstall::Installed;
     }
 
     NavMeshState* SceneNavigationSubsystem::createRuntime( const hashed_string& agentType, NavMeshArrival arrival )
@@ -563,8 +577,14 @@ namespace sw
             NavTileRebaker::collectObstacleVolumes( _listObstacle, *pVolume );
         pRuntime->_pNavMesh = NavMeshBackend::createNavMesh();
 
-        const uint64 inputHash = pGeometry->computeHash();
-        if ( _bIgnoreCooked == false && installCooked( *pRuntime, *pType, inputHash ) )
+        const uint64        inputHash = pGeometry->computeHash();
+        const CookedInstall cooked    = _bIgnoreCooked == false ? installCooked( *pRuntime, *pType, inputHash ) : CookedInstall::Bake;
+        if ( cooked == CookedInstall::Refused )
+        {
+            _listFailedAgentType.push_back( pType->_name );
+            return nullptr;
+        }
+        if ( cooked == CookedInstall::Installed )
         {
             // 쿠킹본에는 장애물이 없다 — 장애물 자리의 타일만 다시 베이크한다.
             pGeometry->rebuildSpatialIndex( MathUtil::max( 1.0f, pRuntime->_pNavMesh->getTileGrid()._tileWorldSize * kNavIndexCellPerTile ) );
@@ -682,8 +702,7 @@ namespace sw
             outEntry._listTileInputHash.push_back( pRuntime->_pGeometry->computeRegionHash( pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) );
         }
         // 모든 타일이 끼워진 지금의 대략 그래프 — 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 이것으로 정한다(`NavStreamRoute`).
-        pNavMesh->collectClusterGraph( outEntry._clusterGraph );
-        return true;
+        return pNavMesh->collectClusterGraph( outEntry._clusterGraph );
     }
 
     const INavMesh* SceneNavigationSubsystem::findNavMesh( const hashed_string& agentType ) const
@@ -1020,7 +1039,9 @@ namespace sw
                 const int2 tileCoord{ tile._tileX, tile._tileZ };
                 if ( bInKeep == false )
                 {
-                    if ( tile._state == AsyncLoadState::Pending || tile._state == AsyncLoadState::Ready )
+                    // 실패한 타일도 `Idle` 로 돌린다. 남겨 두면 반경에 다시 들어와도 `Idle && bInLoad` 에 걸리지 않아 그 세션 내내 다시 읽지 않는다.
+                    // 끼우기가 실패하면 옛 타일이 남아 있을 수 있어(`INavMesh::replaceTile`) 실패한 자리도 뺀다.
+                    if ( tile._state != AsyncLoadState::Idle )
                     {
                         if ( tile._state == AsyncLoadState::Pending )
                             (void)tile._readHandle.cancel(); // 결과는 완료 콜백이 쥔 사본과 함께 사라진다

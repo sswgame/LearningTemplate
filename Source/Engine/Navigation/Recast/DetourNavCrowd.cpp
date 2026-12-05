@@ -7,6 +7,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Navigation/Recast/RecastNavMesh.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
@@ -82,6 +83,13 @@ namespace sw
             static bool isKnownPoly( const dtNavMesh& navMesh, uint64 polyRef ) { return polyRef == 0 || navMesh.isValidPolyRef( static_cast<dtPolyRef>( polyRef ) ); }
             /** @brief 군중 통로가 담는 폴리곤 수입니다(`dtCrowd::init` 이 통로를 256 으로 연다 — `setCorridor` 는 그보다 작아야 한다). */
             static constexpr uint32 kPathCapacity = 256;
+            /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. 칸을 더하거나 바꾸면 판을 올린다 — 옛 리플레이 키는 칸을 잘못 읽지 않고 거절된다. */
+            static constexpr FormatDesc kAgentStateFormat{ "SWCA" };
+            /** @brief 경로 줄을 비우는 반복 예산입니다. 줄의 탐색 하나는 대개 노드 풀(`dtPathQueue` 의 4096)만큼 돌면 끝나므로 줄 전체(8)의 두 배를 잡는다. */
+            static constexpr int32 kPathQueueFlushIterations = 4096 * 8 * 2;
+
+            /** @brief 링크 건너기 칸의 폴리곤 참조가 0 · "어느 링크인지 모름" · 이 내비메시의 폴리곤이면 true 입니다. */
+            static bool isKnownLinkPoly( const dtNavMesh& navMesh, NavPolyRef polyRef ) { return polyRef == kUnknownLinkPoly || isKnownPoly( navMesh, static_cast<uint64>( polyRef ) ); }
         };
     } // namespace
 } // namespace sw
@@ -275,6 +283,7 @@ namespace sw
     {
         if ( _pCrowd == nullptr || deltaTime <= 0.0f )
             return;
+        flushPathQueue();
         // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
         for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
         {
@@ -303,6 +312,13 @@ namespace sw
                 beginLinkTraversal( traversal );
             traversal._velocity = ( float3( pAgent->npos ) - traversal._previousPosition ) * ( 1.0f / deltaTime );
         }
+    }
+
+    void DetourNavCrowd::flushPathQueue()
+    {
+        // Detour 는 줄을 읽기 전용(`getPathQueue`)으로만 내준다. 줄은 군중이 쥔 상수가 아닌 칸이라 const 를 벗겨 돌려도 된다.
+        dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
+        pPathQueue->update( DetourNavCrowdInternal::kPathQueueFlushIterations );
     }
 
     void DetourNavCrowd::beginLinkTraversal( LinkTraversal& inoutTraversal ) const
@@ -410,6 +426,7 @@ namespace sw
         const dtCrowdAgent*          pAgent     = _pCrowd->getAgent( agentIndex );
         const dtCrowdAgentAnimation* pAnim      = _pCrowd->getEditableAgentAnim( agentIndex );
         // 이웃 · 변위 · 속도 샘플은 `update` 가 처음부터 다시 구한다. 나머지는 지난 갱신에서 이어 받으므로 모두 싣는다.
+        Internal::kAgentStateFormat.write( outBytes );
         outBytes.push_back( pAgent->state );
         Internal::appendFlag( outBytes, pAgent->partial );
         ByteOrderCodec::appendFloat32( outBytes, pAgent->topologyOptTime );
@@ -426,10 +443,9 @@ namespace sw
             outBytes.push_back( pAgent->cornerFlags[cornerIndex] );
             Internal::appendPoly( outBytes, pAgent->cornerPolys[cornerIndex] );
         }
-        // 경로 줄(dtPathQueue)의 진행 중 탐색은 뜰 수 없다 — 줄을 기다리는 상태로 실어 다음 갱신이 같은 끝점으로 다시 줄을 선다.
-        // shortcut: 한 갱신의 반복 예산(100)을 넘는 긴 경로만 기록보다 늦게 끝날 수 있다. 그런 경로가 리플레이에서 갈리면 경로 줄 상태를 백엔드 패치로 싣는다.
-        const bool bWaitingPath = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH;
-        outBytes.push_back( bWaitingPath ? static_cast<uint8>( DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE ) : pAgent->targetState );
+        // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없지만, 읽는 쪽이 같은 끝점으로 다시 줄을 서고
+        // 다음 갱신 첫머리(`flushPathQueue`)가 두 쪽 탐색을 모두 끝내므로 같은 결과를 받는다.
+        outBytes.push_back( pAgent->targetState );
         // 목표가 없거나 실패 · 속도 요청이면 Detour 는 targetRef 를 읽지 않고, 타일을 다시 지은 뒤의 낡은 값이 남아 있다 — 0 으로 써야 읽는 쪽이 거절하지 않는다.
         const bool bTargetRefUsed = pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && pAgent->targetState != DT_CROWDAGENT_TARGET_FAILED && pAgent->targetState != DT_CROWDAGENT_TARGET_VELOCITY;
         Internal::appendPoly( outBytes, bTargetRefUsed ? pAgent->targetRef : dtPolyRef{ 0 } );
@@ -475,7 +491,9 @@ namespace sw
         if ( isActiveAgent( agentID ) == false )
             return false;
         // 끝까지 읽고 참조를 모두 확인한 뒤에만 에이전트에 쓴다.
-        ByteReader    reader{ bytes.data(), bytes.size() };
+        ByteReader reader{ bytes.data(), bytes.size() };
+        if ( Internal::kAgentStateFormat.check( reader ).has_value() == false )
+            return false;
         const uint8   state           = reader.readUint8();
         const bool    bPartial        = reader.readUint8() != 0;
         const float32 topologyOptTime = reader.readFloat32();
@@ -542,8 +560,9 @@ namespace sw
         traversal._pendingPoly      = static_cast<NavPolyRef>( reader.readUint64() );
         traversal._linkPoly         = static_cast<NavPolyRef>( reader.readUint64() );
         traversal._linkID           = reader.readUint32();
-        bPolygonKnown               = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, targetRef ) && Internal::isKnownPoly( *_pNavMesh, boundaryPoly ) && Internal::isKnownPoly( *_pNavMesh, animPoly );
-        const bool bValidState      = state <= DT_CROWDAGENT_STATE_OFFMESH && targetState <= DT_CROWDAGENT_TARGET_VELOCITY && bFailed <= SW_TRUE;
+        bPolygonKnown               = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, targetRef ) && Internal::isKnownPoly( *_pNavMesh, boundaryPoly ) && Internal::isKnownPoly( *_pNavMesh, animPoly ) &&
+                        Internal::isKnownPoly( *_pNavMesh, static_cast<uint64>( traversal._pendingPoly ) ) && Internal::isKnownLinkPoly( *_pNavMesh, traversal._linkPoly );
+        const bool bValidState = state <= DT_CROWDAGENT_STATE_OFFMESH && targetState <= DT_CROWDAGENT_TARGET_VELOCITY && bFailed <= SW_TRUE;
         if ( reader.isFullyRead() == false || bPolygonKnown == false || bValidState == false )
             return false;
 
@@ -569,6 +588,16 @@ namespace sw
         dtVcopy( pAgent->targetPos, arrTargetPosition );
         pAgent->corridor.reset( listPath[0], arrPathPosition );
         pAgent->corridor.setCorridor( arrPathTarget, listPath.data(), static_cast<int32>( pathCount ) );
+        if ( targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
+        {
+            // 기록 쪽 줄의 탐색과 같은 끝점(`dtCrowd` 가 줄에 넣는 인자 그대로)으로 다시 줄을 선다. 두 쪽 모두 다음 갱신 첫머리(`flushPathQueue`)에서 끝난다.
+            // 줄이 차면 Detour 처럼 줄을 기다린다.
+            dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
+            pAgent->targetPathqRef  = pPathQueue->request( pAgent->corridor.getLastPoly(), pAgent->targetRef, pAgent->corridor.getTarget(), pAgent->targetPos,
+                                                           _pCrowd->getFilter( pAgent->params.queryFilterType ) );
+            if ( pAgent->targetPathqRef == DT_PATHQ_INVALID )
+                pAgent->targetState = DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
+        }
         if ( boundaryPoly != 0 )
             pAgent->boundary.update( static_cast<dtPolyRef>( boundaryPoly ), arrBoundaryCenter, pAgent->params.collisionQueryRange, _pQuery, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
         else
