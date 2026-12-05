@@ -14,6 +14,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <thread>
+#include <type_traits>
 
 using namespace sw;
 
@@ -138,14 +139,14 @@ SW_TEST_CASE( TelemetrySubsystemTest, UploadDoesNotBlockRecordOrFrame )
     fixture._service.setUploader( uploader );
 
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
-    fixture._service.update( 0.5f ); // 줄을 쓰고 지난 실행의 닫힌 파일을 올린다 — 업로더에서 막힌다
+    fixture._service.update( RealSeconds{ 0.5f } ); // 줄을 쓰고 지난 실행의 닫힌 파일을 올린다 — 업로더에서 막힌다
     SW_REQUIRE_TRUE( uploader.waitUntilEntered() );
     SW_EXPECT_TRUE( uploader.getUploadThread() != std::this_thread::get_id() );
 
     // 올리기가 막힌 동안 게임 스레드의 일은 모두 돌아온다(전에는 같은 잠금에서 HTTP 시한만큼 기다렸다).
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
-    fixture._service.update( 0.5f );
-    fixture._service.recordFrame( "scene", 0.016f );
+    fixture._service.update( RealSeconds{ 0.5f } );
+    fixture._service.recordFrame( "scene", RealSeconds{ 0.016f } );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._recorded );
     SW_EXPECT_EQUAL( uint32{ 0 }, fixture._service.getStats()._uploadedFiles );
 
@@ -162,7 +163,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, UploadDoesNotBlockRecordOrFrame )
 
     // 뗀 뒤에는 기본 업로더(보내지 않는다)로 간다 — 뗀 업로더는 다시 불리지 않는다.
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
-    fixture._service.update( 0.5f );
+    fixture._service.update( RealSeconds{ 0.5f } );
     fixture._service.flush();
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getCallCount() );
     fixture._service.shutdown();
@@ -182,17 +183,17 @@ SW_TEST_CASE( TelemetrySubsystemTest, FailedUploadBacksOff )
     fixture._service.flush(); // 첫 실패: 0 ~ 10 초 물러선다(시각 0 에 한 번만 넘긴다. 첫 지터가 0 이어도 다시 보내지 않는다)
     SW_EXPECT_EQUAL( uint32{ 1 }, uploader.getCallCount() );
 
-    fixture._service.update( 100.0f ); // 첫 물러서기를 넘는다 — 둘째 실패, 5 ~ 10 초 물러선다
+    fixture._service.update( RealSeconds{ 100.0f } ); // 첫 물러서기를 넘는다 — 둘째 실패, 5 ~ 10 초 물러선다
     fixture._service.flush();
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getCallCount() );
 
-    fixture._service.update( 1.0f ); // 아직 물러서는 중 — 보내지 않는다
+    fixture._service.update( RealSeconds{ 1.0f } ); // 아직 물러서는 중 — 보내지 않는다
     fixture._service.flush();
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getCallCount() );
     SW_EXPECT_TRUE( FileUtil::exists( fixture._leftoverFile ) );
 
     uploader.setResult( TelemetryUploadResult::Sent );
-    fixture._service.update( 10.0f ); // 물러서기가 끝났다 — 다시 보내 받아들여진다
+    fixture._service.update( RealSeconds{ 10.0f } ); // 물러서기가 끝났다 — 다시 보내 받아들여진다
     fixture._service.flush();
     SW_EXPECT_EQUAL( uint32{ 3 }, uploader.getCallCount() );
     SW_EXPECT_EQUAL( uint32{ 1 }, fixture._service.getStats()._uploadedFiles );
@@ -237,7 +238,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentStopsQueuedUploads )
     fixture._service.setUploader( uploader );
 
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
-    fixture._service.update( 0.5f ); // 첫 파일을 올리다 막힌다
+    fixture._service.update( RealSeconds{ 0.5f } ); // 첫 파일을 올리다 막힌다
     SW_REQUIRE_TRUE( uploader.waitUntilEntered() );
     fixture._service.setConsent( false );
     uploader.open(); // 첫 올리기가 끝나고 워커가 둘째 파일로 넘어간다
@@ -248,6 +249,28 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentStopsQueuedUploads )
     vector<AbsolutePath> listSpool;
     fixture._service.collectSpoolFiles( listSpool );
     SW_EXPECT_TRUE( listSpool.empty() );
+    fixture._service.releaseUploader( uploader );
+    fixture._service.shutdown();
+}
+
+/**
+ * @brief [TelemetrySubsystemTest] 세션 시계 · flush · 프레임 기록은 실제 시간만 받는다. 게임 시간(정지면 0)이나 맨 float 를 넘기면 컴파일되지 않는다
+ * @details 음성 대조: `update` · `recordFrame` 이 float32 를 받으면 아래 단언이 진다. 그때는 일시정지 동안 flush · 올리기가 멈추고 배속에서 성능 요약이 틀렸다.
+ */
+SW_TEST_CASE( TelemetrySubsystemTest, ClocksTakeRealTimeOnly )
+{
+    static_assert( std::is_invocable_v<decltype( &TelemetrySubsystem::update ), TelemetrySubsystem&, RealSeconds>, "update takes real time" );
+    static_assert( std::is_invocable_v<decltype( &TelemetrySubsystem::update ), TelemetrySubsystem&, GameSeconds> == false, "game time must not reach the session clock" );
+    static_assert( std::is_invocable_v<decltype( &TelemetrySubsystem::update ), TelemetrySubsystem&, float32> == false, "a bare float has no clock" );
+    static_assert( std::is_invocable_v<decltype( &TelemetrySubsystem::recordFrame ), TelemetrySubsystem&, string_view, GameSeconds> == false, "frame stats are real time" );
+
+    TelemetrySubsystemTest   fixture;
+    LatchedTelemetryUploader uploader;
+    uploader.open();
+    fixture._service.setUploader( uploader );
+    fixture._service.update( RealSeconds{ 0.5f } ); // flushSeconds 0 — 실제 시간이 흐르면 넘겨 지난 파일을 올린다
+    fixture._service.flush();
+    SW_EXPECT_EQUAL( uint32{ 1 }, uploader.getCallCount() );
     fixture._service.releaseUploader( uploader );
     fixture._service.shutdown();
 }

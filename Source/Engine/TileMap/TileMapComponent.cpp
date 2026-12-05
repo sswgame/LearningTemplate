@@ -57,7 +57,7 @@ namespace sw
         , _pLastOwnerRoot{ nullptr }
         , _lastOwnerVersion{ 0 }
         , _tileSetReload{}
-        , _elapsedSeconds{ 0.0f }
+        , _animationElapsed{}
         , _bLoaded{ SW_FALSE }
         , _bChunkBuildQueued{ SW_FALSE }
         , _bCollisionDirty{ SW_FALSE }
@@ -146,7 +146,7 @@ namespace sw
         }
         if ( _listChunkBatch.empty() )
             return;
-        _elapsedSeconds += context.getDeltaTime().count();
+        _animationElapsed += Duration::fromSeconds( context.getDeltaTime().count() );
         if ( bOwnerMoved )
         {
             for ( int32 chunkIndex = 0; chunkIndex < _chunkGrid.getChunkCount(); ++chunkIndex )
@@ -445,7 +445,7 @@ namespace sw
     optional<int32> TileMapComponent::getDisplayedCell( int32 x, int32 y ) const
     {
         const TileVisual* pVisual = getTileSet().resolveVisual( _listBrushIndex, _map._width, _map._height, x, y );
-        return ( pVisual != nullptr ) ? pVisual->computeCellAt( _elapsedSeconds ) : nullopt;
+        return ( pVisual != nullptr ) ? pVisual->computeCellAt( _animationElapsed ) : nullopt;
     }
 
     float3 TileMapComponent::computeCellCenter( int32 x, int32 y ) const
@@ -548,7 +548,7 @@ namespace sw
         const float32  size = getTileSet().getTileSize();
         const float3   local{ ( static_cast<float32>( x ) + 0.5f ) * size, -( static_cast<float32>( y ) + 0.5f ) * size, 0.0f };
         const float4x4 world = SpriteInstanceBatch::makeQuadWorld( local, size, size ) * _lastOwnerWorld;
-        const float4   uv    = getTileSet().computeCellUVRect( pVisual->computeCellAt( _elapsedSeconds ).value() ); // 읽은 타일셋의 모습은 셀이 있다(collectIssues)
+        const float4   uv    = getTileSet().computeCellUVRect( pVisual->computeCellAt( _animationElapsed ).value() ); // 읽은 타일셋의 모습은 셀이 있다(collectIssues)
         pBatch->setEntry( entry, world, uv, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
     }
 

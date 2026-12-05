@@ -1,6 +1,7 @@
 // TileSetTest — 타일셋(.tileset.xml): 규칙 타일의 이웃 해석 · 애니메이션 타일 · 맵의 타일 레이어 왕복 · 읽기 오류. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
@@ -34,9 +35,34 @@ namespace
                                        float32 seconds )
     {
         const sw::TileVisual* pVisual = tileSet.resolveVisual( listBrushIndex, width, height, x, y );
-        return ( pVisual != nullptr ) ? pVisual->computeCellAt( seconds ) : sw::nullopt;
+        return ( pVisual != nullptr ) ? pVisual->computeCellAt( sw::Duration::fromSeconds( seconds ) ) : sw::nullopt;
     }
 } // namespace
+
+/**
+ * @brief [TileSetTest] fps 는 상한(`TileVisual::kMaxFramesPerSecond`) 안만 읽고, 오래 돈 시각에서도 프레임 번호가 정확하다
+ * @details 음성 대조: 상한이 `kMaxFloat` 면 큰 fps 를 받고 시각 × fps 가 inf 가 되어 정수 캐스트가 미정의다. 시각이 float32 누적이면 10 만 초 뒤 0.25 초 경계가 밀린다.
+ */
+SW_TEST_CASE( TileSetTest, AnimationFrameRateIsCappedAndLongPlayStaysOnFrame )
+{
+    sw::TileSetAsset tooFast;
+    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
+    SW_EXPECT_FALSE( tooFast.loadFromDetachedText( "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
+                                                   "  <Tile name=\"water\" frames=\"12 13\" fps=\"1e30\"/>"
+                                                   "</TileSet>",
+                                                   "<test>" ) );
+
+    sw::TileVisual visual;
+    visual._listFrameCell   = { 12, 13, 14, 15 };
+    visual._framesPerSecond = 1.0e30f; // 코드로 채운 모습도 상한에서 자른다
+    SW_EXPECT_TRUE( visual.computeCellAt( sw::Duration::fromSeconds( 100000 ) ).has_value() );
+
+    visual._framesPerSecond = 4.0f;
+    sw::Duration elapsed    = sw::Duration::fromSeconds( 100000 );
+    elapsed += sw::Duration::fromMilliseconds( 250 );
+    SW_EXPECT_EQUAL( 13, visual.computeCellAt( elapsed ) );
+    SW_EXPECT_EQUAL( 12, visual.computeCellAt( elapsed - sw::Duration::fromNanoseconds( 1 ) ) );
+}
 
 /**
  * @brief [TileSetTest] 규칙 타일은 이웃에 따라 첫 번째로 맞는 규칙의 모습을 고르고, 이웃을 칠하면 모습이 따라 바뀐다

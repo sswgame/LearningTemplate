@@ -185,7 +185,7 @@ namespace sw
         const SceneComponent*                                _pLastOwnerRoot;   ///< `_lastOwnerWorld` 를 읽은 장면 컴포넌트(비교만 한다 — 번호는 같은 칸끼리만 견준다)
         SW_TRANSIENT uint32                                  _lastOwnerVersion; ///< 그때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
         SW_TRANSIENT AssetReloadWatch<TileSetAsset> _tileSetReload;             ///< 타일셋을 받을 때의 타일셋 캐시 다시 읽기 횟수(바뀌면 새 객체를 받아 다시 짓는다)
-        SW_TRANSIENT float32                        _elapsedSeconds;            ///< 애니메이션 시각
+        SW_TRANSIENT Duration                       _animationElapsed;          ///< 애니메이션 재생 시각. 정수 나노초라 오래 돌아도 프레임 경계가 밀리지 않는다
         SW_TRANSIENT uint8                          _bLoaded;                   ///< 맵 · 타일셋을 읽었는가
         SW_TRANSIENT uint8                          _bChunkBuildQueued;         ///< 빈 청크에 칠해 배치를 틱 뒤에 만들기로 했는가
         SW_TRANSIENT uint8                          _bCollisionDirty;           ///< 표시된 청크가 있는가(`flushCollision`)

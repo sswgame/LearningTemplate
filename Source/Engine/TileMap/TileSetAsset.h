@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class Duration;
     class ValidationContext;
     class Texture2D;
     class XMLDocument;
@@ -32,13 +33,16 @@ namespace sw
      */
     struct TileVisual
     {
+        /** @brief 읽기가 받는 fps 상한입니다. 화면 주사율보다 빠른 넘김은 보이지 않고, 상한이 있어야 프레임 번호(시각 × fps)가 정수 범위 안에 남는다. */
+        static constexpr float32 kMaxFramesPerSecond = 120.0f;
+
         vector<int32> _listFrameCell; ///< 아틀라스 셀 번호입니다(행 우선, 0 = 왼쪽 위). 하나면 정지 타일입니다.
         float32       _framesPerSecond{ 0.0f };
 
         /** @brief 애니메이션이면 true 를 반환합니다(셀이 둘 이상이고 속도가 0 보다 큽니다). */
         bool isAnimated() const { return _listFrameCell.size() > 1 && _framesPerSecond > 0.0f; }
-        /** @brief 시각 @p seconds 에 보일 아틀라스 셀을 반환합니다. 셀이 없으면(읽기가 거절하는 고치는 중의 모습) 비어 있습니다. */
-        SW_API optional<int32> computeCellAt( float32 seconds ) const;
+        /** @brief 재생 시각 @p elapsed 에 보일 아틀라스 셀을 반환합니다. 셀이 없으면(읽기가 거절하는 고치는 중의 모습) 비어 있습니다. */
+        SW_API optional<int32> computeCellAt( Duration elapsed ) const;
     };
 } // namespace sw
 
