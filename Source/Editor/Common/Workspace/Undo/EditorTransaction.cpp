@@ -183,10 +183,20 @@ namespace sw::editor
     void EditorTransaction::recordModify( GameObject* pObject, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                           string_view label )
     {
-        if ( pObject == nullptr || pObject->isTransient() || before._xml == after._xml )
+        if ( pObject == nullptr || pObject->isTransient() )
+            return;
+        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObject );
+        if ( before.isCaptured() == false || after.isCaptured() == false )
+        {
+            // 찍기가 실패했다(`ObjectSnapshot::captureSnapshot` 이 까닭을 오류로 남겼다). 빈 두 글을 "바뀐 것 없음" 으로 보면 편집이 미저장에서도 빠진다.
+            // 되돌리기는 남기지 못해도 메인 씬 편집은 다음 저장까지 미저장이다. 미리보기 씬은 그 창이 문서를 든다.
+            if ( pPreviewScope == nullptr )
+                EditorTransaction::markActiveSceneUnsaved();
+            return;
+        }
+        if ( before._xml == after._xml )
             return;
 
-        const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObject );
         if ( pPreviewScope != nullptr )
         {
             // 창의 스택에 남긴다 — 메인 씬은 dirty 가 아니다. 명령은 기록할 때의 씬 키를 기억해 활성 씬이 바뀌어도 그 미리보기 씬에서 되돌린다(`ObjectSnapshot`).

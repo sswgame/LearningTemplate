@@ -57,7 +57,8 @@ namespace sw::editor
         static void cancelTransaction();
 
         /**
-         * @brief 오브젝트 하나의 수정 전후 상태를 Undo/Redo 에 기록합니다. 전후 XML 이 같으면 기록하지 않습니다.
+         * @brief 오브젝트 하나의 수정 전후 상태를 Undo/Redo 에 기록합니다. 전후 XML 이 같으면 기록하지 않습니다. 한쪽이라도 찍지 못했으면(`ObjectSnapshot::isCaptured`)
+         *        기록하지 않고 메인 씬을 미저장으로 표시합니다.
          * @details 실행 중에 세운 파생 오브젝트(`GameObject::isTransient` — 미리보기 기즈모 대리 · 외형 부품)는 기록하지 않는다. 세운 쪽이 자기 데이터에서 다시 놓으므로
          *          그 데이터의 편집이 되돌리기 단계다(언리얼 `RF_Transient` 오브젝트가 트랜잭션에 들지 않는 것과 같다).
          */

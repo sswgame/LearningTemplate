@@ -31,8 +31,10 @@ namespace sw
         ObjectIdentity _identity;
 
         // 오브젝트 편집을 `CommandStack` 의 데이터 명령으로 만듭니다(UE `FTransaction` 의 오브젝트 레코드 자리).
-        /** @brief 지금 상태(런타임 id 포함)를 찍습니다. nullptr 이면 빈 스냅샷입니다. */
+        /** @brief 지금 상태(런타임 id 포함)를 찍습니다. nullptr 이거나 저장에 실패하면 빈 스냅샷입니다(`isCaptured` 가 false). */
         static ObjectSnapshot captureSnapshot( const GameObject* pObject );
+        /** @brief 상태를 찍었으면 true 입니다. 오브젝트의 XML 은 비지 않으므로 빈 글이 곧 찍지 못한 스냅샷이다(두 빈 스냅샷을 "같다" 로 비교하지 않게 묻는다). */
+        [[nodiscard]] bool isCaptured() const { return _xml.empty() == false; }
 
         /** @brief 오브젝트 @p object 의 수정 전후 상태를 오가는 명령을 만듭니다. undo 는 @p before, redo 는 @p after 를 다시 읽습니다. */
         static CommandStack::Command makeModify( SceneSubsystem& sceneManager, const GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after,
