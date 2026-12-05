@@ -261,7 +261,8 @@ namespace sw
 
     bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
     {
-        if ( prop._bRuntimeState == SW_FALSE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
+        // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 Transient 만 빼고 실린다(`StateIOReflected` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
+        if ( prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
             return false;
         const string& leafType = prop._bIsContainer == SW_TRUE ? prop._elementTypeName : prop._typeName;
         return _session._typeNameMap.findTraits( leafType ) == nullptr;
