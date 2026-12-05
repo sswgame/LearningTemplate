@@ -334,8 +334,8 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
     SW_EXPECT_TRUE( damagedCount > 0 );
     SW_EXPECT_TRUE( match._world.getMinerals( 0 ) != 600 );
     SW_EXPECT_TRUE( 0 < exploredCount && exploredCount < kMapSize * kMapSize );
-    // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 962e297a37 — 땅 유닛의 새 경로가 요청한 걸음 끝에 붙는다).
-    SW_EXPECT_EQUAL( 8708104897650782380ull, digestMatch( match ) );
+    // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 3b89bcdbd0 — 요약의 판 시각이 float 초에서 걸음 수로 바뀌었다).
+    SW_EXPECT_EQUAL( 7796509231464141154ull, digestMatch( match ) );
 }
 
 /**

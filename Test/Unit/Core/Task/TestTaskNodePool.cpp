@@ -238,14 +238,19 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     constexpr uint32 kNodeCount   = 256;
     constexpr uint32 kThreadCount = 4;
     constexpr int32  kRounds      = 50;
+    int32            missingNodeCount = 0; // 떼기 · 지우기의 횟수는 새니타이저가 본다. 여기서는 바퀴마다 노드를 모두 받았는지만 센다
     for ( int32 round = 0; round < kRounds; ++round )
     {
         unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
         vector<TaskNode*>        listNode;
         for ( uint32 index = 0; index < kNodeCount; ++index )
         {
-            listNode.push_back( pPool->allocate() );
+            TaskNode* const pNode = pPool->allocate();
+            missingNodeCount += pNode == nullptr ? 1 : 0;
+            listNode.push_back( pNode );
         }
+        if ( missingNodeCount != 0 )
+            break; // null 노드를 놓으면 아래 스레드가 죽는다
 
         atomic<bool>   bGo{ false };
         vector<thread> listWorker;
@@ -273,6 +278,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
         if ( bNoneLeft )
             sw_delete( pDetached ); // 뗄 때 이미 모두 돌아왔다
     }
+    SW_EXPECT_EQUAL( 0, missingNodeCount );
 }
 
 /**

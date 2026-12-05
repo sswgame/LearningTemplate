@@ -483,6 +483,7 @@ SW_TEST_CASE( ConditionExprTest, GameplayContextRefusesASlotPastTheTable )
     SW_EXPECT_TRUE( context.find<OverflowTestSlot<GameplayContext::kMaxSlot - 1>>() == &values );
     {
         const test::ScopedAssertCapture capture;
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // setRaw 의 SW_ENSURE 는 모든 구성에서 단언 로그를 남긴다
         context.set<OverflowTestSlot<GameplayContext::kMaxSlot>>( &values );
         SW_EXPECT_EQUAL( test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
     }

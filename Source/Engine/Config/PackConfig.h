@@ -124,9 +124,9 @@ namespace sw
         /**
          * @brief 팩 파일 하나의 크기 한도입니다. 나누기는 항목마다 섹터로 올린 크기와 색인 줄로 어림해 몫을 고르고(`PackCooker::estimateEntryPackBytes`), 쓰기 끝에 실제 크기가 넘으면 오류다.
          * @details 형식의 한계가 아니다 — 페이로드 오프셋은 56 비트(`PackFileEntryOnDisk::kMaxDataOffset`)이고 32 비트 칸은 항목 하나의 크기(1 GiB 한도)뿐이다.
-         *          상한 4 GiB − 1 은 FAT32 볼륨(SD 카드 · 외장 저장소)의 파일 크기 상한이다.
+         *          상한은 FAT32 볼륨(SD 카드 · 외장 저장소)의 파일 크기 상한 4 GiB − 1 아래에서 float32 로 정확히 적히는 가장 큰 값(2^32 − 256)이다 — 범위 항은 float32 로 저장된다.
          */
-        PROPERTY( Required, Min = 65536, Max = 4294967295 )
+        PROPERTY( Required, Min = 65536, Max = 4294967040 )
         uint64 _maxPackBytes{ 0 };
 
         PROPERTY( Required )

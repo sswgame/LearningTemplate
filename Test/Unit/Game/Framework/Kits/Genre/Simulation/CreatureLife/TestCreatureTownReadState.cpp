@@ -301,7 +301,7 @@ SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "CreatureLifeCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-    SW_EXPECT_LOG( "XMLCatalog.NoEntries" ); // 규칙만 빠진 카탈로그는 항목도 없다 — 읽기가 함께 알린다
+    // 빠진 필수 섹션이 이미 까닭을 말하므로 항목이 없어도 빈 표 경고(XMLCatalog.NoEntries)는 내지 않는다(XMLCatalogLoader::finishRoot)
     sw::CreatureLifeCatalog bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CreatureLifeCatalog><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
     sw::CreatureLifeCatalog partial;

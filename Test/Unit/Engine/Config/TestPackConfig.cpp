@@ -44,6 +44,7 @@ SW_TEST_CASE( PackConfigTest, BlockSizeMustBeAPowerOfTwo )
 SW_TEST_CASE( PackConfigTest, WriteWindowAndLevelHaveAnUpperBound )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" ); // 안쪽 칸이 범위 밖이면 바깥 칸 `_compression` 이 통째로 읽지 못한 값으로 남는다
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_writeWindowBytes", uint64{ 1 } << 40 ), "huge window" ).has_value() );
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<PackConfig>( makePackConfigJSON( "_level", 23 ), "level 23" ).has_value() );
 }

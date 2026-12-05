@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Content/Pack/PackChunkLoader.h"
@@ -7,6 +8,7 @@
 #include "Engine/Content/Pack/PackManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/Pack/PackTestUtil.h"
 
 // 청크 받기는 시한과 재시도 횟수로 묶인다. 콜백을 끝내 부르지 않는 받기가 씬 열기를 영원히 Pending 으로 두지 않는다.
 
@@ -39,11 +41,17 @@ namespace
 SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
 {
     PackFolderScan scan;
-    scan._packsFolder = test::makeScratchPath( "ChunkLoaderPacks" ); // 팩 파일은 없다. 모든 청크를 받아야 한다
+    scan._packsFolder             = test::makeScratchPath( "ChunkLoaderPacks" ); // 기동 팩 하나만 있다. 청크 팩은 모두 받아야 한다
+    const AbsolutePath enginePack = scan._packsFolder.join( "engine.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( scan._packsFolder ).has_value() );
+    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( enginePack, "engine", {
+                                                                            { "data/a.txt", "a" }
+    } ) );
+    scan._listFile.push_back( enginePack );
     SW_REQUIRE_TRUE( scan._chunkManifest.addChunk( PackChunkFiles{ "game_a.scene_one", { "game_a.scene_one.0.pack" } }, "test" ) );
     SW_REQUIRE_TRUE( scan._chunkManifest.addScene( PackSceneEntry{ "game/a/maps/one.scene.xml", { "game_a.scene_one" } }, "test" ) );
     PackManager packs;
-    SW_EXPECT_FALSE( packs.mountPackFolder( scan ) ); // 기동 팩이 없다. 청크 목록 · 팩 폴더만 받는다
+    SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() ); // 청크 목록 · 팩 폴더는 마운트가 성공해야 받는다
 
     ManualClock     clock{ MonotonicMilliseconds{ 1000 } };
     uint32          fetchCount = 0;

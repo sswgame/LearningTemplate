@@ -67,7 +67,7 @@ namespace
     };
 } // namespace
 
-/** @brief [AdventureCampaignTest] 지역 표: 경계 · 자리 · 전투를 읽고, 자리로 지역을 찾는다. 겹치거나 자리가 경계 밖인 지역은 넣지 않는다 */
+/** @brief [AdventureCampaignTest] 지역 표: 경계 · 자리 · 전투를 읽고, 자리로 지역을 찾는다. 겹치거나 자리가 경계 밖인 지역이 있으면 표를 거절한다 */
 SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
 {
     AdventureRegionCatalog regions;
@@ -81,20 +81,21 @@ SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
     SW_EXPECT_TRUE( regions.findAt( float2{ 40.0f, 0.0f } ) == nullptr );
     SW_EXPECT_TRUE( regions.find( hashed_string( "hearth" ) )->_listStartQuest.size() == 1 );
 
+    // 틀린 지역이 하나라도 있으면 표 전체가 로드 실패다. 맞는 앞 지역 a 도 남지 않는다
     AdventureRegionCatalog overlapping;
     SW_EXPECT_LOG( "Adventure.RegionOverlap" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
-    SW_EXPECT_TRUE( overlapping.loadFromDetachedText( R"(<AdventureRegionCatalog>
+    SW_EXPECT_FALSE( overlapping.loadFromDetachedText( R"(<AdventureRegionCatalog>
       <Region id="a" min="0,0" max="10,10" respawn="1,1" visitedFlag="adventureTest.visited.hearth"/>
       <Region id="b" min="5,5" max="20,20" respawn="15,15" visitedFlag="adventureTest.visited.ridge"/>
     </AdventureRegionCatalog>)",
-                                                      "AdventureCampaignTest" ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, overlapping.getCount() );
+                                                       "AdventureCampaignTest" ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, overlapping.getCount() );
 
     AdventureRegionCatalog outside;
     SW_EXPECT_LOG( "Adventure.RegionPointOutside" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
-    // 하나도 못 읽은 표는 실패다 — 틀린 원소의 오류가 까닭을 말했으므로 빈 표 경고(XMLCatalog.NoEntries)는 따로 내지 않는다(XMLCatalogLoader::finishRoot)
+    // 틀린 원소의 오류가 까닭을 말했으므로 빈 표 경고(XMLCatalog.NoEntries)는 따로 내지 않는다(XMLCatalogLoader::finishRoot)
     SW_EXPECT_FALSE( outside.loadFromDetachedText( R"(<AdventureRegionCatalog><Region id="a" min="0,0" max="10,10" respawn="1,1" visitedFlag="adventureTest.visited.hearth"><Camp id="c" at="50,50"/></Region></AdventureRegionCatalog>)",
                                                    "AdventureCampaignTest" ) );
 }

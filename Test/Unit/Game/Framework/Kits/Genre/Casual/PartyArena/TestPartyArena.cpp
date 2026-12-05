@@ -802,13 +802,15 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
     SW_EXPECT_NEAR( 1.0f, empty.getSpawnTimer(), kPartyTolerance );
 
     PartyItemSpawner weightless;
-    SW_REQUIRE_TRUE( weightless.addEntry( hashed_string( "none" ), 0.0f ).has_value() );
+    // "none" 철자는 빈 이름(언리얼 NAME_None)이라 id 없는 항목으로 거절된다(GameCatalog::tryAdd)
+    SW_EXPECT_FALSE( weightless.addEntry( hashed_string( "none" ), 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( weightless.addEntry( hashed_string( "zero" ), 0.0f ).has_value() );
     SW_REQUIRE_TRUE( weightless.initialize( settings, 7u ) );
     weightless.update( GameSeconds{ 1.0f } );
     SW_EXPECT_TRUE( weightless.getInstances().empty() );
 
     PartyItemSpawner weighted;
-    SW_REQUIRE_TRUE( weighted.addEntry( hashed_string( "none" ), 0.0f ).has_value() );
+    SW_REQUIRE_TRUE( weighted.addEntry( hashed_string( "zero" ), 0.0f ).has_value() );
     SW_REQUIRE_TRUE( weighted.addEntry( hashed_string( "some" ), 1.0f ).has_value() );
     SW_REQUIRE_TRUE( weighted.initialize( settings, 7u ) );
     for ( int32 index = 0; index < 10; ++index )
@@ -928,7 +930,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRefusesBrokenSettings )
 }
 
 /**
- * @brief [PartyArenaTest] 스포너 XML: 규칙과 나오는 아이템 · 가중치를 읽고, 틀린 원소만 버린다(옛 `<Item>` 줄 포함). 겹친 아이템은 앞 줄을 지키고, 루트가 틀리면 파일을 읽지 않는다.
+ * @brief [PartyArenaTest] 스포너 XML: 규칙과 나오는 아이템 · 가중치를 읽는다. 겹친 아이템 · 범위 밖 가중치 · 모르는 원소(옛 `<Item>` 줄 포함)가 하나라도 있거나 루트가 틀리면 파일째 거절한다.
  *        결함: 겹친 id 가 덮어썼고 틀린 루트에도 성공했다
  */
 SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
@@ -941,19 +943,28 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
     PartyItemSpawner spawner;
     SW_REQUIRE_TRUE( spawner.loadFromDetachedText( R"(<PartyItems minIntervalSeconds="2" maxIntervalSeconds="3" lifetimeSeconds="4" radius="5" height="6" maxActive="7">
   <Spawn item="anvil" weight="2"/>
+  <Spawn item="spring" weight="1"/>
+</PartyItems>)",
+                                                   "PartyArenaTest" ) );
+    SW_EXPECT_TRUE( spawner.getSettings()._minIntervalSeconds == Duration::fromSeconds( 2 ) );
+    SW_EXPECT_EQUAL( 7, spawner.getSettings()._maxActive );
+    SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getEntries().size() );
+    SW_EXPECT_TRUE( spawner.hasItem( hashed_string( "anvil" ) ) );
+    SW_EXPECT_NEAR( 2.0f, spawner.getEntries()[0]._weight, kPartyTolerance );
+
+    // 틀린 줄마다 까닭을 알리고 파일째 거절한다. 실패한 읽기는 앞 내용(규칙 · 아이템)을 그대로 둔다
+    SW_EXPECT_FALSE( spawner.loadFromDetachedText( R"(<PartyItems minIntervalSeconds="1" maxIntervalSeconds="3" maxActive="9">
+  <Spawn item="anvil" weight="2"/>
   <Spawn item="anvil" weight="9"/>
   <Spawn item="bad" weight="-1"/>
   <Item id="spring" effect="SuperBounce"/>
   <Thing id="x"/>
 </PartyItems>)",
-                                                   "PartyArenaTest" ) );
-    SW_EXPECT_TRUE( spawner.getSettings()._minIntervalSeconds == Duration::fromSeconds( 2 ) );
+                                                    "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 7, spawner.getSettings()._maxActive );
-    SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getEntries().size() );
-    SW_EXPECT_TRUE( spawner.hasItem( hashed_string( "anvil" ) ) );
-    SW_EXPECT_NEAR( 2.0f, spawner.getEntries()[0]._weight, kPartyTolerance );
+    SW_EXPECT_EQUAL( size_t( 2 ), spawner.getEntries().size() );
+    SW_EXPECT_TRUE( spawner.hasItem( hashed_string( "spring" ) ) );
     SW_EXPECT_FALSE( spawner.hasItem( hashed_string( "bad" ) ) );
-    SW_EXPECT_FALSE( spawner.hasItem( hashed_string( "spring" ) ) );
 
     PartyItemSpawner none;
     SW_EXPECT_FALSE( none.loadFromDetachedText( R"(<PartyItems/>)", "PartyArenaTest" ) );
@@ -1078,7 +1089,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PartyRoundSeries series;
-    SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" timeLimitSeconds="60" scoreLimit="5"/><Round id="b"/><Round id="bad" timeLimitSeconds="-1"/><Thing/></PartySeries>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" timeLimitSeconds="60" scoreLimit="5"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
     SW_REQUIRE_EQUAL( size_t( 2 ), series.getPlacementPoints().size() );
     SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
@@ -1086,6 +1097,8 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_TRUE( series.getRounds()[0]._timeLimitSeconds == Duration::fromSeconds( 60 ) );
     SW_EXPECT_EQUAL( 5, series.getRounds()[0]._scoreLimit );
 
+    // 틀린 라운드 하나 · 모르는 원소 하나도 파일째 거절한다(맞는 라운드 c 도 들어가지 않는다)
+    SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3"><Round id="c"/><Round id="bad" timeLimitSeconds="-1"/><Thing/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="abc"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="0"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="1,x"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
