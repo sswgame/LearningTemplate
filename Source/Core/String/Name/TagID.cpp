@@ -91,7 +91,11 @@ namespace sw
         const hashed_string      internedName{ string_view( fullName ) };
         const uint64             id = TagRegistryInternal::hashName( fullName );
         UniqueLock<shared_mutex> lock{ TagRegistryInternal::s_mutex };
-        const expected<void>     assigned = pIndex->assign( fullName, id, TagRegistryInternal::Node{ internedName.c_str(), parent._id } );
+        // 같은 태그를 두 표(팩)가 선언해도 된다(공용 뿌리 `State` 따위). 철자가 다르면 어느 쪽이 맞는지 모르므로 오류다.
+        const TagRegistryInternal::Node* pExisting = pIndex->find( id );
+        if ( pExisting != nullptr && string_view( pExisting->_pName ) != string_view( fullName ) )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "the tag is already declared with another spelling", fullName } );
+        const expected<void> assigned = pIndex->assign( fullName, id, TagRegistryInternal::Node{ internedName.c_str(), parent._id } );
         if ( assigned.has_value() == false )
             return unexpected( assigned.error() );
         return TagID{ id, internedName.c_str() };
@@ -115,7 +119,7 @@ namespace sw
         const optional<TagID> tag = find( name );
         if ( tag.has_value() )
             return *tag;
-        SW_LOG_ERROR_ID( "TagRegistry.Undeclared", "%#: tag '%#' is not declared in the tag table (engine/data/tags.xml) - declare it there or fix the spelling", sourceName, name );
+        SW_LOG_ERROR_ID( "TagRegistry.Undeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml) - declare it there or fix the spelling", sourceName, name );
         return unexpected( Error{ ErrorKind::NotFound, "the tag is not declared", name } );
     }
 
@@ -123,7 +127,7 @@ namespace sw
     {
         const optional<TagID> tag = find( name );
         if ( tag.has_value() == false )
-            reportFatalError( "TagRegistry: the code names tag '%#' but the tag table (engine/data/tags.xml) does not declare it", name );
+            reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (<pack>/data/tags.xml) do not declare it", name );
         return *tag;
     }
 

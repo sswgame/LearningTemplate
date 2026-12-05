@@ -35,7 +35,7 @@ namespace sw
                     const optional<TagID> tag = TagRegistry::find( params._tag );
                     if ( tag.has_value() == false )
                     {
-                        context.addError( "AbilityCatalog.TagUndeclared", "<%# tag=\"%#\"> is not declared in the tag table (engine/data/tags.xml)", pChildName, params._tag.c_str() );
+                        context.addError( "AbilityCatalog.TagUndeclared", "<%# tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml)", pChildName, params._tag.c_str() );
                         continue;
                     }
                     outTags.addTag( *tag );
@@ -426,7 +426,7 @@ namespace sw
         const optional<TagID> cueTag = TagRegistry::find( params._tag );
         if ( cueTag.has_value() == false )
         {
-            context.addError( "AbilityCatalog.TagUndeclared", "<AbilityPresentation tag=\"%#\"> is not declared in the tag table (engine/data/tags.xml) - skipped", pTag );
+            context.addError( "AbilityCatalog.TagUndeclared", "<AbilityPresentation tag=\"%#\"> is not declared in the tag tables (<pack>/data/tags.xml) - skipped", pTag );
             return false;
         }
         outDef._cueTag       = *cueTag;

@@ -82,13 +82,15 @@ namespace sw
      */
     struct ConditionNameResolver
     {
-        const utf8*                  _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
-        const vector<hashed_string>* _pListDeclared{ nullptr }; ///< 받는 이름. 같은 조건의 명시 호출(`flag(x)`) 인자도 이 목록과 대조한다. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`)
+        using IsDeclaredFunction = bool ( * )( string_view name );
+
+        const utf8*        _pCondition{ nullptr };    ///< 그냥 이름을 인자로 받는 등록 조건. nullptr 이면 그냥 이름은 모두 오류다
+        IsDeclaredFunction _pfnIsDeclared{ nullptr }; ///< 받는 이름인가. 같은 조건의 명시 호출(`flag(x)`) 인자도 이것과 대조한다. nullptr 이면 부르는 쪽이 컴파일한 뒤 대조한다(`checkedByCaller`)
 
         /** @brief 그냥 이름을 받지 않습니다. 식은 호출과 인자 없는 등록 이름만 씁니다. */
         static ConditionNameResolver none() { return {}; }
-        /** @brief @p listDeclared 에 있는 이름만 조건 @p pCondition 이 읽습니다. 목록은 컴파일하는 동안 살아 있어야 합니다. */
-        static ConditionNameResolver declared( const utf8* pCondition, const vector<hashed_string>& listDeclared ) { return ConditionNameResolver{ pCondition, &listDeclared }; }
+        /** @brief @p pfnIsDeclared 가 받는 이름만 조건 @p pCondition 이 읽습니다. 게임 플래그는 `GameFlags::makeNameResolver`(팩의 플래그 표)다. */
+        static ConditionNameResolver declared( const utf8* pCondition, IsDeclaredFunction pfnIsDeclared ) { return ConditionNameResolver{ pCondition, pfnIsDeclared }; }
         /** @brief 그냥 이름을 모두 조건 @p pCondition 에 넘깁니다. 컴파일한 뒤 `forEachCall` 로 그 조건의 인자를 모두 대조하는 쪽만 씁니다(`AssetTags::compileTest`). */
         static ConditionNameResolver checkedByCaller( const utf8* pCondition ) { return ConditionNameResolver{ pCondition, nullptr }; }
     };

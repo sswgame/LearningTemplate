@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <utility>
@@ -67,7 +68,7 @@ namespace
   <Item id="board"><GridShape w="2" h="2"/></Item>
 </ItemCatalog>)";
 
-    constexpr const utf8* kSurvivalHorrorGraphXML = R"(<AreaGraph><Flags names="redOpen"/><Area id="hall"/><Area id="cellar"/><Area id="attic"/>
+    constexpr const utf8* kSurvivalHorrorGraphXML = R"(<AreaGraph><Area id="hall"/><Area id="cellar"/><Area id="attic"/>
   <Link from="hall" to="cellar" requires="redOpen"/></AreaGraph>)";
 
     constexpr float32 kHorrorTolerance = 1.0e-3f;
@@ -161,6 +162,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorRulesTest" ) );
+            sw::test::declareTestFlags( { "redOpen" } );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _box.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open() );
@@ -424,6 +426,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 SW_TEST_CASE( SurvivalHorrorTest, LockConditionGatesKey )
 {
     SurvivalHorrorCatalog catalog;
+    sw::test::declareTestFlags( { "powerOn" } );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<SurvivalHorrorCatalog><Lock id="door" key="keyRed" requires="flag(powerOn)" flag="doorOpen"/></SurvivalHorrorCatalog>)xml", "SurvivalHorrorTest" ) );
     const LockDef* pLock = catalog.findLock( "door" );
     SW_REQUIRE_TRUE( pLock != nullptr );

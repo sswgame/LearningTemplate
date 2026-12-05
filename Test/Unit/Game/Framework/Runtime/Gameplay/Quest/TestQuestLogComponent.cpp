@@ -48,6 +48,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
+    const TagID enemyTag = "Enemy.Wolf"_tag; // 쓰러뜨림 목표의 대상은 선언된 태그여야 카탈로그가 읽힌다
     QuestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
 
@@ -60,7 +61,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     GameObject*                pStranger   = manager.createGameObject( hashed_string( "Stranger" ) ); // 조종자 없는 몸(다른 플레이어 · AI 자리)
     GameObject*                pEnemy      = manager.createGameObject( hashed_string( "Enemy" ) );
     GameObject*                pAnimal     = manager.createGameObject( hashed_string( "Animal" ) );
-    pEnemy->addTag( "Enemy.Wolf"_tag );
+    pEnemy->addTag( enemyTag );
     pAnimal->addTag( "Animal.Deer"_tag );
     SW_REQUIRE_TRUE( pQuests->initialize( catalog ) == GameStateInitResult::Fresh );
     manager.beginPlay();
@@ -104,9 +105,21 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_EXPECT_TRUE( log.getStatus( hashed_string( "scare" ) ) == QuestStatus::Completed );
 }
 
+/** @brief [QuestLogComponentTest] 쓰러뜨림 목표의 대상은 태그 등록 표에 선언된 태그다 — 오타는 영영 세지 않는 목표가 아니라 카탈로그 읽기 오류다 */
+SW_TEST_CASE( QuestLogComponentTest, DefeatTargetMustBeADeclaredTag )
+{
+    SW_EXPECT_LOG( "QuestCatalog.DefeatTargetUndeclared" );
+    QuestCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                   "QuestLogComponentTest" ) );
+}
+
 /** @brief [QuestLogComponentTest] 카탈로그가 다시 읽히면 일지가 진행을 지킨 채 새 판에 묶인다 — 더한 퀘스트를 바로 받을 수 있다 */
 SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
 {
+    (void)"Enemy.Wolf"_tag;
     const test::ScopedScratchDomain domain;
     const string                    id           = test::ScopedScratchDomain::makeID( "reload.quest.xml" ).str();
     const auto                      writeCatalog = [&domain]( string_view xml )

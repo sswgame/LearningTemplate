@@ -53,7 +53,7 @@ namespace sw
                         outTags.addTag( *tag );
                         return;
                     }
-                    context.addError( "Interaction.TagUndeclared", "%#: tag '%#' is not declared in the tag table (engine/data/tags.xml)", context.getSourceLabel(), token );
+                    context.addError( "Interaction.TagUndeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", context.getSourceLabel(), token );
                     bValid = false;
                 } );
                 return bValid;

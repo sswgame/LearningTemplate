@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -78,6 +79,14 @@ namespace sw
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
+                // 쓰러뜨림은 대상의 태그로 센다 — 선언되지 않은 태그(오타)는 아무도 갖지 못해 목표가 영영 남는다. 읽기 오류로 막는다.
+                const bool bDefeat = objective._kind == hashed_string( QuestObjective::kDefeatKind );
+                if ( bDefeat && TagRegistry::find( objective._target.view() ).has_value() == false )
+                {
+                    context.addError( "QuestCatalog.DefeatTargetUndeclared", "quest '%#' stage '%#': Defeat target '%#' is not declared in the tag tables (<pack>/data/tags.xml)", pID,
+                                      stage._id.c_str(), objective._target.c_str() );
+                    bValid = false;
+                }
                 stage._listObjective.push_back( objective );
             }
             for ( XMLNode node = stageNode.findChild( "Branch" ); node; node = node.findNextSibling( "Branch" ) )

@@ -21,8 +21,8 @@
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
-| 조건식의 그냥 이름(호출 아닌 이름) 해석 | `ConditionNameResolver`(`none` · `declared`), 플래그 선언은 `GameFlags::makeNameResolver` + 데이터 `<Flags names>`(`GameFlagDeclaration`) | Engine/Behavior/ConditionExpr.h · Game/Framework/Runtime/Base/Condition/GameFlags.h | 기본 해석 조건(모든 이름을 `flag` 로 넘김) · 이름 머리글로 종류 가르기 |
-| 태그 이름 → `TagID`, 태그 계층(부모 판정) | `TagRegistry`(`find` · 데이터 이름은 `resolve` · 코드가 아는 태그는 `requireNative`, 계층은 `TagID::isSubtagOf` · `TagRegistry::getParent`), 선언은 `engine/data/tags.xml`(`TagTable`), 테스트 태그는 `Test/Framework/TestTags.h` | Core/String/Name/TagRegistry.h · Engine/Object/Component/TagTable.h | 이름 해시로 `TagID` 짓기 · 점 접두로 부모 가르기 · 데이터 태그 칸을 `hashed_string` 으로 두기 |
+| 조건식의 그냥 이름(호출 아닌 이름) 해석 · 게임 플래그 선언 | `ConditionNameResolver`(`none` · `declared`), 게임 플래그는 `GameFlags::makeNameResolver` — 팩마다 `<팩>/data/flags.xml`(`FlagTable` → `FlagRegistry`) | Engine/Behavior/ConditionExpr.h · Game/Framework/Runtime/Base/Condition/GameFlags.h | 기본 해석 조건(모든 이름을 `flag` 로 넘김) · 이름 머리글로 종류 가르기 |
+| 태그 이름 → `TagID`, 태그 계층(부모 판정) | `TagRegistry`(`find` · 데이터 이름은 `resolve` · 코드가 아는 태그는 `requireNative`, 계층은 `TagID::isSubtagOf` · `TagRegistry::getParent`), 선언은 팩마다 `<팩>/data/tags.xml`(`TagTable`, 기동 때 `DeclarationTableSubsystem`), 테스트 태그는 `Test/Framework/TestTags.h` | Core/String/Name/TagRegistry.h · Engine/Object/Component/TagTable.h | 이름 해시로 `TagID` 짓기 · 점 접두로 부모 가르기 · 데이터 태그 칸을 `hashed_string` 으로 두기 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |
 | 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · `XMLCatalogReadResult` | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 |
 | 같은 경고 한 번만 | `LogOnce`(`SW_LOG_*_ONCE_ID`) | Core/Log/LogOnce.h | 손 `static bool` 표지 |

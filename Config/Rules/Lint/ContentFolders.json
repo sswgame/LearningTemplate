@@ -142,6 +142,8 @@
         "data/quests.xml": "velmora 가 읽는 팩 범위 카탈로그 — 종류 경로로 읽는다",
         "data/recipes.xml": "monsterhuntrpg · restaurantsim 이 함께 읽는다(Declared 카탈로그가 팩 뿌리에서 풀린다)",
         "data/weapons.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
+        "data/tags.xml": "팩의 태그 선언 표 — DeclarationTableSubsystem 이 기동 때 활성 게임 팩 뿌리(<팩>/data/tags.xml)에서 읽는다",
+        "data/flags.xml": "팩의 게임 플래그 선언 표 — DeclarationTableSubsystem 이 기동 때 활성 게임 팩 뿌리(<팩>/data/flags.xml)에서 읽는다",
         "data/playground.currencies.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
         "data/playground.leaderboards.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
         "data/playground.matchmodes.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",

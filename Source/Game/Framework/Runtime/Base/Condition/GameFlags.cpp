@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -16,9 +17,9 @@
 
 namespace sw
 {
-    ConditionNameResolver GameFlags::makeNameResolver( const vector<hashed_string>& listDeclared )
+    ConditionNameResolver GameFlags::makeNameResolver()
     {
-        return ConditionNameResolver::declared( kConditionName, listDeclared );
+        return ConditionNameResolver::declared( kConditionName, &FlagRegistry::isDeclared );
     }
 
     GameFlags::GameFlags()

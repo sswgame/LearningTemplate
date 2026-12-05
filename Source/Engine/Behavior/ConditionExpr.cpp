@@ -119,12 +119,12 @@ namespace sw
                 return;
             }
             const vector<string_view> listToken = InstancedStructText::splitList( argumentText, ',' );
-            // 이름 표가 선언 목록을 든 조건(`flag`)은 명시 호출의 인자도 그 목록과 대조한다 — `flag(redDorOpen)` 이 그냥 이름 `redDorOpen` 과 같은 판정을 받는다.
+            // 이름 표가 선언을 든 조건(`flag`)은 명시 호출의 인자도 그 선언과 대조한다 — `flag(redDorOpen)` 이 그냥 이름 `redDorOpen` 과 같은 판정을 받는다.
             const ConditionNameResolver& names     = *_pNames;
-            const bool                   bDeclared = names._pListDeclared != nullptr && names._pCondition != nullptr && ConditionRegistry::find( names._pCondition ) == pEntry;
+            const bool                   bDeclared = names._pfnIsDeclared != nullptr && names._pCondition != nullptr && ConditionRegistry::find( names._pCondition ) == pEntry;
             for ( size_t index = 0; bDeclared && index < listToken.size(); ++index )
             {
-                if ( VectorUtil::contains( *names._pListDeclared, hashed_string( listToken[index] ) ) )
+                if ( names._pfnIsDeclared( StringUtil::trim( listToken[index] ) ) )
                     continue;
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "'%#(%#)': '%#' is not declared for this expression", name, argumentText, listToken[index] );
@@ -144,7 +144,7 @@ namespace sw
                 return;
             }
             const ConditionNameResolver& names     = *_pNames;
-            const bool                   bDeclared = names._pCondition != nullptr && ( names._pListDeclared == nullptr || VectorUtil::contains( *names._pListDeclared, hashed_string( name ) ) );
+            const bool                   bDeclared = names._pCondition != nullptr && ( names._pfnIsDeclared == nullptr || names._pfnIsDeclared( name ) );
             const ConditionEntry*        pBare     = bDeclared ? ConditionRegistry::find( names._pCondition ) : nullptr;
             if ( pBare == nullptr )
             {

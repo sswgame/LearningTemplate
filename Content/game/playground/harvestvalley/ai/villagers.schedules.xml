@@ -4,7 +4,7 @@
      시각은 H:MM, 자리는 월드 x y z(지면 XZ), speed 는 게임 1 분에 걷는 거리. 루틴은 조건(days · seasons · weathers · flags · tags)이 맞는 날 쓰고,
      같은 시각에 칸이 여럿이면 priority 가 높은 것이 이긴다. 축제(Event)는 그날 그 시간만 덮는다. 약속(Appointment)은 Meet 칸이 가리키는 NPC 들이 모이는 시간 · 장소다. -->
 <Schedules>
-  <Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun" seasons="Spring,Summer,Fall,Winter" weathers="sunny,rain" flags="metLinus"/>
+  <Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun" seasons="Spring,Summer,Fall,Winter" weathers="sunny,rain"/>
 
   <Place id="general_store" area="town" position="24 0 6" radius="1"/>
   <Place id="clinic" area="town" position="30 0 12" radius="1"/>

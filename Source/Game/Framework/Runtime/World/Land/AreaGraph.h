@@ -124,10 +124,10 @@ namespace sw
      * @class AreaGraph
      * @brief `<AreaGraph>` 를 읽고 탐색 상태를 보관합니다.
      * @code
-     *     <AreaGraph><Flags names="hasKey_red"/><Area id="hall" name="Hall" x="0" y="0" w="10" h="8" region="Mansion1F"/>
+     *     <AreaGraph><Area id="hall" name="Hall" x="0" y="0" w="10" h="8" region="Mansion1F"/>
      *         <Link from="hall" to="kitchen" requires="hasKey_red" oneWay="false" kind="Door"/></AreaGraph>
      * @endcode
-     *          연결 조건의 그냥 이름은 `<Flags>` 에 선언한 플래그다(`GameFlagDeclaration`). 선언하지 않은 이름은 읽기 오류다.
+     *          연결 조건은 팩의 플래그 표(`data/flags.xml`)에 선언한 플래그만 읽는다(`GameFlags::makeNameResolver`). 선언하지 않은 이름은 읽기 오류다.
      * @details 방에 들어가면 방문과 발견이 되고, 그 방에서 나가는 연결의 반대편 방도 발견된다. 문이 잠겨 있어도 문 너머가 지도에 보인다.
      *          길 찾기는 너비 우선이라 지나는 문 수가 가장 적은 길을 찾는다. 같은 길이 여럿이면 연결을 읽은 순서로 정해지므로 늘 같은 답이 나온다.
      */
@@ -156,7 +156,7 @@ namespace sw
         /**
          * @brief 두 방을 잇습니다. 모르는 방이거나 같은 방이면 더하지 않고 `ErrorKind::NotFound` 입니다.
          * @details 조건식이 문법에 맞지 않거나 선언하지 않은 그냥 이름을 쓰면 늘 잠긴 채로 더하고 컴파일 오류(`ErrorKind::InvalidArgument`, 대상에 까닭)를 돌려준다.
-         * @param condition `GameFlags` 조건식이다. 그냥 이름은 `<Flags>` 에 선언한 플래그만 읽는다. 비면 늘 열려 있다.
+         * @param condition `GameFlags` 조건식이다. 팩의 플래그 표에 선언한 플래그만 읽는다. 비면 늘 열려 있다.
          */
         [[nodiscard]] expected<void> addLink( const hashed_string& from, const hashed_string& to, const hashed_string& kind, string_view condition, bool bOneWay );
         /** @brief 방에 들어갑니다. 방문과 발견이 되고 이웃 방도 발견됩니다. 처음 방문이면 true 이고, 없는 방은 false 입니다. */
@@ -211,7 +211,6 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "AreaGraph"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadFlags( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadArea( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadLink( const XMLNode& node, ValidationContext& context );
         /** @brief 연결을 @p fromIndex 쪽에서 지나면 닿는 방을 반환합니다. 그 방향으로 지날 수 없으면 비어 있으며, 잠금은 보지 않습니다. */
@@ -222,7 +221,6 @@ namespace sw
 
     private:
         GameCatalog<AreaDef>  _catalog;
-        vector<hashed_string> _listFlag; ///< 연결 조건이 그냥 이름으로 읽는 플래그(`<Flags>`)
         vector<AreaLink>      _listLink;
         vector<vector<int32>> _listAdjacency;  ///< 방마다 닿은 연결의 인덱스(읽은 순서)
         vector<uint8>         _listVisited;    ///< 방마다 SW_TRUE/SW_FALSE

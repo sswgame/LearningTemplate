@@ -1,183 +1,31 @@
 <?asset guid="dd51a9dc410c491e86d7bdbab3a99fe5"?>
 <!--
-	프로젝트 태그 표 — TagTableSubsystem 이 기동 때 읽어 TagRegistry 에 선언한다. 정본은 이 파일 하나이고, 없거나 틀리면 기동이 멈춘다.
-	여기 없는 태그 이름을 데이터(씬 · 카탈로그 · 조건식 tag(x))가 쓰면 로드 오류다. 새 태그는 여기에 더한다.
+	엔진 팩의 태그 표 — 엔진 콘텐츠(자동화 시나리오 · 편집기 자동화 데이터)가 쓰는 태그다. DeclarationTableSubsystem 이 기동 때 읽고, 없거나 틀리면 기동이 멈춘다.
+	다른 팩의 태그는 그 팩의 data/tags.xml 에 적는다(에디터 editor · 게임 프레임워크와 공용 콘텐츠 common · 게임 game/<팩>). 같은 이름은 어느 표든 같은 철자로 적는다.
 	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다(<Tag name="Ammo"><Tag name="Rifle"/></Tag> 가 Ammo.Rifle 이다).
 -->
 <Tags>
 	<Tag name="Ability">
-		<Tag name="Attack">
-			<Tag name="Melee" />
-		</Tag>
-		<Tag name="Bomb" />
-		<Tag name="Movement">
-			<Tag name="Dash" />
-		</Tag>
-		<Tag name="Passive">
-			<Tag name="Thorns" />
-		</Tag>
 		<Tag name="Skill">
-			<Tag name="Fireball" />
 			<Tag name="Heal" />
-			<Tag name="Nova" />
 		</Tag>
 	</Tag>
 	<Tag name="AbilityPresentation">
-		<Tag name="Burning" />
 		<Tag name="Heal">
 			<Tag name="Small" />
 		</Tag>
-		<Tag name="Hit">
-			<Tag name="Fire" />
-			<Tag name="Physical" />
-		</Tag>
 	</Tag>
-	<Tag name="Activity">
-		<Tag name="Craft" />
-		<Tag name="Hide" />
-		<Tag name="Sit" />
-	</Tag>
-	<Tag name="Ammo">
-		<Tag name="Bolt" />
-		<Tag name="Fireball" />
-		<Tag name="Incendiary" />
-		<Tag name="Kart" />
-		<Tag name="MechBeam" />
-		<Tag name="MechMissile" />
-		<Tag name="Pistol" />
-		<Tag name="Rifle" />
-		<Tag name="RoyaleLight" />
-		<Tag name="RoyaleRifle" />
-		<Tag name="RoyaleShell" />
-		<Tag name="Shell" />
-	</Tag>
-	<Tag name="Armor">
-		<Tag name="Heavy" />
-		<Tag name="Light" />
-	</Tag>
-	<Tag name="Build">
-		<Tag name="Slim" />
-	</Tag>
-	<Tag name="Cape">
-		<Tag name="Heraldic" />
-	</Tag>
-	<Tag name="Character" />
-	<Tag name="Cloth" />
 	<Tag name="Cooldown">
-		<Tag name="Melee" />
 		<Tag name="Skill">
-			<Tag name="Dash" />
-			<Tag name="Fireball" />
 			<Tag name="Heal" />
 		</Tag>
-	</Tag>
-	<Tag name="Cover">
-		<Tag name="Low" />
-	</Tag>
-	<Tag name="Destroyed" />
-	<Tag name="Editor">
-		<Tag name="Folder" />
-	</Tag>
-	<Tag name="Effect">
-		<Tag name="Damage">
-			<Tag name="Fire" />
-			<Tag name="Physical" />
-		</Tag>
-		<Tag name="Heal" />
-		<Tag name="Regen">
-			<Tag name="Mana" />
-		</Tag>
-	</Tag>
-	<Tag name="Event">
-		<Tag name="Death" />
-		<Tag name="Hit" />
-	</Tag>
-	<Tag name="Explosion" />
-	<Tag name="Faction">
-		<Tag name="Player" />
-	</Tag>
-	<Tag name="Flammable" />
-	<Tag name="Fragile" />
-	<Tag name="Helmet">
-		<Tag name="Full" />
-	</Tag>
-	<Tag name="Hood">
-		<Tag name="Ranger" />
-	</Tag>
-	<Tag name="Item">
-		<Tag name="Key" />
-		<Tag name="Keycard" />
-	</Tag>
-	<Tag name="Job">
-		<Tag name="Doctor" />
-		<Tag name="Shopkeeper" />
-	</Tag>
-	<Tag name="Noise" />
-	<Tag name="Outfit">
-		<Tag name="Peasant" />
-		<Tag name="Ranger" />
-	</Tag>
-	<Tag name="Player" />
-	<Tag name="Race">
-		<Tag name="Human" />
-		<Tag name="Machine" />
-		<Tag name="Undead" />
 	</Tag>
 	<Tag name="Scenario">
 		<Tag name="Probe">
 			<Tag name="Child" />
 		</Tag>
 	</Tag>
-	<Tag name="Set">
-		<Tag name="Knight" />
-	</Tag>
-	<Tag name="Shield" />
-	<Tag name="Showcase">
-		<Tag name="SectionGilded" />
-	</Tag>
-	<Tag name="Stage" />
 	<Tag name="State">
-		<Tag name="Burning" />
-		<Tag name="Combat">
-			<Tag name="Attack" />
-		</Tag>
-		<Tag name="Dashing" />
-		<Tag name="Dead" />
-		<Tag name="Downed" />
-		<Tag name="Dragged" />
-		<Tag name="Empowered" />
-		<Tag name="Engulfed" />
-		<Tag name="Fireproof" />
-		<Tag name="Hasted" />
 		<Tag name="Healed" />
-		<Tag name="Hidden" />
-		<Tag name="Invulnerable">
-			<Tag name="Cheat" />
-		</Tag>
-		<Tag name="JumpBlocked" />
-		<Tag name="Locomotion">
-			<Tag name="Run" />
-		</Tag>
-		<Tag name="MoveBlocked" />
-		<Tag name="Poisoned" />
-		<Tag name="Regenerating" />
-		<Tag name="Rest" />
-		<Tag name="Sinking" />
-		<Tag name="Slowed" />
-	</Tag>
-	<Tag name="Team">
-		<Tag name="Enemy" />
-		<Tag name="Player" />
-	</Tag>
-	<Tag name="Tool">
-		<Tag name="Axe" />
-	</Tag>
-	<Tag name="Weapon">
-		<Tag name="Bow" />
-		<Tag name="Gun" />
-		<Tag name="Melee" />
-	</Tag>
-	<Tag name="West">
-		<Tag name="Carryable" />
 	</Tag>
 </Tags>

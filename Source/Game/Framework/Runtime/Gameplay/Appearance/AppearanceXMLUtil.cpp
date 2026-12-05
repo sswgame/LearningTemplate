@@ -154,7 +154,7 @@ namespace sw
     {
         const optional<TagID> tag = TagRegistry::find( name );
         if ( tag.has_value() == false )
-            context.addError( "Appearance.TagUndeclared", "%#: tag '%#' is not declared in the tag table (engine/data/tags.xml)", sourceName, name );
+            context.addError( "Appearance.TagUndeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", sourceName, name );
         return tag;
     }
 

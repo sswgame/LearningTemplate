@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 using namespace sw;
 
@@ -202,11 +203,11 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
     SW_EXPECT_EQUAL( 1, probe._finishCount );
 }
 
-/** @brief [DialogueRunnerTest] 조건 분기는 그래프가 선언한 월드 플래그로 갈린다. 플래그 표가 없으면 선언한 이름도 0 이다 */
+/** @brief [DialogueRunnerTest] 조건 분기는 선언된 월드 플래그로 갈린다. 플래그 값 표가 없으면 선언한 이름도 0 이다 */
 SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
 {
+    test::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
-    builder._asset._listFlag.push_back( "hasKey" );
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
     builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKey";
     builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";
@@ -227,13 +228,13 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     SW_EXPECT_EQUAL( string( "yes" ), runner.getCurrentText() );
 }
 
-/** @brief [DialogueRunnerTest] 그래프가 선언하지 않은 그냥 이름(오타)은 플래그 0 으로 읽히지 않고 로드 오류다. 그래프는 비고 시작하지 않는다 */
+/** @brief [DialogueRunnerTest] 선언하지 않은 그냥 이름(오타)은 플래그 0 으로 읽히지 않고 로드 오류다. 그래프는 비고 시작하지 않는다 */
 SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
 {
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
+    test::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
-    builder._asset._listFlag.push_back( "hasKey" );
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
     builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKye";
     builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";

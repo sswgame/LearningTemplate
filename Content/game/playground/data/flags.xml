@@ -1,0 +1,14 @@
+<?asset guid="0388ffff2afc42a7b9df81404fccef6d"?>
+<!--
+	playground 게임 팩의 플래그 표 — 이 팩의 조건식(지역 그래프 연결 · 일정 flags · 대화 Branch · 행동 트리 · 상점 · 자물쇠)이 읽는 게임 플래그다.
+	DeclarationTableSubsystem 이 기동 때 읽는다. 여기 없는 플래그는 그냥 이름(hasKey)이든 flag(hasKey) 든 조건식 컴파일 오류다.
+-->
+<Flags>
+	<Flag name="ability_wings" />
+	<Flag name="alarm" />
+	<Flag name="door.parlor" />
+	<Flag name="gateOpen" />
+	<Flag name="metLinus" />
+	<Flag name="redDoorOpen" />
+	<Flag name="visits" />
+</Flags>

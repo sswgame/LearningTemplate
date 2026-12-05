@@ -64,6 +64,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 쓰러뜨린 대상의 태그로 세는 종류입니다(`QuestLogComponent` 가 센다). 이 종류의 대상은 태그 등록 표에 선언된 태그여야 읽힌다. */
+        static constexpr const utf8* kDefeatKind = "Defeat";
+
         PROPERTY( Required )
         hashed_string _kind{};
         PROPERTY( Required )

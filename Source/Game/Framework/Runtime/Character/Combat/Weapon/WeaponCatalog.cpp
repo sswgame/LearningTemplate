@@ -14,6 +14,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
@@ -64,7 +65,7 @@ namespace sw
 
     bool WeaponDef::compileAccepts( string_view sourceName )
     {
-        return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, ConditionNameResolver::none() ); // 탄 태그는 `tag(Ammo.Rifle)` 로 적는다
+        return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, GameFlags::makeNameResolver() ); // 탄 태그는 `tag(Ammo.Rifle)` 로 적는다
     }
 
     bool WeaponDef::canAccept( const ProjectileDef& projectile ) const

@@ -26,6 +26,7 @@ namespace sw
     {
         /** @brief 퀘스트 일지를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
         const StatefulComponentRegistrar<QuestLogComponent> s_questLogStateRegistration{ "QuestLogComponent" };
+        static_assert( string_view( QuestLogComponent::kDefeatKind ) == string_view( QuestObjective::kDefeatKind ), "the quest log counts the kind whose targets the catalog checks as tags" );
     } // namespace
 
     QuestLogComponent::QuestLogComponent()

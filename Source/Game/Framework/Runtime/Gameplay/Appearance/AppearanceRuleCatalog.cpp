@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -108,7 +109,7 @@ namespace sw
                 }
                 if ( outCondition._kind == AppearanceRuleConditionKind::Occupied && outCondition._target.empty() )
                     return false; // 빈 슬롯 이름은 위에서 알렸다
-                if ( ConditionExpr::compile( text.view(), sourceName, outCondition._expr, ConditionNameResolver::none() ) == false )
+                if ( ConditionExpr::compile( text.view(), sourceName, outCondition._expr, GameFlags::makeNameResolver() ) == false )
                 {
                     context.addError( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", sourceName, ruleID.c_str() );
                     return false;

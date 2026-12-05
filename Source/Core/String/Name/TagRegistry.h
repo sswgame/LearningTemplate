@@ -1,9 +1,9 @@
 /**
  * @file TagRegistry.h
  * @brief 태그의 정본 등록 표입니다. 태그는 여기 선언된 것만 있고, 이름 → `TagID` 는 이 표의 조회 하나로만 만든다.
- * @details 선언은 데이터(엔진 태그 표 `engine/data/tags.xml`, `TagTableSubsystem` 이 기동 때 읽는다)가 한다. 표는 나무다 — 태그마다 부모 링크를 들고,
+ * @details 선언은 데이터가 한다 — 마운트된 팩마다 `<팩>/data/tags.xml` 이 제 콘텐츠와 코드가 쓰는 태그를 적고, `DeclarationTableSubsystem` 이 기동 때 모아 읽는다. 표는 나무다 — 태그마다 부모 링크를 들고,
  *          `TagID::isSubtagOf` 는 그 링크를 따라 올라간다. 이름 글자의 접두로 부모를 가리지 않는다. 언리얼 `UGameplayTagsManager` 와 같은 자리이고,
- *          표 하나가 프로젝트 전체의 태그를 드는 것도 언리얼 `DefaultGameplayTags.ini` · 유니티 TagManager 와 같다.
+ *          팩마다 제 표를 두는 것은 언리얼 플러그인의 `Config/Tags/*.ini` 와 같다.
  *          선언은 더하기만 한다. 태그는 값으로 여기저기 들려 있어 빼면 든 쪽이 사라진 태그를 가리킨다.
  */
 #pragma once
@@ -23,8 +23,8 @@ namespace sw
     public:
         /**
          * @brief @p parent 아래에 @p leafName 태그를 선언합니다. @p parent 가 빈 태그면 뿌리 태그입니다. 전체 이름은 `부모 이름.leafName` 입니다.
-         * @return 선언한 태그입니다(이미 있으면 그 태그). @p leafName 이 비었거나 '.' 를 담았거나 @p parent 가 선언되지 않았으면 `InvalidArgument`,
-         *         다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
+         * @return 선언한 태그입니다(같은 철자로 이미 있으면 그 태그 — 여러 팩의 표가 공용 뿌리를 함께 선언한다). @p leafName 이 비었거나 '.' 를 담았거나
+         *         @p parent 가 선언되지 않았으면 `InvalidArgument`, 같은 태그가 다른 철자(대소문자)로 이미 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
          */
         [[nodiscard]] static expected<TagID> declare( TagID parent, string_view leafName );
         /** @brief 선언된 태그 @p name(전체 이름)입니다. 없으면 비었습니다. 사람이 친 글(에디터 칸 · 개발 명령)처럼 없을 수 있는 이름을 묻습니다. */

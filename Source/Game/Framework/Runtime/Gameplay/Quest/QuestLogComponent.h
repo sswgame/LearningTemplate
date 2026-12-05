@@ -45,7 +45,7 @@ namespace sw
 
         static constexpr FormatDesc kStateFormat{ "QLGC" };
         /** @brief 자동으로 세는 목표 종류 — 퀘스트 데이터의 `<Objective kind="…">` 와 같은 글자다. */
-        static constexpr const utf8* kDefeatKind   = "Defeat";
+        static constexpr const utf8* kDefeatKind   = "Defeat"; ///< `QuestObjective::kDefeatKind` 와 같은 글자다(.cpp 가 static_assert 로 맞춘다)
         static constexpr const utf8* kInteractKind = "Interact";
         static constexpr const utf8* kCueKind      = "Cue";
 

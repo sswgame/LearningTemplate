@@ -7370,7 +7370,9 @@
     "_renderDriver": "_engineRenderer — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — IEngineRenderer 멤버",
     "_previewDriver": "_previewController — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — PairedAnimationPreviewController 멤버",
     "_frameDriver": "_hostFrameDispatcher — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자, GPU 드라이버 뜻만 — 본문 한 번을 호스트 프레임에 맡기는 델리게이트(게임 스레드 디스패치)",
-    "computeID": "TagRegistry::find(Core/String/Name/TagRegistry.h) — 이름 → 태그는 태그 등록 표 조회 하나로만 만든다(선언은 engine/data/tags.xml). 이름 해시로 태그를 바로 지으면 오타가 빈 태그로 조용히 읽혔다",
+    "computeID": "TagRegistry::find(Core/String/Name/TagRegistry.h) — 이름 → 태그는 태그 등록 표 조회 하나로만 만든다(선언은 팩마다 data/tags.xml). 이름 해시로 태그를 바로 지으면 오타가 빈 태그로 조용히 읽혔다",
+    "TagTableSubsystem": "DeclarationTableSubsystem(Engine/Object/Component/DeclarationTableSubsystem.h) — 태그 · 플래그 선언 표는 마운트된 팩마다 둔다(<팩>/data/tags.xml · flags.xml). 엔진 표 하나에 게임 태그가 들면 층이 어긋났다",
+    "GameFlagDeclaration": "FlagTable(Engine/Object/Component/FlagTable.h) — 플래그 선언은 팩의 data/flags.xml 하나다(GameFlags::makeNameResolver). 실행기마다 둔 선언 칸(<Flags> · <Calendar flags> · 대화 _listFlag)은 명시 호출 flag(x) 를 대조하지 못했다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -26,7 +26,7 @@ namespace sw
             static constexpr const utf8* kEventEnter  = "Enter";
             static constexpr const utf8* kEventLight  = "Light";
             static constexpr const utf8* kEventClear  = "Clear";
-            static constexpr const utf8* kEventDefeat = "Defeat";
+            static constexpr const utf8* kEventDefeat = "DefeatSpecies"; ///< 대상은 몬스터 종 id 다 — 태그로 세는 `Defeat` 와 가른다
 
             /** @brief 지역 깃발 이름 `<접두>.<일>.<지역>` 입니다. 일이 일어날 때만 만든다(프레임마다 만들지 않는다). */
             static hashed_string makeFlag( const hashed_string& prefix, const utf8* pDeed, const AdventureRegionDef& region )

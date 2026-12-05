@@ -14,6 +14,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 
@@ -57,7 +58,7 @@ namespace sw
                     const optional<TagID> tag   = TagRegistry::find( tagText );
                     if ( tag.has_value() == false )
                     {
-                        context.addError( "ItemCatalog.TagUndeclared", "item '%#' <Requires> tag '%#' is not declared in the tag table (engine/data/tags.xml)", pItemID, tagText );
+                        context.addError( "ItemCatalog.TagUndeclared", "item '%#' <Requires> tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", pItemID, tagText );
                         return false;
                     }
                     outCondition._tag = *tag;
@@ -78,7 +79,7 @@ namespace sw
                         return false;
                     text.append( ')' );
                 }
-                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, ConditionNameResolver::none() );
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, GameFlags::makeNameResolver() );
             }
 
             /**

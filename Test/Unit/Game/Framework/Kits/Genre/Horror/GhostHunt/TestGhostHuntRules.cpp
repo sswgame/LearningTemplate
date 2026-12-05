@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 // 유령 사냥 키트의 규칙: 카탈로그, 손전등 원뿔과 스트로브, 청소기 줄다리기와 서지, 저택(불 켜기, 열쇠 문, 가구, 부), 상태 왕복과 꾸민 바이트 거절. 키트 GF_GhostHunt(nogpu).
@@ -45,7 +46,7 @@ namespace
 
     constexpr const utf8* kGhostHuntLootXML = R"(<LootCatalog><Table id="dresserLoot"><Always item="gold" chance="1"/></Table></LootCatalog>)";
 
-    constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Flags names="doorParlor"/><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
+    constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
   <Link from="foyer" to="parlor" requires="doorParlor"/><Link from="foyer" to="hall"/></AreaGraph>)";
 
     constexpr float32 kGhostTolerance = 1.0e-3f;
@@ -176,6 +177,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kGhostHuntXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kGhostHuntLootXML, "GhostHuntRulesTest" ) );
+            sw::test::declareTestFlags( { "doorParlor" } );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kGhostHuntGraphXML, "GhostHuntRulesTest" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open( _mansion, 5u ) );

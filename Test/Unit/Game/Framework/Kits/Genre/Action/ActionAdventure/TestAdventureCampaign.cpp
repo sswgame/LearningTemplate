@@ -26,7 +26,7 @@ namespace
   <Quest id="oath">
     <Stage id="reach" next="light"><Objective kind="Enter" target="ridge"/></Stage>
     <Stage id="light" next="defeat"><Objective kind="Light" target="ridge_beacon"/></Stage>
-    <Stage id="defeat" next="done"><Objective kind="Defeat" target="warden"/></Stage>
+    <Stage id="defeat" next="done"><Objective kind="DefeatSpecies" target="warden"/></Stage>
     <Stage id="done" complete="true"><Reward gold="50" heart="1"/></Stage>
   </Quest>
 </QuestCatalog>)";
@@ -36,11 +36,11 @@ namespace
   <Quest id="oath">
     <Stage id="reach" next="light"><Objective kind="Enter" target="ridge"/></Stage>
     <Stage id="light" next="defeat"><Objective kind="Light" target="ridge_beacon"/></Stage>
-    <Stage id="defeat" next="done"><Objective kind="Defeat" target="warden"/></Stage>
+    <Stage id="defeat" next="done"><Objective kind="DefeatSpecies" target="warden"/></Stage>
     <Stage id="done" complete="true"><Reward gold="50" heart="1"/></Stage>
   </Quest>
   <Quest id="tide" requires="oath">
-    <Stage id="dive" next="done"><Objective kind="Defeat" target="lurker"/></Stage>
+    <Stage id="dive" next="done"><Objective kind="DefeatSpecies" target="lurker"/></Stage>
     <Stage id="done" complete="true"><Reward gold="80"/></Stage>
   </Quest>
 </QuestCatalog>)";
@@ -197,7 +197,7 @@ SW_TEST_CASE( AdventureCampaignTest, QuestLogCarriesAcrossTheExpansion )
     SW_REQUIRE_TRUE( baseLog.start( hashed_string( "oath" ), 0 ) == QuestStartResult::Ok );
     (void)baseLog.notify( hashed_string( "Enter" ), hashed_string( "ridge" ) );
     (void)baseLog.notify( hashed_string( "Light" ), hashed_string( "ridge_beacon" ) );
-    (void)baseLog.notify( hashed_string( "Defeat" ), hashed_string( "warden" ) );
+    (void)baseLog.notify( hashed_string( "DefeatSpecies" ), hashed_string( "warden" ) );
     SW_REQUIRE_TRUE( baseLog.getStatus( hashed_string( "oath" ) ) == QuestStatus::Completed );
     Archive baseSave;
     baseLog.writeState( baseSave );
