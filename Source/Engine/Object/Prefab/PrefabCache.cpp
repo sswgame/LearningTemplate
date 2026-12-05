@@ -61,6 +61,20 @@ namespace sw
             static constexpr const utf8* kDefaultInstance = "PrefabInstance";
 
             /**
+             * @brief `spawn` 이 상태를 다 썼으면 true 입니다. 중첩 부품을 하나라도 건너뛰었으면 오류를 알리고 false 입니다.
+             * @details 게임 코드 · 서버가 받은 오브젝트는 프리팹 그대로여야 한다. 부품이 빠진 채 성공을 돌려주면 빠진 것을 알 길이 없다(유니티 Missing Prefab 은 에디터 씬에서만 남긴다).
+             */
+            [[nodiscard]] static bool isSpawnComplete( const optional<NestedSpawnResult>& result, string_view instanceName )
+            {
+                if ( result.has_value() == false )
+                    return false;
+                if ( result->isComplete() )
+                    return true;
+                SW_LOG_ERROR_ID( "PrefabAsset.SpawnNestedPartsSkipped", "Prefab instance '%#' skipped %# nested part(s) - spawn aborted", instanceName, result->_skippedCount );
+                return false;
+            }
+
+            /**
              * @brief 부품 @p pChild 를 부모 오브젝트 @p pParent 의 `attachKey` 씬 컴포넌트(비면 primary)에 붙입니다. 씬 컴포넌트가 없는 부품은 붙이지 않습니다.
              * @details 상대 위치를 그대로 둔다(`KeepRelative`) — 노드의 오버라이드가 적은 위치가 부모 기준 위치다.
              */
@@ -475,14 +489,14 @@ namespace sw
                 const PrefabPathStack::Scope        laterScope{ t_prefabChain._spawnStack, pathKey };
                 GameObject*                         pSpawned      = pGameObjectManager->findGameObjectByID( objectID );
                 const shared_ptr<const PrefabAsset> pLaterAsset   = ( pSpawned != nullptr ) ? loadPrefab( resolvedPath ) : nullptr;
-                const bool                          bStateWritten = pLaterAsset != nullptr && applySpawnState( pSpawned, *pLaterAsset, instanceName );
+                const bool                          bStateWritten = pLaterAsset != nullptr && PrefabCacheInternal::isSpawnComplete( applySpawnState( pSpawned, *pLaterAsset, instanceName ), instanceName );
                 if ( pSpawned != nullptr && bStateWritten == false )
                     pGameObjectManager->destroyGameObject( pSpawned );
             } );
             return pGameObject;
         }
 
-        if ( applySpawnState( pGameObject, *pAsset, pInstanceNameUTF8 ) == false )
+        if ( PrefabCacheInternal::isSpawnComplete( applySpawnState( pGameObject, *pAsset, pInstanceNameUTF8 ), pInstanceNameUTF8 ) == false )
         {
             pGameObjectManager->destroyGameObject( pGameObject );
             return nullptr;
@@ -498,21 +512,21 @@ namespace sw
         return pGameObject;
     }
 
-    bool PrefabCache::applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName )
+    optional<NestedSpawnResult> PrefabCache::applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName )
     {
         if ( StringUtil::trim( asset.getStateData() ).empty() == false )
         {
             if ( asset.applySpawnTemplateTo( pGameObject ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.ObjectStateApplyFailedSpawn", "ObjectState apply failed for '%#' — spawn aborted", instanceName );
-                return false;
+                return nullopt;
             }
             pGameObject->setName( hashed_string( string( instanceName ).c_str() ) );
         }
-        (void)spawnNestedInstances( pGameObject, asset, {}, nullptr, 0 ); // 건너뛴 노드는 노드마다 경고했다 — 바깥 인스턴스는 남는다
+        const NestedSpawnResult nested = spawnNestedInstances( pGameObject, asset, {}, nullptr, 0 );
         if ( pGameObject->isTransient() )
             PrefabCacheInternal::markChildrenTransient( *pGameObject ); // 스냅샷 · 상태 해시는 오브젝트마다 본다 — 자식만 남아 실리지 않게
-        return true;
+        return nested;
     }
 
     bool PrefabCache::makeNestedInstanceState( const PrefabInstanceNode& node, string& outStateXML, shared_ptr<const PrefabAsset>& outSource )
@@ -552,14 +566,14 @@ namespace sw
         return true;
     }
 
-    uint32 PrefabCache::spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch,
-                                              const uint64 savedIDScope )
+    NestedSpawnResult PrefabCache::spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch,
+                                                         const uint64 savedIDScope )
     {
         // 변형이 물려받은 부품에 덮어쓴 것이 앞이다 — 인스턴스가 덮어쓴 것이 나중에 얹혀 이긴다.
         vector<PrefabPartOverride> listAllPart = asset.getVariantPartOverrides();
         listAllPart.insert( listAllPart.end(), listPartOverride.begin(), listPartOverride.end() );
-        vector<string> listSpawnedPath;
-        const uint32   createdCount = spawnNestedInstancesUnder( pRoot, asset, {}, listAllPart, pOwnerBatch, savedIDScope, listSpawnedPath );
+        vector<string>          listSpawnedPath;
+        const NestedSpawnResult result = spawnNestedInstancesUnder( pRoot, asset, {}, listAllPart, pOwnerBatch, savedIDScope, listSpawnedPath );
         for ( const PrefabPartOverride& part : listAllPart )
         {
             if ( PrefabCacheInternal::isNodeKeyPath( part._partPath ) == false )
@@ -574,24 +588,28 @@ namespace sw
                                    pRoot != nullptr ? pRoot->getName().c_str() : "?", asset.getName() );
             }
         }
-        return createdCount;
+        return result;
     }
 
-    uint32 PrefabCache::spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
-                                                   const ObjectStateBatch* pOwnerBatch, const uint64 savedIDScope, vector<string>& inoutListSpawnedPath )
+    NestedSpawnResult PrefabCache::spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
+                                                              const ObjectStateBatch* pOwnerBatch, const uint64 savedIDScope, vector<string>& inoutListSpawnedPath )
     {
         const vector<PrefabInstanceNode>& listNode = asset.getNestedInstances();
-        GameObjectManager*                pManager = pRoot != nullptr ? pRoot->getMutableManager() : nullptr;
-        if ( listNode.empty() || pManager == nullptr )
-            return 0;
+        if ( listNode.empty() )
+            return {};
+        GameObjectManager* pManager = pRoot != nullptr ? pRoot->getMutableManager() : nullptr;
+        if ( pManager == nullptr )
+            return NestedSpawnResult{ 0, static_cast<uint32>( listNode.size() ) }; // 붙일 루트가 없으면 노드가 모두 빠진다
         const ScopedMemoryTag memoryScope{ kMemoryTag };
 
         PrefabInstanceRegistrySubsystem& registry   = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         PrefabPathStack::List&           spawnStack = t_prefabChain._spawnStack;
         vector<GameObject*>              listCreated( listNode.size(), nullptr );
-        uint32                           createdCount = 0;
+        NestedSpawnResult                result;
         for ( size_t index = 0; index < listNode.size(); ++index )
         {
+            // 아래에서 `continue` 로 빠지는 노드는 모두 건너뛴 노드다. 만든 노드만 끝에서 이 값을 되돌린다.
+            ++result._skippedCount;
             const PrefabInstanceNode& node    = listNode[index];
             GameObject*               pParent = node._parentIndex < 0 ? pRoot : listCreated[static_cast<size_t>( node._parentIndex )];
             if ( pParent == nullptr )
@@ -661,7 +679,8 @@ namespace sw
             registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey );
             inoutListSpawnedPath.push_back( partPath );
             listCreated[index] = pPart;
-            ++createdCount;
+            --result._skippedCount;
+            ++result._createdCount;
 
             // 원본 노드면 원본의 중첩 인스턴스를 이 부품 아래에 스폰한다(펼친 노드는 그것이 뒤 노드로 이미 있다). 노드가 부품 아래에 덮어쓴 것(`<Part>`)을
             // 바깥 것보다 앞에 둔다 — 같은 부품이면 바깥 것이 나중에 얹혀 이긴다.
@@ -674,14 +693,14 @@ namespace sw
                 const PrefabPathStack::Scope scope{ spawnStack, sourceKey };
                 if ( listInnerPart.empty() )
                 {
-                    createdCount += spawnNestedInstancesUnder( pPart, *pSource, partPath, listPartOverride, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
+                    result += spawnNestedInstancesUnder( pPart, *pSource, partPath, listPartOverride, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
                     continue;
                 }
                 PrefabCacheInternal::prependInnerParts( partPath, listInnerPart, listPartOverride );
-                createdCount += spawnNestedInstancesUnder( pPart, *pSource, partPath, listInnerPart, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
+                result += spawnNestedInstancesUnder( pPart, *pSource, partPath, listInnerPart, pOwnerBatch, savedIDScope, inoutListSpawnedPath );
             }
         }
-        return createdCount;
+        return result;
     }
 
     bool PrefabCache::collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outListPartOverride )
@@ -699,7 +718,8 @@ namespace sw
         // 기준: 같은 프리팹을 덮어쓴 것 없이 씬 밖에서 스폰한 부품(스폰과 같은 식이라 고치지 않은 부품은 차이가 없다).
         GameObjectManager scratch;
         GameObject*       pScratchRoot = scratch.createGameObject( hashed_string( asset.getName().empty() ? PrefabCacheInternal::kDefaultInstance : asset.getName().c_str() ) );
-        if ( pScratchRoot == nullptr || applySpawnState( pScratchRoot, asset, asset.getName() ) == false )
+        // 기준에서 건너뛴 부품은 씬 인스턴스에서도 빠져 있다(같은 원본을 읽는다) — 비교할 짝이 없을 뿐 실패가 아니다.
+        if ( pScratchRoot == nullptr || applySpawnState( pScratchRoot, asset, asset.getName() ).has_value() == false )
             return false;
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;
