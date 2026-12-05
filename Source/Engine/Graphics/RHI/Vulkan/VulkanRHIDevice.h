@@ -339,10 +339,11 @@ namespace sw
          */
         [[nodiscard]] bool waitForFence( VkFence fence, const utf8* pWhat );
         /**
-         * @brief 모든 큐(그래픽스 · 비동기 컴퓨트 · 복사)가 앞서 받은 일을 끝낼 때까지 기다립니다. `vkDeviceWaitIdle` 자리이고 시한은 `waitForFence` 와 같다. 부르는 쪽이 `_queueMutex` 를 쥔다.
+         * @brief 모든 큐(그래픽스 · 비동기 컴퓨트 · 복사)가 앞서 받은 일을 끝낼 때까지 기다립니다. `vkDeviceWaitIdle` 자리이고 시한은 `waitForFence` 와 같다.
          * @details `vkDeviceWaitIdle` 은 시한을 받지 않는다. 큐마다 빈 제출에 펜스를 달면 그 펜스는 제출 순서에서 앞선 모든 명령 뒤에 신호한다(사양 동기화 장 Fences).
+         *          빈 제출도 `vkQueueSubmit` 이라 큐를 외부 동기화해야 한다(https://docs.vulkan.org/spec/latest/chapters/fundamentals.html#fundamentals-threadingbehavior).
          */
-        [[nodiscard]] bool waitForQueuesIdle( const utf8* pWhat );
+        [[nodiscard]] bool waitForQueuesIdle( const utf8* pWhat ) SW_REQUIRES_LOCK( _queueMutex );
 
     private:
         struct VulkanBufferRecord;
@@ -1117,7 +1118,6 @@ namespace sw
         RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceProbe::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
         RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
         uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
-        uint16               _bFrameStarted                       : 1;
         uint16               _bEnableValidationLayers             : 1;
         uint16               _bMultiDrawIndirect                  : 1;
         uint16               _bDrawIndirectCount                  : 1;
@@ -1145,7 +1145,9 @@ namespace sw
         /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다(R-6).
         uint16 _bWriteAllRingSetsNow : 1;
         // 1바이트 필드는 위 비트필드 뒤에 모은다. 8바이트 필드 사이에 끼면 필드마다 패딩이 생긴다.
-        uint8 _bSwapChainRecreateFailing; ///< 재생성 실패를 한 번만 알린다(성공하면 내린다). 실패하면 프레임마다 다시 시도한다.
+        /// @brief 렌더 스레드가 `beginFrame` · `endFrame` 에서 쓰고 기록 워커가 레이아웃 기록(`transitionTextureLayouts`)에서 읽는다. 비트필드에 두면 같은 워드의 다른 깃발 쓰기와 경합한다.
+        atomic<uint8> _bFrameStarted;
+        uint8         _bSwapChainRecreateFailing; ///< 재생성 실패를 한 번만 알린다(성공하면 내린다). 실패하면 프레임마다 다시 시도한다.
         /// @brief GPU 브레드크럼을 남기는 확장입니다(`VulkanBreadcrumbMode`). 장치를 만들 때 정하고, 함수나 표지 버퍼를 얻지 못하면 None 으로 내린다.
         VulkanBreadcrumbMode _breadcrumbMode;
         void*                _pCmdSetCheckpoint;     ///< `vkCmdSetCheckpointNV` 입니다(확장 함수라 void* 로 쥐고 cpp 가 형식을 정한다). NVCheckpoints 일 때만 읽는다

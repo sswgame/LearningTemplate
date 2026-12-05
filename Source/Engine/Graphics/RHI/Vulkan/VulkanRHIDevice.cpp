@@ -4,6 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/LogOnce.h"
@@ -57,6 +58,16 @@
 
 namespace sw
 {
+    /**
+     * @brief 기능 열거자 수는 정본 표(`RHIDeviceFeatureTable::kRules`)의 줄 수다. 열거형에 끝 표식(`Count`)이 없어 표가 센다.
+     * @details 열거자를 더하고 표에 줄을 더하면 아래 `kArrFeatureSlot` 에 줄이 모자라 컴파일이 멈춘다. 표에 줄이 없는 열거자는 어느 백엔드도 켜지 않는다.
+     */
+    template <>
+    struct EnumCount<RHIDeviceFeature>
+    {
+        static constexpr size_t kValue = SW_COUNT_OF( RHIDeviceFeatureTable::kRules );
+    };
+
     namespace
     {
         /**
@@ -252,7 +263,6 @@ namespace sw
         , _requestedExtent{}
         , _depthFormat{ 0 }
         , _surfaceLostCount{ 0 }
-        , _bFrameStarted{ SW_FALSE }
         , _bEnableValidationLayers{ SW_FALSE }
         , _bMultiDrawIndirect{ SW_FALSE }
         , _bDrawIndirectCount{ SW_FALSE }
@@ -278,6 +288,7 @@ namespace sw
         , _bGPUAssistedValidationRequested{ SW_FALSE }
         , _bSynchronizationValidationRequested{ SW_FALSE }
         , _bWriteAllRingSetsNow{ SW_FALSE }
+        , _bFrameStarted{ SW_FALSE }
         , _bSwapChainRecreateFailing{ SW_FALSE }
         , _breadcrumbMode{ VulkanBreadcrumbMode::None }
         , _pCmdSetCheckpoint{ nullptr }
@@ -521,16 +532,19 @@ namespace sw
 
     void VulkanRHIDevice::writeConstantBufferSlot( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
     {
-        VulkanBufferRecord* pRecord                     = resolveAllocatedBuffer( buffer );
-        const bool          bCannotUpdateConstantBuffer = pRecord == nullptr || pRecord->_cbSlotSize == 0 || pRecord->_memory._pMapped == nullptr || pData == nullptr || size == 0 ||
-                                                 offset >= pRecord->_cbSlotSize;
-        if ( bCannotUpdateConstantBuffer )
+        VulkanBufferRecord* pRecord = resolveAllocatedBuffer( buffer );
+        // 버퍼가 그사이 놓였으면(미러가 채우는 길) 쓸 곳이 없다.
+        if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 || pRecord->_memory._pMapped == nullptr || pData == nullptr )
             return;
-        const uint32 slotSize    = pRecord->_cbSlotSize;
-        const uint32 copyBytes   = MathUtil::min( size, slotSize - offset ); // 페이지 구간이면 그 칸 안에서 자른다
-        const size_t writeOffset = static_cast<size_t>( slot ) * slotSize + offset;
-        Memory::copy( pRecord->_memory._pMapped + writeOffset, pData, copyBytes );
-        _memoryAllocator.flush( pRecord->_memory, writeOffset, copyBytes );
+        uint64 writeOffset{ 0 };
+        if ( RHIConstantBufferMirror::tryFindSlotWriteOffset( pRecord->_cbSlotSize, slot, offset, size, pRecord->_sizeBytes, writeOffset ) == false )
+        {
+            SW_LOG_ERROR_ID( "Vulkan.ConstantSlotWriteOutside", "Constant buffer write outside its ring slot (slot %#, offset %#, %# bytes, slot %# bytes, buffer %# bytes)", slot, offset, size,
+                             pRecord->_cbSlotSize, pRecord->_sizeBytes );
+            return;
+        }
+        Memory::copy( pRecord->_memory._pMapped + writeOffset, pData, size );
+        _memoryAllocator.flush( pRecord->_memory, writeOffset, size );
     }
 
     void VulkanRHIDevice::fillConstantBufferSlot()
@@ -712,11 +726,13 @@ namespace sw
 
             if ( _pipelineLayout )
                 vkDestroyPipelineLayout( _device, _pipelineLayout, nullptr );
+            _pipelineLayout = nullptr;
             if ( _descriptorPool )
             {
                 getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( _descriptorPool ) );
                 vkDestroyDescriptorPool( _device, _descriptorPool, nullptr );
             }
+            _descriptorPool = nullptr;
             for ( VkSampler& sampler : _arrStaticSampler )
             {
                 if ( sampler != VK_NULL_HANDLE )
@@ -910,227 +926,95 @@ namespace sw
 
                 bool isUnpaired() const { return _pCore == nullptr && _p11 == nullptr && _p12 == nullptr && _p12Alternative == nullptr; }
             };
-            static FeatureSlot makeCore( VkBool32 VkPhysicalDeviceFeatures::* pMember )
+            /** @brief 짝이 없는(늘 있는) 기능입니다. 표 줄에 이 이름으로 적어야만 짝이 없다. */
+            static constexpr FeatureSlot makeUnpaired() { return FeatureSlot{}; }
+            static constexpr FeatureSlot makeCore( VkBool32 VkPhysicalDeviceFeatures::* pMember )
             {
                 FeatureSlot slot;
                 slot._pCore = pMember;
                 return slot;
             }
-            static FeatureSlot make11( VkBool32 VkPhysicalDeviceVulkan11Features::* pMember )
+            static constexpr FeatureSlot make11( VkBool32 VkPhysicalDeviceVulkan11Features::* pMember )
             {
                 FeatureSlot slot;
                 slot._p11 = pMember;
                 return slot;
             }
-            static FeatureSlot make12( VkBool32 VkPhysicalDeviceVulkan12Features::* pMember, VkBool32 VkPhysicalDeviceVulkan12Features::* pAlternative = nullptr )
+            static constexpr FeatureSlot make12( VkBool32 VkPhysicalDeviceVulkan12Features::* pMember, VkBool32 VkPhysicalDeviceVulkan12Features::* pAlternative = nullptr )
             {
                 FeatureSlot slot;
                 slot._p12            = pMember;
                 slot._p12Alternative = pAlternative;
                 return slot;
             }
+            static constexpr FeatureSlot make12WithCompanion( VkBool32 VkPhysicalDeviceVulkan12Features::* pMember, VkBool32 VkPhysicalDeviceVulkan12Features::* pCompanion )
+            {
+                FeatureSlot slot   = make12( pMember );
+                slot._p12Companion = pCompanion;
+                return slot;
+            }
 
             /**
              * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
              * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
+             *          열거자마다 줄이 있어야 컴파일된다(`makeKeyedEnumTable`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
              */
             static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
             {
-                using Core = VkPhysicalDeviceFeatures;
-                using V11  = VkPhysicalDeviceVulkan11Features;
-                using V12  = VkPhysicalDeviceVulkan12Features;
-                switch ( feature )
-                {
-                    case RHIDeviceFeature::IndirectFirstInstance:
-                    {
-                        return makeCore( &Core::drawIndirectFirstInstance );
-                    }
-                    case RHIDeviceFeature::IndependentBlend:
-                    {
-                        return makeCore( &Core::independentBlend );
-                    }
-                    case RHIDeviceFeature::Float32Filterable:
-                    {
-                        return FeatureSlot{};
-                    }
-                    case RHIDeviceFeature::ShaderGeometry:
-                    {
-                        return makeCore( &Core::geometryShader );
-                    }
-                    case RHIDeviceFeature::ShaderTessellation:
-                    {
-                        return makeCore( &Core::tessellationShader );
-                    }
-                    case RHIDeviceFeature::ShaderPointSize:
-                    {
-                        return makeCore( &Core::shaderTessellationAndGeometryPointSize );
-                    }
-                    case RHIDeviceFeature::ShaderFloat64:
-                    {
-                        return makeCore( &Core::shaderFloat64 );
-                    }
-                    case RHIDeviceFeature::ShaderInt64:
-                    {
-                        return makeCore( &Core::shaderInt64 );
-                    }
-                    case RHIDeviceFeature::ShaderInt16:
-                    {
-                        return makeCore( &Core::shaderInt16 );
-                    }
-                    case RHIDeviceFeature::ShaderClipDistance:
-                    {
-                        return makeCore( &Core::shaderClipDistance );
-                    }
-                    case RHIDeviceFeature::ShaderCullDistance:
-                    {
-                        return makeCore( &Core::shaderCullDistance );
-                    }
-                    case RHIDeviceFeature::ShaderSampleRate:
-                    {
-                        return makeCore( &Core::sampleRateShading );
-                    }
-                    case RHIDeviceFeature::ShaderImageCubeArray:
-                    {
-                        return makeCore( &Core::imageCubeArray );
-                    }
-                    case RHIDeviceFeature::ShaderImageGatherExtended:
-                    {
-                        return makeCore( &Core::shaderImageGatherExtended );
-                    }
-                    case RHIDeviceFeature::ShaderResourceMinLOD:
-                    {
-                        return makeCore( &Core::shaderResourceMinLod );
-                    }
-                    case RHIDeviceFeature::ShaderStorageImageMultisample:
-                    {
-                        return makeCore( &Core::shaderStorageImageMultisample );
-                    }
-                    case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
-                    {
-                        return makeCore( &Core::shaderStorageImageReadWithoutFormat );
-                    }
-                    case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
-                    {
-                        return makeCore( &Core::shaderStorageImageWriteWithoutFormat );
-                    }
-                    case RHIDeviceFeature::ShaderMultiViewport:
-                    {
-                        return makeCore( &Core::multiViewport );
-                    }
-                    case RHIDeviceFeature::VertexPipelineStores:
-                    {
-                        return makeCore( &Core::vertexPipelineStoresAndAtomics );
-                    }
-                    case RHIDeviceFeature::FragmentStores:
-                    {
-                        return makeCore( &Core::fragmentStoresAndAtomics );
-                    }
-                    case RHIDeviceFeature::ShaderDrawParameters:
-                    {
-                        return make11( &V11::shaderDrawParameters );
-                    }
-                    case RHIDeviceFeature::StorageBuffer16BitAccess:
-                    {
-                        return make11( &V11::storageBuffer16BitAccess );
-                    }
-                    case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
-                    {
-                        return make11( &V11::uniformAndStorageBuffer16BitAccess );
-                    }
-                    case RHIDeviceFeature::StoragePushConstant16:
-                    {
-                        return make11( &V11::storagePushConstant16 );
-                    }
-                    case RHIDeviceFeature::StorageInputOutput16:
-                    {
-                        return make11( &V11::storageInputOutput16 );
-                    }
-                    case RHIDeviceFeature::ShaderMultiview:
-                    {
-                        return make11( &V11::multiview );
-                    }
-                    case RHIDeviceFeature::VariablePointersStorageBuffer:
-                    {
-                        return make11( &V11::variablePointersStorageBuffer );
-                    }
-                    case RHIDeviceFeature::VariablePointers:
-                    {
-                        return make11( &V11::variablePointers );
-                    }
-                    case RHIDeviceFeature::ShaderFloat16:
-                    {
-                        return make12( &V12::shaderFloat16 );
-                    }
-                    case RHIDeviceFeature::ShaderInt8:
-                    {
-                        return make12( &V12::shaderInt8 );
-                    }
-                    case RHIDeviceFeature::StorageBuffer8BitAccess:
-                    {
-                        return make12( &V12::storageBuffer8BitAccess );
-                    }
-                    case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
-                    {
-                        return make12( &V12::uniformAndStorageBuffer8BitAccess );
-                    }
-                    case RHIDeviceFeature::StoragePushConstant8:
-                    {
-                        return make12( &V12::storagePushConstant8 );
-                    }
-                    case RHIDeviceFeature::ShaderInt64Atomics:
-                    {
-                        return make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics );
-                    }
-                    case RHIDeviceFeature::ShaderOutputLayer:
-                    {
-                        return make12( &V12::shaderOutputLayer );
-                    }
-                    case RHIDeviceFeature::ShaderOutputViewportIndex:
-                    {
-                        return make12( &V12::shaderOutputViewportIndex );
-                    }
-                    case RHIDeviceFeature::RuntimeDescriptorArray:
-                    {
-                        return make12( &V12::runtimeDescriptorArray );
-                    }
-                    case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
-                    {
-                        return make12( &V12::shaderUniformBufferArrayNonUniformIndexing );
-                    }
-                    case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
-                    {
-                        return make12( &V12::shaderSampledImageArrayNonUniformIndexing );
-                    }
-                    case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
-                    {
-                        return make12( &V12::shaderStorageBufferArrayNonUniformIndexing );
-                    }
-                    case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
-                    {
-                        return make12( &V12::shaderStorageImageArrayNonUniformIndexing );
-                    }
-                    case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
-                    {
-                        return make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing );
-                    }
-                    case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
-                    {
-                        return make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing );
-                    }
-                    case RHIDeviceFeature::VulkanMemoryModel:
-                    {
-                        // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSpirv-vulkanMemoryModel-06265).
-                        // DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
-                        FeatureSlot slot   = make12( &V12::vulkanMemoryModel );
-                        slot._p12Companion = &V12::vulkanMemoryModelDeviceScope;
-                        return slot;
-                    }
-                    case RHIDeviceFeature::BufferDeviceAddress:
-                    {
-                        return make12( &V12::bufferDeviceAddress );
-                    }
-                }
-                return FeatureSlot{};
+                using Core                            = VkPhysicalDeviceFeatures;
+                using V11                             = VkPhysicalDeviceVulkan11Features;
+                using V12                             = VkPhysicalDeviceVulkan12Features;
+                static constexpr auto kArrFeatureSlot = makeKeyedEnumTable<RHIDeviceFeature, FeatureSlot>( {
+                    { RHIDeviceFeature::IndirectFirstInstance, makeCore( &Core::drawIndirectFirstInstance ) },
+                    { RHIDeviceFeature::Float32Filterable, makeUnpaired() },
+                    { RHIDeviceFeature::IndependentBlend, makeCore( &Core::independentBlend ) },
+                    { RHIDeviceFeature::ShaderGeometry, makeCore( &Core::geometryShader ) },
+                    { RHIDeviceFeature::ShaderTessellation, makeCore( &Core::tessellationShader ) },
+                    { RHIDeviceFeature::ShaderPointSize, makeCore( &Core::shaderTessellationAndGeometryPointSize ) },
+                    { RHIDeviceFeature::ShaderFloat64, makeCore( &Core::shaderFloat64 ) },
+                    { RHIDeviceFeature::ShaderInt64, makeCore( &Core::shaderInt64 ) },
+                    { RHIDeviceFeature::ShaderInt16, makeCore( &Core::shaderInt16 ) },
+                    { RHIDeviceFeature::ShaderClipDistance, makeCore( &Core::shaderClipDistance ) },
+                    { RHIDeviceFeature::ShaderCullDistance, makeCore( &Core::shaderCullDistance ) },
+                    { RHIDeviceFeature::ShaderSampleRate, makeCore( &Core::sampleRateShading ) },
+                    { RHIDeviceFeature::ShaderImageCubeArray, makeCore( &Core::imageCubeArray ) },
+                    { RHIDeviceFeature::ShaderImageGatherExtended, makeCore( &Core::shaderImageGatherExtended ) },
+                    { RHIDeviceFeature::ShaderResourceMinLOD, makeCore( &Core::shaderResourceMinLod ) },
+                    { RHIDeviceFeature::ShaderStorageImageMultisample, makeCore( &Core::shaderStorageImageMultisample ) },
+                    { RHIDeviceFeature::ShaderStorageImageReadNoFormat, makeCore( &Core::shaderStorageImageReadWithoutFormat ) },
+                    { RHIDeviceFeature::ShaderStorageImageWriteNoFormat, makeCore( &Core::shaderStorageImageWriteWithoutFormat ) },
+                    { RHIDeviceFeature::ShaderMultiViewport, makeCore( &Core::multiViewport ) },
+                    { RHIDeviceFeature::VertexPipelineStores, makeCore( &Core::vertexPipelineStoresAndAtomics ) },
+                    { RHIDeviceFeature::FragmentStores, makeCore( &Core::fragmentStoresAndAtomics ) },
+                    { RHIDeviceFeature::ShaderDrawParameters, make11( &V11::shaderDrawParameters ) },
+                    { RHIDeviceFeature::StorageBuffer16BitAccess, make11( &V11::storageBuffer16BitAccess ) },
+                    { RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, make11( &V11::uniformAndStorageBuffer16BitAccess ) },
+                    { RHIDeviceFeature::StoragePushConstant16, make11( &V11::storagePushConstant16 ) },
+                    { RHIDeviceFeature::StorageInputOutput16, make11( &V11::storageInputOutput16 ) },
+                    { RHIDeviceFeature::ShaderMultiview, make11( &V11::multiview ) },
+                    { RHIDeviceFeature::VariablePointersStorageBuffer, make11( &V11::variablePointersStorageBuffer ) },
+                    { RHIDeviceFeature::VariablePointers, make11( &V11::variablePointers ) },
+                    { RHIDeviceFeature::ShaderFloat16, make12( &V12::shaderFloat16 ) },
+                    { RHIDeviceFeature::ShaderInt8, make12( &V12::shaderInt8 ) },
+                    { RHIDeviceFeature::StorageBuffer8BitAccess, make12( &V12::storageBuffer8BitAccess ) },
+                    { RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, make12( &V12::uniformAndStorageBuffer8BitAccess ) },
+                    { RHIDeviceFeature::StoragePushConstant8, make12( &V12::storagePushConstant8 ) },
+                    { RHIDeviceFeature::ShaderInt64Atomics, make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics ) },
+                    { RHIDeviceFeature::ShaderOutputLayer, make12( &V12::shaderOutputLayer ) },
+                    { RHIDeviceFeature::ShaderOutputViewportIndex, make12( &V12::shaderOutputViewportIndex ) },
+                    { RHIDeviceFeature::RuntimeDescriptorArray, make12( &V12::runtimeDescriptorArray ) },
+                    { RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, make12( &V12::shaderUniformBufferArrayNonUniformIndexing ) },
+                    { RHIDeviceFeature::SampledImageArrayNonUniformIndexing, make12( &V12::shaderSampledImageArrayNonUniformIndexing ) },
+                    { RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, make12( &V12::shaderStorageBufferArrayNonUniformIndexing ) },
+                    { RHIDeviceFeature::StorageImageArrayNonUniformIndexing, make12( &V12::shaderStorageImageArrayNonUniformIndexing ) },
+                    { RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing ) },
+                    { RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing ) },
+                    // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSpirv-vulkanMemoryModel-06265).
+                    // DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
+                    { RHIDeviceFeature::VulkanMemoryModel, make12WithCompanion( &V12::vulkanMemoryModel, &V12::vulkanMemoryModelDeviceScope ) },
+                    { RHIDeviceFeature::BufferDeviceAddress, make12( &V12::bufferDeviceAddress ) },
+                } );
+                return kArrFeatureSlot[feature];
             }
 
             /** @brief 큐 호출이 돌려주는 실패 값의 이름입니다. 모르는 값은 "unknown" 이고 숫자는 로그에 같이 적힌다. */
@@ -3410,6 +3294,15 @@ namespace sw
     {
         if ( pData == nullptr || sizeBytes == 0 || _uploadCommandPool == VK_NULL_HANDLE )
             return false;
+        // 스테이징을 쓰기 전에 도착 구간을 본다. 넘는 복사는 VUID-vkCmdCopyBuffer-size-00116 위반이다(https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html).
+        const VulkanBufferRecord* const pTarget = resolveAllocatedBuffer( destination );
+        if ( pTarget == nullptr )
+            return false; // 도착이 그사이 놓였다
+        if ( destinationOffset > pTarget->_sizeBytes || sizeBytes > pTarget->_sizeBytes - destinationOffset )
+        {
+            SW_LOG_ERROR_ID( "Vulkan.UploadCopyOutside", "Upload copy outside its destination buffer (offset %#, %# bytes, buffer %# bytes)", destinationOffset, sizeBytes, pTarget->_sizeBytes );
+            return false;
+        }
         constexpr uint64        kCopyAlignment = 4;
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _uploadMutex };
@@ -3440,7 +3333,14 @@ namespace sw
         UploadStagingBlock* pBlock      = nullptr;
         if ( alignedSize > _uploadStagingBytes )
         {
-            _listUsedStagingBlock.push_back( createStagingBlock( sizeBytes, true ) );
+            // 만들지 못한 블록은 다 쓴 목록에 넣지 않는다(그 목록은 제출 뒤 반납할 실제 버퍼만 든다).
+            const UploadStagingBlock dedicatedBlock = createStagingBlock( sizeBytes, true );
+            if ( dedicatedBlock._buffer == nullptr )
+            {
+                SW_LOG_ERROR_ID( "Vulkan.UploadStagingFailed", "Failed to get %# bytes of upload staging", sizeBytes );
+                return false;
+            }
+            _listUsedStagingBlock.push_back( dedicatedBlock );
             pBlock = &_listUsedStagingBlock.back();
         }
         else
@@ -4921,9 +4821,14 @@ namespace sw
                                                       VulkanRHIRenderPassCache::CompositeRecord&    outRecord )
     {
         // 첨부 뷰와 서술은 여기서 풀고, 조회 · 생성은 캐시가 한 임계구역에서 한다.
-        VkImageView arrFbAttachment[kMaxColorAttachments + 1]{};
-        uint32      width{ 0 };
-        uint32      height{ 0 };
+        // 키는 기록 문맥이 채운다. 개수가 넘으면 아래 첨부 배열 · 렌더패스 키 칸을 넘는다.
+        if ( key._colorCount > kMaxColorAttachments )
+        {
+            SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeTooManyColors", "Composite framebuffer has %# color attachments (max %#)", key._colorCount, kMaxColorAttachments );
+            return false;
+        }
+        VkImageView                               arrFbAttachment[kMaxColorAttachments + 1]{};
+        VulkanRHIRenderPassCache::CompositeExtent extent;
         // beginRenderPass 가 첨부를 미리 COLOR_ATTACHMENT / DEPTH_STENCIL_ATTACHMENT 로 전이해 두므로 그 레이아웃에서 시작·종료한다.
         VulkanRHIRenderPassCache::VulkanRenderPassKey passKey{};
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
@@ -4934,8 +4839,12 @@ namespace sw
             if ( bInvalidColorAttachment )
                 return false;
             arrFbAttachment[colorIndex] = pTextureRecord->findAttachmentView( key._arrColorSlice[colorIndex], mip );
-            width                       = MathUtil::max( pTextureRecord->_width >> mip, 1u );
-            height                      = MathUtil::max( pTextureRecord->_height >> mip, 1u );
+            if ( extent.addColor( MathUtil::max( pTextureRecord->_width >> mip, 1u ), MathUtil::max( pTextureRecord->_height >> mip, 1u ) ) == false )
+            {
+                SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeColorSizeMismatch", "Composite framebuffer color attachment %# differs in size from the first (%#x%#)", colorIndex, extent._width,
+                                      extent._height );
+                return false;
+            }
             passKey.addColor( pTextureRecord->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._arrColorLoadOp[colorIndex] ) ),
                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL );
             passKey._arrColorStoreOp[colorIndex] = VulkanRHIUtil::toVulkanStoreOp( static_cast<RHIRenderPassStoreOp>( key._arrColorStoreOp[colorIndex] ) );
@@ -4950,10 +4859,10 @@ namespace sw
                 return false;
             arrFbAttachment[attachCount] = pTextureRecord->findAttachmentView( key._depthSlice, key._depthMip );
             ++attachCount;
-            if ( width == 0 )
+            if ( extent.addDepth( MathUtil::max( pTextureRecord->_width >> key._depthMip, 1u ), MathUtil::max( pTextureRecord->_height >> key._depthMip, 1u ) ) == false )
             {
-                width  = MathUtil::max( pTextureRecord->_width >> key._depthMip, 1u );
-                height = MathUtil::max( pTextureRecord->_height >> key._depthMip, 1u );
+                SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeDepthTooSmall", "Composite framebuffer depth attachment is smaller than its color attachments (%#x%#)", extent._width, extent._height );
+                return false;
             }
             passKey.setDepth( pTextureRecord->_format, VulkanRHIUtil::toVulkanLoadOp( static_cast<RHIRenderPassLoadOp>( key._depthLoadOp ) ),
                               VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL );
@@ -4962,7 +4871,7 @@ namespace sw
         if ( attachCount == 0 )
             return false;
 
-        return _renderPassCache.ensureComposite( _device, key, passKey, arrFbAttachment, attachCount, width, height, outRecord );
+        return _renderPassCache.ensureComposite( _device, key, passKey, arrFbAttachment, attachCount, extent._width, extent._height, outRecord );
     }
 
     void VulkanRHIDevice::destroyCompositeFramebuffersUsing( RHITextureHandle texture )

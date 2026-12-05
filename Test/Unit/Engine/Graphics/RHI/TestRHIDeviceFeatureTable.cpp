@@ -74,3 +74,17 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, HighFeatureBitsAreChecked )
     SW_EXPECT_TRUE( ( enabled & address ) != 0 );
     SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::ShaderDrawParameters ) );
 }
+
+/**
+ * @brief [RHIDeviceFeatureTableTest] 표 줄은 열거자마다 하나씩 열거자 순서로 있다
+ * @details Vulkan 의 열거자 키 표(`findFeatureSlot`)는 열거자 수를 이 표의 줄 수로 센다. 변이: 중간 열거자의 줄을 빠뜨리거나 줄 순서를 바꾸면 반복 단언이 진다.
+ */
+SW_TEST_CASE( RHIDeviceFeatureTableTest, RowsCoverEveryFeatureInOrder )
+{
+    constexpr size_t kRowCount = SW_COUNT_OF( RHIDeviceFeatureTable::kRules );
+    for ( size_t index = 0; index < kRowCount; ++index )
+    {
+        SW_EXPECT_EQUAL( index, static_cast<size_t>( RHIDeviceFeatureTable::kRules[index]._feature ) );
+    }
+    SW_EXPECT_EQUAL( kRowCount - 1u, static_cast<size_t>( RHIDeviceFeature::BufferDeviceAddress ) );
+}
