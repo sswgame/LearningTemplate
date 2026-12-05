@@ -1,12 +1,15 @@
-// PhysicsScene2DJointTest — Box2D 백엔드 입구의 관절 값 검사. 디바이스 없음(nogpu).
+// PhysicsScene2DJointTest — Box2D 백엔드 입구의 관절 · 바디 · 캐릭터 값 검사, 바디 수, 질의 핸들의 세대. 디바이스 없음(nogpu).
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+#include <limits>
 
 using namespace sw;
 
@@ -87,4 +90,100 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     distance._bLimitsEnabled = false;
     distance._anchorB        = distance._anchor; // 길이 0(월드에 이은 Distance 의 모양)
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    distance._anchorB = float2{ std::numeric_limits<float32>::quiet_NaN(), 0.0f };
+    SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+}
+
+/**
+ * @brief [PhysicsScene2DJointTest] 범위 밖 레이어 · NaN 자세 · 음수 질량인 바디, 음수 크기 셰이프, NaN 반지름 · 범위 밖 레이어인 캐릭터는 짓지 않고 오류를 낸다
+ * @details 레이어 번호는 Box2D 필터의 비트 자리(1 << 레이어)라 범위 밖이면 다른 레이어와 부딪친다. NaN 은 `<= 0` 비교를 통과해 백엔드까지 갔다.
+ */
+SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
+{
+    SW_EXPECT_LOG( "PhysicsScene.BodyLayerOutOfRange" );
+    SW_EXPECT_LOG( "PhysicsScene.BodyValuesInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.ShapeValuesInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.CharacterCapsuleInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.CharacterValuesInvalid" );
+    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    const float32      nan = std::numeric_limits<float32>::quiet_NaN();
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D valid;
+    valid._listShape.push_back( box );
+    valid._type = PhysicsBodyType::Dynamic;
+
+    PhysicsBodyDesc2D badLayer = valid;
+    badLayer._layer            = 64;
+    SW_EXPECT_FALSE( pScene->createBody( badLayer ).isValid() );
+    PhysicsBodyDesc2D nanPosition = valid;
+    nanPosition._position._x      = nan;
+    SW_EXPECT_FALSE( pScene->createBody( nanPosition ).isValid() );
+    PhysicsBodyDesc2D negativeMass = valid;
+    negativeMass._mass             = -1.0f;
+    SW_EXPECT_FALSE( pScene->createBody( negativeMass ).isValid() );
+    PhysicsBodyDesc2D negativeExtent        = valid;
+    negativeExtent._listShape[0]._halfExtents = float2{ -0.5f, 0.5f };
+    SW_EXPECT_FALSE( pScene->createBody( negativeExtent ).isValid() );
+    SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
+
+    PhysicsCharacterDesc2D nanRadius;
+    nanRadius._radius = nan;
+    SW_EXPECT_FALSE( pScene->createCharacter( nanRadius ).isValid() );
+    PhysicsCharacterDesc2D characterLayer;
+    characterLayer._layer = 64;
+    SW_EXPECT_FALSE( pScene->createCharacter( characterLayer ).isValid() );
+}
+
+/**
+ * @brief [PhysicsScene2DJointTest] 셰이프를 붙이지 못해 만들다 진 바디는 바디 수를 바꾸지 않는다(언더플로로 4294967295 가 되지 않는다)
+ */
+SW_TEST_CASE( PhysicsScene2DJointTest, FailedBodyKeepsTheBodyCount )
+{
+    SW_EXPECT_LOG( "PhysicsScene.UnknownPhysicsMaterialShape" );
+    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D desc;
+    desc._listShape.push_back( box );
+    desc._material = hashed_string( "NoSuchPhysicsMaterial" );
+    SW_EXPECT_FALSE( pScene->createBody( desc ).isValid() );
+    SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
+    desc._material = hashed_string{};
+    SW_EXPECT_TRUE( pScene->createBody( desc ).isValid() );
+    SW_EXPECT_EQUAL( pScene->getBodyCount(), 1u );
+}
+
+/**
+ * @brief [PhysicsScene2DJointTest] 질의 · 이동 사건이 돌려주는 바디 핸들은 칸을 다시 쓴 뒤의 세대까지 맞다
+ * @details Box2D 사용자 데이터에는 칸 번호만 싣고 세대는 씬의 칸 표에서 되찾는다(32 비트 포인터에 64 비트 핸들이 들어가지 않는다).
+ */
+SW_TEST_CASE( PhysicsScene2DJointTest, QueriesReturnTheCurrentGeneration )
+{
+    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D desc;
+    desc._listShape.push_back( box );
+    desc._type = PhysicsBodyType::Dynamic;
+    pScene->destroyBody( pScene->createBody( desc ) ); // 같은 칸을 다음 바디가 다음 세대로 쓴다
+    const PhysicsBodyHandle body = pScene->createBody( desc );
+    SW_REQUIRE_TRUE( body.isValid() );
+    SW_REQUIRE_TRUE( body.getSlot().generation() > 1u );
+
+    vector<PhysicsBodyHandle> listBody;
+    SW_EXPECT_EQUAL( pScene->overlapShape( box, float2{}, 0.0f, PhysicsQueryFilter{}, listBody ), 1u );
+    SW_EXPECT_TRUE( listBody.size() == 1 && listBody[0] == body );
+    PhysicsCastHit2D hit;
+    SW_REQUIRE_TRUE( pScene->raycast( float2{ -5.0f, 0.0f }, float2{ 1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{}, hit ) );
+    SW_EXPECT_TRUE( hit._body == body );
+    pScene->step( 1.0f / 60.0f );
+    const vector<PhysicsBodyHandle>& listMoved = pScene->getMovedBodies();
+    SW_EXPECT_TRUE( listMoved.size() == 1 && listMoved[0] == body );
 }

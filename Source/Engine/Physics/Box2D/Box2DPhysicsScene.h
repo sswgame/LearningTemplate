@@ -108,6 +108,9 @@ namespace sw
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
         bool                    getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState2D& outState ) const override;
 
+        /** @brief Box2D 바디 사용자 데이터(칸 번호 + 1)의 엔진 핸들입니다. 엔진 바디가 없는 Box2D 바디(바닥)면 무효 핸들입니다. 질의 콜백도 부른다. */
+        PhysicsBodyHandle findHandleOfUserData( void* pUserData ) const;
+
         bool   raycast( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const override;
         bool   shapeCast( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const float2& direction, float32 maxDistance,
                           const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const override;
@@ -263,6 +266,5 @@ namespace sw
         PhysicsContactTracker<PhysicsDimension2D> _contactTracker;
         vector<PhysicsContactEvent2D>             _listContactEvent;
         vector<PhysicsBodyHandle>                 _listMovedBody; ///< 마지막 스텝에 풀린 바디(이동 이벤트, `getMovedBodies`, 핸들 순)
-        uint32                                    _bodyCount;
     };
 } // namespace sw

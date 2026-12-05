@@ -225,6 +225,9 @@ namespace sw
     void RigidBody2DComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
+        // 3D(`RigidBodyComponent::foldStateHash`)와 같은 규칙이다. 키네마틱 속도는 자세 열에서 백엔드가 낸 잡음이라 접으면 키 복원 뒤 재생이 갈린다.
+        if ( _bodyType != PhysicsBodyType::Dynamic )
+            return;
         inoutBuilder.add( getLinearVelocity() );
         inoutBuilder.add( getAngularVelocity() );
     }

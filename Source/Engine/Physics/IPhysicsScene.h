@@ -109,6 +109,7 @@ namespace sw
          * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`). 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
          *          엔진 핸들은 그대로다. 뜬 뒤에 선 바디 · 캐릭터(키를 찍은 프레임에 아직 짓지 않은 래그돌 등)는 짝 없이 그대로 두고, 그 바디가 다시 지을 번호를 쥐고 있으면
          *          관절과 함께 새 번호로 옮긴다. 뜬 바디 · 관절 · 캐릭터가 빠졌거나, 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
+         *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
         {
@@ -201,7 +202,7 @@ namespace sw
         /** @brief 바디를 그 위치로 옮깁니다(순간이동). 그 사이를 쓸지 않고 바디를 깨웁니다. */
         virtual void setBodyTransform( PhysicsBodyHandle body, const Vector& position, const Rotation& rotation ) = 0;
         /**
-         * @brief 모든 바디를 @p delta 만큼 옮깁니다(월드 원점 이동, 스텝 밖에서 부른다). 깨우지 않고 속도 · 접촉은 그대로입니다.
+         * @brief 모든 바디 · 캐릭터 · 소프트 바디를 @p delta 만큼 옮깁니다(월드 원점 이동, 스텝 밖에서 부른다). 깨우지 않고 속도 · 접촉은 그대로입니다.
          * @details 컴포넌트가 주인이 아닌 바디(래그돌 · 파편 · 천 · 지형 청크)도 함께 옮는다. 컴포넌트의 순간이동은 뒤에 같은 자리를 다시 적을 뿐이다. PhysX `PxScene::shiftOrigin` 자리.
          */
         virtual void shiftOrigin( const Vector& delta ) = 0;

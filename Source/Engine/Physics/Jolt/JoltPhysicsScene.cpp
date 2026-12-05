@@ -235,36 +235,6 @@ namespace sw
                 }
             }
 
-            /**
-             * @brief Jolt 구속이 받는 Cone 관절 값인지 봅니다. 아니면 오류를 남기고 false 입니다.
-             * @details Jolt 는 이 조건을 Debug 단언으로만 본다. Release 에서는 퇴화한 기준 회전 · 뒤집힌 한계로 구속을 지어 NaN 이나 엉뚱한 구속이 된다.
-             *          `SwingTwistConstraint`(비틀림 · 기준 축이 수직인 단위 축, 비틀림 아래 ≤ 위, 스윙 반각 [0, π])의 조건이다. Hinge · Slider · Distance 는 두 백엔드 공통이라
-             *          씬 입구의 `PhysicsJointDesc::validate` 가 먼저 본다.
-             */
-            [[nodiscard]] static bool validateJointDesc( const PhysicsJointDesc3D& desc )
-            {
-                const bool bFiniteLimits = MathUtil::isFinite( desc._minLimit ) && MathUtil::isFinite( desc._maxLimit );
-                if ( desc._type == PhysicsJointType::Cone )
-                {
-                    const bool bUnitAxes = MathUtil::abs( desc._axis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon && MathUtil::abs( desc._normalAxis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon;
-                    if ( bUnitAxes == false || MathUtil::abs( desc._axis.dot( desc._normalAxis ) ) > MathUtil::kCoarseEpsilon )
-                    {
-                        SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeAxesInvalid", "createJoint: cone twist axis (%#, %#, %#) and reference axis (%#, %#, %#) must be perpendicular unit axes", desc._axis._x,
-                                         desc._axis._y, desc._axis._z, desc._normalAxis._x, desc._normalAxis._y, desc._normalAxis._z );
-                        return false;
-                    }
-                    const bool bTwistValid = bFiniteLimits && -MathUtil::kPi <= desc._minLimit && desc._minLimit <= desc._maxLimit && desc._maxLimit <= MathUtil::kPi;
-                    const bool bSwingValid = 0.0f <= desc._swingLimitNormal && desc._swingLimitNormal <= MathUtil::kPi && 0.0f <= desc._swingLimitPlane && desc._swingLimitPlane <= MathUtil::kPi;
-                    if ( bTwistValid == false || bSwingValid == false )
-                    {
-                        SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeLimitsInvalid", "createJoint: cone twist [%#, %#] or swing (%#, %#) limits are not usable - twist in [-pi, pi] with lower <= upper, swing in [0, pi]",
-                                         desc._minLimit, desc._maxLimit, desc._swingLimitNormal, desc._swingLimitPlane );
-                        return false;
-                    }
-                }
-                return true;
-            }
-
             /** @brief 관절 종류에 맞는 Jolt 구속을 만듭니다. 만들지 못하면 null 입니다. */
             static JPH::TwoBodyConstraint* createConstraint( JPH::BodyInterface& bodyInterface, const PhysicsJointDesc3D& desc, const JPH::BodyID& bodyIDA, const JPH::BodyID& bodyIDB )
             {
@@ -1159,6 +1129,16 @@ namespace sw
         _bodies.forEach( [&bodies, &offset]( BodyRecord& record )
         { bodies.SetPosition( record._bodyID, bodies.GetPosition( record._bodyID ) + offset, JPH::EActivation::DontActivate ); } );
         _softBodies.shiftOrigin( offset );
+        // CharacterVirtual 은 시스템 밖이라 위에서 옮기지 않는다. 속 바디만 옮기면 캐릭터와 어긋나므로 캐릭터 · 다른 캐릭터가 보는 사본 · 상태 자리를 함께 옮긴다.
+        _characters.forEach( [this, &delta, &offset]( CharacterRecord& record )
+        {
+            if ( record._pCharacter == nullptr )
+                return;
+            const JPH::RVec3 position = record._pCharacter->GetPosition() + offset;
+            record._pCharacter->SetPosition( position );
+            _characterSnapshot.setPosition( *record._pCharacter, position );
+            record._state._position += delta;
+        } );
     }
 
     void JoltPhysicsScene::moveKinematic( PhysicsBodyHandle body, const float3& targetPosition, const quaternion& targetRotation, float32 deltaTime )
@@ -1717,6 +1697,12 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsDynamic", "Wheeled vehicle needs a dynamic chassis body" );
             return PhysicsVehicleHandle{};
         }
+        // 한 차체에 차 둘이면 두 구속이 같은 바디를 서로 다른 서스펜션으로 끈다(Jolt 는 막지 않는다). 언리얼 Chaos Vehicle 도 차체 하나에 이동 컴포넌트 하나다.
+        if ( _vehicles.isAttachedTo( chassis ) )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleChassisTaken", "Wheeled vehicle chassis already has a vehicle" );
+            return PhysicsVehicleHandle{};
+        }
         return _vehicles.create( chassis, pChassis->_bodyID, JoltLayerUtil::makeObjectLayer( pChassis->_layer, true ), desc );
     }
 
@@ -2061,9 +2047,10 @@ namespace sw
             }
             listMove.push_back( index );
         }
-        // 접촉 쌍은 바디를 다시 짓기 전에 읽는다. 깨진 바이트면 바디를 건드리지 않고 진다. 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
-        const bool bPairsRead = _contactTracker.readPairs( reader, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
-        {
+        // 접촉 쌍은 바디를 다시 짓기 전에 사본으로 읽고, 모두 되돌린 뒤에만 바꿔 넣는다(`readPairs` 는 지면 쌍을 비운다). 핸들은 다시 지어도 그대로라 지금 핸들로 채워도 된다.
+        PhysicsContactTracker<PhysicsDimension3D> restoredTracker = _contactTracker;
+        const bool                                bPairsRead      = restoredTracker.readPairs( reader, [&listLive, &listLiveIndex]( uint32 savedIndex, PhysicsContactBody& inoutBody )
+                                            {
             if ( savedIndex >= listLiveIndex.size() )
                 return false;
             const SimulationBody& live = listLive[listLiveIndex[savedIndex]];
@@ -2101,6 +2088,31 @@ namespace sw
         vector<uint32>                  listSoftBodyLive; // 소프트 바디 칸 자리 → 산 소프트 바디 자리
         if ( readSimulationSoftBodies( reader, mapUserData, listSoftBody, listSavedSoftBody, listSoftBodyLive ) == false )
             return false;
+        // 다시 지을 번호를 지우지 않을 바디(캐릭터 속 바디 · 소프트 바디)가 쥐고 있으면 다시 짓기가 진다. 바디를 지우기 전에 거절한다.
+        {
+            vector<uint32> listFreedIndex;
+            for ( const size_t index : listRebuild )
+            {
+                listFreedIndex.push_back( listLive[listMatchedLive[index]]._bodyID.GetIndex() );
+            }
+            for ( const size_t index : listMove )
+            {
+                listFreedIndex.push_back( listLive[index]._bodyID.GetIndex() );
+            }
+            std::sort( listFreedIndex.begin(), listFreedIndex.end() );
+            JPH::BodyIDVector listUsedID;
+            _system.GetBodies( listUsedID );
+            for ( const JPH::BodyID& usedID : listUsedID )
+            {
+                const uint32 usedIndex = usedID.GetIndex();
+                if ( std::binary_search( listRebuildTarget.begin(), listRebuildTarget.end(), usedIndex ) && std::binary_search( listFreedIndex.begin(), listFreedIndex.end(), usedIndex ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateBodyIDTaken", "restoreSimulationState: body id %# is taken - the scene was built in a different order than the saved one",
+                                     usedID.GetIndexAndSequenceNumber() );
+                    return false;
+                }
+            }
+        }
         // 옮길 바디에 걸린 관절은 설정 · 상태를 떠 두고 뺀다. Jolt 구속은 바디 포인터를 쥐어 바디를 다시 지으면 구속도 새로 지어야 한다.
         struct MovedJoint
         {
@@ -2206,13 +2218,64 @@ namespace sw
             record._pConstraint = pConstraint;
             _system.AddConstraint( pConstraint.GetPtr() );
         }
+        // 아래 칸(Jolt · 구속 · 캐릭터 · 소프트 바디 바이트)이 깨졌는지는 되돌려 보아야 안다. 지금 상태를 떠 두고, 지면 그 상태로 되돌린 뒤 false 를 낸다.
+        // 위에서 다시 지은 바디는 Jolt 번호만 바뀌었고 자세 · 속도 · 핸들은 그대로다.
+        JPH::StateRecorderImpl rollbackRecorder;
+        _system.SaveState( rollbackRecorder, kSimulationStateParts );
+        vector<std::string> listConstraintRollback;
+        listConstraintRollback.reserve( listConstraint.size() );
+        for ( const SimulationConstraint& constraint : listConstraint )
+        {
+            JPH::StateRecorderImpl constraintRecorder;
+            constraint._pConstraint->SaveState( constraintRecorder );
+            listConstraintRollback.push_back( constraintRecorder.GetData() );
+        }
+        struct CharacterRollback
+        {
+            CharacterRecord*        _pRecord{ nullptr };
+            std::string             _bytes{};
+            PhysicsCharacterState3D _state{};
+            float3                  _carriedVelocity{};
+            float32                 _groundYawRate{ 0.0f };
+        };
+        vector<CharacterRollback> listCharacterRollback;
+        listCharacterRollback.reserve( listCharacterLive.size() );
+        for ( const uint32 liveIndex : listCharacterLive )
+        {
+            CharacterRecord&       record = *_characters.get( listCharacter[liveIndex]._character.getSlot() );
+            JPH::StateRecorderImpl characterRecorder;
+            record._pCharacter->SaveState( characterRecorder );
+            listCharacterRollback.push_back( CharacterRollback{ &record, characterRecorder.GetData(), record._state, record._carriedVelocity, record._groundYawRate } );
+        }
+        const auto toBytes = []( const std::string& data )
+        { return span<const uint8>{ reinterpret_cast<const uint8*>( data.data() ), data.size() }; };
+        const auto rollBack = [&]()
+        {
+            rollbackRecorder.Rewind();
+            (void)_system.RestoreState( rollbackRecorder );
+            for ( size_t index = 0; index < listConstraint.size(); ++index )
+            {
+                (void)JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, toBytes( listConstraintRollback[index] ) );
+            }
+            for ( const CharacterRollback& saved : listCharacterRollback )
+            {
+                CharacterRecord& record = *saved._pRecord;
+                (void)JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, toBytes( saved._bytes ) );
+                record._pCharacter->SetPosition( record._pCharacter->GetPosition() );
+                commitCharacterMove( record, 0.0f, false );
+                record._state           = saved._state;
+                record._carriedVelocity = saved._carriedVelocity;
+                record._groundYawRate   = saved._groundYawRate;
+            }
+            return false;
+        };
         JPH::StateRecorderImpl recorder;
         recorder.WriteBytes( bytes.data() + reader.getOffset(), reader.getRemainingByteCount() );
         recorder.Rewind();
         if ( _system.RestoreState( recorder ) == false || recorder.IsFailed() )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotRestored", "restoreSimulationState: Jolt could not read the state bytes" );
-            return false;
+            return rollBack();
         }
         // Jolt 는 섬 안의 구속을 시스템 안 차례로 푼다(`ConstraintManager::sSortConstraints`). 관절을 다른 차례로 다시 지은 씬은 그대로 두면 첫 스텝부터 갈려,
         // 뜰 때의 풀이 차례로 빼고 다시 넣는다. 짝 표 밖 구속(꺼진 바디)은 풀리지 않아 차례가 상관없다.
@@ -2234,7 +2297,7 @@ namespace sw
             if ( JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, listConstraintBytes[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintNotRestored", "restoreSimulationState: Jolt could not read the state of a joint or vehicle" );
-                return false;
+                return rollBack();
             }
         }
         for ( size_t index = 0; index < listSavedCharacter.size(); ++index )
@@ -2245,7 +2308,7 @@ namespace sw
             if ( JoltPhysicsSceneInternal::restoreRecorded( virtualCharacter, saved._bytes ) == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateCharacterNotRestored", "restoreSimulationState: Jolt could not read the state of the character of user data %#", saved._userData );
-                return false;
+                return rollBack();
             }
             // shortcut: 캐릭터끼리의 접촉은 Jolt CharacterID(프로세스마다 새로 매긴다)로 적혀 다른 실행에서는 짝이 없다. 캐릭터끼리 닿은 키를 다른 프로세스에서 되돌리면
             // 그 접촉이 새 접촉으로 다시 잡힌다. 캐릭터 id 를 사용자 값에서 매기게 되면 고친다.
@@ -2267,7 +2330,7 @@ namespace sw
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyNotRestored", "restoreSimulationState: Jolt could not read the state of the soft body of user data %#", saved._userData );
-                return false;
+                return rollBack();
             }
             // `Body::RestoreState` 는 경계만 다시 센다. 같은 자리로 옮겨 넓은 단계에 새 경계를 알린다(`shiftOrigin` 과 같은 길).
             bodyInterface.SetPosition( bodyID, bodyInterface.GetPosition( bodyID ), JPH::EActivation::DontActivate );
@@ -2276,6 +2339,7 @@ namespace sw
             else
                 bodyInterface.DeactivateBody( bodyID );
         }
+        _contactTracker = std::move( restoredTracker );
         return true;
     }
 
@@ -2509,8 +2573,6 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointBodyHandleStale", "createJoint: a body handle is stale" );
             return PhysicsJointHandle{};
         }
-        if ( JoltPhysicsSceneInternal::validateJointDesc( desc ) == false )
-            return PhysicsJointHandle{};
         const JPH::BodyID       bodyIDA       = pRecordA->_bodyID;
         const JPH::BodyID       bodyIDB       = pRecordB != nullptr ? pRecordB->_bodyID : JPH::BodyID{};
         JPH::BodyInterface&     bodyInterface = _system.GetBodyInterface();
