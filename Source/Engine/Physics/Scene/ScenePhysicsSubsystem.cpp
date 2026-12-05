@@ -13,8 +13,8 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"

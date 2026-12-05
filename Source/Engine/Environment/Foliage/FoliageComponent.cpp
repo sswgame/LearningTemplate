@@ -11,8 +11,8 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/EnvironmentMaterial.h"
 #include "Engine/Environment/EnvironmentUtil.h"

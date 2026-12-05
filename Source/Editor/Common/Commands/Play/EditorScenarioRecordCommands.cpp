@@ -20,7 +20,7 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/GenericWindow.h"

@@ -184,7 +184,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Parallel and async
 
-일의 모양(N 에 비례하는 독립 · 사슬 · N²)으로 고르고 오늘의 개수로 고르지 않는다. API 는 `TaskSubsystem.h` · `EngineParallel.h`. 새 스레드 풀 금지. 병렬로 돌 수 있는 것은 바꿀 수 있는 자리를 공유하지 않는다.
+일의 모양(N 에 비례하는 독립 · 사슬 · N²)으로 고르고 오늘의 개수로 고르지 않는다. API 는 `TaskSubsystem.h` · `EngineThreadAccess.h`(`engine::parallelFor`). 새 스레드 풀 금지. 병렬로 돌 수 있는 것은 바꿀 수 있는 자리를 공유하지 않는다.
 
 | 일 | 도구 |
 | --- | --- |

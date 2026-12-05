@@ -9,8 +9,8 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Material/Material.h"

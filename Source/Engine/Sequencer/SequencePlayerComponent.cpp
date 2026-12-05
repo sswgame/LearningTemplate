@@ -10,9 +10,9 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"

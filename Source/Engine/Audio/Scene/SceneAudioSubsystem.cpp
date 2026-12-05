@@ -13,7 +13,7 @@
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
-#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

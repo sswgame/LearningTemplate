@@ -13,9 +13,9 @@
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"

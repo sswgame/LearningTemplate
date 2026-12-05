@@ -8,7 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include "Engine/Base/EngineParallel.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Environment/Surface/SurfaceStampDef.h"
 
 namespace sw

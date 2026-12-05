@@ -6,7 +6,7 @@
 
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/EngineScope.h"
+#include "Engine/Base/EngineSubsystemHost.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"

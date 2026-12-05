@@ -9,7 +9,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 

@@ -12,9 +12,9 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Base/EngineParallel.h"
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultSettings.h"

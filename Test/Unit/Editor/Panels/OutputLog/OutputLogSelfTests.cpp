@@ -12,7 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/OutputLog/OutputLogPanel.h"
 
-#include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
