@@ -11,6 +11,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 
 // PropertyEditRequestTest — 인스펙터 프로퍼티 칸 편집 요청(경로 · 종류 · 새 값): 값만 들고 적용할 때 대상 인스턴스에 경로를 풀어 쓴다. 끌기는 프레임마다 요청이고
 // 되돌리기는 편집 구간 하나다. 씬 밖 지역 매니저로 본다(게임 단계로 넘기기 · 스택 기록은 시나리오 `editor/undocoverage` 의 길이다).
@@ -35,10 +36,10 @@ namespace
             request._path._listNode.push_back( node );
         }
 
-        static bool apply( const sw::editor::PropertyEditRequest& request, sw::Component& component )
+        static sw::editor::PropertyEditResult apply( const sw::editor::PropertyEditRequest& request, sw::Component& component )
         {
             const sw::TypeInfo* pType = component.getTypeInfo();
-            return pType != nullptr && request.applyTo( sw::MutableObjectAddress{ &component }, *pType, sw::editor::PropertyGridViewModel::getTypeRegistry() );
+            return pType != nullptr ? request.applyTo( sw::MutableObjectAddress{ &component }, *pType, sw::editor::PropertyGridViewModel::getTypeRegistry() ) : sw::editor::PropertyEditResult::Unresolved;
         }
     };
 } // namespace
@@ -58,18 +59,19 @@ SW_TEST_CASE( PropertyEditRequestTest, NestedFieldPathIsResolvedOnApply )
     sw::editor::PropertyEditRequest width = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetNumber );
     Internal::appendField( width, "_renderTextureWidth" );
     width._number = 100000.0;
-    SW_EXPECT_TRUE( Internal::apply( width, *pCamera ) );
+    SW_EXPECT_TRUE( Internal::apply( width, *pCamera ) == sw::editor::PropertyEditResult::Applied );
     SW_EXPECT_EQUAL( 8192u, pCamera->getRenderOutput()._renderTextureWidth );
 
     sw::editor::PropertyEditRequest shadows = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetValue );
     Internal::appendField( shadows, "_bShadows" );
     shadows._value = sw::TaskValue{ false };
-    SW_EXPECT_TRUE( Internal::apply( shadows, *pCamera ) );
+    SW_EXPECT_TRUE( Internal::apply( shadows, *pCamera ) == sw::editor::PropertyEditResult::Applied );
     SW_EXPECT_FALSE( pCamera->getRenderOutput()._bShadows );
 }
 
 /**
- * @brief [PropertyEditRequestTest] 풀리지 않는 경로(없는 프로퍼티 · 구조체가 아닌 값의 필드 · 컨테이너가 아닌 값의 원소)는 아무것도 쓰지 않고 false 다
+ * @brief [PropertyEditRequestTest] 풀리지 않는 경로(없는 프로퍼티 · 구조체가 아닌 값의 필드 · 컨테이너가 아닌 값의 원소)는 아무것도 쓰지 않고 `Unresolved` 다.
+ *        풀렸지만 쓰지 못한 값은 `Rejected` 다 — 게임 단계가 경로 결함만 오류로 남기려면 둘이 갈려야 한다
  */
 SW_TEST_CASE( PropertyEditRequestTest, UnresolvedPathWritesNothing )
 {
@@ -83,12 +85,12 @@ SW_TEST_CASE( PropertyEditRequestTest, UnresolvedPathWritesNothing )
 
     sw::editor::PropertyEditRequest missing = Internal::makeRequest( "_noSuchProperty", sw::editor::PropertyEditKind::SetNumber );
     missing._number                         = 1.0;
-    SW_EXPECT_FALSE( Internal::apply( missing, *pCamera ) );
+    SW_EXPECT_TRUE( Internal::apply( missing, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
 
     sw::editor::PropertyEditRequest fieldOfNumber = Internal::makeRequest( "_fovY", sw::editor::PropertyEditKind::SetNumber );
     Internal::appendField( fieldOfNumber, "_renderTextureWidth" );
     fieldOfNumber._number = 1.0;
-    SW_EXPECT_FALSE( Internal::apply( fieldOfNumber, *pCamera ) );
+    SW_EXPECT_TRUE( Internal::apply( fieldOfNumber, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
 
     sw::editor::PropertyEditRequest elementOfStruct = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetNumber );
     sw::editor::PropertyPathNode    element{};
@@ -96,8 +98,40 @@ SW_TEST_CASE( PropertyEditRequestTest, UnresolvedPathWritesNothing )
     element._ordinal = 0;
     elementOfStruct._path._listNode.push_back( element );
     elementOfStruct._number = 1.0;
-    SW_EXPECT_FALSE( Internal::apply( elementOfStruct, *pCamera ) );
+    SW_EXPECT_TRUE( Internal::apply( elementOfStruct, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
     SW_EXPECT_EQUAL( widthBefore, pCamera->getRenderOutput()._renderTextureWidth );
+
+    sw::editor::PropertyEditRequest numberOnStruct = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetNumber );
+    numberOnStruct._number                         = 1.0;
+    SW_EXPECT_TRUE( Internal::apply( numberOnStruct, *pCamera ) == sw::editor::PropertyEditResult::Rejected );
+}
+
+/**
+ * @brief [PropertyEditRequestTest] 맵 항목 지우기는 그린 프레임의 키 글로 찾는다 — 적용 전에 순회 차례가 바뀌어도 그 키를 지우고, 없는 키는 `Rejected` 다.
+ *        결함이면 순번으로 지워 다른 항목이 사라지고, 결과를 버려 실패도 true 였다
+ */
+SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
+{
+    using Internal = PropertyEditRequestTestInternal;
+    sw::ComplexData data;
+    data._mapStat["a"] = 1;
+    data._mapStat["b"] = 2;
+    data._mapStat["c"] = 3;
+    const sw::TypeInfo* pType = sw::ComplexData::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_mapStat" ) );
+    SW_REQUIRE_NOT_NULL( pProp );
+
+    sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::RemoveMapEntry );
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryFindMapKeyText( *pProp, &data._mapStat, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
+    data._mapStat["0"] = 0;                                                                                         // 적용 전에 앞에 항목이 끼어 순번이 밀린다
+
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Applied );
+    SW_EXPECT_TRUE( data._mapStat.find( sw::string{ "b" } ) == data._mapStat.end() );
+    SW_EXPECT_FALSE( data._mapStat.find( sw::string{ "a" } ) == data._mapStat.end() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, data._mapStat.size() );
+    SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Rejected ); // 이미 없다
 }
 
 /**
@@ -129,7 +163,7 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
         drag._value                          = sw::TaskValue{
             sw::float3{ x, 0.0f, 0.0f }
         };
-        SW_EXPECT_TRUE( Internal::apply( drag, *pScene ) );
+        SW_EXPECT_TRUE( Internal::apply( drag, *pScene ) == sw::editor::PropertyEditResult::Applied );
         SW_EXPECT_TRUE( spans.isHeld( kKey ) ); // 끄는 프레임의 요청은 구간을 다시 찍지 않는다
         spans.touch( kKey );
         spans.collectClosed( listClosed );

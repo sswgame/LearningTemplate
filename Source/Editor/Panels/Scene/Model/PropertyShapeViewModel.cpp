@@ -749,7 +749,7 @@ namespace sw::editor
                                                                     float2{ next._x, next._y }
             }
                                                               : TaskValue{ next };
-            return request.applyTo( root, type, registry ) && Internal::readVector( *pProp, pTarget ) != before;
+            return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && Internal::readVector( *pProp, pTarget ) != before;
         };
         if ( handle.isVectorValue() )
             return writeVector( handle.computeDraggedVector( ray ) );
@@ -769,7 +769,7 @@ namespace sw::editor
             request._kind  = PropertyEditKind::SetValue;
             request._value = TaskValue{ dragged };
             request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._elementIndex, PropertyPathStep::Element } );
-            return request.applyTo( root, type, registry );
+            return request.applyTo( root, type, registry ) == PropertyEditResult::Applied;
         }
         if ( pProp->_typeName == Internal::getAngleTypeName() )
         {
@@ -779,7 +779,7 @@ namespace sw::editor
             const Radians before = *pCurrent;
             request._kind        = PropertyEditKind::SetNumber; // 각의 숫자는 도다(`PackedValueTraits<Radians>`) — 끈 라디안을 도로 넘겨 범위도 도로 자른다
             request._number      = static_cast<float64>( handle.computeDraggedNumber( ray ) ) * Radians::kDegreesPerRadian;
-            return request.applyTo( root, type, registry ) && *pProp->getValuePointer<Radians>( pTarget ) != before;
+            return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && *pProp->getValuePointer<Radians>( pTarget ) != before;
         }
         const float32* pCurrent = pProp->getValuePointer<float32>( pTarget );
         if ( pCurrent == nullptr )
@@ -787,7 +787,7 @@ namespace sw::editor
         const float32 before = *pCurrent;
         request._kind        = PropertyEditKind::SetNumber; // 허용 범위(`Min` · `Max`)로 자른다 — 인스펙터 칸과 같은 길
         request._number      = static_cast<float64>( handle.computeDraggedNumber( ray ) );
-        return request.applyTo( root, type, registry ) && *pProp->getValuePointer<float32>( pTarget ) != before;
+        return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && *pProp->getValuePointer<float32>( pTarget ) != before;
     }
 
     bool PropertyShapeHandleEdit::applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )
