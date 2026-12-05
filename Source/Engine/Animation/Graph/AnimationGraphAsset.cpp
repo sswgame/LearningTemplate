@@ -206,9 +206,10 @@ namespace sw
         def._parameterX                  = params._x;
         def._parameterY                  = params._y;
         def._notifyMode                  = params._notify;
-        def._space.clear();
-        def._space.setAxisCount( def._parameterY.empty() ? 1u : 2u );
-        def._space.setAxisRange( float2{ params._minX, params._minY }, float2{ params._maxX, params._maxY } );
+        const uint32 axisCount           = def._parameterY.empty() ? 1u : 2u;
+        const float2 axisMinimum{ params._minX, params._minY };
+        const float2 axisMaximum{ params._maxX, params._maxY };
+        (void)def._space.assign( axisCount, axisMinimum, axisMaximum, {} ); // 빈 표본은 상한에 걸리지 않는다. 축 범위 검사가 먼저다
         if ( def._parameterX.empty() )
         {
             context.addError( "AnimationGraphAsset.AnimationGraphNodeBlend", "node \'%#\' has a blend space without an 'x' parameter", inoutNode._name.c_str() );
@@ -221,7 +222,8 @@ namespace sw
             return false;
         }
 
-        bool bValid = true;
+        bool                     bValid = true;
+        vector<BlendSpaceSample> listSample;
         for ( XMLNode sampleXML = blendSpaceXML.findChild( "samples" ).findChild(); sampleXML.isValid(); sampleXML = sampleXML.findNextSibling() )
         {
             auto [sample, bSampleRead] = Internal::isTag( sampleXML, "sample", "samples", context ) ? Internal::readLeafElement<AnimationGraphSampleParams>( sampleXML, context )
@@ -237,7 +239,17 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            def._space.addSample( float2{ sample._x, sample._y }, sample._clip );
+            listSample.push_back( BlendSpaceSample{
+                float2{ sample._x, sample._y },
+                hashed_string( sample._clip )
+            } );
+        }
+        const uint32 sampleCount = static_cast<uint32>( listSample.size() );
+        if ( def._space.assign( axisCount, axisMinimum, axisMaximum, std::move( listSample ) ) == false )
+        {
+            context.addError( "AnimationGraphAsset.BlendSpaceTooManySamples", "node \'%#\' blend space has %# samples (at most %#)", inoutNode._name.c_str(), sampleCount,
+                              BlendSpace::kMaxSampleCount );
+            return false;
         }
         if ( bValid && def._space.getSampleCount() == 0 )
         {

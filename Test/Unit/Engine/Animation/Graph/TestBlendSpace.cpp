@@ -19,20 +19,28 @@ namespace
         /** @brief 이동 블렌드 스페이스 3×3 격자입니다. 축 단위가 다르다(속도 0~600 cm/s, 방향 -180~180 도) — 정규화가 없으면 속도 축이 지배한다. */
         static BlendSpace makeLocomotionGrid()
         {
-            BlendSpace space;
-            space.setAxisCount( 2 );
-            space.setAxisRange( float2{ 0.0f, -180.0f }, float2{ 600.0f, 180.0f } );
-            const float32 arrSpeed[3]     = { 0.0f, 300.0f, 600.0f };
-            const float32 arrDirection[3] = { -180.0f, 0.0f, 180.0f };
+            const float32            arrSpeed[3]     = { 0.0f, 300.0f, 600.0f };
+            const float32            arrDirection[3] = { -180.0f, 0.0f, 180.0f };
+            vector<BlendSpaceSample> listSample;
             for ( const float32 speed : arrSpeed )
             {
                 for ( const float32 direction : arrDirection )
                 {
-                    space.addSample( float2{ speed, direction }, hashed_string( "Clip" ) ); // 번호 = 속도 단계 × 3 + 방향 단계
+                    listSample.push_back( BlendSpaceSample{ float2{ speed, direction }, hashed_string( "Clip" ) } ); // 번호 = 속도 단계 × 3 + 방향 단계
                 }
             }
+            return makeSpace( 2, float2{ 0.0f, -180.0f }, float2{ 600.0f, 180.0f }, std::move( listSample ) );
+        }
+
+        /** @brief 축 · 범위 · 표본을 한 번에 정한 블렌드 스페이스입니다(상한 안이라 실패하지 않는다). */
+        static BlendSpace makeSpace( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample )
+        {
+            BlendSpace space;
+            SW_EXPECT_TRUE( space.assign( axisCount, minimum, maximum, std::move( listSample ) ) );
             return space;
         }
+
+        static BlendSpaceSample makeSample( float32 x, float32 y, const utf8* pClip ) { return BlendSpaceSample{ float2{ x, y }, hashed_string( pClip ) }; }
 
         static uint32 countActive( const vector<float32>& listWeight )
         {
@@ -149,13 +157,9 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisActivatesAtMostThreeSamples )
 /** @brief [BlendSpaceTest] 볼록 껍질이 축 범위보다 좁으면, 가둔 파라미터를 가장 가까운 바깥 변으로 옮겨 두 표본만 섞는다 */
 SW_TEST_CASE( BlendSpaceTest, TwoAxisOutsideHullUsesNearestEdge )
 {
-    BlendSpace space;
-    space.setAxisCount( 2 );
-    space.setAxisRange( float2{ 0.0f, 0.0f }, float2{ 1.0f, 1.0f } );
-    space.addSample( float2{ 0.0f, 0.0f }, hashed_string( "A" ) );
-    space.addSample( float2{ 1.0f, 0.0f }, hashed_string( "B" ) );
-    space.addSample( float2{ 0.0f, 1.0f }, hashed_string( "C" ) );
-    vector<float32> listWeight;
+    const BlendSpace space = Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ 1.0f, 1.0f },
+                                              { Util::makeSample( 0.0f, 0.0f, "A" ), Util::makeSample( 1.0f, 0.0f, "B" ), Util::makeSample( 0.0f, 1.0f, "C" ) } );
+    vector<float32>  listWeight;
     space.computeSampleWeights( float2{ 1.0f, 1.0f }, listWeight );
     SW_EXPECT_NEAR( 0.0f, listWeight[0], 0.0f );
     SW_EXPECT_NEAR( 0.5f, listWeight[1], 1.0e-5f );
@@ -184,13 +188,11 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
     uint32 state = 0x2545F491u;
     for ( uint32 setIndex = 0; setIndex < 200; ++setIndex )
     {
-        BlendSpace space;
-        space.setAxisCount( 2 );
-        space.setAxisRange( float2{ 0.0f, 0.0f }, float2{ static_cast<float32>( Util::kRandomGrid ), static_cast<float32>( Util::kRandomGrid ) } );
-        const bool     bCoarse     = ( setIndex % 3u ) == 0; // 셋에 하나는 8 칸 격자 — 원 위 네 점 · 한 줄 테두리가 잦다
-        const uint32   step        = bCoarse ? 8u : 1u;
-        const uint32   sampleCount = 3u + Util::nextRandom( state ) % 22u;
-        vector<float2> listPosition;
+        const bool               bCoarse     = ( setIndex % 3u ) == 0; // 셋에 하나는 8 칸 격자 — 원 위 네 점 · 한 줄 테두리가 잦다
+        const uint32             step        = bCoarse ? 8u : 1u;
+        const uint32             sampleCount = 3u + Util::nextRandom( state ) % 22u;
+        vector<float2>           listPosition;
+        vector<BlendSpaceSample> listSample;
         for ( uint32 attempt = 0; attempt < sampleCount * 4u && listPosition.size() < sampleCount; ++attempt )
         {
             const uint32 cells = static_cast<uint32>( Util::kRandomGrid ) / step + 1u;
@@ -198,8 +200,10 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
             if ( VectorUtil::contains( listPosition, position ) )
                 continue;
             listPosition.push_back( position );
-            space.addSample( position, hashed_string( "Clip" ) );
+            listSample.push_back( BlendSpaceSample{ position, hashed_string( "Clip" ) } );
         }
+        const float32    gridSize = static_cast<float32>( Util::kRandomGrid );
+        const BlendSpace space    = Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ gridSize, gridSize }, std::move( listSample ) );
         SW_REQUIRE_TRUE( space.hasCoincidentSamples() == false );
         int64 triangleDoubleArea = 0;
         for ( const BlendSpaceTriangle& triangle : space.getTriangles() )
@@ -234,34 +238,39 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
 /** @brief [BlendSpaceTest] 한 줄로 늘어선 2D 표본은 넓이가 없어 삼각형이 없다(그래프 로드가 이를 오류로 막는다) */
 SW_TEST_CASE( BlendSpaceTest, TwoAxisCollinearSamplesHaveNoArea )
 {
+    vector<BlendSpaceSample> listSample = { Util::makeSample( 0.0f, 0.0f, "A" ), Util::makeSample( 1.0f, 1.0f, "B" ), Util::makeSample( 2.0f, 2.0f, "C" ) };
+    SW_EXPECT_FALSE( Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ 2.0f, 2.0f }, listSample ).hasArea() );
+    listSample.push_back( Util::makeSample( 2.0f, 0.0f, "D" ) );
+    SW_EXPECT_TRUE( Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ 2.0f, 2.0f }, listSample ).hasArea() );
+}
+
+/** @brief [BlendSpaceTest] 표본이 상한을 넘으면 `assign` 이 거절하고 비운 채로 둔다 — 삼각분할 굽기가 O(n³) 라 그래프 읽기가 멈추지 않게 */
+SW_TEST_CASE( BlendSpaceTest, TooManySamplesAreRefused )
+{
+    vector<BlendSpaceSample> listSample;
+    for ( uint32 index = 0; index <= BlendSpace::kMaxSampleCount; ++index )
+    {
+        listSample.push_back( BlendSpaceSample{ float2{ static_cast<float32>( index % 16u ), static_cast<float32>( index / 16u ) }, hashed_string( "Clip" ) } );
+    }
     BlendSpace space;
-    space.setAxisCount( 2 );
-    space.setAxisRange( float2{ 0.0f, 0.0f }, float2{ 2.0f, 2.0f } );
-    space.addSample( float2{ 0.0f, 0.0f }, hashed_string( "A" ) );
-    space.addSample( float2{ 1.0f, 1.0f }, hashed_string( "B" ) );
-    space.addSample( float2{ 2.0f, 2.0f }, hashed_string( "C" ) );
+    SW_EXPECT_FALSE( space.assign( 2, float2{ 0.0f, 0.0f }, float2{ 16.0f, 16.0f }, listSample ) );
+    SW_EXPECT_EQUAL( 0u, space.getSampleCount() );
     SW_EXPECT_FALSE( space.hasArea() );
-    space.addSample( float2{ 2.0f, 0.0f }, hashed_string( "D" ) );
-    SW_EXPECT_TRUE( space.hasArea() );
+    listSample.pop_back();
+    SW_EXPECT_TRUE( space.assign( 2, float2{ 0.0f, 0.0f }, float2{ 16.0f, 16.0f }, std::move( listSample ) ) );
+    SW_EXPECT_EQUAL( BlendSpace::kMaxSampleCount, space.getSampleCount() );
 }
 
 /** @brief [BlendSpaceTest] 정규화 격자에서 같은 자리인 두 표본은 겹친 것으로 본다 — 1D 는 x 만 본다 */
 SW_TEST_CASE( BlendSpaceTest, CoincidentSamplesAreDetected )
 {
-    BlendSpace space;
-    space.setAxisCount( 2 );
-    space.setAxisRange( float2{ 0.0f, 0.0f }, float2{ 1.0f, 1.0f } );
-    space.addSample( float2{ 0.0f, 0.0f }, hashed_string( "A" ) );
-    space.addSample( float2{ 1.0f, 0.0f }, hashed_string( "B" ) );
-    space.addSample( float2{ 0.0f, 1.0f }, hashed_string( "C" ) );
-    SW_EXPECT_FALSE( space.hasCoincidentSamples() );
-    space.addSample( float2{ 1.0f, 0.0f }, hashed_string( "D" ) );
-    SW_EXPECT_TRUE( space.hasCoincidentSamples() );
+    vector<BlendSpaceSample> listSample = { Util::makeSample( 0.0f, 0.0f, "A" ), Util::makeSample( 1.0f, 0.0f, "B" ), Util::makeSample( 0.0f, 1.0f, "C" ) };
+    SW_EXPECT_FALSE( Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ 1.0f, 1.0f }, listSample ).hasCoincidentSamples() );
+    listSample.push_back( Util::makeSample( 1.0f, 0.0f, "D" ) );
+    SW_EXPECT_TRUE( Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ 1.0f, 1.0f }, listSample ).hasCoincidentSamples() );
 
-    BlendSpace line;
-    line.setAxisRange( float2{ 0.0f, 0.0f }, float2{ 2.0f, 0.0f } );
-    line.addSample( float2{ 1.0f, 0.0f }, hashed_string( "A" ) );
-    line.addSample( float2{ 1.0f, 5.0f }, hashed_string( "B" ) ); // 1D 는 y 를 보지 않는다
+    // 1D 는 y 를 보지 않는다
+    const BlendSpace line = Util::makeSpace( 1, float2{ 0.0f, 0.0f }, float2{ 2.0f, 0.0f }, { Util::makeSample( 1.0f, 0.0f, "A" ), Util::makeSample( 1.0f, 5.0f, "B" ) } );
     SW_EXPECT_TRUE( line.hasValidAxisRange() );
     SW_EXPECT_TRUE( line.hasCoincidentSamples() );
 }

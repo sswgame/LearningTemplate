@@ -51,7 +51,9 @@ namespace sw
             return step;
         }
 
-        float32 time = _time + MathUtil::max( deltaSeconds, 0.0f );
+        // NaN · 무한 걸음은 멈춘 것으로 본다. 그대로 더하면 시각이 NaN 이 되어 다시 돌아오지 않는다.
+        const float32 delta = MathUtil::isFinite( deltaSeconds ) ? MathUtil::max( deltaSeconds, 0.0f ) : 0.0f;
+        float32       time  = _time + delta;
         if ( loopMode == LoopMode::Loop )
         {
             // 한 바퀴 안으로 감는다. 끝없이 키우면 10^6 초 근처에서 한 프레임을 더해도 값이 움직이지 않는다.
@@ -59,8 +61,9 @@ namespace sw
             {
                 const float32 wrapCount = MathUtil::floor( time / playLength );
                 time -= wrapCount * playLength;
-                step._wrapCount = static_cast<uint32>( wrapCount );
-                if ( time >= playLength || time < 0.0f )
+                // float 감김 수는 uint32 범위를 넘을 수 있다(그 캐스트는 정의되지 않은 동작) — float 로 자른 뒤 바꾼다.
+                step._wrapCount = static_cast<uint32>( MathUtil::min( wrapCount, static_cast<float32>( AnimationTimeStep::kMaxWrapCount ) ) );
+                if ( ( 0.0f <= time && time < playLength ) == false )
                     time = 0.0f;
             }
         }
@@ -72,6 +75,15 @@ namespace sw
         _time             = time;
         step._currentTime = time;
         return step;
+    }
+
+    bool AnimationClipCursor::restore( float32 time, bool bFresh )
+    {
+        if ( MathUtil::isFinite( time ) == false || time < 0.0f )
+            return false;
+        _time   = time;
+        _bFresh = bFresh ? SW_TRUE : SW_FALSE;
+        return true;
     }
 
     float32 AnimationClipCursor::computeNormalizedTime( float32 playLength ) const

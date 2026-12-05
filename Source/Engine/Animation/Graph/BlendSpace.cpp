@@ -161,7 +161,7 @@ namespace sw
             /**
              * @brief 격자 점으로 들로네 삼각분할을 굽습니다. 같은 자리의 점은 하나만 씁니다. 점이 넓이를 이루지 못하면 비웁니다.
              * @details 큰 바깥 삼각형(보이어-왓슨)을 쓰지 않는다 — 그 꼭짓점이 유한하면 껍질 근처의 얇은 삼각형이 빠진다. 대신 x 순 쓸기로 껍질 전체를 덮고 변 뒤집기로 들로네를 맞춘다.
-             *          표본 수가 수십 개라 O(n³) 로 충분하다 — 굽기는 그래프를 읽을 때 한 번이다.
+             *          O(n³) 이다. 표본 수는 `kMaxSampleCount` 를 넘지 않고 굽기는 `assign` 에서 한 번이다.
              */
             static void triangulate( vector<GridPoint> listPoint, vector<BlendSpaceTriangle>& outListTriangle )
             {
@@ -240,28 +240,15 @@ namespace sw
     {
     }
 
-    void BlendSpace::setAxisCount( uint32 axisCount )
+    bool BlendSpace::assign( uint32 axisCount, const float2& minimum, const float2& maximum, vector<BlendSpaceSample> listSample )
     {
-        _axisCount = ( axisCount == 2 ) ? 2u : 1u;
-        rebuildTriangulation();
-    }
-
-    void BlendSpace::setAxisRange( const float2& minimum, const float2& maximum )
-    {
+        clear();
+        _axisCount   = ( axisCount == 2 ) ? 2u : 1u;
         _axisMinimum = minimum;
         _axisMaximum = maximum;
-        rebuildTriangulation();
-    }
-
-    bool BlendSpace::hasValidAxisRange() const
-    {
-        const bool bValidX = _axisMaximum._x > _axisMinimum._x;
-        return _axisCount == 1 ? bValidX : bValidX && _axisMaximum._y > _axisMinimum._y;
-    }
-
-    void BlendSpace::addSample( const float2& position, const hashed_string& clipName )
-    {
-        _listSample.push_back( BlendSpaceSample{ position, clipName } );
+        if ( listSample.size() > kMaxSampleCount )
+            return false;
+        _listSample = std::move( listSample );
         if ( _axisCount == 1 )
         {
             VectorUtil::sort<SortStability::Stable>( _listSample, []( const BlendSpaceSample& lhs, const BlendSpaceSample& rhs )
@@ -270,6 +257,13 @@ namespace sw
             } );
         }
         rebuildTriangulation();
+        return true;
+    }
+
+    bool BlendSpace::hasValidAxisRange() const
+    {
+        const bool bValidX = _axisMaximum._x > _axisMinimum._x;
+        return _axisCount == 1 ? bValidX : bValidX && _axisMaximum._y > _axisMinimum._y;
     }
 
     void BlendSpace::clear()

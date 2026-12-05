@@ -88,7 +88,7 @@ namespace sw
         /** @brief 되살릴 값(슬롯의 이름 · 시각 · 반복, 페이드 경과)을 냅니다. */
         AnimationPlayerState captureState() const;
         /**
-         * @brief @p state 로 두 슬롯과 페이드를 되돌립니다. 이름은 @p source 로 다시 찾습니다. 못 찾은 이름이 있으면 false 이고 플레이어는 그대로입니다.
+         * @brief @p state 로 두 슬롯과 페이드를 되돌립니다. 이름은 @p source 로 다시 찾습니다. 못 찾은 이름이나 범위 밖 값(NaN · 음수 시각 · 페이드)이 있으면 false 이고 플레이어는 그대로입니다.
          * @details 끊김 · inertialization 횟수는 그대로 둔다. 포즈를 내는 쪽이 되돌린 뒤 자기가 본 횟수를 지금 값으로 맞춘다.
          */
         [[nodiscard]] bool restoreState( const AnimationPlayerState& state, const IAnimationPlayableSource& source );

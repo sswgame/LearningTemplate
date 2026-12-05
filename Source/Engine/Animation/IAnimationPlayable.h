@@ -66,6 +66,12 @@ namespace sw
      */
     struct AnimationTimeStep
     {
+        /**
+         * @brief 한 걸음이 세는 감김 횟수 상한입니다. 알림과 루트 모션은 온 바퀴마다 한 번씩 더하므로, 아주 짧은 클립에 큰 걸음(멈춤 뒤 첫 프레임)이 오면 그 수만큼 돈다.
+         * @details 넘는 바퀴는 버린다(알림 · 루트 모션이 그만큼 빠진다). 유니티 · 언리얼도 한 프레임의 최대 시간 걸음을 잘라 같은 일을 막는다.
+         */
+        static constexpr uint32 kMaxWrapCount = 16;
+
         float32 _previousTime{ 0.0f };
         float32 _currentTime{ 0.0f };
         uint32  _wrapCount{ 0 };
@@ -92,12 +98,11 @@ namespace sw
          * @param playLength 한 바퀴 길이(초). 0 이하면 움직이지 않습니다.
          */
         AnimationTimeStep advance( float32 deltaSeconds, float32 playLength, LoopMode loopMode );
-        /** @brief 저장한 위치와 첫 걸음 표시로 되돌립니다(리플레이 키 · 세이브). 첫 걸음이 시작 시각을 포함하는지까지 같아야 되살린 뒤 알림이 기록과 같다. */
-        void restore( float32 time, bool bFresh )
-        {
-            _time   = time;
-            _bFresh = bFresh ? SW_TRUE : SW_FALSE;
-        }
+        /**
+         * @brief 저장한 위치와 첫 걸음 표시로 되돌립니다(리플레이 키 · 세이브). 첫 걸음이 시작 시각을 포함하는지까지 같아야 되살린 뒤 알림이 기록과 같다.
+         * @details 시각이 유한하지 않거나 음수면 false 이고 커서는 그대로다. 길이 초과는 막지 않는다 — 블렌드 스페이스는 길이가 파라미터를 따라 바뀌고, 다음 걸음이 감거나 끝에서 멈춘다.
+         */
+        [[nodiscard]] bool restore( float32 time, bool bFresh );
         /** @brief 다음 걸음이 지금 시각을 포함하면(재생 · `reset` 직후) true 입니다. */
         bool isFresh() const { return _bFresh == SW_TRUE; }
         /** @brief 지금 시각(초)입니다. */
