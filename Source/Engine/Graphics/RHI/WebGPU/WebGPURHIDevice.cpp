@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
+#include "Engine/Graphics/RHI/WebGPU/WebGPUConstantRingPolicy.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
@@ -24,9 +25,7 @@ namespace sw
     {
         struct WebGPURHIDeviceInternal
         {
-            static constexpr uint64 kConstantRingBytes  = uint64{ 4 } * constant::memory::kBytesPerMegabyte; ///< 프레임마다의 상수 링(넘치면 더 큰 링을 하나 더 만든다)
-            static constexpr uint64 kConstantAlignment  = 256;                                               ///< 상수 버퍼 바인딩 오프셋 정렬(기본 한도 minUniformBufferOffsetAlignment)
-            static constexpr uint64 kDefaultBufferBytes = 64ull * 1024ull;                                   ///< 빈 슬롯에 거는 버퍼(셰이더가 읽는 최소 크기를 넘게 넉넉히)
+            static constexpr uint64 kDefaultBufferBytes = 64ull * 1024ull; ///< 빈 슬롯에 거는 버퍼(셰이더가 읽는 최소 크기를 넘게 넉넉히)
             static constexpr uint64 kTimestampBytes     = static_cast<uint64>( constant::render::kMaxGPUTimestampSlot ) * sizeof( uint64 );
 
             /**
@@ -117,8 +116,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 바인드 그룹 캐시
     // ------------------------------------------------------------------------------
-    // 캐시는 잠그지 않는다. 장치를 만든 스레드 하나만 기록해서다(브라우저의 JS 객체는 워커를 넘지 못한다). 병렬 기록을 켜려면 캐시와 컨텍스트 메모를 먼저 나눠야 한다.
-    static_assert( RHIStaticCapabilities::makeWebGPUCapabilities()._bParallelCommandRecording == SW_FALSE, "WebGPUBindGroupCache has no lock - parallel recording would race on its map" );
+    // 캐시 · 상수 링 · 읽기 대기열 · 버퍼 레코드의 이름 바꾼 칸은 잠그지 않는다. 장치를 만든 스레드 하나만 기록해서다(브라우저의 JS 객체는 워커를 넘지 못한다).
+    // 리스트 컨텍스트도 같은 스레드에서 기록한다 — `allocateConstantSlice` 가 Debug 에서 렌더 스레드 역할로 확인한다. 병렬 기록을 켜려면 이것들을 기록 칸마다 먼저 나눠야 한다.
+    static_assert( RHIStaticCapabilities::makeWebGPUCapabilities()._bParallelCommandRecording == SW_FALSE, "WebGPU device state has no lock - parallel recording would race on it" );
 
     WebGPUBindGroupCache::WebGPUBindGroupCache()
         : _mapGroup{}
@@ -506,8 +506,8 @@ namespace sw
 
     WebGPURHIDevice::~WebGPURHIDevice()
     {
-        if ( _bInitialized != SW_FALSE )
-            shutdownInternal();
+        // 초기화가 중간에 실패한 장치도 만든 핸들까지는 놓는다(`shutdownInternal` 은 있는 핸들만 놓는다). 다른 백엔드 소멸자와 같은 입구다.
+        shutdown();
     }
 
     bool WebGPURHIDevice::waitForFuture( WGPUFuture future, const utf8* pWhat )
@@ -1056,9 +1056,6 @@ namespace sw
     {
         // GPU 는 종료 2단계(waitIdle)에서 쉬었다 — 남은 해제는 모두 비었다. 장치 객체를 놓는다.
         abandonReleases();
-        _transferQueue.retireAll( []( unique_ptr<WebGPUTransferFence>& probe )
-        { (void)probe; } );
-        _readbackTable.clear();
         for ( WebGPUFrameFence& fence : _arrFrameFence )
         {
             fence.clear();
@@ -1122,6 +1119,11 @@ namespace sw
         _adapter      = nullptr;
         _instance     = nullptr;
         _bInitialized = SW_FALSE;
+        // 전송 표지 · 읽기 결과 표는 인스턴스를 놓은 뒤에 비운다. 아직 오지 않은 콜백(AllowSpontaneous)은 인스턴스가 사라질 때 CallbackCancelled 로 오고,
+        // 그 userdata 가 이 표지다. https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html
+        _transferQueue.retireAll( []( unique_ptr<WebGPUTransferFence>& probe )
+        { (void)probe; } );
+        _readbackTable.clear();
     }
 
     void WebGPURHIDevice::detachCommandRecordingInternal()
@@ -1241,10 +1243,8 @@ namespace sw
 
     void WebGPURHIDevice::submitRecordedBeforeQueueWrite()
     {
-        // 다른 스레드의 갱신은 렌더 스레드의 기록과 순서가 없다 — 프레임 인코더를 만지지 않는다.
-        const std::thread::id renderThread = _renderThreadID.load( std::memory_order_relaxed );
-        if ( renderThread != std::thread::id{} && renderThread != std::this_thread::get_id() )
-            return;
+        // 렌더 스레드 밖의 갱신은 공통 입구가 다음 beginFrame 으로 미룬다(`IRHIDevice::routeBufferUpload`). 여기 오는 스레드는 프레임 스트림을 기록하는 스레드다.
+        assumeRenderThreadRole();
         const bool bNothingRecorded = _frameEncoder == nullptr || ( _bFrameEncoderUsed == SW_FALSE && _listPendingCommandBuffer.empty() );
         if ( bNothingRecorded )
             return;
@@ -1318,26 +1318,39 @@ namespace sw
         submitPending();
     }
 
-    void WebGPURHIDevice::allocateConstantSlice( const void* pData, uint32 size, uint64 sliceBytes, WGPUBuffer& outBuffer, uint64& outOffset )
+    void WebGPURHIDevice::allocateConstantSlice( const void* pData, uint32 size, uint64 bindBytes, WGPUBuffer& outBuffer, uint64& outOffset )
     {
-        using Internal           = WebGPURHIDeviceInternal;
-        const uint64 alignedSize = MathUtil::align( sliceBytes, Internal::kConstantAlignment ); // 부르는 쪽이 묶을 크기다(`size` 이상)
-        const bool   bNoRoom     = _activeRingIndex >= _listConstantRing.size() || _listConstantRing[_activeRingIndex]._used + alignedSize > _listConstantRing[_activeRingIndex]._capacity;
+        // 리스트 컨텍스트도 이 링을 잠금 없이 고친다. 병렬 기록이 없는 계약(위 static_assert)을 Debug 에서 스레드로 확인한다.
+        assumeRenderThreadRole();
+        const uint64 stride  = WebGPUConstantRingPolicy::getSliceStride( size, bindBytes );
+        const bool   bNoRoom = _activeRingIndex >= _listConstantRing.size() || _listConstantRing[_activeRingIndex]._used + stride > _listConstantRing[_activeRingIndex]._capacity;
         if ( bNoRoom )
-        {
-            // 링이 찼다 — 지금까지 담은 칸을 올리고 링을 하나 더 둔다(그 링도 이 프레임 것이다).
-            if ( _activeRingIndex < _listConstantRing.size() )
-                submitPending();
-            appendConstantRing( MathUtil::max( Internal::kConstantRingBytes, alignedSize ) );
-        }
+            selectConstantRing( stride );
         ConstantRing& ring = _listConstantRing[_activeRingIndex];
         Memory::copy( ring._staging.data() + ring._used, pData, size );
-        if ( sliceBytes > size )
-            Memory::set( ring._staging.data() + ring._used + size, 0, static_cast<size_t>( sliceBytes - size ) ); // 갱신하지 않은 꼬리는 0 — 링의 지난 값이 새지 않는다
+        Memory::set( ring._staging.data() + ring._used + size, 0, static_cast<size_t>( stride - size ) ); // 갱신하지 않은 꼬리는 0 — 링의 지난 값이 새지 않는다
         outBuffer = ring._buffer;
         outOffset = ring._used;
-        ring._used += alignedSize;
+        ring._used += stride;
         ring._retireSerial = getFrameSerial();
+    }
+
+    void WebGPURHIDevice::selectConstantRing( uint64 stride )
+    {
+        using Policy = WebGPUConstantRingPolicy;
+        // 떠나는 링에 담은 칸을 올린다. 그 칸을 읽는 기록은 이 제출에 든다.
+        if ( _activeRingIndex < _listConstantRing.size() )
+            submitPending();
+        const uint32 reusable = Policy::findReusableRing( _listConstantRing, _frameFenceRing.getCompletedSerial(), stride );
+        if ( reusable < _listConstantRing.size() )
+        {
+            _listConstantRing[reusable].rewind();
+            _activeRingIndex = reusable;
+            return;
+        }
+        if ( _listConstantRing.size() >= Policy::kMaxRingCount )
+            reportFatalError( "WebGPU: constant ring limit reached (%# rings) - per-frame constants do not fit in flight", Policy::kMaxRingCount );
+        appendConstantRing( MathUtil::max( Policy::kRingBytes, stride ) );
     }
 
     void WebGPURHIDevice::appendConstantRing( uint64 capacity )
@@ -1386,19 +1399,10 @@ namespace sw
         _bindGroupCache.beginFrame(); // 오래 걸지 않은 그룹만 놓는다(`WebGPUBindGroupCache`)
         ensureTimestampQuerySet();
         collectTimestampReadback( _frameFenceRing.getRecordingSlot() ); // 이 칸의 앞 프레임은 끝났다(위 칸 대기)
-        // GPU 가 끝낸 프레임의 링을 다시 쓴다 — 끝나지 않았으면 이 프레임의 첫 칸 요청이 새 링을 만든다(앞서가기 상한이 링 수를 프레임 인 플라이트 수 언저리로 묶는다).
-        const uint64 completed = _frameFenceRing.getCompletedSerial();
-        _activeRingIndex       = static_cast<uint32>( _listConstantRing.size() );
-        for ( uint32 ringIndex = 0; ringIndex < _listConstantRing.size(); ++ringIndex )
-        {
-            ConstantRing& ring = _listConstantRing[ringIndex];
-            if ( ring._retireSerial > completed )
-                continue;
-            ring._used       = 0;
-            ring._uploaded   = 0;
-            _activeRingIndex = ringIndex;
-            break;
-        }
+        // GPU 가 끝낸 링을 다시 쓴다. 없으면 이 프레임의 첫 칸 요청이 고른다(`selectConstantRing`).
+        _activeRingIndex = WebGPUConstantRingPolicy::findReusableRing( _listConstantRing, _frameFenceRing.getCompletedSerial(), 0 );
+        if ( _activeRingIndex < _listConstantRing.size() )
+            _listConstantRing[_activeRingIndex].rewind();
         openFrameEncoder();
     }
 
