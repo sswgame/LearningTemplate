@@ -38,7 +38,7 @@ namespace sw
     class GameObjectManager;
     class SceneComponent;
 
-    /** @brief 층 하나의 서술자입니다. 항목을 올리는 쪽이 정적 상수로 두고, 주소가 층의 열쇠입니다. */
+    /** @brief 층 하나의 서술자입니다. 항목을 올리는 쪽이 정적 상수로 두고, 주소가 층의 열쇠입니다. 서비스는 값을 옮겨 두고 주소는 견주기만 한다. */
     struct SpatialGridLayerDesc
     {
         const utf8* _pName;        ///< 진단용 이름
@@ -134,7 +134,9 @@ namespace sw
         /** @brief @p layer 에 올랐던 항목의 반 크기 가운데 가장 큰 값(위쪽 한계)입니다 — 항목 크기에 배율을 곱해 찾는 질의가 상자를 넓힌다. 층이 없으면 0 입니다. */
         float32 getMaxExtent( const SpatialGridLayerDesc& layer ) const;
         /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
-        static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY );
+        static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY ) { projectToPlane( layer._plane, position, outPlaneX, outPlaneY ); }
+        /** @brief 3D 월드 자리를 평면 @p plane 의 좌표로 내립니다. */
+        static void projectToPlane( WorldPlane plane, const float3& position, float32& outPlaneX, float32& outPlaneY );
 
         /** @brief 뒤 버퍼의 바뀐 항목을 모아 워커에 넘깁니다(`SpatialIndex` 단계 끝). */
         void update( float32 deltaTime ) override;
@@ -180,7 +182,10 @@ namespace sw
         /** @brief 층 하나입니다. */
         struct Layer
         {
-            const SpatialGridLayerDesc* _pDesc{ nullptr };
+            /// 서술자 주소는 열쇠로 견주기만 하고 읽지 않는다. 서술자는 게임 모듈의 정적이라 모듈이 내려가면 사라지므로 쓰는 값은 아래에 옮겨 둔다.
+            const SpatialGridLayerDesc* _pKey{ nullptr };
+            WorldPlane                  _plane{ WorldPlane::XY };
+            uint32                      _minUserCount{ 0 };
             SpatialHashGrid2D           _arrGrid[2];        ///< 앞 · 뒤 버퍼(기본 생성자가 explicit 이라 `{}` 로 복사 목록 초기화하지 않는다)
             float32                     _arrBuiltCell[2]{}; ///< 버퍼마다 지은 셀 크기. 0 이면 짓지 않았다
             float32                     _cellSize{ 0.0f };  ///< 받은 셀 크기와 항목 반 크기 두 배 중 큰 값
@@ -188,9 +193,9 @@ namespace sw
             vector<uint32>              _listEntryIndex{};
             uint8                       _bRebuildBack{ SW_FALSE }; ///< 넘긴 일이 뒤 버퍼를 새 셀로 다시 짓는다
 
-            bool needsGrid() const { return _userCount >= _pDesc->_minUserCount && _cellSize > 0.0f; }
+            bool needsGrid() const { return _userCount >= _minUserCount && _cellSize > 0.0f; }
             /**
-             * @brief 지금 셀 크기로 빈 그리드를 만듭니다. 1 이하(작은 항목)는 그리드 기본 셀로 짓는다 — 그리드가 예전에 말없이 하던 바꾸기를 여기로 드러냈다.
+             * @brief 지금 셀 크기로 빈 그리드를 만듭니다. 1 이하(작은 항목)는 그리드 기본 셀로 짓는다.
              * @details 작은 셀은 질의마다 훑는 셀이 늘어 바꾸기 전에 장면 질의 비용을 재야 한다. `_arrBuiltCell` 은 받은 값 그대로라 다시 짓는 판정은 같다.
              */
             SpatialHashGrid2D makeGrid() const { return SpatialHashGrid2D{ _cellSize > 1.0f ? _cellSize : SpatialHashGrid2D::kDefaultCellSize }; }

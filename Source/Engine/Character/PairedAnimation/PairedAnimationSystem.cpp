@@ -32,12 +32,7 @@ namespace sw
     {
         if ( PairedAnimationSystem* pSystem = find( manager ) )
             return *pSystem;
-        unique_ptr<PairedAnimationSystem> system  = make_unique<PairedAnimationSystem>();
-        PairedAnimationSystem&            created = *system;
-        const bool                        bAdded  = manager.addFrameSystem( hashed_string( kFrameSystemKey ), std::move( system ) );
-        SW_ASSERT( bAdded ); // 같은 키가 없음을 바로 위에서 보았다
-        (void)bAdded;
-        return created;
+        return static_cast<PairedAnimationSystem&>( manager.attachFrameSystem( hashed_string( kFrameSystemKey ), make_unique<PairedAnimationSystem>() ) );
     }
 
     bool PairedAnimationSystem::unregisterUser()

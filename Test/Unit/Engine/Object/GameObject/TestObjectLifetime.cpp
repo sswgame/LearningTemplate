@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
@@ -19,7 +20,7 @@ namespace
 
 /**
  * @brief [ObjectLifetimeTest] 비우는 중 해체 콜백이 만든 오브젝트도 비운 뒤에는 남지 않는다
- * @details 예전에는 한 번만 거둬, 해체 콜백이 만든 오브젝트가 대기 목록 · 이름 색인에 남은 채 풀이 비워져 풀린 메모리를 가리켰다(이름으로 찾으면 매달린 포인터).
+ * @details 변이: 한 번만 거두면 해체 콜백이 만든 오브젝트가 대기 목록 · 이름 색인에 남은 채 풀이 비워져 풀린 메모리를 가리킨다(이름으로 찾으면 매달린 포인터).
  */
 SW_TEST_CASE( ObjectLifetimeTest, ClearAlsoReapsObjectsCreatedByTeardownCallbacks )
 {
@@ -39,8 +40,63 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearAlsoReapsObjectsCreatedByTeardownCallback
 }
 
 /**
+ * @brief [ObjectLifetimeTest] 해체가 해체를 낳는 사슬이 거두기 상한(`GameObjectRegistry::kMaxClearRounds`)을 다 쓰고 끝나면 남김없이 거두고 멈추지 않는다
+ * @details 상한을 넘는 사슬은 멈춤(`reportFatalError`)이라 프로세스 안에서 부를 수 없다. 여기서는 경계를 본다.
+ *          변이: 남은 것이 있는지 보기 전에 라운드 수로 멈추게 바꾸면 이 사슬에서 멈춘다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, ClearReapsAChainThatUsesEveryRound )
+{
+    GameObjectManager                          manager;
+    uint32                                     spawnCount      = 0;
+    GameObject*                                pSpawner        = manager.createGameObject( hashed_string( "ChainSpawner" ) );
+    LifetimeSpawnOnDestroyTestComponent* const pSpawnComponent = pSpawner->addComponent<LifetimeSpawnOnDestroyTestComponent>();
+    pSpawnComponent->_pSpawnCount                              = &spawnCount;
+    pSpawnComponent->_chainLength                              = GameObjectRegistry::kMaxClearRounds - 2; // 컴포넌트 든 오브젝트 15 개 + 맨 끝의 빈 오브젝트 = 16 라운드
+    manager.beginPlay();
+    manager.update( kFrameSeconds );
+
+    manager.clear();
+    SW_EXPECT_EQUAL( GameObjectRegistry::kMaxClearRounds - 1, spawnCount );
+    SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
+    manager.update( kFrameSeconds );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 깊은 계층(4096 단)도 루트를 끄면 맨 끝 자손까지 꺼지고, 루트를 지우면 자손이 모두 지워진다
+ * @details 활성 전파와 파괴는 자손을 명시적 스택으로 걷는다. 변이: 둘 중 하나를 자식마다 자기를 부르는 재귀로 되돌리면 호출 깊이가 계층 깊이가 되어 스택이 넘칠 수 있다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, DeepHierarchyActivationAndDestroyDoNotRecurse )
+{
+    constexpr uint32  kDepth = 4096;
+    GameObjectManager manager;
+    GameObject*       pRoot = manager.createGameObject( hashed_string( "DeepRoot" ) );
+    (void)pRoot->addComponent<SceneComponent>();
+    GameObject* pLeaf = pRoot;
+    for ( uint32 depth = 1; depth < kDepth; ++depth )
+    {
+        GameObject* pChild = manager.createGameObject( hashed_string( "DeepNode" ) );
+        (void)pChild->addComponent<SceneComponent>();
+        SW_REQUIRE_TRUE( pChild->attachToParent( pLeaf ) );
+        pLeaf = pChild;
+    }
+    manager.update( kFrameSeconds );
+    SW_REQUIRE_TRUE( pLeaf->isActiveInHierarchy() );
+
+    pRoot->setActive( false );
+    SW_EXPECT_FALSE( pLeaf->isActiveInHierarchy() );
+    pRoot->setActive( true );
+    SW_EXPECT_TRUE( pLeaf->isActiveInHierarchy() );
+
+    const GameObjectHandle leafHandle = pLeaf->getHandle();
+    manager.destroyGameObject( pRoot );
+    SW_EXPECT_TRUE( pLeaf->isPendingDestroy() );
+    manager.update( kFrameSeconds );
+    SW_EXPECT_TRUE( manager.resolveGameObject( leafHandle ) == nullptr );
+}
+
+/**
  * @brief [ObjectLifetimeTest] 삭제 대기 오브젝트에서 뺀 틱 컴포넌트는 지연 파괴로 가고, 그 사이 프레임이 돌아도 사라진 컴포넌트를 틱하지 않는다
- * @details 예전에는 바로 해체했는데 삭제 대기 오브젝트는 틱 레지스트리에 자기를 다시 알리지 않아, 틱 파도가 해체된 컴포넌트를 가리킨 채 남았다.
+ * @details 변이: 바로 해체하면 삭제 대기 오브젝트는 틱 레지스트리에 자기를 다시 알리지 않아, 틱 파도가 해체된 컴포넌트를 가리킨 채 남는다.
  */
 SW_TEST_CASE( ObjectLifetimeTest, ComponentRemovedFromADyingObjectIsDeferred )
 {
@@ -63,7 +119,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentRemovedFromADyingObjectIsDeferred )
 
 /**
  * @brief [ObjectLifetimeTest] 오브젝트를 지울 때 컴포넌트를 모두 끝낸 뒤 소멸한다 — 뒤 컴포넌트의 onEndPlay 가 앞 형제를 아직 산 채로 본다
- * @details 예전에는 컴포넌트마다 끝내기 → 소멸을 차례로 해, 하우징 부지의 onEndPlay 가 먼저 소멸한 판 상태의 땅에 반납했다(meadowvillage game.load 크래시).
+ * @details 변이: 컴포넌트마다 끝내기 → 소멸을 차례로 하면 하우징 부지의 onEndPlay 가 먼저 소멸한 판 상태의 땅에 반납한다(meadowvillage game.load 크래시).
  */
 SW_TEST_CASE( ObjectLifetimeTest, AllComponentsEndPlayBeforeAnyIsDestroyed )
 {

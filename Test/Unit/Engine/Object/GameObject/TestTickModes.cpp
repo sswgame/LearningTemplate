@@ -318,6 +318,19 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
     SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
 }
 
+/**
+ * @brief [TickModesTest] `attachFrameSystem` 은 붙은 시스템을 돌려준다. 거절은 멈춤이라(`reportFatalError`) 해제된 시스템의 참조가 나갈 길이 없다
+ * @details 거절되는 길은 프로세스를 멈춰 단위 테스트로 부를 수 없다. 여기서는 돌려준 참조가 매니저가 든 것과 같은지만 본다(앞에 다른 시스템이 붙어 있어도).
+ */
+SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )
+{
+    GameObjectManager  manager;
+    ISceneFrameSystem& first  = manager.attachFrameSystem( hashed_string( "AttachFirst" ), make_unique<ParallelProbeSystem>( false ) );
+    ISceneFrameSystem& second = manager.attachFrameSystem( hashed_string( "AttachSecond" ), make_unique<ParallelProbeSystem>( false ) );
+    SW_EXPECT_TRUE( &first == manager.findFrameSystem( hashed_string( "AttachFirst" ) ) );
+    SW_EXPECT_TRUE( &second == manager.findFrameSystem( hashed_string( "AttachSecond" ) ) );
+}
+
 namespace
 {
     /** @brief 게임 스레드 시스템 안에서 남의 컴포넌트를 지웁니다. 지운 직후의 상태만 적는다(파괴 단계 뒤에는 포인터가 무효다). */

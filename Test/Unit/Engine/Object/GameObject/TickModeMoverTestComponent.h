@@ -266,6 +266,7 @@ namespace sw
         static constexpr const utf8* kSpawnedName = "SpawnedDuringTeardown";
 
         uint32* _pSpawnCount{ nullptr };
+        uint32  _chainLength{ 0 }; ///< 0 보다 크면 만든 오브젝트에도 이 컴포넌트를 하나 줄인 길이로 붙인다(해체가 해체를 낳는 사슬)
 
         void onDestroy() override
         {
@@ -273,9 +274,14 @@ namespace sw
             GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
             if ( pManager == nullptr )
                 return;
-            (void)pManager->createGameObject( hashed_string( kSpawnedName ) );
+            GameObject* const pSpawned = pManager->createGameObject( hashed_string( kSpawnedName ) );
             if ( _pSpawnCount != nullptr )
                 ++*_pSpawnCount;
+            if ( _chainLength == 0 || pSpawned == nullptr )
+                return;
+            LifetimeSpawnOnDestroyTestComponent* const pNext = pSpawned->addComponent<LifetimeSpawnOnDestroyTestComponent>();
+            pNext->_pSpawnCount                              = _pSpawnCount;
+            pNext->_chainLength                              = _chainLength - 1;
         }
     };
     /**

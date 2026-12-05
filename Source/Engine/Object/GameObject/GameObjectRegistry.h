@@ -286,7 +286,12 @@ namespace sw
         void stageGameObjects( span<const uint64> listObjectID );
         /** @brief `stageGameObjects` 로 둔 오브젝트를 대기 목록으로 되돌리고 `isStaged` 를 끕니다. 되돌린 오브젝트를 @p outListObject 에 담습니다(틱 항목을 다시 만들게). */
         void releaseStagedGameObjects( span<const uint64> listObjectID, vector<GameObject*>& outListObject );
-        /** @brief 오브젝트, 대기 목록, 시작 대기열을 모두 비우고 풀을 해제합니다. 다른 단위(계층, 레지스트리, 물리)는 매니저가 비웁니다. */
+        /** @brief `clear` 가 다시 거두는 횟수의 상한입니다. 해체가 만든 오브젝트의 해체가 또 만드는 사슬은 이보다 짧아야 한다. */
+        static constexpr uint32 kMaxClearRounds = 16;
+        /**
+         * @brief 오브젝트, 대기 목록, 시작 대기열을 모두 비우고 풀을 해제합니다. 다른 단위(계층, 레지스트리, 물리)는 매니저가 비웁니다.
+         * @details `kMaxClearRounds` 번 거둔 뒤에도 해체 콜백이 만든 오브젝트가 남으면 멈춥니다(`reportFatalError`). 풀은 소멸자 없이 메모리만 놓으므로 남긴 채 비우면 포인터가 매달린다.
+         */
         void clear();
 
         /** @brief 모듈을 언로드하기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다(`GameObjectManager::destroyComponentsOfModule`). */
