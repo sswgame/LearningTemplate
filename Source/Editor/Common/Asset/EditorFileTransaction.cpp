@@ -3,10 +3,9 @@
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,12 +18,12 @@ namespace sw::editor
         struct EditorFileTransactionInternal
         {
             /** @brief 저널 첫 줄의 형식 판입니다. 다른 판의 저널은 되돌리지 않고 남긴다(옛 실행 파일이 쓴 것을 잘못 읽지 않게). */
-            static constexpr string_view kHeader         = "SWFJ1";
-            static constexpr string_view kExtension      = ".journal";
-            static constexpr string_view kFolderName     = "FileJournal";
-            static constexpr uint32      kMaxUniqueName  = 10000;
-            static constexpr size_t      kPartCount      = 4; ///< 줄의 칸 수(종류 · 경로 · 대상 · 백업)
-            static constexpr utf8        kFieldSeparator = '\t';
+            static constexpr string_view kHeader               = "SWFJ1";
+            static constexpr string_view kExtension            = ".journal";
+            static constexpr string_view kBackupFolderBaseName = "transaction";
+            static constexpr uint32      kMaxUniqueName        = 10000;
+            static constexpr size_t      kPartCount            = 4; ///< 줄의 칸 수(종류 · 경로 · 대상 · 백업)
+            static constexpr utf8        kFieldSeparator       = '\t';
 
             /** @brief 단계 종류의 저널 글자입니다. */
             static utf8 toCode( EditorFileTransaction::StepKind kind )
@@ -288,61 +287,44 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 저널 · 백업 이름(`<pid>` · `<pid>_<번호>`)에서 쓴 프로세스 id 를 읽습니다. 규칙과 다르면 false 입니다. */
-            [[nodiscard]] static bool readOwnerProcessID( string_view fileName, int32& outProcessID )
-            {
-                size_t digitEnd = 0;
-                while ( digitEnd < fileName.size() && '0' <= fileName[digitEnd] && fileName[digitEnd] <= '9' )
-                {
-                    ++digitEnd;
-                }
-                uint64 processID = 0;
-                if ( digitEnd == 0 || StringUtil::parseUint64( fileName.substr( 0, digitEnd ), processID ) == false )
-                    return false;
-                outProcessID = static_cast<int32>( processID );
-                return true;
-            }
-
             /** @brief 저널 경로의 백업 폴더입니다(확장자를 뺀 같은 이름). */
             static AbsolutePath makeBackupFolder( const AbsolutePath& journalPath ) { return journalPath.removeExtension(); }
+
+            /**
+             * @brief 주인이 끝난 파일 세션 @p sessionFolder 의 저널을 모두 되돌립니다(`FileSession::recoverAbandoned` 가 그 세션의 잠금을 쥔 채 부른다).
+             * @details 다 되돌렸으면 저널 폴더를 통째로 지운다. 커밋은 저널을 지운 뒤 백업을 지우므로 그 사이에 멈춘 백업 폴더가 저널 없이 남는다(되돌릴 것이 없다).
+             *          하나라도 남으면 폴더를 두고, 세션 폴더도 남아 다음 기동이 다시 한다.
+             */
+            static void recoverJournalFolder( const AbsolutePath& sessionFolder )
+            {
+                const AbsolutePath journalRoot = sessionFolder.join( EditorFileTransaction::kJournalFolderName );
+                if ( FileUtil::isFolder( journalRoot ) == false )
+                    return;
+                vector<AbsolutePath> listJournal;
+                if ( FileUtil::collectFiles( journalRoot, kExtension, listJournal, ScanDepth::TopOnly ) == false )
+                {
+                    SW_LOG_ERROR_ID( "EditorFileTransaction.JournalsNotListed", "Unfinished file journals under '%#' could not all be listed - the rest are recovered at the next start", journalRoot.str() );
+                    return;
+                }
+                bool bAllRecovered = true;
+                for ( const AbsolutePath& journalPath : listJournal )
+                {
+                    bAllRecovered = EditorFileTransaction::recoverJournal( journalPath ) && bAllRecovered;
+                }
+                if ( bAllRecovered )
+                    (void)FileUtil::removeFolder( journalRoot ); // 못 지우면 removeFolder 가 알린다. 남은 백업은 되돌릴 것이 없어 다음 회수가 다시 지운다
+            }
         };
     } // namespace
 
     AbsolutePath EditorFileTransaction::getDefaultJournalRoot()
     {
-        return ProcessRoots::get()._derivedData.join( EditorFileTransactionInternal::kFolderName );
+        return FileSession::get().getFolder().join( kJournalFolderName );
     }
 
-    uint32 EditorFileTransaction::recoverAbandoned( const AbsolutePath& journalRoot )
+    void EditorFileTransaction::recoverAbandoned()
     {
-        using Internal = EditorFileTransactionInternal;
-        if ( FileUtil::isFolder( journalRoot ) == false )
-            return 0;
-        vector<AbsolutePath> listJournal;
-        if ( FileUtil::collectFiles( journalRoot, Internal::kExtension, listJournal, ScanDepth::TopOnly ) == false )
-            SW_LOG_ERROR_ID( "EditorFileTransaction.JournalsNotListed", "Unfinished file journals under '%#' could not all be listed - the rest are recovered at the next start", journalRoot.str() );
-        uint32 recoveredCount = 0;
-        for ( const AbsolutePath& journalPath : listJournal )
-        {
-            int32 ownerProcessID = 0;
-            if ( Internal::readOwnerProcessID( PathText::getFileNamePart( journalPath.str() ), ownerProcessID ) == false || Process::isProcessAlive( ownerProcessID ) )
-                continue; // 쓴 프로세스가 살아 있다(다른 에디터 · 도구가 쓰는 중) — 남의 트랜잭션을 되돌리지 않는다
-            if ( recoverJournal( journalPath ) )
-                ++recoveredCount;
-        }
-        // 커밋은 저널을 먼저 지우고 백업을 지운다 — 그 사이에 멈추면 저널 없는 백업 폴더가 남는다(되돌릴 것이 없다).
-        vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( journalRoot, listFolder, ScanDepth::TopOnly ) )
-        {
-            for ( const AbsolutePath& folder : listFolder )
-            {
-                int32      ownerProcessID = 0;
-                const bool bAbandoned     = Internal::readOwnerProcessID( PathText::getFileNamePart( folder.str() ), ownerProcessID ) && Process::isProcessAlive( ownerProcessID ) == false;
-                if ( bAbandoned && FileUtil::isRegularFile( folder.appendSuffix( Internal::kExtension ) ) == false )
-                    (void)FileUtil::removeFolder( folder );
-            }
-        }
-        return recoveredCount;
+        FileSession::recoverAbandoned( FileSession::getDefaultRoot(), &EditorFileTransactionInternal::recoverJournalFolder );
     }
 
     bool EditorFileTransaction::recoverJournal( const AbsolutePath& journalPath )
@@ -396,18 +378,16 @@ namespace sw::editor
     {
         using Internal = EditorFileTransactionInternal;
         SW_ASSERT( _bOpen == SW_FALSE );
-        StringBuilder<constant::buffer::kMax64> ownerName;
-        ownerName.appendFormat( "%#", Process::getCurrentProcessID() );
         // 번호는 저널이 아니라 백업 폴더를 배타적으로 만들어 잡는다. 커밋 · 되돌리기는 저널을 지운 뒤 이 폴더를 마지막에 지우므로 그때까지 같은 번호가
         // 다른 트랜잭션에 나가지 않는다. 저널 파일로 잡으면 저널을 지운 순간 그 번호가 다시 나가, 아직 끝나지 않은 쪽이 남의 저널 · 백업 폴더를 제 것으로 지운다.
         if ( FileUtil::ensureFolderExists( _journalRoot ).has_value() )
         {
             for ( ;; )
             {
-                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( ownerName.view() ), {}, FileEntryKind::Folder, Internal::kMaxUniqueName, "_" );
+                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( Internal::kBackupFolderBaseName ), {}, FileEntryKind::Folder, Internal::kMaxUniqueName, "_" );
                 if ( _backupFolder.empty() || FileUtil::exists( _backupFolder.appendSuffix( Internal::kExtension ) ) == false )
                     break;
-                // 같은 pid 를 썼던 죽은 프로세스의 저널이다. 이 폴더는 그 저널 몫으로 두고(그 저널을 되돌리는 쪽이 지운다) 다음 번호를 잡는다.
+                // 백업 폴더 없이 남은 같은 이름의 저널에는 덧붙여 섞지 않는다. 그 저널 몫으로 두고 다음 번호를 잡는다.
             }
         }
         if ( _backupFolder.empty() == false )

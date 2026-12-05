@@ -169,6 +169,21 @@ namespace sw
         static void closeNativeFile( NativeFileHandle handle );
         /** @brief 열린 핸들의 파일 크기입니다. 실패하면 `kInvalidOffset` 입니다. */
         static int64 getNativeFileSize( NativeFileHandle handle );
+        /** @brief `createNativeFileForWrite` 로 연 핸들의 내용을 비우고 쓰기 위치를 처음으로 돌립니다. 못 하면 false 입니다. */
+        [[nodiscard]] static bool truncateNativeFile( NativeFileHandle handle );
+        /**
+         * @brief 새 파일 @p filePath 를 만들고 배타 잠금을 쥔 읽기 · 쓰기 핸들을 엽니다(파일 세션의 잠금 · 기록). 이미 있으면 실패입니다. 핸들을 닫거나 프로세스가 어떻게 끝나든 OS 가 잠금을 푼다.
+         * @details Windows 는 공유 없는 `CreateFileW( CREATE_NEW )` 라 핸들을 닫을 때까지 다른 핸들이 열리지 않는다. POSIX 는 `open( O_CREAT | O_EXCL )` 뒤
+         *          `flock( LOCK_EX )` 이다(잠깐 쥔 회수 쪽을 기다린다). 웹은 탭 하나가 프로세스 하나라 잠그지 않는다. 자식 프로세스에 핸들을 물려주지 않는다.
+         *          쓰기는 `writeNativeFile` 로 이어 쓴다. 긴 경로도 연다(`toWindowsFilePath`).
+         * @return 만들거나 잠그지 못하면 `kInvalidNativeFileHandle` 입니다.
+         */
+        static NativeFileHandle createExclusiveFile( const AbsolutePath& filePath );
+        /**
+         * @brief 있는 파일 @p filePath 를 배타 잠금으로 열어 봅니다. 열리면 쥐었던 프로세스가 끝난 것이고, 돌려준 핸들을 닫을 때까지 이 프로세스가 쥔다.
+         * @details 다른 핸들이 쥐고 있거나(같은 프로세스의 다른 핸들도) 파일이 없으면 `kInvalidNativeFileHandle` 입니다. Windows 는 지우기만 공유해, 쥔 채로 파일을 지울 수 있다.
+         */
+        static NativeFileHandle tryOpenExclusiveFile( const AbsolutePath& filePath );
         /**
          * @brief @p offset 에서 최대 @p size 바이트를 @p pDestination 로 읽습니다(동기, 위치 지정 — 공유 파일 위치를 쓰지 않는다).
          * @details 여러 스레드가 같은 핸들로 동시에 불러도 됩니다. Windows 는 스레드마다 이벤트 하나를 두고 그 낮은 비트를 세워, 핸들이 완료 포트에

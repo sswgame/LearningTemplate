@@ -294,7 +294,7 @@ namespace sw::editor
     {
         shutdown();
         // 죽은 에디터 · 도구가 끝내지 못한 여러 파일 연산(옮기기 · 산출물 교체)을 감시 · 색인보다 먼저 되돌린다 — 색인이 반쯤 옮긴 트리를 읽지 않게.
-        (void)EditorFileTransaction::recoverAbandoned( EditorFileTransaction::getDefaultJournalRoot() );
+        EditorFileTransaction::recoverAbandoned();
 
         const vector<string> listExtension = AssetHotReloadSubsystemInternal::resolveWatchExtensions();
         if ( listExtension.empty() )

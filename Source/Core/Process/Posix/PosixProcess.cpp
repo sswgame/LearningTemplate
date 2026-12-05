@@ -808,18 +808,6 @@ namespace sw
         return string( arrBuffer );
     }
 
-    bool Process::isProcessAlive( int32 processID )
-    {
-        // 0 이하를 kill 에 넘기면 프로세스 그룹을 가리킨다. 여기서 막는다.
-        if ( processID <= 0 )
-            return false;
-
-        // 신호 0 은 보내지 않고 대상이 있는지만 본다. EPERM 은 있지만 신호를 보낼 권한이 없다는 뜻이다.
-        if ( kill( static_cast<pid_t>( processID ), 0 ) == 0 )
-            return true;
-        return errno == EPERM;
-    }
-
         #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {

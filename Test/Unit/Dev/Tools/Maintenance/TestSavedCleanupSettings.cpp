@@ -1,6 +1,9 @@
 // 보존 규칙 파일(`Config/Dev/DevConfig.json:_savedCleanup`)을 리플렉션 스키마로 읽는다 — 손으로 읽던 키 이름 · 필수 칸이 그대로인지.
+// 버릴 더미는 주인 파일 세션이 끝났을 때 그 세션의 잠금을 쥔 한 프로세스만 지운다(SavedCleanupTrashTest).
 #include "pch.h"
 
+#include "Core/Concurrency/StopToken.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
@@ -19,6 +22,22 @@ namespace sw
     struct SavedCleanupTestAccess
     {
         using Settings = SavedCleanupSubsystem::RetentionSettings;
+
+        static constexpr const utf8* kTrashRecordFileName = SavedCleanupSubsystem::kTrashRecordFileName;
+
+        static void removeEndedTrashPiles( const AbsolutePath& sessionsRoot, const AbsolutePath& saved ) { SavedCleanupSubsystem::removeEndedTrashPiles( sessionsRoot, saved, StopToken{} ); }
+
+        /** @brief @p pile 에 버린 파일 하나를 두고, @p session 의 더미 기록에 @p listRecordedPile 을 한 줄씩 적습니다. */
+        static void writePile( const FileSession& session, const AbsolutePath& pile, const vector<AbsolutePath>& listRecordedPile )
+        {
+            SW_EXPECT_TRUE( FileUtil::writeFile( pile.join( "0/run.log" ), "old run" ).has_value() );
+            string record;
+            for ( const AbsolutePath& recordedPile : listRecordedPile )
+            {
+                record.append( recordedPile.str() ).append( 1, '\n' );
+            }
+            SW_EXPECT_TRUE( FileUtil::writeFile( session.getFolder().join( kTrashRecordFileName ), record ).has_value() );
+        }
     };
 } // namespace sw
 
@@ -80,4 +99,42 @@ SW_TEST_CASE( SavedCleanupSettingsTest, FoldersOutsideSavedAndNegativeAgeAreReje
 
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( makeConfig( "-1", ".Trash", "Logs" ), "test" ).has_value() );
+}
+
+/**
+ * @brief [SavedCleanupTrashTest] 버릴 더미는 주인 파일 세션이 끝났을 때만, 그 세션의 잠금을 쥔 한 프로세스가 지운다. 살아 있는 세션의 더미와 `Saved` 밖을 가리키는 기록 줄은 남긴다
+ * @details 더미 이름 머리 `claimed-<pid>-…` 와 시각 창으로 차지 여부를 가르면 이름 글자가 동작을 정하고, 오래된 더미를 둘이 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다.
+ */
+SW_TEST_CASE( SavedCleanupTrashTest, EndedSessionTrashIsRemovedOnlyByTheClaimHolder )
+{
+    using Access                        = SavedCleanupTestAccess;
+    const AbsolutePath saved            = test::makeScratchPath( "Saved" );
+    const AbsolutePath sessionsRoot     = test::makeScratchPath( "Sessions" );
+    const AbsolutePath outsidePile      = test::makeScratchPath( "Outside/pile" );
+    FileSession        live;
+    FileSession        ended;
+    SW_REQUIRE_TRUE( live.open( sessionsRoot ).has_value() );
+    SW_REQUIRE_TRUE( ended.open( sessionsRoot ).has_value() );
+    const AbsolutePath livePile  = saved.join( ".Trash" ).join( live.getID() );
+    const AbsolutePath endedPile = saved.join( ".Trash" ).join( ended.getID() );
+    Access::writePile( live, livePile, { livePile } );
+    Access::writePile( ended, endedPile, { endedPile, outsidePile } );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( outsidePile.join( "keep.txt" ), "not trash" ).has_value() );
+    const AbsolutePath endedFolder = ended.getFolder();
+    ended.close(); // 지우다 끝난 프로세스
+
+    uint32 holdCount = 0;
+    FileSession::recoverAbandoned( sessionsRoot, [&]( const AbsolutePath& /*sessionFolder*/ )
+    {
+        ++holdCount; // 다른 프로세스가 이 세션을 쥔 동안에는 지우지 않는다
+        Access::removeEndedTrashPiles( sessionsRoot, saved );
+        SW_EXPECT_TRUE( FileUtil::isFolder( endedPile ) );
+    } );
+    SW_REQUIRE_EQUAL( 1u, holdCount );
+
+    Access::removeEndedTrashPiles( sessionsRoot, saved );
+    SW_EXPECT_FALSE( FileUtil::exists( endedPile ) );
+    SW_EXPECT_TRUE( FileUtil::isRegularFile( outsidePile.join( "keep.txt" ) ) ); // 기록 줄이 `Saved` 밖이다
+    SW_EXPECT_TRUE( FileUtil::isFolder( endedFolder ) );                         // 지우지 못한 줄이 남아 기록과 세션 폴더가 남는다
+    SW_EXPECT_TRUE( FileUtil::isFolder( livePile ) );
 }

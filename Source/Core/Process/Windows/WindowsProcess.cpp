@@ -618,21 +618,6 @@ namespace sw
         return IsDebuggerPresent() != FALSE;
     }
     #endif
-
-    bool Process::isProcessAlive( int32 processID )
-    {
-        if ( processID <= 0 )
-            return false;
-
-        HANDLE hProcess = OpenProcess( PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, static_cast<DWORD>( processID ) );
-        if ( hProcess == nullptr )
-            return GetLastError() == ERROR_ACCESS_DENIED; // 있지만 열 수 없다
-
-        // 끝난 프로세스도 누가 핸들을 쥐고 있으면 열린다. 객체가 신호 상태인지로 가른다.
-        const bool bAlive = WaitForSingleObject( hProcess, 0 ) == WAIT_TIMEOUT;
-        CloseHandle( hProcess );
-        return bAlive;
-    }
 } // namespace sw
 
 // ------------------------------------------------------------------------------

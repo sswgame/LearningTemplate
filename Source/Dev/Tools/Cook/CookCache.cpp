@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Time/MonotonicClock.h"
@@ -58,20 +59,23 @@ namespace sw
         if ( bOutputCurrent )
             return true;
         // DDC 의 출력을 출력 옆 임시 파일로 흘려 쓰고(DDC 가 본문 해시를 본다), 그 해시가 기록과 같을 때만 출력과 바꿔 끼운다 — 다르면 출력 자리를 건드리지 않는다(메모리로 들지도 않는다).
-        const AbsolutePath tempPath = AtomicWriteTemp::make( outputPath ).getPath();
-        if ( _derivedDataCache.find( record._key, CookJob::makeKeyDescription( desc, record._listInput ), tempPath ) == false )
+        FileSession&                 session      = FileSession::get();
+        const expected<AbsolutePath> recordedTemp = session.beginTemp( outputPath );
+        if ( recordedTemp.has_value() == false || _derivedDataCache.find( record._key, CookJob::makeKeyDescription( desc, record._listInput ), *recordedTemp ) == false )
         {
-            (void)FileUtil::tryRemoveFile( tempPath );
+            if ( recordedTemp.has_value() )
+                session.discardTemp( *recordedTemp );
             SW_LOG_INFO_ID( "CookCache.CookFreshRecordBut", "Cook: '%#' has a fresh record but no DDC entry (or it could not be copied) - cooked again", outputID );
             return false;
         }
+        const AbsolutePath& tempPath = *recordedTemp;
         if ( hashOutputFile( tempPath ) != record._outputHash )
         {
-            (void)FileUtil::tryRemoveFile( tempPath );
+            session.discardTemp( tempPath );
             SW_LOG_WARNING_ID( "CookCache.CookDDCEntryDoes", "Cook: the DDC entry of '%#' does not match its record - cooked again", outputID );
             return false;
         }
-        if ( FileUtil::replaceFile( tempPath, outputPath ).has_value() == false )
+        if ( FileUtil::replaceFile( tempPath, outputPath ).has_value() == false ) // 바꿔 끼우든 못 하든 세션 기록의 임시를 닫는다
         {
             SW_LOG_WARNING_ID( "CookCache.CookCouldNotWrite", "Cook: could not write '%#' from the DDC - cooked again", outputPath.str() );
             return false;

@@ -9,6 +9,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -191,6 +192,8 @@ namespace sw
             _headlessState.enterHeadless();
             return true;
         }
+        // 파일 세션을 연다 — 끝난 프로세스가 남긴 임시를 시나리오 쓰기 게이트 · 첫 저장보다 먼저 거둔다. 앱 · 서버 · 도구 · Android 가 모두 여기를 지난다.
+        (void)FileSession::get();
         // 역할은 공용 서브시스템을 만들기 전에 정한다 — 오디오 장치 · 기동 표 대상 · 읽지 않는 에셋 종류가 이것을 본다. 빌드에 없는 역할로는 서지 않는다.
         _hostRole                   = role;
         const bool bDedicatedServer = role == EngineHostRole::DedicatedServer;

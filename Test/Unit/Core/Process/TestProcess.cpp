@@ -644,6 +644,26 @@ SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 }
 #endif
 
+namespace
+{
+    /** @brief 이 테스트가 방금 띄운 자식 @p childID 가 끝났으면 true 입니다. 엔진에는 pid 로 남의 생사를 묻는 입구가 없어(pid 는 다시 쓰인다) 테스트가 제 자식만 OS 에 묻는다. */
+    bool hasChildEnded( int32 childID )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        const HANDLE hProcess = OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( childID ) );
+        if ( hProcess == nullptr )
+            return GetLastError() != ERROR_ACCESS_DENIED;
+        const bool bEnded = WaitForSingleObject( hProcess, 0 ) != WAIT_TIMEOUT;
+        CloseHandle( hProcess );
+        return bEnded;
+#elif defined( SW_PLATFORM_POSIX )
+        return kill( static_cast<pid_t>( childID ), 0 ) != 0 && errno == ESRCH;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+} // namespace
+
 /**
  * @brief 부모와 함께 끝낼 자식(`ProcessParams::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)
  * @details 예전에는 Job 에 KILL_ON_JOB_CLOSE 가 없어 에디터가 죽으면 넷 플레이 서버 · 클라이언트가 고아로 남았다. 분리 실행은 이 옵션을 거절한다.
@@ -667,7 +687,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
         SW_REQUIRE_TRUE( childID > 0 );
     } // 놓는다 — 부모가 죽은 것과 같은 길(마지막 Job 핸들이 닫힌다 · 그룹에 SIGKILL)
     const bool bEnded = sw::test::waitUntil( [childID]()
-    { return sw::Process::isProcessAlive( childID ) == false; } );
+    { return hasChildEnded( childID ); } );
     SW_EXPECT_TRUE( bEnded );
 
     SW_EXPECT_LOG( "Process.DetachedEndWithParent" );

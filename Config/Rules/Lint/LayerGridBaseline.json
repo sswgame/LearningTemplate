@@ -20,7 +20,6 @@
     "Source/Dev/Tools/ModuleReload/ModuleHotReloadController.h": {"Host/ModuleManager/Host/IHostDevLayer.h": 1},
     "Source/Editor/Common/Asset/AssetImportEntry.cpp": {"Host/ModuleAPI/ABI/EditorAPI.h": 1},
     "Source/Editor/Common/Asset/AssetReferenceCheckEntry.cpp": {"Host/ModuleAPI/ABI/EditorAPI.h": 1},
-    "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp": {"Host/ModuleAPI/Service/IModuleStateTable.h": 1},
     "Source/Editor/Common/GUI/EditorMenuBar.cpp": {"Host/ModuleAPI/Service/IModuleCompiler.h": 1},
     "Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.h": {"Host/ModuleAPI/Service/IModuleCompiler.h": 1},
     "Source/Editor/Common/Input/EditorDefaultCommands.cpp": {"Host/ModuleAPI/Service/IModuleCompiler.h": 1},

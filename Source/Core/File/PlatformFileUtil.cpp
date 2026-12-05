@@ -27,6 +27,9 @@
     #include <sys/stat.h>
     #include <sys/syscall.h>
     #include <unistd.h>
+    #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        #include <sys/file.h> // flock — 웹은 잠그지 않는다(`lockFileDescriptor`)
+    #endif
 #else
     #error "Unsupported platform"
 #endif
@@ -45,6 +48,42 @@ namespace sw
 #endif
             /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
             inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
+
+#if defined( SW_PLATFORM_POSIX )
+            /** @brief 배타 파일(`createExclusiveFile`)을 만들 때의 권한입니다(umask 가 깎는다). */
+            static constexpr mode_t kExclusiveFileMode = 0644;
+
+            /** @brief 시그널에 끊긴 `open` 을 다시 부릅니다. 열지 못하면 음수입니다. */
+            static int32 openFileDescriptor( const utf8* pPath, int32 flags )
+            {
+                for ( ;; )
+                {
+                    const int32 fileDescriptor = ::open( pPath, flags, kExclusiveFileMode );
+                    if ( fileDescriptor >= 0 || errno != EINTR )
+                        return fileDescriptor;
+                }
+            }
+
+            /** @brief @p fileDescriptor 에 배타 잠금을 겁니다(@p bWait 이 거짓이면 쥔 쪽이 있을 때 바로 진다). 웹은 탭 하나가 프로세스 하나라 잠글 상대가 없다. 걸면 true 입니다. */
+            [[nodiscard]] static bool lockFileDescriptor( int32 fileDescriptor, bool bWait )
+            {
+    #if defined( SW_PLATFORM_WEB )
+                (void)fileDescriptor;
+                (void)bWait;
+                return true;
+    #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+                for ( ;; )
+                {
+                    if ( ::flock( fileDescriptor, bWait ? LOCK_EX : ( LOCK_EX | LOCK_NB ) ) == 0 )
+                        return true;
+                    if ( errno != EINTR )
+                        return false;
+                }
+    #else
+        #error "Unsupported platform"
+    #endif
+            }
+#endif
 
 #if defined( SW_PLATFORM_LINUX )
             /** @brief freedesktop 휴지통 폴더입니다(`$XDG_DATA_HOME/Trash`, 없으면 `~/.local/share/Trash`). 홈을 모르면 빈 글입니다. */
@@ -681,6 +720,79 @@ namespace sw
         if ( fstat( static_cast<int32>( handle ), &fileStat ) != 0 )
             return kInvalidOffset;
         return static_cast<int64>( fileStat.st_size );
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    bool PlatformFileUtil::truncateNativeFile( NativeFileHandle handle )
+    {
+        if ( handle == kInvalidNativeFileHandle )
+            return false;
+#if defined( SW_PLATFORM_WINDOWS )
+        const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( handle ) );
+        return SetFilePointerEx( hFile, LARGE_INTEGER{}, nullptr, FILE_BEGIN ) != FALSE && SetEndOfFile( hFile ) != FALSE;
+#elif defined( SW_PLATFORM_POSIX )
+        return ::ftruncate( static_cast<int32>( handle ), 0 ) == 0 && ::lseek( static_cast<int32>( handle ), 0, SEEK_SET ) == 0;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    // 잠금은 OS 가 쥔다. 공유 없이 연 핸들(Windows)과 flock(POSIX)은 프로세스가 크래시 · 강제 종료로 끝나도 커널이 핸들을 닫으며 풀린다.
+    // 출처: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew ("If this parameter is zero ... cannot be opened again until the handle ... is closed")
+    //       https://learn.microsoft.com/en-us/windows/win32/procthread/terminating-a-process ("open handles to kernel objects are closed automatically when a process terminates")
+    //       https://man7.org/linux/man-pages/man2/flock.2.html (LOCK_EX · LOCK_NB · EWOULDBLOCK, 서술자를 모두 닫으면 풀린다)
+    // fcntl 잠금은 같은 프로세스가 그 파일의 아무 서술자를 닫아도 풀려 쓰지 않는다. 언리얼 `FPlatformProcess` 의 프로세스 간 잠금과 같은 자리다.
+    NativeFileHandle PlatformFileUtil::createExclusiveFile( const AbsolutePath& filePath )
+    {
+        if ( filePath.empty() )
+            return kInvalidNativeFileHandle;
+#if defined( SW_PLATFORM_WINDOWS )
+        // 보안 속성 nullptr — 자식 프로세스가 핸들을 물려받아 주인이 끝난 뒤에도 잠금을 쥐지 않는다
+        const wstring widePath = toWindowsFilePath( filePath.str() );
+        const HANDLE  hFile    = CreateFileW( widePath.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr );
+        if ( hFile == INVALID_HANDLE_VALUE )
+            return kInvalidNativeFileHandle;
+        return static_cast<NativeFileHandle>( reinterpret_cast<intptr_t>( hFile ) );
+#elif defined( SW_PLATFORM_POSIX )
+        const int32 fileDescriptor = PlatformFileUtilInternal::openFileDescriptor( filePath.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC );
+        if ( fileDescriptor < 0 )
+            return kInvalidNativeFileHandle;
+        // 만든 뒤 잠그기 전 틈에 회수 쪽이 먼저 잡을 수 있다 — 회수는 빈 잠금 파일을 만드는 중으로 보고 곧 놓으므로 기다린다
+        if ( PlatformFileUtilInternal::lockFileDescriptor( fileDescriptor, true ) == false )
+        {
+            ::close( fileDescriptor );
+            return kInvalidNativeFileHandle;
+        }
+        return static_cast<NativeFileHandle>( fileDescriptor );
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    NativeFileHandle PlatformFileUtil::tryOpenExclusiveFile( const AbsolutePath& filePath )
+    {
+        if ( filePath.empty() )
+            return kInvalidNativeFileHandle;
+#if defined( SW_PLATFORM_WINDOWS )
+        // 읽기 · 쓰기를 공유하지 않아 주인이 쥔 동안에는 열리지 않는다. 지우기만 공유해 회수가 쥔 채로 잠금 파일을 지운다(다른 회수가 그 사이 잡지 못한다).
+        const wstring widePath = toWindowsFilePath( filePath.str() );
+        const HANDLE  hFile    = CreateFileW( widePath.c_str(), GENERIC_READ, FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr );
+        if ( hFile == INVALID_HANDLE_VALUE )
+            return kInvalidNativeFileHandle;
+        return static_cast<NativeFileHandle>( reinterpret_cast<intptr_t>( hFile ) );
+#elif defined( SW_PLATFORM_POSIX )
+        // NFS 는 배타 flock 을 쓰기로 연 서술자에만 준다(flock(2))
+        const int32 fileDescriptor = PlatformFileUtilInternal::openFileDescriptor( filePath.c_str(), O_RDWR | O_CLOEXEC );
+        if ( fileDescriptor < 0 )
+            return kInvalidNativeFileHandle;
+        if ( PlatformFileUtilInternal::lockFileDescriptor( fileDescriptor, false ) == false )
+        {
+            ::close( fileDescriptor );
+            return kInvalidNativeFileHandle;
+        }
+        return static_cast<NativeFileHandle>( fileDescriptor );
 #else
     #error "Unsupported platform"
 #endif

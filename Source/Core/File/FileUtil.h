@@ -58,26 +58,6 @@ namespace sw
     };
 
     /**
-     * @brief 원자적 쓰기의 임시 파일입니다. 대상 옆 `<대상>.<pid>_<번호>.tmp` 에 다 쓰고 대상과 바꿔 끼운다(같은 볼륨이라 이름 바꾸기가 원자적이다).
-     * @details 이름은 이 형식만 짓고(`make`) 이 형식만 읽는다(`tryParse`). 이름이 맞는다고 지우지는 않는다. 정리는 부르는 쪽이 제 것이라고 밝힌 대상의 임시만 본다
-     *          (`FileUtil::removeAbandonedWriteTempFiles`). 언리얼 `FFileHelper::SaveArrayToFile` 의 임시 → 이름 바꾸기와 같고, 끝을 `.tmp` 로 두는 것은 Godot 의 곁 임시 파일과 같다
-     *          (팩 제외 규칙 `*.tmp` 에도 걸린다).
-     */
-    struct SW_API AtomicWriteTemp
-    {
-        AbsolutePath _targetPath{};   ///< 바꿔 끼울 대상
-        uint64       _processID{ 0 }; ///< 쓴 프로세스. 죽었으면 끊긴 쓰기의 잔재다
-        uint64       _serial{ 0 };    ///< 같은 프로세스의 여러 스레드가 같은 대상을 동시에 써도 겹치지 않게 하는 번호
-
-        /** @brief 이 프로세스가 @p targetPath 를 쓸 새 임시입니다. */
-        [[nodiscard]] static AtomicWriteTemp make( const AbsolutePath& targetPath );
-        /** @brief @p path 가 `getPath` 가 짓는 이름과 바이트까지 같으면 그 값이고, 아니면 빈 값입니다. */
-        [[nodiscard]] static optional<AtomicWriteTemp> tryParse( const AbsolutePath& path );
-        /** @brief 임시 파일 경로입니다. */
-        [[nodiscard]] AbsolutePath getPath() const;
-    };
-
-    /**
      * @brief 쓰기가 내용을 저장 장치까지 내릴지입니다(`FileWriteParams` 의 칸, 기본은 `Fast`).
      * @details 다시 만들 수 있는 산출물(쿠킹 · 캐시 · 에셋)은 `Fast` 다 — 파일마다 fsync 하면 쿠킹이 느려진다. 다시 만들 수 없는 사용자 데이터(세이브 · 장치 키 ·
      *          사용자 설정)는 `Durable` 이다. 언리얼 `FILEWRITE_*` 에는 없고, .NET `FileOptions.WriteThrough` · SQLite `synchronous=FULL` 과 같은 자리다.
@@ -288,14 +268,8 @@ namespace sw
         /** @brief 파일을 삭제합니다. 없었거나 삭제했으면 true 이고, 지우지 못했으면 경로와 이유를 알리고 false 입니다. */
         [[nodiscard]] static expected<void> removeFile( const AbsolutePath& path );
         /**
-         * @brief @p folder 아래(하위 폴더까지)에서 @p listOwnedTarget 에 든 대상의 버려진 원자적 쓰기 임시(`AtomicWriteTemp`)를 지웁니다. 지운 것마다 경고를 남긴다.
-         * @details 대상 목록은 부르는 쪽이 제 것이라고 밝힌 파일이다. 목록에 없는 대상의 임시와 이름만 닮은 사용자 파일은 건드리지 않는다.
-         *          쓴 프로세스가 살아 있으면 다른 인스턴스가 쓰는 중이라 남긴다.
-         */
-        static void removeAbandonedWriteTempFiles( const AbsolutePath& folder, const vector<AbsolutePath>& listOwnedTarget );
-        /**
-         * @brief 다 쓴 임시 파일 @p tempPath(`AtomicWriteTemp::make`)를 @p targetPath 와 원자적으로 바꿔 끼웁니다 — `writeFile` 의 뒤 절반(쓰기 게이트 · 읽기 전용 거절 · 재시도 · 쓰기 기록)과 같다.
-         * @return 바꾸지 못하면 임시 파일을 지우고 실패(연산 · 경로)입니다. 대상은 그대로다.
+         * @brief 다 쓴 임시 파일 @p tempPath(`FileSession::beginTemp`)를 @p targetPath 와 원자적으로 바꿔 끼웁니다 — `writeFile` 의 뒤 절반(쓰기 게이트 · 읽기 전용 거절 · 재시도 · 쓰기 기록)과 같다.
+         * @return 바꾸지 못하면 임시 파일을 지우고 실패(연산 · 경로)입니다. 대상은 그대로다. 어느 쪽이든 세션 기록의 그 임시를 닫는다.
          */
         [[nodiscard]] static expected<void> replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath );
         /**
