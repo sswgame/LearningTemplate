@@ -471,7 +471,7 @@ namespace sw
         if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )
         {
             emit.linef( "static_assert( std::is_base_of_v<::sw::Subsystem, Self>, \"%#: FUNCTION( DevCommand | Watch ) needs a Component or a Subsystem\" );", typeInfo._name );
-            emit.linef( "static_assert( ::sw::isSameReflectText( Self::kSubsystemName, %# ), \"%#::kSubsystemName must equal its type name - dev tools find the subsystem by that name\" );",
+            emit.linef( "static_assert( ::sw::string_view( Self::kSubsystemName ) == %#,\"%#::kSubsystemName must equal its type name - dev tools find the subsystem by that name\" );",
                         CodeEmit::quoted( typeInfo._name ), typeInfo._name );
         }
 
