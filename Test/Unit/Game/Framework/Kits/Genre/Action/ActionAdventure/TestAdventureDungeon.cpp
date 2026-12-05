@@ -23,7 +23,7 @@ namespace
     <Lock id="d1" key="SmallKey" flag="forest.d1"/>
     <Lock id="d2" key="SmallKey" flag="forest.d2"/>
     <Lock id="boss" key="BossKey" consumeKey="false" flag="forest.boss"/>
-    <Lock id="crack" flag="forest.crack" requires="bombs>=1"/>
+    <Lock id="crack" flag="forest.crack" requires="flag(bombs)>=1"/>
     <Treasure id="keys" area="hall" item="SmallKey" count="2" flag="forest.keys"/>
     <Treasure id="bossKey" item="BossKey" flag="forest.bossKey"/>
     <Treasure id="map" item="Map" flag="forest.map"/>

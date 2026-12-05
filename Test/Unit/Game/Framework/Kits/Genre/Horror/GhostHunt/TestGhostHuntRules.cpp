@@ -45,7 +45,7 @@ namespace
 
     constexpr const utf8* kGhostHuntLootXML = R"(<LootCatalog><Table id="dresserLoot"><Always item="gold" chance="1"/></Table></LootCatalog>)";
 
-    constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
+    constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Flags names="doorParlor"/><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
   <Link from="foyer" to="parlor" requires="doorParlor"/><Link from="foyer" to="hall"/></AreaGraph>)";
 
     constexpr float32 kGhostTolerance = 1.0e-3f;

@@ -83,7 +83,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 그냥 이름은 태그(`tag`)다
+        string _when{}; ///< 맞은 쪽 문맥에 대한 조건식(비면 늘 부른다). 태그는 `tag(Enemy.Armored)` 로 적고 그냥 이름은 읽기 오류다
         PROPERTY( Required )
         string _call{}; ///< 동작의 호출(`flag.add(hits, 1)`)
     };

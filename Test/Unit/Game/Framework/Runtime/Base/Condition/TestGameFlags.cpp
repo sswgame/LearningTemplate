@@ -16,11 +16,19 @@ namespace
 {
     struct XTestUtil
     {
+        /** @brief 시험 식이 읽는 플래그 선언입니다. `unknown` 은 선언했지만 켜지 않은 플래그다. */
+        static const vector<hashed_string>& getDeclaredFlags()
+        {
+            static const vector<hashed_string> s_listFlag{ hashed_string( "hasKey" ), hashed_string( "count" ), hashed_string( "goal" ), hashed_string( "ns:name.part_1" ),
+                                                           hashed_string( "unknown" ), hashed_string( "a" ) };
+            return s_listFlag;
+        }
+
         /** @brief 글을 컴파일해 @p flags 로 평가합니다. 틀린 글이면 false 입니다. */
         static bool check( const GameFlags& flags, string_view text )
         {
             ConditionExpr expr;
-            return ConditionExpr::compile( text, "test", expr ) && flags.evaluate( expr );
+            return ConditionExpr::compile( text, "test", expr, GameFlags::makeNameResolver( getDeclaredFlags() ) ) && flags.evaluate( expr );
         }
     };
 } // namespace
@@ -94,8 +102,24 @@ SW_TEST_CASE( GameFlagsTest, InvalidConditionsFailToCompile )
     for ( const utf8* pBad : { "(a", "a)", "a &&", "|| a", "a >", "> 1", "a b", "()", "-", "-a", "3a", "99999999999", "a = 1", "a & a", "!" } )
     {
         ConditionExpr expr;
-        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr ) );
+        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, GameFlags::makeNameResolver( XTestUtil::getDeclaredFlags() ) ) );
     }
+}
+
+/** @brief [GameFlagsTest] 그냥 이름은 선언한 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류이고, `flag( … )` 호출은 선언과 상관없이 읽는다 */
+SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
+{
+    GameFlags flags;
+    flags.setFlag( "hasKey" );
+    flags.setFlag( "other" );
+
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    SW_EXPECT_FALSE( XTestUtil::check( flags, "!hasKye" ) ); // 오타를 0 으로 읽으면 참이 된다
+    SW_EXPECT_FALSE( XTestUtil::check( flags, "other" ) );
+    SW_EXPECT_TRUE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
+
+    ConditionExpr expr;
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "hasKey", expr, ConditionNameResolver::none() ).has_value() );
 }
 
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */

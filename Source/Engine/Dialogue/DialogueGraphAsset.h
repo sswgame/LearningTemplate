@@ -95,7 +95,7 @@ namespace sw
         {   DialogueAssetNodeKind::Start,                          { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueAssetNodeKind::Start, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
         {DialogueAssetNodeKind::Dialogue, { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueAssetNodeKind::Dialogue, DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
         {  DialogueAssetNodeKind::Choice,           { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueAssetNodeKind::Choice, DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, false, true, 2 }},
-        {  DialogueAssetNodeKind::Branch,         { "Branch", "visited == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueAssetNodeKind::Branch, DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
+        {  DialogueAssetNodeKind::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueAssetNodeKind::Branch, DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
         {  DialogueAssetNodeKind::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueAssetNodeKind::Action, DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
         {     DialogueAssetNodeKind::End,                                     { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueAssetNodeKind::End, DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
     } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
@@ -134,7 +134,7 @@ namespace sw
         uint32 _speaker{ kDialogueNoSpeaker };
         PROPERTY( Tooltip = "Line text or localization key" )
         string _text;
-        PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain)" )
+        PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain); bare names must be listed in the graph's flags" )
         string _condition;
         PROPERTY( Tooltip = "Registered action the Action node calls, for example flag.set(hasKey, 1)" )
         string _actionCommand;
@@ -236,6 +236,9 @@ namespace sw
         /** @brief 화자 목록입니다. 노드의 `_speaker` 가 이 id 를 가리킨다. */
         PROPERTY( Tooltip = "Speakers the nodes refer to by id" )
         vector<DialogueSpeaker> _listSpeaker;
+        /** @brief Branch 조건이 그냥 이름으로 읽는 게임 플래그입니다. 여기 없는 그냥 이름은 러너가 그래프를 읽을 때 오류다(`DialogueRunnerComponent::compileGraph`). */
+        PROPERTY( Tooltip = "Game flags the Branch conditions read by bare name; any other bare name fails to load" )
+        vector<string> _listFlag;
         PROPERTY( Tooltip = "Nodes of the graph" )
         vector<DialogueAssetNode> _listNode;
         PROPERTY( Tooltip = "Links between node pins" )

@@ -21,6 +21,7 @@
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
+| 조건식의 그냥 이름(호출 아닌 이름) 해석 | `ConditionNameResolver`(`none` · `declared`), 플래그 선언은 `GameFlags::makeNameResolver` + 데이터 `<Flags names>`(`GameFlagDeclaration`) | Engine/Behavior/ConditionExpr.h · Game/Framework/Runtime/Base/Condition/GameFlags.h | 기본 해석 조건(모든 이름을 `flag` 로 넘김) · 이름 머리글로 종류 가르기 |
 | 관찰자 등록 슬롯 | `ObserverSlot` | Core/Base/ObserverSlot.h | 단일 칸 콜백 · 손 구독 목록 |
 | 게임 데이터 카탈로그 | `GameCatalog` · `XMLCatalog` · `XMLCatalogReadResult` | Game/Framework/Runtime/Base/GameData | 카탈로그마다 `load()` 몸통 복사 |
 | 같은 경고 한 번만 | `LogOnce`(`SW_LOG_*_ONCE_ID`) | Core/Log/LogOnce.h | 손 `static bool` 표지 |

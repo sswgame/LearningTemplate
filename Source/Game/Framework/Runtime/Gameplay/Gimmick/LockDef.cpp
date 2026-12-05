@@ -23,7 +23,7 @@ namespace sw
     {
         auto [lock, bValid] = XMLFields::readProperties<LockDef>( node, context, { "code" } );
         *this               = std::move( lock );
-        bValid              = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition ) && bValid;
+        bValid              = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition, ConditionNameResolver::none() ) && bValid; // 자물쇠를 담는 카탈로그에는 플래그 선언이 없다
         _listDigit.clear();
         if ( node.hasAttribute( "code" ) == false )
             return bValid;

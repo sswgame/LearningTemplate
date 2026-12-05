@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -203,6 +204,36 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
 }
 
 /**
+ * @brief [ScheduleConditionTest] `flags` 식의 그냥 이름은 이름 표(`<Calendar flags>`)에 선언한 플래그만 읽는다. 선언하지 않은 이름(오타)은 플래그 0 이 아니라 읽기 오류다
+ */
+SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
+{
+    sw::ScheduleConditionSchema conditionSchema;
+    conditionSchema._listFlag.push_back( sw::hashed_string( "bridgeFixed" ) );
+    conditionSchema._listFlag.push_back( sw::hashed_string( "festival" ) );
+    sw::ValidationContext issues( "test" );
+
+    sw::XMLDocument declared;
+    SW_REQUIRE_TRUE( declared.parse( R"(<Routine id="declared" flags="bridgeFixed &amp;&amp; !festival"/>)" ) );
+    sw::ScheduleCondition declaredCondition;
+    SW_REQUIRE_TRUE( declaredCondition.load( declared.getRoot(), conditionSchema, issues, "declared" ) );
+    sw::GameFlags                flags;
+    sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
+    context._pFlags                      = &flags;
+    SW_EXPECT_FALSE( declaredCondition.matches( context ) );
+    flags.setFlag( sw::hashed_string( "bridgeFixed" ) );
+    SW_EXPECT_TRUE( declaredCondition.matches( context ) );
+
+    SW_EXPECT_LOG( "Schedule.FlagsInvalid" );
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    sw::XMLDocument typo;
+    SW_REQUIRE_TRUE( typo.parse( R"(<Routine id="typo" flags="bridgeFixd"/>)" ) );
+    sw::ScheduleCondition typoCondition;
+    SW_EXPECT_FALSE( typoCondition.load( typo.getRoot(), conditionSchema, issues, "typo" ) );
+    (void)issues.report();
+}
+
+/**
  * @brief [ScheduleConditionTest] 속성 값은 칸에 그대로 읽힌다: 긴 목록이 잘리지 않고, 값에 든 `)` · `||` 가 식을 바꾸지 않는다
  * @details 식 글로 이어 다시 컴파일하면 `1-100`(약 290 자)이 글 버퍼에서 잘리고 `Rain)||weather(Sunny` 가 맑은 날을 참으로 만든다.
  */
@@ -250,12 +281,13 @@ SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
     context.fillGameplayContext( world );
 
     sw::ConditionExpr expr;
-    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "weather(Sunny, Rain) && season(Spring) && weekday(Mon) && dayOfSeason(3) && week(1) && !phase(Dusk)", "test", expr ) );
+    const sw::ConditionNameResolver noNames = sw::ConditionNameResolver::none();
+    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "weather(Sunny, Rain) && season(Spring) && weekday(Mon) && dayOfSeason(3) && week(1) && !phase(Dusk)", "test", expr, noNames ) );
     SW_EXPECT_TRUE( expr.evaluate( world ) );
-    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "date(fromSeason=Spring, fromDay=4)", "test", expr ) );
+    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "date(fromSeason=Spring, fromDay=4)", "test", expr, noNames ) );
     SW_EXPECT_FALSE( expr.evaluate( world ) );
 
     context._affinity = 5;
-    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "affinity >= 4", "test", expr ) );
+    SW_REQUIRE_TRUE( sw::ConditionExpr::compile( "affinity >= 4", "test", expr, noNames ) );
     SW_EXPECT_TRUE( expr.evaluate( world ) ); // 문맥은 복사가 아니라 주소로 든다
 }

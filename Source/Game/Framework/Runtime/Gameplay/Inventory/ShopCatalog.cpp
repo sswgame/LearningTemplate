@@ -198,7 +198,7 @@ namespace sw
                 read._bValid = false;
                 return read;
             }
-            read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition );
+            read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition, ConditionNameResolver::none() ); // 상점 표에는 플래그 선언이 없다 — `flag( … )` 로 읽는다
             return read;
         } ) && bValid;
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.

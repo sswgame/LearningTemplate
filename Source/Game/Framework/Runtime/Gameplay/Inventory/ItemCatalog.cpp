@@ -73,7 +73,7 @@ namespace sw
                         return false;
                     text.append( ')' );
                 }
-                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr );
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, ConditionNameResolver::none() );
             }
 
             /**

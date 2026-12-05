@@ -72,10 +72,19 @@ namespace
             return ActionResult::Succeeded;
         }
 
+        /** @brief 시험 식이 그냥 이름으로 읽는 값입니다(`testName` 이 읽는다). */
+        static const vector<hashed_string>& getDeclaredNames()
+        {
+            static const vector<hashed_string> s_listName{ hashed_string( "x" ), hashed_string( "y" ) };
+            return s_listName;
+        }
+
+        static ConditionNameResolver getNames() { return ConditionNameResolver::declared( "testName", getDeclaredNames() ); }
+
         static bool run( string_view text, const GameplayContext& context )
         {
             ConditionExpr expr;
-            const bool    bCompiled = ConditionExpr::compile( text, "test", expr, "testName" );
+            const bool    bCompiled = ConditionExpr::compile( text, "test", expr, getNames() );
             return bCompiled && expr.evaluate( context );
         }
     };
@@ -124,7 +133,7 @@ SW_TEST_CASE( ConditionExprTest, ArithmeticForNumericProperties )
     const auto number = [&context]( string_view text ) -> float64
     {
         ConditionExpr expr;
-        SW_EXPECT_TRUE( ConditionExpr::compile( text, "test", expr, "testName" ) );
+        SW_EXPECT_TRUE( ConditionExpr::compile( text, "test", expr, XTestUtil::getNames() ) );
         return expr.evaluateNumber( context );
     };
     SW_EXPECT_NEAR( 14.0, number( "2 + 3 * 4" ), 1.0e-9 );
@@ -141,7 +150,7 @@ SW_TEST_CASE( ConditionExprTest, ArithmeticForNumericProperties )
     for ( const utf8* pBad : { "1 +", "* 2", "x * / y", "(1 + 2", "1 + )" } )
     {
         ConditionExpr expr;
-        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, "testName" ) );
+        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, XTestUtil::getNames() ) );
     }
 }
 
@@ -152,21 +161,48 @@ SW_TEST_CASE( ConditionExprTest, InvalidTextFailsToCompile )
     for ( const utf8* pBad : { "(x", "x)", "x &&", "|| x", "x >", "> 1", "x y", "()", "-", "-x", "3a", "99999999999", "x = 1", "x & x", "!", "noSuch(1)", "testName()", "testName(a, b)" } )
     {
         ConditionExpr expr;
-        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, "testName" ) );
+        SW_EXPECT_FALSE( ConditionExpr::compile( pBad, "test", expr, XTestUtil::getNames() ) );
         SW_EXPECT_TRUE( expr.isEmpty() );
     }
 
     ConditionExpr        expr;
-    const expected<void> bare = ConditionExpr::tryCompile( "name", expr, nullptr ); // 그냥 이름을 넘길 조건이 없다
+    const expected<void> bare = ConditionExpr::tryCompile( "name", expr, ConditionNameResolver::none() );
     SW_EXPECT_FALSE( bare.has_value() );
     SW_EXPECT_FALSE( bare.has_value() == false && bare.error().detail().empty() );
 
     string deep( static_cast<size_t>( ConditionExpr::kMaxDepth ) + 1, '!' );
     deep += "x";
-    SW_EXPECT_FALSE( ConditionExpr::tryCompile( deep, expr, "testName" ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( deep, expr, XTestUtil::getNames() ).has_value() );
     string notTooDeep( static_cast<size_t>( ConditionExpr::kMaxDepth ) - 2, '!' );
     notTooDeep += "x";
-    SW_EXPECT_TRUE( ConditionExpr::tryCompile( notTooDeep, expr, "testName" ).has_value() );
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( notTooDeep, expr, XTestUtil::getNames() ).has_value() );
+}
+
+/** @brief [ConditionExprTest] 그냥 이름은 이름 표에 있을 때만 읽는다. 오타 · 표 없는 이름은 0 으로 읽히지 않고 컴파일 오류다. 인자 없는 등록 이름은 표와 상관없이 그 조건이다 */
+SW_TEST_CASE( ConditionExprTest, BareNamesNeedTheResolver )
+{
+    TestValues values;
+    values._x = 3.0;
+    GameplayContext context;
+    context.set<TestValuesSlot>( &values );
+
+    ConditionExpr expr;
+    SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "x >= 3", expr, XTestUtil::getNames() ).has_value() );
+    SW_EXPECT_TRUE( expr.evaluate( context ) );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "xx >= 3", expr, XTestUtil::getNames() ).has_value() ); // 표에 없는 오타
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "x", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "testFixd == 7", expr, ConditionNameResolver::none() ).has_value() ); // 조건 이름의 오타
+    SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "testFixed == 7 && testName(x) == 3", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_TRUE( expr.evaluate( context ) );
+
+    SW_REQUIRE_TRUE( ConditionExpr::tryCompile( "anything", expr, ConditionNameResolver::checkedByCaller( "testName" ) ).has_value() ); // 부르는 쪽이 `forEachCall` 로 대조한다
+    uint32 callCount = 0;
+    expr.forEachCall( [&]( ConditionFunction /*function*/, const void* pArgs )
+    {
+        ++callCount;
+        SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( pArgs )->_name == hashed_string( "anything" ) );
+    } );
+    SW_EXPECT_EQUAL( 1u, callCount );
 }
 
 /** @brief [ConditionExprTest] 동작은 이름으로 찾아 칸을 읽어 부른다. 모르는 이름은 읽기 오류이고, 칸 없는 동작은 글로 돌아온다 */
@@ -286,8 +322,8 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     ConditionExpr  engineExpr;
     SW_REQUIRE_TRUE( GameActionCall::compileText( "test.moduleCount", "test", moduleCall ) );
     SW_REQUIRE_TRUE( GameActionCall::compileText( "test.count", "test", engineCall ) );
-    SW_REQUIRE_TRUE( ConditionExpr::compile( "testModuleFixed == 7", "test", moduleExpr ) );
-    SW_REQUIRE_TRUE( ConditionExpr::compile( "testFixed == 7", "test", engineExpr ) );
+    SW_REQUIRE_TRUE( ConditionExpr::compile( "testModuleFixed == 7", "test", moduleExpr, ConditionNameResolver::none() ) );
+    SW_REQUIRE_TRUE( ConditionExpr::compile( "testFixed == 7", "test", engineExpr, ConditionNameResolver::none() ) );
     SW_EXPECT_TRUE( moduleCall.invoke( context ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( moduleExpr.evaluate( context._world ) );
 

@@ -45,11 +45,11 @@ namespace
   <Item id="key" name="Key" category="Key" maxStack="1" weight="0.1" value="5"/>
 </ItemCatalog>)",
                                                           "ShopPurchaseTest" ) );
-            SW_REQUIRE_TRUE( _shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
+            SW_REQUIRE_TRUE( _shops.loadFromDetachedText( R"xml(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
   <Stock item="potion" price="20"/>
   <Stock item="sword" count="1"/>
-  <Stock item="key" requires="hasMasterKey"/>
-</Shop></ShopCatalog>)",
+  <Stock item="key" requires="flag(hasMasterKey)"/>
+</Shop></ShopCatalog>)xml",
                                                           "ShopPurchaseTest" ) );
             _shop.initialize( _shops, _items );
             SW_REQUIRE_TRUE( _inventory.initialize( _items, 4 ) );

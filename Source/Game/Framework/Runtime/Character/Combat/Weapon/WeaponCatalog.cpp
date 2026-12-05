@@ -26,8 +26,7 @@ namespace sw
     {
         struct WeaponInternal
         {
-            static constexpr const utf8* kBareTag         = "tag"; ///< `accepts` 의 그냥 이름은 탄 태그다
-            static constexpr float32     kNearlyVerticalY = 0.99f; ///< 방향의 y 가 이보다 크면 위(+Y) 대신 +X 로 직교 축을 만든다(평행한 두 벡터의 외적은 0)
+            static constexpr float32 kNearlyVerticalY = 0.99f; ///< 방향의 y 가 이보다 크면 위(+Y) 대신 +X 로 직교 축을 만든다(평행한 두 벡터의 외적은 0)
 
             /**
              * @brief @p direction 주위의 원뿔(반각 @p coneHalfAngle 라디안) 안에서 고르게 고른 방향입니다. 반각이 0 이면 그대로입니다. 좌표계는 엔진과 같습니다(+Y 위, +Z 앞, 왼손).
@@ -65,7 +64,7 @@ namespace sw
 
     bool WeaponDef::compileAccepts( string_view sourceName )
     {
-        return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, WeaponInternal::kBareTag );
+        return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, ConditionNameResolver::none() ); // 탄 태그는 `tag(Ammo.Rifle)` 로 적는다
     }
 
     bool WeaponDef::canAccept( const ProjectileDef& projectile ) const

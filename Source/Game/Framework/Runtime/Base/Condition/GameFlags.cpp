@@ -16,6 +16,11 @@
 
 namespace sw
 {
+    ConditionNameResolver GameFlags::makeNameResolver( const vector<hashed_string>& listDeclared )
+    {
+        return ConditionNameResolver::declared( kConditionName, listDeclared );
+    }
+
     GameFlags::GameFlags()
         : _mapFlag{}
         , _revision{ 0 }
