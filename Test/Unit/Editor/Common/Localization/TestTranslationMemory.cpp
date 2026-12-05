@@ -56,12 +56,12 @@ SW_TEST_CASE( TranslationMemoryTest, SavingKeepsTheAssetIdentityHeader )
 
     sw::TranslationMemory memory;
     memory.setCulture( "ko" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( memoryPath, sw::AssetGUIDHeader::write( memory.saveToString(), guid ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( memoryPath, sw::AssetGUIDHeader::write( memory.saveToString(), guid ).value() ).has_value() );
     (void)memory.addPair( "Open the door", "문을 연다" );
     SW_REQUIRE_TRUE( memory.saveToFile( memoryPath ) );
 
     sw::SourceStringTable table;
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( tablePath, sw::AssetGUIDHeader::write( table.saveToString(), guid ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( tablePath, sw::AssetGUIDHeader::write( table.saveToString(), guid ).value() ).has_value() );
     table.getOrCreateEntry( "Door.Open" )._source = "Open the door";
     SW_REQUIRE_TRUE( table.saveToFile( tablePath ) );
 

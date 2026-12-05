@@ -34,7 +34,7 @@ namespace
             return rules;
         }
 
-        static string makeHeaderText( const AssetGUID& guid ) { return AssetGUIDHeader::write( "<Prefab formatVersion=\"0\"/>\n", guid ); }
+        static string makeHeaderText( const AssetGUID& guid ) { return AssetGUIDHeader::write( "<Prefab formatVersion=\"0\"/>\n", guid ).value(); }
 
         /** @brief 내용 주소 글(`store:<@p hashDigit 64 자><tail>`)입니다. */
         static string makeStoredText( utf8 hashDigit, string_view tail )
@@ -190,7 +190,7 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
     vector<AssetIdentityIssue> listIssue;
     const AssetIndexLayer      layer =
         AssetDatabase::build( vector<AssetIdentityFile>{
-                                  { "common/redirects.xml", AssetGUIDHeader::write( table.view(), AssetGUID::create() ) }
+                                  { "common/redirects.xml", AssetGUIDHeader::write( table.view(), AssetGUID::create() ).value() }
     },
                               rules, listIssue )
             .makeIndexLayer( "test" );
@@ -200,7 +200,7 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
 
     SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" );
     (void)AssetDatabase::build( vector<AssetIdentityFile>{
-                                    { "game/x/redirects.xml", AssetGUIDHeader::write( "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>", AssetGUID::create() ) }
+                                    { "game/x/redirects.xml", AssetGUIDHeader::write( "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>", AssetGUID::create() ).value() }
     },
                                 rules, listIssue );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidRedirect, "game/x/redirects.xml" ) );
@@ -374,7 +374,7 @@ SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextGivesNewFileIdentityAndKeepsIt )
 
     // 줄 끝만 다른 같은 내용(체크아웃이 CRLF 로 바꾼 파일)은 쓰지 않는다
     const string_view secondTextCRLF = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<MaterialDef formatVersion=\"0\" name=\"B\"/>\r\n";
-    SW_REQUIRE_TRUE( FileUtil::writeFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ).value() ).has_value() );
     SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
     SW_EXPECT_FALSE( bWritten );
 }
@@ -396,7 +396,7 @@ SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextLeavesImportOutputsWithoutIdenti
     SW_REQUIRE_TRUE( FileUtil::readTextFile( outputAbs, text ).has_value() );
     SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( outputAbs, AssetGUIDHeader::write( "<Skeleton/>\n", AssetGUID::create() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( outputAbs, AssetGUIDHeader::write( "<Skeleton/>\n", AssetGUID::create() ).value() ).has_value() );
     SW_REQUIRE_TRUE( rules.writeHeaderText( outputAbs, outputID, "<Skeleton/>\n", &bWritten ) );
     SW_EXPECT_TRUE( bWritten );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( outputAbs, text ).has_value() );
@@ -418,7 +418,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer 
         { ".skeleton.xml", row.toString() }
     };
     const vector<AssetIdentityFile> listFile{
-        { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ) },
+        { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ).value() },
         { "common/models_raw/tree.glb", {} },
         { "common/models_raw/tree.glb.meta", AssetMeta::makeText( "common/models_raw/tree.glb", source, {}, listOutput ) },
     };

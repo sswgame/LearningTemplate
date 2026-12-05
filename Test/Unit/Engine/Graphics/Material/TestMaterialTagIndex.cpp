@@ -129,8 +129,8 @@ SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )
     test::ScopedScratchDomain domain;
     const AssetGUID           nested = AssetGUID::create();
     const AssetGUID           plain  = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "materials/sub/nested.material" ), AssetGUIDHeader::write( MaterialTagIndexTestUtil::makeMaterialXML( true ), nested ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "materials/plain.material" ), AssetGUIDHeader::write( MaterialTagIndexTestUtil::makeMaterialXML( false ), plain ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "materials/sub/nested.material" ), AssetGUIDHeader::write( MaterialTagIndexTestUtil::makeMaterialXML( true ), nested ).value() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "materials/plain.material" ), AssetGUIDHeader::write( MaterialTagIndexTestUtil::makeMaterialXML( false ), plain ).value() ).has_value() );
 
     const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( { test::ScopedScratchDomain::kDomain } );
     SW_REQUIRE_TRUE( index.has_value() );

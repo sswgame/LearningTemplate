@@ -84,7 +84,7 @@ namespace
             if ( FakeThingImporter::importSource( sourcePath, importedPath, assetPath ) == false )
                 return false;
             string text;
-            return FileUtil::readTextFile( importedPath, text ).has_value() && writeText( importedPath, AssetGUIDHeader::write( text, AssetGUID::create() ) );
+            return FileUtil::readTextFile( importedPath, text ).has_value() && writeText( importedPath, AssetGUIDHeader::write( text, AssetGUID::create() ).value() );
         }
     };
 

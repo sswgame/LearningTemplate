@@ -197,9 +197,15 @@ namespace sw::editor
                 AssetWriter writer;
                 if ( writer.readText( *targetPath, targetText ) )
                 {
-                    const AssetGUIDHeader identity = AssetGUIDHeader::read( targetText );
-                    if ( identity._state == AssetGUIDHeaderState::Found )
-                        text = AssetGUIDHeader::write( text, *identity._guid );
+                    const AssetGUIDHeader identity     = AssetGUIDHeader::read( targetText );
+                    optional<string>      withIdentity = identity._state == AssetGUIDHeaderState::Found ? AssetGUIDHeader::write( text, *identity._guid ) : optional<string>{ text };
+                    if ( withIdentity.has_value() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax256> replyBuilder;
+                        replyBuilder.appendFormat( "'%#' has an unclosed XML declaration - nothing was written", listArgument[0] );
+                        return DevCommandFailure::make( replyBuilder.view() );
+                    }
+                    text = std::move( *withIdentity );
                 }
                 if ( writer.writeText( *targetPath, text ) != AssetWriteResult::Written )
                 {

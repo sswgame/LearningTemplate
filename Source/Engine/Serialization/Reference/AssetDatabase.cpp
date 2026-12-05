@@ -395,7 +395,10 @@ namespace sw
             {
                 const AbsolutePath diskPath = absPath;
                 string             text;
-                if ( FileUtil::readTextFile( diskPath, text ).has_value() && FileUtil::writeFile( diskPath, AssetGUIDHeader::write( text, guid ) ).has_value() )
+                optional<string>   written;
+                if ( FileUtil::readTextFile( diskPath, text ).has_value() )
+                    written = AssetGUIDHeader::write( text, guid ); // 선언이 깨진 글은 없음이다 — 머리를 붙여 정상으로 보이게 하지 않는다
+                if ( written.has_value() && FileUtil::writeFile( diskPath, *written ).has_value() )
                 {
                     AssetIndex::record( guid, assetID ); // 실행 중 색인도 안다 — 이 에셋을 가리키는 참조가 다음 기동 전에도 GUID 로 쓰인다
                     return true;
@@ -451,7 +454,7 @@ namespace sw
         if ( bHeader && state == AssetGUIDHeaderState::Missing )
         {
             newGUID = AssetGUID::create();
-            desired = AssetGUIDHeader::write( desired, *newGUID );
+            desired = *AssetGUIDHeader::write( desired, *newGUID ); // `Missing` 인 글은 선언이 닫혀 있다
         }
         if ( read == ReadResult::Read && existingLF == desired )
             return true;
@@ -500,7 +503,13 @@ namespace sw
                 return false;
             }
             // 쓰기는 임시 파일을 바꿔 끼운다(`writeFile`) — 지면 옛 글이 그대로다.
-            if ( FileUtil::writeFile( targetAbs, AssetGUIDHeader::write( newText, *header._guid ) ).has_value() )
+            const optional<string> replaced = AssetGUIDHeader::write( newText, *header._guid );
+            if ( replaced.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "AssetIdentity.ReplaceBrokenDeclaration", "The new content '%#' has an unclosed XML declaration - nothing was replaced", string( newContentAbs.str() ) );
+                return false;
+            }
+            if ( FileUtil::writeFile( targetAbs, *replaced ).has_value() )
                 return true;
             SW_LOG_ERROR_ID( "AssetIdentity.ReplaceWriteFailed", "Could not write '%#' - nothing was replaced", targetID );
             return false;

@@ -22,19 +22,22 @@ namespace sw
              */
             static SW_DEFINE_LOCKED_REGISTRATION_LIST( getTypes, const AssetTypeDef, "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
 
-                /** @brief 받지 못한 등록입니다(`getTypes` 의 잠금 안에서만 만진다. 겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사). 까닭은 `collectProblems` 가 목록과 견줘 다시 낸다. 문장을 들고 있지 않는다. */
+                /** @brief 받지 못한 등록입니다(`getTypes` 의 잠금 안에서만 만진다. 겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는 접미사). 까닭은 `collectProblems` 가 목록과 견줘 다시 낸다. 문장을 들고 있지 않는다. */
                 static SW_DEFINE_REGISTRATION_LIST( getRejected, const AssetTypeDef, "AssetTypeRejected" )
 
-                /** @brief @p def 의 접미사 중 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
+                /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
                 static const AssetSuffix* findDisallowedSuffix( const AssetTypeDef& def )
             {
                 for ( uint32 index = 0; index < def._suffixCount; ++index )
                 {
-                    if ( AssetTypeRegistry::isSuffixFormatAllowed( def._pSuffix[index] ) == false )
+                    if ( startsWithDot( def._pSuffix[index] ) == false || AssetTypeRegistry::isSuffixFormatAllowed( def._pSuffix[index] ) == false )
                         return &def._pSuffix[index];
                 }
                 return nullptr;
             }
+
+            /** @brief @p suffix 가 점으로 시작하면 true 입니다. `AssetCookPath::toSourcePath` 가 원본 접미사의 마지막 확장자를 점으로 찾는다. */
+            static bool startsWithDot( const AssetSuffix& suffix ) { return suffix._text.empty() == false && suffix._text.front() == '.'; }
 
             /** @brief @p def 의 접미사를 이름이 다른 올린 종류가 이미 쥐었으면 그 종류입니다(@p types 는 잠금 안의 목록). 같은 이름은 리로드 대체 · 이름 중복이라 여기서 보지 않는다. */
             static const AssetTypeDef* findSuffixOwner( const TypeList& types, const AssetTypeDef& def )
@@ -215,7 +218,9 @@ namespace sw
                 const AssetSuffix* const  pDisallowed = Internal::findDisallowedSuffix( *pDef );
                 const AssetTypeDef* const pOwner      = pDisallowed == nullptr ? Internal::findSuffixOwner( types, *pDef ) : nullptr;
                 const AssetTypeDef* const pSameName   = types.findByName( pDef->_name );
-                if ( pDisallowed != nullptr )
+                if ( pDisallowed != nullptr && Internal::startsWithDot( *pDisallowed ) == false )
+                    outListProblem.push_back( Internal::makeProblem( "asset suffix must start with '.'", pDef->_name, pDisallowed->_text ) );
+                else if ( pDisallowed != nullptr )
                     outListProblem.push_back( Internal::makeProblem( "asset suffix read as-is must be XML or binary, not JSON", pDef->_name, pDisallowed->_text ) );
                 else if ( pOwner != nullptr )
                     outListProblem.push_back( Internal::makeProblem( "asset suffix claimed by two types", pOwner->_name, pDef->_name ) );
