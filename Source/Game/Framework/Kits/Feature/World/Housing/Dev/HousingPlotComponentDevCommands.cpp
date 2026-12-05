@@ -177,10 +177,10 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> prefixBuilder;
                 prefixBuilder.appendFormat( "filled %# - ", placed );
                 const DevCommandResult described = describe( *pPlot, result, prefixBuilder.view() );
-                const string&          line      = described.has_value() ? *described : described.error()._reason;
+                const string_view      line      = described.has_value() ? described->toString() : string_view{ described.error()._reason };
                 if ( placed == 0 )
                     return DevCommandFailure::make( line );
-                return line;
+                return DevCommandReply::ok( string{ line } );
             }
 
             /** @brief `housing.remove <plot> <placementID>` */

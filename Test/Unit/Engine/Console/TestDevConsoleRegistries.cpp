@@ -12,7 +12,7 @@ namespace
 {
     DevCommandResult doNothingCommand( const vector<string>& /*listArgument*/ )
     {
-        return string{};
+        return DevCommandReply::ok( string{} );
     }
 
     void writeNothing( DebugHUDSectionWriter& /*writer*/ )

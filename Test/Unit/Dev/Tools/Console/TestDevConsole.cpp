@@ -1,4 +1,4 @@
-// DevConsoleTest — 개발 콘솔의 줄 상태: 내장 명령 clear 가 출력 줄만 비우고 기록은 남긴다, 자동완성 후보에 내장 명령이 든다, 비밀 인자는 기록 · 출력에 남지 않는다(nogpu).
+// DevConsoleTest — 개발 콘솔의 줄 상태: 명령 실패는 실패 줄이다, 내장 명령 clear 가 출력 줄만 비우고 기록은 남긴다, 자동완성 후보에 내장 명령이 든다, 비밀 인자는 기록 · 출력에 남지 않는다(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -15,32 +15,71 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 테스트 동안만 엔진 레지스트리에 올린 비밀 인자 명령입니다(소멸자가 뺀다). 본문은 받은 비밀번호를 그대로 돌려준다 — 실행은 가리지 않은 줄로 돈다. */
-    class ScopedSecretCommand
+    /** @brief 테스트 동안만 엔진 레지스트리에 올린 명령입니다(소멸자가 뺀다). */
+    class ScopedCommand
     {
     public:
-        ScopedSecretCommand()
-            : _registration{ "test.secretlogin", "test.secretlogin <account> <password>", "help", &ScopedSecretCommand::run, nullptr }
+        ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunc pFunc )
+            : _registration{ pName, pUsage, "help", pFunc, nullptr }
             , _bRegistered{ engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE }
         {
         }
-        ~ScopedSecretCommand() { engine::getSubsystem<DevCommandRegistrySubsystem>().unregisterEntry( &_registration ); }
-        ScopedSecretCommand( const ScopedSecretCommand& )            = delete;
-        ScopedSecretCommand& operator=( const ScopedSecretCommand& ) = delete;
+        ~ScopedCommand() { engine::getSubsystem<DevCommandRegistrySubsystem>().unregisterEntry( &_registration ); }
+        ScopedCommand( const ScopedCommand& )            = delete;
+        ScopedCommand& operator=( const ScopedCommand& ) = delete;
 
         bool isRegistered() const { return _bRegistered == SW_TRUE; }
-
-    private:
-        static DevCommandResult run( const vector<string>& listArgument )
-        {
-            return listArgument.size() == 2 && listArgument[1] == "hunter2" ? "accepted" : "wrong";
-        }
 
     private:
         DevCommandRegistration _registration;
         uint8                  _bRegistered : 1;
     };
+
+    /** @brief 받은 비밀번호를 견준 답입니다. 실행은 가리지 않은 줄로 돈다. */
+    DevCommandResult runSecretLogin( const vector<string>& listArgument )
+    {
+        return DevCommandReply::ok( listArgument.size() == 2 && listArgument[1] == "hunter2" ? "accepted" : "wrong" );
+    }
+
+    /** @brief `ok` 면 성공, `fail` 이면 까닭을 담은 실패, 그 밖에는 인자 오류입니다. */
+    DevCommandResult runResultCommand( const vector<string>& listArgument )
+    {
+        if ( listArgument.size() != 1 )
+            return DevCommandFailure::invalidArguments();
+        if ( listArgument[0] == "fail" )
+            return DevCommandFailure::make( "boom" );
+        return DevCommandReply::ok( "done" );
+    }
 } // namespace
+
+/**
+ * @brief [DevConsoleTest] 명령 실패는 콘솔에서도 실패다. 까닭과 사용법을 오류 줄로 남기고, 성공 답은 오류 표시 없이 남는다
+ */
+SW_TEST_CASE( DevConsoleTest, CommandFailureIsAFailedLine )
+{
+    // 틀리면: 콘솔이 결과 형식 대신 답 글로 성공을 가르면 실패 단언이, 성공 답을 오류로 칠하면 성공 단언이 진다.
+    SW_EXPECT_LOG( "DevCommand.Failed" );
+    const ScopedCommand command( "test.result", "test.result <ok|fail>", &runResultCommand );
+    SW_REQUIRE_TRUE( command.isRegistered() );
+    DevConsole console( nullptr );
+
+    SW_EXPECT_TRUE( console.submit( "test.result ok" ) == DevConsoleResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, console.getOutput().size() );
+    SW_EXPECT_EQUAL( string( "done" ), console.getOutput()[1]._text );
+    SW_EXPECT_TRUE( console.getOutput()[1]._bError == SW_FALSE );
+
+    console.clearOutput();
+    SW_EXPECT_TRUE( console.submit( "test.result fail" ) == DevConsoleResult::Failed );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, console.getOutput().size() );
+    SW_EXPECT_EQUAL( string( "boom" ), console.getOutput()[1]._text );
+    SW_EXPECT_EQUAL( string( "usage: test.result <ok|fail>" ), console.getOutput()[2]._text );
+    SW_EXPECT_TRUE( console.getOutput()[1]._bError == SW_TRUE );
+
+    const DevConsoleReply refused = console.execute( "test.result" );
+    SW_REQUIRE_TRUE( refused.has_value() == false );
+    SW_EXPECT_TRUE( refused.error()._result == DevConsoleResult::Failed );
+    SW_EXPECT_EQUAL( string( "usage: test.result <ok|fail>" ), refused.error()._reason );
+}
 
 /**
  * @brief [DevConsoleTest] 비밀번호를 받는 명령은 원래 줄로 돌되, 기록(위 화살표)과 출력 줄에는 비밀번호가 남지 않는다
@@ -48,7 +87,7 @@ namespace
 SW_TEST_CASE( DevConsoleTest, SecretArgumentStaysOutOfHistoryAndOutput )
 {
     // 틀리면: 친 줄을 그대로 남기면 출력 · 기록 단언이, 가린 줄로 실행하면 답 단언이 진다.
-    const ScopedSecretCommand command;
+    const ScopedCommand command( "test.secretlogin", "test.secretlogin <account> <password>", &runSecretLogin );
     SW_REQUIRE_TRUE( command.isRegistered() );
     DevConsole console( nullptr );
     SW_EXPECT_TRUE( console.submit( "test.secretlogin alice hunter2" ) == DevConsoleResult::Ok );

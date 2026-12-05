@@ -38,8 +38,46 @@ namespace sw
         static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
     };
 
-    /** @brief 개발 명령 본문의 결과입니다. 값은 콘솔 · 로그에 남길 답이고, 실패는 `DevCommandFailure` 입니다. */
-    using DevCommandResult = expected<string, DevCommandFailure>;
+    /**
+     * @brief 개발 명령이 일을 해냈을 때의 답입니다. 콘솔 · 로그에 남길 글을 담는다. 성공은 `ok` 로만 만든다.
+     * @details 성공 값이 맨 `string` 이면 실패 문구를 돌려줘도 성공으로 읽혔다(`camera.preset` 이 디렉터를 못 찾고도 답 글을 돌려 시나리오가 통과했다).
+     *          언리얼 `FConsoleCommandWithWorldArgsAndOutputDevice` 는 본문이 `void` 이고 답을 `FOutputDevice` 에 쓰기만 해 성공 여부가 형식에 없다.
+     *          Godot `EditorCommandPalette` 의 `Callable` 도 결과를 돌려주지 않는다. 여기는 시나리오 `<DevCommand>` 단계가 결과로 판정하므로 성공을 이름 붙은 생성 함수로 가른다.
+     */
+    class DevCommandReply
+    {
+    public:
+        /** @brief 일을 해냈다. @p text 는 콘솔 · 로그에 남길 답이다(비어도 된다). */
+        [[nodiscard]] static DevCommandReply ok( string text )
+        {
+            DevCommandReply reply;
+            reply._text = std::move( text );
+            return reply;
+        }
+
+        /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
+        [[nodiscard]] string_view toString() const { return _text; }
+
+        /**
+         * @brief 옛 문자열 판(`return string( … );`)을 받는다.
+         * @details shortcut: 본문 약 300 곳이 아직 글을 그대로 돌려준다. 일괄 변환(`py -3 -m Scripts dev-command-reply`, 물결 1S s1-devcmd) 뒤에 이 생성자를 지우면
+         *          실패 문구를 성공으로 낼 길이 컴파일에서 막힌다.
+         */
+        template <typename U, std::enable_if_t<std::is_constructible_v<string, U&&> && std::is_same_v<std::decay_t<U>, DevCommandReply> == false, int32> = 0>
+        DevCommandReply( U&& text )
+            : _text( std::forward<U>( text ) )
+        {
+        }
+
+    private:
+        DevCommandReply() = default;
+
+    private:
+        string _text;
+    };
+
+    /** @brief 개발 명령 본문의 결과입니다. 성공은 `DevCommandReply::ok`, 실패는 `DevCommandFailure` 입니다. */
+    using DevCommandResult = expected<DevCommandReply, DevCommandFailure>;
 
     /** @brief 개발 명령 하나의 본문입니다. @p listArgument 는 명령 이름 뒤의 단어입니다(따옴표로 묶은 것은 한 단어입니다). */
     using DevCommandFunc = DevCommandResult ( * )( const vector<string>& listArgument );

@@ -28,6 +28,7 @@ namespace sw
 {
     class FrameProfilerSubsystem;
     struct DevCommandFailure;
+    class DevCommandReply;
 
     /** @brief 트레이스에 전역 인스턴트 이벤트로 찍는 표식입니다(느린 틱 · 잘림 같은 "여기를 보라"). */
     struct ProfilerTraceMarker
@@ -123,8 +124,8 @@ namespace sw
          * @details 시간이 다 된 것은 `updateRecording` 이 알아챕니다(`Engine::endFrame` 이 프레임마다 부른다). 이미 진행 중이면 거절합니다.
          * @return 시작했으면 그 답 글, 이미 진행 중이면 까닭을 담은 실패
          */
-        [[nodiscard]] static expected<string, DevCommandFailure> startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path,
-                                                                                 string_view processName, uint32 budget );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path,
+                                                                                          string_view processName, uint32 budget );
         /** @brief @p profiler 의 긴 캡처가 진행 중이면 true 입니다(상태는 프로파일러의 `ProfilerTraceSession` — 아무 스레드나 읽어도 된다). */
         static bool isRecording( const FrameProfilerSubsystem& profiler );
         /** @brief 긴 캡처의 시간이 다 됐으면 멈추고 저장합니다. 진행 중이 아니면 atomic 하나 읽고 돌아옵니다. 게임 스레드가 부릅니다. */
@@ -160,7 +161,7 @@ namespace sw
          */
         [[nodiscard]] static expected<ProfilerTraceMerged> mergeTraceJSON( const vector<ProfilerTraceMergeInput>& listInput );
         /** @brief 파일들을 읽어 `mergeTraceJSON` 으로 합치고 @p outputPath 에 씁니다. 이름은 각 파일의 머리말 프로세스 이름입니다. @return 요약 답 글 또는 까닭 */
-        [[nodiscard]] static expected<string, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath );
         /**
          * @brief Trace Event JSON(이 파일이 낸 것, 또는 완전 이벤트 `X` 와 스레드 이름 메타를 가진 다른 도구의 것)을 읽습니다.
          * @details 시각은 마이크로초 → 나노초. 같은 (pid, tid) 는 한 스레드이고, 스레드 줄 이름은 `thread_name` 메타입니다(없으면 `tid <번호>`).
@@ -178,8 +179,8 @@ namespace sw
          * @param path 비면 `<프로젝트>/Saved/Traces/trace_<유닉스 밀리초>.trace.json`
          * @return 쓴 경로와 사건 · 스레드 수 요약. 기록된 프레임이 둘 미만이거나(타임라인 기록이 꺼져 있었다) 쓰지 못하면 까닭을 담은 실패
          */
-        [[nodiscard]] static expected<string, DevCommandFailure> saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path,
-                                                                                   string_view processName );
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path,
+                                                                                            string_view processName );
 
         /**
          * @brief 종료 때 트레이스 저장을 준비합니다 — 타임라인 링 버퍼 기록을 켜고 기동을 첫 프레임 구간으로 엽니다. @p path 는 로그에 알릴 저장 경로입니다.

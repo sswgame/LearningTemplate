@@ -101,7 +101,7 @@ namespace sw::editor
             {
                 const DevCommandResult result = getState()._recorder.isRecording() ? stopRecording() : startRecording( makeDefaultOutputPath() );
                 if ( result.has_value() )
-                    SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", result->c_str() );
+                    SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", result->toString() );
                 else
                     SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", result.error()._reason.c_str() );
             }
