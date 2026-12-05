@@ -184,16 +184,10 @@ namespace sw
         float32       newDistance = _distance + speed * deltaTime;
         if ( _pTrack->isClosed() && length > 0.0f )
         {
-            while ( newDistance >= length )
-            {
-                newDistance -= length;
-                ++_lapCount;
-            }
-            while ( newDistance < 0.0f )
-            {
-                newDistance += length;
-                --_lapCount;
-            }
+            // 한 걸음에 여러 바퀴를 가도 몫으로 한 번에 감는다. fmod 는 정확한 나머지라 플랫폼마다 같은 비트다.
+            const float32 wrapped = _pTrack->wrapDistance( newDistance );
+            _lapCount += MathUtil::roundToInt<int32>( ( newDistance - wrapped ) / length );
+            newDistance = wrapped;
         }
         else if ( newDistance <= 0.0f || newDistance >= length )
         {

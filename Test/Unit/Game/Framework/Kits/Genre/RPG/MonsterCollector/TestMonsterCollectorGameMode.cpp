@@ -1,4 +1,4 @@
-// MonsterCollectorGameModeTest — 몬스터 수집 디렉터: 명령은 판이 열린 동안만 받고, 씬 데이터가 비었으면 판을 열지 않으며, 걸음 조우 → 기술 승리 · 볼 포획 → 목표 승리와 상태 왕복(nogpu).
+// MonsterCollectorGameModeTest — 몬스터 수집 디렉터: 명령은 판이 열린 동안만 받고, 씬 데이터가 비었으면 판을 열지 않으며, 걸음 조우 → 기술 승리 · 볼 포획 → 목표 승리와 상태 왕복, 위조 걸음 거리 거절(nogpu).
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
@@ -186,6 +186,32 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, BattleStateSurvivesARoundTrip )
     SW_EXPECT_EQUAL( source._pGameMode->getPlayerX(), restored._pGameMode->getPlayerX() );
     SW_REQUIRE_TRUE( restored._pGameMode->submitBall() );
     SW_EXPECT_EQUAL( 1, restored._pGameMode->getCaptureCount() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 걸음 거리가 한 걸음을 넘는 위조 세이브는 거절해 판이 그대로다(받으면 걸음 세기가 끝나지 않던 값) */
+SW_TEST_CASE( MonsterCollectorGameModeTest, ForgedStrideIsRefused )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture source;
+    SW_REQUIRE_TRUE( source.initialize( domain ) );
+    game::ScopedGameScope scopedScope( source._scope );
+    source.beginPlay();
+    (void)source._pGameMode->submitMove( float2{ 1.0f, 0.0f } );
+    source._manager.update( kCollectorFrame );
+    SW_REQUIRE_TRUE( source._pGameMode->getPlayerX() > 0.0f );
+    *MonsterCollectorGameModeComponent::StaticType()->findProperty( "_strideProgress" )->getValuePointer<float32>( source._pGameMode ) = 1.0e9f;
+    Archive state;
+    source._pGameMode->writeState( state );
+    vector<uint8> bytes( state.getData(), state.getData() + state.getSize() );
+
+    MonsterCollectorGameModeFixture restored;
+    SW_REQUIRE_TRUE( restored.initialize( domain ) );
+    restored.beginPlay();
+    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 0.0f, restored._pGameMode->getPlayerX() );
     restored._manager.endPlay();
     source._manager.endPlay();
 }

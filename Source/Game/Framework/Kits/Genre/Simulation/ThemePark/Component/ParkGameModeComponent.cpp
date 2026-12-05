@@ -385,6 +385,10 @@ namespace sw
             unique_ptr<CoasterState> pCoaster = io.isOk() ? createCoaster( placementIndex, stats ) : nullptr;
             if ( io.check( pCoaster != nullptr ) == false )
                 return;
+            // NaN · 큰 값은 감기 · 바퀴 수 계산을 망친다. 감아서 받아 주지 않고 거절한다.
+            const float32 length = pCoaster->_train.getTrack()->getLength();
+            if ( io.check( 0.0f <= distance && distance <= length && MathUtil::abs( speed ) <= CoasterTrain::kMaxSavedSpeed ) == false )
+                return;
             pCoaster->_train.setDistance( distance );
             pCoaster->_train.setSpeed( speed );
             listCoaster.push_back( std::move( pCoaster ) );

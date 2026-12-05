@@ -1,8 +1,7 @@
 /**
  * @file StepEncounterCounter.h
  * @brief 걸음 조우 판정 하나입니다. 오버월드(결정적 주기)와 클래식 JRPG(걸음마다 확률 + 조우 뒤 유예)가 이 규칙과 셈 하나를 함께 씁니다.
- * @details 예전에는 Overworld 의 `shouldEncounterOnStep`(주기)과 ClassicJRPG 의 `JRPGEncounterWalker`(확률 + 유예)가 따로 걸음을 세고 판정했다.
- *          몬스터 수집 게임처럼 둘 위에 서는 게임이 두 셈을 맞추지 않도록, 규칙(`StepEncounterRule`)은 데이터로 방식을 고르고 셈(`StepEncounterCounter`)은 하나다.
+ * @details 규칙(`StepEncounterRule`)은 데이터로 방식을 고르고 셈(`StepEncounterCounter`)은 하나라, 두 방식을 함께 쓰는 게임(몬스터 수집)도 셈을 하나만 둔다.
  *          - `Period`: 걸음 수가 `1/rate`(내림)의 배수인 걸음마다 조우한다. 난수를 쓰지 않아 기록 재생 · 테스트에서 같은 걸음에 난다.
  *          - `Chance`: 걸음마다 `rate` 확률로 굴린다. 난수는 부르는 쪽 것을 받는다(세이브가 그 난수를 싣는다).
  *          - 두 방식 모두 rate 0 이하는 끄는 값, 1 이상은 매 걸음이다. 조우 뒤 `_graceSteps` 걸음 동안은 굴리지 않는다(난수도 쓰지 않는다).
@@ -72,6 +71,14 @@ namespace sw
 
         /** @brief `Period` 의 판정입니다. @p stepCount 는 1 부터 센 걸음입니다. 0 이하는 언제나 false, 1 이상은 언제나 true 입니다. */
         static bool isPeriodicEncounter( float32 rate, uint32 stepCount );
+
+        /**
+         * @brief 걸은 거리 @p inOutStride 에서 다 걸은 걸음 수를 떼어 돌려주고, 나머지(0 이상 @p stepLength 미만)를 남깁니다.
+         * @details 거리로 걸음을 세는 키트(JRPG · 몬스터 수집)가 함께 쓴다. 빼기 반복 대신 몫으로 세어 큰 값에도 한 번에 끝난다.
+         */
+        [[nodiscard]] static int32 takeWholeSteps( float32& inOutStride, float32 stepLength );
+        /** @brief 저장에서 읽은 걸음 사이 거리가 0 이상 @p stepLength 미만인지 봅니다(NaN · 무한은 거짓). */
+        [[nodiscard]] static bool isValidStride( float32 stride, float32 stepLength ) { return 0.0f <= stride && stride < stepLength; }
 
     private:
         int32 _stepsSinceEncounter{ kNoEncounterYet };

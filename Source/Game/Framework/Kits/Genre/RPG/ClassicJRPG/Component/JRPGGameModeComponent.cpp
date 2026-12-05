@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 namespace sw
@@ -374,9 +375,9 @@ namespace sw
         const float32 walkedX = _playerPosition._x - before._x;
         const float32 walkedY = _playerPosition._y - before._y;
         _strideProgress += MathUtil::sqrt( walkedX * walkedX + walkedY * walkedY );
-        while ( _stepLength <= _strideProgress )
+        const int32 stepCount = StepEncounterCounter::takeWholeSteps( _strideProgress, _stepLength );
+        for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
-            _strideProgress -= _stepLength;
             const JRPGEncounterGroup* pGroup = _walker.step( _area.key() );
             if ( pGroup == nullptr )
                 continue;
@@ -634,6 +635,10 @@ namespace sw
         const bool bCommandValid = _commandMember < _party.getMemberCount() && _party.getMember( _commandMember ).isAlive();
         const bool bBattleValid  = _battle.getResult() == MatchResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
         if ( io.check( _party.getMemberCount() > 0 && ( bInBattle == false || bBattleValid ) ) == false )
+            return;
+        // 자리 · 걸음 거리는 상태 칸이라 앞에서 읽혔다. 큰 값 · NaN 은 걸음 세기와 길 자르기를 망치니 고쳐 받지 않고 거절한다.
+        const bool bOnTrail = _trailMin._x <= _playerPosition._x && _playerPosition._x <= _trailMax._x && _trailMin._y <= _playerPosition._y && _playerPosition._y <= _trailMax._y;
+        if ( io.check( bOnTrail && StepEncounterCounter::isValidStride( _strideProgress, _stepLength ) ) == false )
             return;
         const size_t stepCount    = static_cast<size_t>( _party.getMemberCount() ) + 1;
         const bool   bTimingValid = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && static_cast<size_t>( _timingStep ) < stepCount;

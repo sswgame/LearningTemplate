@@ -325,6 +325,21 @@ SW_TEST_CASE( CoasterTrainTest, ClosedTrackWrapsAndCountsLaps )
 }
 
 /**
+ * @brief [CoasterTrainTest] 한 걸음에 수천 바퀴를 가는 속도도 한 번에 감아 거리는 회로 안이고 바퀴 수는 그만큼 는다(빼기 반복이면 바퀴 수만큼 돈다)
+ */
+SW_TEST_CASE( CoasterTrainTest, HugeSpeedWrapsInOneStep )
+{
+    const CoasterTrack track = Util::makeFlatCircle();
+    const float32      length = track.getLength();
+    CoasterTrain       train;
+    SW_REQUIRE_TRUE( train.initialize( &track, Util::makeFrictionlessParams(), 0.0f ) );
+    train.setSpeed( 1.0e7f );
+    Util::run( train, 0.1f );
+    SW_EXPECT_TRUE( 0.0f <= train.getDistance() && train.getDistance() < length );
+    SW_EXPECT_TRUE( train.getLapCount() > 1000 );
+}
+
+/**
  * @brief [CoasterTrainTest] 뒤 차량은 앞 차량에서 번호 x 간격만큼 뒤에 있고, 닫힌 회로에서는 시작점을 건너 감긴다
  */
 SW_TEST_CASE( CoasterTrainTest, CarFramesFollowBehindTheFrontCar )
