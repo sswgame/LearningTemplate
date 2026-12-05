@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -67,7 +67,7 @@ namespace sw
         return pDef == nullptr || pDef->_bPaid == false;
     }
 
-    bool CurrencyCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult CurrencyCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
         // 행 하나라도 틀리면 파일째 받지 않는다. 틀린 행만 빼고 뜨면 빠진 유료 화폐가 정의 없는 자산이 되어 이전 가능 · 상한 없음(`isTransferable` · `getBalanceCap`)으로 읽힌다.
@@ -75,18 +75,18 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CurrencyCatalog::loadCurrency>( "Currency" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        bool                       bClean = result.isClean() && result._loadedCount > 0;
+        const CatalogReadResult result        = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        bool                    bFundingValid = true;
         // 가상 화폐의 재원은 정의된 비가상 화폐여야 한다. 적힌 순서와 상관없이 모두 읽은 뒤에 확인한다.
         for ( const CurrencyDef& def : _listCurrency )
         {
             if ( hasValidFunding( *this, def ) == false )
             {
                 context.addError( "CurrencyCatalog.VirtualCurrencyFundsUnknown", "virtual currency '%#' funds from an unknown or virtual currency", def._id );
-                bClean = false;
+                bFundingValid = false;
             }
         }
-        return bClean;
+        return bFundingValid ? result : CatalogReadResult::makeFailed();
     }
 
     bool CurrencyCatalog::loadCurrency( const XMLNode& node, ValidationContext& context )

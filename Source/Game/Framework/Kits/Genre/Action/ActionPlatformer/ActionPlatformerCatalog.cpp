@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include <algorithm>
 
@@ -33,7 +33,7 @@ namespace sw
     {
     }
 
-    uint32 ActionPlatformerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ActionPlatformerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<ActionPlatformerCatalog>;
@@ -46,20 +46,20 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::_parryRules>( "Parry" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
         if ( _grading._listGrade.empty() )
         {
             context.addError( "ActionPlatformerCatalog.NeedsGradingLeastOne", "needs <Grading> with at least one <Grade id=\"..\" min=\"..\"/>" );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
         // 몸의 움직임 규칙도 데이터에만 있다 — 게임이 C++ 기본값으로 몸을 열 길이 없다(감사 K-4).
         if ( _motorCount == 0 )
         {
             context.addError( "ActionPlatformerCatalog.MotorMissing", "needs one <Motor .../> line (every movement rule value is data)" );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
-        return result._loadedCount;
+        return result;
     }
 
     bool ActionPlatformerCatalog::loadMotor( const XMLNode& node, ValidationContext& context )

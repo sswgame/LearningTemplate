@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
@@ -299,7 +299,7 @@ namespace sw
         return mapIter != _mapAbilitySet.end() ? &mapIter->second : nullptr;
     }
 
-    uint32 AbilityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult AbilityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 어빌리티가 비용 이펙트와 쿨다운 이펙트를 참조하므로, 파일 안의 순서와 상관없이 이펙트를 먼저 모두 읽는다.
         using Element                          = XMLCatalogElement<AbilityCatalog>;
@@ -309,7 +309,7 @@ namespace sw
             Element::of<&AbilityCatalog::loadAbilitySet>( "AbilitySet" ),
             Element::of<&AbilityCatalog::loadCue>( "AbilityPresentation" ),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
     }
 
     bool AbilityCatalog::loadEffect( const XMLNode& node, ValidationContext& context )

@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -79,7 +79,7 @@ namespace sw
                     Element::of<&WrinkleReader::readSource>( "Source" ),
                 };
                 WrinkleReader reader{ region, sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
                 if ( VectorUtil::containsBy<&WrinkleRegionDef::_region>( inoutProfile._listWrinkle, region._region ) )
                     context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats wrinkle region '%#'", sourceName, inoutProfile._id.c_str(), region._region.c_str() );
                 else
@@ -101,7 +101,7 @@ namespace sw
                     Element::of<&ProfileReader::readFluid>( "Fluid" ),
                 };
                 ProfileReader reader{ outProfile, sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ sourceName, {} } );
             }
 
             /** @brief 주름 영역의 `<Source>` 를 읽는 쪽입니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
@@ -268,7 +268,7 @@ namespace sw
             Element::of<&CatalogReader::readProfile>( "BodyProfile" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         return context.getIssues().size() == errorCountBefore;
     }
 

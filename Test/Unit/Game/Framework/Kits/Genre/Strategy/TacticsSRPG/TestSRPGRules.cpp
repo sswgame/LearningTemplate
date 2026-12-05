@@ -1679,7 +1679,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 /** @brief [SRPGCatalogTest] 규칙(`<Rules>`) 없는 카탈로그 · 칸이 빠진 규칙 · 기력 순서가 틀린 규칙은 로드가 실패한다 — 전장이 C++ 기본값으로 열리지 않는다(감사 K-4) */
 SW_TEST_CASE( SRPGCatalogTest, CatalogWithoutRulesIsRefused )
 {
-    SW_EXPECT_LOG( "SRPGCatalog.RulesMissing" );
+    SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "SRPGCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "SRPGCatalog.RulesMoraleOutOfOrder" );

@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -65,7 +65,7 @@ namespace sw
             Element::of<&CatalogReader::readOccupancy>( "Occupancy" ),
         };
         CatalogReader reader{ *this, source._path };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         // 슬롯 선언이 점유 그룹보다 뒤에 와도 되도록, 이름 확인은 마지막에 한다.
         for ( const SlotOccupancyDef& occupancy : _listOccupancy )
         {

@@ -66,7 +66,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "RuleViewCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<View>` 한 줄을 스키마로 읽습니다. 칸이 빠졌거나 범위 밖이면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadView( const XMLNode& node, ValidationContext& context );
     };

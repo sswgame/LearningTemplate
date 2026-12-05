@@ -327,7 +327,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "AsymmetricHorrorRules"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadCategory( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadScore( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSkillCheck( const XMLNode& node, ValidationContext& context );

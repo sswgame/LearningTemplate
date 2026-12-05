@@ -72,11 +72,6 @@ namespace sw
          *          `gold="1O"` 같은 오타를 건너뛰면 그 비용 · 보상이 말없이 0 이 된다(유니티 `ScriptableObject` 검증 · 언리얼 `UDataTable` 가져오기처럼 틀린 칸은 오류다).
          */
         [[nodiscard]] bool readAttributes( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listSkipName = {} );
-        /**
-         * @brief 노드의 속성을 모두 읽어 더합니다. @p pSkipName 은 건너뛸 속성 이름의 쉼표 목록("id,name")입니다. 읽은 수를 돌려줍니다.
-         * @details shortcut: 숫자가 아닌 속성을 말없이 건너뛴다. 물결 1S 가 부르는 곳 7 개를 `readAttributes` 로 옮기고 지운다.
-         */
-        uint32 addAttributes( const XMLNode& node, const utf8* pSkipName = nullptr );
 
         const vector<StatValue>& getValues() const { return _listValue; }
         bool                     isEmpty() const { return _listValue.empty(); }

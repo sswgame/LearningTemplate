@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -140,7 +140,7 @@ namespace sw
         return false;
     }
 
-    uint32 ScheduleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ScheduleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         /** 원소를 읽는 쪽은 id 글을 받고 알림은 스스로 남기므로 줄 모양으로 잇는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. id 는 원소마다의 칸 구조체가 필수로 읽는다 — 여기서는 오류 문장에 쓸 글만 꺼낸다. */
         struct ScheduleElementReader
@@ -200,12 +200,12 @@ namespace sw
             Element::of<&ScheduleElementReader::loadEvent>( "Event" ).uncounted(),
         };
         _bUnknownIdleActivity = SW_FALSE;
-        ScheduleElementReader reader{ *this, root.getSource() };
-        const uint32          loadedCount = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement )._loadedCount;
+        ScheduleElementReader   reader{ *this, root.getSource() };
+        const CatalogReadResult result = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement );
         resolveReferences( context );
         // 같은 파일의 id 연결은 참조 표가 본다(로드 실패). 코드 등록 이름(활동)은 여기서 보고 같은 정책(로드 실패)으로 맞춘다.
         const bool bActivitiesKnown = validateActivityNames( root.getRawNode(), context ) && _bUnknownIdleActivity == SW_FALSE; // 손 읽기: 표가 읽은 뒤 깊은 <Block> 의 활동 이름만 다시 본다
-        return bActivitiesKnown ? loadedCount : 0;
+        return bActivitiesKnown ? result : CatalogReadResult::makeFailed();
     }
 
     void ScheduleCatalog::loadCalendar( const XMLNode& node, ValidationContext& context )
@@ -283,7 +283,7 @@ namespace sw
             Element::of<&RoutineReader::readRoutine>( "Routine" ),
         };
         RoutineReader reader{ *this, source, ownerID, outListRoutine };
-        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
     }
 
     void ScheduleCatalog::readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
@@ -307,7 +307,7 @@ namespace sw
             Element::of<&BlockReader::readBlock>( "Block" ),
         };
         BlockReader reader{ *this, ownerName, bInRoutine, inoutListBlock };
-        (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
     }
 
     void ScheduleCatalog::loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )

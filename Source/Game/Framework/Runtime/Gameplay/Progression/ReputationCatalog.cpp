@@ -16,7 +16,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -36,14 +36,14 @@ namespace sw
 
 namespace sw
 {
-    uint32 ReputationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ReputationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ReputationCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ReputationCatalog::loadFaction>( "Faction" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool ReputationCatalog::loadFaction( const XMLNode& node, ValidationContext& context )

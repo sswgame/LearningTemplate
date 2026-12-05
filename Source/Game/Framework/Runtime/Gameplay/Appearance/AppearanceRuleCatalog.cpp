@@ -11,7 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -310,7 +310,7 @@ namespace sw
                     Element::of<&Reader::readAction<&Internal::readOverrideSocket>>( "OverrideSocket" ),
                 };
                 Reader reader{ rule, _sourceName };
-                (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ _sourceName, {} } );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{ _sourceName, {} } );
                 if ( rule._listAction.empty() )
                     context.addError( "Appearance.RuleNoAction", "%#: rule '%#' has no action", _sourceName, rule._id.c_str() );
                 _catalog._listRule.push_back( rule );
@@ -322,7 +322,7 @@ namespace sw
             Element::of<&CatalogReader::readRule>( "Rule" ),
         };
         CatalogReader reader{ *this, sourceName };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, XMLSourceText{ sourceName, {} } );
         reportConflicts( context, sourceName );
         return context.getIssues().size() == errorCountBefore;
     }

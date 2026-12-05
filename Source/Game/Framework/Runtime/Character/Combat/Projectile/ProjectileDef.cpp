@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 
 namespace sw
@@ -182,13 +182,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // ProjectileCatalog
     // ------------------------------------------------------------------------------
-    uint32 ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ProjectileCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ProjectileCatalog::loadProjectile>( "Projectile" ),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool ProjectileCatalog::loadProjectile( const XMLNode& node, ValidationContext& context )

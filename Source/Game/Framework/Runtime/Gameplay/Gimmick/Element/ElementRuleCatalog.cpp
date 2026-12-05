@@ -15,7 +15,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -266,7 +266,7 @@ namespace sw
             Element::of<&ElementRuleCatalog::loadStimulus>( "Stimulus" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadStep>( "Step" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement ).isClean() && bRoot;
+        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
     bool ElementRuleCatalog::loadFlag( const XMLNode& node, ValidationContext& context )
@@ -346,6 +346,6 @@ namespace sw
             Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Convert>>( "Convert" ),
             Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Spread>>( "Spread" ),
         };
-        return XMLCatalogReadResult::readChildren( *this, stepNode, context, kArrElement ).isClean();
+        return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement ).isClean();
     }
 } // namespace sw

@@ -254,7 +254,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "ScavengerCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadMoon( const XMLNode& node, ValidationContext& context );
 
     private:

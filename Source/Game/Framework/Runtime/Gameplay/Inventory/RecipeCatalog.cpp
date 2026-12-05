@@ -13,7 +13,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
@@ -114,14 +114,14 @@ namespace sw
     // RecipeCatalog
     // ------------------------------------------------------------------------------
 
-    uint32 RecipeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult RecipeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<RecipeCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&RecipeCatalog::loadRecipe>( "Recipe" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool RecipeCatalog::loadRecipe( const XMLNode& node, ValidationContext& context )

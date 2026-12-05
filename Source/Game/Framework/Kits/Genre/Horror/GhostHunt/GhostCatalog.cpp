@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -25,7 +25,7 @@ namespace sw
     {
     }
 
-    uint32 GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<GhostHuntRootDef>( context );
@@ -41,8 +41,8 @@ namespace sw
             Element::of<&GhostCatalog::loadFurniture>( "Furniture" ),
             Element::of<&GhostCatalog::_booCatalog>( "Boo" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool GhostCatalog::loadVacuum( const XMLNode& node, ValidationContext& context )

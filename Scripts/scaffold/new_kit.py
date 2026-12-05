@@ -235,7 +235,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "{name}Catalog"; ///< 루트 요소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, string_view sourceName );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
         GameCatalog<{name}Def> _catalog;
@@ -251,7 +251,7 @@ namespace sw
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {{
@@ -260,14 +260,13 @@ namespace sw
     {{
     }}
 
-    uint32 {name}Catalog::loadRoot( const XMLCatalogRoot& root, string_view sourceName )
+    CatalogReadResult {name}Catalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {{
         using Element                          = XMLCatalogElement<{name}Catalog>;
         static constexpr Element kArrElement[] = {{
             Element::of<&{name}Catalog::_catalog>( "Entry" ),
         }};
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, sourceName, kArrElement );
-        return result.isClean() ? result._loadedCount : 0; // 틀린 항목을 빼고 쓰면 그 항목을 쓰는 씬이 조용히 바뀐다
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
     }}
 }} // namespace sw
 

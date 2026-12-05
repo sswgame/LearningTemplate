@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
@@ -93,7 +93,7 @@ namespace sw
         return hashed_string{};
     }
 
-    uint32 ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 표에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 규칙 · 상태는 선언한 속성만 가리키므로 속성을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<ElementChart>;
@@ -102,8 +102,7 @@ namespace sw
             Element::of<&ElementChart::loadRule>( "Rule" ).uncounted(),
             Element::of<&ElementChart::loadStatus>( "Status" ).uncounted(),
         };
-        (void)XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
-        return static_cast<uint32>( _listElement.size() );
+        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement ); // 틀린 규칙 · 상태가 하나라도 있으면 파일째 읽지 않는다
     }
 
     bool ElementChart::loadElement( const XMLNode& node, ValidationContext& context )
@@ -123,7 +122,7 @@ namespace sw
             return false;
         if ( hasElement( rule._attack ) == false || hasElement( rule._defend ) == false )
         {
-            context.addWarning( "ElementChart.RuleNamesUndeclaredElement", "rule '%#' -> '%#' names an undeclared element - skipped", rule._attack.c_str(), rule._defend.c_str() );
+            context.addError( "ElementChart.RuleNamesUndeclaredElement", "rule '%#' -> '%#' names an undeclared element - skipped", rule._attack.c_str(), rule._defend.c_str() );
             return false;
         }
         (void)setMultiplier( rule._attack, rule._defend, rule._multiplier ); // 음수는 위에서 막았다
@@ -137,7 +136,7 @@ namespace sw
         const bool bEntryValid   = bEntryRead && hasElement( entry._element );
         if ( bEntryValid == false )
         {
-            context.addWarning( "ElementChart.StatusInvalidSkipped", "status '%#' on '%#' is invalid - skipped", entry._status.c_str(), entry._element.c_str() );
+            context.addError( "ElementChart.StatusInvalidSkipped", "status '%#' on '%#' is invalid - skipped", entry._status.c_str(), entry._element.c_str() );
             return false;
         }
         addStatusChance( entry );

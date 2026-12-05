@@ -18,7 +18,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePartDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 
@@ -118,7 +118,7 @@ namespace sw
                     inoutListSection.push_back( section );
             }
 
-            /** @brief 변형 하나의 자식을 읽는 쪽입니다(표 `XMLCatalogReadResult::readChildren`). 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
+            /** @brief 변형 하나의 자식을 읽는 쪽입니다(표 `XMLElementReadResult::readChildren`). 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             struct VariantReader
             {
                 const AppearancePartDef&  _part;
@@ -162,9 +162,9 @@ namespace sw
                 };
                 VariantReader reader{ part, inoutVariant, source, visualID };
                 if ( part._kind == AppearancePartKind::Skinned )
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrSkinnedElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source );
                 else
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
             }
 
             /** @brief 변형 @p variant 가 적은 구간 이름(`<Section>` · `<Material section>`)이 부품 @p part 의 구간인지 봅니다. 없는 구간이면 오류입니다(조용히 아무것도 바꾸지 않게). */
@@ -292,11 +292,11 @@ namespace sw
                 };
                 PartReader reader{ inoutPart, source, visualID };
                 if ( inoutPart._kind == AppearancePartKind::BodyModification )
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrModificationElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrModificationElement, source );
                 else if ( inoutPart._kind == AppearancePartKind::Skinned )
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrSkinnedElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source );
                 else
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
             }
 
             /** @brief 상태 하나의 자식(`<Place>` · `<HidePart>`)을 읽는 쪽입니다. 부품은 먼저 다 읽었다(`readVisual`). */
@@ -481,7 +481,7 @@ namespace sw
                         Element::of<&StateReader::readHidePart>( "HidePart" ),
                     };
                     StateReader reader{ _visual, state, _source };
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
                     _visual._listState.push_back( state );
                     return true;
                 }
@@ -505,7 +505,7 @@ namespace sw
                         Element::of<&DamageStageReader::readMaterial>( "Material" ),
                     };
                     DamageStageReader reader{ _visual, stage, _source };
-                    (void)XMLCatalogReadResult::readChildren( reader, node, context, kArrElement, _source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
                     _visual._listDamageStage.push_back( stage );
                     return true;
                 }
@@ -553,7 +553,7 @@ namespace sw
                     Element::of<&VisualReader::readBodyVariant>( "ForBody" ),
                 };
                 VisualReader reader{ outVisual, source };
-                (void)XMLCatalogReadResult::readChildrenInTableOrder( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildrenInTableOrder( reader, node, context, kArrElement, source );
                 if ( outVisual._defaultState.empty() == false && outVisual.findState( outVisual._defaultState ) == nullptr )
                     context.addError( "Appearance.DefaultStateUnknown", "%#: visual '%#' default state '%#' is not one of its states", source._path, outVisual._id.c_str(), outVisual._defaultState.c_str() );
                 if ( outVisual._defaultState.empty() && outVisual._listState.empty() == false )
@@ -677,7 +677,7 @@ namespace sw
             Element::of<&CatalogReader::readVisual>( "ItemVisual" ),
         };
         CatalogReader reader{ *this, source };
-        (void)XMLCatalogReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

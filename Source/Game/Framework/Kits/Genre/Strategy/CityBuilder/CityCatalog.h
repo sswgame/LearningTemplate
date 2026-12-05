@@ -291,7 +291,7 @@ namespace sw
     private:
         static constexpr size_t      kMaxTerrainCount = 256;           ///< 도시의 칸이 땅을 uint8 번호로 든다
         static constexpr const utf8* kXMLRootName     = "CityCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
@@ -305,7 +305,6 @@ namespace sw
         vector<CityHouseLevelDef>    _listHouseLevel;
         int32                        _roadCost;
         CityRules                    _rules;
-        int32                        _rulesCount; ///< 읽은 `<Rules>` 줄 수(0 이면 로드 실패)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CityCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -171,7 +171,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "KartItemCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<RankTable from to>` 하나를 읽습니다. 빈 표는 오류이고 표를 더하지 않습니다. 아이템이 있는지는 다른 파일이라 경기를 열 때 본다. */
         [[nodiscard]] bool loadRankTable( const XMLNode& node, ValidationContext& context );
 

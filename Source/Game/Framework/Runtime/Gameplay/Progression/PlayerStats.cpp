@@ -13,7 +13,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -71,15 +71,15 @@ namespace sw
         return nullptr;
     }
 
-    uint32 StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<StatCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&StatCatalog::loadStat>( "Stat" ),
             Element::of<&StatCatalog::loadAchievement>( "Achievement" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool StatCatalog::loadStat( const XMLNode& node, ValidationContext& context )

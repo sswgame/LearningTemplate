@@ -7366,6 +7366,7 @@
     "_renderDriver": "_engineRenderer — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — IEngineRenderer 멤버",
     "_previewDriver": "_previewController — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — PairedAnimationPreviewController 멤버",
     "_frameDriver": "_hostFrameDispatcher — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자, GPU 드라이버 뜻만 — 본문 한 번을 호스트 프레임에 맡기는 델리게이트(게임 스레드 디스패치)",
+    "XMLCatalogReadResult": "CatalogReadResult — 카탈로그 루트 읽기의 결과와 표 읽기를 한 형식에 둔다(읽은 수 · 틀린 수가 공개면 루트 읽기가 읽은 수만 골라 넘겨 틀린 행을 뺀 채 로드가 성공했다)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

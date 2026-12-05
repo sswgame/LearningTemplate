@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include <algorithm>
 
@@ -42,7 +42,7 @@ namespace sw
     {
     }
 
-    uint32 AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult AreaGraph::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 그래프에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 연결은 지역을 가리키므로 지역을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<AreaGraph>;
@@ -50,9 +50,9 @@ namespace sw
             Element::of<&AreaGraph::loadArea>( "Area" ),
             Element::of<&AreaGraph::loadLink>( "Link" ).uncounted(),
         };
-        const uint32 loadedCount = XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
         resetState();
-        return loadedCount;
+        return result;
     }
 
     bool AreaGraph::loadArea( const XMLNode& node, ValidationContext& context )

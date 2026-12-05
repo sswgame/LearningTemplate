@@ -9,7 +9,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -126,12 +126,12 @@ namespace sw
         return canDraw();
     }
 
-    uint32 VoxelBlockCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult VoxelBlockCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<VoxelBlockCatalogRootDef>( context );
         if ( bRootDefRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         _atlasColumns                          = rootDef._atlasColumns;
         _atlasRows                             = rootDef._atlasRows;
         _tileTexels                            = rootDef._tileTexels;
@@ -140,7 +140,7 @@ namespace sw
             Element::of<&VoxelBlockCatalog::loadBlock>( "Block" ),
         };
         // 얻는 블록(`drop`)이 같은 카탈로그의 블록인지는 참조 표(`datacatalogreferences.xml`)가 본다 — 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool VoxelBlockCatalog::loadBlock( const XMLNode& node, ValidationContext& context )

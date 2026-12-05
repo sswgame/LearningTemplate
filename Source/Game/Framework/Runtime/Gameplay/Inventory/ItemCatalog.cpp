@@ -14,7 +14,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -209,14 +209,14 @@ namespace sw
         } );
     }
 
-    uint32 ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<ItemCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&ItemCatalog::loadItem>( "Item" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool ItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
@@ -237,7 +237,7 @@ namespace sw
         }
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
-            def._stats.addAttributes( statNode ); // 읽은 속성 수만 반환한다. 속성이 없으면 빈 스탯이다
+            bValid = def._stats.readAttributes( statNode, context ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Requires", def._listEquipCondition, [&]( const XMLNode& needsNode, EquipmentCondition& outCondition )
         {
             return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
@@ -248,8 +248,7 @@ namespace sw
             context.addError( "ItemCatalog.ItemInvalidFieldsSkipped", "item '%#' has invalid fields - skipped", pID );
             return false;
         }
-        add( def );
-        return true;
+        return GameDataXML::addUnique( def, context, *this );
     }
 } // namespace sw
 

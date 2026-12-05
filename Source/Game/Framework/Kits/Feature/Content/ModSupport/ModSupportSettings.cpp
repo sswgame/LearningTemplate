@@ -13,7 +13,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -66,7 +66,7 @@ namespace sw
             static constexpr Element kArrElement[] = {
                 Element::of<&ModSupportSettings::readOverridable>( "Overridable" ).uncounted(), // 없으면 덮어쓰기를 받지 않는 정책이다(빈 목록이 맞다)
             };
-            if ( XMLCatalogReadResult::readInDocumentOrder( settings, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
+            if ( CatalogReadResult::readInDocumentOrder( settings, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
                 return false;
             outSettings = std::move( settings );
             return true;

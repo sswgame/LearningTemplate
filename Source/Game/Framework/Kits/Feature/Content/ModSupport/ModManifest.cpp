@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
 {
@@ -167,7 +167,7 @@ namespace sw
                 Element::of<&ModManifest::readOverride>( "Override" ).uncounted(),
                 Element::of<&ModManifest::readLayer>( "Layer" ).uncounted(),
             };
-            if ( XMLCatalogReadResult::readInDocumentOrder( manifest, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
+            if ( CatalogReadResult::readInDocumentOrder( manifest, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
                 return false;
             for ( const ModDependency& dependency : manifest._listDependency )
             {

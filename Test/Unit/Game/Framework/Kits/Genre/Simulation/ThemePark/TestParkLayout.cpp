@@ -90,7 +90,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
 /** @brief [ParkLayoutTest] 공원 규칙(`<Rules>`) 없는 배치는 읽히지 않는다 — 공원이 C++ 기본값으로 열리지 않는다(감사 K-4). 규칙 줄의 통화가 공원 돈의 통화다 */
 SW_TEST_CASE( ParkLayoutTest, LayoutWithoutRulesIsRefused )
 {
-    SW_EXPECT_LOG( "ParkLayout.RulesMissing" );
+    SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     sw::CoasterLayoutCatalog layouts;
     sw::ParkLayout           bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( "<ParkLayout gateX=\"0\" gateZ=\"0\" startingCash=\"1000\" entryFee=\"0\"><FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTimeSeconds=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>", layouts, "ParkLayoutTest" ) );

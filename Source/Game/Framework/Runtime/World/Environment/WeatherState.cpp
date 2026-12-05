@@ -13,7 +13,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -33,13 +33,13 @@ namespace sw
 
     WeatherCatalogRootParams::WeatherCatalogRootParams() = default;
 
-    uint32 WeatherCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult WeatherCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
         // 빈 카탈로그에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 그래서 옛 바인딩이 남지 않는다.
         auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context );
         if ( bRootParamsRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         _transitionSeconds                     = rootParams._transitionSeconds;
         _materialCollection                    = rootParams._materialCollection.path();
         using Element                          = XMLCatalogElement<WeatherCatalog>;
@@ -49,8 +49,8 @@ namespace sw
             Element::of<&WeatherCatalog::loadSceneBinding>( "SceneBinding" ),
             Element::of<&WeatherCatalog::loadSoundBinding>( "SoundBinding" ),
         };
-        const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return result;
     }
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
@@ -85,10 +85,9 @@ namespace sw
             return false;
         }
         const XMLNode valueNode = node.findChild( "Values" );
-        if ( valueNode )
-            weather._values.addAttributes( valueNode ); // 읽은 속성 수만 돌려준다 — 없으면 빈 값이다
-        (void)add( weather );
-        return true;
+        if ( valueNode && weather._values.readAttributes( valueNode, context ) == false )
+            return false;
+        return GameDataXML::addUnique( weather, context, *this );
     }
 
     bool WeatherCatalog::loadMaterialBinding( const XMLNode& node, ValidationContext& context )

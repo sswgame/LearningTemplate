@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
@@ -51,16 +51,16 @@ namespace sw
         return pWeather != nullptr ? pWeather->_arrivalScale : 1.0f;
     }
 
-    uint32 RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<RestaurantCatalogRootDef>( context );
         if ( bRootDefRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         if ( rootDef._closeHour <= rootDef._openHour )
         {
             context.addError( "RestaurantCatalog.CloseMustLaterOpen", "close=\"%#\" must be later than open=\"%#\"", rootDef._closeHour, rootDef._openHour );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
         _openHour     = rootDef._openHour;
         _closeHour    = rootDef._closeHour;
@@ -74,7 +74,7 @@ namespace sw
             Element::of<&RestaurantCatalog::_weatherCatalog>( "Weather" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )

@@ -12,7 +12,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -102,7 +102,7 @@ namespace sw
             Element::of<&GimmickDef::loadNode>( "Node" ).uncounted(),
             Element::of<&GimmickDef::loadWire>( "Wire" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bRoot;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )

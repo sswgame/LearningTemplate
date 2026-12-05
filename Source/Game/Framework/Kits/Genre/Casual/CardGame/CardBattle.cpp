@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -86,7 +86,7 @@ namespace sw
     {
     }
 
-    uint32 CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 카드는 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CardBattleCatalog>;
@@ -95,7 +95,7 @@ namespace sw
             Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
             Element::of<&CardBattleCatalog::loadEnemy>( "Enemy" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )

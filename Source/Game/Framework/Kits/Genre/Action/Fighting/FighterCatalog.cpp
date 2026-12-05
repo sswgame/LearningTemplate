@@ -14,7 +14,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -156,23 +156,23 @@ namespace sw
         return GameDataXML::loadFromAsset( *this, &FighterCatalog::loadFileRoot, assetID, "FighterCatalog" );
     }
 
-    uint32 FighterCatalog::loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult FighterCatalog::loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 기반 기술 카탈로그는 데이터가 정한다 — 공유 캐시는 경로만으로 나눠 주므로 호출하는 쪽의 문맥을 받을 수 없다(작물의 계절과 같은 규칙).
         auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
         if ( bParamsRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         const string& movesPath = params._moves.path();
         if ( movesPath.empty() )
         {
             context.addError( "FighterCatalog.FileNeedsMoves", "<FighterCatalog> read from a file needs moves=\"<move catalog>\"" );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
         const shared_ptr<const MoveCatalog> pMoves = SharedAssetCache<MoveCatalog>::acquire( movesPath ).snapshot();
         if ( pMoves == nullptr )
         {
             context.addError( "FighterCatalog.MovesCouldNot", "the move catalog '%#' could not be read", movesPath );
-            return 0;
+            return CatalogReadResult::makeFailed();
         }
         return loadRoot( root, *pMoves, context ); // 프레임 데이터는 기술마다 복사해 온다 — 기반을 쥐지 않는다
     }
@@ -196,11 +196,11 @@ namespace sw
         (void)add( copy ); // 빈 id 는 카탈로그가 거른다
     }
 
-    uint32 FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context )
+    CatalogReadResult FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context )
     {
         auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
         if ( bParamsRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         InputCommandParser parser;
         if ( params._buttons.empty() == false )
             parser.setButtonNames( params._buttons );
@@ -246,7 +246,7 @@ namespace sw
             Element::of<&FighterElementReader::loadFighter>( "Fighter" ),
         };
         FighterElementReader reader{ *this, moveCatalog, parser };
-        return XMLCatalogReadResult::readInDocumentOrder( reader, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( reader, root, context, kArrElement );
     }
 } // namespace sw
 

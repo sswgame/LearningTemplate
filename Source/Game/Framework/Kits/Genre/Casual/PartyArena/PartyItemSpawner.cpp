@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -162,20 +162,20 @@ namespace sw
         _eventBuffer.moveAllTo( outListEvent );
     }
 
-    uint32 PartyItemSpawner::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult PartyItemSpawner::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 루트 속성은 `PartyItemSpawnRules` 스키마다(기본값 = 초기값, 범위 = PROPERTY). 가운데(`_center`)는 게임이 정한다.
         // 틀리면 파일을 읽지 않는다 — 규칙은 기본값인 채 아이템만 읽혀 성공으로 보이지 않게 한다.
         auto [settings, bSettingsRead] = root.readProperties<PartyItemSpawnRules>( context );
         if ( bSettingsRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         settings._center                       = _settings._center;
         _settings                              = settings;
         using Element                          = XMLCatalogElement<PartyItemSpawner>;
         static constexpr Element kArrElement[] = {
             Element::of<&PartyItemSpawner::loadSpawn>( "Spawn" ),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )

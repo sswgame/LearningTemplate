@@ -10,7 +10,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
-#include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -109,13 +109,13 @@ namespace sw
         return true;
     }
 
-    uint32 MechCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    CatalogReadResult MechCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 루트가 틀리면 파일을 읽지 않는다 — 코스트 상한이 "제한 없음" 으로 남은 채 판이 열리지 않게 한다.
         auto [rootDef, bRootDefRead] = root.readProperties<MechCatalogRootDef>( context );
         if ( bRootDefRead == false )
-            return 0;
+            return CatalogReadResult::makeFailed();
         _deckCostLimit = rootDef._deckCostLimit;
 
         using Element                          = XMLCatalogElement<MechCatalog>;
@@ -124,7 +124,7 @@ namespace sw
             Element::of<&MechCatalog::loadClass>( "Class" ).uncounted(),
             Element::of<&MechCatalog::loadSkill>( "Skill" ).uncounted(),
         };
-        return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
+        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
@@ -140,8 +140,7 @@ namespace sw
         }
         StatBlock& modifier = _arrClassModifier[static_cast<size_t>( rangeClass )];
         modifier.clear();
-        modifier.addAttributes( node, "id" ); // 속성이 없으면 보정이 없는 것이다
-        return true;
+        return modifier.readAttributes( node, context, { "id" } ); // 속성이 없으면 보정이 없는 것이다
     }
 
     bool MechCatalog::loadMech( const XMLNode& node, ValidationContext& context )
@@ -187,8 +186,8 @@ namespace sw
         if ( bSkillRead == false )
             return false;
         const XMLNode statNode = node.findChild( "Stats" );
-        if ( statNode )
-            skill._modifier.addAttributes( statNode ); // 속성이 없으면 보정이 없는 것이다
+        if ( statNode && skill._modifier.readAttributes( statNode, context ) == false )
+            return false;
         return GameDataXML::addUnique( skill, context, _catalogSkill );
     }
 } // namespace sw

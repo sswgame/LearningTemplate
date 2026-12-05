@@ -289,7 +289,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "Metroidvania"; ///< 루트 원소(`XMLCatalog`)
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadRules( const XMLNode& root, ValidationContext& context );
         [[nodiscard]] bool           loadAbility( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPickup( const XMLNode& node, ValidationContext& context );
