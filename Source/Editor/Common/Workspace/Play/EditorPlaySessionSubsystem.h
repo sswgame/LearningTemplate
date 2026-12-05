@@ -61,6 +61,17 @@ namespace sw::editor
     };
 
     /**
+     * @brief 씬 오브젝트 편집 하나가 갈 길입니다(`EditorPlaySessionSubsystem::routeSceneEdit`).
+     * @details "편집 허용이면 기록, 아니면 바로 바꿈" 두 갈래는 베이크 잠금(정지인데 편집 금지)을 플레이 중으로 읽어 기록 없이 씬을 바꿨다. 잠금은 거절이라 따로 둔다.
+     */
+    enum class EditorSceneEditRoute : uint8
+    {
+        Record,   ///< 정지이고 잠금이 없다. 되돌리기 기록과 dirty 를 남긴다
+        PlayCopy, ///< 플레이 중이다. 플레이 사본을 기록 없이 바꾸고 Stop 이 되돌린다
+        Refused,  ///< 정지인데 오래 도는 작업(베이크)이 편집을 잠갔다. 바꾸지 않는다
+    };
+
+    /**
      * @struct PlaySessionData
      * @brief 플레이 세션의 모든 상태를 담습니다. 소유자는 에디터 서브시스템 `EditorPlaySessionSubsystem` 입니다.
      * @details 에디터 범위가 보관하므로 컨텍스트와 함께 생기고 사라진다. 파일 정적 변수로 두면 수명을 소유한 객체가 없어,
@@ -250,6 +261,15 @@ namespace sw::editor
          * @param pAction 거절된 동작의 이름(로그에 들어간다)
          */
         [[nodiscard]] static bool validateSceneEdit( const utf8* pAction );
+        /** @brief 지금 세션에서 씬 편집 @p pAction 이 갈 길입니다(`chooseSceneEditRoute`). 거절이면 `validateSceneEdit` 와 같이 이유를 남긴다. */
+        [[nodiscard]] static EditorSceneEditRoute routeSceneEdit( const utf8* pAction );
+        /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
+        static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
+        {
+            if ( bPlayStopped == false )
+                return EditorSceneEditRoute::PlayCopy;
+            return bEditsHeld ? EditorSceneEditRoute::Refused : EditorSceneEditRoute::Record;
+        }
         /**
          * @brief 씬 편집을 막고 그 막기를 쥔 객체를 돌려줍니다(그 객체가 놓이거나 사라질 때까지). 씬을 읽으며 여러 프레임에 걸쳐 도는 게임 스레드 작업(베이크)이 부른다.
          * @details 편집 경로는 모두 `allowsSceneEdits` 를 묻는다 — 막는 동안 그 답이 false 라 인스펙터 · 기즈모 · 붓이 잠긴다. 플레이 시작은 막지 않는다

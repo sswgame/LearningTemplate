@@ -2,12 +2,13 @@
  * @file EditorScenarioRecordCommands.cpp
  * @brief 시나리오 녹화 — 실행 중 입력을 `.scenario.xml` 로 기록합니다. 개발 명령 `scenario.record start <path>` · `scenario.record stop` 과 Edit 메뉴 커맨드 하나입니다.
  * @details 녹화는 엔진의 `ScenarioRecorder` 가 하고, 여기서는 UI 프레임마다 입력 프레임을 넘기고(프레임 단계) 결과를 파일로 씁니다.
- *          출력 경로는 `Saved/Automation/` 아래의 상대 경로(`.scenario.xml`)로 제한합니다. 기대(Expect) 단계는 녹화 뒤 손으로 더합니다.
+ *          기대(Expect) 단계는 녹화 뒤 손으로 더합니다.
  */
 #include "pch.h"
 
+#include "Editor/Common/Commands/Play/EditorScenarioRecordCommands.h"
+
 #include "Core/File/FileUtil.h"
-#include "Core/Log/LogOnce.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
@@ -16,8 +17,8 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
@@ -32,89 +33,70 @@ namespace sw::editor
     {
         struct EditorScenarioRecordCommandsInternal
         {
-            /// @brief 메뉴 커맨드가 쓰는 출력 경로입니다.
-            [[nodiscard]] static string makeDefaultOutputPath()
+            /** @brief 기본 출력 경로 번호의 상한입니다. 다 찼으면 사람이 녹화 폴더를 비운다. */
+            static constexpr uint32 kDefaultOutputNumberCount = 10000;
+            /** @brief 확장 서브시스템 등록 순서입니다(베이크 서브시스템 9100 · 9110 뒤). */
+            static constexpr uint32 kSubsystemOrder = 9120;
+
+            /** @brief 녹화 결과의 이유 글 `<이유> (<대상>)` 입니다. */
+            static string describe( const Error& error )
             {
-                StringBuilder<constant::buffer::kMax256> pathBuilder;
-                pathBuilder.appendFormat( "%#/Recorded/recorded.scenario.xml", kAutomationOutputFolder );
-                return string( pathBuilder.view() );
+                StringBuilder<constant::buffer::kMax256> reasonBuilder;
+                reasonBuilder.appendFormat( "%# (%#)", error.message(), error.detail() );
+                return string( reasonBuilder.view() );
             }
 
-            /** @brief 녹화가 프레임 사이에 들고 있는 상태입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct RecordState
+            /** @brief 녹화를 시작하고 결과 글을 만듭니다. */
+            static expected<string> start( EditorScenarioRecordSubsystem& recorder, string_view path )
             {
-                ScenarioRecorder _recorder{};
-                string           _outputPath{}; ///< 녹화가 끝나면 쓸 경로(`Saved/Automation/…` 글)
-            };
-
-            static RecordState& getState() { return getEditorState<RecordState>(); }
-
-            [[nodiscard]] static DevCommandResult startRecording( const string& path )
-            {
-                if ( ScenarioRecorder::isAllowedOutputPath( path ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
-                    reasonBuilder.appendFormat( "output must be a relative path under Saved/Automation/ ending in .scenario.xml, got '%#'", path );
-                    return DevCommandFailure::make( reasonBuilder.view() );
-                }
-                getState()._recorder.start();
-                getState()._outputPath = path;
+                const expected<void> started = recorder.start( path );
+                if ( started.has_value() == false )
+                    return sw::unexpected( started.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "recording input to %#", path );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                return string( replyBuilder.view() );
             }
 
-            [[nodiscard]] static DevCommandResult stopRecording()
+            static DevCommandResult toCommandResult( const expected<string>& result )
             {
-                if ( getState()._recorder.isRecording() == false )
-                    return DevCommandFailure::make( "not recording" );
-                ScenarioRecordParams params;
-                params._name                        = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
-                const GenericWindow* pWindow        = editor::getSubsystem<MainWindowSubsystem>().getWindow();
-                params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
-                params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
-                const ScenarioRecordOutput output   = getState()._recorder.stop( params );
-                const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( getState()._outputPath );
-                AssetWriter                writer;
-                if ( writer.writeText( diskPath, output._xmlText ) != AssetWriteResult::Written )
-                {
-                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
-                    reasonBuilder.appendFormat( "could not write '%#'", getState()._outputPath );
-                    return DevCommandFailure::make( reasonBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "wrote %# (%# steps, %# events skipped)", getState()._outputPath, output._writtenStepCount, output._skippedEventCount );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
+                if ( result.has_value() )
+                    return DevCommandReply::ok( *result );
+                return DevCommandFailure::make( describe( result.error() ) );
             }
 
             static DevCommandResult runRecord( const vector<string>& listArgument )
             {
+                EditorScenarioRecordSubsystem& recorder = editor::getSubsystem<EditorScenarioRecordSubsystem>();
                 if ( listArgument.size() == 2 && listArgument[0] == "start" )
-                    return startRecording( listArgument[1] );
+                    return toCommandResult( start( recorder, listArgument[1] ) );
                 if ( listArgument.size() == 1 && listArgument[0] == "stop" )
-                    return stopRecording();
+                    return toCommandResult( recorder.stop() );
                 return DevCommandFailure::invalidArguments();
             }
 
-            /** @brief 메뉴 커맨드 — 녹화 중이 아니면 기본 경로로 시작하고, 녹화 중이면 멈추고 씁니다. */
+            /** @brief 메뉴 커맨드 — 녹화 중이 아니면 새 번호의 기본 경로로 시작하고, 녹화 중이면 멈추고 씁니다. */
             static void runToggle()
             {
-                const DevCommandResult result = getState()._recorder.isRecording() ? stopRecording() : startRecording( makeDefaultOutputPath() );
+                EditorScenarioRecordSubsystem& recorder = editor::getSubsystem<EditorScenarioRecordSubsystem>();
+                const expected<string>         result   = recorder.isRecording() ? recorder.stop() : start( recorder, EditorScenarioRecordSubsystem::makeDefaultOutputPath() );
                 if ( result.has_value() )
-                    SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", result->toString() );
+                    SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", *result );
                 else
-                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", result.error()._reason.c_str() );
+                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", describe( result.error() ) );
             }
 
             /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 엔진 프레임의 실제 경과(재생과 같은 시계)와 함께 넘깁니다. */
             static void runFrame()
             {
-                if ( getState()._recorder.isRecording() == false )
+                EditorScenarioRecordSubsystem* const pRecorder = editor::findSubsystem<EditorScenarioRecordSubsystem>(); // 확장 등록이 프레임 앞에 만든다
+                if ( pRecorder == nullptr || pRecorder->isRecording() == false )
                     return;
-                getState()._recorder.update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+                pRecorder->update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
             }
         };
     } // namespace
+
+    SW_EDITOR_SUBSYSTEM( EditorScenarioRecordSubsystem, EditorScenarioRecordCommandsInternal::kSubsystemOrder );
 
     SW_DEV_COMMAND( ScenarioRecord, "scenario.record", "scenario.record start <Saved/Automation/...scenario.xml> | stop",
                     "Record live input into a scenario file (input steps only; add Expect steps by hand)", &EditorScenarioRecordCommandsInternal::runRecord );
@@ -122,4 +104,75 @@ namespace sw::editor
     SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordCommandsInternal::runFrame );
 
     SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordCommandsInternal::runToggle, nullptr, NoScene, nullptr );
+
+    EditorScenarioRecordSubsystem::EditorScenarioRecordSubsystem()
+        : _pRecorder{ make_unique<ScenarioRecorder>() }
+        , _outputPath{}
+    {
+    }
+
+    EditorScenarioRecordSubsystem::~EditorScenarioRecordSubsystem() = default;
+
+    bool EditorScenarioRecordSubsystem::isRecording() const
+    {
+        return _pRecorder->isRecording();
+    }
+
+    expected<void> EditorScenarioRecordSubsystem::start( string_view outputPath )
+    {
+        if ( _pRecorder->isRecording() )
+            return sw::unexpected( Error{ ErrorKind::AlreadyExists, "already recording - stop it first", _outputPath } );
+        if ( ScenarioRecorder::isAllowedOutputPath( outputPath ) == false )
+            return sw::unexpected( Error{ ErrorKind::InvalidArgument, "output must be a relative path under Saved/Automation/ ending in .scenario.xml", outputPath } );
+        _pRecorder->start();
+        _outputPath = string( outputPath );
+        return {};
+    }
+
+    expected<string> EditorScenarioRecordSubsystem::stop()
+    {
+        if ( _pRecorder->isRecording() == false )
+            return sw::unexpected( Error{ ErrorKind::NotFound, "not recording", string_view{} } );
+        ScenarioRecordParams params;
+        params._name                        = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( _outputPath ) ) ); // a.scenario.xml → a
+        const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>();                                                       // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
+        const GenericWindow*       pWindow  = pWindows != nullptr ? pWindows->getWindow() : nullptr;
+        params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
+        params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
+        const ScenarioRecordOutput output   = _pRecorder->stop( params );
+        AssetWriter                writer;
+        if ( writer.writeText( ScenarioRecorder::makeOutputDiskPath( _outputPath ), output._xmlText ) != AssetWriteResult::Written )
+            return sw::unexpected( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
+        StringBuilder<constant::buffer::kMax256> replyBuilder;
+        replyBuilder.appendFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );
+        return string( replyBuilder.view() );
+    }
+
+    void EditorScenarioRecordSubsystem::update( const InputSubsystem& input, float32 deltaTime )
+    {
+        _pRecorder->update( input, deltaTime );
+    }
+
+    void EditorScenarioRecordSubsystem::finishOnExit()
+    {
+        if ( _pRecorder->isRecording() == false )
+            return;
+        const expected<string> written = stop();
+        if ( written.has_value() )
+            SW_LOG_INFO_ID( "EditorScenarioRecord.SavedOnExit", "Recording ended with the editor - %#", *written );
+        else
+            SW_LOG_WARNING_ID( "EditorScenarioRecord.LostOnExit", "Recording ended with the editor and could not be written: %#", EditorScenarioRecordCommandsInternal::describe( written.error() ) );
+    }
+
+    string EditorScenarioRecordSubsystem::makeDefaultOutputPath()
+    {
+        for ( uint32 number = 0; number < EditorScenarioRecordCommandsInternal::kDefaultOutputNumberCount; ++number )
+        {
+            StringBuilder<constant::buffer::kMax256> pathBuilder;
+            pathBuilder.appendFormat( "%#/Recorded/recorded-%#.scenario.xml", kAutomationOutputFolder, number );
+            if ( FileUtil::exists( ScenarioRecorder::makeOutputDiskPath( pathBuilder.view() ) ) == false )
+                return string( pathBuilder.view() );
+        }
+        return {};
+    }
 } // namespace sw::editor

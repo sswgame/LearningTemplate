@@ -6,7 +6,11 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
+
+#include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -36,4 +40,13 @@ SW_TEST_CASE( EditorAssetCreateTest, DuplicateOfMissingSourceCreatesNothing )
     AbsolutePath       created;
     SW_EXPECT_FALSE( EditorAssetFileCommands::duplicateAsset( source, created ) );
     SW_EXPECT_FALSE( FileUtil::exists( source ) );
+}
+
+/** @brief [EditorAssetCreateTest] 콘텐츠 트리 밖 텍스처를 놓으면 스프라이트를 만들지 않는다 — 메시와 같이 멈추고, 텍스처 없는 스프라이트를 남기지 않는다 */
+SW_TEST_CASE( EditorAssetCreateTest, SpriteOutsideContentIsNotPlaced )
+{
+    SW_EXPECT_LOG( "EditorAssetCommands.DropNotInside" );
+    GameObjectManager manager;
+    SW_EXPECT_NULL( EditorAssetCommands::spawnSprite( &manager, "../outside.png", EditorPlacementPose{} ) );
+    SW_EXPECT_NULL( manager.findGameObjectByName( hashed_string( "outside" ) ) );
 }
