@@ -275,7 +275,17 @@ namespace sw::editor
     {
         if ( bCounter )
             return ProfilerScopeKind::Counter;
-        return scopeKind == ProfileScopeKind::CPU ? ProfilerScopeKind::CPU : ProfilerScopeKind::GPU;
+        switch ( scopeKind )
+        {
+            case ProfileScopeKind::CPU:
+            case ProfileScopeKind::CPUSceneService:
+                return ProfilerScopeKind::CPU;
+            case ProfileScopeKind::GPUPass:
+            case ProfileScopeKind::GPUFrame:
+            case ProfileScopeKind::GPUCompute:
+                return ProfilerScopeKind::GPU;
+        }
+        return ProfilerScopeKind::CPU;
     }
 
     void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, ProfilerScopeRow& outRow ) const

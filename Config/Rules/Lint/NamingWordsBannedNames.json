@@ -7361,6 +7361,7 @@
     "_previewDriver": "_previewController — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — PairedAnimationPreviewController 멤버",
     "_frameDriver": "_hostFrameDispatcher — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자, GPU 드라이버 뜻만 — 본문 한 번을 호스트 프레임에 맡기는 델리게이트(게임 스레드 디스패치)",
     "GPUTimingRow::kScopePrefix": "ProfileScopeKind::GPUPass — GPU 패스 구간은 이름 앞머리가 아니라 등록할 때 밝힌 종류로 가른다(GPUTimingRow::makePassScopeName 은 표시 라벨만 만든다)",
+    "countCalledScopesWithPrefix": "countCalledSceneServiceScopes — 씬 서브시스템 구간은 이름 앞머리가 아니라 ProfileScopeKind::CPUSceneService 로 센다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

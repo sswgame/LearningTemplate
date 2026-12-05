@@ -116,10 +116,10 @@ namespace sw
     }
 
     ProfileScopeID FrameProfilerSubsystem::registerScopeSite( const utf8* pName, [[maybe_unused]] const utf8* pFunction,
-                                                              [[maybe_unused]] const utf8* pFile, [[maybe_unused]] uint32 line )
+                                                              [[maybe_unused]] const utf8* pFile, [[maybe_unused]] uint32 line, ProfileScopeKind kind )
     {
         ProfileScopeID scopeID{};
-        scopeID._slot = registerScope( pName );
+        scopeID._slot = registerScope( pName, kind );
 #if SW_PROFILER_BACKEND_COMPILED
         scopeID._pSite = ProfilerBackend::registerZoneSite( pName, pFunction, pFile, line );
 #endif
@@ -131,14 +131,14 @@ namespace sw
         return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, pFunction, pFile, line );
     }
 
-    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
+    ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, ProfileScopeKind kind, const utf8* pFunction, const utf8* pFile, uint32 line )
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
         fixed_string<constant::buffer::kMax128> scopeName;
         scopeName.append( pPrefix );
         scopeName.append( pName );
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( scopeName.c_str(), pFunction, pFile, line );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( scopeName.c_str(), pFunction, pFile, line, kind );
     }
 
     uint32 FrameProfilerSubsystem::registerEngineCounter( const utf8* pName )

@@ -30,10 +30,11 @@ namespace sw
      */
     enum class ProfileScopeKind : uint8
     {
-        CPU,        ///< CPU 시간 구간(`SW_PROFILE_SCOPE`)과 카운터
-        GPUPass,    ///< GPU 패스 하나의 시간(뷰 패스 · 프레임 그래프 패스)
-        GPUFrame,   ///< 프레임의 첫 GPU 명령부터 마지막 패스 끝까지
-        GPUCompute, ///< 패스 앞 컴퓨트 구간 전체
+        CPU,             ///< CPU 시간 구간(`SW_PROFILE_SCOPE`)과 카운터
+        CPUSceneService, ///< 씬 서브시스템 하나의 `update` CPU 시간(`GameObjectManager` 가 서비스 이름으로 등록)
+        GPUPass,         ///< GPU 패스 하나의 시간(뷰 패스 · 프레임 그래프 패스)
+        GPUFrame,        ///< 프레임의 첫 GPU 명령부터 마지막 패스 끝까지
+        GPUCompute,      ///< 패스 앞 컴퓨트 구간 전체
     };
 
     /**

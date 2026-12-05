@@ -347,8 +347,8 @@ namespace sw
             // 구간은 서비스 이름으로 여기서 한 번 받는다 — 서비스마다 손으로 구간을 걸지 않아도 새 서비스가 계측에서 빠지지 않는다.
             const utf8* pName = service.getSubsystemName();
             // 프레임 일이 없는 서비스는 `completeFrameJob` 구간을 받지 않는다(불리지 않는다 — 슬롯 수 `FrameProfilerSubsystem::kMaxScope` 를 아낀다).
-            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, __func__, __FILE__, __LINE__ );
-            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, __func__, __FILE__, __LINE__ ) : ProfileScopeID{};
+            const ProfileScopeID updateScopeID   = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.service.", pName, ProfileScopeKind::CPUSceneService, __func__, __FILE__, __LINE__ );
+            const ProfileScopeID completeScopeID = pRegistration->hasFrameJob() ? FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.serviceJob.", pName, ProfileScopeKind::CPU, __func__, __FILE__, __LINE__ ) : ProfileScopeID{};
             listCreated.push_back( SceneSubsystemEntry{ pRegistration, &service, updateScopeID, completeScopeID } );
         }
         SubsystemCollection& collection = _pState->_sceneScope;
@@ -1061,7 +1061,7 @@ namespace sw
                              key.c_str(), getEnumName( conflictKind ), entry._key.c_str() );
             return false;
         }
-        _listFrameSystem.push_back( FrameSystemEntry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), __func__, __FILE__, __LINE__ ) } );
+        _listFrameSystem.push_back( FrameSystemEntry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), ProfileScopeKind::CPU, __func__, __FILE__, __LINE__ ) } );
         return true;
     }
 
