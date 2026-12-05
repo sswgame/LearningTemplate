@@ -75,5 +75,5 @@
 - 게임은 Playground 하나다. 엔진 · GameFramework 기능은 빠짐없이 Playground(허브) 장소 · 미니게임 어딘가에서 쓰이고 시나리오로 확인하며, 아직 쓰는 곳이 없는 기능은 "만들 것" 으로 NEXT 에 배치한다(허브 원칙 7f059cfca1). 참조가 0 인 컴포넌트 · 감시 값 · 개발 명령은 린트 `feature-refs` 가 막는다. 게임 이름 · "대형 오픈월드" 키트는 만들지 않고, 장르 키트는 두 번째 사용처에서 같은 계약이 확인될 때 나눈다.
 - DLC 는 세이브를 깨지 않는 선택 확장이다. 모드는 쿠킹된 데이터만 받는다(외부 모드는 서명 · 권한 먼저). 하우징 구조 시뮬 · 동시 건축 · 비행 · 코드 에디터 · 마켓 · 클라우드 협업 · 멀티 유저 편집은 범위 밖이다.
 - 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
-- 미니게임 카탈로그는 `GameFeatureScope::loadCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게).
+- 미니게임 카탈로그는 `GameFeatureScope::registerCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게).
 - 범용 스크립트 VM 대신 `BehaviorTreeAsset` · `ConditionExpr` · `DialogueGraphAsset` · `AnimationGraphPlayer` 에 노드 · 식을 더한다.

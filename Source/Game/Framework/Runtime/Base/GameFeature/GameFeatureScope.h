@@ -45,7 +45,7 @@ namespace sw
     class SW_GAME_API GameFeatureScope
     {
     public:
-        /** @brief 기능이 읽는 카탈로그(`loadCatalog`)를 선언된 것으로 보는 규칙입니다. */
+        /** @brief 기능이 읽는 카탈로그(`registerCatalog`)를 선언된 것으로 보는 규칙입니다. */
         enum class CatalogRule : uint8
         {
             Declared, ///< 만들 때 넘긴 목록에 있는 종류만(미니게임 정의의 `catalogs`) — 켜기 끝에 적은 것을 모두 읽었는지도 본다(`findUnloadedCatalog`)
@@ -107,7 +107,7 @@ namespace sw
          * @return 선언되지 않은 종류이거나 경로를 못 만들거나 못 읽거나 이미 걸려 있으면 알리고 false 입니다.
          */
         template <class TCatalog>
-        [[nodiscard]] bool loadCatalog()
+        [[nodiscard]] bool registerCatalog()
         {
             string path;
             if ( resolveCatalogPath( TCatalog::kDataKind, path ) == false )
@@ -138,7 +138,7 @@ namespace sw
             return true;
         }
 
-        /** @brief 다시 읽힌 카탈로그(`loadCatalog`)의 칸을 새 판으로 바꿔 겁니다 — 게임 프레임 앞(틱 밖)에서 범위의 주인이 부른다. 끈 범위는 할 일이 없다. */
+        /** @brief 다시 읽힌 카탈로그(`registerCatalog`)의 칸을 새 판으로 바꿔 겁니다 — 게임 프레임 앞(틱 밖)에서 범위의 주인이 부른다. 끈 범위는 할 일이 없다. */
         void rebindReloadedCatalogs();
 
         /**
@@ -189,7 +189,7 @@ namespace sw
         /** @brief 구독을 범위가 들고, 끌 때 되돌릴 일과 같은 차례(건 역순)로 풉니다. */
         void holdSubscription( Subscription subscription );
 
-        /** @brief 기능들이 읽은 카탈로그 종류입니다(`loadCatalog` 의 차례). */
+        /** @brief 기능들이 읽은 카탈로그 종류입니다(`registerCatalog` 의 차례). */
         const vector<hashed_string>& getLoadedCatalogs() const { return _listLoadedCatalog; }
         /** @brief `CatalogRule::Declared` 에서 적었지만 아무 기능도 읽지 않은 첫 종류입니다. 없거나 `PackData` 면 nullptr 입니다 — 데이터와 기능이 어긋났다. */
         const hashed_string* findUnloadedCatalog() const;
@@ -206,7 +206,7 @@ namespace sw
     private:
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
-        /** @brief `loadCatalog` 의 경로입니다 — 선언되지 않았거나 경로를 못 만들면 알리고 false 입니다. */
+        /** @brief `registerCatalog` 의 경로입니다 — 선언되지 않았거나 경로를 못 만들면 알리고 false 입니다. */
         [[nodiscard]] bool resolveCatalogPath( const utf8* pKind, string& outPath ) const;
         /** @brief 미니게임 범위에서 그 미니게임 폴더에 카탈로그가 있으면 그 경로로 바꿉니다. 팩 공용 데이터에도 있으면 알리고 false 입니다. */
         [[nodiscard]] bool preferMinigameCatalog( const hashed_string& kind, string& inoutPath ) const;
@@ -242,7 +242,7 @@ namespace sw
         hashed_string                  _name;                ///< 로그에 적는 범위 이름
         vector<hashed_string>          _listDeclaredCatalog; ///< `CatalogRule::Declared` 의 목록
         vector<Delegate<void()>>       _listCleanup;         ///< 끌 때 역순으로 부를 일
-        vector<Delegate<void()>>       _listFollow;          ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`loadCatalog`)
+        vector<Delegate<void()>>       _listFollow;          ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
         vector<shared_ptr<const void>> _listHeldObject;      ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
         vector<hashed_string>          _listLoadedCatalog;   ///< 읽은 카탈로그 종류
         StateSnapshot                  _before;              ///< 켜기 전 사본(만들 때)

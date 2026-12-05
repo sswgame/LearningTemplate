@@ -403,7 +403,7 @@ namespace sw
             {
                 if ( outBlock._place.empty() )
                 {
-                    context.addWarning( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place - skipped", ownerName, outBlock._activity.c_str() );
+                    context.addError( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place", ownerName, outBlock._activity.c_str() );
                     return false;
                 }
                 break;

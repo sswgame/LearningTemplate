@@ -28,7 +28,7 @@ namespace
   <Item id="stone" category="Material" maxStack="10" weight="2"/>
 </ItemCatalog>)";
 
-    void loadCatalog( sw::ItemCatalog& outCatalog )
+    void registerCatalog( sw::ItemCatalog& outCatalog )
     {
         SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( kCatalogXML, "InventoryTest" ) );
     }
@@ -44,7 +44,7 @@ namespace
 SW_TEST_CASE( InventoryTest, FillsMatchingStacksFirst )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 3 ) );
 
@@ -66,7 +66,7 @@ SW_TEST_CASE( InventoryTest, FillsMatchingStacksFirst )
 SW_TEST_CASE( InventoryTest, StopsAtTheWeightLimit )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 10, 7.0f ) );
 
@@ -82,7 +82,7 @@ SW_TEST_CASE( InventoryTest, StopsAtTheWeightLimit )
 SW_TEST_CASE( InventoryTest, RemovesAllOrNothing )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::Inventory inventory;
     SW_REQUIRE_TRUE( inventory.initialize( catalog, 4 ) );
     SW_REQUIRE_EQUAL( 25, inventory.addItem( kArrow, 25 ) );
@@ -103,7 +103,7 @@ SW_TEST_CASE( InventoryTest, RemovesAllOrNothing )
 SW_TEST_CASE( InventoryTest, StateRoundTrips )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::Inventory original;
     SW_REQUIRE_TRUE( original.initialize( catalog, 3, 50.0f ) );
     SW_REQUIRE_EQUAL( 12, original.addItem( kArrow, 12 ) );
@@ -141,7 +141,7 @@ SW_TEST_CASE( InventoryTest, StateRoundTrips )
 SW_TEST_CASE( InventoryTest, ShrunkSlotCountMovesExtraItemsToOverflow )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::Inventory original;
     SW_REQUIRE_TRUE( original.initialize( catalog, 10 ) );
     SW_REQUIRE_EQUAL( 10, original.addItem( kSword, 10 ) ); // 겹치지 않는 칼 열 자루가 슬롯 열을 채운다
@@ -186,7 +186,7 @@ SW_TEST_CASE( InventoryTest, ShrunkSlotCountMovesExtraItemsToOverflow )
 SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::RecipeCatalog recipes;
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
         <Recipe id="Reforge" time="5"><In item="sword"/><In item="stone" count="2"/><Out item="arrow" count="5"/></Recipe>
@@ -228,7 +228,7 @@ SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
 SW_TEST_CASE( CraftingTest, HugeCountIsRejectedWithoutOverflow )
 {
     sw::ItemCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::RecipeCatalog recipes;
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
         <Recipe id="Arrows"><In item="stone" count="2"/><Out item="arrow" count="1"/></Recipe>
@@ -428,7 +428,7 @@ SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
   <Always item="gem" currency="Coins"/>
   <Always/>
 </Table></LootCatalog>)",
-                                                    "LootCatalogTest" ) );
+                                                   "LootCatalogTest" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest" rolls="0">
   <Always currency="Coins" min="5"/>

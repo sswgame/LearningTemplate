@@ -50,7 +50,7 @@ namespace
 
     constexpr int32 kHour = 60;
 
-    void loadCatalog( sw::ScheduleCatalog& outCatalog )
+    void registerCatalog( sw::ScheduleCatalog& outCatalog )
     {
         SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( kCatalogXML, "ScheduleSimulationTest" ) );
         SW_REQUIRE_EQUAL( size_t( 2 ), outCatalog.getNPCs().size() );
@@ -114,7 +114,7 @@ namespace
 SW_TEST_CASE( ScheduleSimulationTest, SaveRestoreKeepsTheDay )
 {
     sw::ScheduleCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     const sw::ScheduleSimulationRules settings;
 
     sw::ScheduleSimulation original;
@@ -144,7 +144,7 @@ SW_TEST_CASE( ScheduleSimulationTest, SaveRestoreKeepsTheDay )
 SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
 {
     sw::ScheduleCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     const sw::ScheduleSimulationRules settings;
     const sw::hashed_string           talk( "talk" );
 
@@ -175,7 +175,7 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
 SW_TEST_CASE( ScheduleSimulationTest, SameInputsGiveTheSameState )
 {
     sw::ScheduleCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     const sw::ScheduleSimulationRules settings;
 
     sw::ScheduleSimulation first;
@@ -243,7 +243,7 @@ SW_TEST_CASE( ScheduleSimulationTest, OneBrokenElementFailsTheLoad )
 SW_TEST_CASE( ScheduleSimulationTest, NPCObjectIsFoundByItsComponentNotItsName )
 {
     sw::ScheduleCatalog catalog;
-    loadCatalog( catalog );
+    registerCatalog( catalog );
     sw::ScheduleSimulation schedule;
     SW_REQUIRE_TRUE( schedule.initialize( catalog, sw::ScheduleSimulationRules{}, 6 * kHour ) );
 

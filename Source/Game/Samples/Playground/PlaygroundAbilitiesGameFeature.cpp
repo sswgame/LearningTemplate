@@ -21,7 +21,7 @@ namespace sw
         /** @brief 어빌리티 클래스(기본 — Generic · Combat 세트, ApplyEffects)와 카탈로그(종류 `abilities` · `projectiles`)를 겁니다. 지역 프로필이 읽을 때 참조를 이 카탈로그로 본다. */
         [[nodiscard]] bool activatePlaygroundAbilities( GameFeatureScope& scope )
         {
-            return scope.emplaceService<AbilityClassRegistry>() && scope.loadCatalog<AbilityCatalog>() && scope.loadCatalog<ProjectileCatalog>();
+            return scope.emplaceService<AbilityClassRegistry>() && scope.registerCatalog<AbilityCatalog>() && scope.registerCatalog<ProjectileCatalog>();
         }
     } // namespace
 

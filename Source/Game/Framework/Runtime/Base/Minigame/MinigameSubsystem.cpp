@@ -966,7 +966,7 @@ namespace sw
                                                                              definition._name, GameFeatureScope::CatalogRule::Declared, definition._listCatalog );
         if ( scope->activateFeatures( definition._listFeature ) == false )
             return nullptr;
-        // 적은 카탈로그를 아무 기능도 읽지 않았으면 데이터와 기능이 어긋났다 — 적지 않은 것을 읽는 쪽은 `GameFeatureScope::loadCatalog` 가 막았다.
+        // 적은 카탈로그를 아무 기능도 읽지 않았으면 데이터와 기능이 어긋났다 — 적지 않은 것을 읽는 쪽은 `GameFeatureScope::registerCatalog` 가 막았다.
         if ( const hashed_string* const pUnloaded = scope->findUnloadedCatalog() )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.CatalogNotLoaded", "Minigame '%#': catalog '%#' is declared but no feature in features=\"...\" loaded it", definition._name.c_str(), pUnloaded->c_str() );

@@ -63,22 +63,16 @@ namespace sw
     {
     }
 
-    optional<VoxelBlockIndex> VoxelBlockCatalog::addBlock( const VoxelBlockDef& block )
+    expected<VoxelBlockIndex> VoxelBlockCatalog::addBlock( const VoxelBlockDef& block )
     {
         // 블록 번호는 인덱스 + 1 이다. 저장된 월드가 이 번호를 쓰므로 겹친 id 는 카탈로그가 거절한다(앞 블록의 번호와 값을 지킨다).
         if ( _catalog.getCount() >= VoxelBlockInternal::kMaxBlockCount )
-        {
-            SW_LOG_WARNING_ID( "VoxelBlockCatalog.BlockCatalogFullSkipped", "Block catalog is full - '%#' skipped", block._id.c_str() );
-            return nullopt;
-        }
+            return unexpected( Error{ ErrorKind::OutOfRange, "the block catalog holds 255 blocks", block._id.c_str() } );
         VoxelBlockDef stored        = block;
         stored._index               = static_cast<VoxelBlockIndex>( _catalog.getCount() + 1 );
         const expected<int32> added = _catalog.tryAdd( stored );
         if ( added.has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "VoxelBlockCatalog.BlockIdTaken", "Block id '%#' is empty or already taken - skipped", block._id.c_str() );
-            return nullopt;
-        }
+            return unexpected( added.error() );
         return stored._index;
     }
 
@@ -186,7 +180,12 @@ namespace sw
         block._arrFaceTile[static_cast<int32>( VoxelFace::NegativeZ )] = side;
         block._arrFaceTile[static_cast<int32>( VoxelFace::PositiveY )] = top;
         block._arrFaceTile[static_cast<int32>( VoxelFace::NegativeY )] = bottom;
-        return bValid && addBlock( block ).has_value();
+        if ( bValid == false )
+            return false;
+        const expected<VoxelBlockIndex> added = addBlock( block );
+        if ( added.has_value() == false )
+            context.addError( "VoxelBlockCatalog.BlockNotAdded", "block '%#' was not added: %# (%#)", block._id.c_str(), added.error().message(), added.error().detail() );
+        return added.has_value();
     }
 } // namespace sw
 

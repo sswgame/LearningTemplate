@@ -155,7 +155,7 @@ namespace sw
 
     private:
         void loadFile( const string& assetID, PackReachFile& outFile );
-        void loadCatalog( const PackEntryCatalog& rule, const string& assetID, const string& text, PackReachFile& outFile );
+        void readCatalog( const PackEntryCatalog& rule, const string& assetID, const string& text, PackReachFile& outFile );
         /** @brief 글 @p text 의 참조 칸을 모읍니다. `파일#id` 는 그 항목을 부르고, `#` 없는 파일 참조는 파일 전부를 쓴다. */
         void collectReferences( string_view text, const string& assetID, PackReachText& inoutText ) const;
         /** @brief @p node 와 그 아래의 id 칸(속성 · 요소 글 · `<item>` 목록)이 부르는 항목을 모읍니다. */

@@ -49,7 +49,7 @@ namespace
         /** @brief 블록을 넣습니다. 넣지 못하면 멈춘다(픽스처 준비는 성공해야 한다). */
         VoxelBlockIndex addBlock( const utf8* pID, bool bSolid, bool bOpaque ) { return tryAddBlock( pID, bSolid, bOpaque ).value(); }
 
-        optional<VoxelBlockIndex> tryAddBlock( const utf8* pID, bool bSolid, bool bOpaque )
+        expected<VoxelBlockIndex> tryAddBlock( const utf8* pID, bool bSolid, bool bOpaque )
         {
             VoxelBlockDef block;
             block._id      = hashed_string( pID );
@@ -202,7 +202,6 @@ SW_TEST_CASE( VoxelBlockCatalogTest, IndexStartsAfterAirAndDuplicateIsRefused )
     SW_EXPECT_EQUAL( 2, static_cast<int32>( rig._water ) );
     SW_EXPECT_TRUE( rig._catalog.findBlockIndex( hashed_string( "glass" ) ).value() == rig._glass );
 
-    SW_EXPECT_LOG( "VoxelBlockCatalog.BlockIdTaken" );
     SW_EXPECT_FALSE( rig.tryAddBlock( "stone", false, false ).has_value() ); // 겹친 id 는 공기 0 이 아니라 비어 있다
     SW_EXPECT_TRUE( rig._catalog.isSolid( rig._stone ) );
     SW_EXPECT_FALSE( rig._catalog.isSolid( rig._water ) );

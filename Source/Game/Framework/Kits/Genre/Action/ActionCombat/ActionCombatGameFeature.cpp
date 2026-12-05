@@ -22,7 +22,7 @@ namespace sw
 
         [[nodiscard]] bool activateActionCombat( GameFeatureScope& scope )
         {
-            return scope.loadCatalog<MonsterCatalog>() && scope.addComponent<AbilitySystemComponent, &grantCombatantSet>( "Combatant" );
+            return scope.registerCatalog<MonsterCatalog>() && scope.addComponent<AbilitySystemComponent, &grantCombatantSet>( "Combatant" );
         }
     } // namespace
 

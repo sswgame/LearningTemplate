@@ -662,7 +662,7 @@ namespace sw
         const PackEntryCatalog* pRule = findCatalogRule( assetID );
         if ( pRule != nullptr )
         {
-            loadCatalog( *pRule, assetID, text, outFile );
+            readCatalog( *pRule, assetID, text, outFile );
             return;
         }
         collectReferences( text, assetID, outFile._text );
@@ -681,7 +681,7 @@ namespace sw
         }
     }
 
-    void PackReachGraph::loadCatalog( const PackEntryCatalog& rule, const string& assetID, const string& text, PackReachFile& outFile )
+    void PackReachGraph::readCatalog( const PackEntryCatalog& rule, const string& assetID, const string& text, PackReachFile& outFile )
     {
         using Internal         = PackReachabilityInternal;
         outFile._bEntryCatalog = SW_TRUE;

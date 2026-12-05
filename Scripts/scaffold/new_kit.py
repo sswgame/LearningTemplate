@@ -225,7 +225,7 @@ namespace sw
         friend class XMLCatalog<{name}Catalog>;
 
     public:
-        static constexpr const utf8* kDataKind = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `loadCatalog`)
+        static constexpr const utf8* kDataKind = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{{ "game/", {{}}, "/data/{kind}.xml" }}, {{}} );
 
@@ -363,7 +363,7 @@ namespace sw
         /** @brief 카탈로그(팩의 `data/{kind}.xml`)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
         [[nodiscard]] bool activate{name}( GameFeatureScope& scope )
         {{
-            return scope.loadCatalog<{name}Catalog>() && scope.addComponent<{name}Component>( "{name}" );
+            return scope.registerCatalog<{name}Catalog>() && scope.addComponent<{name}Component>( "{name}" );
         }}
     }} // namespace
 

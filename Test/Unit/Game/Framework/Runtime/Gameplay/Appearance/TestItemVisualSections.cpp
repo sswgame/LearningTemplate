@@ -12,7 +12,7 @@
 
 namespace
 {
-    bool loadCatalog( const char* pText, sw::ItemVisualCatalog& outCatalog, sw::ValidationContext& outContext )
+    bool registerCatalog( const char* pText, sw::ItemVisualCatalog& outCatalog, sw::ValidationContext& outContext )
     {
         sw::XMLDocument document;
         if ( document.parse( pText ) == false )
@@ -28,7 +28,7 @@ SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
 {
     sw::ItemVisualCatalog catalog;
     sw::ValidationContext context;
-    SW_REQUIRE_TRUE( loadCatalog( R"(<ItemVisualCatalog>
+    SW_REQUIRE_TRUE( registerCatalog( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
           <Part name="Body" kind="Skinned" mesh="body.mesh">
             <Section name="mi_body" material="body.material"/>
@@ -36,7 +36,7 @@ SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
           </Part>
         </ItemVisual>
       </ItemVisualCatalog>)",
-                                  catalog, context ) );
+                                      catalog, context ) );
     SW_REQUIRE_FALSE( context.hasError() );
     const sw::ItemVisualDef* pVisual = catalog.findVisual( sw::hashed_string( "body_ubc" ) );
     SW_REQUIRE_TRUE( pVisual != nullptr );
@@ -53,13 +53,13 @@ SW_TEST_CASE( ItemVisualSectionsTest, SectionsWithPartMaterialFail )
 {
     sw::ItemVisualCatalog catalog;
     sw::ValidationContext context;
-    (void)loadCatalog( R"(<ItemVisualCatalog>
+    (void)registerCatalog( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
           <Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material">
             <Section name="mi_body" material="body.material"/>
           </Part>
         </ItemVisual>
       </ItemVisualCatalog>)",
-                       catalog, context );
+                           catalog, context );
     SW_EXPECT_EQUAL( uint32{ 1 }, context.countWithLogID( "Appearance.SectionWithPartMaterial" ) );
 }

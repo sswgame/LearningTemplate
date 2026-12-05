@@ -300,7 +300,7 @@ namespace sw
             return false;
         }
         /**
-         * @brief 게임 기능 범위가 건 카탈로그(`GameFeatureScope::loadCatalog`)를 같이 쥡니다. 걸려 있지 않으면 오류를 남기고 false 입니다 — 경로 칸으로 따로 읽지 않는다.
+         * @brief 게임 기능 범위가 건 카탈로그(`GameFeatureScope::registerCatalog`)를 같이 쥡니다. 걸려 있지 않으면 오류를 남기고 false 입니다 — 경로 칸으로 따로 읽지 않는다.
          * @details 씬을 나가는 동안(범위를 끈 뒤 새 씬이 서기 전) 디렉터가 더 돈다 — 날 포인터 대신 참조로 쥐어 그동안 끊기지 않는다.
          */
         template <typename TCatalog>
