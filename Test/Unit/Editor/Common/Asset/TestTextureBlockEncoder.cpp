@@ -245,8 +245,8 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     bytes[17] = 8;
 
     const AbsolutePath root       = test::makeScratchPath( "TextureVariantCook" );
-    const AbsolutePath sourcePath = root.join( "textures_raw/odd.tga" );
-    const AbsolutePath outputPath = root.join( "textures/odd.astc.dds" );
+    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/odd.tga" );
+    const AbsolutePath outputPath = root.join( "Content/textures/odd.astc.dds" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
 
     TextureFormatFamily family;
@@ -358,7 +358,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     }
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
-    const AbsolutePath outputPath = root.join( "models/tree/tree.impostor_albedo.etc2.dds" );
+    const AbsolutePath outputPath = root.join( "Content/models/tree/tree.impostor_albedo.etc2.dds" );
     SW_REQUIRE_TRUE( FileUtil::ensureParentFolderExists( outputPath ).has_value() );
     TextureFormatFamily family;
     family._name   = "ETC2";
@@ -368,7 +368,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     family._mask   = RHIFormat::EAC_R11_UNORM;
     family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
 
-    const AbsolutePath sourcePath = root.join( "models_raw/tree.glb" );
+    const AbsolutePath sourcePath = root.join( "Content_Raw/models/tree.glb" );
     SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, true, sourcePath, outputPath ) );
     vector<uint8> output;
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
@@ -415,9 +415,9 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
         TextureImportRule rule;
         rule._format                  = format;
         rule._bSRGB                   = bSRGB ? SW_TRUE : SW_FALSE;
-        const AbsolutePath outputPath = root.join( TextureFormatFamily::makeVariantPath( "textures/a.dds", family._suffix ) );
+        const AbsolutePath outputPath = root.join( TextureFormatFamily::makeVariantPath( "Content/textures/a.dds", family._suffix ) );
         if ( FileUtil::ensureParentFolderExists( outputPath ).has_value() == false ||
-             TextureImporter::cookTextureVariantImage( image, root.join( "textures_raw/a.png" ), outputPath, rule, family ) == false )
+             TextureImporter::cookTextureVariantImage( image, root.join( "Content_Raw/textures/a.png" ), outputPath, rule, family ) == false )
             return 0;
         vector<uint8> output;
         DDSImageData  loaded;

@@ -87,8 +87,8 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     bytes[16]                     = 32;
     bytes[17]                     = 8; // 알파 8 비트
     const AbsolutePath root       = test::makeScratchPath( "TextureBlockAlign" );
-    const AbsolutePath sourcePath = root.join( "textures_raw/odd.tga" );
-    const AbsolutePath outputPath = root.join( "textures/odd.dds" );
+    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/odd.tga" );
+    const AbsolutePath outputPath = root.join( "Content/textures/odd.dds" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
 
     TextureImportResult result{};
@@ -166,7 +166,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
         pixels[index * 4 + 3] = static_cast<uint8>( bCovered ? 192u + spread : spread );
     }
     const AbsolutePath root       = test::makeScratchPath( "TextureMipCoverage" );
-    const AbsolutePath sourcePath = root.join( "textures_raw/leaves.tga" );
+    const AbsolutePath sourcePath = root.join( "Content_Raw/textures/leaves.tga" );
     SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, kSize, kSize, pixels, 4 ) );
 
     // 64 · 32 · 16 · 8 · 4 · 2 · 1 밉의 바이트 수
@@ -194,8 +194,8 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
     TextureImportRule plainRule    = makeRawRule( true );
     TextureImportRule keptRule     = plainRule;
     keptRule._bPreserveMipCoverage = SW_TRUE;
-    const AbsolutePath plainPath   = root.join( "textures/plain.dds" );
-    const AbsolutePath keptPath    = root.join( "textures/kept.dds" );
+    const AbsolutePath plainPath   = root.join( "Content/textures/plain.dds" );
+    const AbsolutePath keptPath    = root.join( "Content/textures/kept.dds" );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, plainPath, plainRule ) );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, keptPath, keptRule ) );
     const vector<uint8> plainMips = readImportedPixels( plainPath, pixelByteCount );
@@ -247,7 +247,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
     constexpr uint32   kSize       = 4;
     constexpr size_t   kPixelCount = MathUtil::multiplySize( kSize, kSize );
     const AbsolutePath root        = test::makeScratchPath( "TextureChannelPack" );
-    const AbsolutePath rawFolder   = root.join( "textures_raw" );
+    const AbsolutePath rawFolder   = root.join( "Content_Raw/textures" );
 
     vector<uint8> base( kPixelCount * 4 );
     for ( size_t index = 0; index < kPixelCount; ++index )
@@ -271,7 +271,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 
     TextureImportRule rule        = makeRawRule( false );
     rule._listChannelSource       = { "rough.tga", "metal.tga", "", "ao.tga" };
-    const AbsolutePath outputPath = root.join( "textures/packed.dds" );
+    const AbsolutePath outputPath = root.join( "Content/textures/packed.dds" );
     SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "packed.tga" ), outputPath, rule ) );
     const vector<uint8> pixels = readImportedPixels( outputPath, kPixelCount * 4 );
     SW_REQUIRE_EQUAL( kPixelCount * 4, pixels.size() );
@@ -307,7 +307,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
 {
     const AbsolutePath  root      = test::makeScratchPath( "TextureNormalRoughness" );
-    const AbsolutePath  rawFolder = root.join( "textures_raw" );
+    const AbsolutePath  rawFolder = root.join( "Content_Raw/textures" );
     const vector<uint8> normal    = { 218, 128, 255, 255, 37, 128, 255, 255, 128, 218, 255, 255, 128, 37, 255, 255 };
     const vector<uint8> orm       = { 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255 };
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "crate_normal.tga" ), 2, 2, normal, 4 ) );
@@ -317,10 +317,10 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     TextureImportRule plainRule       = makeRawRule( true );
     TextureImportRule rule            = plainRule;
     rule._listNormalRoughnessSuffix   = { "_orm.", "_normal." };
-    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/plain.dds" ), plainRule ) );
-    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/crate_orm.dds" ), rule ) );
-    const vector<uint8> plainMips = readImportedPixels( root.join( "textures/plain.dds" ), kPixelByteCount );
-    const vector<uint8> mips      = readImportedPixels( root.join( "textures/crate_orm.dds" ), kPixelByteCount );
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/plain.dds" ), plainRule ) );
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
+    const vector<uint8> plainMips = readImportedPixels( root.join( "Content/textures/plain.dds" ), kPixelByteCount );
+    const vector<uint8> mips      = readImportedPixels( root.join( "Content/textures/crate_orm.dds" ), kPixelByteCount );
     SW_REQUIRE_EQUAL( kPixelByteCount, plainMips.size() );
     SW_REQUIRE_EQUAL( kPixelByteCount, mips.size() );
 
@@ -342,7 +342,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     rule._listNormalRoughnessSuffix = { "_orm.", "_missing." };
     SW_EXPECT_LOG( "RawImageData.FailedReadImageFile" );
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
-    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/crate_orm.dds" ), rule ) );
+    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "Content/textures/crate_orm.dds" ), rule ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
@@ -353,7 +353,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
 SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs )
 {
     const AbsolutePath   root      = test::makeScratchPath( "HeightfieldInputs" );
-    const AbsolutePath   rawFolder = root.join( "terrain/heightfields_raw" );
+    const AbsolutePath   rawFolder = root.join( "Content_Raw/terrain/heightfields" );
     const vector<uint8>  gray( 4, 7 );
     vector<AbsolutePath> listInput;
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill.png" ), 2, 2, gray, 1 ) ); // 해시는 바이트만 본다 — 확장자만 맞으면 된다

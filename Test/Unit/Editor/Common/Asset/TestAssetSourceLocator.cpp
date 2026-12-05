@@ -43,13 +43,13 @@ SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
     const AbsolutePath root      = sw::test::makeScratchPath( "sourcelocator" );
     const AbsolutePath storeRoot = root.join( "store" );
 
-    const AbsolutePath beside = root.join( "models_raw/beside.glb" );
+    const AbsolutePath beside = root.join( "Content_Raw/models/beside.glb" );
     Util::write( beside, "beside" );
     const expected<DiskPath> besidePath = AssetSourceLocator::resolve( beside );
     SW_REQUIRE_TRUE( besidePath.has_value() );
     SW_EXPECT_TRUE( *besidePath == beside );
 
-    const AbsolutePath stored = root.join( "models_raw/stored.glb" );
+    const AbsolutePath stored = root.join( "Content_Raw/models/stored.glb" );
     Util::write( AssetMeta::makePath( stored ), Util::makeStoredMeta( "stored.glb" ) );
     const expected<DiskPath> notFetched = AssetSourceLocator::resolveInStore( stored, storeRoot );
     SW_REQUIRE_FALSE( notFetched.has_value() );
@@ -61,8 +61,8 @@ SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
     SW_REQUIRE_TRUE( storePath.has_value() );
     SW_EXPECT_TRUE( *storePath == storeFile );
 
-    const AbsolutePath lost = root.join( "models_raw/lost.glb" );
-    Util::write( AssetMeta::makePath( lost ), AssetMeta::makeText( "models_raw/lost.glb", AssetGUID::create() ) );
+    const AbsolutePath lost = root.join( "Content_Raw/models/lost.glb" );
+    Util::write( AssetMeta::makePath( lost ), AssetMeta::makeText( "raw/models/lost.glb", AssetGUID::create() ) );
     SW_EXPECT_FALSE( AssetSourceLocator::resolveInStore( lost, storeRoot ).has_value() );
 }
 
