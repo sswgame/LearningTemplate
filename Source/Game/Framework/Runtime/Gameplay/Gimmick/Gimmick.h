@@ -36,14 +36,14 @@ namespace sw
     {
         Exact = 0,      ///< 회로의 모든 노드가 저장 상태에 있고 남는 저장 노드도 없다
         NodeSetChanged, ///< 노드가 늘거나 줄었다. 짝이 맞는 노드만 옮기고, 새 노드는 처음 상태, 저장에만 있는 노드는 버린다
-        Mismatch        ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다른 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
+        Mismatch        ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다르거나 슬롯 값이 범위 밖(`GimmickNodeKind::_pIsStateInRange`)인 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
     };
 
     /** @brief `Gimmick::loadState` 의 결과입니다. */
     struct [[nodiscard]] GimmickStateLoad
     {
         GimmickStateMatch _match{ GimmickStateMatch::Mismatch };
-        optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류나 상태 뜻이 바뀐 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
+        optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
         bool              _bApplied{ false }; ///< 상태를 옮겼는지. 받아들이는 한계보다 약하게 맞으면 false 이고 회로는 그대로다
     };
 } // namespace sw

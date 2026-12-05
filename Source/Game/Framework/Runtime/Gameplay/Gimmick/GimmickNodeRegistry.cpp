@@ -42,7 +42,7 @@ namespace sw
             static GimmickNodeKind makeKind( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> listInput,
                                              std::initializer_list<const utf8*> listOutput, std::initializer_list<GimmickParamInfo> listParam, uint16 floatCount,
                                              uint16 intCount, GimmickNodeKind::InitializeFunc pInitialize, GimmickNodeKind::StepFunc pStep,
-                                             GimmickNodeKind::StepFunc pCommit = nullptr )
+                                             GimmickNodeKind::StepFunc pCommit = nullptr, GimmickNodeKind::StateRangeFunc pIsStateInRange = nullptr )
             {
                 GimmickNodeKind kind;
                 kind._name     = hashed_string( pName );
@@ -61,7 +61,16 @@ namespace sw
                 kind._pInitialize     = pInitialize;
                 kind._pStep           = pStep;
                 kind._pCommit         = pCommit;
+                kind._pIsStateInRange = pIsStateInRange;
                 return kind;
+            }
+
+            static bool isInRange( int32 value, int32 minValue, int32 maxValue ) { return minValue <= value && value <= maxValue; }
+
+            template <typename E>
+            static bool isEnumerator( int32 value )
+            {
+                return findEnumName( typeFqn<E>(), static_cast<int64>( value ) ) != nullptr;
             }
 
             static bool failParam( GimmickNodeContext& context, const utf8* pMessage )
@@ -341,6 +350,8 @@ namespace sw
                 ++pState[2];
             }
 
+            static bool isDelayStateInRange( const int32* pState ) { return isInRange( pState[2], 0, kDelayCapacity ) && isInRange( pState[3], 0, kDelayCapacity - 1 ); }
+
             /** @brief Pulse 는 In 이 오르면 seconds 동안 Out 이 참이다. 그 사이에 다시 오르면 처음부터 센다. 상태 int[0] 은 남은 스텝 수이다. */
             static void stepPulse( GimmickNodeContext& context )
             {
@@ -388,6 +399,9 @@ namespace sw
                 context.setOutput( 1, bFail );
                 context.setOutput( 2, bStep );
             }
+
+            // 진행 단계는 입력 포트 번호(`isRising( progress )`)다. In0..In7 과 Reset(8)까지.
+            static bool isSequenceStateInRange( const int32* pState ) { return isInRange( pState[0], 0, 8 ) && isInRange( pState[1], 0, 1 ); }
 
             // ------------------------------------------------------------------------------
             // 액추에이터: 상태 float[0] 이 오브젝트에 적용하는 값이다(열림, 거리, 높이, 각도)
@@ -464,6 +478,17 @@ namespace sw
                 context.setOutput( 0, bMoving );
                 context.setOutput( 2, bReach && target == 0 );
                 context.setOutput( 3, bReach && target == floorCount - 1 );
+            }
+
+            static bool isElevatorStateInRange( const int32* pState )
+            {
+                return isInRange( pState[1], 1, kMaxElevatorFloor ) && isInRange( pState[0], 0, pState[1] - 1 );
+            }
+
+            // 방향 [1] 은 진행에 더하는 걸음(±1), 모드 [3] · 곡선 [4] 는 열거형으로 바꿔 switch 한다.
+            static bool isMoverStateInRange( const int32* pState )
+            {
+                return MathUtil::abs( pState[1] ) == 1 && isEnumerator<LoopMode>( pState[3] ) && isEnumerator<BlendCurve>( pState[4] );
             }
 
             /**
@@ -807,10 +832,12 @@ namespace sw
             Internal::makeKind( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
                                         { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) }, 0, 2, nullptr, &Internal::stepCounter ),
             Internal::makeKind( "Delay", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0,
-                                        static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay ),
+                                        static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay,
+                                        &Internal::isDelayStateInRange ),
             Internal::makeKind( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),
             Internal::makeKind( "Sequence", kO, { "In0", "In1", "In2", "In3", "In4", "In5", "In6", "In7", "Reset" }, { "Done", "OnFail", "OnStep" },
-                                        { Internal::makeParam( "count", "2" ), Internal::makeParam( "wrongCountsAsFirst", "1" ) }, 0, 2, nullptr, &Internal::stepSequence ),
+                                        { Internal::makeParam( "count", "2" ), Internal::makeParam( "wrongCountsAsFirst", "1" ) }, 0, 2, nullptr, &Internal::stepSequence, nullptr,
+                                        &Internal::isSequenceStateInRange ),
             // 액추에이터
             Internal::makeKind( "Door", kA, { "Open", "Toggle", "Lock" }, { "Opened", "Closed", "Moving", "OnOpened", "OnClosed" },
                                         { Internal::makeParam( "openTime", "1" ), Internal::makeParam( "closeTime", "1" ), Internal::makeParam( "startOpen", "0" ),
@@ -820,11 +847,12 @@ namespace sw
                                         { Internal::makeParam( "speed", "1" ), Internal::makeParam( "mode", "Once", kT ), Internal::makeParam( "curve", "Linear", kT ),
                                           Internal::makeParam( "pause", "0" ), Internal::makeParam( "autoStart", "1" ), Internal::makeParam( "length", "0" ),
                                           Internal::makeParam( "faceForward", "0" ) },
-                                        1, 5, &GimmickNodeRegistry::initializeMover, &GimmickNodeRegistry::stepMover ),
+                                        1, 5, &GimmickNodeRegistry::initializeMover, &GimmickNodeRegistry::stepMover, nullptr, &Internal::isMoverStateInRange ),
             Internal::makeKind( "Elevator", kA, { "Up", "Down", "Call0", "Call1", "Call2", "Call3" }, { "Moving", "OnArrive", "AtBottom", "AtTop" },
                                         { Internal::makeParam( "floors", "0 4", kT ), Internal::makeParam( "speed", "2" ), Internal::makeParam( "startFloor", "0" ),
                                           Internal::makeParam( "axis", "0 1 0", kV ) },
-                                        static_cast<uint16>( 1 + Internal::kMaxElevatorFloor ), 2, &Internal::initializeElevator, &Internal::stepElevator ),
+                                        static_cast<uint16>( 1 + Internal::kMaxElevatorFloor ), 2, &Internal::initializeElevator, &Internal::stepElevator, nullptr,
+                                        &Internal::isElevatorStateInRange ),
             Internal::makeKind( "Rotator", kA, { "Enable", "Reverse" }, { "Rotating", "AtTarget", "AtRest" },
                                         { Internal::makeParam( "speed", "90" ), Internal::makeParam( "targetAngle", "0" ), Internal::makeParam( "autoStart", "1" ),
                                           Internal::makeParam( "axis", "0 1 0", kV ) },

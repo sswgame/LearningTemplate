@@ -740,6 +740,24 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
     }
 }
 
+/** @brief [GimmickTest] 결함: 저장 상태의 진행 단계를 그대로 `1u << progress` 의 포트 번호로 썼다. 세이브 · 스냅숏의 범위 밖 값은 옮기지 않고 그 노드를 알린다 */
+SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
+{
+    GimmickSequenceRig rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickState       saved;
+    rig._circuit.saveState( saved );
+    for ( GimmickNodeState& node : saved._listNode )
+    {
+        if ( node._id == hashed_string( "order" ).getHash() )
+            node._listIntState[0] = 40;
+    }
+    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
+    SW_EXPECT_FALSE( result._bApplied );
+    SW_EXPECT_TRUE( result._changedNode == optional<int32>( rig._order ) );
+    SW_EXPECT_EQUAL( 0, rig.getProgress() );
+}
+
 /** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
