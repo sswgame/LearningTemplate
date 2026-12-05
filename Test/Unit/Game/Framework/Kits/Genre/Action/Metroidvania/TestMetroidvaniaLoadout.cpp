@@ -195,7 +195,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 
     sw::GameFlags flags;
     SW_EXPECT_TRUE( abilities.grantAbility( kDash, flags ) );
-    SW_EXPECT_TRUE( flags.hasFlag( sw::hashed_string( "ability.dash" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "ability.dash" ) ) );
     SW_EXPECT_FALSE( abilities.grantAbility( kDash, flags ) );
     SW_EXPECT_FALSE( abilities.grantAbility( sw::hashed_string( "ghost" ), flags ) );
     SW_EXPECT_TRUE( abilities.grantAbility( kWall, flags ) );

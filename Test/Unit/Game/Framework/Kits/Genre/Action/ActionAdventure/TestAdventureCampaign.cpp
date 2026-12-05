@@ -151,7 +151,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
     const AdventureRegionDef& ridge = *regions.find( hashed_string( "ridge" ) );
     SW_EXPECT_TRUE( ridge._clearedFlag.getName() == hashed_string( "adventureTest.cleared.ridge" ) );
     campaign.clearEncounter( ridge, log, flags );
-    SW_EXPECT_TRUE( flags.hasFlag( hashed_string( "adventureTest.cleared.ridge" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( ridge._clearedFlag ) );
     SW_EXPECT_TRUE( campaign.isEncounterCleared( ridge, flags ) );
     SW_EXPECT_FALSE( campaign.isVisited( ridge, flags ) );
 }

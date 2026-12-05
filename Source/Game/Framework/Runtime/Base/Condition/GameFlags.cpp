@@ -28,8 +28,9 @@ namespace sw
     {
     }
 
-    void GameFlags::setFlag( const hashed_string& name, int32 value )
+    void GameFlags::setFlag( const FlagName& flag, int32 value )
     {
+        const hashed_string name = flag.getName();
         if ( name.empty() )
             return;
         const auto mapIter = _mapFlag.find( name );
@@ -54,56 +55,31 @@ namespace sw
         ++_revision;
     }
 
-    int32 GameFlags::addFlag( const hashed_string& name, int32 delta )
-    {
-        // int32 넘침은 정의되지 않은 동작이라 범위에서 멈춘다(데이터가 정한 값 · 저장본의 값이 더해진다).
-        const int64 sum   = static_cast<int64>( getFlag( name ) ) + delta;
-        const int32 value = static_cast<int32>( MathUtil::clamp( sum, static_cast<int64>( std::numeric_limits<int32>::min() ), static_cast<int64>( std::numeric_limits<int32>::max() ) ) );
-        setFlag( name, value );
-        return value;
-    }
-
-    int32 GameFlags::getFlag( const hashed_string& name ) const
-    {
-        const auto mapIter = _mapFlag.find( name );
-        return mapIter != _mapFlag.end() ? mapIter->second : 0;
-    }
-
-    bool GameFlags::hasFlag( const hashed_string& name ) const
-    {
-        return _mapFlag.find( name ) != _mapFlag.end();
-    }
-
-    bool GameFlags::clearFlag( const hashed_string& name )
-    {
-        const bool bHad = hasFlag( name );
-        setFlag( name, 0 );
-        return bHad;
-    }
-
-    void GameFlags::setFlag( const FlagName& flag, int32 value )
-    {
-        setFlag( flag.getName(), value );
-    }
-
     int32 GameFlags::addFlag( const FlagName& flag, int32 delta )
     {
-        return addFlag( flag.getName(), delta );
+        // int32 넘침은 정의되지 않은 동작이라 범위에서 멈춘다(데이터가 정한 값 · 저장본의 값이 더해진다).
+        const int64 sum   = static_cast<int64>( getFlag( flag ) ) + delta;
+        const int32 value = static_cast<int32>( MathUtil::clamp( sum, static_cast<int64>( std::numeric_limits<int32>::min() ), static_cast<int64>( std::numeric_limits<int32>::max() ) ) );
+        setFlag( flag, value );
+        return value;
     }
 
     int32 GameFlags::getFlag( const FlagName& flag ) const
     {
-        return getFlag( flag.getName() );
+        const auto mapIter = _mapFlag.find( flag.getName() );
+        return mapIter != _mapFlag.end() ? mapIter->second : 0;
     }
 
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
-        return hasFlag( flag.getName() );
+        return _mapFlag.find( flag.getName() ) != _mapFlag.end();
     }
 
     bool GameFlags::clearFlag( const FlagName& flag )
     {
-        return clearFlag( flag.getName() );
+        const bool bHad = hasFlag( flag );
+        setFlag( flag, 0 );
+        return bHad;
     }
 
     void GameFlags::clear()

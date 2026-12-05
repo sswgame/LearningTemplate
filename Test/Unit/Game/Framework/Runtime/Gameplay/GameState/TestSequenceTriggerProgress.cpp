@@ -78,7 +78,7 @@ namespace
             tickFrames( 1 );
         }
 
-        int32 getSeenFlag() const { return _pSession->getFlags().getFlag( hashed_string( "town.arrivalSeen" ) ); }
+        int32 getSeenFlag() const { return _pSession->getFlags().getFlag( sw::test::declareTestFlag( "town.arrivalSeen" ) ); }
     };
 } // namespace
 

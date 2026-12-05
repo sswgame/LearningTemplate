@@ -222,7 +222,7 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     SW_EXPECT_EQUAL( string( "no" ), runner.getCurrentText() );
 
     GameFlags flags;
-    flags.setFlag( "hasKey" );
+    flags.setFlag( sw::test::declareTestFlag( "hasKey" ) );
     runner.setFlags( &flags );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_EQUAL( string( "yes" ), runner.getCurrentText() );
@@ -274,16 +274,16 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     DialogueProbe           probe;
     probe.attach( runner );
     GameFlags flags;
-    flags.setFlag( "gone" );
+    flags.setFlag( sw::test::declareTestFlag( "gone" ) );
     runner.setFlags( &flags );
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 
     SW_EXPECT_EQUAL( size_t( 5 ), probe._listEvent.size() );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "plain" ) );
-    SW_EXPECT_EQUAL( 5, flags.getFlag( "count" ) );
-    SW_EXPECT_FALSE( flags.hasFlag( "gone" ) );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "odd" ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "plain" ) ) );
+    SW_EXPECT_EQUAL( 5, flags.getFlag( sw::test::declareTestFlag( "count" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "gone" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "odd" ) ) );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
 
     for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action", "flag.set(dialogueNeverDeclared)" } )

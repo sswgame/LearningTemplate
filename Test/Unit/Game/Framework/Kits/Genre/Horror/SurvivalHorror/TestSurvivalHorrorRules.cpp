@@ -438,7 +438,7 @@ SW_TEST_CASE( SurvivalHorrorTest, LockConditionGatesKey )
     SW_REQUIRE_TRUE( pLock != nullptr );
     GameFlags flags;
     SW_EXPECT_FALSE( pLock->isConditionMet( flags ) );
-    flags.setFlag( "powerOn", 1 );
+    flags.setFlag( sw::test::declareTestFlag( "powerOn" ), 1 );
     SW_EXPECT_TRUE( pLock->isConditionMet( flags ) );
 }
 
@@ -862,7 +862,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
     (void)give( "keyRed" );
     SW_EXPECT_TRUE( _session.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "keyRed" ) );
-    SW_EXPECT_TRUE( _flags.hasFlag( "redOpen" ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "redOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DoorUnlocked ) );
     SW_EXPECT_TRUE( _session.useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 
@@ -885,7 +885,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed 
 {
     GameFlags             otherFlags;
     SurvivalHorrorSession session;
-    _flags.setFlag( "redOpen", 1 );
+    _flags.setFlag( sw::test::declareTestFlag( "redOpen" ), 1 );
     SW_REQUIRE_TRUE( session.initialize( _catalog, _graph, "hall", otherFlags, _grid, _box ) );
     SW_EXPECT_FALSE( session.tryMoveTo( "cellar" ) );
 }
@@ -901,7 +901,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
     SW_EXPECT_TRUE( _session.enterDialCode( "safe", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
     SW_EXPECT_TRUE( _session.enterDialCode( "safe", vector<int32>{} ) == SurvivalHorrorPuzzleResult::LockedOut );
     SW_EXPECT_TRUE( _session.enterDialCode( "safe", listRight ) == SurvivalHorrorPuzzleResult::LockedOut );
-    SW_EXPECT_FALSE( _flags.hasFlag( "safeOpen" ) );
+    SW_EXPECT_FALSE( _flags.hasFlag( sw::test::declareTestFlag( "safeOpen" ) ) );
 
     const vector<int32> listFreeRight{ 1 };
     for ( int32 attempt = 0; attempt < 5; ++attempt )
@@ -909,7 +909,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
         SW_EXPECT_TRUE( _session.enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::Wrong );
     }
     SW_EXPECT_TRUE( _session.enterDialCode( "free", listFreeRight ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( "freeOpen" ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "freeOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::PuzzleSolved ) );
     SW_EXPECT_TRUE( _session.enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
@@ -928,7 +928,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Wrong ); // 처음부터이다
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( "bellsDone" ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "bellsDone" ) ) );
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
@@ -988,7 +988,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
 
     SW_REQUIRE_TRUE( _session.linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( "solved" ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "solved" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionSolved ) );
     SW_EXPECT_TRUE( _session.submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }

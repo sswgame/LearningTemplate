@@ -14,6 +14,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
@@ -98,16 +99,27 @@ namespace sw
                 dialogue.setFlags( &flags );
                 (void)dialogue.startDialogue(); // 결과는 플래그로 본다
 
+                const optional<FlagName> alarmFlag  = FlagRegistry::find( "alarm" );
+                const optional<FlagName> visitFlag  = FlagRegistry::find( "visits" );
+                const optional<FlagName> reportFlag = FlagRegistry::find( "reported" );
+                if ( alarmFlag.has_value() == false || visitFlag.has_value() == false || reportFlag.has_value() == false )
+                    return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack data/flags.xml)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( "alarm" ), flags.getFlag( "visits" ), flags.getFlag( "reported" ) );
+                replyBuilder.appendFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( *alarmFlag ), flags.getFlag( *visitFlag ), flags.getFlag( *reportFlag ) );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다(없으면 0). */
+            /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다. 선언되지 않은 플래그면 읽지 못한다. */
             [[nodiscard]] static bool readFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
-                outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( hashed_string( query._key ) ) ) : 0.0 );
+                const optional<FlagName>               flag    = FlagRegistry::find( query._key );
+                if ( flag.has_value() == false )
+                {
+                    outValue.setText( "the key is not a declared flag (<pack>/data/flags.xml)" );
+                    return false;
+                }
+                outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( *flag ) ) : 0.0 );
                 return true;
             }
         };

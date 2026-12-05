@@ -11,7 +11,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/String/Name/TagID.h"
-#include "Core/String/Name/TagRegistry.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Dev/Engine/Reflection/PropertyNameSource.h"
@@ -28,6 +27,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
@@ -430,24 +430,15 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 태그: Enter 로 확정하는 글 입력란입니다. 빈 글은 빈 태그입니다. */
+        /**
+         * @brief 태그는 여기서 고치지 않고 이름만 보인다. 속성 칸은 `DeclaredNamePropertyDrawer`, CallInEditor 인자는 `drawMethodArgumentSlot` 이 선언 표 콤보(`DeclaredNameCombo`)로 고른다.
+         * @details 글로 치는 길을 두면 표에 없는 이름을 넣어 볼 수 있다. 콤보는 상태(목록 · 검색 글)가 있어 상태 없는 이 위젯 표에 두지 않는다.
+         */
         template <typename T>
-        bool drawTagWidget( EditorWidgetID id, T& value )
+        bool drawTagWidget( EditorWidgetID /*id*/, T& value )
         {
-            string textBuffer{ value.isValid() ? value.getString() : "" };
-            if ( EditorWidgets::inputText( id, textBuffer, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
-                return false;
-            if ( textBuffer.empty() )
-            {
-                value = TagID{};
-                return true;
-            }
-            // 선언되지 않은 이름은 값을 바꾸지 않는다 — 까닭은 로그(`TagRegistry.Undeclared`)가 남긴다.
-            const expected<TagID> tag = TagRegistry::resolve( textBuffer, "property grid" );
-            if ( tag.has_value() == false )
-                return false;
-            value = *tag;
-            return true;
+            ImGui::TextUnformatted( value.isValid() ? value.getString() : "(none)" );
+            return false;
         }
 
         /**
@@ -1143,12 +1134,22 @@ namespace sw::editor
     }
 
     bool PropertyDrawerSubsystem::drawMethodArgumentSlot( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
-                                                          vector<PropertyGridComponentChoice>& inoutListChoice )
+                                                          vector<PropertyGridComponentChoice>& inoutListChoice, DeclaredNameCombo<TagID>& inoutTagCombo )
     {
         if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kArrDrawMethodArgument ) )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UnsupportedInUI", TextArgumentList().addText( "label", pLabel ) ).c_str() );
             return false;
+        }
+        if ( PropertyGridBuiltinValue::getBuiltin( slot._builtinIndex )._widget == PropertyGridValueWidget::Tag )
+        {
+            EditorWidgets::drawPropertyRowLabel( pLabel );
+            const TagID current = slot._value.getValue<TagID>();
+            TagID       picked{};
+            if ( inoutTagCombo.draw( "##arg", current.isValid() ? string_view( current.getString() ) : string_view{}, picked ) == false )
+                return false;
+            slot._value = TaskValue{ picked };
+            return true;
         }
         if ( parameter._handleTargetTypeName.empty() )
         {

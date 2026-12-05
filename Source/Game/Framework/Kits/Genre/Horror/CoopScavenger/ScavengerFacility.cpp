@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLWriter.h"
@@ -198,11 +199,12 @@ namespace sw
 
     void ScavengerFacility::clear()
     {
-        // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다.
-        for ( const hashed_string& flag : _listUnlockedFlag )
+        // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다(상태 칸은 표 철자를 싣는다 — 표에서 다시 찾는다).
+        for ( const hashed_string& name : _listUnlockedFlag )
         {
-            if ( _pFlags != nullptr )
-                (void)_pFlags->clearFlag( flag );
+            const optional<FlagName> flag = FlagRegistry::find( name.view() );
+            if ( _pFlags != nullptr && flag.has_value() )
+                (void)_pFlags->clearFlag( *flag );
         }
         _listUnlockedFlag.clear();
         _listGroundScrap.clear();

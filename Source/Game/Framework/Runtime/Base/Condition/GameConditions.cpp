@@ -20,10 +20,10 @@ namespace sw
         {
             static constexpr uint32 kChanceSalt = 0x5c4ed01eu; ///< 스케줄의 저장 · 재생 결과를 지키려면 바꾸지 않는다
 
-            static float64 readFlag( const GameplayContext& context, const ConditionNameArgument& args )
+            static float64 readFlag( const GameplayContext& context, const ConditionFlagArgument& args )
             {
                 const GameFlags* pFlags = context.find<GameFlagsSlot>();
-                return pFlags != nullptr ? static_cast<float64>( pFlags->getFlag( args._name ) ) : 0.0;
+                return pFlags != nullptr ? static_cast<float64>( pFlags->getFlag( args._flag ) ) : 0.0;
             }
 
             static bool hasTag( const GameplayContext& context, const ConditionTagArgument& args )
@@ -110,7 +110,7 @@ namespace sw
         return RandomMix::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
     }
 
-    SW_CONDITION( flag, ConditionNameArgument, &GameConditionsInternal::readFlag );
+    SW_CONDITION( flag, ConditionFlagArgument, &GameConditionsInternal::readFlag );
     SW_CONDITION( tag, ConditionTagArgument, &GameConditionsInternal::hasTag );
     SW_CONDITION( chance, ConditionNumberArgument, &GameConditionsInternal::rollChance );
     SW_CONDITION( bodyShape, ConditionNameListArgs, &GameConditionsInternal::hasBodyShape );

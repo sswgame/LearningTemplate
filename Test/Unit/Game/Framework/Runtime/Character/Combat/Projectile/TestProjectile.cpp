@@ -219,8 +219,8 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     ProjectileDef::runHitActions( shot._listHitAction, context );
     context._world.set<SubjectTagsSlot>( &armoredTarget );
     ProjectileDef::runHitActions( shot._listHitAction, context );
-    SW_EXPECT_EQUAL( 2, flags.getFlag( hashed_string( "burns" ) ) );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( hashed_string( "armorBurns" ) ) );
+    SW_EXPECT_EQUAL( 2, flags.getFlag( sw::test::declareTestFlag( "burns" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "armorBurns" ) ) );
 }
 
 /** @brief [ProjectileTest] 관통 수가 남으면 첫 대상을 지나 다음 대상에서 끝난다. 같은 대상은 다시 맞지 않는다 */

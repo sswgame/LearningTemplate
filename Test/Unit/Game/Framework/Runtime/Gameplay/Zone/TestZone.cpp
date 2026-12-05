@@ -90,7 +90,7 @@ namespace
             AbilitySetDef heroSet;
             heroSet._id = hashed_string( "AS_Test_Hero" );
             heroSet._listAttributeSet.push_back( attributeSet );
-            _catalog.addAbilitySet( heroSet );
+            (void)_catalog.addAbilitySet( heroSet );
         }
 
         GameObject& hero() const { return *_pHero->getOwner(); }

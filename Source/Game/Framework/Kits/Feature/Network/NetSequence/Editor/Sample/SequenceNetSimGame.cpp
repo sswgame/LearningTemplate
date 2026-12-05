@@ -139,9 +139,10 @@ namespace sw
                 {
                     const GameObject*         pSessionObject = _pWorld->getObjectManager().findGameObjectByName( hashed_string( kSessionName ) );
                     const GameStateComponent* pSession       = pSessionObject != nullptr ? pSessionObject->getComponent<GameStateComponent>() : nullptr;
-                    if ( pSession == nullptr )
+                    const optional<FlagName>  everyoneFlag   = FlagRegistry::find( SequenceNetSimGame::kEveryoneFlag );
+                    if ( pSession == nullptr || everyoneFlag.has_value() == false )
                         return false;
-                    outValue.setNumber( static_cast<float64>( pSession->getFlags().getFlag( hashed_string( SequenceNetSimGame::kEveryoneFlag ) ) ) );
+                    outValue.setNumber( static_cast<float64>( pSession->getFlags().getFlag( *everyoneFlag ) ) );
                     return true;
                 }
                 for ( int32 playerNumber = 1; playerNumber <= SequenceNetSimGame::kMaxPlayerCount; ++playerNumber )
@@ -150,10 +151,11 @@ namespace sw
                     seenKey.assignFormat( "PlayerSeen%#", playerNumber );
                     if ( key != seenKey.view() )
                         continue;
-                    const PlayerStateComponent* pState = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
-                    if ( pState == nullptr )
+                    const PlayerStateComponent* pState     = SequenceNetSimGame::findPlayerState( *_pWorld, playerNumber );
+                    const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimGame::kPlayerFlag );
+                    if ( pState == nullptr || playerFlag.has_value() == false )
                         return false;
-                    outValue.setNumber( static_cast<float64>( pState->getProgressFlags().getFlag( hashed_string( SequenceNetSimGame::kPlayerFlag ) ) ) );
+                    outValue.setNumber( static_cast<float64>( pState->getProgressFlags().getFlag( *playerFlag ) ) );
                     return true;
                 }
                 return false;

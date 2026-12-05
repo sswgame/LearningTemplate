@@ -34,26 +34,30 @@ namespace
 /** @brief [GameFlagsTest] 값 0 은 없는 것이다. 리비전은 값이 실제로 바뀔 때만 오른다. 더하기는 int32 범위에서 멈춘다 */
 SW_TEST_CASE( GameFlagsTest, ValuesAndRevision )
 {
+    const FlagName door  = test::declareTestFlag( "door" );
+    const FlagName big   = test::declareTestFlag( "big" );
+    const FlagName small = test::declareTestFlag( "small" );
+
     GameFlags flags;
-    flags.setFlag( "door" );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( "door" ) );
+    flags.setFlag( door );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( door ) );
     const uint32 revision = flags.getRevision();
-    flags.setFlag( "door", 1 );
+    flags.setFlag( door, 1 );
     SW_EXPECT_EQUAL( revision, flags.getRevision() );
 
-    SW_EXPECT_EQUAL( 4, flags.addFlag( "door", 3 ) );
-    SW_EXPECT_EQUAL( 0, flags.addFlag( "door", -4 ) );
-    SW_EXPECT_FALSE( flags.hasFlag( "door" ) );
+    SW_EXPECT_EQUAL( 4, flags.addFlag( door, 3 ) );
+    SW_EXPECT_EQUAL( 0, flags.addFlag( door, -4 ) );
+    SW_EXPECT_FALSE( flags.hasFlag( door ) );
     SW_EXPECT_EQUAL( size_t( 0 ), flags.getCount() );
-    SW_EXPECT_FALSE( flags.clearFlag( "door" ) );
+    SW_EXPECT_FALSE( flags.clearFlag( door ) );
 
-    flags.setFlag( hashed_string{}, 5 ); // 이름 없는 값은 받지 않는다
+    flags.setFlag( FlagName{}, 5 ); // 이름 없는 값은 받지 않는다
     SW_EXPECT_EQUAL( size_t( 0 ), flags.getCount() );
 
-    flags.setFlag( "big", std::numeric_limits<int32>::max() );
-    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), flags.addFlag( "big", 10 ) );
-    flags.setFlag( "small", std::numeric_limits<int32>::min() );
-    SW_EXPECT_EQUAL( std::numeric_limits<int32>::min(), flags.addFlag( "small", -10 ) );
+    flags.setFlag( big, std::numeric_limits<int32>::max() );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), flags.addFlag( big, 10 ) );
+    flags.setFlag( small, std::numeric_limits<int32>::min() );
+    SW_EXPECT_EQUAL( std::numeric_limits<int32>::min(), flags.addFlag( small, -10 ) );
 
     flags.clear();
     SW_EXPECT_EQUAL( size_t( 0 ), flags.getCount() );
@@ -63,10 +67,10 @@ SW_TEST_CASE( GameFlagsTest, ValuesAndRevision )
 SW_TEST_CASE( GameFlagsTest, ConditionGrammar )
 {
     GameFlags flags;
-    flags.setFlag( "hasKey" );
-    flags.setFlag( "count", 3 );
-    flags.setFlag( "goal", 3 );
-    flags.setFlag( "ns:name.part_1", -2 );
+    flags.setFlag( test::declareTestFlag( "hasKey" ) );
+    flags.setFlag( test::declareTestFlag( "count" ), 3 );
+    flags.setFlag( test::declareTestFlag( "goal" ), 3 );
+    flags.setFlag( test::declareTestFlag( "ns:name.part_1" ), -2 );
 
     SW_EXPECT_TRUE( XTestUtil::check( flags, "" ) );
     SW_EXPECT_TRUE( XTestUtil::check( flags, " \t\r\n" ) );
@@ -104,14 +108,14 @@ SW_TEST_CASE( GameFlagsTest, InvalidConditionsFailToCompile )
     }
 }
 
-/** @brief [GameFlagsTest] 게임 플래그 이름 표는 그냥 이름도 `flag( … )` 호출도 선언된 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류다 */
+/** @brief [GameFlagsTest] 그냥 이름도 `flag( … )` 호출도 선언된 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류다. 호출의 인자는 칸 형식(`FlagName`)이 대조하므로 이름 표 없는 식(`none`)도 같다 */
 SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
 {
     GameFlags flags;
-    flags.setFlag( "hasKey" );
-    flags.setFlag( "other" );
+    flags.setFlag( test::declareTestFlag( "hasKey" ) );
 
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
     SW_EXPECT_FALSE( XTestUtil::check( flags, "!hasKye" ) ); // 오타를 0 으로 읽으면 참이 된다
     SW_EXPECT_FALSE( XTestUtil::check( flags, "other" ) );
     SW_EXPECT_FALSE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
@@ -120,7 +124,8 @@ SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
 
     ConditionExpr expr;
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "hasKey", expr, ConditionNameResolver::none() ).has_value() );
-    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "flag(other)", expr, ConditionNameResolver::none() ).has_value() ); // 게임 플래그 이름 표를 받지 않은 식(엔진 층)은 대조하지 않는다
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "flag(hasKey)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "flag(other)", expr, ConditionNameResolver::none() ).has_value() );
 }
 
 /** @brief [GameFlagsTest] `tag( … )` 의 인자는 태그 등록 표에 선언된 태그다. 오타는 빈 태그(늘 거짓)가 아니라 컴파일 오류다 — 선언 칸이 없는 실행기(`none`)도 같다 */
@@ -149,12 +154,17 @@ SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */
 SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
 {
+    const FlagName alpha = test::declareTestFlag( "alpha" );
+    const FlagName beta  = test::declareTestFlag( "beta" );
+    const FlagName stale = test::declareTestFlag( "stale" );
+    const FlagName kept  = test::declareTestFlag( "kept" );
+
     GameFlags first;
-    first.setFlag( "beta", 2 );
-    first.setFlag( "alpha", 1 );
+    first.setFlag( beta, 2 );
+    first.setFlag( alpha, 1 );
     GameFlags second;
-    second.setFlag( "alpha", 1 );
-    second.setFlag( "beta", 2 );
+    second.setFlag( alpha, 1 );
+    second.setFlag( beta, 2 );
 
     vector<GameFlagEntry> listEntry;
     first.fillEntries( listEntry );
@@ -172,15 +182,15 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
     }
 
     GameFlags restored;
-    restored.setFlag( "stale" );
+    restored.setFlag( stale );
     Archive reading( firstBytes.getData(), firstBytes.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( 2, restored.getFlag( "beta" ) );
-    SW_EXPECT_FALSE( restored.hasFlag( "stale" ) );
+    SW_EXPECT_EQUAL( 2, restored.getFlag( beta ) );
+    SW_EXPECT_FALSE( restored.hasFlag( stale ) );
 
     Archive truncated( firstBytes.getData(), firstBytes.getSize() - 1 );
     SW_EXPECT_FALSE( restored.readState( truncated ) );
-    SW_EXPECT_EQUAL( 2, restored.getFlag( "beta" ) );
+    SW_EXPECT_EQUAL( 2, restored.getFlag( beta ) );
 
     restored.restoreEntries( {
         GameFlagEntry{         "kept", 7},
@@ -188,5 +198,5 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
         GameFlagEntry{hashed_string{}, 5}
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
-    SW_EXPECT_EQUAL( 7, restored.getFlag( "kept" ) );
+    SW_EXPECT_EQUAL( 7, restored.getFlag( kept ) );
 }

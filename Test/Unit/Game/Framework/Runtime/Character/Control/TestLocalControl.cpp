@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 // LocalControlTest — "로컬이 조종하는 폰"(ControlSystem::isLocallyControlled) · 서버의 소유 연결(PawnComponent::findInputConnection) 정본 창구와
 // 플레이어 상태(PlayerStateComponent — 조종자 오브젝트의 진행 플래그, 폰에서 찾기 · 상태 저장 왕복)를 본다(nogpu, 헤드리스).
@@ -80,12 +81,12 @@ SW_TEST_CASE( LocalControlTest, PlayerStateIsFoundFromThePawnAndRoundTripsItsFla
     SW_REQUIRE_TRUE( pFound == pController );
     SW_EXPECT_TRUE( pFound->getComponent<PlayerStateComponent>() == pState );
 
-    pState->getProgressFlags().setFlag( hashed_string( "town.arrivalSeen" ) );
+    pState->getProgressFlags().setFlag( sw::test::declareTestFlag( "town.arrivalSeen" ) );
     Archive written;
     pState->writeState( written );
 
     PlayerStateComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<PlayerStateComponent>();
     Archive               reader( written.getData(), written.getSize() );
     SW_EXPECT_TRUE( pRestored->readState( reader ) );
-    SW_EXPECT_EQUAL( 1, pRestored->getProgressFlags().getFlag( hashed_string( "town.arrivalSeen" ) ) );
+    SW_EXPECT_EQUAL( 1, pRestored->getProgressFlags().getFlag( sw::test::declareTestFlag( "town.arrivalSeen" ) ) );
 }
