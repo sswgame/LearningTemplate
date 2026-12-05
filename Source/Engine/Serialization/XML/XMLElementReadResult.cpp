@@ -4,6 +4,8 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Serialization/XML/XMLDocument.h"
+
 namespace sw
 {
     void XMLElementReadResult::reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node )

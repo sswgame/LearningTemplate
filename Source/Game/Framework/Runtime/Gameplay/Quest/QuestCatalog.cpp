@@ -49,13 +49,13 @@ namespace sw
         return VectorUtil::findBy<&QuestStage::_id>( _listStage, stageID );
     }
 
-    CatalogReadResult QuestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult QuestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<QuestCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&QuestCatalog::loadQuest>( "Quest" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -119,8 +119,7 @@ namespace sw
             context.addError( "QuestCatalog.QuestInvalidFieldsSkipped", "quest '%#' has invalid fields - skipped", pID );
             return false;
         }
-        (void)add( quest );
-        return true;
+        return GameDataXML::addUnique( quest, context, *this );
     }
 } // namespace sw
 

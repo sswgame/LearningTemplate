@@ -71,14 +71,14 @@ namespace sw
         return nullptr;
     }
 
-    CatalogReadResult StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<StatCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&StatCatalog::loadStat>( "Stat" ),
             Element::of<&StatCatalog::loadAchievement>( "Achievement" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 

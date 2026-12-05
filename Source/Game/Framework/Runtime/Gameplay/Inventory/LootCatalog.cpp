@@ -59,13 +59,13 @@ namespace sw
 
 namespace sw
 {
-    CatalogReadResult LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<LootCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&LootCatalog::loadTable>( "Table" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         for ( const LootTableDef& table : getAll() )
         {
             for ( const LootEntry& entry : table._listEntry )
@@ -101,8 +101,7 @@ namespace sw
         { return readLootEntry( child, context, outEntry ); };
         (void)GameDataXML::readChildrenInto( node, "Entry", table._listEntry, readEntry );   // 틀린 줄은 읽기가 오류를 남기고 그 줄만 빠진다(테이블은 선다)
         (void)GameDataXML::readChildrenInto( node, "Always", table._listAlways, readEntry ); // 위와 같다
-        add( table );
-        return true;
+        return GameDataXML::addUnique( table, context, *this );
     }
 
     bool LootCatalog::roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const

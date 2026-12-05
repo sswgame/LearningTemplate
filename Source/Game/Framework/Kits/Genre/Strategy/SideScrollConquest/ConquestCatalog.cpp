@@ -79,7 +79,7 @@ namespace sw
     {
     }
 
-    CatalogReadResult ConquestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ConquestCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<ConquestCatalog>;
@@ -90,7 +90,7 @@ namespace sw
             Element::of<&ConquestCatalog::loadBuilding>( "Building" ),
             Element::of<&ConquestCatalog::loadSite>( "Site" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다(반격 병종 `waveUnit` 포함) — 쿠커도 같은 표로 본다.
         return result;

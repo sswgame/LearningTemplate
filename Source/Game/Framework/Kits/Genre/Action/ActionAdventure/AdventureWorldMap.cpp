@@ -44,8 +44,7 @@ namespace sw
             context.addError( "AdventureWorldMap.DuplicateLandmark", "landmark id '%#' is used twice", landmark._id.c_str() );
             return false;
         }
-        (void)_catalog.add( landmark );
-        return true;
+        return GameDataXML::addUnique( landmark, context, _catalog );
     }
 
     bool AdventureWorldMap::loadTower( const XMLNode& node, ValidationContext& context )
@@ -58,12 +57,12 @@ namespace sw
         return loadLandmark( node, AdventureLandmarkKind::Shrine, context );
     }
 
-    CatalogReadResult AdventureWorldMap::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult AdventureWorldMap::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<AdventureWorldRootDef>( context );
         if ( bRootDefRead == false )
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         _catalog.clear();
         _orbsPerExchange = rootDef._orbsPerExchange;
         // 카탈로그 순서가 저장 번호이므로 탑을 먼저 다 읽고 사당을 읽는다.
@@ -72,7 +71,7 @@ namespace sw
             Element::of<&AdventureWorldMap::loadTower>( "Tower" ),
             Element::of<&AdventureWorldMap::loadShrine>( "Shrine" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         resetState();
         return result;
     }

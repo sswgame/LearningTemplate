@@ -102,7 +102,7 @@ namespace sw
             Element::of<&GimmickDef::loadNode>( "Node" ).uncounted(),
             Element::of<&GimmickDef::loadWire>( "Wire" ).uncounted(),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bRoot;
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )

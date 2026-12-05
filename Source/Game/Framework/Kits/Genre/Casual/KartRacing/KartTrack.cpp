@@ -312,14 +312,14 @@ namespace sw
     // 카탈로그
     // ------------------------------------------------------------------------------
 
-    CatalogReadResult KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult KartTrackCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 트랙을 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<KartTrackCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&KartTrackCatalog::loadTrack>( "Track" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -375,9 +375,7 @@ namespace sw
             context.addError( "KartTrack.TrackNeedsMorePoint", "track '%#' needs 3 or more <Point>", def._id.c_str() );
             bValid = false;
         }
-        if ( bValid )
-            add( def );
-        return bValid;
+        return bValid && GameDataXML::addUnique( def, context, *this );
     }
 } // namespace sw
 

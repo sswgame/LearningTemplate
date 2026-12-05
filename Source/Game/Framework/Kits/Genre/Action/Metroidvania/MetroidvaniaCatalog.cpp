@@ -95,11 +95,11 @@ namespace sw
         return true;
     }
 
-    CatalogReadResult MetroidvaniaCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult MetroidvaniaCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         if ( loadRules( root.getRawNode(), context ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Parry)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         // 줍는 것이 능력을 가리킨다. 연결은 참조 표가 보고, 읽기는 표의 순서다.
         using Element                          = XMLCatalogElement<MetroidvaniaCatalog>;
         static constexpr Element kArrElement[] = {
@@ -114,7 +114,7 @@ namespace sw
             Element::of<&MetroidvaniaCatalog::loadPickup>( "Pickup" ),
             Element::of<&MetroidvaniaCatalog::loadEnemy>( "Enemy" ),
         };
-        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
 
     bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
@@ -133,8 +133,7 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        (void)_abilityCatalog.add( ability );
-        return true;
+        return GameDataXML::addUnique( ability, context, _abilityCatalog );
     }
 
     bool MetroidvaniaCatalog::loadPickup( const XMLNode& node, ValidationContext& context )
@@ -143,8 +142,7 @@ namespace sw
         auto [pickup, bPickupRead] = XMLFields::readProperties<MetroidvaniaPickupDef>( node, context );
         if ( bPickupRead == false )
             return false;
-        (void)_pickupCatalog.add( pickup );
-        return true;
+        return GameDataXML::addUnique( pickup, context, _pickupCatalog );
     }
 
     bool MetroidvaniaCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
@@ -157,8 +155,7 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        (void)_enemyCatalog.add( enemy );
-        return true;
+        return GameDataXML::addUnique( enemy, context, _enemyCatalog );
     }
 } // namespace sw
 

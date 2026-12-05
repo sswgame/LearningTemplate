@@ -42,7 +42,7 @@ namespace sw
     {
     }
 
-    void KartItemCatalog::addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry )
+    expected<int32> KartItemCatalog::addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry )
     {
         KartRankTable rank;
         rank._fromPlace = MathUtil::max( 1, MathUtil::min( fromPlace, toPlace ) );
@@ -52,20 +52,18 @@ namespace sw
         rank._tableID = hashed_string( tableName.c_str() );
 
         LootTableDef table;
-        table._id        = rank._tableID;
-        table._listEntry = listEntry;
-        _lootCatalog.add( table );
+        table._id                   = rank._tableID;
+        table._listEntry            = listEntry;
+        const expected<int32> added = _lootCatalog.tryAdd( table );
+        if ( added.has_value() == false )
+            return added; // 같은 순위 구간을 두 번 적었다. 앞 표를 지킨다
         for ( const LootEntry& entry : listEntry )
         {
             if ( VectorUtil::contains( _listItemID, entry._itemID ) == false )
                 _listItemID.push_back( entry._itemID );
         }
-        for ( KartRankTable& existing : _listRankTable )
-        {
-            if ( existing._tableID == rank._tableID )
-                return;
-        }
-        _listRankTable.push_back( rank );
+        _listRankTable.push_back( rank ); // 표 id 가 처음이라 같은 구간 줄이 아직 없다
+        return added;
     }
 
     const KartRankTable* KartItemCatalog::findRankTable( int32 place, int32 racerCount ) const
@@ -115,7 +113,7 @@ namespace sw
         return pRank != nullptr ? _lootCatalog.computeDropChance( pRank->_tableID, itemID ) : 0.0f;
     }
 
-    CatalogReadResult KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<KartItemsRootDef>( context );
@@ -125,7 +123,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&KartItemCatalog::loadRankTable>( "RankTable" ),
         };
-        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
     }
 
     bool KartItemCatalog::loadRankTable( const XMLNode& node, ValidationContext& context )
@@ -150,9 +148,7 @@ namespace sw
             context.addError( "KartItems.RankTableNeedsEntryChildren", "<RankTable from=\"%#\"> needs <Entry> children", range._fromPlace );
             bValid = false;
         }
-        if ( bValid )
-            addRankTable( range._fromPlace, range._toPlace, listEntry );
-        return bValid;
+        return bValid && GameDataXML::isAdded( addRankTable( range._fromPlace, range._toPlace, listEntry ), context );
     }
 } // namespace sw
 

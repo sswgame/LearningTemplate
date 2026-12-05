@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -233,10 +234,10 @@ namespace sw
 
         CreatureLifeCatalog();
 
-        void addHabitat( const HabitatDef& habitat );
-        void addSpecies( const CreatureSpeciesDef& species ) { (void)_speciesCatalog.add( species ); }
-        void addAbility( const CreatureAbilityDef& ability ) { (void)_abilityCatalog.add( ability ); }
-        void setAppeal( const TownAppealDef& appeal ) { _appeal = appeal; }
+        [[nodiscard]] expected<int32> addHabitat( const HabitatDef& habitat );
+        [[nodiscard]] expected<int32> addSpecies( const CreatureSpeciesDef& species ) { return _speciesCatalog.tryAdd( species ); }
+        [[nodiscard]] expected<int32> addAbility( const CreatureAbilityDef& ability ) { return _abilityCatalog.tryAdd( ability ); }
+        void                          setAppeal( const TownAppealDef& appeal ) { _appeal = appeal; }
 
         const HabitatDef*                 findHabitat( const hashed_string& id ) const { return _habitatCatalog.find( id ); }
         const CreatureSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
@@ -251,7 +252,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "CreatureLifeCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Habitat>` 하나를 스키마와 패턴으로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadHabitat( const XMLNode& node, ValidationContext& context );
         /** @brief `<Ability>` 와 그 `<Rule>` 을 읽습니다. 규칙 하나라도 틀리면 능력 전체를 넣지 않고 false 입니다. */

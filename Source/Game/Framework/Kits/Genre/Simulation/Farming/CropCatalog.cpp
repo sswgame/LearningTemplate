@@ -55,10 +55,12 @@ namespace sw
     {
     }
 
-    void CropCatalog::addCrop( const CropDef& crop )
+    expected<int32> CropCatalog::addCrop( const CropDef& crop )
     {
-        if ( _catalog.add( crop ) >= 0 )
+        const expected<int32> added = _catalog.tryAdd( crop );
+        if ( added.has_value() )
             rebuildItemIndex();
+        return added;
     }
 
     const CropDef* CropCatalog::findCropBySeed( const hashed_string& seedItem ) const
@@ -93,7 +95,7 @@ namespace sw
         }
     }
 
-    CatalogReadResult CropCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult CropCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         _listKnownSeason.clear();
@@ -107,7 +109,7 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&CropCatalog::loadCrop>( "Crop" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         rebuildItemIndex(); // 인덱스는 한 번에 만들고, 작물마다 다시 만들지 않는다
         return result;
     }
@@ -133,9 +135,7 @@ namespace sw
         }
         if ( crop._regrowDays > crop._growthDays )
             context.addWarning( "CropCatalog.CropRegrowsSlowerFirst", "crop '%#' regrows slower (%#) than it first grows (%#)", crop._id.c_str(), crop._regrowDays, crop._growthDays );
-        if ( bValid )
-            (void)_catalog.add( crop ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
-        return bValid;
+        return bValid && GameDataXML::addUnique( crop, context, _catalog );
     }
 
     void CropCatalog::fillItemCatalog( ItemCatalog& inoutItems, int32 maxStack ) const
@@ -149,7 +149,7 @@ namespace sw
                 ItemDef item;
                 item._id       = itemID;
                 item._maxStack = maxStack;
-                inoutItems.add( item );
+                (void)inoutItems.tryAdd( item ); // 빈 id · 있는 id 는 위에서 걸렀다
             }
         }
     }

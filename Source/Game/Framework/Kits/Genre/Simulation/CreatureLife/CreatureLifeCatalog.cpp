@@ -152,17 +152,16 @@ namespace sw
     {
     }
 
-    void CreatureLifeCatalog::addHabitat( const HabitatDef& habitat )
+    expected<int32> CreatureLifeCatalog::addHabitat( const HabitatDef& habitat )
     {
         const int32 cellCount         = habitat._topology.getCellCount();
         const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._listCell.size() ) != cellCount;
         if ( bMalformedHabitat )
-        {
-            SW_LOG_WARNING_ID( "CreatureLifeCatalog.HabitatMalformedPatternSkipped", "habitat '%#' has a malformed pattern - skipped", habitat._id.c_str() );
-            return;
-        }
-        if ( _habitatCatalog.add( habitat ) >= 0 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
+        const expected<int32> added = _habitatCatalog.tryAdd( habitat );
+        if ( added.has_value() )
             rebuildHabitatOrder();
+        return added;
     }
 
     void CreatureLifeCatalog::rebuildHabitatOrder()
@@ -178,7 +177,7 @@ namespace sw
         } );
     }
 
-    CatalogReadResult CreatureLifeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult CreatureLifeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 종은 능력 · 서식지를 가리키므로 표의 순서대로 읽고, 가리키는 id 는 모두 읽은 뒤 확인한다.
@@ -190,7 +189,7 @@ namespace sw
             Element::of<&CreatureLifeCatalog::loadSpecies>( "Species" ),
             Element::of<&CreatureLifeCatalog::loadAppeal>( "Appeal" ).uncounted(), // 틀리면 앞의 단계를 그대로 둔다
         };
-        const CatalogReadResult result = CatalogReadResult::readInTableOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         rebuildHabitatOrder();
         return result;
     }
@@ -199,9 +198,7 @@ namespace sw
     {
         auto [habitat, bValid] = XMLFields::readProperties<HabitatDef>( node, context );
         bValid                 = bValid && CreatureLifeCatalogInternal::parsePattern( node, context, habitat._id.c_str(), habitat );
-        if ( bValid )
-            (void)_habitatCatalog.add( habitat ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
-        return bValid;
+        return bValid && GameDataXML::addUnique( habitat, context, _habitatCatalog );
     }
 
     bool CreatureLifeCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
@@ -230,9 +227,7 @@ namespace sw
             context.addError( "CreatureLifeCatalog.AbilityNoRuleSkipped", "ability '%#' has no <Rule> - skipped", ability._id.c_str() );
             bValid = false;
         }
-        if ( bValid )
-            (void)_abilityCatalog.add( ability );
-        return bValid;
+        return bValid && GameDataXML::addUnique( ability, context, _abilityCatalog );
     }
 
     bool CreatureLifeCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
@@ -244,9 +239,7 @@ namespace sw
             context.addError( "CreatureLifeCatalog.SpeciesLikesNoHabitat", "species '%#' likes no habitat - it would never come", species._id.c_str() );
             bValid = false;
         }
-        if ( bValid )
-            (void)_speciesCatalog.add( species );
-        return bValid;
+        return bValid && GameDataXML::addUnique( species, context, _speciesCatalog );
     }
 
     bool CreatureLifeCatalog::loadRules( const XMLNode& node, ValidationContext& context )

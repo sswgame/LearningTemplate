@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulation.h"
@@ -26,7 +27,7 @@
 
 namespace sw
 {
-    class CatalogReadResult;
+    class XMLElementReadResult;
     class ValidationContext;
     class CoasterLayoutCatalog;
     struct CoasterLayoutDef;
@@ -194,11 +195,11 @@ namespace sw
          * @brief 에셋 경로의 `<ParkLayout>` 을 읽습니다. 같은 팩의 코스터 카탈로그를 공유 캐시에서 먼저 받습니다. 놀이기구가 하나도 없으면 false 입니다.
          * @details 종류의 로더(공유 캐시)만 부른다. 코스터 파일 이름을 다시 적지 않는다 — 같은 팩의 코스터 종류 파일이다(`GamePackDataUtil::tryMakeSiblingKindPath`).
          */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        CatalogReadResult  loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
-        [[nodiscard]] bool loadFlatRide( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
-        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool   loadFromAsset( const AssetID& assetID );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool   loadFlatRide( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool   loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
+        [[nodiscard]] bool   loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         ThemeParkRules                       _rules;

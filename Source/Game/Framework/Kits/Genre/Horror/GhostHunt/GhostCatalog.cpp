@@ -25,7 +25,7 @@ namespace sw
     {
     }
 
-    CatalogReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<GhostHuntRootDef>( context );
@@ -41,7 +41,7 @@ namespace sw
             Element::of<&GhostCatalog::loadFurniture>( "Furniture" ),
             Element::of<&GhostCatalog::_booCatalog>( "Boo" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 

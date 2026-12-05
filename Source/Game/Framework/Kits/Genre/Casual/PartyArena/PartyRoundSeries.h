@@ -18,6 +18,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -125,7 +126,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "PartySeries"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         void                         pushEvent( PartySeriesEvent::Kind kind, optional<int32> player, int32 value, int32 points );
 
     private:

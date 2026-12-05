@@ -29,6 +29,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -205,7 +206,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
         /** @brief `<MonsterCatalog>` 루트의 `<Monster>` 들을 표로 읽습니다(`XMLCatalog`). */
-        CatalogReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
         /**
          * @brief `<Monster>` 하나를 스키마(`MonsterDef` · `MonsterStatsDef` · `MonsterAIDef` · `MonsterShotDef`)로 읽습니다.

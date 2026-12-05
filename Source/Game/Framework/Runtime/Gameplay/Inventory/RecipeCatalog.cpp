@@ -114,13 +114,13 @@ namespace sw
     // RecipeCatalog
     // ------------------------------------------------------------------------------
 
-    CatalogReadResult RecipeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult RecipeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<RecipeCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&RecipeCatalog::loadRecipe>( "Recipe" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -137,8 +137,7 @@ namespace sw
             context.addError( "Crafting.RecipeInvalidFieldsSkipped", "recipe '%#' has invalid fields - skipped", pID );
             return false;
         }
-        add( recipe );
-        return true;
+        return GameDataXML::addUnique( recipe, context, *this );
     }
 
     void RecipeCatalog::findRecipesFor( const hashed_string& itemID, vector<const RecipeDef*>& outListRecipe ) const

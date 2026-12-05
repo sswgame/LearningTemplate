@@ -33,7 +33,7 @@ namespace sw
     {
     }
 
-    CatalogReadResult ActionPlatformerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ActionPlatformerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<ActionPlatformerCatalog>;
@@ -46,18 +46,18 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::_parryRules>( "Parry" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
         if ( _grading._listGrade.empty() )
         {
             context.addError( "ActionPlatformerCatalog.NeedsGradingLeastOne", "needs <Grading> with at least one <Grade id=\"..\" min=\"..\"/>" );
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
         // 몸의 움직임 규칙도 데이터에만 있다 — 게임이 C++ 기본값으로 몸을 열 길이 없다(감사 K-4).
         if ( _motorCount == 0 )
         {
             context.addError( "ActionPlatformerCatalog.MotorMissing", "needs one <Motor .../> line (every movement rule value is data)" );
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         }
         return result;
     }
@@ -119,8 +119,7 @@ namespace sw
                 return false;
             stage._respawn = std::move( respawn );
         }
-        (void)_stageCatalog.add( stage );
-        return true;
+        return GameDataXML::addUnique( stage, context, _stageCatalog );
     }
 
     bool ActionPlatformerCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
@@ -133,8 +132,7 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.ComboIdNeedsMoves", "<Combo id=\"%#\"> needs moves=\"...\" with at least one move", combo._id.c_str() );
             return false;
         }
-        (void)_comboCatalog.add( combo );
-        return true;
+        return GameDataXML::addUnique( combo, context, _comboCatalog );
     }
 
     bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
@@ -161,8 +159,7 @@ namespace sw
         // 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
         if ( bValid == false )
             return false;
-        (void)_patternCatalog.add( pattern );
-        return true;
+        return GameDataXML::addUnique( pattern, context, _patternCatalog );
     }
 } // namespace sw
 

@@ -140,7 +140,7 @@ namespace sw
         return false;
     }
 
-    CatalogReadResult ScheduleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ScheduleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         /** 원소를 읽는 쪽은 id 글을 받고 알림은 스스로 남기므로 줄 모양으로 잇는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. id 는 원소마다의 칸 구조체가 필수로 읽는다 — 여기서는 오류 문장에 쓸 글만 꺼낸다. */
         struct ScheduleElementReader
@@ -200,12 +200,12 @@ namespace sw
             Element::of<&ScheduleElementReader::loadEvent>( "Event" ).uncounted(),
         };
         _bUnknownIdleActivity = SW_FALSE;
-        ScheduleElementReader   reader{ *this, root.getSource() };
-        const CatalogReadResult result = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement );
+        ScheduleElementReader      reader{ *this, root.getSource() };
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement );
         resolveReferences( context );
         // 같은 파일의 id 연결은 참조 표가 본다(로드 실패). 코드 등록 이름(활동)은 여기서 보고 같은 정책(로드 실패)으로 맞춘다.
         const bool bActivitiesKnown = validateActivityNames( root.getRawNode(), context ) && _bUnknownIdleActivity == SW_FALSE; // 손 읽기: 표가 읽은 뒤 깊은 <Block> 의 활동 이름만 다시 본다
-        return bActivitiesKnown ? result : CatalogReadResult::makeFailed();
+        return bActivitiesKnown ? result : XMLElementReadResult::makeFailed();
     }
 
     void ScheduleCatalog::loadCalendar( const XMLNode& node, ValidationContext& context )
@@ -218,7 +218,7 @@ namespace sw
         // 위치 없는 장소를 원점에 두지 않는다 — 읽히지 않으면 오류를 알리고 장소를 더하지 않는다(그 장소를 가리키는 약속이 "unknown place" 로 걸러진다).
         auto [place, bPlaceRead] = XMLFields::readProperties<SchedulePlaceDef>( node, context );
         if ( bPlaceRead )
-            (void)_placeCatalog.add( place );
+            (void)GameDataXML::addUnique( place, context, _placeCatalog ); // 건너뛴 항목처럼 오류는 문맥에 남고 파일은 읽힌다
         else
             context.addError( "ScheduleCatalog.PlaceInvalidFieldsSkipped", "place '%#' has invalid fields - skipped", pID );
     }
@@ -231,14 +231,14 @@ namespace sw
         else if ( spot._kind.empty() )
             context.addError( "ScheduleCatalog.SpotNoKindSkipped", "spot '%#' has no kind - skipped", pID );
         else
-            (void)_spotCatalog.add( spot );
+            (void)GameDataXML::addUnique( spot, context, _spotCatalog ); // 건너뛴 항목처럼 오류는 문맥에 남고 파일은 읽힌다
     }
 
     void ScheduleCatalog::loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
         auto [interrupt, bInterruptRead] = XMLFields::readProperties<ScheduleInterruptDef>( node, context );
         if ( bInterruptRead )
-            (void)_interruptCatalog.add( interrupt );
+            (void)GameDataXML::addUnique( interrupt, context, _interruptCatalog ); // 건너뛴 항목처럼 오류는 문맥에 남고 파일은 읽힌다
         else
             context.addError( "ScheduleCatalog.InterruptInvalidFieldsSkipped", "interrupt '%#' has invalid fields - skipped", pID );
     }
@@ -257,7 +257,7 @@ namespace sw
             bValid = false;
         }
         if ( bValid )
-            (void)_appointmentCatalog.add( appointment );
+            (void)GameDataXML::addUnique( appointment, context, _appointmentCatalog ); // 건너뛴 항목처럼 오류는 문맥에 남고 파일은 읽힌다
     }
 
     void ScheduleCatalog::readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const
@@ -316,7 +316,7 @@ namespace sw
         if ( bArchetypeRead == false )
             return;
         readRoutineChildren( node, source, context, pID, archetype._listRoutine );
-        (void)_archetypeCatalog.add( archetype );
+        (void)GameDataXML::addUnique( archetype, context, _archetypeCatalog ); // 건너뛴 항목처럼 오류는 문맥에 남고 파일은 읽힌다
     }
 
     bool ScheduleCatalog::loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
@@ -337,8 +337,7 @@ namespace sw
             return false;
         }
         readRoutineChildren( node, source, context, pID, npc._listRoutine );
-        (void)_npcCatalog.add( npc );
-        return true;
+        return GameDataXML::addUnique( npc, context, _npcCatalog );
     }
 
     void ScheduleCatalog::loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
@@ -352,7 +351,7 @@ namespace sw
         }
         readBlockChildren( node, source, context, pID, false, event._listBlock );
         warnOverlappingBlocks( event._listBlock, context, pID );
-        (void)_eventCatalog.add( event );
+        (void)GameDataXML::addUnique( event, context, _eventCatalog ); // 건너뛴 항목처럼 오류는 문맥에 남고 파일은 읽힌다
     }
 
     PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const

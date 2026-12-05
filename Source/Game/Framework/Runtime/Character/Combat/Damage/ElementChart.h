@@ -14,6 +14,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -111,7 +112,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "ElementChart"; ///< 루트 원소(`XMLCatalog`)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadElement( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStatus( const XMLNode& node, ValidationContext& context );

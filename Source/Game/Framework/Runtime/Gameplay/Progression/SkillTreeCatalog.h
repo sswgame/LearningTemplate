@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -107,7 +108,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "SkillTreeCatalog"; ///< 루트 원소(`XMLCatalog`)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTree( const XMLNode& node, ValidationContext& context );
     };
 

@@ -93,7 +93,7 @@ namespace sw
         return hashed_string{};
     }
 
-    CatalogReadResult ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult ElementChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 표에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 규칙 · 상태는 선언한 속성만 가리키므로 속성을 먼저 다 읽는다.
         using Element                          = XMLCatalogElement<ElementChart>;
@@ -102,7 +102,7 @@ namespace sw
             Element::of<&ElementChart::loadRule>( "Rule" ).uncounted(),
             Element::of<&ElementChart::loadStatus>( "Status" ).uncounted(),
         };
-        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement ); // 틀린 규칙 · 상태가 하나라도 있으면 파일째 읽지 않는다
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 틀린 규칙 · 상태가 하나라도 있으면 파일째 읽지 않는다
     }
 
     bool ElementChart::loadElement( const XMLNode& node, ValidationContext& context )

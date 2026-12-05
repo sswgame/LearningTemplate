@@ -13,6 +13,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -178,8 +179,8 @@ namespace sw
 
         RestaurantCatalog();
 
-        void addDish( const DishDef& dish ) { (void)_dishCatalog.add( dish ); }
-        void addCustomerType( const CustomerTypeDef& customerType ) { (void)_customerCatalog.add( customerType ); }
+        [[nodiscard]] expected<int32> addDish( const DishDef& dish ) { return _dishCatalog.tryAdd( dish ); }
+        [[nodiscard]] expected<int32> addCustomerType( const CustomerTypeDef& customerType ) { return _customerCatalog.tryAdd( customerType ); }
 
         const DishDef*                 findDish( const hashed_string& id ) const { return _dishCatalog.find( id ); }
         const CustomerTypeDef*         findCustomerType( const hashed_string& id ) const { return _customerCatalog.find( id ); }
@@ -197,7 +198,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "RestaurantCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadArrival( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStaffCurve( const XMLNode& node, ValidationContext& context );
         /** @brief `<Dish>` 하나를 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */

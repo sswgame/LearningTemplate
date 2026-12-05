@@ -266,7 +266,7 @@ namespace sw
             Element::of<&ElementRuleCatalog::loadStimulus>( "Stimulus" ).uncounted(),
             Element::of<&ElementRuleCatalog::loadStep>( "Step" ).uncounted(),
         };
-        return CatalogReadResult::readInTableOrder( *this, root, context, kArrElement ).isClean() && bRoot;
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ).isClean() && bRoot;
     }
 
     bool ElementRuleCatalog::loadFlag( const XMLNode& node, ValidationContext& context )
@@ -346,6 +346,6 @@ namespace sw
             Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Convert>>( "Convert" ),
             Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Spread>>( "Spread" ),
         };
-        return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement ).isClean();
+        return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement, XMLSourceText{} ).isClean();
     }
 } // namespace sw

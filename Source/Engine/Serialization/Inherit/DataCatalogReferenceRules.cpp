@@ -13,7 +13,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Serialization/XML/XMLElementRow.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

@@ -68,7 +68,7 @@ namespace sw
             Element::of<&RunMapElementReader::loadFloor>( "Floor" ).uncounted(),
         };
         RunMapElementReader reader{ settings };
-        bValid = CatalogReadResult::readInDocumentOrder( reader, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean();
+        bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean();
         if ( settings._listRule.empty() )
         {
             context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node kind=\"...\"/>" );

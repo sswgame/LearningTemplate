@@ -15,7 +15,7 @@
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Serialization/XML/XMLElementRow.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/TileMap/TileSetAsset.h"

@@ -151,7 +151,7 @@ namespace sw
         return bFragmentRead && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
     }
 
-    CatalogReadResult WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<WesternCatalogRootDef>( context );
@@ -175,7 +175,7 @@ namespace sw
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
         VectorUtil::sort<SortStability::Stable>( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
         VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
@@ -228,12 +228,11 @@ namespace sw
         {
             auto [action, bActionRead] = XMLFields::readProperties<WesternHonorActionDef>( child, context );
             if ( bActionRead )
-                (void)_honorActionCatalog.add( action );
+                bValid = GameDataXML::addUnique( action, context, _honorActionCatalog ) && bValid;
             else
                 bValid = false;
         }
-        _honorReputation.add( faction );
-        return bValid;
+        return GameDataXML::addUnique( faction, context, _honorReputation ) && bValid;
     }
 } // namespace sw
 

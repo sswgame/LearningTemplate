@@ -21,7 +21,7 @@ namespace sw
 
     bool HousingPartCatalog::addPart( const HousingPartDef& part )
     {
-        return _catalog.add( part ) >= 0; // 겹친 id 는 GameCatalog 가 알리고 거절한다(앞 부품을 지킨다)
+        return _catalog.tryAdd( part ).has_value(); // 빈 id · 겹친 id 는 거절한다(앞 부품을 지킨다)
     }
 
     const HousingPartDef* HousingPartCatalog::findReplacement( const hashed_string& removedID ) const
@@ -77,17 +77,17 @@ namespace sw
         return outListProblem.size() == firstCount;
     }
 
-    CatalogReadResult HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         auto [rootDef, bRootRead] = root.readProperties<HousingPartCatalogRootDef>( context );
         if ( bRootRead == false )
-            return CatalogReadResult::makeFailed();
+            return XMLElementReadResult::makeFailed();
         _root                                  = std::move( rootDef );
         using Element                          = XMLCatalogElement<HousingPartCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&HousingPartCatalog::loadPart>( "Part" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 스냅 지점 · 판은 모든 부품을 읽은 뒤에 본다(앞 부품이 뒤 부품의 소켓 종류를 가리킬 수 있다). 이어받기(`replaces`)는 참조 표(`datacatalogreferences.xml`)가 본다. 하나라도 틀리면 파일 전체를 거절한다 — 틀린 부품을 빼고 쓰면 그 부품의 세이브가 조용히 사라진다.
         vector<string> listProblem;
         for ( const HousingPartDef& part : getParts() )
@@ -98,7 +98,7 @@ namespace sw
         {
             context.addError( "HousingPartCatalog.PartInvalid", "%#", problem );
         }
-        return listProblem.empty() ? result : CatalogReadResult::makeFailed();
+        return listProblem.empty() ? result : XMLElementReadResult::makeFailed();
     }
 
     bool HousingPartCatalog::loadPart( const XMLNode& node, ValidationContext& context )

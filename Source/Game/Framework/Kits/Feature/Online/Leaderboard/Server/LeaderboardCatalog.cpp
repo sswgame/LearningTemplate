@@ -46,7 +46,7 @@ namespace sw
 
 namespace sw
 {
-    CatalogReadResult LeaderboardCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult LeaderboardCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 정의의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값 · 모르는 열거 이름은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<LeaderboardCatalog>;
@@ -54,7 +54,7 @@ namespace sw
             Element::of<&LeaderboardCatalog::loadBoard>( "Board" ),
             Element::of<&LeaderboardCatalog::loadAchievement>( "Achievement" ),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool LeaderboardCatalog::loadBoard( const XMLNode& node, ValidationContext& context )

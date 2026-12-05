@@ -86,7 +86,7 @@ namespace sw
     {
     }
 
-    CatalogReadResult CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult CardBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 카드는 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<CardBattleCatalog>;
@@ -95,21 +95,21 @@ namespace sw
             Element::of<&CardBattleCatalog::_deckCatalog>( "Deck" ).uncounted(),
             Element::of<&CardBattleCatalog::loadEnemy>( "Enemy" ).uncounted(),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bRead]   = XMLFields::readProperties<CardBattleCardDef>( node, context, { "effects" } );
         const bool bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
-        return bRead && bEffects && add( def ) >= 0;
+        return bRead && bEffects && GameDataXML::addUnique( def, context, *this );
     }
 
     bool CardBattleCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bRead]   = XMLFields::readProperties<CardBattleEnemyDef>( node, context, { "intents" } );
         const bool bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
-        return bRead && bIntents && _enemyCatalog.add( def ) >= 0;
+        return bRead && bIntents && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 
     CardBattle::CardBattle()

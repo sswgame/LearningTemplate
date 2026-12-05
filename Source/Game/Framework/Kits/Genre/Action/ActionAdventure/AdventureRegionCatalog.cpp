@@ -84,13 +84,13 @@ namespace sw
         { return region.contains( position ); } );
     }
 
-    CatalogReadResult AdventureRegionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult AdventureRegionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<AdventureRegionCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&AdventureRegionCatalog::loadRegion>( "Region" ),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool AdventureRegionCatalog::loadRegion( const XMLNode& node, ValidationContext& context )
@@ -126,7 +126,7 @@ namespace sw
         };
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.
-        bValid = bValid && XMLElementReadResult::readChildren( reader, node, context, kArrElement ).isClean();
+        bValid = bValid && XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean();
         // 한 자리는 한 지역이다 — 겹치면 어느 지역에 들어섰는지가 표 순서에 기댄다.
         const AdventureRegionDef* pOverlap = findIf( [&region]( const AdventureRegionDef& other )
         { return region._min._x < other._max._x && other._min._x < region._max._x && region._min._y < other._max._y && other._min._y < region._max._y; } );
@@ -137,7 +137,7 @@ namespace sw
         }
         if ( bValid == false )
             context.addError( "Adventure.RegionSkipped", "invalid fields - the region is skipped" );
-        return bValid && add( region ) >= 0;
+        return bValid && GameDataXML::addUnique( region, context, *this );
     }
 } // namespace sw
 

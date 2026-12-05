@@ -15,63 +15,17 @@ namespace sw
     class ValidationContext;
     class XMLNode;
     class XMLCatalogRoot;
+    class XMLElementReadResult;
     struct GameDataValueRead;
     template <typename TReader, typename TValueRead>
     struct XMLElementRow;
 
     /**
-     * @class CatalogReadResult
-     * @brief 카탈로그 루트 읽기(`loadRoot`)가 돌려주는 결과입니다. 읽은 수와 틀린 원소 수를 함께 들고, 틀린 원소가 하나라도 있으면 로드 실패입니다.
-     * @details 수는 비공개다. 루트 읽기는 표 읽기(`readInDocumentOrder` · `readInTableOrder`)의 결과를 그대로 돌려주고, 표로 적을 수 없는 손 읽기만 `makeCounted` 로 두 수를 함께 싣는다.
-     *          읽은 수만 넘기면 틀린 행을 뺀 채 로드가 성공한다. 언리얼 `UDataTable` 가져오기 · 유니티 `ScriptableObject` 검증처럼 틀린 행이 있는 표는 받지 않는다.
-     *          형식은 여기, 표 줄(`XMLCatalogElement`)과 표 읽기 몸통은 `XMLCatalogElement.h` 에 둔다. 카탈로그 헤더의 `loadRoot` 선언과 테스트의 `loadFromDetachedText` 는 정의를 봐야 하는데, 몸통은 XML 헤더를 끌어온다.
-     */
-    class [[nodiscard]] SW_GAME_API CatalogReadResult
-    {
-    public:
-        /** @brief 표를 읽기 전에 멈춘 루트 읽기(루트 속성 · 필수 데이터가 틀림)의 결과입니다. 까닭은 부른 쪽이 문맥에 적는다. */
-        [[nodiscard]] static constexpr CatalogReadResult makeFailed() { return CatalogReadResult{ 0, 1 }; }
-        /** @brief 표로 적을 수 없는 손 읽기(원소 이름이 노드 종류인 재귀 트리)의 결과입니다. 읽은 수만으로는 성공을 만들 수 없게 틀린 원소 수를 함께 받는다. */
-        [[nodiscard]] static constexpr CatalogReadResult makeCounted( uint32 loadedCount, uint32 failedCount ) { return CatalogReadResult{ loadedCount, failedCount }; }
-
-        // 문서 순서는 원소끼리 서로 보지 않는 카탈로그, 표 순서는 뒤 줄이 앞 줄을 읽는 동안 찾아보는 카탈로그(줍는 것 → 능력)가 쓴다.
-        /** @brief 루트의 자식 원소를 적힌 순서대로 표로 읽습니다. 세는 원소를 하나도 읽지 못했으면 빈 파일 경고(`XMLCatalog.NoEntries`)를 적습니다. */
-        template <typename TCatalog, size_t Count>
-        [[nodiscard]] static CatalogReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
-        /** @brief 표의 줄 순서대로, 같은 줄의 원소는 적힌 순서대로 읽습니다. 파일 안의 순서와 상관없이 앞 줄이 먼저 다 읽힙니다. */
-        template <typename TCatalog, size_t Count>
-        [[nodiscard]] static CatalogReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context, const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
-
-        /** @brief 틀린 원소(읽지 못함 · 모르는 이름 · 되풀이 · 빠진 필수 원소)가 없습니다. */
-        [[nodiscard]] constexpr bool isClean() const { return _failedCount == 0; }
-        /** @brief 로드 성공입니다. 틀린 원소가 없고 세는 원소를 하나 이상 읽었습니다. */
-        [[nodiscard]] constexpr bool isLoaded() const { return isClean() && _loadedCount > 0; }
-        /** @brief 읽은 항목 수입니다. 로그에만 쓴다. 성공 판정은 `isLoaded` 다. */
-        [[nodiscard]] constexpr uint32 getLoadedCount() const { return _loadedCount; }
-        /** @brief 틀린 원소 수입니다. 로그 · 테스트에만 쓴다. */
-        [[nodiscard]] constexpr uint32 getFailedCount() const { return _failedCount; }
-
-    private:
-        constexpr CatalogReadResult( uint32 loadedCount, uint32 failedCount )
-            : _loadedCount{ loadedCount }
-            , _failedCount{ failedCount }
-        {
-        }
-
-        template <typename TCatalog, size_t Count>
-        [[nodiscard]] static CatalogReadResult finishRoot( const XMLNode& root, ValidationContext& context, uint32 loadedCount, uint32 failedCount, const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
-        /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 결과는 읽은 것이 없어 실패입니다. */
-        static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
-
-    private:
-        uint32 _loadedCount;
-        uint32 _failedCount;
-    };
-
-    /**
      * @struct XMLCatalogLoader
      * @brief `XMLCatalog` 가 부르는 문서 열기와 루트 찾기의 몸통입니다. 템플릿 밖에 두어서 카탈로그 헤더가 XML 헤더를 끌어오지 않게 합니다.
      * @details 문서 열기 · 루트 찾기 · 루트 읽기는 문맥 하나(`ValidationContext`, 출처 이름은 읽은 경로)에 적고 읽기를 끝낸 자리에서 한 번 낸다. 성공 판정은 `isLoaded` 오버로드다.
+     *          루트 표 읽기(`readInDocumentOrder` · `readInTableOrder`)는 엔진 표 읽기의 결과(`XMLElementReadResult`)를 그대로 돌려주고, 빈 파일 경고(`XMLCatalog.NoEntries`)만 더한다.
+     *          선언은 여기, 몸통은 표 줄(`XMLCatalogElement`)과 함께 `XMLCatalogElement.h` 에 둔다(몸통은 XML 헤더를 끌어온다).
      *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/datacatalogreferences.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
      *          쿠커가 팩에 담기 전에 같은 표로 같은 검사를 한다 — 에디터 · 쿠커 · 런타임이 같은 답을 낸다. 팩의 카탈로그는 이진 쿠킹본(`XMLBinary`)이라 배포 읽기는 글자 해석도 이 검사도 하지 않는다.
      *          `GameDataXML::loadFromAsset` · `loadFromDetachedText`(다른 카탈로그를 함께 받는 문맥 버전 포함)도 이 몸통을 쓴다 — 문서 열기 · 루트 찾기는 여기 하나다.
@@ -90,10 +44,30 @@ namespace sw
         /** @brief 루트 읽기를 부르고 참조 규칙을 봅니다(둘 다 돈다 — 오류를 한 번에 알린다). 둘 다 통과해야 true 입니다. */
         [[nodiscard]] static bool readAndValidate( void* pCatalog, ReadRootFunction pReadRoot, const XMLCatalogRoot& root, ValidationContext& context );
 
-        /** @brief 표로 읽은 루트의 결과를 성공 여부로 바꿉니다. 틀린 원소가 하나라도 있거나 읽은 것이 없으면 실패입니다. */
-        static constexpr bool isLoaded( const CatalogReadResult& result ) { return result.isLoaded(); }
+        // 문서 순서는 원소끼리 서로 보지 않는 카탈로그, 표 순서는 뒤 줄이 앞 줄을 읽는 동안 찾아보는 카탈로그(줍는 것 → 능력)가 쓴다.
+        /** @brief 루트의 자식 원소를 적힌 순서대로 표로 읽습니다. 세는 원소를 하나도 읽지 못했으면 빈 파일 경고(`XMLCatalog.NoEntries`)를 적습니다. */
+        template <typename TCatalog, size_t Count>
+        [[nodiscard]] static XMLElementReadResult readInDocumentOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
+                                                                       const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
+        /** @brief 표의 줄 순서대로, 같은 줄의 원소는 적힌 순서대로 읽습니다. 파일 안의 순서와 상관없이 앞 줄이 먼저 다 읽힙니다. */
+        template <typename TCatalog, size_t Count>
+        [[nodiscard]] static XMLElementReadResult readInTableOrder( TCatalog& catalog, const XMLCatalogRoot& root, ValidationContext& context,
+                                                                    const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
+
+        /**
+         * @brief 표로 읽은 루트의 결과를 성공 여부로 바꿉니다. 틀린 원소가 하나라도 있거나 읽은 것이 없으면 실패입니다.
+         * @details 결과 형식은 앞선 선언만 둔다(헤더 포함 상한). `loadRoot` 가 그 형식을 돌려주는 카탈로그 헤더가 `XMLElementReadResult.h` 를 포함한다.
+         */
+        [[nodiscard]] static bool isLoaded( const XMLElementReadResult& result );
         /** @brief 항목을 세지 않는 설정 루트 읽기(루트 속성 · 섹션 하나)의 성공 여부를 그대로 반환합니다. */
         static constexpr bool isLoaded( bool bLoaded ) { return bLoaded; }
+
+    private:
+        template <typename TCatalog, size_t Count>
+        [[nodiscard]] static XMLElementReadResult finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result,
+                                                              const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
+        /** @brief 세는 원소를 하나도 읽지 못한 파일을 @p context 에 경고로 적습니다(`XMLCatalog.NoEntries`). 결과는 읽은 것이 없어 실패입니다. */
+        static void reportNoEntries( ValidationContext& context, const utf8* pRootName );
     };
 } // namespace sw
 
@@ -103,7 +77,7 @@ namespace sw
      * @class XMLCatalog
      * @brief 카탈로그가 물려받으면 종류의 로더가 부르는 `loadFromAsset( path )` 와 공개 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다.
      * @details 카탈로그는 루트 원소 이름 `kXMLRootName` 과 루트 읽기 `loadRoot( const XMLCatalogRoot&, ValidationContext& context )` 만 두면 된다(결과는 문맥에 적는다). 루트 읽기는 원소를 손으로 고르지 않고 `XMLCatalogElement` 표로 돌린다(`XMLCatalogElement.h`).
-     *          항목을 읽는 루트 읽기는 `CatalogReadResult` 를 돌려준다. 항목을 세지 않는 설정 루트만 성공 여부(`bool`)를 돌려준다.
+     *          항목을 읽는 루트 읽기는 `XMLElementReadResult` 를 돌려준다. 항목을 세지 않는 설정 루트만 성공 여부(`bool`)를 돌려준다.
      *          둘 다 비공개로 두고 베이스를 friend 로 연다.
      *          다른 카탈로그를 함께 받는 루트 읽기(기술, 코스터 설계)는 `GameDataXML::loadFromAsset` 의 문맥 버전을 그대로 쓴다.
      *          사본을 만들지 않는다. 파일에서 읽는 길은 공유 캐시 하나다 — 그 카탈로그의 .cpp 가 캐시를 인스턴스화하고(`SW_MODULE_SHARED_ASSET_CACHE`, 헤더에 `extern template`) 쓰는 쪽은
@@ -120,7 +94,7 @@ namespace sw
      *     ...
      *     private:
      *         static constexpr const utf8* kXMLRootName = "CropCatalog";
-     *         CatalogReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+     *         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
      *     };
      * @endcode
      */

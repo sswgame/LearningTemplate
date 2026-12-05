@@ -30,7 +30,7 @@ namespace sw
         }
     }
 
-    CatalogReadResult RTSCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult RTSCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rootDef, bRootDefRead] = root.readProperties<RTSCatalogRootDef>( context );
@@ -41,7 +41,7 @@ namespace sw
             Element::of<&RTSCatalog::loadRules>( "Rules" ).required(),
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
         return result;
     }
@@ -88,9 +88,7 @@ namespace sw
         // 건물과 자원의 몸 반지름은 막는 셀(`footprint`)이 정한다 — 두 값이 어긋나지 않게 데이터에 따로 적지 않는다.
         if ( def._kind != RTSUnitKind::Unit )
             def._radius = static_cast<float32>( def._footprint ) * 0.5f;
-        if ( bValid )
-            (void)add( def ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
-        return bValid;
+        return bValid && GameDataXML::addUnique( def, context, *this );
     }
 } // namespace sw
 

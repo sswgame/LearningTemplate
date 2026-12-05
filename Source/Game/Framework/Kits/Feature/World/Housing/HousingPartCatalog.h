@@ -16,6 +16,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -151,7 +152,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "HousingPartCatalog"; ///< 루트 요소(`XMLCatalog`)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Part>` 하나와 `<Socket>` 자식을 읽습니다. 오류면 넣지 않고 false 입니다. */
         [[nodiscard]] bool loadPart( const XMLNode& node, ValidationContext& context );
 

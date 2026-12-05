@@ -21,6 +21,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -145,8 +146,8 @@ namespace sw
          * @return 설정이 `PROPERTY( Min )` 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
          */
         [[nodiscard]] bool initialize( const PartyItemSpawnRules& settings, uint32 seed );
-        /** @brief 나오는 아이템을 더합니다. 이미 있는 아이템이면 가중치를 바꿉니다. `initialize` 앞에 부릅니다. */
-        void addEntry( const hashed_string& itemID, float32 weight );
+        /** @brief 나오는 아이템을 더하고 표의 인덱스를 돌려줍니다. 이미 있는 아이템이면 가중치를 바꿉니다. 빈 id 는 오류입니다. `initialize` 앞에 부릅니다. */
+        [[nodiscard]] expected<int32> addEntry( const hashed_string& itemID, float32 weight );
 
         void update( GameSeconds frameTime );
         /** @brief @p position 에서 @p radius 안의 가장 가까운 아이템을 줍습니다. 없으면 false 를 반환합니다. */
@@ -208,7 +209,7 @@ namespace sw
         };
 
         static constexpr const utf8* kXMLRootName = "PartyItems"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadSpawn( const XMLNode& node, ValidationContext& context );
         void                         place( const SpawnEvent& spawned );
 

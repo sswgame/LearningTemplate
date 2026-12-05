@@ -22,13 +22,13 @@ namespace sw
         return listPath;
     }
 
-    CatalogReadResult RuleViewCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult RuleViewCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<RuleViewCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&RuleViewCatalog::loadView>( "View" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 
@@ -41,8 +41,7 @@ namespace sw
             context.addError( "RuleViewCatalog.ViewInvalidFieldsSkipped", "view '%#' has invalid fields - skipped", view._id.view() );
             return false;
         }
-        (void)add( view ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
-        return true;
+        return GameDataXML::addUnique( view, context, *this );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RuleViewCatalog>::acquire`). */

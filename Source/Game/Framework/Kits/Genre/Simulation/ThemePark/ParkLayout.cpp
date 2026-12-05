@@ -49,7 +49,7 @@ namespace sw
         return GameDataXML::loadFromDetachedText( *this, &ParkLayout::loadRoot, layouts, xmlText, sourceName, "ParkLayout" );
     }
 
-    CatalogReadResult ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
+    XMLElementReadResult ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
         // 형식 · 필수 · 범위는 스키마(ParkLayoutRootDef · ParkFlatRideDef · ParkCoasterDef)가 정한다. 여기에는 기본값 리터럴이 없다.
         auto [rootDef, bRoot] = root.readProperties<ParkLayoutRootDef>( context );
@@ -74,9 +74,9 @@ namespace sw
             Element::of<&ParkElementReader::loadCoaster>( "Coaster" ),
             Element::of<&ParkElementReader::loadRules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
         };
-        ParkElementReader       reader{ *this, layouts };
-        const CatalogReadResult result = CatalogReadResult::readInTableOrder( reader, root, context, kArrElement ); // 놀이기구가 하나도 없는 배치는 실패다
-        return bRoot ? result : CatalogReadResult::makeFailed();
+        ParkElementReader          reader{ *this, layouts };
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement ); // 놀이기구가 하나도 없는 배치는 실패다
+        return bRoot ? result : XMLElementReadResult::makeFailed();
     }
 
     bool ParkLayout::loadRules( const XMLNode& node, ValidationContext& context )

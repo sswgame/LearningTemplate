@@ -21,6 +21,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
@@ -53,7 +54,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "LeaderboardCatalog";
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadBoard( const XMLNode& node, ValidationContext& context );
         /** @brief `<Achievement>` 를 스키마로 읽고 `rewardAsset` 속성을 원장 자산 id 로 검증해 넣습니다. */
         [[nodiscard]] bool loadAchievement( const XMLNode& node, ValidationContext& context );

@@ -31,7 +31,7 @@ namespace sw
         return VectorUtil::findBy<&AsymmetricHorrorScoreRule::_action>( _listScoreRule, action );
     }
 
-    CatalogReadResult AsymmetricHorrorRulesCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult AsymmetricHorrorRulesCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         auto [rules, bRulesRead] = root.readProperties<AsymmetricHorrorRules>( context );
@@ -54,7 +54,7 @@ namespace sw
             Element::of<&Catalog::loadCategory>( "Category" ).uncounted(),
             Element::of<&Catalog::loadScore>( "Score" ).uncounted(),
         };
-        return CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }
 
     bool AsymmetricHorrorRulesCatalog::loadCategory( const XMLNode& node, ValidationContext& context )

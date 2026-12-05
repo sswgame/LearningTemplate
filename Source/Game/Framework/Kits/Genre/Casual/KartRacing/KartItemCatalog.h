@@ -14,6 +14,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -153,8 +154,8 @@ namespace sw
 
         KartItemCatalog();
 
-        /** @brief 순위 구간의 테이블을 추가합니다. @p listEntry 는 기반 전리품 항목(아이템과 가중치)입니다. */
-        void addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
+        /** @brief 순위 구간의 테이블을 더하고 전리품 표 인덱스를 돌려줍니다. @p listEntry 는 기반 전리품 항목(아이템과 가중치)입니다. 같은 구간을 다시 적으면 오류입니다(`AlreadyExists`). */
+        [[nodiscard]] expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
         /** @brief 테이블이 기준으로 삼는 인원을 정합니다. 0 이면 순위를 늘리지 않습니다. */
         void setReferencePlaceCount( int32 placeCount ) { _referencePlaceCount = placeCount; }
 
@@ -171,7 +172,7 @@ namespace sw
 
     private:
         static constexpr const utf8* kXMLRootName = "KartItemCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
-        CatalogReadResult            loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<RankTable from to>` 하나를 읽습니다. 빈 표는 오류이고 표를 더하지 않습니다. 아이템이 있는지는 다른 파일이라 경기를 열 때 본다. */
         [[nodiscard]] bool loadRankTable( const XMLNode& node, ValidationContext& context );
 

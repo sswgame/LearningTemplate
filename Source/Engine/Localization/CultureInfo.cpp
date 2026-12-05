@@ -17,7 +17,7 @@
 #include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Serialization/XML/XMLElementRow.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

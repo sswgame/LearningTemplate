@@ -63,13 +63,13 @@ namespace sw
     // SkillTreeCatalog
     // ------------------------------------------------------------------------------
 
-    CatalogReadResult SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    XMLElementReadResult SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<SkillTreeCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&SkillTreeCatalog::loadTree>( "Tree" ),
         };
-        const CatalogReadResult result = CatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         return result;
     }
 

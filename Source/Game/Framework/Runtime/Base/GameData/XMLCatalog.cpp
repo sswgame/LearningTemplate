@@ -15,7 +15,12 @@
 
 namespace sw
 {
-    void CatalogReadResult::reportNoEntries( ValidationContext& context, const utf8* pRootName )
+    bool XMLCatalogLoader::isLoaded( const XMLElementReadResult& result )
+    {
+        return result.isLoaded();
+    }
+
+    void XMLCatalogLoader::reportNoEntries( ValidationContext& context, const utf8* pRootName )
     {
         context.addWarning( "XMLCatalog.NoEntries", "<%#> has no entries", pRootName );
     }

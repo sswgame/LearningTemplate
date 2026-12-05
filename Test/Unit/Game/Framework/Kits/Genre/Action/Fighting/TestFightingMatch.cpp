@@ -1000,21 +1000,27 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenFighters )
 }
 
 /**
- * @brief [FightingTest] 겹친 캐릭터 id 는 오류로 버리고 앞 정의를 지킨다. 결함: 말없이 앞 정의를 덮어썼다
+ * @brief [FightingTest] 겹친 캐릭터 id 는 오류이고 파일째 로드 실패다(뒤 정의가 앞 정의를 말없이 덮지도, 말없이 빠지지도 않는다). 코드로 더해도 겹치면 오류다
  */
 SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
 {
-    SW_EXPECT_LOG( "GameCatalog.DuplicateID" );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="a" name="First" health="100" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
   <Fighter id="a" name="Second" health="50" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
 </FighterCatalog>)",
-                                                   moves, "FightingTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getCount() );
-    SW_EXPECT_EQUAL( 100, catalog.find( hashed_string( "a" ) )->_health );
+                                                    moves, "FightingTest" ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), catalog.getCount() );
+
+    FighterDef fighter;
+    fighter._id = hashed_string( "a" );
+    SW_EXPECT_TRUE( catalog.addFighter( fighter ).has_value() );
+    const expected<int32> again = catalog.addFighter( fighter );
+    SW_REQUIRE_FALSE( again.has_value() );
+    SW_EXPECT_TRUE( again.error().kind() == ErrorKind::AlreadyExists );
 }
 
 /**
