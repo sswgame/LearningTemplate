@@ -193,13 +193,6 @@ namespace sw
          * @details 언리얼 `FSceneView` · 유니티 `Camera.WorldToScreenPoint` 자리다. 한 프레임 안에서 여러 번 물을 때는 하나를 만들어 다시 쓴다(역행렬을 한 번 구한다).
          */
         SceneViewQuery makeViewQuery( float32 aspectRatio ) const;
-        /**
-         * @brief 오브젝트의 렌더 경계(`PrimitiveComponent::computeObjectRenderBounds`)가 @p view 의 절두체에 걸치면 true 입니다. 렌더 경계가 없으면 false 입니다.
-         * @details 기하만 본다 — 가림 · 렌더러가 실제로 그렸는지(언리얼 `WasRecentlyRendered`, 유니티 `Renderer.isVisible`)는 보지 않는다. GPU 컬링과 같은 평면 · 같은 구다.
-         */
-        [[nodiscard]] static bool isObjectInFrustum( const SceneViewQuery& view, const GameObject& object );
-        /** @brief 오브젝트 렌더 경계의 화면 크기(지름 / 화면 높이)입니다. 절두체 밖이거나 렌더 경계가 없으면 0 — LOD 와 같은 식입니다. */
-        [[nodiscard]] static float32 computeObjectScreenSize( const SceneViewQuery& view, const GameObject& object );
 
         /** @brief 카메라가 그리는 눈의 월드 위치입니다. 월드 위치에 그리기 전용 오프셋(`setViewOffset`)을 더한 것이며, 뷰 행렬이 이 점을 씁니다. */
         float3 getCameraPosition() const { return getWorldPosition() + _viewOffset; }

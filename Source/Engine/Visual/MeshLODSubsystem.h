@@ -121,7 +121,7 @@ namespace sw
          */
         static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices );
         /**
-         * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain` · 감시 값 `Mesh.LOD`).
+         * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain`).
          * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
          *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
          *          보기 모드 LODLevel 이 색으로 보이는 것을 숫자로 확인한다.

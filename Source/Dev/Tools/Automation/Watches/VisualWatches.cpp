@@ -116,22 +116,6 @@ namespace sw
                 return replyText;
             }
 
-            /** @brief 감시 값 `Mesh.LOD` — 대상 오브젝트의 메시마다 판정 한 줄(`MeshLODSubsystem::explainLOD`)입니다. */
-            [[nodiscard]] static bool tryGetLOD( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const GameObject* pTarget = query.findTargetObject( outValue );
-                if ( pTarget == nullptr )
-                    return false;
-                string text;
-                if ( describeObject( *pTarget, text ) == false )
-                {
-                    outValue.setText( query.describeMissing( "mesh component" ) );
-                    return false;
-                }
-                outValue.setText( text );
-                return true;
-            }
-
             /** @brief 감시 값 `Mesh.LODIndex` — 대상 오브젝트 첫 메시 컴포넌트의 지금 단계입니다. */
             [[nodiscard]] static bool tryGetLODIndex( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -146,7 +130,6 @@ namespace sw
 
     SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
                     "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
-    SW_AUTOMATION_QUERY_WATCH( meshLOD, "Mesh.LOD", "LOD pick of the target's meshes: level, screen size, thresholds and who picks", &MeshLODDiagnosticsInternal::tryGetLOD, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::tryGetLODIndex, true, false, Simulation );
 } // namespace sw
 

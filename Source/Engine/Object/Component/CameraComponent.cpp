@@ -13,7 +13,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 
@@ -254,20 +253,6 @@ namespace sw
     SceneViewQuery CameraComponent::makeViewQuery( float32 aspectRatio ) const
     {
         return SceneViewQuery::make( getViewProjectionMatrix( aspectRatio ), getCameraPosition() );
-    }
-
-    bool CameraComponent::isObjectInFrustum( const SceneViewQuery& view, const GameObject& object )
-    {
-        float3  center{};
-        float32 radius = 0.0f;
-        return PrimitiveComponent::computeObjectRenderBounds( object, center, radius ) && view.isSphereInFrustum( center, radius );
-    }
-
-    float32 CameraComponent::computeObjectScreenSize( const SceneViewQuery& view, const GameObject& object )
-    {
-        float3  center{};
-        float32 radius = 0.0f;
-        return PrimitiveComponent::computeObjectRenderBounds( object, center, radius ) ? view.computeScreenSize( center, radius ) : 0.0f;
     }
 
 } // namespace sw
