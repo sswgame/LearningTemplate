@@ -351,3 +351,26 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsTruncatedOrUnknownStateWithoutChange
     SW_EXPECT_NEAR( 100.0f, Rig::base( *rig._pTarget, CombatAttributes::health() ), 1.0e-4f );
     SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() );
 }
+
+/** @brief [AbilitySystemTest] 결함: 세이브 · 리플레이 키의 주기 타이머 · 남은 시간을 정의와 대조하지 않아 조작한 값이 갱신 루프를 멈추지 않게 했다 — 정의의 주기 · 지속보다 큰 타이머는 거절한다 */
+SW_TEST_CASE( AbilitySystemTest, SaveRejectsEffectTimersOutsideTheDefinition )
+{
+    Rig rig;
+    rig.addEffect( "GE_Burn", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 6.0f ), Duration::fromSeconds( 1.0f ), CombatAttributes::health(), -5.0f, TagID{} );
+    SW_REQUIRE_TRUE( rig._pSource->applyGameplayEffectToSelf( hashed_string( "GE_Burn" ) ).isValid() );
+    rig._pSource->advanceTime( GameSeconds{ 0.25f } ); // 주기 타이머 0.75
+    Archive written;
+    StateIO::writeObject( *rig._pSource, written );
+
+    // 받는 쪽 정의의 주기가 0.1 초면 0.75 초 타이머는 그 정의로 만들 수 없는 값이다.
+    AbilityCatalog   shortPeriodCatalog;
+    AbilityEffectDef def = *rig._catalog.findEffect( hashed_string( "GE_Burn" ) );
+    def._periodSeconds   = Duration::fromSeconds( 0.1f );
+    (void)shortPeriodCatalog.addEffect( def );
+    rig._pTarget->setCatalog( &shortPeriodCatalog );
+    Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_LOG( "AbilitySystemComponent.SavedEffectTimerOutOfRange" );
+    SW_EXPECT_FALSE( StateIO::readInPlace( *rig._pTarget, reading ) );
+    rig._pTarget->setCatalog( &rig._catalog );
+    SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() );
+}

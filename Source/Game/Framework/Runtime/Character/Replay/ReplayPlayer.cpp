@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace sw
 {
@@ -171,6 +172,16 @@ namespace sw
             }
             listDelta.push_back( entry._seconds );
         }
+        // 키 · 복원 틱은 파일 값이다. 첫 dt 틱 앞의 키로 되돌리면 dt 목록 앞을, 끝 틱 뒤면 뒤를 읽는다 — 기록한 틱 [첫 틱, 끝 틱] 밖은 거절한다.
+        const uint64 endTick       = uint64{ firstTick } + listDelta.size();
+        const auto   isOutsideKeys = [firstTick, endTick]( const vector<KeyEntry>& list )
+        { return std::any_of( list.begin(), list.end(), [firstTick, endTick]( const KeyEntry& key )
+          { return key._tick < firstTick || key._tick > endTick; } ); };
+        if ( endTick > std::numeric_limits<uint32>::max() || isOutsideKeys( listKey ) || isOutsideKeys( listRestore ) )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.KeyOutsideRecording", "Replay player: refused to open - a key or restore chunk lies outside the recorded ticks %#..%#", firstTick, endTick );
+            return false;
+        }
         // 재생은 기록을 시작한 틱의 키(`ReplayRecorder::start` 가 찍는다)로 되돌린 자리에서 시작한다. 같은 틱의 키가 여럿이면 마지막 것이 그 틱이 돌기 직전의 상태다.
         const KeyEntry* pFirstKey = nullptr;
         for ( const KeyEntry& key : listKey )
@@ -201,7 +212,7 @@ namespace sw
         _listHash             = std::move( listHash );
         _listDelta            = std::move( listDelta );
         _firstTick            = firstTick;
-        _endTick              = firstTick + static_cast<uint32>( _listDelta.size() );
+        _endTick              = static_cast<uint32>( endTick );
         _maxSeekTicksPerFrame = maxSeekTicksPerFrame;
         _seekTarget           = 0;
         _divergedTick         = 0;
@@ -365,7 +376,8 @@ namespace sw
             _bSeeking     = SW_FALSE;
             return false;
         }
-        // `open` 이 첫 키로 되돌리고 탐색은 첫 키 이후의 키로만 되돌리므로 `_firstTick <= tick` 이다. 부르는 쪽이 `tick < _endTick` 을 지킨다.
+        // `open` 이 키를 기록한 틱 안으로 묶었으므로 `_firstTick <= tick` 이고, 부르는 쪽이 `tick < _endTick` 을 지킨다.
+        SW_ASSERT( tick >= _firstTick && tick - _firstTick < _listDelta.size() );
         const uint64 replayed = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
         const auto   found    = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
              { return entry._tick < value; } );
