@@ -106,7 +106,7 @@ namespace sw::editor
         [[nodiscard]] static AbsolutePath resolveURI( const AbsolutePath& sourcePath, const utf8* pURI );
         /**
          * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
-         * @details 텍스처 원본 폴더(`textures_raw/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 없는 파일은 임포트가 오류로 알린다.
+         * @details 텍스처 원본 폴더(`Content_Raw/<x>/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 없는 파일은 임포트가 오류로 알린다.
          * @param imageRuleText 꺼내는 이미지의 텍스처 규칙을 고르는 글 — 이미지를 꺼내는 모델(내장 · 텍스처 원본 폴더 밖 이미지)에만 섞는다(꺼낸 자리가 고른 규칙의 폴더다).
          * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IRawAssetImporter::computeSourceHash`).
          */

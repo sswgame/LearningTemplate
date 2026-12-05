@@ -179,7 +179,7 @@ namespace sw::editor
         [[nodiscard]] bool load( string_view text, SerializeFormat format );
 
         /**
-         * @brief 콘텐츠 루트 기준 경로(예: "game/x/models_raw/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
+         * @brief 원본 id(예: "raw/game/x/models/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
          * @details 규칙 둘 이상이 맞으면 순서로 고르지 않고 `_error` 를 채웁니다. 호출부는 오류를 전해야 합니다(`[[nodiscard]]`).
          */
         [[nodiscard]] ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;

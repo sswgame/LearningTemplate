@@ -106,9 +106,7 @@ namespace sw::editor
     {
         // 원본(`Content_Raw/<x>/models/<y>`)과 같은 자리의 결과 쪽 도메인 폴더(`Content/<x>`)다. 저장소는 결과 트리에 있다.
         const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( sourcePath, ModelImporter::kImportFolder );
-        if ( site.has_value() == false )
-            return {};
-        return site->_domainFolder.empty() ? site->_contentRoot : AssetPaths::joinContentPath( site->_contentRoot, site->_domainFolder );
+        return site.has_value() ? site->makeDomainFolder() : AbsolutePath{};
     }
 
     AbsolutePath ImportedAssetStore::makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension )

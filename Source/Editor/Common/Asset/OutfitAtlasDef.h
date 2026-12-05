@@ -2,7 +2,7 @@
  * @file OutfitAtlasDef.h
  * @brief 옷차림 아틀라스 임포트 — 부품 메시와 부품 텍스처를 읽어, 텍스처를 한 장에 모으고 UV 를 옮긴 병합 메시(`.mesh`)와 아틀라스 텍스처(DDS)를 씁니다.
  * @details 계산은 엔진의 `OutfitAtlasLayout` · `OutfitAtlasHooks` · `OutfitAtlasComposer` · `CharacterMeshUtil::mergeMeshes` 가 하고, 이 파일은 읽기 · 쓰기와 정의 파일만 맡는다.
- *          정의는 임포트 원본이다(`<도메인>/outfitatlases_raw/<y>.outfitatlas.xml` → `<도메인>/outfitatlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportDigestUtil`)가
+ *          정의는 임포트 원본이다(`Content_Raw/<도메인>/outfitatlases/<y>.outfitatlas.xml` → `Content/<도메인>/outfitatlases/<y>.mesh`, 유니티 ScriptedImporter 자리). 일괄 임포트(`AssetImportDigestUtil`)가
  *          스탬프로 대조하고, 원본 해시에는 정의 글 · 부품 메시 · 맵 원본 이미지 바이트 · 맵의 텍스처 규칙과 굽기 판(`kBakeVersion`)이 든다. 결과 경로는 정의 경로에서 나온다(정의에 적지 않는다).
  *          정의(`*.outfitatlas.xml`)의 예:
  *          @code
@@ -10,8 +10,8 @@
  *            <Part name="Torso" mesh="game/x/models/torso.mesh"/>
  *            <Part name="Legs" mesh="game/x/models/legs.mesh"/>
  *            <Map name="BaseColor" rule="Albedo">
- *              <Source part="Torso" texture="game/x/textures_raw/torso_basecolor.png"/>
- *              <Source part="Legs" texture="game/x/textures_raw/legs_basecolor.png"/>
+ *              <Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
+ *              <Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
  *            </Map>
  *          </OutfitAtlas>
  *          @endcode

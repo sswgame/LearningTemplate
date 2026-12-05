@@ -1,6 +1,6 @@
 /**
  * @file HeightfieldImporter.h
- * @brief 높이장 원본(`heightfields_raw/` 의 16 비트 회색 PNG 와 `.r16`)을 `heightfields/<이름>.heightfield` 로 임포트합니다(`App --import-heightfields`).
+ * @brief 높이장 원본(`Content_Raw/<x>/heightfields/` 의 16 비트 회색 PNG 와 `.r16`)을 `Content/<x>/heightfields/<이름>.heightfield` 로 임포트합니다(`App --import-heightfields`).
  * @details 원본 옆의 `<이름>_holes.png`(회색, 128 미만이 구멍)는 원본이 아니라 보조 파일이다. 그 원본의 셀 구멍 마스크가 되고 원본 해시에 섞이므로,
  *          보조 파일만 고쳐도 다시 임포트된다. `.r16` 은 리틀 엔디언 uint16 의 정사각형이고 한 변은 √(바이트 / 2) 다. 구멍 마스크는 셀 수
  *          (해상도 − 1)² 크기이거나, 샘플 해상도와 같은 크기여야 한다. 샘플 해상도 크기면 마지막 행과 열은 버린다.

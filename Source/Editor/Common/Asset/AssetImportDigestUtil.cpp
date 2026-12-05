@@ -1337,6 +1337,11 @@ namespace sw::editor
         return SourceSite{ std::move( contentRoot ), string( PathText::getFolderPart( rawFolder ) ), std::move( relativePath ) };
     }
 
+    AbsolutePath AssetImportDigestUtil::SourceSite::makeDomainFolder() const
+    {
+        return _domainFolder.empty() ? _contentRoot : AssetPaths::joinContentPath( _contentRoot, _domainFolder );
+    }
+
     AbsolutePath AssetImportDigestUtil::makeSourceDiskPath( const AbsolutePath& outputPath )
     {
         string              relative;

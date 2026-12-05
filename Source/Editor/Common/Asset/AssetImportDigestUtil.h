@@ -1,7 +1,7 @@
 /**
  * @file AssetImportDigestUtil.h
- * @brief 원본 폴더(`<kind>_raw/`)와 임포트 결과를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
- * @details 텍스처(`textures_raw/` → DDS)와 모델(`models_raw/` → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IRawAssetImporter` 가 답한다.
+ * @brief 원본 폴더(`Content_Raw/<x>/<종류>/`)와 임포트 결과(`Content/<x>/<종류>/`)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
+ * @details 텍스처(`textures/` 원본 → DDS)와 모델(`models/` 원본 → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IRawAssetImporter` 가 답한다.
  *          원본 확장자, 결과 경로, 원본 해시, 임포트 자체가 그 예다. 폴더 스캔, 스탬프 읽기와 쓰기, 어긋남 판정은 여기에 한 벌만 있다.
  */
 #pragma once
@@ -191,7 +191,7 @@ namespace sw::editor
         IRawAssetImporter( const IRawAssetImporter& )            = delete;
         IRawAssetImporter& operator=( const IRawAssetImporter& ) = delete;
 
-        /** @brief 원본을 두는 폴더 이름입니다("textures_raw"). 쿠킹이 팩에서 뺍니다(정체성 규칙 `AssetIdentity.json` 의 원본 폴더). */
+        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::getSourceFolder`). 원본 트리와 결과 트리에서 같은 이름이다. */
         virtual string_view getSourceFolderName() const = 0;
         /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
         virtual string_view getDigestHeader() const = 0;
@@ -222,7 +222,7 @@ namespace sw::editor
         virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
         /**
          * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
-         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`textures_raw/_shared/…`)은 지워지면 목록에서 조용히 빠진다.
+         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content_Raw/<x>/textures/_shared/…`)은 지워지면 목록에서 조용히 빠진다.
          *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
          */
         virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
@@ -319,6 +319,9 @@ namespace sw::editor
             AbsolutePath _contentRoot;  ///< 결과 id 의 뿌리(`AssetPaths::joinContentPath` 에 넘긴다)
             string       _domainFolder; ///< 원본 폴더 앞의 콘텐츠 id(`common` · `game/x` · 작업 도메인 사본은 `scratch/x`)
             string       _relativePath; ///< 원본 폴더 아래 상대 경로
+
+            /** @brief 결과 쪽 도메인 폴더(`Content/<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. 공유 저장소와 공유 원본 자리가 여기서 나온다. */
+            [[nodiscard]] AbsolutePath makeDomainFolder() const;
         };
         /**
          * @brief 원본 도메인의 디스크 경로 @p sourcePath 를 나눕니다. `<프로젝트>/Content_Raw/<x>/<폴더>/<y>`(결과 뿌리는 이웃 `Content`), 작업 도메인 사본 `<실행 뿌리>/scratch/raw/<x>/<폴더>/<y>` 를 안다.

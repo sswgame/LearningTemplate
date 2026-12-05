@@ -17,6 +17,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
@@ -497,12 +498,11 @@ namespace sw::editor
         {
             if ( texture._bytes.empty() )
                 return true;
-            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다(같은 이미지를 두 벌 두지 않는다 — 내려받은 에셋은 이미지를 textures_raw 에 둔다).
-            StringBuilder<constant::buffer::kMax64> rawMarker;
-            rawMarker.appendFormat( "/%#/", TextureImporter::kImportFolder );
-            if ( texture._sourcePath.find( rawMarker.view() ) != string::npos )
+            // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content_Raw/<x>/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
+            const AbsolutePath importedPath = texture._sourcePath.empty() ? AbsolutePath{} : TextureImporter::makeImportedTexturePath( FileUtil::toDiskPath( texture._sourcePath ) );
+            if ( importedPath.empty() == false )
             {
-                outAssetPath = assetPaths.toAssetID( TextureImporter::makeImportedTexturePath( FileUtil::toDiskPath( texture._sourcePath ) ) );
+                outAssetPath = assetPaths.toAssetID( importedPath );
                 return true;
             }
             return writeEmbeddedImage( assetPaths, texture, rawTextureFolder, outAssetPath );
@@ -591,11 +591,14 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.TextureImportRuleRejected", "%#", match._error.c_str() );
             return false;
         }
-        StringBuilder<constant::buffer::kMax64> rawMarker;
-        rawMarker.appendFormat( "/%#/", TextureImporter::kImportFolder );
-        const AbsolutePath domain  = FileUtil::toDiskPath( string_view( logicalPath.str() ).substr( 0, logicalPath.str().find( rawMarker.view() ) ) );
+        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( logicalPath, TextureImporter::kImportFolder );
+        if ( site.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "'%#' is not under %#/ - there is no shared source folder for its embedded image", logicalPath.str(), TextureImporter::kImportFolder.data() );
+            return false;
+        }
         const string       key     = ImportedAssetStore::makeKey( texture._bytes.data(), texture._bytes.size(), string_view{} );
-        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( domain, match._rule._name, key, texture._extension );
+        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeDomainFolder(), match._rule._name, key, texture._extension );
         if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size() ) == false )
             return false;
         outAssetPath = assetPaths.toAssetID( TextureImporter::makeImportedTexturePath( rawPath ) );
@@ -671,13 +674,10 @@ namespace sw::editor
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
-        const string&                           normalized = sourcePath.str();
-        StringBuilder<constant::buffer::kMax64> marker;
-        marker.appendFormat( "/%#/", ModelImporter::kImportFolder );
-        const size_t at = normalized.find( marker.view() );
-        if ( at == string::npos )
+        // 모델 원본과 같은 도메인의 텍스처 원본 자리다. 결과 쪽 자리를 만들고 원본 트리로 옮긴다(`makeSourceDiskPath`).
+        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( sourcePath, ModelImporter::kImportFolder );
+        if ( site.has_value() == false )
             return {};
-        const AbsolutePath domain = FileUtil::toDiskPath( string_view( normalized ).substr( 0, at ) );
-        return domain.join( TextureImporter::kImportFolder ).join( PathText::removeExtension( string_view( normalized ).substr( at + marker.size() ) ) );
+        return AssetImportDigestUtil::makeSourceDiskPath( site->makeDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) ) );
     }
 } // namespace sw::editor

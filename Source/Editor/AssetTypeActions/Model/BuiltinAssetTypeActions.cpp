@@ -66,7 +66,7 @@ namespace sw::editor
                 return rule;
             }
 
-            /** @brief 높이장 원본 규칙입니다. 같은 `.png` 라도 텍스처 원본이 아니고 임포트하는 것이 리로드다. `heightfields_raw/` 아래에서 임포트 결과 경로가 나오는 원본만 높이장이다(`HeightfieldImporter::isRawHeightfieldPath`). */
+            /** @brief 높이장 원본 규칙입니다. 같은 `.png` 라도 텍스처 원본이 아니고 임포트하는 것이 리로드다. 원본 id `raw/<x>/heightfields/` 아래에서 임포트 결과 경로가 나오는 원본만 높이장이다(`HeightfieldImporter::isRawHeightfieldPath`). */
             static EditorAssetMatchRule makeRawHeightfieldRule()
             {
                 EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( HeightfieldImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &HeightfieldImporter::importChangedSources } );

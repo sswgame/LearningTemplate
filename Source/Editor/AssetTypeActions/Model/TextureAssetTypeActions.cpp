@@ -22,7 +22,7 @@ namespace sw::editor
         public:
             bool hasImagePreview() const override { return true; }
 
-            /** @brief 원본 이미지는 임포트한 DDS 를, 엔진 텍스처는 그 자신을 미리 본다. 산출물 자리가 없는 원본(`textures_raw/` 밖)은 미리보기가 없다. */
+            /** @brief 원본 이미지는 임포트한 DDS 를, 엔진 텍스처는 그 자신을 미리 본다. 원본 id(`raw/<x>/textures/…`)는 같은 상대 경로의 DDS 를 보고, 산출물 자리가 없는 이미지(원본 텍스처 폴더 밖)는 미리보기가 없다. */
             string findImagePreviewPath( string_view path ) const override
             {
                 return string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string( path ) : TextureImporter::makeImportedTexturePath( path );

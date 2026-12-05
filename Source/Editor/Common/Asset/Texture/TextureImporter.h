@@ -102,18 +102,18 @@ namespace sw::editor
         static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels );
 
         /**
-         * @brief 핫 리로드가 넘긴 텍스처 파일 가운데 소스 이미지를 임포트합니다. `textures_raw/` 아래의 소스 이미지를 옆 `textures/` 의 DDS 로 만듭니다.
+         * @brief 핫 리로드가 넘긴 텍스처 파일 가운데 소스 이미지를 임포트합니다. 원본 트리의 `textures/` 아래 소스 이미지를 결과 트리 같은 자리의 DDS 로 만듭니다.
          * @details 런타임은 DDS 만 읽으므로 소스 이미지는 임포트하는 것이 리로드다. 임포트한 DDS 를 쓰면 다음 감시 이벤트로 들어오고,
          *          텍스처 캐시가 다시 읽는다. 임포트 설정은 매번 읽으므로 규칙을 고치면 재시작 없이 반영된다.
-         *          `.hdr` 는 부동소수점으로 읽어 BC6H 와 RGBA16F 로만 임포트한다. 규칙의 포맷이 8비트이면 실패한다. `textures_raw/` 밖의 소스 이미지는 경고만 한다.
+         *          `.hdr` 는 부동소수점으로 읽어 BC6H 와 RGBA16F 로만 임포트한다. 규칙의 포맷이 8비트이면 실패한다. 원본 트리의 `textures/` 밖 소스 이미지는 경고만 한다.
          *          바뀐 원본만 임포트한다(`AssetImportDigestUtil::importSources`). 루트 전체의 대조는 `importAllTextures`(`App --import-textures`)가 한다.
          *          워커에서 불린다(`AssetHotReloadSubsystem` 의 임포트 잡) — UI 서브시스템을 건드리지 않고 공유 상태를 두지 않는다. 소스 이미지는 임포트했든 경고만 했든 처리한 것이고 `.dds` 는 처리하지 않은 것이다.
          */
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
-         * @brief 콘텐츠 루트 아래 모든 `textures_raw/` 의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
-         * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 스탬프 한 줄은 `<원본 해시> <DDS 해시> <textures_raw 기준 상대 경로>` 형식이다. 원본 해시는 원본 바이트와 적용한 규칙
+         * @brief 원본 트리(`Content_Raw`)의 모든 `textures/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
+         * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 스탬프 한 줄은 `<원본 해시> <DDS 해시> <원본 폴더 기준 상대 경로>` 형식이다. 원본 해시는 원본 바이트와 적용한 규칙
          *          (`computeSourceHash`)으로 계산하므로 규칙만 바꿔도 어긋남이 된다. DDS 해시는 임포트된 결과 그대로이므로 손으로 바꾼 DDS 도 잡힌다.
          *          판정은 파일 시간이 아니라 내용으로 한다. 원본과 DDS 를 둘 다 커밋하므로 `git` 이 시간 순서를 임의로 뒤집기 때문이다.
          *          원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 줄만 지우고 DDS 는 두므로, 남은 DDS 는 사람이 정리한다.
@@ -155,7 +155,7 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode );
 
         /**
-         * @brief 원본 경로에 해당하는 DDS 경로를 만듭니다(`<x>/textures_raw/<y>.png` → `<x>/textures/<y>.dds`). `textures_raw/` 구간이 없으면 빈 문자열입니다.
+         * @brief 원본 경로에 해당하는 DDS 경로를 만듭니다(`Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds`, id 판은 `raw/<x>/textures/<y>.png` → `<x>/textures/<y>.dds`). 원본 트리의 `textures/` 아래가 아니면 빈 값입니다.
          */
         static string makeImportedTexturePath( string_view rawTexturePath );
         /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다. */
