@@ -227,7 +227,7 @@ namespace sw
             _client.update();
         }
         // 해시 로그는 교차 플랫폼 비교 도구의 몫이다 — 검사가 꺼진 구성(Shipping)은 오브젝트마다 해시를 계산하지 않는다.
-        if constexpr ( kDoChecks )
+        if constexpr ( build::kDoChecks )
             recordChangedHashes();
     }
 
