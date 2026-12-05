@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -83,6 +84,8 @@ namespace sw
         void flushForCrash() override;
         /** @brief `JSONLinesLogOutput` 을 달고 콘솔 장치를 끕니다(두 번째부터는 true 만 돌려줍니다). 장치 상한에 걸리면 false 입니다. */
         bool enableJSONLinesOutput() override;
+        /** @brief 이 백엔드가 든 "한 번만" 알림 상태입니다. */
+        LogOnceClaims* findOnceClaims() override { return &_onceClaims; }
 
     private:
         /**
@@ -118,6 +121,7 @@ namespace sw
          *        (콘솔 패널 파괴 · 모듈 언로드 뒤에 그 코드로 들어가지 않게). 이 백엔드의 `_mutex` 와 따로인 잎 잠금이다.
          */
         LockedMulticastDelegate<void( const LogEntry& )> _onLogWritten;
+        LogOnceClaims                                    _onceClaims; ///< `LogOnce` 의 상태 — 전역 백엔드일 때만 읽힌다
         vector<unique_ptr<ILogOutput>> _listOutput       SW_GUARDED_BY( _mutex );
         FileLogOutput*                                   _pFileOutput; ///< _listOutput 이 소유한다. getLogFolderPath 용 비소유 포인터
         unique_ptr<ConcurrentQueue<LogRecord, 4096>>     _pQueue;      ///< 힙에 둔다 — 레코드마다 인라인 줄 칸(256 B)이 있어 4096 칸이 1 MB 를 넘는다(백엔드를 스택에 두면 넘친다)

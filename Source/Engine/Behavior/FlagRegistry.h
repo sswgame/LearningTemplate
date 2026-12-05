@@ -19,6 +19,7 @@ namespace sw
      * @class FlagRegistry
      * @brief 프로세스 하나의 플래그 선언입니다(전부 static, 어느 스레드에서 불러도 된다). 이름은 대소문자를 무시한다.
      * @details 같은 플래그를 두 팩이 선언해도 되고, 철자(대소문자)가 다르면 오류다. 빼기(`remove`)는 세션 중에 붙었다 떨어지는 팩(모드)만 쓴다(`TagRegistry::remove` 와 같은 규칙).
+     *          줄은 태그 표처럼 이름 풀이 든다(`HashedStringPool::DeclaredNameDomain::Flag`).
      */
     class SW_API FlagRegistry
     {

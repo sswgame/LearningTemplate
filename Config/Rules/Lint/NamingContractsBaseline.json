@@ -4,7 +4,7 @@
     "Source/Core/CommandLine/CommandLine.h": {"try-out": 4},
     "Source/Core/Container/UnionFind.h": {"mutable-query": 1},
     "Source/Core/Diagnostics/DeadlockDetector.h": {"mutable-query": 1},
-    "Source/Core/Diagnostics/MemoryProfiler.h": {"try-out": 2},
+    "Source/Core/Diagnostics/MemoryProfiler.h": {"try-out": 1},
     "Source/Core/File/ByteRange.h": {"try-out": 1},
     "Source/Core/File/FileUtil.cpp": {"try-out": 1},
     "Source/Core/File/FileUtil.h": {"try-out": 2},

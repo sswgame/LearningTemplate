@@ -7,8 +7,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
-#include "Core/Memory/LifetimeScope.h"
-#include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -17,11 +15,11 @@ namespace sw
     {
         struct FlagRegistryInternal
         {
-            using Index = NameHashIndex<uint64, const utf8*>; ///< 이름 해시 → 처음 선언한 철자(이름 풀의 글자)
+            using Table = HashedStringPool::DeclaredNameTable;
+            using Entry = HashedStringPool::DeclaredNameEntry;
 
-            static inline shared_mutex s_mutex;
-            /** @brief 선언된 플래그입니다. 엔진 수명 범위가 소유한다 — 태그 표(`TagRegistry`)와 같은 까닭으로 문맥 없이 불리는 조건식 컴파일이 읽는다. */
-            static inline ScopeOwned<Index> s_index;
+            /** @brief 플래그 표입니다. 이름 풀이 들고(태그 표와 같은 자리), 풀이 서지 않았으면 nullptr 이다. */
+            static Table* findTable() { return HashedStringPool::findDeclaredNameTable( HashedStringPool::DeclaredNameDomain::Flag ); }
 
             static uint64 hashName( string_view name ) { return Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ); }
         };
@@ -34,31 +32,33 @@ namespace sw
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a flag name is empty" } );
-        FlagRegistryInternal::Index* pIndex = FlagRegistryInternal::s_index.getOrCreate();
-        if ( pIndex == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "the flag table is closed (engine shutdown)", name.view() } );
-        const uint64             id = FlagRegistryInternal::hashName( name.view() );
-        UniqueLock<shared_mutex> lock{ FlagRegistryInternal::s_mutex };
-        const utf8* const* const ppExisting = pIndex->find( id );
-        if ( ppExisting != nullptr && string_view( *ppExisting ) != name.view() )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "the flag is already declared with another spelling", name.view() } );
-        const expected<void> assigned = pIndex->assign( name.view(), id, name.c_str() );
-        if ( assigned.has_value() == false )
-            return unexpected( assigned.error() );
-        return FlagName{ id, name.c_str() };
+        FlagRegistryInternal::Table* pTable = FlagRegistryInternal::findTable();
+        if ( pTable == nullptr )
+            return unexpected( Error{ ErrorKind::Unsupported, "the name pool is not up (flags are declared after it starts)", name.view() } );
+        const uint64                                id = FlagRegistryInternal::hashName( name.view() );
+        const HashedStringPool::ScopedPoolMemoryTag poolMemoryTag;
+        UniqueLock<shared_mutex>                    lock{ pTable->_mutex };
+        const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, FlagRegistryInternal::Entry{ name.c_str(), 0 } );
+        // 같은 플래그를 두 팩이 같은 철자로 선언하면 하나다. 철자가 다르면 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
+        if ( bInserted == false && string_view( it->second._pName ) != name.view() )
+        {
+            const bool bSameName = StringUtil::equals( string_view( it->second._pName ), name.view(), TextCase::IgnoreCase );
+            return unexpected( Error{ ErrorKind::AlreadyExists, bSameName ? "the flag is already declared with another spelling" : "the flag shares a hash with another declared flag", name.view() } );
+        }
+        return FlagName{ id, it->second._pName };
     }
 
     optional<FlagName> FlagRegistry::find( string_view name )
     {
-        const FlagRegistryInternal::Index* pIndex = FlagRegistryInternal::s_index.find();
-        if ( name.empty() || pIndex == nullptr )
+        const FlagRegistryInternal::Table* pTable = FlagRegistryInternal::findTable();
+        if ( name.empty() || pTable == nullptr )
             return nullopt;
         const uint64                   id = FlagRegistryInternal::hashName( name );
-        ScopedSharedLock<shared_mutex> lock{ FlagRegistryInternal::s_mutex };
-        const utf8* const* const       ppName = pIndex->find( id );
-        if ( ppName == nullptr || StringUtil::equals( string_view( *ppName ), name, TextCase::IgnoreCase ) == false )
+        ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+        const auto                     it = pTable->_mapEntry.find( id );
+        if ( it == pTable->_mapEntry.end() || StringUtil::equals( string_view( it->second._pName ), name, TextCase::IgnoreCase ) == false )
             return nullopt;
-        return FlagName{ id, *ppName };
+        return FlagName{ id, it->second._pName };
     }
 
     expected<FlagName> FlagRegistry::resolve( string_view name, string_view sourceName )
@@ -73,14 +73,16 @@ namespace sw
     void FlagRegistry::collectAll( vector<FlagName>& outListFlag )
     {
         outListFlag.clear();
-        const FlagRegistryInternal::Index* pIndex = FlagRegistryInternal::s_index.find();
-        if ( pIndex == nullptr )
+        const FlagRegistryInternal::Table* pTable = FlagRegistryInternal::findTable();
+        if ( pTable == nullptr )
             return;
         {
-            ScopedSharedLock<shared_mutex> lock{ FlagRegistryInternal::s_mutex };
-            outListFlag.reserve( pIndex->size() );
-            pIndex->forEach( [&outListFlag]( string_view name, const utf8* pSpelling )
-            { outListFlag.push_back( FlagName{ FlagRegistryInternal::hashName( name ), pSpelling } ); } );
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            outListFlag.reserve( pTable->_mapEntry.size() );
+            for ( const auto& [id, entry] : pTable->_mapEntry )
+            {
+                outListFlag.push_back( FlagName{ id, entry._pName } );
+            }
         }
         VectorUtil::sort( outListFlag, []( const FlagName& lhs, const FlagName& rhs )
         { return StringUtil::compare( lhs.getString(), rhs.getString(), TextCase::IgnoreCase ) < 0; } );
@@ -88,10 +90,17 @@ namespace sw
 
     expected<void> FlagRegistry::remove( FlagName flag )
     {
-        FlagRegistryInternal::Index* pIndex = FlagRegistryInternal::s_index.find();
-        UniqueLock<shared_mutex>     lock{ FlagRegistryInternal::s_mutex };
-        if ( flag.isValid() == false || pIndex == nullptr || pIndex->erase( flag.getID() ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the flag is not declared", flag.isValid() ? flag.getString() : "" } );
-        return {};
+        FlagRegistryInternal::Table* pTable = FlagRegistryInternal::findTable();
+        if ( flag.isValid() && pTable != nullptr )
+        {
+            UniqueLock<shared_mutex> lock{ pTable->_mutex };
+            const auto               it = pTable->_mapEntry.find( flag.getID() );
+            if ( it != pTable->_mapEntry.end() )
+            {
+                pTable->_mapEntry.erase( it );
+                return {};
+            }
+        }
+        return unexpected( Error{ ErrorKind::NotFound, "the flag is not declared", flag.isValid() ? flag.getString() : "" } );
     }
 } // namespace sw

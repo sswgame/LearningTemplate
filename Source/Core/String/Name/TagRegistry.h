@@ -18,6 +18,7 @@ namespace sw
     /**
      * @class TagRegistry
      * @brief 프로세스 하나의 태그 표입니다(전부 static, 어느 스레드에서 불러도 된다). 이름은 대소문자를 무시한다.
+     * @details 줄은 이름 풀이 든다(`HashedStringPool::findDeclaredNameTable`). 글자와 수명이 같아 엔진을 다시 세우면 빈 표에서 다시 선언된다.
      */
     class SW_API TagRegistry
     {

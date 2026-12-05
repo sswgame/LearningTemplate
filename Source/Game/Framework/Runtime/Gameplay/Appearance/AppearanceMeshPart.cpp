@@ -170,7 +170,7 @@ namespace sw
          * @brief 베이크한 메시 캐시의 표입니다(키 → 구운 메시 · 원본). 예산(`CharacterMeshCacheSettings::_budgetMegabytes`)을 넘으면 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺀다.
          *        `AppearanceBakedMeshCache` 창구만 부릅니다.
          * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `game::findSubsystem` 으로 찾힌다.
-         *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다. 게임 서비스가 없는 실행(테스트의 손수 만든 컴포넌트)에는 표가 없어 매번 굽는다.
+         *          게임 서비스가 없는 실행(테스트의 손수 만든 컴포넌트)에는 표가 없어 매번 굽는다.
          *          언리얼 `UEngineSubsystem` 이 메시 머지 결과를 나누는 자리.
          */
         class AppearanceBakedMeshSubsystem final : public Subsystem

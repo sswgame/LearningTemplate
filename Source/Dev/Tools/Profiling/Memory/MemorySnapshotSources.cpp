@@ -123,7 +123,7 @@ namespace sw
             const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
             const MemoryProfileStats stats = _pProfiler->getStats( tag );
             outSheet._listRow.push_back( MemoryRow{
-                { Internal::text( MemoryProfiler::getMemoryTagName( tag ) ), Internal::number( stats._currentAllocatedBytes ),
+                { Internal::text( getMemoryTagName( tag ) ), Internal::number( stats._currentAllocatedBytes ),
                  Internal::number( stats._peakAllocatedBytes ), Internal::number( stats._budgetBytes ),
                  Internal::number( stats._currentAllocationCount ), Internal::number( stats._totalAllocationCount ) }
             } );

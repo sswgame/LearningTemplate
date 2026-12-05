@@ -163,27 +163,6 @@ namespace sw
 
 namespace sw
 {
-    const utf8* MemoryProfiler::getMemoryTagName( MemoryTag tag )
-    {
-        const uint32 tagIndex = static_cast<uint32>( tag );
-        if ( tagIndex >= static_cast<uint32>( MemoryTag::MaxTags ) )
-            return "Invalid";
-        return kArrMemoryTagName[tagIndex];
-    }
-
-    bool MemoryProfiler::findMemoryTagByName( string_view name, MemoryTag& outTag )
-    {
-        for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
-        {
-            if ( StringUtil::equals( name, kArrMemoryTagName[tagIndex] ) )
-            {
-                outTag = static_cast<MemoryTag>( tagIndex );
-                return true;
-            }
-        }
-        return false;
-    }
-
     uint64 MemoryProfiler::getPlatformHeapBytes()
     {
 #if defined( SW_HAS_CRT_LEAK_CHECK )
@@ -977,13 +956,13 @@ namespace sw
             ++printedCount;
             if ( _detail == LeakWindowDetail::FullStacks )
             {
-                MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# round %# kept %# bytes in %# blocks at %#", pPhase, MemoryProfiler::getMemoryTagName( entry._tag ),
+                MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# round %# kept %# bytes in %# blocks at %#", pPhase, getMemoryTagName( entry._tag ),
                                                           entry._bornRound, entry._bytes, entry._blockCount, entry._firstFrame.c_str() );
             }
             else
             {
                 MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# grew by %# bytes in %# blocks since the post-init baseline.", pPhase,
-                                                          MemoryProfiler::getMemoryTagName( entry._tag ), entry._bytes, entry._blockCount );
+                                                          getMemoryTagName( entry._tag ), entry._bytes, entry._blockCount );
             }
         }
         if ( _foreignThreadBlockCount != 0 )

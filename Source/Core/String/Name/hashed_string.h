@@ -361,6 +361,32 @@ namespace sw
         /** @brief intern 테이블을 비웁니다. 그 뒤 hashed_string 을 쓰면 UB 입니다. */
         static void shutdown() noexcept;
 
+        /** @brief 선언 표(`DeclaredName`)의 종류입니다. 종류마다 표가 따로 있다. */
+        enum class DeclaredNameDomain : uint8
+        {
+            Tag,  ///< `TagRegistry`
+            Flag, ///< `FlagRegistry`(Engine)
+            Count
+        };
+        /** @brief 선언 표의 한 줄입니다. */
+        struct DeclaredNameEntry
+        {
+            const utf8* _pName{ nullptr }; ///< 처음 선언한 철자(이 풀의 글자)
+            uint64      _parentID{ 0 };    ///< 부모 줄의 id. 0 이면 뿌리다(계층 없는 표는 늘 0)
+        };
+        /** @brief 선언 표 하나입니다. 이름 해시(대소문자 무시) → 줄. 읽고 쓰는 쪽이 `_mutex` 를 잡는다. */
+        struct DeclaredNameTable
+        {
+            mutable shared_mutex                               _mutex;
+            unordered_map<uint64, DeclaredNameEntry> _mapEntry SW_GUARDED_BY( _mutex );
+        };
+        /**
+         * @brief @p domain 의 선언 표입니다. 풀이 서지 않았으면 nullptr 입니다.
+         * @details 표는 풀이 든다. 줄의 글자가 풀에 있어 수명이 같고, 기동 뒤 자란 표는 풀과 함께 이름 풀 서브시스템의 소멸에서 돌아간다(Godot `StringName` 풀 자리).
+         *          조건식 컴파일 · 카탈로그 읽기 워커가 문맥 없이 찾으므로 서비스 범위의 서브시스템에 두지 않는다.
+         */
+        [[nodiscard]] static DeclaredNameTable* findDeclaredNameTable( DeclaredNameDomain domain ) noexcept;
+
         /**
          * @struct ScopedPoolMemoryTag
          * @brief 스코프 동안 이 스레드의 할당을 이름 풀의 태그(`MemoryTag::EngineMisc`)로 셉니다.
@@ -495,6 +521,8 @@ namespace sw
 
         Shard _arrShard[kNumShards]; /**< 32개 샤드 해시맵 배열 */
 
+        HashedStringPool::DeclaredNameTable _arrDeclaredNameTable[static_cast<size_t>( HashedStringPool::DeclaredNameDomain::Count )]; ///< `HashedStringPool::findDeclaredNameTable`
+
         /** @brief intern 테이블 생성자입니다(0번 청크와 미리 정의된 이름을 미리 적재합니다). */
         AllocationInfo()
         {
@@ -553,6 +581,11 @@ namespace sw
                 _listLargeAllocation = vector<MemoryBlock>{};
 
                 _entryCount.store( 0, std::memory_order_release );
+            }
+            for ( HashedStringPool::DeclaredNameTable& table : _arrDeclaredNameTable )
+            {
+                UniqueLock<shared_mutex> tableLock{ table._mutex };
+                table._mapEntry = unordered_map<uint64, HashedStringPool::DeclaredNameEntry>{};
             }
             for ( uint32 shardIndex = kNumShards; shardIndex > 0; --shardIndex )
             {

@@ -61,6 +61,27 @@ namespace sw
     /** @brief 태그 줄 수입니다(`MaxTags` 를 뺀 값의 개수). */
     inline constexpr uint32 kMemoryTagCount = static_cast<uint32>( MemoryTag::MaxTags );
 
+    /** @brief 태그의 이름입니다. 범위 밖 값은 "Invalid" 입니다. 프로파일러 없이도 읽는다(외부 프로파일러 · 예산 표 · 패널). */
+    [[nodiscard]] constexpr const utf8* getMemoryTagName( MemoryTag tag )
+    {
+        const uint32 tagIndex = static_cast<uint32>( tag );
+        return tagIndex < kMemoryTagCount ? kArrMemoryTagName[tagIndex] : "Invalid";
+    }
+
+    /** @brief 이름(철자 그대로)으로 태그를 찾습니다. 데이터(예산 표)가 태그를 이름으로 적습니다. 모르는 이름이면 false 이고 @p outTag 는 그대로입니다. */
+    [[nodiscard]] constexpr bool tryFindMemoryTagByName( string_view name, MemoryTag& outTag )
+    {
+        for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
+        {
+            if ( name == kArrMemoryTagName[tagIndex] )
+            {
+                outTag = static_cast<MemoryTag>( tagIndex );
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @brief 태그 스코프가 일하는 구성인지입니다. 아니면 `ScopedMemoryTag` 는 아무 일도 하지 않습니다. */
     inline constexpr bool kMemoryTagScopesEnabled = build::kShipping == false;
 } // namespace sw
