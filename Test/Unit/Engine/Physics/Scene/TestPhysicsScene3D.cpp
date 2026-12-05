@@ -696,8 +696,8 @@ SW_TEST_CASE( PhysicsCharacterTest, FreeSpotAvoidsStandingCharacters )
 SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
 {
     SW_EXPECT_LOG( "PhysicsScene.JointHingeLimitsInvalid" );
-    SW_EXPECT_LOG( "JoltPhysicsScene.ConeAxesInvalid" );
-    SW_EXPECT_LOG( "JoltPhysicsScene.ConeLimitsInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointConeAxesInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.JointConeLimitsInvalid" );
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc3D box;
@@ -1062,6 +1062,84 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     pSaved->destroyBody( listBox[0] );
     SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+}
+
+/**
+ * @brief [PhysicsScene3DTest] 끝(Jolt 바이트)이 잘린 상태는 거절하고 씬을 부르기 전 그대로 둔다. 다음 스텝들이 되돌리기를 부르지 않은 씬과 비트까지 같다
+ * @details Jolt 바이트는 되돌려 보아야 깨진 것을 안다. 반쯤 되돌린 바디나 비운 접촉 쌍을 남기면 거절한 뒤의 재생이 갈린다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateNotRestored" );
+    using Internal                         = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&      system    = engine::getSubsystem<PhysicsSubsystem>();
+    vector<float3>               listExpected;
+    vector<float3>               listActual;
+    vector<Internal::ContactKey> listExpectedContact;
+    vector<Internal::ContactKey> listActualContact;
+    for ( const bool bRestore : { false, true } )
+    {
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
+        SW_REQUIRE_TRUE( pScene != nullptr );
+        vector<PhysicsBodyHandle> listBox;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pScene, false, listBox ) );
+        vector<float3>               listIgnored;
+        vector<Internal::ContactKey> listIgnoredContact;
+        Internal::stepAndRecord( *pScene, listBox, false, 10, listIgnored, listIgnoredContact );
+        vector<uint8> state;
+        SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
+        Internal::stepAndRecord( *pScene, listBox, false, 30, listIgnored, listIgnoredContact );
+        if ( bRestore )
+        {
+            state.resize( state.size() - 8 );
+            SW_EXPECT_FALSE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+        }
+        Internal::stepAndRecord( *pScene, listBox, false, 60, bRestore ? listActual : listExpected, bRestore ? listActualContact : listExpectedContact );
+    }
+    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+    SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
+    SW_EXPECT_TRUE( listActualContact == listExpectedContact );
+}
+
+/**
+ * @brief [PhysicsScene3DTest] 바퀴가 상태의 바퀴 자세 칸(`kPhysicsMaxWheelPoseCount`)보다 많은 차와, 이미 차가 붙은 차체에 붙이는 둘째 차는 짓지 않는다
+ * @details 다섯째 바퀴부터는 상태에서 자세가 조용히 빠졌고, 한 차체의 두 차는 두 서스펜션이 같은 바디를 끌었다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehicle )
+{
+    SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleTooManyWheels" );
+    SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleChassisTaken" );
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pScene != nullptr );
+    PhysicsBodyDesc3D chassis;
+    chassis._listShape.push_back( PhysicsShapeDesc3D{} );
+    chassis._listShape[0]._type        = PhysicsShapeType3D::Box;
+    chassis._listShape[0]._halfExtents = float3{ 1.0f, 0.5f, 2.0f };
+    chassis._position                  = float3{ 0.0f, 2.0f, 0.0f };
+    chassis._type                      = PhysicsBodyType::Dynamic;
+    const PhysicsBodyHandle body       = pScene->createBody( chassis );
+    SW_REQUIRE_TRUE( body.isValid() );
+
+    PhysicsWheeledVehicleDesc vehicle;
+    for ( const float3& position : { float3{ -1.0f, 0.0f, 1.5f }, float3{ 1.0f, 0.0f, 1.5f }, float3{ -1.0f, 0.0f, -1.5f }, float3{ 1.0f, 0.0f, -1.5f } } )
+    {
+        PhysicsWheelDesc wheel;
+        wheel._position = position;
+        vehicle._listWheel.push_back( wheel );
+    }
+    vehicle._listDrivenAxle = { 0, 1 };
+    PhysicsWheeledVehicleDesc sixWheels = vehicle;
+    sixWheels._listWheel.push_back( vehicle._listWheel[2] );
+    sixWheels._listWheel.push_back( vehicle._listWheel[3] );
+    SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, sixWheels ).isValid() );
+
+    const PhysicsVehicleHandle first = pScene->createWheeledVehicle( body, vehicle );
+    SW_REQUIRE_TRUE( first.isValid() );
+    SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, vehicle ).isValid() );
+    PhysicsVehicleState state;
+    SW_REQUIRE_TRUE( pScene->getVehicleState( first, state ) );
+    SW_EXPECT_EQUAL( state._wheelCount, 4u );
 }
 
 /**

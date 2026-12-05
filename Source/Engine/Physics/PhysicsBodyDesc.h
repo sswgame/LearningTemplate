@@ -109,11 +109,13 @@ namespace sw
         bool _bLockRotation{ false };    ///< 회전하지 않는다(2D 캐릭터, 3D 는 관성을 무한으로 둔다).
 
         /**
-         * @brief 서술이 맞는지 봅니다 — 미리 만든 셰이프가 없으면 셰이프가 하나 이상이어야 하고, 3D 동적 바디는 삼각 메시를 쓰지 못한다(부피가 없다).
+         * @brief 서술이 맞는지 봅니다. 레이어 번호가 `CollisionLayers::kLayerCount` 아래이고, 자세 · 속도가 유한하며, 질량 · 감쇠가 0 이상인 유한한 값이고 중력 배율이 유한해야 한다.
+         *        미리 만든 셰이프가 없으면 셰이프 목록(`validateShapes`)을 보고, 3D 동적 바디는 삼각 메시를 쓰지 못한다(부피가 없다).
          *        틀리면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 미리 만든 셰이프의 핸들 · 모양은 씬이 본다.
+         * @details NaN 은 Release 에서 백엔드까지 그대로 가서 Jolt · Box2D 의 넓은 단계 트리를 깨뜨린다. 언리얼 `FBodyInstance` 도 만들 때 자세의 NaN 을 거절한다.
          */
         [[nodiscard]] bool validate() const;
-        /** @brief 셰이프 목록이 비지 않았는지 봅니다(`createShape` · `setBodyShape`). 비면 오류를 남기고 false 입니다. */
+        /** @brief 셰이프 목록이 비지 않았고 셰이프마다 크기(반 크기 · 반지름 · 반 높이)가 0 이상, 자리 · 점이 유한한지 봅니다(`createShape` · `setBodyShape`). 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateShapes( span<const ShapeDesc> listShape );
         /** @brief 컴파운드 자식 목록이 비지 않았는지 봅니다(`createCompoundShape`). 비면 오류를 남기고 false 입니다. 자식 핸들은 씬이 본다. */
         [[nodiscard]] static bool validateCompoundChildren( span<const PhysicsShapeHandle> listChild );
@@ -154,10 +156,31 @@ namespace sw
         bool              _bCollideConnectedBodies{ false }; ///< 연결된 두 바디끼리 충돌한다(기본은 false 이며, 래그돌 이웃 뼈가 그렇다).
 
         /**
-         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), Hinge · Slider · Distance 값이 두 백엔드가 다 받는 값인지(`isHingeUsable` · `isSliderUsable` ·
-         *        `isDistanceUsable`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들 · Cone 축은 씬이 본다.
+         * @brief 이 차원이 만들 수 있는 종류인지(`TDimension::supportsJoint`), 점 · 축이 유한한지, 종류별 값이 백엔드가 받는 값인지(`isHingeUsable` · `isSliderUsable` ·
+         *        `isDistanceUsable` · `isConeAxesUsable` · `isConeLimitsUsable`) 봅니다. 아니면 오류(`PhysicsScene.*`)를 남기고 false 입니다. 바디 핸들은 씬이 본다.
          */
         [[nodiscard]] bool validate() const;
+
+        /**
+         * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
+         * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).
+         */
+        [[nodiscard]] bool isConeAxesUsable() const
+        {
+            if ( _type != PhysicsJointType::Cone )
+                return true;
+            const bool bUnitAxes = MathUtil::abs( _axis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon && MathUtil::abs( _normalAxis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon;
+            return bUnitAxes && MathUtil::abs( _axis.dot( _normalAxis ) ) <= MathUtil::kCoarseEpsilon;
+        }
+
+        /** @brief Cone 관절이면 비틀림 한계가 [-π, π] 안의 아래 <= 위이고 스윙 반각이 [0, π] 인 유한한 값인지 봅니다. 다른 종류는 true 입니다. */
+        [[nodiscard]] bool isConeLimitsUsable() const
+        {
+            if ( _type != PhysicsJointType::Cone )
+                return true;
+            const bool bTwist = MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && -MathUtil::kPi <= _minLimit && _minLimit <= _maxLimit && _maxLimit <= MathUtil::kPi;
+            return bTwist && 0.0f <= _swingLimitNormal && _swingLimitNormal <= MathUtil::kPi && 0.0f <= _swingLimitPlane && _swingLimitPlane <= MathUtil::kPi;
+        }
 
         /**
          * @brief Distance 관절이면 두 점이 유한하고 0 보다 멀며, 한계를 켰으면 0 <= 아래 <= 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
@@ -239,9 +262,9 @@ namespace sw
          */
         bool _bInnerBody{ true };
 
-        /** @brief 캡슐을 지을 수 있는지 봅니다(`validateCapsule`). 틀리면 오류를 남기고 false 입니다. */
+        /** @brief 캡슐을 지을 수 있는지(`validateCapsule`), 레이어 번호가 범위 안인지, 자리 · 비탈 · 턱 · 질량 · 미는 힘이 유한하고 0 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validate() const;
-        /** @brief 반지름이 0 보다 크고 반 높이가 0 이상인지 봅니다(`createCharacter` · `setCharacterSize`). 아니면 오류를 남기고 false 입니다. */
+        /** @brief 반지름이 0 보다 크고 반 높이가 0 이상인 유한한 값인지 봅니다(`createCharacter` · `setCharacterSize`). 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool validateCapsule( float32 radius, float32 halfHeight );
     };
 
@@ -353,7 +376,10 @@ namespace sw
         float32                  _engineMaxRpm{ 6000.0f };
         float32                  _maxPitchRollAngle{ MathUtil::kPi }; ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
 
-        /** @brief 바퀴가 있고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다. */
+        /**
+         * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
+         * @details 상태(`PhysicsVehicleState`)의 바퀴 자세 칸이 고정 배열이라 그보다 많은 바퀴는 자세가 조용히 빠진다. 만들 때 거절한다.
+         */
         [[nodiscard]] bool validate() const;
     };
 } // namespace sw
@@ -440,7 +466,8 @@ namespace sw
         uint8            _layer{ 0 };
 
         /**
-         * @brief 백엔드와 관계없이 서술이 맞는지 봅니다 — 1 이상의 반복 수, 정점 · 온전한 삼각형 · 양의 질량, 인덱스 범위, 스킨 구속, 정점을 되풀이하는 삼각형.
+         * @brief 백엔드와 관계없이 서술이 맞는지 봅니다. 1 이상의 반복 수, 정점 · 온전한 삼각형 · 양의 유한한 질량, 정점 · 삼각형 수 상한, 유한한 자세 · 정점,
+         *        0 이상인 컴플라이언스(굽힘 제외) · 감쇠 · 마찰 · 반지름, 레이어 범위, 인덱스 범위, 되풀이 없는 고정 정점, 스킨 구속, 정점을 되풀이하는 삼각형.
          *        틀리면 오류(`PhysicsScene.SoftBody*`)를 남기고 false 입니다. `IPhysicsScene::createSoftBody` 가 백엔드에 넘기기 전에 부른다.
          */
         [[nodiscard]] bool validate() const;

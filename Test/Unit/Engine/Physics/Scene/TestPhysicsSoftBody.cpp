@@ -15,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include <limits>
+
 using namespace sw;
 
 namespace
@@ -125,6 +127,41 @@ SW_TEST_CASE( PhysicsSoftBodyTest, InvalidDescriptionsAreRefused )
     PhysicsSoftBodyDesc noIteration = Internal::makeSheet( float3{}, false );
     noIteration._iterationCount     = 0;
     SW_EXPECT_FALSE( pScene->createSoftBody( noIteration ).isValid() );
+}
+
+/**
+ * @brief [PhysicsSoftBodyTest] NaN 질량 · NaN 정점 · 음수 컴플라이언스 · 범위 밖 레이어 · 두 번 고정한 정점 · 상한을 넘는 정점 수는 오류와 함께 무효 핸들이다
+ * @details NaN 은 `<= 0` 비교를 모두 통과해 Release 에서 Jolt 까지 갔다.
+ */
+SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyNeedsVertices" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyVertexNotFinite" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyValuesInvalid" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyPinnedRepeats" );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodyTooLarge" );
+    const unique_ptr<IPhysicsScene3D> pScene = Internal::createScene();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    const float32 nan = std::numeric_limits<float32>::quiet_NaN();
+
+    PhysicsSoftBodyDesc nanMass = Internal::makeSheet( float3{}, false );
+    nanMass._vertexMass         = nan;
+    SW_EXPECT_FALSE( pScene->createSoftBody( nanMass ).isValid() );
+    PhysicsSoftBodyDesc nanVertex = Internal::makeSheet( float3{}, false );
+    nanVertex._listVertex[1]._y   = nan;
+    SW_EXPECT_FALSE( pScene->createSoftBody( nanVertex ).isValid() );
+    PhysicsSoftBodyDesc negativeCompliance = Internal::makeSheet( float3{}, false );
+    negativeCompliance._stretchCompliance  = -1.0f;
+    SW_EXPECT_FALSE( pScene->createSoftBody( negativeCompliance ).isValid() );
+    PhysicsSoftBodyDesc badLayer = Internal::makeSheet( float3{}, false );
+    badLayer._layer              = 200;
+    SW_EXPECT_FALSE( pScene->createSoftBody( badLayer ).isValid() );
+    PhysicsSoftBodyDesc pinnedTwice = Internal::makeSheet( float3{}, true );
+    pinnedTwice._listPinnedVertex.push_back( 0u );
+    SW_EXPECT_FALSE( pScene->createSoftBody( pinnedTwice ).isValid() );
+    PhysicsSoftBodyDesc tooLarge = Internal::makeSheet( float3{}, false );
+    tooLarge._listVertex.resize( 65537, float3{} );
+    SW_EXPECT_FALSE( pScene->createSoftBody( tooLarge ).isValid() );
 }
 
 /** @brief [PhysicsSoftBodyTest] 고정한 윗줄은 제자리에, 나머지는 중력에 매달린다 — 변은 늘어나지 않아 아랫줄까지의 길이가 격자 길이 그대로다 */

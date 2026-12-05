@@ -1,12 +1,14 @@
 // RigidBodyStateTest: 강체의 속도가 상태 코덱으로 실리는지 본다(멈춘 바디는 쓰는 것이 없다, nogpu, 바디 없이 값 칸으로).
 #include "pch.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -38,4 +40,41 @@ SW_TEST_CASE( RigidBodyStateTest, RestoredVelocityIsWrittenAgainBeforeTheBodyExi
     vector<uint8> writtenAgain;
     again.writeData( writtenAgain );
     SW_EXPECT_TRUE( writtenAgain == expected );
+}
+
+/**
+ * @brief [RigidBodyStateTest] 2D 키네마틱 바디의 속도는 상태 해시에 들지 않고, 동적 바디의 속도는 든다(3D 와 같은 규칙)
+ * @details 키네마틱 속도는 백엔드가 자세 열에서 낸 잡음이라 접으면 키 복원 뒤 재생이 갈린다. 속도 칸은 상태 코덱으로 채운다(바디 없이).
+ */
+SW_TEST_CASE( RigidBodyStateTest, KinematicVelocity2DStaysOutOfTheStateHash )
+{
+    GameObjectManager     manager;
+    RigidBody2DComponent* pMoving  = manager.createGameObject( hashed_string( "Turntable" ) )->addComponent<RigidBody2DComponent>();
+    RigidBody2DComponent* pResting = manager.createGameObject( hashed_string( "Turntable" ) )->addComponent<RigidBody2DComponent>();
+    SW_REQUIRE_NOT_NULL( pMoving );
+    SW_REQUIRE_NOT_NULL( pResting );
+    Archive moving;
+    moving.writeFormatHead( FormatDesc{ "RB2S" } );
+    moving << float2{ 1.0f, 2.0f } << 3.0f;
+    vector<uint8> bytes;
+    moving.writeData( bytes );
+    ComponentStateCodec::restoreComponent( *pMoving, std::move( bytes ) );
+    SW_REQUIRE_TRUE( pMoving->getAngularVelocity() == 3.0f );
+
+    const auto fold = []( const RigidBody2DComponent& body )
+    {
+        Hasher builder;
+        body.foldStateHash( builder );
+        return builder.finish();
+    };
+    for ( RigidBody2DComponent* pBody : { pMoving, pResting } )
+    {
+        pBody->setBodyType( PhysicsBodyType::Kinematic );
+    }
+    SW_EXPECT_EQUAL( fold( *pMoving ), fold( *pResting ) );
+    for ( RigidBody2DComponent* pBody : { pMoving, pResting } )
+    {
+        pBody->setBodyType( PhysicsBodyType::Dynamic );
+    }
+    SW_EXPECT_TRUE( fold( *pMoving ) != fold( *pResting ) );
 }

@@ -133,6 +133,21 @@ namespace sw
             return std::addressof( pSlot->_value );
         }
 
+        /**
+         * @brief 칸 @p index 가 점유 중이면 그 칸의 지금 핸들을, 아니면 무효 핸들을 반환합니다. 락을 잡지 않습니다(`get` 과 같은 계약).
+         * @details 핸들 전체(64 비트)를 담지 못하는 외부 칸(32 비트 대상의 포인터 크기 사용자 데이터)에 칸 번호만 싣고 되찾을 때 쓴다. 칸의 주인이 그 칸을 비울 때 외부 칸도 함께 지워야 한다.
+         */
+        [[nodiscard]] THandle findHandle( uint32 index ) const
+        {
+            const Slot* pSlot = _listSlot.find( index );
+            if ( pSlot == nullptr )
+                return THandle{};
+            const uint32 state = pSlot->_state.load( std::memory_order_acquire );
+            if ( ( state & Slot::kOccupiedBit ) == 0 )
+                return THandle{};
+            return THandle::fromSlot( SlotHandle::make( index, state & Slot::kGenerationMask ) );
+        }
+
         /** @brief 슬롯을 비우고 세대를 올린 뒤, 꺼낸 값을 outValue 에 담습니다. 핸들이 무효면 false 입니다. */
         [[nodiscard]] bool take( THandle handle, T& outValue )
         {

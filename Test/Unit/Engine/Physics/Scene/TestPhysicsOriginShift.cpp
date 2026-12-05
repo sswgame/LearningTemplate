@@ -1,6 +1,7 @@
 // PhysicsOriginShiftTest — 월드 원점 이동은 컴포넌트가 주인이 아닌 바디(래그돌 · 파편 자리)도 옮기고 속도를 지킨다. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
@@ -8,6 +9,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/Scene.h"
 
@@ -84,4 +86,38 @@ SW_TEST_CASE( PhysicsOriginShiftTest, MovingBodiesKeepTheirSimulatedPlace )
     SW_EXPECT_NEAR( still._body._x, shifted._body._x, 2.0e-2f );
     SW_EXPECT_NEAR( still._body._y, shifted._body._y, 2.0e-2f );
     SW_EXPECT_NEAR( still._character._y, shifted._character._y, 2.0e-2f );
+}
+
+/**
+ * @brief [PhysicsOriginShiftTest] 씬의 원점 이동은 캐릭터(3D 가상 캐릭터 · 2D 무버)의 자리도 옮겨, 함께 옮는 속 바디와 어긋나지 않는다
+ * @details 컴포넌트 없이 씬만 부른다. 컴포넌트가 다시 적어 주지 않는 캐릭터(서버 · 도구)도 같은 자리를 받아야 한다.
+ */
+SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
+{
+    const PhysicsSubsystem&           system   = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene3D = system.createScene3D();
+    SW_REQUIRE_TRUE( pScene3D != nullptr );
+    PhysicsCharacterDesc3D desc3D;
+    desc3D._position                         = float3{ 10.0f, 5.0f, 3.0f };
+    const PhysicsCharacterHandle character3D = pScene3D->createCharacter( desc3D );
+    SW_REQUIRE_TRUE( character3D.isValid() );
+    pScene3D->shiftOrigin( float3{ -100.0f, 0.0f, -40.0f } );
+    PhysicsCharacterState3D state3D;
+    SW_REQUIRE_TRUE( pScene3D->getCharacterState( character3D, state3D ) );
+    SW_EXPECT_NEAR( -90.0f, state3D._position._x, 1e-4f );
+    SW_EXPECT_NEAR( -37.0f, state3D._position._z, 1e-4f );
+    // 다음 이동이 가상 캐릭터의 자리에서 시작한다 — 옮기지 않았으면 옛 자리로 되돌아간다
+    state3D = pScene3D->moveCharacter( character3D, float3{}, 1.0f / 60.0f );
+    SW_EXPECT_NEAR( -90.0f, state3D._position._x, 1e-3f );
+
+    const unique_ptr<IPhysicsScene2D> pScene2D = system.createScene2D();
+    SW_REQUIRE_TRUE( pScene2D != nullptr );
+    PhysicsCharacterDesc2D desc2D;
+    desc2D._position                         = float2{ 10.0f, 5.0f };
+    const PhysicsCharacterHandle character2D = pScene2D->createCharacter( desc2D );
+    SW_REQUIRE_TRUE( character2D.isValid() );
+    pScene2D->shiftOrigin( float2{ -100.0f, 0.0f } );
+    PhysicsCharacterState2D state2D;
+    SW_REQUIRE_TRUE( pScene2D->getCharacterState( character2D, state2D ) );
+    SW_EXPECT_NEAR( -90.0f, state2D._position._x, 1e-4f );
 }

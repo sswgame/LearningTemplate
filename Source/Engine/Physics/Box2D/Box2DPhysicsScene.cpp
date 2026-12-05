@@ -23,9 +23,12 @@ namespace sw
         static b2Vec2 toBox2D( const float2& value ) { return b2Vec2{ value._x, value._y }; }
         static float2 toEngine( b2Vec2 value ) { return float2{ value.x, value.y }; }
 
-        /** @brief 바디 핸들을 Box2D 사용자 데이터(포인터 크기 슬롯)에 싣습니다. 가리키는 것이 아니라 값입니다. */
-        static void*             toUserData( PhysicsBodyHandle body ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( body.packed() ) ); }
-        static PhysicsBodyHandle fromUserData( void* pUserData ) { return PhysicsBodyHandle::fromPacked( static_cast<uint64>( reinterpret_cast<uintptr_t>( pUserData ) ) ); }
+        /**
+         * @brief 바디의 칸 번호 + 1 을 Box2D 사용자 데이터(포인터 크기 값)에 싣습니다. 0(null)은 엔진 바디가 없는 Box2D 바디(바닥)입니다.
+         * @details 핸들 전체(세대 << 32 | 칸)는 32 비트 대상(웹 · armv7)의 포인터에 들어가지 않아 세대를 싣지 않는다. 읽는 쪽은 `findHandleOfUserData` 가 `_bodies` 의 지금 세대로 되찾는다.
+         *          Box2D 바디는 엔진 칸을 비울 때 함께 지우므로(`destroyBodies`) 칸 번호가 가리키는 칸은 늘 그 바디의 것이다.
+         */
+        static void* toUserData( PhysicsBodyHandle body ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( body.getSlot().index() ) + 1u ); }
 
         /** @brief 셰이프 id 를 테이블의 키로 묶습니다(인덱스 | 세대 << 32). 같은 월드 안에서만 씁니다. */
         static uint64 makeShapeKey( b2ShapeId shapeID )
@@ -114,7 +117,7 @@ namespace sw
             static bool canAcceptShape( const Box2DPhysicsScene& scene, b2ShapeId shapeID, const PhysicsQueryFilter& filter )
             {
                 // 센서 여부가 아니라 바디의 뜻(트리거)으로 거른다 — 겹침 전용 센서(막는 2D 콜라이더, `_bOverlapOnly`)는 막는 것으로 보인다.
-                const PhysicsBodyHandle body = Box2DUtil::fromUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
+                const PhysicsBodyHandle body = scene.findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
                 if ( filter._bIncludeTriggers == false && scene.isBodyTrigger( body ) )
                     return false;
                 if ( body == filter._ignoreBody )
@@ -141,7 +144,7 @@ namespace sw
                 if ( canAcceptShape( *context._pScene, shapeID, *context._pFilter ) == false )
                     return -1.0f; // 이 셰이프는 없는 것으로 친다
                 PhysicsCastHit2D hit;
-                hit._body     = Box2DUtil::fromUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
+                hit._body     = context._pScene->findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
                 hit._userData = context._pScene->getBodyUserData( hit._body );
                 hit._point    = Box2DUtil::toEngine( point );
                 hit._normal   = Box2DUtil::toEngine( normal );
@@ -161,7 +164,7 @@ namespace sw
             {
                 OverlapContext& context = *static_cast<OverlapContext*>( pContext );
                 if ( canAcceptShape( *context._pScene, shapeID, *context._pFilter ) )
-                    context._pListBody->push_back( Box2DUtil::fromUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) ) );
+                    context._pListBody->push_back( context._pScene->findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) ) );
                 return true;
             }
 
@@ -334,7 +337,6 @@ namespace sw
         , _contactTracker{}
         , _listContactEvent{}
         , _listMovedBody{}
-        , _bodyCount{ 0 }
     {
         _layers = _settings.makeCollisionLayers();
 
@@ -379,7 +381,7 @@ namespace sw
             const b2BodyEvents events = b2World_GetBodyEvents( _worldID );
             for ( int32 eventIndex = 0; eventIndex < events.moveCount; ++eventIndex )
             {
-                const PhysicsBodyHandle body = Box2DUtil::fromUserData( events.moveEvents[eventIndex].userData );
+                const PhysicsBodyHandle body = findHandleOfUserData( events.moveEvents[eventIndex].userData );
                 if ( body.isValid() )
                     _listMovedBody.push_back( body );
             }
@@ -761,7 +763,6 @@ namespace sw
             }
         }
         Box2DPhysicsSceneInternal::overrideMass( bodyID, desc._type, desc._mass );
-        ++_bodyCount;
         return handle;
     }
 
@@ -853,7 +854,6 @@ namespace sw
             }
             b2DestroyBody( record._bodyID );
             listDestroyed.push_back( body );
-            --_bodyCount;
         }
         _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ listDestroyed.data(), listDestroyed.size() } );
     }
@@ -865,7 +865,13 @@ namespace sw
 
     uint32 Box2DPhysicsScene::getBodyCount() const
     {
-        return _bodyCount;
+        return _bodies.size(); // 따로 센 수는 만들다 진 바디(셰이프 붙이기 실패)를 지울 때 어긋난다
+    }
+
+    PhysicsBodyHandle Box2DPhysicsScene::findHandleOfUserData( void* pUserData ) const
+    {
+        const uintptr_t value = reinterpret_cast<uintptr_t>( pUserData );
+        return value != 0 ? PhysicsBodyHandle::fromSlot( _bodies.findHandle( static_cast<uint32>( value - 1u ) ) ) : PhysicsBodyHandle{};
     }
 
     void Box2DPhysicsScene::setBodyEnabled( PhysicsBodyHandle body, bool bEnabled )
@@ -935,6 +941,9 @@ namespace sw
         const b2Vec2 offset = Box2DUtil::toBox2D( delta );
         _bodies.forEach( [&offset]( BodyRecord& record )
         { b2Body_SetTransform( record._bodyID, b2Add( b2Body_GetPosition( record._bodyID ), offset ), b2Body_GetRotation( record._bodyID ) ); } );
+        // 무버 캐릭터는 바디가 아니라 상태의 자리가 원본이다. 속 바디는 위에서 옮겼다.
+        _characters.forEach( [&delta]( CharacterRecord& record )
+        { record._state._position += delta; } );
     }
 
     void Box2DPhysicsScene::moveKinematic( PhysicsBodyHandle body, const float2& targetPosition, const float32& targetRotation, float32 deltaTime )
@@ -1512,7 +1521,7 @@ namespace sw
             {
                 state._bGrounded    = true;
                 state._groundNormal = Box2DUtil::toEngine( normal );
-                state._groundBody   = Box2DUtil::fromUserData( b2Body_GetUserData( b2Shape_GetBody( arrShape[planeIndex] ) ) );
+                state._groundBody   = findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( arrShape[planeIndex] ) ) );
                 break;
             }
         }

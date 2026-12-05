@@ -4,12 +4,42 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Physics/Collision/CollisionLayers.h"
+
 namespace sw
 {
     namespace
     {
         struct PhysicsDescInternal
         {
+            /** @brief 소프트 바디 정점 · 삼각형 수의 상한입니다. 백엔드는 정점 번호를 uint32 로 받고, 변 구속 표가 정점 수에 비례해 커진다(언리얼 Chaos Cloth 도 LOD 하나에 6.5 만 정점 아래를 권한다). */
+            static constexpr size_t kMaxSoftBodyVertexCount   = 65536;
+            static constexpr size_t kMaxSoftBodyTriangleCount = 131072;
+
+            static bool isFiniteValue( float32 value ) { return MathUtil::isFinite( value ); }
+            template <typename TValue>
+            static bool isFiniteValue( const TValue& value )
+            {
+                return value.isFinite();
+            }
+            /** @brief 0 이상인 유한한 값인지입니다(NaN 은 비교가 모두 거짓이라 `>= 0` 만으로는 통과한다). */
+            static bool isNonNegative( float32 value ) { return MathUtil::isFinite( value ) && value >= 0.0f; }
+            static bool isNonNegative( const float2& value ) { return isNonNegative( value._x ) && isNonNegative( value._y ); }
+            static bool isNonNegative( const float3& value ) { return isNonNegative( value._x ) && isNonNegative( value._y ) && isNonNegative( value._z ); }
+            static bool isLayerInRange( uint8 layer ) { return layer < CollisionLayers::kLayerCount; }
+
+            template <typename TShapeDesc>
+            static bool isShapeUsable( const TShapeDesc& shape )
+            {
+                bool bUsable = isNonNegative( shape._halfExtents ) && isNonNegative( shape._radius ) && isNonNegative( shape._halfHeight ) && isFiniteValue( shape._localPosition );
+                if constexpr ( std::is_same_v<TShapeDesc, PhysicsShapeDesc3D> )
+                    bUsable = bUsable && isFiniteValue( shape._localRotation );
+                for ( size_t pointIndex = 0; pointIndex < shape._listPoint.size() && bUsable; ++pointIndex )
+                {
+                    bUsable = isFiniteValue( shape._listPoint[pointIndex] );
+                }
+                return bUsable;
+            }
 
             /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침. 틀리면 오류를 남기고 false 입니다. */
             static bool validateSkinning( const PhysicsSoftBodyDesc& desc )
@@ -62,9 +92,10 @@ namespace sw
 
     bool PhysicsSoftBodyDesc::validate() const
     {
+        using Internal                = PhysicsDescInternal;
         const size_t vertexCount      = _listVertex.size();
         const bool   bWholeTriangles  = _listTriangleIndex.empty() == false && ( _listTriangleIndex.size() % 3 ) == 0;
-        const bool   bInvalidSoftBody = vertexCount == 0 || bWholeTriangles == false || _vertexMass <= 0.0f;
+        const bool   bInvalidSoftBody = vertexCount == 0 || bWholeTriangles == false || Internal::isNonNegative( _vertexMass ) == false || _vertexMass == 0.0f;
         // 0 번 풀면 구속이 없는 점 무더기로 흩어진다 — 뒤에 바꾸는 길(`setSoftBodyIterationCount`)과 같은 규칙으로 거절한다.
         if ( _iterationCount == 0 )
         {
@@ -77,6 +108,29 @@ namespace sw
                              _vertexMass );
             return false;
         }
+        if ( Internal::kMaxSoftBodyVertexCount < vertexCount || Internal::kMaxSoftBodyTriangleCount < _listTriangleIndex.size() / 3 )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyTooLarge", "Soft body has %# vertices and %# triangles (limits %# and %#)", vertexCount, _listTriangleIndex.size() / 3,
+                             Internal::kMaxSoftBodyVertexCount, Internal::kMaxSoftBodyTriangleCount );
+            return false;
+        }
+        // 굽힘 컴플라이언스만 음수가 뜻이 있다(굽힘 구속을 만들지 않는다). 나머지는 0 이상이어야 Jolt 가 받는다.
+        const bool bUsableValues = Internal::isFiniteValue( _position ) && Internal::isFiniteValue( _rotation ) && Internal::isNonNegative( _stretchCompliance ) &&
+                                   Internal::isNonNegative( _shearCompliance ) && Internal::isFiniteValue( _bendCompliance ) && Internal::isNonNegative( _linearDamping ) &&
+                                   Internal::isNonNegative( _friction ) && Internal::isFiniteValue( _gravityFactor ) && Internal::isNonNegative( _vertexRadius );
+        if ( bUsableValues == false || Internal::isLayerInRange( _layer ) == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyValuesInvalid", "Soft body has a non-finite pose, a negative or non-finite compliance, damping, friction or radius, or layer %# out of range", _layer );
+            return false;
+        }
+        for ( const float3& vertex : _listVertex )
+        {
+            if ( Internal::isFiniteValue( vertex ) == false )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyVertexNotFinite", "Soft body has a non-finite vertex" );
+                return false;
+            }
+        }
         for ( const vector<uint32>* pListIndex : { &_listTriangleIndex, &_listPinnedVertex } )
         {
             for ( const uint32 vertexIndex : *pListIndex )
@@ -87,6 +141,17 @@ namespace sw
                     return false;
                 }
             }
+        }
+        // 고정은 정점마다 한 번이다(유니티 Cloth 의 정점별 고정 가중치와 같다). 두 번 적으면 고정 목록의 수가 고정 정점 수와 어긋난다.
+        vector<uint8> listPinned( vertexCount, SW_FALSE );
+        for ( const uint32 vertexIndex : _listPinnedVertex )
+        {
+            if ( listPinned[vertexIndex] != SW_FALSE )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyPinnedRepeats", "Soft body pins vertex %# twice", vertexIndex );
+                return false;
+            }
+            listPinned[vertexIndex] = SW_TRUE;
         }
         if ( PhysicsDescInternal::validateSkinning( *this ) == false )
             return false;
@@ -110,6 +175,23 @@ namespace sw
     template <typename TDimension>
     bool PhysicsBodyDesc<TDimension>::validate() const
     {
+        using Internal = PhysicsDescInternal;
+        // 백엔드는 레이어 번호를 오브젝트 레이어로 그대로 넘긴다(Jolt `makeObjectLayer`). 범위 밖이면 레이어 표 밖을 읽는다.
+        if ( Internal::isLayerInRange( _layer ) == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.BodyLayerOutOfRange", "createBody: layer %# is out of range (%# layers)", _layer, CollisionLayers::kLayerCount );
+            return false;
+        }
+        const bool bFinitePose = Internal::isFiniteValue( _position ) && Internal::isFiniteValue( _rotation ) && Internal::isFiniteValue( _linearVelocity ) &&
+                                 Internal::isFiniteValue( _angularVelocity );
+        const bool bUsableValues = Internal::isNonNegative( _mass ) && Internal::isNonNegative( _linearDamping ) && Internal::isNonNegative( _angularDamping ) &&
+                                   Internal::isFiniteValue( _gravityFactor );
+        if ( bFinitePose == false || bUsableValues == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.BodyValuesInvalid", "createBody: the pose or velocity is not finite, or mass %#, damping (%#, %#) or gravity factor %# is negative or not finite", _mass,
+                             _linearDamping, _angularDamping, _gravityFactor );
+            return false;
+        }
         if ( _sharedShape.isValid() )
             return true;
         if ( validateShapes( span<const ShapeDesc>{ _listShape.data(), _listShape.size() } ) == false )
@@ -136,6 +218,14 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.PhysicsBodyNeedsLeast", "A physics body needs at least one shape" );
             return false;
         }
+        for ( size_t shapeIndex = 0; shapeIndex < listShape.size(); ++shapeIndex )
+        {
+            if ( PhysicsDescInternal::isShapeUsable( listShape[shapeIndex] ) == false )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.ShapeValuesInvalid", "Shape %# has a negative or non-finite size, or a non-finite place or point", shapeIndex );
+                return false;
+            }
+        }
         return true;
     }
 
@@ -158,7 +248,26 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone joint - use Hinge)", static_cast<uint32>( _type ) );
             return false;
         }
-        // 두 백엔드(Jolt · Box2D)는 아래 셋을 Debug 단언으로만 본다. 백엔드마다 따로 두지 않고 씬 입구(`createJoint`)에서 한 번 거절한다.
+        using Internal         = PhysicsDescInternal;
+        const bool bFinitePose = Internal::isFiniteValue( _anchor ) && Internal::isFiniteValue( _anchorB ) && Internal::isFiniteValue( _axis ) && Internal::isFiniteValue( _normalAxis );
+        if ( bFinitePose == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointValuesInvalid", "createJoint: an anchor or axis is not finite" );
+            return false;
+        }
+        // 두 백엔드(Jolt · Box2D)는 아래 값을 Debug 단언으로만 본다. 백엔드마다 따로 두지 않고 씬 입구(`createJoint`)에서 한 번 거절한다.
+        if ( isConeAxesUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointConeAxesInvalid", "createJoint: cone twist axis (length %#) and reference axis (length %#) must be perpendicular unit axes", _axis.getLength(),
+                             _normalAxis.getLength() );
+            return false;
+        }
+        if ( isConeLimitsUsable() == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.JointConeLimitsInvalid", "createJoint: cone twist [%#, %#] or swing (%#, %#) limits are not usable - twist in [-pi, pi] with lower <= upper, swing in [0, pi]",
+                             _minLimit, _maxLimit, _swingLimitNormal, _swingLimitPlane );
+            return false;
+        }
         if ( isHingeUsable() == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.JointHingeLimitsInvalid", "createJoint: hinge limits [%#, %#] are not usable - lower in [-0.99 pi, 0], upper in [0, 0.99 pi] and above the lower", _minLimit,
@@ -183,13 +292,24 @@ namespace sw
     template <typename TDimension>
     bool PhysicsCharacterDesc<TDimension>::validate() const
     {
-        return validateCapsule( _radius, _halfHeight );
+        if ( validateCapsule( _radius, _halfHeight ) == false )
+            return false;
+        using Internal           = PhysicsDescInternal;
+        const bool bUsableValues = Internal::isFiniteValue( _position ) && Internal::isNonNegative( _maxSlopeAngle ) && Internal::isNonNegative( _stepHeight ) &&
+                                   Internal::isNonNegative( _mass ) && Internal::isNonNegative( _maxStrength );
+        if ( bUsableValues == false || Internal::isLayerInRange( _layer ) == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.CharacterValuesInvalid", "createCharacter: the position is not finite, slope, step, mass or strength is negative or not finite, or layer %# is out of range",
+                             _layer );
+            return false;
+        }
+        return true;
     }
 
     template <typename TDimension>
     bool PhysicsCharacterDesc<TDimension>::validateCapsule( float32 radius, float32 halfHeight )
     {
-        if ( radius <= 0.0f || halfHeight < 0.0f )
+        if ( PhysicsDescInternal::isNonNegative( radius ) == false || radius == 0.0f || PhysicsDescInternal::isNonNegative( halfHeight ) == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.CharacterCapsuleInvalid", "Character radius %# and half height %# do not make a capsule", radius, halfHeight );
             return false;
@@ -210,6 +330,11 @@ namespace sw
         if ( _listWheel.empty() || bHasDrivenAxle == false )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleNeedsWheels", "Wheeled vehicle needs wheels and driven axle pairs (%# wheels, %# driven axle entries)", _listWheel.size(), _listDrivenAxle.size() );
+            return false;
+        }
+        if ( kPhysicsMaxWheelPoseCount < _listWheel.size() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleTooManyWheels", "Wheeled vehicle has %# wheels - the vehicle state carries %# wheel poses", _listWheel.size(), kPhysicsMaxWheelPoseCount );
             return false;
         }
         const int32 wheelCount = static_cast<int32>( _listWheel.size() );
