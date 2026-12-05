@@ -180,13 +180,13 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
 SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 {
     PackChunkManifest gameManifest;
-    gameManifest._listChunk.push_back( PackChunkFiles{ "game_playground.scene_playground_alpha", { "game_playground.scene_playground_alpha.0.pack" } } );
-    gameManifest._listScene.push_back( PackSceneEntry{
+    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_playground.scene_playground_alpha", { "game_playground.scene_playground_alpha.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
         "game/playground/maps/alpha.scene.xml",
         { "common.shared", "game_playground.scene_playground_alpha" }
-    } );
+    }, "test" ) );
     PackChunkManifest commonManifest;
-    commonManifest._listChunk.push_back( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } } );
+    SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } }, "test" ) );
 
     const string      text = PackManifestXML::makeText( gameManifest );
     PackChunkManifest read;
@@ -220,6 +220,24 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 }
 
 /**
+ * @brief [PackSceneChunkPlanTest] 한 목록 파일 안에 같은 청크 · 같은 씬(대소문자만 다른 id 포함)이 둘이면 읽기 오류다. 넣는 순서와 상관없이 이름순으로 든다
+ */
+SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
+{
+    PackChunkManifest read;
+    SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk><Chunk name=\"x\"><Pack>b.pack</Pack></Chunk></PackChunks>", "test", read ) );
+    SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"/><Scene id=\"Game/A.scene.xml\"/></PackChunks>", "test", read ) );
+
+    PackChunkManifest manifest;
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "b", { "b.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "a", { "a.pack" } }, "test" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, manifest.getChunks().size() );
+    SW_EXPECT_EQUAL( string( "a" ), manifest.getChunks()[0]._name );
+}
+
+/**
  * @brief [PackSceneChunkPlanTest] 청크 목록은 도메인마다 따로 쓴다 — 게임 A 를 굽고 게임 B 를 구워도 A 의 목록이 남고, 폴더의 목록을 합치면 두 게임의 씬이 모두 있다
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
@@ -227,17 +245,17 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     const AbsolutePath root = test::makeScratchPath( "PackChunkManifests" );
 
     PackChunkManifest cookA;
-    cookA._listChunk.push_back( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } } );
-    cookA._listChunk.push_back( PackChunkFiles{ "game_a.scene_a_one", { "game_a.scene_a_one.0.pack" } } );
-    cookA._listScene.push_back( PackSceneEntry{
+    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "common.shared", { "common.shared.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "game_a.scene_a_one", { "game_a.scene_a_one.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( cookA.addScene( PackSceneEntry{
         "game/a/maps/one.scene.xml",
         { "common.shared", "game_a.scene_a_one" }
-    } );
+    }, "test" ) );
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/a" }, cookA ) );
 
     PackChunkManifest cookB;
-    cookB._listChunk.push_back( PackChunkFiles{ "game_b.scene_b_two", { "game_b.scene_b_two.0.pack" } } );
-    cookB._listScene.push_back( PackSceneEntry{ "game/b/maps/two.scene.xml", { "game_b.scene_b_two" } } );
+    SW_REQUIRE_TRUE( cookB.addChunk( PackChunkFiles{ "game_b.scene_b_two", { "game_b.scene_b_two.0.pack" } }, "test" ) );
+    SW_REQUIRE_TRUE( cookB.addScene( PackSceneEntry{ "game/b/maps/two.scene.xml", { "game_b.scene_b_two" } }, "test" ) );
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/b" }, cookB ) );
 
     // A 의 목록은 그대로다. 공용 · 엔진은 마지막 쿠킹(B)의 것이다(팩 파일과 같은 단위).
@@ -245,8 +263,8 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( "packchunks.game_a.xml" ), textA ).has_value() );
     PackChunkManifest readA;
     SW_REQUIRE_TRUE( PackManifestXML::parse( textA, "a", readA ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, readA._listScene.size() );
-    SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA._listScene[0]._sceneID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, readA.getScenes().size() );
+    SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA.getScenes()[0]._sceneID );
 
     PackChunkManifest    merged;
     vector<AbsolutePath> listFile;
@@ -263,7 +281,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
         SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() && PackManifestXML::parse( text, path.str(), one ) && merged.merge( one, path.str() ) );
     }
     SW_EXPECT_EQUAL( 4u, manifestCount ); // engine · common · game_a · game_b
-    SW_EXPECT_EQUAL( size_t{ 2 }, merged._listScene.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, merged.getScenes().size() );
     vector<string> listPack;
     SW_EXPECT_TRUE( merged.appendScenePackFiles( "game/b/maps/two.scene.xml", listPack ) );
     SW_EXPECT_TRUE( listPack == ( vector<string>{ "game_b.scene_b_two.0.pack" } ) );

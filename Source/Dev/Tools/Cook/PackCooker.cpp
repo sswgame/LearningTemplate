@@ -1107,10 +1107,9 @@ namespace sw
             [[nodiscard]] static bool writeChunkManifest( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackSelection& selection,
                                                           const unordered_map<string, string>& mapPlacedChunk, unordered_map<string, vector<string>>& mapChunkPack )
             {
-                const unordered_set<string> setStartupChunk{ string{} };
-                PackChunkManifest           manifest;
-                manifest._listScene                    = PackSceneChunkPlan::makeSceneChunks( selection._listSceneReach, mapPlacedChunk, setStartupChunk );
-                const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( selection._listSceneReach, mapPlacedChunk, setStartupChunk, manifest._listScene );
+                const unordered_set<string>  setStartupChunk{ string{} };
+                vector<PackSceneEntry>       listScene = PackSceneChunkPlan::makeSceneChunks( selection._listSceneReach, mapPlacedChunk, setStartupChunk );
+                const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( selection._listSceneReach, mapPlacedChunk, setStartupChunk, listScene );
                 for ( const PackChunkIssue& gap : listIssue )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.SceneChunkGap", "Pack cook: scene '%#' uses '%#' but it is in chunk '%#' - neither a startup chunk nor one the scene mounts", gap._sceneID, gap._assetID,
@@ -1118,13 +1117,18 @@ namespace sw
                 }
                 if ( listIssue.empty() == false )
                     return false;
+                PackChunkManifest manifest;
+                for ( PackSceneEntry& entry : listScene )
+                {
+                    if ( manifest.addScene( std::move( entry ), "cook" ) == false )
+                        return false;
+                }
                 for ( auto& [chunk, listPack] : mapChunkPack )
                 {
                     VectorUtil::sort( listPack );
-                    manifest._listChunk.push_back( PackChunkFiles{ chunk, listPack } );
+                    if ( manifest.addChunk( PackChunkFiles{ chunk, listPack }, "cook" ) == false )
+                        return false;
                 }
-                VectorUtil::sort( manifest._listChunk, []( const PackChunkFiles& left, const PackChunkFiles& right )
-                { return left._name < right._name; } );
                 return PackCooker::writeChunkManifests( packOutputDir, listDomain, manifest );
             }
 
@@ -1530,15 +1534,16 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> scenePrefix;
             scenePrefix.appendFormat( "%#/", PathText::normalizePath( domain ).str() );
             PackChunkManifest domainManifest;
-            for ( const PackChunkFiles& files : manifest._listChunk )
+            // 원본이 이미 겹침 없는 목록이라 고른 부분도 겹치지 않는다.
+            for ( const PackChunkFiles& files : manifest.getChunks() )
             {
                 if ( StringUtil::startsWith( files._name, chunkPrefix.view() ) )
-                    domainManifest._listChunk.push_back( files );
+                    (void)domainManifest.addChunk( files, "cook" );
             }
-            for ( const PackSceneEntry& entry : manifest._listScene )
+            for ( const PackSceneEntry& entry : manifest.getScenes() )
             {
                 if ( StringUtil::startsWith( entry._sceneID, scenePrefix.view() ) )
-                    domainManifest._listScene.push_back( entry );
+                    (void)domainManifest.addScene( entry, "cook" );
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
             const AbsolutePath path = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );

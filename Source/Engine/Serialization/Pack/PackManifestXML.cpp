@@ -57,8 +57,8 @@ namespace sw
         }
         for ( XMLNode chunk = root.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
         {
-            PackChunkFiles& files = outManifest._listChunk.emplace_back();
-            files._name           = string( chunk.getAttributeText( Internal::kNameAttribute ) );
+            PackChunkFiles files;
+            files._name = string( chunk.getAttributeText( Internal::kNameAttribute ) );
             for ( XMLNode pack = chunk.findChild( Internal::kPackName ); pack.isValid(); pack = pack.findNextSibling( Internal::kPackName ) )
             {
                 const string_view packName = pack.getText();
@@ -74,15 +74,19 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackChunkManifest.EmptyChunk", "Pack chunk manifest %#: a chunk needs a name and at least one pack ('%#')", sourceName, files._name );
                 return false;
             }
+            if ( outManifest.addChunk( std::move( files ), sourceName ) == false )
+                return false;
         }
         for ( XMLNode scene = root.findChild( Internal::kSceneName ); scene.isValid(); scene = scene.findNextSibling( Internal::kSceneName ) )
         {
-            PackSceneEntry& entry = outManifest._listScene.emplace_back();
-            entry._sceneID        = PathText::normalizePath( scene.getAttributeText( Internal::kIDAttribute ) ).str();
+            PackSceneEntry entry;
+            entry._sceneID = string( scene.getAttributeText( Internal::kIDAttribute ) );
             for ( XMLNode chunk = scene.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
             {
                 entry._listChunk.emplace_back( chunk.getText() ); // 다른 도메인의 청크일 수 있다. 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`)
             }
+            if ( outManifest.addScene( std::move( entry ), sourceName ) == false )
+                return false;
         }
         return true;
     }
@@ -92,7 +96,7 @@ namespace sw
         using Internal = PackManifestXMLInternal;
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kChunkRoot );
-        for ( const PackChunkFiles& files : manifest._listChunk )
+        for ( const PackChunkFiles& files : manifest.getChunks() )
         {
             const XMLNode chunk = root.appendChild( Internal::kChunkName );
             chunk.appendAttribute( Internal::kNameAttribute, string_view( files._name ) );
@@ -101,7 +105,7 @@ namespace sw
                 chunk.appendChild( Internal::kPackName, packName );
             }
         }
-        for ( const PackSceneEntry& entry : manifest._listScene )
+        for ( const PackSceneEntry& entry : manifest.getScenes() )
         {
             const XMLNode scene = root.appendChild( Internal::kSceneName );
             scene.appendAttribute( Internal::kIDAttribute, string_view( entry._sceneID ) );

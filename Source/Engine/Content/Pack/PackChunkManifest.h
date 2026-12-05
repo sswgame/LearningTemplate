@@ -41,8 +41,17 @@ namespace sw
         static constexpr string_view kFilePrefix = "packchunks.";
         static constexpr string_view kFileSuffix = ".xml";
 
-        vector<PackChunkFiles> _listChunk; ///< 이름순
-        vector<PackSceneEntry> _listScene; ///< 씬 id 순
+        /**
+         * @brief 청크 하나를 이름순 자리에 넣습니다.
+         * @return 같은 이름의 청크가 이미 있으면 오류를 남기고 false 입니다(어느 팩 목록이 맞는지 정할 수 없다). @p sourceName 은 오류에 적을 이름이다.
+         */
+        [[nodiscard]] bool addChunk( PackChunkFiles files, string_view sourceName );
+        /** @brief 씬 하나를 id(정규화한다) 순 자리에 넣습니다. 같은 씬이 이미 있으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool addScene( PackSceneEntry entry, string_view sourceName );
+        /** @brief 청크들입니다(이름순, 같은 이름 없음). */
+        const vector<PackChunkFiles>& getChunks() const { return _listChunk; }
+        /** @brief 씬들입니다(id 순, 같은 id 없음). */
+        const vector<PackSceneEntry>& getScenes() const { return _listScene; }
 
         /** @brief 도메인(`game/playground`)의 줄기(`game_playground` — 팩 파일 이름과 같은 납작한 이름)입니다. */
         static string makeDomainStem( string_view domain );
@@ -51,8 +60,8 @@ namespace sw
         /** @brief @p fileName 이 목록 파일 이름(`packchunks.<줄기>.xml`, 대소문자 무시)이면 true 입니다. */
         [[nodiscard]] static bool isFileName( string_view fileName );
         /**
-         * @brief 다른 도메인의 목록 @p other 를 합칩니다(정렬은 유지한다).
-         * @return 같은 청크 이름 · 같은 씬이 두 목록에 있으면(같은 도메인을 두 파일이 적었다) 오류를 남기고 false 입니다.
+         * @brief 다른 도메인의 목록 @p other 를 정렬 병합합니다.
+         * @return 같은 청크 이름 · 같은 씬이 두 목록에 있으면(같은 도메인을 두 파일이 적었다) 오류를 남기고 false 이며 이 목록은 그대로다.
          */
         [[nodiscard]] bool merge( const PackChunkManifest& other, string_view sourceName );
 
@@ -63,5 +72,10 @@ namespace sw
          * @return 씬이 합친 목록에 없는 청크를 가리키면(그 청크의 도메인을 다른 쿠킹이 다시 구웠다) 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool appendScenePackFiles( string_view sceneID, vector<string>& outListPackFileName ) const;
+
+    private:
+        // 정렬 · 겹침 없음은 넣는 길(`addChunk` · `addScene` · `merge`)이 지킨다. 그래서 찾기가 이진 탐색이고, 같은 이름 둘 가운데 하나를 조용히 고르는 일이 없다.
+        vector<PackChunkFiles> _listChunk;
+        vector<PackSceneEntry> _listScene;
     };
 } // namespace sw
