@@ -5,6 +5,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -194,7 +195,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     // 색인 구역: FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더(쓰는 쪽과 같은 배치).
     PackFileEntryOnDisk fileEntry{};
     fileEntry._pathHash = Hash::compute( entryPath, TextCase::IgnoreCase );
-    fileEntry.setPlacement( payloadOffset, PackEntryStorage::Blocks );
+    SW_REQUIRE_TRUE( fileEntry.trySetPlacement( payloadOffset, PackEntryStorage::Blocks ) );
     fileEntry._compressedSize   = payloadSize;
     fileEntry._uncompressedSize = payloadSize;
     fileEntry._firstBlock       = 0;
@@ -251,4 +252,32 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) == payload );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
+// 차이는 런타임 팩 조회처럼 대소문자만 다른 경로를 한 경로로 본다. 한 목록에 대소문자만 다른 경로가 둘이면 같은 해시 항목 둘이 되므로 오류다.
+SW_TEST_CASE( PackPatchTest, DeltaFoldsPathCase )
+{
+    PackDelta delta;
+    SW_REQUIRE_TRUE( PackDelta::compute( { { "game/Data/A.xml", 1 } }, { { "game/data/a.xml", 1 }, { "game/data/b.xml", 2 } }, delta ) );
+    SW_EXPECT_TRUE( delta._listChangedPath == ( vector<string>{ "game/data/b.xml" } ) );
+    SW_EXPECT_TRUE( delta._listRemovedPath.empty() );
+
+    SW_EXPECT_LOG( "PackPatch.PackDeltaBuildLists" );
+    SW_EXPECT_FALSE( PackDelta::compute( {}, { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
+}
+
+// 서명이 지면 목록은 그대로다. 요약만 있고 서명 없는 꼴(읽기가 거절하는 모양)로 바뀌지 않는다.
+SW_TEST_CASE( PackPatchTest, FailedSignLeavesManifestUnchanged )
+{
+    SW_EXPECT_LOG( "PackPatch.PackPatchCouldNot" );
+    test::FakeNetSecurityProvider provider; // 가짜 제공자의 서명은 늘 진다
+    PackPatchManifest             manifest;
+    manifest._fromBuild    = "1";
+    manifest._toBuild      = "2";
+    manifest._packFileName = "patch_2.pack";
+    PackDigest digest{};
+    digest._arrByte[0] = 1;
+    SW_EXPECT_FALSE( PackPatchManifest::sign( provider, "not a key", digest, manifest ) );
+    SW_EXPECT_TRUE( manifest._indexSHA256Hex.empty() && manifest._signatureHex.empty() );
+    SW_EXPECT_TRUE( manifest.validateSignatureText( "test" ) );
 }

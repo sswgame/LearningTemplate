@@ -49,7 +49,7 @@ namespace
             {
                 PackFileEntryOnDisk entry;
                 entry._pathHash = Hash::compute( added.first, TextCase::IgnoreCase );
-                entry.setPlacement( _listData.size(), PackEntryStorage::Blocks );
+                SW_REQUIRE_TRUE( entry.trySetPlacement( _listData.size(), PackEntryStorage::Blocks ) );
                 entry._compressedSize   = static_cast<uint32>( added.second.size() );
                 entry._uncompressedSize = static_cast<uint32>( added.second.size() );
                 entry._firstBlock       = static_cast<uint32>( _listBlock.size() );
@@ -332,7 +332,7 @@ SW_TEST_CASE( PackReaderTest, EntryPayloadMustLieInsideTheFile )
     const PackTestFile file;
     PackReader         reader;
     PackImage          farOffset = Util::makeValidImage();
-    farOffset._listEntry[0].setPlacement( 1ull << 40, PackEntryStorage::Blocks );
+    SW_REQUIRE_TRUE( farOffset._listEntry[0].trySetPlacement( 1ull << 40, PackEntryStorage::Blocks ) );
     SW_EXPECT_FALSE( file.open( farOffset, reader ) );
 
     PackImage hugeSize                       = Util::makeValidImage();
@@ -590,9 +590,19 @@ SW_TEST_CASE( PackReaderTest, UnknownEntryStorageIsRefused )
     const PackTestFile file;
     PackReader         reader;
     PackImage          image = Util::makeValidImage();
-    image._listEntry[0].setPlacement( image._listEntry[0].getDataOffset(), static_cast<PackEntryStorage>( kPackEntryStorageCount ) );
+    SW_REQUIRE_TRUE( image._listEntry[0].trySetPlacement( image._listEntry[0].getDataOffset(), static_cast<PackEntryStorage>( kPackEntryStorageCount ) ) );
     SW_EXPECT_FALSE( file.open( image, reader ) );
     SW_EXPECT_FALSE( reader.isOpen() );
+}
+
+// 56 비트를 넘는 오프셋은 잘라 적지 않는다. 잘린 값은 팩 안의 다른 자리를 가리킨다.
+SW_TEST_CASE( PackReaderTest, PlacementRefusesOffsetPastFiftySixBits )
+{
+    PackFileEntryOnDisk entry{};
+    SW_REQUIRE_TRUE( entry.trySetPlacement( PackFileEntryOnDisk::kMaxDataOffset, PackEntryStorage::Stored ) );
+    SW_EXPECT_FALSE( entry.trySetPlacement( PackFileEntryOnDisk::kMaxDataOffset + 1, PackEntryStorage::Blocks ) );
+    SW_EXPECT_EQUAL( PackFileEntryOnDisk::kMaxDataOffset, entry.getDataOffset() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( PackEntryStorage::Stored ), entry.getStorageValue() );
 }
 
 // ---------------------------------------------------------------------- 구간 읽기(텍스처 밉 범위 — MR-1)

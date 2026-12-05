@@ -173,8 +173,14 @@ namespace sw
         uint64 getDataOffset() const { return _placement & kMaxDataOffset; }
         /** @brief 저장 방식의 디스크 값입니다 — 리더가 `kPackEntryStorageCount` 안인지 본 뒤에 `PackEntryStorage` 로 읽는다. */
         uint8 getStorageValue() const { return static_cast<uint8>( _placement >> kDataOffsetBits ); }
-        /** @brief 오프셋과 저장 방식을 적습니다. @p dataOffset 은 `kMaxDataOffset` 이하여야 한다(쓰는 쪽이 먼저 본다). */
-        void setPlacement( uint64 dataOffset, PackEntryStorage storage ) { _placement = ( dataOffset & kMaxDataOffset ) | ( static_cast<uint64>( storage ) << kDataOffsetBits ); }
+        /** @brief 오프셋과 저장 방식을 적습니다. @p dataOffset 이 `kMaxDataOffset` 을 넘으면 칸을 두고 false 입니다(잘라 적으면 다른 자리를 가리키는 팩이 정상으로 쓰인다). */
+        [[nodiscard]] bool trySetPlacement( uint64 dataOffset, PackEntryStorage storage )
+        {
+            if ( dataOffset > kMaxDataOffset )
+                return false;
+            _placement = dataOffset | ( static_cast<uint64>( storage ) << kDataOffsetBits );
+            return true;
+        }
     };
 
     /**

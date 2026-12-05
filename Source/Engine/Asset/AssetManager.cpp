@@ -10,6 +10,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
@@ -207,7 +208,7 @@ namespace sw
             packFolder._listRequiredDomain.push_back( pGameConfig->_packRoot.get() );
         if ( _pPackManager->mountPackFolder( packFolder ).has_value() == false )
             return false;
-        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource() );
+        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), SystemMonotonicClock::get() );
         return true;
     }
 

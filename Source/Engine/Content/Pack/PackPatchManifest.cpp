@@ -6,6 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -58,12 +59,12 @@ namespace sw
                 return false;
             }
 
-            /** @brief 경로 → 내용 해시 표를 만듭니다. 같은 경로가 두 번이면 오류를 남기고 false 입니다. */
+            /** @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다. */
             static bool makePathTable( const vector<PackContentEntry>& listEntry, const utf8* pWhich, unordered_map<string, uint64>& outMapPathToHash )
             {
                 for ( const PackContentEntry& entry : listEntry )
                 {
-                    if ( outMapPathToHash.emplace( entry._path, entry._contentHash ).second == false )
+                    if ( outMapPathToHash.emplace( PackContentEntry::makePathKey( entry._path ), entry._contentHash ).second == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatch.PackDeltaBuildLists", "Pack delta: the %# build lists '%#' twice - cannot tell which content is right", pWhich, entry._path );
                         return false;
@@ -74,6 +75,11 @@ namespace sw
         };
     } // namespace
 
+    string PackContentEntry::makePathKey( string_view path )
+    {
+        return PathText::normalizePath( path ).str();
+    }
+
     bool PackDelta::compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
     {
         outDelta = PackDelta{};
@@ -83,13 +89,13 @@ namespace sw
             return false;
         for ( const PackContentEntry& entry : listTarget )
         {
-            const auto baseIt = mapBase.find( entry._path );
+            const auto baseIt = mapBase.find( PackContentEntry::makePathKey( entry._path ) );
             if ( baseIt == mapBase.end() || baseIt->second != entry._contentHash )
                 outDelta._listChangedPath.push_back( entry._path );
         }
         for ( const PackContentEntry& entry : listBase )
         {
-            if ( mapTarget.find( entry._path ) == mapTarget.end() )
+            if ( mapTarget.find( PackContentEntry::makePathKey( entry._path ) ) == mapTarget.end() )
                 outDelta._listRemovedPath.push_back( entry._path );
         }
         VectorUtil::sort( outDelta._listChangedPath );
@@ -204,15 +210,17 @@ namespace sw
 
     bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPem, const PackDigest& indexDigest, PackPatchManifest& inOutManifest )
     {
-        // 서명은 팩 전체가 아니라 색인 구역의 요약에 건다 — 블록 요약이 색인 안에 있어 페이로드도 묶인다. 서명 비용이 팩 크기와 무관하다.
-        inOutManifest._indexSHA256Hex = PackPatchInternal::toHex( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
-        inOutManifest._signatureHex.clear();
-        if ( PackPatchInternal::hasLineBreakField( inOutManifest ) )
+        // 서명은 색인 구역의 요약에 건다. 블록 요약이 색인 안에 있어 페이로드도 묶이고, 서명 비용이 팩 크기와 무관하다.
+        // 사본에서 만들고 성공해야 넘긴다. 실패한 목록이 "요약만 있고 서명 없는" 꼴(읽기가 거절하는 모양)로 남지 않는다.
+        PackPatchManifest signedManifest = inOutManifest;
+        signedManifest._indexSHA256Hex   = PackPatchInternal::toHex( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
+        signedManifest._signatureHex.clear();
+        if ( PackPatchInternal::hasLineBreakField( signedManifest ) )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchLineBreak", "Pack patch %# -> %# has a line break in a field - it cannot be signed", inOutManifest._fromBuild, inOutManifest._toBuild );
             return false;
         }
-        const string  payload = makeSigningPayload( inOutManifest );
+        const string  payload = makeSigningPayload( signedManifest );
         vector<uint8> listSignature;
         if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature ) == false )
         {
@@ -224,7 +232,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack patch signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchInternal::kSignatureSize );
             return false;
         }
-        inOutManifest._signatureHex = PackPatchInternal::toHex( listSignature.data(), listSignature.size() );
+        signedManifest._signatureHex = PackPatchInternal::toHex( listSignature.data(), listSignature.size() );
+        inOutManifest                = std::move( signedManifest );
         return true;
     }
 
