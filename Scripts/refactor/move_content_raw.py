@@ -105,10 +105,10 @@ def self_check() -> None:
     assert find_raw_folder("Content/game/p/arena/textures_raw/a/b.png") == ("game/p/arena/textures_raw", "textures")
     assert find_raw_folder("Content/engine/sounds/a.ogg") is None and find_raw_folder("Content/models_raw/a.glb") is None
     assert make_target_id("game/p/arena/textures_raw", "textures") == "raw/game/p/arena/textures"
-    map_folder = {"common/models_raw": "raw/common/models", "common/textures_raw": "raw/common/textures"}
-    assert move_path("Content/common/textures_raw/q/a.png", map_folder) == "Content_Raw/common/textures/q/a.png"
+    map_folder = {"raw/common/models": "raw/common/models", "raw/common/textures": "raw/common/textures"}
+    assert move_path("Content_Raw/common/textures/q/a.png", map_folder) == "Content_Raw/common/textures/q/a.png"
     text = '{"images":[{"uri":"../../textures_raw/q/a.png"},{"uri":"a.bin"},{"uri":"data:x/y;base64,AA"}]}'
-    rewritten, count, list_wrong = rewrite_gltf_uri_list(text, "Content/common/models_raw/q/a.gltf", "Content_Raw/common/models/q/a.gltf", map_folder)
+    rewritten, count, list_wrong = rewrite_gltf_uri_list(text, "Content_Raw/common/models/q/a.gltf", "Content_Raw/common/models/q/a.gltf", map_folder)
     assert (rewritten, count, list_wrong) == (text.replace("textures_raw", "textures"), 1, []), (rewritten, count, list_wrong)
 
 
@@ -154,9 +154,16 @@ class MoveContentRawCommand(Command):
             removed = run_git(["rm", "-q", "--", *list_drop], cwd=root)
             if not removed.succeeded:
                 raise RuntimeError(f"git rm 실패: {removed.stderr.strip()}")
-        config = load_config(root)
+        # 패치가 배치 모듈(asset_guid 의 규칙 읽기)을 바꿨다. 이 프로세스가 이미 읽은 옛 판으로는 새 규칙 데이터를 읽지 못하므로 다시 읽는다.
+        import importlib
+        import assets.asset_guid
+        import assets.asset_reference_scan
+        import refactor.move_asset
+        for module in (assets.asset_guid, assets.asset_reference_scan, refactor.move_asset):
+            importlib.reload(module)
+        config = assets.asset_reference_scan.load_config(root)
         for old_id, new_id in sorted(map_folder.items()):
-            exit_code = move_one(root, config, old_id, new_id, dry_run=False, resume=False)
+            exit_code = refactor.move_asset.move_one(root, config, old_id, new_id, dry_run=False, resume=False)
             if exit_code != ExitCode.PASSED:
                 return exit_code
         for path in list_gltf:
