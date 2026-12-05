@@ -4,9 +4,23 @@
 
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 // PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow 와 같은 식)을 GPU 없이 본다. 픽셀은 시나리오 game.playground.shadow_pcss 가 본다.
+
+/**
+ * @brief [ShadowFilterTest] 범위 밖 필터 값은 단언으로 알리고(검사 구성), 범위 안 값은 그대로 고른다
+ * @details 변이: 단언을 빼고 조용히 3x3 PCF 로 바꾸면 가로챈 단언 수가 0 이다.
+ */
+SW_TEST_CASE( ShadowFilterTest, OutOfRangeModeAsserts )
+{
+    SW_EXPECT_TRUE( sw::ShadowFilter::getActiveMode( 1 ) == sw::ShadowFilterMode::Pcss );
+    SW_EXPECT_LOG( "ShadowFilter.InvalidMode" );
+    sw::test::ScopedAssertCapture capture;
+    (void)sw::ShadowFilter::getActiveMode( 7 );
+    SW_EXPECT_EQUAL( sw::test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
+}
 
 /**
  * @brief [ShadowFilterTest] 방향광 반그림자 배율은 깊이 구간 × 2 tan(시직경 / 2) ÷ 텍셀 길이다 — 원천이 없으면 0 이다

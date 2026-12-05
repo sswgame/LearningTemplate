@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Graph/RenderGraphMemoryPlan.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -13,6 +14,18 @@ namespace
         return RenderGraphMemoryItem{ hashed_string( pName ), sizeBytes, alignment, firstLevel, lastLevel };
     }
 } // namespace
+
+/**
+ * @brief [RenderGraphMemoryPlanTest] 2 의 거듭제곱이 아닌 정렬(0 · 3)은 단언으로 알린다 — 정렬 0 은 오프셋을 정렬하지 않아 겹친 자리가 조용히 나온다
+ * @details 변이: 입구 단언을 빼면 가로챈 단언 수가 0 이다.
+ */
+SW_TEST_CASE( RenderGraphMemoryPlanTest, NonPowerOfTwoAlignmentAsserts )
+{
+    test::ScopedAssertCapture           capture;
+    const vector<RenderGraphMemoryItem> listItem{ makeItem( "Zero", 1024, 0, 0, 1 ), makeItem( "Three", 1024, 3, 0, 1 ), makeItem( "Empty", 0, 0, 0, 1 ) };
+    (void)RenderGraphMemoryPlan::make( listItem );
+    SW_EXPECT_EQUAL( test::ScopedAssertCapture::kAssertsAreActive ? 2u : 0u, capture.getCount() ); // 크기 0 항목은 놓지 않아 보지 않는다
+}
 
 /** @brief [RenderGraphMemoryPlanTest] 수명이 겹치지 않으면 서술 · 크기가 달라도 같은 바이트에 놓이고, 힙은 가장 큰 것만큼이다 */
 SW_TEST_CASE( RenderGraphMemoryPlanTest, DisjointLifetimesShareBytes )

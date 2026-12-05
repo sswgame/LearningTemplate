@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 
+#include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -26,23 +27,14 @@ namespace sw
         static constexpr const utf8* kSubsystemName = "RenderConvergenceStatus";
 
         RenderConvergenceStatusSubsystem()
-            : _stillFrameCount{ 0 }
-            , _exposureErrorBits{ 0 }
+            : _sample{}
             , _presentedFrameCount{ 0 }
-            , _exposureAdaptationBits{ 0 }
-            , _giAccumulatedFrames{ 0 }
-            , _giErrorBits{ 0 }
-            , _cameraStillFrameCount{ 0 }
-            , _temporalJitterPhase{ 0 }
-            , _pendingExtraViewCount{ 0 }
-            , _historyFrames{ 0 }
-            , _historyShareBits{ 0 }
-            , _flags{ 0 }
             , _minStillFrames{}
             , _maxExposureErrorEv{}
             , _maxHistoryShare{}
             , _maxGIErrorBits{ 0 }
         {
+            store( RenderConvergenceSample{} ); // 올리기 전에 읽어도 기본값이 온다
         }
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
@@ -51,48 +43,17 @@ namespace sw
 
         void store( const RenderConvergenceSample& sample )
         {
-            uint32 bits           = 0;
-            uint32 adaptationBits = 0;
-            uint32 giErrorBits    = 0;
-            Memory::copy( &bits, &sample._exposureErrorEv, sizeof( bits ) );
-            Memory::copy( &adaptationBits, &sample._exposureAdaptationEv, sizeof( adaptationBits ) );
-            Memory::copy( &giErrorBits, &sample._giError, sizeof( giErrorBits ) );
-            _stillFrameCount.store( sample._stillFrameCount, std::memory_order_relaxed );
-            _exposureErrorBits.store( bits, std::memory_order_relaxed );
-            _exposureAdaptationBits.store( adaptationBits, std::memory_order_relaxed );
-            _giAccumulatedFrames.store( sample._giAccumulatedFrames, std::memory_order_relaxed );
-            _giErrorBits.store( giErrorBits, std::memory_order_relaxed );
-            _cameraStillFrameCount.store( sample._cameraStillFrameCount, std::memory_order_relaxed );
-            _temporalJitterPhase.store( sample._temporalJitterPhase, std::memory_order_relaxed );
-            _pendingExtraViewCount.store( sample._pendingExtraViewCount, std::memory_order_relaxed );
-            _historyFrames.store( sample._historyFrames, std::memory_order_relaxed );
-            _historyShareBits.store( BitUtil::floatToBits( sample._historyShare ), std::memory_order_relaxed );
-            _flags.store( ( sample._bTemporalAccumulation != SW_FALSE ? kTemporalAccumulationFlag : 0u ) | ( sample._bAutoExposure != SW_FALSE ? kAutoExposureFlag : 0u ) |
-                              ( sample._bRealtimeGI != SW_FALSE ? kRealtimeGIFlag : 0u ) | ( sample._bFixedWeightHistory != SW_FALSE ? kFixedWeightHistoryFlag : 0u ),
-                          std::memory_order_relaxed );
+            // 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 같은 순간 다른 쓰기가 칸을 잡았으면 그 값이 남는다.
+            [[maybe_unused]] const bool bWritten = _sample.tryWriteWithoutWaiting( sample );
         }
 
+        /** @brief 한 번에 올린 값 한 벌을 읽습니다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰는 중이면 끝날 때까지 다시 읽는다. */
         RenderConvergenceSample load() const
         {
             RenderConvergenceSample sample;
-            sample._stillFrameCount = _stillFrameCount.load( std::memory_order_relaxed );
-            const uint32 bits       = _exposureErrorBits.load( std::memory_order_relaxed );
-            Memory::copy( &sample._exposureErrorEv, &bits, sizeof( bits ) );
-            const uint32 adaptationBits = _exposureAdaptationBits.load( std::memory_order_relaxed );
-            Memory::copy( &sample._exposureAdaptationEv, &adaptationBits, sizeof( adaptationBits ) );
-            const uint32 giErrorBits = _giErrorBits.load( std::memory_order_relaxed );
-            Memory::copy( &sample._giError, &giErrorBits, sizeof( giErrorBits ) );
-            sample._giAccumulatedFrames   = _giAccumulatedFrames.load( std::memory_order_relaxed );
-            sample._cameraStillFrameCount = _cameraStillFrameCount.load( std::memory_order_relaxed );
-            sample._temporalJitterPhase   = _temporalJitterPhase.load( std::memory_order_relaxed );
-            sample._pendingExtraViewCount = _pendingExtraViewCount.load( std::memory_order_relaxed );
-            sample._historyFrames         = _historyFrames.load( std::memory_order_relaxed );
-            sample._historyShare          = BitUtil::bitsToFloat( _historyShareBits.load( std::memory_order_relaxed ) );
-            const uint32 flags            = _flags.load( std::memory_order_relaxed );
-            sample._bFixedWeightHistory   = ( flags & kFixedWeightHistoryFlag ) != 0 ? SW_TRUE : SW_FALSE;
-            sample._bTemporalAccumulation = ( flags & kTemporalAccumulationFlag ) != 0 ? SW_TRUE : SW_FALSE;
-            sample._bAutoExposure         = ( flags & kAutoExposureFlag ) != 0 ? SW_TRUE : SW_FALSE;
-            sample._bRealtimeGI           = ( flags & kRealtimeGIFlag ) != 0 ? SW_TRUE : SW_FALSE;
+            while ( _sample.tryRead( sample ) == false )
+            {
+            }
             return sample;
         }
 
@@ -111,27 +72,12 @@ namespace sw
         float32 getMaxGIError() const { return BitUtil::bitsToFloat( _maxGIErrorBits.load( std::memory_order_relaxed ) ); }
 
     private:
-        static constexpr uint32 kTemporalAccumulationFlag = 1u << 0;
-        static constexpr uint32 kAutoExposureFlag         = 1u << 1;
-        static constexpr uint32 kRealtimeGIFlag           = 1u << 2;
-        static constexpr uint32 kFixedWeightHistoryFlag   = 1u << 3;
-
-        atomic<uint32>    _stillFrameCount;
-        atomic<uint32>    _exposureErrorBits;      ///< `float32` 의 비트(원자 실수 대신)
-        atomic<uint64>    _presentedFrameCount;    ///< 장치의 프레임 끝에 넘긴 프레임 수(`RenderPresentCounter`)
-        atomic<uint32>    _exposureAdaptationBits; ///< `float32` 의 비트
-        atomic<uint32>    _giAccumulatedFrames;
-        atomic<uint32>    _giErrorBits; ///< `float32` 의 비트
-        atomic<uint32>    _cameraStillFrameCount;
-        atomic<uint32>    _temporalJitterPhase;
-        atomic<uint32>    _pendingExtraViewCount;
-        atomic<uint32>    _historyFrames;
-        atomic<uint32>    _historyShareBits;   ///< `float32` 의 비트
-        atomic<uint32>    _flags;              ///< `kTemporalAccumulationFlag` · `kAutoExposureFlag` · `kRealtimeGIFlag` · `kFixedWeightHistoryFlag`
-        optional<uint32>  _minStillFrames;     ///< TAA 조건의 문턱(`_mapConditionThreshold.RenderTemporalAccumulation`)
-        optional<float32> _maxExposureErrorEv; ///< 노출 조건의 문턱(`_mapConditionThreshold.RenderAutoExposure`)
-        optional<float32> _maxHistoryShare;    ///< 기록 수렴 조건의 문턱(`_mapConditionThreshold.RenderHistoryConvergence`)
-        atomic<uint32>    _maxGIErrorBits;     ///< 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트. 싣지 않았으면 0
+        SeqlockCell<RenderConvergenceSample, SeqlockWriters::Multiple> _sample;
+        atomic<uint64>                                                 _presentedFrameCount; ///< 장치의 프레임 끝에 넘긴 프레임 수(`RenderPresentCounter`)
+        optional<uint32>                                               _minStillFrames;      ///< TAA 조건의 문턱(`_mapConditionThreshold.RenderTemporalAccumulation`)
+        optional<float32>                                              _maxExposureErrorEv;  ///< 노출 조건의 문턱(`_mapConditionThreshold.RenderAutoExposure`)
+        optional<float32>                                              _maxHistoryShare;     ///< 기록 수렴 조건의 문턱(`_mapConditionThreshold.RenderHistoryConvergence`)
+        atomic<uint32>                                                 _maxGIErrorBits;      ///< 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트. 싣지 않았으면 0
 
         SW_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem, Required );
     };

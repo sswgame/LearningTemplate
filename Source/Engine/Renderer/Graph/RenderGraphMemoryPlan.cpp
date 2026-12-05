@@ -21,6 +21,8 @@ namespace sw
         listOrder.reserve( listItem.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listItem.size() ); ++index )
         {
+            // `MathUtil::align` 은 0 이하 정렬이면 값을 그대로 돌려줘, 백엔드가 0 을 주면 정렬 안 된 오프셋이 조용히 나온다.
+            SW_ASSERT( listItem[index]._sizeBytes == 0 || MathUtil::isPowerOfTwo( listItem[index]._alignment ) );
             if ( listItem[index]._sizeBytes > 0 )
                 listOrder.push_back( index );
             plan._sumBytes += listItem[index]._sizeBytes;

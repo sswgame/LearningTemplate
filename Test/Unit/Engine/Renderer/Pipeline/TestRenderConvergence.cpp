@@ -1,11 +1,15 @@
 // RenderConvergenceTest — 사진 앞 정착(`RenderConvergenceSample`): 정지 프레임은 기록을 버리거나 움직이면 0 부터, 노출 오차 상한은 기록을 버리면 0 · 움직이면 범위 끝 · 정지면 지수로 준다. 정착 조건은 세 값이다.
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
+
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+#include <thread>
 
 using namespace sw;
 
@@ -192,4 +196,35 @@ SW_TEST_CASE( RenderConvergenceTest, AutoExposureWaitsForTheErrorBound )
     SW_EXPECT_TRUE( wideError.getProgress() != smallerError.getProgress() );
     sample._exposureErrorEv = 0.04f;
     SW_EXPECT_FALSE( sample.evaluateAutoExposure( 0.05f ).isWaiting() );
+}
+
+/** @brief [RenderConvergenceTest] 다른 스레드가 올리는 동안 읽어도 한 번에 올린 값 한 벌이 온다(칸마다 다른 프레임 값이 섞이지 않는다) */
+SW_TEST_CASE( RenderConvergenceTest, PublishedSampleIsReadAsOneFrame )
+{
+    constexpr uint32 kPublishCount = 20000;
+    atomic<bool>     bDone{ false };
+    std::thread      writer( [&bDone]()
+                        {
+                            for ( uint32 frame = 1; frame <= kPublishCount; ++frame )
+                            {
+                                RenderConvergenceSample sample{};
+                                sample._stillFrameCount       = frame;
+                                sample._cameraStillFrameCount = frame;
+                                sample._historyFrames         = frame;
+                                sample._pendingExtraViewCount = frame;
+                                RenderConvergenceSample::publish( sample );
+                            }
+                            bDone.store( true, std::memory_order_release );
+                        } );
+    uint32 mixedCount = 0;
+    while ( bDone.load( std::memory_order_acquire ) == false )
+    {
+        const RenderConvergenceSample read = RenderConvergenceSample::readPublished();
+        if ( read._stillFrameCount != read._cameraStillFrameCount || read._stillFrameCount != read._historyFrames || read._stillFrameCount != read._pendingExtraViewCount )
+            ++mixedCount;
+    }
+    writer.join();
+    SW_EXPECT_EQUAL( 0u, mixedCount );
+    SW_EXPECT_EQUAL( kPublishCount, RenderConvergenceSample::readPublished()._stillFrameCount );
+    RenderConvergenceSample::publish( RenderConvergenceSample{} ); // 뒤 테스트가 보는 엔진 값을 되돌린다
 }
