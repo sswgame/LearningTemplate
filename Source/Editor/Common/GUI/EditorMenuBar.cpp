@@ -253,40 +253,43 @@ namespace sw::editor
 
     void EditorMenuBar::processOpenPanelRequests()
     {
-        EditorPanelOpenRequest request;
-        if ( EditorMenuBarViewModel::consumeOpenPanel( request ) == false )
+        vector<EditorPanelOpenRequest> listRequest;
+        if ( EditorMenuBarViewModel::takeOpenPanelRequests( listRequest ) == false )
             return;
         const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorScope();
-        EditorPanel*                        pPanel       = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
-        if ( pPanel == nullptr )
+        for ( const EditorPanelOpenRequest& request : listRequest )
         {
-            SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentKind.getID() );
-            return;
+            EditorPanel* pPanel = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
+            if ( pPanel == nullptr )
+            {
+                SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentKind.getID() );
+                continue;
+            }
+            pPanel->setOpen( true );
+            ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
+            if ( request._bFloat == false )
+                continue;
+            // 메인 뷰포트 밖의 창은 ImGui 가 제 OS 창으로 띄운다(렌더러가 RHI 스왑체인을 단다). 패널은 앞 프레임에 그려져 있어야 한다.
+            ImGuiWindow* const pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() );
+            if ( pWindow == nullptr )
+            {
+                SW_LOG_ERROR_ID( "Editor.FloatPanelNotDrawn", "Float panel request: panel '%#' has not been drawn yet - open it a frame earlier", request._panelID.c_str() );
+                continue;
+            }
+            // 도킹을 푸는 일은 다음 프레임의 NewFrame 이 한다. 그때까지 창 위치는 도킹 노드가 정하므로 풀기를 걸고 요청을 다음 프레임 줄에 다시 넣는다.
+            if ( pWindow->DockNode != nullptr )
+            {
+                ImGui::DockContextQueueUndockWindow( ImGui::GetCurrentContext(), pWindow );
+                EditorMenuBarViewModel::requestFloatPanelByID( request._panelID );
+                continue;
+            }
+            const ImGuiViewport* const pMain = ImGui::GetMainViewport();
+            constexpr EditorPx         kFloatOffset{ 40.0f };                                 ///< 메인 창 오른쪽 위에서 뗀 거리
+            constexpr EditorTextExtent kFloatSize = EditorTextExtent::ofText( 69.0f, 22.0f ); ///< 글자 칸 · 줄
+            const float32              offset     = kFloatOffset.toScreen();
+            ImGui::SetWindowPos( pWindow, ImVec2( pMain->Pos.x + pMain->Size.x + offset, pMain->Pos.y + offset ), ImGuiCond_Always );
+            ImGui::SetWindowSize( pWindow, EditorChrome::measureTextExtent( kFloatSize ), ImGuiCond_Always );
         }
-        pPanel->setOpen( true );
-        ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
-        if ( request._bFloat == false )
-            return;
-        // 도킹을 풀고 메인 창 오른쪽 밖으로 옮긴다 — 메인 뷰포트 밖의 창은 ImGui 가 제 OS 창으로 띄운다(렌더러가 RHI 스왑체인을 단다). 패널은 앞 프레임에 그려져 있어야 한다.
-        ImGuiWindow* const pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() );
-        if ( pWindow == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Editor.FloatPanelNotDrawn", "Float panel request: panel '%#' has not been drawn yet - open it a frame earlier", request._panelID.c_str() );
-            return;
-        }
-        // 도킹을 푸는 일은 다음 프레임의 NewFrame 이 한다 — 그때까지 창 위치는 도킹 노드가 정한다. 그래서 풀기를 걸고 요청을 다음 프레임으로 넘긴 뒤 옮긴다.
-        if ( pWindow->DockNode != nullptr )
-        {
-            ImGui::DockContextQueueUndockWindow( ImGui::GetCurrentContext(), pWindow );
-            EditorMenuBarViewModel::requestFloatPanelByID( request._panelID );
-            return;
-        }
-        const ImGuiViewport* const pMain = ImGui::GetMainViewport();
-        constexpr EditorPx         kFloatOffset{ 40.0f };                                 ///< 메인 창 오른쪽 위에서 뗀 거리
-        constexpr EditorTextExtent kFloatSize = EditorTextExtent::ofText( 69.0f, 22.0f ); ///< 글자 칸 · 줄
-        const float32              offset     = kFloatOffset.toScreen();
-        ImGui::SetWindowPos( pWindow, ImVec2( pMain->Pos.x + pMain->Size.x + offset, pMain->Pos.y + offset ), ImGuiCond_Always );
-        ImGui::SetWindowSize( pWindow, EditorChrome::measureTextExtent( kFloatSize ), ImGuiCond_Always );
     }
 
     void EditorMenuBar::processSceneSession()

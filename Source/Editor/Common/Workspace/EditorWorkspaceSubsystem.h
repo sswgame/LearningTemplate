@@ -178,8 +178,8 @@ namespace sw::editor
         void requestFloatPanelByID( string_view panelID );
         /** @brief 애셋 종류 @p kind 의 문서를 여는 도구 패널(`EditorPanel::getDocumentKind`)을 열기를 요청합니다. */
         void requestOpenDocumentPanel( const EditorAssetType& kind );
-        /** @brief 쌓인 요청을 꺼냅니다. 없으면 false 입니다. */
-        [[nodiscard]] bool consumeOpenPanel( EditorPanelOpenRequest& outRequest );
+        /** @brief 쌓인 열기 요청을 요청한 순서대로 @p outListRequest 에 옮깁니다. 없으면 false 입니다(씬 파일 요청과 같은 꼴 — 한 프레임에 둘이 와도 앞 것이 사라지지 않는다). */
+        [[nodiscard]] bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest );
 
         // ------------------------------------------------------------------------------
         // 5) 씬 파일 요청. UI 는 요청만 남기고 게임 단계(`EditorGameStepOrder::kSceneSession`)가 요청한 순서대로 연다 · 저장한다
@@ -300,13 +300,13 @@ namespace sw::editor
         uint64                                                 _scrollToComponentID;
         string                                                 _selectedComponentKey;
         string                                                 _focusedAssetPath;
-        MulticastDelegate<void( const EditorAssetMoveEvent& )> _assetsMoved; ///< `notifyAssetsMoved`
-        EditorPanelOpenRequest                                 _pendingOpenPanel;
-        vector<EditorSceneFileRequest> _listSceneFileRequest   SW_GUARDED_BY( _pendingSceneMutex ); ///< UI 가 넘긴 씬 파일 요청(요청 순서)
+        MulticastDelegate<void( const EditorAssetMoveEvent& )> _assetsMoved;                   ///< `notifyAssetsMoved`
+        vector<EditorPanelOpenRequest> _listOpenPanelRequest   SW_GUARDED_BY( _requestMutex ); ///< 패널 열기 요청(요청 순서)
+        vector<EditorSceneFileRequest> _listSceneFileRequest   SW_GUARDED_BY( _requestMutex ); ///< UI 가 넘긴 씬 파일 요청(요청 순서)
         string                                                 _pendingSceneActionPath;
         string                                                 _copiedComponentXML;
         string                                                 _copiedComponentTypeName;
-        mutex                                                  _pendingSceneMutex;
+        mutex                                                  _requestMutex;
         EditorDocument                                         _sceneDocument; ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
