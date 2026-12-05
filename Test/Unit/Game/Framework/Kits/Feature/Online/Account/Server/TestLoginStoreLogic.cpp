@@ -244,8 +244,12 @@ SW_TEST_CASE( LoginStoreLogicTest, GeneratedDisplayNamesCarryTheWholeAccountID )
     LoginGrant       second;
     SW_REQUIRE_TRUE( logic.platformLogin( "apple", "subject-1", "", nullptr, kNow, first ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( logic.platformLogin( "apple", "subject-2", "", nullptr, kNow, second ) == LoginResult::Ok );
-    SW_EXPECT_EQUAL( "Player-" + ServiceKeyUtil::makeHex64( first._identity._accountID ), first._identity._displayName );
-    SW_EXPECT_EQUAL( "Player-" + ServiceKeyUtil::makeHex64( second._identity._accountID ), second._identity._displayName );
+    string expectedFirst( "Player-" );
+    expectedFirst += ServiceKeyUtil::makeHex64( first._identity._accountID );
+    string expectedSecond( "Player-" );
+    expectedSecond += ServiceKeyUtil::makeHex64( second._identity._accountID );
+    SW_EXPECT_EQUAL( expectedFirst, first._identity._displayName );
+    SW_EXPECT_EQUAL( expectedSecond, second._identity._displayName );
     SW_EXPECT_TRUE( static_cast<int32>( first._identity._displayName.size() ) <= LoginConstant::kMaxDisplayNameSize );
 }
 

@@ -153,11 +153,11 @@ namespace sw
         return std::move( token ).verify( *_pSecurity, leafKey, JWTClaimRule::makeSignatureOnly() );
     }
 
-    const HTTPHeader& AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
+    const HTTPHeader* AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
     {
         using Internal = AppleReceiptValidatorInternal;
         if ( _authorization._value.empty() == false && now + Internal::kAuthRefreshMargin < _authExpires )
-            return _authorization;
+            return &_authorization;
         const int64            issuedAtSec = now.toSeconds();
         const UnixMilliseconds expires     = now + Internal::kAuthLifetime;
         JSONWriter             writer;

@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -514,9 +515,11 @@ namespace sw
         uint8 arrDigest[2 * sizeof( uint64 )];
         if ( _pCrypto->computeKeyedHash( _limitSalt.reveal(), Secret32::kSize, arrInfo, static_cast<int32>( sizeof( uint64 ) + nameKey.size() ), arrDigest, sizeof( arrDigest ) ) == false )
             return false;
+        ByteReader                              digest( arrDigest, sizeof( arrDigest ) );
+        const uint64                            digestHigh = digest.readUint64();
+        const uint64                            digestLow  = digest.readUint64();
         StringBuilder<constant::buffer::kMax64> key;
-        key.appendFormat( "%#%#%#", pPrefix, ServiceKeyUtil::makeHex64( ByteOrderCodec::readUint64( arrDigest ) ),
-                          ServiceKeyUtil::makeHex64( ByteOrderCodec::readUint64( arrDigest + sizeof( uint64 ) ) ) );
+        key.appendFormat( "%#%#%#", pPrefix, ServiceKeyUtil::makeHex64( digestHigh ), ServiceKeyUtil::makeHex64( digestLow ) );
         outKey = string( key.view() );
         return true;
     }
