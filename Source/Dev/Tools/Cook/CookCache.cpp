@@ -58,7 +58,7 @@ namespace sw
         if ( bOutputCurrent )
             return true;
         // DDC 의 출력을 출력 옆 임시 파일로 흘려 쓰고(DDC 가 본문 해시를 본다), 그 해시가 기록과 같을 때만 출력과 바꿔 끼운다 — 다르면 출력 자리를 건드리지 않는다(메모리로 들지도 않는다).
-        const AbsolutePath tempPath = FileUtil::makeWriteTempPath( outputPath );
+        const AbsolutePath tempPath = AtomicWriteTemp::make( outputPath ).getPath();
         if ( _derivedDataCache.find( record._key, CookJob::makeKeyDescription( desc, record._listInput ), tempPath ) == false )
         {
             (void)FileUtil::tryRemoveFile( tempPath );

@@ -42,3 +42,4 @@
 | 폴더 안 실제 경로(지우기 · 읽어 올리기를 가두기) | `FileUtil::isPathUnderFolder`(링크를 푼 실제 경로까지), 글 판정만이면 `PathText::isPathUnderRoot` | Core/File/FileUtil.h | `makeRelativePath` + `..` 손 검사 |
 | 엔진 CB 의 bindless 번호 칸 판정 · 레지스트리 키 | `shaderslot::tryParseBindlessIndexField`(셰이더 쪽 선언은 매크로 `SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<키>`) | Engine/Graphics/Shader/Binding/ShaderBindingSlots.h | 이름 접미사(`endsWith( "Index" )`) 판정, 손으로 적은 `uint g_<이름>Index` |
 | 셰이더 리소스 선언 → 엔진 구조 버퍼 · 레지스트리 키 · 레이아웃 슬롯 | `shaderslot::tryFindEngineStructuredBuffer` · `getEngineStructuredBufferKey`, 슬롯은 `ShaderBindingLayout::find( EngineStructuredBuffer )` | Engine/Graphics/Shader/Binding/ShaderBindingSlots.h · ShaderBindingLayout.h | 선언 이름에서 `g_` 를 떼어 키 · 별칭 짓기, `find( "SwMaterials" )` 같은 레지스트리 키 이름 찾기 |
+| 원자적 쓰기 임시 이름 · 잔재 정리 | `AtomicWriteTemp`(`make` · `tryParse`), `FileUtil::removeAbandonedWriteTempFiles`(소유 대상 목록) | Core/File/FileUtil.h | 손으로 `.tmp` 붙이기, 이름 접미 · 부분 문자열로 임시를 골라 지우기 |

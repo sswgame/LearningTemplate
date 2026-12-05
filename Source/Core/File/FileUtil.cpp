@@ -20,6 +20,8 @@ namespace sw
 {
     namespace
     {
+        constexpr string_view kAtomicWriteTempExtension = ".tmp";
+
         /** @brief 원자적 쓰기 단계의 결과입니다. 공개 입구는 `toWriteResult` 로 `Error` 종류로 옮긴다. */
         enum class AtomicWriteResult : uint8
         {
@@ -93,7 +95,7 @@ namespace sw
             /** @brief 파일 · 폴더를 지웠음을 세대에 올립니다. 이 파일의 입구만 부른다. */
             static void bumpRemovalEpoch() { s_writeCounters._removalEpoch.fetch_add( 1, std::memory_order_release ); }
 
-            /** @brief 실패한 쓰기의 임시 파일을 지웁니다. 지우지 못하면 경고합니다 — 원본 옆에 `.tmp<pid>_<번호>` 가 남습니다. */
+            /** @brief 실패한 쓰기의 임시 파일(`AtomicWriteTemp`)을 지웁니다. 지우지 못하면 경고합니다. */
             static void discardTempFile( const AbsolutePath& tempPath )
             {
                 if ( FileUtil::removeFile( tempPath ).has_value() == false )
@@ -177,7 +179,7 @@ namespace sw
                 // 부모 폴더는 쓰기가 만든다 — 부르는 쪽마다 먼저 만들게 하면 빠뜨린 자리가 첫 실행에서만 진다. 게이트 뒤라 거절된 쓰기가 빈 폴더를 남기지 않는다.
                 if ( FileUtil::ensureParentFolderExists( filePath ).has_value() == false )
                     return false;
-                outTempPath = FileUtil::makeWriteTempPath( filePath );
+                outTempPath = AtomicWriteTemp::make( filePath ).getPath();
                 return true;
             }
 
@@ -960,16 +962,40 @@ namespace sw
         return {};
     }
 
-    AbsolutePath FileUtil::makeWriteTempPath( const AbsolutePath& targetPath )
+    AtomicWriteTemp AtomicWriteTemp::make( const AbsolutePath& targetPath )
     {
-        const uint64 processID = static_cast<uint64>( Process::getCurrentProcessID() );
-        // 같은 폴더에 둔다. 다른 볼륨(시스템 임시 폴더)이면 이름 바꾸기가 원자적이지 않고 복사가 된다.
-        StringBuilder<constant::buffer::kMax64> tempPathBuilder;
-        tempPathBuilder.append( ".tmp" )
-            .append( processID )
-            .append( '_' )
-            .append( FileUtilInternal::s_writeCounters._tempFileSerial.fetch_add( 1, std::memory_order_relaxed ) );
-        return targetPath.appendSuffix( tempPathBuilder.view() );
+        return AtomicWriteTemp{ targetPath, static_cast<uint64>( Process::getCurrentProcessID() ),
+                                FileUtilInternal::s_writeCounters._tempFileSerial.fetch_add( 1, std::memory_order_relaxed ) };
+    }
+
+    optional<AtomicWriteTemp> AtomicWriteTemp::tryParse( const AbsolutePath& path )
+    {
+        const string_view text = path.str();
+        if ( text.size() <= kAtomicWriteTempExtension.size() || text.substr( text.size() - kAtomicWriteTempExtension.size() ) != kAtomicWriteTempExtension )
+            return nullopt;
+        const string_view stem      = text.substr( 0, text.size() - kAtomicWriteTempExtension.size() );
+        const size_t      suffixDot = stem.rfind( '.' );
+        const size_t      nameStart = stem.rfind( '/' );
+        if ( suffixDot == string_view::npos || nameStart == string_view::npos || suffixDot <= nameStart + 1 )
+            return nullopt;
+        string_view     processText;
+        string_view     serialText;
+        AtomicWriteTemp temp;
+        if ( StringUtil::trySplitOnce( stem.substr( suffixDot + 1 ), '_', processText, serialText ) == false ||
+             StringUtil::parseUint64( processText, temp._processID ) == false || StringUtil::parseUint64( serialText, temp._serial ) == false )
+            return nullopt;
+        temp._targetPath = AbsolutePath::tryMake( stem.substr( 0, suffixDot ) ).value_or( AbsolutePath{} );
+        // 다시 지은 이름이 바이트까지 같아야 한다 — 앞 0 · 부호를 붙인 숫자를 같은 임시로 읽지 않는다
+        if ( temp._targetPath.empty() || temp.getPath() != path )
+            return nullopt;
+        return temp;
+    }
+
+    AbsolutePath AtomicWriteTemp::getPath() const
+    {
+        StringBuilder<constant::buffer::kMax64> suffix;
+        suffix.append( '.' ).append( _processID ).append( '_' ).append( _serial ).append( kAtomicWriteTempExtension );
+        return _targetPath.appendSuffix( suffix.view() );
     }
 
     expected<void> FileUtil::replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath )
@@ -985,22 +1011,25 @@ namespace sw
         return FileUtilInternal::toWriteResult( result, "replaceFile", targetPath.str() );
     }
 
-    bool FileUtil::isAbandonedWriteTemp( const DiskPath& diskPath )
+    void FileUtil::removeAbandonedWriteTempFiles( const AbsolutePath& folder, const vector<AbsolutePath>& listOwnedTarget )
     {
-        // 이름 규칙은 writeAtomically 가 짓는다: <원본>.tmp<pid>_<번호>
-        const string_view path   = diskPath.str();
-        const size_t      marker = path.rfind( ".tmp" );
-        if ( marker == string_view::npos )
-            return false;
-        const string_view tail       = path.substr( marker + 4 );
-        const size_t      underscore = tail.find( '_' );
-        if ( underscore == string_view::npos )
-            return false;
-        uint64 processID = 0;
-        uint64 serial    = 0;
-        if ( StringUtil::parseUint64( tail.substr( 0, underscore ), processID ) == false || StringUtil::parseUint64( tail.substr( underscore + 1 ), serial ) == false )
-            return false;
-        return Process::isProcessAlive( static_cast<int32>( processID ) ) == false;
+        vector<AbsolutePath> listAbandoned;
+        (void)forEachFolderEntry( folder, ScanDepth::Recursive, [&listAbandoned, &listOwnedTarget]( const FolderEntry& entry )
+        {
+            if ( entry._bFolder )
+                return true;
+            AbsolutePath                    path = entry.makePath();
+            const optional<AtomicWriteTemp> temp = AtomicWriteTemp::tryParse( path );
+            if ( temp.has_value() && VectorUtil::contains( listOwnedTarget, temp->_targetPath ) &&
+                 Process::isProcessAlive( static_cast<int32>( temp->_processID ) ) == false )
+                listAbandoned.push_back( std::move( path ) );
+            return true;
+        } ); // 폴더를 다 돌지 못하면 찾은 것만 지운다 — 남은 잔재는 다음 정리가 본다
+        for ( const AbsolutePath& tempPath : listAbandoned )
+        {
+            if ( tryRemoveFile( tempPath ) )
+                SW_LOG_WARNING_ID( "FileUtil.AbandonedWriteTempRemoved", "Removed a leftover temp file of an interrupted write: %#", tempPath.c_str() );
+        }
     }
 
     expected<void> FileUtil::removeFile( const AbsolutePath& path )
