@@ -26,3 +26,4 @@
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 있을 수도 있는 글 파일 읽기 | `readOptionalTextFile`(없음 · 읽기 실패 · 읽음을 가른다) | Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
+| 엔진 CB 의 bindless 번호 칸 판정 · 레지스트리 키 | `shaderslot::tryParseBindlessIndexField`(셰이더 쪽 선언은 매크로 `SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<키>`) | Engine/Graphics/Shader/Binding/ShaderBindingSlots.h | 이름 접미사(`endsWith( "Index" )`) 판정, 손으로 적은 `uint g_<이름>Index` |

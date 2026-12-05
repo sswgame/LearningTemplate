@@ -7,6 +7,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -108,6 +109,40 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
         StringBuilder<constant::buffer::kMax32> expected;
         expected.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
         SW_EXPECT_EQUAL( string( expected.view() ), value );
+    }
+}
+
+/**
+ * @brief [ShaderEngineDefinesTest] bindless 번호 칸 매크로의 값(셰이더 필드 이름)마다 바인더의 대조(tryParseBindlessIndexField)가 그 매크로를 낸 표 줄과 레지스트리 키를 돌려준다
+ * @details 대상은 표 줄이 정하고 필드 이름은 그 줄에서 짓는다 — 셰이더가 매크로로 선언한 칸은 이름 꼴과 상관없이 바인더가 채운다. 변이: 매크로 값의 앞말 · 뒷말을 대조와 다르게 지으면 찾지 못해 진다.
+ */
+SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
+{
+    using Source = shaderslot::BindlessIndexField::Source;
+    vector<ShaderMacroDefine> listDefine;
+    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    const auto expectDeclared = [&listDefine]( string_view macroName, Source source, uint32 ordinal, string_view key )
+    {
+        string fieldName;
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, string( macroName ).c_str(), fieldName ) );
+        shaderslot::BindlessIndexField field{};
+        SW_REQUIRE_TRUE( shaderslot::tryParseBindlessIndexField( string_view( fieldName ), field ) );
+        SW_EXPECT_TRUE( field._source == source );
+        SW_EXPECT_EQUAL( ordinal, field._ordinal );
+        SW_EXPECT_TRUE( field._key == key );
+    };
+    for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+    {
+        StringBuilder<constant::buffer::kMax64> macroName;
+        macroName.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, static_cast<uint32>( role ) );
+        expectDeclared( macroName.view(), Source::EngineTexture, static_cast<uint32>( role ), shaderslot::emulated::kEngineTextureNames[role] );
+    }
+    for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+    {
+        StringBuilder<constant::buffer::kMax64> macroName;
+        macroName.append( shaderslot::kBufferIndexMacroPrefix );
+        macroName.append( shaderslot::getEngineStructuredBufferKey( buffer ) );
+        expectDeclared( macroName.view(), Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), shaderslot::getEngineStructuredBufferKey( buffer ) );
     }
 }
 

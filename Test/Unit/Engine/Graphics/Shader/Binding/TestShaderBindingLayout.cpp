@@ -371,8 +371,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 자동 인덱스 키: 이름이 Index 로 끝나는 4 바이트 멤버만이고, `g_` 와 끝의 Index 를 뗀 이름이다
- * @details 변이: 접미사 대신 부분 문자열로 보면 `g_IndexCount` · `g_FirstIndexOffset` 이 없는 키를 받아 그 단언이 진다.
+ * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::tryParseBindlessIndexField)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 키는 그 선언의 레지스트리 키다
+ * @details 이름이 Index 로 끝나도 선언에 없으면 대상이 아니다(`g_FooIndex` · `g_Index` · `g_WideIndex`). 변이: 접미사로 가르면 그 셋이 키를 받아 단언이 진다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
 {
@@ -385,32 +385,25 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_FirstIndexOffset", 12, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_WideIndex", 16, 8 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_Time", 24, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_SwPrevInstanceWorldsIndex", 28, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
+    const auto                expectKey = [&layout]( const utf8* pField, const utf8* pKey )
+    {
+        const ShaderEngineCbMember* pMember = Util::findCbMember( layout, pField );
+        SW_REQUIRE_NOT_NULL( pMember );
+        SW_EXPECT_TRUE( pKey != nullptr ? pMember->_autoIndexKey == Util::name( pKey ) : pMember->_autoIndexKey.empty() );
+    };
 
-    const ShaderEngineCbMember* pShadow = Util::findCbMember( layout, "g_ShadowMapIndex" );
-    SW_REQUIRE_NOT_NULL( pShadow );
-    SW_EXPECT_TRUE( pShadow->_autoIndexKey == Util::name( "ShadowMap" ) );
-
-    const ShaderEngineCbMember* pCount = Util::findCbMember( layout, "g_IndexCount" );
-    SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pCount->_autoIndexKey.empty() );
-
-    const ShaderEngineCbMember* pFirstIndex = Util::findCbMember( layout, "g_FirstIndexOffset" );
-    SW_REQUIRE_NOT_NULL( pFirstIndex );
-    SW_EXPECT_TRUE( pFirstIndex->_autoIndexKey.empty() );
-
-    const ShaderEngineCbMember* pOnlyIndex = Util::findCbMember( layout, "g_Index" );
-    SW_REQUIRE_NOT_NULL( pOnlyIndex );
-    SW_EXPECT_TRUE( pOnlyIndex->_autoIndexKey == Util::name( "Index" ) ); // 글자 다섯 뿐이면 접미사로 떼지 않는다
-
-    const ShaderEngineCbMember* pWide = Util::findCbMember( layout, "g_WideIndex" );
-    SW_REQUIRE_NOT_NULL( pWide );
-    SW_EXPECT_TRUE( pWide->_autoIndexKey.empty() );
-
-    const ShaderEngineCbMember* pTime = Util::findCbMember( layout, "g_Time" );
-    SW_REQUIRE_NOT_NULL( pTime );
-    SW_EXPECT_TRUE( pTime->_autoIndexKey.empty() );
+    expectKey( "g_ShadowMapIndex", "ShadowMap" );
+    expectKey( "g_SwPrevInstanceWorldsIndex", "SwPrevInstanceWorlds" ); // 구조 버퍼 PreviousInstanceWorlds 의 칸 — 키는 열거자 이름이 아니라 선언 이름에서 온다
+    expectKey( "g_IndexCount", nullptr );
+    expectKey( "g_FirstIndexOffset", nullptr );
+    expectKey( "g_Index", nullptr );
+    expectKey( "g_WideIndex", nullptr );
+    expectKey( "g_FooIndex", nullptr ); // 엔진 텍스처 · 구조 버퍼가 아닌 이름
+    expectKey( "g_Time", nullptr );
 }
 
 /**

@@ -112,7 +112,7 @@ namespace sw
             EnumArray<EngineStructuredBuffer, hashed_string> arrKey{};
             for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
             {
-                arrKey[buffer] = hashed_string( string_view( shaderslot::kEngineStructuredBufferNames[buffer] ).substr( 2 ) ); // 앞말 g_ 는 표의 static_assert 가 본다
+                arrKey[buffer] = hashed_string( shaderslot::getEngineStructuredBufferKey( buffer ) );
             }
             return arrKey;
         }

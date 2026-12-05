@@ -408,11 +408,18 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // 마스크 볼륨(binding_slots.hlsli 10 절 SW_MASK_*, C++ GPULightBuffer::getMaskVolumeFirst)의 라이트 버퍼 안 첫 원소와 수. 수가 0 이면 읽지 않는다.
     uint g_SwMaskVolumeFirst;
     uint g_SwMaskVolumeCount;
-    // 엔진 텍스처 인덱스 g_<이름>Index — 이름은 C++ 표 shaderslot::emulated::kEngineTextureNames 하나가 정하고 컴파일러가 SW_ENGINE_TEXTURE_INDEX_<칸> 으로 넣는다.
-    // 손으로 적지 않는다: 표에 없는 엔진 텍스처 인덱스가 생기면 에뮬 백엔드(DX11 · GL)가 칸을 몰라 자홍을 낸다(뜻은 표의 주석). 걸려 있지 않은 역할은 kInvalidIndex 다.
-    // 아래 32 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
+    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 컴파일러가 넣는 매크로로만 선언한다.
+    // 엔진 텍스처는 SW_ENGINE_TEXTURE_INDEX_<칸>(표 shaderslot::emulated::kEngineTextureNames), 엔진 구조 버퍼는 SW_ENGINE_BUFFER_INDEX_<키>(표 kEngineStructuredBufferNames)다.
+    // 바인더는 표에 있는 칸만 채운다. 표 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다.
+    // 표에 없는 엔진 텍스처 인덱스는 에뮬 백엔드(DX11 · GL)가 칸을 몰라 자홍을 낸다. 아래 32 줄은 SW_ENGINE_TEXTURE_COUNT 와 같은 수다.
 #if !defined( SW_ENGINE_TEXTURE_INDEX_0 ) || !defined( SW_ENGINE_TEXTURE_INDEX_31 ) || defined( SW_ENGINE_TEXTURE_INDEX_32 ) || SW_ENGINE_TEXTURE_COUNT != 32
     #error "SW_ENGINE_TEXTURE_INDEX_* missing or count changed - ShaderCompiler::appendEngineDefines injects them from shaderslot::emulated::kEngineTextureNames; match the 32 fields below"
+#endif
+#if !defined( SW_ENGINE_BUFFER_INDEX_SwInstances ) || !defined( SW_ENGINE_BUFFER_INDEX_SwVisibleInstanceIDs ) || !defined( SW_ENGINE_BUFFER_INDEX_SwShadowTiles ) ||           \
+    !defined( SW_ENGINE_BUFFER_INDEX_SwMorphVertices ) || !defined( SW_ENGINE_BUFFER_INDEX_SwSkinResultOffsets ) || !defined( SW_ENGINE_BUFFER_INDEX_SwPrevInstanceWorlds ) || \
+    !defined( SW_ENGINE_BUFFER_INDEX_SwLights ) || !defined( SW_ENGINE_BUFFER_INDEX_SwLightGrid ) || !defined( SW_ENGINE_BUFFER_INDEX_SwLightProbes ) ||                       \
+    !defined( SW_ENGINE_BUFFER_INDEX_SwBatches ) || !defined( SW_ENGINE_BUFFER_INDEX_SwVertexAnimation )
+    #error "SW_ENGINE_BUFFER_INDEX_* missing - ShaderCompiler::appendEngineDefines injects one per shaderslot::kEngineStructuredBufferNames row; a renamed row must rename the PassCB field below"
 #endif
     uint  SW_ENGINE_TEXTURE_INDEX_0;
     uint  SW_ENGINE_TEXTURE_INDEX_1;
@@ -447,35 +454,35 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  SW_ENGINE_TEXTURE_INDEX_30;
     uint  SW_ENGINE_TEXTURE_INDEX_31;
     uint  g_Flags;
-    uint  g_SwInstancesIndex;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 단위 월드 행렬 폴백 (풀스크린·픽스처)
-    uint  g_SwInstanceCount;           // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)
-    uint  g_SwVisibleInstanceIDsIndex; // 컬링이 만든 가시 ID 목록이 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwVisibleSlotCount;        // 그 목록의 칸 수(가시 구간의 합 — LOD 그룹이 없으면 인스턴스 수) — 범위 밖 슬롯을 막는다
-    uint  g_SwVisiblePerSlot;          // 컬링 슬롯 하나의 가시 목록 칸 수(C++ GPUCullLayout::_visiblePerSlot). 인스턴스 슬롯 ÷ 이 값이 그 인스턴스의 컬링 슬롯이다
-    uint  g_SwShadowTilesIndex;        // 그림자 타일 표(g_SwShadowTiles, t11)가 걸려 있으면 유효. 그림자 패스가 타일을 묶어 그릴 때만 건다(View::getInstanceViewProjection)
-    uint  g_SwShadowTileCount;         // 그 표의 원소 수. 범위 밖 원소를 막는다
-    uint  g_SwMorphVerticesIndex;      // GPU 가 변형한 정점 풀이 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwMorphVertexCount;        // 그 풀의 원소 수 — 범위 밖 인덱스를 막는다
-    uint  g_SwSkinResultOffsetsIndex;  // 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, t14)가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwSkinResultOffsetCount;   // 그 표의 칸 수 — 범위 밖 칸을 막는다
-    uint  g_SwSkinResultShift;         // 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUMeshMorphPool::getSkinCurrentShift)
-    uint  g_SwSkinPreviousShift;       // 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다
-    uint  g_SwPrevInstanceWorldsIndex; // 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15)가 걸려 있으면 유효, 아니면 kInvalidIndex — 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐)
-    uint  g_SwPrevInstanceWorldCount;  // 그 버퍼의 원소 수(인스턴스 수) — 범위 밖 번호를 막는다
-    uint  g_SwLightsIndex;             // 씬 라이트 버퍼가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwLightCount;              // 그 버퍼의 빛 원소 수 (0 이면 빛 없음 — 앰비언트만 받는다)
-    uint  g_SwLightElementCount;       // 그 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소) — 범위 밖 타일 원소를 막는다(LightBuffer::loadElement)
-    uint  g_SwLightGridIndex;          // 라이트 그리드 버퍼(g_SwLightGrid, t12)가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwLightGridBase;           // 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0)
-    uint  g_SwLightGridWordCount;      // 그 버퍼의 단어 수 — 범위 밖 단어를 막는다(LightGrid::loadWord)
-    uint  g_SwLightProbesIndex;        // 라이트 프로브 SH9 버퍼(g_SwLightProbes, t13)가 걸려 있으면 유효, 아니면 kInvalidIndex — 프로브 볼륨 원소는 이것이 유효할 때만 읽는다
-    uint  g_SwLightProbeElementCount;  // 그 버퍼의 원소(float4) 수 — 범위 밖 원소를 막는다(LightProbe::readElement)
-    uint  g_SwBatchesIndex;            // 씬 배치 표가 걸려 있으면 유효, 아니면 kInvalidIndex (풀스크린·픽스처)
-    uint  g_SwBatchCount;              // 그 표의 원소 수 — 범위 밖 배치 번호를 막는다
-    uint  g_SwVertexAnimationIndex;    // 정점 애니메이션(VAT) 표가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwVertexAnimationCount;    // 그 표의 단어(uint32) 수 — 범위 밖 번호를 막는다
-    float g_SwVertexAnimationTime;     // VAT 시계(초) — 게임 스레드의 군중 시계를 EngineConfig _shaderTimeRolloverSeconds 주기로 접은 값(인스턴스 위상도 같은 접힌 시계로 잰다)
-    float g_SwMaterialTime;            // 머티리얼 애니메이션 시계(초, 툰 UV 애니메이션) — VAT 시계와 같은 값이지만 VAT 표가 없어도 늘 걸린다
+    uint  SW_ENGINE_BUFFER_INDEX_SwInstances;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 단위 월드 행렬 폴백 (풀스크린·픽스처)
+    uint  g_SwInstanceCount;                           // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)
+    uint  SW_ENGINE_BUFFER_INDEX_SwVisibleInstanceIDs; // 컬링이 만든 가시 ID 목록이 걸려 있으면 유효, 아니면 kInvalidIndex
+    uint  g_SwVisibleSlotCount;                        // 그 목록의 칸 수(가시 구간의 합 — LOD 그룹이 없으면 인스턴스 수) — 범위 밖 슬롯을 막는다
+    uint  g_SwVisiblePerSlot;                          // 컬링 슬롯 하나의 가시 목록 칸 수(C++ GPUCullLayout::_visiblePerSlot). 인스턴스 슬롯 ÷ 이 값이 그 인스턴스의 컬링 슬롯이다
+    uint  SW_ENGINE_BUFFER_INDEX_SwShadowTiles;        // 그림자 타일 표(g_SwShadowTiles, t11)가 걸려 있으면 유효. 그림자 패스가 타일을 묶어 그릴 때만 건다(View::getInstanceViewProjection)
+    uint  g_SwShadowTileCount;                         // 그 표의 원소 수. 범위 밖 원소를 막는다
+    uint  SW_ENGINE_BUFFER_INDEX_SwMorphVertices;      // GPU 가 변형한 정점 풀이 걸려 있으면 유효, 아니면 kInvalidIndex
+    uint  g_SwMorphVertexCount;                        // 그 풀의 원소 수 — 범위 밖 인덱스를 막는다
+    uint  SW_ENGINE_BUFFER_INDEX_SwSkinResultOffsets;  // 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, t14)가 걸려 있으면 유효, 아니면 kInvalidIndex
+    uint  g_SwSkinResultOffsetCount;                   // 그 표의 칸 수 — 범위 밖 칸을 막는다
+    uint  g_SwSkinResultShift;                         // 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUMeshMorphPool::getSkinCurrentShift)
+    uint  g_SwSkinPreviousShift;                       // 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다
+    uint  SW_ENGINE_BUFFER_INDEX_SwPrevInstanceWorlds; // 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15)가 걸려 있으면 유효, 아니면 kInvalidIndex — 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐)
+    uint  g_SwPrevInstanceWorldCount;                  // 그 버퍼의 원소 수(인스턴스 수) — 범위 밖 번호를 막는다
+    uint  SW_ENGINE_BUFFER_INDEX_SwLights;             // 씬 라이트 버퍼가 걸려 있으면 유효, 아니면 kInvalidIndex
+    uint  g_SwLightCount;                              // 그 버퍼의 빛 원소 수 (0 이면 빛 없음 — 앰비언트만 받는다)
+    uint  g_SwLightElementCount;                       // 그 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소) — 범위 밖 타일 원소를 막는다(LightBuffer::loadElement)
+    uint  SW_ENGINE_BUFFER_INDEX_SwLightGrid;          // 라이트 그리드 버퍼(g_SwLightGrid, t12)가 걸려 있으면 유효, 아니면 kInvalidIndex
+    uint  g_SwLightGridBase;                           // 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0)
+    uint  g_SwLightGridWordCount;                      // 그 버퍼의 단어 수 — 범위 밖 단어를 막는다(LightGrid::loadWord)
+    uint  SW_ENGINE_BUFFER_INDEX_SwLightProbes;        // 라이트 프로브 SH9 버퍼(g_SwLightProbes, t13)가 걸려 있으면 유효, 아니면 kInvalidIndex — 프로브 볼륨 원소는 이것이 유효할 때만 읽는다
+    uint  g_SwLightProbeElementCount;                  // 그 버퍼의 원소(float4) 수 — 범위 밖 원소를 막는다(LightProbe::readElement)
+    uint  SW_ENGINE_BUFFER_INDEX_SwBatches;            // 씬 배치 표가 걸려 있으면 유효, 아니면 kInvalidIndex (풀스크린·픽스처)
+    uint  g_SwBatchCount;                              // 그 표의 원소 수 — 범위 밖 배치 번호를 막는다
+    uint  SW_ENGINE_BUFFER_INDEX_SwVertexAnimation;    // 정점 애니메이션(VAT) 표가 걸려 있으면 유효, 아니면 kInvalidIndex
+    uint  g_SwVertexAnimationCount;                    // 그 표의 단어(uint32) 수 — 범위 밖 번호를 막는다
+    float g_SwVertexAnimationTime;                     // VAT 시계(초) — 게임 스레드의 군중 시계를 EngineConfig _shaderTimeRolloverSeconds 주기로 접은 값(인스턴스 위상도 같은 접힌 시계로 잰다)
+    float g_SwMaterialTime;                            // 머티리얼 애니메이션 시계(초, 툰 UV 애니메이션) — VAT 시계와 같은 값이지만 VAT 표가 없어도 늘 걸린다
     // 풀스크린 패스(`_type="Fullscreen"`, C++ FrameRecorder::executeFullscreenPass)의 칸 — 셰이더가 binding.hlsli 를 include 하기 전에 적는다:
     //     #define SW_PASS_CB_USER_PARAMS uint g_<입력>Index; uint g_<출력>HistoryIndex; float g_<값>;
     // 엔진 칸과 같은 규칙으로 C++ 가 리플렉션 이름으로 채운다(미러 없음). 유니티 Full Screen Pass 가 셰이더 프로퍼티 이름으로 거는 쪽이고, 언리얼은 패스마다 C++ 매개변수 구조체를 따로 선언한다.

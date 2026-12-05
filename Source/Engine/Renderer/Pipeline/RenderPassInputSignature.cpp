@@ -106,11 +106,15 @@ namespace sw
             outRole = EngineTextureRole::SourceColor;
             return true;
         }
-        static constexpr string_view kPrefix = "g_";
-        static constexpr string_view kSuffix = "Index";
-        const bool                   bShaped = variableName.size() > kPrefix.size() + kSuffix.size() && variableName.substr( 0, kPrefix.size() ) == kPrefix &&
-                             variableName.substr( variableName.size() - kSuffix.size() ) == kSuffix;
-        return bShaped && tryParseAttachmentRole( variableName.substr( kPrefix.size(), variableName.size() - kPrefix.size() - kSuffix.size() ), outRole );
+        shaderslot::BindlessIndexField field{};
+        const bool                     bTextureField = shaderslot::tryParseBindlessIndexField( variableName, field ) && field._source == shaderslot::BindlessIndexField::Source::EngineTexture;
+        if ( bTextureField == false )
+            return false;
+        const EngineTextureRole role = static_cast<EngineTextureRole>( field._ordinal );
+        if ( s_arrAttachmentRole[role] == false )
+            return false;
+        outRole = role;
+        return true;
     }
 
     EngineTextureRole resolveRenderPassInputRole( string_view attachmentName, bool bDepthFormat, string_view declaredRole )
