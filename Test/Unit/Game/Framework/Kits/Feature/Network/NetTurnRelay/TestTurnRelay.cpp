@@ -334,11 +334,12 @@ SW_TEST_CASE_F( TurnRelayTest, SeatsCannotBeStolen )
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( listEvent[0]._reason == TurnRejectReason::RoomFull );
 
-    // 서버가 아직 끊김을 모르는 동안 같은 토큰으로 돌아오면 SeatInUse 다. 기록의 토큰을 다른 연결이 내는 모양으로 흉내 낸다.
+    // 서버가 아직 끊김을 모르는 동안 같은 토큰으로 돌아오면 SeatInUse 다. 자리 0 의 계정이 새 연결에서 그 토큰을 내는 모양으로 흉내 낸다(토큰은 계정에 묶인다).
     Client& thief = addClient();
     thief._relay.join( 7 ); // 받는 쪽이 방 7 의 메시지를 보도록 - 이 입장은 RoomFull 로 끝난다
     poll();
     (void)pollAll( thief._relay );
+    _serverPeers.connect( 3, kFirstPrincipal ); // 자리 0(연결 0)과 같은 계정
     TurnJoinBody stolenJoin;
     stolenJoin._roomID = 7;
     stolenJoin._token  = relay( 0 ).getToken();
