@@ -93,7 +93,7 @@ namespace sw
 
     /**
      * @class ActionValues
-     * @brief 동작이 이름으로 읽는 수 몇 개입니다(실행기가 그 순간 계산한 값 — 지역 모듈의 식 `20 * (1 - target.FireResist)`). 고정 칸이라 할당이 없습니다.
+     * @brief 동작이 이름으로 읽는 수 몇 개입니다(실행기가 그 순간 계산한 값 — 지역 모듈의 식 `20 * (1 - zoneAttribute(Target, FireResist))`). 고정 칸이라 할당이 없습니다.
      * @details 동작 칸은 글이라 식을 담지 못한다 — 실행기가 식을 대상마다 평가해 이름으로 넣고, 동작은 `value=damage` 처럼 이름으로 꺼낸다(언리얼 SetByCaller 의 자리).
      */
     class SW_GAME_API ActionValues

@@ -7360,6 +7360,8 @@
     "_renderDriver": "_engineRenderer — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — IEngineRenderer 멤버",
     "_previewDriver": "_previewController — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자 뜻만 — PairedAnimationPreviewController 멤버",
     "_frameDriver": "_hostFrameDispatcher — Driver 는 DB · 저장소 백엔드, 애니메이션 포즈 드라이버, 운전자, GPU 드라이버 뜻만 — 본문 한 번을 호스트 프레임에 맡기는 델리게이트(게임 스레드 디스패치)",
+    "readZoneValue": "ZoneCompiledModule.cpp ZoneModuleInternal::readAttribute( ZoneAttributeArgument ) — 지역 식의 속성 읽기는 `zoneAttribute(Target, 속성)` 이다. 범위는 열거(ZoneValueScope), 속성은 컴파일이 카탈로그와 대조한다(이름 머리 `target.` 를 평가 때마다 가르던 길은 오타를 NaN 으로 삼켰다)",
+    "kTargetPrefix": "ZoneValueScope::Target — 대상 범위는 열거자다. 이름 머리 글자로 범위를 가르지 않는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

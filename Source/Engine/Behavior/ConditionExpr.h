@@ -2,7 +2,7 @@
  * @file ConditionExpr.h
  * @brief 조건 · 동작의 칸과 식입니다. 인자 칸 구조체와, 글을 읽을 때 후위 배열과 함수 포인터로 컴파일한 식 `ConditionExpr` 를 정의합니다(등록 줄 `SW_CONDITION` 은 `ConditionRegistry.h`).
  * @details 문법은 우선순위가 낮은 것부터 `a || b`, `a && b`, `!a`, 비교(`== != < <= > >=`), 더하기 · 빼기(`+ -`), 곱하기 · 나누기(`* /`), 괄호, 그리고 피연산자다.
- *          산술은 수치 칸(지역 프로필의 피해 · 배율 · 세기)이 조건과 같은 문법 · 문맥으로 값을 내려고 있다 — `20 * (1 - target.FireResist)`, `5 + timeInside * 2`.
+ *          산술은 수치 칸(지역 프로필의 피해 · 배율 · 세기)이 조건과 같은 문법 · 문맥으로 값을 내려고 있다 — `20 * (1 - zoneAttribute(Target, FireResist))`, `5 + timeInside * 2`.
  *          0 으로 나누면 값이 없음(NaN)이다. 피연산자는 다음 넷이다.
  *          - 수: `3`, `-2`, `0.5`
  *          - 호출: `weather(rain, storm)`, `tag(Quest.Done)` — 등록되지 않은 이름은 오류다
