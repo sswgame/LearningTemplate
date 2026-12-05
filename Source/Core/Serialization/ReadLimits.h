@@ -1,0 +1,87 @@
+/**
+ * @file ReadLimits.h
+ * @brief 바깥 바이트(파일 · 패킷 · 세이브)를 읽고 쓸 때 지킬 상한입니다. 개수 · 바이트 · 중첩 깊이 · 유한 실수 판정과, 넓은 길이를 좁은 접두로 좁히는 `narrowLength` 를 한 곳에 둡니다.
+ * @details 읽기기(`ByteReader` · `BitReader` · `Archive` · `LayoutSerializer`)마다 같은 판정을 따로 적던 자리다. 틀린 값은 읽기기의 끈적한 실패로 남긴다.
+ *          언리얼 `FArchive::ArMaxSerializeSize`(한 번에 잡는 크기 상한) · `IsError`(한 번 틀리면 아카이브 전체 실패)와 같은 자리다.
+ */
+#pragma once
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Math/BitUtil.h"
+
+#include <limits>
+#include <type_traits>
+
+namespace sw
+{
+    /**
+     * @struct ReadLimits
+     * @brief 입구 하나가 받는 개수 · 바이트 · 중첩 깊이의 상한입니다. 기본값이 없다(입구가 자기 상한을 적는다).
+     */
+    struct ReadLimits
+    {
+        uint64 _maxCount;     ///< 목록 · 글 하나가 받는 원소 수
+        uint64 _maxByteCount; ///< 입구 하나가 받는 바이트 수
+        uint32 _maxDepth;     ///< 중첩 깊이
+
+        /** @brief 비트 스트림(`BitReader` · `BitWriter`)의 비트 위치가 int32 라 한 스트림이 담는 바이트 상한입니다. 쓰기도 이 값을 넘지 않아 쓴 스트림은 늘 읽힌다. */
+        static constexpr int32 kMaxBitStreamByteCount = std::numeric_limits<int32>::max() / 8;
+
+        /** @brief 선언 개수가 상한 안이고, 원소 하나가 적어도 @p minElementSize 를 차지할 때 남은 @p availableSize 에 담기면 true 입니다. 할당은 이 답을 본 뒤에 한다. */
+        [[nodiscard]] constexpr bool allowsCount( uint64 declaredCount, uint64 minElementSize, uint64 availableSize ) const noexcept
+        {
+            return declaredCount <= _maxCount && canHoldCount( declaredCount, minElementSize, availableSize );
+        }
+        [[nodiscard]] constexpr bool allowsByteCount( uint64 byteCount ) const noexcept { return byteCount <= _maxByteCount; }
+        [[nodiscard]] constexpr bool allowsDepth( uint32 depth ) const noexcept { return depth <= _maxDepth; }
+
+        /**
+         * @brief 원소 @p declaredCount 개(하나가 적어도 @p minElementSize)가 @p availableSize 안에 담길 수 있으면 true 입니다. 단위(바이트 · 비트)는 셋이 같다.
+         * @details 곱하면 넘쳐서 작은 입력과 "맞아" 보이므로 나눈다. 원소 크기 0 은 1 로 본다(개수 상한을 없애지 않는다).
+         */
+        [[nodiscard]] static constexpr bool canHoldCount( uint64 declaredCount, uint64 minElementSize, uint64 availableSize ) noexcept
+        {
+            return declaredCount <= availableSize / ( minElementSize > 0 ? minElementSize : 1 );
+        }
+
+        /** @brief NaN · 무한대가 아니면 true 입니다. NaN 은 모든 비교를 빠져나가 뒤의 범위 검사를 지나 상태로 번지므로 읽은 실수는 여기서 거른다. */
+        [[nodiscard]] static constexpr bool isFinite( float32 value ) noexcept
+        {
+            constexpr uint32 kExponentMask = 0x7F800000u;
+            return ( BitUtil::floatToBits( value ) & kExponentMask ) != kExponentMask;
+        }
+        [[nodiscard]] static constexpr bool isFinite( float64 value ) noexcept
+        {
+            constexpr uint64 kExponentMask = 0x7FF0000000000000ull;
+            return ( BitUtil::doubleToBits( value ) & kExponentMask ) != kExponentMask;
+        }
+    };
+
+    /**
+     * @struct WriteLimits
+     * @brief 쓰는 쪽의 상한입니다. 읽는 쪽과 같은 상수에서 나와, 쓴 스트림이 읽는 쪽 상한에 걸리는 일이 없다.
+     */
+    struct WriteLimits
+    {
+        static constexpr int32 kMaxBitStreamBitCount = ReadLimits::kMaxBitStreamByteCount * 8;
+
+        /** @brief 지금 @p currentBitCount 비트에 @p addedBitCount 비트를 더해도 비트 스트림 상한 안이면 true 입니다. 더하지 않고 빼서 비교한다(int32 넘침). */
+        [[nodiscard]] static constexpr bool canAppendBits( int64 currentBitCount, int64 addedBitCount ) noexcept
+        {
+            return 0 <= addedBitCount && 0 <= currentBitCount && currentBitCount <= kMaxBitStreamBitCount && addedBitCount <= kMaxBitStreamBitCount - currentBitCount;
+        }
+    };
+
+    /**
+     * @brief 넓은 길이 @p length 를 좁은 길이 접두 형식 @p TNarrow 로 좁힙니다. 담기지 않으면 nullopt 입니다.
+     * @details `static_cast<uint32>( size )` 는 4 GiB 에서 조용히 잘려 길이와 본문이 어긋난다. 쓰는 쪽은 nullopt 를 쓰기 실패로 남기고 아무것도 쓰지 않는다.
+     */
+    template <typename TNarrow, typename TWide>
+    [[nodiscard]] optional<TNarrow> narrowLength( TWide length ) noexcept
+    {
+        static_assert( std::is_unsigned_v<TNarrow> && std::is_unsigned_v<TWide>, "narrowLength narrows unsigned lengths" );
+        if ( static_cast<uint64>( length ) > static_cast<uint64>( std::numeric_limits<TNarrow>::max() ) )
+            return nullopt;
+        return static_cast<TNarrow>( length );
+    }
+} // namespace sw
