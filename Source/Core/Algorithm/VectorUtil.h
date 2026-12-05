@@ -3,7 +3,8 @@
  * @brief 연속 배열(`sw::vector` · `std::vector` · `small_vector`)에 쓰는 도우미입니다. 전부 static 템플릿이고 특정 vector 타입에 묶이지 않습니다.
  *
  * @note 표준 vector 에 없는 연산만 둡니다. 도구 클래스(`StringUtil` · `FileUtil` 처럼)로 부르고, 인자는 `size()` · `back()` · `pop_back()` · `operator[]` 만 씁니다
- *       (`removeIf` · `sortUnique` 는 `begin()` · `end()` · `erase()` 도 씁니다).
+ *       (`removeIf` · `sortUnique` 는 `begin()` · `end()` · `erase()` 도 씁니다). 읽기만 하는 찾기(`find*` · `contains*` · `allOf` · `sort` · `reverse`)는
+ *       `std::size` · `std::begin` 으로 돌므로 C 배열(`kArr*`)도 받습니다. 포인터 + 개수는 `span<const T>{ pData, count }` 로 감싸 넘깁니다.
  *
  * @details 멤버 기준 찾기(`findBy<&T::_member>`)는 "원소를 돌며 멤버를 비교하고 맞으면 주소를 돌려준다" 는 손 루프를 대신합니다. 키는 데이터
  *          멤버나 인자 없는 const 멤버 함수이고 `std::invoke` 로 읽으므로, 원소가 값 · 원시 포인터 · `unique_ptr` 어느 것이어도 됩니다.
@@ -94,6 +95,17 @@ namespace sw
         }
 
         /**
+         * @brief `index` 위치의 원소를 지우고 뒤 원소를 한 칸씩 당깁니다. 남은 순서를 지킵니다(언리얼 `TArray::RemoveAt`, Godot `Array::remove_at`).
+         * @details `list.erase( list.begin() + static_cast<ptrdiff_t>( index ) )` 를 손으로 적지 않습니다. 순서가 상관없으면 `removeAtSwap` 이 원소를 덜 옮깁니다.
+         */
+        template <typename TVector>
+        static void removeAt( TVector& list, size_t index )
+        {
+            SW_ASSERT( index < list.size() );
+            list.erase( list.begin() + static_cast<ptrdiff_t>( index ) );
+        }
+
+        /**
          * @brief `predicate` 가 true 인 첫 원소의 주소입니다. 없으면 nullptr 입니다(언리얼 `TArray::FindByPredicate`).
          * @details 조건이 둘 이상이라 `findBy` 의 멤버 키로 표현할 수 없는 찾기에 씁니다. 원소가 값인 배열에만 씁니다(포인터 원소는 가리키는 객체가 아니라 원소의 주소가 나온다).
          *          const 배열이면 const 포인터로 나옵니다. 배열은 lvalue 로만 받습니다.
@@ -101,7 +113,7 @@ namespace sw
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static auto findIf( TVector& list, TPredicate predicate ) -> decltype( std::addressof( list[0] ) )
         {
-            for ( size_t index = 0; index < list.size(); ++index )
+            for ( size_t index = 0; index < std::size( list ); ++index )
             {
                 if ( predicate( list[index] ) )
                     return std::addressof( list[index] );
@@ -128,7 +140,7 @@ namespace sw
         template <typename TIndex = size_t, typename TVector, typename TValue>
         [[nodiscard]] static optional<TIndex> findIndex( const TVector& list, const TValue& value )
         {
-            for ( size_t index = 0; index < list.size(); ++index )
+            for ( size_t index = 0; index < std::size( list ); ++index )
             {
                 if ( list[index] == value )
                     return static_cast<TIndex>( index );
@@ -146,7 +158,7 @@ namespace sw
             const optional<size_t> index = findIndex( list, value );
             if ( index.has_value() == false )
                 return 0;
-            list.erase( list.begin() + static_cast<ptrdiff_t>( *index ) );
+            removeAt( list, *index );
             return 1;
         }
 
@@ -204,7 +216,7 @@ namespace sw
         template <auto Member, typename TIndex = size_t, typename TVector, typename TValue>
         [[nodiscard]] static optional<TIndex> findIndexBy( const TVector& list, const TValue& value )
         {
-            for ( size_t index = 0; index < list.size(); ++index )
+            for ( size_t index = 0; index < std::size( list ); ++index )
             {
                 if ( std::invoke( Member, list[index] ) == value )
                     return static_cast<TIndex>( index );
@@ -220,12 +232,28 @@ namespace sw
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static auto findBy( TVector& list, const TValue& value ) -> decltype( addressOfKeyOwner<Member>( list[0] ) )
         {
-            for ( size_t index = 0; index < list.size(); ++index )
+            for ( size_t index = 0; index < std::size( list ); ++index )
             {
                 if ( std::invoke( Member, list[index] ) == value )
                     return addressOfKeyOwner<Member>( list[index] );
             }
             return nullptr;
+        }
+
+        /**
+         * @brief 키 `Member` 가 `value` 와 같은 첫 원소를 목록에서 꺼내 돌려줍니다. 남은 순서는 지킵니다. 없으면 빈 값입니다(Godot `Array::pop_at` 을 키로 찾는 꼴).
+         * @details "찾기 → 원소를 옮겨 받기 → `erase`" 손 루프를 대신합니다. 꺼낸 원소는 이동으로 받으므로 이동만 되는 원소(`unique_ptr` 을 쥔 항목)도 됩니다.
+         *          잠금 안에서 꺼내고 잠금 밖에서 소멸시키는 등록 해제(모듈 콜백 · 프록시)가 이것을 씁니다.
+         */
+        template <auto Member, typename TVector, typename TValue>
+        [[nodiscard]] static optional<typename TVector::value_type> extractBy( TVector& list, const TValue& value )
+        {
+            const optional<size_t> index = findIndexBy<Member>( list, value );
+            if ( index.has_value() == false )
+                return nullopt;
+            optional<typename TVector::value_type> extracted{ std::move( list[*index] ) };
+            removeAt( list, *index );
+            return extracted;
         }
 
         /** @brief 키 `Member` 가 `value` 와 같은 원소가 있으면 true 입니다. */
@@ -342,16 +370,20 @@ namespace sw
         template <typename TVector>
         static void reverse( TVector& list )
         {
-            std::reverse( list.begin(), list.end() );
+            std::reverse( std::begin( list ), std::end( list ) );
         }
-        /** @brief 모든 원소가 `predicate` 를 만족하면 true 입니다(빈 목록은 true). */
+        /** @brief 모든 원소가 `predicate` 를 만족하면 true 입니다. 빈 목록은 true 입니다(`containsIf` 는 빈 목록에서 false). 앞에서부터 보다가 첫 false 에서 멈춥니다. */
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static bool allOf( const TVector& list, TPredicate predicate )
         {
-            return std::all_of( list.begin(), list.end(), predicate );
+            return std::all_of( std::begin( list ), std::end( list ), predicate );
         }
 
-        /** @brief 오름차순(`operator<`)으로 정렬하고 같은(`operator==`) 이웃을 하나만 남깁니다. */
+        /**
+         * @brief 오름차순(`operator<`)으로 정렬하고 같은(`operator==`) 이웃을 하나만 남깁니다.
+         * @details 불안정 정렬이라 같은 원소 가운데 어느 것이 남는지 정하지 않는다. 값 전체가 같으면 상관없고, 키만 같은 원소 중 앞의 것을 남겨야 하면
+         *          `sort<SortStability::Stable>( list, compare )` 뒤에 이웃 중복을 지운다.
+         */
         template <typename TVector>
         static void sortUnique( TVector& list )
         {
