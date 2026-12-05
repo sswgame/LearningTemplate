@@ -203,6 +203,44 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
 }
 
 /**
+ * @brief [ScheduleConditionTest] 속성 값은 칸에 그대로 읽힌다: 긴 목록이 잘리지 않고, 값에 든 `)` · `||` 가 식을 바꾸지 않는다
+ * @details 식 글로 이어 다시 컴파일하면 `1-100`(약 290 자)이 글 버퍼에서 잘리고 `Rain)||weather(Sunny` 가 맑은 날을 참으로 만든다.
+ */
+SW_TEST_CASE( ScheduleConditionTest, AttributeValuesAreNotSpliced )
+{
+    sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
+
+    const sw::ScheduleCondition firstHundred = readCondition( R"(daysOfSeason="1-100")" );
+    context._dayOfSeason                     = 100;
+    SW_EXPECT_TRUE( firstHundred.matches( context ) );
+    context._dayOfSeason = 101;
+    SW_EXPECT_FALSE( firstHundred.matches( context ) );
+
+    context._dayOfSeason                 = 3;
+    const sw::ScheduleCondition rainOnly = readCondition( R"(weathers="Rain)||weather(Sunny")" );
+    SW_EXPECT_TRUE( rainOnly.evaluate( context ).hasFailed( sw::ScheduleConditionClause::Weather ) ); // 이름 하나 "Rain)||weather(Sunny" 로 읽혔다
+}
+
+/**
+ * @brief [ScheduleConditionTest] 호출을 이름으로 늘일 때 모르는 이름과 칸 수가 틀린 인자는 실패이고 식은 그대로다
+ */
+SW_TEST_CASE( ScheduleConditionTest, AppendCallRejectsUnknownNameAndArgumentCount )
+{
+    sw::ConditionExpr expr;
+    SW_EXPECT_FALSE( expr.appendCall( "noSuchCondition", {} ).has_value() );
+    SW_EXPECT_TRUE( expr.isEmpty() );
+    SW_EXPECT_FALSE( expr.appendCall( "affinity", { "3" } ).has_value() ); // 인자 없는 조건
+    SW_EXPECT_TRUE( expr.isEmpty() );
+
+    sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
+    sw::GameplayContext          world;
+    context.fillGameplayContext( world );
+    SW_REQUIRE_TRUE( expr.appendCall( "weather", { "Sunny", "Rain" } ).has_value() );
+    SW_REQUIRE_TRUE( expr.appendCall( "phase", { "Dusk" }, true ).has_value() );
+    SW_EXPECT_TRUE( expr.evaluate( world ) ); // weather(Sunny, Rain) && !phase(Dusk)
+}
+
+/**
  * @brief [ScheduleConditionTest] 줄임말과 같은 이름을 식으로 적어도 값이 같다 — 스케줄이 공통 조건 · 동작를 쓴다
  */
 SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )

@@ -118,37 +118,40 @@ namespace sw
                 }
             }
 
-            /** @brief 낱말 목록을 쉼표로 이은 글입니다. 호출 인자로 씁니다. */
-            static string joinTokens( string_view text )
+            /** @brief 속성의 낱말 목록입니다. 조각은 @p text 를 가리킵니다. */
+            static vector<string_view> splitTokens( string_view text )
             {
-                StringBuilder<constant::buffer::kMax256> joined;
+                vector<string_view> listToken;
                 StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
                 {
-                    joined.appendFormat( "%#%#", joined.size() == 0 ? "" : ", ", token );
+                    listToken.push_back( token );
                 } );
-                return string( joined.view() );
+                return listToken;
             }
 
-            /** @brief 수 목록을 쉼표로 이은 글입니다. */
-            static string joinNumbers( const vector<int32>& listValue )
+            /** @brief @p listText 의 조각들입니다. @p listText 를 더 바꾸지 않을 때만 씁니다. */
+            static vector<string_view> getViews( const vector<string>& listText )
             {
-                StringBuilder<constant::buffer::kMax256> joined;
+                vector<string_view> listView;
+                listView.reserve( listText.size() );
+                for ( const string& text : listText )
+                {
+                    listView.push_back( text );
+                }
+                return listView;
+            }
+
+            static vector<string> numbersToText( const vector<int32>& listValue )
+            {
+                vector<string> listText;
+                listText.reserve( listValue.size() );
                 for ( const int32 value : listValue )
                 {
-                    joined.appendFormat( "%#%#", joined.size() == 0 ? "" : ", ", value );
+                    StringBuilder<constant::buffer::kMax16> number;
+                    number.appendFormat( "%#", value );
+                    listText.emplace_back( number.view() );
                 }
-                return string( joined.view() );
-            }
-
-            /** @brief 절 하나를 컴파일해 더합니다. */
-            [[nodiscard]] static bool addClause( ScheduleCondition& inoutCondition, ScheduleConditionClause clause, string_view text, ValidationContext& context )
-            {
-                ScheduleConditionClauseExpr entry;
-                entry._clause = clause;
-                if ( ConditionExpr::compile( text, context.getSourceLabel(), entry._expr ) == false )
-                    return false;
-                inoutCondition._listClause.push_back( std::move( entry ) );
-                return true;
+                return listText;
             }
 
             static bool readWeekday( const GameplayContext& context, const ConditionNameListArgs& args )
@@ -329,69 +332,106 @@ namespace sw
             bValid = false;
         }
 
-        // 속성은 공통 조건 · 동작의 줄임말이다 — 절마다 식 하나로 컴파일한다. 이름 · 수는 위에서 검사한 값이고, 여기서 틀릴 수 있는 것은 `flags` 뿐이다.
-        const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, string_view arguments )
+        // 속성은 공통 조건 · 동작의 줄임말이다. 값을 칸에 토큰 그대로 읽고 식 글로 잇지 않는다(이으면 잘리고 값의 `)` · `&&` 가 식을 바꾼다).
+        const auto appendCall = [&]( ScheduleConditionClauseExpr& inoutEntry, const utf8* pName, const vector<string_view>& listArgument, bool bNegate )
         {
-            if ( arguments.empty() )
+            const expected<void> appended = inoutEntry._expr.appendCall( pName, listArgument, bNegate );
+            if ( appended.has_value() )
                 return;
-            StringBuilder<constant::buffer::kMax256> call;
-            call.appendFormat( "%#(%#)", pName, arguments );
-            bValid = Internal::addClause( *this, clause, call.view(), context ) && bValid;
+            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %# (%#)", ownerName, toString( inoutEntry._clause ), appended.error().message(),
+                              appended.error().detail() );
+            bValid = false;
         };
-        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::joinTokens( node.getAttributeText( "days" ) ) );
-        addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::joinNumbers( listDayOfSeason ) );
-        addCall( ScheduleConditionClause::Week, "week", Internal::joinNumbers( listWeek ) );
-        if ( fromDay > 0 || toDay > 0 )
+        const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, const vector<string_view>& listArgument )
         {
-            StringBuilder<constant::buffer::kMax128> arguments;
-            if ( fromDay > 0 )
-                arguments.appendFormat( "fromSeason=%#, fromDay=%#", fromSeason.c_str(), fromDay );
-            if ( toDay > 0 )
-                arguments.appendFormat( "%#toSeason=%#, toDay=%#", arguments.size() == 0 ? "" : ", ", toSeason.c_str(), toDay );
-            addCall( ScheduleConditionClause::DateRange, "date", arguments.view() );
-        }
-        if ( minAffinity.has_value() || maxAffinity.has_value() )
+            if ( listArgument.empty() )
+                return;
+            ScheduleConditionClauseExpr entry;
+            entry._clause = clause;
+            appendCall( entry, pName, listArgument, false );
+            if ( entry._expr.isEmpty() == false )
+                _listClause.push_back( std::move( entry ) );
+        };
+        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::splitTokens( node.getAttributeText( "days" ) ) );
+        const vector<string> listDayOfSeasonText = Internal::numbersToText( listDayOfSeason );
+        addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( listDayOfSeasonText ) );
+        const vector<string> listWeekText = Internal::numbersToText( listWeek );
+        addCall( ScheduleConditionClause::Week, "week", Internal::getViews( listWeekText ) );
+        vector<string> listDateArgument;
+        const auto     addDateBound = [&]( const utf8* pSeasonField, const hashed_string& season, const utf8* pDayField, int32 day )
         {
-            StringBuilder<constant::buffer::kMax128> text;
-            if ( minAffinity.has_value() )
-                text.appendFormat( "affinity >= %#", *minAffinity );
-            if ( maxAffinity.has_value() )
-                text.appendFormat( "%#affinity <= %#", text.size() == 0 ? "" : " && ", *maxAffinity );
-            bValid = Internal::addClause( *this, ScheduleConditionClause::Affinity, text.view(), context ) && bValid;
-        }
-        addCall( ScheduleConditionClause::Season, "season", Internal::joinTokens( node.getAttributeText( "seasons" ) ) );
-        addCall( ScheduleConditionClause::Weather, "weather", Internal::joinTokens( node.getAttributeText( "weathers" ) ) );
-        const uint8                              phaseMask = parsePhaseMask( node.getAttributeText( "phases" ), context, ownerName );
-        StringBuilder<constant::buffer::kMax128> phaseNames;
+            if ( day <= 0 )
+                return;
+            string seasonText( pSeasonField );
+            seasonText += '=';
+            seasonText += season.c_str();
+            listDateArgument.push_back( std::move( seasonText ) );
+            string dayText( pDayField );
+            dayText += '=';
+            dayText += Internal::numbersToText( { day } ).front();
+            listDateArgument.push_back( std::move( dayText ) );
+        };
+        addDateBound( "fromSeason", fromSeason, "fromDay", fromDay );
+        addDateBound( "toSeason", toSeason, "toDay", toDay );
+        addCall( ScheduleConditionClause::DateRange, "date", Internal::getViews( listDateArgument ) );
+        // 두 한계는 절 하나의 두 식이다. 같은 절의 식은 모두 참이어야 그 절이 통과한다(`mark` 가 실패 비트를 모은다).
+        const auto addAffinityBound = [&]( const optional<int32>& bound, CompareOp op )
+        {
+            if ( bound.has_value() == false )
+                return;
+            ScheduleConditionClauseExpr entry;
+            entry._clause = ScheduleConditionClause::Affinity;
+            appendCall( entry, "affinity", {}, false );
+            if ( entry._expr.isEmpty() )
+                return;
+            entry._expr.appendCompare( op, static_cast<float64>( *bound ) );
+            _listClause.push_back( std::move( entry ) );
+        };
+        addAffinityBound( minAffinity, CompareOp::GreaterEqual );
+        addAffinityBound( maxAffinity, CompareOp::LessEqual );
+        addCall( ScheduleConditionClause::Season, "season", Internal::splitTokens( node.getAttributeText( "seasons" ) ) );
+        addCall( ScheduleConditionClause::Weather, "weather", Internal::splitTokens( node.getAttributeText( "weathers" ) ) );
+        const uint8         phaseMask = parsePhaseMask( node.getAttributeText( "phases" ), context, ownerName );
+        vector<string_view> listPhaseName;
         for ( uint32 phaseIndex = 0; phaseIndex <= static_cast<uint32>( DayPhase::Dusk ); ++phaseIndex )
         {
-            if ( ( phaseMask & ( 1u << phaseIndex ) ) == 0 )
-                continue;
-            phaseNames.appendFormat( "%#%#", phaseNames.size() == 0 ? "" : ", ", getEnumName( static_cast<DayPhase>( phaseIndex ) ) );
+            if ( ( phaseMask & ( 1u << phaseIndex ) ) != 0 )
+                listPhaseName.push_back( getEnumName( static_cast<DayPhase>( phaseIndex ) ) );
         }
-        addCall( ScheduleConditionClause::Phase, "phase", phaseNames.view() );
+        addCall( ScheduleConditionClause::Phase, "phase", listPhaseName );
 
+        // `flags` 만 데이터가 적은 식 그대로다.
         const string_view flags = node.getAttributeText( "flags" );
-        if ( StringUtil::trim( flags ).empty() == false && Internal::addClause( *this, ScheduleConditionClause::Flags, flags, context ) == false )
+        if ( StringUtil::trim( flags ).empty() == false )
         {
-            context.addError( "Schedule.FlagsInvalid", "'%#' has an invalid flags expression '%#'", ownerName, flags );
-            bValid = false;
+            ScheduleConditionClauseExpr entry;
+            entry._clause = ScheduleConditionClause::Flags;
+            if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr ) )
+            {
+                _listClause.push_back( std::move( entry ) );
+            }
+            else
+            {
+                context.addError( "Schedule.FlagsInvalid", "'%#' has an invalid flags expression '%#'", ownerName, flags );
+                bValid = false;
+            }
         }
 
-        StringBuilder<constant::buffer::kMax256> tagText;
-        StringUtil::forEachToken( node.getAttributeText( "tags" ), XMLReadUtil::kListSeparators, [&]( string_view token )
+        ScheduleConditionClauseExpr tags;
+        tags._clause = ScheduleConditionClause::Tags;
+        for ( const string_view token : Internal::splitTokens( node.getAttributeText( "tags" ) ) )
         {
-            tagText.appendFormat( "%#tag(%#)", tagText.size() == 0 ? "" : " && ", token );
-        } );
-        StringUtil::forEachToken( node.getAttributeText( "notTags" ), XMLReadUtil::kListSeparators, [&]( string_view token )
+            appendCall( tags, "tag", { token }, false );
+        }
+        for ( const string_view token : Internal::splitTokens( node.getAttributeText( "notTags" ) ) )
         {
-            tagText.appendFormat( "%#!tag(%#)", tagText.size() == 0 ? "" : " && ", token );
-        } );
-        if ( tagText.size() > 0 )
-            bValid = Internal::addClause( *this, ScheduleConditionClause::Tags, tagText.view(), context ) && bValid;
+            appendCall( tags, "tag", { token }, true );
+        }
+        if ( tags._expr.isEmpty() == false )
+            _listClause.push_back( std::move( tags ) );
 
         if ( chance < 1.0f )
-            addCall( ScheduleConditionClause::Chance, "chance", node.getAttributeText( "chance" ) );
+            addCall( ScheduleConditionClause::Chance, "chance", { StringUtil::trim( node.getAttributeText( "chance" ) ) } );
         return bValid;
     }
 

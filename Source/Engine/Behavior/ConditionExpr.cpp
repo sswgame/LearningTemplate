@@ -511,4 +511,36 @@ namespace sw
         compare._compare = op;
         _listInstruction.push_back( compare );
     }
+
+    expected<void> ConditionExpr::appendCall( string_view name, const vector<string_view>& listArgument, bool bNegate )
+    {
+        const bool bFirst = _listInstruction.empty();
+        if ( bFirst )
+            _registryGeneration = ConditionRegistry::getRemovalGeneration(); // `tryCompile` 과 같이 찾기 전에 읽는다
+        const ConditionEntry* pEntry = ConditionRegistry::find( name );
+        if ( pEntry == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "unknown condition", name } );
+        ConditionExprInternal builder;
+        builder._pExpr = this;
+        builder.emitCall( *pEntry, listArgument );
+        if ( builder.hasError() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition arguments", builder._error } );
+        if ( bNegate )
+            builder.emit( ConditionOpCode::Not );
+        if ( bFirst == false )
+            builder.emit( ConditionOpCode::And );
+
+        // 글은 오류 문장 · 추적에만 쓰고 다시 읽지 않는다.
+        _text += bFirst ? "" : " && ";
+        _text += bNegate ? "!" : "";
+        _text += name;
+        _text += '(';
+        for ( size_t index = 0; index < listArgument.size(); ++index )
+        {
+            _text += index == 0 ? "" : ", ";
+            _text += listArgument[index];
+        }
+        _text += ')';
+        return {};
+    }
 } // namespace sw
