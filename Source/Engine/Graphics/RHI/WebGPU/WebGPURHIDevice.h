@@ -425,10 +425,15 @@ namespace sw
         static void onDeviceLost( const WGPUDevice* pDevice, WGPUDeviceLostReason reason, WGPUStringView message, void* pUserdata1, void* pUserdata2 );
 
         /**
-         * @brief 상수 링에서 @p sliceBytes 바이트(256 정렬, @p size 이상 — 묶음이 거는 크기)를 받아 @p pData 를 담고 그 칸을 돌려줍니다. 링은 이 프레임 제출 전에 올라간다.
-         * @details 링은 프레임마다 하나이고 그 프레임이 GPU 에서 끝나면 다시 쓴다. 끝나지 않았으면 새 링을 만든다(프레임 시작은 앞서가기 칸만 기다린다).
+         * @brief 상수 링에서 @p bindBytes(묶음이 거는 크기, @p size 이상)를 정렬한 칸을 받아 @p pData 를 담고 그 칸을 돌려줍니다. 링은 이 프레임 제출 전에 올라간다.
+         * @details 칸 크기 규칙은 `WebGPUConstantRingPolicy::getSliceStride` 다. 링 · 스테이징은 장치 하나가 가져 렌더 스레드에서만 부른다(병렬 기록 없음).
          */
-        void allocateConstantSlice( const void* pData, uint32 size, uint64 sliceBytes, WGPUBuffer& outBuffer, uint64& outOffset );
+        void allocateConstantSlice( const void* pData, uint32 size, uint64 bindBytes, WGPUBuffer& outBuffer, uint64& outOffset );
+        /**
+         * @brief 지금 링에 @p stride 바이트 칸이 없을 때 다음 링을 고릅니다. GPU 가 다 읽은 링을 먼저 다시 쓰고, 없으면 하나 더 만든다.
+         * @details 링 수가 `WebGPUConstantRingPolicy::kMaxRingCount` 에 닿으면 오류로 멈춘다.
+         */
+        void selectConstantRing( uint64 stride );
         /** @brief @p capacity 바이트의 상수 링을 하나 더 두고 지금 링으로 삼습니다. */
         void appendConstantRing( uint64 capacity );
 
@@ -465,6 +470,13 @@ namespace sw
             uint64        _used{ 0 };
             uint64        _uploaded{ 0 };     ///< 이미 올린 끝(같은 프레임에 여러 번 제출하면 이어서 올린다)
             uint64        _retireSerial{ 0 }; ///< 이 링을 마지막으로 쓴 프레임 — 그 프레임이 끝나야 다시 쓴다
+
+            /** @brief 처음부터 다시 담습니다(GPU 가 다 읽은 링만). */
+            void rewind()
+            {
+                _used     = 0;
+                _uploaded = 0;
+            }
         };
 
         // ------------------------------------------------------------------------------

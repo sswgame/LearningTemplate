@@ -202,12 +202,9 @@ namespace sw
                     const uint32               slice    = beginInfo._arrColorTargetSlice[attachment];
                     const uint32               mip      = beginInfo._arrColorTargetMip[attachment];
                     view                                = pTexture != nullptr ? pTexture->findAttachmentView( slice, mip ) : nullptr;
+                    // 첨부 하나라도 뷰가 없으면 패스를 열지 않는다. 첨부를 줄여 열면 셰이더의 출력 칸과 맞지 않는 MRT 로 그린다.
                     if ( view == nullptr )
-                    {
-                        if ( attachment > 0 )
-                            break;
                         return RHIRenderPassBeginResult::Failed;
-                    }
                     if ( attachment == 0 )
                         outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pTexture->_desc._width >> mip, 1u ), MathUtil::max( pTexture->_desc._height >> mip, 1u ) };
                 }
@@ -480,7 +477,7 @@ namespace sw
         const bool bBound = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), pPipeline->_vertexLayout, [this]( uint32 slot, const RHIBufferBinding& binding )
         {
             const WebGPUBufferRecord* pBuffer = _pDevice->findBuffer( binding._buffer );
-            if ( pBuffer == nullptr )
+            if ( pBuffer == nullptr || binding._offset > pBuffer->_sizeBytes ) // 크기에서 시작 바이트를 빼므로 넘는 시작은 uint64 가 감긴다
                 return false;
             wgpuRenderPassEncoderSetVertexBuffer( _state._renderPass, slot, pBuffer->_buffer, binding._offset, pBuffer->_sizeBytes - binding._offset );
             return true;
@@ -498,7 +495,7 @@ namespace sw
         return _bindings._geometry.bindIndexBufferForDraw( _pDevice->getDrawDiagnostics(), [this]( const RHIBufferBinding& binding )
         {
             const WebGPUBufferRecord* pBuffer = _pDevice->findBuffer( binding._buffer );
-            if ( pBuffer == nullptr )
+            if ( pBuffer == nullptr || binding._offset > pBuffer->_sizeBytes ) // 정점 버퍼와 같은 감김
                 return false;
             const WGPUIndexFormat format = binding._stride == 2 ? WGPUIndexFormat_Uint16 : WGPUIndexFormat_Uint32;
             wgpuRenderPassEncoderSetIndexBuffer( _state._renderPass, pBuffer->_buffer, format, binding._offset, pBuffer->_sizeBytes - binding._offset );
