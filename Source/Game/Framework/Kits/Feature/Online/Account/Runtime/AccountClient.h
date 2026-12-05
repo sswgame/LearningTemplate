@@ -65,8 +65,8 @@ namespace sw
         /** @brief @p pClient 는 빌려 씁니다. `registerClientService( this )` 는 호출하는 쪽이 서비스 클라이언트를 초기화하기 전에 부릅니다. */
         void initialize( OnlineServiceClient* pClient, const AccountClientInfo& clientInfo );
 
-        uint64 registerAccount( string_view loginName, string_view password );
-        uint64 login( string_view loginName, string_view password );
+        uint64 registerAccount( string_view loginName, const SecretText& password );
+        uint64 login( string_view loginName, const SecretText& password );
         uint64 guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize] );
         /** @brief @p ticket 은 외부 로그인 결과(`PlatformLoginClientResult::_ticket`)다. 요청은 지우는 비밀 형식(`SecretBytes`)으로 싣는다. */
         uint64 platformLogin( string_view provider, const SecretBuffer& ticket );

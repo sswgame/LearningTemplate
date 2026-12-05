@@ -200,26 +200,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief ASCII 영숫자와 `_` 로 이루어진 3~16자 이름을 소문자 키로 바꿉니다. 규칙에 맞지 않으면 false 를 반환합니다. */
-            [[nodiscard]] static bool normalizeLoginName( string_view loginName, string& outKey )
-            {
-                const int32 size = static_cast<int32>( loginName.size() );
-                if ( size < LoginConstant::kMinLoginNameSize || LoginConstant::kMaxLoginNameSize < size )
-                    return false;
-                outKey.clear();
-                outKey.reserve( loginName.size() );
-                for ( const utf8 ch : loginName )
-                {
-                    const bool bLetter                   = ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' );
-                    const bool bDigit                    = '0' <= ch && ch <= '9';
-                    const bool bInvalidLoginKeyCharacter = bLetter == false && bDigit == false && ch != '_';
-                    if ( bInvalidLoginKeyCharacter )
-                        return false;
-                    outKey.push_back( StringUtil::toLowerChar( ch ) );
-                }
-                return true;
-            }
-
             static bool isValidPassword( string_view password )
             {
                 const int32 size = static_cast<int32>( password.size() );
@@ -279,21 +259,16 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            /** @brief 표시 이름 끝에 붙이는 계정 id 꼬리입니다. 16진 문자열의 뒤쪽 @p digitCount 글자입니다. */
-            static string makeIDSuffix( uint64 accountID, int32 digitCount )
-            {
-                const string hex = ServiceKeyUtil::makeHex64( accountID );
-                return hex.substr( hex.size() - static_cast<size_t>( digitCount ) );
-            }
-
+            // 생성한 표시 이름의 꼬리는 계정 id 16진 16 자리 전체다. 뒤 4 · 6 자리만 쓰면 수백 명에서 이름이 겹쳐 이름 키를 쓰는 접속 맵 · 귓속말이 다른 계정으로 간다.
+            // 계정 id 는 겹치지 않고 로그인 이름에는 `-` 가 없어 생성한 이름끼리도, 정식 계정 이름과도 겹치지 않는다. 가장 긴 이름(힌트 12 + 1 + 16)도 표시 이름 상한 32 안이다.
             static string makeGuestDisplayName( uint64 accountID )
             {
                 StringBuilder<constant::buffer::kMax64> name;
-                name.appendFormat( "%#%#", kGuestNamePrefix, makeIDSuffix( accountID, 6 ) );
+                name.appendFormat( "%#%#", kGuestNamePrefix, ServiceKeyUtil::makeHex64( accountID ) );
                 return string( name.view() );
             }
 
-            /** @brief 제공자가 준 이름에서 ASCII 영숫자와 `_` 만 12자까지 남기고, "-" 와 계정 id 꼬리 4자리를 붙입니다. 이름이 없으면 "Player" 를 씁니다. */
+            /** @brief 제공자가 준 이름에서 ASCII 영숫자와 `_` 만 12자까지 남기고, "-" 와 계정 id 16진을 붙입니다. 이름이 없으면 "Player" 를 씁니다. */
             static string makePlatformDisplayName( string_view hint, uint64 accountID )
             {
                 string name;
@@ -310,7 +285,7 @@ namespace sw
                 if ( name.empty() )
                     name = kPlayerNamePrefix;
                 name.push_back( '-' );
-                name += makeIDSuffix( accountID, 4 );
+                name += ServiceKeyUtil::makeHex64( accountID );
                 return name;
             }
 
@@ -400,11 +375,30 @@ namespace sw
     {
     }
 
+    bool LoginStoreLogic::normalizeLoginName( string_view loginName, string& outKey )
+    {
+        const int32 size = static_cast<int32>( loginName.size() );
+        if ( size < LoginConstant::kMinLoginNameSize || LoginConstant::kMaxLoginNameSize < size )
+            return false;
+        outKey.clear();
+        outKey.reserve( loginName.size() );
+        for ( const utf8 ch : loginName )
+        {
+            const bool bLetter                   = ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' );
+            const bool bDigit                    = '0' <= ch && ch <= '9';
+            const bool bInvalidLoginKeyCharacter = bLetter == false && bDigit == false && ch != '_';
+            if ( bInvalidLoginKeyCharacter )
+                return false;
+            outKey.push_back( StringUtil::toLowerChar( ch ) );
+        }
+        return true;
+    }
+
     LoginServiceResult LoginStoreLogic::validateNewCredential( const LoginCredential& credential )
     {
         using Internal = LoginStoreLogicInternal;
         string nameKey;
-        if ( Internal::normalizeLoginName( credential._loginName, nameKey ) == false )
+        if ( normalizeLoginName( credential._loginName, nameKey ) == false )
             return LoginResult::InvalidName;
         if ( Internal::isValidPassword( credential._password.reveal() ) == false )
             return LoginResult::InvalidPassword;
@@ -415,7 +409,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         string nameKey;
-        if ( Internal::normalizeLoginName( credential._loginName, nameKey ) == false )
+        if ( normalizeLoginName( credential._loginName, nameKey ) == false )
             return LoginResult::InvalidName;
 
         Internal::AccountRecord account;
@@ -449,14 +443,13 @@ namespace sw
         } );
     }
 
-    LoginServiceResult LoginStoreLogic::readLoginChallenge( string_view loginName, UnixMilliseconds now, PasswordHashChallenge& outChallenge, LoginGrant& outGrant )
+    LoginServiceResult LoginStoreLogic::readLoginChallenge( string_view loginName, PasswordHashChallenge& outChallenge )
     {
         using Internal = LoginStoreLogicInternal;
-        outGrant       = LoginGrant{};
         outChallenge   = PasswordHashChallenge{};
-        // 없는 이름의 가짜 문제 — 설정 매개변수와 빈 솔트로 해시를 한 번 치른다(예전 `burnPasswordHash` 와 같은 비용 · 같은 시간).
+        // 없는 이름도 설정 매개변수와 빈 솔트로 해시를 한 번 치른다. 있는 이름과 비용 · 걸린 시간이 같아야 계정 열거가 안 된다.
         outChallenge._params = _settings._passwordHashParams;
-        if ( Internal::normalizeLoginName( loginName, outChallenge._nameKey ) == false )
+        if ( normalizeLoginName( loginName, outChallenge._nameKey ) == false )
             return LoginResult::Ok;
         ServiceRecord            accountRaw;
         const ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountTable(), outChallenge._nameKey, accountRaw );
@@ -467,11 +460,6 @@ namespace sw
         Internal::AccountRecord account;
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        if ( account._lockedUntil > now )
-        {
-            outGrant._retryAfterMs = account._lockedUntil - now;
-            return LoginResult::AccountLocked; // 잠긴 계정에는 해시를 치르지 않는다(지금과 같다)
-        }
         outChallenge._params = account.getHashParams();
         Memory::copy( outChallenge._arrSalt, account._arrSalt, LoginConstant::kSaltSize );
         outChallenge._bKnownAccount = SW_TRUE;
@@ -507,13 +495,9 @@ namespace sw
                 outbHashStale = true;
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             }
-            if ( account._lockedUntil > now )
-            {
-                outGrant._retryAfterMs = account._lockedUntil - now;
-                return LoginResult::AccountLocked;
-            }
+            // 틀린 시도는 계정에 쓰지 않는다. 시도 셈은 서비스가 해시 전에 (이름, 주소) 쌍으로 센다(계정을 잠그면 이름만 아는 남이 본인을 막는다).
             if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
-                return recordFailure( nameKey, account, accountRaw._version, now, outGrant );
+                return LoginResult::WrongCredentials;
 
             const LoginServiceResult sanction = evaluateSanction( account._accountID, now, outGrant );
             if ( sanction != LoginResult::Ok )
@@ -524,18 +508,12 @@ namespace sw
 
             ServiceTransaction transaction;
             // 매개변수가 바뀐 계정이면 해시 단계가 새 솔트 · 설정 매개변수로 계산해 두었다 — 그 값으로 바꾼다. 그사이 설정이 또 바뀌었으면 다음 로그인이 한다.
-            const bool bRehash         = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
-            const bool bAccountChanged = bRehash || account._failedCount != 0 || account._lockedUntil != UnixMilliseconds{};
+            const bool bRehash = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
             if ( bRehash )
             {
                 account.setHashParams( hashResult._rehash._params );
                 Memory::copy( account._arrSalt, hashResult._rehash._arrSalt, LoginConstant::kSaltSize );
                 Memory::copy( account._passwordHash.reveal(), hashResult._rehash._arrHash, LoginConstant::kPasswordHashSize );
-            }
-            if ( bAccountChanged )
-            {
-                account._failedCount = 0;
-                account._lockedUntil = UnixMilliseconds{};
                 transaction.put( Internal::getAccountTable(), nameKey, account, accountRaw._version );
             }
 
@@ -866,7 +844,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         string nameKey;
-        if ( Internal::normalizeLoginName( credential._loginName, nameKey ) == false )
+        if ( normalizeLoginName( credential._loginName, nameKey ) == false )
             return LoginResult::InvalidName;
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );
@@ -1320,7 +1298,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         string nameKey;
-        if ( Internal::normalizeLoginName( displayName, nameKey ) == false )
+        if ( normalizeLoginName( displayName, nameKey ) == false )
             return ServiceStoreResult::NotFound;
         ServiceRecord            accountRaw;
         const ServiceStoreResult readResult = connection.readRecord( Internal::getAccountTable(), nameKey, accountRaw );
@@ -1330,45 +1308,6 @@ namespace sw
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return ServiceStoreResult::Unavailable;
         return readIdentity( connection, account._accountID, outIdentity );
-    }
-
-    LoginServiceResult LoginStoreLogic::recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now, LoginGrant& outGrant )
-    {
-        using Internal                  = LoginStoreLogicInternal;
-        Internal::AccountRecord current = readAccount;
-        uint64                  version = accountVersion;
-        // 틀린 시도가 동시에 겹치면(워커 여럿 · 서버 여럿) 조건부 쓰기가 Conflict 다 — 다시 읽어 센다. 버리면 겹친 만큼 덜 세어 잠금을 비켜 간다(감사 O-14).
-        // 주소마다의 시도 버킷은 프로세스 메모리라 서버 여럿에서는 이 계정 단위 셈이 유일한 막이다.
-        const LoginServiceResult counted = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.RecordFailure", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
-        {
-            Internal::AccountRecord account = current;
-            if ( account._lockedUntil > now )
-            {
-                outGrant._retryAfterMs = account._lockedUntil - now; // 겹친 시도가 먼저 잠갔다
-                return LoginResult::AccountLocked;
-            }
-            ++account._failedCount;
-            LoginServiceResult result = LoginResult::WrongCredentials;
-            if ( account._failedCount >= _settings._maxFailedCount )
-            {
-                account._failedCount   = 0;
-                account._lockedUntil   = now + _settings._lockoutMs;
-                outGrant._retryAfterMs = _settings._lockoutMs;
-                result                 = LoginResult::AccountLocked;
-            }
-            ServiceTransaction transaction;
-            transaction.put( Internal::getAccountTable(), nameKey, account, version );
-            const ServiceStoreResult committed = attempt.commit( transaction );
-            if ( committed != ServiceStoreResult::Conflict )
-                return result; // 저장소 장애면 세지 못했어도 같은 답이다 — 있는 계정만 다른 답을 내면 계정 열거가 된다
-            const ServiceStoreResult reread = Internal::getAccountTable().read( _connection, nameKey, current, &version );
-            if ( reread != ServiceStoreResult::Ok )
-                return LoginResult::WrongCredentials; // 지워졌거나 읽지 못했다 — 없는 계정과 같은 답이다
-            return nullopt;
-        } );
-        if ( counted.hasError( OnlineError::kBusy ) )
-            return LoginResult::WrongCredentials; // 겹침이 상한을 넘었다. 다른 답(kBusy)은 계정이 있다는 신호라 쓰지 않는다
-        return counted;
     }
 
     LoginServiceResult LoginStoreLogic::evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant )

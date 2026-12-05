@@ -173,6 +173,11 @@ namespace sw
         int32 getQueuedTicketCount( string_view modeID ) const; ///< 권한 서버의 매처 안에 있는 티켓 수이다
         int32 getLocalTicketCount() const { return static_cast<int32>( _mapLocalTicket.size() ); }
         bool  hasMode( string_view modeID ) const;
+        /**
+         * @brief 로비 만들기 요청이 등록된 모드이고 정원이 그 모드의 경기 인원(팀 수 × 팀 인원) 안이면 Ok 입니다. 모르는 모드는 `UnknownMode`, 정원 초과는 `kInvalidRequest` 입니다.
+         * @details 막지 않으면 아무 모드 id 마다 로비 목록 캐시 키가 생기고, 시작하면 경기 명단이 팀 상한을 넘어 배정이 늘 실패한다.
+         */
+        [[nodiscard]] MatchmakingServiceResult validateLobby( const LobbySnapshot& lobby ) const;
 
         /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
         struct LeaseKeyShape

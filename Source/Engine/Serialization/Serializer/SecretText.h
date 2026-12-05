@@ -92,6 +92,8 @@ namespace sw
         bool        empty() const { return _text.empty(); }
         size_t      size() const { return _text.size(); }
         void        secureZero();
+        /** @brief @p other 와 같은지 봅니다. 앞부분이 맞는 길이가 시간으로 드러나지 않게 비교한다(OAuth state 대조). */
+        [[nodiscard]] bool isEqual( string_view other ) const;
 
     private:
         PROPERTY( MaxCount = SecretText::kMaxWireSize )

@@ -28,7 +28,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         Duration _ticketLifetimeMs{}; ///< 게임 접속 티켓의 시한이다. 새 UDP 연결만 막는다
         PROPERTY( Required, Min = 1 )
-        Duration _lockoutMs{};
+        Duration _lockoutMs{}; ///< (이름, 주소) 쌍 시도 창의 길이다. 창 안에서 `_maxFailedCount` 를 넘으면 창이 끝날 때까지 `kRateLimited` 다
         PROPERTY( Required, Min = 1 )
         Duration _attemptRefillMs{}; ///< 연결(주소)마다 시도 횟수 하나가 채워지는 간격이다
         PROPERTY( Required, Min = 1 )
@@ -38,7 +38,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
         PROPERTY( Required, Min = 1 )
-        int32 _maxFailedCount{ 0 }; ///< 이만큼 틀리면 계정을 잠근다
+        int32 _maxFailedCount{ 0 }; ///< (이름, 주소) 쌍마다 창 하나에 받는 비밀번호 로그인 수다. 계정은 잠그지 않는다(이름만 아는 남이 본인을 막지 못하게)
     };
 
     /** @brief 접속 상태 기록의 운영 값입니다. 코드 기본값이 없다. */

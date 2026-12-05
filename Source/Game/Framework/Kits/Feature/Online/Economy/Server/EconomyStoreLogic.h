@@ -90,6 +90,14 @@ namespace sw
     /** @brief 경제 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API EconomyStoreLogic
     {
+        /**
+         * @brief 영수증을 받는 서버의 원장 분개 보존 하한(일)입니다. 환불 회수는 지급 분개에서 받은 계정을 찾으므로 그보다 먼저 지우면 재화를 거둘 길이 없다.
+         * @details 스토어 환불 알림(애플 `REFUND`, 구글 voided purchases)은 구매 뒤 몇 달 늦게도 온다. 넉넉히 1 년으로 두고, 그보다 늦은 환불은 회수 없이 오류 로그로 남는다.
+         */
+        static constexpr int32 kMinRefundJournalRetentionDays = 365;
+        /** @brief 원장 분개 보존 @p retentionDays(0 은 지우지 않음)가 환불 회수에 충분하면 true 입니다. 경제 키트가 영수증을 받을 때 기동에서 봅니다. */
+        [[nodiscard]] static constexpr bool isValidRefundRetention( int32 retentionDays ) { return retentionDays == 0 || retentionDays >= kMinRefundJournalRetentionDays; }
+
         static const ServiceRecordTable<EconomyPurchaseCountRecord>& getPurchaseCountTable(); ///< "econ_purchase" — 키 `<계정 16 진>/<상품 id>`
         static const ServiceRecordTable<EconomyRefundCursorRecord>&  getRefundCursorTable();  ///< "econ_refund_cursor" — 키는 스토어 이름, 값은 환불 조회의 기준 시각
         /**
@@ -125,7 +133,7 @@ namespace sw
          * @details 영수증 상태 레코드(`getReceiptTable`)를 읽은 버전으로 바꾸는 쓰기와 회수 분개를 한 트랜잭션에 넣으므로 두 번 오면 아무것도 하지 않는다(AlreadyRefunded).
          *          지급 전에 환불이 먼저 오면 상태만 "지급 전 환불" 로 남기고, 뒤에 온 지급은 ReceiptRefunded 로 거절된다. 청약철회한 거래면 이미 돌려받았으므로 상태만 본다.
          *          지급 뒤면 지급 분개(`rcpt.<스토어>` 범위, 거래 id 토큰)의 다리를 거꾸로 소각으로 보내며, 양은 @p recovery 가 정한다(`Debt` 는 모두 · 빚 허용, `Unspent` 는 남은 잔액 안에서).
-         *          지급 분개가 보존 정리로 지워졌으면 지급 내용을 모르므로 회수하지 않고 상태만 바꾸며 오류 로그를 남긴다.
+         *          지급 분개가 보존 정리로 지워졌으면 지급 내용을 모르므로 회수하지 않고 상태만 바꾸며 오류 로그를 남긴다. 그래서 기동이 분개 보존을 환불 창 이상으로 묶는다(`isValidRefundRetention`).
          *          받은 계정이 탈퇴로 지워졌으면(`LedgerResult::AccountDeleted` — 잔액은 탈퇴 때 소각됐다) 회수하지 않고 상태만 바꾼다.
          */
         static EconomyServiceResult revokeRefund( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const ReceiptRefundNotification& notification,

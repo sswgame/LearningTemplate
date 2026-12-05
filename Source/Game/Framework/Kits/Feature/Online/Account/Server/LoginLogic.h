@@ -133,8 +133,10 @@ namespace sw
         bool waitForPasswordHashes( Duration timeout ) { return _hashQueue.waitForRunning( timeout ); }
         /**
          * @brief 서버 사이에 나누는 휘발 저장소를 받습니다(빌려 쓴다, 서비스보다 오래 산다). 키트 조립이 `start` 에서 부릅니다.
-         * @details 쓰는 곳: 주소 단위 시도 창(`login/attempt/<주소 해시>`, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14)과
+         * @details 쓰는 곳: 주소 단위 시도 창(`login/attempt/<주소 다이제스트>`, INCR + TTL — 서버 여럿 · 워커 여럿이 한 셈을 나눈다, 감사 O-14),
+         *          비밀번호 로그인의 (이름, 주소) 쌍 시도 창(`login/pair/<다이제스트>`, INCR + TTL `_lockoutMs`, 로그인이 되면 지운다),
          *          외부 로그인 nonce(`login/nonce/<nonce>`, 없을 때만 쓰고 로그인에서 지운다 — 한 번만 쓴다, 감사 O-13).
+         *          다이제스트는 비밀 소금(`_limitSalt`)을 쓴 키 해시라 캐시 키에 원격 주소 · 이름이 남지 않는다.
          */
         void attachCache( CacheStoreRouter* pRouter );
         /** @brief 외부 로그인에 쓸 nonce 를 냅니다. 결과는 `IssueLoginNonce` 완료의 `_loginNonce` 입니다. 주소마다의 시도 버킷을 함께 씁니다(nonce 로 캐시를 채우지 못하게). */
@@ -248,6 +250,11 @@ namespace sw
          */
         template <typename TContinue>
         void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        /** @brief 캐시 키 @p key 를 INCR(처음이면 TTL @p window)하고 @p limit 안이면 @p onAllowed 를 부릅니다. 넘으면 `kRateLimited` 와 기다릴 시간 @p window 입니다. */
+        template <typename TContinue>
+        void recordAttemptInWindow( const string& key, int32 limit, Duration window, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
+        /** @brief `<접두사><(주소, 이름) 키 해시 32 자>` 시도 키를 만듭니다. 소금은 `_limitSalt` 입니다. 암호 연산이 실패하면 false 입니다. */
+        [[nodiscard]] bool tryMakeLimitKey( const utf8* pPrefix, uint64 clientKey, string_view nameKey, string& outKey ) const;
         /** @brief 제공자를 찾아 확인을 맡깁니다. 표 검사와 서버 nonce 소비는 앞 단계 `prepareVerification` 이 끝냈습니다. */
         void startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
                                 UnixMilliseconds now, uint64 requestTag );
@@ -291,6 +298,7 @@ namespace sw
         EventBuffer<LoginEvent>                                            _remoteRevokeBuffer;
         EventBuffer<LoginCompletion>                                       _completionBuffer;
         LoginTicketAuthority                                               _ticketAuthority;
+        Secret32                                                           _limitSalt; ///< 시도 키의 주소 · 이름을 가리는 소금(티켓 주 키에서 뽑는다, `initialize`)
         LoginLogicDesc                                                     _settings;
         RegistrationList<IPlatformLoginProvider>                           _registeredPlatformProvider; ///< 이름은 제공자 이름이다. 빈 이름 · 겹치는 이름은 이 형식이 거절한다
         PendingRequestTable<ProviderRequestKey, PlatformLoginVerification> _verifications;              ///< 제공자의 확인을 기다리는 요청(완료가 `finishVerification` 으로 잇는다)

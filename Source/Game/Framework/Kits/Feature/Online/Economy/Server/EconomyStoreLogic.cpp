@@ -516,22 +516,23 @@ namespace sw
     EconomyServiceResult EconomyStoreLogic::purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,
                                                       const EconomyPurchaseInput& input, EconomyPurchaseReply& outReply )
     {
-        outReply               = EconomyPurchaseReply{};
+        outReply = EconomyPurchaseReply{};
+        if ( input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
+        // 재시도는 상품 · 판매 기간 · 잔액 · 한도 판정보다 먼저 지난 결과를 확인한다. 응답을 잃은 사이 판매 기간이 끝났거나 카탈로그가 바뀌어 상품이 빠져도
+        // 이미 결제한 구매는 Ok 다. 가상 화폐 분개 항목은 지금 잔액으로 짜므로 다시 짜면 처음과 다를 수 있다.
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, EconomyStoreLogicInternal::makePurchaseProbe( currencies, input, input._offerID ), input._accountID, outReply ) )
+            return EconomyStoreLogicInternal::finish( outReply, *replayed );
+
         const OfferDef* pOffer = offers.findOffer( input._offerID );
         if ( pOffer == nullptr )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::UnknownOffer );
         if ( pOffer->isRealMoney() )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotPurchasable );
-        const bool bCountOk         = 1 <= input._count && input._count <= pOffer->_maxCountPerPurchase;
-        const bool bInvalidPurchase = bCountOk == false || input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false;
-        if ( bInvalidPurchase )
+        if ( input._count < 1 || pOffer->_maxCountPerPurchase < input._count )
             return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
         if ( pOffer->isOnSale( input._now ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotOnSale );
-
-        // 재시도는 잔액과 한도 판정보다 먼저 지난 결과를 확인한다. 가상 화폐 분개 항목은 지금 잔액으로 짜므로 다시 짜면 처음과 다를 수 있다.
-        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, EconomyStoreLogicInternal::makePurchaseProbe( currencies, input, pOffer->_id ), input._accountID, outReply ) )
-            return EconomyStoreLogicInternal::finish( outReply, *replayed );
         return EconomyStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Purchase", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };

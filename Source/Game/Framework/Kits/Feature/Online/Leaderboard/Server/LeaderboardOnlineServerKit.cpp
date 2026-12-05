@@ -94,7 +94,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과를 지운다(`LeaderboardLogic::deleteAccount`). */
+            /** @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과와 캐시 순위 · 이름을 지운다(`LeaderboardLogic::deleteAccount`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 기록 쓰기. */

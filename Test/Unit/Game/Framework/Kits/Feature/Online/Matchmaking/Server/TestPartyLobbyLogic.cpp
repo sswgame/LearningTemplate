@@ -105,7 +105,7 @@ namespace
 
         MatchmakingServiceResult invite( AccountID leaderID, AccountID targetID )
         {
-            _service.inviteToParty( leaderID, targetID, 2 );
+            _service.inviteToParty( leaderID, targetID, kNow, 2 );
             return take( 2 )._result;
         }
 
@@ -180,6 +180,24 @@ SW_TEST_CASE( PartyLobbyLogicTest, RefusesBadMaxPartySize )
     service.findPartyOfAccount( kAlice, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
     SW_EXPECT_EQUAL( 1, sink._count );
     SW_EXPECT_TRUE( sink._result.hasError( OnlineError::kUnavailable ) );
+}
+
+/** @brief [PartyLobbyLogicTest] 초대 폭주: 한 파티장이 한도를 넘게 보내거나 여러 계정이 한 사람에게 몰아 보내면 kRateLimited 다. 초대마다 캐시 키와 푸시가 생겨 막지 않으면 도배가 된다 */
+SW_TEST_CASE( PartyLobbyLogicTest, InviteFloodIsRateLimited )
+{
+    PartyFixture rig;
+    (void)rig.makeParty( kAlice );
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteBurst; ++index )
+    {
+        SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
+    }
+    SW_EXPECT_TRUE( rig.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
+
+    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedBurst; ++index )
+    {
+        SW_EXPECT_FALSE( rig.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 한도는 쓴다
+    }
+    SW_EXPECT_TRUE( rig.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티: 만들면 파티장이고 찾을 수 있다. 이미 파티가 있으면 AlreadyInParty, 파티가 없으면 NotInParty 다 */

@@ -62,12 +62,14 @@ namespace sw
         ~AppleLoginProvider() override;
 
         const utf8* getName() const override { return _settings._name.c_str(); }
-        uint64      submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
-        int32       pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
-        void        update( UnixMilliseconds now ) override;
-        bool        supportsRevocation() const override { return true; }
-        uint64      submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
-        int32       pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
+        /** @brief `_bRequireNonce` 면 티켓의 가운데 칸(nonce)을 꺼냅니다. 안쪽 OIDC 의 쪼개기는 `nonce|코드` 를 통째로 nonce 로 읽어서 여기서 따로 꺼낸다. */
+        bool   findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
+        uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
+        int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
+        void   update( UnixMilliseconds now ) override;
+        bool   supportsRevocation() const override { return true; }
+        uint64 submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
+        int32  pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
 
         /** @brief 티켓 `ID 토큰|nonce|인가 코드` 를 나눕니다. 인가 코드가 없으면 @p outCode 가 빕니다. */
         static void splitTicket( string_view ticket, string& outIDToken, string& outNonce, string& outCode );

@@ -833,6 +833,9 @@ namespace sw
         , _mapJobToRun{}
         , _mapSettlement{}
         , _uniqueExpiringRankKeys{}
+        , _deletedAccountMutex{}
+        , _uniqueCacheErasePending{}
+        , _uniqueCacheErased{}
         , _unlockBuffer{}
         , _completionBuffer{}
         , _dependencies{}
@@ -1010,7 +1013,47 @@ namespace sw
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }
-        return transaction.getWrites().empty() ? ServiceStoreResult::Ok : ServiceCommitRunner::commitOnce( connection, transaction );
+        const ServiceStoreResult committed = transaction.getWrites().empty() ? ServiceStoreResult::Ok : ServiceCommitRunner::commitOnce( connection, transaction );
+        if ( committed != ServiceStoreResult::Ok )
+            return committed;
+        // 캐시 정리가 끝났다는 표시는 메모리에만 있다. 프로세스가 내려가면 다음 회차가 다시 대기에 넣으므로 대기열 줄이 캐시 정리보다 먼저 지워지지 않는다
+        ScopedLock<mutex> lock{ _deletedAccountMutex };
+        if ( _uniqueCacheErased.erase( accountID ) != 0 )
+            return ServiceStoreResult::Ok;
+        _uniqueCacheErasePending.insert( accountID );
+        return ServiceStoreResult::Conflict;
+    }
+
+    void LeaderboardLogic::eraseDeletedAccountsFromCache( UnixMilliseconds now )
+    {
+        unordered_set<AccountID> uniquePending;
+        {
+            ScopedLock<mutex> lock{ _deletedAccountMutex };
+            if ( _uniqueCacheErasePending.empty() )
+                return;
+            uniquePending = std::move( _uniqueCacheErasePending );
+            _uniqueCacheErasePending.clear();
+        }
+        for ( const AccountID accountID : uniquePending )
+        {
+            const string member = LeaderboardLogicInternal::makeRankMember( accountID );
+            for ( const LeaderboardDef& board : _boardCatalog.getAll() )
+            {
+                const string rankKey = LeaderboardRankKey{ board._boardID, computePeriodID( board, now ) }.str();
+                _dependencies._pRouter->submit( CacheRequest::makeScoreRemove( rankKey, member ) );
+                const auto lateIt = _mapRankKeyToLateWrite.find( rankKey ); // 다시 채우는 중이면 채운 뒤 다시 싣는 줄에서도 뺀다
+                if ( lateIt == _mapRankKeyToLateWrite.end() )
+                    continue;
+                (void)VectorUtil::removeIf( lateIt->second, [accountID]( const LeaderboardScoreRow& row )
+                { return row._accountID == accountID; } );
+            }
+            _dependencies._pRouter->submit( CacheRequest::makeErase( LeaderboardNameKey{ accountID }.view() ) );
+        }
+        ScopedLock<mutex> lock{ _deletedAccountMutex };
+        for ( const AccountID accountID : uniquePending )
+        {
+            _uniqueCacheErased.insert( accountID );
+        }
     }
 
     uint64 LeaderboardLogic::computePeriodID( const LeaderboardDef& definition, UnixMilliseconds now ) const

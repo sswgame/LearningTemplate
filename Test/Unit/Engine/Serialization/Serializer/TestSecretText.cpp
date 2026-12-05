@@ -106,6 +106,21 @@ SW_TEST_CASE( SecretValueTest, WipeAndCompare )
     SW_EXPECT_TRUE( right._ticket.revealText().empty() );
 }
 
+/**
+ * @brief [SecretValueTest] 글 비밀 대조(OAuth state): 앞부분만 맞거나 길이가 다른 값은 같지 않고, 빈 비밀은 빈 글과만 같다
+ * @details 변이: 짧은 쪽 길이까지만 비교하면 위조한 state 의 앞부분("abc")이 통과한다.
+ */
+SW_TEST_CASE( SecretValueTest, TextCompareRefusesPrefixesAndOtherLengths )
+{
+    const SecretText state( "abcdef0123" );
+    SW_EXPECT_TRUE( state.isEqual( "abcdef0123" ) );
+    SW_EXPECT_FALSE( state.isEqual( "abc" ) );
+    SW_EXPECT_FALSE( state.isEqual( "abcdef01234" ) );
+    SW_EXPECT_FALSE( state.isEqual( "abcdef0124" ) );
+    SW_EXPECT_FALSE( state.isEqual( "" ) );
+    SW_EXPECT_TRUE( SecretText{}.isEqual( "" ) );
+}
+
 /** @brief [SecretValueTest] 켜고 끄는 키 · 토큰: 변수가 있으면 `SecretText` 에 담고, 없으면 앞 값을 지운 채 false 이며 로그를 남기지 않는다(서버 운영 토큰 · 클라이언트 텔레메트리 키) */
 SW_TEST_CASE( SecretValueTest, OptionalEnvironmentTokenIsReadIntoASecretText )
 {

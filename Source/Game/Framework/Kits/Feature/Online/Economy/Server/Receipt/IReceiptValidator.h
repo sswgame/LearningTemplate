@@ -221,10 +221,22 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 검증 맡기기의 결과입니다. */
+    enum class ReceiptSubmitStatus : uint8
+    {
+        Submitted = 0, ///< 맡겼다. 결과는 번호와 함께 `pollCompletions` 로 나온다
+        UnknownStore,  ///< 모르는 스토어다
+        Busy           ///< 그 계정이나 서버 전체의 기다리는 검증이 상한이다. 맡기지 않았고 나중에 다시 한다
+    };
+
     /** @class ReceiptValidatorRegistry @brief 스토어 이름으로 제공자를 찾는 레지스트리입니다. 제공자는 빌려 쓰며 서비스 하나가 레지스트리 하나를 가집니다. */
     class SW_KIT_SERVER_API ReceiptValidatorRegistry
     {
     public:
+        // 검증 하나가 스토어 서버 호출 하나다. 상한이 없으면 인증된 계정(게스트도) 하나가 스토어 호출 한도를 먹어 진짜 영수증이 Retry 로 밀린다.
+        static constexpr int32 kMaxPendingPerAccount = 4;   ///< 계정 하나가 동시에 기다리게 둘 검증 수
+        static constexpr int32 kMaxPending           = 256; ///< 서버 하나가 동시에 기다리게 둘 검증 수
+
         ReceiptValidatorRegistry();
 
         /** @brief 같은 스토어 이름이 둘이거나 규칙에 맞지 않는 이름이면 오류 로그를 남기고 false 를 반환합니다. */
@@ -235,8 +247,8 @@ namespace sw
         bool hasDevelopmentValidator() const;
         /** @brief 외부 로그인 연동(`ReceiptBuyerBinding::LinkedLogin`)으로 구매자를 묶는 제공자가 하나라도 있으면 true 입니다. */
         bool needsExternalLinks() const;
-        /** @brief 검증을 맡기고 번호를 반환합니다. 모르는 스토어이면 0을 반환하며 맡기지 않습니다. */
-        uint64 submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now );
+        /** @brief 검증을 맡기고 번호를 @p outTicket 에 씁니다. 모르는 스토어이거나 기다리는 검증이 상한(`kMaxPendingPerAccount` · `kMaxPending`)이면 맡기지 않고 @p outTicket 은 0 입니다. */
+        [[nodiscard]] ReceiptSubmitStatus submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now, uint64& outTicket );
         /** @brief 모든 제공자를 서버 루프의 시각 @p now 로 진행합니다. */
         void update( UnixMilliseconds now );
         void pollCompletions( vector<ReceiptValidationResult>& outListResult );
@@ -251,7 +263,15 @@ namespace sw
         void               shutdown();
 
     private:
+        /** @brief 결과를 기다리는 검증 하나입니다. 상한이 작아(`kMaxPending`) 목록을 훑는다. */
+        struct PendingTicket
+        {
+            uint64 _ticket{ 0 };
+            uint64 _accountID{ 0 };
+        };
+
         vector<IReceiptValidator*> _listValidator;
+        vector<PendingTicket>      _listPending;
         IDAllocator<uint64>        _ticketAllocator;
     };
 } // namespace sw

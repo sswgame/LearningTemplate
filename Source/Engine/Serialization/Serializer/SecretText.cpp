@@ -116,6 +116,11 @@ namespace sw
         StringUtil::wipeSecret( _text );
     }
 
+    bool SecretText::isEqual( string_view other ) const
+    {
+        return SecureUtil::equalsConstantTime( reveal(), other );
+    }
+
     bool SecretText::tryReadEnvironment( string_view environmentName, SecretText& outSecret )
     {
         outSecret.secureZero();

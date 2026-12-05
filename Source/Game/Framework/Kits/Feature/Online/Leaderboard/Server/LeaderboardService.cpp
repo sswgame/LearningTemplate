@@ -172,9 +172,9 @@ namespace sw
 
     void LeaderboardService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        (void)now;
         if ( _pService == nullptr )
             return;
+        _pService->eraseDeletedAccountsFromCache( now );
         _calls.publishPendingCount();
         _listCompletionScratch.clear();
         _pService->takeCompletions( _listCompletionScratch );

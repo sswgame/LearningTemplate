@@ -1413,3 +1413,61 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
     SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
 }
+
+namespace
+{
+    /** @brief 답을 미루는 스토어입니다. `answerAll` 전까지 결과를 내지 않습니다(스토어 서버가 느린 자리). */
+    class HoldingReceiptValidator final : public IReceiptValidator
+    {
+    public:
+        const utf8*             getStoreName() const override { return "hold"; }
+        const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
+        void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds ) override { _listHeld.push_back( request ); }
+        void                    update( UnixMilliseconds ) override {}
+        void                    pollCompletions( vector<ReceiptValidationResult>& outListResult ) override
+        {
+            for ( const ReceiptValidationRequest& request : _listAnswered )
+            {
+                ReceiptValidationResult& result = outListResult.emplace_back();
+                result._ticket                  = request._ticket;
+                result._accountID               = request._accountID;
+                result._status                  = ReceiptStatus::Retry;
+            }
+            _listAnswered.clear();
+        }
+        void pollRefunds( vector<ReceiptRefundNotification>& ) override {}
+        void answerAll()
+        {
+            _listAnswered.insert( _listAnswered.end(), _listHeld.begin(), _listHeld.end() );
+            _listHeld.clear();
+        }
+
+    private:
+        ReceiptBuyerRule                 _buyerRule{};
+        vector<ReceiptValidationRequest> _listHeld{};
+        vector<ReceiptValidationRequest> _listAnswered{};
+    };
+} // namespace
+
+/** @brief [EconomyReceiptsTest] 한 계정이 검증을 쌓으면 계정 상한에서 Busy 이고 다른 계정은 받는다. 답이 오면 자리가 풀린다. 상한이 없으면 한 계정이 스토어 호출 한도를 다 먹는다 */
+SW_TEST_CASE( EconomyReceiptsTest, ValidationFloodIsBusyPerAccount )
+{
+    HoldingReceiptValidator  store;
+    ReceiptValidatorRegistry registry;
+    SW_REQUIRE_TRUE( registry.registerValidator( &store ) );
+    uint64 ticket = 0;
+    for ( int32 index = 0; index < ReceiptValidatorRegistry::kMaxPendingPerAccount; ++index )
+    {
+        SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
+    }
+    SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Busy );
+    SW_EXPECT_EQUAL( uint64( 0 ), ticket );
+    SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 8, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
+    SW_EXPECT_TRUE( registry.submitValidation( "nope", "r", 9, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::UnknownStore );
+
+    store.answerAll();
+    vector<ReceiptValidationResult> listResult;
+    registry.pollCompletions( listResult );
+    SW_EXPECT_EQUAL( size_t( ReceiptValidatorRegistry::kMaxPendingPerAccount + 1 ), listResult.size() );
+    SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
+}

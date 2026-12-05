@@ -67,7 +67,7 @@ namespace sw
         _client.shutdown();
         _pTransport.reset();
         _tlsContext.reset();
-        StringUtil::wipeSecret( _password );
+        _password.secureZero();
         _bPending = SW_FALSE;
     }
 
@@ -144,7 +144,7 @@ namespace sw
         if ( result.has_value() == false )
             return result;
         _loginName   = std::move( request._loginName );
-        _password    = std::move( request._password );
+        _password    = request._password; // 옮기지 않고 복사한다. 요청은 값 인자라 사라질 때 제 사본을 지운다
         _serverID    = std::move( request._serverID );
         _deadline    = now + request._timeout;
         _bPending    = SW_TRUE;
@@ -170,7 +170,7 @@ namespace sw
         {
             _bLoginSent = SW_TRUE;
             (void)_account.login( _loginName, _password );
-            StringUtil::wipeSecret( _password ); // 보낸 뒤에는 쓰지 않는다 — 크래시 덤프 · 힙에 남기지 않는다
+            _password.secureZero(); // 보낸 뒤에는 쓰지 않는다(크래시 덤프 · 힙에 남기지 않는다)
         }
         vector<AccountClientReply> listReply;
         (void)_account.pollReplies( listReply );

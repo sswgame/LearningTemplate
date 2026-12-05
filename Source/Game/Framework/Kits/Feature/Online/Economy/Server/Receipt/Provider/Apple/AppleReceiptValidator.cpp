@@ -181,12 +181,12 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "AppleReceiptValidator.CouldNotSignApp", "Could not sign the App Store Server API token with the key '%#'", _settings._keyID.c_str() );
             _authorization = HTTPHeader{ "Authorization", "" }; // 빈 값이면 다음 요청이 다시 서명한다
-            return _authorization;
+            return nullptr;
         }
         _authorization = HTTPHeader::makeBearerAuthorization( token );
         StringUtil::wipeSecret( token );
         _authExpires = expires;
-        return _authorization;
+        return &_authorization;
     }
 
     expected<void> AppleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
@@ -203,10 +203,13 @@ namespace sw
         expected<SecureURL> url         = _settings._baseURL.parseSameOrigin( bRefundPage ? makeHistoryURL( call._pageToken ) : makeTransactionURL( call._query._transactionID ) );
         if ( url.has_value() == false )
             return unexpected( url.error() );
+        const HTTPHeader* pAuthorization = makeAuthorization( now );
+        if ( pAuthorization == nullptr )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the App Store Server API token could not be signed" } ); // 틀이 보내지 않고 다시 시도로 끝낸다
         HTTPClientRequest request;
         request._url     = std::move( *url );
         request._timeout = _settings._requestTimeout;
-        request._listHeader.push_back( makeAuthorization( now ) );
+        request._listHeader.push_back( *pAuthorization );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         if ( bRefundPage == false )
             return request;

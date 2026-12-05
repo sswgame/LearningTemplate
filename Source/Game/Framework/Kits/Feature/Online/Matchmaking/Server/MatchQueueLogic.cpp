@@ -245,6 +245,16 @@ namespace sw
         return _modeCatalog.find( string( modeID ) ) != nullptr;
     }
 
+    MatchmakingServiceResult MatchQueueLogic::validateLobby( const LobbySnapshot& lobby ) const
+    {
+        const MatchModeDef* pMode = _modeCatalog.find( lobby._modeID );
+        if ( pMode == nullptr )
+            return MatchmakingResult::UnknownMode;
+        if ( lobby._maxMemberCount > pMode->_teamCount * pMode->_teamSize )
+            return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
+        return MatchmakingResult::Ok;
+    }
+
     MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID )
     {
         const auto stateIt = _mapModeState.find( string( modeID ) );

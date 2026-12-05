@@ -7,7 +7,13 @@
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Framework/TestCaseRegistration.h"
 
+#include <type_traits>
+
 using namespace sw;
+
+// 비밀번호 칸은 평문 글로 꺼내지지 않는다(로그 서식 · 문자열 칸으로 넘길 수 없다)
+static_assert( std::is_same_v<decltype( AccountTicketRequest::_password ), SecretText> );
+static_assert( std::is_convertible_v<decltype( AccountTicketRequest::_password ), string_view> == false );
 
 namespace
 {
@@ -58,7 +64,7 @@ SW_TEST_CASE( AccountTicketSubsystemTest, IncompleteRequestIsRefused )
     }
     {
         AccountTicketRequest request = Util::makeRequest();
-        request._password.clear();
+        request._password.secureZero();
         Util::expectRefused( std::move( request ), kNeeds );
     }
     {
@@ -81,13 +87,28 @@ SW_TEST_CASE( AccountTicketSubsystemTest, AddressWithoutPortIsRefused )
     Util::expectRefused( std::move( request ), "needs host:port" );
 }
 
+/**
+ * @brief [AccountTicketSubsystemTest] 요청을 옮겨도 비밀번호는 복사된다. 옮긴 원본이 값을 쥔 채 사라질 때 지우므로 버퍼에 평문이 남지 않는다
+ * @details 변이: 칸이 `string` 이면 옮긴 원본은 빈 글로 보이지만 작은 글 버퍼에 비밀번호 바이트가 남는다(이 기대가 진다).
+ */
+SW_TEST_CASE( AccountTicketSubsystemTest, MovedRequestKeepsItsOwnPasswordCopyToWipe )
+{
+    AccountTicketRequest source = Util::makeRequest();
+    AccountTicketRequest moved  = std::move( source );
+    SW_EXPECT_TRUE( moved._password.reveal() == "secret" );
+    SW_EXPECT_TRUE( source._password.reveal() == "secret" ); // NOLINT(bugprone-use-after-move) — 옮긴 뒤 원본이 제 사본을 쥐고 있어야 지운다
+    source._password.secureZero();
+    SW_EXPECT_TRUE( source._password.empty() );
+    SW_EXPECT_TRUE( moved._password.reveal() == "secret" );
+}
+
 /** @brief [AccountTicketSubsystemTest] 거절된 뒤에도 닫기는 몇 번이든 된다(연결이 없다) */
 SW_TEST_CASE( AccountTicketSubsystemTest, ShutdownWithoutConnectionIsSafe )
 {
     AccountTicketSubsystem connector;
     NetConnectCredentials  credentials;
     AccountTicketRequest   request = Util::makeRequest();
-    request._password.clear();
+    request._password.secureZero();
     const expected<void> acquired = connector.acquire( std::move( request ), credentials );
     connector.shutdown();
     connector.shutdown();

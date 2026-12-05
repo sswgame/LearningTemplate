@@ -3,11 +3,14 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogReadResult.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
@@ -89,15 +92,42 @@ namespace sw
         return nullptr;
     }
 
-    uint32 OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    optional<string> OfferCatalog::findUndefinedCurrency( const CurrencyCatalog& currencies ) const
     {
-        // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
+        auto isUndefined = [&currencies]( const LedgerAssetID& assetID )
+        { return StringUtil::startsWith( assetID.getText(), EconomyMirror::kCurrencyPrefix ) && currencies.findCurrency( assetID.getText() ) == nullptr; };
+        for ( const OfferDef& def : _listOffer )
+        {
+            const LedgerAssetID* pUndefined = nullptr;
+            for ( const OfferPrice& price : def._listPrice )
+            {
+                if ( pUndefined == nullptr && isUndefined( price._currencyID ) )
+                    pUndefined = &price._currencyID;
+            }
+            for ( const OfferGrant& grant : def._listGrant )
+            {
+                if ( pUndefined == nullptr && isUndefined( grant._assetID ) )
+                    pUndefined = &grant._assetID;
+            }
+            if ( pUndefined == nullptr )
+                continue;
+            StringBuilder<constant::buffer::kMax256> description;
+            description.appendFormat( "offer '%#' uses '%#'", def._id, pUndefined->getText() );
+            return string( description.view() );
+        }
+        return nullopt;
+    }
+
+    bool OfferCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    {
+        // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
+        // 행 하나라도 틀리면 파일째 받지 않는다. 가격표가 반쯤 뜨면 팔던 상품 · 영수증 지급이 소리 없이 사라진다(화폐 카탈로그와 같은 규칙).
         using Element                          = XMLCatalogElement<OfferCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&OfferCatalog::loadOffer>( "Offer" ),
         };
         const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        return result._loadedCount;
+        return result.isClean() && result._loadedCount > 0;
     }
 
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
@@ -114,7 +144,7 @@ namespace sw
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id, a sale window not before 1970) - skipped", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id, a sale window not before 1970)", def._id );
             return false;
         }
         return true;

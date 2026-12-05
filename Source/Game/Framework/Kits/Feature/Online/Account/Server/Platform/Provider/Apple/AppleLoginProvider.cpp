@@ -134,6 +134,17 @@ namespace sw
         return _pAppleHTTPClient->submitRequest( request );
     }
 
+    bool AppleLoginProvider::findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const
+    {
+        if ( _settings._bRequireNonce == SW_FALSE )
+            return false;
+        const string_view text     = ticketBytes.revealText();
+        const size_t      firstBar = text.find( '|' );
+        const string_view rest     = firstBar == string_view::npos ? string_view{} : text.substr( firstBar + 1 );
+        outNonce                   = string( rest.substr( 0, rest.find( '|' ) ) ); // 없으면 빈 글이고 로그인 서비스가 거절한다
+        return true;
+    }
+
     uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
         string idToken;

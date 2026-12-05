@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class CurrencyCatalog;
     class XMLNode;
 
     /** @brief 가격 항목 하나입니다. 화폐(가상이면 재원 순서로)와 양을 가집니다. 양의 상한은 원장 다리 하나(`LedgerConstant::kMaxAmount`, 읽는 쪽이 확인한다)입니다. */
@@ -115,10 +116,16 @@ namespace sw
         const OfferDef*         findOffer( string_view id ) const;
         const OfferDef*         findOfferByProduct( string_view storeName, string_view productID ) const;
         const vector<OfferDef>& getOffers() const { return _listOffer; }
+        /**
+         * @brief 가격 · 지급 자산 중 화폐 이름(`cur.`)인데 @p currencies 에 정의가 없는 첫 것을 찾습니다. 찾으면 상품과 자산을 적은 글이고, 없으면 비어 있습니다.
+         * @details 정의 없는 화폐는 원장에서 상한 0 · 양도 가능으로 읽혀(유료 화폐도) 상품이 그런 자산을 발행하면 거래로 빠져나간다. 기동이 두 카탈로그를 읽은 뒤 부른다.
+         */
+        [[nodiscard]] optional<string> findUndefinedCurrency( const CurrencyCatalog& currencies ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "OfferCatalog";
-        uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        /** @brief 틀린 행이 하나라도 있으면 false 입니다(파일째 받지 않는다). */
+        bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Offer>` 와 그 자식을 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadOffer( const XMLNode& node, ValidationContext& context );
 

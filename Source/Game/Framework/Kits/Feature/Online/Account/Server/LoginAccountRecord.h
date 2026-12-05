@@ -36,10 +36,6 @@ namespace sw
         uint32 _hashIterationCount{ 0 };
         PROPERTY()
         uint32 _hashParallelism{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _failedCount{ 0 };
-        PROPERTY( Name = "_lockedUntilMs" )
-        UnixMilliseconds _lockedUntil{};
 
         ServiceRecordUnknownFields _unknownProperties{};
 

@@ -96,7 +96,34 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyInvite> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
-        _pPartyLobby->inviteToParty( context._accountID, request._id, call._callID );
+        // 받는 계정이 어디에도 접속해 있지 않으면(없는 계정 포함) 초대 키 · 알림을 만들지 않는다. EOS 로비 초대처럼 받을 수 있는 상대에게만 보낸다
+        const AccountID        leaderID = context._accountID;
+        const AccountID        targetID = request._id;
+        StreamConnectionHandle localConnection;
+        const bool             bLocalTarget = _pHost != nullptr && _pHost->findConnection( targetID, localConnection );
+        if ( bLocalTarget || targetID == kInvalidAccountID || targetID == leaderID )
+        {
+            _pPartyLobby->inviteToParty( leaderID, targetID, context._now, call._callID ); // 빈 · 자기 대상은 로직이 거절한다
+            return;
+        }
+        const UnixMilliseconds now      = context._now;
+        const uint64           callID   = call._callID;
+        const bool             bFinding = _presenceFinds.findByAccount( targetID, leaderID, [this, leaderID, targetID, now, callID]( const AccountPresenceResult& result, PendingRequestEnd end )
+                    {
+            if ( end == PendingRequestEnd::Cancelled || _pPartyLobby == nullptr )
+            {
+                (void)failCall( callID, OnlineError::kUnavailable );
+                return;
+            }
+            if ( result.isOnline() == false )
+            {
+                (void)failCall( callID, OnlineError::kNotFound );
+                return;
+            }
+            _pPartyLobby->inviteToParty( leaderID, targetID, now, callID );
+        } );
+        if ( bFinding == false )
+            (void)failCall( callID, _presenceFinds.hasPresence() ? OnlineError::kUnavailable : OnlineError::kNotFound ); // 서버가 한 대면 이 서버에 없는 계정은 접속해 있지 않다
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyAccept> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
@@ -117,6 +144,15 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyCreate> call, const OnlineCallContext& context, const LobbySnapshot& request )
     {
+        const MatchmakingServiceResult valid = _pQueue->validateLobby( request ); // 모드 표는 대기열이 쥔다
+        if ( valid != MatchmakingResult::Ok )
+        {
+            PartyLobbyCompletion refused;
+            refused._operation = PartyLobbyOperation::LobbyCreate;
+            refused._result    = valid;
+            (void)completeByMethod( call._callID, refused );
+            return;
+        }
         _pPartyLobby->createLobby( context._accountID, request, context._now, call._callID );
     }
 

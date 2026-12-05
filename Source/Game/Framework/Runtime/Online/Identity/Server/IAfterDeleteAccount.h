@@ -21,7 +21,7 @@ namespace sw
     // (`account_after_delete`)로 모든 키트를 부른다. Nakama 런타임의 `RegisterAfterDeleteAccount` 훅, PlayFab DeletePlayer 가 타이틀 데이터 · 통계 · 친구를 함께 지우는 자리다.
     /**
      * @class IAfterDeleteAccount
-     * @brief 저장소 스레드(`ServiceStoreJob::run`)에서 부릅니다. 키트가 소유하며 바뀌지 않는 상태만 읽어야 합니다(여러 저장소 일이 동시에 부를 수 있다).
+     * @brief 저장소 스레드(`ServiceStoreJob::run`)에서 부릅니다. 키트가 소유하며 바뀌지 않는 상태나 잠금으로 지킨 상태만 만져야 합니다(여러 저장소 일이 동시에 부를 수 있다).
      */
     class IAfterDeleteAccount
     {

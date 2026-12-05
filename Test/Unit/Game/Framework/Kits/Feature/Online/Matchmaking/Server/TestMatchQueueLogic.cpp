@@ -376,6 +376,22 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
 }
 
+/** @brief [MatchQueueLogicTest] 로비 만들기는 등록된 모드만, 정원은 모드의 팀 수 × 팀 인원까지 받는다. 아무 모드 id 나 받으면 그 id 마다 로비 목록 캐시 키가 생기고 시작은 늘 실패한다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyNeedsARegisteredModeAndFittingCapacity )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } ); // 2 팀 × 1 명
+    const MatchQueueLogic& queue = world._server._queue;
+    LobbySnapshot          lobby;
+    lobby._modeID         = "nope";
+    lobby._maxMemberCount = 2;
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::UnknownMode );
+    lobby._modeID = "duel";
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
+    lobby._maxMemberCount = 3;
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+}
+
 /** @brief [MatchQueueLogicTest] 배정: 두 사람이 묶이면 같은 경기 id · 서버 주소를 받고 서로 다른 팀이며, 티켓이 끝나 다시 줄을 설 수 있다 */
 SW_TEST_CASE( MatchQueueLogicTest, FormedMatchIsPlacedOnAServer )
 {
@@ -930,7 +946,7 @@ namespace
             _party.takeCompletions( listCompletion );
             SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
             const uint64 partyID = listCompletion.empty() ? 0 : listCompletion[0]._party._partyID;
-            _party.inviteToParty( leaderID, memberID, 2 );
+            _party.inviteToParty( leaderID, memberID, kNow, 2 );
             poll();
             _party.acceptPartyInvite( memberID, partyID, 3 );
             poll();
@@ -1097,7 +1113,7 @@ namespace
             _partyA.takeCompletions( listCompletion );
             SW_REQUIRE_EQUAL( size_t( 1 ), listCompletion.size() );
             const uint64 partyID = listCompletion[0]._party._partyID;
-            _partyA.inviteToParty( leaderID, memberID, 2 );
+            _partyA.inviteToParty( leaderID, memberID, kNow, 2 );
             _pair._serverA.poll( kNow );
             _partyA.acceptPartyInvite( memberID, partyID, 3 );
             _pair._serverA.poll( kNow );

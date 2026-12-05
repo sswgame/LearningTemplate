@@ -64,6 +64,9 @@ namespace sw
                 _pOfferCatalog = SharedAssetCache<OfferCatalog>::acquire( offerPath );
                 if ( _pOfferCatalog == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", offerPath } );
+                const optional<string> undefinedCurrency = _pOfferCatalog.snapshot()->findUndefinedCurrency( *_pCurrencyCatalog );
+                if ( undefinedCurrency.has_value() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses a currency the currency catalog does not define", *undefinedCurrency } );
                 if ( kitConfig._bFakeReceipts )
                 {
                     expected<void> fake = registerFakeReceipts();
@@ -71,7 +74,8 @@ namespace sw
                         return fake;
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
-                expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context );
+                expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context ).and_then( [&]
+                { return validateRefundRetention( *context._pConfig, kitConfig._bFakeReceipts || _receiptProviders.getProviderCount() > 0 ); } );
                 if ( providers.has_value() == false )
                 {
                     _receiptRegistry.shutdown();
@@ -149,6 +153,14 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider store names must be unique" } );
                 }
                 return {};
+            }
+
+            /** @brief 영수증을 받는 구성이면 원장 분개 보존이 환불 창 이상인지 봅니다(`EconomyStoreLogic::isValidRefundRetention`). */
+            [[nodiscard]] static expected<void> validateRefundRetention( const OnlineServerConfig& config, bool bAcceptsReceipts )
+            {
+                if ( bAcceptsReceipts == false || EconomyStoreLogic::isValidRefundRetention( config._ledgerRetention._expireAfterDays ) )
+                    return {};
+                return unexpected( Error{ ErrorKind::InvalidArgument, "_ledgerRetention is shorter than the store refund window - a late refund could not revoke its grant (raise _expireAfterDays or set 0)" } );
             }
 
             /** @brief 설정 `_bFakeReceipts` 의 가짜 스토어를 레지스트리에 올립니다(DevOnline 단위가 만든다 — 그 단위가 없는 구성은 거절한다). */

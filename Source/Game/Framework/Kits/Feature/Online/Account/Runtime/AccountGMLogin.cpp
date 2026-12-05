@@ -31,7 +31,7 @@ namespace sw
         return true;
     }
 
-    bool AccountGMLogin::setCredentials( string_view loginName, string_view password )
+    bool AccountGMLogin::setCredentials( string_view loginName, const SecretText& password )
     {
         if ( loginName.empty() || password.empty() )
         {
@@ -39,7 +39,7 @@ namespace sw
             return false;
         }
         _loginName = string( loginName );
-        _password  = string( password );
+        _password  = password;
         _failureText.clear();
         _state = AccountGMLoginState::Idle;
         return true;
@@ -66,7 +66,7 @@ namespace sw
             const bool bLoginReply = reply._operation == AccountMethodName::Login || reply._operation == AccountMethodName::Resume;
             if ( bLoginReply == false )
                 continue;
-            StringUtil::wipeSecret( _password ); // 응답이 왔으면 비밀번호는 더 쓰지 않는다
+            _password.secureZero(); // 응답이 왔으면 비밀번호는 더 쓰지 않는다
             if ( reply._errorCode == 0 && reply._result == LoginResult::Ok )
             {
                 _state = AccountGMLoginState::LoggedIn;
