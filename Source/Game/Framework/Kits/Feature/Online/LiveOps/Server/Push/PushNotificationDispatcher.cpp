@@ -249,11 +249,10 @@ namespace sw
 
     bool PushNotificationDispatcher::registerProvider( IPushNotificationProvider* pProvider )
     {
-        if ( pProvider == nullptr )
-        {
-            reportRegistrationRejected( RegistrationResult::NullItem, "Push notification provider", string_view{} );
+        // 빈 id 는 알림 요청이 고를 수 없는 공급자라 함께 거절한다.
+        if ( validateRegistration( pProvider, "Push notification provider", []( const IPushNotificationProvider& provider )
+        { return provider.getProviderID(); } ) == false )
             return false;
-        }
         // Reject: 공급자는 설정에서 오고, 부른 쪽(키트 기동)이 false 를 받아 설정 오류로 돌려준다. 언리얼 · Godot 처럼 설정 데이터 오류는 로드 실패로 돌려주고 프로세스를 멈추지 않는다.
         if ( findProvider( pProvider->getProviderID() ) != nullptr )
         {

@@ -130,9 +130,7 @@ namespace sw
             {
                 // 아레나와 같은 정렬을 지킨다. 할당 실패에 말없이 이벤트를 버리면 구독자는 왜 못 받았는지 알 수 없다.
                 MemoryBlock overflowBlock = MemoryBlock::allocateAligned( sizeof( T ), alignof( T ) );
-                if ( overflowBlock.isValid() == false )
-                    SW_LOW_LEVEL_FATAL( "EventDispatcherSubsystem: could not allocate %zu bytes for a queued event", sizeof( T ) );
-                pMemory = overflowBlock.get();
+                pMemory                   = overflowBlock.get();
                 _arrListOverflowAllocation[allocIndex].push_back( std::move( overflowBlock ) );
             }
 

@@ -1,5 +1,5 @@
 // AbilityCatalogReferencesTest — 어빌리티 카탈로그의 연결 계약: 어빌리티 → 비용 · 쿨다운 이펙트, 이펙트 → 부여 어빌리티, 세트 → 어빌리티 · 이펙트가 없으면 로드 실패
-// (참조 표 `engine/settings/datacatalogreferences.xml`), XML 안의 같은 종류 id 겹침은 오류이고 코드 추가 API 의 교체는 그대로다.
+// (참조 표 `engine/settings/datacatalogreferences.xml`), 같은 종류 id 겹침은 XML 에서도 코드 추가 API 에서도 거절이다.
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -35,10 +35,10 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, BrokenLinksFailTheLoad )
                                                    "AbilityCatalogReferencesTest" ) );
 }
 
-/** @brief [AbilityCatalogReferencesTest] 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 로드가 실패한다. 다른 글이 같은 id 를 다시 적는 합치기와 코드 추가 API 의 교체는 그대로다 */
-SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDInOneTextIsAnErrorButMergeAndCodeReplace )
+/** @brief [AbilityCatalogReferencesTest] 한 글 안에서 같은 종류 id 를 두 번 적으면 오류이고 로드가 실패한다. 다시 읽은 글은 앞 글을 통째로 바꾸고, 코드 추가 API 는 겹친 id 를 거절하고 앞 정의를 둔다 */
+SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDIsRejectedInTextAndCode )
 {
-    SW_EXPECT_LOG( "XMLCatalog.DuplicateID" );
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     AbilityCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_Twice" durationPolicy="HasDuration" durationSeconds="1"/>
@@ -53,8 +53,20 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDInOneTextIsAnErrorButMerg
     SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) != pFirst );
 
     const shared_ptr<const AbilityEffectDef> pSecond = catalog.findEffect( "GE_Once" );
-    (void)catalog.addEffect( *pSecond ); // 코드 추가 API — 같은 id 를 바꾼다(오류가 아니다)
-    SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) != pSecond );
+    const expected<shared_ptr<const AbilityEffectDef>> added = catalog.addEffect( *pSecond );
+    SW_REQUIRE_FALSE( added.has_value() );
+    SW_EXPECT_TRUE( added.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) == pSecond );
+
+    AbilityDef ability;
+    ability._id = "GA_Twice";
+    SW_EXPECT_TRUE( catalog.addAbility( ability ).has_value() );
+    SW_EXPECT_FALSE( catalog.addAbility( ability ).has_value() );
+    AbilitySetDef abilitySet;
+    abilitySet._id = "AS_Twice";
+    SW_EXPECT_TRUE( catalog.addAbilitySet( abilitySet ).has_value() );
+    SW_EXPECT_FALSE( catalog.addAbilitySet( abilitySet ).has_value() );
+    SW_EXPECT_FALSE( catalog.addAbility( AbilityDef{} ).has_value() ); // 빈 id
 }
 
 /** @brief [AbilityCatalogTest] 부여 태그가 없거나 즉시인 쿨다운 이펙트를 쓰는 어빌리티는 거절된다 — 받으면 `isOnCooldown` 이 늘 거짓이라 연타가 된다(감사 G-8) */

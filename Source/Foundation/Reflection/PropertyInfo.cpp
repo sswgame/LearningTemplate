@@ -327,9 +327,7 @@ namespace sw
         // 그 타입이 요구할 수 있는 어떤 정렬보다 넉넉하게. 비트필드의 저장 단위(uint32, uint64)를 통째로 읽고 쓰는 코드가 나온다.
         constexpr size_t kAlignment  = 64;
         MemoryBlock      zeroedBlock = MemoryBlock::allocateAligned( ownerSize, kAlignment );
-        if ( zeroedBlock.isValid() == false )
-            return false;
-        uint8* pZeroed = zeroedBlock.getAs<uint8>();
+        uint8*           pZeroed     = zeroedBlock.getAs<uint8>();
         Memory::set( pZeroed, 0, ownerSize );
         pSetBit( pZeroed );
 

@@ -460,11 +460,9 @@ namespace sw
             const size_t     entryCount  = map.getSize( pContainer );
             if ( entryCount == 0 )
                 return true;
-            const MemoryBlock valueBlock = MemoryBlock::allocateAligned( valueStride * entryCount, kAlignment );
-            if ( valueBlock.isValid() == false )
-                return false;
-            uint8* const  pValueBlock = valueBlock.getAs<uint8>();
-            vector<TLeaf> listKey;
+            const MemoryBlock valueBlock  = MemoryBlock::allocateAligned( valueStride * entryCount, kAlignment );
+            uint8* const      pValueBlock = valueBlock.getAs<uint8>();
+            vector<TLeaf>     listKey;
             listKey.reserve( entryCount );
             bool bCopied = true;
             map.forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [this, &map, pValueBlock, valueStride, &listKey, &bCopied]( const void* pKey, const void* pValue )

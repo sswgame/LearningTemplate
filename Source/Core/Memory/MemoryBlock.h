@@ -55,14 +55,17 @@ namespace sw
             return *this;
         }
 
-        /** @brief 현재 태그로 @p size 바이트를 잡습니다. 실패하면 빈 블록입니다(`isValid()` 로 확인합니다). */
-        [[nodiscard]] static MemoryBlock allocate( size_t size ) { return MemoryBlock{ Memory::allocate( size ) }; }
+        // 할당이 실패하면 멈춘다(언리얼 `FMemory::Malloc` 의 OutOfMemory 처리와 같다). 받은 블록은 늘 유효해 부른 쪽이 `isValid` 를 빼먹을 자리가 없다.
+        // 바깥 데이터가 정한 크기는 부르기 전에 상한(`ReadLimits`)으로 막는다.
 
-        /** @brief 명시한 태그로 @p size 바이트를 잡습니다. 실패하면 빈 블록입니다. */
-        [[nodiscard]] static MemoryBlock allocate( size_t size, MemoryTag tag ) { return MemoryBlock{ Memory::allocate( size, tag ) }; }
+        /** @brief 현재 태그로 @p size 바이트를 잡습니다. 못 잡으면 멈춥니다. */
+        [[nodiscard]] static MemoryBlock allocate( size_t size ) { return requireAllocated( Memory::allocate( size ), size ); }
 
-        /** @brief @p alignment 로 정렬해 @p size 바이트를 잡습니다. 실패하면 빈 블록입니다. */
-        [[nodiscard]] static MemoryBlock allocateAligned( size_t size, size_t alignment ) { return MemoryBlock{ Memory::allocateAligned( size, alignment ) }; }
+        /** @brief 명시한 태그로 @p size 바이트를 잡습니다. 못 잡으면 멈춥니다. */
+        [[nodiscard]] static MemoryBlock allocate( size_t size, MemoryTag tag ) { return requireAllocated( Memory::allocate( size, tag ), size ); }
+
+        /** @brief @p alignment 로 정렬해 @p size 바이트를 잡습니다. 못 잡으면 멈춥니다. */
+        [[nodiscard]] static MemoryBlock allocateAligned( size_t size, size_t alignment ) { return requireAllocated( Memory::allocateAligned( size, alignment ), size ); }
 
         /** @brief 블록 시작 주소입니다. 빈 블록이면 nullptr 입니다. 소유권은 그대로입니다. */
         [[nodiscard]] void* get() const noexcept { return _pData; }
@@ -74,7 +77,7 @@ namespace sw
             return static_cast<T*>( _pData );
         }
 
-        /** @brief 블록을 가졌는지입니다(할당이 성공했는지). */
+        /** @brief 블록을 가졌는지입니다(기본 생성 · 옮겨 준 뒤 · `release` · `reset` 뒤면 거짓). */
         [[nodiscard]] bool isValid() const noexcept { return _pData != nullptr; }
 
         /**
@@ -101,6 +104,13 @@ namespace sw
         explicit MemoryBlock( void* pData ) noexcept
             : _pData{ pData }
         {
+        }
+
+        static MemoryBlock requireAllocated( void* pData, size_t size )
+        {
+            if ( pData == nullptr )
+                SW_LOW_LEVEL_FATAL( "MemoryBlock: could not allocate %zu bytes", size );
+            return MemoryBlock{ pData };
         }
 
     private:

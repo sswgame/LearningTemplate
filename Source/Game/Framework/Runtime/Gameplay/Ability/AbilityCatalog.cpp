@@ -11,6 +11,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
@@ -118,6 +119,30 @@ namespace sw
                 pExecution->setParameters( params._setByCaller, params._attackPowerCoefficient, params._base );
                 return pExecution;
             }
+
+            /**
+             * @brief 키가 비었거나 이미 있으면 넣지 않고 오류입니다(`GameCatalog::tryAdd` 와 같은 판정 · 같은 오류 꼴). 앞 정의를 바꾸지 않는다.
+             * @param pKeyText 오류에 싣는 키의 글입니다.
+             */
+            template <typename TMap, typename TValue>
+            [[nodiscard]] static expected<void> addUnique( TMap& inoutMap, const typename TMap::key_type& key, bool bEmptyKey, const utf8* pKeyText, const TValue& value )
+            {
+                if ( bEmptyKey )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
+                if ( inoutMap.find( key ) != inoutMap.end() )
+                    return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", pKeyText != nullptr ? pKeyText : "" } );
+                inoutMap.insert_or_assign( key, value );
+                return {};
+            }
+
+            /** @brief 읽은 정의를 더한 결과를 검사 문맥에 적습니다(`GameDataXML::addUnique` 와 같은 오류). 더했으면 true 입니다. */
+            [[nodiscard]] static bool reportAdded( const expected<void>& added, ValidationContext& context )
+            {
+                if ( added.has_value() )
+                    return true;
+                GameDataXML::reportAddFailed( context, added.error() );
+                return false;
+            }
         };
     } // namespace
 } // namespace sw
@@ -207,46 +232,28 @@ namespace sw
         _mapExecutionFactory.insert_or_assign( className, factory );
     }
 
-    shared_ptr<const AbilityEffectDef> AbilityCatalog::addEffect( const AbilityEffectDef& def )
+    expected<shared_ptr<const AbilityEffectDef>> AbilityCatalog::addEffect( const AbilityEffectDef& def )
     {
-        if ( def._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddEffectEffectWithoutId", "addEffect: an effect without an id was ignored" );
-            return nullptr;
-        }
-        shared_ptr<const AbilityEffectDef> pDef = make_shared<AbilityEffectDef>( def );
-        _mapEffect.insert_or_assign( def._id, pDef );
+        shared_ptr<const AbilityEffectDef> pDef  = make_shared<AbilityEffectDef>( def );
+        const expected<void>               added = AbilityCatalogInternal::addUnique( _mapEffect, def._id, def._id.empty(), def._id.c_str(), pDef );
+        if ( added.has_value() == false )
+            return unexpected( added.error() );
         return pDef;
     }
 
-    void AbilityCatalog::addAbility( const AbilityDef& def )
+    expected<void> AbilityCatalog::addAbility( const AbilityDef& def )
     {
-        if ( def._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddAbilityAbilityWithoutId", "addAbility: an ability without an id was ignored" );
-            return;
-        }
-        _mapAbility.insert_or_assign( def._id, def );
+        return AbilityCatalogInternal::addUnique( _mapAbility, def._id, def._id.empty(), def._id.c_str(), def );
     }
 
-    void AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
+    expected<void> AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
     {
-        if ( def._id.empty() )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddAbilitySetAbilitySetWithout", "addAbilitySet: an ability set without an id was ignored" );
-            return;
-        }
-        _mapAbilitySet.insert_or_assign( def._id, def );
+        return AbilityCatalogInternal::addUnique( _mapAbilitySet, def._id, def._id.empty(), def._id.c_str(), def );
     }
 
-    void AbilityCatalog::addCue( const AbilityPresentationDef& def )
+    expected<void> AbilityCatalog::addCue( const AbilityPresentationDef& def )
     {
-        if ( def._cueTag.isValid() == false )
-        {
-            SW_LOG_WARNING_ID( "AbilityCatalog.AddCueGameplayCueWithout", "addCue: a gameplay cue without a tag was ignored" );
-            return;
-        }
-        _mapCue.insert_or_assign( def._cueTag._id, def );
+        return AbilityCatalogInternal::addUnique( _mapCue, def._cueTag._id, def._cueTag.isValid() == false, def._cueTag.getString(), def );
     }
 
     void AbilityCatalog::clearDefinitions()
@@ -314,42 +321,38 @@ namespace sw
 
     bool AbilityCatalog::loadEffect( const XMLNode& node, ValidationContext& context )
     {
-
         AbilityEffectDef def;
         if ( readEffect( node, context, def ) == false )
             return false;
-        (void)addEffect( def ); // id 가 있으므로 실패하지 않는다
-        return true;
+        const expected<shared_ptr<const AbilityEffectDef>> added = addEffect( def );
+        if ( added.has_value() )
+            return true;
+        GameDataXML::reportAddFailed( context, added.error() );
+        return false;
     }
 
     bool AbilityCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
-
         AbilityDef def;
         if ( readAbility( node, context, def ) == false )
             return false;
-        addAbility( def );
-        return true;
+        return AbilityCatalogInternal::reportAdded( addAbility( def ), context );
     }
 
     bool AbilityCatalog::loadAbilitySet( const XMLNode& node, ValidationContext& context )
     {
-
         AbilitySetDef def;
         if ( readAbilitySet( node, context, def ) == false )
             return false;
-        addAbilitySet( def );
-        return true;
+        return AbilityCatalogInternal::reportAdded( addAbilitySet( def ), context );
     }
 
     bool AbilityCatalog::loadCue( const XMLNode& node, ValidationContext& context )
     {
-
         AbilityPresentationDef def;
         if ( readCue( node, context, def ) == false )
             return false;
-        addCue( def );
-        return true;
+        return AbilityCatalogInternal::reportAdded( addCue( def ), context );
     }
 
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const

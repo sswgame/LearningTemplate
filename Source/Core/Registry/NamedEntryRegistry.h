@@ -42,27 +42,23 @@ namespace sw
     template <typename TEntry>
     struct NamedEntryRegistry
     {
-        /** @brief 올립니다. 같은 줄이 이미 올라 있어도 true 입니다. 필수 칸이 비었거나(`isEntryValid`) 이름이 비었거나 겹치면 공용 오류 로그를 남기고 false 입니다(먼저 것을 둔다). */
+        /** @brief 올립니다. 같은 줄이 이미 올라 있어도 true 입니다. null · 빈 이름 · 빈 필수 칸(`isEntryValid`) · 겹친 이름이면 공용 오류 로그를 남기고 false 입니다(먼저 것을 둔다). */
         [[nodiscard]] static bool registerEntry( const TEntry* pEntry )
         {
-            if ( pEntry == nullptr )
+            const auto getName = []( const TEntry& entry ) -> decltype( auto )
+            { return entry.getEntryName(); };
+            const auto isComplete = []( const TEntry& entry )
+            {
+                if constexpr ( HasEntryValidity<TEntry>::value )
+                    return entry.isEntryValid();
+                else
+                    return true;
+            };
+            if ( validateRegistration( pEntry, TEntry::kEntryKind, getName, isComplete ) == false )
                 return false;
             const auto&       entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
-            const string_view name      = toNameView( entryName );
-            if constexpr ( HasEntryValidity<TEntry>::value )
-            {
-                if ( pEntry->isEntryValid() == false )
-                {
-                    reportRegistrationRejected( RegistrationResult::NullItem, TEntry::kEntryKind, name );
-                    return false;
-                }
-            }
-            if ( name.empty() )
-            {
-                reportRegistrationRejected( RegistrationResult::EmptyName, TEntry::kEntryKind, name );
-                return false;
-            }
-            int32 order = 0;
+            const string_view name      = internal::toRegistrationName( entryName );
+            int32             order     = 0;
             if constexpr ( HasEntryOrder<TEntry>::value )
                 order = pEntry->getEntryOrder();
             // 이미 올라 있으면 성공이다. 거짓을 주면 등록자가 내리지 않아 사라진 줄이 목록에 남는다.
@@ -93,11 +89,6 @@ namespace sw
         static void collectNames( vector<string>& outListName ) { TEntry::getEntries().collectNames( outListName ); }
         /** @brief 등록된 모든 이름을 ", " 로 이은 글입니다(모르는 이름 오류에 보인다). */
         static string joinNames() { return TEntry::getEntries().joinNames(); }
-
-    private:
-        static string_view toNameView( const utf8* pName ) { return pName != nullptr ? string_view{ pName } : string_view{}; }
-        static string_view toNameView( string_view name ) { return name; }
-        static string_view toNameView( const string& name ) { return string_view{ name }; }
     };
 } // namespace sw
 

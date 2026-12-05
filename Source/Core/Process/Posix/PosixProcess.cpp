@@ -934,10 +934,7 @@ namespace sw
             return;
 
         MemoryBlock stack = MemoryBlock::allocate( kSignalStackSize );
-        if ( stack.isValid() == false )
-            return;
-
-        stack_t signalStack{};
+        stack_t     signalStack{};
         signalStack.ss_sp    = stack.get();
         signalStack.ss_size  = kSignalStackSize;
         signalStack.ss_flags = 0;

@@ -4,10 +4,14 @@
 
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Destruction/Fracture/FractureSettings.h"
+
 namespace sw
 {
+    static_assert( FractureNetworkSync::kMaxDriveTargets == FractureSettings::kMaxPieceCount, "a fracture has at most one group per piece" );
+
     FractureNetworkSync::FractureNetworkSync()
-        : _pendingDrive{}
+        : _pendingDrive{ kMaxDriveTargets }
         , _listRecentHash{}
     {
     }
@@ -29,9 +33,9 @@ namespace sw
         return true;
     }
 
-    void FractureNetworkSync::queueDriveTarget( const FractureGroupPose& target )
+    bool FractureNetworkSync::queueDriveTarget( const FractureGroupPose& target )
     {
-        _pendingDrive.pushOrAssign( target, [&target]( const FractureGroupPose& existing )
+        return _pendingDrive.pushOrAssign( target, [&target]( const FractureGroupPose& existing )
         { return existing._groupID == target._groupID; } );
     }
 

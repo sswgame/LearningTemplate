@@ -18,11 +18,10 @@ namespace sw
 {
     bool TickBatchRegistrySubsystem::registerEntry( Entry& entry )
     {
-        if ( entry._pStaticType == nullptr || ( entry._mode == TickMode::Batch && entry._pFunction == nullptr ) )
-        {
-            reportRegistrationRejected( RegistrationResult::NullItem, "Tick batch entry", string_view{} ); // 조용히 지면 그 형식이 일괄 틱 없이 돈다
+        const auto isComplete = []( const Entry& candidate )
+        { return candidate._pStaticType != nullptr && ( candidate._mode != TickMode::Batch || candidate._pFunction != nullptr ); };
+        if ( validateUnnamedRegistration( &entry, "Tick batch entry", isComplete ) == false )
             return false;
-        }
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
