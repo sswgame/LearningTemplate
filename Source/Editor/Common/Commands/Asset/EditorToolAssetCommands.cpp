@@ -357,17 +357,15 @@ namespace sw::editor
         }
     }
 
-    void EditorToolAssetCommands::revertPrefabOverride( GameObject* pInstance, PrefabOverrideItem& item )
+    bool EditorToolAssetCommands::revertPrefabOverride( GameObject* pInstance, PrefabOverrideItem& item )
     {
         const string prefabPath = findInstancePrefabPath( pInstance );
         if ( prefabPath.empty() )
-            return; // 고른 것이 바뀌어 인스턴스가 없다 — 되돌릴 값이 없다
+            return false; // 고른 것이 바뀌어 인스턴스가 없다
 
         // 원형은 오버라이드 모으기와 같은 하나다(`EditorDefaultObjectSubsystem::findPrefabDefaultObject`). 형식은 프리팹이 알고 있어 JSON 프리팹도 같은 길이다.
         const GameObject* pCdo = editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( prefabPath );
-        if ( pCdo == nullptr )
-            return;
-        (void)revertComponentOverride( pInstance, pCdo, item ); // 실패는 그대로 남은 항목과 경고가 알린다
+        return pCdo != nullptr && revertComponentOverride( pInstance, pCdo, item );
     }
 
     bool EditorToolAssetCommands::revertComponentOverride( GameObject* pInstance, const GameObject* pCdo, PrefabOverrideItem& item )

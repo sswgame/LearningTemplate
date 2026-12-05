@@ -81,11 +81,21 @@ namespace sw::editor
         rescan();
     }
 
-    void PrefabOverridesViewModel::revertOverride( size_t overrideIndex )
+    bool PrefabOverridesViewModel::revertOverride( size_t overrideIndex )
     {
-        PrefabOverrideItem& item = _listOverride[overrideIndex];
-        EditorToolAssetCommands::revertPrefabOverride( PrefabOverridesViewModelInternal::getPrefabTargetInstance(), item );
-        SW_LOG_TRACE_ID( "PrefabTool.Reverted", "Reverted %#.%# to %#", item._componentName.c_str(), item._propertyName.c_str(), item._defaultValue.c_str() );
+        // 표는 이번 프레임에 그린 목록의 자리를 넘긴다. 같은 프레임에 다른 단추가 다시 훑었으면 목록이 줄었을 수 있다.
+        if ( overrideIndex >= _listOverride.size() )
+        {
+            SW_LOG_ERROR_ID( "PrefabTool.RevertIndexOutOfRange", "Override %# is out of range (%# overrides) - nothing was reverted", overrideIndex, _listOverride.size() );
+            return false;
+        }
+        PrefabOverrideItem& item      = _listOverride[overrideIndex];
+        const bool          bReverted = EditorToolAssetCommands::revertPrefabOverride( PrefabOverridesViewModelInternal::getPrefabTargetInstance(), item );
+        if ( bReverted )
+            SW_LOG_TRACE_ID( "PrefabTool.Reverted", "Reverted %#.%# to %#", item._componentName.c_str(), item._propertyName.c_str(), item._defaultValue.c_str() );
+        else
+            SW_LOG_ERROR_ID( "PrefabTool.CouldNotRevertOverride", "Could not revert %#.%# on %#", item._componentName.c_str(), item._propertyName.c_str(), _selectedInstanceName.c_str() );
         rescan();
+        return bReverted;
     }
 } // namespace sw::editor

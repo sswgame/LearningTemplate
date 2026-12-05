@@ -131,6 +131,14 @@ namespace sw::editor
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 
+    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleEdit::decideEnd`). */
+    enum class PropertyShapeDragEnd : uint8
+    {
+        None,   ///< 값이 바뀌지 않았거나 대상이 사라졌다
+        Record, ///< 되돌리기를 남긴다
+        Lost,   ///< 값은 바뀌었는데 기록할 수 없다(스냅샷이 비었거나, 끄는 중에 편집이 막혔거나, 손잡이가 사라졌다). 오류로 알린다
+    };
+
     /**
      * @class PropertyShapeHandleEdit
      * @brief 손잡이 끌기의 적용과 기록입니다(메인 씬 — 메인 선택의 오브젝트).
@@ -159,6 +167,11 @@ namespace sw::editor
          * @return 값이 바뀌었으면 true 입니다(같은 값 · 풀리지 않는 경로 · 사라진 원소는 false).
          */
         static bool applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
+        /**
+         * @brief 끌기를 마칠 때 할 일을 고릅니다. @p bCommit 은 놓기 명령의 커밋, @p bChanged 는 잡은 뒤 값이 바뀌었는지, @p bSnapshot 은 시작 전 스냅샷이 있는지,
+         *        @p bEditsAllowed 는 지금 씬 편집이 허용되는지, @p bObjectAlive 는 대상이 살아 있는지다.
+         */
+        static PropertyShapeDragEnd decideEnd( bool bCommit, bool bChanged, bool bSnapshot, bool bEditsAllowed, bool bObjectAlive );
         /** @brief 명령들을 차례로 적용합니다. */
         void apply( const vector<PropertyShapeHandleCommand>& listCommand );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */

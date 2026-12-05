@@ -99,7 +99,7 @@ namespace sw::editor
     void TileMapViewModel::applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         applyMapData( staged );
-        _pathBuffer = string( path ).c_str(); // 없는 파일(`Missing`)도 그 자리가 새 맵의 저장 자리다. 빈 경로의 새 맵은 저장 자리가 없다
+        _pathBuffer = path; // 없는 파일(`Missing`)도 그 자리가 새 맵의 저장 자리다. 빈 경로의 새 맵은 저장 자리가 없다
     }
 
     bool TileMapViewModel::saveDocument( AssetWriter& writer )

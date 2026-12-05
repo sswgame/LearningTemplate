@@ -828,3 +828,19 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
     SW_EXPECT_NEAR( 2.0f, cylinder.getWorldVector()._x, Internal::kTolerance ); // 반지름 1 × max(X, Z) 배율 2
     SW_EXPECT_NEAR( 4.0f, cylinder.getWorldVector()._y, Internal::kTolerance ); // 반 높이 2 × Y 배율 2
 }
+
+/**
+ * @brief [PropertyShapeTest] 끌기를 마칠 때 값이 바뀌었는데 기록할 수 없으면(스냅샷이 비었거나, 끄는 중 편집이 막혔거나, 커밋 없는 놓기) `Lost` 다.
+ *        결함이면 값은 바뀐 채 되돌리기도 오류도 없이 조용히 넘어간다
+ */
+SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
+{
+    using sw::editor::PropertyShapeDragEnd;
+    using sw::editor::PropertyShapeHandleEdit;
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, true, true ) == PropertyShapeDragEnd::Record );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, false, true, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, false, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, false, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, false, true, true, true ) == PropertyShapeDragEnd::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, true, false ) == PropertyShapeDragEnd::None );
+}

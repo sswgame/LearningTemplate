@@ -33,8 +33,11 @@ namespace sw::editor
         void applyAllToTemplate();
         /** @brief 인스턴스의 오버라이드를 모두 원형 값으로 되돌립니다. 결과는 로그에 남기고 목록을 다시 훑습니다. */
         void revertAll();
-        /** @brief 오버라이드 @p overrideIndex 하나를 원형 값으로 되돌리고 목록을 다시 훑습니다. */
-        void revertOverride( size_t overrideIndex );
+        /**
+         * @brief 오버라이드 @p overrideIndex 하나를 원형 값으로 되돌리고 목록을 다시 훑습니다. 결과는 로그에도 남긴다.
+         * @return 되돌렸으면 true 입니다. 자리가 목록 밖이거나 되돌리지 못했으면 false 입니다.
+         */
+        [[nodiscard]] bool revertOverride( size_t overrideIndex );
 
         /** @brief 프리팹 인스턴스를 골랐으면 true 입니다 — 적용 · 되돌리기는 이때만 한다. */
         bool hasInstance() const { return _selectedInstanceName.empty() == false; }
