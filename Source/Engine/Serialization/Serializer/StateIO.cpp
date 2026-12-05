@@ -7,6 +7,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
 
@@ -225,14 +226,27 @@ namespace sw
 
     void StateIO::count( uint32 minBytesPerElement, uint32& inoutCount )
     {
+        const uint32 count = listCount( minBytesPerElement, inoutCount );
+        if ( isReading() && _pArchive->isOk() )
+            inoutCount = count; // 실패는 아카이브 오류에 남고 칸은 건드리지 않는다
+    }
+
+    uint32 StateIO::listCount( uint32 minBytesPerElement, size_t writtenCount )
+    {
         if ( isReading() )
         {
-            const uint32 count = _pArchive->readCount( minBytesPerElement );
-            if ( _pArchive->isOk() )
-                inoutCount = count; // 실패는 아카이브 오류에 남고 칸은 건드리지 않는다
-            return;
+            const uint32 count = _pArchive->readCount( minBytesPerElement ); // 개수 거르기는 `ReadLimits::canHoldCount` 한 곳이다
+            return _pArchive->isOk() ? count : 0u;
         }
-        *_pArchive << inoutCount;
+        // 목록 크기를 잘라 쓰면 개수와 뒤에 쓴 원소가 어긋나 읽는 쪽이 원소를 개수로 읽는다.
+        const optional<uint32> count = narrowLength<uint32>( writtenCount );
+        if ( count.has_value() == false )
+        {
+            _pArchive->setError();
+            return 0;
+        }
+        *_pArchive << *count;
+        return *count;
     }
 
     void StateIO::writeSection( Archive& outArchive, const FormatDesc& format, const Archive& body )
@@ -289,7 +303,13 @@ namespace sw
         template <typename TID>
         void writeIDListImpl( Archive& outArchive, const vector<TID>& listID )
         {
-            outArchive << static_cast<uint32>( listID.size() );
+            const optional<uint32> count = narrowLength<uint32>( listID.size() );
+            if ( count.has_value() == false )
+            {
+                outArchive.setError();
+                return;
+            }
+            outArchive << *count;
             for ( const TID id : listID )
             {
                 outArchive << id;
@@ -299,8 +319,7 @@ namespace sw
         template <typename TID>
         [[nodiscard]] bool readIDListImpl( Archive& archive, vector<TID>& outListID )
         {
-            uint32 count = 0;
-            count        = archive.readCount( sizeof( TID ) );
+            const uint32 count = archive.readCount( sizeof( TID ) );
             if ( archive.isError() )
                 return false;
             outListID.resize( count );

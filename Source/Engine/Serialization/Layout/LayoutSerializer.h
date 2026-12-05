@@ -248,7 +248,7 @@ namespace sw
         /** @brief 32 비트 원본 비트를 씁니다. 경계가 있으면 그 안이어야 합니다(NaN 은 실패입니다). */
         [[nodiscard]] static bool writeBoundedFloat32( BitWriter& writer, float32 value, float64 minValue, float64 maxValue );
         static LayoutReadResult   readBoundedFloat32( BitReader& reader, float64 minValue, float64 maxValue, float32& outValue );
-        /** @brief 64 비트 원본 비트입니다. */
+        /** @brief 64 비트 원본 비트입니다. 경계 없는 칸의 유한 검사는 부르는 쪽(`LayoutSerializer` 의 칸 읽기 · 쓰기)이 합니다. */
         static void                  writeFloat64( BitWriter& writer, float64 value );
         [[nodiscard]] static float64 readFloat64( BitReader& reader );
         [[nodiscard]] static bool    writeBoundedFloat64( BitWriter& writer, float64 value, float64 minValue, float64 maxValue );
@@ -270,7 +270,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief [0, @p maxCount] 개수를 씁니다. 넘으면 잘라 쓰지 않고 false 입니다. */
         [[nodiscard]] static bool writeCount( BitWriter& writer, size_t count, uint32 maxCount );
-        static LayoutReadResult   readCount( BitReader& reader, uint32 maxCount, uint32& outCount );
+        /**
+         * @brief [0, @p maxCount] 개수를 읽습니다. 넘으면 OutOfRange 입니다.
+         * @param minElementBits 원소 하나가 스트림에서 적어도 차지하는 비트입니다. 0 이 아니면 남은 비트에 담길 수 없는 개수를 할당 전에 Truncated 로 거릅니다
+         *        (`ReadLimits::canHoldCount` — 위조된 개수가 `maxCount` 까지 자리를 잡지 않게). 0 이면(원소가 0 비트일 수 있으면) 상한만 봅니다.
+         */
+        static LayoutReadResult readCount( BitReader& reader, uint32 maxCount, uint32 minElementBits, uint32& outCount );
         /** @brief 길이(개수 규칙)와 문자마다 8 비트입니다. */
         [[nodiscard]] static bool writeString( BitWriter& writer, const string& value, uint32 maxCount );
         static LayoutReadResult   readString( BitReader& reader, uint32 maxCount, string& outValue );
