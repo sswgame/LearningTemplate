@@ -215,14 +215,22 @@ SW_TEST_CASE( GPUMessageTest, PixelSelectionReadsAsOneValue )
     SW_EXPECT_EQUAL( 4u, picked._pixelY );
     SW_EXPECT_EQUAL( 5u, picked._thread );
 
+    // 위의 (3, 4) 를 그대로 두면 쓰는 스레드가 뜨기 전의 읽기가 모두 어긋남으로 세어진다. 같은 값으로 두고 첫 쓰기 뒤에 읽기 시작한다.
+    inspector.requestPixelInspection( 0u, 0u, "" );
+    atomic<bool> bStarted{ false };
     atomic<bool> bStop{ false };
-    std::thread  writer( [&inspector, &bStop]()
+    std::thread  writer( [&inspector, &bStarted, &bStop]()
     {
         for ( uint32 value = 0; bStop.load() == false; ++value )
         {
             inspector.requestPixelInspection( value, value, "" );
+            bStarted.store( true );
         }
     } );
+    while ( bStarted.load() == false )
+    {
+        std::this_thread::yield();
+    }
     uint32 tornCount = 0;
     for ( uint32 read = 0; read < 20000u; ++read )
     {

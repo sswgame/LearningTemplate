@@ -176,6 +176,7 @@ SW_TEST_CASE( DDSLoaderTest, WriterMarksMipChainsInTheHeader )
     SW_EXPECT_TRUE( ( bcHeader._flags & DDSFormat::kHeaderFlagPitch ) == 0 );
     SW_EXPECT_EQUAL( 8u, bcHeader._pitchOrLinearSize );
 
+    SW_EXPECT_LOG( "ImageFileWriter.DDSPayloadSize" );
     SW_EXPECT_FALSE( ImageFileWriter::writeDDS( test::makeScratchPath( "short.dds" ), singlePayload, kWidth, kHeight, 3, kRGBA8 ) );
 }
 

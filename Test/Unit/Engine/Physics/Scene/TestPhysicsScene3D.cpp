@@ -796,6 +796,7 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
 
     distance._anchorB = distance._anchor; // 월드에 이은 Distance 는 두 점이 같다(`JointComponent`)
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.JointValuesInvalid" ); // NaN 점은 공용 유한 검사가 Distance 규칙보다 먼저 거절한다
     distance._anchorB = float3{ std::numeric_limits<float32>::quiet_NaN(), 4.0f, 0.0f };
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
     distance._anchorB        = float3{ 0.0f, 4.0f, 0.0f };

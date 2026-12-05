@@ -687,7 +687,7 @@ SW_TEST_CASE( KartItemsTest, RollsByPlace )
 }
 
 /**
- * @brief [KartItemsTest] 깨진 표는 넣지 않고 알린다: 항목 없음, 뒤집힌 범위, 모르는 원소(옛 `<Item>` 줄 포함), 표 없음. 모르는 아이템은 다른 파일이라 경기를 열 때 본다(`KartRaceTest.ItemsFlyByTheirProjectile`)
+ * @brief [KartItemsTest] 깨진 표가 하나라도 있으면 파일째 거절하고 모두 알린다: 항목 없음, 뒤집힌 범위, 모르는 원소(옛 `<Item>` 줄 포함), 표 없음. 모르는 아이템은 다른 파일이라 경기를 열 때 본다(`KartRaceTest.ItemsFlyByTheirProjectile`)
  */
 SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
 {
@@ -702,12 +702,10 @@ SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
   <RankTable from="5" to="4"><Entry item="banana"/></RankTable>
   <Mystery/>
 </KartItemCatalog>)";
-    sw::KartItemCatalog   catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "KartTest" ) );
-    const sw::KartRankTable* pOnly = catalog.findRankTable( 1, 0 );
-    SW_REQUIRE_TRUE( pOnly != nullptr );
-    SW_EXPECT_EQUAL( 1, pOnly->_toPlace );
-    SW_EXPECT_EQUAL( 1, catalog.findRankTable( 5, 0 )->_toPlace ); // 다른 표는 들어가지 않았다
+    // 틀린 원소가 하나라도 있으면 파일째 거절한다. 맞게 적힌 첫 표도 남지 않는다
+    sw::KartItemCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "KartTest" ) );
+    SW_EXPECT_TRUE( catalog.findRankTable( 1, 0 ) == nullptr );
 
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::KartItemCatalog   noItems;
@@ -1336,15 +1334,22 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     SW_EXPECT_LOG( "KartRace.ItemProjectileMissing" );
     SW_EXPECT_LOG( "KartRace.RankTableItemMissing" );
+    // 탄을 적지 않은 조각이 하나라도 있으면 아이템 카탈로그가 파일째 거절한다
+    sw::ItemCatalog bareItems;
+    SW_EXPECT_FALSE( bareItems.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="bare"><KartItem kind="GreenShell"/></Item>
+  <Item id="boost"><KartItem kind="Booster" boostSeconds="2"/></Item>
+</ItemCatalog>)",
+                                                     "KartTest" ) );
+    SW_EXPECT_TRUE( bareItems.find( "boost" ) == nullptr );
+    // 아이템 카탈로그만 보면 맞는 표다. 없는 탄 · 조각 없는 아이템은 경기를 열 때 걸린다
     sw::ItemCatalog brokenItems;
     SW_REQUIRE_TRUE( brokenItems.loadFromDetachedText( R"(<ItemCatalog>
-  <Item id="bare"><KartItem kind="GreenShell"/></Item>
   <Item id="lost"><KartItem kind="GreenShell" projectile="ghost_shell"/></Item>
   <Item id="boost"><KartItem kind="Booster" boostSeconds="2"/></Item>
   <Item id="potion"/>
 </ItemCatalog>)",
                                                        "KartTest" ) );
-    SW_EXPECT_TRUE( brokenItems.find( "bare" ) == nullptr );
     sw::KartItemCatalog brokenTables;
     SW_REQUIRE_TRUE( brokenTables.loadFromDetachedText( R"(<KartItemCatalog>
   <RankTable from="1" to="4"><Entry item="lost"/><Entry item="boost"/><Entry item="potion"/></RankTable>

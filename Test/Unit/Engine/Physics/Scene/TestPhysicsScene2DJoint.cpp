@@ -90,6 +90,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     distance._bLimitsEnabled = false;
     distance._anchorB        = distance._anchor; // 길이 0(월드에 이은 Distance 의 모양)
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.JointValuesInvalid" ); // NaN 점은 공용 유한 검사가 Distance 규칙보다 먼저 거절한다
     distance._anchorB = float2{ std::numeric_limits<float32>::quiet_NaN(), 0.0f };
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
 }

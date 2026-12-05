@@ -18,6 +18,9 @@ namespace sw
 {
     bool TickBatchRegistrySubsystem::registerEntry( Entry& entry )
     {
+        // 타입 · 함수가 둘 다 빈 줄은 `makeDeclaredTickEntry` 가 틱을 물려받은 형식에 내는 줄이다. 그 형식은 조상의 모드로 돌므로 올릴 것이 없다(결함이 아니라 로그하지 않는다).
+        if ( entry._pStaticType == nullptr && entry._pFunction == nullptr )
+            return false;
         if ( entry._pStaticType == nullptr || ( entry._mode == TickMode::Batch && entry._pFunction == nullptr ) )
         {
             reportRegistrationRejected( RegistrationResult::NullItem, "Tick batch entry", string_view{} ); // 조용히 지면 그 형식이 일괄 틱 없이 돈다

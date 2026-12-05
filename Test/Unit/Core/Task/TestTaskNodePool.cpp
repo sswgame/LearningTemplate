@@ -5,6 +5,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Task/TaskNode.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -231,20 +233,32 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
 
 /**
  * @brief [TaskNodePoolTest] 다른 스레드가 노드를 놓는 도중에 떼어도 풀은 정확히 한 번 지워진다 - 떼기가 노드 반납 사이에 끼어 새거나 두 번 지워지지 않는다
- * @details 떼기 표시와 남은 수를 따로 정하면, 그 사이에 돌아온 노드가 셈에는 들고 표시는 못 봐 풀이 영영 남았다. 누수는 메모리 추적기와 새니타이저가 본다.
+ * @details 떼기 표시와 남은 수를 따로 정하면, 그 사이에 돌아온 노드가 셈에는 들고 표시는 못 봐 풀이 영영 남았다. 바퀴마다 Task 태그의 살아 있는 할당 수로 본다.
  */
 SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPoolOnce )
 {
     constexpr uint32 kNodeCount   = 256;
     constexpr uint32 kThreadCount = 4;
     constexpr int32  kRounds      = 50;
+    // 풀과 슬랩만 Task 태그로 잡아, 바퀴마다 그 태그의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 남으면 누수, 모자라면 두 번 해제다.
+    MemoryProfiler* pMemory = MemoryProfiler::getActive();
+    SW_REQUIRE_NOT_NULL( pMemory );
+    const bool bWasTracking = pMemory->isTrackingEnabled();
+    pMemory->setTrackingEnabled( true );
+    int32 mismatchedRoundCount = 0;
     for ( int32 round = 0; round < kRounds; ++round )
     {
-        unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
+        const uint64             before = pMemory->getStats( MemoryTag::Task )._currentAllocationCount;
+        unique_ptr<TaskNodePool> pPool;
         vector<TaskNode*>        listNode;
-        for ( uint32 index = 0; index < kNodeCount; ++index )
+        listNode.reserve( kNodeCount );
         {
-            listNode.push_back( pPool->allocate() );
+            const ScopedMemoryTag tagScope{ MemoryTag::Task };
+            pPool = make_unique<TaskNodePool>( nullptr );
+            for ( uint32 index = 0; index < kNodeCount; ++index )
+            {
+                listNode.push_back( pPool->allocate() );
+            }
         }
 
         atomic<bool>   bGo{ false };
@@ -272,7 +286,10 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
         }
         if ( bNoneLeft )
             sw_delete( pDetached ); // 뗄 때 이미 모두 돌아왔다
+        mismatchedRoundCount += pMemory->getStats( MemoryTag::Task )._currentAllocationCount != before ? 1 : 0;
     }
+    pMemory->setTrackingEnabled( bWasTracking );
+    SW_EXPECT_EQUAL( 0, mismatchedRoundCount );
 }
 
 /**

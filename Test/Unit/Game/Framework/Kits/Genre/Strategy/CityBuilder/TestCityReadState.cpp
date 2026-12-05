@@ -511,9 +511,10 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesCityValuesOutOfRange )
 /** @brief [CityCatalogTest] 규칙(`<Rules>`) 없는 도시 카탈로그는 로드가 실패한다 — 도시가 C++ 기본값으로 열리지 않는다(감사 K-4) */
 SW_TEST_CASE( CityCatalogTest, CatalogWithoutRulesIsRefused )
 {
+    // 땅 · 집 단계는 적어서 빠진 것은 규칙 하나뿐이다(땅이 없으면 CityCatalog.TerrainCount 도 함께 난다)
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     sw::CityCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CityCatalog roadCost="1"><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CityCatalog roadCost="1"><Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
 }
 
 namespace

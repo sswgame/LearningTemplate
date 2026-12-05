@@ -105,10 +105,10 @@ namespace sw
     {
         /** @brief 쿠킹한 셰이더 산출물의 접미사입니다(백엔드 바이너리 셋, 리플렉션 매니페스트). 쿠킹 스테이징에만 있다 — 소스 트리에 있으면 낡은 잔재라 팩에 넣지 않는다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
-            {              ".dxil", AssetSuffixRole::Cooked},
-            {              ".dxbc", AssetSuffixRole::Cooked},
-            {               ".spv", AssetSuffixRole::Cooked},
-            {"reflection.manifest", AssetSuffixRole::Cooked},
+            {    ".dxil", AssetSuffixRole::Cooked},
+            {    ".dxbc", AssetSuffixRole::Cooked},
+            {     ".spv", AssetSuffixRole::Cooked},
+            {".manifest", AssetSuffixRole::Cooked}, // 파일은 `reflection.manifest` 하나다. 표는 점으로 시작하는 접미사만 받는다
         };
 
         /** @brief 셰이더 바이너리 에셋 종류입니다(등록은 `ShaderCooker.cpp` 의 `SW_ASSET_TYPE`). 전용 서버 패키지가 빼는 묶음 `ShaderBinary` 다. */

@@ -1626,7 +1626,7 @@ SW_TEST_CASE( SRPGCatalogTest, AptitudeAndStats )
 }
 
 /**
- * @brief [SRPGCatalogTest] 깨진 원소는 넣지 않고 알린다: 값이 모자란 비용 · 적성, MAP 패턴 없음 · 깨짐, MAP 아닌 무기의 패턴, 깨진 개발 레벨, 모르는 무기 · 개발 대상 · 원소. MAP 병기는 반격하지 않는다
+ * @brief [SRPGCatalogTest] 깨진 원소가 하나라도 있으면 파일째 거절하고 모두 알린다: 값이 모자란 비용 · 적성, MAP 패턴 없음 · 깨짐, MAP 아닌 무기의 패턴, 깨진 개발 레벨, 모르는 무기 · 개발 대상 · 원소. MAP 병기는 반격하지 않는다
  */
 SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 {
@@ -1651,18 +1651,24 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Unit id="baddevelop" name="F" developsTo="badaptitude:0"/>
   <Mystery/>
 </SRPGCatalog>)";
-    sw::SRPGCatalog       catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "SRPGTest" ) ); // 틀린 원소만 빠지고 로드는 성공한다
-    SW_EXPECT_TRUE( catalog.findTerrain( "short" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findTerrain( "long" ) == nullptr );
+    constexpr const utf8* kCleanXML = R"(<SRPGCatalog>
+  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>
+  <Terrain id="fine" name="Fine" cost="1 - 2 0"/>
+  <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
+</SRPGCatalog>)";
+    sw::SRPGCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCleanXML, "SRPGTest" ) );
     SW_REQUIRE_TRUE( catalog.findTerrain( "fine" ) != nullptr );
     SW_EXPECT_EQUAL( -1, catalog.findTerrain( "fine" )->_arrMoveCost[1] );
     SW_EXPECT_EQUAL( 0, catalog.findTerrain( "fine" )->_arrMoveCost[3] );
-    SW_EXPECT_TRUE( catalog.findWeapon( "nopattern" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findWeapon( "badpattern" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findWeapon( "stray" ) == nullptr );
     SW_REQUIRE_TRUE( catalog.findWeapon( "good" ) != nullptr );
     SW_EXPECT_FALSE( catalog.findWeapon( "good" )->_bCounter ); // 적어도 MAP 병기는 반격하지 않는다
+
+    // 틀린 원소가 하나라도 있으면 파일째 로드 실패다. 카탈로그는 앞 내용 그대로이고 깨진 파일의 원소는 하나도 들어오지 않는다
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "SRPGTest" ) );
+    SW_EXPECT_TRUE( catalog.findTerrain( "fine" ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findTerrain( "short" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findWeapon( "nopattern" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findUnit( "badaptitude" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findUnit( "baddevelop" ) == nullptr );
 

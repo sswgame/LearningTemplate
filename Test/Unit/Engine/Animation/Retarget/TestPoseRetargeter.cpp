@@ -83,7 +83,7 @@ SW_TEST_CASE( PoseRetargeterTest, ChainOfOtherBoneCountPairsByChainLength )
 SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
 {
     shared_ptr<RetargetProfile> pProfile = make_shared<RetargetProfile>();
-    SW_REQUIRE_TRUE( pProfile->loadFromDetachedText( R"(<RetargetProfile translation="None"><root source="root" target="root" /><pelvis source="hips" target="hips" /></RetargetProfile>)",
+    SW_REQUIRE_TRUE( pProfile->loadFromDetachedText( R"(<RetargetProfile translation="None"><root source="root" target="root" /><pelvis source="hips" target="hips" /><chains /></RetargetProfile>)",
                                                      "nohips.retarget.xml" ) );
     GameObjectManager      manager;
     GameObject*            pSourceObject = manager.createGameObject( hashed_string( "Source" ) );
