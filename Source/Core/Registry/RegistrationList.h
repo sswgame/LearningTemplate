@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/SourceLocation.h"
@@ -444,7 +445,7 @@ namespace sw
                 {
                     if ( _listOwned[index].get() != static_cast<const void*>( pItem ) )
                         continue;
-                    _listOwned.erase( _listOwned.begin() + static_cast<ptrdiff_t>( index ) );
+                    VectorUtil::removeAt( _listOwned, index );
                     if ( _listOwned.empty() )
                         _listOwned.shrink_to_fit();
                     return;
@@ -494,9 +495,9 @@ namespace sw
             }
             const size_t index = *foundIndex;
             const string name  = _listName[index];
-            _listItem.erase( _listItem.begin() + static_cast<ptrdiff_t>( index ) );
-            _listName.erase( _listName.begin() + static_cast<ptrdiff_t>( index ) );
-            _listOrder.erase( _listOrder.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listItem, index );
+            VectorUtil::removeAt( _listName, index );
+            VectorUtil::removeAt( _listOrder, index );
             if ( name.empty() == false )
                 (void)_mapNameToItem.erase( name ); // 이름은 목록 안에서 하나라 이 줄이 그 항목이다
             restoreShadow( name );
@@ -705,15 +706,7 @@ namespace sw
         uint32 getRemovalGeneration() const { return _removalGeneration.load( std::memory_order_acquire ); }
 
     private:
-        [[nodiscard]] optional<size_t> findIndex( const T* pItem ) const
-        {
-            for ( size_t index = 0; index < _listItem.size(); ++index )
-            {
-                if ( _listItem[index] == pItem )
-                    return index;
-            }
-            return nullopt;
-        }
+        [[nodiscard]] optional<size_t> findIndex( const T* pItem ) const { return VectorUtil::findIndex( _listItem, pItem ); }
 
         /** @brief 같은 이름의 올라 있는 항목을 @p pItem 으로 바꿉니다(제자리). 바뀐 옛 항목은 그림자로 보관합니다(`RegistrationReloadScope`). */
         void replaceByName( T* pItem, string_view name, int32 order )
@@ -790,9 +783,9 @@ namespace sw
 
         void eraseShadow( size_t index )
         {
-            _listShadowItem.erase( _listShadowItem.begin() + static_cast<ptrdiff_t>( index ) );
-            _listShadowName.erase( _listShadowName.begin() + static_cast<ptrdiff_t>( index ) );
-            _listShadowOrder.erase( _listShadowOrder.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listShadowItem, index );
+            VectorUtil::removeAt( _listShadowName, index );
+            VectorUtil::removeAt( _listShadowOrder, index );
         }
 
         /** @brief (lhsOrder, lhsName) 가 (rhsOrder, rhsName) 보다 앞이면 true 입니다. */

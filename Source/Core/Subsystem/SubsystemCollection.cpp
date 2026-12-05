@@ -559,26 +559,14 @@ namespace sw
 
     void SubsystemCollection::unmountChildScope( string_view name )
     {
-        for ( size_t index = 0; index < _listMounted.size(); ++index )
-        {
-            if ( _listMounted[index]._name != name )
-                continue;
-            // 목록에서 먼저 빼고 지운다. 자식 서브시스템의 소멸자가 이 컬렉션을 조회해도 지워지는 자식의 칸을 돌려주지 않는다.
-            unique_ptr<SubsystemCollection> child = std::move( _listMounted[index]._scope );
-            _listMounted.erase( _listMounted.begin() + static_cast<ptrdiff_t>( index ) );
-            child.reset();
-            return;
-        }
+        // 목록에서 먼저 빼고, 꺼낸 임시 값은 이 줄 끝에서 지워진다. 자식 서브시스템의 소멸자가 이 컬렉션을 조회해도 지워지는 자식의 칸을 돌려주지 않는다.
+        (void)VectorUtil::extractBy<&MountedScope::_name>( _listMounted, name );
     }
 
     SubsystemCollection* SubsystemCollection::findChildScope( string_view name ) const
     {
-        for ( const MountedScope& mounted : _listMounted )
-        {
-            if ( mounted._name == name )
-                return mounted._scope.get();
-        }
-        return nullptr;
+        const MountedScope* pMounted = VectorUtil::findBy<&MountedScope::_name>( _listMounted, name );
+        return pMounted != nullptr ? pMounted->_scope.get() : nullptr;
     }
 
     void SubsystemCollection::collectBoundTypes( vector<uint64>& outListTypeHash ) const
@@ -596,7 +584,7 @@ namespace sw
         {
             if ( _listEntry[index]._typeHash == typeHash && _listEntry[index]._pOwner == nullptr )
             {
-                _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( _listEntry, index );
                 return;
             }
         }

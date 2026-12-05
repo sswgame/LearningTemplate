@@ -140,13 +140,8 @@ namespace sw
             vector<shared_ptr<Snapshot>> listPending;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                for ( size_t index = 0; index < _listEntry.size(); ++index )
-                {
-                    if ( _listEntry[index]._id != id )
-                        continue;
-                    _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index ) ); // 안쪽 구독의 소멸이 항목을 뺀다
-                    break;
-                }
+                if ( const optional<size_t> index = VectorUtil::findIndexBy<&Entry::_id>( _listEntry, id ) )
+                    VectorUtil::removeAt( _listEntry, *index ); // 안쪽 구독의 소멸이 항목을 뺀다
                 rebuildSnapshot();
                 if ( isInBroadcastOnThisThread() == false ) // 이 출처를 방송 중인 스레드는 자기를 기다리게 되므로 기다리지 않는다
                     listPending = _listRetired;

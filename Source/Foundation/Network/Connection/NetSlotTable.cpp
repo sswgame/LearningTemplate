@@ -2,6 +2,7 @@
 
 #include "Foundation/Network/Connection/NetSlotTable.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
@@ -41,9 +42,8 @@ namespace sw
     void NetSlotTable::open( int32 slotIndex, NetConnectionState state )
     {
         SW_ASSERT( ( state == NetConnectionState::Connecting || state == NetConnectionState::Connected ) && "NetSlotTable::open takes a live state" );
-        const auto freeIter = std::find( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex );
-        SW_ASSERT( freeIter != _listFreeSlot.end() && "NetSlotTable::open needs a free slot" );
-        _listFreeSlot.erase( freeIter );
+        const size_t removedFreeCount = VectorUtil::removeSingle( _listFreeSlot, slotIndex );
+        SW_ASSERT( removedFreeCount == 1 && "NetSlotTable::open needs a free slot" );
         _listSlot[static_cast<size_t>( slotIndex )]._state      = state;
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
         const auto liveIter                                     = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
@@ -55,7 +55,7 @@ namespace sw
     {
         const optional<size_t> livePosition = findLive( slotIndex );
         SW_ASSERT( livePosition.has_value() && "NetSlotTable::close takes a live slot" );
-        _listLiveSlot.erase( _listLiveSlot.begin() + static_cast<std::ptrdiff_t>( *livePosition ) );
+        VectorUtil::removeAt( _listLiveSlot, *livePosition );
         NetEndpointSlot& slot      = _listSlot[static_cast<size_t>( slotIndex )];
         const auto       tokenIter = _mapSlotByToken.find( static_cast<uint32>( slot.getConnectionToken() ) );
         if ( tokenIter != _mapSlotByToken.end() && tokenIter->second == slotIndex )

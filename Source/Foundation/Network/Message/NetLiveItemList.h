@@ -156,7 +156,7 @@ namespace sw
                 if ( isLive( _listItem[index - 1] ) )
                     continue;
                 sendEnd( _listItem[index - 1] );
-                _listItem.erase( _listItem.begin() + static_cast<std::ptrdiff_t>( index - 1 ) );
+                VectorUtil::removeAt( _listItem, index - 1 );
             }
             NetLateJoinSendCount count{};
             if ( _joining.empty() == false )

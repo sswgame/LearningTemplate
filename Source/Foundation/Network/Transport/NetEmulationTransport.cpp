@@ -351,7 +351,7 @@ namespace sw
         Incoming& due = _listIncoming[dueIndex];
         outFrom       = due._from;
         outBuffer.swap( due._buffer );
-        _listIncoming.erase( _listIncoming.begin() + static_cast<ptrdiff_t>( dueIndex ) );
+        VectorUtil::removeAt( _listIncoming, dueIndex );
         return true;
     }
 

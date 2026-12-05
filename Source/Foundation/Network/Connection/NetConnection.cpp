@@ -2,6 +2,7 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -470,11 +471,8 @@ namespace sw
 
     NetConnection::SequencedStream& NetConnection::getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 kind )
     {
-        for ( SequencedStream& stream : listStream )
-        {
-            if ( stream._kind == kind )
-                return stream;
-        }
+        if ( SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_kind>( listStream, kind ) )
+            return *pStream;
         return listStream.emplace_back( SequencedStream{ 0, kind } );
     }
 

@@ -3,6 +3,7 @@
 #include "Core/CommandLine/CommandLine.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
@@ -393,7 +394,7 @@ namespace sw
         // 등록된 변수(Engine 전역 변수 — registerToCommandLine 이 인자로 넣었다)는 표에서, 아직 없는 변수(모듈 것)는 보류표에서 찾는다.
         if ( name.empty() )
             return false;
-        if ( std::find( _listStageGlobal.begin(), _listStageGlobal.end(), name ) != _listStageGlobal.end() )
+        if ( VectorUtil::contains( _listStageGlobal, name ) )
             return true;
         return ContainerUtil::find( _mapPendingGlobal, name ) != _mapPendingGlobal.end() || isArgumentProvided( name );
     }

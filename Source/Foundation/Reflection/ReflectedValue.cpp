@@ -2,6 +2,7 @@
 
 #include "Foundation/Reflection/ReflectedValue.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SlotHandle.h"
@@ -722,21 +723,13 @@ namespace sw
         if ( typeName.empty() )
             return ReflectBuiltinIndex::kNone;
         const auto& listName = ReflectValueInternal::getNameTable();
-        for ( size_t index = 0; index < listName.size(); ++index )
-        {
-            if ( listName[index] == typeName )
-                return static_cast<ReflectBuiltinIndex>( index );
-        }
+        if ( const optional<ReflectBuiltinIndex> index = VectorUtil::findIndex<ReflectBuiltinIndex>( listName, typeName ) )
+            return *index;
         // 별칭(`int` · `sw::string` …)은 레지스트리의 정규 이름으로 다시 찾는다.
         const hashed_string canonical = TypeRegistry::getBound().canonicalTypeName( typeName );
         if ( canonical == typeName )
             return ReflectBuiltinIndex::kNone;
-        for ( size_t index = 0; index < listName.size(); ++index )
-        {
-            if ( listName[index] == canonical )
-                return static_cast<ReflectBuiltinIndex>( index );
-        }
-        return ReflectBuiltinIndex::kNone;
+        return VectorUtil::findIndex<ReflectBuiltinIndex>( listName, canonical ).value_or( ReflectBuiltinIndex::kNone );
     }
 
     bool ReflectBuiltinInfo::convertToBuiltin( const ReflectedValue& in, const ReflectBuiltinIndex builtinIndex, TaskValue& outValue )
