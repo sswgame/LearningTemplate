@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
@@ -11,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 using namespace sw;
 
@@ -95,10 +97,21 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesKeyAndDropsOverflowSafely
 {
     CrashContextTable store;
 
+    const auto readFirstValue = [&store]()
+    {
+        string firstValue;
+        store.forEach( [&firstValue]( const CrashContextTable::Entry& entry )
+        {
+            if ( firstValue.empty() )
+                firstValue = string( entry._value.view() );
+        } );
+        return firstValue;
+    };
+
     store.set( "RHI", "Vulkan" );
     store.set( "RHI", "DX11" );
-    SW_EXPECT_EQUAL( 1u, store._entryCount );
-    SW_EXPECT_TRUE( store._arrEntry[0]._value.view() == string_view( "DX11" ) );
+    SW_EXPECT_EQUAL( 1u, store.getEntryCount() );
+    SW_EXPECT_EQUAL( string( "DX11" ), readFirstValue() );
 
     // 정원을 넘겨 본다. 개수는 정원에서 멈추고 첫 항목은 그대로여야 한다.
     for ( uint32 index = 0; index < CrashContextTable::kMaxEntry + 8; ++index )
@@ -107,13 +120,49 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreOverwritesKeyAndDropsOverflowSafely
         textBuilder.appendFormat( "Key%#", index );
         store.set( string( textBuilder.view() ), "value" );
     }
-    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, store._entryCount );
-    SW_EXPECT_TRUE( store._arrEntry[0]._value.view() == string_view( "DX11" ) );
+    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, store.getEntryCount() );
+    SW_EXPECT_EQUAL( string( "DX11" ), readFirstValue() );
 
     // 빈 키는 아무 일도 하지 않는다.
-    const uint32 previousCount = store._entryCount;
+    const uint32 previousCount = store.getEntryCount();
     store.set( "", "ignored" );
-    SW_EXPECT_EQUAL( previousCount, store._entryCount );
+    SW_EXPECT_EQUAL( previousCount, store.getEntryCount() );
+}
+
+/**
+ * @brief 두 스레드가 동시에 키를 넣어도 칸이 겹치거나 빠지지 않고, 그동안 읽은 항목은 늘 온전한 한 쌍이다
+ * @details 엔진 · 게임은 아무 스레드에서나 문맥을 적는다(렌더 · 씬 · 어댑터 정보). 잠금 없는 개수 · 복사면 같은 칸을 둘이 덮어 키가 사라지거나 키와 값이 섞인다.
+ */
+SW_TEST_CASE_F( CrashReportTest, ContextStoreKeepsEveryKeyWhenTwoThreadsWrite )
+{
+    CrashContextTable store;
+    constexpr uint32  kKeysPerThread = CrashContextTable::kMaxEntry / 2;
+    constexpr uint32  kRoundCount    = 2000;
+    const auto        writeKeys      = [&store]( const utf8* pPrefix )
+    {
+        for ( uint32 round = 0; round < kRoundCount; ++round )
+        {
+            StringBuilder<constant::buffer::kMax256> key;
+            key.appendFormat( "%#%#", pPrefix, round % kKeysPerThread );
+            store.set( key.view(), key.view() ); // 값을 키와 같게 둬 섞인 쌍을 알아본다
+        }
+    };
+
+    uint32 mixedPairCount = 0;
+    thread writer( ThreadTestAccess::getKey(), [&writeKeys]() { writeKeys( "A" ); } );
+    writeKeys( "B" );
+    writer.join();
+
+    uint32 visitedCount = 0;
+    store.forEach( [&]( const CrashContextTable::Entry& entry )
+    {
+        ++visitedCount;
+        if ( entry._key.view() != entry._value.view() )
+            ++mixedPairCount;
+    } );
+    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, store.getEntryCount() );
+    SW_EXPECT_EQUAL( CrashContextTable::kMaxEntry, visitedCount );
+    SW_EXPECT_EQUAL( 0u, mixedPairCount );
 }
 
 /**

@@ -341,7 +341,8 @@ namespace sw
         /**
          * @brief enum 변수의 문자열 값(열거자 이름)을 정수로 바꾸는 파서를 등록합니다. 빈 델리게이트를 주면 해제합니다.
          * @details Core 는 리플렉션을 모르므로 enum 테이블을 가진 쪽(Engine 의 `engine::registerGlobalVariableEnumNames`)이 등록한다. 등록하기 전에는 enum
-         *          변수가 숫자만 받는다. 이 매니저의 변수에만 닿고(변수가 `_pEnumTextParser` 로 가리킨다), 기동과 종료 단계에서만 바꾼다.
+         *          변수가 숫자만 받는다. 이 매니저의 변수에만 닿고(변수가 `_pEnumTextParser` 로 잠금 없이 읽는다), 그래서 다른 스레드가 값을 쓰지 않는
+         *          기동과 종료 단계에서만 바꾼다.
          */
         void setEnumTextParser( const GlobalVariableEnumTextParser& parser );
 
@@ -360,7 +361,11 @@ namespace sw
          */
         void registerPendingVariables( const struct GlobalVariableRegistrar* pHead );
 
-        /** @brief 특정 모듈 이름으로 등록된 변수들을 해제합니다. */
+        /**
+         * @brief 특정 모듈 이름으로 등록된 변수들을 해제합니다.
+         * @details 방송(`updateFromCommandLine` · `resetAllToDefault`) 중에 부르면 단언한다. 방송은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부르므로,
+         *          그 사이에 지우면 해제된 칸을 쓴다. 모듈 내리기는 방송과 같은 스레드에서, 방송이 끝난 뒤에 한다.
+         */
         void unregisterVariablesByModule( string_view moduleName );
 
         /** @brief 문자열을 파싱해 변수 값을 설정합니다. */
@@ -429,9 +434,14 @@ namespace sw
          */
         class CommandLine* _pCommandLine{ nullptr };
         /** @brief 명령줄에서 글로 받아 파서를 기다리는 enum 변수 값입니다(이름 → 글). `applyPendingEnumText` 가 비웁니다. */
-        unordered_map<string, string> _mapPendingEnumText;
-        /** @brief enum 변수의 글 값 파서입니다(`setEnumTextParser`). 등록한 enum 변수가 이 주소를 가리키므로 매니저는 옮겨지지 않습니다(복사 금지). */
-        GlobalVariableEnumTextParser _enumTextParser SW_GUARDED_BY( _mutex );
+        unordered_map<string, string> _mapPendingEnumText SW_GUARDED_BY( _mutex );
+        /**
+         * @brief enum 변수의 글 값 파서입니다(`setEnumTextParser`). 등록한 enum 변수가 이 주소를 가리키므로 매니저는 옮겨지지 않습니다(복사 금지).
+         * @details 잠금으로 지키지 않는다. 변수가 포인터(`_pEnumTextParser`)로 잠금 없이 읽으므로, 바꾸는 일은 다른 스레드가 값을 쓰지 않는 기동 · 종료 단계로 한정한다.
+         */
+        GlobalVariableEnumTextParser _enumTextParser;
+        /** @brief 잠금을 놓고 변수 정보 포인터를 쓰는 방송(`updateFromCommandLine` · `resetAllToDefault`) 수입니다. 0 이 아닐 때 등록 해제는 단언한다. */
+        atomic<uint32> _broadcastCount{ 0 };
 
         SW_SUBSYSTEM_SLOT( GlobalVariableManager, Required );
     };

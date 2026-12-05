@@ -119,9 +119,9 @@ namespace sw
         void recordProgress() { _reportProgress.fetch_add( 1 ); }
 
         /** @brief 덤프 · 리포트를 쓸 폴더를 정합니다. 엔진은 로그 폴더를 준다 — 사용자가 폴더 하나만 보내면 되도록. */
-        void setReportFolder( string_view folderPath ) { _reportFolder = folderPath; }
-        /** @brief 덤프 · 리포트를 쓸 폴더입니다(정하지 않았으면 빈 글 — 작업 폴더에 쓴다). */
-        AbsolutePath getReportFolder() const { return AbsolutePath::tryMake( _reportFolder.c_str() ).value_or( AbsolutePath{} ); }
+        void setReportFolder( string_view folderPath );
+        /** @brief 덤프 · 리포트를 쓸 폴더입니다(정하지 않았으면 빈 경로이고, 그때 크래시 경로는 작업 폴더에 쓴다). */
+        AbsolutePath getReportFolder() const;
         /**
          * @brief 크래시 보고가 진척 없이 버틸 수 있는 시간(초)입니다. 그동안 한 걸음도 나아가지 않으면 보고를 버리고 곧장 끝냅니다. 0 이면 기본값(20 초).
          * @details 보고는 죽어 가는 프로세스 안에서 돈다. 크래시가 남긴 락(힙 손상으로 abort 한 malloc 의 락 · 막힌 stdio · 로더)을
@@ -174,18 +174,21 @@ namespace sw
          */
         static atomic<uint64> _s_reportingThreadID;
 
-        fixed_string<constant::buffer::kMax1024>       _reportFolder;
-        CrashContextTable                              _contextStore;
-        CrashBreadcrumbRing                            _breadcrumbRing;
-        atomic<uint32>                                 _reportDeadlineSeconds;
-        atomic<uint32>                                 _reportProgress;
-        atomic<CrashExtraTextWriter>                   _pExtraTextWriter;
-        atomic<void*>                                  _pExtraTextUser;
-        atomic<uint64>                                 _extraTextWriterID;  ///< 지금 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
-        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _extraTextWriterIDs; ///< 글 쓰기 함수의 구독 번호 공간(잠금 없이 아무 스레드에서나 건다)
-        SubscriptionList<>                             _extraTextSubscriptions;
-        CrashHandler*                                  _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
-        uint8                                          _bInstalled : 1;
+        using ReportFolderText = fixed_string<constant::buffer::kMax1024>;
+        /** @brief 보고 폴더입니다. 아무 스레드가 정하고 크래시 경로가 잠그지 않고 읽어 seqlock 칸이다. 쓰기는 `_reportFolderWriterLock` 으로 한 줄로 세운다. */
+        SeqlockCell<ReportFolderText, SeqlockWriters::Multiple> _reportFolder;
+        SpinLock                                                _reportFolderWriterLock;
+        CrashContextTable                                       _contextStore;
+        CrashBreadcrumbRing                                     _breadcrumbRing;
+        atomic<uint32>                                          _reportDeadlineSeconds;
+        atomic<uint32>                                          _reportProgress;
+        atomic<CrashExtraTextWriter>                            _pExtraTextWriter;
+        atomic<void*>                                           _pExtraTextUser;
+        atomic<uint64>                                          _extraTextWriterID;  ///< 지금 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic>          _extraTextWriterIDs; ///< 글 쓰기 함수의 구독 번호 공간(잠금 없이 아무 스레드에서나 건다)
+        SubscriptionList<>                                      _extraTextSubscriptions;
+        CrashHandler*                                           _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
+        uint8                                                   _bInstalled : 1;
 
         SW_SUBSYSTEM_SLOT( CrashHandler, Required );
     };

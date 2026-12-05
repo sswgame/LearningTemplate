@@ -42,22 +42,28 @@ namespace sw
     {
         if ( key.empty() )
             return;
+        Entry entry;
+        entry._key   = key;
+        entry._value = value;
 
-        for ( uint32 entryIndex = 0; entryIndex < _entryCount; ++entryIndex )
+        ScopedLock<SpinLock> lock{ _writerLock };
+        const uint32         entryCount = _entryCount.load( std::memory_order_relaxed );
+        uint32               entryIndex = 0;
+        while ( entryIndex < entryCount && _arrKey[entryIndex] != entry._key )
         {
-            if ( _arrEntry[entryIndex]._key.view() == key )
-            {
-                _arrEntry[entryIndex]._value = value;
-                return;
-            }
+            ++entryIndex;
         }
         // 공간이 없으면 조용히 버린다. 크래시 진단을 돕자고 넣은 것이 실패를 키우면 안 된다.
-        if ( _entryCount >= kMaxEntry )
+        if ( entryIndex >= kMaxEntry )
             return;
-
-        _arrEntry[_entryCount]._key   = key;
-        _arrEntry[_entryCount]._value = value;
-        ++_entryCount;
+        // 쓰기는 잠금 안에서 하나뿐이라 칸 쓰기가 다른 쓰기와 겹칠 일이 없다.
+        const bool bWritten = _arrCell[entryIndex].tryWriteWithoutWaiting( entry );
+        SW_ASSERT( bWritten );
+        if ( entryIndex == entryCount )
+        {
+            _arrKey[entryIndex] = entry._key;
+            _entryCount.store( entryCount + 1, std::memory_order_release );
+        }
     }
 
     void CrashBreadcrumbRing::add( string_view text )
@@ -223,6 +229,23 @@ namespace sw
         writeContextFile( pReason, nullptr, processID, 0 );
     }
 
+    void CrashHandler::setReportFolder( string_view folderPath )
+    {
+        const ReportFolderText folder{ folderPath };
+        ScopedLock<SpinLock>   lock{ _reportFolderWriterLock };
+        // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
+        const bool bWritten = _reportFolder.tryWriteWithoutWaiting( folder );
+        SW_ASSERT( bWritten );
+    }
+
+    AbsolutePath CrashHandler::getReportFolder() const
+    {
+        ReportFolderText folder;
+        if ( _reportFolder.tryRead( folder ) == false )
+            return AbsolutePath{};
+        return AbsolutePath::tryMake( folder.c_str() ).value_or( AbsolutePath{} );
+    }
+
     void CrashHandler::setReportDeadline( uint32 seconds )
     {
         _reportDeadlineSeconds.store( ( seconds != 0 ) ? seconds : kDefaultReportDeadlineSeconds );
@@ -232,8 +255,10 @@ namespace sw
     {
         if ( pOutPath == nullptr || outSize == 0 )
             return;
-        const utf8* pFolder = _reportFolder.c_str();
-        const utf8* pPrefix = ( pFolder[0] != '\0' ) ? pFolder : ".";
+        // 정하는 중이라 못 읽었으면 작업 폴더에 쓴다.
+        ReportFolderText folder;
+        const bool       bRead   = _reportFolder.tryRead( folder );
+        const utf8*      pPrefix = ( bRead && folder.empty() == false ) ? folder.c_str() : ".";
         formatstring( pOutPath, outSize, "%#/crash_%#.%#", pPrefix, Process::getSessionID(), ( pExtension != nullptr ) ? pExtension : "txt" );
     }
 
@@ -253,12 +278,11 @@ namespace sw
         appendCrashLine( arrReport, constant::buffer::kMax8192, length, "processId : %#\n", processID );
         appendCrashLine( arrReport, constant::buffer::kMax8192, length, "threadId  : %#\n", threadID );
 
-        for ( uint32 entryIndex = 0; entryIndex < _contextStore._entryCount; ++entryIndex )
+        _contextStore.forEach( [&]( const CrashContextTable::Entry& entry )
         {
             // 키 폭을 맞춘다. 위의 고정 항목과 세로줄이 맞아야 읽기 쉽다.
-            appendCrashLine( arrReport, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( _contextStore._arrEntry[entryIndex]._key.c_str(), Format().width( 9 ).leftAlign() ),
-                             _contextStore._arrEntry[entryIndex]._value.c_str() );
-        }
+            appendCrashLine( arrReport, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._key.c_str(), Format().width( 9 ).leftAlign() ), entry._value.c_str() );
+        } );
 
         // 소유자가 건 글(서버의 최근 틱 이력 등)을 같은 파일 끝에 싣는다 — 새 파일을 쓰지 않는다.
         const CrashExtraTextWriter pExtraWriter = _pExtraTextWriter.load();

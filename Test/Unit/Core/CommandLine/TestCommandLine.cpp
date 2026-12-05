@@ -59,6 +59,35 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
 }
 
 /**
+ * @brief 좁은 정수 형식으로 읽을 때 범위 밖 값은 거절한다
+ * @details 잘라 넣으면 300 이 uint8 에서 44 가 되고 읽는 쪽은 성공으로 본다. 음수는 부호 없는 형식에 들지 않는다.
+ */
+SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
+{
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    utf8* argv[] = {
+        const_cast<utf8*>( "TestApp.exe" ),
+        const_cast<utf8*>( "W=300" ),
+        const_cast<utf8*>( "H=-1" ),
+    };
+    commandManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
+
+    uint8 narrowWidth{ 7 };
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, narrowWidth ) );
+    SW_EXPECT_EQUAL( uint8{ 7 }, narrowWidth );
+    uint16 width{ 0 };
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
+    SW_EXPECT_EQUAL( uint16{ 300 }, width );
+
+    uint32 unsignedHeight{ 7 };
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, unsignedHeight ) );
+    int16 height{ 0 };
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
+    SW_EXPECT_EQUAL( int16{ -1 }, height );
+}
+
+/**
  * @brief 열거자 이름은 명령줄 키가 아니다 — 인자마다 철자는 표에 적은 하나다
  * @details 열거자 이름까지 키로 받으면 같은 인자에 철자가 둘씩 생긴다(`-WIDTH` · `-W`, `-LANGUAGE` · `-lang`). 문서 · 스크립트가
  *          서로 다른 철자를 쓰기 시작하면 어느 쪽이 원본인지 알 수 없다.
