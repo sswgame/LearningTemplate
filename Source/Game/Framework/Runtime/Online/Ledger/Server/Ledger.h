@@ -153,6 +153,11 @@ namespace sw
          */
         static void requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction );
         /**
+         * @brief 계정 @p accountID 가 탈퇴를 마쳤는지(묘비가 섰는지) 읽습니다. 묘비는 지우지 않으므로 다른 키트도 지운 계정을 이 판정으로 가린다.
+         * @details 유예 중인 탈퇴 예약은 묘비가 없어 거짓이다. 취소할 수 있기 때문이다.
+         */
+        [[nodiscard]] static ServiceStoreResult readAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted );
+        /**
          * @brief 소각 대기의 계정을 @p maxCount 개까지 골라 남은 잔액을 모두 소각합니다. 다 소각한 계정은 대기에서 뺍니다.
          * @details 분개 하나에 자산 `kMaxPostingCount` 개씩, 분개 키는 `acct.<16 진>/delete.<첫 자산>` 이다. 인스턴스 아이템은 상태 레코드(`item_state`)도 지운다.
          *          커밋이 지면 다음 회차가 다시 읽어 남은 것만 소각하므로 두 번 소각하지 않는다.

@@ -583,6 +583,14 @@ namespace sw
         inoutTransaction.requireVersion( getTombstoneTable(), LedgerHolder::makeAccount( accountID ).makeKey(), ServiceRecord::kAbsentVersion );
     }
 
+    ServiceStoreResult Ledger::readAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted )
+    {
+        ServiceRecord            record;
+        const ServiceStoreResult read = connection.readRecord( getTombstoneTable(), LedgerHolder::makeAccount( accountID ).makeKey(), record );
+        outbDeleted                   = read == ServiceStoreResult::Ok;
+        return read == ServiceStoreResult::NotFound ? ServiceStoreResult::Ok : read;
+    }
+
     ServiceStoreResult Ledger::burnDeletedAccounts( IServiceStoreConnection& connection, int64 timeMs, int32 maxCount, int32& outBurnedCount )
     {
         outBurnedCount = 0;

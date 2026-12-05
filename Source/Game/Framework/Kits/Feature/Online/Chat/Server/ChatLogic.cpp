@@ -10,17 +10,40 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <algorithm>
 #include <limits>
+
+namespace sw
+{
+    /** @brief 탈퇴 계정 귓속말 소급 정리의 진행(`chat_whisper_sweep`, 한 줄)입니다. 끝 표지가 서면 정리는 다시 훑지 않는다. */
+    REFLECT()
+    struct ChatWhisperSweepRecord
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = 256 )
+        string _cursor{}; ///< 다음 호출이 이어서 읽을 위치(앞 채널의 마지막 기록 키 뒤)
+        PROPERTY()
+        int64 _erasedTotal{ 0 };
+        PROPERTY()
+        bool _bDone{ false };
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+} // namespace sw
 
 namespace sw
 {
@@ -93,37 +116,93 @@ namespace sw
 
             static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatMethod::Whisper::kID : ChatMethod::Send::kID; }
 
+            static constexpr const utf8* kWhisperSweepJobID          = "chat.whisper_sweep";
+            static constexpr const utf8* kWhisperSweepProgressKey    = "progress";
+            static constexpr int32       kWhisperSweepChannelsPerRun = 256;                                                             ///< 저장소 일 하나가 훑는 채널 상한. 남으면 다음 틱에 다시 맡겨 기록 쓰기 · 제재 읽기가 사이에 낀다
+            static constexpr Duration    kWhisperSweepInterval       = Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ); ///< 저장소 문제로 멈추면 다음 회차가 잇는다
+
+            static const ServiceRecordTable<ChatWhisperSweepRecord>& getWhisperSweepTable()
+            {
+                static const ServiceRecordTable<ChatWhisperSweepRecord> s_table{ "chat_whisper_sweep" };
+                return s_table;
+            }
+
+            /**
+             * @brief @p inoutCursor 뒤의 첫 귓속말 채널을 읽고 커서를 그 채널의 마지막 기록 키 뒤로 옮깁니다. 채널마다 기록 하나만 읽는다.
+             * @details 더 없으면 @p outbEnd 가 참이다. 기록 키 모양이 아닌 줄은 @p outChannelID 를 비워 돌려주고 그 줄 뒤로만 옮긴다.
+             */
+            [[nodiscard]] static ServiceStoreResult readNextWhisperChannel( IServiceStoreConnection& connection, string& inoutCursor, string& outChannelID, AccountID& outLow, AccountID& outHigh,
+                                                                            bool& outbEnd )
+            {
+                outChannelID.clear();
+                vector<ServiceRecord>    listFirst;
+                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), ChatChannelID::makeWhisperPrefix(), inoutCursor, 1, SortOrder::Ascending, listFirst )._result;
+                outbEnd                         = listed == ServiceStoreResult::Ok && listFirst.empty();
+                if ( listed != ServiceStoreResult::Ok || outbEnd )
+                    return listed;
+                ChatHistoryKeyParts parts;
+                if ( parts.tryParse( listFirst[0]._key ) == false || ChatChannelID::tryParseWhisper( parts._channelID, outLow, outHigh ) == false )
+                {
+                    inoutCursor = listFirst[0]._key;
+                    return ServiceStoreResult::Ok;
+                }
+                outChannelID = string( parts._channelID );
+                inoutCursor  = ChatHistoryKey{ parts._channelID, UnixMilliseconds{ std::numeric_limits<int64>::max() }, std::numeric_limits<uint64>::max(), std::numeric_limits<uint64>::max() }.str();
+                return ServiceStoreResult::Ok;
+            }
+
             /**
              * @brief @p accountID 가 참여자인 귓속말 채널을 모두 찾습니다. 보낸 사람 색인과 달리 받기만 한 채널과 색인보다 먼저 쓴 기록의 채널도 찾는다.
-             * @details 채널마다 첫 기록 하나만 읽고 그 채널의 마지막 키 뒤로 건너뛴다. 채널 id 는 작은 계정이 앞이라 작은 계정이 @p accountID 보다 크면 더 볼 채널이 없다.
+             * @details 채널 id 는 작은 계정이 앞이라 작은 계정이 @p accountID 보다 크면 더 볼 채널이 없다.
              */
             [[nodiscard]] static ServiceStoreResult findWhisperChannels( IServiceStoreConnection& connection, AccountID accountID, vector<string>& outListChannel )
             {
-                const string whisperPrefix = ChatChannelID::makeWhisperPrefix();
-                string       cursor;
+                string cursor;
                 while ( true )
                 {
-                    vector<ServiceRecord>    listFirst;
-                    const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), whisperPrefix, cursor, 1, SortOrder::Ascending, listFirst )._result;
-                    if ( listed != ServiceStoreResult::Ok )
-                        return listed;
-                    if ( listFirst.empty() )
-                        return ServiceStoreResult::Ok;
-                    ChatHistoryKeyParts parts;
-                    AccountID           low  = kInvalidAccountID;
-                    AccountID           high = kInvalidAccountID;
-                    if ( parts.tryParse( listFirst[0]._key ) == false || ChatChannelID::tryParseWhisper( parts._channelID, low, high ) == false )
-                    {
-                        cursor = listFirst[0]._key; // 기록 키 모양이 아닌 줄은 건너뛴다
+                    string                   channelID;
+                    AccountID                low  = kInvalidAccountID;
+                    AccountID                high = kInvalidAccountID;
+                    bool                     bEnd = false;
+                    const ServiceStoreResult read = readNextWhisperChannel( connection, cursor, channelID, low, high, bEnd );
+                    if ( read != ServiceStoreResult::Ok || bEnd )
+                        return read;
+                    if ( channelID.empty() )
                         continue;
-                    }
                     if ( low > accountID )
                         return ServiceStoreResult::Ok;
                     if ( low == accountID || high == accountID )
-                        outListChannel.push_back( string( parts._channelID ) );
-                    cursor = ChatHistoryKey{ parts._channelID, UnixMilliseconds{ std::numeric_limits<int64>::max() }, std::numeric_limits<uint64>::max(), std::numeric_limits<uint64>::max() }.str();
+                        outListChannel.push_back( std::move( channelID ) );
                 }
             }
+
+            /** @brief 귓속말 채널 하나의 기록을 상대가 보낸 것까지 지웁니다. 그 채널의 TTL 색인 줄은 대상이 비어 TTL 쓸기가 지운다. */
+            [[nodiscard]] static ServiceStoreResult eraseWhisperChannel( IServiceStoreConnection& connection, string_view channelID )
+            {
+                return ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), ChatHistoryKey::makePrefix( channelID ) );
+            }
+
+            /** @brief 계정이 탈퇴를 마쳤는지 원장 묘비로 읽습니다. 한 호출 안에서 같은 계정은 @p inoutMapDeleted 로 한 번만 읽는다(채널이 작은 계정 순이다). */
+            [[nodiscard]] static ServiceStoreResult readAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, unordered_map<AccountID, bool>& inoutMapDeleted, bool& outbDeleted )
+            {
+                const auto deletedIt = inoutMapDeleted.find( accountID );
+                if ( deletedIt != inoutMapDeleted.end() )
+                {
+                    outbDeleted = deletedIt->second;
+                    return ServiceStoreResult::Ok;
+                }
+                const ServiceStoreResult read = Ledger::readAccountDeleted( connection, accountID, outbDeleted );
+                if ( read == ServiceStoreResult::Ok )
+                    inoutMapDeleted[accountID] = outbDeleted;
+                return read;
+            }
+        };
+
+        /** @brief 소급 정리 저장소 일이 완료로 넘기는 값입니다. */
+        struct ChatWhisperSweepRun
+        {
+            ChatWhisperSweepReport _report{};
+            ServiceStoreResult     _result{ ServiceStoreResult::Unavailable };
         };
 
         /** @brief 제재 상태 읽기가 완료로 넘기는 값입니다. */
@@ -308,7 +387,9 @@ namespace sw
         , _store{}
         , _uniqueIndexedGroupKeys{}
         , _indexedDayEnd{}
+        , _whisperSweepJob{}
         , _bHistoryWriting{ SW_FALSE }
+        , _bWhisperSweepDone{ SW_FALSE }
     {
     }
 
@@ -361,6 +442,19 @@ namespace sw
             _busTopicBuffer.push( ChatBusTopicChange{ _serverTopic, SW_TRUE } );                                          // 다른 서버가 보낸 귓속말을 받는다
             _busTopicBuffer.push( ChatBusTopicChange{ string( ServiceSanctionBus::kChangedTopic.getName() ), SW_TRUE } ); // GM 이 제재를 바꿨을 때 받는다. 자기 서버가 낸 것도 포함한다
             _busTopicBuffer.push( ChatBusTopicChange{ string( ChatBus::kMemberRemovalTopic.getName() ), SW_TRUE } );      // 다른 서버가 그룹 채널에서 뺀 계정을 이 서버의 멤버에서도 뺀다
+        }
+        if ( dependencies._pScheduler != nullptr )
+        {
+            // 소급 정리는 회차를 차지한 서버 하나가 돈다. 서버마다 돌리면 같은 채널을 겹쳐 훑고 진행 레코드 쓰기가 서로 Conflict 로 진다
+            ScheduleDef schedule;
+            schedule._jobID    = ChatLogicInternal::kWhisperSweepJobID;
+            schedule._kind     = ScheduleKind::Interval;
+            schedule._interval = ChatLogicInternal::kWhisperSweepInterval;
+            if ( dependencies._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &ChatLogic::onWhisperSweepRun, this ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "ChatLogic.WhisperSweepJobNotScheduled", "ChatLogic: the whisper sweep job of deleted accounts could not be scheduled" );
+                return false;
+            }
         }
         return true;
     }
@@ -792,6 +886,8 @@ namespace sw
 
     void ChatLogic::update( UnixMilliseconds now )
     {
+        if ( _store.hasStore() && _whisperSweepJob.tryStart( now ) )
+            startWhisperSweep();
         const bool bNothingToFlush = _store.hasStore() == false || _bHistoryWriting == SW_TRUE || _listHistoryQueue.empty();
         if ( bNothingToFlush )
             return;
@@ -898,17 +994,117 @@ namespace sw
                 return committed;
         }
         vector<string>           listWhisperChannel;
-        const ServiceStoreResult found = ChatLogicInternal::findWhisperChannels( connection, accountID, listWhisperChannel );
+        const ServiceStoreResult found = Internal::findWhisperChannels( connection, accountID, listWhisperChannel );
         if ( found != ServiceStoreResult::Ok )
             return found;
-        // 상대가 보낸 기록까지 채널째 지운다. 그 채널의 TTL 색인 줄은 대상이 비어 TTL 쓸기가 지운다
         for ( const string& channelID : listWhisperChannel )
         {
-            const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), ChatHistoryKey::makePrefix( channelID ) );
+            const ServiceStoreResult erased = Internal::eraseWhisperChannel( connection, channelID );
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }
         return ServiceStoreResult::Ok;
+    }
+
+    ServiceStoreResult ChatLogic::sweepDeletedAccountWhisperChannels( IServiceStoreConnection& connection, int32 maxChannelCount, ChatWhisperSweepReport& outReport )
+    {
+        using Internal = ChatLogicInternal;
+        outReport      = ChatWhisperSweepReport{};
+        ChatWhisperSweepRecord   progress;
+        uint64                   progressVersion = ServiceRecord::kAbsentVersion;
+        const ServiceStoreResult read            = Internal::getWhisperSweepTable().read( connection, Internal::kWhisperSweepProgressKey, progress, &progressVersion );
+        if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound && read != ServiceStoreResult::Corrupt )
+            return read;
+        if ( read != ServiceStoreResult::Ok )
+            progress = ChatWhisperSweepRecord{}; // 깨진 진행(표가 오류 로그를 남겼다)은 처음부터 다시 훑는다. 지운 채널은 다시 봐도 비어 있다
+        outReport._erasedTotal = progress._erasedTotal;
+        if ( progress._bDone )
+        {
+            outReport._bDone = SW_TRUE;
+            return ServiceStoreResult::Ok;
+        }
+        // 지울 근거는 채널 id 의 참여자 칸과 원장 묘비 둘뿐이다. 묘비가 없는 계정(유예 중인 탈퇴 예약 포함)의 채널은 남긴다
+        unordered_map<AccountID, bool> mapDeleted;
+        for ( int32 visitedCount = 0; visitedCount < maxChannelCount; ++visitedCount )
+        {
+            string                   channelID;
+            AccountID                low    = kInvalidAccountID;
+            AccountID                high   = kInvalidAccountID;
+            bool                     bEnd   = false;
+            const ServiceStoreResult listed = Internal::readNextWhisperChannel( connection, progress._cursor, channelID, low, high, bEnd );
+            if ( listed != ServiceStoreResult::Ok )
+                return listed;
+            if ( bEnd )
+            {
+                progress._bDone = true;
+                break;
+            }
+            if ( channelID.empty() )
+                continue;
+            bool               bLowDeleted  = false;
+            bool               bHighDeleted = false;
+            ServiceStoreResult deletedRead  = Internal::readAccountDeleted( connection, low, mapDeleted, bLowDeleted );
+            if ( deletedRead == ServiceStoreResult::Ok && bLowDeleted == false )
+                deletedRead = Internal::readAccountDeleted( connection, high, mapDeleted, bHighDeleted );
+            if ( deletedRead != ServiceStoreResult::Ok )
+                return deletedRead;
+            if ( bLowDeleted == false && bHighDeleted == false )
+                continue;
+            const ServiceStoreResult erased = Internal::eraseWhisperChannel( connection, channelID );
+            if ( erased != ServiceStoreResult::Ok )
+                return erased;
+            ++outReport._erasedCount;
+        }
+        progress._erasedTotal += outReport._erasedCount;
+        ServiceTransaction transaction;
+        transaction.put( Internal::getWhisperSweepTable(), Internal::kWhisperSweepProgressKey, progress, progressVersion );
+        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+        if ( committed != ServiceStoreResult::Ok )
+            return committed;
+        outReport._erasedTotal = progress._erasedTotal;
+        outReport._bDone       = progress._bDone ? SW_TRUE : SW_FALSE;
+        outReport._bFinished   = outReport._bDone;
+        return ServiceStoreResult::Ok;
+    }
+
+    void ChatLogic::onWhisperSweepRun( const ScheduledRun& run )
+    {
+        if ( _bWhisperSweepDone == SW_TRUE )
+        {
+            _dependencies._pScheduler->completeRun( run, true );
+            return;
+        }
+        _whisperSweepJob.holdRun( run );
+    }
+
+    void ChatLogic::startWhisperSweep()
+    {
+        _store.submit( []( IServiceStoreConnection& connection )
+        {
+            ChatWhisperSweepRun run;
+            run._result = ChatLogic::sweepDeletedAccountWhisperChannels( connection, ChatLogicInternal::kWhisperSweepChannelsPerRun, run._report );
+            return run;
+        }, [this]( const ChatWhisperSweepRun& run, ServiceStoreCompletion completion )
+        { applyWhisperSweep( run._result, run._report, completion ); } );
+    }
+
+    void ChatLogic::applyWhisperSweep( ServiceStoreResult result, const ChatWhisperSweepReport& report, ServiceStoreCompletion completion )
+    {
+        _whisperSweepJob.finish();
+        if ( report._bFinished == SW_TRUE )
+            SW_LOG_INFO_ID( "ChatLogic.WhisperSweepFinished", "ChatLogic: the whisper history of deleted accounts was erased (%# channels)", report._erasedTotal );
+        if ( result == ServiceStoreResult::Ok && report._bDone == SW_FALSE )
+        {
+            _whisperSweepJob.request(); // 상한까지 훑었다. 같은 회차를 들고 다음 틱에 잇는다
+            return;
+        }
+        if ( report._bDone == SW_TRUE )
+            _bWhisperSweepDone = SW_TRUE;
+        if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 경고하지 않는다
+            SW_LOG_WARNING_ID( "ChatLogic.WhisperSweepStopped", "ChatLogic: the whisper sweep of deleted accounts stopped (store result %#) - the next scheduled run continues", static_cast<int32>( result ) );
+        ScheduledRun run;
+        if ( _whisperSweepJob.takeHeldRun( run ) && _dependencies._pScheduler != nullptr )
+            _dependencies._pScheduler->completeRun( run, result == ServiceStoreResult::Ok );
     }
 
     void ChatLogic::applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion )
@@ -1058,3 +1254,5 @@ namespace sw
         return s_table;
     }
 } // namespace sw
+
+#include "ChatLogic.cpp.gen.inl"
