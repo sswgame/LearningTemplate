@@ -309,19 +309,16 @@ namespace sw
             }
 
             /**
-             * @brief 3) 구조버퍼를 레이아웃이 미리 계산한 조회 키로 겁니다.
+             * @brief 3) 셰이더가 선언한 엔진 구조 버퍼를 레이아웃이 미리 계산한 레지스트리 키로 겁니다.
              * @details 구조버퍼(인스턴스 t4, 머티리얼 데이터 t5 …)는 리플렉션이 준 슬롯에 네 백엔드가 각자의 방식으로 건다. DX12 디스크립터 테이블,
              *          Vulkan 슬롯 세트, DX11 SRV 슬롯, GL SSBO. 드로우별로 바뀌는 데이터는 이 버퍼 안의 원소라 바인딩 자체는 패스 · 배치마다 한 번이다.
-             *          텍스처 선언은 건너뛴다. 네이티브는 번호가 CB 에 있고, 에뮬 셰이더의 텍스처 선언은 엔진 칸 · 머티리얼 칸뿐이라
-             *          레지스트리 열쇠와 맞는 이름이 없다(엔진 칸은 `FrameRecorder::bindEngineTextures`, 머티리얼 칸은 `bindMaterialTextures` 가 건다).
+             *          텍스처는 목록에 없다. 네이티브는 번호가 CB 에 있고, 에뮬 칸은 `FrameRecorder::bindEngineTextures` · `bindMaterialTextures` 가 건다.
              */
             static void bindRegisteredResources( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const FrameResourceRegistry& registry,
                                                  const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
             {
                 for ( const ShaderResourceBindOp& bind : layout.getResourceBindOps() )
                 {
-                    if ( bind._kind == ShaderBindingKind::Texture )
-                        continue;
                     const RegisteredBuffer* pBuffer = registry.findBuffer( bind._lookupKey );
                     if ( pBuffer != nullptr && pBuffer->_index != kInvalidDescriptorIndex )
                     {

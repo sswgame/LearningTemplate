@@ -7,7 +7,7 @@
 #include "Engine/Graphics/Material/MaterialPacking.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
-#include "Engine/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 
 namespace sw
@@ -28,7 +28,7 @@ namespace sw
             const ShaderBindingLayout* const pLayout = registered._pLayout;
             if ( pLayout == nullptr || _mapLayoutFallback.find( pLayout->getIdentity() ) != _mapLayoutFallback.end() )
                 continue;
-            const ShaderBindingSlot* pSlot = pLayout->find( passConstantNames().get( EngineStructuredBuffer::Materials ) );
+            const ShaderBindingSlot* pSlot = pLayout->find( EngineStructuredBuffer::Materials );
             if ( pSlot == nullptr )
                 continue; // 이 셰이더는 머티리얼 버퍼를 선언하지 않는다(풀스크린 등). 걸 것이 없다.
             if ( pSlot->_elementStride == 0 )
