@@ -52,13 +52,13 @@ namespace sw
     /**
      * @struct ShaderEngineCbMember
      * @brief 엔진 CB 멤버 하나를 채우는 데 필요한 정보입니다. 드로우 전에 미리 계산해 둡니다.
-     * @details 멤버 이름의 `hashed_string`(전역 intern 테이블 조회), `"Index"` 부분 문자열 찾기, canonical 이름 할당은
-     *          모두 레이아웃에만 달린 값이라 드로우마다 하지 않고 PSO 마다 한 번 계산합니다.
+     * @details 멤버 이름의 `hashed_string`(전역 intern 테이블 조회)과 bindless 번호 칸 대조(`shaderslot::tryParseBindlessIndexField`)는
+     *          레이아웃에만 달린 값이라 드로우마다 하지 않고 PSO 마다 한 번 계산합니다.
      */
     struct ShaderEngineCbMember
     {
         hashed_string _valueKey;     ///< PassConstantValues 조회 키(= 멤버 이름)
-        hashed_string _autoIndexKey; ///< 값이 없을 때 레지스트리에서 찾을 canonical 이름. 비어 있으면 자동 채움 대상이 아닙니다
+        hashed_string _autoIndexKey; ///< 값이 없을 때 레지스트리에서 찾을 키(`BindlessIndexField::_key`). 비어 있으면 번호 칸이 아니다
         uint32        _offset{ 0 };
         uint32        _size{ 0 };
     };

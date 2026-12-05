@@ -109,7 +109,7 @@ namespace sw
 
             /**
              * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kPassConstantNames` 의 이름 가운데 `PassConstantInfo::getBuffer` 가 @p buffer 인 것과,
-             *        바인더가 레지스트리 번호로 채우는 `g_<엔진 텍스처>Index` · `g_Sw<구조 버퍼>Index`(패스가 등록하므로 PassCB 만)가 그렇다.
+             *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
              */
             static bool isEngineBufferField( string_view name, EngineConstantBuffer buffer )
             {
@@ -118,26 +118,8 @@ namespace sw
                     if ( name == shaderslot::kPassConstantNames[constant] )
                         return PassConstantInfo::getBuffer( constant ) == buffer;
                 }
-                if ( buffer != EngineConstantBuffer::Pass )
-                    return false;
-                constexpr string_view kPrefix     = "g_";
-                constexpr string_view kSuffix     = "Index";
-                const bool            bIndexField = name.size() > kPrefix.size() + kSuffix.size() && name.substr( 0, kPrefix.size() ) == kPrefix && name.substr( name.size() - kSuffix.size() ) == kSuffix;
-                if ( bIndexField == false )
-                    return false;
-                const string_view resource = name.substr( kPrefix.size(), name.size() - kPrefix.size() - kSuffix.size() );
-                for ( const utf8* pName : shaderslot::emulated::kEngineTextureNames )
-                {
-                    if ( resource == pName )
-                        return true;
-                }
-                // 구조 버퍼의 등록 키는 선언 이름에서 `g_` 를 뗀 것이다(ShaderBindingSlots.h 의 static_assert).
-                for ( const utf8* pName : shaderslot::kEngineStructuredBufferNames )
-                {
-                    if ( resource == string_view( pName ).substr( kPrefix.size() ) )
-                        return true;
-                }
-                return false;
+                shaderslot::BindlessIndexField indexField{};
+                return buffer == EngineConstantBuffer::Pass && shaderslot::tryParseBindlessIndexField( name, indexField );
             }
 
             /**
@@ -434,6 +416,25 @@ namespace sw
 
             void report( const string& resource, string&& message ) { Internal::report( _pOutIssue, _shaderLabel, resource, std::move( message ), _issueCount ); }
 
+            /** @brief 이 형식에서 예약 리소스가 놓일 자리입니다. `validate` 가 `Count` 를 먼저 거절한다. */
+            const ShaderReservedLocation& findExpectedLocation( const ShaderReservedBinding& reserved ) const
+            {
+                switch ( _targetFormat )
+                {
+                    case RHIBackend::Vulkan:
+                        return reserved._vulkan;
+                    case RHIBackend::OpenGL:
+                        return reserved._opengl;
+                    case RHIBackend::DirectX12:
+                        return reserved._dx12;
+                    case RHIBackend::DirectX11:
+                    case RHIBackend::WebGPU: // 리플렉션이 바인드 그룹 번호를 DX11 레지스터로 되돌린다(`ShaderReflectionData::reflect`)
+                    case RHIBackend::Count:
+                        break;
+                }
+                return reserved._dx11;
+            }
+
             /** @brief 1) 예약 리소스: 종류와 위치가 이 백엔드 계약과 같은가. */
             void validateReservedBindings( const vector<Internal::ReflectedBinding>& listReflected )
             {
@@ -462,7 +463,7 @@ namespace sw
                         report( reflected._name, string( textBuilder.view() ) );
                     }
 
-                    const ShaderReservedLocation& expected = _bVulkan ? pReserved->_vulkan : ( _bOpenGl ? pReserved->_opengl : ( _bDx12 ? pReserved->_dx12 : pReserved->_dx11 ) );
+                    const ShaderReservedLocation& expected = findExpectedLocation( *pReserved );
                     if ( expected._bDeclared == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -493,7 +494,7 @@ namespace sw
                     return;
                 for ( const ShaderReservedBinding& reserved : reservedBindings() )
                 {
-                    const ShaderReservedLocation& expected      = _bDx12 ? reserved._dx12 : reserved._dx11;
+                    const ShaderReservedLocation& expected      = findExpectedLocation( reserved );
                     const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._space;
                     if ( bSameLocation == false )
                         continue;
@@ -947,9 +948,14 @@ namespace sw
         checks._shaderLabel  = shaderLabel;
         checks._shaderSource = shaderSource;
         checks._targetFormat = targetFormat;
-        checks._bVulkan      = ( targetFormat == RHIBackend::Vulkan );
-        checks._bOpenGl      = ( targetFormat == RHIBackend::OpenGL );
-        checks._bDx12        = ( targetFormat == RHIBackend::DirectX12 );
+        if ( targetFormat == RHIBackend::Count )
+        {
+            checks.report( "", "알 수 없는 셰이더 형식이라 어느 백엔드 계약으로도 검사하지 않았습니다" );
+            return checks._issueCount;
+        }
+        checks._bVulkan = ( targetFormat == RHIBackend::Vulkan );
+        checks._bOpenGl = ( targetFormat == RHIBackend::OpenGL );
+        checks._bDx12   = ( targetFormat == RHIBackend::DirectX12 );
         checks.validateReservedBindings( listReflected );
         checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );

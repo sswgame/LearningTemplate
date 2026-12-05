@@ -11,17 +11,11 @@ namespace sw
 {
     namespace
     {
-        /** @brief `g_ShadowMap` 과 `g_ShadowMapIndex`, `ShadowMap` 을 `"ShadowMap"`(레지스트리 조회 키)으로 모읍니다. */
-        string_view canonicalResourceView( string_view identifier, bool bStripIndexSuffix )
+        /** @brief 리소스 선언 이름 `g_SwMaterials` 와 `SwMaterials` 를 `"SwMaterials"`(레지스트리 조회 키)로 모읍니다. */
+        string_view canonicalResourceView( string_view identifier )
         {
-            string_view name             = identifier;
-            const bool  bHasGlobalPrefix = name.size() > 2 && name[0] == 'g' && name[1] == '_';
-            if ( bHasGlobalPrefix )
-                name = name.substr( 2 );
-            const bool bHasIndexSuffix = bStripIndexSuffix && name.size() > 5 && name.substr( name.size() - 5 ) == "Index";
-            if ( bHasIndexSuffix )
-                name = name.substr( 0, name.size() - 5 );
-            return name;
+            const bool bHasGlobalPrefix = identifier.size() > 2 && identifier[0] == 'g' && identifier[1] == '_';
+            return bHasGlobalPrefix ? identifier.substr( 2 ) : identifier;
         }
 
         /** @brief (종류, space, register) 가 같은 바인딩을 한 슬롯으로 모읍니다. 스테이지마다 가시성만 더합니다. */
@@ -148,10 +142,9 @@ namespace sw
                     planned._offset   = member._offset;
                     planned._size     = member._size;
 
-                    // `g_<Name>Index` 패턴은 명시 값이 없을 때 레지스트리의 bindless 인덱스로 채운다.
-                    // 그 조회 키를 지금 만들어 둔다. 드로우마다 문자열을 자를 이유가 없다.
-                    if ( member._size == sizeof( uint32 ) && member._name.find( "Index" ) != string::npos )
-                        planned._autoIndexKey = hashed_string( canonicalResourceView( static_cast<string_view>( member._name ), true ) );
+                    shaderslot::BindlessIndexField indexField{};
+                    if ( shaderslot::tryParseBindlessIndexField( static_cast<string_view>( member._name ), indexField ) )
+                        planned._autoIndexKey = hashed_string( indexField._key );
 
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._valueKey.getHash() ) );
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
@@ -223,7 +216,7 @@ namespace sw
                 if ( slot._kind == ShaderBindingKind::Texture || slot._name == materialsName )
                     _bUsesMaterialData = SW_TRUE;
                 ShaderResourceBindOp planned{};
-                planned._lookupKey     = hashed_string( canonicalResourceView( slot._name.c_str(), false ) );
+                planned._lookupKey     = hashed_string( canonicalResourceView( slot._name.c_str() ) );
                 planned._registerIndex = slot._registerIndex;
                 planned._kind          = slot._kind;
                 planned._elementStride = slot._elementStride;
@@ -253,7 +246,7 @@ namespace sw
             // 리소스 바인딩 목록(_listResourceBindOp)과 리소스 레지스트리는 canonical 키로 미리 계산한다. 주의: canonical 이름이 빠지면
             // find( "SwMaterials" ) 가 언제나 nullptr 이라 머티리얼 없는 배치가 폴백 버퍼를 못 찾아 t5 를 비운 채 드로우를 내고,
             // Vulkan 이 초기화되지 않은 디스크립터를 읽어 디바이스를 잃는다(GPU-AV: "binding 25 Descriptor index 0 is uninitialized").
-            const hashed_string canonicalName{ canonicalResourceView( slot._name.c_str(), false ) };
+            const hashed_string canonicalName{ canonicalResourceView( slot._name.c_str() ) };
             if ( canonicalName != slot._name && _mapNameToSlot.find( canonicalName ) == _mapNameToSlot.end() )
                 _mapNameToSlot[canonicalName] = index;
         }

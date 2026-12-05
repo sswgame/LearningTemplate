@@ -49,7 +49,10 @@ namespace sw
          */
         const ShaderBindingLayout& getOrBuild( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
-        /** @brief 주어진 셰이더 파일 경로에 의존하는 캐시 항목을 모두 지웁니다(핫 리로드). 일치 규칙은 `matchesShaderPath` 입니다. */
+        /**
+         * @brief 주어진 셰이더 파일 경로에 의존하는 캐시 항목을 표에서 뺍니다(핫 리로드). 일치 규칙은 `matchesShaderPath` 입니다.
+         * @details 뺀 항목은 캐시가 사라질 때까지 들고 있다. 병렬 기록 스레드가 쥔 참조(`RenderPSOCache` 의 PSO별 레이아웃)가 무효화 뒤에도 읽힌다.
+         */
         void invalidateByShaderPath( string_view shaderRelativePath );
 
         /**
@@ -59,7 +62,7 @@ namespace sw
          */
         [[nodiscard]] static bool matchesShaderPath( string_view sourcePath, string_view shaderPath );
 
-        /** @brief 전체 캐시를 비웁니다. */
+        /** @brief 표를 비웁니다. 내준 참조는 `invalidateByShaderPath` 처럼 캐시 수명 동안 남습니다. */
         void clear();
 
         /** @brief 캐시 키입니다(셰이더 경로 · 진입점 · 형식 · 정렬한 define 을 경로 · 식별자에 올 수 없는 줄바꿈으로 잇는다). 상태를 읽지 않는다. */
@@ -77,5 +80,7 @@ namespace sw
         // (병렬 커맨드 기록에서 layoutForPSO 포인터가 재배치로 무효화되면 데이터 레이스).
         mutable mutex                                                  _mutex;
         unordered_map<hashed_string, unique_ptr<CacheEntry>> _mapEntry SW_GUARDED_BY( _mutex );
+        /// 표에서 뺀 항목이다. 핫 리로드 한 번에 그 셰이더의 변형 수만큼 쌓인다. 언리얼은 셰이더 맵을 참조 수로 살리는데, 여기서는 캐시 수명 끝까지 들고 있는 것으로 줄였다.
+        vector<unique_ptr<CacheEntry>> _listRetired SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

@@ -879,7 +879,16 @@ namespace sw
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
-        // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 g_<이름>Index 필드와 Bindless::emulatedSlot 을 이 매크로로 펼친다.
+        // bindless 번호 칸의 필드 이름은 바인더가 대조하는 선언(shaderslot::tryParseBindlessIndexField)과 같은 앞말 · 뒷말로 짓는다.
+        const auto makeIndexFieldName = []( string_view key )
+        {
+            StringBuilder<constant::buffer::kMax64> fieldBuilder;
+            fieldBuilder.append( shaderslot::kBindlessIndexFieldPrefix );
+            fieldBuilder.append( key );
+            fieldBuilder.append( shaderslot::kBindlessIndexFieldSuffix );
+            return string( fieldBuilder.view() );
+        };
+        // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 번호 칸과 Bindless::emulatedSlot 을 이 매크로로 펼친다.
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
             const uint32                            ordinal = static_cast<uint32>( role );
@@ -893,11 +902,21 @@ namespace sw
             ShaderMacroDefine                       indexDefine;
             StringBuilder<constant::buffer::kMax64> indexNameBuilder;
             indexNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, ordinal );
-            indexDefine._name = string( indexNameBuilder.view() );
-            StringBuilder<constant::buffer::kMax64> indexValueBuilder;
-            indexValueBuilder.appendFormat( "g_%#Index", pName );
-            indexDefine._value = string( indexValueBuilder.view() );
+            indexDefine._name  = string( indexNameBuilder.view() );
+            indexDefine._value = makeIndexFieldName( pName );
             inoutList.push_back( std::move( indexDefine ) );
+        }
+        // 엔진 구조 버퍼의 번호 칸 — binding.hlsli PassCB 가 SW_ENGINE_BUFFER_INDEX_<키> 로 선언한다.
+        for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+        {
+            const string_view                       key = shaderslot::getEngineStructuredBufferKey( buffer );
+            ShaderMacroDefine                       bufferIndexDefine;
+            StringBuilder<constant::buffer::kMax64> bufferIndexNameBuilder;
+            bufferIndexNameBuilder.append( shaderslot::kBufferIndexMacroPrefix );
+            bufferIndexNameBuilder.append( key );
+            bufferIndexDefine._name  = string( bufferIndexNameBuilder.view() );
+            bufferIndexDefine._value = makeIndexFieldName( key );
+            inoutList.push_back( std::move( bufferIndexDefine ) );
         }
         // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
         for ( const LightAbility ability : EnumRange<LightAbility>{} )

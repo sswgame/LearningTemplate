@@ -89,6 +89,14 @@ namespace sw
                 bResolved = false;
                 continue;
             }
+            // UAV 서수는 RW 버퍼와 RW 텍스처를 다 받는다. 같은 이름이 두 자리에 오면 뒤 것이 앞 레지스터를 덮어 한쪽이 걸리지 않는다.
+            if ( outBindings._arrSlot[found] != kAbsentSlot )
+            {
+                SW_LOG_ERROR_ID( "ComputeShaderBindings.DuplicateParameter", "Compute shader '%#' declares '%#' at register %# and %# - one table entry cannot bind both, the PSO is not used",
+                                 label, slot._name.c_str(), static_cast<uint32>( outBindings._arrSlot[found] ), slot._registerIndex );
+                bResolved = false;
+                continue;
+            }
             outBindings._arrSlot[found] = static_cast<uint8>( slot._registerIndex );
         }
         if ( bResolved == false )

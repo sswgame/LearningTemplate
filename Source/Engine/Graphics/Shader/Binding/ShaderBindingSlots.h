@@ -1016,7 +1016,7 @@ namespace sw
             {              PassConstant::SwMaterialTime,            "g_SwMaterialTime"},
         } );
 
-        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록과 렌더러의 등록 키가 함께 읽는다. */
+        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
         inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = makeKeyedEnumTable<EngineStructuredBuffer, const utf8*>( {
             {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
             {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
@@ -1368,6 +1368,68 @@ namespace sw
                 return kMaterialTexture0 + static_cast<uint32>( slot );
             }
         } // namespace emulated
+
+        /**
+         * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 `_key` 로 찾은 번호를 쓴다.
+         * @details 칸은 엔진 텍스처 역할(`emulated::kEngineTextureNames`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
+         *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<키>`)로만 선언해 이름이 표와 어긋나지 않는다.
+         *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validatePassConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
+         *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
+         *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
+         */
+        struct BindlessIndexField
+        {
+            enum class Source : uint8
+            {
+                EngineTexture,          ///< `_ordinal` 이 EngineTextureRole 이다
+                EngineStructuredBuffer, ///< `_ordinal` 이 EngineStructuredBuffer 이다
+            };
+            Source      _source{ Source::EngineTexture };
+            uint32      _ordinal{ 0 };
+            string_view _key; ///< 레지스트리 키. 엔진 텍스처 이름이고, 구조 버퍼는 선언 이름에서 `g_` 를 뗀 것이다
+        };
+
+        /// @brief 번호 칸 이름은 `<앞말><키><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`tryParseBindlessIndexField`)이 함께 읽는다.
+        inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
+        inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
+        /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 레지스트리 키가 붙는다(`SW_ENGINE_BUFFER_INDEX_SwInstances` 의 값은 `g_SwInstancesIndex`).
+        inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
+
+        /** @brief 구조 버퍼 @p buffer 의 레지스트리 키입니다(선언 이름에서 `g_` 를 뗀 것. 앞말은 `kEngineStructuredBufferNames` 아래 static_assert 가 본다). */
+        [[nodiscard]] inline string_view getEngineStructuredBufferKey( EngineStructuredBuffer buffer )
+        {
+            return string_view( kEngineStructuredBufferNames[buffer] ).substr( kBindlessIndexFieldPrefix.size() );
+        }
+
+        /** @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다. */
+        [[nodiscard]] inline bool tryParseBindlessIndexField( string_view fieldName, BindlessIndexField& outField )
+        {
+            const auto isFieldOf = [fieldName]( string_view key )
+            {
+                const size_t keyBegin = kBindlessIndexFieldPrefix.size();
+                return fieldName.size() == keyBegin + key.size() + kBindlessIndexFieldSuffix.size() && fieldName.substr( 0, keyBegin ) == kBindlessIndexFieldPrefix &&
+                       fieldName.substr( keyBegin, key.size() ) == key && fieldName.substr( keyBegin + key.size() ) == kBindlessIndexFieldSuffix;
+            };
+            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+            {
+                const string_view key( emulated::kEngineTextureNames[role] );
+                if ( isFieldOf( key ) )
+                {
+                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ), key };
+                    return true;
+                }
+            }
+            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+            {
+                const string_view key = getEngineStructuredBufferKey( buffer );
+                if ( isFieldOf( key ) )
+                {
+                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), key };
+                    return true;
+                }
+            }
+            return false;
+        }
 
         /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
         inline constexpr EnumArray<StaticSampler, const utf8*> kStaticSamplerNames = makeKeyedEnumTable<StaticSampler, const utf8*>( {
