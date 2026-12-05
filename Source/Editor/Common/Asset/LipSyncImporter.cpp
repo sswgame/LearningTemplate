@@ -82,7 +82,7 @@ namespace sw::editor
             {
             }
 
-            string_view  getRawFolderName() const override { return VisemeTrack::kVoiceFolder; }
+            string_view  getSourceFolderName() const override { return VisemeTrack::kVoiceFolder; }
             string_view  getDigestHeader() const override { return LipSyncImporterInternal::kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "LipSyncImport" ); }
@@ -150,7 +150,7 @@ namespace sw::editor
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportDigestUtil::isUnderRawFolder( path, VisemeTrack::kVoiceFolder );
+        return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportDigestUtil::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
     }
 
     void LipSyncImporter::importChangedSources( AssetSourceBatch& batch )

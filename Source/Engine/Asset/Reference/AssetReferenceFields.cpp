@@ -586,15 +586,15 @@ namespace sw
             AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
         };
         // 원본을 옮기면 그 산출물 자리도 옮긴다. 원본 도메인 줄의 산출물은 `raw/` 를 뗀 같은 자리, 팩 포함 줄(음성)은 이웃 폴더 이름을 바꾼 자리다.
-        const string_view oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
-        const string_view newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
+        const string oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
+        const string newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
             const bool        bSourceDomain = imported._packedSourceFolder.empty();
-            const string_view oldBody       = bSourceDomain ? oldContentID : oldContentID.empty() ? string_view{ oldPath }
-                                                                                                  : string_view{};
-            const string_view newBody       = bSourceDomain ? newContentID : newContentID.empty() ? string_view{ newPath }
-                                                                                                  : string_view{};
+            const string_view oldBody       = bSourceDomain ? string_view{ oldContentID } : oldContentID.empty() ? string_view{ oldPath }
+                                                                                                                 : string_view{};
+            const string_view newBody       = bSourceDomain ? string_view{ newContentID } : newContentID.empty() ? string_view{ newPath }
+                                                                                                                 : string_view{};
             if ( oldBody.empty() || newBody.empty() )
                 continue;
             StringBuilder<constant::buffer::kMax256> markerBuilder;

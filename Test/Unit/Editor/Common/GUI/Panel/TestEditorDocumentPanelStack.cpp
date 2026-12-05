@@ -167,7 +167,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
 {
     EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
     const string              focusBefore = workspace.getFocusedAssetPath();
-    const string              good        = "common/textures_raw/good.png";
+    const string              good        = "raw/common/textures/good.png";
     FocusProbePanel           panel;
 
     workspace.setFocusedAssetPath( good.c_str() );
@@ -176,7 +176,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == good );
 
     SW_EXPECT_LOG( "EditorDocumentPanel.CouldNotLoadSaving" );
-    workspace.setFocusedAssetPath( "common/textures_raw/broken.png" );
+    workspace.setFocusedAssetPath( "raw/common/textures/broken.png" );
     panel.updateFocusedDocument();
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good ); // 받아들이기는 경로를 바꾸지 않는다
     panel.ensureDocumentLoaded();

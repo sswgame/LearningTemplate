@@ -115,7 +115,7 @@ namespace sw::editor
      */
     enum class EditorAssetMatchPriority : uint8
     {
-        Path,     ///< 위치나 쿠킹 규칙까지 보는 규칙(씬 · 프리팹의 쿠킹 소스, `heightfields_raw/` 의 높이장 원본). 같은 `.png` 라도 텍스처보다 먼저다
+        Path,     ///< 위치나 쿠킹 규칙까지 보는 규칙(씬 · 프리팹의 쿠킹 소스, `raw/…/heightfields/` 의 높이장 원본). 같은 `.png` 라도 텍스처보다 먼저다
         Suffix,   ///< 종류의 접미사(엔진 정의 · 저작 원본 확장자). 대부분의 규칙
         Fallback, ///< 다른 종류가 먼저 가져가는 확장자를 함께 받는 규칙(스프라이트 클립의 이미지)
         Catchall, ///< 아무 종류도 아닌 `.xml` · `.json` 을 받는 규칙(Data)
@@ -135,7 +135,7 @@ namespace sw::editor
         const string_view*       _pSuffix{ nullptr };     ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
         uint32                   _suffixCount{ 0 };
         bool ( *_pfnAcceptPath )( string_view path ){ nullptr }; ///< 접미사가 맞은 뒤 더 보는 조건(높이장 원본 위치). nullptr 이면 접미사만 본다
-        string_view      _importSourceFolder{};                  ///< `ImportSource` 의 원본 폴더 이름("textures_raw" — 임포터가 선언한다). 그 밖의 방식은 빈 글
+        string_view      _importSourceFolder{};                  ///< `ImportSource` 의 원본 폴더 이름("textures", 원본 id `raw/…/textures/…` 의 구간. 임포터가 선언한다). 그 밖의 방식은 빈 글
         AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다
 
         /** @brief 엔진 종류 @p def 의 여는 접미사로 판정합니다. */

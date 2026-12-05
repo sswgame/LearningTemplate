@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -42,7 +43,7 @@ namespace sw::editor
                 return string( markerBuilder.view() );
             }
 
-            /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `textures_raw/_shared/…`)의 원본이 하나라도 없으면 false 입니다. */
+            /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/_shared/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
                 const AssetIdentityRules&               rules = AssetIdentityRules::getProjectRules();
@@ -64,7 +65,7 @@ namespace sw::editor
                         if ( TextureImportConfig::findSharedRuleName( source._sourceID ).empty() )
                             continue; // 손으로 둔 텍스처는 이 임포트의 결과가 아니다
                         bExtracted = true;
-                        bFound     = bFound || FileUtil::isRegularFile( contentRoot.join( source._sourceID ) );
+                        bFound     = bFound || FileUtil::isRegularFile( AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID ) );
                     }
                     if ( bExtracted && bFound == false )
                         return false;
@@ -86,7 +87,7 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view paramsText )
     {
-        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`textures_raw/_shared/<규칙>/<키>.png`)의 파일 이름이고,
+        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`Content_Raw/<x>/textures/_shared/<규칙>/<키>.png`)의 파일 이름이고,
         // 그 `.meta` GUID 도 이 경로에서 나온다(`writeSourceIfAbsent`). 식을 바꾸면 같은 이미지가 새 이름 · 새 GUID 로 다시 뽑혀 커밋한 파일이 고아가 된다.
         // 설정 글은 길이를 앞에 두고 잇는다(바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 갈린다).
         Hasher hasher;
@@ -103,11 +104,9 @@ namespace sw::editor
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& sourcePath )
     {
-        const string&                           normalized = sourcePath.str();
-        StringBuilder<constant::buffer::kMax64> segmentBuilder;
-        segmentBuilder.appendFormat( "/%#/", ModelImporter::kRawFolder );
-        const size_t at = normalized.find( segmentBuilder.view() );
-        return at == string::npos ? AbsolutePath{} : FileUtil::toDiskPath( string_view( normalized ).substr( 0, at ) );
+        // 원본(`Content_Raw/<x>/models/<y>`)과 같은 자리의 결과 쪽 도메인 폴더(`Content/<x>`)다. 저장소는 결과 트리에 있다.
+        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( sourcePath, ModelImporter::kImportFolder );
+        return site.has_value() ? site->makeDomainFolder() : AbsolutePath{};
     }
 
     AbsolutePath ImportedAssetStore::makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension )
@@ -207,7 +206,7 @@ namespace sw::editor
         {
             const AbsolutePath   folder = contentRoot.join( listDomain[index] );
             vector<AbsolutePath> listFolder{ folder };
-            // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models_raw`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
+            // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
             if ( index >= sharedCount && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
                 bListed = false;
             for ( const AbsolutePath& candidate : listFolder )

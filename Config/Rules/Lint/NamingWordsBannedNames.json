@@ -7449,6 +7449,9 @@
     "applyAfterDeleteReplay": "ServiceBackfillJob — 백필 예약 회차 · 이어 돌기 · 끝 표지는 정본 하나다",
     "ProfileScopeKind": "ProfileStatGroup · ProfileDevice — 장치와 쓰임이 한 열거에 섞여 새 그룹마다 열거 · switch 가 늘었다. 장치는 닫힌 열거, 그룹은 등록 표다",
     "getScopeKind": "findScopeGroup · getScopeDevice — 그룹은 주소로 견주고 장치는 따로 읽는다",
+    "kRawFolder": "kImportFolder — 원본이 Content_Raw 로 옮겨 원본 폴더 이름에서 _raw 가 빠졌다",
+    "getRawFolderName": "getSourceFolderName — 원본이 Content_Raw 로 옮겨 원본 폴더 이름에서 _raw 가 빠졌다",
+    "isUnderRawFolder": "isUnderSourceFolder — 원본이 Content_Raw 로 옮겨 원본 폴더 이름에서 _raw 가 빠졌다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -1,7 +1,7 @@
 /**
  * @file AssetImportDigestUtil.h
- * @brief 원본 폴더(`<kind>_raw/`)와 임포트 결과를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
- * @details 텍스처(`textures_raw/` → DDS)와 모델(`models_raw/` → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IRawAssetImporter` 가 답한다.
+ * @brief 원본 폴더(`Content_Raw/<x>/<종류>/`)와 임포트 결과(`Content/<x>/<종류>/`)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
+ * @details 텍스처(`textures/` 원본 → DDS)와 모델(`models/` 원본 → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IRawAssetImporter` 가 답한다.
  *          원본 확장자, 결과 경로, 원본 해시, 임포트 자체가 그 예다. 폴더 스캔, 스탬프 읽기와 쓰기, 어긋남 판정은 여기에 한 벌만 있다.
  */
 #pragma once
@@ -191,8 +191,8 @@ namespace sw::editor
         IRawAssetImporter( const IRawAssetImporter& )            = delete;
         IRawAssetImporter& operator=( const IRawAssetImporter& ) = delete;
 
-        /** @brief 원본을 두는 폴더 이름입니다("textures_raw"). 쿠킹이 팩에서 뺍니다(정체성 규칙 `AssetIdentity.json` 의 원본 폴더). */
-        virtual string_view getRawFolderName() const = 0;
+        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::getSourceFolder`). 원본 트리와 결과 트리에서 같은 이름이다. */
+        virtual string_view getSourceFolderName() const = 0;
         /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
         virtual string_view getDigestHeader() const = 0;
         /** @brief 원본 폴더마다 하나 두는 스탬프 파일 이름입니다. 같은 원본에서 다른 결과를 내는 종류(텍스처 형식 변형)만 자기 이름을 씁니다. */
@@ -222,7 +222,7 @@ namespace sw::editor
         virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
         /**
          * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
-         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`textures_raw/_shared/…`)은 지워지면 목록에서 조용히 빠진다.
+         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content_Raw/<x>/textures/_shared/…`)은 지워지면 목록에서 조용히 빠진다.
          *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
          */
         virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
@@ -300,15 +300,39 @@ namespace sw::editor
          */
         static void importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IRawAssetImporter& importer );
 
-        /** @brief @p path 가 @p rawFolderName 폴더 아래의 파일인지입니다. 에셋 경로 · 디스크 경로 글을 모두 받는다(에셋 종류를 가리는 자리가 둘을 다 묻는다). */
-        [[nodiscard]] static bool isUnderRawFolder( string_view path, string_view rawFolderName );
         /**
-         * @brief 원본 경로를 결과 경로로 바꿉니다(`<x>/<rawFolder>/<y>.<ext>` → `<x>/<importedFolder>/<y><importedExtension>`).
-         * @details 원본 폴더 이름은 경로 구간 경계에서만 찾는다. `my_textures_raw_backup` 은 해당하지 않는다. 없으면 빈 문자열을 반환한다.
+         * @brief 원본 id @p path 가 원본 폴더 @p rawFolderName 아래의 파일인지입니다. 원본 도메인 줄은 `raw/…`(작업 도메인 사본은 `scratch/raw/…`), 팩 포함 줄(음성)은 콘텐츠 id 를 받는다.
+         * @details 폴더 이름은 원본 도메인을 뗀 콘텐츠 쪽 자리에서 찾는다(`AssetIdentityRules::findImportSourceContentID`).
+         */
+        [[nodiscard]] static bool isUnderSourceFolder( string_view path, string_view rawFolderName );
+        /**
+         * @brief 원본 id 를 결과 id 로 바꿉니다(`raw/<x>/<rawFolder>/<y>.<ext>` → `<x>/<importedFolder>/<y><importedExtension>`, 팩 포함 줄은 `<x>/voice/…` → `<x>/visemes/…`).
+         * @details 원본 폴더 이름은 경로 구간 경계에서만 찾는다. `my_textures_backup` 은 해당하지 않는다. 원본 도메인이 맞지 않거나 폴더가 없으면 빈 문자열을 반환한다.
          */
         static string makeImportedPath( string_view rawPath, string_view rawFolderName, string_view importedFolderName, string_view importedExtension );
-        /** @brief `makeImportedPath` 의 디스크 경로 판입니다 — 원본이 @p rawFolderName 아래가 아니면 빈 경로다. */
+        /** @brief `makeImportedPath` 의 디스크 경로 판입니다(`Content_Raw/<x>/textures/a.png` → `Content/<x>/textures/a.dds`) — 원본이 @p rawFolderName 아래가 아니면 빈 경로다. */
         static AbsolutePath makeImportedPath( const AbsolutePath& rawPath, string_view rawFolderName, string_view importedFolderName, string_view importedExtension );
+
+        /** @brief 원본 도메인 원본 하나의 자리입니다(`findSourceSite`). 결과는 `<_contentRoot>/<_domainFolder>/<폴더>/<_relativePath>` 근처에 놓인다. */
+        struct SourceSite
+        {
+            AbsolutePath _contentRoot;  ///< 결과 id 의 뿌리(`AssetPaths::joinContentPath` 에 넘긴다)
+            string       _domainFolder; ///< 원본 폴더 앞의 콘텐츠 id(`common` · `game/x` · 작업 도메인 사본은 `scratch/x`)
+            string       _relativePath; ///< 원본 폴더 아래 상대 경로
+
+            /** @brief 결과 쪽 도메인 폴더(`Content/<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. 공유 저장소와 공유 원본 자리가 여기서 나온다. */
+            [[nodiscard]] AbsolutePath makeDomainFolder() const;
+        };
+        /**
+         * @brief 원본 도메인의 디스크 경로 @p sourcePath 를 나눕니다. `<프로젝트>/Content_Raw/<x>/<폴더>/<y>`(결과 뿌리는 이웃 `Content`), 작업 도메인 사본 `<실행 뿌리>/scratch/raw/<x>/<폴더>/<y>` 를 안다.
+         * @details 두 트리 밖이거나 @p folderName 구간이 없으면 없음이다. 원본 ↔ 결과 자리의 id 계산은 `AssetIdentityRules` 이고, 이 함수는 디스크 경로에서 그 id 와 뿌리를 꺼내는 한 곳이다.
+         */
+        [[nodiscard]] static optional<SourceSite> findSourceSite( const AbsolutePath& sourcePath, string_view folderName );
+        /**
+         * @brief 결과 쪽 디스크 자리 @p outputPath(`<프로젝트>/Content/<x>` · `<실행 뿌리>/scratch/<x>`)의 원본 쪽 같은 자리(`<프로젝트>/Content_Raw/<x>` · `<실행 뿌리>/scratch/raw/<x>`)입니다.
+         * @details `findSourceSite` 의 거꾸로다. 두 트리 밖이면 빈 경로다.
+         */
+        [[nodiscard]] static AbsolutePath makeSourceDiskPath( const AbsolutePath& outputPath );
 
         /** @brief 파일 바이트 그대로 계산한 FNV-1a 64 해시입니다(`ContentHash::computeFile` — 크기 · 쓰기 시각이 그대로면 읽지 않는다). 파일이 없거나 비어 있으면 0 입니다. */
         static uint64 computeFileHash( const DiskPath& path );

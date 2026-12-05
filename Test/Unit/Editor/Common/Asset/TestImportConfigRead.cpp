@@ -40,7 +40,7 @@ SW_TEST_CASE( ImportConfigReadTest, TextureRuleOverridesOnlyWrittenKeys )
     SW_EXPECT_TRUE( rule._bGenerateMips == SW_FALSE );
     SW_EXPECT_EQUAL( size_t{ 1 }, rule._filter._listIncludePattern.size() );
     SW_EXPECT_EQUAL( size_t{ 1 }, rule._filter._listExcludePath.size() );
-    SW_EXPECT_TRUE( rule._filter.matchesPath( "game/textures_raw/brick_n.png" ) );
+    SW_EXPECT_TRUE( rule._filter.matchesPath( "raw/game/textures/brick_n.png" ) );
     SW_EXPECT_FALSE( rule._filter.matchesPath( "game/ui/brick_n.png" ) );
 }
 
@@ -98,9 +98,9 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
     SW_EXPECT_TRUE( config.getRules().empty() );
 
     SW_REQUIRE_TRUE( config.load( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } }, { "name": "All", "format": "BC7" } ] })", sw::SerializeFormat::JSON ) );
-    SW_EXPECT_TRUE( config.resolveRule( "game/textures_raw/brick_n.png", { makeOverride( "sRGB", "true" ) } ).hasError() );
-    SW_EXPECT_TRUE( config.resolveRule( "game/textures_raw/brick.png", { makeOverride( "format", R"("BC6H")" ) } ).hasError() );
-    SW_EXPECT_FALSE( config.resolveRule( "game/textures_raw/brick.png", { makeOverride( "format", R"("BC1")" ) } ).hasError() );
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick_n.png", { makeOverride( "sRGB", "true" ) } ).hasError() );
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "format", R"("BC6H")" ) } ).hasError() );
+    SW_EXPECT_FALSE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "format", R"("BC1")" ) } ).hasError() );
 }
 
 /**
@@ -209,7 +209,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
 
     sw::editor::TextureImportConfig textureConfig;
     SW_REQUIRE_TRUE( textureConfig.load( R"({ "presets": { "Base": { "format": "BC7" } }, "rules": [ { "name": "All", "inherits": "Base" } ] })", sw::SerializeFormat::JSON ) );
-    const sw::editor::TextureImportRuleMatch textureMatch = textureConfig.resolveRule( "game/textures_raw/blocks.png", { makeOverride( "format", R"("BC1")" ), makeOverride( "generateMips", "false" ) } );
+    const sw::editor::TextureImportRuleMatch textureMatch = textureConfig.resolveRule( "raw/game/textures/blocks.png", { makeOverride( "format", R"("BC1")" ), makeOverride( "generateMips", "false" ) } );
     SW_REQUIRE_FALSE( textureMatch.hasError() );
     SW_EXPECT_TRUE( textureMatch._rule._format == sw::editor::TextureImportFormat::BC1 );
     SW_EXPECT_TRUE( textureMatch._rule._bGenerateMips == SW_FALSE );
@@ -240,12 +240,12 @@ SW_TEST_CASE( ModelImportConfigTest, SingleFilePatternIsRejected )
 {
     SW_EXPECT_LOG( "AssetImportConfig.SingleFilePattern" );
     sw::editor::ModelImportConfig config;
-    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["common/models_raw/kaykit/skeleton_minion.glb"] } } ] })", sw::SerializeFormat::JSON ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/common/models/kaykit/skeleton_minion.glb"] } } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
-    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["common/models_raw/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })", sw::SerializeFormat::JSON ) );
+    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["raw/common/models/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })", sw::SerializeFormat::JSON ) );
 
     sw::editor::TextureImportConfig textureConfig;
-    SW_EXPECT_FALSE( textureConfig.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["game/textures_raw/blocks.png"] } } ] })", sw::SerializeFormat::JSON ) );
+    SW_EXPECT_FALSE( textureConfig.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["raw/game/textures/blocks.png"] } } ] })", sw::SerializeFormat::JSON ) );
 }
 
 /**

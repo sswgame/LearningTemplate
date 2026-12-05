@@ -897,20 +897,12 @@ namespace sw::editor
             /** @brief 결과 자리의 비교 열쇠입니다(확장자를 뗀 소문자 경로 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
             static string makeFootprint( string_view path ) { return StringUtil::toLower( PathText::normalizeSeparators( PathText::removeExtension( path ) ).c_str() ); }
 
-            /** @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 모읍니다(원본 폴더 `<x>/models_raw/<y>/` 의 모델 파일). */
+            /** @brief @p importedMeshPath 의 옆 폴더 아래에 결과를 두는 다른 원본들의 자리를 모읍니다(원본 트리의 같은 자리 `Content_Raw/<x>/models/<y>/` 의 모델 파일). */
             static unordered_set<string> collectNestedFootprints( const AbsolutePath& importedMeshPath )
             {
-                unordered_set<string>                   uniqueFootprint;
-                const string                            sideFolder = importedMeshPath.removeExtension().str();
-                StringBuilder<constant::buffer::kMax64> marker;
-                marker.appendFormat( "/%#/", ModelImportUtil::kImportedModelFolder );
-                const size_t folderAt = sideFolder.rfind( marker.view() );
-                if ( folderAt == string::npos )
-                    return uniqueFootprint;
-                StringBuilder<constant::buffer::kMax512> rawFolder;
-                rawFolder.appendFormat( "%#/%#/%#", string_view( sideFolder ).substr( 0, folderAt ), ModelImporter::kRawFolder, string_view( sideFolder ).substr( folderAt + marker.size() ) );
-                const AbsolutePath rawPath = FileUtil::toDiskPath( rawFolder.view() ); // 폴더 이름 조각을 바꾼 글이다
-                if ( FileUtil::isFolder( rawPath ) == false )
+                unordered_set<string> uniqueFootprint;
+                const AbsolutePath    rawPath = AssetImportDigestUtil::makeSourceDiskPath( importedMeshPath.removeExtension() );
+                if ( rawPath.empty() || FileUtil::isFolder( rawPath ) == false )
                     return uniqueFootprint;
                 vector<AbsolutePath> listSource;
                 (void)EditorContentScan::collectFiles( rawPath, "", listSource, ScanDepth::Recursive ); // 도중에 멈춘 목록은 훑기가 알린다
@@ -969,11 +961,11 @@ namespace sw::editor
             {
                 const string&                           normalized = outputPath.str();
                 StringBuilder<constant::buffer::kMax64> marker;
-                marker.appendFormat( "/%#/", ModelImportUtil::kImportedModelFolder );
+                marker.appendFormat( "/%#/", ModelImporter::kImportFolder );
                 const size_t folderEnd = normalized.rfind( marker.view() );
                 if ( folderEnd == string::npos )
                 {
-                    SW_LOG_ERROR_ID( "ModelImporter.ImportedMeshOutsideModels", "Imported mesh '%#' is not under a '%#' folder - the shared skeleton has no place", outputPath.str(), ModelImportUtil::kImportedModelFolder );
+                    SW_LOG_ERROR_ID( "ModelImporter.ImportedMeshOutsideModels", "Imported mesh '%#' is not under a '%#' folder - the shared skeleton has no place", outputPath.str(), ModelImporter::kImportFolder );
                     return false;
                 }
                 const string                             body = skeleton.toXML();
@@ -1006,7 +998,7 @@ namespace sw::editor
                 const AbsolutePath domain = ImportedAssetStore::findDomainFolder( sourcePath );
                 if ( domain.empty() )
                 {
-                    SW_LOG_ERROR_ID( "ModelImporter.ClipSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its clips", sourcePath.str(), ModelImporter::kRawFolder.data() );
+                    SW_LOG_ERROR_ID( "ModelImporter.ClipSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its clips", sourcePath.str(), ModelImporter::kImportFolder.data() );
                     return false;
                 }
                 const string paramsText = rule.makeClipParamsText();
@@ -1060,7 +1052,7 @@ namespace sw::editor
             {
             }
 
-            string_view getRawFolderName() const override { return ModelImporter::kRawFolder; }
+            string_view getSourceFolderName() const override { return ModelImporter::kImportFolder; }
             string_view getDigestHeader() const override { return ModelImportUtil::kImportDigestHeader; }
             string_view getImportedLabel() const override { return "메시"; }
             uint64      findCodeDigest() const override { return CookCodeDigest::find( "ModelImport" ); }
@@ -1245,10 +1237,10 @@ namespace sw::editor
             item._bRan                 = true;
             if ( MeshAssetFormat::isMeshAssetPath( item._relativePath ) )
                 continue; // 원본이 아니다 — 캐시가 다시 읽는다
-            item._bHandled                = true;
-            const AbsolutePath sourcePath = batch._assetPaths.getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 작업 도메인 사본은 실행 뿌리 아래다
-            if ( makeImportedModelPath( sourcePath ).empty() )
-                SW_LOG_WARNING_ID( "ModelImporter.ModelSourcesMustUnder", "Model sources must be under `%#` to be imported: %#", ModelImporter::kRawFolder, item._relativePath );
+            item._bHandled = true;
+            // 원본 id(`raw/…` · 작업 도메인 사본 `scratch/raw/…`)만으로 정한다 — 디스크 자리는 일괄 임포트가 `AssetPaths::joinContentPath` 로 푼다.
+            if ( AssetImportDigestUtil::isUnderSourceFolder( item._relativePath, ModelImporter::kImportFolder ) == false )
+                SW_LOG_WARNING_ID( "ModelImporter.ModelSourcesMustUnder", "Model sources must be under `%#` to be imported: %#", ModelImporter::kImportFolder, item._relativePath );
             else
                 listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
         }
@@ -1266,8 +1258,8 @@ namespace sw::editor
         vector<AbsolutePath> listDomain;
         for ( const AssetSourceBatchEntry& entry : listEntry )
         {
-            const string&      relativePath = batch._listItem[entry._itemIndex]._relativePath;
-            const AbsolutePath domain       = ImportedAssetStore::findDomainFolder( batch._assetPaths.getRootFolderPathFor( relativePath ).join( relativePath ) );
+            const optional<DiskPath> sourcePath = batch._assetPaths.toDiskPath( batch._listItem[entry._itemIndex]._relativePath );
+            const AbsolutePath       domain     = sourcePath.has_value() ? ImportedAssetStore::findDomainFolder( FileUtil::toDiskPath( sourcePath->str() ) ) : AbsolutePath{};
             if ( domain.empty() == false )
                 VectorUtil::addUnique( listDomain, domain );
         }
@@ -1380,8 +1372,7 @@ namespace sw::editor
 
     AbsolutePath ModelImporter::makeImportedModelPath( const AbsolutePath& rawModelPath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawModelPath, ModelImporter::kRawFolder, ModelImportUtil::kImportedModelFolder,
-                                                        MeshAssetFormat::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( rawModelPath, ModelImporter::kImportFolder, ModelImporter::kImportFolder, MeshAssetFormat::kExtension );
     }
 
     AbsolutePath ModelImporter::makeImportedSideFolder( const AbsolutePath& importedMeshPath )
