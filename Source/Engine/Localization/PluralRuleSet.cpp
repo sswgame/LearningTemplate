@@ -275,7 +275,7 @@ namespace sw
     PluralOperands PluralOperands::makeInteger( int64 value )
     {
         PluralOperands operands;
-        const int64    absoluteValue = value < 0 ? -value : value;
+        const uint64   absoluteValue = MathUtil::absAsUnsigned( value );
         operands._absoluteValue      = static_cast<float64>( absoluteValue );
         operands._integerDigits      = absoluteValue;
         return operands;
@@ -293,7 +293,7 @@ namespace sw
         const float64 scaled           = MathUtil::floor( ( value < 0.0 ? -value : value ) * scale + PluralRulesInternal::kRoundingHalf );
         const float64 absoluteValue    = scaled / scale;
         operands._absoluteValue        = absoluteValue;
-        operands._integerDigits        = static_cast<int64>( absoluteValue );
+        operands._integerDigits        = static_cast<uint64>( absoluteValue );
         operands._visibleFractionCount = visibleFractionCount;
         operands._fractionDigits       = static_cast<int64>( scaled - static_cast<float64>( operands._integerDigits ) * scale + PluralRulesInternal::kRoundingHalf );
         return operands;
@@ -326,7 +326,7 @@ namespace sw
             scale *= PluralRulesInternal::kDecimalBase;
         }
         outOperands                       = PluralOperands{};
-        outOperands._integerDigits        = integerDigits;
+        outOperands._integerDigits        = static_cast<uint64>( integerDigits ); // 숫자만 든 글이라 음수가 아니다
         outOperands._fractionDigits       = fractionDigits;
         outOperands._visibleFractionCount = static_cast<uint32>( fraction.size() );
         outOperands._absoluteValue        = static_cast<float64>( integerDigits ) + static_cast<float64>( fractionDigits ) / scale;

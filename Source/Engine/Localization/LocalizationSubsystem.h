@@ -139,6 +139,7 @@ namespace sw
         /**
          * @brief 로컬라이제이션 프로젝트(`*.locproject.xml`, 에셋 경로 또는 절대 경로)를 로드합니다. 원문 테이블들과 문화권 번역 테이블들을 읽습니다.
          * @details 같은 이름의 프로젝트가 이미 있으면 바꾼다. 원문 테이블 두 개에 같은 키가 있으면 오류이고 앞의 것을 쓴다.
+         *          적힌 파일(원문 · 번역) 하나라도 읽지 못하면 올리지 않고 false 다(앞에 올린 같은 이름의 프로젝트는 그대로).
          *          쿠킹본을 읽는 구성(`AssetIO::usesSource` 가 거짓)은 프로젝트 파일과, 조회 사슬에 든 문화권의 쿠킹된 이진 표(`LocalizationProject::makeCookedTablePath`)만
          *          읽는다(언리얼 `.locres` — 지금 문화권 + 폴백 사슬만). 언어가 바뀌면 사슬에 새로 든 표를 읽고 빠진 표는 내린다(감사 A-16).
          */
@@ -172,7 +173,7 @@ namespace sw
 
         /** @brief 번역 테이블 XML(`TranslationTable` 형식)을 낱개 테이블로 로드합니다. 원문 확인 없이 프로젝트 위에 덮어씁니다(테스트와 도구). */
         [[nodiscard]] bool loadLanguageFromDetachedText( string_view languageCode, string_view xmlText );
-        /** @brief 낱개 테이블에 문자열 하나를 넣습니다. 키가 다른 키와 64 비트 해시가 같으면 오류를 남기고 넣지 않습니다. */
+        /** @brief 낱개 테이블에 문자열 하나를 넣고 텍스트 버전을 올립니다(콜백도 부른다). 키가 다른 키와 64 비트 해시가 같으면 오류를 남기고 넣지 않습니다. */
         void setString( string_view languageCode, const hashed_string& key, string_view value );
         /** @brief 그 언어의 낱개 테이블과 이진 표를 언로드합니다(프로젝트의 텍스트는 남습니다). */
         void unloadLanguage( string_view languageCode );
@@ -293,7 +294,7 @@ namespace sw
             map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
         };
 
-        /** @brief 프로젝트 파일 세트를 읽어 @p outProject 를 채웁니다. 프로젝트나 원문 테이블을 읽지 못하면 false 입니다. */
+        /** @brief 프로젝트 파일 세트를 읽어 @p outProject 를 채웁니다. 프로젝트 · 원문 테이블 · 있는 번역 테이블 가운데 하나라도 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool readProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
@@ -326,13 +327,14 @@ namespace sw
         [[nodiscard]] bool syncModuleProjectsInternal();
 
     private:
-        mutable shared_mutex                                            _mutex;
-        string _currentLanguage                                         SW_GUARDED_BY( _mutex );
-        string _fallbackLanguage                                        SW_GUARDED_BY( _mutex );
-        string _startupLanguage                                         SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
-        CultureTable _cultureTable                                      SW_GUARDED_BY( _mutex );
-        TimeZoneTable _timeZoneTable                                    SW_GUARDED_BY( _mutex );
-        CultureInfo _currentCulture                                     SW_GUARDED_BY( _mutex ); ///< 지금 문화권의 형식 데이터(사슬을 다시 셀 때 함께)
+        mutable shared_mutex         _mutex;
+        string _currentLanguage      SW_GUARDED_BY( _mutex );
+        string _fallbackLanguage     SW_GUARDED_BY( _mutex );
+        string _startupLanguage      SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
+        CultureTable _cultureTable   SW_GUARDED_BY( _mutex );
+        TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
+        /// @brief 지금 문화권의 형식 데이터입니다. 사슬을 다시 셀 때만 새 스냅숏으로 바꾸고, 포맷은 포인터만 복사해 잠금 밖에서 읽는다(ICU `Locale` 처럼 불변 공유).
+        shared_ptr<const CultureInfo> _currentCulture                   SW_GUARDED_BY( _mutex );
         vector<MountedProject> _listProject                             SW_GUARDED_BY( _mutex );
         map<string, TranslationTable> _mapLooseTable                    SW_GUARDED_BY( _mutex );
         map<string, LocalizationBinaryTable> _mapBinaryTable            SW_GUARDED_BY( _mutex ); ///< 문화권 코드 → 쿠킹된 이진 표

@@ -29,6 +29,9 @@ namespace sw
     {
         struct LocalizationManagerInternal
         {
+            /// @brief 의사 문화권을 쓰는 구성인지입니다. 배포는 그 표를 짓지도 고르지도 않는다(배포 분기를 이 한 곳에 둔다).
+            static constexpr bool kPseudoCultures = build::kShipping == false;
+
             /**
              * @brief 에셋 id 의 글을 읽습니다(낱개 파일 또는 팩).
              * @details 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain`
@@ -82,7 +85,7 @@ namespace sw
         , _fallbackLanguage{ CultureTable::normalizeCode( constant::locale::kDefaultLanguage ) }
         , _startupLanguage{}
         , _cultureTable{}
-        , _currentCulture{}
+        , _currentCulture{ make_shared<const CultureInfo>() }
         , _listProject{}
         , _mapLooseTable{}
         , _mapBinaryTable{}
@@ -303,9 +306,10 @@ namespace sw
     {
         const string_view projectPath = assetID.view();
         MountedProject    mounted;
-        mounted._scope       = scope;
-        const bool bComplete = source == ContentSource::Cooked ? readCookedProject( assetID, mounted ) : readProject( assetID, mounted );
-        if ( mounted._project._name.empty() )
+        mounted._scope = scope;
+        // 일부 표만 읽힌 프로젝트는 올리지 않는다(못 읽은 파일은 읽기가 오류로 남겼다). 올리면 빠진 문화권의 글이 폴백으로 조용히 나온다.
+        const bool bRead = source == ContentSource::Cooked ? readCookedProject( assetID, mounted ) : readProject( assetID, mounted );
+        if ( bRead == false )
             return false;
 
         string oldLanguage;
@@ -344,7 +348,7 @@ namespace sw
         syncCookedTables();
         SW_LOG_INFO_ID( "LocalizationSubsystem.MountedLocalizationProject", "Mounted localization project '%#'.", projectPath );
         notifyLanguageChanged( oldLanguage, newLanguage );
-        return bComplete;
+        return true;
     }
 
     vector<string> LocalizationModuleProject::collectProjectPaths()
@@ -541,7 +545,8 @@ namespace sw
         TranslationTable incoming;
         incoming.getOrCreateEntry( key.view() );
         const ScopedDeferredLog deferredLog;
-        bool                    bLanguageChosen = false;
+        string                  oldLanguage;
+        string                  newLanguage;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             {
@@ -558,15 +563,16 @@ namespace sw
             TranslationEntry& entry = loose.getOrCreateEntry( key.c_str() );
             entry._text             = string( value );
             getOrCreateTableLocked( code ).setStringByHash( LocalizationKeyIndex::computeHash( key.view() ), value );
+            oldLanguage = _currentLanguage;
             if ( _currentLanguage.empty() )
             {
                 _currentLanguage = code;
                 rebuildLookupChainLocked();
-                bLanguageChosen = true;
             }
+            newLanguage = _currentLanguage;
         }
-        if ( bLanguageChosen )
-            syncLocaleTag();
+        // 글이 바뀌었으니 다른 변경 길처럼 판을 올리고 알린다(UI 는 판 번호로 다시 묻는다).
+        notifyLanguageChanged( oldLanguage, newLanguage );
     }
 
     void LocalizationSubsystem::unloadLanguage( string_view languageCode )
@@ -683,11 +689,7 @@ namespace sw
         unmountProjects( LocalizationScope::Game );
         setFallbackLanguage( fallbackLanguage.empty() ? string_view( constant::locale::kDefaultLanguage ) : fallbackLanguage );
         if ( mountProject( assetID, LocalizationScope::Game ) == false )
-        {
-            SW_LOG_WARNING_ID( "LocalizationSubsystem.LocalizationProjectNotFully", "Localization project '%#' is not (fully) loaded.", projectPath );
-            if ( getMountedProjectNames().empty() )
-                return false;
-        }
+            return false; // 까닭은 마운트가 남겼다. 엔진 · 모듈 프로젝트가 올라 있어도 게임 글이 없는 기동은 실패다
 
         string preferredLanguage;
         if ( engine::isEveryEngineSubsystemBound() )
@@ -848,9 +850,10 @@ namespace sw
             }
         }
 
-        // 의사 문화권: 프로젝트 원문을 변환한다(길이와 하드코딩 찾기의 기준은 원문이다).
+        // 의사 문화권: 프로젝트 원문을 변환한다(길이와 하드코딩 찾기의 기준은 원문이다). 배포는 고르지 못하는 언어라(`hasLanguage`) 표를 짓지 않는다.
         vector<string> listCultureCode;
-        _cultureTable.collectCultureCodes( listCultureCode );
+        if constexpr ( LocalizationManagerInternal::kPseudoCultures )
+            _cultureTable.collectCultureCodes( listCultureCode );
         for ( const string& code : listCultureCode )
         {
             const CultureInfo* pCulture              = _cultureTable.findCulture( code );
@@ -988,7 +991,7 @@ namespace sw
         const CultureInfo* pCulture = _cultureTable.resolveCulture( _currentLanguage );
         if ( pCulture == nullptr )
             pCulture = _cultureTable.resolveCulture( _fallbackLanguage );
-        _currentCulture = pCulture != nullptr ? *pCulture : CultureInfo{};
+        _currentCulture = make_shared<const CultureInfo>( pCulture != nullptr ? *pCulture : CultureInfo{} );
     }
 
     // ------------------------------------------------------------------------------
@@ -1059,7 +1062,7 @@ namespace sw
         { return VectorUtil::contains( project._listCookedCulture, code ); } );
         if ( bLoaded == false && bCooked == false )
             return false;
-        if constexpr ( build::kShipping ) // 배포는 가짜 언어를 고르지 않는다
+        if constexpr ( LocalizationManagerInternal::kPseudoCultures == false )
         {
             const CultureInfo* pCulture = _cultureTable.findCulture( code );
             if ( pCulture != nullptr && pCulture->isPseudo() )
@@ -1078,7 +1081,7 @@ namespace sw
             {
                 if ( pTable->empty() )
                     continue;
-                if constexpr ( build::kShipping )
+                if constexpr ( LocalizationManagerInternal::kPseudoCultures == false )
                 {
                     const CultureInfo* pCulture = _cultureTable.findCulture( code );
                     if ( pCulture != nullptr && pCulture->isPseudo() )
@@ -1112,7 +1115,7 @@ namespace sw
     TextDirection LocalizationSubsystem::getTextDirection() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _currentCulture._textDirection;
+        return _currentCulture->_textDirection;
     }
 
     vector<string> LocalizationSubsystem::getFontFallback( string_view languageCode ) const
@@ -1209,15 +1212,15 @@ namespace sw
 
     string LocalizationSubsystem::formatText( string_view pattern, const TextArgumentList& arguments ) const
     {
-        CultureInfo culture;
+        shared_ptr<const CultureInfo> pCulture;
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            culture = _currentCulture;
+            pCulture = _currentCulture;
         }
         string               text;
-        const expected<void> formatted = TextFormatter::format( pattern, arguments, culture, text );
+        const expected<void> formatted = TextFormatter::format( pattern, arguments, *pCulture, text );
         if ( formatted.has_value() == false )
-            SW_LOG_WARNING_ID( "LocalizationSubsystem.TextFormatCulture", "Text format '%#' (culture '%#'): %#", pattern, culture._code.c_str(), formatted.error().detail() );
+            SW_LOG_WARNING_ID( "LocalizationSubsystem.TextFormatCulture", "Text format '%#' (culture '%#'): %#", pattern, pCulture->_code.c_str(), formatted.error().detail() );
         return text;
     }
 

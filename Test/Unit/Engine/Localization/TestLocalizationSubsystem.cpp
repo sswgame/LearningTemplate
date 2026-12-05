@@ -255,6 +255,42 @@ SW_TEST_CASE( LocalizationManagerTest, ReloadChangedFilePicksUpNewTextAndKeepsOl
 }
 
 /**
+ * @brief [LocalizationManagerTest] 낱개 글 하나를 넣어도 글 판이 오르고 콜백이 불린다 — UI 가 판 번호로 다시 묻는다
+ * @details 음성 대조: `setString` 이 판을 올리지 않으면 두 단언이 모두 진다.
+ */
+SW_TEST_CASE( LocalizationManagerTest, SetStringBumpsTextRevision )
+{
+    sw::LocalizationSubsystem loc;
+    loc.setString( "en", sw::hashed_string( "ui.first" ), "First" );
+    uint32                 notifiedCount{ 0 };
+    const sw::Subscription subscription   = loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )
+    { ++notifiedCount; } );
+    const uint32           revisionBefore = loc.getTextRevision();
+    loc.setString( "en", sw::hashed_string( "ui.first" ), "First (changed)" );
+    SW_EXPECT_TRUE( loc.getTextRevision() > revisionBefore );
+    SW_EXPECT_EQUAL( uint32( 1 ), notifiedCount );
+    SW_EXPECT_EQUAL( sw::string( "First (changed)" ), Internal::text( loc.getString( sw::hashed_string( "ui.first" ) ) ) );
+}
+
+/**
+ * @brief [LocalizationManagerTest] 번역 표 하나를 못 읽은 프로젝트는 올리지 않는다 — 그 문화권 글이 폴백으로 조용히 나오며 기동하지 않는다
+ * @details 음성 대조: 일부만 읽힌 채 올리면 올린 프로젝트 이름이 남아 마지막 단언이 진다.
+ */
+SW_TEST_CASE( LocalizationManagerTest, PartiallyReadProjectIsNotMounted )
+{
+    const ScopedScratchDomain domain;
+    const sw::AbsolutePath    folder      = domain.getFolder();
+    const sw::AbsolutePath    projectPath = Internal::writeSampleProject( folder );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( folder.join( "ko.translation.xml" ), "<TranslationTable culture=\"ko\"><entries>" ).has_value() );
+    SW_EXPECT_LOG( "Xml.ParseError" );
+    SW_EXPECT_LOG( "Localization.TranslationNotLoaded" );
+
+    sw::LocalizationSubsystem loc;
+    SW_EXPECT_FALSE( loc.mountProject( ScopedScratchDomain::toID( projectPath ), sw::LocalizationScope::Game ) );
+    SW_EXPECT_TRUE( loc.getMountedProjectNames().empty() );
+}
+
+/**
  * @brief [LocalizationManagerTest] 엔진 범위 프로젝트는 게임 프로젝트를 내려도 남는다
  */
 SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings )

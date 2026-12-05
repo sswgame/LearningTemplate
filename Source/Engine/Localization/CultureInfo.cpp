@@ -6,6 +6,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -350,7 +351,7 @@ namespace sw
     string CultureInfo::formatInteger( int64 value ) const
     {
         utf8         arrBuffer[constant::buffer::kMax32]{};
-        const uint64 magnitude = value < 0 ? static_cast<uint64>( -( value + 1 ) ) + 1u : static_cast<uint64>( value );
+        const uint64 magnitude = MathUtil::absAsUnsigned( value );
         const uint32 length    = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, magnitude );
         string       text;
         if ( value < 0 )

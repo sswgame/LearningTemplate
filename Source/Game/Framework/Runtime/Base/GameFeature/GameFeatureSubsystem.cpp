@@ -16,8 +16,17 @@ namespace sw
 
     bool GameFeatureSubsystem::registerEntry( const GameFeatureRegistration* pRegistration )
     {
-        if ( pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) || pRegistration->_pActivate == nullptr )
+        // 거절은 사유마다 로그를 남긴다. 조용히 지면 등록자가 그 기능 없이 기동한다.
+        if ( pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) )
+        {
+            reportRegistrationRejected( pRegistration == nullptr ? RegistrationResult::NullItem : RegistrationResult::EmptyName, "Game feature", string_view{} );
             return false;
+        }
+        if ( pRegistration->_pActivate == nullptr )
+        {
+            reportRegistrationRejected( RegistrationResult::NullItem, "Game feature", pRegistration->_pName );
+            return false;
+        }
         RegistrationResult result = RegistrationResult::Added;
         {
             ScopedLock<mutex> lock{ _mutex };
