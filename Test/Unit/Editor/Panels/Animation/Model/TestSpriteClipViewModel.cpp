@@ -310,6 +310,20 @@ SW_TEST_CASE( SpriteClipViewModelTest, AddFramesFromGridCoversEveryCell )
     SW_EXPECT_NEAR( 0.5f, model.getFrames()[4]._uvRect._z, 1e-5f );
 }
 
+// 부른 쪽이 `clampSliceGrid` 를 먼저 부르지 않아도 열 · 행은 1..kMaxSliceCount 안이다.
+SW_TEST_CASE( SpriteClipViewModelTest, AddFramesFromGridClampsTheGrid )
+{
+    const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    SpriteClipViewModel        model;
+    model.registerDocumentEditRecorder( modelRecorder );
+    model.editSliceColumns() = 100000;
+    model.editSliceRows()    = -3;
+    model.addFramesFromGrid();
+    SW_EXPECT_EQUAL( SpriteClipViewModel::kMaxSliceCount, model.getSliceColumns() );
+    SW_EXPECT_EQUAL( 1, model.getSliceRows() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 + SpriteClipViewModel::kMaxSliceCount ), model.getFrames().size() ); // 처음 빈 프레임 + 한 줄
+}
+
 SW_TEST_CASE( SpriteClipViewModelTest, PickingACellEditsOrAddsAFrame )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다

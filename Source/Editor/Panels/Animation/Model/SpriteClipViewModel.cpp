@@ -201,6 +201,7 @@ namespace sw::editor
 
     void SpriteClipViewModel::addFramesFromGrid()
     {
+        clampSliceGrid(); // 입력란 값을 그대로 믿으면 열 × 행이 상한 없이 프레임을 더한다
         const int32 cellCount = _sliceColumns * _sliceRows;
         for ( int32 cell = 0; cell < cellCount; ++cell )
         {

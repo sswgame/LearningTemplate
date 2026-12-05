@@ -760,7 +760,17 @@ namespace sw::editor
         // 종료 시간을 서브시스템마다 잰다. 백엔드 교체 · 리로드가 에디터를 내리고 다시 세우므로 그 몫이 어디서 드는지 줄 하나로 보인다.
         SubsystemTimingReport::enableTiming( *_editorScope );
         if ( _editorScope->initializeAll( EngineSubsystemHost::kClient ) == false )
+        {
+            // 필수 서브시스템이 빠진 채로 패널을 세우지 않는다. 패널 · UI 캡처 · 세션은 아직 서지 않아 `shutdownEditorScope` 가 아니라 선 것만 내린다.
             SW_LOG_ERROR_ID( "ImGuiEditor.EditorSubsystemsDidNot", "Editor subsystems did not all initialize: %#", _editorScope->getError().c_str() );
+            if ( pLocalization != nullptr )
+                pLocalization->unmountProjects( LocalizationScope::Editor );
+            if ( findEditorScope() == _editorScope.get() )
+                setEditorScope( nullptr );
+            _editorScope->shutdownAll(); // 초기화에 성공한 것만 역순으로 내린다
+            _editorScope.reset();
+            return SubsystemInitResult::Failed;
+        }
         const bool bDockBound = _editorScope->registerBorrowed( &_dockLayout ); // `findSubsystem<EditorDockLayout>()` 이 찾는다 — 셸의 멤버라 범위보다 오래 산다
         SW_ASSERT( bDockBound );
         (void)bDockBound;

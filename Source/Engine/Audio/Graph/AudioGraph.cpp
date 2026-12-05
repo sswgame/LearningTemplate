@@ -119,7 +119,7 @@ namespace sw
                 {"BandPass",     kArrFilterParameter,     SW_COUNT_OF( kArrFilterParameter ), false, false},
                 {    "Gain",       kArrGainParameter,       SW_COUNT_OF( kArrGainParameter ), false, false},
             };
-            static_assert( SW_COUNT_OF( kArrNodeType ) == static_cast<size_t>( AudioGraphNodeKind::Gain ) + 1, "kArrNodeType must list every AudioGraphNodeKind in order" );
+            static_assert( SW_COUNT_OF( kArrNodeType ) == static_cast<size_t>( AudioGraphNodeKind::Count ), "kArrNodeType must list every AudioGraphNodeKind in order" );
             static_assert( SW_COUNT_OF( kArrGranularParameter ) <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
 
             /** @brief PolyBLEP 보정입니다(위상 @p phase, 한 프레임의 위상 증가 @p step). 불연속 근처에서만 0 이 아니다. */
@@ -489,6 +489,10 @@ namespace sw
                 {
                     renderGain( nodeIndex, state, pParameter, pBuffer, frameCount );
                     break;
+                }
+                case AudioGraphNodeKind::Count:
+                {
+                    break; // 검사(`AudioGraphDef::validate`)를 지난 그래프에는 없다
                 }
             }
             state._bFirstBlock = false;

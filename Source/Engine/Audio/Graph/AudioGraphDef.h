@@ -68,6 +68,7 @@ namespace sw
         HighPass, ///< 하이패스.
         BandPass, ///< 밴드패스(중심 0 dB).
         Gain,     ///< 입력의 합에 볼륨(volumeDb)을 곱한다. 여러 입력을 섞는 노드이기도 하다.
+        Count,    ///< 종류 수(종류 표 · 에디터 메뉴가 센다). 노드 종류가 아니라 검사가 거절한다
     };
 } // namespace sw
 
