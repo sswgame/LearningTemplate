@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
@@ -25,6 +26,33 @@ namespace
         return make_unique<UIScreen>( desc, make_unique<CanvasPanel>() );
     }
 } // namespace
+
+/**
+ * @brief [UIAccessibilityTest] 포커스를 놓으면 옛 위젯의 잃음 하나만 알리고, 옮기면 옛 위젯 잃음 → 새 위젯 얻음 순이며, 그대로면 알림이 없다
+ * @details 변이: 포커스 해제를 "루트가 포커스를 얻음" 으로 보내던 결함(AT-SPI `focused=1`)이 다시 들어오면 첫 단언 묶음이 진다.
+ */
+SW_TEST_CASE( UIAccessibilityTest, FocusLossIsReportedAsLostOnTheOldWidget )
+{
+    const WidgetID          oldWidget = WidgetID::make();
+    const WidgetID          newWidget = WidgetID::make();
+    UIAccessibleFocusChange arrChange[2]{};
+
+    const uint32 clearedCount = UIAccessibleFocus::listChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{}, arrChange );
+    SW_REQUIRE_EQUAL( 1u, clearedCount );
+    SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
+    SW_EXPECT_EQUAL( 1u, arrChange[0]._screen );
+    SW_EXPECT_FALSE( arrChange[0]._bGained );
+
+    const uint32 movedCount = UIAccessibleFocus::listChanges( UIAccessibleFocus{ 1, oldWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange );
+    SW_REQUIRE_EQUAL( 2u, movedCount );
+    SW_EXPECT_TRUE( arrChange[0]._widget == oldWidget );
+    SW_EXPECT_FALSE( arrChange[0]._bGained );
+    SW_EXPECT_TRUE( arrChange[1]._widget == newWidget );
+    SW_EXPECT_EQUAL( 2u, arrChange[1]._screen );
+    SW_EXPECT_TRUE( arrChange[1]._bGained );
+
+    SW_EXPECT_EQUAL( 0u, UIAccessibleFocus::listChanges( UIAccessibleFocus{ 2, newWidget }, UIAccessibleFocus{ 2, newWidget }, arrChange ) );
+}
 
 /** @brief [UIAccessibilityTest] 숫자가 아닌 값은 슬라이더 값이 되지 않는다(결함: 스크린 리더가 보낸 NaN 이 범위 제한을 지나 설정 값이 됐다) */
 SW_TEST_CASE( UIAccessibilityTest, SliderRefusesNotANumber )

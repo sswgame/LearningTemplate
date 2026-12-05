@@ -68,6 +68,22 @@ namespace sw
                 return result;
             }
 
+            static void setInt( VARIANT& outValue, int32 value )
+            {
+                outValue.vt   = VT_I4;
+                outValue.lVal = value;
+            }
+            static void setBool( VARIANT& outValue, bool bValue )
+            {
+                outValue.vt      = VT_BOOL;
+                outValue.boolVal = bValue ? VARIANT_TRUE : VARIANT_FALSE;
+            }
+            static void setBstr( VARIANT& outValue, string_view text )
+            {
+                outValue.vt      = VT_BSTR;
+                outValue.bstrVal = makeBstr( text );
+            }
+
             /**
              * @brief 브리지와 제공자가 함께 쥐는 상태입니다. 제공자는 클라이언트가 브리지보다 오래 쥘 수 있어 브리지를 직접 가리키지 않고 이것을 가리킨다.
              * @details 브리지가 내려가면 `_pUI` 를 비워 제공자가 "요소 없음"으로 답하게 한다. 접근성 트리 스냅샷은 UI 가 갱신될 때마다 낡은 것으로 표시된다.
@@ -569,22 +585,6 @@ namespace sw
                     return UIAccessibilityActions::invoke( *_pCore->_pUI, _screen, _widget ) ? S_OK : static_cast<HRESULT>( UIA_E_ELEMENTNOTENABLED );
                 }
 
-                static void setInt( VARIANT& outValue, int32 value )
-                {
-                    outValue.vt   = VT_I4;
-                    outValue.lVal = value;
-                }
-                static void setBool( VARIANT& outValue, bool bValue )
-                {
-                    outValue.vt      = VT_BOOL;
-                    outValue.boolVal = bValue ? VARIANT_TRUE : VARIANT_FALSE;
-                }
-                static void setBstr( VARIANT& outValue, string_view text )
-                {
-                    outValue.vt      = VT_BSTR;
-                    outValue.bstrVal = makeBstr( text );
-                }
-
             private:
                 Core*    _pCore;
                 uint32   _screen;
@@ -625,13 +625,32 @@ namespace sw
 
                 void onUIUpdated() override { _pCore->_bSnapshotValid = SW_FALSE; }
 
-                void notifyFocusChanged( uint32 screen, WidgetID widget ) override
+                void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
                 {
-                    if ( widget == kInvalidWidgetID )
-                        return;
-                    Element* pElement = createElement( *_pCore, screen, widget, false );
-                    (void)UiaRaiseAutomationEvent( static_cast<IRawElementProviderSimple*>( pElement ), UIA_AutomationFocusChangedEventId );
-                    pElement->Release();
+                    UIAccessibleFocusChange arrChange[2]{};
+                    const uint32            changeCount = UIAccessibleFocus::listChanges( previous, current, arrChange );
+                    for ( uint32 index = 0; index < changeCount; ++index )
+                    {
+                        const UIAccessibleFocusChange& change   = arrChange[index];
+                        Element*                       pElement = createElement( *_pCore, change._screen, change._widget, false );
+                        if ( change._bGained )
+                        {
+                            (void)UiaRaiseAutomationEvent( static_cast<IRawElementProviderSimple*>( pElement ), UIA_AutomationFocusChangedEventId );
+                        }
+                        else
+                        {
+                            // UIA 에는 포커스 잃음 이벤트가 없다 — 옛 요소의 HasKeyboardFocus 가 참에서 거짓으로 바뀐 것을 알린다.
+                            // 출처: https://learn.microsoft.com/en-us/windows/win32/api/uiautomationcoreapi/nf-uiautomationcoreapi-uiaraiseautomationpropertychangedevent
+                            VARIANT oldValue;
+                            VARIANT newValue;
+                            VariantInit( &oldValue );
+                            VariantInit( &newValue );
+                            setBool( oldValue, true );
+                            setBool( newValue, false );
+                            (void)UiaRaiseAutomationPropertyChangedEvent( static_cast<IRawElementProviderSimple*>( pElement ), UIA_HasKeyboardFocusPropertyId, oldValue, newValue );
+                        }
+                        pElement->Release();
+                    }
                 }
 
                 void announce( string_view text, UIAnnouncePriority priority ) override

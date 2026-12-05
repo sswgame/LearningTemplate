@@ -56,7 +56,7 @@ namespace sw
      */
     struct FontFaceChain
     {
-        static constexpr uint32 kMaxFaceCount = 8; ///< 사슬에 담는 면 수 상한(대체 목록이 더 길면 뒤를 버린다)
+        static constexpr uint32 kMaxFaceCount = 8; ///< 사슬에 담는 면 수 상한. 대체 목록이 더 길면 대체의 뒤를 버리고, 마지막 칸은 기본 패밀리에 남긴다.
 
         FontFaceID _arrFace[kMaxFaceCount]{}; ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
         uint8      _faceCount{ 0 };           ///< 쓰는 슬롯 수입니다.

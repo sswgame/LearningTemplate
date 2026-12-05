@@ -140,7 +140,7 @@ namespace sw::test
         /** @brief 가짜 면에는 폰트 바이트가 없어 HarfBuzz 가 셰이핑할 수 없다 — cmap 만 보는 단순 셰이퍼를 낸다(복합 문자 빌드에서도 같다). */
         unique_ptr<ITextShaper> createShaper() const override { return ITextShaper::createSimple(); }
 
-        const vector<uint8>* findFaceBytes( FontFaceID face ) const override
+        const FontFaceBytes* findFaceBytes( FontFaceID face ) const override
         {
             (void)face;
             return nullptr;

@@ -123,9 +123,10 @@ namespace sw
         const WidgetID        widget  = pScreen != nullptr ? focus.getFocusedWidget() : kInvalidWidgetID;
         if ( screen == _focusScreen && widget == _focusWidget )
             return;
+        const UIAccessibleFocus previous{ _focusScreen.getValue(), _focusWidget };
         _focusScreen = screen;
         _focusWidget = widget;
-        _bridge->notifyFocusChanged( screen.getValue(), widget );
+        _bridge->notifyFocusChanged( previous, UIAccessibleFocus{ screen.getValue(), widget } );
     }
 } // namespace sw
 

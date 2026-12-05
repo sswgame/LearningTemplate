@@ -18,6 +18,40 @@
 
 namespace sw
 {
+    /** @brief 포커스 알림 하나입니다. 대상 위젯이 포커스를 얻었는지(`_bGained`) 잃었는지입니다. */
+    struct UIAccessibleFocusChange
+    {
+        uint32   _screen{ 0 };
+        WidgetID _widget{ kInvalidWidgetID };
+        bool     _bGained{ false };
+    };
+
+    /** @brief 접근성 포커스 자리(화면, 위젯)입니다. 위젯이 `kInvalidWidgetID` 면 포커스가 없다. */
+    struct UIAccessibleFocus
+    {
+        uint32   _screen{ 0 };
+        WidgetID _widget{ kInvalidWidgetID };
+
+        /**
+         * @brief @p previous 에서 @p current 로 옮긴 것을 알림 열로 폅니다. 옛 위젯의 잃음이 먼저, 새 위젯의 얻음이 다음이고, 없는 쪽은 빠진다. 반환은 알림 수(0~2)입니다.
+         * @details 두 브리지가 같은 규칙을 쓴다. 잃음만 있는 옮김(포커스 해제)을 "얻음" 으로 알리면 스크린 리더가 포커스가 생겼다고 읽는다.
+         */
+        static uint32 listChanges( const UIAccessibleFocus& previous, const UIAccessibleFocus& current, UIAccessibleFocusChange ( &outChanges )[2] )
+        {
+            if ( previous._screen == current._screen && previous._widget == current._widget )
+                return 0;
+            uint32 count = 0;
+            if ( previous._widget != kInvalidWidgetID )
+                outChanges[count++] = UIAccessibleFocusChange{ previous._screen, previous._widget, false };
+            if ( current._widget != kInvalidWidgetID )
+                outChanges[count++] = UIAccessibleFocusChange{ current._screen, current._widget, true };
+            return count;
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class IUIAccessibilityBridge
      * @brief 플랫폼 접근성 브리지의 계약입니다.
@@ -31,8 +65,8 @@ namespace sw
         virtual bool isClientActive() const = 0;
         /** @brief UI 가 한 프레임 갱신됐습니다 — 브리지가 둔 접근성 트리는 낡았습니다. 클라이언트가 붙어 있든 아니든 매 프레임 부릅니다. */
         virtual void onUIUpdated() = 0;
-        /** @brief 포커스가 위젯 (@p screen, @p widget) 으로 옮겨 갔습니다(`kInvalidWidgetID` 면 포커스가 없어졌다). 클라이언트가 붙어 있을 때만 부릅니다. */
-        virtual void notifyFocusChanged( uint32 screen, WidgetID widget ) = 0;
+        /** @brief 포커스가 @p previous 에서 @p current 로 옮겨 갔습니다(위젯이 무효면 그쪽에 포커스가 없다). 알림은 `UIAccessibleFocus::listChanges` 로 편다. 클라이언트가 붙어 있을 때만 부릅니다. */
+        virtual void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) = 0;
         /** @brief 글 @p text 를 읽어 달라고 알립니다. 클라이언트가 붙어 있을 때만 부릅니다. */
         virtual void announce( string_view text, UIAnnouncePriority priority ) = 0;
     };

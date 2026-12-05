@@ -80,11 +80,16 @@ namespace sw
                 uint32 _node{ 0 }; ///< `_bRoot` 가 아닐 때만 뜻이 있다
             };
 
-            string makeNodePath( const AccessibleNode& node )
+            string makeNodePath( uint32 screen, uint64 widgetKey )
             {
                 StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "%#/n%#_%#", string( kPathPrefix ), node._screen, node._widget.getKey() );
+                resultBuilder.appendFormat( "%#/n%#_%#", string( kPathPrefix ), screen, widgetKey );
                 return string( resultBuilder.view() );
+            }
+
+            string makeNodePath( const AccessibleNode& node )
+            {
+                return makeNodePath( node._screen, node._widget.getKey() );
             }
 
             /** @brief `/org/a11y/atspi/accessible/n<화면>_<위젯 키>` 에서 화면 번호와 위젯 토큰 키(`WidgetID::getKey`)를 읽습니다. 모양이 다르면 false. */
@@ -264,20 +269,21 @@ namespace sw
                 poll();
             }
 
-            void notifyFocusChanged( uint32 screen, WidgetID widget ) override
+            void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
                 if ( _pBus == nullptr )
                     return;
-                const AccessibleNode*          pNode     = nullptr;
-                const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
-                if ( pSnapshot != nullptr && widget != kInvalidWidgetID )
+                // 경로는 (화면, 위젯 키)로 짓는다 — 잃은 위젯은 이미 트리에서 빠졌을 수 있어 스냅샷 노드를 찾지 않는다.
+                // `StateChanged( state s, enabled i, … )` 의 둘째 인자가 상태의 새 값이다(1 얻음, 0 잃음 — 문서는 이름만 적어 실기 확인 대상).
+                // 출처: https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Event.Object.html
+                UIAccessibleFocusChange arrChange[2]{};
+                const uint32            changeCount = UIAccessibleFocus::listChanges( previous, current, arrChange );
+                for ( uint32 index = 0; index < changeCount; ++index )
                 {
-                    const optional<uint32> index = pSnapshot->findNode( screen, widget );
-                    if ( index.has_value() )
-                        pNode = &pSnapshot->_listNode[*index];
+                    const UIAccessibleFocusChange& change = arrChange[index];
+                    const string                   path   = ATSPIInternal::makeNodePath( change._screen, change._widget.getKey() );
+                    emitObjectEvent( path.c_str(), "StateChanged", "focused", change._bGained ? 1 : 0 );
                 }
-                const string path = pNode != nullptr ? ATSPIInternal::makeNodePath( *pNode ) : string( ATSPIInternal::kRootPath );
-                emitObjectEvent( path.c_str(), "StateChanged", "focused", 1 );
             }
 
             void announce( string_view text, UIAnnouncePriority priority ) override

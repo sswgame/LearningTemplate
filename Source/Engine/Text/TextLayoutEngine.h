@@ -82,6 +82,11 @@ namespace sw
         bool _bWrap{ true };
         /** @brief 문단 방향입니다. 스타일 데이터가 아니라 위젯이 자기 흐름 방향(`Widget::getResolvedFlowDirection`)으로 채웁니다. 정렬 Start 와 End, 양방향 수준이 이를 따릅니다. */
         TextDirection _paragraphDirection{ TextDirection::LeftToRight };
+        /**
+         * @brief 셰이핑 언어(BCP 47, 예 "ko" · "ja")입니다. 비면 언어별 글리프(OpenType `locl`)를 고르지 않습니다. 스타일 데이터가 아니라 부르는 쪽이 채웁니다.
+         * @details 셰이퍼가 기계의 로캘로 언어를 짐작하지 않게 입력으로 받는다(같은 입력이면 어느 기계에서든 같은 글리프다). 측정 캐시 키에 들어간다.
+         */
+        string _language{};
     };
 } // namespace sw
 
@@ -160,7 +165,7 @@ namespace sw
          * @brief 측정 캐시를 비웁니다. 지금 부르는 곳은 없습니다.
          * @details 폰트 교체 · 문화권 변경에 연결하지 않는 까닭: 키가 면 연쇄(면 번호는 `FontSubsystem` 가 처음 여는 순서로 매기고 다시 쓰지 않는다)를 담고, 문화권의 대체 폰트는
          *          연쇄를 바꾸므로(`UISubsystem::updateBindings` 가 `invalidateFaceChains` 를 부르면 다음 측정은 새 연쇄로 키를 만든다) 낡은 항목은 부딪히지 않고 세대 교대로 사라진다.
-         *          배치가 폰트 메트릭과 연쇄 말고 문화권을 읽지도 않는다(셰이퍼에 언어 인자가 없다). 면의 메트릭이 같은 번호로 바뀌는 길이 생기면 그 알림에서 이것을 부른다.
+         *          셰이핑 언어는 스타일(`TextLayoutStyle::_language`)로 들어와 키에 있다. 면의 메트릭이 같은 번호로 바뀌는 길이 생기면 그 알림에서 이것을 부른다.
          */
         void clearMeasureCache() { _measureCache.clear(); }
 

@@ -519,6 +519,28 @@ SW_TEST_CASE( GlyphAtlasTest, HangulScrollGlyphsRasterized, ._tags = "bench" )
 }
 
 /**
+ * @brief [GlyphAtlasTest] 페이지보다 큰 글리프는 한 번만 래스터화하고 경고한다 — 다음 프레임의 조회도 `Failed` 이고 다시 굽지 않는다
+ * @details 변이: 실패를 표에 남기지 않으면 둘째 조회가 다시 래스터화해 횟수가 2 가 되고 경고도 한 줄 더 난다.
+ */
+SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemembersFailedGlyph )
+{
+    SW_EXPECT_LOG( "GlyphCache.GlyphLargerThanAtlasPage" ); // 첫 조회 한 번
+    sw::test::FakeFontRasterizer rasterizer;
+    rasterizer.setSDFSize( sw::test::kTestGlyphAtlasLayout._pageSize ); // 여백을 더하면 페이지보다 크다
+    const sw::FontFaceID face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "huge" );
+    sw::GlyphCache       cache( rasterizer, sw::GlyphFieldKind::Sdf, sw::test::kTestGlyphAtlasLayout );
+
+    const sw::GlyphLookup first = cache.getOrCreateGlyph( face, 'A', 1 );
+    SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Failed );
+    SW_EXPECT_NULL( first._pGlyph );
+    cache.beginFrame();
+    const sw::GlyphLookup second = cache.getOrCreateGlyph( face, 'A', 2 );
+    SW_EXPECT_TRUE( second._status == sw::GlyphLookupStatus::Failed );
+    SW_EXPECT_NULL( second._pGlyph );
+    SW_EXPECT_EQUAL( 1u, rasterizer.getRasterizeCount() );
+}
+
+/**
  * @brief [GlyphAtlasTest] 면 하나를 닫으면 그 면의 글리프만 표에서 빠진다 — 다른 면의 글리프는 남고, 닫은 면의 번호로 다시 물으면 새로 래스터화한다
  * @details 면 번호는 다시 쓰일 수 있다 — 닫은 면의 글리프가 표에 남으면 새 면이 옛 글리프 모양을 받는다.
  */
