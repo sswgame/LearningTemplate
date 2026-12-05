@@ -20,7 +20,7 @@ namespace
     {
     public:
         ScopedSecretCommand()
-            : _registration{ "test.secretlogin", "test.secretlogin <account> <password>", "help", &ScopedSecretCommand::run, nullptr }
+            : _registration{ "test.secretlogin", "test.secretlogin <account> <password>", "help", &ScopedSecretCommand::run, nullptr, nullptr, nullptr, 1u << 2 } // 가림은 등록이 밝힌 자리(둘째 인자)만 본다
             , _bRegistered{ engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE }
         {
         }

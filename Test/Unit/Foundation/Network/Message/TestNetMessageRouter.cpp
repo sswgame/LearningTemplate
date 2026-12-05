@@ -917,11 +917,12 @@ SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
     }
     rig.pollAll();
     SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, rig._clientRouter.getHeldMessageCount() );
-    SW_EXPECT_LOG( "Net.RouterDeliveryFailed" );
+    // 상대가 일으키는 경고라 한 번만 남긴다(`SW_LOG_WARNING_ONCE_ID`) — 둘째 실패는 로그 없이 알림 · 셈으로만 본다.
     rig.send( 9, 99 );
     rig.pollAll();
     SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, rig._clientRouter.getHeldMessageCount() );
     SW_EXPECT_EQUAL( size_t{ 2 }, server._listFailedKey.size() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, rig._clientRouter.getDeliveryFailedCount().get() );
 }
 
 /** @brief [NetMessageRouterTest] 처리기를 달기 전(씬을 읽는 동안)에 온 신뢰 메시지는 처리기가 서면 온 순서대로 전해진다 */
