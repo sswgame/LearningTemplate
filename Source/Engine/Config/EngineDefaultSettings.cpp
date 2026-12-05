@@ -33,4 +33,12 @@ namespace sw
     {
         return ProcessRoots::get()._bSourceTree != 0;
     }
+
+    const void* EngineDefaultSettingsRegistrar::requireLoaded( const RegistrationSlot<const void>& slot, const utf8* pReader )
+    {
+        const void* const pLoaded = slot.get();
+        if ( pLoaded == nullptr )
+            reportFatalError( "Engine settings are read before EngineDefaultAssets loaded them, or in a process that does not load them (%#)", pReader );
+        return pLoaded;
+    }
 } // namespace sw

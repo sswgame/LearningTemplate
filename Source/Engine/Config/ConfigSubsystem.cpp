@@ -28,6 +28,8 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
+#include <thread>
+
 namespace sw
 {
     namespace
@@ -61,6 +63,12 @@ namespace sw
                     outListKey.push_back( path );
             }
         }
+
+        struct ConfigSubsystemInternal
+        {
+            /** @brief 지금 스레드를 가리키는 값입니다(헤더가 `<thread>` 를 들이지 않게 해시로 둔다). */
+            static uint64 getCurrentThreadHash() { return static_cast<uint64>( std::hash<std::thread::id>{}( std::this_thread::get_id() ) ); }
+        };
     } // namespace
 } // namespace sw
 
@@ -118,7 +126,10 @@ namespace sw
     {
         EngineConfig* const pConfig = loadHostConfig<EngineConfig>( source );
         if ( pConfig != nullptr )
-            _pEngineSource = make_unique<ConfigSource>( source );
+        {
+            _pEngineSource    = make_unique<ConfigSource>( source );
+            _engineLoadThread = ConfigSubsystemInternal::getCurrentThreadHash();
+        }
         return pConfig;
     }
 
@@ -129,14 +140,55 @@ namespace sw
             SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityBeforeLoad", "Render quality '%#' was chosen before the engine config was loaded", tierName.c_str() );
             return false;
         }
+        // 울타리는 렌더 스레드만 기다린다. 다른 스레드가 덮으면 게임 스레드의 읽기와도 겹친다.
+        SW_ASSERT( _engineLoadThread == ConfigSubsystemInternal::getCurrentThreadHash() );
         if ( _pEngineSource->getQualityTier() == tierName )
             return true;
         const ConfigSource source = _pEngineSource->withRenderQuality( _pEngineSource->getQualityTiers(), tierName );
-        if ( loadHostConfig<EngineConfig>( source ) == nullptr )
+        string             jsonString;
+        string             label;
+        const ReadResult   read = readSourceText( source, jsonString, label );
+        if ( read == ReadResult::Missing )
+        {
+            SW_LOG_ERROR_ID( "Config.RequiredMissing", "Required config %# was not found at '%#' (relative paths are under the project root)", EngineConfig::StaticType()->_fullyQualifiedName.c_str(),
+                             source.getPath().c_str() );
+        }
+        unique_ptr<EngineConfig> pReloaded = make_unique<EngineConfig>();
+        if ( read != ReadResult::Read || readConfigJSON( *pReloaded, jsonString, label.c_str() ) == false )
             return false; // 까닭은 읽기가 남겼다 — 표는 이전 값 그대로다
-        *_pEngineSource = source;
+        // 단계는 `_render` 안쪽만 바꾼다(`RenderQualityOverride` 가 그 칸으로 감싼다). 나머지 칸(맵 · 목록 · 문자열)은 워커 · 에셋 로더가 울타리 없이 읽으므로 덮지 않는다.
+        EngineConfig* const pExisting = getConfig<EngineConfig>();
+        SW_ASSERT( pExisting != nullptr );
+        waitWriteFence();
+        pExisting->_render = std::move( pReloaded->_render );
+        *_pEngineSource    = source;
+        auto iter          = _mapSource.find( getConfigKey<EngineConfig>() );
+        if ( iter != _mapSource.end() ) // 디스크 출처면 파일 다시 읽기도 새 단계로 합친다
+        {
+            iter->second._resolvedQualityPath = resolveQualityPath( source.getQualityTiers(), tierName );
+            iter->second._qualityTier         = tierName;
+        }
         _onConfigReloaded.broadcast( EngineConfig::StaticType()->_fullyQualifiedName );
         return true;
+    }
+
+    ReadResult ConfigSubsystem::readSourceText( const ConfigSource& source, string& outJSON, string& outLabel )
+    {
+        if ( source.isBaked() == false )
+        {
+            const AbsolutePath resolvedPath         = resolveConfigPath( source.getPath() );
+            const AbsolutePath resolvedOverridePath = source.getOverridePath().empty() ? AbsolutePath{} : resolveConfigPath( source.getOverridePath() );
+            const AbsolutePath resolvedQualityPath  = resolveQualityPath( source.getQualityTiers(), source.getQualityTier() );
+            return readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, source.getQualityTier(), outJSON, outLabel );
+        }
+        outLabel = "baked_config";
+        outJSON  = source.getBakedJSON();
+        if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( outJSON ), source.getBakedOverrideJSON(), "baked_config override", outJSON ) == false )
+            return ReadResult::Invalid;
+        if ( source.getQualityTier().empty() == false &&
+             applyQualityTier( string( outJSON ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", outJSON ) == false )
+            return ReadResult::Invalid;
+        return ReadResult::Read;
     }
 
     void ConfigSubsystem::onRenderQualityChanged( GlobalVariableInfo* pInfo )
@@ -145,14 +197,15 @@ namespace sw
         (void)applyRenderQuality( gv_renderQuality.get() );
     }
 
-    expected<string> ConfigSubsystem::readProjectText( const utf8* pPath, const utf8* pSection )
+    expected<string> ConfigSubsystem::readSectionText( const DiskPath& path, const utf8* pPath, const utf8* pSection )
     {
+        // `readConfigFile` 과 같은 `readConfigText` 를 지난다. 날 글을 읽으면 `_base` 를 든 파일이 이 길에서만 모르는 키 오류가 된다.
         string           text;
-        const ReadResult read = FileUtil::readOptionalTextFile( ProcessRoots::get()._project.join( pPath ), text );
+        const ReadResult read = readConfigText( path, text );
         if ( read == ReadResult::Missing )
             return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
         if ( read != ReadResult::Read )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read", pPath } );
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read, or its _base chain could not be merged", pPath } );
         if ( pSection == nullptr )
             return text;
         const string label = makeSourceLabel( pPath, pSection );

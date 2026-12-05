@@ -56,7 +56,20 @@ namespace sw
 
     void GameTimeScaleSubsystem::releasePauseRequest( uint64 reason )
     {
-        _arrPauseRequestCount[reason].fetch_sub( 1, std::memory_order_relaxed );
+        if ( reason >= kGamePauseReasonCount )
+            reportFatalError( "GameTimeScaleSubsystem: pause subscription carries reason %# outside GamePauseReason", reason );
+        releaseCount( _arrPauseRequestCount[reason], "pause request" );
+    }
+
+    void GameTimeScaleSubsystem::releaseCount( atomic<uint32>& count, const utf8* pWhat )
+    {
+        // 0 에서 빼면 0xFFFFFFFF 가 되어 `isPaused` 가 영영 참이다. 걸지 않은 것을 푼 것은 장부가 깨진 것이라 이어 가지 않는다.
+        uint32 current = count.load( std::memory_order_relaxed );
+        do
+        {
+            if ( current == 0 )
+                reportFatalError( "GameTimeScaleSubsystem: a %# is released more often than it was added", pWhat );
+        } while ( count.compare_exchange_weak( current, current - 1, std::memory_order_relaxed, std::memory_order_relaxed ) == false );
     }
 
     Subscription GameTimeScaleSubsystem::shareWorldTime()
@@ -67,7 +80,7 @@ namespace sw
 
     void GameTimeScaleSubsystem::releaseWorldTimeShare( [[maybe_unused]] uint64 unusedID )
     {
-        _worldTimeShareCount.fetch_sub( 1, std::memory_order_relaxed );
+        releaseCount( _worldTimeShareCount, "world time share" );
     }
 
     uint32 GameTimeScaleSubsystem::getPauseRequestCount() const
