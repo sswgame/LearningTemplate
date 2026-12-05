@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -871,8 +872,9 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
 }
 
 /**
- * @brief [ChatLogicTest] 계정 삭제는 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
- * @details 변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남는다.
+ * @brief [ChatLogicTest] 채팅 탈퇴 훅(판 2)은 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
+ * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedAfterDeleteHookRunsAgainForDeletedAccounts`). 다시 불러도 같다.
+ *          변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남고, 판을 1 로 두면 지난 탈퇴 계정의 채널이 남는다.
  */
 SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
 {
@@ -885,11 +887,16 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
     SW_REQUIRE_EQUAL( 3, database.countRecords( historyTable ) );
 
-    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
-    SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
-    SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
+    const AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> hook{}; // 키트가 등록하는 훅과 같은 꼴
+    SW_EXPECT_TRUE( hook.getVersion() > IAfterDeleteAccount::kFirstVersion );
+    for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
+    {
+        SW_REQUIRE_TRUE( hook.afterDeleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+        SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
+        SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
+        SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
+        SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
+    }
 }
 
 /** @brief [ChatLogicTest] 채널 수 · 신고 문맥 수는 설정이 정한다 — 적지 않은 키트 설정은 읽지 못하고, 값이 없는 서비스 설정으로는 서지 않는다 */

@@ -132,11 +132,11 @@ namespace sw
             }
 
         private:
-            ChatLogic                                             _service;
-            ChatService                                           _server;
-            ChatGroupChannels                                     _groupChannels;
-            ChatLogicDesc                                         _settings;
-            AfterDeleteAccountFunction<&ChatLogic::deleteAccount> _afterDeleteAccount;
+            ChatLogic                                                                                    _service;
+            ChatService                                                                                  _server;
+            ChatGroupChannels                                                                            _groupChannels;
+            ChatLogicDesc                                                                                _settings;
+            AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

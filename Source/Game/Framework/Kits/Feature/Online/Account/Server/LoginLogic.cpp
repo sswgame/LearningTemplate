@@ -35,6 +35,10 @@ namespace sw
             static constexpr utf8 kNonceKeyPrefix[]      = "login/nonce/";
             static constexpr utf8 kLimitSaltLabel[]      = "sw-login-limit-salt-v1";
 
+            static constexpr const utf8* kAfterDeleteReplayJobID          = "account.after_delete_replay";
+            static constexpr int32       kAfterDeleteReplayAccountsPerRun = 32;                                                              ///< 저장소 일 하나가 다시 부르는 계정 상한. 훅 하나가 계정마다 표를 훑을 수 있어(채팅은 귓속말 채널) 작게 잡고, 남으면 다음 틱에 다시 맡겨 로그인 일이 사이에 낀다
+            static constexpr Duration    kAfterDeleteReplayInterval       = Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ); ///< 저장소 문제로 멈추면 다음 회차가 잇는다
+
             /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
             struct SessionRefLess
             {
@@ -76,11 +80,11 @@ namespace sw
     /** @brief 끊김, 세션 다시 읽기, 탈퇴 정리의 입력입니다. 완료가 없고 부작용만 있습니다. */
     struct LoginMaintenanceInput
     {
-        vector<LoginSessionRef>            _listOnline{};
-        uint64                             _disconnectedSessionID{ 0 };
-        UnixMilliseconds                   _now{ 0 };
-        int32                              _deleteCount{ 0 };
-        vector<const IAfterDeleteAccount*> _listAfterDeleteAccount{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
+        vector<LoginSessionRef>         _listOnline{};
+        uint64                          _disconnectedSessionID{ 0 };
+        UnixMilliseconds                _now{ 0 };
+        int32                           _deleteCount{ 0 };
+        vector<AfterDeleteAccountEntry> _listAfterDeleteAccount{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
 
     /**
@@ -327,6 +331,7 @@ namespace sw
         , _pSecretVault{ nullptr }
         , _refreshCursor{ 0 }
         , _revocationScanJob{}
+        , _afterDeleteReplayJob{}
         , _store{}
         , _listAfterDeleteAccount{}
         , _hashQueue{}
@@ -395,6 +400,7 @@ namespace sw
         _pRemoteConfig = nullptr;
         _pSecretVault  = nullptr;
         _revocationScanJob.finish();
+        _afterDeleteReplayJob.finish();
     }
 
     bool LoginLogic::registerPlatformProvider( IPlatformLoginProvider* pProvider )
@@ -426,6 +432,87 @@ namespace sw
             continueAfterHash( completion );
         }
         updateRevocations( now );
+        if ( _store.hasStore() && _afterDeleteReplayJob.tryStart( now ) )
+            startAfterDeleteReplay( now );
+    }
+
+    bool LoginLogic::setAfterDeleteAccount( vector<AfterDeleteAccountEntry> listEntry, ServiceScheduler* pScheduler )
+    {
+        bool bReplay = false;
+        for ( const AfterDeleteAccountEntry& entry : listEntry )
+        {
+            // 진행 레코드 키가 키트 이름이다. 받지 못할 이름은 판을 올린 뒤에야 다시 돌기가 멈춰 드러나므로 기동에서 막는다
+            const uint32 version = entry._pHook->getVersion();
+            if ( version < IAfterDeleteAccount::kFirstVersion || ServiceTransaction::isValidKey( entry._kitName ) == false )
+            {
+                SW_LOG_ERROR_ID( "LoginLogic.AfterDeleteHookInvalid", "LoginLogic: the after-delete hook of kit '%#' needs a version of 1 or more and a kit name usable as a store key",
+                                 entry._kitName.c_str() );
+                return false;
+            }
+            bReplay = bReplay || version > IAfterDeleteAccount::kFirstVersion;
+        }
+        _listAfterDeleteAccount = std::move( listEntry );
+        if ( bReplay == false )
+            return true;
+        if ( pScheduler == nullptr )
+        {
+            SW_LOG_ERROR_ID( "LoginLogic.AfterDeleteReplayNeedsScheduler", "LoginLogic: an after-delete hook raised its version but there is no scheduler to run it again" );
+            return false;
+        }
+        // 회차를 차지한 서버 하나가 돈다. 서버마다 돌리면 같은 묘비를 겹쳐 훑고 진행 레코드 쓰기가 서로 Conflict 로 진다
+        ScheduleDef schedule;
+        schedule._jobID    = LoginLogicInternal::kAfterDeleteReplayJobID;
+        schedule._kind     = ScheduleKind::Interval;
+        schedule._interval = LoginLogicInternal::kAfterDeleteReplayInterval;
+        if ( pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &LoginLogic::onAfterDeleteReplayRun, this ) ) == false )
+        {
+            SW_LOG_ERROR_ID( "LoginLogic.AfterDeleteReplayNotScheduled", "LoginLogic: the after-delete hook replay job could not be scheduled" );
+            return false;
+        }
+        _pScheduler = pScheduler;
+        return true;
+    }
+
+    void LoginLogic::onAfterDeleteReplayRun( const ScheduledRun& run )
+    {
+        if ( _bAfterDeleteReplayDone == SW_TRUE )
+        {
+            _pScheduler->completeRun( run, true );
+            return;
+        }
+        _afterDeleteReplayJob.holdRun( run );
+    }
+
+    void LoginLogic::startAfterDeleteReplay( UnixMilliseconds now )
+    {
+        _store.submit( [listEntry = _listAfterDeleteAccount, now]( IServiceStoreConnection& connection )
+        {
+            ServiceStoreRead<bool> read;
+            read._value  = false;
+            read._result = LoginStoreLogic::replayAfterDeleteAccount( connection, listEntry, LoginLogicInternal::kAfterDeleteReplayAccountsPerRun, now, read._value );
+            return read;
+        }, [this]( const ServiceStoreRead<bool>& read, ServiceStoreCompletion completion )
+        { applyAfterDeleteReplay( read._result, read._value, completion ); } );
+    }
+
+    void LoginLogic::applyAfterDeleteReplay( ServiceStoreResult result, bool bDone, ServiceStoreCompletion completion )
+    {
+        _afterDeleteReplayJob.finish();
+        if ( result == ServiceStoreResult::Ok && bDone == false )
+        {
+            _afterDeleteReplayJob.request(); // 쪽 하나를 돌았다. 같은 회차를 들고 다음 틱에 잇는다
+            return;
+        }
+        if ( bDone )
+            _bAfterDeleteReplayDone = SW_TRUE;
+        if ( result != ServiceStoreResult::Ok && completion.isCancelled() == false ) // 종료 때문에 취소된 일은 경고하지 않는다
+        {
+            SW_LOG_WARNING_ID( "LoginLogic.AfterDeleteReplayStopped", "LoginLogic: running the raised after-delete hooks again stopped (store result %#) - the next scheduled run continues",
+                               static_cast<int32>( result ) );
+        }
+        ScheduledRun run;
+        if ( _afterDeleteReplayJob.takeHeldRun( run ) )
+            _pScheduler->completeRun( run, result == ServiceStoreResult::Ok );
     }
 
     void LoginLogic::updateRevocations( UnixMilliseconds now )

@@ -176,13 +176,13 @@ namespace sw
             }
 
         private:
-            shared_ptr<const CurrencyCatalog>                             _pCurrencyCatalog; ///< 공유 캐시의 한 벌
-            SharedAssetRef<OfferCatalog>                                  _pOfferCatalog;    ///< 공유 캐시의 한 벌
-            unique_ptr<IReceiptValidator>                                 _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
-            OnlineProviderGroup<ReceiptProviderConfig>                    _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
-            ReceiptValidatorRegistry                                      _receiptRegistry;
-            EconomyService                                                _service;
-            AfterDeleteAccountFunction<&EconomyStoreLogic::deleteAccount> _afterDeleteAccount;
+            shared_ptr<const CurrencyCatalog>                                                                 _pCurrencyCatalog; ///< 공유 캐시의 한 벌
+            SharedAssetRef<OfferCatalog>                                                                      _pOfferCatalog;    ///< 공유 캐시의 한 벌
+            unique_ptr<IReceiptValidator>                                                                     _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
+            OnlineProviderGroup<ReceiptProviderConfig>                                                        _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
+            ReceiptValidatorRegistry                                                                          _receiptRegistry;
+            EconomyService                                                                                    _service;
+            AfterDeleteAccountFunction<&EconomyStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

@@ -575,6 +575,22 @@ namespace sw
         inoutTransaction.requireVersion( getTombstoneTable(), LedgerHolder::makeAccount( accountID ).makeKey(), ServiceRecord::kAbsentVersion );
     }
 
+    ServiceRecordPage Ledger::readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID )
+    {
+        // 묘비는 계정 보유자에만 선다(`stageAccountDeletion`) — 접두 없이 표 전체가 계정 순이다
+        vector<ServiceRecord>   listTombstone;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getTombstoneTable(), "", cursorKey, maxCount, SortOrder::Ascending, listTombstone );
+        for ( const ServiceRecord& tombstone : listTombstone )
+        {
+            const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( tombstone._key );
+            if ( holder.has_value() && holder->_kind == LedgerHolderKind::Account )
+                outListAccountID.push_back( holder->_accountID );
+            else
+                SW_LOG_WARNING_ID( "Ledger.TombstoneKeyMalformed", "A ledger tombstone key is malformed - it is skipped" ); // 키에 계정 id 가 들 수 있어 남기지 않는다
+        }
+        return page;
+    }
+
     ServiceStoreResult Ledger::burnDeletedAccounts( IServiceStoreConnection& connection, int64 timeMs, int32 maxCount, int32& outBurnedCount )
     {
         outBurnedCount = 0;

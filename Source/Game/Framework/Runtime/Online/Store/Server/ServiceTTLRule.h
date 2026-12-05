@@ -52,9 +52,12 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
 
-    /** @brief 백필 진행 한 줄입니다(`ServiceTTLRule::getBackfillTable` — 키 `<표>/<접두어>`). */
+    /**
+     * @brief 판 있는 백필 진행 한 줄입니다. TTL 색인 백필(`ServiceTTLRule::getBackfillTable` — 키 `<표>/<접두어>`)과 판이 오른 탈퇴 훅의 다시 돌기
+     *        (`LoginStoreLogic::replayAfterDeleteAccount` — 키는 키트 이름)가 쓴다.
+     */
     REFLECT()
-    struct ServiceTTLBackfillRecord
+    struct SW_GAME_API ServiceTTLBackfillRecord
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = 256 )
@@ -64,7 +67,7 @@ namespace sw
         PROPERTY( Name = "_passStartMs" )
         UnixMilliseconds _passStart{}; ///< 이 바퀴를 시작한 시각
         PROPERTY()
-        uint32 _version{ 0 }; ///< 색인 줄 모양의 판(`ServiceTTLRule::_backfillVersion`)
+        uint32 _version{ 0 }; ///< 훑는 쪽의 판(TTL 색인은 줄 모양 `ServiceTTLRule::_backfillVersion`, 탈퇴 훅은 `IAfterDeleteAccount::getVersion`)
         PROPERTY()
         bool _bDone{ false }; ///< 이 판은 끝났다(판이 오르기 전에는 다시 훑지 않는다). 거짓이면 이 바퀴가 도는 중이다
 

@@ -31,6 +31,7 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
@@ -152,6 +153,12 @@ namespace sw
          *          계정 id 는 다시 쓰지 않는다.
          */
         static void requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction );
+        /**
+         * @brief 묘비가 선(탈퇴를 마친) 계정을 계정 id 순으로 @p cursorKey 다음부터 @p maxCount 개까지 @p outListAccountID 뒤에 붙입니다. 다음 쪽 커서는 결과의 `_nextCursor` 입니다.
+         * @details 계정 키트의 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAfterDeleteAccount`)만 부른다. 다른 키트는 묘비를 읽지 않고 판 있는 탈퇴 훅(`IAfterDeleteAccount`)으로 받는다.
+         *          유예 중인 탈퇴 예약은 묘비가 없어 들지 않는다(취소할 수 있다). 키가 깨진 묘비는 건너뛴다.
+         */
+        [[nodiscard]] static ServiceRecordPage readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID );
         /**
          * @brief 소각 대기의 계정을 @p maxCount 개까지 골라 남은 잔액을 모두 소각합니다. 다 소각한 계정은 대기에서 뺍니다.
          * @details 분개 하나에 자산 `kMaxPostingCount` 개씩, 분개 키는 `acct.<16 진>/delete.<첫 자산>` 이다. 인스턴스 아이템은 상태 레코드(`item_state`)도 지운다.
