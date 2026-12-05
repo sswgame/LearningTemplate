@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -128,7 +129,7 @@ namespace sw
                 SceneSubsystem* const                 pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager*              pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
-                const TagID tag         = "State.Invulnerable.Cheat"_tag;
+                const TagID tag         = TagRegistry::requireNative( "State.Invulnerable.Cheat" );
                 int32       playerCount = 0;
                 int32       godCount    = 0;
                 for ( AbilitySystemComponent* pComponent : listComponent )

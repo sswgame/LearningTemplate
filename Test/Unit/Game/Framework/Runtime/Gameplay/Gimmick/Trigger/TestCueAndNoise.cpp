@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -51,7 +52,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 {
     AbilityCatalog         catalog;
     AbilityPresentationDef blastCue;
-    blastCue._cueTag = TagID::request( "Explosion" );
+    blastCue._cueTag = "Explosion"_tag;
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
     catalog.addCue( blastCue );
     RecordingCueSink         sink;
@@ -85,7 +86,7 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 {
     AbilityCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2" shakeSeconds="0.5" shakeRadius="20"/></AbilityCatalog>)", "GimmickSignalTest" ) );
-    const AbilityPresentationDef* pCue = catalog.findCue( TagID::request( "Explosion" ) );
+    const AbilityPresentationDef* pCue = catalog.findCue( "Explosion"_tag );
     SW_REQUIRE_NOT_NULL( pCue );
     SW_EXPECT_NEAR( 0.2f, pCue->_shake, 1e-5f );
     SW_EXPECT_TRUE( pCue->_shakeSeconds == Duration::fromSeconds( 0.5 ) );
@@ -93,8 +94,8 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
     AbilityCatalog broken;
-    (void)broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Other" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" );
-    SW_EXPECT_TRUE( broken.findCue( TagID::request( "Explosion" ) ) == nullptr );
+    (void)broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" );
+    SW_EXPECT_TRUE( broken.findCue( "Explosion"_tag ) == nullptr );
 }
 
 /**
@@ -114,7 +115,7 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     vector<Component*>     listKey;
     AbilityCatalog         catalog;
     AbilityPresentationDef noiseCue;
-    noiseCue._cueTag = TagID::request( "Noise" );
+    noiseCue._cueTag = "Noise"_tag;
     catalog.addCue( noiseCue );
     RecordingCueSink    sink;
     SubsystemCollection scope;

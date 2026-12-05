@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/String/Name/TagRegistry.h"
+
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
@@ -48,7 +50,15 @@ namespace sw
                 const AbilitySystemComponent* pAbility = findAbility( query, outValue );
                 if ( pAbility == nullptr )
                     return false;
-                outValue.setNumber( pAbility->getOwnedTagCounts().hasMatchingTag( TagID::request( query._key ) ) ? 1.0 : 0.0 );
+                const optional<TagID> tag = TagRegistry::find( query._key );
+                if ( tag.has_value() == false )
+                {
+                    fixed_string<constant::buffer::kMax256> text;
+                    formatstring( text.data(), text.capacity(), "tag '%#' is not declared in the tag table", query._key );
+                    outValue.setText( text.view() );
+                    return false;
+                }
+                outValue.setNumber( pAbility->getOwnedTagCounts().hasMatchingTag( *tag ) ? 1.0 : 0.0 );
                 return true;
             }
 

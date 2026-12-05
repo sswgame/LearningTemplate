@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
@@ -90,9 +91,9 @@ namespace sw
             const AbilityCatalog*  pCatalog = pCueSink != nullptr ? game::findSubsystem<const AbilityCatalog>() : nullptr;
             if ( pCatalog == nullptr )
                 return;
-            // 이름은 이미 intern 된 글이라 태그 표에 올리지 않고 id 만 구한다(`TagID::request` 는 표를 고친다).
-            const string_view             cueText = cue.view();
-            const AbilityPresentationDef* pCueDef = pCatalog->findCue( TagID{ TagID::computeID( cueText.data(), cueText.size() ), cue.c_str() } );
+            // 큐 이름은 데이터가 적은 태그다 — 선언되지 않았으면 오류 로그를 남기고 연출 없이 끝난다(이벤트는 위에서 이미 냈다).
+            const expected<TagID>         cueTag  = TagRegistry::resolve( cue.view(), "gimmick cue" );
+            const AbilityPresentationDef* pCueDef = cueTag.has_value() ? pCatalog->findCue( *cueTag ) : nullptr;
             if ( pCueDef != nullptr )
                 pCueSink->presentCue( sceneManager, *pCueDef, position + pCueDef->_offset );
         } );

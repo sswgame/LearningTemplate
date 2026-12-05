@@ -25,6 +25,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Facial/WrinkleMap.h"
@@ -50,7 +51,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _tag{};
+        TagID _tag{};
         PROPERTY( Min = 0.0, Max = 2.0 )
         float32 _scale{ 1.0f };
     };

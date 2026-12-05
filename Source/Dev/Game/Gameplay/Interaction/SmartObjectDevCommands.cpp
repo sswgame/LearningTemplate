@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -47,8 +48,15 @@ namespace sw
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
                     return DevCommandFailure::make( makeMissingReply( listArgument ) );
+                const optional<TagID> tag = TagRegistry::find( listArgument[2] );
+                if ( tag.has_value() == false )
+                {
+                    StringBuilder<constant::buffer::kMax256> reply;
+                    reply.appendFormat( "tag '%#' is not declared in the tag table", listArgument[2] );
+                    return DevCommandFailure::make( reply.view() );
+                }
                 TagContainer required;
-                required.addTag( TagID::request( listArgument[2] ) );
+                required.addTag( *tag );
                 const optional<int32>                    slot = pSmart->claimFreeSlot( *pClaimant, required );
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( slot.has_value() )

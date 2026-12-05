@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -235,8 +236,8 @@ namespace sw::editor
             }
             for ( const BodyActionScaleDef& action : pProfile->_listActionScale )
             {
-                const bool bActive = pBody->hasTag( TagID::request( action._tag.c_str() ), TagMatch::Exact );
-                outState._listAction.push_back( BodyCustomizationViewState::ActionRow{ action._tag, action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
+                const bool bActive = pBody->hasTag( action._tag, TagMatch::Exact );
+                outState._listAction.push_back( BodyCustomizationViewState::ActionRow{ hashed_string( action._tag.getString() ), action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             }
         }
         for ( size_t index = 0; pProfile != nullptr && index < pProfile->_listFluid.size(); ++index )
@@ -428,12 +429,14 @@ namespace sw::editor
 
     void BodyCustomizationViewModel::previewActionTag( GameObject* pBody, const hashed_string& tag, bool bOn )
     {
-        if ( pBody == nullptr || tag.empty() )
+        // 줄은 프로필의 선언된 태그에서 왔다(`gather`) — 못 찾는 이름은 없다.
+        const optional<TagID> declared = TagRegistry::find( tag.view() );
+        if ( pBody == nullptr || declared.has_value() == false )
             return;
         if ( bOn )
-            pBody->addTag( TagID::request( tag.c_str() ) );
+            pBody->addTag( *declared );
         else
-            pBody->removeTag( TagID::request( tag.c_str() ) );
+            pBody->removeTag( *declared );
     }
 
     void BodyCustomizationViewModel::previewStep( GameObject* pBody )

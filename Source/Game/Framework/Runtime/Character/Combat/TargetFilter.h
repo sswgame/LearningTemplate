@@ -22,9 +22,9 @@ namespace sw
     struct SW_GAME_API TargetFilter
     {
         /** @brief 숨은 오브젝트의 태그입니다. 소리는 그대로 들립니다. */
-        static TagID getHiddenTag() { return "State.Hidden"_tag; }
+        static TagID getHiddenTag();
         /** @brief 쓰러진 오브젝트의 태그입니다. */
-        static TagID getDeadTag() { return "State.Dead"_tag; }
+        static TagID getDeadTag();
         /** @brief 대상으로 고를 수 있으면 true 입니다. 병렬 틱에서도 부릅니다. */
         [[nodiscard]] static bool isSelectable( const GameObject& object );
     };

@@ -13,6 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
@@ -152,11 +153,16 @@ namespace sw
                 text = reader.readStringView();
                 if ( reader.hasFailed() )
                     return false;
-                if ( text.empty() )
-                    *static_cast<TagID*>( pPointer ) = TagID{};
-                else
-                    *static_cast<TagID*>( pPointer ) = TagID::request( text );
-                offset = reader.getOffset();
+                TagID tag{};
+                if ( text.empty() == false )
+                {
+                    const expected<TagID> declared = TagRegistry::resolve( text, "binary tag field" );
+                    if ( declared.has_value() == false )
+                        return false;
+                    tag = *declared;
+                }
+                *static_cast<TagID*>( pPointer ) = tag;
+                offset                           = reader.getOffset();
                 return true;
             }
 
@@ -243,7 +249,11 @@ namespace sw
                     *static_cast<TagID*>( pPointer ) = TagID{};
                     return true;
                 }
-                *static_cast<TagID*>( pPointer ) = TagID::request( text );
+                // 선언되지 않은 이름은 읽기 실패다. 빈 태그로 읽으면 오타가 "태그 없음" 으로 조용히 남는다.
+                const expected<TagID> declared = TagRegistry::resolve( text, "tag field" );
+                if ( declared.has_value() == false )
+                    return false;
+                *static_cast<TagID*>( pPointer ) = *declared;
                 return true;
             }
 

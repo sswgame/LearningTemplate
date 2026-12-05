@@ -9,6 +9,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -59,8 +60,8 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     GameObject*                pStranger   = manager.createGameObject( hashed_string( "Stranger" ) ); // 조종자 없는 몸(다른 플레이어 · AI 자리)
     GameObject*                pEnemy      = manager.createGameObject( hashed_string( "Enemy" ) );
     GameObject*                pAnimal     = manager.createGameObject( hashed_string( "Animal" ) );
-    pEnemy->addTag( TagID::request( "Enemy.Wolf" ) );
-    pAnimal->addTag( TagID::request( "Animal.Deer" ) );
+    pEnemy->addTag( "Enemy.Wolf"_tag );
+    pAnimal->addTag( "Animal.Deer"_tag );
     SW_REQUIRE_TRUE( pQuests->initialize( catalog ) == GameStateInitResult::Fresh );
     manager.beginPlay();
     pPlayer->possess( *pPawn );

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -119,7 +120,10 @@ namespace sw
                 }
                 for ( const string& tagText : listDynamicTag )
                 {
-                    inoutEffect._dynamicGrantedTags.addTag( TagID::request( tagText ) );
+                    const expected<TagID> tag = TagRegistry::resolve( tagText, "arena state" );
+                    if ( io.check( tag.has_value() ) == false )
+                        return;
+                    inoutEffect._dynamicGrantedTags.addTag( *tag );
                 }
             }
 
@@ -828,9 +832,9 @@ namespace sw
             view._position = AbsolutePosition{ pManager->getWorldOrigin().toAbsolute( pMesh->getWorldPosition() ) };
             view._kind     = unit._kind;
             view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
-            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "Team.Player"_tag ) )
+            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Player" ) ) )
                 view._team = ArenaUnitView::kPlayerTeam;
-            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "Team.Enemy"_tag ) )
+            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Enemy" ) ) )
                 view._team = ArenaUnitView::kEnemyTeam;
             _listUnitView.push_back( view );
             if ( unit._kind == ArenaUnitKind::Player && bFocusSet == false )

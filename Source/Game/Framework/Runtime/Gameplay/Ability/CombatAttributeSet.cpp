@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -114,12 +115,12 @@ namespace sw
 
     TagID CombatAttributeSet::getDeathEventTag()
     {
-        return "Event.Death"_tag;
+        return TagRegistry::requireNative( "Event.Death" );
     }
 
     TagID CombatAttributeSet::getHitEventTag()
     {
-        return "Event.Hit"_tag;
+        return TagRegistry::requireNative( "Event.Hit" );
     }
 
     void CombatAttributeSet::preAttributeChange( const hashed_string& name, float32& inoutNewValue )

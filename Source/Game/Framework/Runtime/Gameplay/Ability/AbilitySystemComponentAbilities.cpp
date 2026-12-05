@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/Name/TagRegistry.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -305,25 +307,10 @@ namespace sw
                 ++triggeredCount;
         }
 
-        // 2) 구독자: 같은 태그와 그 조상 태그마다 호출한다("Event.Hit.Fire", "Event.Hit", "Event" 순). 조상의 id 는 intern 하지 않고 해시만 구한다.
-        const utf8* pTagText = eventTag.getString();
-        if ( pTagText != nullptr )
+        // 2) 구독자: 같은 태그와 그 조상 태그마다 호출한다("Event.Hit.Fire", "Event.Hit", "Event" 순).
+        for ( TagID tag = eventTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const size_t tagLength = StringUtil::strlen( pTagText );
-            for ( size_t charIndex = tagLength; charIndex > 0; --charIndex )
-            {
-                const bool bBoundary = charIndex == tagLength || pTagText[charIndex] == '.';
-                if ( bBoundary == false )
-                    continue;
-                const uint64 prefixID = TagID::computeID( pTagText, charIndex );
-                const auto   mapIter  = _mapGameplayEventMulticast.find( prefixID );
-                if ( mapIter != _mapGameplayEventMulticast.end() && mapIter->second != nullptr )
-                    mapIter->second->broadcast( eventData );
-            }
-        }
-        else
-        {
-            const auto mapIter = _mapGameplayEventMulticast.find( eventTag._id );
+            const auto mapIter = _mapGameplayEventMulticast.find( tag._id );
             if ( mapIter != _mapGameplayEventMulticast.end() && mapIter->second != nullptr )
                 mapIter->second->broadcast( eventData );
         }

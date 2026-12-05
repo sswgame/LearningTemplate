@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 

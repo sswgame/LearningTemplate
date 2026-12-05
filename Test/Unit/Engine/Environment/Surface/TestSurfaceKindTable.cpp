@@ -9,6 +9,7 @@
 #include "Engine/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 using namespace sw;
 
@@ -86,7 +87,7 @@ SW_TEST_CASE( SurfaceKindTest, ReactionTablePicksTheFirstMatchingRow )
         row._event = event;
         row._bWet  = bWet;
         if ( pRequiredTag != nullptr )
-            row._listRequiredTag.push_back( TagID::request( pRequiredTag ) );
+            row._listRequiredTag.push_back( test::declareTestTag( pRequiredTag ) );
         return row;
     };
     SurfaceKindDef kind;
@@ -96,8 +97,8 @@ SW_TEST_CASE( SurfaceKindTest, ReactionTablePicksTheFirstMatchingRow )
     kind._listReaction.push_back( makeRow( "wetStep", SurfaceEvent::Footstep, true, nullptr ) );
     kind._listReaction.push_back( makeRow( "step", SurfaceEvent::Footstep, false, nullptr ) );
 
-    const TagContainer taggedShot{ TagID::request( "Ammo.Rifle" ), TagID::request( "Ammo.Incendiary" ) };
-    const TagContainer rifle{ TagID::request( "Ammo.Rifle" ) };
+    const TagContainer taggedShot{ "Ammo.Rifle"_tag, "Ammo.Incendiary"_tag };
+    const TagContainer rifle{ "Ammo.Rifle"_tag };
     const auto         findName = [&kind]( SurfaceEvent event, bool bWet, const TagContainer& tags )
     {
         const SurfaceReactionDef* const pRow = kind.findReaction( event, bWet, tags );

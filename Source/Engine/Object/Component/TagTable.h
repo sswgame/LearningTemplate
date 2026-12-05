@@ -1,0 +1,73 @@
+/**
+ * @file TagTable.h
+ * @brief 태그 선언 파일(`engine/data/tags.xml`)입니다. 읽어서 태그 등록 표(`TagRegistry`)에 선언합니다.
+ * @details 계층은 `<Tag>` 를 겹쳐 적는다 — `<Tag name="Ammo"><Tag name="Rifle"/></Tag>` 가 `Ammo` 와 그 자식 `Ammo.Rifle` 을 선언한다.
+ *          이름 칸에는 점을 쓰지 않는다. 부모는 표의 나무가 정하고 이름 글자를 잘라 찾지 않는다.
+ *          표는 프로젝트에 하나다(언리얼 `DefaultGameplayTags.ini` · 유니티 TagManager 와 같다). 기동 단계 `TagTableSubsystem` 이 읽고,
+ *          못 읽으면 기동이 멈춘다 — 표가 없으면 태그를 담은 데이터가 모두 로드 오류다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+
+#include "Engine/Content/AssetID.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class ValidationContext;
+    class XMLDocument;
+    class XMLNode;
+
+    /** @brief `<Tag name>` 입니다. */
+    REFLECT()
+    struct SW_API TagTableEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+    };
+
+    /**
+     * @class TagTable
+     * @brief 읽은 태그 선언 목록입니다. 읽기는 검사만 하고, 등록 표에 올리는 일은 `declareAll` 이 한다(스키마 테스트 · 카탈로그 편집기의 검사 읽기가 표를 바꾸지 않게).
+     */
+    class SW_API TagTable
+    {
+    public:
+        /** @brief 엔진 태그 표 경로입니다. */
+        static string_view getEngineTablePath() { return "engine/data/tags.xml"; }
+
+        TagTable();
+
+        /** @brief 에셋 경로의 XML 을 읽습니다. 모르는 요소 · 속성, 이름이 없거나 점을 담은 태그, 같은 부모 아래 같은 이름 둘은 오류를 남기고 false 이며 표는 비어 있습니다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief XML 본문을 읽습니다(테스트). 규칙은 `loadFromAsset` 과 같습니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
+        /** @brief 읽은 태그를 모두 등록 표에 선언합니다. 해시가 부딪히면 오류(`TagTable.DeclareFailed`)를 남기고 false 입니다(앞에서 선언한 것은 남는다). */
+        [[nodiscard]] bool declareAll( string_view sourceName ) const;
+
+        size_t getCount() const { return _listRow.size(); }
+
+    private:
+        static constexpr uint32 kNoParent = 0xFFFFFFFFu;
+
+        /** @brief 선언 한 줄입니다. 부모 줄이 늘 앞에 있다. */
+        struct Row
+        {
+            uint32 _parentIndex{ kNoParent };
+            string _name{};
+        };
+
+        [[nodiscard]] bool loadFromDocument( const XMLDocument& doc, string_view sourceName );
+        /** @brief @p node 의 `<Tag>` 자식을 @p parentIndex 아래로 읽습니다(끝까지 읽고 오류는 @p context 에 남긴다). */
+        void readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context );
+
+    private:
+        vector<Row> _listRow;
+    };
+} // namespace sw

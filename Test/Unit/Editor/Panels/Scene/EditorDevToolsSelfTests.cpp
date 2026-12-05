@@ -42,6 +42,8 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/UI/UISubsystem.h"
 
+#include "Framework/TestTags.h"
+
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 
 #include <imgui.h>
@@ -125,7 +127,7 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                     return test::TestStep::Done;
-                const TagID tag    = TagID::request( "SwSelfTest.SelectAll" );
+                const TagID tag    = "SwSelfTest.SelectAll"_tag;
                 GameObject* pFirst = pManager->createGameObject( hashed_string( "SelfTestSelectA" ) );
                 GameObject* pOther = pManager->createGameObject( hashed_string( "SelfTestSelectB" ) );
                 if ( context.expect( pFirst != nullptr && pOther != nullptr, "could not create the probe objects" ) == false )

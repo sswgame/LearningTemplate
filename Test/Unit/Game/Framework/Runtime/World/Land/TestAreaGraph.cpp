@@ -49,7 +49,7 @@ SW_TEST_CASE( AreaGraphTest, WalkStopsAtALockedLinkAndAtAWall )
     SW_EXPECT_TRUE( wall._position._x > 0.0f );
 }
 
-/** @brief [AreaGraphTest] 연결 조건의 그냥 이름은 `<Flags>` 에 선언한 플래그다. 선언하지 않은 이름(오타)은 잠긴 연결로 남지 않고 읽기 오류다 */
+/** @brief [AreaGraphTest] 연결 조건의 플래그는 그냥 이름이든 `flag( … )` 호출이든 `<Flags>` 에 선언한 것만 읽는다. 선언하지 않은 이름(오타)은 잠긴 연결로 남지 않고 읽기 오류다 */
 SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
 {
     SW_EXPECT_LOG( "AreaGraph.LinkConditionInvalid" );
@@ -61,9 +61,13 @@ SW_TEST_CASE( AreaGraphTest, UndeclaredFlagNameFailsToLoad )
     SW_EXPECT_FALSE( undeclared.loadFromDetachedText( R"(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
   <Link from="hall" to="vault" requires="vaultOpen"/></AreaGraph>)",
                                                       "AreaGraphTest" ) );
+    AreaGraph undeclaredCall;
+    SW_EXPECT_FALSE( undeclaredCall.loadFromDetachedText( R"xml(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
+  <Link from="hall" to="vault" requires="flag(vaultOpen)"/></AreaGraph>)xml",
+                                                          "AreaGraphTest" ) );
 
-    AreaGraph explicitCall; // 선언 없이 읽는 플래그는 `flag( … )` 로 적는다
-    SW_REQUIRE_TRUE( explicitCall.loadFromDetachedText( R"xml(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
+    AreaGraph explicitCall;
+    SW_REQUIRE_TRUE( explicitCall.loadFromDetachedText( R"xml(<AreaGraph><Flags names="vaultOpen"/><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/>
   <Link from="hall" to="vault" requires="flag(vaultOpen)"/></AreaGraph>)xml",
                                                         "AreaGraphTest" ) );
     GameFlags flags;

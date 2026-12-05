@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Container/string.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -223,6 +224,26 @@ namespace sw
                 return false;
             }
         }
+        // 태그 이름도 쓰기 전에 푼다 — 선언되지 않은 이름이면 상태를 반쯤 바꾸기 전에 거절한다.
+        vector<AbilityComponentSaveInternal::TagCount> listTarget;
+        for ( const SavedAbilityTag& saved : state._listLooseTag )
+        {
+            const expected<TagID> tag = TagRegistry::resolve( saved._tag, ownerName.c_str() );
+            if ( tag.has_value() == false )
+                return false;
+            listTarget.push_back( AbilityComponentSaveInternal::TagCount{ *tag, saved._count } );
+        }
+        vector<vector<TagID>> listDynamicTag( state._listEffect.size() );
+        for ( size_t savedIndex = 0; savedIndex < state._listEffect.size(); ++savedIndex )
+        {
+            for ( const string& tagText : state._listEffect[savedIndex]._listDynamicGrantedTag )
+            {
+                const expected<TagID> tag = TagRegistry::resolve( tagText, ownerName.c_str() );
+                if ( tag.has_value() == false )
+                    return false;
+                listDynamicTag[savedIndex].push_back( *tag );
+            }
+        }
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
         cancelAllAbilities();
@@ -248,11 +269,6 @@ namespace sw
             }
 
             // 이제 가진 태그는 이펙트 밖 몫뿐이다 — 세이브의 개수로 맞춘다(세트의 태그도 세이브에 들어 있어 두 번 붙지 않는다).
-            vector<AbilityComponentSaveInternal::TagCount> listTarget;
-            for ( const SavedAbilityTag& saved : state._listLooseTag )
-            {
-                listTarget.push_back( AbilityComponentSaveInternal::TagCount{ TagID::request( saved._tag ), saved._count } );
-            }
             vector<TagID> listOwned = _ownedTagCounts.getTags().getTags(); // 고치는 동안 목록이 바뀌므로 사본으로 돈다
             for ( const TagID& tag : listOwned )
             {
@@ -290,9 +306,8 @@ namespace sw
                     pNewEffect->_spec._mapSourceAttribute.insert_or_assign( value._attribute, value._value );
                 }
                 pNewEffect->_grantedTags = def._grantedTags;
-                for ( const string& tagText : saved._listDynamicGrantedTag )
+                for ( const TagID& tag : listDynamicTag[savedIndex] )
                 {
-                    const TagID tag = TagID::request( tagText );
                     pNewEffect->_spec._dynamicGrantedTags.addTag( tag );
                     pNewEffect->_grantedTags.addTag( tag );
                 }

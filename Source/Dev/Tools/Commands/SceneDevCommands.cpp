@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -214,7 +215,13 @@ namespace sw
                     reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
-                pObject->addTag( TagID::request( listArgument[1] ) );
+                const optional<TagID> tag = TagRegistry::find( listArgument[1] );
+                if ( tag.has_value() == false )
+                {
+                    reply.appendFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
+                    return DevCommandFailure::make( reply.view() );
+                }
+                pObject->addTag( *tag );
                 reply.appendFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
                 return string( reply.view() );
             }

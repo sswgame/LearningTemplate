@@ -16,6 +16,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 // InventoryCommandTest — 가방 · 장비 조작 명령의 검사와 적용: 옮기기(겹치기 · 바꾸기), 나누기, 버리기, 장착 · 해제, 사용, 서버가 거절할 요청(범위 밖 · 복제 수량 · 음수), 인벤토리 화면이 드는 장비 컴포넌트 약한 참조(nogpu).
 
@@ -221,6 +222,8 @@ SW_TEST_CASE( InventoryCommandTest, GiveChecksTheBagAndWorldKindsNeedTheComponen
  */
 SW_TEST_CASE( InventoryCommandTest, RestoredWornItemsDoNotDependOnSlotOrderAndAreNeverLost )
 {
+    (void)sw::test::declareTestTag( "InventoryCommandTest.Plate" );
+    (void)sw::test::declareTestTag( "InventoryCommandTest.Missing" ); // 선언했지만 어느 아이템도 갖지 않은 태그다
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="helm" category="Armor" slot="Head" maxStack="1"><Requires equippedTag="InventoryCommandTest.Plate"/></Item>
@@ -284,6 +287,7 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
  */
 SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext )
 {
+    (void)sw::test::declareTestTag( "InventoryCommandTest.Royal" );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="crown" category="Armor" slot="Head" maxStack="1"><Requires characterTag="InventoryCommandTest.Royal"/></Item>
@@ -291,7 +295,7 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
 </ItemCatalog>)",
                                                  "InventoryCommandTest" ) );
     sw::EquipmentCharacterContext character;
-    character._tags.addTag( sw::TagID::request( "InventoryCommandTest.Royal" ) );
+    character._tags.addTag( sw::test::declareTestTag( "InventoryCommandTest.Royal" ) );
     character._bodyShape = sw::hashed_string( "Slim" );
     sw::Equipment equipment;
     equipment.initialize( items, "Head,Waist", nullptr, &character );

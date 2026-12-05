@@ -7,6 +7,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -1321,7 +1322,10 @@ namespace sw
             npc._tags.clear();
             for ( const string& tagName : npcState._listTag )
             {
-                npc._tags.addTag( TagID::request( tagName ) );
+                // 이 복원은 카탈로그에서 사라진 약속 · 끼어들기처럼 표에서 빠진 태그도 건너뛴다 — 까닭은 `TagRegistry.Undeclared` 로그가 남긴다.
+                const expected<TagID> tag = TagRegistry::resolve( tagName, "schedule save" );
+                if ( tag.has_value() )
+                    npc._tags.addTag( *tag );
             }
             for ( const ScheduleInterruptionSaveState& interruptionState : npcState._listInterruption )
             {

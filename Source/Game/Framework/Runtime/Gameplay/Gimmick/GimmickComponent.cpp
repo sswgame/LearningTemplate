@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -414,10 +415,18 @@ namespace sw
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
             if ( pInfo != nullptr && pInfo->_bPulse )
                 _listPulsePort[static_cast<size_t>( node )] = getBoundOutput( node );
-            // 근접 노드의 태그는 여기서 한 번 TagID 로 바꾼다. 스텝마다 문자열을 intern 하지 않는다.
+            // 근접 노드의 태그는 여기서 한 번 찾는다. 선언되지 않은 이름이면 노드를 묶지 않는다 — 빈 태그 거르기는 모든 오브젝트에 맞는다.
             const string* pTag = binding == Binding::Proximity ? &_circuit.getParamText( getBoundParam( node, 0 ) ) : nullptr;
             if ( pTag != nullptr && pTag->empty() == false )
-                _listNodeTag[static_cast<size_t>( node )].addTag( TagID::request( *pTag ) );
+            {
+                const expected<TagID> tag = TagRegistry::resolve( *pTag, _circuit.getNodeID( node ).c_str() );
+                if ( tag.has_value() == false )
+                {
+                    _listBinding[static_cast<size_t>( node )] = Binding::None;
+                    continue;
+                }
+                _listNodeTag[static_cast<size_t>( node )].addTag( *tag );
+            }
             const GameObject* pTarget = resolveTarget( *pManager, node );
             if ( pTarget == nullptr )
             {

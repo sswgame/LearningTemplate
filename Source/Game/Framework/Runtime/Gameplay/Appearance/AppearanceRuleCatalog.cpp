@@ -44,15 +44,15 @@ namespace sw
                     context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
                     return false;
                 }
-                if ( params._tag.has_value() )
+                if ( params._tag.has_value() || params._characterTag.has_value() )
                 {
-                    outCondition._kind = outCondition._target.empty() ? AppearanceRuleConditionKind::AnyTag : AppearanceRuleConditionKind::TargetTag;
-                    outCondition._tag  = TagID::request( *params._tag );
-                }
-                else if ( params._characterTag.has_value() )
-                {
-                    outCondition._kind = AppearanceRuleConditionKind::CharacterTag;
-                    outCondition._tag  = TagID::request( *params._characterTag );
+                    const bool            bCharacter = params._characterTag.has_value();
+                    const optional<TagID> tag        = AppearanceXMLUtil::findTag( bCharacter ? *params._characterTag : *params._tag, context, sourceName );
+                    if ( tag.has_value() == false )
+                        return false;
+                    outCondition._tag  = *tag;
+                    outCondition._kind = bCharacter ? AppearanceRuleConditionKind::CharacterTag
+                                                    : ( outCondition._target.empty() ? AppearanceRuleConditionKind::AnyTag : AppearanceRuleConditionKind::TargetTag );
                 }
                 else if ( params._occupied.has_value() )
                 {
@@ -141,8 +141,11 @@ namespace sw
                 }
                 if ( bItemTag )
                 {
+                    const optional<TagID> tag = AppearanceXMLUtil::findTag( *params._itemTag, context, sourceName );
+                    if ( tag.has_value() == false )
+                        return false;
                     outAction._kind = AppearanceRuleActionKind::HideItemTag;
-                    outAction._tag  = TagID::request( *params._itemTag );
+                    outAction._tag  = *tag;
                 }
                 else if ( bRegion )
                 {

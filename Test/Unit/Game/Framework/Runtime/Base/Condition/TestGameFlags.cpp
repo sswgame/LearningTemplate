@@ -106,7 +106,7 @@ SW_TEST_CASE( GameFlagsTest, InvalidConditionsFailToCompile )
     }
 }
 
-/** @brief [GameFlagsTest] 그냥 이름은 선언한 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류이고, `flag( … )` 호출은 선언과 상관없이 읽는다 */
+/** @brief [GameFlagsTest] 선언이 있는 식은 그냥 이름도 `flag( … )` 호출도 선언한 플래그만 읽는다. 오타는 플래그 0 이 아니라 읽기 오류다 */
 SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
 {
     GameFlags flags;
@@ -116,10 +116,23 @@ SW_TEST_CASE( GameFlagsTest, BareNamesMustBeDeclared )
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_FALSE( XTestUtil::check( flags, "!hasKye" ) ); // 오타를 0 으로 읽으면 참이 된다
     SW_EXPECT_FALSE( XTestUtil::check( flags, "other" ) );
-    SW_EXPECT_TRUE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
+    SW_EXPECT_FALSE( XTestUtil::check( flags, "hasKey && flag(other)" ) );
+    SW_EXPECT_FALSE( XTestUtil::check( flags, "!flag(hasKye)" ) );
+    SW_EXPECT_TRUE( XTestUtil::check( flags, "flag(hasKey) && !flag(unknown)" ) );
 
     ConditionExpr expr;
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "hasKey", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "flag(other)", expr, ConditionNameResolver::none() ).has_value() ); // 선언 칸이 없는 실행기는 명시 호출을 대조하지 않는다
+}
+
+/** @brief [GameFlagsTest] `tag( … )` 의 인자는 태그 등록 표에 선언된 태그다. 오타는 빈 태그(늘 거짓)가 아니라 컴파일 오류다 — 선언 칸이 없는 실행기(`none`)도 같다 */
+SW_TEST_CASE( GameFlagsTest, TagCallNeedsDeclaredTag )
+{
+    ConditionExpr expr;
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "tag(Ammo.Rifle)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "tag(Ammo.Arow)", expr, ConditionNameResolver::none() ).has_value() );
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "!tag(Ammo.Arow)", expr, GameFlags::makeNameResolver( XTestUtil::getDeclaredFlags() ) ).has_value() );
 }
 
 /** @brief [GameFlagsTest] 저장: 넣은 순서와 상관없이 같은 바이트이고 되돌아온다. 깨진 바이트는 거절하고 상태를 두며, 복원은 0 과 빈 이름을 버린다 */

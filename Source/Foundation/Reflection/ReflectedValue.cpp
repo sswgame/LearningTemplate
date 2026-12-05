@@ -11,6 +11,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -249,7 +250,15 @@ namespace sw
                 {
                     if ( source._bText == SW_FALSE )
                         return false;
-                    outValue = TaskValue{ source._text.empty() ? TagID{} : TagID::request( source._text ) };
+                    if ( source._text.empty() )
+                    {
+                        outValue = TaskValue{ TagID{} };
+                        return true;
+                    }
+                    const expected<TagID> tag = TagRegistry::resolve( source._text, "reflected value" );
+                    if ( tag.has_value() == false )
+                        return false;
+                    outValue = TaskValue{ *tag };
                     return true;
                 }
                 else if constexpr ( kIsFloatVector<T> )

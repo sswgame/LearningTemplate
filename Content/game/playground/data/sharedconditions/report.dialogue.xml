@@ -1,6 +1,7 @@
 <?asset guid="883ed51b3a307f70f11bdecf4ccde7df"?>
 <DialogueGraphAsset>
 	<_listFlag>
+		<item>alarm</item>
 		<item>visits</item>
 	</_listFlag>
 	<_listNode>

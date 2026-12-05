@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 // ProjectileTest — 무기 · 탄 · 수정자 조합이 결과를 바꾸는지(받음 조건 · 합치는 순서 · 맞음 표 · 맞음 동작)와 단일 발사체 시뮬레이션의 규칙(관통 · 튕김 · 유도 · 사거리 · 수명 · 평면 · 상태 왕복). nogpu.
 
@@ -25,7 +26,7 @@ namespace
     constexpr const utf8* kProjectileXML = R"xml(<ProjectileCatalog>
   <Projectile id="rifle_round" tags="Ammo.Rifle" damage="10" speed="0" range="90"/>
   <Projectile id="incendiary" tags="Ammo.Rifle,Ammo.Incendiary" damage="8" speed="0" range="90">
-    <OnHit when="tag(Enemy.Armored)" call="flag.add(armorBurns, 1)"/>
+    <OnHit when="tag(Armor.Heavy)" call="flag.add(armorBurns, 1)"/>
     <OnHit call="flag.add(burns, 1)"/>
   </Projectile>
   <Projectile id="shell" tags="Ammo.Shell" damage="60" speed="40" range="200"/>
@@ -208,7 +209,7 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     TagContainer  plainTarget;
     TagContainer  armoredTarget;
     ActionContext context;
-    armoredTarget.addTag( TagID::request( "Enemy.Armored" ) );
+    armoredTarget.addTag( "Armor.Heavy"_tag );
     context._world.set<GameFlagsWriteSlot>( &flags );
     context._world.set<SubjectTagsSlot>( &plainTarget );
     ProjectileDef::runHitActions( shot._listHitAction, context );
