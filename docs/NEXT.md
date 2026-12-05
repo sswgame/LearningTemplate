@@ -2,6 +2,17 @@
 
 할 일 · 계획만 둔다. 한 줄은 "무엇을 한다" 하나다. 끝난 줄은 지우고(기록은 git), 까닭 · 배경 · 끝난 일 설명은 커밋 본문에 쓴다. 규칙 · 결정은 `docs/agents/`, 절차는 스킬(`preflight` · `linux-verify` · `scenario-debug`)에 둔다.
 
+## 00. 진행 중인 물결(2026-12-06)
+
+- 통합: 병합 담당(워크트리 `w-integ`, 대기열 `git branch --no-merged w-integ` 중 깨끗한 갈래를 스스로 합침, 합친 즉시 워크트리 삭제) · 검증 담당(메인 폴더, 준비 sha → `merge-branch @since:<직전 push>` → `preflight --no-linux` → push, push 뒤 브랜치 삭제). origin/main = 2e67c1b64a, 다음 준비 9cd37cd070 이후 검증 중. 서버 구성 구문 검사는 메인 서버 빌드 PCH 가 낡아 다시 구성해야 본다.
+- 합칠 갈래(커밋 끝): w-format-overflow(고정 버퍼 포맷 넘침 정책 형식화, 742 곳 분류), w-d4-02 · 03 · 04 · 06 · 07 · 08 · 11 · 12 · 13 · 14 · 15 · 16 · 17(물결 4D 결함). 합칠 때 할 일: D4-05 · 07 지적(ReadLimits 를 리플렉션 XML 글 칸에), D4-06(데이터 레이어 · 스트리밍 접근 선언 Transform), D4-14(손 `Count` 열거 끝 → 반사 열거 정본, 리터럴 끝 열거자 순회 전수), D4-15(`AudioGraphViewModel::makeNodeID` 배열 번호 id → 머티리얼 그래프처럼 발급 id, 손 현지화 세 파일 `--gather-text` · `--check-text`), D4-07(SEQP 판 2, 카메라 화각 거절 새 로그).
+- Content 배치 재설계: L1 파생 뿌리(w-d4-01, D4-01 결함 포함) 작업 중. 다음 L2 임포터(+ D4-09 · D4-10 결함) · L3 쿠커 · L4 팩 매니페스트 · L6 콘텐츠 브라우저(+ CB-8) → L5 Extract Materials → L7 이전 스크립트. 결정: 생성물은 `Derived/Imported/`(id `imported/`), `.gitignore` 는 `/Derived/` 한 줄, 모델 머티리얼은 하위 에셋 + Extract/리맵, 게임마다 팩 `Content/game/<게임>/`(playground 팩 없앰, 두 게임 이상 공용은 `common/`, hub → `game/hub`, testbed 류 → `game/testbed`, kitdemo → `game/kitdemos`), 경로 규칙 조회(카탈로그 · 미니게임 · 태그/플래그 · 게임 설정 · AlwaysCook glob)는 팩 매니페스트 GUID 로. 같음 검사: 팩마다 GUID → 내용 해시 전후 같음, 골든 다시 뜨지 않음.
+- 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
+- 결함 물결 5D(25 갈래: Scene subsys · Dev · Game client · Samples · Online · Plugin · Runtime · Kits 9) · 6D(7 갈래).
+- 공용 형식 일괄 전환 남은 것: 개발 명령 응답(DevCommandReply) 호출부, 카탈로그 `required()` 전환.
+- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, UI 재귀 깊이(UIPaintContext · UINavigationSolver · collectRecursive), 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로, 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, TaskNodePool Task 태그 범위 SW_CHECK_INDEX 크래시, fixed_string 넘침 멈춤 메시지에 서식 글, 태그 선택기를 나무로.
+- Linux 검증은 사용자가 요청할 때만.
+
 ## 0. 구조 개편(사용자 요청 2026-12-04)
 
 목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
