@@ -216,9 +216,9 @@ namespace sw
                 }
 
                 // 생산자 · 소비자 · 수명 — 패스의 입출력 이름을 실제 첨부로 풀어(꺼진 효과의 출력은 원본으로) 붙인다. 순서는 파이프라인 선언 순서다.
-                const auto findTarget = [&]( const string& attachmentName ) -> RenderTargetInfo*
+                const auto findTarget = [&]( const hashed_string& attachmentName ) -> RenderTargetInfo*
                 {
-                    const hashed_string resolved = pool.resolveName( hashed_string::findInterned( attachmentName ) );
+                    const hashed_string resolved = pool.resolveName( attachmentName );
                     for ( RenderTargetInfo& info : listTarget )
                     {
                         if ( resolved.empty() == false && info._name == resolved.c_str() )
@@ -234,7 +234,7 @@ namespace sw
                 for ( int32 passIndex = 0; passIndex < static_cast<int32>( listPass.size() ); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = listPass[static_cast<size_t>( passIndex )];
-                    for ( const string& input : pass._listInput )
+                    for ( const hashed_string& input : pass._listInput )
                     {
                         RenderTargetInfo* pInfo = findTarget( input );
                         if ( pInfo != nullptr )
@@ -243,7 +243,7 @@ namespace sw
                             markUse( *pInfo, passIndex );
                         }
                     }
-                    for ( const string& output : pass._listOutput )
+                    for ( const hashed_string& output : pass._listOutput )
                     {
                         RenderTargetInfo* pInfo = findTarget( output );
                         if ( pInfo != nullptr )

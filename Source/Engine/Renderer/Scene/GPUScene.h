@@ -468,9 +468,9 @@ namespace sw
         /**
          * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
          * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`RenderPassKind::IndirectArgsReset`)이 한다.
+         * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
          */
-        /// @return 올렸거나 올릴 것이 없으면 true. 못 올렸으면 false 이고 부르는 쪽이 표를 더티로 남긴다.
-        [[nodiscard]] bool uploadCPUIndirectCounts( IRHIDevice* pDevice );
+        [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
         /**
          * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
          * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
@@ -559,9 +559,11 @@ namespace sw
          * @return 올릴 원소가 없으면 0 입니다.
          */
         static uint32 computeMaterialGroupStride( const GPUMaterialGroup& group );
-        /** @brief 그룹 하나의 머티리얼 바이트를 stride 로 이어 붙여 구조 버퍼에 올립니다(사본이 바뀐 원소만 — 버퍼 · stride · 원소 수가 바뀌면 전체). */
-        /// @return 올렸거나 바뀐 것이 없으면 true. 버퍼를 못 만들었거나 업로드를 받지 않았으면 false 다(`uploadMaterialGroups` 가 다음 호출에 다시 낸다).
-        [[nodiscard]] bool uploadMaterialGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group );
+        /**
+         * @brief 그룹 하나의 머티리얼 바이트를 stride 로 이어 붙여 구조 버퍼에 올립니다(사본이 바뀐 원소만 — 버퍼 · stride · 원소 수가 바뀌면 전체).
+         * @return 바뀐 것이 없으면 `Accepted`, 버퍼를 못 만들었으면 `Rejected`, 그 밖에는 업로드 결과입니다. `Accepted` 가 아니면 `uploadMaterialGroups` 가 다음 호출에 다시 낸다.
+         */
+        [[nodiscard]] RHISubmitResult uploadMaterialGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group );
         /** @brief 그룹당 한 번 푼 버퍼와 SRV 를 배치에 기록합니다. */
         void bindBatchMaterials();
         /** @brief 배치 메시를 정점 풀에 모으고(동적 메시 포함) 배치에 풀 버퍼와 시작 정점을 적습니다. 풀 밖 배치는 자기 정점 버퍼를 만듭니다. 풀이 바뀌면 배치 테이블을 더티로 둡니다. */
@@ -572,9 +574,11 @@ namespace sw
         void syncSlotInstances();
         /** @brief 차례 → 칸 목록 버퍼를 확보하고, 목록이 바뀌었으면 바뀐 구간만(버퍼를 새로 만들었으면 전체) 올립니다. */
         void uploadInstanceOrder( const RHIUploadPhase& phase );
-        /** @brief 배치 표(인스턴스 시작 · 모프 · 정점 풀 · VAT 오프셋 · 정렬 방식)를 만들어 올립니다. */
-        /// @return 올렸으면 true. 못 만들었거나 업로드를 받지 않았으면 false 이고 `upload` 가 표를 더티로 남긴다.
-        [[nodiscard]] bool uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount );
+        /**
+         * @brief 배치 표(인스턴스 시작 · 모프 · 정점 풀 · VAT 오프셋 · 정렬 방식)를 만들어 올립니다.
+         * @return 버퍼를 못 만들었으면 `Rejected`, 아니면 업로드 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
+         */
+        [[nodiscard]] RHISubmitResult uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount );
         /** @brief 배치마다의 간접 드로우 인자를 만듭니다(GPU 가 개수를 채우는 배치는 0 에서 시작). */
         void populateIndirectCommands( uint32 argsCount );
         /** @brief 뷰마다 LOD 전환 상태 버퍼(칸마다 하나)를 맞춥니다. LOD 그룹이 없으면 놓습니다(전환 상태는 그룹 인스턴스에만 쓴다). */
@@ -585,9 +589,11 @@ namespace sw
         void resetBatchBindings();
         /** @brief 항등 인스턴스 슬롯 스트림을 가시 칸 수(@p slotCount) 이상으로 확보합니다. */
         void ensureInstanceSlotStream( IRHIDevice* pDevice, uint32 slotCount );
-        /** @brief 모든 슬롯의 간접 인자 버퍼를 확보해 올립니다. */
-        /// @return 올렸으면 true. 못 만들었거나 업로드를 받지 않았으면 false 이고 `upload` 가 표를 더티로 남긴다.
-        [[nodiscard]] bool uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
+        /**
+         * @brief 모든 슬롯의 간접 인자 버퍼를 확보해 올립니다.
+         * @return 버퍼를 못 만들었으면 `Rejected`, 아니면 업로드 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
+         */
+        [[nodiscard]] RHISubmitResult uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
         /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
         /** @brief 컬링이 없는 길이면 슬롯별 목록(`_cpuFiltered`)을 다시 거르고 올립니다. GPU 가 개수를 채우면 비운다(그 길은 컬링이 거른다). */

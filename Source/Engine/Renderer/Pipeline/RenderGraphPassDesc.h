@@ -451,7 +451,7 @@ namespace sw
         REFLECT_BODY();
         /// 덮을 입력 이름입니다. 같은 패스의 `_listInput` 에 있어야 한다(검증).
         PROPERTY( Required, InheritKey )
-        string _input;
+        hashed_string _input;
 
         /// 이 패스에서 걸 역할 이름입니다(`tryParseAttachmentRole` 이 아는 글).
         PROPERTY( Required )
@@ -478,6 +478,13 @@ namespace sw
      */
     inline constexpr const utf8* kSwapchainOutputName = "Swapchain";
 
+    /** @brief `kSwapchainOutputName` 의 첨부 이름 형식입니다. 출력 목록(`RenderGraphPassDesc::_listOutput`)과 같은 규칙(대소문자 무시)으로 견주고, 프레임마다 intern 하지 않는다. */
+    inline const hashed_string& getSwapchainOutputName()
+    {
+        static const hashed_string s_name{ kSwapchainOutputName };
+        return s_name;
+    }
+
     /**
      * @enum RenderHistoryBlend
      * @brief 기록 첨부(`RenderPassAttachment::_history`)를 쓰는 패스가 지난 기록을 섞는 방식입니다. 사진 앞 정착이 어느 조건으로 그 기록을 기다리는지가 이것으로 정해진다.
@@ -502,8 +509,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /// 첨부 이름입니다. 실행이 그래프 자원을 찾는 열쇠와 같은 형식(대소문자 무시)이라 검증 · 실행의 비교가 한 규칙이다.
         PROPERTY( Required, InheritKey )
-        string _name;
+        hashed_string _name;
 
         PROPERTY()
         RHIFormat _format{ RHIFormat::R8G8B8A8_UNORM };
@@ -666,15 +674,16 @@ namespace sw
         PROPERTY()
         RenderPassKind _type{ RenderPassKind::Invalid };
 
+        /// 입력 · 출력 · 깊이 첨부 이름은 실행 열쇠와 같은 `hashed_string`(대소문자 무시)이다. `string` 이면 검사마다 `==` 와 대소문자 무시가 섞여 검증을 지난 `Foo` · `foo` 가 실행에서 한 첨부가 된다.
         PROPERTY( SkipIfEmpty )
-        vector<string> _listInput;
+        vector<hashed_string> _listInput;
 
         /** @brief 이 패스에서 입력의 역할을 덮는 목록입니다(`RenderPassInputRoleOverride`). 적지 않은 입력은 첨부 선언의 역할로 걸린다. 역할 바인딩 뷰 패스만 받는다(검증). */
         PROPERTY( SkipIfEmpty )
         vector<RenderPassInputRoleOverride> _listInputRole;
 
         PROPERTY( SkipIfEmpty )
-        vector<string> _listOutput;
+        vector<hashed_string> _listOutput;
 
         /**
          * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::buildFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_listResource` 의 버퍼다.
@@ -699,15 +708,7 @@ namespace sw
          *       유추하지 않고 별도 필드로 둔다.
          */
         PROPERTY( SkipIfEmpty )
-        string _depthAttachment;
-
-        /**
-         * @brief `_depthAttachment` 를 intern 해 둔 값입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다.
-         * @details 직렬화 대상이 아니다(원본 철자는 `_depthAttachment` 가 가지고 있다). 이 이름은 패스마다 어태치먼트 클리어 여부를
-         *          판정하는 데 쓰이는데, 매 프레임 다시 intern 하면 그때마다 전역 문자열 레지스트리의
-         *          샤드 뮤텍스를 잡게 된다.
-         */
-        hashed_string _resolvedDepthAttachment;
+        hashed_string _depthAttachment;
 
         /** @brief `_name` 을 intern 해 둔 값입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). 패스 이름이 열쇠인 PSO 를 프레임마다 intern 없이 찾는다(`FramePSOManager::getPassPSO`). */
         hashed_string _resolvedName;
@@ -740,9 +741,6 @@ namespace sw
          *          검증은 패스 타입의 계약(RenderPassInputSignature)과 대조한다. 둘이 같은 해석을 본다.
          */
         vector<ResolvedAttachment> _listResolvedInput;
-
-        /** @brief `_listOutput` 을 intern 해 둔 값입니다. 풀스크린 패스가 "첫 번째로 존재하는 출력" 을 타깃으로 고릅니다. */
-        vector<hashed_string> _listResolvedOutput;
 
         /**
          * @brief `_listOutput` 중 컬러 첨부만 선언 순서대로 모은 목록입니다(뎁스 포맷, 스왑체인, 선언되지 않은 이름은 빠집니다). 역할도 함께 가집니다.
@@ -881,7 +879,7 @@ namespace sw
          * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
          * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
          */
-        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless );
+        [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless );
 
         /** @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸의 상한입니다(4 바이트 칸). PassCB 는 패스 상수 슬롯(`PassConstantRing::kSlotBytes`) 하나에 든다 — 엔진 칸 뒤에 남은 자리보다 작게 둔다. */
         static constexpr uint32 kMaxNamedPassCBParams = 16;

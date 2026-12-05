@@ -22,11 +22,11 @@ namespace sw
             return fallbackCount;
 
         uint32 colorCount{ 0 };
-        for ( const string& outName : _listOutput )
+        for ( const hashed_string& outName : _listOutput )
         {
             if ( colorCount >= capacity )
                 break;
-            if ( outName == kSwapchainOutputName )
+            if ( outName == getSwapchainOutputName() )
             {
                 if ( pOutFormat != nullptr )
                     pOutFormat[colorCount] = RHIFormat::Unknown;

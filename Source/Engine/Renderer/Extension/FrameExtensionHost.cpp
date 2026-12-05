@@ -230,10 +230,11 @@ namespace sw
 
     bool FrameExtensionHost::findAttachmentFormat( const string& name, RHIFormat& outFormat ) const
     {
-        // 첨부 이름의 포맷을 찾는다 — 파이프라인 XML 의 첨부, 아니면 이번 프레임의 임시 텍스처 요청.
+        // 첨부 이름의 포맷을 찾는다 — 파이프라인 XML 의 첨부, 아니면 이번 프레임의 임시 텍스처 요청. 첨부 이름은 로드 때 intern 되어 요청 글을 표에 넣지 않고 찾는다.
+        const hashed_string attachmentName = hashed_string::findInterned( name );
         for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
         {
-            if ( attachment._name == name )
+            if ( attachmentName.empty() == false && attachment._name == attachmentName )
             {
                 outFormat = attachment._format;
                 return true;

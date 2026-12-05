@@ -173,7 +173,7 @@ namespace sw
         // 타입은 로드 시점에 한 번 해석해 둔 값을 쓴다. 여기서 문자열을 다시 비교하면 디스패치와 PSO 생성이 서로 다른 표기를 받아 줄 여지가 생긴다.
         const RenderPassKind passType        = passDesc._type;
         const string_view    passName        = string_view( passDesc._name );
-        const hashed_string& depthAttachment = passDesc._resolvedDepthAttachment;
+        const hashed_string& depthAttachment = passDesc._depthAttachment;
 
         if ( context._pCmd == nullptr )
         {

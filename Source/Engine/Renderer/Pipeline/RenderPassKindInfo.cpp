@@ -223,16 +223,16 @@ namespace sw
         return static_cast<RenderPassCapability>( bits );
     }
 
-    bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless )
+    bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless )
     {
         for ( const RenderGraphPassDesc& pass : listPass )
         {
-            for ( const string& name : pass._listOutput )
+            for ( const hashed_string& name : pass._listOutput )
             {
                 if ( name == attachmentName && pass.usesUAVOutputs( bNativeBindless ) )
                     return true;
             }
-            for ( const string& name : pass._listInput )
+            for ( const hashed_string& name : pass._listInput )
             {
                 if ( name == attachmentName && pass.usesUAVInputs() )
                     return true;

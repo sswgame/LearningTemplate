@@ -168,7 +168,8 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return false;
-        const TransientAttachmentPool::Attachment found   = _mainPool.find( hashed_string::findInterned( attachmentName ) ); // 첨부 이름은 이미 intern 되어 있다 — 요청 글을 표에 넣지 않는다
+        const hashed_string                       name    = hashed_string::findInterned( attachmentName ); // 첨부 이름은 이미 intern 되어 있다 — 요청 글을 표에 넣지 않는다
+        const TransientAttachmentPool::Attachment found   = _mainPool.find( name );
         const RHITextureHandle                    texture = found._texture;
         if ( texture == nullptr )
         {
@@ -185,7 +186,7 @@ namespace sw
         outFormat = RHIFormat::R8G8B8A8_UNORM;
         for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
         {
-            if ( attachment._name == attachmentName )
+            if ( attachment._name == name )
             {
                 outFormat = attachment._format;
                 break;

@@ -1310,9 +1310,10 @@ namespace sw
 
     bool FrameRenderer::tryGetAttachmentClearColor( string_view attachmentName, float4& outClearColor ) const
     {
+        const hashed_string name = hashed_string::findInterned( attachmentName ); // 첨부 이름은 로드 때 intern 됐다 — 요청 글을 표에 넣지 않는다
         for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
         {
-            if ( attachment._name == attachmentName )
+            if ( name.empty() == false && attachment._name == name )
             {
                 outClearColor = attachment._clearColor;
                 return attachment._loadOp == RHIRenderPassLoadOp::Clear;
@@ -1360,7 +1361,7 @@ namespace sw
         for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
         {
             if ( pass._type == RenderPassKind::Present && pass._listInput.empty() == false )
-                return string_view{ pass._listInput.front() };
+                return pass._listInput.front().view();
         }
         return string_view{};
     }

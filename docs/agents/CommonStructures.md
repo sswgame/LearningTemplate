@@ -25,6 +25,7 @@
 | 비밀 값(비밀번호 · 토큰 · 키) | `SecretText`, 비밀 쓰개 `BitWriter::makeSecret()` | Engine/Serialization/Serializer/SecretText.h | 평문 `string` · 손으로 지우기 |
 | 바깥 바이트의 개수 · 바이트 · 깊이 상한, 길이 접두 좁히기 | `ReadLimits` · `WriteLimits` · `narrowLength` | Core/Serialization/ReadLimits.h | 읽기기마다 손 개수 검사, `static_cast<uint32>( size )` 길이 접두 |
 | 유한한 실수인가(읽은 값 · 시간 길이 · 누적량, 상수 평가 포함) | `MathUtil::isFinite` | Core/Math/MathUtil.h | `x - x == 0` · 지수 비트 마스크 손 판정, 형식마다 둔 `isFinite` 사본 |
+| 렌더 그래프 첨부 이름(파이프라인 서술의 첨부 선언 · 패스 입력 · 출력 · 깊이 첨부) | `hashed_string` 칸(대소문자 무시, 실행 열쇠와 같은 형식), 스왑체인 예약어는 `getSwapchainOutputName()` | Engine/Renderer/Pipeline/RenderGraphPassDesc.h | `string` 칸을 검사마다 `==` · `StringUtil::equals( IgnoreCase )` 로 골라 견주기, 이름을 intern 해 둔 `_resolved*` 사본 칸 |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | 이름으로 찾는 등록 표 | `NamedEntryRegistry` | Core/Registry/NamedEntryRegistry.h | 파일마다 `map<string, …>` 등록 |
 | 등록 줄 거절 판정(null · 빈 이름 · 빈 필수 칸)과 사유 로그 | `validateRegistration`(이름 없는 표는 `validateUnnamedRegistration`) | Core/Registry/RegistrationList.h | 레지스트리마다 `p == nullptr \|\| isNullOrEmpty( p->_pName )` 손 조건 · 사유를 손으로 골라 `reportRegistrationRejected` 부르기 · 로그 없는 `return false` |
@@ -41,6 +42,7 @@
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 개발 명령 결과 | `DevCommandResult`(성공 `DevCommandReply::ok`, 실패 `DevCommandFailure::make` · `invalidArguments`) | Engine/Console/DevCommandRegistrySubsystem.h | 실패 문구를 `DevCommandReply::ok` 에 담기 · 명령 결과를 `expected<string, …>` 로 따로 두기 |
 | 읽기 한 번의 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 있을 수도 있는 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 · 형식마다 따로 든 없음/못 읽음 열거 |
+| GPU 자원 만들기 · 업로드 한 번의 결과(됨 · 다시 시도 · 실패)와 실패 기억 | `RHISubmitResult`(`Accepted` · `Busy` · `Rejected`, 만들기 실패는 `Rejected`, 여럿은 `mergeSubmitResults`), 다음 시도는 `RHIRetryTracker<열쇠>`(`Busy` 는 `consumeRetry` 로 다시 냄, `Rejected` 는 같은 열쇠면 `canAttempt` 가 막음, 장치를 놓으면 `reset`) | Engine/Graphics/RHI/RHIFormat.h | 업로드 함수의 `bool` 결과 · `_bUploadRetry` · `_bAtlasCreateFailed` · `_hzbFailedWidth` 같은 칸마다 든 실패 표시 · `Rejected` 를 프레임마다 다시 내기 |
 | 폴더 안 실제 경로(지우기 · 읽어 올리기를 가두기) | `FileUtil::isPathUnderFolder`(링크를 푼 실제 경로까지), 글 판정만이면 `PathText::isPathUnderRoot` | Core/File/FileUtil.h | `makeRelativePath` + `..` 손 검사 |
 | 엔진 CB 의 bindless 번호 칸 판정 · 레지스트리 키 | `shaderslot::tryParseBindlessIndexField`(셰이더 쪽 선언은 매크로 `SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<키>`) | Engine/Graphics/Shader/Binding/ShaderBindingSlots.h | 이름 접미사(`endsWith( "Index" )`) 판정, 손으로 적은 `uint g_<이름>Index` |
 | 셰이더 리소스 선언 → 엔진 구조 버퍼 · 레지스트리 키 · 레이아웃 슬롯 | `shaderslot::tryFindEngineStructuredBuffer` · `getEngineStructuredBufferKey`, 슬롯은 `ShaderBindingLayout::find( EngineStructuredBuffer )` | Engine/Graphics/Shader/Binding/ShaderBindingSlots.h · ShaderBindingLayout.h | 선언 이름에서 `g_` 를 떼어 키 · 별칭 짓기, `find( "SwMaterials" )` 같은 레지스트리 키 이름 찾기 |

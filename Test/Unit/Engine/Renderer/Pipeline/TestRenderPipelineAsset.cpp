@@ -131,10 +131,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassAttachmentsAreMerged )
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, xml ) );
     const vector<RenderPassAttachment>& listAttachment = asset.getDesc()._listAttachment;
     SW_REQUIRE_EQUAL( size_t( 4 ), listAttachment.size() );
-    SW_EXPECT_EQUAL( string( "SceneDepth" ), listAttachment[0]._name );
-    SW_EXPECT_EQUAL( string( "ShadowMap" ), listAttachment[1]._name );
-    SW_EXPECT_EQUAL( string( "LocalShadowMap" ), listAttachment[2]._name );
-    SW_EXPECT_EQUAL( string( "SceneColor" ), listAttachment[3]._name );
+    SW_EXPECT_EQUAL( hashed_string( "SceneDepth" ), listAttachment[0]._name );
+    SW_EXPECT_EQUAL( hashed_string( "ShadowMap" ), listAttachment[1]._name );
+    SW_EXPECT_EQUAL( hashed_string( "LocalShadowMap" ), listAttachment[2]._name );
+    SW_EXPECT_EQUAL( hashed_string( "SceneColor" ), listAttachment[3]._name );
 }
 
 /** @brief [RenderPipelineAssetTest] 읽지 못한 렌더 패스는 로드 실패이고, 파이프라인과 이름이 겹치는 첨부는 검증 오류다 */
@@ -297,6 +297,19 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentReferenceIgnoresCaseLikeExecuti
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, ComputePassTestUtil::makeXML( ComputePassTestUtil::withShader(), "<item>a</item>", "<item>B</item>" ) ) );
     SW_EXPECT_TRUE( asset.getGraphPass()[0]._listResolvedInput[0]._attachment == hashed_string( "A" ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 패스 입력 · 출력 이름끼리도 실행과 같은 규칙으로 견준다 — `b` 를 읽고 `B` 에 쓰는 컴퓨트 패스는 같은 첨부를 읽고 쓴다
+ * @details 변이: 입출력 칸을 `string` 으로 되돌리면 출력 목록 검사가 대소문자를 구분해 이 선언이 읽혀 단언이 진다(실행은 한 첨부를 읽고 쓴다).
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, PassInputOutputNamesIgnoreCaseLikeExecution )
+{
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassComputeInputIsOutput" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset asset;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, ComputePassTestUtil::makeXML( ComputePassTestUtil::withShader(), "<item>b</item>", "<item>B</item>" ) ) );
 }
 
 /** @brief [RenderPipelineAssetTest] 컴퓨트 패스: 실행이 받아 줄 수 없는 선언은 읽기 오류다. 진입점 칸은 컴퓨트 패스만 쓴다 */
@@ -916,7 +929,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     RenderPipelineAsset deferred;
     SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipeline/deferredpipeline.xml" }, SerializeFormat::XML ) );
     const RenderPassAttachment* pTAA = VectorUtil::findIf( deferred.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
-    { return attachment._name == "TAAColor"; } );
+    { return attachment._name == hashed_string( "TAAColor" ); } );
     SW_REQUIRE_TRUE( pTAA != nullptr );
     SW_EXPECT_TRUE( pTAA->_history == RenderHistoryBlend::Adaptive );
 
@@ -1591,7 +1604,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     { return input._role == EngineTextureRole::BloomBright; } );
     SW_EXPECT_TRUE( bReadsBright );
     const RenderPassAttachment* pBright = VectorUtil::findIf( mobile.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
-    { return attachment._name == "BloomBright"; } );
+    { return attachment._name == hashed_string( "BloomBright" ); } );
     SW_REQUIRE_TRUE( pBright != nullptr );
     SW_EXPECT_EQUAL( 4u, pBright->_resolutionDivisor );
 }
@@ -1960,8 +1973,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
     {
         RenderPipelineAsset engine;
         SW_REQUIRE_TRUE( engine.load( AssetID{ path }, SerializeFormat::XML ) );
-        const auto findSize = [&engine]( string_view name ) -> const RenderPassAttachment*
-        { return VectorUtil::findIf( engine.getDesc()._listAttachment, [name]( const RenderPassAttachment& attachment )
+        const auto findSize = [&engine]( const hashed_string& name ) -> const RenderPassAttachment*
+        { return VectorUtil::findIf( engine.getDesc()._listAttachment, [&name]( const RenderPassAttachment& attachment )
           { return attachment._name == name; } ); };
         const RenderPassAttachment* pTransmittance = findSize( "SkyTransmittanceLUT" );
         const RenderPassAttachment* pMultiple      = findSize( "SkyMultiScatteringLUT" );
