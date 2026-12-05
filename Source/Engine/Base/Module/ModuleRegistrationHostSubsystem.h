@@ -1,8 +1,8 @@
 /**
  * @file ModuleRegistrationHostSubsystem.h
  * @brief 모듈마다의 등록 상태(타입 등록자 머리 캐시 · 붙인 모듈 객체 등록자 · 모듈 서브시스템의 자식 범위)를 가진 서브시스템, 그리고 모듈이 공개한 것만 보는 조회 창구입니다.
- * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`ModuleTypeRegistry.cpp`)의 상태는 모두 여기 있다 — 예전에는 그 파일의
- *          `ScopeOwned` 정적 맵 둘이 들었다(소유자 없는 엔진 수명 값 → 서비스 범위의 서브시스템이 소유). 모듈을 올리는 길(`engine::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
+ * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`ModuleTypeRegistry.cpp`)의 상태는 모두 여기 있다(정적 맵을 두지 않는다).
+ *          모듈을 올리는 길(`engine::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
  *          (프로세스 · 엔진)에 모듈 이름의 자식 범위를 매달아 서브시스템을 세우고, 내리는 길(`engine::unregisterModuleTypes`)이 그 자식 범위째 걷는다.
  *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemCollection::destroyAll` 이 자식을 먼저 지운다).
  *          조회 창구(`ISubsystemLocator`)는 매단 자식이 공개한 칸만 본다 — 모듈에 넘기는 서비스 범위가 이것을 부모로 두어(`GameModuleManager::fillModuleSubsystemScope`)

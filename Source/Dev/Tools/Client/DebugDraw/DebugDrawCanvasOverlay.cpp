@@ -84,7 +84,7 @@ namespace sw
     uint32 DebugDrawCanvasOverlay::paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
                                           vector<DebugLine>& inoutScratchLine, CanvasDrawList& outCanvas )
     {
-        // 재사용 버퍼는 부르는 쪽이 든다 — 예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다.
+        // 재사용 버퍼는 부르는 쪽이 든다(소유자 없는 정적 버퍼를 두지 않는다).
         inoutScratchLine.clear();
         queue.appendVisibleSegments( ViewDimension::Scene3D, inoutScratchLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
         CanvasPainter painter( outCanvas, 1.0f );
