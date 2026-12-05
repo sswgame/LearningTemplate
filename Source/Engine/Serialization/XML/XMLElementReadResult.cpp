@@ -29,4 +29,11 @@ namespace sw
             message.appendFormat( "<%#> has both <%#> and <%#> where only one is allowed", parent.getName(), first.getName(), second.getName() );
         source.addError( context, "Xml.RepeatedElement", second, message.view() );
     }
+
+    void XMLElementReadResult::reportMissing( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const utf8* pName )
+    {
+        StringBuilder<constant::buffer::kMax256> message;
+        message.appendFormat( "<%#> needs one <%#>", parent.getName(), pName != nullptr ? pName : "?" );
+        source.addError( context, "Xml.RequiredElementMissing", parent, message.view() );
+    }
 } // namespace sw

@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -90,6 +91,31 @@ namespace sw
         {
             addValue( value._name, value._value * scale );
         }
+    }
+
+    bool StatBlock::readAttributes( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listSkipName )
+    {
+        bool bValid = true;
+        for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+        {
+            const string_view name( attribute.getName() );
+            bool              bSkip = false;
+            for ( const string_view skipName : listSkipName )
+            {
+                bSkip = bSkip || StringUtil::equals( skipName, name, TextCase::IgnoreCase );
+            }
+            if ( bSkip )
+                continue;
+            float32 statValue = 0.0f;
+            if ( StringUtil::parseFloat( string_view( attribute.getValue() ), statValue ) == false || MathUtil::isFinite( statValue ) == false )
+            {
+                context.addError( "StatBlock.AttributeNotNumber", "<%# %#=\"%#\"> is not a finite number", node.getName(), attribute.getName(), attribute.getValue() );
+                bValid = false;
+                continue;
+            }
+            addValue( hashed_string( attribute.getName() ), statValue );
+        }
+        return bValid;
     }
 
     uint32 StatBlock::addAttributes( const XMLNode& node, const utf8* pSkipName )

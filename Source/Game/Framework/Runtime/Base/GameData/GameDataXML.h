@@ -41,7 +41,7 @@ namespace sw
          * @code
          *     bool CropCatalog::loadFromAsset( const AssetID& assetID ) { const string_view path = assetID.view(); return GameDataXML::loadFromAsset( *this, &CropCatalog::loadRoot, path, "CropCatalog" ); }
          * @endcode
-         *          루트 읽기는 읽은 항목 수(`uint32`, 0 이면 실패)나 성공 여부(`bool`)를 반환한다.
+         *          루트 읽기의 반환과 성공 판정은 `XMLCatalog` 과 같다(`XMLCatalogLoader::isLoaded`).
          *          멤버 포인터를 카탈로그 안에서 넘기므로 루트 읽기는 비공개로 둘 수 있다.
          *          새 @p TLoader 에 읽고 통과해야 @p loader 로 옮긴다(`StagedRead`). 실패하면 @p loader 는 부르기 전 값 그대로라 부르는 쪽이 먼저 비우거나 사본을 들지 않는다.
          */
@@ -114,17 +114,15 @@ namespace sw
                 return false;
             return addUnique( def, context, outCatalog );
         }
-        /** @brief 손으로 읽은 정의를 카탈로그에 더합니다. 겹친 id 면 더하지 않고 @p context 에 오류를 적고 false 입니다. */
-        template <typename TDef, typename TBase>
-        [[nodiscard]] static bool addUnique( const TDef& def, ValidationContext& context, GameCatalog<TDef, TBase>& outCatalog )
+        /** @brief 손으로 읽은 정의를 카탈로그에 더합니다. id 가 비었거나 겹쳤으면 더하지 않고 @p context 에 오류를 적고 false 입니다. */
+        template <typename TDef, typename TBase, auto TKeyMember>
+        [[nodiscard]] static bool addUnique( const TDef& def, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
         {
-            if ( outCatalog.find( def._id ) != nullptr )
-            {
-                reportDuplicateID( context, def._id.c_str() );
-                return false;
-            }
-            (void)outCatalog.add( def );
-            return true;
+            const expected<int32> added = outCatalog.tryAdd( def );
+            if ( added.has_value() )
+                return true;
+            reportAddFailed( context, added.error() );
+            return false;
         }
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 목록에 더합니다. 스키마 오류면 더하지 않고 false 입니다. */
         template <typename TDef>
@@ -199,8 +197,8 @@ namespace sw
         [[nodiscard]] static bool readFloatCurveElement( const XMLNode& curveNode, float32 minValue, FloatCurve& outCurve, ValidationContext& context );
 
     private:
-        /** @brief 겹친 id 를 @p context 에 적습니다(`GameDataXML.DuplicateID`). 템플릿 밖에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다. */
-        static void reportDuplicateID( ValidationContext& context, const utf8* pID );
+        /** @brief 카탈로그에 더하지 못한 까닭을 @p context 에 오류로 적습니다(`GameDataXML.DuplicateID` · `GameDataXML.EmptyID`). 템플릿 밖에 두어 이 헤더가 검사 문맥 헤더를 끌어오지 않게 한다. */
+        static void reportAddFailed( ValidationContext& context, const Error& error );
         template <typename TLoader, typename TResult>
         struct RootCall
         {

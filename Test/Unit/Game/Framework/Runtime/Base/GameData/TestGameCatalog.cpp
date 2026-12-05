@@ -20,7 +20,7 @@ namespace
 SW_TEST_CASE( GameCatalogTest, KeyLookupAndRequire )
 {
     GameCatalog<GameCatalogTestDef> catalog;
-    (void)catalog.add( GameCatalogTestDef{ hashed_string( "fire" ), 3 } );
+    SW_REQUIRE_TRUE( catalog.tryAdd( GameCatalogTestDef{ hashed_string( "fire" ), 3 } ).has_value() );
     const CatalogKey<GameCatalogTestDef> fire( hashed_string( "fire" ) );
     SW_REQUIRE_TRUE( catalog.find( fire ) != nullptr );
     SW_EXPECT_EQUAL( 3, catalog.find( fire )->_value );
@@ -32,4 +32,25 @@ SW_TEST_CASE( GameCatalogTest, KeyLookupAndRequire )
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
     SW_EXPECT_FALSE( catalog.require( CatalogKey<GameCatalogTestDef>{} ).has_value() );
+}
+
+/** @brief [GameCatalogTest] `tryAdd` 는 빈 id 를 `InvalidArgument`, 겹친 id 를 `AlreadyExists` 로 돌려주고 앞 정의를 바꾸지 않는다 */
+SW_TEST_CASE( GameCatalogTest, TryAddRejectsEmptyAndDuplicateIDs )
+{
+    GameCatalog<GameCatalogTestDef> catalog;
+    const expected<int32>           first = catalog.tryAdd( GameCatalogTestDef{ hashed_string( "fire" ), 3 } );
+    SW_REQUIRE_TRUE( first.has_value() );
+    SW_EXPECT_EQUAL( 0, *first );
+
+    const expected<int32> duplicate = catalog.tryAdd( GameCatalogTestDef{ hashed_string( "fire" ), 9 } );
+    SW_REQUIRE_FALSE( duplicate.has_value() );
+    SW_EXPECT_TRUE( duplicate.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_EQUAL( string_view( "fire" ), duplicate.error().detail() );
+
+    const expected<int32> empty = catalog.tryAdd( GameCatalogTestDef{} );
+    SW_REQUIRE_FALSE( empty.has_value() );
+    SW_EXPECT_TRUE( empty.error().kind() == ErrorKind::InvalidArgument );
+
+    SW_EXPECT_EQUAL( size_t( 1 ), catalog.getCount() );
+    SW_EXPECT_EQUAL( 3, catalog.find( hashed_string( "fire" ) )->_value );
 }

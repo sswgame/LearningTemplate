@@ -66,7 +66,86 @@ namespace
             return outDocument.getRoot( "Root" );
         }
     };
+
+    /** @brief 규칙 섹션이 필수이고 행을 세는 작은 카탈로그입니다. 루트 읽기는 표의 결과를 그대로 돌려준다(`CatalogReadResult`). */
+    class XMLCatalogLoadTestCatalog : public XMLCatalog<XMLCatalogLoadTestCatalog>
+    {
+    public:
+        static constexpr const utf8* kXMLRootName = "TestCatalog";
+
+        uint32 _rulesCount{ 0 };
+        uint32 _unitCount{ 0 };
+
+        CatalogReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+        {
+            using Element                          = XMLCatalogElement<XMLCatalogLoadTestCatalog>;
+            static constexpr Element kArrElement[] = {
+                Element::of<&XMLCatalogLoadTestCatalog::loadRules>( "Rules" ).uncounted().required(),
+                Element::of<&XMLCatalogLoadTestCatalog::loadUnit>( "Unit" ),
+            };
+            return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
+        }
+
+    private:
+        bool loadRules( const XMLNode& node, ValidationContext& context )
+        {
+            (void)node;
+            (void)context;
+            ++_rulesCount;
+            return true;
+        }
+        bool loadUnit( const XMLNode& node, ValidationContext& context )
+        {
+            (void)context;
+            if ( node.findAttribute( "bad" ) != nullptr )
+                return false;
+            ++_unitCount;
+            return true;
+        }
+    };
 } // namespace
+
+/**
+ * @brief [XMLCatalogLoadTest] 규칙과 행이 모두 맞으면 로드된다
+ */
+SW_TEST_CASE( XMLCatalogLoadTest, CleanFileLoads )
+{
+    XMLCatalogLoadTestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<TestCatalog><Rules/><Unit/><Unit/></TestCatalog>)", "test" ) );
+    SW_EXPECT_EQUAL( 1u, catalog._rulesCount );
+    SW_EXPECT_EQUAL( 2u, catalog._unitCount );
+}
+
+/**
+ * @brief [XMLCatalogLoadTest] 틀린 행이 하나라도 있으면 맞는 행이 있어도 파일째 로드 실패이고 카탈로그는 부르기 전 그대로다(언리얼 `UDataTable` 가져오기와 같은 판정)
+ */
+SW_TEST_CASE( XMLCatalogLoadTest, OneBadRowFailsTheLoad )
+{
+    XMLCatalogLoadTestCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<TestCatalog><Rules/><Unit/><Unit bad="1"/><Unit/></TestCatalog>)", "test" ) );
+    SW_EXPECT_EQUAL( 0u, catalog._unitCount );
+}
+
+/**
+ * @brief [XMLCatalogLoadTest] 필수 섹션(`<Rules>`)이 없으면 행이 맞아도 로드 실패다. 규칙이 C++ 기본값으로 열리지 않는다
+ */
+SW_TEST_CASE( XMLCatalogLoadTest, MissingRequiredSectionFailsTheLoad )
+{
+    SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
+    XMLCatalogLoadTestCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<TestCatalog><Unit/></TestCatalog>)", "test" ) );
+    SW_EXPECT_EQUAL( 0u, catalog._unitCount );
+}
+
+/**
+ * @brief [XMLCatalogLoadTest] 필수 섹션을 두 번 적으면 되풀이 오류다
+ */
+SW_TEST_CASE( XMLCatalogLoadTest, RequiredSectionIsWrittenOnce )
+{
+    SW_EXPECT_LOG( "Xml.RepeatedElement" );
+    XMLCatalogLoadTestCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<TestCatalog><Rules/><Rules/><Unit/></TestCatalog>)", "test" ) );
+}
 
 /**
  * @brief [XMLCatalogTableTest] 문서 순서는 적힌 대로 읽고, 세지 않는 줄은 수에 들어가지 않는다
