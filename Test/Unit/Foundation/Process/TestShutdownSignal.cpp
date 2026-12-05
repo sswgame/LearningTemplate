@@ -25,6 +25,24 @@ SW_TEST_CASE( ShutdownSignalTest, FirstRequestWins, ._timeout = Duration::fromSe
     SW_EXPECT_EQUAL( string( "Terminate" ), string( getEnumName( ShutdownSignal::getRequestedCause() ) ) );
 }
 
+/**
+ * @brief 설치 결과는 실제 설치 상태를 따른다: 두 번째 호출은 처리기가 걸려 있을 때만 true 이고, 내린 뒤 다시 걸면 OS 처리기가 다시 걸린다
+ * @details POSIX 는 `sigaction` 하나가 실패해도 설치됨으로 남아 다음 호출이 true 를 돌려줬다. OS 호출을 실패시킬 수 없어 실패 경로는 재현하지 않고,
+ *          설치됨 표시를 되돌리는 경로(`uninstall` 뒤 재설치)와 재설치한 처리기가 실제로 신호를 받는지를 본다.
+ */
+SW_TEST_CASE( ShutdownSignalTest, InstallResultFollowsTheInstalledState, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
+{
+    SW_REQUIRE_TRUE( ShutdownSignal::install() );
+    SW_EXPECT_TRUE( ShutdownSignal::install() );
+    ShutdownSignal::uninstall();
+    SW_REQUIRE_TRUE( ShutdownSignal::install() );
+#if defined( SW_PLATFORM_POSIX )
+    SW_EXPECT_EQUAL( 0, std::raise( SIGTERM ) ); // 처리기가 다시 걸리지 않았으면 프로세스가 죽는다
+    SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );
+#endif
+    ShutdownSignal::uninstall();
+}
+
 #if defined( SW_PLATFORM_WINDOWS )
 /**
  * @brief Ctrl+C · Ctrl+Break 는 깃발만 세우고 두 번째는 기본 처리기(즉시 종료)로 넘긴다. 창 닫기 · 시스템 종료는 정리 완료를 기다린다.
