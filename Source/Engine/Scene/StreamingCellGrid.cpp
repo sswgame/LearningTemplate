@@ -78,12 +78,29 @@ namespace sw
         return bounds;
     }
 
+    void StreamingCellGrid::computeCoveredRange( const StreamingCellBounds& bounds, StreamingCellCoord& outMinCell, StreamingCellCoord& outMaxCell ) const
+    {
+        // 위 끝이 셀 경계에 딱 닿은 사각형은 위 이웃을 덮지 않는다(셀 하나의 사각형은 그 셀 하나다). 나눗셈(`computeCell`)은 경계 값을 반올림에 따라 양쪽 셀로
+        // 보내므로, 양 끝을 `computeCellBounds` 와 같은 식으로 다시 견줘 칸 수가 입력 값에 따라 흔들리지 않게 한다.
+        outMinCell = computeCell( float3{ bounds._minX, 0.0f, bounds._minZ } );
+        outMaxCell = computeCell( float3{ bounds._maxX, 0.0f, bounds._maxZ } );
+        if ( outMaxCell._x > outMinCell._x && bounds._maxX <= computeCellBounds( StreamingCellCoord{ outMaxCell._x - 1, 0 } )._maxX )
+            --outMaxCell._x;
+        if ( outMaxCell._z > outMinCell._z && bounds._maxZ <= computeCellBounds( StreamingCellCoord{ 0, outMaxCell._z - 1 } )._maxZ )
+            --outMaxCell._z;
+        if ( outMinCell._x < outMaxCell._x && bounds._minX >= computeCellBounds( StreamingCellCoord{ outMinCell._x + 1, 0 } )._minX )
+            ++outMinCell._x;
+        if ( outMinCell._z < outMaxCell._z && bounds._minZ >= computeCellBounds( StreamingCellCoord{ 0, outMinCell._z + 1 } )._minZ )
+            ++outMinCell._z;
+    }
+
     int64 StreamingCellGrid::countCoveredCells( const StreamingCellBounds& bounds ) const
     {
         if ( bounds.isValid() == false )
             return 0;
-        const StreamingCellCoord minCell = computeCell( float3{ bounds._minX, 0.0f, bounds._minZ } );
-        const StreamingCellCoord maxCell = computeCell( float3{ bounds._maxX, 0.0f, bounds._maxZ } );
+        StreamingCellCoord minCell{};
+        StreamingCellCoord maxCell{};
+        computeCoveredRange( bounds, minCell, maxCell );
         return ( static_cast<int64>( maxCell._x ) - minCell._x + 1 ) * ( static_cast<int64>( maxCell._z ) - minCell._z + 1 );
     }
 
@@ -92,8 +109,9 @@ namespace sw
         outListCell.clear();
         if ( bounds.isValid() == false )
             return;
-        const StreamingCellCoord minCell = computeCell( float3{ bounds._minX, 0.0f, bounds._minZ } );
-        const StreamingCellCoord maxCell = computeCell( float3{ bounds._maxX, 0.0f, bounds._maxZ } );
+        StreamingCellCoord minCell{};
+        StreamingCellCoord maxCell{};
+        computeCoveredRange( bounds, minCell, maxCell );
         for ( int32 z = minCell._z; z <= maxCell._z; ++z )
         {
             for ( int32 x = minCell._x; x <= maxCell._x; ++x )

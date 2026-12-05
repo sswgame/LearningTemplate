@@ -45,6 +45,14 @@ namespace sw
         }
         for ( const SceneDocument::SceneObjectNode& node : listLayeredNode )
         {
+            // 메모리에서 만든 문서는 문서 읽기의 검사를 거치지 않는다. 선언하지 않은 레이어의 묶음은 켤 수 없어 영영 안 오르고, 레이어가 없는 묶음은 묶음의 이름(`_listLayer[0]`)이 없다.
+            const string* pUndeclared = settings.findUndeclaredDataLayer( node._listDataLayer );
+            if ( node._listDataLayer.empty() || pUndeclared != nullptr )
+            {
+                SW_LOG_ERROR_ID( "SceneDataLayers.NodeLayerNotDeclared", "Scene '%#' entity '%#' is on data layer '%#' that the scene does not declare (or on none) - it is not loaded", scene.getName(), node._name,
+                                 pUndeclared != nullptr ? *pUndeclared : string{} );
+                continue;
+            }
             Group* pGroup = nullptr;
             for ( Group& group : _listGroup )
             {
@@ -377,6 +385,7 @@ namespace sw
                 }
                 continue;
             }
+            // 묶음은 레이어가 하나 이상이다 — `beginScene` 이 레이어 없는 씬 오브젝트를 받지 않고, `restoreState` 는 그 묶음을 뜬 것이다.
             SW_LOG_ERROR_ID( "SceneDataLayers.GroupNotBuilt", "Scene '%#' could not load the entities of a data layer group ('%#' first) - they stay unloaded", _pScene->getName(), group._listLayer[0] );
             // 반쯤 지은 것을 남기지 않는다.
             _pScene->unloadCell( group._listObjectID );

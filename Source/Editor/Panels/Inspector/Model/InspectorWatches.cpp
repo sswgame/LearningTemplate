@@ -216,6 +216,11 @@ namespace sw::editor
                     outValue.setText( "(missing)" );
                     return true;
                 }
+                case SceneObjectResolveResult::ObjectNotLoaded:
+                {
+                    outValue.setText( "(not loaded)" );
+                    return true;
+                }
                 case SceneObjectResolveResult::Resolved:
                 {
                     break;

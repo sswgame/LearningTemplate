@@ -123,6 +123,14 @@ namespace sw
                                  cell._cell._x, cell._cell._z );
                 return false;
             }
+            // 선언하지 않은 레이어의 조각은 켤 수 없어 영영 안 오른다. 쿠킹본만이 아니라 메모리 문서(에디터 · 테스트)의 셀도 여기서 거른다.
+            const string* pUndeclared = settings.findUndeclaredDataLayer( cell._listDataLayer );
+            if ( pUndeclared != nullptr )
+            {
+                SW_LOG_ERROR_ID( "SceneStreaming.CellLayerNotDeclared", "Scene '%#' cell (%#, %#) is on data layer '%#' that the scene does not declare - its cells are not loaded", scene.getName(), cell._cell._x,
+                                 cell._cell._z, *pUndeclared );
+                return false;
+            }
             listSeenIndex.push_back( cellIndex );
             StreamingCellBounds bounds = _grid.computeCellBounds( cell._cell );
             bounds.include( cell._contentBounds );

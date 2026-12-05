@@ -7,7 +7,7 @@
  *          씬은 경로가 아니라 GUID(`AssetRef`)로 적는다 — 씬 파일을 옮겨도 컴포넌트 칸 · 세이브의 참조가 이어진다(언리얼은 리다이렉터가 맡는 자리).
  *          오브젝트를 다른 파일로 옮기는 일(잘라 붙이기)은 새 오브젝트로 본다.
  *
- *          해석은 결과를 형식으로 가른다(`SceneObjectResolveResult`). 대상 씬이 올라와 있지 않은 것(하위 레벨 · 스트리밍 셀이 내려감)은 정상 상태이고,
+ *          해석은 결과를 형식으로 가른다(`SceneObjectResolveResult`). 대상 씬이 올라와 있지 않은 것과 씬 안의 그 씬 오브젝트가 내려가 있는 것(스트리밍 셀 · 데이터 레이어)은 정상 상태이고,
  *          씬은 있는데 파일 id 가 없는 것(지운 오브젝트)은 데이터 결함이다 — 부르는 쪽이 둘을 다르게 다룬다.
  */
 #pragma once
@@ -31,10 +31,11 @@ namespace sw
     /** @brief `SceneObjectReference::resolve` 의 결과입니다. */
     enum class SceneObjectResolveResult : uint8
     {
-        Resolved = 0,   ///< 살아 있는 오브젝트를 찾았다
-        Unset,          ///< 비어 있는 참조다(씬 경로나 파일 id 가 없다)
-        SceneNotLoaded, ///< 대상 씬이 올라와 있지 않다(정상 — 하위 레벨 · 스트리밍 셀이 내려가 있다)
-        ObjectMissing,  ///< 씬은 있는데 그 파일 id 의 오브젝트가 없다(지운 오브젝트, 또는 아직 내려간 셀의 오브젝트)
+        Resolved = 0,    ///< 살아 있는 오브젝트를 찾았다
+        Unset,           ///< 비어 있는 참조다(씬 경로나 파일 id 가 없다)
+        SceneNotLoaded,  ///< 대상 씬이 올라와 있지 않다(정상 — 하위 레벨 · 스트리밍 셀이 내려가 있다)
+        ObjectMissing,   ///< 씬은 있는데 그 파일 id 의 씬 오브젝트가 없다(지운 오브젝트 — 데이터 결함)
+        ObjectNotLoaded, ///< 씬은 있고 그 씬 오브젝트가 오브젝트 없이 들려 있다(정상 — 내려간 셀 · 꺼진 레이어 · 짓지 않은 하위 레벨, `Scene::isFileIDHeld`)
     };
 } // namespace sw
 

@@ -787,6 +787,7 @@ namespace sw
                 GameObjectEvents::broadcast( *pObject, &GameObjectEvents::_unloading, info );
         }
         captureCellNodes( listObjectID, outListNode );
+        recordHeldFileIDs( outListNode ); // 내린 뒤 그 파일 id 를 가리키는 참조는 지운 것이 아니라 내려간 것이다
     }
 
     void Scene::holdRegistration()
@@ -1329,6 +1330,10 @@ namespace sw
     void Scene::recordHeldFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode )
     {
         _fileIDTable.recordUsed( SceneDocument::computeMaxFileID( listNode ) );
+        for ( const SceneDocument::SceneObjectNode& node : listNode )
+        {
+            _fileIDTable.recordHeld( node._fileID );
+        }
     }
 
     void Scene::rebindRestoredFileIDs( const vector<SavedFileID>& listFileID )
@@ -1370,6 +1375,7 @@ namespace sw
         erase( objectID );
         _mapObjectIDToFileID.emplace( objectID, fileID );
         _mapFileIDToObjectID[fileID] = objectID;
+        _uniqueHeldFileID.erase( fileID );
         recordUsed( fileID );
     }
 
@@ -1382,6 +1388,23 @@ namespace sw
     void SceneFileIDTable::recordWide( uint64 fileID )
     {
         _uniqueWideFileID.insert( fileID );
+    }
+
+    void SceneFileIDTable::recordHeld( uint64 fileID )
+    {
+        if ( fileID != 0 )
+            _uniqueHeldFileID.insert( fileID );
+    }
+
+    void SceneFileIDTable::recordHeldUpTo( uint64 maxFileID )
+    {
+        if ( maxFileID > _maxUnreadFileID )
+            _maxUnreadFileID = maxFileID;
+    }
+
+    bool SceneFileIDTable::isHeld( uint64 fileID ) const
+    {
+        return fileID != 0 && ( fileID <= _maxUnreadFileID || _uniqueHeldFileID.find( fileID ) != _uniqueHeldFileID.end() );
     }
 
     void SceneFileIDTable::erase( uint64 objectID )
@@ -1400,7 +1423,9 @@ namespace sw
         _mapObjectIDToFileID.clear();
         _mapFileIDToObjectID.clear();
         _uniqueWideFileID.clear();
-        _maxUsedFileID = 0;
+        _uniqueHeldFileID.clear();
+        _maxUsedFileID   = 0;
+        _maxUnreadFileID = 0;
     }
 
     uint64 SceneFileIDTable::findFileID( uint64 objectID ) const

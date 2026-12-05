@@ -111,5 +111,10 @@ namespace sw
         void validate( ValidationContext& context ) const;
         /** @brief 이름 @p name 의 레이어를 선언했으면 그 정의입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SceneDataLayerDef* findDataLayer( string_view name ) const;
+        /**
+         * @brief @p listLayer 중 선언하지 않은 첫 이름입니다. 모두 선언했으면 nullptr 입니다.
+         * @details 선언하지 않은 레이어는 켤 수 없어 그 레이어의 씬 오브젝트 · 셀이 영영 오르지 않는다. 문서 읽기 · 레이어 묶음 · 스트리밍 셀이 모두 이것으로 거른다.
+         */
+        [[nodiscard]] const string* findUndeclaredDataLayer( const vector<string>& listLayer ) const;
     };
 } // namespace sw
