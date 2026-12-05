@@ -106,6 +106,20 @@ SW_TEST_CASE( StringUtilSplitTest, TakeTokenKeepsTrailingEmptyTokenAndHonorsQuot
     SW_EXPECT_TRUE( listToken[1] == "\"y, z\"" );
 }
 
+SW_TEST_CASE( StringUtilSplitTest, SplitOnceKeepsBothSidesAsIsAndJoinSeparatesOnlyBetween )
+{
+    string_view left;
+    string_view right;
+    SW_REQUIRE_TRUE( StringUtil::trySplitOnce( " a :b:c", ':', left, right ) );
+    SW_EXPECT_TRUE( left == " a " && right == "b:c" ); // 공백은 자르지 않고 첫 구분자에서만 나눈다
+    SW_EXPECT_FALSE( StringUtil::trySplitOnce( "abc", ':', left, right ) );
+    SW_EXPECT_TRUE( left == " a " ); // 실패하면 출력은 그대로다
+
+    const vector<string> listName{ "x", "y", "z" };
+    SW_EXPECT_TRUE( StringUtil::join( listName, ", " ) == "x, y, z" );
+    SW_EXPECT_TRUE( StringUtil::join( vector<string>{}, ", " ).empty() );
+}
+
 SW_TEST_CASE( StringUtilSplitTest, ParseExactFloatsRequiresExactCountOfNumbers )
 {
     float32 arrValue[3]{ 9.0f, 9.0f, 9.0f };

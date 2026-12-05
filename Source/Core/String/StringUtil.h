@@ -494,6 +494,45 @@ namespace sw
          * @details 호출부마다 `find( '=' )` · `substr` 을 손으로 쓰면 공백 자르기 · 빈 키 거절이 길마다 달라져 이 하나로 모읍니다.
          */
         [[nodiscard]] static bool trySplitKeyValue( string_view text, string_view& outKey, string_view& outValue, utf8 separator = '=' );
+        /**
+         * @brief @p text 를 첫 @p separator 에서 앞뒤 두 조각으로 나눕니다(구분자는 어느 쪽에도 들지 않는다, 할당 없음). 언리얼 `FString::Split` 자리다.
+         * @return 구분자가 없으면 false 이고 출력은 그대로입니다. 공백을 자르거나 빈 조각을 거절하지 않는다(그 판단은 부르는 쪽 · `trySplitKeyValue`).
+         */
+        [[nodiscard]] static constexpr bool trySplitOnce( string_view text, utf8 separator, string_view& outLeft, string_view& outRight )
+        {
+            const size_t separatorPosition = text.find( separator );
+            if ( separatorPosition == string_view::npos )
+                return false;
+            outLeft  = text.substr( 0, separatorPosition );
+            outRight = text.substr( separatorPosition + 1 );
+            return true;
+        }
+
+        /**
+         * @brief @p listItem 의 원소를 @p projection 으로 글로 바꿔 @p separator 로 이어 @p inoutText 뒤에 붙입니다(언리얼 `FString::JoinBy`).
+         * @details 투영은 `string` 에 더할 수 있는 글(`string_view` · `string` · `const utf8*`)을 돌려준다. 이음마다 `if ( index > 0 )` 구분자 손 처리를 두지 않는다.
+         */
+        template <typename TRange, typename TProjection>
+        static void appendJoined( string& inoutText, const TRange& listItem, string_view separator, TProjection&& projection )
+        {
+            bool bFirst = true;
+            for ( const auto& item : listItem )
+            {
+                if ( bFirst == false )
+                    inoutText += separator;
+                bFirst = false;
+                inoutText += projection( item );
+            }
+        }
+        /** @brief 글 원소 목록 @p listItem 을 @p separator 로 이은 글입니다(언리얼 `FString::Join`). */
+        template <typename TRange>
+        [[nodiscard]] static string join( const TRange& listItem, string_view separator )
+        {
+            string joined;
+            appendJoined( joined, listItem, separator, []( const auto& item ) -> const auto&
+            { return item; } );
+            return joined;
+        }
 
         /**
          * @brief string_view 토큰을 32비트 실수로 파싱합니다(할당 없음).

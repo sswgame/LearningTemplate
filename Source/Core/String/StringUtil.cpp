@@ -1074,14 +1074,12 @@ namespace sw
 
     bool StringUtil::trySplitKeyValue( string_view text, string_view& outKey, string_view& outValue, utf8 separator )
     {
-        const size_t separatorPosition = text.find( separator );
-        if ( separatorPosition == string_view::npos )
+        string_view left;
+        string_view right;
+        if ( trySplitOnce( text, separator, left, right ) == false || trim( left ).empty() )
             return false;
-        const string_view key = trim( text.substr( 0, separatorPosition ) );
-        if ( key.empty() )
-            return false;
-        outKey   = key;
-        outValue = trim( text.substr( separatorPosition + 1 ) );
+        outKey   = trim( left );
+        outValue = trim( right );
         return true;
     }
 

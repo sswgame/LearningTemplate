@@ -689,6 +689,8 @@ namespace sw
         T* getAt( uint32 index ) const { return _listItem[index]; }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
         const string& getNameAt( uint32 index ) const override { return _listName[index]; }
+        /** @brief 항목을 올릴 때 복사한 이름을 순서대로 이은 글입니다(모르는 이름 오류에 보인다). */
+        [[nodiscard]] string joinNames( string_view separator = ", " ) const { return StringUtil::join( _listName, separator ); }
         /** @brief 항목 전부(순서대로)입니다. 소유하지 않습니다. */
         const vector<T*>& getItems() const { return _listItem; }
         /**
@@ -938,14 +940,7 @@ namespace sw
         string joinNames( string_view separator = ", " ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            string            joined;
-            for ( uint32 index = 0; index < _list.getCount(); ++index )
-            {
-                if ( index > 0 )
-                    joined += separator;
-                joined += _list.getNameAt( index );
-            }
-            return joined;
+            return _list.joinNames( separator );
         }
         /** @brief `RegistrationList::getRemovalGeneration` 입니다. 잠금 없이 읽는다 — 빠질 때만 오른다. */
         uint32 getRemovalGeneration() const override { return _list.getRemovalGeneration(); }
