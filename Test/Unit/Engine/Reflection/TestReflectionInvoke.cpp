@@ -131,11 +131,11 @@ SW_TEST_CASE( ReflectionInvokeTest, DurationArgumentReadsNanosecondText )
 SW_TEST_CASE( ReflectionInvokeTest, IntegerConversionRejectsTwoToThe63IntoInt64 )
 {
     sw::TaskValue value;
-    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( sw::uint64{ 1 } << 63 ), sw::ReflectBuiltinIndex::kint64, value ) );
-    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( sw::uint64{ 1 } << 62 ), sw::ReflectBuiltinIndex::kint64, value ) );
-    const sw::int64* pValue = value.getPointer<sw::int64>();
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( uint64{ 1 } << 63 ), sw::ReflectBuiltinIndex::kint64, value ) );
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( uint64{ 1 } << 62 ), sw::ReflectBuiltinIndex::kint64, value ) );
+    const int64* pValue = value.getPointer<int64>();
     SW_REQUIRE_NOT_NULL( pValue );
-    SW_EXPECT_EQUAL( *pValue, sw::int64{ 1 } << 62 );
+    SW_EXPECT_EQUAL( *pValue, int64{ 1 } << 62 );
 }
 
 /**
