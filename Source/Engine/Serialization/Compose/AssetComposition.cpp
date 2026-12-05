@@ -62,6 +62,7 @@ namespace sw
         unordered_map<string, vector<string>>         _mapVariantTag{}; ///< 바꿔 끼운 태그로 합친 변형이 물은 로드 축 태그(`recordVariant`)
         vector<string>                                _listPendingReload{};
         uint64                                        _revision{ 0 };         ///< 기록의 결과가 바뀔 때마다 는다
+        uint64                                        _generation{ 0 };       ///< 태그 · 층 · 교체 표 변경 알림마다 는다(`AssetReadGeneration`)
         optional<uint32>                              _inheritanceMaxDepth{}; ///< 데이터 상속 깊이 상한 사본(`setInheritanceMaxDepth`)
     };
 
@@ -69,11 +70,20 @@ namespace sw
     {
         struct AssetCompositionInternal
         {
-
             /** @brief @p assetID 를 다시 읽을 목록에 올립니다(잠금 안에서 부른다). */
             static void addPending( AssetComposition::State& state, const string& assetID )
             {
                 VectorUtil::addUnique( state._listPendingReload, assetID );
+            }
+
+            /**
+             * @brief 읽기 도중에 변경 알림이 왔으면 @p assetID 를 다시 읽을 목록에 올립니다(잠금 안에서 부른다).
+             * @details 어느 태그가 바뀌었는지는 보지 않는다. 그 시점에 읽고 있던 에셋만 한 번 더 읽으므로 비용이 작고, 층 변경은 새 층 파일이 있는지를 이 자리에서 알 수 없다.
+             */
+            static void addPendingIfStale( AssetComposition::State& state, uint64 readGeneration, const string& assetID )
+            {
+                if ( readGeneration != state._generation )
+                    addPending( state, assetID );
             }
 
             /** @brief 번호 @p inoutRevision 뒤에 바뀐 기록을 모읍니다. @p bVaryingOnly 면 로드 축 · 층에 기댄 것만입니다. */
@@ -173,7 +183,14 @@ namespace sw
         return layerID;
     }
 
-    void AssetComposition::record( string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText )
+    AssetReadGeneration AssetComposition::beginRead() const
+    {
+        State&            state = *_pState;
+        ScopedLock<mutex> lock{ state._mutex };
+        return AssetReadGeneration{ state._generation };
+    }
+
+    void AssetComposition::record( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText )
     {
         State&            state = *_pState;
         const string      key{ assetID };
@@ -186,28 +203,33 @@ namespace sw
         record._listLoadTag = listLoadTag;
         record._hash        = hash;
         record._bLayered    = bLayered ? SW_TRUE : SW_FALSE;
+        AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
     }
 
-    void AssetComposition::recordRemap( string_view assetID, const vector<string>& listLoadTag )
+    void AssetComposition::recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
         State&            state = *_pState;
+        const string      key{ assetID };
         ScopedLock<mutex> lock{ state._mutex };
-        vector<string>&   listTag = state._mapRemapTag[string{ assetID }];
+        vector<string>&   listTag = state._mapRemapTag[key];
         for ( const string& tag : listLoadTag )
         {
             VectorUtil::addUnique( listTag, tag );
         }
+        AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
     }
 
-    void AssetComposition::recordVariant( string_view assetID, const vector<string>& listLoadTag )
+    void AssetComposition::recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
         State&            state = *_pState;
+        const string      key{ assetID };
         ScopedLock<mutex> lock{ state._mutex };
-        vector<string>&   listTag = state._mapVariantTag[string{ assetID }];
+        vector<string>&   listTag = state._mapVariantTag[key];
         for ( const string& tag : listLoadTag )
         {
             VectorUtil::addUnique( listTag, tag );
         }
+        AssetCompositionInternal::addPendingIfStale( state, readGeneration._generation, key );
     }
 
     void AssetComposition::notifyTagsChanged( const vector<string>& listChangedTag )
@@ -219,6 +241,7 @@ namespace sw
             { return VectorUtil::contains( listChangedTag, tag ); } );
         };
         ScopedLock<mutex> lock{ state._mutex };
+        ++state._generation;
         for ( const auto& [assetID, record] : state._mapRecord )
         {
             if ( isAffected( record._listLoadTag ) )
@@ -243,6 +266,7 @@ namespace sw
         {
             State&            state = *_pState;
             ScopedLock<mutex> lock{ state._mutex };
+            ++state._generation; // 이 뒤에 기록하는 읽기는 아래 후보에 없다 - 스스로 다시 읽을 목록에 오른다
             for ( const auto& [assetID, record] : state._mapRecord )
             {
                 if ( record._bLayered == SW_TRUE )
@@ -267,6 +291,18 @@ namespace sw
         ScopedLock<mutex> lock{ state._mutex };
         for ( const string& assetID : listLayered )
         {
+            AssetCompositionInternal::addPending( state, assetID );
+        }
+    }
+
+    void AssetComposition::notifyRemapChanged( const vector<string>& listAssetID )
+    {
+        State&            state = *_pState;
+        ScopedLock<mutex> lock{ state._mutex };
+        ++state._generation;
+        for ( const string& assetID : listAssetID )
+        {
+            (void)state._mapRemapTag.erase( assetID ); // 옛 표의 줄이 물은 태그다 - 다시 읽으며 새 표의 의존을 적는다
             AssetCompositionInternal::addPending( state, assetID );
         }
     }
@@ -374,73 +410,87 @@ namespace sw
         (void)VectorUtil::removeIf( state._listPendingReload, isUnder );
     }
 
+    /** @brief 상대가 보낸 줄입니다. 에셋 id 는 서버 색인이 GUID 로 푼 것이라(`GameNetSessionSubsystem::receive`) 상대가 길이를 정하지 못한다. */
+    struct AssetDigestComparer::PeerTable
+    {
+        struct Line
+        {
+            uint64                         _hash{ 0 };
+            optional<MonotonicNanoseconds> _suspectStartTime{}; ///< 어긋남을 처음 본 때. 비어 있으면 맞다
+        };
+
+        unordered_map<int32, unordered_map<string, Line>> _mapPeer{};
+    };
+
     AssetDigestComparer::AssetDigestComparer( const AssetComposition& composition )
         : _composition{ composition }
-        , _listLine{}
+        , _pTable{ sw::make_unique<PeerTable>() }
         , _revision{ 0 }
     {
     }
 
+    AssetDigestComparer::~AssetDigestComparer() = default;
+
     bool AssetDigestComparer::addPeerLine( int32 peer, const AssetDigestEntry& entry, MonotonicNanoseconds now )
     {
-        const optional<MonotonicNanoseconds> suspectStartTime = _composition.isDigestMismatch( entry ) ? optional<MonotonicNanoseconds>{ now } : nullopt;
-        uint32                               lineCount        = 0;
-        for ( PeerLine& line : _listLine )
+        unordered_map<string, PeerTable::Line>& mapLine = _pTable->_mapPeer[peer];
+        auto                                    it      = mapLine.find( entry._assetID );
+        if ( it == mapLine.end() )
         {
-            if ( line._peer != peer )
-                continue;
-            ++lineCount;
-            if ( line._entry._assetID == entry._assetID )
-            {
-                line._entry._hash      = entry._hash;
-                line._suspectStartTime = suspectStartTime;
-                return true;
-            }
+            if ( mapLine.size() >= kMaxLinesPerPeer )
+                return false;
+            it = mapLine.try_emplace( entry._assetID ).first;
         }
-        if ( lineCount >= kMaxLinesPerPeer )
-            return false;
-        PeerLine& line         = _listLine.emplace_back();
-        line._peer             = peer;
-        line._entry            = entry;
-        line._suspectStartTime = suspectStartTime;
+        it->second._hash             = entry._hash;
+        it->second._suspectStartTime = _composition.isDigestMismatch( entry ) ? optional<MonotonicNanoseconds>{ now } : nullopt;
         return true;
     }
 
     void AssetDigestComparer::removePeer( int32 peer )
     {
-        (void)VectorUtil::removeIf( _listLine, [peer]( const PeerLine& line )
-        { return line._peer == peer; } );
+        (void)_pTable->_mapPeer.erase( peer );
     }
 
     void AssetDigestComparer::update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outListMismatch )
     {
         vector<AssetDigestEntry> listChanged;
-        _composition.collectAllChanges( _revision, listChanged );
-        for ( PeerLine& line : _listLine )
+        _composition.collectAllChanges( _revision, listChanged ); // id 순이다 - 줄마다 이분 탐색한다
+        const auto isChanged = [&listChanged]( const string& assetID )
         {
-            const bool bChanged = listChanged.empty() == false && VectorUtil::containsIf( listChanged, [&line]( const AssetDigestEntry& changed )
-            { return changed._assetID == line._entry._assetID; } );
-            if ( ( bChanged || line._suspectStartTime.has_value() ) == false )
-                continue;
-            if ( _composition.isDigestMismatch( line._entry ) == false )
+            const auto it = std::lower_bound( listChanged.begin(), listChanged.end(), assetID, []( const AssetDigestEntry& changed, const string& id )
+            { return changed._assetID < id; } );
+            return it != listChanged.end() && it->_assetID == assetID;
+        };
+        const size_t firstNew = outListMismatch.size();
+        for ( auto& [peer, mapLine] : _pTable->_mapPeer )
+        {
+            for ( auto& [assetID, line] : mapLine )
             {
-                line._suspectStartTime = nullopt;
-                continue;
-            }
-            if ( line._suspectStartTime.has_value() == false )
-                line._suspectStartTime = now;
-            if ( now - *line._suspectStartTime >= grace )
-            {
-                AssetDigestMismatch& mismatch = outListMismatch.emplace_back();
-                mismatch._peer                = line._peer;
-                mismatch._assetID             = line._entry._assetID;
-                line._suspectStartTime        = nullopt;
+                if ( ( line._suspectStartTime.has_value() || isChanged( assetID ) ) == false )
+                    continue;
+                if ( _composition.isDigestMismatch( AssetDigestEntry{ assetID, line._hash } ) == false )
+                {
+                    line._suspectStartTime = nullopt;
+                    continue;
+                }
+                if ( line._suspectStartTime.has_value() == false )
+                    line._suspectStartTime = now;
+                if ( now - *line._suspectStartTime >= grace )
+                {
+                    AssetDigestMismatch& mismatch = outListMismatch.emplace_back();
+                    mismatch._peer                = peer;
+                    mismatch._assetID             = assetID;
+                    line._suspectStartTime        = nullopt;
+                }
             }
         }
+        // 해시 표 순서는 실행마다 다르다 - 끊는 순서 · 로그가 갈리지 않게 상대 · id 순으로 낸다.
+        VectorUtil::sortRange( outListMismatch.begin() + static_cast<ptrdiff_t>( firstNew ), outListMismatch.end(), []( const AssetDigestMismatch& lhs, const AssetDigestMismatch& rhs )
+        { return lhs._peer != rhs._peer ? lhs._peer < rhs._peer : lhs._assetID < rhs._assetID; } );
     }
 
     void AssetDigestComparer::clear()
     {
-        _listLine.clear();
+        _pTable->_mapPeer.clear();
     }
 } // namespace sw

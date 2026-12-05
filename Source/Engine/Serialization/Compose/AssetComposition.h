@@ -38,6 +38,28 @@ namespace sw
     };
 
     /**
+     * @class AssetReadGeneration
+     * @brief 읽기를 시작할 때 본 변경 세대입니다(`AssetComposition::beginRead`). 기록 함수는 이것을 받는다.
+     * @details 읽기는 태그 · 층 · 교체 표를 시작에 보고 끝에 기록한다. 그 사이에 온 변경 알림은 아직 기록이 없는 에셋을 다시 읽을 목록에 올리지 못한다.
+     *          그래서 기록이 세대를 대조해 스스로 목록에 오른다. 세대 없이 기록하는 호출은 컴파일되지 않는다.
+     */
+    class AssetReadGeneration
+    {
+    public:
+        AssetReadGeneration() = delete;
+
+    private:
+        friend class AssetComposition;
+        explicit AssetReadGeneration( uint64 generation )
+            : _generation{ generation }
+        {
+        }
+
+    private:
+        uint64 _generation;
+    };
+
+    /**
      * @class AssetComposition
      * @brief 로드 단계 합성의 기록과 덮어쓰기 층 목록입니다. 로드 워커와 게임 스레드가 함께 부르므로 잠금으로 지킵니다.
      */
@@ -64,23 +86,27 @@ namespace sw
         void setInheritanceMaxDepth( uint32 maxDepth );
         /** @brief 데이터 상속 사슬의 깊이 상한 사본입니다. 아직 뜨지 않았으면 없음이고, 읽는 쪽은 오류로 진다(`DataInheritance.NoDepthLimit`). */
         [[nodiscard]] optional<uint32> findInheritanceMaxDepth() const;
+        /** @brief 읽기를 시작합니다. 태그 · 층 · 교체 표를 보기 전에 부르고, 받은 값을 기록 함수에 넘깁니다. */
+        [[nodiscard]] AssetReadGeneration beginRead() const;
         /**
-         * @brief 에셋 id 로 읽은 합성 하나를 적습니다(`AssetComposer`). 로드 축 태그도 층도 없으면 지난 기록을 지웁니다.
-         * @param listLoadTag 결과가 기댄 로드 축 태그(조건이 참이었든 거짓이었든 — 값이 바뀌면 결과가 바뀔 수 있다)
+         * @brief 에셋 id 로 읽은 합성 하나를 적습니다(`AssetComposer`). @p readGeneration 뒤에 변경 알림이 왔으면 이 에셋을 다시 읽을 목록에 올립니다.
+         * @param listLoadTag 결과가 기댄 로드 축 태그(조건이 참이었든 거짓이었든 값이 바뀌면 결과가 바뀔 수 있다)
          * @param bLayered 덮어쓰기 층 파일을 얹었다
          */
-        void record( string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText );
-        /** @brief 경로 교체(`AssetRemap`)가 @p assetID 를 고를 때 로드 축 태그 @p listLoadTag 를 물었다고 적습니다. 그 태그가 바뀌면 다시 읽는다(합성 기록과 따로 든다 — 같은 id 의 합성이 지우지 않게). */
-        void recordRemap( string_view assetID, const vector<string>& listLoadTag );
+        void record( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag, bool bLayered, string_view composedText );
+        /** @brief 경로 교체(`AssetRemap`)가 @p assetID 를 고를 때 로드 축 태그 @p listLoadTag 를 물었다고 적습니다. 그 태그가 바뀌면 다시 읽는다(같은 id 의 합성이 지우지 않게 합성 기록과 따로 든다). */
+        void recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag );
         /**
          * @brief 바꿔 끼운 태그로 합친 변형(`AssetComposeContext::withTagOverride`)이 로드 축 태그 @p listLoadTag 를 물었다고 적습니다. 그 태그가 바뀌면 그 id 를 다시 읽는다.
-         * @details 변형은 합성 기록 · 접속 대조에 들지 않는다(엔진 태그로 읽은 결과가 아니다) — 다시 읽기 의존만 따로 든다. 변형만 읽은 에셋(미리보기만 연 화면)도 엔진 태그가 바뀌면 다시 읽힌다.
+         * @details 변형은 엔진 태그로 읽은 결과가 아니어서 합성 기록 · 접속 대조에 들지 않고 다시 읽기 의존만 따로 든다. 변형만 읽은 에셋(미리보기만 연 화면)도 엔진 태그가 바뀌면 다시 읽힌다.
          */
-        void recordVariant( string_view assetID, const vector<string>& listLoadTag );
+        void recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag );
         /** @brief 태그가 바뀌었습니다. 그 태그에 기댄 에셋을 다시 읽을 목록에 올립니다(`AssetTags`). */
         void notifyTagsChanged( const vector<string>& listChangedTag );
         /** @brief 층 목록이 바뀌었습니다. 층을 얹었던 에셋과 새 층에 파일이 있는 에셋을 다시 읽을 목록에 올립니다(`AssetLayers`). */
         void notifyLayersChanged( const vector<string>& listRoot );
+        /** @brief 경로 교체 표에서 @p listAssetID 의 줄이 바뀌었습니다. 그 id 의 교체 의존을 버리고 다시 읽을 목록에 올립니다(`AssetRemap`). */
+        void notifyRemapChanged( const vector<string>& listAssetID );
         /** @brief 다시 읽을 에셋 id 를 꺼냅니다(비우고 채웁니다. 이름 순). 에셋 매니저가 틱 밖에서 부릅니다. */
         void takePendingReload( vector<string>& outListAssetID );
         /** @brief 로드 축 · 층에 기댄 합성의 대조 목록입니다(비우고 채웁니다. id 순). */
@@ -138,6 +164,9 @@ namespace sw
 
         /** @brief @p composition 은 이 프로세스의 합성 기록이다(이것보다 오래 산다). */
         explicit AssetDigestComparer( const AssetComposition& composition );
+        ~AssetDigestComparer();
+        AssetDigestComparer( const AssetDigestComparer& )            = delete;
+        AssetDigestComparer& operator=( const AssetDigestComparer& ) = delete;
 
         /**
          * @brief 상대가 보낸 줄을 받아 둡니다. 같은 id 는 새 값으로 바꿉니다.
@@ -148,23 +177,18 @@ namespace sw
         void removePeer( int32 peer );
         /**
          * @brief 자기 합성의 변화를 받아 맞대고, 어긋난 지 @p grace 가 지나도 어긋난 줄을 @p outListMismatch 에 더합니다.
-         * @details 내보낸 줄은 지웁니다 — 부르는 쪽이 끊고 `removePeer` 합니다.
+         * @details 내보낸 줄은 어긋난 때를 비웁니다(부르는 쪽이 끊고 `removePeer` 한다). 상대 · id 순으로 더합니다.
          */
         void update( MonotonicNanoseconds now, Duration grace, vector<AssetDigestMismatch>& outListMismatch );
         /** @brief 모두 비웁니다(세션 종료). */
         void clear();
 
-    private:
-        /** @brief 받아 둔 한 줄입니다. */
-        struct PeerLine
-        {
-            int32                          _peer{ 0 };
-            AssetDigestEntry               _entry{};
-            optional<MonotonicNanoseconds> _suspectStartTime; ///< 어긋남을 처음 본 때. 비어 있으면 맞다
-        };
+        /** @brief 상대별 줄 표입니다(상대 → 에셋 id → 줄). 이름만 공개다(해시 맵이 헤더로 새지 않게). */
+        struct PeerTable;
 
+    private:
         const AssetComposition& _composition;
-        vector<PeerLine>        _listLine;
+        unique_ptr<PeerTable>   _pTable;
         uint64                  _revision; ///< 자기 합성을 어디까지 맞댔는가(`AssetComposition::collectAllChanges`)
     };
 } // namespace sw

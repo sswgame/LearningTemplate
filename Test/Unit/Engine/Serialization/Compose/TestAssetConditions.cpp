@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -17,6 +18,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 #include <initializer_list>
@@ -569,6 +571,121 @@ SW_TEST_CASE( AssetDigestComparerTest, LinesPerPeerAreBounded )
     SW_EXPECT_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/0", 2u }, MonotonicNanoseconds{ 0 } ) );
     SW_EXPECT_FALSE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/over", 1u }, MonotonicNanoseconds{ 0 } ) );
     SW_EXPECT_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ "testproject/flood/over", 1u }, MonotonicNanoseconds{ 0 } ) );
+}
+
+/**
+ * @brief [AssetDigestComparerTest] 어긋난 줄은 상대 · id 순으로 나오고, 닫힌 상대의 줄만 빠진다
+ * @details 줄 표가 해시 표라 훑는 순서가 실행마다 다르다. 끊는 순서 · 로그가 갈리지 않게 낸 순서를 고정한다.
+ */
+SW_TEST_CASE( AssetDigestComparerTest, MismatchesComeOutInPeerOrder )
+{
+    const XTestTagScope   scope{ XTestUtil::makeTags( { "quality.low" } ) };
+    const AssetID         first{ "testproject/data/order-a.xml" };
+    const AssetID         second{ "testproject/data/order-b.xml" };
+    constexpr const utf8* kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
+    string                flatText;
+    bool                  bComposed = false;
+    SW_REQUIRE_TRUE( AssetComposer::compose( kText, first.view(), AssetComposeContext::forDocument().withAsset( first ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::compose( kText, second.view(), AssetComposeContext::forDocument().withAsset( second ), flatText, bComposed ) );
+
+    AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
+    for ( const int32 peer : { 9, 3, 5 } )
+    {
+        SW_REQUIRE_TRUE( comparer.addPeerLine( peer, AssetDigestEntry{ second.str(), 1u }, MonotonicNanoseconds{ 0 } ) );
+        SW_REQUIRE_TRUE( comparer.addPeerLine( peer, AssetDigestEntry{ first.str(), 1u }, MonotonicNanoseconds{ 0 } ) );
+    }
+    comparer.removePeer( 5 );
+    vector<AssetDigestMismatch> listMismatch;
+    comparer.update( MonotonicNanoseconds{ 1000 }, Duration::fromNanoseconds( 100 ), listMismatch );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), listMismatch.size() );
+    SW_EXPECT_EQUAL( 3, listMismatch[0]._peer );
+    SW_EXPECT_EQUAL( first.str(), listMismatch[0]._assetID );
+    SW_EXPECT_EQUAL( 3, listMismatch[1]._peer );
+    SW_EXPECT_EQUAL( second.str(), listMismatch[1]._assetID );
+    SW_EXPECT_EQUAL( 9, listMismatch[2]._peer );
+    SW_EXPECT_EQUAL( 9, listMismatch[3]._peer );
+}
+
+/**
+ * @brief [AssetCompositionTest] 읽는 도중 태그 · 층 · 교체 표가 바뀌면 그 읽기의 기록이 스스로 다시 읽을 목록에 오른다. 바뀐 뒤 시작한 읽기는 오르지 않는다
+ * @details 변경 알림은 기록이 있는 에셋만 본다. 읽기가 시작에 태그를 잡고 끝에 기록하면 그 사이의 알림은 이 에셋을 보지 못해 낡은 결과가 캐시에 남았다.
+ */
+SW_TEST_CASE( AssetCompositionTest, ChangeDuringReadMarksTheReadStale )
+{
+    AssetComposition          composition;
+    vector<string>            listReload;
+    const AssetReadGeneration tagRead = composition.beginRead();
+    composition.notifyTagsChanged( vector<string>{ "region.kr" } );
+    composition.record( tagRead, "data/tag.xml", vector<string>{ "region.us" }, false, "<Doc />" );
+    composition.recordVariant( tagRead, "ui/variant.ui.xml", vector<string>{} );
+    composition.recordRemap( tagRead, "ui/logo.dds", vector<string>{ "locale.ko" } );
+    composition.takePendingReload( listReload );
+    SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "data/tag.xml" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "ui/variant.ui.xml" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "ui/logo.dds" ) ) );
+
+    const AssetReadGeneration layerRead = composition.beginRead();
+    composition.notifyLayersChanged( vector<string>{} );
+    composition.record( layerRead,"data/layer.xml", vector<string>{}, false, "<Doc />" );
+    composition.takePendingReload( listReload );
+    SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "data/layer.xml" ) ) );
+
+    composition.record( composition.beginRead(), "data/fresh.xml", vector<string>{ "region.us" }, false, "<Doc />" );
+    composition.takePendingReload( listReload );
+    SW_EXPECT_TRUE( listReload.empty() );
+}
+
+/**
+ * @brief [AssetRemapTest] 표를 바꾸거나 비우면 옛 표 · 새 표에 줄이 있는 id 가 다시 읽을 목록에 오르고, 옛 표가 물은 태그 의존은 버린다
+ * @details 이미 읽은 에셋은 옛 표로 고른 파일을 쥐고 있다. 알리지 않으면 표를 바꿔도 캐시가 옛 파일을 들고, 비운 표의 태그가 바뀌어도 다시 읽었다.
+ */
+SW_TEST_CASE( AssetRemapTest, ChangingTheTableReloadsItsIDs )
+{
+    const XTestTagScope scope{ XTestUtil::makeTags( { "locale.ko" } ) };
+    vector<string>      listPending;
+    engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
+    SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="testproject/ui/a.dds" when="locale.ko" to="testproject/ui/a_ko.dds" /></AssetRemap>)", "test" ) );
+    engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
+    SW_EXPECT_TRUE( VectorUtil::contains( listPending, string( "testproject/ui/a.dds" ) ) );
+
+    AssetRemap::clear();
+    engine::getSubsystem<AssetComposition>().takePendingReload( listPending );
+    SW_EXPECT_TRUE( VectorUtil::contains( listPending, string( "testproject/ui/a.dds" ) ) );
+
+    AssetComposition composition;
+    composition.recordRemap( composition.beginRead(), "ui/logo.dds", vector<string>{ "locale.ko" } );
+    composition.notifyRemapChanged( vector<string>{ "ui/logo.dds" } );
+    composition.takePendingReload( listPending );
+    SW_EXPECT_EQUAL( size_t( 1 ), listPending.size() );
+    composition.notifyTagsChanged( vector<string>{ "locale.ko" } );
+    composition.takePendingReload( listPending );
+    SW_EXPECT_TRUE( listPending.empty() ); // 옛 표의 태그 의존은 버렸다
+}
+
+/**
+ * @brief [AssetTagsTest] 두 스레드가 같은 축에 값을 켜도 서로의 값을 덮지 않는다
+ * @details 넣어 둔 태그의 사본을 떠 밖에서 고쳐 다시 넣으면 겹친 쓰기의 앞 값이 사라졌다. 읽고 고치고 넣기는 한 잠금 안이다(`AssetTags::mutateStored`).
+ */
+SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
+{
+    const XTestTagScope scope{ AssetTagSet{} };
+    static constexpr uint32 kCountPerThread = 200;
+    const auto              turnOn          = []( const utf8* pPrefix )
+    {
+        for ( uint32 index = 0; index < kCountPerThread; ++index )
+        {
+            StringBuilder<constant::buffer::kMax64> value;
+            value.appendFormat( "%#%#", pPrefix, index );
+            (void)engine::getSubsystem<AssetTags>().setTagActive( "flag", value.view(), true );
+        }
+    };
+    thread first{ ThreadTestAccess::getKey(), [&turnOn]
+    { turnOn( "a" ); } };
+    thread second{ ThreadTestAccess::getKey(), [&turnOn]
+    { turnOn( "b" ); } };
+    first.join();
+    second.join();
+    SW_EXPECT_EQUAL( static_cast<size_t>( kCountPerThread * 2 ), engine::getSubsystem<AssetTags>().capture().getTags().size() );
 }
 
 /** @brief [AssetConditionTest] 바꿔 끼운 태그(미리보기 문맥)로 합치면 그 축의 변형을 고르고, 엔진 태그는 그대로이며 다시 읽기 · 접속 대조 기록에 남지 않는다 */
