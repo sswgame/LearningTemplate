@@ -615,9 +615,11 @@ namespace sw
     expected<void> AssetPaths::validateLowercaseAssetName( string_view diskPath )
     {
         // 에셋 id 는 소문자이고 디스크 이름이 곧 id 다 — 대문자 이름은 리눅스에서 id 로 다시 찾지 못하고 Windows 에서는 소문자 파일과 겹친다.
-        string relative;
-        if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
-            return {}; // 콘텐츠 트리 밖(Saved · 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
+        // 원본 트리도 같다 — 원본 id(`raw/…`)는 디스크 이름에서 나온다.
+        string              relative;
+        const ProcessRoots& roots = ProcessRoots::get();
+        if ( PathText::tryMakePathUnderRoot( roots._content.str(), diskPath, relative ) == false && PathText::tryMakePathUnderRoot( roots._contentRaw.str(), diskPath, relative ) == false )
+            return {}; // 콘텐츠 · 원본 트리 밖(Saved · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
         const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )
         { return 'A' <= ch && ch <= 'Z'; } );
         if ( bUppercase )
@@ -628,6 +630,8 @@ namespace sw
     bool AssetPaths::isUnderSourceControl( string_view diskPath )
     {
         string relative;
+        if ( PathText::isPathUnderRoot( ProcessRoots::get()._contentRaw.str(), diskPath, RootInclusion::IncludeRoot ) )
+            return true; // 원본 트리는 통째로 추적한다(작업 도메인 자리가 없다)
         if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
             return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
         const string_view                      relativeView{ relative };
@@ -678,6 +682,11 @@ namespace sw
             table._listAssetFolder       = std::move( listAssetFolder );
         } );
         clearPathCache();
+
+        // 원본 트리는 소스 트리에만 있다. 없으면(원본을 빼고 받은 체크아웃) 붙이지 않고, 원본이 필요한 임포터가 `raw` id 를 풀지 못해 그 자리에서 멈춘다.
+        const AbsolutePath& contentRawFolder = ProcessRoots::get()._contentRaw;
+        if ( ProcessRoots::get()._bSourceTree && FileUtil::isFolder( contentRawFolder ) && mountDiskDomain( kImportSourceDomain, contentRawFolder ) == false )
+            return false; // 붙이지 못한 이유는 `mountDiskDomain` 이 남겼다
 
         // 여기까지 와야 상태가 모두 채워진 것이다.
         _pState->_bInitialized = SW_TRUE;

@@ -124,7 +124,8 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 }
 
 /**
- * @brief [PackCookerTest] 임포트하는 원본 폴더는 팩 설정이 적지 않아도 어느 깊이에서든 빠지고, 팩 포함 폴더(`_bSourcePacked`)는 원본 파일만 담긴다 - 폴더 이름은 정체성 규칙(`AssetIdentity.json`)의 것이다
+ * @brief [PackCookerTest] 임포트 산출물은 담기고, 콘텐츠 트리에 원본을 두는 팩 포함 폴더(`_packedSourceFolder`)는 원본 파일만 담기고 장부는 빠진다 - 폴더 이름은 정체성 규칙(`AssetIdentity.json`)의 것이다
+ * @details 나머지 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 팩이 훑지 않는다.
  */
 SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
 {
@@ -132,8 +133,14 @@ SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
     for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
     {
         StringBuilder<constant::buffer::kMax128> path;
-        path.appendFormat( "shooter3d/%#/rock%#", imported._sourceFolder, imported._listSourceExtension[0] );
-        SW_EXPECT_EQUAL( imported._bSourcePacked, includes( config, path.view() ) ); // 팩 포함 폴더(음성)는 원본 확장자 파일을 담는다
+        if ( imported._packedSourceFolder.empty() == false )
+        {
+            path.appendFormat( "shooter3d/%#/rock%#", imported._packedSourceFolder, imported._listSourceExtension[0] );
+            SW_EXPECT_TRUE( includes( config, path.view() ) );
+            path.clear();
+            path.appendFormat( "shooter3d/%#/import.stamp", imported._packedSourceFolder );
+            SW_EXPECT_FALSE( includes( config, path.view() ) );
+        }
         path.clear();
         path.appendFormat( "shooter3d/%#/rock%#", imported._folder, imported._listOutputSuffix[0] );
         SW_EXPECT_TRUE( includes( config, path.view() ) );

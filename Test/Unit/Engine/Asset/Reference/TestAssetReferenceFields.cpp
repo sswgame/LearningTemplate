@@ -93,23 +93,25 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsJSONAndCMake )
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 임포트 산출물(`models/…`)은 같은 자리의 원본(`models_raw/<조상>.glb`)이 있으면 있고, 실행마다의 사본(`scratch/`)은 검사하지 않는지 검증
+ * @brief [AssetReferenceFieldsTest] 임포트 산출물(`models/…`)은 원본 도메인의 같은 자리 원본(`raw/…/models/<조상>.glb`)이 있으면 있고, 실행마다의 사본(`scratch/`)은 검사하지 않는지 검증
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveFromTheirSource )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     AssetIDSet assets;
-    assets.addFile( "common/models_raw/kaykit/knight.glb" );
-    assets.addFile( "game/x/textures_raw/wall.png" );
+    assets.addFile( "raw/common/models/kaykit/knight.glb" );
+    assets.addFile( "raw/game/x/textures/wall.png" );
     SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight.mesh", assets ) );
     SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight/clips", assets ) ); // 옆 폴더
     SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight/knight.skeleton.xml", assets ) );
     SW_EXPECT_TRUE( params.canResolve( "game/x/textures/wall.dds", assets ) );
-    SW_EXPECT_TRUE( params.canResolve( "common/models_raw", assets ) ); // 폴더
+    SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) ); // 폴더
+    SW_EXPECT_TRUE( params.canResolve( "common/models", assets ) );     // 산출물 폴더 뿌리는 원본 폴더가 있으면 있다
+    SW_EXPECT_FALSE( params.canResolve( "game/x/models", assets ) );
     SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/rogue.mesh", assets ) );
     SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight.facial.xml", assets ) ); // glb 에서 나오지 않는 종류(손으로 적은 글)
-    assets.addFile( "game/x/models_raw/avatar.vrm" );
+    assets.addFile( "raw/game/x/models/avatar.vrm" );
     SW_EXPECT_TRUE( params.canResolve( "game/x/models/avatar/avatar.facial.xml", assets ) ); // vrm 에서는 나온다
     SW_EXPECT_FALSE( params.canResolve( "game/x/textures/floor.dds", assets ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
@@ -132,7 +134,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesOnlyPathProperties )
     SW_EXPECT_TRUE( text.find( "<!-- game/x/a.material -->" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "note=\"game/x/a.material\"" ) != string::npos );
 
-    SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/models_raw/rock.glb", "game/x/models_raw/stone.glb", false ) ), 1u );
+    SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb", false ) ), 1u );
     SW_EXPECT_TRUE( text.find( "_meshID=\"game/x/models/stone.mesh\"" ) != string::npos );
 }
 

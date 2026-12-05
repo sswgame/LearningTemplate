@@ -561,15 +561,15 @@ namespace sw
         if ( std::any_of( listSource.begin(), listSource.end(), [&assets]( const AssetImportedSource& source )
         { return assets.contains( source._sourceID ); } ) )
             return true;
-        // 산출물 폴더 뿌리(`game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 같은 자리의 원본 폴더(`models_raw`)가 있으면 있다.
+        // 산출물 폴더 뿌리(`game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 원본 폴더(`raw/game/x/models`, 음성은 이웃 `game/x/voice`)가 있으면 있다.
         return std::any_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [assetID, &assets]( const AssetImportedFolder& imported )
         {
             const size_t folderSize = imported._folder.size();
             if ( assetID.size() <= folderSize + 1 || StringUtil::endsWith( assetID, imported._folder ) == false || assetID[assetID.size() - folderSize - 1] != '/' )
                 return false;
             string sourceID{ assetID.substr( 0, assetID.size() - folderSize ) };
-            sourceID += imported._sourceFolder;
-            return assets.contains( sourceID );
+            sourceID += imported.getSourceFolder();
+            return assets.contains( imported._packedSourceFolder.empty() ? AssetIdentityRules::makeImportSourceID( sourceID ) : sourceID );
         } );
     }
 
@@ -585,20 +585,30 @@ namespace sw
         vector<AssetReferenceRewriteRule> listRule{
             AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
         };
+        // 원본을 옮기면 그 산출물 자리도 옮긴다. 원본 도메인 줄의 산출물은 `raw/` 를 뗀 같은 자리, 팩 포함 줄(음성)은 이웃 폴더 이름을 바꾼 자리다.
+        const string_view oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
+        const string_view newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
-            string marker( 1, '/' );
-            marker += imported._sourceFolder;
-            marker += '/';
-            string folderMarker( 1, '/' );
-            folderMarker += imported._folder;
-            folderMarker += '/';
-            string oldImported( 1, '/' );
-            oldImported += oldPath;
+            const bool        bSourceDomain = imported._packedSourceFolder.empty();
+            const string_view oldBody       = bSourceDomain ? oldContentID : oldContentID.empty() ? string_view{ oldPath }
+                                                                                                  : string_view{};
+            const string_view newBody       = bSourceDomain ? newContentID : newContentID.empty() ? string_view{ newPath }
+                                                                                                  : string_view{};
+            if ( oldBody.empty() || newBody.empty() )
+                continue;
+            StringBuilder<constant::buffer::kMax256> markerBuilder;
+            markerBuilder.appendFormat( "/%#/", imported.getSourceFolder() );
+            const string_view                        marker = markerBuilder.view();
+            StringBuilder<constant::buffer::kMax256> folderBuilder;
+            folderBuilder.appendFormat( "/%#/", imported._folder );
+            const string_view folderMarker = folderBuilder.view();
+            string            oldImported( 1, '/' );
+            oldImported += oldBody;
             string newImported( 1, '/' );
-            newImported += newPath;
-            const size_t oldAt = string_view( oldImported ).find( string_view( marker ) );
-            const size_t newAt = string_view( newImported ).find( string_view( marker ) );
+            newImported += newBody;
+            const size_t oldAt = string_view( oldImported ).find( marker );
+            const size_t newAt = string_view( newImported ).find( marker );
             if ( oldAt == string::npos || newAt == string::npos )
                 continue;
             oldImported.replace( oldAt, marker.size(), folderMarker );
