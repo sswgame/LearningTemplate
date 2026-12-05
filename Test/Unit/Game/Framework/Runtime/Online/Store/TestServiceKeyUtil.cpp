@@ -164,7 +164,7 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
 
 namespace
 {
-    // 아래 모양 글은 각 표의 kLayout 을 그대로 옮긴 것이다(친구 줄 · 막음 역색인, 통계 · 업적 · 계정 연동, 업적 보상 멱등 키, TTL 색인, 우편, 버스 채널).
+    // 아래 모양 글은 각 표의 kLayout 을 그대로 옮긴 것이다(친구 줄 · 막음 역색인, 통계 · 업적 · 계정 연동, 업적 보상 멱등 키, TTL 색인, 우편, 버스 채널, 관계 개수, 푸시 기기).
     struct TestAccountPairKeyShape
     {
         static constexpr const utf8* kLayout = "%x/%x";
@@ -188,6 +188,14 @@ namespace
     struct TestBusChannelShape
     {
         static constexpr const utf8* kLayout = "bus:%s";
+    };
+    struct TestCountKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x";
+    };
+    struct TestDeviceKeyShape
+    {
+        static constexpr const utf8* kLayout = "%x/%s.%x";
     };
 } // namespace
 
@@ -233,6 +241,18 @@ SW_TEST_CASE( ServiceKeyUtilTest, HandSlicedKeySamplesRoundTripByteForByte )
     SW_REQUIRE_TRUE( ServiceKey<TestBusChannelShape>::tryParse( channel, topic ) );
     SW_EXPECT_EQUAL( string_view( "chat.server.1" ), topic );
     SW_EXPECT_EQUAL( channel, ServiceKey<TestBusChannelShape>( topic ).view() );
+
+    // 손 조립하던 계정 접두("%#/" + makeHex64)와 개수 키(makeHex64)도 모양에서 나온 글이 같은 바이트다
+    const string_view count = "000000000000000b";
+    SW_REQUIRE_TRUE( ServiceKey<TestCountKeyShape>::tryParse( count, owner ) );
+    SW_EXPECT_EQUAL( count, ServiceKey<TestCountKeyShape>( owner ).view() );
+    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestMailItemKeyShape>::makePrefix( uint64( 11 ) ) );
+    const string_view device = "000000000000000b/fcm.00000000000000ff";
+    string_view       provider;
+    SW_REQUIRE_TRUE( ServiceKey<TestDeviceKeyShape>::tryParse( device, owner, provider, hash ) );
+    SW_EXPECT_EQUAL( string_view( "fcm" ), provider );
+    SW_EXPECT_EQUAL( device, ServiceKey<TestDeviceKeyShape>( owner, provider, hash ).view() );
+    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestDeviceKeyShape>::makePrefix( uint64( 11 ) ) );
 }
 
 /** @brief [ServiceKeyUtilTest] 길이 붙은 문자열은 상한 그대로를 받고, 상한 + 1 과 길이보다 짧은 몸은 거절한다 */

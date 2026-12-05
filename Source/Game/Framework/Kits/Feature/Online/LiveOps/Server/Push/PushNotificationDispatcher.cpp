@@ -27,7 +27,7 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%s.%x";
         };
-        /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 앞부분은 `makeAccountPrefix` 와 같아 계정의 기기를 접두로 읽는다. 토큰은 값에 둔다. */
+        /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 계정의 기기는 `makeAccountPrefix`(이 모양의 `makePrefix`)로 읽는다. 토큰은 값에 둔다. */
         struct PushDeviceKeyShape
         {
             static constexpr const utf8* kLayout = "%x/%s.%x";
@@ -275,9 +275,7 @@ namespace sw
 
     string PushNotificationDispatcher::makeAccountPrefix( AccountID accountID )
     {
-        StringBuilder<constant::buffer::kMax128> prefix;
-        prefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        return string( prefix.view() );
+        return PushDeviceKey::makePrefix( accountID );
     }
 
     ServiceStoreResult PushNotificationDispatcher::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )

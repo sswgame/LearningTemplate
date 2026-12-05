@@ -263,6 +263,11 @@ namespace sw
         return ServiceMailItemKey::tryParse( mailKey, outAccountID, created, keyHash );
     }
 
+    string ServiceMail::makeRecipientPrefix( uint64 accountID )
+    {
+        return ServiceMailItemKey::makePrefix( accountID );
+    }
+
     ServiceMailStoreRecord ServiceMail::encodeRecord( const ServiceMailRecord& record )
     {
         ServiceMailStoreRecord stored;

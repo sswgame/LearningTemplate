@@ -21,7 +21,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
 
@@ -44,9 +43,15 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "social/rp/%x";
         };
+        /** @brief 관계 개수(`social_count`) 키 `<계정 16진>` 입니다. */
+        struct SocialCountKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
         using SocialLinkKey      = ServiceKey<SocialLinkKeyShape>;
         using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyShape>;
         using SocialPresenceKey  = ServiceKey<SocialPresenceKeyShape>;
+        using SocialCountKey     = ServiceKey<SocialCountKeyShape>;
 
         struct SocialLogicInternal
         {
@@ -164,7 +169,7 @@ namespace sw
                 using Internal               = SocialLogicInternal;
                 const SocialLinkKey selfKey  = SocialLinkKey{ selfID, otherID };
                 const SocialLinkKey otherKey = SocialLinkKey{ otherID, selfID };
-                const string        countKey = ServiceKeyUtil::makeHex64( otherID );
+                const string        countKey = SocialCountKey{ otherID }.str();
                 ServiceRecord       otherLink;
                 ServiceRecord       otherCount;
                 if ( Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherKey.view(), otherLink ) == false ||
@@ -271,8 +276,8 @@ namespace sw
                 ServiceRecord otherLink;
                 ServiceRecord selfCount;
                 ServiceRecord otherCount;
-                const string  selfCountKey  = ServiceKeyUtil::makeHex64( _accountID );
-                const string  otherCountKey = ServiceKeyUtil::makeHex64( _otherID );
+                const string  selfCountKey  = SocialCountKey{ _accountID }.str();
+                const string  otherCountKey = SocialCountKey{ _otherID }.str();
                 const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _accountID, _otherID }.view(), selfLink ) &&
                                      Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
                                      Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
@@ -451,7 +456,7 @@ namespace sw
             }
         }
         ServiceTransaction counts;
-        counts.erase( SocialLogic::getCountTable(), ServiceKeyUtil::makeHex64( accountID ) );
+        counts.erase( SocialLogic::getCountTable(), SocialCountKey{ accountID }.view() );
         return ServiceCommitRunner::commitOnce( connection, counts );
     }
 
