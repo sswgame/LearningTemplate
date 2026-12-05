@@ -281,14 +281,16 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
         }
         SW_REQUIRE_TRUE( pool.acquire( -1 ) == nullptr );
 
-        sw::vector<sw::thread> workers;
+        // 작업 스레드는 목록을 읽기만 한다. const 로 넘겨야 const 판 operator[] 가 불려 경합 검사가 동시 읽기를 쓰기 겹침으로 보지 않는다
+        const sw::vector<int32*>& listShared = listTaken;
+        sw::vector<sw::thread>    workers;
         for ( uint32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
         {
-            workers.emplace_back( ThreadTestAccess::getKey(), [&pool, &listTaken, threadIndex]()
+            workers.emplace_back( ThreadTestAccess::getKey(), [&pool, &listShared, threadIndex]()
             {
                 for ( uint32 takeIndex = threadIndex; takeIndex < kCapacity; takeIndex += kThreads )
                 {
-                    int32* pValue = listTaken[takeIndex];
+                    int32* pValue = listShared[takeIndex];
                     pool.release( pValue );
                 }
             } );

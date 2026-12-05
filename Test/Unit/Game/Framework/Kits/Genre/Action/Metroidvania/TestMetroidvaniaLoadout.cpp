@@ -124,7 +124,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, ParryWindowIsRequired )
 }
 
 /**
- * @brief [MetroidvaniaCatalogTest] 원소 자기 칸의 오류(모르는 몸 설정 · 플래그 없는 보스)는 그 원소만 넣지 않는다
+ * @brief [MetroidvaniaCatalogTest] 원소 자기 칸의 오류(모르는 몸 설정 · 플래그 없는 보스)는 원소마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
 {
@@ -133,7 +133,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
 
     sw::test::declareTestFlags( { "f", "g" } );
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
   <Ability id="typo" name="t" flag="f"><Motor jumpp="1"/></Ability>
   <Ability id="fine" name="f" flag="g"><Motor runSpeed="1"/></Ability>
@@ -141,12 +141,10 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
   <Enemy id="flagless" boss="true"/>
   <Enemy id="plain"/>
 </Metroidvania>)",
-                                                   "broken" ) );
-    SW_EXPECT_TRUE( catalog.findAbility( sw::hashed_string( "typo" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findAbility( sw::hashed_string( "fine" ) ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findPickup( sw::hashed_string( "goodPickup" ) ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findEnemy( sw::hashed_string( "flagless" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findEnemy( sw::hashed_string( "plain" ) ) != nullptr );
+                                                    "broken" ) );
+    SW_EXPECT_TRUE( catalog.getAbilities().empty() );
+    SW_EXPECT_TRUE( catalog.getPickups().empty() );
+    SW_EXPECT_TRUE( catalog.getEnemies().empty() );
 }
 
 /**

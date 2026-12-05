@@ -1086,7 +1086,7 @@ SW_TEST_CASE_F( WesternCatalogBase, LevelTablesAreSorted )
 }
 
 /**
- * @brief [WesternCatalogTest] 결함: 뒤집힌 명예 범위도 세력을 만들어 값을 뒤집힌 범위로 잘랐으므로 넣지 않는다. 이름 없는 단계도 찾기에서 빈 이름에 걸렸다 — 필수다
+ * @brief [WesternCatalogTest] 결함: 뒤집힌 명예 범위도 세력을 만들어 값을 뒤집힌 범위로 잘랐으므로 파일째 거절한다(카탈로그는 전부 아니면 없음). 이름 없는 단계도 찾기에서 빈 이름에 걸렸다 — 필수다
  */
 SW_TEST_CASE( WesternCatalogTest, BrokenHonorIsNotAdded )
 {
@@ -1094,28 +1094,26 @@ SW_TEST_CASE( WesternCatalogTest, BrokenHonorIsNotAdded )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     sw::WesternCatalog    inverted;
     constexpr const utf8* kInvertedXML = R"(<WesternCatalog currency="Dollar"><Honor min="5" max="1"/><Crime id="theft"/></WesternCatalog>)";
-    SW_REQUIRE_TRUE( inverted.loadFromDetachedText( kInvertedXML, "WesternTest" ) );
+    SW_EXPECT_FALSE( inverted.loadFromDetachedText( kInvertedXML, "WesternTest" ) );
     SW_EXPECT_TRUE( inverted.getHonorReputation().find( sw::hashed_string( sw::WesternCatalog::kHonorFactionID ) ) == nullptr );
+    SW_EXPECT_TRUE( inverted.findCrime( "theft" ) == nullptr );
 }
 
 /**
- * @brief [WesternCatalogTest] 이름 없는 명예 단계는 넣지 않고 알린다. 다른 단계와 세력은 남는다
+ * @brief [WesternCatalogTest] 이름 없는 명예 단계는 알리고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( WesternCatalogTest, HonorTierNeedsName )
 {
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::WesternCatalog    catalog;
     constexpr const utf8* kNamelessXML = R"(<WesternCatalog currency="Dollar"><Honor><Tier min="0"/><Tier name="Known" min="10"/></Honor><Crime id="theft"/></WesternCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kNamelessXML, "WesternTest" ) );
-    SW_EXPECT_TRUE( catalog.findHonorTier( sw::hashed_string{} ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findHonorTier( "Known" ) != nullptr );
-    const sw::FactionDef* pHonor = catalog.getHonorReputation().find( sw::hashed_string( sw::WesternCatalog::kHonorFactionID ) );
-    SW_REQUIRE_TRUE( pHonor != nullptr );
-    SW_EXPECT_EQUAL( size_t( 1 ), pHonor->_listTier.size() );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kNamelessXML, "WesternTest" ) );
+    SW_EXPECT_TRUE( catalog.findHonorTier( "Known" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.getHonorReputation().find( sw::hashed_string( sw::WesternCatalog::kHonorFactionID ) ) == nullptr );
 }
 
 /**
- * @brief [WesternCatalogTest] 결함: 음수 가죽 배율은 음수 값을, 오르지 않는 유대 경험치는 조용히 1 칸을 만들었다 — 오류로 알린다. 모자란 배율 · 모르는 크기 · 모르는 원소도 알리고 표는 그대로다
+ * @brief [WesternCatalogTest] 결함: 음수 가죽 배율은 음수 값을, 오르지 않는 유대 경험치는 조용히 1 칸을 만들었다 — 오류로 알린다. 모자란 배율 · 모르는 크기 · 모르는 원소도 알리고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
 {
@@ -1132,10 +1130,9 @@ SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
   <Mystery/>
   <Crime id="theft"/>
 </WesternCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "WesternTest" ) );
-    SW_EXPECT_NEAR( 0.3f, catalog.getGradeScale( 1 ), kWesternTolerance );
-    SW_EXPECT_EQUAL( size_t( 2 ), catalog.getBondLevels().size() );
-    SW_EXPECT_TRUE( catalog.findCrime( "theft" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "WesternTest" ) );
+    SW_EXPECT_TRUE( catalog.getBondLevels().empty() );
+    SW_EXPECT_TRUE( catalog.findCrime( "theft" ) == nullptr );
 }
 
 /** @brief [WesternSurvivalTest] 사냥 무기 조각의 모르는 크기는 오류이고 그 아이템을 넣지 않는다. 조각 없는 아이템은 먹지도 입지도 못한다 */

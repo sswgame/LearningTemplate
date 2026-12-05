@@ -1230,28 +1230,29 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
 }
 
 /**
- * @brief [JRPGTest] 결함: 손으로 읽는 원소(직업 · 합동기 · 비급 · 적 · 지역)는 겹친 id 가 앞 정의를 말없이 덮어썼다(주석은 "알리고 버린다"). 원소 하나를 넣지 않고 오류다
+ * @brief [JRPGTest] 결함: 손으로 읽는 원소(직업 · 합동기 · 비급 · 적 · 지역)는 겹친 id 가 앞 정의를 말없이 덮어썼다(주석은 "알리고 버린다"). 겹친 id 는 오류이고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
-SW_TEST_CASE( JRPGTest, DuplicateIDKeepsTheFirstDefinition )
+SW_TEST_CASE( JRPGTest, DuplicateIDFailsTheLoad )
 {
     sw::JRPGCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
   <Enemy id="slime" name="First" hp="10"/><Enemy id="slime" name="Second" hp="20"/>
   <Class id="hero" name="First" hp="10"/><Class id="hero" name="Second" hp="20"/>
   <Combo id="c" name="First" members="a,b" power="1"/><Combo id="c" name="Second" members="a,b" power="2"/>
   <Manual id="m" name="First"/><Manual id="m" name="Second"/>
   <Area id="a" rate="0.5"/><Area id="a" rate="0.25"/>
 </JRPGCatalog>)",
-                                                   "JRPGTest" ) );
-    SW_EXPECT_EQUAL( 10, catalog.findEnemy( "slime" )->_arrStat[static_cast<size_t>( sw::JRPGStat::MaxHP )] );
-    SW_EXPECT_EQUAL( 10, catalog.findClass( "hero" )->_arrBase[static_cast<size_t>( sw::JRPGStat::MaxHP )] );
-    SW_EXPECT_EQUAL( 1, catalog.findCombo( "c" )->_power );
-    SW_EXPECT_NEAR( 0.5, catalog.findArea( "a" )->_rate, 1.0e-5 );
+                                                    "JRPGTest" ) );
+    SW_EXPECT_TRUE( catalog.findEnemy( "slime" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findClass( "hero" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findCombo( "c" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findManual( "m" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findArea( "a" ) == nullptr );
 }
 
 /**
- * @brief [JRPGTest] 깨진 원소: 음수 능력치 · HP 0 · 멤버 하나인 합동기 · 빈 무리 · 모르는 원소는 그 원소를 넣지 않고 오류다
+ * @brief [JRPGTest] 깨진 원소: 음수 능력치 · HP 0 · 멤버 하나인 합동기 · 빈 무리 · 모르는 원소는 원소마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
 {
@@ -1265,7 +1266,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog>
   <Enemy id="good" name="Good"/>
   <Enemy id="negative" name="Negative" str="-1"/>
   <Enemy id="deadborn" name="Deadborn" hp="0"/>
@@ -1277,8 +1278,8 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
   <Spell id="typo" name="Typo" mpp="1"/>
   <Spell id="cheap" name="Cheap" mp="-1"/>
 </JRPGCatalog>)",
-                                                   "JRPGTest" ) );
-    SW_EXPECT_TRUE( catalog.findEnemy( "good" ) != nullptr );
+                                                    "JRPGTest" ) );
+    SW_EXPECT_TRUE( catalog.findEnemy( "good" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "negative" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "deadborn" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findClass( "deadclass" ) == nullptr );

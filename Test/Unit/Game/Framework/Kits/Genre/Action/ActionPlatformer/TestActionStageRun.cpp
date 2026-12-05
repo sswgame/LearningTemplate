@@ -464,7 +464,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
 }
 
 /**
- * @brief [ActionPlatformerCatalogTest] 결함: 겹친 비밀(다 모아도 만점이 못 된다) · 겹친 체크포인트 · 겹친 상태 id 를 말없이 받았다. 그 원소만 거절하고 나머지는 읽는다
+ * @brief [ActionPlatformerCatalogTest] 결함: 겹친 비밀(다 모아도 만점이 못 된다) · 겹친 체크포인트 · 겹친 상태 id 를 말없이 받았다. 원소마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
 {
@@ -472,7 +472,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
     SW_EXPECT_LOG( "ActionPlatformerCatalog.PatternDuplicateState" );
 
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Stage id="twoSecrets" name="a" secrets="g,g"/>
@@ -481,16 +481,21 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
   <Pattern id="twoStates" start="a"><State id="a"/><State id="a"/></Pattern>
   <Pattern id="finePattern" start="a"><State id="a"/></Pattern>
 </ActionPlatformer>)",
-                                                   "duplicates" ) );
-    SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "twoSecrets" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "twoCheckpoints" ) ) == nullptr );
+                                                    "duplicates" ) );
+    SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "fine" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "finePattern" ) ) == nullptr );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
+  <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+  <Grading><Grade id="S" min="90"/></Grading>
+  <Stage id="fine" name="c" checkpoints="c,d" secrets="c,d"/>
+</ActionPlatformer>)",
+                                                   "fine" ) );
     SW_EXPECT_TRUE( catalog.findStage( sw::hashed_string( "fine" ) ) != nullptr ); // 비밀과 체크포인트는 이름 공간이 다르다
-    SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "twoStates" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "finePattern" ) ) != nullptr );
 }
 
 /**
- * @brief [ActionPlatformerCatalogTest] 빈 콤보, 모르는 원소는 오류를 남기고 그 원소만 넣지 않는다
+ * @brief [ActionPlatformerCatalogTest] 빈 콤보, 모르는 원소는 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
 {
@@ -498,16 +503,16 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::ActionPlatformerCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApexSeconds="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Combo id="empty"/>
   <Pattern id="fine" start="a"><State id="a"/></Pattern>
   <Mystery/>
 </ActionPlatformer>)",
-                                                   "broken" ) );
+                                                    "broken" ) );
     SW_EXPECT_TRUE( catalog.findCombo( sw::hashed_string( "empty" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "fine" ) ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findPattern( sw::hashed_string( "fine" ) ) == nullptr );
 }
 
 /**

@@ -94,8 +94,8 @@ SW_TEST_CASE( GimmickSignalTest, ShakeOnlyCueIsReadAndNeedsItsLength )
 
     SW_EXPECT_LOG( "AbilityCatalog.GameplayCueShakeWithoutTime" );
     AbilityCatalog broken;
-    (void)broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" );
-    SW_EXPECT_TRUE( broken.findCue( "Explosion"_tag ) == nullptr );
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<AbilityCatalog><AbilityPresentation tag="Explosion" shake="0.2"/><AbilityPresentation tag="Noise" sound="Any"/></AbilityCatalog>)", "GimmickSignalTest" ) );
+    SW_EXPECT_EQUAL( 0u, broken.getCueCount() ); // 전부 아니면 없음: 맞는 큐(Noise)도 들어가지 않는다
 }
 
 /**

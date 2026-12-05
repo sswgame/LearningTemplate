@@ -779,14 +779,14 @@ SW_TEST_CASE( MonsterCatalogTest, IteratesInDocumentOrder )
     SW_EXPECT_TRUE( listMonster[1]._id == sw::hashed_string( "bat" ) );
     SW_EXPECT_TRUE( listMonster[2]._id == sw::hashed_string( "mimic" ) );
 
-    // 겹친 id 는 오류를 남기고 앞 정의를 둔다(전에는 뒤 정의가 말없이 덮었다).
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="bat" name="B1"/><Monster id="bat" name="B2"/></MonsterCatalog>)", "dup" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getCount() );
-    SW_EXPECT_EQUAL( sw::string( "B1" ), catalog.getAt( 0 )._name );
+    // 겹친 id 는 오류이고 파일째 거절한다. 실패한 읽기는 앞 내용을 그대로 둔다.
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="bat" name="B1"/><Monster id="bat" name="B2"/></MonsterCatalog>)", "dup" ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), catalog.getCount() );
+    SW_EXPECT_EQUAL( sw::string( "B" ), catalog.getAt( 1 )._name );
 }
 
 /**
- * @brief [MonsterCatalogTest] 결함: 공격 간격 0 인 사격 종을 받아 프레임마다 쐈다. 모르는 자식 · 음수 보상과 함께 그 몬스터만 넣지 않는다
+ * @brief [MonsterCatalogTest] 결함: 공격 간격 0 인 사격 종을 받아 프레임마다 쐈다. 모르는 자식 · 음수 보상과 함께 몬스터마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
 {
@@ -795,17 +795,17 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
   <Monster id="rapid" name="r"><AI coolTimeSeconds="0"/><Shot projectile="bolt"/></Monster>
   <Monster id="odd" name="o"><Mystery/></Monster>
   <Monster id="debt" name="d"><Drop gold="-1"/></Monster>
   <Beast/>
   <Monster id="still" name="s"><AI coolTimeSeconds="0"/></Monster>
 </MonsterCatalog>)",
-                                                   "broken" ) );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "rapid" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "odd" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "debt" ) ) == nullptr );
+                                                    "broken" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="still" name="s"><AI coolTimeSeconds="0"/></Monster></MonsterCatalog>)", "still" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "still" ) ) != nullptr ); // 쏘지 않는 종은 간격 0 이어도 된다
 }
 
@@ -824,13 +824,12 @@ SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "one" ) ) != nullptr );
 }
 
-/** @brief [MonsterCatalogTest] 결함: 순찰 · 감지 · 공격 거리를 읽고 액션 룸이 버렸다. 칸을 지웠으므로 적으면 그 몬스터를 넣지 않는다 - 적은 값이 말없이 버려지지 않는다 */
+/** @brief [MonsterCatalogTest] 결함: 순찰 · 감지 · 공격 거리를 읽고 액션 룸이 버렸다. 칸을 지웠으므로 적으면 파일째 거절한다 - 적은 값이 말없이 버려지지 않는다 */
 SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
 {
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
 
     sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTimeSeconds="1"/></Monster></MonsterCatalog>)", "dropped" ) );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "a" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "b" ) ) != nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTimeSeconds="1"/></Monster></MonsterCatalog>)", "dropped" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
 }

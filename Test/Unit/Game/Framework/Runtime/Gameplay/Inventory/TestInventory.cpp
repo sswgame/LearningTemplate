@@ -333,13 +333,12 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_REQUIRE_EQUAL( size_t( 1 ), static_cast<const sw::ShopManager&>( shop ).findRuntime( kSmith )->_listBuyback.size() );
     SW_EXPECT_EQUAL( 30.0f, static_cast<const sw::ShopManager&>( shop ).findRuntime( kSmith )->_listBuyback[0]._listPiece[0]._durability );
 
-    // 상점 데이터는 buybackLimit 를 적어야 한다(없으면 그 상점을 넣지 않는다 — 기본값에 기대지 않는다)
+    // 상점 데이터는 buybackLimit 를 적어야 한다(없으면 카탈로그를 파일째 거절한다 — 기본값에 기대지 않는다)
     sw::ShopCatalog missingLimit;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
-    SW_EXPECT_TRUE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/><Shop id="bare"/></ShopCatalog>)", "ShopTest" ) );
-    SW_EXPECT_TRUE( missingLimit.find( sw::hashed_string{ "smith" } ) != nullptr );
-    SW_EXPECT_TRUE( missingLimit.find( sw::hashed_string{ "bare" } ) == nullptr );
+    SW_EXPECT_FALSE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/><Shop id="bare"/></ShopCatalog>)", "ShopTest" ) );
+    SW_EXPECT_TRUE( missingLimit.isEmpty() );
 
     SW_REQUIRE_TRUE( shop.buyBack( kSmith, 0, wallet, inventory ) == sw::ShopResult::Ok );
     sw::vector<sw::ShopEvent> listEvent;
@@ -349,16 +348,18 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_EXPECT_TRUE( listEvent[1]._kind == sw::ShopEvent::Kind::BoughtBack );
 }
 
-/** @brief [ShopTest] 손님에게 사는 값이 파는 값보다 큰 가게(sellMultiplier > buyMultiplier)는 거절된다 — 사고 되팔기만으로 돈이 무한히 는다(감사 G-8) */
+/** @brief [ShopTest] 손님에게 사는 값이 파는 값보다 큰 가게(sellMultiplier > buyMultiplier)가 있으면 카탈로그를 파일째 거절한다 — 사고 되팔기만으로 돈이 무한히 는다(감사 G-8) */
 SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
 {
     SW_EXPECT_LOG( "Shop.SellAboveBuy" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
     sw::ShopCatalog shops;
-    (void)shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
-                                      "ShopTest" );
+    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
+                                                 "ShopTest" ) );
+    SW_EXPECT_TRUE( shops.isEmpty() );
+
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
-    SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "leak" } ) == nullptr );
 }
 
 /**
@@ -387,36 +388,32 @@ SW_TEST_CASE( ItemCatalogTest, KeepsFragmentOfUnloadedKitAsOpaque )
     SW_EXPECT_EQUAL( sw::string( "Helmet" ), sw::string( root.findAttribute( "slot" ) ) );
 }
 
-/** @brief [ItemCatalogTest] 어느 키트도 선언하지 않은 조각 이름(오타)은 그 아이템을 넣지 않는 오류다. 맡은 조각이 둘이어도 오류다 */
+/** @brief [ItemCatalogTest] 어느 키트도 선언하지 않은 조각 이름(오타)은 오류이고 카탈로그를 파일째 거절한다. 맡은 조각이 둘이어도 오류다 */
 SW_TEST_CASE( ItemCatalogTest, RefusesUndeclaredAndDuplicateOpaqueFragment )
 {
     SW_EXPECT_LOG( "ItemCatalog.UnknownFragment" );
     SW_EXPECT_LOG( "ItemCatalog.DuplicateFragment" );
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     sw::ItemCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<ItemCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="typo"><GridShap w="2"/></Item>
   <Item id="twice"><TestUnloadedKitFragment/><TestUnloadedKitFragment/></Item>
   <Item id="fine"/>
 </ItemCatalog>)",
-                                        "ItemCatalogTest" );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "typo" } ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "twice" } ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "fine" } ) != nullptr );
+                                                   "ItemCatalogTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
 }
 
-/** @brief [ItemCatalogTest] 내구도가 있는데 겹침이 1 보다 크면 그 아이템을 넣지 않는다. 겹침 수를 1 로 잘라 넣지 않는다 */
+/** @brief [ItemCatalogTest] 내구도가 있는데 겹침이 1 보다 크면 카탈로그를 파일째 거절한다. 겹침 수를 1 로 잘라 넣지 않는다 */
 SW_TEST_CASE( ItemCatalogTest, RefusesStackingItemWithDurability )
 {
     SW_EXPECT_LOG( "ItemCatalog.DurabilityStacks" );
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     sw::ItemCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<ItemCatalog>
-  <Item id="worn" maxStack="5" durability="10"/>
-  <Item id="single" maxStack="1" durability="10"/>
-</ItemCatalog>)",
-                                        "ItemCatalogTest" );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "worn" } ) == nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="worn" maxStack="5" durability="10"/></ItemCatalog>)", "ItemCatalogTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="single" maxStack="1" durability="10"/></ItemCatalog>)", "ItemCatalogTest" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "single" } ) != nullptr );
 }
 

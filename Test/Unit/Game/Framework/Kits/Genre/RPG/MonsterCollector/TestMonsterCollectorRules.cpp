@@ -1450,27 +1450,27 @@ SW_TEST_CASE( MonsterCollectorTest, RollEncounter )
 }
 
 /**
- * @brief [MonsterCollectorTest] 결함: 손으로 읽는 원소(기술 · 종 · 날씨 · 조우표)는 겹친 id 가 앞 정의를 말없이 덮어썼다. 원소 하나를 넣지 않고 오류다
+ * @brief [MonsterCollectorTest] 결함: 손으로 읽는 원소(기술 · 종 · 날씨 · 조우표)는 겹친 id 가 앞 정의를 말없이 덮어썼다. 겹친 id 는 오류이고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
-SW_TEST_CASE( MonsterCollectorTest, DuplicateIDKeepsTheFirstDefinition )
+SW_TEST_CASE( MonsterCollectorTest, DuplicateIDFailsTheLoad )
 {
     sw::MonsterCollectorCatalog catalog;
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
   <Move id="m" name="First" power="1"/><Move id="m" name="Second" power="2"/>
   <Species id="s" name="First" types="Fire" stats="1 1 1 1 1 1"/><Species id="s" name="Second" types="Fire" stats="2 2 2 2 2 2"/>
   <Weather id="w" turns="1"/><Weather id="w" turns="2"/>
   <Nature id="n" up="Speed" upPercent="110" downPercent="90"/><Nature id="n" up="Defense" upPercent="110" downPercent="90"/>
 </MonsterCollectorCatalog>)",
-                                                   "MonsterTest" ) );
-    SW_EXPECT_EQUAL( 1, catalog.findMove( "m" )->_power );
-    SW_EXPECT_EQUAL( 1, catalog.findSpecies( "s" )->_arrBaseStat[0] );
-    SW_EXPECT_EQUAL( 1, catalog.findWeather( "w" )->_turns );
-    SW_EXPECT_EQUAL( sw::MonsterStat::Speed, catalog.findNature( "n" )->_raised );
+                                                    "MonsterTest" ) );
+    SW_EXPECT_TRUE( catalog.findMove( "m" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findSpecies( "s" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findWeather( "w" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findNature( "n" ) == nullptr );
 }
 
 /**
- * @brief [MonsterCollectorTest] 깨진 원소: 타입 수 · 능력치 묶음 · 확률 없는 상태이상 · HP 능력 변화 · None 면역 · 모르는 자식과 원소 · 범위 밖 레벨은 그 원소를 넣지 않고 오류다
+ * @brief [MonsterCollectorTest] 깨진 원소: 타입 수 · 능력치 묶음 · 확률 없는 상태이상 · HP 능력 변화 · None 면역 · 모르는 자식과 원소 · 범위 밖 레벨은 원소마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
  */
 SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
 {
@@ -1484,7 +1484,7 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog>
   <Move id="good" name="Good"/>
   <Species id="typeless" name="T" stats="1 1 1 1 1 1"/>
   <Species id="triple" name="T" types="A,B,C" stats="1 1 1 1 1 1"/>
@@ -1500,8 +1500,8 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
   <Dragon id="x"/>
   <Move id="wide" name="W" accuracy="101"/>
 </MonsterCollectorCatalog>)",
-                                                   "MonsterTest" ) );
-    SW_EXPECT_TRUE( catalog.findMove( "good" ) != nullptr );
+                                                    "MonsterTest" ) );
+    SW_EXPECT_TRUE( catalog.findMove( "good" ) == nullptr );
     SW_EXPECT_TRUE( catalog.getSpecies().empty() );
     SW_EXPECT_TRUE( catalog.findMove( "nochance" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMove( "hpstage" ) == nullptr );

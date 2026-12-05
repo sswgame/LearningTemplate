@@ -119,13 +119,13 @@ SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheBlendStack )
     SW_EXPECT_EQUAL( 1u, untouched.getLayerCount() );
 }
 
-/** @brief [CameraCollisionProbeTest] `<Collision>` 에 막는 레이어(layers)가 없으면 그 프리셋을 넣지 않는 오류다 — 코드가 레이어 이름을 짐작하면 없는 이름에서 암 충돌이 조용히 꺼진다(감사 G-11) */
+/** @brief [CameraCollisionProbeTest] `<Collision>` 에 막는 레이어(layers)가 없으면 오류이고 카탈로그를 파일째 거절한다 — 코드가 레이어 이름을 짐작하면 없는 이름에서 암 충돌이 조용히 꺼진다(감사 G-11) */
 SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
 {
     SW_EXPECT_LOG( "CameraPreset.CollisionNeedsLayers" );
     SW_EXPECT_LOG( "CameraPreset.PresetInvalidFieldsSkipped" );
     CameraPresetCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="bare">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
         <Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.3"/>
@@ -135,8 +135,16 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
         <Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.3" layers="Default,Static"/>
     </Preset>
 </CameraPresetCatalog>)",
-                                        "test.cameras.xml" );
-    SW_EXPECT_NULL( catalog.find( hashed_string( "bare" ) ) );
+                                                   "test.cameras.xml" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="layered">
+        <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
+        <Collision radius="0.25" minDistance="0.4" recoverTimeSeconds="0.3" layers="Default,Static"/>
+    </Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
     const CameraPresetDef* pLayered = catalog.find( hashed_string( "layered" ) );
     SW_REQUIRE_NOT_NULL( pLayered );
     SW_EXPECT_EQUAL( size_t( 2 ), pLayered->_collision._listLayer.size() );
@@ -183,14 +191,14 @@ SW_TEST_CASE( CameraContextTest, ResolvesByPriorityAndSelectedPreset )
     SW_EXPECT_NULL( catalog.findContext( hashed_string( "Vehicle" ) ) );
 }
 
-/** @brief [CameraContextTest] 없는 프리셋을 부르는 줄 · 줄 없는 상황 · 두 번 적은 상황은 오류이고 넣지 않는다 — 켜는 순간 조용히 아무 일도 없게 두지 않는다 */
+/** @brief [CameraContextTest] 없는 프리셋을 부르는 줄 · 줄 없는 상황 · 두 번 적은 상황은 오류이고 카탈로그를 파일째 거절한다 — 켜는 순간 조용히 아무 일도 없게 두지 않는다 */
 SW_TEST_CASE( CameraContextTest, UnknownPresetAndEmptyContextAreErrors )
 {
     SW_EXPECT_LOG( "CameraPreset.ContextUnknownPreset" );
     SW_EXPECT_LOG( "CameraPreset.ContextNeedsMaps" );
     SW_EXPECT_LOG( "CameraPreset.ContextDefinedTwice" );
     CameraPresetCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
     <Context name="Aim" priority="10">
         <Map from="orbit" to="missing"/>
@@ -199,11 +207,8 @@ SW_TEST_CASE( CameraContextTest, UnknownPresetAndEmptyContextAreErrors )
     <Context name="Aim" priority="5"><Map from="orbit" to="orbit"/></Context>
     <Context name="Empty" priority="1"/>
 </CameraPresetCatalog>)",
-                                        "test.cameras.xml" );
-    const CameraContextDef* pAim = catalog.findContext( hashed_string( "Aim" ) );
-    SW_REQUIRE_NOT_NULL( pAim );
-    SW_EXPECT_EQUAL( 10, pAim->_priority );
-    SW_EXPECT_EQUAL( size_t( 1 ), pAim->_listMap.size() );
+                                                   "test.cameras.xml" ) );
+    SW_EXPECT_NULL( catalog.findContext( hashed_string( "Aim" ) ) );
     SW_EXPECT_NULL( catalog.findContext( hashed_string( "Empty" ) ) );
 }
 

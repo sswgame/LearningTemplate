@@ -252,11 +252,13 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
         if ( missingNodeCount != 0 )
             break; // null 노드를 놓으면 아래 스레드가 죽는다
 
-        atomic<bool>   bGo{ false };
-        vector<thread> listWorker;
+        // 작업 스레드는 목록을 읽기만 한다. const 로 넘겨야 const 판 operator[] 가 불려 경합 검사가 동시 읽기를 쓰기 겹침으로 보지 않는다
+        const vector<TaskNode*>& listShared = listNode;
+        atomic<bool>             bGo{ false };
+        vector<thread>           listWorker;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listWorker.emplace_back( ThreadTestAccess::getKey(), [&listNode, &bGo, threadIndex]()
+            listWorker.emplace_back( ThreadTestAccess::getKey(), [&listShared, &bGo, threadIndex]()
             {
                 while ( bGo.load( std::memory_order_acquire ) == false )
                 {
@@ -264,7 +266,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
                 }
                 for ( uint32 index = threadIndex; index < kNodeCount; index += kThreadCount )
                 {
-                    listNode[index]->release();
+                    listShared[index]->release();
                 }
             } );
         }

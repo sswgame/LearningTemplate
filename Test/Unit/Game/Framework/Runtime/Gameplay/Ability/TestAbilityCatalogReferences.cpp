@@ -69,36 +69,41 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDIsRejectedInTextAndCode )
     SW_EXPECT_FALSE( catalog.addAbility( AbilityDef{} ).has_value() ); // 빈 id
 }
 
-/** @brief [AbilityCatalogTest] 부여 태그가 없거나 즉시인 쿨다운 이펙트를 쓰는 어빌리티는 거절된다 — 받으면 `isOnCooldown` 이 늘 거짓이라 연타가 된다(감사 G-8) */
+/** @brief [AbilityCatalogTest] 부여 태그가 없거나 즉시인 쿨다운 이펙트를 쓰는 어빌리티는 카탈로그를 파일째 거절한다 — 받으면 `isOnCooldown` 이 늘 거짓이라 연타가 된다(감사 G-8) */
 SW_TEST_CASE( AbilityCatalogTest, CooldownEffectWithoutGrantedTagIsRejected )
 {
     SW_EXPECT_LOG( "AbilityCatalog.CooldownEffectGrantsNoTag" );
     SW_EXPECT_LOG( "AbilityCatalog.AbilityInvalidFieldsSkipped" );
     AbilityCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_NoTag" durationPolicy="HasDuration" durationSeconds="1"/>
-  <AbilityEffect id="GE_Tagged" durationPolicy="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Skill.Heal"/></AbilityEffect>
   <Ability id="GA_Spam" class="ApplyEffects" cooldown="GE_NoTag"/>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    SW_EXPECT_NULL( catalog.findAbility( "GA_Spam" ) );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityEffect id="GE_Tagged" durationPolicy="HasDuration" durationSeconds="1"><GrantedTag tag="Cooldown.Skill.Heal"/></AbilityEffect>
   <Ability id="GA_Good" class="ApplyEffects" cooldown="GE_Tagged"/>
 </AbilityCatalog>)",
-                                        "AbilityCatalogTest" );
-    SW_EXPECT_NULL( catalog.findAbility( "GA_Spam" ) );
+                                                   "AbilityCatalogTest" ) );
     SW_EXPECT_NOT_NULL( catalog.findAbility( "GA_Good" ) );
 }
 
-/** @brief [AbilityCatalogTest] 주기를 0 이하로 적거나 즉시 이펙트에 적은 이펙트는 읽기 오류다 — 조용히 주기 없음 · 매 프레임이 되지 않는다(감사 G-8) */
+/** @brief [AbilityCatalogTest] 주기를 0 이하로 적거나 즉시 이펙트에 적은 이펙트는 읽기 오류이고 카탈로그를 파일째 거절한다 — 조용히 주기 없음 · 매 프레임이 되지 않는다(감사 G-8) */
 SW_TEST_CASE( AbilityCatalogTest, NonPositivePeriodIsRejected )
 {
     SW_EXPECT_LOG( "AbilityCatalog.EffectPeriodInvalid" ); // 둘 — 같은 id 의 선언 하나가 모두 센다
     AbilityCatalog catalog;
-    (void)catalog.loadFromDetachedText( R"(<AbilityCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
   <AbilityEffect id="GE_ZeroPeriod" durationPolicy="Infinite" periodSeconds="0"/>
   <AbilityEffect id="GE_InstantPeriod" durationPolicy="Instant" periodSeconds="1"/>
-  <AbilityEffect id="GE_Regen" durationPolicy="Infinite" periodSeconds="1"/>
 </AbilityCatalog>)",
-                                        "AbilityCatalogTest" );
+                                                   "AbilityCatalogTest" ) );
     SW_EXPECT_NULL( catalog.findEffect( "GE_ZeroPeriod" ) );
     SW_EXPECT_NULL( catalog.findEffect( "GE_InstantPeriod" ) );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Regen" durationPolicy="Infinite" periodSeconds="1"/></AbilityCatalog>)", "AbilityCatalogTest" ) );
     SW_EXPECT_NOT_NULL( catalog.findEffect( "GE_Regen" ) );
 }
 
