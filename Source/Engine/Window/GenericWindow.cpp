@@ -189,19 +189,29 @@ namespace sw
     void GenericWindow::computeTilePosition( const WindowTileSlot& slot, uint32 clientWidth, uint32 clientHeight, const WindowFrameExtents& extents, const WindowMonitorRect& workArea, int32& outX,
                                              int32& outY )
     {
-        SW_ASSERT( slot._columnCount > 0 && slot._index >= 0 ); // `createMainWindow` 가 막는다
+        SW_ASSERT( slot.isValid() ); // `createMainWindow` 가 막는다
         const int32 column      = slot._index % slot._columnCount;
         const int32 row         = slot._index / slot._columnCount;
         const int32 frameWidth  = static_cast<int32>( clientWidth ) + extents._left + extents._right;
         const int32 frameHeight = static_cast<int32>( clientHeight ) + extents._top + extents._bottom;
         // 가로: 열이 작업 영역 너비에 다 들어가게 간격을 좁힌다(겹침을 고르게 나눈다). 한 열이거나 넉넉하면 틀 간격 그대로다.
+        // 열 수 × 틀 너비는 int64 로 잰다. 넉넉하지 않으면 간격이 작업 영역 너비 아래로 줄어 `column * strideX` 는 int32 안이다.
         int32 strideX = frameWidth;
-        if ( slot._columnCount > 1 && slot._columnCount * frameWidth > workArea._size._x )
+        if ( slot._columnCount > 1 && int64{ slot._columnCount } * frameWidth > workArea._size._x )
             strideX = MathUtil::max( 0, ( workArea._size._x - frameWidth ) / ( slot._columnCount - 1 ) );
         outX = workArea._position._x + column * strideX;
         // 세로: 행 수는 이 창이 모른다 — 틀 간격으로 쌓고 아래로 넘치면 작업 영역 아래끝에 붙인다(작업 표시줄에 가리지 않는다).
-        const int32 bottomY = workArea._position._y + MathUtil::max( 0, workArea._size._y - frameHeight );
-        outY                = MathUtil::min( workArea._position._y + row * frameHeight, bottomY );
+        const int32 bottomY  = workArea._position._y + MathUtil::max( 0, workArea._size._y - frameHeight );
+        const int64 stackedY = int64{ workArea._position._y } + int64{ row } * frameHeight;
+        outY                 = stackedY < bottomY ? static_cast<int32>( stackedY ) : bottomY;
+    }
+
+    bool GenericWindow::appendClipboardChunk( string& inoutText, string_view chunk )
+    {
+        if ( inoutText.size() > kClipboardMaxBytes || chunk.size() > kClipboardMaxBytes - inoutText.size() )
+            return false;
+        inoutText.append( chunk.data(), chunk.size() );
+        return true;
     }
 
     unique_ptr<GenericWindow> GenericWindow::createMainWindow( const utf8* pTitle, uint32 width, uint32 height, const CommandLine& commandLine )
@@ -222,9 +232,10 @@ namespace sw
         WindowTileSlot slot;
         const bool     bTile = bHasTile || bHasTileColumns;
         if ( bTile && ( bHasTile && bHasTileColumns && commandLine.getArgument( CommandLineArgument::WINDOW_TILE, slot._index ) &&
-                        commandLine.getArgument( CommandLineArgument::WINDOW_TILE_COLUMNS, slot._columnCount ) && slot._index >= 0 && slot._columnCount > 0 ) == false )
+                        commandLine.getArgument( CommandLineArgument::WINDOW_TILE_COLUMNS, slot._columnCount ) && slot.isValid() ) == false )
         {
-            SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index from 0> and -WinTileColumns=<count from 1> - the window is not created" );
+            SW_LOG_ERROR_ID( "Window.WindowTileNeedsBoth", "Window tile needs both -WinTile=<index 0..%#> and -WinTileColumns=<count 1..%#> - the window is not created", WindowTileSlot::kMaxIndex,
+                             WindowTileSlot::kMaxColumnCount );
             return nullptr;
         }
         if ( bPosition && bTile )

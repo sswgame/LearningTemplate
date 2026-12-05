@@ -6,6 +6,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 // WindowTileTest — 창 바둑판 칸의 자리(`GenericWindow::computeTilePosition`): 원점은 작업 영역, 칸 간격은 클라이언트 크기 + 창 틀 양쪽 두께, 모자라면 작업 영역 안으로(nogpu).
+// WindowClipboardLimitTest — 플랫폼 창이 같이 쓰는 클립보드 받기 한도(`GenericWindow::appendClipboardChunk`).
 
 using namespace sw;
 
@@ -76,4 +77,35 @@ SW_TEST_CASE( WindowTileTest, SmallMonitorKeepsEveryTileInsideTheWorkArea )
     GenericWindow::computeTilePosition( WindowTileSlot{ 3, 2 }, 1280, 720, WindowFrameExtents{}, workArea, x, y );
     SW_EXPECT_EQUAL( 60 + ( 1860 - 1280 ), x ); // 오른쪽 끝이 작업 영역 오른쪽 끝
     SW_EXPECT_EQUAL( 1040 - 720, y );           // 아래끝이 작업 표시줄 위
+}
+
+/**
+ * @brief [WindowTileTest] 열 수 · 칸 번호는 상한 안만 받고(`createMainWindow` 가 거절한다), 상한 안의 큰 열 수 × 넓은 틀도 넘침 없이 작업 영역 안에 놓는다
+ */
+SW_TEST_CASE( WindowTileTest, LargeColumnCountIsBoundedAndDoesNotOverflow )
+{
+    SW_EXPECT_TRUE( ( WindowTileSlot{ WindowTileSlot::kMaxIndex, WindowTileSlot::kMaxColumnCount }.isValid() ) );
+    SW_EXPECT_FALSE( ( WindowTileSlot{ 0, WindowTileSlot::kMaxColumnCount + 1 }.isValid() ) );
+    SW_EXPECT_FALSE( ( WindowTileSlot{ WindowTileSlot::kMaxIndex + 1, 1 }.isValid() ) );
+    SW_EXPECT_FALSE( ( WindowTileSlot{ 0, 0 }.isValid() ) );
+    SW_EXPECT_FALSE( ( WindowTileSlot{ -1, 2 }.isValid() ) );
+
+    // 64 열 × 4 천만 픽셀 틀은 int32 곱이면 넘친다. 간격이 0 으로 줄어 모든 열이 작업 영역 왼쪽에 놓인다.
+    int32 x = -1;
+    int32 y = -1;
+    GenericWindow::computeTilePosition( WindowTileSlot{ 63, WindowTileSlot::kMaxColumnCount }, 40000000, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
+    SW_EXPECT_EQUAL( 0, x );
+    SW_EXPECT_EQUAL( 0, y );
+}
+
+/**
+ * @brief [WindowClipboardLimitTest] 클립보드 조각 잇기는 합이 `kClipboardMaxBytes` 를 넘으면 잇지 않는다(X11 INCR · Wayland 파이프가 같이 쓰는 한도)
+ */
+SW_TEST_CASE( WindowClipboardLimitTest, ChunkStopsAtTheSharedLimit )
+{
+    string text( GenericWindow::kClipboardMaxBytes - 2, 'a' );
+    SW_EXPECT_TRUE( GenericWindow::appendClipboardChunk( text, "bb" ) );
+    SW_EXPECT_EQUAL( GenericWindow::kClipboardMaxBytes, text.size() );
+    SW_EXPECT_FALSE( GenericWindow::appendClipboardChunk( text, "c" ) );
+    SW_EXPECT_EQUAL( GenericWindow::kClipboardMaxBytes, text.size() );
 }

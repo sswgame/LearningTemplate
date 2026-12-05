@@ -3,6 +3,7 @@
  * @brief 애플리케이션 · 에디터 초기화 중에 띄우는 가벼운 네이티브 스플래시 창입니다. 플랫폼 구현(Win32 · X11 · Wayland)의 기반이고, 기반 자체는 아무것도 띄우지 않는 창입니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -102,6 +103,8 @@ namespace sw
         static constexpr uint32 kTextColor       = 0xBED7F5; ///< 상태 글
         static constexpr uint32 kBarTrackColor   = 0x14181E; ///< 진행 막대 바탕
         static constexpr uint32 kBarFillColor    = 0x4691FF; ///< 진행 막대 채움
+        /** @brief `initialize` 가 스플래시 스레드의 창 준비를 기다리는 시한입니다. 창 시스템이 멎어도 기동은 이 뒤에 스플래시 없이 잇는다. */
+        static constexpr Duration kStartupTimeout = Duration::fromSeconds( 10 );
 
         /**
          * @brief 로드한 스플래시 픽셀을 BGRA 순서로 맞춥니다. 이미 BGRA 면 아무것도 하지 않습니다.

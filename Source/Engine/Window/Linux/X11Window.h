@@ -37,6 +37,23 @@ namespace sw
         {
         }
     };
+
+    /** @struct X11SelectionKey @brief 선택 변환 한 건의 원자 셋(선택 · 형식 · 속성)입니다. 클립보드 읽기가 받은 `SelectionNotify` 가 자기 요청의 답인지 가린다. */
+    struct X11SelectionKey
+    {
+        uint64 _selection{ 0 };
+        uint64 _target{ 0 };
+        uint64 _property{ 0 }; ///< 0 이면 주인이 변환을 거절했다(ICCCM 2.2)
+
+        /**
+         * @brief 이 답이 @p request 의 답이면 true 입니다. 선택 · 형식이 같고 속성은 요청과 같거나 0(거절)이어야 한다.
+         * @details 같은 창에 끌어 놓기(`XdndSelection`)나 다른 선택의 답이 먼저 와 있을 수 있다. 그것을 클립보드 답으로 읽으면 엉뚱한 속성을 읽는다.
+         */
+        [[nodiscard]] bool isAnswerTo( const X11SelectionKey& request ) const
+        {
+            return _selection == request._selection && _target == request._target && ( _property == request._property || _property == 0 );
+        }
+    };
 } // namespace sw
 
 namespace sw
@@ -56,6 +73,12 @@ namespace sw
          */
         static X11Window* tryCast( GenericWindow* pWindow ) { return pWindow != nullptr && pWindow->getSurfaceKind() == NativeSurfaceKind::X11 ? static_cast<X11Window*>( pWindow ) : nullptr; }
 
+        /**
+         * @brief Xlib 스레드 초기화(`XInitThreads`)를 합니다. 이미 했으면 그대로 성공이다. 실패하면 오류를 남기고 false 입니다. 기동 스레드에서만 부른다.
+         * @details 스플래시 스레드 · 렌더 스레드가 주 스레드와 함께 Xlib 을 부르므로 첫 Xlib 호출 전에 해야 한다. X 를 여는 곳(주 창 · 스플래시)이 모두 맨 앞에서 부른다.
+         *          출처: https://xorg.freedesktop.org/archive/current/doc/man/man3/XInitThreads.3.xhtml ("must be the first Xlib function a multi-threaded program calls")
+         */
+        [[nodiscard]] static bool initializeXlibThreads();
         /** @brief X11 창을 만듭니다. 화면에 띄우는 것은 showWindow() 입니다. */
         [[nodiscard]] bool initializeWindow( const utf8* pTitle, uint32 width, uint32 height ) override;
         /** @brief X11 창을 파괴합니다. */
@@ -67,10 +90,10 @@ namespace sw
         /** @brief 핸들은 X11 Window, 디스플레이는 Display* 입니다. */
         NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::X11; }
 
-        /** @brief X11 창을 화면에 띄우거나 숨깁니다. */
-        /** @brief 창이 보이면 입력 초점을 요청합니다(`GenericWindow::requestInputFocus` · 창이 뜰 때). 보이지 않으면 청하지 않고 false 입니다(BadMatch 로 프로세스가 끝난다). */
+        /** @brief 창이 보이면 입력 초점을 요청합니다(`GenericWindow::requestInputFocus` · 창이 뜰 때). 창이 없거나 보이지 않으면 청하지 않고 false 입니다(BadMatch 로 프로세스가 끝난다). */
         [[nodiscard]] bool requestInputFocus() override;
-        void               applyWindowVisibility( bool bShow ) override;
+        /** @brief X11 창을 화면에 띄우거나 숨깁니다. */
+        void applyWindowVisibility( bool bShow ) override;
         /** @brief X11 창이 지금 화면에 보이는지(창 관리자가 매핑했는지) 반환합니다. */
         bool isVisible() const override;
         /**
@@ -162,8 +185,11 @@ namespace sw
         bool handleSelectionEvent( const void* pEvent );
         /** @brief 진행 중인 INCR 보내기가 기다리던 `PropertyNotify`(상대가 조각을 지움)면 다음 조각을 적고 true 입니다. @p pEvent 는 `XEvent*` 입니다. */
         bool handleIncrPropertyEvent( const void* pEvent );
-        /** @brief 들고 있는 글을 큰 글로 보내기로 하고 @p property 에 INCR 표지를 적습니다. 건은 `_listClipboardIncr` 에 들어간다. 첫 조각은 상대가 표지를 지울 때 간다. */
-        void beginClipboardIncr( uint64 requestor, uint64 property );
+        /**
+         * @brief 들고 있는 글을 큰 글로 보내기로 하고 @p property 에 INCR 표지를 적습니다. 건은 `_listClipboardIncr` 에 들어간다. 첫 조각은 상대가 표지를 지울 때 간다.
+         * @return 건마다 글을 복사해 들므로 진행 중인 건이 `kClipboardIncrMaxTransfers` 개면 받지 않고 false 입니다(요청은 거절로 답한다).
+         */
+        [[nodiscard]] bool beginClipboardIncr( uint64 requestor, uint64 property );
         /** @brief 기한이 지난(상대가 사라진) INCR 건을 버립니다. */
         void expireClipboardIncr();
         /** @brief 커서 · 입력 문맥 · 입력기를 내립니다. Display 를 닫기 전에 `destroy` 가 부른다. */

@@ -4,6 +4,7 @@
 
 #if defined( SW_WITH_WAYLAND )
     #include "Core/String/StringUtil.h"
+    #include "Core/Time/IClock.h"
 
     #include <poll.h>
     #include <wayland-client.h>
@@ -21,6 +22,10 @@ namespace sw
             static constexpr uint32 kCompositorVersion = 4;
             static constexpr uint32 kShmVersion        = 1;
             static constexpr uint32 kWmBaseVersion     = 1;
+            /** @brief 첫 configure 를 기다리는 시한입니다. 컴포지터가 멎으면 기동이 영영 서지 않게 끊는다. 스플래시 준비 시한(`SplashWindow::kStartupTimeout`)보다 짧아야 스플래시가 이 오류를 먼저 남긴다. */
+            static constexpr Duration kFirstConfigureTimeout = Duration::fromSeconds( 5 );
+            /** @brief libwayland 의 dispatch · read 함수가 연결 오류를 알리는 값입니다. */
+            static constexpr int32 kDispatchFailed = -1;
 
             static void onRegistryGlobal( void* pData, wl_registry* pRegistry, uint32 name, const utf8* pInterface, uint32 version )
             {
@@ -137,12 +142,37 @@ namespace sw
 
     bool WaylandShell::waitForFirstConfigure()
     {
-        int32 dispatchResult = 0;
-        while ( _bConfigured == false && dispatchResult != -1 )
+        // `wl_display_dispatch` 는 시한 없이 막는다. 읽기 준비 → poll(남은 시간) → 읽기 · 취소로 나눠 기다림을 묶는다.
+        // 출처: https://wayland.freedesktop.org/docs/html/apb.html (wl_display_prepare_read_queue 의 예 — 준비했으면 read_events 나 cancel_read 둘 중 하나를 꼭 부른다)
+        using Internal          = WaylandShellInternal;
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Internal::kFirstConfigureTimeout );
+        while ( _bConfigured == false )
         {
-            dispatchResult = wl_display_dispatch( _pDisplay );
+            while ( wl_display_prepare_read( _pDisplay ) != 0 )
+            {
+                if ( wl_display_dispatch_pending( _pDisplay ) == Internal::kDispatchFailed )
+                    return false;
+            }
+            if ( _bConfigured )
+            {
+                wl_display_cancel_read( _pDisplay ); // 쌓여 있던 이벤트에 configure 가 있었다
+                break;
+            }
+            (void)wl_display_flush( _pDisplay );
+            const int64 remainingMs = deadline.getRemaining().toMilliseconds();
+            pollfd      pollEntry{ wl_display_get_fd( _pDisplay ), POLLIN, 0 };
+            if ( remainingMs <= 0 || poll( &pollEntry, 1, static_cast<int32>( remainingMs ) ) <= 0 )
+            {
+                wl_display_cancel_read( _pDisplay );
+                if ( deadline.isExpired() == false )
+                    continue; // 시그널에 깼다
+                SW_LOG_ERROR_ID( "WaylandShell.FirstConfigureTimedOut", "Wayland: the compositor did not configure the window within %# ms", Internal::kFirstConfigureTimeout.toMilliseconds() );
+                return false;
+            }
+            if ( wl_display_read_events( _pDisplay ) == Internal::kDispatchFailed || wl_display_dispatch_pending( _pDisplay ) == Internal::kDispatchFailed )
+                return false;
         }
-        return _bConfigured;
+        return true;
     }
 
     bool WaylandShell::pollEvents()

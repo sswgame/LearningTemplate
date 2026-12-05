@@ -53,7 +53,7 @@ namespace sw
         [[nodiscard]] bool connect( GlobalFunction pOnGlobal, GlobalRemoveFunction pOnGlobalRemove );
         /** @brief 부른 쪽이 만든 `_pSurface` 에 xdg_surface 와 최상위 창을 붙이고 configure · 닫기를 받게 합니다. 처음 commit 은 부른 쪽이 한다. */
         void createToplevel( const utf8* pAppID );
-        /** @brief 첫 configure 를 기다립니다(그 전에는 그림을 붙이면 안 된다 — xdg-shell 규약). 받기 전에 연결이 끊기면 false 입니다. */
+        /** @brief 첫 configure 를 기다립니다(그 전에는 그림을 붙이면 안 된다 — xdg-shell 규약). 받기 전에 연결이 끊기거나 시한(5 초)이 지나면 false 입니다. */
         [[nodiscard]] bool waitForFirstConfigure();
         /**
          * @brief 쌓인 연결 이벤트를 막지 않고 처리합니다: 쌓인 것 처리 → 읽을 준비 → 보낼 것 보냄 → 읽을 것이 있으면 읽음(없으면 취소) → 다시 처리.

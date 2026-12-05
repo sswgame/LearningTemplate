@@ -344,10 +344,6 @@ namespace sw
             static constexpr const utf8* kMimeURIList = "text/uri-list";
             /** @brief 클립보드 읽기 · 쓰기가 상대를 기다리는 한 번의 한도(ms)입니다(X11 의 200 ms 와 같다). */
             static constexpr int32 kClipboardWaitMs = 200;
-            /** @brief 한 번의 주고받기 전체의 한도입니다. 한 번 기다림만 재면 한 바이트씩 흘리는 상대가 주 스레드를 끝없이 붙든다. */
-            static constexpr Duration kClipboardTransfer = Duration::fromSeconds( 1 );
-            /** @brief 클립보드 글 한 번에 받는 최대 바이트입니다(끝없이 보내는 상대를 끊는다). */
-            static constexpr size_t kClipboardMaxBytes = 16u * constant::memory::kBytesPerMegabyte;
             /** @brief 휠 한 칸에 해당하는 축 값입니다(컴포지터 관례 — 마우스 휠 한 칸이 10). */
             static constexpr float32 kAxisUnitsPerNotch = 10.0f;
             /** @brief 기본 커서 테마 크기(픽셀)입니다. */
@@ -550,7 +546,7 @@ namespace sw
 
             /**
              * @brief 제안 @p pOffer 의 @p pMime 형식 글을 파이프로 받아 @p outBytes 에 담습니다. 상대가 끝까지 보냈으면 true 입니다(클립보드 · 끌어 놓기가 같이 쓴다).
-             * @details 상대가 느리면 주 스레드가 오래 서지 않도록 한 번 기다림을 `kClipboardWaitMs` 로, 전체를 `kClipboardTransfer` 와 `kClipboardMaxBytes` 로 끊는다.
+             * @details 상대가 느리면 주 스레드가 오래 서지 않도록 한 번 기다림을 `kClipboardWaitMs` 로, 전체를 `GenericWindow` 의 클립보드 한도(시간 · 바이트)로 끊는다.
              */
             static bool receiveOfferText( wl_display* pDisplay, wl_data_offer* pOffer, const utf8* pMime, string& outBytes )
             {
@@ -565,9 +561,9 @@ namespace sw
                 close( arrPipeEnd[1] ); // 보내기 요청이 쓰기 끝을 복제해 들고 있다
                 wl_display_flush( pDisplay );
                 bool           bCompleted = false;
-                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), kClipboardTransfer );
+                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
                 utf8           arrBuffer[4096];
-                while ( outBytes.size() <= kClipboardMaxBytes && deadline.isExpired() == false )
+                while ( deadline.isExpired() == false )
                 {
                     pollfd waitEntry{ arrPipeEnd[0], POLLIN, 0 };
                     if ( poll( &waitEntry, 1, kClipboardWaitMs ) <= 0 )
@@ -580,7 +576,8 @@ namespace sw
                         bCompleted = true;
                         break;
                     }
-                    outBytes.append( arrBuffer, static_cast<size_t>( count ) );
+                    if ( GenericWindow::appendClipboardChunk( outBytes, string_view( arrBuffer, static_cast<size_t>( count ) ) ) == false )
+                        break;
                 }
                 close( arrPipeEnd[0] );
                 return bCompleted;
@@ -616,13 +613,21 @@ namespace sw
                     close( fd );
                     return;
                 }
-                // 상대가 느리면 주 스레드가 오래 서지 않도록 막지 않는 쓰기로 한 번에 `kClipboardWaitMs`, 전체 `kClipboardTransfer` 안에 못 쓰면 포기한다.
-                // 상대가 읽기를 닫았으면 쓰기가 SIGPIPE 로 프로세스를 죽인다 — 오류 코드로 받도록 무시로 둔다(프로세스 전역, `PosixProcess.cpp` 와 같다).
-                (void)signal( SIGPIPE, SIG_IGN );
+                // 상대가 느리면 주 스레드가 오래 서지 않도록 막지 않는 쓰기로 한 번에 `kClipboardWaitMs`, 전체 클립보드 시한 안에 못 쓰면 포기한다.
+                // 상대가 읽기를 닫았으면 쓰기가 SIGPIPE 로 프로세스를 죽인다. 처리기를 전역 무시로 바꾸면 exec 를 넘어 이후의 모든 자식에 상속되므로
+                // 쓰는 동안 이 스레드에서만 막고, 이 쓰기가 만든 SIGPIPE 는 마스크를 되돌리기 전에 거둔다(`Process::writeInput` 과 같다). fd 는 파이프라 MSG_NOSIGNAL 이 없다.
+                sigset_t pipeSignal;
+                sigemptyset( &pipeSignal );
+                sigaddset( &pipeSignal, SIGPIPE );
+                sigset_t pendingSignal;
+                sigpending( &pendingSignal );
+                const bool bPipeSignalPending = sigismember( &pendingSignal, SIGPIPE ) == 1;
+                sigset_t   previousMask;
+                pthread_sigmask( SIG_BLOCK, &pipeSignal, &previousMask );
                 const int32 flags = fcntl( fd, F_GETFL, 0 );
                 if ( flags != -1 )
                     fcntl( fd, F_SETFL, flags | O_NONBLOCK );
-                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), kClipboardTransfer );
+                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), GenericWindow::kClipboardTransferTimeout );
                 const utf8*    pCursor    = state._clipboardText.data();
                 size_t         remaining  = state._clipboardText.size();
                 bool           bCompleted = true;
@@ -635,14 +640,21 @@ namespace sw
                         remaining -= static_cast<size_t>( written );
                         continue;
                     }
+                    const int32 writeError = written == -1 ? errno : 0;
+                    if ( writeError == EPIPE && bPipeSignalPending == false )
+                    {
+                        const timespec noWait{ 0, 0 };
+                        (void)sigtimedwait( &pipeSignal, nullptr, &noWait );
+                    }
                     pollfd     waitEntry{ fd, POLLOUT, 0 };
-                    const bool bWouldBlock = written == -1 && ( errno == EAGAIN || errno == EWOULDBLOCK ) && deadline.isExpired() == false;
+                    const bool bWouldBlock = ( writeError == EAGAIN || writeError == EWOULDBLOCK ) && deadline.isExpired() == false;
                     if ( bWouldBlock == false || poll( &waitEntry, 1, kClipboardWaitMs ) <= 0 )
                     {
                         bCompleted = false;
                         break;
                     }
                 }
+                pthread_sigmask( SIG_SETMASK, &previousMask, nullptr );
                 close( fd );
                 if ( bCompleted == false )
                     SW_LOG_WARNING_ID( "WaylandWindow.WaylandClipboardReaderStopped", "Wayland clipboard: the reader stopped taking the text - %# bytes were not sent", static_cast<uint64>( remaining ) );
@@ -1258,7 +1270,7 @@ namespace sw
         wl_surface_commit( state._pSurface );
         if ( state.waitForFirstConfigure() == false )
         {
-            SW_LOG_ERROR_ID( "WaylandWindow.WaylandCompositorClosedConnection", "Wayland: the compositor closed the connection before configuring the window" );
+            SW_LOG_ERROR_ID( "WaylandWindow.WaylandCompositorClosedConnection", "Wayland: the compositor closed the connection or did not configure the window in time" );
             destroy();
             return false;
         }
