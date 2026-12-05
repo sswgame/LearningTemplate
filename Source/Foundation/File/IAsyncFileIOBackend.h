@@ -237,7 +237,7 @@ namespace sw
     /**
      * @class AsyncReadOperationList
      * @brief 플랫폼 백엔드(IOCP · io_uring)가 OS 에 건 읽기 연산을 소유하는 목록입니다. IO 스레드만 만집니다.
-     * @details OS 가 완료를 알릴 때까지 연산의 주소가 움직이면 안 되어 하나씩 힙에 둔다. @p TOperation 은 `_pRequest` · `_listIndex` 를 가진다.
+     * @details OS 가 완료를 알릴 때까지 연산의 주소가 움직이면 안 되어 하나씩 힙에 둔다. @p TOperation 은 `_pRequest` · `_listIndex` · `_abandonedBytes` 를 가진다.
      *          기반 클래스로 묶지 않는 까닭은 IOCP 연산의 맨 앞이 `OVERLAPPED` 여야 완료 패킷의 포인터에서 연산을 되찾기 때문이다.
      */
     template <class TOperation>
@@ -276,6 +276,22 @@ namespace sw
             const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
             sw_delete( pOperation );
             _pQueue->finish( pRequest, status );
+        }
+
+        /**
+         * @brief OS 가 아직 놓지 않은 연산을 모두 버리고 요청을 `ReadFailed` 로 끝냅니다. 백엔드가 실패한 뒤 시한까지 기다려도 남은 것에 씁니다(IOCP `failPort` · io_uring `failRing`).
+         * @details OS 가 나중에 연산(OVERLAPPED · iovec)과 버퍼에 쓸 수 있어 둘 다 지우지 않고 일부러 새게 둔다. 해제된 메모리에 쓰이는 것보다 낫다.
+         *          요청을 끝내면 결과 버퍼를 비우므로, 버퍼는 먼저 연산(`_abandonedBytes`)으로 옮긴다(벡터 이동은 버퍼 주소를 바꾸지 않는다).
+         */
+        void abandonAll()
+        {
+            for ( TOperation* pOperation : _listOperation )
+            {
+                const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
+                pOperation->_abandonedBytes                 = std::move( pRequest->_result._bytes );
+                _pQueue->finish( pRequest, AsyncIOStatus::ReadFailed );
+            }
+            _listOperation.clear();
         }
 
         bool        empty() const { return _listOperation.empty(); }

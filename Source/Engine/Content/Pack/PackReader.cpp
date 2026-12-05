@@ -390,7 +390,7 @@ namespace sw
     {
         outBytes.clear();
         // 블록 k(항목 안 번호 first + k)의 저장 바이트는 [끝(k-1), 끝(k)) 에서 계획의 시작(`_storedBegin`)을 뺀 자리다.
-        ICompressionCodec* pCodec = nullptr;
+        shared_ptr<ICompressionCodec> pCodec;
         if ( plan._compression != CompressionCodecKind::None )
         {
             CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();

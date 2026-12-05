@@ -28,8 +28,8 @@ namespace sw
         const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
         if ( bCompressionSkipped )
             return false;
-        CompressionCodecRegistrySubsystem* pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        ICompressionCodec*                 pCodec    = pResolved != nullptr ? pResolved->getCodec( settings._codec ) : nullptr;
+        CompressionCodecRegistrySubsystem*  pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
+        const shared_ptr<ICompressionCodec> pCodec    = pResolved != nullptr ? pResolved->getCodec( settings._codec ) : nullptr;
         if ( pCodec == nullptr )
             return false;
         vector<uint8> listHeader; // 코덱 표식 · 원래 크기 — 비밀이 아니다
@@ -64,8 +64,8 @@ namespace sw
             return false; // 폭탄 · 깨진 크기 — 코덱을 부르기 전에 끊는다
         if ( pData[0] == static_cast<uint8>( CompressionCodecKind::None ) )
             return false;
-        CompressionCodecRegistrySubsystem* pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        ICompressionCodec*                 pCodec    = pResolved != nullptr ? pResolved->getCodec( static_cast<CompressionCodecKind>( pData[0] ) ) : nullptr;
+        CompressionCodecRegistrySubsystem*  pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
+        const shared_ptr<ICompressionCodec> pCodec    = pResolved != nullptr ? pResolved->getCodec( static_cast<CompressionCodecKind>( pData[0] ) ) : nullptr;
         if ( pCodec == nullptr )
             return false;
         if ( rawSize > pCodec->decompressBound( static_cast<size_t>( size - 1 - sizeBytes ) ) )

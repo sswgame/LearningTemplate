@@ -27,7 +27,7 @@ namespace sw
         static constexpr uint32 kMagic = ByteOrderCodec::makeFourCC( "SWCS" );
         /** @brief 현재 컨테이너 포맷 버전입니다. 읽을 때는 이 값만 받아들입니다. */
         static constexpr uint8 kVersion = 0;
-        /** @brief `_flags` 비트: 해제한 뒤 원본의 FNV-1a 체크섬(`_checksum`)을 검증하라는 표시입니다. */
+        /** @brief `_flags` 비트: 해제한 뒤 원본의 FNV-1a 체크섬(`_checksum`)을 검증하라는 표시입니다. 필수라 `_flags` 는 이 값 하나여야 읽힌다(`verifyHeader`). */
         static constexpr uint16 kFlagChecksum = 0x01;
 
         uint32               _magic{ kMagic };
@@ -68,6 +68,7 @@ namespace sw
 
         /**
          * @brief 메모리 버퍼를 압축해 헤더가 붙은 압축 스트림을 만듭니다. 요청한 코덱이 등록되어 있지 않으면 오류를 남기고 false 입니다(다른 코덱으로 바꾸지 않습니다).
+         *        원본이 `kMaxUncompressedSize` 보다 크면 읽을 수 없는 스트림이 되므로 쓰지 않고 false 입니다.
          */
         [[nodiscard]] static bool compressBuffer( const void*                              pSource,
                                                   size_t                                   sourceSize,
@@ -85,7 +86,7 @@ namespace sw
                                                     const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
         /**
-         * @brief 압축 스트림을 풀어 크기가 정해진 출력 버퍼에 복원합니다.
+         * @brief 압축 스트림을 풀어 크기가 정해진 출력 버퍼에 복원합니다. 헤더의 원본 크기만큼 풀리지 않으면 false 입니다.
          */
         [[nodiscard]] static bool decompressBuffer( const void*                              pSource,
                                                     size_t                                   sourceSize,

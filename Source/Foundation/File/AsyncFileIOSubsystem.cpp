@@ -683,6 +683,8 @@ namespace sw
     AsyncFileIOSubsystem::AsyncFileIOSubsystem()
         : _queue{}
         , _backend{}
+        , _startedSettings{}
+        , _bShutDown{ SW_FALSE }
     {
     }
 
@@ -693,63 +695,71 @@ namespace sw
 
     bool AsyncFileIOSubsystem::initialize( const AsyncFileIODesc& settings )
     {
-        if ( _backend != nullptr )
-            return true;
+        if ( _queue != nullptr )
+        {
+            // 큐 · 백엔드는 한 번만 만든다. 다른 스레드의 요청이 잠금 없이 읽으므로 내린 뒤에도 바꿔 끼우지 않는다.
+            const bool bSameSettings = _startedSettings._backendKind == settings._backendKind && _startedSettings._maxInFlightCount == settings._maxInFlightCount &&
+                                       _startedSettings._threadPoolThreadCount == settings._threadPoolThreadCount && _startedSettings._pTaskManager == settings._pTaskManager;
+            if ( bSameSettings && _bShutDown == SW_FALSE )
+                return true;
+            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.InitializeAgain", "Async file IO is already %# - initialize runs once per instance and with the same settings",
+                             _bShutDown == SW_TRUE ? "shut down" : "running with other settings" );
+            return false;
+        }
 
-        _queue = make_unique<AsyncFileIOQueue>( settings );
-
+        // 다 띄운 뒤에야 `_queue` 에 넣는다. 실패한 시작이 다른 스레드가 본 큐를 지우지 않는다.
+        unique_ptr<AsyncFileIOQueue>    queue = make_unique<AsyncFileIOQueue>( settings );
         unique_ptr<IAsyncFileIOBackend> backend;
         if ( settings._backendKind != AsyncIOBackendKind::ThreadPool )
         {
-            backend = IAsyncFileIOBackend::createPlatform( *_queue, settings._backendKind, settings._maxInFlightCount );
+            backend = IAsyncFileIOBackend::createPlatform( *queue, settings._backendKind, settings._maxInFlightCount );
             if ( backend != nullptr && backend->start() == false )
                 backend.reset();
             if ( backend == nullptr && settings._backendKind != AsyncIOBackendKind::Auto )
             {
                 SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getEnumName( settings._backendKind ) );
-                _queue.reset();
                 return false;
             }
         }
         if ( backend == nullptr )
         {
-            backend = IAsyncFileIOBackend::createThreadPool( *_queue, settings._threadPoolThreadCount );
+            backend = IAsyncFileIOBackend::createThreadPool( *queue, settings._threadPoolThreadCount );
             if ( backend->start() == false )
-            {
-                _queue.reset();
                 return false;
-            }
         }
 
         IAsyncFileIOBackend* pBackend = backend.get();
-        _queue->setWakeDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [pBackend]()
+        queue->setWakeDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [pBackend]()
         {
             pBackend->wake();
         } ) );
-        // 백엔드 스레드는 이미 돈다 — 띄운 뒤 위 묶기 전에 들어온 요청은 아무도 깨우지 않았다(IOCP 스레드는 완료 포트에서 INFINITE 로 잔다).
-        // 기동 직후 텍스처 로더 열다섯이 모두 그 요청을 기다리며 멈췄다(shooter3d dx11 자식, 죽이기 전 덤프). 묶은 뒤 한 번 깨워 그 사이 쌓인 것을 꺼내게 한다.
+        // 백엔드 스레드는 이미 돈다. 띄운 뒤 위 묶기 전에 들어온 요청은 아무도 깨우지 않았다(IOCP 스레드는 완료 포트에서 INFINITE 로 잔다 —
+        // 기동 직후 텍스처 로더 열다섯이 그 요청을 기다리며 멈췄다). 묶은 뒤 한 번 깨워 그 사이 쌓인 것을 꺼내게 한다.
         pBackend->wake();
-        _backend = std::move( backend );
+        _startedSettings = settings;
+        _backend         = std::move( backend );
+        _queue           = std::move( queue );
         SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getEnumName( _backend->getKind() ) );
         return true;
     }
 
     void AsyncFileIOSubsystem::shutdown()
     {
-        if ( _backend == nullptr )
+        if ( _queue == nullptr || _bShutDown == SW_TRUE )
             return;
+        _bShutDown = SW_TRUE;
         // 순서: 새 요청을 막고 큐를 비운다 → OS 에 걸린 것이 끝나면 IO 스레드가 내려간다 → 태스크로 실은 완료 콜백까지 기다린다.
         _queue->requestStop();
         _backend->stop();
-        // 전달 태스크가 큐(`this`)를 쥐고 있어 끝나기 전에 지우면 해제된 메모리를 만진다. 끝날 때까지 기다린다(기한 없이 — 오래 걸리면 주기적으로 오류를 남긴다).
+        // 전달 태스크가 큐(`this`)를 쥐고 있다. 끝날 때까지 기다린다(기한 없이, 오래 걸리면 주기적으로 오류를 남긴다).
         _queue->waitDeliveriesForShutdown();
-        _backend.reset();
-        _queue.reset();
+        // 큐 · 백엔드는 소멸자까지 둔다. 다른 스레드의 `submit` · `getOutstandingCount` · 핸들의 `cancel` 이 잠금 없이 큐를 읽으므로,
+        // 여기서 지우면 그 스레드가 해제된 큐를 만진다. 멈춘 큐는 새 요청을 `ShutDown` 으로 돌려준다.
     }
 
     bool AsyncFileIOSubsystem::isInitialized() const
     {
-        return _backend != nullptr;
+        return _queue != nullptr && _queue->isStopping() == false;
     }
 
     AsyncIOBackendKind AsyncFileIOSubsystem::getBackendKind() const
@@ -830,7 +840,7 @@ namespace sw
     {
         if ( _queue == nullptr )
         {
-            // 시작 전(또는 내린 뒤)이다. 조용히 버리지 않고 결과로 알린다.
+            // 시작 전이다(내린 뒤는 멈춘 큐의 `push` 가 같은 결과를 낸다). 조용히 버리지 않고 결과로 알린다.
             AsyncFileIOQueue::completeDetached( pRequest, AsyncIOStatus::ShutDown );
             return AsyncReadHandle( pRequest );
         }

@@ -138,7 +138,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
-        ICompressionCodec* pCodec = nullptr;
+        shared_ptr<ICompressionCodec> pCodec;
         if ( desc._compression != CompressionCodecKind::None )
         {
             CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
@@ -149,7 +149,7 @@ namespace sw
 
         _desc                           = desc;
         _packPath                       = packPath;
-        _pCodec                         = pCodec;
+        _pCodec                         = std::move( pCodec );
         _openTime                       = MonotonicClock::now();
         _state                          = State::Open;
         const AbsolutePath packDiskPath = packPath;
@@ -271,7 +271,7 @@ namespace sw
                 BlockSlot slot;
                 slot._pSource = entry._bytes.data() + offset;
                 slot._rawSize = static_cast<uint32>( entry._bytes.size() - offset < _desc._blockSize ? entry._bytes.size() - offset : _desc._blockSize );
-                slot._pCodec  = entry._storage == PackEntryStorage::Stored ? nullptr : _pCodec;
+                slot._pCodec  = entry._storage == PackEntryStorage::Stored ? nullptr : _pCodec.get();
                 listSlot.push_back( std::move( slot ) );
             }
         }

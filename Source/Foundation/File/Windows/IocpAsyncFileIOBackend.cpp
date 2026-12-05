@@ -30,8 +30,8 @@ namespace sw
             static constexpr ULONG_PTR kReadKey = 2;
             /** @brief 핸들을 포트에 묶지 못했다는 표식입니다(오버랩드로 열지 않은 핸들). 그 파일은 동기로 읽는다. */
             static inline void* const kUnbindablePort = reinterpret_cast<void*>( static_cast<uintptr_t>( 1 ) );
-            /** @brief 포트가 실패한 뒤 취소한 읽기가 끝나기를 기다리며 경고하는 간격입니다. 끝날 때까지 기다린다(OS 가 아직 버퍼에 쓸 수 있다). */
-            static constexpr Duration kCancelWaitReport = Duration::fromSeconds( 5 );
+            /** @brief 포트가 실패한 뒤 취소한 읽기를 OS 가 놓기를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 실패로 끝낸다(종료가 무기한 멈추지 않게). */
+            static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
         };
 
         /** @brief OS 에 걸린 읽기 하나 — OVERLAPPED 가 맨 앞이라 완료 패킷의 포인터에서 바로 찾는다. */
@@ -40,6 +40,7 @@ namespace sw
             OVERLAPPED                   _overlapped{};
             shared_ptr<AsyncReadRequest> _pRequest;
             size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`AsyncReadOperationList`)
+            vector<uint8>                _abandonedBytes; ///< OS 가 놓지 않은 채 버린 연산의 버퍼(`AsyncReadOperationList::abandonAll`)
         };
     } // namespace
 } // namespace sw
@@ -134,8 +135,8 @@ namespace sw
 
         /**
          * @brief 포트를 다시 쓸 수 없게 됐습니다. 이 스레드가 맡은 요청을 모두 끝낸 뒤에야 돌아온다(큐에 남은 것 · OS 에 걸린 것 모두).
-         * @details 걸린 읽기의 완료 패킷은 실패한 포트로 오므로 받을 수 없다. 읽기마다 `CancelIoEx` 를 걸고 OS 가 OVERLAPPED 를 놓을 때(`HasOverlappedIoCompleted`)까지
-         *          기다린 뒤 실패로 끝낸다. 그 전에 끝내면 OS 가 아직 쓰는 버퍼를 놓는다. io_uring 백엔드의 `failRing` 과 같은 규칙이다.
+         * @details 걸린 읽기의 완료 패킷은 실패한 포트로 오므로 받을 수 없다. 읽기마다 `CancelIoEx` 를 걸고 OS 가 OVERLAPPED 를 놓으면(`HasOverlappedIoCompleted`)
+         *          실패로 끝낸다. 시한까지 놓지 않은 것은 연산 · 버퍼를 새게 두고 끝낸다(`AsyncReadOperationList::abandonAll`, io_uring `failRing` 과 같은 규칙).
          */
         void failPort()
         {
@@ -146,25 +147,22 @@ namespace sw
             for ( IocpReadOperation* pOperation : _listOperation )
             {
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
-                (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다 — 아래 확인이 같게 다룬다
+                (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다. 아래 확인이 같게 다룬다
             }
-            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kCancelWaitReport );
-            while ( _listOperation.empty() == false )
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kFailureReap );
+            while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 for ( size_t index = _listOperation.size(); index-- > 0; )
                 {
                     if ( HasOverlappedIoCompleted( &_listOperation[index]->_overlapped ) )
                         _listOperation.finish( _listOperation[index], AsyncIOStatus::ReadFailed );
                 }
-                if ( _listOperation.empty() )
-                    return;
-                if ( reportDeadline.isExpired() )
-                {
-                    SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IocpCancelStillPending", "%# canceled read(s) still held by the OS - waiting", _listOperation.size() );
-                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kCancelWaitReport );
-                }
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
+            if ( _listOperation.empty() )
+                return;
+            SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IocpCancelStillPending", "%# canceled read(s) still held by the OS - leaking their buffers and failing them", _listOperation.size() );
+            _listOperation.abandonAll();
         }
 
         /** @brief 상한까지 큐에서 꺼내 겁니다. */

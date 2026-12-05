@@ -95,23 +95,23 @@ namespace sw
         }
     }
 
-    ICompressionCodec* CompressionCodecRegistrySubsystem::getCodec( CompressionCodecKind type ) const
+    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecKind type ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         const auto        iter = _mapCodec.find( type );
         if ( iter != _mapCodec.end() )
-            return iter->second.get();
+            return iter->second;
 
         return nullptr;
     }
 
-    ICompressionCodec* CompressionCodecRegistrySubsystem::getCodec( string_view name ) const
+    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( string_view name ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& [key, codec] : _mapCodec )
         {
             if ( codec != nullptr && name == codec->getCodecName() )
-                return codec.get();
+                return codec;
         }
         return nullptr;
     }
@@ -124,8 +124,8 @@ namespace sw
 
     void CompressionCodecRegistrySubsystem::registerBuiltinCodecs()
     {
-        _mapCodec[CompressionCodecKind::None] = make_unique<NullCompressionCodec>();
-        _mapCodec[CompressionCodecKind::RLE]  = make_unique<RLECompressionCodec>();
+        _mapCodec[CompressionCodecKind::None] = sw::make_shared<NullCompressionCodec>();
+        _mapCodec[CompressionCodecKind::RLE]  = sw::make_shared<RLECompressionCodec>();
     }
 
 } // namespace sw

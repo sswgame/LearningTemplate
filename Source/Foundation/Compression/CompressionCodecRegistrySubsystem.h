@@ -81,8 +81,12 @@ namespace sw
          */
         [[nodiscard]] Subscription registerCodec( unique_ptr<ICompressionCodec> codec );
 
-        ICompressionCodec* getCodec( CompressionCodecKind type ) const;
-        ICompressionCodec* getCodec( string_view name ) const;
+        /**
+         * @brief 코덱을 찾습니다. 없으면 nullptr 입니다.
+         * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
+         */
+        [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( CompressionCodecKind type ) const;
+        [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( string_view name ) const;
 
         bool isCodecRegistered( CompressionCodecKind type ) const;
 
@@ -93,7 +97,7 @@ namespace sw
 
     private:
         mutable mutex                                                                _mutex;
-        unordered_map<CompressionCodecKind, unique_ptr<ICompressionCodec>> _mapCodec SW_GUARDED_BY( _mutex );
+        unordered_map<CompressionCodecKind, shared_ptr<ICompressionCodec>> _mapCodec SW_GUARDED_BY( _mutex );
         unordered_map<CompressionCodecKind, uint64> _mapOwner                        SW_GUARDED_BY( _mutex ); ///< 타입마다 지금 등록의 구독 번호(내장은 없다)
         IDAllocator<uint64> _ownerIDAllocator                                        SW_GUARDED_BY( _mutex );
         ActiveSubscription                                                           _activeSubscription; ///< 서브시스템으로 설 때 건 활성 슬롯 등록

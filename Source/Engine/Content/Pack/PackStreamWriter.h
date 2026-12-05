@@ -184,7 +184,7 @@ namespace sw
         PackWriterDesc                       _desc;
         AtomicFileWriter                     _file;
         AbsolutePath                         _packPath;
-        ICompressionCodec*                   _pCodec;
+        shared_ptr<ICompressionCodec>        _pCodec; ///< 쓰는 동안 레지스트리가 그 종류를 바꿔도 이 팩의 코덱은 산다
         vector<PendingEntry>                 _listPending;
         uint64                               _pendingBytes;
         vector<PackFileEntryOnDisk>          _listDiskEntry;

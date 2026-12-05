@@ -46,18 +46,28 @@ namespace sw
         struct sigaction action{};
         action.sa_handler = &PosixShutdownSignalInternal::onSignal;
         sigemptyset( &action.sa_mask );
-        action.sa_flags = SA_RESTART;
-        bool bInstalled = true;
-        for ( size_t index = 0; index < SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ); ++index )
+        action.sa_flags       = SA_RESTART;
+        size_t installedCount = 0;
+        while ( installedCount < SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ) &&
+                sigaction( PosixShutdownSignalInternal::kArrHandledSignal[installedCount], &action, &PosixShutdownSignalInternal::s_arrPreviousAction[installedCount] ) == 0 )
         {
-            bInstalled = sigaction( PosixShutdownSignalInternal::kArrHandledSignal[index], &action, &PosixShutdownSignalInternal::s_arrPreviousAction[index] ) == 0 && bInstalled;
+            ++installedCount;
         }
 
         struct sigaction ignore{};
         ignore.sa_handler = SIG_IGN;
         sigemptyset( &ignore.sa_mask );
-        bInstalled = sigaction( SIGPIPE, &ignore, &PosixShutdownSignalInternal::s_previousPipeAction ) == 0 && bInstalled;
-        return bInstalled;
+        if ( installedCount == SW_COUNT_OF( PosixShutdownSignalInternal::kArrHandledSignal ) &&
+             sigaction( SIGPIPE, &ignore, &PosixShutdownSignalInternal::s_previousPipeAction ) == 0 )
+            return true;
+
+        // 하나라도 못 걸면 건 것을 되돌리고 설치 전으로 둔다(Windows 판과 같은 계약). 설치됨으로 남기면 다음 호출이 걸리지 않은 처리기를 성공으로 알린다.
+        for ( size_t index = 0; index < installedCount; ++index )
+        {
+            (void)sigaction( PosixShutdownSignalInternal::kArrHandledSignal[index], &PosixShutdownSignalInternal::s_arrPreviousAction[index], nullptr );
+        }
+        PosixShutdownSignalInternal::s_bInstalled.store( false );
+        return false;
     }
 
     void ShutdownSignal::uninstall()

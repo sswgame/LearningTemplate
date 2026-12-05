@@ -724,3 +724,104 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
     }
     taskManager.shutdown();
 }
+
+/**
+ * @brief [AsyncFileIOTest] 다른 스레드가 읽기를 거는 동안 내려도 요청은 모두 끝나고, 내린 뒤의 조회 · 대기 · 요청이 해제된 큐를 만지지 않는다
+ * @details `shutdown` 이 큐를 지우면 잠금 없이 큐를 읽는 `submit` · `getOutstandingCount` · `waitIdle` 이 해제된 메모리를 만졌다(ASan 이 잡는다).
+ */
+SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAlive )
+{
+    const sw::string path = writeTestFile( "shutdownrace.bin", 4096 );
+    SW_REQUIRE_FALSE( path.empty() );
+
+    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    {
+        sw::AsyncFileIOSubsystem io;
+        sw::AsyncFileIODesc      settings{};
+        settings._backendKind = kind;
+        SW_REQUIRE_TRUE( io.initialize( settings ) );
+
+        sw::atomic<bool>                 bStop{ false };
+        sw::atomic<uint32>               submitCount{ 0 };
+        sw::vector<sw::AsyncReadHandle>  listHandle;
+        sw::thread                       requestThread( sw::ThreadTestAccess::getKey(), [&]()
+        {
+            while ( bStop.load() == false && listHandle.size() < 4096 )
+            {
+                listHandle.push_back( io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange{ 0, 64 }, sw::Priority::Normal ) );
+                (void)io.getOutstandingCount();
+                submitCount.fetch_add( 1 );
+            }
+        } );
+        SW_REQUIRE_TRUE( sw::test::waitUntil( [&submitCount]()
+        { return submitCount.load() >= 16; } ) );
+        io.shutdown();
+        bStop.store( true );
+        requestThread.join();
+
+        for ( const sw::AsyncReadHandle& handle : listHandle )
+        {
+            SW_EXPECT_TRUE( handle.isDone() );
+        }
+        SW_EXPECT_FALSE( io.isInitialized() );
+        SW_EXPECT_EQUAL( 0u, io.getOutstandingCount() );
+        io.waitIdle();
+        const sw::AsyncReadHandle late = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
+        SW_EXPECT_TRUE( late.getStatus() == sw::AsyncIOStatus::ShutDown );
+    }
+}
+
+/**
+ * @brief [AsyncFileIOTest] 두 번째 initialize 는 같은 설정이면 true, 다른 설정이거나 내린 뒤면 false 다
+ * @details 다른 설정을 조용히 버리고 true 를 돌려주면 부른 쪽은 자기 설정(태스크 매니저 · 동시 진행 수)으로 돈다고 믿는다.
+ */
+SW_TEST_CASE( AsyncFileIOTest, SecondInitializeRejectsOtherSettingsAndRestart )
+{
+    SW_EXPECT_LOG( "AsyncFileIOSubsystem.InitializeAgain" );
+    sw::AsyncFileIOSubsystem io;
+    sw::AsyncFileIODesc      settings{};
+    settings._backendKind = sw::AsyncIOBackendKind::ThreadPool;
+    SW_REQUIRE_TRUE( io.initialize( settings ) );
+    SW_EXPECT_TRUE( io.initialize( settings ) );
+
+    sw::AsyncFileIODesc other = settings;
+    other._threadPoolThreadCount += 1;
+    SW_EXPECT_FALSE( io.initialize( other ) );
+
+    io.shutdown();
+    SW_EXPECT_FALSE( io.initialize( settings ) );
+}
+
+/**
+ * @brief [AsyncFileIOTest] 백엔드가 실패한 뒤 OS 가 놓지 않은 연산을 버리면 요청은 `ReadFailed` 로 끝나고 버퍼는 연산에 남는다
+ * @details io_uring 은 시한 뒤 링을 닫고 요청을 끝내 버퍼를 비웠다. 닫은 링의 취소는 비동기라 커널이 그 뒤에도 버퍼에 쓸 수 있다.
+ *          아래 쓰기가 늦게 오는 OS 쓰기 자리다. 버퍼를 놓았으면 ASan 이 잡는다.
+ */
+SW_TEST_CASE( AsyncFileIOTest, AbandonedOperationKeepsItsBufferForTheOS )
+{
+    struct FakeOperation
+    {
+        sw::shared_ptr<sw::AsyncReadRequest> _pRequest;
+        size_t                               _listIndex{ 0 };
+        sw::vector<uint8>                    _abandonedBytes;
+    };
+
+    sw::AsyncFileIOQueue                      queue{ sw::AsyncFileIODesc{} };
+    sw::AsyncReadOperationList<FakeOperation> listOperation{ queue };
+    const sw::shared_ptr<sw::AsyncReadRequest> pRequest = sw::make_shared<sw::AsyncReadRequest>();
+    pRequest->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
+    SW_REQUIRE_TRUE( queue.push( pRequest ) == sw::AsyncIOStatus::Pending );
+    SW_REQUIRE_TRUE( queue.tryPop() == pRequest );
+    pRequest->_result._bytes.resize( 64 );
+    uint8* const                          pOSBuffer = pRequest->_result._bytes.data();
+    const sw::unique_ptr<FakeOperation>   owned{ listOperation.add( pRequest ) }; // 실제 백엔드는 새게 두고, 테스트는 치운다
+
+    listOperation.abandonAll();
+    const sw::AsyncReadHandle handle{ pRequest };
+    SW_EXPECT_TRUE( listOperation.empty() );
+    SW_EXPECT_TRUE( handle.isDone() );
+    SW_EXPECT_TRUE_MSG( handle.getStatus() == sw::AsyncIOStatus::ReadFailed, getEnumName( handle.getStatus() ) );
+    SW_EXPECT_TRUE( owned->_abandonedBytes.data() == pOSBuffer );
+    pOSBuffer[63] = 0x5A;
+    SW_EXPECT_EQUAL( 0u, queue.getOutstandingCount() );
+}
