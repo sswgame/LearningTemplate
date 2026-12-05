@@ -29,7 +29,7 @@ namespace sw
     struct SW_API PluralOperands
     {
         float64 _absoluteValue{ 0.0 };      ///< n 이며 절댓값입니다.
-        int64   _integerDigits{ 0 };        ///< i 이며 정수 부분입니다.
+        uint64  _integerDigits{ 0 };        ///< i 이며 절댓값의 정수 부분입니다(`INT64_MIN` 의 크기 2^63 도 담는다).
         int64   _fractionDigits{ 0 };       ///< f 이며 보이는 소수 자리(뒤의 0 포함)를 정수로 만든 값입니다.
         uint32  _visibleFractionCount{ 0 }; ///< v 이며 보이는 소수 자리 수입니다.
         uint32  _exponent{ 0 };             ///< e(= c) 이며 압축 표기의 10 의 지수입니다(`1.2c6` → 6). 숫자 서식은 압축 표기를 내지 않아 0 이다 — CLDR 보기가 채운다.

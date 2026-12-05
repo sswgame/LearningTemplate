@@ -44,10 +44,15 @@ SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
     SW_EXPECT_EQUAL( string( "teleport  Player  \"1\"" ), DevCommandRegistrySubsystem::makeMaskedLine( plain, "teleport  Player  \"1\"" ) );
 }
 
-/** @brief [DevConsoleRegistryTest] 명령: 이름은 대소문자를 가리지 않고 둘째 등록은 거절한다. 이름이나 본문이 없으면 받지 않는다. 뺀 뒤에는 찾지 못한다 */
+/**
+ * @brief [DevConsoleRegistryTest] 명령: 이름은 대소문자를 가리지 않고 둘째 등록은 거절한다. 이름이나 본문이 없으면 받지 않고 사유를 로그로 남긴다. 뺀 뒤에는 찾지 못한다
+ * @details 음성 대조: 빈 이름 · 본문 없는 줄을 로그 없이 거절하면 아래 두 로그 선언이 채워지지 않아 진다(등록자가 그 명령 없이 조용히 기동하던 결함).
+ */
 SW_TEST_CASE( DevConsoleRegistryTest, CommandRegistration )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
+    SW_EXPECT_LOG( "Registration.EmptyName" );
+    SW_EXPECT_LOG( "Registration.NullItem" );
     DevCommandRegistrySubsystem  registry;
     const DevCommandRegistration first  = makeCommand( "debug.draw" );
     const DevCommandRegistration second = makeCommand( "DEBUG.DRAW" );
@@ -128,6 +133,7 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
 {
     SW_EXPECT_LOG( "DebugHUDSubsystem.DebugHUDSectionReserved" );
     SW_EXPECT_LOG( "Registration.DuplicateName" );
+    SW_EXPECT_LOG( "Registration.NullItem" );
     DebugHUDRegistrySubsystem registry;
     for ( const utf8* pBad : { "list", "OPACITY", "on", "off", "1", "two words", "a,b", "-minus" } )
     {
@@ -160,9 +166,10 @@ SW_TEST_CASE( DevConsoleRegistryTest, HUDSectionRegistration )
     SW_EXPECT_EQUAL( revision + 1, registry.getRevision() );
 }
 
-/** @brief [DevConsoleRegistryTest] HUD 범주: 줄 본문 없이 그리기만 해도 받고, 둘 다 없으면 받지 않는다 */
+/** @brief [DevConsoleRegistryTest] HUD 범주: 줄 본문 없이 그리기만 해도 받고, 둘 다 없으면 받지 않고 사유를 로그로 남긴다 */
 SW_TEST_CASE( DevConsoleRegistryTest, HUDCategoryDrawOnly )
 {
+    SW_EXPECT_LOG( "Registration.NullItem" );
     DebugHUDRegistrySubsystem         registry;
     const DebugHUDSectionRegistration drawOnly{ "navmesh", "Title", nullptr, 0, DebugHUDSectionFlag::kNone, []( const DebugHUDSectionDraw& /*draw*/ ) {}, "Nav" };
     const DebugHUDSectionRegistration empty{ "empty", "Title", nullptr, 0, DebugHUDSectionFlag::kNone };

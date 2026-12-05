@@ -14,6 +14,7 @@ namespace sw
     /**
      * @brief 줄 @p TEntry 하나의 정적 등록자입니다. 링크 때 목록에 달리고, 모듈을 올릴 때 붙고 내리기 전에 뗍니다(`ModuleObjectRegistrar`).
      * @tparam TRegistry `bool registerEntry( TEntry& )`(거절하면 false) · `void unregisterEntry( TEntry& )` 를 내는 서브시스템입니다. 거절된 줄은 떼지 않습니다 — 같은 이름의 먼저 온 줄을 건드리지 않게 한다.
+     *          거절 사유는 레지스트리가 모두 로그로 남긴다(`reportRegistrationRejected`). 여기서는 사유를 몰라 남기지 않는다(겹친 이름이 두 번 찍힌다).
      * @tparam TEntry 레지스트리에 넘길 값입니다. 정적 줄의 포인터이거나, 레지스트리가 주소를 드는 줄 자체입니다(이 등록자가 들고 있어 붙은 동안 옮겨지지 않는다).
      */
     template <typename TRegistry, typename TEntry>

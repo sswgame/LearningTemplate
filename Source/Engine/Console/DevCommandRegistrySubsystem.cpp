@@ -80,11 +80,17 @@ namespace sw
 
     bool DevCommandRegistrySubsystem::registerEntry( const DevCommandRegistration* pRegistration )
     {
-        const bool bInvalidRegistration =
-            pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) ||
-            ( pRegistration->_pFunc != nullptr ) + ( pRegistration->_pSceneFunc != nullptr ) + ( pRegistration->_pBoundFunc != nullptr ) != 1; // 본문은 꼭 하나
-        if ( bInvalidRegistration )
+        // 거절은 사유마다 로그를 남긴다. 조용히 지면 등록자가 그 명령 없이 기동한다.
+        if ( pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) )
+        {
+            reportRegistrationRejected( pRegistration == nullptr ? RegistrationResult::NullItem : RegistrationResult::EmptyName, "Dev command", string_view{} );
             return false;
+        }
+        if ( ( pRegistration->_pFunc != nullptr ) + ( pRegistration->_pSceneFunc != nullptr ) + ( pRegistration->_pBoundFunc != nullptr ) != 1 ) // 본문은 꼭 하나
+        {
+            reportRegistrationRejected( RegistrationResult::NullItem, "Dev command", pRegistration->_pName );
+            return false;
+        }
         return _registration.addLogged( pRegistration, "Dev command", pRegistration->_pName ) == RegistrationResult::Added;
     }
 

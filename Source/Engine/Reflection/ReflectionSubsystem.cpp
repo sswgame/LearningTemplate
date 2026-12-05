@@ -20,7 +20,8 @@ namespace sw
 
     SubsystemInitResult ReflectionSubsystem::initializeSubsystem()
     {
-        engine::registerHostLibraryTypes();
+        if ( engine::registerHostLibraryTypes() == false )
+            return SubsystemInitResult::Failed;
         return registerEnumNames();
     }
 

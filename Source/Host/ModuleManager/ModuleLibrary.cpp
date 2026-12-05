@@ -63,7 +63,8 @@ namespace sw
         if ( libraryPath.empty() || FileUtil::exists( libraryPath ) == false )
             return ModuleLibrary{};
         ModuleLibrary module = open( moduleName, libraryPath );
-        module.registerTypes();
+        if ( module.registerTypes() == false )
+            return ModuleLibrary{}; // 등록은 걷혔다. 쥔 라이브러리는 소멸이 내린다
         return module;
     }
 
@@ -85,13 +86,17 @@ namespace sw
         return module;
     }
 
-    void ModuleLibrary::registerTypes()
+    bool ModuleLibrary::registerTypes()
     {
-        if ( _library.isValid() == false || _bTypesRegistered == SW_TRUE )
-            return;
+        if ( _library.isValid() == false )
+            return false;
+        if ( _bTypesRegistered == SW_TRUE )
+            return true;
         // 머리는 비우지 않는다. 걷은 뒤 같은 이미지로 다시 올리면 서브시스템 · 등록 줄 · 전역 변수까지 새로 붙어야 한다(타입 머리 캐시는 타입 · 열거형만 든다).
-        engine::registerModuleTypes( _name, _heads );
+        if ( engine::registerModuleTypes( _name, _heads ) == false )
+            return false;
         _bTypesRegistered = SW_TRUE;
+        return true;
     }
 
     void ModuleLibrary::unregisterTypes()

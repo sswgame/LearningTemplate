@@ -4,6 +4,7 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
@@ -216,18 +217,24 @@ SW_TEST_CASE( CultureDataTest, PluralSampleTextKeepsVisibleDigits )
 {
     sw::PluralOperands operands;
     SW_REQUIRE_TRUE( sw::PluralOperands::parseSample( "1.50", operands ) );
-    SW_EXPECT_EQUAL( int64( 1 ), operands._integerDigits );
+    SW_EXPECT_EQUAL( uint64( 1 ), operands._integerDigits );
     SW_EXPECT_EQUAL( int64( 50 ), operands._fractionDigits );
     SW_EXPECT_EQUAL( uint32( 2 ), operands._visibleFractionCount );
     SW_REQUIRE_TRUE( sw::PluralOperands::parseSample( "1.0000001c6", operands ) );
-    SW_EXPECT_EQUAL( int64( 1000000 ), operands._integerDigits );
+    SW_EXPECT_EQUAL( uint64( 1000000 ), operands._integerDigits );
     SW_EXPECT_EQUAL( uint32( 1 ), operands._visibleFractionCount );
     SW_EXPECT_EQUAL( uint32( 6 ), operands._exponent );
     SW_REQUIRE_TRUE( sw::PluralOperands::parseSample( "2c3", operands ) );
-    SW_EXPECT_EQUAL( int64( 2000 ), operands._integerDigits );
+    SW_EXPECT_EQUAL( uint64( 2000 ), operands._integerDigits );
     SW_EXPECT_EQUAL( uint32( 0 ), operands._visibleFractionCount );
     SW_EXPECT_FALSE( sw::PluralOperands::parseSample( "1.2.3", operands ) );
     SW_EXPECT_FALSE( sw::PluralOperands::parseSample( "", operands ) );
+
+    // 가장 작은 int64 는 부호를 뒤집으면 넘친다(UB) — 크기 2^63 이 부호 없이 그대로 든다.
+    const sw::PluralOperands minimum = sw::PluralOperands::makeInteger( sw::MathUtil::kMinInt64 );
+    SW_EXPECT_EQUAL( uint64( 9223372036854775808ull ), minimum._integerDigits );
+    SW_EXPECT_EQUAL( uint64( 5 ), sw::PluralOperands::makeInteger( -5 )._integerDigits );
+    static_assert( sw::MathUtil::absAsUnsigned( sw::MathUtil::kMinInt64 ) == 9223372036854775808ull, "absAsUnsigned keeps the magnitude of INT64_MIN" );
 
     sw::PluralRuleSet rules;
     SW_REQUIRE_TRUE( rules.compileRule( "one", "i = 0..1 @integer 0, 1 @decimal 0.0~1.5" ).has_value() );

@@ -132,9 +132,10 @@ namespace sw
             None,      ///< 엔진 기동의 호스트 라이브러리 등록 — 리플렉션이 씬 관리자보다 먼저 서므로(씬이 리플렉션에 기댄다) 아직 선 씬도 로드도 없다
             WithScenes ///< 진행 중인 씬 로드를 기다리고 로드된 씬의 틱 표를 다시 짓게 한다
         };
-        static void registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync );
+        /** @brief 등록자를 차례로 올립니다. 기본 설정이나 모듈 서브시스템이 서지 못하면 그 뒤 단계를 하지 않고 false 다(실패는 각 단계가 로그로 남겼다). */
+        [[nodiscard]] static bool registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync );
 
-        void registerHostLibraryTypes()
+        bool registerHostLibraryTypes()
         {
             ModuleRegistrarHeads heads = peekGlobalRegistrarHeads();
             // 기본 설정 등록자는 사슬에 남긴다. 엔진 기본 에셋을 읽은 뒤 `EngineDefaultAssetsSubsystem` 이 걷는다(리플렉션은 그보다 먼저 선다).
@@ -143,7 +144,7 @@ namespace sw
             heads._pDefaultSettings     = nullptr;
             setGlobalRegistrarHeads( leftHeads );
             // 타입 머리 캐시 · 모듈 서브시스템 자리의 이름 — 호스트 라이브러리는 내리지 않는다. 씬 관리자는 아직 서지 않았다(초기화 의존 검사가 잡은 자리).
-            registerTypesFromHeads( "Engine", heads, SceneSync::None );
+            return registerTypesFromHeads( "Engine", heads, SceneSync::None );
         }
 
         ModuleRegistrarHeads peekGlobalRegistrarHeads()
@@ -168,12 +169,16 @@ namespace sw
             EngineDefaultSettingsRegistrar::getChain().resetHead( heads._pDefaultSettings );
         }
 
-        void registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads )
+        bool registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads )
         {
-            registerTypesFromHeads( moduleName, heads, SceneSync::WithScenes );
+            if ( registerTypesFromHeads( moduleName, heads, SceneSync::WithScenes ) )
+                return true;
+            // 반쯤 오른 모듈은 남기지 않는다. 이미 올린 타입 · 변수 · 기본 설정 · 한 범위의 서브시스템을 걷어야 부르는 쪽이 모듈 로드를 되돌릴 수 있다.
+            unregisterModuleTypes( moduleName );
+            return false;
         }
 
-        static void registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync )
+        static bool registerTypesFromHeads( string_view moduleName, const ModuleRegistrarHeads& heads, SceneSync sceneSync )
         {
             const ScopedMemoryTag memoryScope{ TypeRegistry::kSubsystemMemoryTag };
             TypeRegistrar*        pTypeHead = heads._pType;
@@ -223,14 +228,14 @@ namespace sw
             }
 
             // 모듈의 엔진 기본 설정 표는 타입(읽기가 리플렉션을 쓴다) 뒤, 서브시스템 · 등록 줄 앞에 읽는다(그 초기화가 기본값을 읽을 수 있다). 새로 뗀 것만이다.
-            // 엔진 기본 에셋이 없는 호스트에는 읽을 경로가 없다. 실패는 읽기가 남기고, 그 기본값을 찾는 쪽이 단언으로 멈춘다.
+            // 엔진 기본 에셋이 없는 호스트에는 읽을 경로가 없다.
             EngineDefaultAssetsSubsystem* const pDefaultAssets = heads._pDefaultSettings != nullptr ? findSubsystem<EngineDefaultAssetsSubsystem>() : nullptr;
-            if ( pDefaultAssets != nullptr )
-                (void)pDefaultAssets->loadDefaultSettings( moduleName, heads._pDefaultSettings );
+            if ( pDefaultAssets != nullptr && pDefaultAssets->loadDefaultSettings( moduleName, heads._pDefaultSettings ) == false )
+                return false;
 
             // 모듈 서브시스템은 타입이 오른 뒤에 선다(초기화가 그 모듈의 리플렉션 타입을 쓸 수 있다). 새로 뗀 것만 — 리로드는 내릴 때 걷었다.
-            if ( heads._pSubsystem != nullptr )
-                (void)getRegistrationHost().mountModule( moduleName, heads._pSubsystem ); // 실패는 오류로 남았다 — 그 서브시스템을 찾는 쪽이 없다는 오류로 멈춘다
+            if ( heads._pSubsystem != nullptr && getRegistrationHost().mountModule( moduleName, heads._pSubsystem ) == false )
+                return false;
 
             // 엔진 밖 레지스트리(편집기 확장 · 키트)의 등록자도 새로 뗀 것만 붙인다. 모듈을 내리기 전에 같은 이름으로 뗀다. 모듈 서브시스템이 선 뒤다 — 그 레지스트리가 모듈 서브시스템일 수 있다(내릴 때는 떼고 나서 서브시스템을 내린다).
             if ( heads._pObject != nullptr )
@@ -245,7 +250,7 @@ namespace sw
             getRegistrationHost().notifyModuleImagesChanged();
 
             if ( sceneSync == SceneSync::None )
-                return;
+                return true;
             vector<Scene*> listScene;
             getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
             for ( Scene* const pScene : listScene )
@@ -256,6 +261,7 @@ namespace sw
                     pScene->getObjectManager()->markTickStagesDirty();
                 }
             }
+            return true;
         }
 
         bool registerGlobalVariableEnumNames()

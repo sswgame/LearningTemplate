@@ -287,12 +287,11 @@ namespace sw
 
         // 파일은 위에서 대조했다. 올리는 길은 다른 모듈과 같은 `ModuleLibrary` 다(걸린 라이브러리는 그 안에서 내린다). 실패는 기동을 멈춘다.
         ModuleLibrary sharedModule = ModuleLibrary::open( moduleName, modulePath );
-        if ( sharedModule.isValid() == false )
+        if ( sharedModule.isValid() == false || sharedModule.registerTypes() == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadSharedModule", "Failed to load the shared module %#", modulePath.str() );
             return false;
         }
-        sharedModule.registerTypes();
         _listSharedModule.push_back( std::move( sharedModule ) );
         SW_LOG_INFO_ID( "ModuleHotReloadManager.SharedModuleLoaded", "Shared module loaded: %#", moduleName );
         return true;
@@ -662,10 +661,9 @@ namespace sw
     bool ModuleHotReloadManager::registerModuleTypes( string_view moduleName )
     {
         const auto it = _mapModule.find( string( moduleName ) );
-        if ( it == _mapModule.end() || it->second->_library.isValid() == false )
+        if ( it == _mapModule.end() )
             return false;
-        it->second->_library.registerTypes();
-        return true;
+        return it->second->_library.registerTypes();
     }
 
     void ModuleHotReloadManager::unregisterModuleTypes( string_view moduleName )
@@ -949,7 +947,15 @@ namespace sw
             context._libraryName._loaded  = context._libraryName._current;
             prepared._tempPath            = {};
 
-            context._library.registerTypes();
+            // 새 이미지의 등록이 지면(올린 것은 걷혔다) 그 타입이 없는 채 onAfter 로 인스턴스를 세우지 않는다. 옛 이미지는 이미 걷어 그래프가 깨졌다.
+            if ( context._library.registerTypes() == false )
+            {
+                SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleTypesNotRegistered", "Module %# was swapped in but its registration failed (see above) - the reload graph is broken", context._moduleName );
+                _bReloadGraphBroken = SW_TRUE;
+                if ( previousLibrary.isValid() )
+                    _deferredUnloadQueue.deferUnload( context._moduleName, previousLibrary.releaseLibrary(), previousTempModule );
+                return false;
+            }
 
             invokeAfterReload( context );
 

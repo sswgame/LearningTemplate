@@ -24,7 +24,7 @@ SW_TEST_CASE( ModuleLibraryTest, MissingModuleLoadsNothing )
 SW_TEST_CASE( ModuleLibraryTest, EmptyValueDoesNothing )
 {
     ModuleLibrary module;
-    module.registerTypes();
+    SW_EXPECT_FALSE( module.registerTypes() );
     SW_EXPECT_FALSE( module.isEveryTypeRegistered() );
     module.unregisterTypes();
     module.unload();

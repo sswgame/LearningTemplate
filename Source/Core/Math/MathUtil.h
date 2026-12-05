@@ -87,6 +87,15 @@ namespace sw
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T abs( T a ) noexcept { return ( a < T( 0 ) ) ? -a : a; }
 
+        /** @brief 부호 있는 정수의 절댓값을 같은 너비의 부호 없는 정수로 반환합니다. `abs` 의 `-a` 는 최솟값(`INT64_MIN`)에서 UB 라 정수 크기가 필요한 곳은 이것을 쓴다. */
+        template <typename T>
+        [[nodiscard]] static SW_INLINE constexpr std::make_unsigned_t<T> absAsUnsigned( T a ) noexcept
+        {
+            static_assert( std::is_integral_v<T> && std::is_signed_v<T>, "T should be a signed integer" );
+            using TUnsigned = std::make_unsigned_t<T>;
+            return a < T( 0 ) ? static_cast<TUnsigned>( TUnsigned( 0 ) - static_cast<TUnsigned>( a ) ) : static_cast<TUnsigned>( a );
+        }
+
         /**
          * @brief 값을 [minValue, maxValue] 범위로 자릅니다(clamp). 경계 값은 그대로 둡니다.
          * @details 하한을 먼저 본다. NaN 은 두 비교가 모두 거짓이라 그대로 나온다(NaN 을 0 으로 내리려면 `saturate`). @p minValue 가 @p maxValue 보다 크면

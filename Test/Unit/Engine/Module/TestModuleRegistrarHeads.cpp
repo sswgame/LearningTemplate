@@ -34,6 +34,18 @@ namespace
             const utf8*         getSubsystemName() const override { return kSubsystemName; }
         };
 
+        /** @brief 초기화가 지는 모듈 서브시스템입니다. */
+        class FailingSubsystem final : public Subsystem
+        {
+        public:
+            static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc;
+            static constexpr const utf8* kSubsystemName      = "ModuleRegistrarHeadsTestFailing";
+
+            SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Failed; }
+            void                shutdownSubsystem() override {}
+            const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        };
+
         /** @brief 붙이고 뗀 횟수를 세는 등록 줄입니다. */
         class CountingObjectRegistrar final : public ModuleObjectRegistrar
         {
@@ -93,7 +105,7 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, ReRegisterAfterUnregisterRemountsSubsyst
     heads._pSubsystem = &subsystemRegistrar;
     SW_REQUIRE_TRUE( engine::verifyModuleRegistrars( Util::kModuleName, heads ) );
 
-    engine::registerModuleTypes( Util::kModuleName, heads );
+    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 1, objectRegistrar._attachCount );
     SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
 
@@ -101,11 +113,38 @@ SW_TEST_CASE( ModuleRegistrarHeadsTest, ReRegisterAfterUnregisterRemountsSubsyst
     SW_EXPECT_EQUAL( 1, objectRegistrar._detachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 
-    engine::registerModuleTypes( Util::kModuleName, heads );
+    SW_REQUIRE_TRUE( engine::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 2, objectRegistrar._attachCount );
     SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
 
     engine::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
     SW_EXPECT_EQUAL( 2, objectRegistrar._detachCount );
+    SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
+}
+
+/**
+ * @brief [ModuleRegistrarHeadsTest] 엔진 범위 서브시스템이 서지 못하면 올리기가 false 이고, 먼저 선 프로세스 범위 서브시스템까지 걷어 반쯤 오른 모듈이 남지 않는다
+ * @details 음성 대조: 실패를 버리면 true 가 나오고 등록 줄이 붙으며 프로세스 범위의 서브시스템이 남는다.
+ */
+SW_TEST_CASE( ModuleRegistrarHeadsTest, FailedSubsystemMountRollsBackTheModule )
+{
+    using Util                                   = ModuleRegistrarHeadsTestUtil;
+    ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    SW_REQUIRE_TRUE( pHost != nullptr );
+    SW_REQUIRE_TRUE( engine::findSubsystem<SceneSubsystem>() != nullptr );
+
+    Util::HeadGuard                                                             guard;
+    Util::CountingObjectRegistrar                                               objectRegistrar;
+    ModuleSubsystemRegistration<Util::ProbeSubsystem, Util::ProbeSubsystem>     probeRegistrar{ ModuleSubsystemScope::Process };
+    ModuleSubsystemRegistration<Util::FailingSubsystem, Util::FailingSubsystem> failingRegistrar{ ModuleSubsystemScope::Engine }; // 사슬 머리 — 다음 칸이 위의 탐침이다
+
+    engine::ModuleRegistrarHeads heads;
+    heads._pObject    = &objectRegistrar;
+    heads._pSubsystem = &failingRegistrar;
+    SW_REQUIRE_TRUE( failingRegistrar.getNext() == &probeRegistrar );
+
+    SW_EXPECT_LOG( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed" );
+    SW_EXPECT_FALSE( engine::registerModuleTypes( Util::kModuleName, heads ) );
+    SW_EXPECT_EQUAL( 0, objectRegistrar._attachCount );
     SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
 }
