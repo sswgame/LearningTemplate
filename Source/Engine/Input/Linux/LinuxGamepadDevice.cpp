@@ -14,7 +14,7 @@ namespace sw
 {
     bool LinuxGamepadDevice::isGamepadButtonMap( const uint16* pButtonCode, uint32 buttonCount )
     {
-        // linux/input-event-codes.h 의 값이다. 판정을 Windows 에서도 테스트하려고 헤더 없이 둔다.
+        // linux/input-event-codes.h 의 값이다.
         constexpr uint16 kButtonJoystickFirst     = 0x120; // BTN_JOYSTICK(BTN_TRIGGER): 조이스틱 0x120..0x12f, 게임패드 0x130..0x13e
         constexpr uint16 kButtonDigitizerFirst    = 0x140; // BTN_DIGI(BTN_TOOL_PEN): 여기부터는 태블릿과 터치
         constexpr uint16 kButtonTriggerHappyFirst = 0x2c0; // BTN_TRIGGER_HAPPY1
@@ -132,6 +132,17 @@ namespace sw
         , _bHasForceFeedback{ SW_FALSE }
         , _reservedPad{ 0 }
     {
+    }
+
+    LinuxGamepadDevice::JoystickReadResult LinuxGamepadDevice::classifyJoystickRead( int64 bytesRead, int32 errorCode )
+    {
+        if ( bytesRead == static_cast<int64>( sizeof( js_event ) ) )
+            return JoystickReadResult::Event;
+        if ( bytesRead < 0 && errorCode == EINTR )
+            return JoystickReadResult::Interrupted;
+        if ( bytesRead < 0 && ( errorCode == EAGAIN || errorCode == EWOULDBLOCK ) )
+            return JoystickReadResult::Empty;
+        return JoystickReadResult::Disconnected;
     }
 
     LinuxGamepadDevice::~LinuxGamepadDevice()
@@ -275,19 +286,20 @@ namespace sw
         js_event joystickEvent{};
         for ( ;; )
         {
-            const ssize_t bytesRead = read( _fdJoystick, &joystickEvent, sizeof( joystickEvent ) );
-            if ( bytesRead != static_cast<ssize_t>( sizeof( joystickEvent ) ) )
+            const ssize_t            bytesRead = read( _fdJoystick, &joystickEvent, sizeof( joystickEvent ) );
+            const JoystickReadResult result    = classifyJoystickRead( static_cast<int64>( bytesRead ), errno );
+            if ( result == JoystickReadResult::Interrupted )
+                continue;
+            if ( result == JoystickReadResult::Empty )
+                break;
+            if ( result == JoystickReadResult::Disconnected )
             {
-                if ( bytesRead < 0 && errno != EAGAIN )
-                {
-                    // 장치가 뽑혔거나(ENODEV) 그 밖의 읽기 오류다. 연결 해제로 전환한다.
-                    closeForceFeedback();
-                    closeJoystick();
-                    _bConnected = SW_FALSE;
-                    _reconnectTimer.start( kReconnectInterval ); // 한 간격 뒤에 다시 열어 본다
-                    if ( _onConnectionChanged.isBound() )
-                        _onConnectionChanged( _deviceIndex, false );
-                }
+                closeForceFeedback();
+                closeJoystick();
+                _bConnected = SW_FALSE;
+                _reconnectTimer.start( kReconnectInterval ); // 한 간격 뒤에 다시 열어 본다
+                if ( _onConnectionChanged.isBound() )
+                    _onConnectionChanged( _deviceIndex, false );
                 break;
             }
 

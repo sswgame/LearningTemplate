@@ -74,10 +74,19 @@ namespace sw
         ValidationContext context( filePath.str() );
         bool              bCursorConflict = false;
         bool              bValid          = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context ); // 깨진 칸이 있는 바인딩은 넣지 않고 읽기를 실패로 돌린다
+        // 실패하면 이 읽기가 더한 것을 모두 되돌린다. 일부만 남으면 읽기가 실패했는데 키 몇 개만 바뀐 맵으로 논다.
+        struct ReadAction
+        {
+            hashed_string _name;
+            uint32        _previousCount;
+            bool          _bExisted;
+        };
+        vector<ReadAction> listRead;
         for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
         {
             const hashed_string actionName( actionNode.getAttributeText( "name" ) );
             const uint32        previousCount = map.getBindingCount( actionName );
+            listRead.push_back( ReadAction{ actionName, previousCount, map.findAction( actionName ) != nullptr } );
             InputMapXML::readAction( map, actionNode, hashed_string{}, context, bValid ); // `save` 가 바인딩마다 레이어를 적는다
             // 맵 읽기와 같은 검사 — 가상 커서가 마우스로 바꾸는 스틱 · 버튼을 다시 묶은 바인딩은 넣지 않고 읽기를 실패로 돌린다.
             bCursorConflict = map.removeVirtualCursorConflicts( filePath.str(), actionName, previousCount ) > 0 || bCursorConflict;
@@ -85,7 +94,25 @@ namespace sw
         if ( bValid == false )
             context.addError( "InputRemapSerializer.UserBindingsInvalidAttribute", "the user bindings have invalid attribute values (listed above)" );
         (void)context.report();
-        return bCursorConflict == false && bValid;
+        const bool bLoaded = bCursorConflict == false && bValid;
+        if ( bLoaded )
+            return true;
+
+        // 같은 액션이 두 번 나오면 뒤의 것이 앞의 것 위에 더했으므로 뒤에서부터 되돌린다.
+        for ( size_t readIndex = listRead.size(); readIndex > 0; --readIndex )
+        {
+            const ReadAction& read = listRead[readIndex - 1];
+            if ( read._bExisted == false )
+            {
+                (void)map.removeAction( read._name );
+                continue;
+            }
+            for ( uint32 bindIndex = map.getBindingCount( read._name ); bindIndex > read._previousCount; --bindIndex )
+            {
+                (void)map.removeBinding( read._name, bindIndex - 1 );
+            }
+        }
+        return false;
     }
 
     bool InputRemapSerializer::tryParseModifierNames( string_view text, uint8& outModifierMask )

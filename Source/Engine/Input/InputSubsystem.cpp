@@ -225,6 +225,7 @@ namespace sw
         _listDevice.clear();
         _pKeyboard = nullptr;
         _pMouse    = nullptr;
+        _pTouch    = nullptr;
         _pGamepad  = nullptr;
         _pInputMap = nullptr;
         _listUserMap.clear();

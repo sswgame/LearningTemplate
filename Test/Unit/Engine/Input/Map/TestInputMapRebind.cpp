@@ -1,9 +1,12 @@
 #include "pch.h"
 
+#include "Engine/Input/Devices/KeyboardDevice.h"
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -126,4 +129,76 @@ SW_TEST_CASE( InputMapRebindTest, SetBindingLayerNeedsAnExistingLayer )
     SW_EXPECT_TRUE( map.findBindingLayer( action, 0 ) == hashed_string( "Menu" ) );
     SW_EXPECT_TRUE( map.resetActionToDefault( action ) );
     SW_EXPECT_TRUE( map.findBindingLayer( action, 0 ) == hashed_string( "Menu" ) );
+}
+
+// 덮어쓰기는 상대 바인딩을 지운다. 슬롯만 비우면 `Unknown` 키가 저장되어 다음 읽기가 맵 전체를 거절한다.
+SW_TEST_CASE( InputMapRebindTest, OverrideRemovesTheConflictingBinding )
+{
+    InputMap map;
+    map.bind( hashed_string( "Jump" ), Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Fire" ), Key::B, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+
+    SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputSlot::fromKey( Key::B ), ConflictResolution::Override ) );
+
+    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 0, Key::B, 0 ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, map.getBindingCount( hashed_string( "Fire" ) ) );
+    SW_EXPECT_NULL( map.getDefaultBinding( hashed_string( "Fire" ), 0 ) );
+}
+
+// 보조 바인딩 더하기도 세 목록(현재 · 기본 · 상태)에 함께 넣는다. 기본 목록만 짧으면 인덱스로 찾는 기본값이 다른 바인딩을 가리킨다.
+SW_TEST_CASE( InputMapRebindTest, AddSecondaryKeepsTheListsAligned )
+{
+    InputMap map;
+    map.bind( hashed_string( "Jump" ), Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Fire" ), Key::B, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+
+    SW_REQUIRE_TRUE( map.rebindWithResolution( hashed_string( "Jump" ), InputSlot::fromKey( Key::B ), ConflictResolution::AddSecondary ) );
+
+    SW_REQUIRE_EQUAL( uint32{ 2 }, map.getBindingCount( hashed_string( "Jump" ) ) );
+    SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::B, 0 ) );
+    const ActionBinding* pDefault = map.getDefaultBinding( hashed_string( "Jump" ), 1 );
+    SW_REQUIRE_NOT_NULL( pDefault );
+    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputSlot::fromKey( Key::B ) );
+}
+
+// 트리거 바꾸기도 다른 속성 편집처럼 기본 목록에 쓴다. 쓰지 않으면 되돌리기가 트리거만 옛 값으로 돌린다.
+SW_TEST_CASE( InputMapRebindTest, SetBindingTriggerSurvivesResetToDefault )
+{
+    InputMap            map;
+    const hashed_string action( "Jump" );
+    map.bind( action, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+
+    SW_EXPECT_FALSE( map.setBindingTrigger( action, 0, ActionTrigger::Count ) );
+    SW_REQUIRE_TRUE( map.setBindingTrigger( action, 0, ActionTrigger::Released ) );
+    SW_EXPECT_TRUE( map.resetActionToDefault( action ) );
+    SW_EXPECT_TRUE( map.getBindingTrigger( action, 0 ) == ActionTrigger::Released );
+}
+
+// 콜백이 다른 액션을 지워도 갱신은 맵을 다 평가한 뒤 목록 순서로 부르므로 지운 액션의 콜백은 오지 않는다. 해시 맵을 훑으며 부르면 지운 칸을 밟았다.
+SW_TEST_CASE( InputMapRebindTest, CallbackRemovingAnotherActionSkipsIt )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    InputMap map;
+    map.setInputManager( &input );
+    map.bind( hashed_string( "First" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Second" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+
+    uint32             firstCount  = 0;
+    uint32             secondCount = 0;
+    const Subscription first       = map.bindActionCallback( hashed_string( "First" ), [&map, &firstCount]()
+    {
+        ++firstCount;
+        (void)map.removeAction( hashed_string( "Second" ) );
+    } );
+    const Subscription second      = map.bindActionCallback( hashed_string( "Second" ), [&secondCount]() { ++secondCount; } );
+
+    input.beginFrame( RealSeconds{ 1.0f / 60.0f } );
+    input.getKeyboard()->setKeyDown( Key::Z, true );
+    map.update( 1.0f / 60.0f );
+    input.endFrame();
+
+    SW_EXPECT_EQUAL( uint32{ 1 }, firstCount );
+    SW_EXPECT_EQUAL( uint32{ 0 }, secondCount );
+    input.shutdown();
 }

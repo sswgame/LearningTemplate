@@ -79,3 +79,15 @@ SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
     input.endFrame();
     input.shutdown();
 }
+
+/** @brief [Win32RawMouseTest] 다른 코드가 카운터를 두 번 내려 둔 상태에서도 보이기 한 번이 커서를 보이게 하고, 숨기기 한 번이 숨긴다 */
+SW_TEST_CASE( Win32RawMouseTest, CursorDisplayCrossesTheThresholdInOneCall )
+{
+    ShowCursor( FALSE );
+    ShowCursor( FALSE );
+    SW_EXPECT_TRUE( Win32CursorUtil::setDisplayed( true ) >= 0 );
+    ShowCursor( TRUE );
+    ShowCursor( TRUE );
+    SW_EXPECT_TRUE( Win32CursorUtil::setDisplayed( false ) < 0 );
+    Win32CursorUtil::setDisplayed( true ); // 다음 테스트가 보이는 커서에서 시작한다
+}

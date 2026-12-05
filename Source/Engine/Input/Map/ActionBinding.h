@@ -124,8 +124,8 @@ namespace sw
     enum class ConflictResolution : uint8
     {
         Swap = 0,    ///< 기존 액션과 새 액션의 키를 서로 맞바꾼다.
-        Override,    ///< 기존 액션에서 해당 키를 제거하고 새 액션에만 할당한다.
-        AddSecondary ///< 기존 액션은 그대로 두고 새 액션을 보조 바인딩 슬롯에 추가한다.
+        Override,    ///< 기존 액션에서 그 키를 쓰는 바인딩을 통째로 지우고 새 액션에만 할당한다(슬롯만 비우면 저장할 수 없는 `Unknown` 이 남는다).
+        AddSecondary ///< 기존 액션은 그대로 두고 새 액션에 바인딩을 하나 더한다(기본 목록에도 들어가 되돌리기가 지우지 않는다).
     };
 
     ENUM( Invalid = Count )

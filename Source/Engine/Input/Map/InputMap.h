@@ -779,7 +779,14 @@ namespace sw
          */
         ActionBinding beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer );
         /** @brief 바인딩을 액션의 세 목록(현재, 기본값, 상태)에 함께 넣습니다. 그래서 세 목록의 인덱스가 항상 같습니다. */
-        void               commitBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding );
+        void commitBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding );
+        /**
+         * @brief 바인딩 하나의 속성을 @p edit 로 고칩니다. 현재 · 기본 두 목록에 같이 쓰고, 상태를 다시 맞추고, 리비전을 올립니다.
+         * @details 편집기의 속성 편집(`setBinding*`)은 맵 정의를 고치는 일이라 기본 목록도 바뀌어야 한다. 하나라도 빠지면 `resetActionToDefault` 가 그 속성을 되돌린다.
+         * @return 액션이나 바인딩이 없으면 false 입니다.
+         */
+        template <class TEdit>
+        bool               editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit );
         LayerDef*          findLayer( const hashed_string& name );
         const LayerDef*    findLayer( const hashed_string& name ) const;
         ActionEntry*       findAction( const hashed_string& action );
@@ -817,6 +824,14 @@ namespace sw
             hashed_string _name{};
             uint64        _id{ 0 };
             bool          _bBlockLower{ false };
+        };
+
+        /** @brief `update` 가 평가를 마친 뒤 콜백을 부를 액션 하나입니다. 콜백이 액션을 지우면 세대가 바뀌어 건너뛴다. */
+        struct PendingDispatch
+        {
+            uint32 _index{ 0 };      ///< `_listActionEntry` 인덱스
+            uint32 _generation{ 0 }; ///< 평가할 때의 `ActionEntry::_generation`
+            bool   _bPreviousDown{ false };
         };
 
         /** @brief 스택 밖에서 켜 둔 요청 하나입니다(`enableLayer`). */
@@ -868,6 +883,7 @@ namespace sw
         uint8                      _bReadsToolKeyboard         : 1; /**< 도구 포커스 동안에도 키를 읽습니다(에디터 맵). */
         uint8                      _bReadsToolShortcut         : 1; /**< 도구 포커스 동안에도 Ctrl · Alt 단축키는 읽습니다(셸 디버그 키 맵). */
         [[maybe_unused]] uint8     _reservedFlags              : 4;
-        SubscriptionList<>         _layerSubscriptions; ///< 칸 · 켜기 요청의 구독입니다
+        SubscriptionList<>         _layerSubscriptions;  ///< 칸 · 켜기 요청의 구독입니다
+        vector<PendingDispatch>    _listPendingDispatch; ///< `update` 만 쓰는 자리. 프레임마다 할당하지 않으려고 용량을 남겨 둔다
     };
 } // namespace sw
