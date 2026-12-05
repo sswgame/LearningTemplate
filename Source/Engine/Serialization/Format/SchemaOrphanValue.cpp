@@ -10,6 +10,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -623,10 +624,21 @@ namespace sw
 
     SchemaOrphanValue SchemaOrphanValue::makeUnreadableText( const PropertyInfo& prop, string text )
     {
+        // 비밀 형식의 글 처리기는 읽기가 늘 실패해 원문이 여기로 온다. orphan 글은 오류 로그(`Serialization.OrphanValue`)와 다시 쓰기로 나가므로 비밀 칸은 값을 싣지 않는다.
+        const auto isSecretType = []( const hashed_string& typeName )
+        { return typeName == SecretText::StaticType()->_name || typeName == SecretBytes::StaticType()->_name || typeName == Secret32::StaticType()->_name; };
         SchemaOrphanValue orphan;
         orphan._name     = prop._name;
         orphan._nameHash = prop.getNameHash();
-        orphan._text     = std::move( text );
+        if ( isSecretType( prop._typeName ) || isSecretType( prop._elementTypeName ) || isSecretType( prop._keyTypeName ) )
+        {
+            StringUtil::wipeSecret( text );
+            orphan._text = kSecretRedactedText;
+        }
+        else
+        {
+            orphan._text = std::move( text );
+        }
         return orphan;
     }
 

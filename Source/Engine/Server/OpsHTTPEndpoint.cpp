@@ -166,7 +166,12 @@ namespace sw
         else
             answer( request, pMetricRegistry, pHealthRegistry, now, bearerToken, response );
         vector<uint8> bytes;
-        HTTPServerResponse::write( response, bytes );
+        if ( HTTPServerResponse::write( response, bytes ) == false )
+        {
+            response             = HTTPServerResponse{};
+            response._statusCode = HTTPConstant::kStatusServerError;
+            (void)HTTPServerResponse::write( response, bytes ); // 사용자 머리가 없어 늘 쓴다
+        }
         outResponse.assign( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
         return response._statusCode;
     }

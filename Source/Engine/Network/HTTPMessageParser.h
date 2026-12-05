@@ -55,6 +55,12 @@ namespace sw
         HTTPHeader& operator=( HTTPHeader&& other ) noexcept;
         ~HTTPHeader();
 
+        /**
+         * @brief 머리 줄로 쓸 수 있으면 true 입니다: 이름은 RFC 9110 token, 값에 CR · LF · NUL 이 없다.
+         * @details 칸이 열려 있고 같은 형식이 폼 쌍으로도 쓰이므로(폼 값은 퍼센트 인코딩돼 줄바꿈이 들어가도 된다) 만들 때가 아니라 머리로 쓰는 두 `write` 가 본다.
+         *          토큰 · 영수증처럼 바깥에서 온 값이 실리는 자리라, 걸러 내지 않으면 다른 머리나 두 번째 요청이 끼어든다.
+         */
+        [[nodiscard]] bool isWritable() const;
         /** @brief `Authorization: Bearer <token>` 머리입니다. 값을 머리 글에 바로 써 스택 사본을 두지 않는다. */
         static HTTPHeader makeBearerAuthorization( string_view token );
         /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가리지 않습니다(RFC 9110 5.1). */
@@ -179,12 +185,13 @@ namespace sw
     /** @brief 서버가 돌려줄 응답입니다. */
     struct SW_API HTTPServerResponse
     {
-        vector<HTTPHeader> _listHeader{}; ///< `Content-Length` · `Connection` 은 서버가 붙인다
+        vector<HTTPHeader> _listHeader{}; ///< `Content-Length` · `Connection` · `Transfer-Encoding` 은 서버가 붙인다(목록의 같은 이름은 쓰지 않는다)
         vector<uint8>      _bodyBytes{};
         int32              _statusCode{ HTTPConstant::kStatusOk };
         uint8              _bChunked{ SW_FALSE }; ///< 본문을 chunked 로 보낸다(받는 쪽 chunked 해석을 테스트할 때 쓴다)
 
-        static void write( const HTTPServerResponse& response, vector<uint8>& outBytes );
+        /** @brief 상태 줄 · 머리 · 본문을 씁니다. 쓸 수 없는 머리(`HTTPHeader::isWritable`)가 있으면 아무것도 쓰지 않고 false 입니다. */
+        [[nodiscard]] static bool write( const HTTPServerResponse& response, vector<uint8>& outBytes );
     };
 } // namespace sw
 
@@ -199,8 +206,11 @@ namespace sw
         Duration           _timeout{ HTTPConstant::kDefaultTimeout };
         HTTPMethod         _method{ HTTPMethod::Get };
 
-        /** @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다. */
-        static void write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
+        /**
+         * @brief 요청 줄 · 머리 · 본문을 씁니다. 머리와 본문에 키 · 토큰이 실리므로 늘릴 때마다 옛 블록을 지우는 버퍼에 쓴다.
+         * @return 주소(`HTTPAddress::isWritable`)나 머리(`HTTPHeader::isWritable`)가 줄 주입 꼴이면 아무것도 쓰지 않고 false 입니다.
+         */
+        [[nodiscard]] static bool write( const HTTPClientRequest& request, const HTTPAddress& url, SecretBuffer& outBytes );
     };
 } // namespace sw
 

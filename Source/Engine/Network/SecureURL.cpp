@@ -2,6 +2,7 @@
 
 #include "Engine/Network/SecureURL.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -14,6 +15,8 @@ namespace sw
     {
         struct SecureURLInternal
         {
+            static constexpr uint8 kDeleteByte = 0x7F; ///< ASCII DEL — 공백 아래와 함께 요청 줄에 쓸 수 없는 제어 문자다
+
             /** @brief 10 진 포트 글(1~65535)을 읽습니다. 부호 · 공백 · 범위 밖은 false 입니다. */
             [[nodiscard]] static bool parsePort( string_view text, uint16& outPort )
             {
@@ -84,7 +87,23 @@ namespace sw
             if ( outAddress._target.front() == '?' )
                 outAddress._target.insert( outAddress._target.begin(), '/' );
         }
-        return true;
+        return outAddress.isWritable();
+    }
+
+    bool HTTPAddress::isWritable() const
+    {
+        for ( const utf8 ch : _target )
+        {
+            const uint8 byte = static_cast<uint8>( ch );
+            if ( byte <= static_cast<uint8>( ' ' ) || byte == SecureURLInternal::kDeleteByte )
+                return false;
+        }
+        for ( const utf8 ch : _host )
+        {
+            if ( CharUtil::isAlphaNumeric( ch ) == false && CharUtil::isAnyOf( ch, "-._:" ) == false )
+                return false;
+        }
+        return _host.empty() == false;
     }
 
     string HTTPAddress::makeAuthority() const

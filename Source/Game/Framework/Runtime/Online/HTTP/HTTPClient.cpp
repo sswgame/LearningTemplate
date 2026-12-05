@@ -109,10 +109,14 @@ namespace sw
             pTLSContext = contextIt->second;
         }
         unique_ptr<Call> call = make_unique<Call>();
-        call->_requestID      = requestID;
-        call->_deadline       = _clock.nowMilliseconds() + ( request._timeout > Duration::zero() ? request._timeout : HTTPConstant::kDefaultTimeout );
+        if ( HTTPClientRequest::write( request, url, call->_requestBytes ) == false )
+        {
+            failImmediately( requestID, "a header or the request target has a line break or control byte - not sent" );
+            return requestID;
+        }
+        call->_requestID = requestID;
+        call->_deadline  = _clock.nowMilliseconds() + ( request._timeout > Duration::zero() ? request._timeout : HTTPConstant::kDefaultTimeout );
         call->_parser.reset( HTTPMessageKind::Response, _settings->_maxResponseBodyBytes );
-        HTTPClientRequest::write( request, url, call->_requestBytes );
         call->_pTLSContext = pTLSContext;
         if ( NetAddress::parse( url._host, url._port, call->_address ) )
         {
