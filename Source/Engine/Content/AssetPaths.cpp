@@ -608,6 +608,9 @@ namespace sw
         string rest;
         if ( assetID == kScratchDomain || PathText::tryMakePathUnderRoot( kScratchDomain, assetID, rest ) )
             return getScratchFolderPath().join( rest );
+        // 원본 도메인은 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것만 여기서 푼다.
+        if ( assetID == kImportSourceDomain || PathText::tryMakePathUnderRoot( kImportSourceDomain, assetID, rest ) )
+            return contentRoot.getParent().join( constant::path::kContentRawFolder ).join( rest );
         return contentRoot.join( assetID );
     }
 

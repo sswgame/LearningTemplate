@@ -26,6 +26,14 @@ namespace sw
     {
         struct AssetDatabaseInternal
         {
+            /** @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다. */
+            static string_view findUnderDomain( string_view assetID, string_view domain )
+            {
+                const bool bUnder = assetID.size() > domain.size() + 1 && ( assetID[domain.size()] == '/' || assetID[domain.size()] == '\\' ) &&
+                                    StringUtil::startsWith( assetID, domain, TextCase::IgnoreCase );
+                return bUnder ? assetID.substr( domain.size() + 1 ) : string_view{};
+            }
+
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
             static string_view toSourceID( string_view sidecarID ) { return sidecarID.substr( 0, sidecarID.size() - AssetMeta::kExtension.size() ); }
 
@@ -129,26 +137,36 @@ namespace sw
     string AssetIdentityRules::makeImportSourceID( string_view contentID )
     {
         const string id = AssetPaths::normalizeAssetID( contentID );
-        return id.empty() ? string{} : AssetPaths::makeAssetID( AssetPaths::kImportSourceDomain, id );
+        if ( id.empty() )
+            return {};
+        // 작업 도메인 사본은 원본 도메인을 그 안에 둔다(`scratch/<x>` ↔ `scratch/raw/<x>`). 시나리오가 원본과 결과를 한 실행 뿌리 아래에 함께 복사한다.
+        const string_view scratchRest = AssetDatabaseInternal::findUnderDomain( id, AssetPaths::kScratchDomain );
+        if ( scratchRest.empty() == false )
+            return AssetPaths::makeAssetID( AssetPaths::kScratchDomain, AssetPaths::makeAssetID( AssetPaths::kImportSourceDomain, scratchRest ) );
+        return AssetPaths::makeAssetID( AssetPaths::kImportSourceDomain, id );
     }
 
-    string_view AssetIdentityRules::findImportSourceContentID( string_view sourceID )
+    string AssetIdentityRules::findImportSourceContentID( string_view sourceID )
     {
-        const string_view domain{ AssetPaths::kImportSourceDomain };
-        const bool        bUnder = sourceID.size() > domain.size() + 1 && ( sourceID[domain.size()] == '/' || sourceID[domain.size()] == '\\' ) &&
-                            StringUtil::startsWith( sourceID, domain, TextCase::IgnoreCase );
-        return bUnder ? sourceID.substr( domain.size() + 1 ) : string_view{};
+        const string_view scratchRest = AssetDatabaseInternal::findUnderDomain( sourceID, AssetPaths::kScratchDomain );
+        if ( scratchRest.empty() )
+            return string( AssetDatabaseInternal::findUnderDomain( sourceID, AssetPaths::kImportSourceDomain ) );
+        const string_view contentRest = AssetDatabaseInternal::findUnderDomain( scratchRest, AssetPaths::kImportSourceDomain );
+        if ( contentRest.empty() )
+            return {};
+        StringBuilder<constant::buffer::kMax512> idBuilder;
+        idBuilder.appendFormat( "%#/%#", sourceID.substr( 0, sourceID.size() - scratchRest.size() - 1 ), contentRest );
+        return string( idBuilder.view() );
     }
 
     AbsolutePath AssetIdentityRules::makeImportSourceRoot( const AbsolutePath& contentRoot )
     {
-        return contentRoot.getParent().join( constant::path::kContentRawFolder );
+        return AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain );
     }
 
     AbsolutePath AssetIdentityRules::makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID )
     {
-        const string_view contentID = findImportSourceContentID( sourceID );
-        return contentID.empty() ? contentRoot.join( sourceID ) : makeImportSourceRoot( contentRoot ).join( contentID );
+        return AssetPaths::joinContentPath( contentRoot, sourceID );
     }
 
     bool AssetIdentityRules::isImportSource( string_view sourceFolder, string_view path ) const
@@ -270,13 +288,13 @@ namespace sw
     {
         const string                lowered     = PathText::normalizePath( sourceID ).str();
         const string                loweredName = StringUtil::toLower( string( outputName ).c_str() );
-        const string_view           contentID   = findImportSourceContentID( lowered );
+        const string                contentID   = findImportSourceContentID( lowered );
         vector<AssetImportedSource> listSource;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
             // 원본 도메인 줄은 `raw/` 를 뗀 자리가, 팩 포함 줄은 원본 id 그대로가 산출물 자리의 앞머리를 준다.
             const bool        bSourceDomain = imported._packedSourceFolder.empty();
-            const string_view body          = bSourceDomain ? contentID : string_view{ lowered };
+            const string_view body          = bSourceDomain ? string_view{ contentID } : string_view{ lowered };
             if ( body.empty() || ( bSourceDomain == false && contentID.empty() == false ) )
                 continue;
             StringBuilder<constant::buffer::kMax256> markerBuilder;

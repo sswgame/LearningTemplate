@@ -393,7 +393,7 @@ namespace sw::editor
                 {
                 }
 
-                string_view  getRawFolderName() const override { return OutfitAtlasDef::kRawFolder; }
+                string_view  getSourceFolderName() const override { return OutfitAtlasDef::kImportFolder; }
                 string_view  getDigestHeader() const override { return "SWOUTFITATLASIMPORT 0"; }
                 string_view  getImportedLabel() const override { return "아틀라스 메시"; }
                 uint64       findCodeDigest() const override { return CookCodeDigest::find( "OutfitAtlasImport" ); }
@@ -497,12 +497,12 @@ namespace sw::editor
         if ( StringUtil::endsWith( defFile.str(), kExtension ) == false )
             return {};
         // 접미사가 두 마디(`.outfitatlas.xml`)라 한 마디를 먼저 뗀다 — 경로 바꾸기는 마지막 마디만 바꾼다.
-        return AssetImportDigestUtil::makeImportedPath( defFile.removeExtension(), kRawFolder, kImportedFolder, MeshAssetFormat::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( defFile.removeExtension(), kImportFolder, kImportFolder, MeshAssetFormat::kExtension );
     }
 
     bool OutfitAtlasDef::isRawDefPath( string_view path )
     {
-        return StringUtil::endsWith( path, kExtension, TextCase::IgnoreCase ) && AssetImportDigestUtil::isUnderRawFolder( path, kRawFolder );
+        return StringUtil::endsWith( path, kExtension, TextCase::IgnoreCase ) && AssetImportDigestUtil::isUnderSourceFolder( path, kImportFolder );
     }
 
     AbsolutePath OutfitAtlasDef::makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName )

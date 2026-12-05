@@ -55,7 +55,7 @@ namespace sw::editor
             /** @brief 스프라이트 시트로 쓰는 이미지 규칙들입니다 — 텍스처가 먼저 가져가고(`Fallback`), 스프라이트 클립 패널이 시트로 열 때만 이 종류로 본다. 텍스처의 원본(HDR 빼고)과 임포트한 텍스처다. */
             static EditorAssetMatchRule makeSheetSourceRule()
             {
-                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( TextureImporter::kRawFolder, EditorAssetMatchPriority::Fallback );
+                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( TextureImporter::kImportFolder, EditorAssetMatchPriority::Fallback );
                 rule._pfnAcceptPath       = &isSheetSource;
                 return rule;
             }
@@ -69,7 +69,7 @@ namespace sw::editor
             /** @brief 높이장 원본 규칙입니다. 같은 `.png` 라도 텍스처 원본이 아니고 임포트하는 것이 리로드다. `heightfields_raw/` 아래에서 임포트 결과 경로가 나오는 원본만 높이장이다(`HeightfieldImporter::isRawHeightfieldPath`). */
             static EditorAssetMatchRule makeRawHeightfieldRule()
             {
-                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( HeightfieldImporter::kRawFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &HeightfieldImporter::importChangedSources } );
+                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( HeightfieldImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &HeightfieldImporter::importChangedSources } );
                 rule._pfnAcceptPath       = &HeightfieldImporter::isRawHeightfieldPath;
                 return rule;
             }

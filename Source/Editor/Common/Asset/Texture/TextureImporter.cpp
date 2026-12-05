@@ -611,12 +611,10 @@ namespace sw::editor
 
         /**
          * @struct TextureImporterInternal
-         * @brief 원본(`textures_raw/`)과 임포트된 DDS(`textures/`)를 연결하는 이름과 버전입니다. 스탬프 절차는 `AssetImportDigestUtil` 이 합니다.
+         * @brief 원본(`Content_Raw/…/textures/`)과 임포트된 DDS(`Content/…/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportDigestUtil` 이 합니다.
          */
         struct TextureImporterInternal
         {
-            /** @brief 원본 폴더 옆에 임포트된 DDS 를 두는 폴더 이름입니다. 런타임은 여기의 DDS 만 읽습니다. */
-            static constexpr string_view kImportedTextureFolder = "textures";
             /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
             static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 0";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
@@ -625,7 +623,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 0;
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
-            static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kRawFolder, path ); }
+            static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kImportFolder, path ); }
         };
 
         /**
@@ -642,7 +640,7 @@ namespace sw::editor
             {
             }
 
-            string_view  getRawFolderName() const override { return TextureImporter::kRawFolder; }
+            string_view  getSourceFolderName() const override { return TextureImporter::kImportFolder; }
             string_view  getDigestHeader() const override { return TextureImporterInternal::kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "DDS"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
@@ -1009,10 +1007,10 @@ namespace sw::editor
             item._bRan                 = true;
             if ( PathText::hasExtension( item._relativePath, TextureImporter::kImportedExtension ) )
                 continue; // 원본이 아니다 — 캐시가 다시 읽는다
-            item._bHandled                = true;
-            const AbsolutePath sourcePath = batch._assetPaths.getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 워커다 — 잡을 올린 에디터 스레드가 넘긴 경로 상태를 쓴다. 작업 도메인 사본은 실행 뿌리 아래다
-            if ( makeImportedTexturePath( sourcePath ).empty() )
-                SW_LOG_WARNING_ID( "TextureImporter.SourceImagesMustUnder", "Source images must be under `%#` to be imported: %#", TextureImporter::kRawFolder, item._relativePath );
+            item._bHandled = true;
+            // 원본 id(`raw/…` · 작업 도메인 사본 `scratch/raw/…`)만으로 정한다 — 디스크 자리는 일괄 임포트가 `AssetPaths::joinContentPath` 로 푼다.
+            if ( makeImportedTexturePath( string_view{ item._relativePath } ).empty() )
+                SW_LOG_WARNING_ID( "TextureImporter.SourceImagesMustUnder", "Source images must be under `%#` to be imported: %#", TextureImporter::kImportFolder, item._relativePath );
             else
                 listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
         }
@@ -1069,14 +1067,12 @@ namespace sw::editor
 
     string TextureImporter::makeImportedTexturePath( string_view rawTexturePath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kRawFolder, TextureImporterInternal::kImportedTextureFolder,
-                                                        TextureImporter::kImportedExtension );
+        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
     AbsolutePath TextureImporter::makeImportedTexturePath( const AbsolutePath& rawTexturePath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kRawFolder, TextureImporterInternal::kImportedTextureFolder,
-                                                        TextureImporter::kImportedExtension );
+        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
     uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )

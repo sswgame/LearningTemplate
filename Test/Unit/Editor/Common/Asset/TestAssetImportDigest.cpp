@@ -38,7 +38,7 @@ namespace
         {
         }
 
-        string_view  getRawFolderName() const override { return "things_raw"; }
+        string_view  getSourceFolderName() const override { return "things_raw"; }
         string_view  getDigestHeader() const override { return "fake-things 1"; }
         string_view  getImportedLabel() const override { return "thing"; }
         bool         isSourceFile( string_view path ) const override { return PathText::hasAnyExtension( path, { ".src", ".alt" } ); }
@@ -158,7 +158,7 @@ namespace
     class TextureFolderImporter final : public FakeThingImporter
     {
     public:
-        string_view  getRawFolderName() const override { return "textures_raw"; }
+        string_view  getSourceFolderName() const override { return "textures_raw"; }
         bool         isSourceFile( string_view path ) const override { return PathText::hasExtension( path, ".png" ); }
         AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( sourcePath, "textures_raw", "textures", ".dds" ); }
     };

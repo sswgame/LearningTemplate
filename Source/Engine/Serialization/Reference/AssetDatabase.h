@@ -169,10 +169,16 @@ namespace sw
         // 산출물 ↔ 원본 자리 — 원본 도메인(`AssetPaths::kImportSourceDomain`)은 산출물과 같은 상대 경로라 계산은 도메인 앞머리를 붙이고 떼는 것이다.
         // 임포터 · 에디터 · 쿠커 · 참조 검사가 이 함수들만 쓴다(원본 폴더 이름을 글로 찾지 않는다). 파이썬 거울은 `Scripts/assets/asset_guid.py`.
         // ------------------------------------------------------------------------------
-        /** @brief 콘텐츠 id @p contentID(`engine/textures/a.png` · 폴더 `engine/textures`)의 원본 id(`raw/engine/textures/a.png`)입니다. 맞출 수 없는 id(빈 글 · `..`)면 빈 글입니다. */
+        /**
+         * @brief 콘텐츠 id @p contentID(`engine/textures/a.png` · 폴더 `engine/textures`)의 원본 id(`raw/engine/textures/a.png`)입니다. 맞출 수 없는 id(빈 글 · `..`)면 빈 글입니다.
+         * @details 작업 도메인 사본은 그 안에 원본 도메인을 둔다(`scratch/<x>` → `scratch/raw/<x>`, 디스크 자리는 `AssetPaths::joinContentPath`).
+         */
         [[nodiscard]] static string makeImportSourceID( string_view contentID );
-        /** @brief 원본 id @p sourceID(`raw/engine/textures/a.png`, 대소문자 무시)의 콘텐츠 쪽 같은 자리(`engine/textures/a.png`)입니다. 원본 도메인 아래가 아니면 빈 글입니다. */
-        [[nodiscard]] static string_view findImportSourceContentID( string_view sourceID );
+        /**
+         * @brief 원본 id @p sourceID(`raw/engine/textures/a.png` · `scratch/raw/<x>`, 도메인 이름은 대소문자 무시)의 콘텐츠 쪽 같은 자리(`engine/textures/a.png` · `scratch/<x>`)입니다.
+         *        원본 도메인 아래가 아니면 빈 글입니다. 작업 도메인 쪽은 가운데 구간을 빼므로 새 글로 돌려준다.
+         */
+        [[nodiscard]] static string findImportSourceContentID( string_view sourceID );
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot(`<프로젝트>/Content`)의 원본 뿌리(`<프로젝트>/Content_Raw` — 이웃 폴더)입니다.
          * @details 프로세스의 뿌리는 `ProcessRoots::_contentRaw` 이고 이 규칙과 같다. 테스트 · 도구처럼 뿌리를 받아 일하는 쪽(`AssetDatabase::scan` · `readIdentity`)이 쓴다.

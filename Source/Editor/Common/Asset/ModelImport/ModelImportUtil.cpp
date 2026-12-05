@@ -23,7 +23,7 @@ namespace sw::editor
 {
     bool ModelImportUtil::isSourceModel( string_view path )
     {
-        return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kRawFolder, path );
+        return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
     void* ModelImportUtil::allocate( void* pUser, cgltf_size size )
@@ -74,7 +74,7 @@ namespace sw::editor
             return hash; // 깨진 원본은 임포트가 오류로 알린다
         }
         StringBuilder<constant::buffer::kMax64> rawMarker;
-        rawMarker.appendFormat( "/%#/", TextureImporter::kRawFolder );
+        rawMarker.appendFormat( "/%#/", TextureImporter::kImportFolder );
         Hasher     hasher{ hash };
         const auto mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
         {

@@ -155,11 +155,13 @@ namespace sw
         expected<void> valid = ValidationContext::validateToExpected( folder, {} );
         if ( valid.has_value() == false )
             return valid;
-        const AssetPaths&  assetPaths = engine::getSubsystem<AssetPaths>();
-        const AbsolutePath sourceDir  = assetPaths.getRootFolderPath().join( folder._sourceID );
-        const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
+        const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+        // 붙인 도메인(원본 `raw/…` 은 `Content_Raw/`)도 같은 길로 푼다. 사본은 읽기만 하니 디스크 경로 글을 다시 올린다.
+        const optional<DiskPath> sourceDisk = assetPaths.toDiskPath( folder._sourceID );
+        const AbsolutePath       sourceDir  = sourceDisk.has_value() ? FileUtil::toDiskPath( sourceDisk->str() ) : AbsolutePath{};
+        const AbsolutePath       scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
         if ( FileUtil::isFolder( sourceDir ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a folder under Content/", folder._sourceID } );
+            return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a content folder (Content/ or the raw domain Content_Raw/)", folder._sourceID } );
         if ( scratchDir.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.

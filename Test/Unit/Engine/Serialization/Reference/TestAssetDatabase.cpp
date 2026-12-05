@@ -602,10 +602,15 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_EQUAL( string( "raw/engine/textures/ui/a.png" ), AssetIdentityRules::makeImportSourceID( "Engine/Textures/UI/a.png" ) );
     SW_EXPECT_EQUAL( string( "raw/game/x/models" ), AssetIdentityRules::makeImportSourceID( "game/x/models" ) ); // 폴더
     SW_EXPECT_TRUE( AssetIdentityRules::makeImportSourceID( "../outside.png" ).empty() );
-    SW_EXPECT_EQUAL( string_view{ "engine/textures/a.png" }, AssetIdentityRules::findImportSourceContentID( "RAW/engine/textures/a.png" ) );
+    SW_EXPECT_EQUAL( string( "engine/textures/a.png" ), AssetIdentityRules::findImportSourceContentID( "RAW/engine/textures/a.png" ) );
     SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "raw" ).empty() );
     SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "rawish/a.png" ).empty() );
     SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "engine/raw/a.png" ).empty() );
+    // 작업 도메인 사본은 그 안에 원본 도메인을 둔다(시나리오의 `<Scratch>` 원본 사본).
+    SW_EXPECT_EQUAL( string( "scratch/raw/importsettings/textures/a.png" ), AssetIdentityRules::makeImportSourceID( "scratch/importsettings/textures/a.png" ) );
+    SW_EXPECT_EQUAL( string( "scratch/importsettings/textures/a.png" ), AssetIdentityRules::findImportSourceContentID( "scratch/raw/importsettings/textures/a.png" ) );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "scratch/importsettings/textures/a.png" ).empty() );
+    SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "raw/scratch" ).empty() == false ); // 원본 도메인 안의 `scratch` 폴더는 그냥 폴더다
 
     // 도메인 뿌리 바로 아래의 산출물 폴더
     vector<AssetImportedSource> listSource;

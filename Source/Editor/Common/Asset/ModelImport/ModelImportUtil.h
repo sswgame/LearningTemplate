@@ -23,9 +23,6 @@ namespace sw::editor
      */
     struct ModelImportUtil
     {
-        /** @brief 원본 폴더 옆에 임포트된 `.mesh` 를 두는 폴더 이름입니다. */
-        static constexpr string_view kImportedModelFolder = "models";
-
         /** @brief 스탬프 파일의 머리 줄입니다. */
         static constexpr string_view kImportDigestHeader = "SWMODELIMPORT 0";
 
