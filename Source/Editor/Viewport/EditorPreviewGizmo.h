@@ -8,7 +8,7 @@
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
-#include "Engine/Input/SelectionMode.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {

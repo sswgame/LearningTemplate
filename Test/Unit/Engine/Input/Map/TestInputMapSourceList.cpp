@@ -8,7 +8,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Input/Map/CommonInputActions.h"
+#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
 

@@ -9,7 +9,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Input/Virtual/IVirtualInputSource.h"
 
 namespace sw
 {

@@ -1,11 +1,13 @@
 /**
  * @file RawInputEvent.h
- * @brief OS 창 스레드와 백그라운드 입력 폴러에서 생기는 정밀 원시 입력 이벤트 패킷입니다.
+ * @brief OS 창 스레드와 백그라운드 입력 폴러에서 생기는 정밀 원시 입력 이벤트 패킷, 그 이벤트를 내는 가상 입력 원천의 계약, 수정 키로 고르는 선택 모드입니다.
+ * @details 수정 키 상수와 선택 모드는 에디터 View 도 include 하는 값이다(`InputSubsystem.h` 는 View 가 못 본다).
  */
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -342,5 +344,70 @@ namespace sw
                 Memory::copy( outEvent._payload._textData._arrUTF8, text.data(), length );
             outEvent._payload._textData._arrUTF8[length] = '\0';
         }
+    };
+} // namespace sw
+
+// 고르기 한 번이 앞 선택과 어떻게 합쳐지는지(선택 모드)와 수정 키 → 모드 변환입니다.
+// 에디터(씬 뷰 · 계층 · 미리보기 창 · 시퀀서 키 · Output Log 행)와 게임 키트(RTS 유닛 고르기)가 이 열거 하나로 고른다(언리얼 뷰포트 · 아웃라이너의 선택 연산, 유니티 `Selection` + `EventModifiers`).
+namespace sw
+{
+    /** @brief 선택 모드입니다. 순서가 없는 선택(씬 오브젝트 · 애셋 집합 · 유닛)에는 범위가 없어 `Extend` · `ExtendAdd` 가 `Add` 와 같다. */
+    enum class SelectionMode : uint8
+    {
+        Replace = 0, ///< 기존 선택을 지우고 새로 선택
+        Add,         ///< 기존 선택에 추가
+        Remove,      ///< 기존 선택에서 제거
+        Toggle,      ///< 이미 선택되어 있으면 제거, 아니면 추가
+        Extend,      ///< 목록에서 기준 항목부터 이 항목까지로 바꾼다(Shift)
+        ExtendAdd,   ///< 목록에서 기준 항목부터 이 항목까지를 기존 선택에 더한다(Ctrl+Shift, 윈도 탐색기와 같다)
+    };
+
+    /** @brief `SelectionMode` 의 변환입니다. */
+    struct SelectionModeInfo
+    {
+        /** @brief 누를 때의 수정 키(@p modifierMask, `ModifierKey` 비트)로 모드를 고릅니다. Ctrl 은 넣고 빼기, Shift 는 범위, 둘 다면 범위를 더한다. */
+        [[nodiscard]] static constexpr SelectionMode fromModifiers( uint8 modifierMask )
+        {
+            const bool bCtrl  = ( modifierMask & ModifierKey::Ctrl ) != 0;
+            const bool bShift = ( modifierMask & ModifierKey::Shift ) != 0;
+            if ( bShift )
+                return bCtrl ? SelectionMode::ExtendAdd : SelectionMode::Extend;
+            return bCtrl ? SelectionMode::Toggle : SelectionMode::Replace;
+        }
+        /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
+        [[nodiscard]] static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */
+    enum class VirtualInputMode : uint8
+    {
+        Exclusive = 0, ///< OS 키, 마우스, 패드 이벤트와 패드 폴링, 창 포커스 이벤트, 커서 가두기를 무시합니다(테스트와 시나리오 기본).
+        Mixed,         ///< OS 입력과 함께 적용합니다(사람이 보는 데모, 실제 OS 창 상태를 보는 시나리오). 결정적이지 않습니다.
+    };
+
+    /**
+     * @class IVirtualInputSource
+     * @brief 가상 입력 원천의 계약입니다. 시나리오 · 입력 리플레이 · 테스트가 구현하고, `InputSubsystem::attachVirtualInput` 이 붙입니다.
+     *        맨 위에 붙은 동안 `beginFrame` 이 프레임마다 한 번 `emitFrame` 을 부릅니다(게임 스레드).
+     * @details 프레임 번호는 붙인 뒤 `beginFrame` 횟수(0 부터)다. 벽시계와 무관하므로 같은 원천은 같은 프레임에 같은 이벤트를 낸다.
+     *          낸 이벤트는 그 프레임의 OS 이벤트 뒤에 낸 순서대로 적용된다(같은 프레임의 누름과 뗌은 "눌렸었다" 로 인정하며, OS 이벤트와 같은 규칙이다).
+     */
+    class SW_API IVirtualInputSource
+    {
+    public:
+        virtual ~IVirtualInputSource() = default;
+
+        /** @brief @p frameIndex 프레임에 적용할 이벤트를 @p outListEvent 끝에 더합니다. `_bSynthetic` 은 부르는 쪽이 켭니다. */
+        virtual void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent ) = 0;
+        /** @brief @p frameIndex 부터 더 낼 이벤트가 없으면 true 입니다. */
+        virtual bool isFinished( uint32 frameIndex ) const = 0;
+
+    protected:
+        IVirtualInputSource()                                        = default;
+        IVirtualInputSource( const IVirtualInputSource& )            = default;
+        IVirtualInputSource& operator=( const IVirtualInputSource& ) = default;
     };
 } // namespace sw

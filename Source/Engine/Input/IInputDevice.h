@@ -1,17 +1,33 @@
 /**
  * @file IInputDevice.h
- * @brief 입력 장치의 다형 추상 인터페이스와 범용 InputSlot 스키마입니다.
+ * @brief 입력 장치의 다형 추상 인터페이스와 범용 InputSlot 스키마, 로컬 멀티 사용자의 장치 묶음, 활성 장치 글리프 종류와 그 표기 조회입니다.
+ * @details 에디터 View 도 include 한다(`InputSubsystem.h` 는 View 가 못 본다). 언리얼 `InputCoreTypes.h` 가 키와 표시 이름을 함께 두는 자리다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/InputCore/GamepadButton.h"
 #include "Engine/InputCore/Key.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 지금 활성인 입력 장치 타입입니다(UI 글리프 자동 전환용). 입력 매니저를 쥐지 않는 쪽(에디터 View · 글리프 표)도 이 헤더로 읽는다. */
+    ENUM()
+    enum class InputGlyphStyle : uint8
+    {
+        KeyboardMouse      ENUMERATOR( DisplayName = "Keyboard & Mouse" ) = 0,
+        GamepadXbox        ENUMERATOR( DisplayName = "Xbox Gamepad" ),
+        GamepadPlayStation ENUMERATOR( DisplayName = "PlayStation Gamepad" ),
+        GamepadSwitch      ENUMERATOR( DisplayName = "Nintendo Switch Gamepad" )
+    };
+
     /** @brief 입력 장치 종류입니다. */
     enum class InputDeviceKind : uint8
     {
@@ -133,5 +149,54 @@ namespace sw
         virtual bool wasControlReleased( uint16 controlIndex ) const = 0;
         /** @brief 아날로그 축이나 압력 값을 반환합니다(기본 0.0 ~ 1.0). */
         virtual float32 getControlValue( uint16 controlIndex ) const { return isControlDown( controlIndex ) ? 1.0f : 0.0f; }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct InputUserDevices
+     * @brief 로컬 멀티의 입력 사용자 한 명이 쓰는 장치 묶음입니다. `InputMap::setUserDevices` 에 넘기면 그 맵은 이 장치만 읽는다.
+     * @details 유니티 Input System 의 `InputUser`(사용자마다 짝지은 장치 + 그 장치로 거른 액션)와 언리얼 `IPlatformInputDeviceMapper`(장치 → 플랫폼 사용자) 자리다.
+     *          유니티처럼 짝은 사용자에게 남는다. 패드가 끊겼다 돌아와도 같은 사용자다(연결 순서로 다시 짝지으면 두 사람의 캐릭터가 뒤바뀐다).
+     */
+    struct SW_API InputUserDevices
+    {
+        optional<uint32> _padIndex;           ///< 짝지은 패드 번호. 없으면 아직 패드를 받지 못했다
+        uint8            _bKeyboardMouse : 1; ///< 키보드 · 마우스 · 터치를 쓴다(사용자 0 만)
+
+        InputUserDevices()
+            : _padIndex{}
+            , _bKeyboardMouse{ SW_FALSE }
+        {
+        }
+
+        /**
+         * @brief 짝이 없는 사용자에게 연결된 패드를 짝짓습니다 — 사용자 1 부터 먼저 받고, 남은 패드를 사용자 0(키보드 · 마우스)이 받는다.
+         * @param inoutListUser 사용자 번호 순서. 이미 지은 짝은 패드가 끊겨도 그대로다.
+         * @param listConnectedPad 지금 연결된 패드 번호(오름차순).
+         */
+        static void pairDevices( vector<InputUserDevices>& inoutListUser, const vector<uint32>& listConnectedPad );
+    };
+} // namespace sw
+
+namespace sw
+{
+    class InputMap;
+
+    /**
+     * @struct InputGlyphResolver
+     * @brief 액션 · 슬롯을 UI 프롬프트 문자열("[ E ]", PlayStation 이면 "[ Circle ]")로 바꿉니다. 액션의 첫 바인딩 중 그 장치로 보일 것이 있는 것을 고릅니다.
+     * @details 맵의 공개 읽기 API(`InputMap::getBinding`)만 쓰는 상태 없는 조회라서 맵이 들고 있지 않다.
+     *          언리얼 CommonInput 이 Enhanced Input 매핑과 따로 플랫폼별 키 아이콘을 고르는 것과 같은 나눔이다.
+     */
+    struct SW_API InputGlyphResolver
+    {
+        /** @brief 맵을 들고 있는 `InputSubsystem` 의 지금 활성 장치(없으면 키보드 · 마우스)로 액션의 표기를 반환합니다. 보일 바인딩이 없으면 "[ ? ]" 입니다. */
+        static string findActionGlyph( const InputMap& map, const hashed_string& action );
+        /** @brief 실제 장치와 상관없이 @p style 의 표기를 반환합니다(에디터 Glyph Previewer 가 플랫폼별 표기를 나란히 비교한다). */
+        static string findActionGlyph( const InputMap& map, const hashed_string& action, InputGlyphStyle style );
+        /** @brief 슬롯 하나의 표기(`[ Space ]`)를 반환합니다. 리바인딩 화면이 아직 적용하지 않은 키를 보일 때 씁니다. */
+        static string makeSlotGlyph( const InputSlot& slot, InputGlyphStyle style );
     };
 } // namespace sw

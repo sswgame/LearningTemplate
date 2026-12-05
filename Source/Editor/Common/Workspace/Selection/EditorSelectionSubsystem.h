@@ -14,7 +14,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Engine/Input/SelectionMode.h"
+#include "Engine/Input/RawInputEvent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

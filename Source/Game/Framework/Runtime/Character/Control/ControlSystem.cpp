@@ -8,8 +8,8 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

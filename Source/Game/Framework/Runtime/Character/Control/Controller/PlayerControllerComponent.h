@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Curve/BlendCurve.h"
-#include "Engine/Input/Map/CommonInputActions.h"
+#include "Engine/Input/Map/GameInputView.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"

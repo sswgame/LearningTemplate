@@ -6,7 +6,6 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"
-#include "Engine/Input/Feedback/IInputFeedbackDevice.h"
 
 namespace sw
 {

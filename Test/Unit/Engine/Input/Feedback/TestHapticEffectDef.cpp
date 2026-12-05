@@ -3,7 +3,6 @@
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"
 #include "Engine/Input/Feedback/HapticPlayback.h"
-#include "Engine/Input/Feedback/IInputFeedbackDevice.h"
 
 #include "Framework/TestCaseRegistration.h"
 

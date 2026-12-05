@@ -1,6 +1,6 @@
 /**
  * @file ActionBinding.h
- * @brief 입력 맵의 스키마 형식입니다. 액션 값 타입 · 바인딩 종류 · 트리거 · 페이즈 · 스틱 · 레이어 정의 · 액션 핸들 · 바인딩 하나(`ActionBinding`).
+ * @brief 입력 맵의 스키마 형식입니다. 액션 값 타입 · 바인딩 종류 · 트리거 · 페이즈 · 스틱 · 레이어 정의 · 액션 핸들 · 바인딩 하나(`ActionBinding`) · 가상 조이스틱 축 계산.
  * @details `InputMap.h` 에서 뗐다 — 발화 규칙(`InputTriggerRules`) · 리매핑 · 글리프처럼 맵 본체 없이 바인딩만 보는 쪽이 맵 전체를 include 하지 않게 한다.
  */
 #pragma once
@@ -11,6 +11,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Input/IInputDevice.h"
@@ -307,6 +309,45 @@ namespace sw
                 default:
                     return _arrSlot[0]._deviceKind;
             }
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct VirtualJoystick
+     * @brief 마우스 드래그나 터치 기반 가상 조이스틱(`BindingKind::VirtualJoystick2D`)의 2D 축 계산입니다. 앵커 중심점, 현재 위치, 반경, 데드존으로 정규화된 2D 벡터를 구합니다.
+     * @details 반경 · 데드존은 바인딩(`<virtualJoystick>`)이 정한다. 여기에 기본값을 두면 바인딩이 적지 않은 값을 코드가 채운다.
+     */
+    struct VirtualJoystick final
+    {
+        /** @brief 반경이 0 에 가까우면 0 으로 나누지 않게 대신 쓰는 반경(픽셀)입니다. */
+        static constexpr float32 kFallbackRadius = 64.0f;
+
+        /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. */
+        static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone, const float32 outerDeadzone ) noexcept
+        {
+            const float32 dx     = currentPosition._x - anchor._x;
+            const float32 dy     = currentPosition._y - anchor._y;
+            const float32 distSq = dx * dx + dy * dy;
+            const float32 dist   = MathUtil::sqrt( distSq );
+
+            if ( dist < MathUtil::kLooseEpsilon )
+                return float2{ 0.0f, 0.0f };
+
+            const float32 effectiveRadius = radius > MathUtil::kLooseEpsilon ? radius : kFallbackRadius;
+            const float32 normalizedDist  = dist / effectiveRadius;
+            if ( normalizedDist <= deadzone )
+                return float2{ 0.0f, 0.0f };
+
+            const float32 maxRadius   = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
+            const float32 safeSpan    = ( maxRadius - deadzone ) > MathUtil::kLooseEpsilon ? ( maxRadius - deadzone ) : 1.0f;
+            const float32 clampedDist = MathUtil::clamp( ( normalizedDist - deadzone ) / safeSpan, 0.0f, 1.0f );
+
+            const float32 dirX = dx / dist;
+            const float32 dirY = dy / dist;
+            return float2{ dirX * clampedDist, dirY * clampedDist };
         }
     };
 } // namespace sw

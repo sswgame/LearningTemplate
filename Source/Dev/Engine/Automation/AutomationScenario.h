@@ -15,7 +15,7 @@
 #include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Input/Virtual/IVirtualInputSource.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {

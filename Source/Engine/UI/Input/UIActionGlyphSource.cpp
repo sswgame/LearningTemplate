@@ -4,8 +4,8 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
 
 namespace sw

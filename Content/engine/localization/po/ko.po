@@ -123,22 +123,22 @@ msgctxt "Enum.GamepadBatteryLevel.Medium"
 msgid "Medium"
 msgstr "중간"
 
-#: Source/Engine/Input/InputGlyphStyle.h
+#: Source/Engine/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadPlayStation"
 msgid "PlayStation Gamepad"
 msgstr "PlayStation 게임패드"
 
-#: Source/Engine/Input/InputGlyphStyle.h
+#: Source/Engine/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadSwitch"
 msgid "Nintendo Switch Gamepad"
 msgstr "Nintendo Switch 게임패드"
 
-#: Source/Engine/Input/InputGlyphStyle.h
+#: Source/Engine/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.GamepadXbox"
 msgid "Xbox Gamepad"
 msgstr "Xbox 게임패드"
 
-#: Source/Engine/Input/InputGlyphStyle.h
+#: Source/Engine/Input/IInputDevice.h
 msgctxt "Enum.InputGlyphStyle.KeyboardMouse"
 msgid "Keyboard & Mouse"
 msgstr "키보드와 마우스"

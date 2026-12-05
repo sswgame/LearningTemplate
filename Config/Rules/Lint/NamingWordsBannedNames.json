@@ -5151,7 +5151,7 @@
     "postEventAt": "postEvent — 자리는 이름이 아니라 위치 인자(optional<float3>)로 고른다 — postEvent · queueEvent 하나",
     "createPlacedTexture2DNative": "createTextureNative — 힙 · 오프셋은 서술 칸 RHITextureDesc::_placement 로 받는다",
     "createPlacedTexture2D": "createTexture — 힙 · 오프셋은 서술 칸 RHITextureDesc::_placement 로 받는다(D3D12 CreatePlacedResource 도 서술과 함께 받는다)",
-    "EditorPickSelectMode": "SelectionMode — 선택 모드 열거는 Engine/Input/SelectionMode.h 하나다(View 가 쓰는 잎 헤더, 언리얼 뷰포트 · 아웃라이너의 선택 연산)",
+    "EditorPickSelectMode": "SelectionMode — 선택 모드 열거는 Engine/Input/RawInputEvent.h 의 하나다(View 도 include 하는 수정 키 헤더, 언리얼 뷰포트 · 아웃라이너의 선택 연산)",
     "toSelectionMode": "SelectionModeInfo::fromModifiers — 두 열거 사이 변환이 없어졌다. 수정 키 → 모드는 SelectionModeInfo 한 곳",
     "readSelectMode": "SelectionModeInfo::fromModifiers — 수정 키 → 선택 모드는 SelectionModeInfo 한 곳",
     "_b2DMode": "_viewDimension — 2D/3D 는 ViewDimension 열거(Engine/Graphics/View/SceneViewQuery.h, 언리얼 ELevelViewportType)",

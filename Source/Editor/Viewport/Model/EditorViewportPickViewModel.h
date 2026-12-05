@@ -14,7 +14,7 @@
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
-#include "Engine/Input/SelectionMode.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw::editor
 {

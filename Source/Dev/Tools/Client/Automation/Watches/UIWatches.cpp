@@ -21,7 +21,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Input/InputGlyphStyle.h"
+#include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"

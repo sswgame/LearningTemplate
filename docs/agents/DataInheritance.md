@@ -102,7 +102,7 @@
 - 레이어는 한 파일이 정의하고, 공통 파일은 자기 레이어를 하나 갖는다(공통 파일이 게임 키를 막지 않게).
 - `<override>` 는 `layer` 를 적지 않으면 덮는 액션의 레이어에 남는다. 한 액션은 묶음에서 한 번만 덮거나 지운다.
 - 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadSources` — 게임 시작 · 쿠킹 · `InputMapSourceListTest` · 패널 다시 읽기 강제).
-- **액션 이름**: 두 게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의 `Content/common/input/`, 코드 `Engine/Input/Map/CommonInputActions.h`), 한 게임만 쓰면 게임 접두어(`Farm.Use`, 다른 게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
+- **액션 이름**: 두 게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의 `Content/common/input/`, 코드 `Engine/Input/Map/GameInputView.h` 의 `CommonInputActions`), 한 게임만 쓰면 게임 접두어(`Farm.Use`, 다른 게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
 - 게임 코드는 키를 묻지 않는다. 한 공용 액션을 읽는 쪽은 하나로 정한다(디렉터 둘이 읽으면 둘 다 발화).
 - 우선순위: 공통 < 키트 < 게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
 - 입력 맵 패널에서 게임만의 변경은 차이 파일에 `<override>` 로 적는다(공통 파일을 고치면 다른 게임도 바뀐다).
