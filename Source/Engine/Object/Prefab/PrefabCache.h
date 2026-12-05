@@ -62,6 +62,26 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 중첩 부품 스폰(`PrefabCache::spawnNestedInstances`)의 결과입니다.
+     * @details 건너뛴 노드(원본을 못 읽음 · 상태나 덮어쓴 것을 못 얹음 · 순환 · 부모를 건너뜀)를 센다. 노드마다 경고만 하면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없다.
+     */
+    struct [[nodiscard]] NestedSpawnResult
+    {
+        uint32 _createdCount = 0; ///< 만든 부품 수
+        uint32 _skippedCount = 0; ///< 건너뛴 노드 수
+
+        /** @brief 건너뛴 노드가 없으면 true 입니다. */
+        bool isComplete() const { return _skippedCount == 0; }
+
+        NestedSpawnResult& operator+=( const NestedSpawnResult& other )
+        {
+            _createdCount += other._createdCount;
+            _skippedCount += other._skippedCount;
+            return *this;
+        }
+    };
+
+    /**
      * @brief 프리팹을 로드하고 스폰하는 캐시입니다.
      * @details 캐시는 프리팹을 `shared_ptr` 로 나눠 준다. 원시 포인터를 내주면 다시 읽기(`reload`)가 항목을 버리는 순간 쥔 쪽이 해제된 메모리를 본다.
      */
@@ -93,7 +113,7 @@ namespace sw
         /**
          * @brief 프리팹을 스폰합니다. @p lifetime 이 상태인지 모습인지 정하며, 모습이면 중첩 인스턴스까지 계층째 파생으로 표시합니다.
          * @details 컴포넌트 틱 중이면 오브젝트는 바로 반환하고 프리팹 상태는 틱 직후(구조 변경 큐)에 채운다. 그때까지 오브젝트는 비어 있다.
-         *          상태를 쓰지 못하면 그 오브젝트를 지운다. 틱 안에서 스폰하고 바로 초기화하려면 `executeOrDeferPostTick` 으로 감싼다.
+         *          상태를 쓰지 못하거나 중첩 부품을 하나라도 건너뛰면 오류를 알리고 그 오브젝트를 지운다(부품이 빠진 오브젝트를 성공으로 내주지 않는다). 틱 안에서 스폰하고 바로 초기화하려면 `executeOrDeferPostTick` 으로 감싼다.
          *          씬에 놓인 인스턴스는 이 함수를 거치지 않는다. 씬은 프리팹 원형에 덮어쓴 값만 얹어 만든다(`Scene::instantiate`, `PrefabOverrides`).
          */
         GameObject* spawn( GameObjectManager* pGameObjectManager, string_view assetRelativePath, SpawnLifetime lifetime, const utf8* pInstanceName = nullptr );
@@ -107,16 +127,17 @@ namespace sw
          * @brief @p asset 의 중첩 인스턴스를 @p pRoot(그 프리팹의 인스턴스 루트) 아래에 스폰합니다. 원본의 중첩 인스턴스까지 재귀로 스폰합니다.
          * @details `spawn` 과 씬 로드(`Scene::instantiate`)가 루트 상태를 읽은 뒤 부른다. 노드마다 원본 프리팹에 오버라이드를 얹은 상태로 오브젝트를 만들고
          *          부모 오브젝트의 `_attachKey` 컴포넌트(없으면 primary)에 붙이며, 만든 오브젝트를 `PrefabInstanceRegistrySubsystem` 에 부품으로 기록한다.
-         *          원본을 읽지 못한 노드와 그 아래 노드는 건너뛰고 경고한다(유니티의 Missing Prefab 처럼 바깥 인스턴스는 남는다).
+         *          원본을 읽지 못한 노드와 그 아래 노드는 건너뛰고 경고하며 결과에 센다. 바깥 인스턴스를 남길지는 부르는 쪽이 정한다
+         *          (`spawn` 은 실패로 보고, 씬 로드는 유니티 Missing Prefab 처럼 바깥 인스턴스를 남긴다).
          *          스폰이 같은 프리팹을 다시 펼치면(로드 뒤 원본을 고쳐 생긴 순환) 그 노드에서 멈추고 오류를 알린다.
          *          구조 변경이 막힌 틱 안에서는 부르지 않는다(`spawn` 은 틱 뒤로 미룬 자리에서 부른다).
          *          노드 오버라이드 안의 `<Part>` 는 그 노드 아래 부품에, @p listPartOverride 는 @p pRoot 아래 부품에 얹는다 — 바깥 것이 나중에 얹혀 이긴다.
          * @param listPartOverride 인스턴스가 부품에 덮어쓴 것(씬 씬 오브젝트의 `<Part>`, `PrefabOverrides::collectPartOverrides`)입니다. 스폰한 부품에 닿지 않은 항목은 경고합니다.
          * @param pOwnerBatch 부품에 덮어쓴 것이 가리키는 다른 오브젝트를 저장된 id 로 찾을 배치(@p pRoot 를 읽은 씬 로드)입니다. 없으면 바깥 참조가 없는 스폰이다(nullptr).
          * @param savedIDScope 덮어쓴 것의 참조 id 에 XOR 하는 값입니다(`SceneObjectNode::_idScope`). @p pOwnerBatch 가 있을 때만 뜻이 있다.
-         * @return 만든 오브젝트 수입니다.
+         * @return 만든 부품 수와 건너뛴 노드 수입니다.
          */
-        uint32 spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope );
+        NestedSpawnResult spawnNestedInstances( GameObject* pRoot, const PrefabAsset& asset, const vector<PrefabPartOverride>& listPartOverride, const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope );
         /**
          * @brief @p root(@p asset 의 인스턴스 루트) 아래 부품 가운데 스폰한 그대로가 아닌 것의 덮어쓴 것을 모읍니다(비우고 채웁니다, 경로 순서는 스폰 순서).
          * @details 기준은 같은 프리팹을 씬 밖 임시 매니저에 덮어쓴 것 없이 스폰한 부품이다 — 노드 오버라이드 · 안쪽 `<Part>` 까지 스폰과 같은 식이라
@@ -182,8 +203,11 @@ namespace sw
          * @details 읽는 사이 캐시를 버렸으면(`reload` · `clear` — 세대가 바뀜) 결과를 캐시에 넣지 않고 요청한 쪽에만 준다(옛 파일 내용이 다시 살아나지 않게).
          */
         shared_ptr<const PrefabAsset> acquireOnCallingThread( string_view assetRelativePath );
-        /** @brief 스폰한 오브젝트에 프리팹 상태와 이름을 쓰고 중첩 인스턴스를 스폰합니다. 바로 하는 스폰과 틱 뒤로 미룬 스폰, 부품 기준 스폰이 같이 씁니다. 실패하면 false 입니다. */
-        [[nodiscard]] bool applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName );
+        /**
+         * @brief 스폰한 오브젝트에 프리팹 상태와 이름을 쓰고 중첩 인스턴스를 스폰합니다. 바로 하는 스폰과 틱 뒤로 미룬 스폰, 부품 기준 스폰이 같이 씁니다.
+         * @return 루트 상태를 쓰지 못하면 nullopt, 아니면 중첩 부품 스폰 결과입니다(건너뛴 노드를 실패로 볼지는 부르는 쪽이 정한다).
+         */
+        [[nodiscard]] optional<NestedSpawnResult> applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName );
         /**
          * @brief 막 읽은 @p asset 의 중첩 인스턴스가 순환하지 않는지 봅니다(원본을 재귀로 로드한다). 이 프리팹이 순환에 들면 오류를 알리고 false 입니다.
          * @details 순환은 로드 오류다 — 순환에 든 프리팹은 캐시에 들지 않고 `loadPrefab` 이 nullptr 를 돌려준다. 순환 밖에서 그 프리팹을 놓은 프리팹은 로드되고
@@ -203,8 +227,8 @@ namespace sw
          * @brief `spawnNestedInstances` 의 재귀 단계입니다. @p listPartOverride 의 경로는 맨 바깥 인스턴스 루트에서 측정한 것이고, @p pRoot 는 그 경로 @p rootPath 의 부품입니다.
          * @param inoutListSpawnedPath 스폰한 부품의 경로를 끝에 더합니다(닿지 않은 `<Part>` 를 알리는 데 씁니다).
          */
-        uint32 spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
-                                          const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutListSpawnedPath );
+        NestedSpawnResult spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
+                                                     const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutListSpawnedPath );
 
     private:
         /// @brief 경로 → 프리팹(강한 참조) · 진행 중 로드 · 읽으며 남긴 바이트 · 세대입니다(공유 에셋 · 메시와 같은 표, 정의는 .cpp 의 정책이라 포인터로 든다).

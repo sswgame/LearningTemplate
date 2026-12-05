@@ -375,9 +375,45 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToSceneObject )
     SW_REQUIRE_TRUE( batch.finish() );
     GameObject* pOpenedRoot = opened.createGameObject( hashed_string( "Cart" ) );
     SW_REQUIRE_NOT_NULL( pOpenedRoot->addComponent<SceneComponent>() );
-    SW_EXPECT_EQUAL( 1u, cache.spawnNestedInstances( pOpenedRoot, *pCart, listPart, &batch, kIDScope ) );
+    const NestedSpawnResult spawned = cache.spawnNestedInstances( pOpenedRoot, *pCart, listPart, &batch, kIDScope );
+    SW_EXPECT_EQUAL( 1u, spawned._createdCount );
+    SW_EXPECT_TRUE( spawned.isComplete() );
     const GameObject* pOpenedWheel = opened.findGameObjectByName( hashed_string( "Wheel" ) );
     SW_REQUIRE_TRUE( pOpenedWheel != nullptr && pOpenedWheel->getComponent<HandleHolderTestComponent>() != nullptr );
     SW_EXPECT_TRUE( opened.resolveComponent( pOpenedWheel->getComponent<HandleHolderTestComponent>()->_target ) == pOpenedTarget->getComponent<HandleTargetTestComponent>() );
     SW_EXPECT_TRUE( pOpenedWheel->getParent() == pOpenedRoot );
+}
+
+/**
+ * @brief [PrefabSpawnTemplateTest] 중첩 원본을 읽지 못해 부품을 건너뛰면 `spawn` 은 오류로 멈추고 아무것도 남기지 않는다. 같은 프리팹을 씬처럼 펼치면 건너뛴 수가 결과에 실린다
+ * @details 노드마다 경고만 하고 바깥 오브젝트를 성공으로 돌려주면 부르는 쪽 · 서버는 부품이 빠진 것을 알 수 없었다.
+ */
+SW_TEST_CASE( PrefabSpawnTemplateTest, SpawnFailsWhenNestedPartIsSkipped )
+{
+    SW_EXPECT_LOG( "PrefabAsset.PrefabNotLoaded" );
+    SW_EXPECT_LOG( "PrefabAsset.PrefabSourceCouldNot" );
+    SW_EXPECT_LOG( "PrefabAsset.NestedPrefabCouldNot2" );
+    SW_EXPECT_LOG( "PrefabAsset.NestedPrefabCouldNot3" );
+    SW_EXPECT_LOG( "PrefabAsset.SpawnNestedPartsSkipped" );
+    const test::ScopedScratchDomain          domain;
+    StringBuilder<constant::buffer::kMax256> lostNode;
+    lostNode.appendFormat( "<PrefabInstance name=\"Lost\" prefab=\"%#\" localID=\"#0000000000000001\" />", test::ScopedScratchDomain::makeID( "missing.prefab.xml" ).str() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "cart.prefab.xml" ), Util::makePrefab( "Cart", "1,2,3", lostNode.view() ) ).has_value() );
+    const string cartID = test::ScopedScratchDomain::makeID( "cart.prefab.xml" ).str();
+
+    PrefabCache                         cache;
+    const shared_ptr<const PrefabAsset> pCart = cache.loadPrefab( cartID );
+    SW_REQUIRE_NOT_NULL( pCart.get() ); // 원본이 없는 노드는 로드 오류가 아니다(에디터는 열어 고칠 수 있어야 한다)
+
+    GameObjectManager manager;
+    SW_EXPECT_NULL( cache.spawn( &manager, cartID, SpawnLifetime::Persistent ) );
+    SW_EXPECT_NULL( manager.findGameObjectByName( hashed_string( "Cart" ) ) );
+
+    GameObjectManager       sceneManager;
+    GameObject*             pSceneRoot = sceneManager.createGameObject( hashed_string( "Cart" ) );
+    SW_REQUIRE_NOT_NULL( pSceneRoot );
+    const NestedSpawnResult result = cache.spawnNestedInstances( pSceneRoot, *pCart, {}, nullptr, 0 );
+    SW_EXPECT_EQUAL( 0u, result._createdCount );
+    SW_EXPECT_EQUAL( 1u, result._skippedCount );
+    SW_EXPECT_FALSE( result.isComplete() );
 }
