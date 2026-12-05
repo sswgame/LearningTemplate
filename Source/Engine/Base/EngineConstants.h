@@ -10,12 +10,9 @@ namespace sw
     // 렌더 백엔드 계약 상수(`constant::render` — 프레임 수 · 형식 · 정렬)는 RHI 형식 값이 필요해 `RHIConstants.h` 에 있다. 분류 목록은 `Core/Base/Constants.h`.
     namespace constant::window
     {
-        /** @brief 창을 띄우기 전 클라이언트 크기의 처음 값입니다(창 · 스왑체인 서술 · 화면 설정 요청 · 뷰포트). 실제 크기는 EngineConfig `_window` 가 정한다. */
+        /** @brief 창을 띄우기 전 클라이언트 크기의 처음 값입니다(창 · 스왑체인 서술 · 화면 설정 요청). 실제 크기는 EngineConfig `_window` 가 정한다. */
         inline constexpr uint32 kDefaultClientWidth  = 1280;
         inline constexpr uint32 kDefaultClientHeight = 720;
-        /** @brief 기본 뷰포트 크기입니다(클라이언트 크기와 같다). */
-        inline constexpr float32 kDefaultViewportWidth  = static_cast<float32>( kDefaultClientWidth );
-        inline constexpr float32 kDefaultViewportHeight = static_cast<float32>( kDefaultClientHeight );
     } // namespace constant::window
 
     namespace constant::physics

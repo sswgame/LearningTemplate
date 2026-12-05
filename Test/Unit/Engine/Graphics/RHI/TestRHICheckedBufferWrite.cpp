@@ -47,12 +47,28 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsOutsideRejectWholeUpdate )
         {64, 200, 64}
     }; // 둘째 조각이 버퍼(256 B) 끝을 8 B 넘는다
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, arrRegion, 2, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrRegion, 2, "test" ).isEmpty() );
 
-    const RHICheckedBufferRegions inside = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 264, arrData, arrRegion, 2, "test" );
+    const RHICheckedBufferRegions inside = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 264, arrData, sizeof( arrData ), arrRegion, 2, "test" );
     SW_REQUIRE_FALSE( inside.isEmpty() );
     SW_EXPECT_EQUAL( 2u, inside.getRegionCount() );
     SW_EXPECT_TRUE( inside.getRegionSource( 1 ) == arrData + 64 ); // 원본은 조각의 `_sourceOffset` 을 더한 자리다
+}
+
+/**
+ * @brief [RHICheckedBufferWriteTest] 조각이 원본 블롭 끝을 넘어 읽으면 버퍼 안이어도 갱신 전체가 빈 값이다
+ * @details 변이: 원본 길이 검사를 빼면 갱신이 만들어지고 `queueBufferRegions` 가 원본 밖을 복사한다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsPastTheSourceRejectWholeUpdate )
+{
+    const uint8               arrData[64]{};
+    const RHIBufferCopyRegion arrRegion[2]{
+        { 0, 0, 32},
+        {48, 0, 32}
+    }; // 둘째 조각이 원본(64 B) 끝을 16 B 넘는다
+    SW_EXPECT_LOG( "RHI.BufferWriteSourceOutside" );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrRegion, 2, "test" ).isEmpty() );
+    SW_EXPECT_FALSE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrRegion, 1, "test" ).isEmpty() );
 }
 
 /**
@@ -69,17 +85,17 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
     };
     const RHIBufferCopyRegion     unalignedSize{ 0, 0, 6 };
     const RHIBufferCopyRegion     unalignedOffset{ 0, 2, 8 };
-    const RHICheckedBufferRegions aligned = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, arrAligned, 2, "test" );
+    const RHICheckedBufferRegions aligned = RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), arrAligned, 2, "test" );
     SW_REQUIRE_FALSE( aligned.isEmpty() );
     SW_EXPECT_EQUAL( uint64{ 128 }, aligned.getTotalBytes() );
     SW_EXPECT_LOG( "RHI.BufferRegionUnaligned" );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedSize, 1, "test" ).isEmpty() );
-    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedOffset, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), &unalignedSize, 1, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, sizeof( arrData ), &unalignedOffset, 1, "test" ).isEmpty() );
 
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 256;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
-    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, arrData, &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, arrData, sizeof( arrData ), &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
 }
 
@@ -102,7 +118,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
     SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
 
     const RHIBufferCopyRegion region{ 0, 120, 16 };
-    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 2 }, arrData, &region, 1 ) == RHISubmitResult::Rejected );
+    SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 2 }, arrData, sizeof( arrData ), &region, 1 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
 }
 

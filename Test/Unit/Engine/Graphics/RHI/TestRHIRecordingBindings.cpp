@@ -41,12 +41,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, ViewportResetsTheScissor )
     context.setScissorRect( RHIScissorRect{ 8, 8, 4, 4 } );
     SW_EXPECT_EQUAL( 4u, context._scissor._width );
 
-    RHIViewport viewport{};
-    viewport._x      = 16.0f;
-    viewport._y      = 4.0f;
-    viewport._width  = 32.0f;
-    viewport._height = 16.0f;
-    context.setViewport( viewport );
+    context.setViewport( RHIViewport{ 16.0f, 4.0f, 32.0f, 16.0f } );
     SW_EXPECT_EQUAL( 16u, context._scissor._x );
     SW_EXPECT_EQUAL( 4u, context._scissor._y );
     SW_EXPECT_EQUAL( 32u, context._scissor._width );
@@ -329,4 +324,19 @@ SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset 
     context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
     context.drawIndexedIndirect( RHIBufferHandle{ 5 }, 0, 1, nullptr, 0 );
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+}
+
+/**
+ * @brief [RHIRecordingBindingsTest] 인덱스 폭이 2 · 4 가 아니면 4 로 바꿔 걸지 않고 인덱스 버퍼를 비운다(앞에 건 버퍼도 남기지 않는다)
+ * @details 변이: 폭을 4 로 바꿔 걸면 버퍼가 남아 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, InvalidIndexStrideUnbindsTheIndexBuffer )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    SW_EXPECT_LOG( "RHI.IndexStrideInvalid" );
+    context.setIndexBuffer( RHIBufferHandle{ 3 }, 2, 0 );
+    SW_REQUIRE_TRUE( context.getBindings()._geometry._index._buffer == RHIBufferHandle{ 3 } );
+    context.setIndexBuffer( RHIBufferHandle{ 4 }, 3, 0 );
+    SW_EXPECT_TRUE( context.getBindings()._geometry._index._buffer == nullptr );
 }

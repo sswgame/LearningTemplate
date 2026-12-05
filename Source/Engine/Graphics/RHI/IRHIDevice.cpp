@@ -746,8 +746,6 @@ namespace sw
         }
         _gpuWaitTimeout = rhiConfig._gpuWaitTimeoutSeconds;
 
-        constexpr uint32 kBackBufferCount = 3;
-
         RHIDeviceDesc     deviceDesc{};
         RHISwapChainDesc& swapChainDesc = deviceDesc._swapChain;
         swapChainDesc._pWindowHandle    = _pSurface->getSurfaceHandle();
@@ -755,7 +753,6 @@ namespace sw
         swapChainDesc._surfaceKind      = _pSurface->getSurfaceKind();
         swapChainDesc._extent           = _pSurface->getSurfaceExtent();
         _backBufferExtent               = swapChainDesc._extent;
-        swapChainDesc._bufferCount      = kBackBufferCount;
         swapChainDesc._sdrFormat        = requestedFormat;
         swapChainDesc._bVSync           = _bVSync;
         // 0 은 그대로 넘긴다 — 쓰는 백엔드가 오류로 거절한다(기본값으로 바꿔 주지 않는다).
@@ -924,8 +921,11 @@ namespace sw
 
     void IRHIDevice::resize( RHILogicalExtent extent )
     {
-        _backBufferExtent = extent;
-        resizeInternal( extent );
+        // 백엔드가 이 크기를 읽어 이미지 크기를 구하므로 먼저 적고, 못 바꿨으면 옛 크기로 되돌려 렌더러가 버퍼와 다른 크기로 그리지 않게 한다.
+        const RHILogicalExtent previous = _backBufferExtent;
+        _backBufferExtent               = extent;
+        if ( resizeInternal( extent ) == false )
+            _backBufferExtent = previous;
     }
 
 #if !defined( SW_SHIPPING )
@@ -945,9 +945,12 @@ namespace sw
         }
         if ( transform == _forcedSurfaceTransform )
             return;
-        _forcedSurfaceTransform = transform;
-        resizeInternal( _backBufferExtent ); // 이미지 크기는 백엔드가 `getSurfaceRotation().getPhysicalExtent()` 로 다시 구한다
-        SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransform", "Forced screen rotation: %# (swap chain image %#x%#)", getEnumName( transform ), getSurfaceRotation().getPhysicalExtent()._width,
+        const RHISurfaceTransform previous = _forcedSurfaceTransform;
+        _forcedSurfaceTransform            = transform;
+        // 이미지 크기는 백엔드가 `getSurfaceRotation().getPhysicalExtent()` 로 다시 구한다. 못 돌렸으면 회전을 되돌려 버퍼와 짝을 맞춘다.
+        if ( resizeInternal( _backBufferExtent ) == false )
+            _forcedSurfaceTransform = previous;
+        SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransform", "Forced screen rotation: %# (swap chain image %#x%#)", getEnumName( _forcedSurfaceTransform ), getSurfaceRotation().getPhysicalExtent()._width,
                         getSurfaceRotation().getPhysicalExtent()._height );
     }
 

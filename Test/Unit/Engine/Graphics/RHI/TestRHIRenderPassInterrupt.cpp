@@ -224,13 +224,25 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, BeginInfoFactoriesKeepColorCountAndBin
     SW_EXPECT_EQUAL( 1u, one.getInfo()._colorTargetCount );
     SW_EXPECT_TRUE( one.getInfo()._bBindColor == SW_TRUE );
     SW_EXPECT_EQUAL( 8u, one.getWidth() );
+}
 
+/**
+ * @brief [RHIRenderPassInterruptTest] 컬러 타깃이 상한을 넘는 패스는 앞 칸만 걸어 열지 않는다. 통째로 열리지 않는다
+ * @details 변이: 넘는 몫을 잘라 상한만큼 걸면 패스가 열려 네이티브 시작이 하나가 되어 진다.
+ */
+SW_TEST_CASE( RHIRenderPassInterruptTest, ColorOverflowNeverOpensThePass )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.RenderPassColorOverflow" );
+    SW_EXPECT_LOG( "RHI.NullTextureHandle" );
+
     RHIRenderPassColorTarget arrColor[kMaxColorAttachments + 1]{};
     for ( uint32 colorIndex = 0; colorIndex <= kMaxColorAttachments; ++colorIndex )
     {
         arrColor[colorIndex]._texture = RHITextureHandle{ 10u + colorIndex };
     }
-    const RHIRenderPassBeginInfo many = RHIRenderPassBeginInfo::colors( arrColor, kMaxColorAttachments + 1 );
-    SW_EXPECT_EQUAL( kMaxColorAttachments, many.getInfo()._colorTargetCount );
+    context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, kMaxColorAttachments + 1 ) );
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
 }

@@ -1022,7 +1022,7 @@ namespace sw
         SW_LOG_INFO_ID( "OpenGL.OpenGLRHIDeviceShutdown", "OpenGL RHI Device Shutdown cleanly." );
     }
 
-    void OpenGLRHIDevice::resizeInternal( RHILogicalExtent extent )
+    bool OpenGLRHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         // 기본 프레임버퍼는 창 크기 그대로다. 강제 회전이면 백버퍼는 돌린 크기의 FBO 이고 창은 표시 앞에 그것을 늘려 받는다.
         const RHISurfaceRotation rotation{ getForcedSurfaceTransform(), extent };
@@ -1032,6 +1032,7 @@ namespace sw
             _platformContext->resize( extent._width, extent._height );
         glViewport( 0, 0, static_cast<GLsizei>( extent._width ), static_cast<GLsizei>( extent._height ) );
         SW_LOG_TRACE_ID( "OpenGL.OpenGLRHIResized", "OpenGL RHI Resized to %#×%#", extent._width, extent._height );
+        return true;
     }
 
     void OpenGLRHIDevice::rebuildRotatedBackBuffer( const RHISurfaceRotation& rotation )

@@ -740,12 +740,12 @@ namespace sw
         _device.Reset();
     }
 
-    void D3D11RHIDevice::resizeInternal( RHILogicalExtent extent )
+    bool D3D11RHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
-            return;
+            return true; // 창 없는 장치 · 최소화는 바꿀 버퍼가 없다
         // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
-        resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
+        return resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
     }
 
     IRHISwapChain* D3D11RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
@@ -758,8 +758,9 @@ namespace sw
 
     void D3D11RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않는다
-        resizeSwapChainBuffers( static_cast<D3D11RHISwapChain&>( swapChain ), RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } );
+        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않는다.
+        // 실패해도 스왑체인이 옛 크기를 기록한 채라 버퍼와 어긋나지 않는다(`DXGISwapChain::resize`). 알림은 그쪽이 남겼다.
+        (void)resizeSwapChainBuffers( static_cast<D3D11RHISwapChain&>( swapChain ), RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } );
     }
 
     void D3D11RHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -795,12 +796,13 @@ namespace sw
         return bChanged;
     }
 
-    void D3D11RHIDevice::resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation )
+    bool D3D11RHIDevice::resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation )
     {
         releaseSwapChainReferences( swapChain );
-        // 실패해도 백 버퍼 뷰는 다시 잡는다(옛 크기 그대로 — 색 공간 바꿈과 같은 길). DX12 `resizeSwapChainBuffers` 와 같다.
-        (void)swapChain.resize( rotation );
+        // 실패해도 백 버퍼 뷰는 옛 크기로 다시 잡는다(색 공간 바꿈과 같은 길). 놓은 채 돌아가면 다음 크기 변경까지 백버퍼 패스가 모두 버려진다.
+        const bool bResized = swapChain.resize( rotation );
         swapChain.acquireNextImage( _device.Get() );
+        return bResized;
     }
 
     void D3D11RHIDevice::releaseSwapChainReferences( D3D11RHISwapChain& swapChain )

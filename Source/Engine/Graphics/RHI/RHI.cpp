@@ -26,6 +26,9 @@ namespace sw
     {
         struct RHIInternal
         {
+            /** @brief `RHITextureDesc::operator==` 가 견주는 칸들의 크기입니다. 칸을 더하면 이 값과 달라져 비교를 고치라고 컴파일이 멈춘다. */
+            static constexpr size_t kComparedTextureDescBytes = 64;
+
             /** @brief 명령줄 플래그 하나와 그것이 고르는 백엔드입니다. 쿠킹 표(`SW_RHI_BACKEND_TABLE`)의 줄마다 하나입니다. */
             struct BackendArgument
             {
@@ -129,6 +132,12 @@ namespace sw
     {
     }
 
+    static_assert( sizeof( RHITextureDesc ) == RHIInternal::kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
+    bool RHITextureDesc::operator==( const RHITextureDesc& other ) const noexcept
+    {
+        return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;
+    }
+
     RHITextureUploadDesc::RHITextureUploadDesc() noexcept
         : _pData{ nullptr }
         , _sizeBytes{ 0 }
@@ -178,12 +187,15 @@ namespace sw
     RHIRenderPassBeginInfo RHIRenderPassBeginInfo::colors( const RHIRenderPassColorTarget* pTargets, uint32 count )
     {
         RHIRenderPassBeginInfo beginInfo{};
+        RHIRenderPassInfo&     info = beginInfo._info;
         if ( count > kMaxColorAttachments )
         {
-            SW_LOG_ERROR_ID( "RHI.RenderPassColorOverflow", "render pass has %# color targets, at most %# - the rest are dropped", count, kMaxColorAttachments );
-            count = kMaxColorAttachments;
+            // 앞 칸만 걸고 열면 셰이더가 쓰는 뒤 타깃이 빠진 채 그린다. 컬러 0 번 핸들 하나로 두어 `beginRenderPass` 가 열지 않고 알리게 한다.
+            SW_LOG_ERROR_ID( "RHI.RenderPassColorOverflow", "render pass has %# color targets, at most %# - the pass is not opened", count, kMaxColorAttachments );
+            info._colorTargetCount = 1;
+            info._bBindColor       = SW_TRUE;
+            return beginInfo;
         }
-        RHIRenderPassInfo& info = beginInfo._info;
         for ( uint32 colorIndex = 0; colorIndex < count; ++colorIndex )
         {
             info._arrColorTarget[colorIndex] = pTargets[colorIndex]._texture;

@@ -340,7 +340,7 @@ namespace sw
                     {
                         _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
                     }
-                    result = _instances.uploadRegions( phase, listSlot.data(), _listScratchCopyRegion );
+                    result = _instances.uploadRegions( phase, listSlot.data(), listSlot.size() * sizeof( listSlot[0] ), _listScratchCopyRegion );
                 }
                 else
                 {
@@ -412,7 +412,7 @@ namespace sw
             constexpr uint32 kOrderMergeGap = 64u; // 원소 64 개(256 바이트) 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
             RHIStructuredBuffer::collectChangedRegions( pUploaded->data(), static_cast<uint32>( pUploaded->size() ), pListOrder->data(), orderCount,
                                                         static_cast<uint32>( sizeof( uint32 ) ), kOrderMergeGap, _listScratchCopyRegion );
-            result = _instanceOrder.uploadRegions( phase, pListOrder->data(), _listScratchCopyRegion );
+            result = _instanceOrder.uploadRegions( phase, pListOrder->data(), pListOrder->size() * sizeof( uint32 ), _listScratchCopyRegion );
         }
         else
         {
@@ -543,7 +543,7 @@ namespace sw
             {
                 _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
             }
-            result = _previousInstanceWorlds.uploadRegions( phase, listPreviousWorld.data(), _listScratchCopyRegion );
+            result = _previousInstanceWorlds.uploadRegions( phase, listPreviousWorld.data(), listPreviousWorld.size() * sizeof( listPreviousWorld[0] ), _listScratchCopyRegion );
         }
         else
         {
@@ -1092,7 +1092,7 @@ namespace sw
                     _listMaterialRegionScratch.push_back( RHIBufferCopyRegion{ offset, offset, stride } );
             }
             // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.
-            if ( gpu._slot.uploadRegions( phase, gpu._lastBytes.data(), _listMaterialRegionScratch ) != RHISubmitResult::Accepted )
+            if ( gpu._slot.uploadRegions( phase, gpu._lastBytes.data(), gpu._lastBytes.size() * sizeof( gpu._lastBytes[0] ), _listMaterialRegionScratch ) != RHISubmitResult::Accepted )
                 gpu._lastBytes.clear();
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
             return;

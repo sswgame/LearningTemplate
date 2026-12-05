@@ -56,7 +56,7 @@ namespace sw
         RHILogicalExtent _extent{ constant::window::kDefaultClientWidth, constant::window::kDefaultClientHeight };
 
         PROPERTY()
-        uint32 _bufferCount{ 2 }; ///< 프레임버퍼 개수 (Double/Triple Buffering)
+        uint32 _bufferCount{ constant::render::kBackBufferCount }; ///< 프레임버퍼 개수 (Double/Triple Buffering)
 
         /// @brief SDR(`RHIColorSpace::SRGBNonLinear`)일 때의 백버퍼 컬러 포맷입니다. 백엔드는 이 값을 존중해야 하고, 못 내면 실제 값을 보고해야 합니다.
         RHIFormat _sdrFormat{ constant::render::kBackBufferFormat };

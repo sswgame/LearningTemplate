@@ -34,7 +34,8 @@ namespace sw
 
         // 원소 크기가 달라지면 담을 수 있는 개수와 무관하게 다시 만들어야 한다. 구조버퍼의 stride 는
         // 뷰에 박혀 있고, 셰이더 선언과 다르면 DX11 이 드로우마다 거부한다.
-        const bool bEnough = ( _buffer != nullptr ) && ( _elementSize == elementSize ) && ( _capacityElements >= elementCount );
+        const bool bHasViews = ( bNeedsSRV == false || _srv != kInvalidDescriptorIndex ) && ( bNeedsUAV == false || _uav != kInvalidDescriptorIndex );
+        const bool bEnough   = ( _buffer != nullptr ) && ( _elementSize == elementSize ) && ( _capacityElements >= elementCount ) && bHasViews;
         if ( bEnough )
             return true;
 
@@ -75,6 +76,12 @@ namespace sw
             pDevice->getBindlessIndexReportLog().recordBufferStride( _srv, elementSize );
         if ( bNeedsUAV )
             _uav = pDevice->registerBindlessBufferUAV( _buffer );
+        // 값이 있으면 요청한 뷰가 모두 있다(`RHITextureSlot` 과 같은 규칙). 뷰 없는 버퍼를 돌려주면 셰이더가 무효 번호를 읽는다.
+        if ( ( bNeedsSRV && _srv == kInvalidDescriptorIndex ) || ( bNeedsUAV && _uav == kInvalidDescriptorIndex ) )
+        {
+            release( pDevice );
+            return false;
+        }
         _capacityElements = capacityCount;
         _elementSize      = elementSize;
         _generation       = RHIStructuredBufferInternal::takeNextGeneration();
@@ -97,12 +104,12 @@ namespace sw
         return phase.getDevice().updateBufferRange( _buffer, pData, byteSize, byteOffset );
     }
 
-    RHISubmitResult RHIStructuredBuffer::uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
+    RHISubmitResult RHIStructuredBuffer::uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, uint64 sourceBytes, const vector<RHIBufferCopyRegion>& listRegion ) const
     {
         const bool bNothingToUpload = _buffer == nullptr || pBaseSource == nullptr || listRegion.empty();
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
-        return phase.getDevice().updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+        return phase.getDevice().updateBufferRegions( _buffer, pBaseSource, sourceBytes, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
     }
 
     uint32 RHIStructuredBuffer::sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion )

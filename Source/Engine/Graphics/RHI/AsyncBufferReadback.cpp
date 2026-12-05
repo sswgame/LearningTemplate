@@ -33,6 +33,7 @@ namespace sw
         uint64 _latestTag     SW_GUARDED_BY( _mutex ){ 0 };
         uint8 _bHasLatest     SW_GUARDED_BY( _mutex ){ SW_FALSE };
         uint8 _bFresh         SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `_latest` 를 아직 아무도 가져가지 않았다
+        uint8 _bProbePending  SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 칸이 모두 `Blocked` 라 복사 없는 완료 통지를 걸어 두었다
         /** @brief 만든 버퍼로 상태를 세웁니다 — 크기는 이 뒤로 바뀌지 않고(const), 장치 · 버퍼는 `shutdown` 이 잠금 아래에서 비운다. */
         State( IRHIDevice* pDevice, uint32 sizeBytes, const RHIBufferHandle ( &arrBuffer )[kSlotCount] )
             : _mutex{}
@@ -47,7 +48,7 @@ namespace sw
 
         /**
          * @brief 요청 하나의 GPU 완료 통지를 받습니다. `Completed` 면 읽어 오고 칸을 비웁니다.
-         * @details 칸은 읽은 뒤에만 비운다 — 예전에는 먼저 비워, 못 기다린 비우기(옛 한 채널 콜백)나 읽기 실패에서 매핑이 걸린 버퍼가 다음 복사의 목적지가 됐다.
+         * @details 칸은 읽은 뒤에만 비운다. 먼저 비우면 못 기다린 비우기나 읽기 실패에서 매핑이 걸린 버퍼가 다음 복사의 목적지가 된다.
          *          `Completed` 는 그 프레임 앞의 GPU 일이 모두 끝났다는 뜻이라(큐 순서) 앞서 격리한 칸도 함께 푼다.
          */
         void onGPUCompletion( uint32 slot, RHIFrameCompletion result )
@@ -59,11 +60,7 @@ namespace sw
                 _arrSlotState[slot] = SlotState::Blocked;
                 return;
             }
-            for ( SlotState& rState : _arrSlotState )
-            {
-                if ( rState == SlotState::Blocked )
-                    rState = SlotState::Free;
-            }
+            releaseBlocked();
             if ( _pDevice == nullptr )
             {
                 _arrSlotState[slot] = SlotState::Free;
@@ -84,6 +81,24 @@ namespace sw
             _latestTag  = _arrTag[slot];
             _bHasLatest = SW_TRUE;
             _bFresh     = SW_TRUE;
+        }
+
+        /** @brief 복사 없이 건 완료 통지입니다. `Completed` 면 그 앞의 GPU 일이 모두 끝났으니(큐 순서) 격리한 칸을 풉니다. */
+        void onProbeCompletion( RHIFrameCompletion result )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _bProbePending = SW_FALSE;
+            if ( result == RHIFrameCompletion::Completed )
+                releaseBlocked();
+        }
+
+        void releaseBlocked() SW_REQUIRES_LOCK( _mutex )
+        {
+            for ( SlotState& rState : _arrSlotState )
+            {
+                if ( rState == SlotState::Blocked )
+                    rState = SlotState::Free;
+            }
         }
     };
 
@@ -150,19 +165,35 @@ namespace sw
     {
         if ( _pState == nullptr || source == nullptr )
             return false;
-        IRHIDevice*     pDevice = nullptr;
-        uint32          slot    = kSlotCount;
-        RHIBufferHandle target  = nullptr;
+        IRHIDevice*       pDevice = nullptr;
+        uint32            slot    = kSlotCount;
+        RHIBufferHandle   target  = nullptr;
+        shared_ptr<State> pState  = _pState;
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
-            pDevice = _pState->_pDevice;
-            for ( uint32 index = 0; index < kSlotCount && slot == kSlotCount; ++index )
+            pDevice           = _pState->_pDevice;
+            bool bAnyInFlight = false;
+            for ( uint32 index = 0; index < kSlotCount; ++index )
             {
-                if ( _pState->_arrSlotState[index] == State::SlotState::Free )
+                const State::SlotState state = _pState->_arrSlotState[index];
+                if ( state == State::SlotState::Free && slot == kSlotCount )
                     slot = index;
+                bAnyInFlight = bAnyInFlight || state == State::SlotState::InFlight;
             }
-            if ( slot == kSlotCount || pDevice == nullptr )
+            if ( pDevice == nullptr )
                 return false;
+            if ( slot == kSlotCount )
+            {
+                // 칸이 모두 격리면 이 칸들을 풀 `Completed` 가 올 요청이 없다. 복사 없는 통지 하나로 이 프레임의 완료를 받아 푼다.
+                if ( bAnyInFlight == false && _pState->_bProbePending == SW_FALSE )
+                {
+                    _pState->_bProbePending = SW_TRUE;
+                    auto onProbe            = [pState]( RHIFrameCompletion result )
+                    { pState->onProbeCompletion( result ); };
+                    pDevice->notifyFrameCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, onProbe ) );
+                }
+                return false;
+            }
             _pState->_arrSlotState[slot] = State::SlotState::InFlight;
             _pState->_arrTag[slot]       = tag;
             target                       = _pState->_arrBuffer[slot];
@@ -171,8 +202,7 @@ namespace sw
         commands.copyBufferToReadback( source, target, _pState->_sizeBytes );
         commands.transitionBuffer( source, stateAfter );
         // 이 프레임의 GPU 작업이 끝난 뒤에 `Completed` 로 불린다 — 그때 읽어도 기다리지 않는다. 못 기다린 비우기는 `Abandoned` 다.
-        shared_ptr<State> pState = _pState;
-        auto              onDone = [pState, slot]( RHIFrameCompletion result )
+        auto onDone = [pState, slot]( RHIFrameCompletion result )
         { pState->onGPUCompletion( slot, result ); };
         pDevice->notifyFrameCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, onDone ) );
         return true;

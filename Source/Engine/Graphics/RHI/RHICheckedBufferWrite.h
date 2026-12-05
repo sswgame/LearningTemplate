@@ -58,12 +58,12 @@ namespace sw
     {
     public:
         /**
-         * @brief 조각마다 [_destinationOffset, _destinationOffset + _sizeBytes) 가 @p bufferBytes 안이면 갱신을 만듭니다. 하나라도 넘으면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다(넘는 조각만 빼지 않는다).
+         * @brief 조각마다 [_destinationOffset, _destinationOffset + _sizeBytes) 가 @p bufferBytes 안이고 [_sourceOffset, _sourceOffset + _sizeBytes) 가 @p sourceBytes 안이면 갱신을 만듭니다. 하나라도 넘으면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다(넘는 조각만 빼지 않는다).
          * @details 핸들 0 · 조각 0 개는 할 일이 없는 빈 갱신이다. 조각이 있는데 원본이 없으면 오류다. @p bufferBytes 가 0 이면 놓은 핸들이라 알리지 않는다.
          *          오프셋 · 크기가 `kRHIBufferCopyAlignment` 의 배수가 아닌 조각이 있으면 범위 밖과 같이 갱신 전체를 거절한다. WebGPU 만 버리고 다른 백엔드는 받던 입력을 다섯 백엔드가 같이 거절한다.
          */
-        [[nodiscard]] static RHICheckedBufferRegions check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount,
-                                                            const utf8* pCaller );
+        [[nodiscard]] static RHICheckedBufferRegions check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions,
+                                                            uint32 regionCount, const utf8* pCaller );
 
         bool                       isEmpty() const { return _regionCount == 0; }
         RHIBufferHandle            getBuffer() const { return _buffer; }

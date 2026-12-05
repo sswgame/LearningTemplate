@@ -92,7 +92,7 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     const uint32              value      = 1;
     const RHIBufferCopyRegion region{ 0, 0, sizeof( value ) };
     SW_EXPECT_TRUE( device.updateBuffer( updated, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( device.updateBufferRegions( geometry, &value, &region, 1 ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRegions( geometry, &value, sizeof( value ), &region, 1 ) == RHISubmitResult::Accepted );
 
     beginFrameOnOtherThread( log );
     SW_EXPECT_TRUE( log.isUsedByFrameOnOtherThread( updated ) );

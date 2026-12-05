@@ -1140,10 +1140,12 @@ namespace sw
         _liveCommandLists.remove( pList );
     }
 
-    void WebGPURHIDevice::resizeInternal( RHILogicalExtent extent )
+    bool WebGPURHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        // 표면 구성은 GPU 를 기다리지 않는다 — 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
+        // 표면 구성은 GPU 를 기다리지 않는다. 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
+        // shortcut: 구성이 실패해도 참이다 — `configure` 가 실패 전에 새 크기를 적어 되돌릴 옛 상태가 없고, 표면 없는 실행도 거짓을 낸다. 구성이 실패 때 옛 크기를 지키게 되면 그 값을 돌려준다.
         (void)_swapChain.configure( _device, extent, isVSyncEnabled() );
+        return true;
     }
 
     void WebGPURHIDevice::applyVSyncInternal()

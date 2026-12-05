@@ -77,8 +77,11 @@ namespace sw
         /** @brief 이 디바이스의 리소스를 보관하는 객체 전부에게 `clearRHI` 를 보냅니다. 디바이스가 이미 사라진 뒤의 안전망입니다. */
         static void clearAllForDevice( IRHIDevice* pDevice );
 
-        /** @brief 등록된 객체 전부에게 `initRHI` 를 보냅니다. 디바이스가 새로 생긴 직후에 부릅니다. */
-        static void initAllForDevice( IRHIDevice* pDevice );
+        /**
+         * @brief 등록된 객체 전부에게 `initRHI` 를 보냅니다. 디바이스가 새로 생긴 직후에 부릅니다.
+         * @return `initRHI` 가 false 를 돌려준 객체 수입니다. 0 이 아니면 새 디바이스에 없는 리소스가 있으니 부른 쪽은 그 장치로 이어 돌지 않는다.
+         */
+        [[nodiscard]] static uint32 initAllForDevice( IRHIDevice* pDevice );
 
         /**
          * @brief 지금 등록된 객체 수입니다. 엔진 종료 끝에서 0 이 아니면 그 객체가 누수된 것입니다(진단).

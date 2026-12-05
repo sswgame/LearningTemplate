@@ -1376,7 +1376,7 @@ namespace sw
             const bool bUpscale = _upscale.recordUpscaleEasu( context, *_pActiveView, sourceName );
             // 사각형이면 뷰포트로 그 안에만 그린다. 전체 화면 삼각형이 사각형을 채우고 원본 전체를 그 안에 늘인다.
             // 정수 업스케일이면 원본 크기 × 배율을 사각형 가운데에 놓는다 — 셰이더가 점 샘플(SW_PASS_FLAG_POINT_UPSCALE)이라 원본 픽셀이 배율 × 배율 칸이다.
-            RHILogicalViewport viewport{};
+            RHILogicalViewport viewport{ static_cast<float32>( outputWidth ), static_cast<float32>( outputHeight ) };
             if ( bFullRect == false )
             {
                 const float4& rect = activeView._settings._screenRect;

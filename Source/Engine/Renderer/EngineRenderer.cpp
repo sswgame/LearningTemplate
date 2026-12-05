@@ -222,8 +222,11 @@ namespace sw
         const Stopwatch rebindWatch;
         // 머티리얼을 다시 올리면 텍스처를 요청한다 — 캐시가 새 디바이스를 먼저 알아야 한다(SceneRHI 단계는 아래 `restartStopped` 에서야 다시 선다).
         SceneRHISubsystem::linkAssetCaches( &_pRHI->getDevice() );
-        RHIRenderResource::initAllForDevice( &_pRHI->getDevice() );
-        const uint64 initMicroseconds = rebindWatch.getElapsed().toMicroseconds();
+        const uint32 failedResourceCount = RHIRenderResource::initAllForDevice( &_pRHI->getDevice() );
+        const uint64 initMicroseconds    = rebindWatch.getElapsed().toMicroseconds();
+        // 다시 못 올린 리소스가 있으면 그 자리가 빈 그림으로 돈다. 단계는 그대로 다시 세워 종료가 같은 길을 밟게 하고, 결과는 실패로 돌려 모듈 관리자가 끝내게 한다.
+        if ( failedResourceCount != 0 )
+            SW_LOG_ERROR_ID( "Engine.BackendChangeResourcesFailed", "Backend change: %# render resources could not be re-created on the new device", failedResourceCount );
 
         // 내렸던 단계를 기동과 같은 본문으로 다시 세운다: 렌더러(업로드 큐 · 배치 합치기 설정을 새 디바이스로) → 렌더 스레드 → 라이브 셰이더 →
         // 씬의 디바이스. 본문은 이미 있는 객체를 다시 쓰므로 렌더 스레드에 걸린 훅과 그것을 가리키는 포인터가 그대로다.
@@ -241,7 +244,7 @@ namespace sw
         Scene* pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr )
             pScene->pickActiveGameCamera();
-        return bRestarted;
+        return bRestarted && failedResourceCount == 0;
     }
 
     void EngineRenderer::onMainWindowLifecycle( const WindowLifecycleEvent event )

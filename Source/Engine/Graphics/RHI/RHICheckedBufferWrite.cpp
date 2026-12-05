@@ -31,8 +31,8 @@ namespace sw
         return write;
     }
 
-    RHICheckedBufferRegions RHICheckedBufferRegions::check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount,
-                                                            const utf8* pCaller )
+    RHICheckedBufferRegions RHICheckedBufferRegions::check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions,
+                                                            uint32 regionCount, const utf8* pCaller )
     {
         RHICheckedBufferRegions regions;
         if ( buffer == nullptr || pRegions == nullptr || regionCount == 0 || bufferBytes == 0 )
@@ -50,6 +50,12 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: region %# [%#, +%#) is outside the %#-byte buffer %#; the whole update is skipped", pCaller, regionIndex, region._destinationOffset, region._sizeBytes,
                                  bufferBytes, buffer.getPacked() );
+                return regions;
+            }
+            if ( static_cast<uint64>( region._sourceOffset ) + region._sizeBytes > sourceBytes )
+            {
+                SW_LOG_ERROR_ID( "RHI.BufferWriteSourceOutside", "%#: region %# reads [%#, +%#) past the %#-byte source for buffer %#; the whole update is skipped", pCaller, regionIndex,
+                                 region._sourceOffset, region._sizeBytes, sourceBytes, buffer.getPacked() );
                 return regions;
             }
             // 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.

@@ -20,7 +20,14 @@ namespace sw
 
     void RHIGeometryBindings::setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset )
     {
-        _index = RHIBufferBinding{ buffer, indexStride == 2 ? 2u : 4u, offset };
+        // 다른 폭을 4 로 읽으면 엉뚱한 삼각형을 그린다. 인덱스 버퍼를 비워 다음 인덱스 드로우가 알리고 버려지게 한다(`bindIndexBufferForDraw`).
+        if ( indexStride != sizeof( uint16 ) && indexStride != sizeof( uint32 ) )
+        {
+            SW_LOG_ERROR_ONCE_ID( "RHI.IndexStrideInvalid", "setIndexBuffer: index stride %# is not 2 or 4 - the index buffer is unbound", indexStride );
+            _index = RHIBufferBinding{ nullptr, sizeof( uint32 ), 0 };
+            return;
+        }
+        _index = RHIBufferBinding{ buffer, indexStride, offset };
     }
 
     void RHIGeometryBindings::clearVertexBuffers()

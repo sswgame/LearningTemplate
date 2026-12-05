@@ -729,7 +729,7 @@ namespace sw
             pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
-        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, &region, 1, "createBuffer(Vertex) · createBuffer(Index)" );
+        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, "createBuffer(Vertex) · createBuffer(Index)" );
         // shortcut: 첫 내용을 못 올려도 핸들을 돌려준다(로그만). 만들기 실패로 돌리려면 기록 전 핸들을 놓는 길이 필요하다.
         if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) != RHISubmitResult::Accepted )
             SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createBuffer(Vertex) · createBuffer(Index): could not upload the initial %# bytes of buffer %#", sizeBytes, handle.getPacked() );

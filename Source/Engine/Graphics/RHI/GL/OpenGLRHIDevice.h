@@ -129,7 +129,7 @@ namespace sw
         void detachCommandRecordingInternal() override;
 
         /** @brief 크기를 기록하고 glViewport 를 맞춥니다. 개발 강제 회전이면 돌린 크기의 백버퍼 FBO 를 다시 만듭니다(`rebuildRotatedBackBuffer`). */
-        void resizeInternal( RHILogicalExtent extent ) override;
+        [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
         /**
          * @brief 기본 프레임버퍼는 창 크기에 묶여 돌린 크기로 만들 수 없다. 그래서 돌린 크기의 FBO 를 주 창의 백버퍼로 두고 표시 앞에 창으로 늘려 옮긴다(`presentRotatedBackBuffer`).
          * @details DXGI_SCALING_STRETCH 로 돌린 이미지를 창에 늘려 보이는 DX 와 같은 보임이다. 배포 Android 는 GL 회전을 합성기가 하므로 이 길은 데스크톱 시험 전용이다.

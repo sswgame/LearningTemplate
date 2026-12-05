@@ -98,11 +98,7 @@ SW_TEST_CASE( RHISurfaceTransformTest, LogicalRectMapsToPhysicalViewport )
 SW_TEST_CASE( RHISurfaceTransformTest, LogicalViewportMapsLikeRect )
 {
     using sw::RHISurfaceTransform;
-    sw::RHILogicalViewport viewport{};
-    viewport._x        = 100.5f;
-    viewport._y        = 50.0f;
-    viewport._width    = 500.0f;
-    viewport._height   = 400.0f;
+    sw::RHILogicalViewport viewport{ 100.5f, 50.0f, 500.0f, 400.0f };
     viewport._minDepth = 0.25f;
     viewport._maxDepth = 0.75f;
 
