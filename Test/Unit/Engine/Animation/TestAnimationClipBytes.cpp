@@ -9,6 +9,7 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/TestPlayable.h"
 
 using namespace sw;
 
@@ -23,13 +24,17 @@ namespace
             size_t _trackCount{ 0 };
             size_t _firstTrackNameLength{ 0 };
             size_t _codecByteSize{ 0 };
+            size_t _codecTrackCount{ 0 }; ///< 원시 코덱 블롭 머리의 트랙 수
             size_t _notifyCount{ 0 };
             size_t _curveCount{ 0 };
             size_t _keyCount{ 0 };
             size_t _keyValue{ 0 };
         };
 
-        /** @brief 트랙 둘 · 코덱 바이트 넷 · 알림 하나 · 곡선 하나(키 하나)인 클립의 바이트를 손으로 씁니다(형식은 `AnimationClip::makeBytes` 와 같다). */
+        /** @brief 원시 코덱 표본 하나의 트랙 하나 크기입니다(float 10 개). */
+        static constexpr size_t kRawTransformSize = 40;
+
+        /** @brief 트랙 둘 · 원시 코덱 블롭(표본 하나, 트랙 둘) · 알림 하나 · 곡선 하나(키 하나)인 클립의 바이트를 손으로 씁니다(형식은 `AnimationClip::makeBytes` 와 같다). */
         static vector<uint8> makeClipBytes( ClipOffsets* pOutOffsets = nullptr )
         {
             ClipOffsets   offsets{};
@@ -48,11 +53,12 @@ namespace
             writer.writeString( "Hip" );
             writer.writeString( "Head" );
             writer.writeUint32( static_cast<uint32>( -1 ) ); // 루트 모션 없음
-            writer.writeUint32( 0u );                        // 코덱 번호
-            offsets._codecByteSize  = writer.getByteCount();
-            const uint8 arrCodec[4] = { 1, 2, 3, 4 };
-            writer.writeUint32( sizeof( arrCodec ) );
-            writer.writeBytes( arrCodec, sizeof( arrCodec ) );
+            writer.writeUint32( 0u );                        // 코덱 번호(원시)
+            offsets._codecByteSize       = writer.getByteCount();
+            const vector<uint8> rawBytes = makeRawBytes( 1, 30.0f, 2, 2 * kRawTransformSize );
+            writer.writeUint32( static_cast<uint32>( rawBytes.size() ) );
+            offsets._codecTrackCount = writer.getByteCount() + sizeof( uint32 ) * 2;
+            writer.writeBytes( rawBytes.data(), rawBytes.size() );
             offsets._notifyCount = writer.getByteCount();
             writer.writeUint32( 1u );
             writer.writeString( "Step" );
@@ -164,6 +170,37 @@ SW_TEST_CASE( AnimationClipBytesTest, CraftedCountsAndNonFiniteValuesAreRefused 
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
     XTestUtil::expectClipRefused( longer );
+}
+
+/** @brief [AnimationClipBytesTest] 블롭의 트랙 수가 트랙 이름 수와 다르면 거절한다 — 본 LOD 마스크는 이름 수 길이라 코덱이 그 밖을 읽는다 */
+SW_TEST_CASE( AnimationClipBytesTest, CodecTrackCountMustMatchTrackNames )
+{
+    SW_EXPECT_LOG( "AnimationClip.AnimationClipMalformed" );
+    XTestUtil::ClipOffsets offsets{};
+    vector<uint8>          crafted = XTestUtil::makeClipBytes( &offsets );
+    // 표본 둘 × 트랙 하나는 표본 하나 × 트랙 둘과 본문 크기가 같다 — 원시 코덱 혼자서는 맞는 블롭이다.
+    XTestUtil::patch( crafted, offsets._codecTrackCount - sizeof( uint32 ) * 2, 2u );
+    XTestUtil::patch( crafted, offsets._codecTrackCount, 1u );
+    XTestUtil::expectClipRefused( crafted );
+}
+
+/** @brief [AnimationClipBytesTest] ACL 블롭은 읽을 때 해시까지 검사한다 — 본문 한 바이트를 바꾼 블롭은 ACL 압축 해제로 들어가지 않는다 */
+SW_TEST_CASE( AnimationClipBytesTest, CorruptedACLBlobIsRefused )
+{
+    SW_EXPECT_LOG( "AnimationClip.AnimationClipMalformed" );
+    const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "acl" );
+    SW_REQUIRE_TRUE( pCodec != nullptr );
+    AnimationClip source;
+    SW_REQUIRE_TRUE( source.compressFrom( test::makeChainRawClip( test::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
+    vector<uint8> bytes;
+    source.makeBytes( bytes );
+    AnimationClip good;
+    SW_REQUIRE_TRUE( good.readFromBytes( bytes.data(), bytes.size(), "good" ) );
+
+    // 블롭은 파일 가운데에 있다(뒤로는 빈 알림 · 커브 개수 8 바이트뿐이다). 블롭 끝 가까운 본문 바이트를 바꾼다.
+    vector<uint8> corrupted = bytes;
+    corrupted[corrupted.size() - sizeof( uint32 ) * 2 - 1] ^= 0x5Au;
+    XTestUtil::expectClipRefused( corrupted );
 }
 
 /** @brief [RawAnimationCodecBytesTest] 샘플 수 × 트랙 수 × 40 이 넘쳐 길이가 맞아 보이는 머리와 NaN 샘플율은 표본을 읽기 전에 거절한다 */

@@ -31,6 +31,32 @@ namespace sw
                 transform._scale       = float3{ arrValue[7], arrValue[8], arrValue[9] };
                 return transform;
             }
+
+            /** @brief 블롭 머리입니다. */
+            struct Header
+            {
+                uint32  _sampleCount{ 0 };
+                float32 _sampleRate{ 0.0f };
+                uint32  _trackCount{ 0 };
+            };
+
+            /**
+             * @brief 머리를 읽고 본문 크기가 샘플 수 × 트랙 수와 맞는지 봅니다. 맞지 않으면 false 입니다.
+             * @details 곱해서 맞추지 않는다. 샘플 수 × 트랙 수 × 40 은 64 비트로 넘쳐 작은 바이트와 "맞아" 보이고, 표본 자리가 버퍼 밖이 된다.
+             */
+            static bool readHeader( const uint8* pBytes, size_t byteCount, Header& outHeader )
+            {
+                if ( pBytes == nullptr || byteCount < kHeaderSize )
+                    return false;
+                ByteReader header{ pBytes, kHeaderSize };
+                outHeader._sampleCount        = header.readUint32();
+                outHeader._sampleRate         = header.readFloat32();
+                outHeader._trackCount         = header.readUint32();
+                const size_t transformSize    = kFloatPerTransform * sizeof( float32 );
+                const size_t bodySize         = byteCount - kHeaderSize;
+                const bool   bBodyMatchesHead = bodySize % transformSize == 0 && bodySize / transformSize == static_cast<uint64>( outHeader._sampleCount ) * outHeader._trackCount;
+                return header.hasFailed() == false && outHeader._sampleCount > 0 && bBodyMatchesHead;
+            }
         };
     } // namespace
 } // namespace sw
@@ -71,21 +97,25 @@ namespace sw
         return true;
     }
 
+    bool RawAnimationCodec::readTrackCount( const uint8* pBytes, size_t byteCount, uint32& outTrackCount ) const
+    {
+        RawAnimationCodecInternal::Header header{};
+        const bool                        bValid = RawAnimationCodecInternal::readHeader( pBytes, byteCount, header );
+        outTrackCount                            = bValid ? header._trackCount : 0;
+        return bValid;
+    }
+
     bool RawAnimationCodec::sample( const uint8* pBytes, size_t byteCount, float32 time, Pose& outPose, const uint8* pTrackMask ) const
     {
-        if ( pBytes == nullptr || byteCount < RawAnimationCodecInternal::kHeaderSize )
+        RawAnimationCodecInternal::Header header{};
+        if ( RawAnimationCodecInternal::readHeader( pBytes, byteCount, header ) == false )
             return false;
-        ByteReader    header{ pBytes, RawAnimationCodecInternal::kHeaderSize };
-        const uint32  sampleCount   = header.readUint32();
-        const float32 sampleRate    = header.readFloat32();
-        const uint32  trackCount    = header.readUint32();
+        const uint32  sampleCount   = header._sampleCount;
+        const float32 sampleRate    = header._sampleRate;
+        const uint32  trackCount    = header._trackCount;
         const size_t  transformSize = RawAnimationCodecInternal::kFloatPerTransform * sizeof( float32 );
-        // 곱해서 맞추지 않는다 — 샘플 수 × 트랙 수 × 40 은 64 비트로 넘쳐 작은 바이트와 "맞아" 보이고, 아래 표본 자리가 버퍼 밖이 된다.
-        const size_t bodySize = byteCount - RawAnimationCodecInternal::kHeaderSize;
-        if ( header.hasFailed() || sampleCount == 0 || bodySize % transformSize != 0 || bodySize / transformSize != static_cast<uint64>( sampleCount ) * trackCount )
-            return false;
 
-        outPose.resize( trackCount ); // 위에서 본문 크기로 샘플 수 × 트랙 수를 맞췄다
+        outPose.resize( trackCount ); // 본문 크기가 샘플 수 × 트랙 수와 맞는다(`readHeader`)
         if ( pTrackMask != nullptr )
             outPose.setToIdentity();
         const float32 frame        = MathUtil::clamp( time * sampleRate, 0.0f, static_cast<float32>( sampleCount - 1 ) );

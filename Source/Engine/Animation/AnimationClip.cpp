@@ -330,10 +330,15 @@ namespace sw
                 } );
             } );
 
-            const bool bCodecKnown    = codecValue < static_cast<uint32>( AnimationCodecID::Count );
+            const bool             bCodecKnown = codecValue < static_cast<uint32>( AnimationCodecID::Count );
+            const IAnimationCodec* pCodec      = bCodecKnown ? AnimationCodecRegistry::findCodec( static_cast<AnimationCodecID>( codecValue ) ) : nullptr;
+            // 본 LOD 마스크는 트랙 이름 수 길이이고 코덱은 블롭의 트랙 수만큼 읽는다. 다른 파일에서 온 블롭(모드 팩)이면 마스크 밖을 읽으므로 여기서 맞춘다.
+            uint32     codecTrackCount = 0;
+            const bool bTracksMatch    = pCodec != nullptr && pCodec->readTrackCount( staged.getCodecData(), staged._codecByteCount, codecTrackCount ) &&
+                                      codecTrackCount == staged._listTrackName.size();
             const bool bRootInRange   = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
             const bool bValidHeader   = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
-            const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false || bValidNotifyLength == false;
+            const bool bMalformedClip = reader.isFullyRead() == false || bTracksMatch == false || bRootInRange == false || bValidHeader == false || bValidNotifyLength == false;
             if ( bMalformedClip )
             {
                 SW_LOG_ERROR_ID( "AnimationClip.AnimationClipMalformed", "Animation clip '%#' is malformed", sourceLabel );
