@@ -102,6 +102,9 @@ sw_add_test(Tool.BakeRetarget LABEL nogpu TIMEOUT 300
 sw_add_test(Pack.MakePatch LABEL nogpu TIMEOUT 300
 	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/MakePatch" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
 		-P "${CMAKE_CURRENT_SOURCE_DIR}/Pack/RunMakePatch.cmake")
+# configure 의 낡은 모듈 산출물 지우기: 매니페스트 명단의 꺼진 · 자리 밖 산출물만 지우고 명단 밖 `Bin/Modules` 파일은 알리기만 한다(`Build/RunStaleModuleOutputs.cmake`).
+sw_add_test(Build.StaleModuleOutputs LABEL nogpu TIMEOUT 60
+	COMMAND ${CMAKE_COMMAND} "-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/StaleModuleOutputs" -P "${CMAKE_CURRENT_SOURCE_DIR}/Build/RunStaleModuleOutputs.cmake")
 
 # 스크립트 자체 테스트 — `Scripts/<폴더>/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
