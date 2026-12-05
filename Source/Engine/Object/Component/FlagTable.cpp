@@ -81,16 +81,19 @@ namespace sw
         return true;
     }
 
-    bool FlagTable::declareAll( string_view sourceName ) const
+    bool FlagTable::declareAll( string_view sourceName, vector<FlagName>* pOutListAdded ) const
     {
         for ( const hashed_string& name : _listName )
         {
+            const bool               bExisted = FlagRegistry::isDeclared( name.view() );
             const expected<FlagName> declared = FlagRegistry::declare( name );
             if ( declared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "FlagTable.DeclareFailed", "%#: flag '%#' could not be declared: %# (%#)", sourceName, name.c_str(), declared.error().message(), declared.error().detail() );
                 return false;
             }
+            if ( pOutListAdded != nullptr && bExisted == false )
+                pOutListAdded->push_back( *declared );
         }
         return true;
     }

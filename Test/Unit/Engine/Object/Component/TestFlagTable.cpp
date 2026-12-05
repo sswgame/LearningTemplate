@@ -1,6 +1,8 @@
 // FlagTableTest: 팩 플래그 표 파일(<팩>/data/flags.xml)의 선언 꼴과 선언 표(FlagRegistry). 선언된 이름만 플래그이고(대소문자 무시), 두 팩이 다른 철자로 적으면 오류다.
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/Component/FlagTable.h"
 
@@ -37,9 +39,38 @@ SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
     SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string{} ).has_value() );
 }
 
-/** @brief [FlagTableTest] 기동은 게임 팩의 플래그 표를 읽는다(game/playground/data/flags.xml) */
+/** @brief [FlagTableTest] 기동은 게임 팩의 플래그 표를 읽는다(game/playground/data/flags.xml). 확장 팩(모드)의 깃발은 기본 팩이 선언하지 않는다 */
 SW_TEST_CASE( FlagTableTest, PackTableIsDeclaredAtStartup )
 {
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "alarm" ) );
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "door.parlor" ) );
+    SW_EXPECT_TRUE( FlagRegistry::isDeclared( "scavenger.unlocked.room1" ) );
+    SW_EXPECT_FALSE( FlagRegistry::isDeclared( "velmora.visited.tidecaves" ) ); // mods/velmora_tidecaves/data/flags.xml
+}
+
+/** @brief [FlagTableTest] 세션 중에 붙는 팩이 더한 플래그만 모아 뺀다. 다른 표가 이미 선언한 플래그는 남고, 선택기 목록(`collectAll`)은 이름순이다 */
+SW_TEST_CASE( FlagTableTest, PackFlagsAreUndeclared )
+{
+    SW_REQUIRE_TRUE( FlagRegistry::declare( hashed_string( "flagTableMod.shared" ) ).has_value() );
+    FlagTable        modTable;
+    vector<FlagName> listAdded;
+    SW_REQUIRE_TRUE( modTable.loadFromDetachedText( R"xml(<Flags><Flag name="flagTableMod.zeta"/><Flag name="flagTableMod.shared"/><Flag name="flagTableMod.alpha"/></Flags>)xml", "mod pack" ) );
+    SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &listAdded ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAdded.size() );
+
+    vector<FlagName> listAll;
+    FlagRegistry::collectAll( listAll );
+    for ( size_t index = 1; index < listAll.size(); ++index )
+    {
+        SW_EXPECT_TRUE( StringUtil::compare( listAll[index - 1].getString(), listAll[index].getString(), TextCase::IgnoreCase ) < 0 );
+    }
+
+    for ( const FlagName& flag : listAdded )
+    {
+        SW_EXPECT_TRUE( FlagRegistry::remove( flag ).has_value() );
+    }
+    SW_EXPECT_FALSE( FlagRegistry::isDeclared( "flagTableMod.zeta" ) );
+    SW_EXPECT_FALSE( FlagRegistry::isDeclared( "flagTableMod.alpha" ) );
+    SW_EXPECT_TRUE( FlagRegistry::isDeclared( "flagTableMod.shared" ) );
+    SW_EXPECT_FALSE( FlagRegistry::remove( listAdded[0] ).has_value() );
 }

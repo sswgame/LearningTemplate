@@ -310,7 +310,7 @@ namespace sw
         // 2) 구독자: 같은 태그와 그 조상 태그마다 호출한다("Event.Hit.Fire", "Event.Hit", "Event" 순).
         for ( TagID tag = eventTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const auto mapIter = _mapGameplayEventMulticast.find( tag._id );
+            const auto mapIter = _mapGameplayEventMulticast.find( tag.getID() );
             if ( mapIter != _mapGameplayEventMulticast.end() && mapIter->second != nullptr )
                 mapIter->second->broadcast( eventData );
         }
@@ -346,7 +346,7 @@ namespace sw
         if ( eventTag.isValid() == false )
             return Subscription{}; // 빈 구독 — `isActive` 가 false 다
         // 멀티캐스트는 힙에 두어 맵이 다시 해시해도 구독이 가리키는 주소가 그대로다.
-        unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>& pMulticast = _mapGameplayEventMulticast[eventTag._id];
+        unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>& pMulticast = _mapGameplayEventMulticast[eventTag.getID()];
         if ( pMulticast == nullptr )
             pMulticast = make_unique<MulticastDelegate<void( const AbilityEventData& )>>();
         return pMulticast->add( delegate );

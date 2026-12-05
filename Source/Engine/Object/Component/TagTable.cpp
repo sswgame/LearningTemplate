@@ -100,19 +100,22 @@ namespace sw
         }
     }
 
-    bool TagTable::declareAll( string_view sourceName ) const
+    bool TagTable::declareAll( string_view sourceName, vector<TagID>* pOutListAdded ) const
     {
         vector<TagID> listDeclared;
         listDeclared.reserve( _listRow.size() );
         for ( const Row& row : _listRow )
         {
-            const TagID           parent   = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
-            const expected<TagID> declared = TagRegistry::declare( parent, row._name );
+            const TagID           parent      = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
+            const size_t          countBefore = TagRegistry::getCount(); // 표는 게임 스레드 기동 · 모드 세션만 고친다 — 수가 늘었으면 이 줄이 더한 태그다
+            const expected<TagID> declared    = TagRegistry::declare( parent, row._name );
             if ( declared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "TagTable.DeclareFailed", "%#: tag '%#' could not be declared: %# (%#)", sourceName, row._name, declared.error().message(), declared.error().detail() );
                 return false;
             }
+            if ( pOutListAdded != nullptr && TagRegistry::getCount() > countBefore )
+                pOutListAdded->push_back( *declared );
             listDeclared.push_back( *declared );
         }
         return true;

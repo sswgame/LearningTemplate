@@ -4,12 +4,13 @@
  * @details 선언은 데이터가 한다 — 마운트된 팩마다 `<팩>/data/tags.xml` 이 제 콘텐츠와 코드가 쓰는 태그를 적고, `DeclarationTableSubsystem` 이 기동 때 모아 읽는다. 표는 나무다 — 태그마다 부모 링크를 들고,
  *          `TagID::isSubtagOf` 는 그 링크를 따라 올라간다. 이름 글자의 접두로 부모를 가리지 않는다. 언리얼 `UGameplayTagsManager` 와 같은 자리이고,
  *          팩마다 제 표를 두는 것은 언리얼 플러그인의 `Config/Tags/*.ini` 와 같다.
- *          선언은 더하기만 한다. 태그는 값으로 여기저기 들려 있어 빼면 든 쪽이 사라진 태그를 가리킨다.
+ *          빼기(`remove`)는 모드처럼 세션 중에 붙었다 떨어지는 팩만 쓴다. 뺀 뒤에도 이미 든 값의 글자는 이름 풀에 남아 읽을 수 있고, 그 이름을 새로 읽는 데이터는 로드 오류다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
 
 namespace sw
@@ -43,5 +44,12 @@ namespace sw
         [[nodiscard]] static TagID getParent( TagID tag );
         /** @brief 선언된 태그 수입니다. */
         [[nodiscard]] static size_t getCount();
+        /** @brief 선언된 태그를 전체 이름순(대소문자 무시)으로 @p outListTag 에 채웁니다(먼저 비운다). 에디터의 태그 선택기가 읽는다. */
+        static void collectAll( vector<TagID>& outListTag );
+        /**
+         * @brief @p tag 의 선언을 뺍니다. 모드를 내릴 때 그 모드가 더한 태그를 선언의 역순으로 뺀다(`DeclarationTableSubsystem::removeNames`).
+         * @return 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다.
+         */
+        [[nodiscard]] static expected<void> remove( TagID tag );
     };
 } // namespace sw

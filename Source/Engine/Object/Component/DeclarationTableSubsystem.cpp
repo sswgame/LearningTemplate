@@ -5,12 +5,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Object/Component/FlagTable.h"
@@ -32,8 +34,8 @@ namespace sw
                 return listPack;
             }
 
-            template <typename TTable>
-            static bool declareTable( string_view pack, const DeclarationTableFile& file )
+            template <typename TTable, typename TName>
+            static bool declareTable( string_view pack, const DeclarationTableFile& file, vector<TName>* pOutListAdded )
             {
                 StringBuilder<constant::buffer::kMax256> pathBuilder;
                 pathBuilder.appendFormat( "%#/%#", pack, file._pPath );
@@ -43,23 +45,52 @@ namespace sw
                 if ( bRequired == false && AssetIO::hasAsset( assetID ) == false )
                     return true;
                 TTable table;
-                return table.loadFromAsset( assetID ) && table.declareAll( path );
+                return table.loadFromAsset( assetID ) && table.declareAll( path, pOutListAdded );
             }
 
-            static bool declarePack( string_view pack )
+            /** @brief @p pack 의 표를 올립니다. @p pOutAdded 가 있으면 새로 더한 이름을 거기 붙인다(기동 때는 빼지 않으므로 없다). */
+            static bool declarePack( string_view pack, DeclaredNameSet* pOutAdded )
             {
                 static_assert( SW_COUNT_OF( DeclarationTableSubsystem::kArrTableFile ) == 2, "a new declaration table needs its reader here" );
-                return declareTable<TagTable>( pack, DeclarationTableSubsystem::kArrTableFile[0] ) && declareTable<FlagTable>( pack, DeclarationTableSubsystem::kArrTableFile[1] );
+                return declareTable<TagTable>( pack, DeclarationTableSubsystem::kArrTableFile[0], pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
+                       declareTable<FlagTable>( pack, DeclarationTableSubsystem::kArrTableFile[1], pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
             }
         };
     } // namespace
+
+    bool DeclarationTableSubsystem::declarePack( string_view packRoot, DeclaredNameSet& inoutAdded )
+    {
+        if ( DeclarationTableInternal::declarePack( packRoot, &inoutAdded ) )
+            return true;
+        SW_LOG_ERROR_ID( "DeclarationTable.PackFailed", "the declaration tables of pack '%#' (data/tags.xml, data/flags.xml) could not be read", packRoot );
+        return false;
+    }
+
+    void DeclarationTableSubsystem::removeNames( DeclaredNameSet& inoutAdded )
+    {
+        // 자식 태그는 부모 뒤에 선언됐다 — 역순으로 빼야 부모를 뺄 때 남은 자식이 없다.
+        for ( auto it = inoutAdded._listTag.rbegin(); it != inoutAdded._listTag.rend(); ++it )
+        {
+            const expected<void> removed = TagRegistry::remove( *it );
+            if ( removed.has_value() == false )
+                SW_LOG_ERROR_ID( "DeclarationTable.UndeclareFailed", "tag '%#' could not be undeclared: %#", removed.error().detail(), removed.error().message() );
+        }
+        for ( const FlagName& flag : inoutAdded._listFlag )
+        {
+            const expected<void> removed = FlagRegistry::remove( flag );
+            if ( removed.has_value() == false )
+                SW_LOG_ERROR_ID( "DeclarationTable.UndeclareFailed", "flag '%#' could not be undeclared: %#", removed.error().detail(), removed.error().message() );
+        }
+        inoutAdded._listTag.clear();
+        inoutAdded._listFlag.clear();
+    }
 
     SubsystemInitResult DeclarationTableSubsystem::initializeSubsystem()
     {
         using Internal = DeclarationTableInternal;
         for ( const string& pack : Internal::collectPacks() )
         {
-            if ( Internal::declarePack( pack ) == false )
+            if ( Internal::declarePack( pack, nullptr ) == false )
             {
                 SW_LOG_ERROR_ID( "DeclarationTable.StartupFailed", "the declaration tables of pack '%#' (data/tags.xml, data/flags.xml) could not be read - stopping startup", pack );
                 return SubsystemInitResult::Failed;

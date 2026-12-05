@@ -60,20 +60,15 @@ namespace sw
                 writer.endElement();
             }
 
-            /** @brief 방 번호가 음수이면 바깥(`outside`)입니다. */
-            static void writeLink( XMLWriter& writer, int32 fromRoom, int32 toRoom, const utf8* pKind, bool bLocked )
+            /** @brief 방 번호가 음수이면 바깥(`outside`)입니다. @p pUnlockFlag 가 있으면 그 플래그가 서야 지나는 잠긴 문입니다. */
+            static void writeLink( XMLWriter& writer, int32 fromRoom, int32 toRoom, const utf8* pKind, const FlagName* pUnlockFlag )
             {
-                const string toText = makeRoomText( toRoom );
                 writer.beginElement( "Link" );
                 writer.attribute( "from", fromRoom < 0 ? string( "outside" ) : makeRoomText( fromRoom ) );
-                writer.attribute( "to", toText );
+                writer.attribute( "to", makeRoomText( toRoom ) );
                 writer.attribute( "kind", pKind );
-                if ( bLocked )
-                {
-                    StringBuilder<constant::buffer::kMax128> requirement;
-                    requirement.appendFormat( "unlocked.%#", toText );
-                    writer.attribute( "requires", requirement.view() );
-                }
+                if ( pUnlockFlag != nullptr )
+                    writer.attribute( "requires", pUnlockFlag->getString() ); // 지역 그래프의 그냥 이름은 선언된 플래그다(`GameFlags::makeNameResolver`)
                 writer.endElement();
             }
 
@@ -111,6 +106,7 @@ namespace sw
     bool ScavengerFacility::createLayout( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, uint32 seed, float32 valueScale )
     {
         clear();
+        _listLockedDoor.clear();
         _pCatalog     = &catalog;
         _layoutMoonID = moon._id;
         _layoutSeed   = seed;
@@ -137,12 +133,16 @@ namespace sw
             }
 
             ScavengerFacilityInternal::writeShipLink( writer );
-            ScavengerFacilityInternal::writeLink( writer, constant::invalid_index::kInt32, 0, "MainEntrance", false );
+            ScavengerFacilityInternal::writeLink( writer, constant::invalid_index::kInt32, 0, "MainEntrance", nullptr );
             for ( int32 room = 1; room < _roomCount; ++room )
             {
                 const bool bLocked = random.nextChance( settings._lockedChance );
+                // 카탈로그가 읽을 때 잠길 수 있는 방마다 플래그가 있는지 봤다(`hasUnlockFlagForEveryRoom`).
+                const FlagName* pUnlockFlag = bLocked ? &settings._listUnlockFlag[static_cast<size_t>( room - 1 )] : nullptr;
+                if ( pUnlockFlag != nullptr )
+                    _listLockedDoor.push_back( LockedDoor{ ScavengerFacilityInternal::makeRoomID( room ), *pUnlockFlag } );
                 _lockedDoorCount += bLocked ? 1 : 0;
-                ScavengerFacilityInternal::writeLink( writer, listParent[static_cast<size_t>( room )], room, "Door", bLocked );
+                ScavengerFacilityInternal::writeLink( writer, listParent[static_cast<size_t>( room )], room, "Door", pUnlockFlag );
             }
             for ( int32 room = 2; room < _roomCount; ++room )
             {
@@ -150,7 +150,7 @@ namespace sw
                     continue;
                 const int32 other = random.nextInt( 0, room - 1 );
                 if ( other != listParent[static_cast<size_t>( room )] )
-                    ScavengerFacilityInternal::writeLink( writer, other, room, "Door", false );
+                    ScavengerFacilityInternal::writeLink( writer, other, room, "Door", nullptr );
             }
             // 화재 출구는 정문에서 가장 깊은 방부터 만든다(같으면 번호 순).
             vector<int32> listExitCandidate;
@@ -163,7 +163,7 @@ namespace sw
             const int32 exitCount = MathUtil::min( settings._fireExits, static_cast<int32>( listExitCandidate.size() ) );
             for ( int32 exitIndex = 0; exitIndex < exitCount; ++exitIndex )
             {
-                ScavengerFacilityInternal::writeLink( writer, constant::invalid_index::kInt32, listExitCandidate[static_cast<size_t>( exitIndex )], "FireExit", false );
+                ScavengerFacilityInternal::writeLink( writer, constant::invalid_index::kInt32, listExitCandidate[static_cast<size_t>( exitIndex )], "FireExit", nullptr );
             }
         }
         else
@@ -212,21 +212,12 @@ namespace sw
 
     bool ScavengerFacility::unlockDoor( const hashed_string& roomID )
     {
-        fixed_string<constant::buffer::kMax128> flagText;
-        formatstring( flagText.data(), flagText.capacity(), "unlocked.%#", roomID.c_str() );
-        const hashed_string flag( flagText.view() );
-        if ( _pFlags == nullptr || _pFlags->hasFlag( flag ) )
+        const LockedDoor* pDoor = VectorUtil::findBy<&LockedDoor::_roomID>( _listLockedDoor, roomID );
+        if ( _pFlags == nullptr || pDoor == nullptr || _pFlags->hasFlag( pDoor->_unlockFlag ) )
             return false;
-        for ( const AreaLink& link : _graph.getLinks() )
-        {
-            if ( link._to == roomID && link._requires.isEmpty() == false )
-            {
-                _pFlags->setFlag( flag );
-                _listUnlockedFlag.push_back( flag );
-                return true;
-            }
-        }
-        return false;
+        _pFlags->setFlag( pDoor->_unlockFlag );
+        _listUnlockedFlag.push_back( pDoor->_unlockFlag.getName() );
+        return true;
     }
 
     bool ScavengerFacility::canTraverse( const hashed_string& fromID, const hashed_string& toID ) const
@@ -299,7 +290,10 @@ namespace sw
                 return;
             ScavengerFacility built;
             if ( io.check( built.createLayout( *_pCatalog, *pMoon, _layoutSeed, 1.0f ) ) )
-                _graph = std::move( built._graph );
+            {
+                _graph          = std::move( built._graph );
+                _listLockedDoor = std::move( built._listLockedDoor );
+            }
         }
     }
 

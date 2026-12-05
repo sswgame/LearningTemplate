@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -58,7 +59,8 @@ namespace sw
     /**
      * @class ScavengerFacility
      * @brief 위성 하나의 하루치 지도입니다. 방 id 는 `outside`(바깥), `ship`(우주선), `entrance`(정문 안), `room1`.. 이고 연결 종류는
-     *        `Ship`, `MainEntrance`, `Door`, `FireExit` 입니다. 잠긴 문은 `unlocked.<방>` 플래그 조건이라 `unlockDoor` 로 엽니다(열쇠와 자물쇠 따개를 쓰며, 플래그는 `initialize` 로 빌립니다).
+     *        `Ship`, `MainEntrance`, `Door`, `FireExit` 입니다. 잠긴 문은 그 방의 잠금 해제 플래그(카탈로그 `<Facility unlockFlags>`, 플래그 표에 선언) 조건이라 `unlockDoor` 로 엽니다
+     *        (열쇠와 자물쇠 따개를 쓰며, 플래그는 `initialize` 로 빌립니다).
      * @details 방 n 은 앞선 방 하나에 이어 붙어 나무가 되고(잠금을 빼면 모든 방이 정문에서 닿는다), 확률로 고리 통로를 더하며, 정문에서 가장 먼 방부터
      *          화재 출구가 바깥으로 난다. 고철은 위성의 목록에서 `spawnWeight` 로 고르고, 가치는 정의 범위 x 위성 배율 x 날씨 배율이다.
      *          같은 시드와 같은 위성이면 같은 지도와 같은 고철이 나온다.
@@ -108,7 +110,15 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        /** @brief 만든 지도의 잠긴 문 하나입니다. 그래프와 같이 위성 · 시드로 다시 만들므로 저장하지 않는다. */
+        struct LockedDoor
+        {
+            hashed_string _roomID{};
+            FlagName      _unlockFlag{};
+        };
+
         SW_CODEC_STATE AreaGraph _graph;
+        SW_TRANSIENT vector<LockedDoor> _listLockedDoor{};
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listGroundScrap{};
         PROPERTY( RuntimeState )

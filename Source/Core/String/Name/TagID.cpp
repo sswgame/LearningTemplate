@@ -2,6 +2,7 @@
 
 #include "Core/String/Name/TagID.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
@@ -53,20 +54,20 @@ namespace sw
 {
     bool TagID::isSubtagOf( const TagID& parentTag ) const
     {
-        if ( _id == parentTag._id )
+        if ( getID() == parentTag.getID() )
             return true;
         const TagRegistryInternal::Index* pIndex = TagRegistryInternal::s_index.find();
         if ( parentTag.isValid() == false || pIndex == nullptr )
             return false;
         ScopedSharedLock<shared_mutex> lock{ TagRegistryInternal::s_mutex };
-        uint64                         id = _id;
+        uint64                         id = getID();
         while ( id != 0 )
         {
             const TagRegistryInternal::Node* pNode = pIndex->find( id );
             if ( pNode == nullptr )
                 return false;
             id = pNode->_parentID;
-            if ( id == parentTag._id )
+            if ( id == parentTag.getID() )
                 return true;
         }
         return false;
@@ -96,7 +97,7 @@ namespace sw
         const TagRegistryInternal::Node* pExisting = pIndex->find( id );
         if ( pExisting != nullptr && string_view( pExisting->_pName ) != string_view( fullName ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the tag is already declared with another spelling", fullName } );
-        const expected<void> assigned = pIndex->assign( fullName, id, TagRegistryInternal::Node{ internedName.c_str(), parent._id } );
+        const expected<void> assigned = pIndex->assign( fullName, id, TagRegistryInternal::Node{ internedName.c_str(), parent.getID() } );
         if ( assigned.has_value() == false )
             return unexpected( assigned.error() );
         return TagID{ id, internedName.c_str() };
@@ -138,7 +139,7 @@ namespace sw
         if ( tag.isValid() == false || pIndex == nullptr )
             return TagID{};
         ScopedSharedLock<shared_mutex>   lock{ TagRegistryInternal::s_mutex };
-        const TagRegistryInternal::Node* pNode = pIndex->find( tag._id );
+        const TagRegistryInternal::Node* pNode = pIndex->find( tag.getID() );
         if ( pNode == nullptr || pNode->_parentID == 0 )
             return TagID{};
         const TagRegistryInternal::Node* pParent = pIndex->find( pNode->_parentID );
@@ -152,5 +153,36 @@ namespace sw
             return 0;
         ScopedSharedLock<shared_mutex> lock{ TagRegistryInternal::s_mutex };
         return pIndex->size();
+    }
+
+    void TagRegistry::collectAll( vector<TagID>& outListTag )
+    {
+        outListTag.clear();
+        const TagRegistryInternal::Index* pIndex = TagRegistryInternal::s_index.find();
+        if ( pIndex == nullptr )
+            return;
+        {
+            ScopedSharedLock<shared_mutex> lock{ TagRegistryInternal::s_mutex };
+            outListTag.reserve( pIndex->size() );
+            pIndex->forEach( [&outListTag]( string_view name, const TagRegistryInternal::Node& node )
+            { outListTag.push_back( TagID{ TagRegistryInternal::hashName( name ), node._pName } ); } );
+        }
+        VectorUtil::sort( outListTag, []( const TagID& lhs, const TagID& rhs )
+        { return StringUtil::compare( lhs.getString(), rhs.getString(), TextCase::IgnoreCase ) < 0; } );
+    }
+
+    expected<void> TagRegistry::remove( TagID tag )
+    {
+        TagRegistryInternal::Index* pIndex = TagRegistryInternal::s_index.find();
+        if ( tag.isValid() == false || pIndex == nullptr || pIndex->find( tag.getID() ) == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "the tag is not declared", tag.isValid() ? tag.getString() : "" } );
+        UniqueLock<shared_mutex> lock{ TagRegistryInternal::s_mutex };
+        bool                     bHasChild = false;
+        pIndex->forEach( [&bHasChild, &tag]( string_view, const TagRegistryInternal::Node& node )
+        { bHasChild = bHasChild || node._parentID == tag.getID(); } );
+        if ( bHasChild )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the tag still has declared children (remove them first)", tag.getString() } );
+        (void)pIndex->erase( tag.getID() );
+        return {};
     }
 } // namespace sw

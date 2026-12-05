@@ -253,7 +253,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AbilityCatalog.AddCueGameplayCueWithout", "addCue: a gameplay cue without a tag was ignored" );
             return;
         }
-        _mapCue.insert_or_assign( def._cueTag._id, def );
+        _mapCue.insert_or_assign( def._cueTag.getID(), def );
     }
 
     void AbilityCatalog::clearDefinitions()
@@ -271,7 +271,7 @@ namespace sw
         // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation").
         for ( TagID tag = cueTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const auto mapIter = _mapCue.find( tag._id );
+            const auto mapIter = _mapCue.find( tag.getID() );
             if ( mapIter != _mapCue.end() )
                 return &mapIter->second;
         }

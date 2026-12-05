@@ -114,6 +114,13 @@ namespace sw
         return string( resultBuilder.view() );
     }
 
+    string ModManifest::makePackRoot( string_view id )
+    {
+        StringBuilder<constant::buffer::kMax256> resultBuilder;
+        resultBuilder.appendFormat( "%#/%#", kModDomainRoot, id );
+        return string( resultBuilder.view() );
+    }
+
     string ModManifest::makeLayerRoot( string_view id )
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;

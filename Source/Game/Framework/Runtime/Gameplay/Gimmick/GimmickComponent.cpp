@@ -404,7 +404,7 @@ namespace sw
         _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
         _listRestPose.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
         _listPlateWeight.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
-        (void)GimmickFlagBinding::collect( _circuit, _listFlagBinding ); // 선언되지 않은 플래그의 노드는 오류를 남기고 묶지 않는다(아래 근접 태그 노드와 같은 규칙)
+        (void)GimmickFlagBinding::collect( _circuit, _listFlagBinding ); // 플래그 이름은 회로를 읽을 때 대조됐다. 실패는 종류 등록의 잘못뿐이고 그 노드는 묶지 않는다
         if ( pManager == nullptr )
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )

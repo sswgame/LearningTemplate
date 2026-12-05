@@ -50,6 +50,53 @@ SW_TEST_CASE( TagTableTest, SameNameInTwoTablesMustMatchItsSpelling )
     SW_EXPECT_FALSE( other.declareAll( "third pack" ) );
 }
 
+/**
+ * @brief [TagTableTest] 세션 중에 붙는 팩(모드)이 더한 태그만 모아 역순으로 뺀다. 다른 표가 이미 선언한 태그는 모으지 않고, 자식이 남은 태그는 빼기를 거절한다.
+ *        선택기 목록(`collectAll`)은 이름순이고 뺀 태그는 빠진다
+ */
+SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
+{
+    TagTable baseTable;
+    SW_REQUIRE_TRUE( baseTable.loadFromDetachedText( R"xml(<Tags><Tag name="TagTableMod"><Tag name="Base"/></Tag></Tags>)xml", "base pack" ) );
+    SW_REQUIRE_TRUE( baseTable.declareAll( "base pack" ) );
+
+    TagTable      modTable;
+    vector<TagID> listAdded;
+    SW_REQUIRE_TRUE( modTable.loadFromDetachedText( R"xml(<Tags><Tag name="TagTableMod"><Tag name="Zeta"/><Tag name="Alpha"><Tag name="Leaf"/></Tag></Tag></Tags>)xml", "mod pack" ) );
+    SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &listAdded ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listAdded.size() ); // TagTableMod 는 기본 팩의 것이다
+    SW_EXPECT_EQUAL( string( "TagTableMod.Zeta" ), string( listAdded[0].getString() ) );
+
+    vector<TagID> listAll;
+    TagRegistry::collectAll( listAll );
+    const auto findIndex = [&listAll]( const utf8* pName )
+    {
+        for ( size_t index = 0; index < listAll.size(); ++index )
+        {
+            if ( string_view( listAll[index].getString() ) == string_view( pName ) )
+                return index;
+        }
+        return listAll.size();
+    };
+    SW_EXPECT_TRUE( findIndex( "TagTableMod.Alpha" ) < findIndex( "TagTableMod.Alpha.Leaf" ) );
+    SW_EXPECT_TRUE( findIndex( "TagTableMod.Alpha.Leaf" ) < findIndex( "TagTableMod.Zeta" ) );
+
+    const optional<TagID> alpha = TagRegistry::find( "TagTableMod.Alpha" );
+    SW_REQUIRE_TRUE( alpha.has_value() );
+    SW_EXPECT_FALSE( TagRegistry::remove( *alpha ).has_value() ); // 자식 Leaf 가 남았다
+
+    for ( auto it = listAdded.rbegin(); it != listAdded.rend(); ++it )
+    {
+        SW_EXPECT_TRUE( TagRegistry::remove( *it ).has_value() );
+    }
+    SW_EXPECT_FALSE( TagRegistry::find( "TagTableMod.Alpha.Leaf" ).has_value() );
+    SW_EXPECT_FALSE( TagRegistry::find( "TagTableMod.Zeta" ).has_value() );
+    SW_EXPECT_TRUE( TagRegistry::find( "TagTableMod.Base" ).has_value() );
+    SW_EXPECT_FALSE( TagRegistry::remove( listAdded[0] ).has_value() ); // 이미 뺐다
+    TagRegistry::collectAll( listAll );
+    SW_EXPECT_EQUAL( listAll.size(), findIndex( "TagTableMod.Zeta" ) );
+}
+
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
 SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
 {
@@ -57,6 +104,6 @@ SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
     const optional<TagID> ammo  = TagRegistry::find( "Ammo" );
     SW_REQUIRE_TRUE( rifle.has_value() && ammo.has_value() );
     SW_EXPECT_TRUE( rifle->isSubtagOf( *ammo ) );
-    SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );          // common/data/tags.xml
+    SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/data/tags.xml
     SW_EXPECT_TRUE( TagRegistry::find( "Scenario.Probe.Child" ).has_value() ); // engine/data/tags.xml
 }

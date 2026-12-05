@@ -23,7 +23,7 @@ namespace sw
         {
             for ( TagID key = tag; key.isValid(); key = TagRegistry::getParent( key ) )
             {
-                inoutListKey.push_back( key._id );
+                inoutListKey.push_back( key.getID() );
             }
         }
     } // namespace
@@ -141,7 +141,7 @@ namespace sw
         const vector<GameObject*>* pSmallest = nullptr;
         for ( const TagID& tag : listRequired )
         {
-            const auto bucketIt = snapshot._mapKeyToObject.find( tag._id );
+            const auto bucketIt = snapshot._mapKeyToObject.find( tag.getID() );
             if ( bucketIt == snapshot._mapKeyToObject.end() )
                 return;
             if ( pSmallest == nullptr || bucketIt->second->size() < pSmallest->size() )

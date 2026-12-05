@@ -3,7 +3,8 @@
 	playground 게임 팩의 플래그 표 — 이 팩의 조건식(지역 그래프 연결 · 일정 flags · 대화 Branch · 행동 트리 · 상점 · 자물쇠)이 읽고, 동작 flag.set · flag.add 와
 	데이터의 플래그 칸(자물쇠 · 보물 · 능력 · 보스 · 방의 불 · 추리 · 명예 단계 · 어드벤처 지역 · 디렉터 목표 · 트리거 진행 · 기믹 Flag 노드)이 쓰는 게임 플래그다.
 	DeclarationTableSubsystem 이 기동 때 읽는다. 여기 없는 플래그는 그냥 이름(hasKey)이든 flag(hasKey) 든 flag.set(hasKey) 든 플래그 칸이든 로드 오류다.
-	velmora.*.tidecaves 는 확장 팩(Test/Mods/velmora_tidecaves)의 지역 깃발이다. 모드는 제 선언 표를 더하지 못해 기본 팩이 선언한다.
+	scavenger.unlocked.* 는 협동 수집 공포 시설의 방마다 잠긴 문을 여는 플래그다(coopscavenger/data/scavenger.xml 의 <Facility unlockFlags>).
+	확장 팩 지역 깃발은 그 모드가 제 표(mods/velmora_tidecaves/data/flags.xml)에 선언한다.
 	visited 는 에디터가 새 대화 Branch 노드에 채우는 기본 본문(flag(visited) == 1)이 읽는다(에디터 팩 표와 같은 선언).
 -->
 <Flags>
@@ -21,14 +22,15 @@
 	<Flag name="metLinus" />
 	<Flag name="redDoorOpen" />
 	<Flag name="reported" />
+	<Flag name="scavenger.unlocked.room1" />
+	<Flag name="scavenger.unlocked.room2" />
+	<Flag name="scavenger.unlocked.room3" />
 	<Flag name="showcase.flip" />
 	<Flag name="velmora.beacon.fernwood" />
 	<Flag name="velmora.cleared.cinderhold" />
-	<Flag name="velmora.cleared.tidecaves" />
 	<Flag name="velmora.visited.cinderhold" />
 	<Flag name="velmora.visited.fernwood" />
 	<Flag name="velmora.visited.hearth" />
-	<Flag name="velmora.visited.tidecaves" />
 	<Flag name="visited" />
 	<Flag name="visits" />
 	<Flag name="wildwest.arrivalSeen" />

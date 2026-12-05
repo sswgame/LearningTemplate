@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -126,8 +127,10 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( Name = "unlockFlags" )
+        vector<FlagName> _listUnlockFlag{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _lockedChance{ 0.2f }; ///< 방으로 들어가는 문이 잠겨 있을 확률
+        float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_listUnlockFlag` 가 모든 방을 덮어야 한다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _loopChance{ 0.15f }; ///< 나무 구조에 더하는 고리 통로의 확률이다(방마다 적용)
         PROPERTY( Name = "rooms", Min = 1, Max = 256 )
@@ -136,6 +139,9 @@ namespace sw
         int32 _maxRooms{ 14 };
         PROPERTY( Min = 0 )
         int32 _fireExits{ 1 }; ///< 바깥으로 이어진 화재 출구 수
+
+        /** @brief 문이 잠길 수 있는 방(1 번부터) 수만큼 잠금 해제 플래그가 있으면 true 입니다. 잠기지 않는 시설(`_lockedChance` 0)은 플래그가 없어도 된다. */
+        bool hasUnlockFlagForEveryRoom() const { return _lockedChance <= 0.0f || static_cast<int32>( _listUnlockFlag.size() ) >= _maxRooms - 1; }
     };
 } // namespace sw
 

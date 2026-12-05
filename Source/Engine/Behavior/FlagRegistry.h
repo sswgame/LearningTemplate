@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/FlagName.h"
@@ -17,7 +18,7 @@ namespace sw
     /**
      * @class FlagRegistry
      * @brief 프로세스 하나의 플래그 선언입니다(전부 static, 어느 스레드에서 불러도 된다). 이름은 대소문자를 무시한다.
-     * @details 선언은 더하기만 한다. 같은 플래그를 두 팩이 선언해도 되고, 철자(대소문자)가 다르면 오류다.
+     * @details 같은 플래그를 두 팩이 선언해도 되고, 철자(대소문자)가 다르면 오류다. 빼기(`remove`)는 세션 중에 붙었다 떨어지는 팩(모드)만 쓴다(`TagRegistry::remove` 와 같은 규칙).
      */
     class SW_API FlagRegistry
     {
@@ -33,5 +34,9 @@ namespace sw
         [[nodiscard]] static expected<FlagName> resolve( string_view name, string_view sourceName );
         /** @brief @p name 이 선언된 플래그면 true 입니다(조건식의 이름 판정 `ConditionNameResolver::declared` 가 함수로 받는다). */
         [[nodiscard]] static bool isDeclared( string_view name ) { return find( name ).has_value(); }
+        /** @brief 선언된 플래그를 이름순(대소문자 무시)으로 @p outListFlag 에 채웁니다(먼저 비운다). 에디터의 플래그 선택기가 읽는다. */
+        static void collectAll( vector<FlagName>& outListFlag );
+        /** @brief @p flag 의 선언을 뺍니다. 선언되지 않았으면 `NotFound` 입니다. */
+        [[nodiscard]] static expected<void> remove( FlagName flag );
     };
 } // namespace sw

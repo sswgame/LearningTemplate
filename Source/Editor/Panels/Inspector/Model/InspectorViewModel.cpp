@@ -333,8 +333,8 @@ namespace sw::editor
             outState._parentName      = pParent != nullptr ? pParent->getName().c_str() : "";
             for ( const TagID& tag : pObject->getTags().getTags() )
             {
-                if ( StringUtil::isNullOrEmpty( tag._pString ) == false )
-                    outState._listTag.push_back( string( tag._pString ) );
+                if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
+                    outState._listTag.push_back( string( tag.getString() ) );
             }
             _shownObjectID = shownObjectID;
             _shownScope    = EditorPropertyGridScope::MainScene;

@@ -88,6 +88,12 @@ namespace sw
 
         if ( _moonCatalog.isEmpty() )
             context.addError( "ScavengerCatalog.NoMoonsNowhereLand", "no moons - nowhere to land" );
+        // 잠긴 문은 방마다 선언된 플래그로 연다. 모자라면 지도를 만들 때 잠글 문의 플래그가 없다.
+        if ( _facility.hasUnlockFlagForEveryRoom() == false )
+        {
+            context.addError( "ScavengerCatalog.FacilityUnlockFlagsMissing", "<Facility lockedChance> is above 0 but unlockFlags lists %# flags for %# lockable rooms (rooms 1..roomsMax-1)",
+                              static_cast<uint64>( _facility._listUnlockFlag.size() ), _facility._maxRooms - 1 );
+        }
         return result._loadedCount;
     }
 

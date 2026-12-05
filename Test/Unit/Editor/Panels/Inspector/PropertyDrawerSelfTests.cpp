@@ -28,6 +28,8 @@ namespace sw::editor
                 editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
                 context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerProbe" ) != nullptr, "the registered property drawer is not in the manager" );
                 context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "float32" ) != nullptr, "the built-in float32 widget is gone" );
+                // 선언된 이름 선택기(`DeclaredNamePropertyDrawer`)가 없으면 FlagName 칸은 "No inspector" 로만 보인다(내장 형식이 아니다).
+                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "FlagName" ) != nullptr, "the FlagName picker is not registered" );
                 return test::TestStep::Done;
             }
         };

@@ -17,6 +17,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Behavior/FlagName.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -37,7 +39,8 @@ namespace sw
     {
         Number = 0, ///< 실수 하나
         Vector,     ///< 실수 1..4 개("0 3 0")
-        Text        ///< 문자열 그대로(이름, 경로, 목록). 종류의 초기화가 해석한다
+        Text,       ///< 문자열 그대로(이름, 경로, 목록). 종류의 초기화가 해석한다
+        Flag        ///< 플래그 표에 선언된 게임 플래그 이름(`FlagName`). 회로를 읽을 때 표와 대조한다(비면 빈 플래그)
     };
 
     /** @brief 매개변수 하나의 이름, 형식, 기본값입니다. */
@@ -54,8 +57,9 @@ namespace sw
     /** @brief 노드 하나의 매개변수를 해석한 값입니다. 인덱스는 종류의 매개변수 테이블 순서와 같습니다. */
     struct GimmickParamValue
     {
-        float4 _vector{};
-        string _text{};
+        float4   _vector{};
+        string   _text{};
+        FlagName _flag{}; ///< `GimmickParamKind::Flag` 만 채운다
     };
 } // namespace sw
 
@@ -87,10 +91,11 @@ namespace sw
         bool isRising( uint32 port ) const { return isInput( port ) && wasInput( port ) == false; }
         bool wasOutput( uint32 port ) const { return ( _outputBits & ( 1u << port ) ) != 0; }
         /** @brief 연결됐으면 그 수준이고, 아니면 @p bUnconnected 입니다. 자동 시작이나 처음부터 켜짐 같은 매개변수가 기본값을 정합니다. */
-        bool          isInputHigh( uint32 port, bool bUnconnected ) const { return isConnected( port ) ? isInput( port ) : bUnconnected; }
-        float32       getNumber( uint32 param ) const { return _pParam[param]._vector._x; }
-        float3        getVector( uint32 param ) const { return float3{ _pParam[param]._vector._x, _pParam[param]._vector._y, _pParam[param]._vector._z }; }
-        const string& getText( uint32 param ) const { return _pParam[param]._text; }
+        bool            isInputHigh( uint32 port, bool bUnconnected ) const { return isConnected( port ) ? isInput( port ) : bUnconnected; }
+        float32         getNumber( uint32 param ) const { return _pParam[param]._vector._x; }
+        float3          getVector( uint32 param ) const { return float3{ _pParam[param]._vector._x, _pParam[param]._vector._y, _pParam[param]._vector._z }; }
+        const string&   getText( uint32 param ) const { return _pParam[param]._text; }
+        const FlagName& getFlag( uint32 param ) const { return _pParam[param]._flag; }
         /** @brief 초를 스텝 수로 바꿉니다. 반올림하며 최소 @p minSteps 입니다. 시간 규칙은 모두 스텝 수로 세므로 누적 오차가 없습니다. */
         int32 toSteps( float32 seconds, int32 minSteps ) const;
         /** @brief 출력 비트 하나를 켜거나 끕니다. */

@@ -49,18 +49,27 @@ namespace sw
                 }
             }
 
-            /** @brief 매개변수 문자열을 종류의 형식대로 해석합니다. 숫자나 벡터를 하나도 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool parseParam( const GimmickParamInfo& paramInfo, const string& text, GimmickParamValue& outValue )
+            /** @brief 매개변수 문자열을 종류의 형식대로 해석합니다. 읽지 못하면 까닭(오류 글에 넣는다)이고, 읽었으면 nullptr 입니다. */
+            [[nodiscard]] static const utf8* parseParam( const GimmickParamInfo& paramInfo, const string& text, GimmickParamValue& outValue )
             {
                 outValue._text = text;
                 if ( paramInfo._type == GimmickParamKind::Text )
-                    return true;
+                    return nullptr;
+                if ( paramInfo._type == GimmickParamKind::Flag )
+                {
+                    // 빈 글은 빈 플래그로 두고 종류의 초기화가 거절한다(`flag needs a game flag name`).
+                    const optional<FlagName> flag = text.empty() ? optional<FlagName>{ FlagName{} } : FlagRegistry::find( text );
+                    if ( flag.has_value() == false )
+                        return "not a flag declared in the flag tables (<pack>/data/flags.xml)";
+                    outValue._flag = *flag;
+                    return nullptr;
+                }
                 vector<float32> listValue;
                 if ( XMLReadUtil::parseFloatList( text, 4, listValue ) == false || ( paramInfo._type == GimmickParamKind::Number && listValue.size() != 1 ) )
-                    return false;
+                    return "not a number";
                 listValue.resize( 4, 0.0f ); // 벡터는 모자란 성분이 0 이다
                 outValue._vector = float4{ listValue[0], listValue[1], listValue[2], listValue[3] };
-                return true;
+                return nullptr;
             }
 
             /** @brief 문제를 적습니다. 출처 id 는 @p nodeID 의 해시이고 비면 0(회로 전체)이다 — 편집 모델이 이것으로 그래프 노드를 찾는다. */
@@ -207,10 +216,12 @@ namespace sw
             {
                 const string*     pText = nodeDef.findParam( paramInfo._name );
                 GimmickParamValue value;
-                if ( Internal::parseParam( paramInfo, pText != nullptr ? *pText : paramInfo._defaultText, value ) == false )
+                const string&     text    = pText != nullptr ? *pText : paramInfo._defaultText;
+                const utf8*       pReason = Internal::parseParam( paramInfo, text, value );
+                if ( pReason != nullptr )
                 {
                     StringBuilder<constant::buffer::kMax512> message;
-                    message.appendFormat( "%#: parameter '%#' is not a number: '%#'", def.describeNode( nodeDef ), paramInfo._name.c_str(), pText != nullptr ? *pText : paramInfo._defaultText );
+                    message.appendFormat( "%#: parameter '%#' is %#: '%#'", def.describeNode( nodeDef ), paramInfo._name.c_str(), pReason, text );
                     Internal::addError( context, nodeDef._id, message.view() );
                 }
                 _listParam.push_back( value );
@@ -592,6 +603,12 @@ namespace sw
         return _listParam[slot._index]._text;
     }
 
+    const FlagName& Gimmick::getParamFlag( GimmickParamSlot slot ) const
+    {
+        SW_ASSERT( slot._index < _listParam.size() );
+        return _listParam[slot._index]._flag;
+    }
+
     string GimmickDef::describeSource() const
     {
         return getSourceName().empty() ? string( "<gimmick>" ) : getSourceName();
@@ -788,13 +805,7 @@ namespace sw
                 bAllBound = false;
                 continue;
             }
-            const expected<FlagName> declared = FlagRegistry::resolve( circuit.getParamText( *flag ), circuit.getNodeID( node ).view() );
-            if ( declared.has_value() == false )
-            {
-                bAllBound = false;
-                continue;
-            }
-            outListBinding.push_back( GimmickFlagBinding{ node, *declared } );
+            outListBinding.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamKind::Flag`)
         }
         return bAllBound;
     }

@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Content/AssetID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -40,8 +41,11 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 본문을 읽습니다(테스트). 규칙은 `loadFromAsset` 과 같습니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
-        /** @brief 읽은 플래그를 모두 `FlagRegistry` 에 선언합니다. 실패하면 오류(`FlagTable.DeclareFailed`)를 남기고 false 입니다. */
-        [[nodiscard]] bool declareAll( string_view sourceName ) const;
+        /**
+         * @brief 읽은 플래그를 모두 `FlagRegistry` 에 선언합니다. 실패하면 오류(`FlagTable.DeclareFailed`)를 남기고 false 입니다.
+         * @param pOutListAdded 있으면 이 표가 새로 더한 플래그(다른 표가 이미 선언한 것은 빼고)를 뒤에 붙인다(`TagTable::declareAll` 과 같다).
+         */
+        [[nodiscard]] bool declareAll( string_view sourceName, vector<FlagName>* pOutListAdded = nullptr ) const;
 
         size_t getCount() const { return _listName.size(); }
 
