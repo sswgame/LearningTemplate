@@ -68,8 +68,11 @@ namespace sw::editor
          *          두 번째 컴포넌트가 첫 번째의 원형과 비교되고, 비트필드를 바이트째 비교하면 같은 바이트의 다른 플래그까지 오버라이드로 보이므로 주의한다.
          */
         static void collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride );
-        /** @brief 오버라이드 하나를 템플릿 기본값으로 되돌립니다. 원형은 `EditorDefaultObjectSubsystem::findPrefabDefaultObject` 의 것입니다(`revertComponentOverride`). */
-        static void revertPrefabOverride( sw::GameObject* pInstance, PrefabOverrideItem& item );
+        /**
+         * @brief 오버라이드 하나를 템플릿 기본값으로 되돌립니다. 원형은 `EditorDefaultObjectSubsystem::findPrefabDefaultObject` 의 것입니다(`revertComponentOverride`).
+         * @return 되돌렸으면 true 입니다. 프리팹 인스턴스가 아니거나 원형이 없거나 값을 옮기지 못하면 false 이고 항목은 그대로입니다.
+         */
+        [[nodiscard]] static bool revertPrefabOverride( sw::GameObject* pInstance, PrefabOverrideItem& item );
         /**
          * @brief 오버라이드 하나를 원형(CDO)의 값으로 되돌리고 되돌리기 기록을 남깁니다. 값을 옮기지 못하면 false 이고 항목은 그대로입니다.
          * @details 그 프로퍼티만 옮기고(비트필드는 그 비트만, 컨테이너는 원소째) 컴포넌트에 알린다(`onPropertyChanged`). 알리지 않으면

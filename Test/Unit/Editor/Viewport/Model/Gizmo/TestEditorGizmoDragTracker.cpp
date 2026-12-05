@@ -1,7 +1,18 @@
 // 기즈모 명령 순서(`EditorGizmoDragTracker`) — 잡기 → 끌기 → 놓기, 끄는 중 대상이 바뀌면 앞 드래그를 닫고 새 대상을 잡는다, 잡기 없는 끌기 · 끌기 없는 잡기.
+// 기록(`EditorGizmoViewModel`)은 그룹 드래그 하나가 되돌리기 하나인지 본다.
 #include "pch.h"
 
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
+
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -87,4 +98,57 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupToSingleClosesGroupDrag )
     tracker.stepSingle( makeTarget( 1 ), false, false, nullptr, false, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
     SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::End ) );
+}
+
+/**
+ * @brief [EditorGizmoDragTrackerTest] 두 대상을 함께 끈 드래그 하나는 되돌리기 하나(안쪽 명령 둘)로 남는다. 결함이면 대상 수만큼 Ctrl+Z 를 눌러야 한다
+ * @details 메인 스택을 더럽히지 않게 지역 스택을 범위에 건다. 오브젝트는 활성 씬에 만든다(메인 선택은 활성 씬에서 핸들을 찾는다).
+ */
+SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
+{
+    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
+    sw::GameObjectManager* pManager = sw::editor::getActiveObjectManager();
+    SW_REQUIRE_NOT_NULL( pManager );
+    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    const bool                            bWasDirty = workspace.isSceneUnsaved();
+
+    sw::GameObject* pFirst  = pManager->createGameObject( sw::hashed_string( "GizmoGroupFirst" ) );
+    sw::GameObject* pSecond = pManager->createGameObject( sw::hashed_string( "GizmoGroupSecond" ) );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    (void)pFirst->addComponent<sw::SceneComponent>();
+    (void)pSecond->addComponent<sw::SceneComponent>();
+
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    sw::SubsystemCollection scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
+    {
+        const sw::editor::ScopedEditorScope scopedEditor( scope );
+        sw::editor::EditorSelectionSubsystem selection;
+        sw::editor::EditorGizmoViewModel     gizmo;
+
+        sw::float4x4 moved{};
+        moved.setTranslation( sw::float3{ 1.0f, 2.0f, 3.0f } );
+        EditorGizmoCommand capture{};
+        capture._kind       = EditorDragCommandKind::Capture;
+        capture._listTarget = { { pFirst->getHandle(), sw::float4x4{} }, { pSecond->getHandle(), sw::float4x4{} } };
+        EditorGizmoCommand drag{};
+        drag._kind       = EditorDragCommandKind::Drag;
+        drag._listTarget = { { pFirst->getHandle(), moved }, { pSecond->getHandle(), moved } };
+        EditorGizmoCommand end{};
+        end._kind = EditorDragCommandKind::End;
+        gizmo.apply( selection, { capture, drag, end } );
+
+        SW_REQUIRE_EQUAL( size_t{ 1 }, stack.getCommandCount() );
+        const sw::CommandStack::Command& group = stack.getCommand( 0 );
+        SW_EXPECT_TRUE( group._label == "Gizmo Transform" );
+        SW_REQUIRE_NOT_NULL( group._listChild.get() );
+        SW_EXPECT_EQUAL( size_t{ 2 }, group._listChild->size() );
+    }
+    pManager->destroyGameObject( pFirst );
+    pManager->destroyGameObject( pSecond );
+    if ( bWasDirty == false )
+        workspace.markSceneSaved();
 }

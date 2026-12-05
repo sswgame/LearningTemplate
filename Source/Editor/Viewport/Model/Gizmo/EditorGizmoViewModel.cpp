@@ -138,14 +138,15 @@ namespace sw::editor
         _pUndo->_interaction.reset();
         if ( _bDragged && _pTarget != nullptr && EditorPlaySessionSubsystem::allowsSceneEdits() )
         {
-            const uint32 count = static_cast<uint32>( _listObject.size() );
+            // 대상이 여럿이어도 거래는 하나다. 다중 선택 이동을 Ctrl+Z 한 번에 되돌린다(언리얼 `FScopedTransaction` 하나 안에서 대상마다 `Modify`).
+            EditorTransaction transaction( "Gizmo Transform" );
+            const uint32      count = static_cast<uint32>( _listObject.size() );
             for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )
             {
                 GameObject* pObject = _pTarget->findObject( _listObject[objectIndex] );
                 if ( pObject == nullptr )
                     continue; // 끄는 중에 지워졌다
                 const ObjectSnapshot& before = _pUndo->_listBefore[objectIndex];
-                EditorTransaction     transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다
                 if ( _pTarget->isPreviewScope() )
                     transaction.recordModify( pObject, before, EditorTransaction::captureSnapshot( pObject ), "Gizmo Transform" ); // 거래가 오브젝트의 씬으로 창의 스택을 고른다
                 else

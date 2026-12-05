@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
@@ -86,9 +85,9 @@ namespace sw::editor
         /** @brief 엣지 워프 프리셋 하나(N · E · S · W)의 대상 맵과 대상 셀 입력칸입니다. */
         struct EdgeWarpPreset
         {
-            fixed_string<constant::buffer::kMax128> _target{};
-            int32                                   _tileX{ 1 };
-            int32                                   _tileY{ 1 };
+            string _target{};
+            int32  _tileX{ 1 };
+            int32  _tileY{ 1 };
         };
         static constexpr int32 kEdgeCount = 4;
         /** @brief 새 맵의 한 변 칸 수입니다. */
@@ -147,31 +146,31 @@ namespace sw::editor
         /** @brief 지금 획의 번호입니다. 캔버스를 누를 때마다 늘어납니다 — 패널이 되돌리기 묶음 키로 써서 획 하나가 기록 하나가 됩니다. */
         uint32 getStrokeSerial() const { return _strokeSerial; }
 
-        bool&                                    editErase() { return _bErase; }
-        bool                                     isErase() const { return _bErase; }
-        int32&                                   editPaintHeight() { return _paintHeight; }
-        int32&                                   editAtlasID() { return _atlasID; }
-        float32*                                 editTint() { return _arrTint; }
-        int32&                                   editPaintDataValue() { return _paintDataValue; }
-        int32&                                   editBrushIndex() { return _brushIndex; }
-        fixed_string<constant::buffer::kMax128>& editWarpTarget() { return _warpTarget; }
-        int32&                                   editWarpTileX() { return _warpTx; }
-        int32&                                   editWarpTileY() { return _warpTy; }
-        EdgeWarpPreset&                          editEdgePreset( int32 edge ) { return _arrEdgePreset[edge]; }
+        bool&           editErase() { return _bErase; }
+        bool            isErase() const { return _bErase; }
+        int32&          editPaintHeight() { return _paintHeight; }
+        int32&          editAtlasID() { return _atlasID; }
+        float32*        editTint() { return _arrTint; }
+        int32&          editPaintDataValue() { return _paintDataValue; }
+        int32&          editBrushIndex() { return _brushIndex; }
+        string&         editWarpTarget() { return _warpTarget; }
+        int32&          editWarpTileX() { return _warpTx; }
+        int32&          editWarpTileY() { return _warpTy; }
+        EdgeWarpPreset& editEdgePreset( int32 edge ) { return _arrEdgePreset[edge]; }
 
         // ------------------------------------------------------------------------------
         // 4) 입력칸 · 맵 읽기
         // ------------------------------------------------------------------------------
-        fixed_string<constant::buffer::kMax256>& editPath() { return _pathBuffer; }
-        const utf8*                              getPath() const { return _pathBuffer.c_str(); }
-        fixed_string<constant::buffer::kMax128>& editName() { return _nameBuffer; }
+        string&     editPath() { return _pathBuffer; }
+        const utf8* getPath() const { return _pathBuffer.c_str(); }
+        string&     editName() { return _nameBuffer; }
         /** @brief 이름 칸(`editName`)을 다 고쳤습니다. "Edit Tile Map Name" 으로 알립니다(이름은 칸이 문서이고 저장할 때 맵으로 옮긴다). */
-        void                                     commitName();
-        fixed_string<constant::buffer::kMax256>& editTileSetInput() { return _tileSetBuffer; }
-        int32&                                   editInputWidth() { return _inputWidth; }
-        int32&                                   editInputHeight() { return _inputHeight; }
-        int32&                                   editInputSpawnX() { return _inputSpawnX; }
-        int32&                                   editInputSpawnY() { return _inputSpawnY; }
+        void    commitName();
+        string& editTileSetInput() { return _tileSetBuffer; }
+        int32&  editInputWidth() { return _inputWidth; }
+        int32&  editInputHeight() { return _inputHeight; }
+        int32&  editInputSpawnX() { return _inputSpawnX; }
+        int32&  editInputSpawnY() { return _inputSpawnY; }
 
         const TileMapXMLData& getMap() const { return _map; }
         const TileSetAsset&   getTileSet() const { return _tileSet; }
@@ -244,39 +243,39 @@ namespace sw::editor
         bool paintWarp( int32 x, int32 y, const utf8* pTargetMap, int32 targetX, int32 targetY );
 
     private:
-        fixed_string<constant::buffer::kMax256> _pathBuffer;
-        fixed_string<constant::buffer::kMax128> _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
-        fixed_string<constant::buffer::kMax128> _warpTarget;
-        EdgeWarpPreset                          _arrEdgePreset[kEdgeCount];
-        TileMapXMLData                          _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
-        fixed_string<constant::buffer::kMax256> _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
-        TileSetAsset                            _tileSet;        ///< 읽은 타일셋
-        string                                  _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
-        vector<uint16>                          _listBrushIndex; ///< 그릴 때마다 맵에서 옮겨 둔 셀별 브러시 번호 + 1
-        vector<int2>                            _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
-        vector<uint64>                          _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
-        int32                                   _brushIndex;     ///< 칠할 브러시(타일셋 순번)
-        float32                                 _arrTint[3];
-        int32                                   _inputWidth;
-        int32                                   _inputHeight;
-        int32                                   _inputSpawnX;
-        int32                                   _inputSpawnY;
-        int32                                   _paintHeight;
-        int32                                   _atlasID;
-        int32                                   _warpTx;
-        int32                                   _warpTy;
-        int2                                    _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
-        int2                                    _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
-        int32                                   _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
-        int32                                   _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
-        uint32                                  _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
-        PaintLayer                              _layer;
-        TileFlagLayer                           _flagLayer;
-        PaintTool                               _tool;
-        bool                                    _bErase;                   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        uint8                                   _bStrokeActive : 1;        ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
-        uint8                                   _bDragActive   : 1;        ///< Rect · Line 도구로 누른 채 드래그하고 있다
-        uint8                                   _bAwaitRelease : 1;        ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
-        const DocumentEditRecorder*             _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        string                      _pathBuffer; ///< 경로 입력칸이자 저장 자리. 고정 버퍼면 긴 경로가 잘려 다른 자리에 저장되므로 길이 상한이 없는 `string` 이다
+        string                      _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
+        string                      _warpTarget;
+        EdgeWarpPreset              _arrEdgePreset[kEdgeCount];
+        TileMapXMLData              _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
+        string                      _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
+        TileSetAsset                _tileSet;        ///< 읽은 타일셋
+        string                      _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
+        vector<uint16>              _listBrushIndex; ///< 그릴 때마다 맵에서 옮겨 둔 셀별 브러시 번호 + 1
+        vector<int2>                _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
+        vector<uint64>              _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
+        int32                       _brushIndex;     ///< 칠할 브러시(타일셋 순번)
+        float32                     _arrTint[3];
+        int32                       _inputWidth;
+        int32                       _inputHeight;
+        int32                       _inputSpawnX;
+        int32                       _inputSpawnY;
+        int32                       _paintHeight;
+        int32                       _atlasID;
+        int32                       _warpTx;
+        int32                       _warpTy;
+        int2                        _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
+        int2                        _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
+        int32                       _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
+        int32                       _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
+        uint32                      _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
+        PaintLayer                  _layer;
+        TileFlagLayer               _flagLayer;
+        PaintTool                   _tool;
+        bool                        _bErase;                   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        uint8                       _bStrokeActive : 1;        ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
+        uint8                       _bDragActive   : 1;        ///< Rect · Line 도구로 누른 채 드래그하고 있다
+        uint8                       _bAwaitRelease : 1;        ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
+        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

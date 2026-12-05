@@ -846,18 +846,29 @@ namespace sw::editor
             _bChanged = 1;
     }
 
+    PropertyShapeDragEnd PropertyShapeHandleEdit::decideEnd( bool bCommit, bool bChanged, bool bSnapshot, bool bEditsAllowed, bool bObjectAlive )
+    {
+        if ( bChanged == false || bObjectAlive == false )
+            return PropertyShapeDragEnd::None;
+        return bCommit && bSnapshot && bEditsAllowed ? PropertyShapeDragEnd::Record : PropertyShapeDragEnd::Lost;
+    }
+
     void PropertyShapeHandleEdit::end( bool bCommit )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        const bool        bCommitDrag = bCommit && _bChanged != 0 && _pBefore != nullptr && _pBefore->_xml.empty() == false && EditorPlaySessionSubsystem::allowsSceneEdits();
-        if ( bCommitDrag )
+        GameObject* const          pObject = editor::findGameObject( _object );
+        const bool                 bEdits  = EditorPlaySessionSubsystem::allowsSceneEdits();
+        const PropertyShapeDragEnd action  = decideEnd( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->_xml.empty() == false, bEdits, pObject != nullptr );
+        if ( action == PropertyShapeDragEnd::Record )
         {
-            GameObject* pObject = editor::findGameObject( _object );
-            if ( pObject != nullptr )
-            {
-                EditorSceneCommands::commitModify( transaction, pObject, *_pBefore, _undoLabel );
-                ++_commitCount;
-            }
+            EditorTransaction transaction;
+            EditorSceneCommands::commitModify( transaction, pObject, *_pBefore, _undoLabel );
+            ++_commitCount;
+        }
+        else if ( action == PropertyShapeDragEnd::Lost )
+        {
+            // 값은 `applyDrag` 로 이미 바뀌었다. 기록 없이 조용히 넘기면 Ctrl+Z 로 돌릴 수 없는 편집이 남는다.
+            SW_LOG_ERROR_ID( "PropertyShape.DragNotRecorded", "'%#' was changed by a shape handle drag but no undo step was recorded (%#)", pObject->getName().c_str(),
+                             bEdits == false ? "scene edits were blocked during the drag" : ( bCommit ? "the snapshot before the drag is empty" : "the handle went away" ) );
         }
         _object = GameObjectHandle{};
         _pBefore.reset();

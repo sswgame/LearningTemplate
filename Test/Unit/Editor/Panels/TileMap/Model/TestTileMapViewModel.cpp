@@ -643,6 +643,26 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
 }
 
+/** @brief [TileMapViewModelTest] 300 자가 넘는 문서 경로도 저장 자리에 그대로 남는다. 결함이면 256 칸 버퍼가 경로를 잘라 다른 자리에 저장한다 */
+SW_TEST_CASE( TileMapViewModelTest, LongDocumentPathIsKeptWhole )
+{
+    const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
+    TileMapViewModel           document;
+    document.registerDocumentEditRecorder( documentRecorder );
+
+    string relative;
+    for ( int32 depth = 0; depth < 4; ++depth )
+    {
+        relative += string( 80, 'd' );
+        relative += '/';
+    }
+    relative += "SwTileMapLongPath.tilemap.xml";
+    const AbsolutePath longPath = test::makeScratchPath( relative );
+    SW_REQUIRE_TRUE( longPath.str().size() > 300 );
+    SW_EXPECT_TRUE( document.loadDocument( longPath.str() ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( string_view( document.getPath() ) == string_view( longPath.str() ) );
+}
+
 SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
 {
     const AbsolutePath path = test::makeScratchPath( "SwTileMapDocumentRoundTrip.tilemap.xml" );

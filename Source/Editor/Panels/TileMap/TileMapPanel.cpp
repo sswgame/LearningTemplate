@@ -434,13 +434,12 @@ namespace sw::editor
         if ( focused.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Focused", TextArgumentList().addText( "path", focused ) ).c_str() );
 
-        fixed_string<constant::buffer::kMax256>& path = _document.editPath();
+        string& path = _document.editPath();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Path" ) );
         (void)EditorWidgets::drawAssetPathField( "##Path", path, "tile map", ".tilemap.xml", "tileMap.path" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "PathTip" ) );
-        fixed_string<constant::buffer::kMax128>& name = _document.editName();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##Name" ), name.data(), name.capacity() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##Name" ), _document.editName() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             _document.commitName();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "NameTip" ) );
@@ -512,9 +511,8 @@ namespace sw::editor
         }
         else if ( layer == PaintLayer::Warp )
         {
-            fixed_string<constant::buffer::kMax128>& warpTarget = _document.editWarpTarget();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "WarpTarget" ) );
-            (void)EditorWidgets::drawAssetPathField( "##WarpTarget", warpTarget, "tile map", ".tilemap.xml", "tileMap.warpTarget" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다. 비우면 같은 맵이다
+            (void)EditorWidgets::drawAssetPathField( "##WarpTarget", _document.editWarpTarget(), "tile map", ".tilemap.xml", "tileMap.warpTarget" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다. 비우면 같은 맵이다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "WarpTargetTip" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TargetX" ) );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##WarpTileX" ), &_document.editWarpTileX() );
@@ -525,7 +523,7 @@ namespace sw::editor
         }
         else if ( layer == PaintLayer::Tile )
         {
-            fixed_string<constant::buffer::kMax256>& tileSetInput = _document.editTileSetInput();
+            string& tileSetInput = _document.editTileSetInput();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TileSet" ) );
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
@@ -553,7 +551,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", edges[edgeIndex] );
             ImGui::SameLine( EditorChrome::measureColumns( 2.0f ) + ImGui::GetStyle().ItemSpacing.x ); // 글자 폭(N · W)과 무관하게 칸 시작을 맞춘다
             EditorWidth::fillLeaving( 2.0f * ( numberWidth + style.ItemSpacing.x ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Apply" ) ) + style.ItemSpacing.x ).applyToNextItem();
-            EditorWidgets::inputText( SW_WIDGET_ID( "##target" ), preset._target.data(), preset._target.capacity() );
+            EditorWidgets::inputText( SW_WIDGET_ID( "##target" ), preset._target );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetTip" ) );
             ImGui::SameLine();
             EditorWidth::measured( numberWidth ).applyToNextItem();

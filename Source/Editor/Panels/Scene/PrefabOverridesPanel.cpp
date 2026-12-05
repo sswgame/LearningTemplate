@@ -223,7 +223,8 @@ namespace sw::editor
                     }
                     if ( bRevert )
                     {
-                        _model.revertOverride( overrideIndex ); // 목록을 다시 훑어 item 이 무효가 된다 — 이 프레임의 표는 여기서 끝낸다
+                        // 실패는 모델이 오류 로그로 알린다. 목록을 다시 훑어 item 이 무효가 되므로 이 프레임의 표는 여기서 끝낸다.
+                        (void)_model.revertOverride( overrideIndex );
                         break;
                     }
                 }
