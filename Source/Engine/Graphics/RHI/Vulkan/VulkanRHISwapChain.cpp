@@ -16,7 +16,6 @@
     #include <vulkan/vulkan_android.h>
 #elif defined( SW_PLATFORM_LINUX )
     #include "Core/Base/X11Headers.h"
-    #include "Core/Base/X11MacroUndef.h"
 
     #include <X11/Xlib-xcb.h>
     #include <vulkan/vulkan_wayland.h>

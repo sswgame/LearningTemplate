@@ -13,7 +13,6 @@
 
 #if defined( SW_PLATFORM_LINUX )
     #include "Core/Base/X11Headers.h"
-    #include "Core/Base/X11MacroUndef.h"
 
     #include <X11/XKBlib.h>
     #include <X11/cursorfont.h>

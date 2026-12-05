@@ -11,9 +11,9 @@
     #include "Engine/Graphics/RHI/GL/OpenGLRHIUtil.h"
 
     #define GLX_GLXEXT_LEGACY
-    #include "Core/Base/X11MacroUndef.h"
-
     #include <GL/glx.h>
+    // GLX 헤더가 더한 X11 매크로를 지운다. 주석 줄이 include 묶음을 끊어 clang-format 이 이 줄을 glx.h 앞으로 옮기지 않는다.
+    #include "Core/Base/X11MacroUndef.h"
 
     #define GLX_CONTEXT_MAJOR_VERSION_ARB    0x2091
     #define GLX_CONTEXT_MINOR_VERSION_ARB    0x2092

@@ -276,6 +276,7 @@ namespace sw::internal
     /**
      * @brief 단언이 멈춰야 하면 true 를 반환합니다. 이 위치가 "항상 무시"이면 false, 대화상자가 없으면 true(기존 동작), 있으면 대화상자에 묻습니다.
      * @details 대화상자는 한 번에 하나만 뜬다. 떠 있는 동안 다른 스레드의 단언은 잠금에서 기다린다.
+     *          대화상자 구현 안에서 난 단언(같은 스레드)은 묻지 않고 true 다. 다시 물으면 이미 쥔 잠금을 또 잡아 교착한다.
      */
     [[nodiscard]] SW_API bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line ) noexcept;
 } // namespace sw::internal

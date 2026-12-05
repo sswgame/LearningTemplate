@@ -83,13 +83,26 @@ namespace sw
         /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
         float32 nextRange( float32 minValue, float32 maxValue ) { return MathUtil::lerpDelta( minValue, maxValue, nextFloat() ); }
 
-        /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함). 곱셈 위 32 비트를 써서 나머지 연산의 치우침이 없습니다. */
+        /**
+         * @brief 32 비트 난수 @p value 를 [@p minValue, @p maxValue] 로 옮깁니다(양 끝 포함). 곱셈 위 32 비트를 써서 나머지 연산의 치우침이 없습니다.
+         * @details 폭은 uint32 뺄셈에 64 비트로 1 을 더해 구한다. int32 뺄셈은 폭이 2^31 이상이면 넘치고, uint32 로 `+ 1` 하면 전 범위에서 0 이 된다.
+         *          두 수열(`DeterministicRandom64::nextInt` 포함)이 이 하나를 쓴다.
+         */
+        [[nodiscard]] static constexpr int32 mapToRange( uint32 value, int32 minValue, int32 maxValue ) noexcept
+        {
+            if ( maxValue <= minValue )
+                return minValue;
+            const uint64 span   = static_cast<uint64>( static_cast<uint32>( maxValue ) - static_cast<uint32>( minValue ) ) + 1u;
+            const uint32 offset = static_cast<uint32>( static_cast<uint64>( value ) * span >> 32 );
+            return static_cast<int32>( static_cast<uint32>( minValue ) + offset );
+        }
+
+        /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함, `mapToRange`). 범위가 비면 난수를 쓰지 않고 @p minValue 입니다. */
         int32 nextInt( int32 minValue, int32 maxValue )
         {
             if ( maxValue <= minValue )
                 return minValue;
-            const uint32 span = static_cast<uint32>( maxValue - minValue ) + 1u;
-            return minValue + static_cast<int32>( static_cast<uint64>( nextUint() ) * span >> 32 );
+            return mapToRange( nextUint(), minValue, maxValue );
         }
 
         /** @brief 확률 @p probability 로 true 입니다. */
@@ -254,13 +267,12 @@ namespace sw
         /** @brief [@p minValue, @p maxValue) 의 실수입니다. */
         float32 nextRange( float32 minValue, float32 maxValue ) { return MathUtil::lerpDelta( minValue, maxValue, nextFloat() ); }
 
-        /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함). 위 32 비트와 곱셈 위 32 비트로 고릅니다. */
+        /** @brief [@p minValue, @p maxValue] 의 정수입니다(양 끝 포함). 위 32 비트를 `DeterministicRandom32::mapToRange` 로 옮깁니다. */
         int32 nextInt( int32 minValue, int32 maxValue )
         {
             if ( maxValue <= minValue )
                 return minValue;
-            const uint32 span = static_cast<uint32>( maxValue - minValue ) + 1u;
-            return minValue + static_cast<int32>( ( nextUint64() >> 32 ) * span >> 32 );
+            return DeterministicRandom32::mapToRange( static_cast<uint32>( nextUint64() >> 32 ), minValue, maxValue );
         }
 
     private:

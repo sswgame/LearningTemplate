@@ -287,13 +287,24 @@ namespace sw
         const float32 tDeltaX = ( stepX != 0 ) ? ( _cellSize * static_cast<float32>( stepX ) ) / directionX : MathUtil::kMaxFloat;
         const float32 tDeltaY = ( stepY != 0 ) ? ( _cellSize * static_cast<float32>( stepY ) ) / directionY : MathUtil::kMaxFloat;
 
-        // 걸음 수를 막는 이유는 나머지 셋이 셀 수를 막는 이유와 같다. 셀 크기에 비교해 사거리가
-        // 길면 훑을 셀이 끝없이 늘어난다. 상한은 `kMaxQueryCellCount` 하나를 같이 쓴다.
+        // 걸음 수를 `kMaxQueryCellCount` 로 막는 이유는 형제 둘이 셀 수를 막는 이유와 같다. 상한에 닿으면
+        // 형제들처럼 등록된 핸들 전부를 좁힌다. 걷다 멈추기만 하면 먼 핸들이 결과에서 조용히 빠진다.
         float32 currentT  = 0.0f;
         int64   stepCount = 0;
 
-        while ( currentT <= maxDist && stepCount++ < kMaxQueryCellCount )
+        while ( currentT <= maxDist )
         {
+            if ( stepCount++ >= kMaxQueryCellCount )
+            {
+                outListHandle.clear();
+                for ( const auto& pair : _mapHandleBound )
+                {
+                    if ( doesRayHitBounds( startX, startY, directionX, directionY, maxDist, pair.second ) )
+                        outListHandle.push_back( pair.first );
+                }
+                break;
+            }
+
             const uint64 key      = getCellKey( cellX, cellY );
             auto         bucketIt = _mapBucket.find( key );
 
