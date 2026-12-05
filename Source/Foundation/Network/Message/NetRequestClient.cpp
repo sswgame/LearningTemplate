@@ -68,7 +68,7 @@ namespace sw
         : _pClock{ &clock }
         , _mutex{}
         , _mapPending{}
-        , _writer{}
+        , _writer{ BitWriter::makeSecret() }
         , _pEndpoint{ nullptr }
         , _requestIDAllocator{}
         , _maxPendingRequests{ 1024 }
@@ -287,7 +287,7 @@ namespace sw
         , _mapIdempotency{}
         , _listExpiry{}
         , _writerMutex{}
-        , _writer{}
+        , _writer{ BitWriter::makeSecret() }
         , _settings{}
         , _pEndpoint{}
         , _serialAllocator{}

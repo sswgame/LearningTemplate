@@ -142,6 +142,30 @@ SW_TEST_CASE( NetLiveItemListTest, LeftPeerAndExcludedItemGetNothing )
     SW_EXPECT_TRUE( listReceived[0]._bStart == SW_TRUE && listReceived[0]._item == 6 );
 }
 
+/** @brief [NetLiveItemListTest] 붙은 채 늦은 참가 시작을 거절한 연결은 목록에 남아 다음 갱신에 받는다 — 거절된 연결까지 지우면 살아 있는 항목을 영영 모른다. */
+SW_TEST_CASE( NetLiveItemListTest, RefusedLateJoinerGetsLiveItemsNextUpdate )
+{
+    LiveTestServer server;
+    server._listNew = { 7 };
+    (void)server.update();
+
+    server._peers.connectInWorld( 2 );
+    server._live.onPeerEnteredWorld( 2 );
+    server._peers._listRejected = { 2 };
+    const NetLateJoinSendCount refused = server.update();
+    SW_EXPECT_EQUAL( 0u, refused._sentCount );
+    SW_EXPECT_EQUAL( 1u, refused._rejectedCount );
+    SW_EXPECT_EQUAL( size_t{ 0 }, server.takeReceived( 2 ).size() );
+
+    server._peers._listRejected.clear();
+    const NetLateJoinSendCount retried = server.update();
+    SW_EXPECT_EQUAL( 1u, retried._sentCount );
+    const vector<LiveTestReceived> listReceived = server.takeReceived( 2 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
+    SW_EXPECT_TRUE( listReceived[0]._bStart == SW_TRUE && listReceived[0]._item == 7 );
+    SW_EXPECT_EQUAL( 0u, server.update()._sentCount ); // 받은 뒤에는 목록에서 빠진다
+}
+
 /** @brief [NetLiveItemListTest] 연결 상태 표는 켤 때 한 번만 처음 값을 채우고, 끈 칸 · 범위 밖 · 음수 번호는 없는 칸이다. */
 SW_TEST_CASE( NetLiveItemListTest, ConnectionTableActivatesOnceAndForgetsReset )
 {

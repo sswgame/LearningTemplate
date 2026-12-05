@@ -420,7 +420,7 @@ namespace sw
     void NetMessageRouter::refuseMalformed( INetPeers& peers, int32 connectionID, uint8 kind )
     {
         _malformedCount.add();
-        SW_LOG_WARNING_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of kind 0x%02x - disconnecting it", connectionID, static_cast<int32>( kind ) );
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of kind 0x%02x - disconnecting it", connectionID, static_cast<int32>( kind ) );
         peers.disconnect( connectionID, NetLinger::none() );
         _listRefusedConnection.push_back( connectionID );
     }
@@ -536,8 +536,8 @@ namespace sw
                                     static_cast<int32>( held._buffer.data()[0] ), held._connectionID );
             return; // 처리기를 달지 않는 쪽(키트가 없는 씬)일 수 있다 — 보류를 선언했는지 모른다
         }
-        SW_LOG_WARNING_ID( "Net.RouterDeliveryFailed", "NetMessageRouter: a held message of kind 0x%02x (key %#) from connection %# was not delivered (reason %#)", static_cast<int32>( held._buffer.data()[0] ), held._key,
-                           held._connectionID, static_cast<int32>( reason ) );
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterDeliveryFailed", "NetMessageRouter: a held message of kind 0x%02x (key %#) from connection %# was not delivered (reason %#)", static_cast<int32>( held._buffer.data()[0] ), held._key,
+                                held._connectionID, static_cast<int32>( reason ) );
         NetMessageWriter messageWriter;
         BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterDeliveryFailedKind );
         writer.writeBits( held._buffer.data()[0], 8 );
@@ -761,8 +761,8 @@ namespace sw
     void NetMessageRouter::refuseWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role )
     {
         _malformedCount.add();
-        SW_LOG_WARNING_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message kind 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
-                           static_cast<int32>( kind ), role == NetPeerRole::Server ? "server" : "client" );
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message kind 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
+                                static_cast<int32>( kind ), role == NetPeerRole::Server ? "server" : "client" );
         peers.disconnect( connectionID, NetLinger::none() );
         _listRefusedConnection.push_back( connectionID );
     }

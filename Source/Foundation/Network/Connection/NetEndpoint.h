@@ -116,8 +116,11 @@ namespace sw
 
         NetChallenge();
 
-        /** @brief 솔트 수열을 시드하고 챌린지 키를 정합니다. @p saltSeed 가 0이면 둘 다 운영체제 난수입니다(위조 연결을 막는다). 0 이 아니면 키도 시드에서 만든다(테스트 · 결정적 시뮬레이션). */
-        void initialize( uint64 saltSeed );
+        /**
+         * @brief 솔트 수열을 시드하고 챌린지 키를 정합니다. @p saltSeed 가 0이면 둘 다 운영체제 난수입니다(위조 연결을 막는다). 0 이 아니면 키도 시드에서 만든다(테스트 · 결정적 시뮬레이션).
+         * @return 고정 시드인데 @p bAllowFixedSeed 가 거짓이면(배포 구성) 키를 바꾸지 않고 false 입니다. 시드를 아는 사람은 챌린지 값과 솔트를 맞힌다.
+         */
+        [[nodiscard]] bool initialize( uint64 saltSeed, bool bAllowFixedSeed );
 
         /** @brief 다음 솔트입니다 — 솔트 키의 SipHash(순번). 0 이 되지 않고, 앞 솔트들에서 맞힐 수 없다. */
         uint64 nextSalt();
@@ -167,7 +170,7 @@ namespace sw
     {
         uint32   _gameID{ NetProtocol::kDefaultGameID }; ///< 게임마다 다르게 정한다. 다르면 연결을 Rejected 로 거절한다.
         uint32   _wireVersion{ 0 };                      ///< 게임과 키트 계층의 버전(`NetWireVersion::combine`). 다르면 VersionMismatch 가 된다. Core 버전은 자동으로 섞인다.
-        uint64   _saltSeed{ 0 };                         ///< 챌린지 값의 시드. 0이면 운영체제 난수를 쓴다(위조 연결을 막는다). 테스트에서는 고정해도 된다.
+        uint64   _saltSeed{ 0 };                         ///< 챌린지 값의 시드. 0이면 운영체제 난수를 쓴다(위조 연결을 막는다). 고정 시드는 개발 구성(테스트 · 결정적 시뮬레이션)만 받고 배포 구성의 `initialize` 는 false 다.
         Duration _timeout{ Duration::fromSeconds( 5 ) };
         Duration _connectTimeout{ Duration::fromSeconds( 5 ) };
         Duration _connectRetryInterval{ Duration::fromMilliseconds( 200 ) };
@@ -176,7 +179,13 @@ namespace sw
         Duration _debugHoldTimeout{ Duration::fromSeconds( 600 ) };            ///< 상대가 디버거 대기를 알린 연결의 타임아웃(개발 빌드만). 중단점에 오래 멈춰도 끊지 않는다.
         Duration _maxUnreliableAge{ NetConnection::kDefaultMaxUnreliableAge }; ///< 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간. 넘으면 버린다(0 = 상한 없음).
         int32    _maxConnections{ 16 };
-        int32    _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
+        /**
+         * @brief 한 주소(IPv4 는 호스트, IPv6 는 /64 — `NetAddress::makeLimitKey`)가 열 수 있는 연결 수입니다. 0 이면 상한이 없습니다.
+         * @details 포트만 바꿔 챌린지를 통과한 한 호스트가 슬롯을 다 잡지 못하게 한다(스트림 `StreamTransportDesc::_maxConnectionsPerRemote` 와 같은 자리).
+         *          루프백 주소는 세지 않는다. 같은 기계의 부하 봇 · 테스트 클러스터는 한 주소에서 수백 개를 열고, 바깥에서 루프백 출발 주소는 운영체제가 버린다.
+         */
+        int32 _maxConnectionsPerRemote{ 8 };
+        int32 _maxBytesPerSecond{ 100000 }; ///< 연결마다 보내는 바이트 상한(토큰 버킷, 언리얼 `NetSpeed` 기본값과 같다). 다 쓰면 메시지는 기다리고 확인과 연결 유지 패킷만 나간다. 패킷 하나(1200바이트)보다 작은 값은 패킷 하나 크기로 올려 쓴다.
         /**
          * @brief 송신 속도 조절(AIMD, `NetSendThrottle`)의 계수입니다. 비어 있으면 상한 고정 버킷입니다.
          * @details 게임 세션(`GameNetSessionSubsystem::initialize`)은 엔진 설정 `_netSendThrottle` 로 늘 채운다(틀리면 엔진 설정 읽기가 기동을 멈춘다).
@@ -725,6 +734,19 @@ namespace sw
         };
         static constexpr size_t kMaxClosingCount = 64; ///< 넘으면 가장 오래된 것을 버린다(그 상대는 타임아웃으로 안다)
 
+        /**
+         * @brief 슬롯을 연 챌린지 값입니다. 값이 유효한 동안(`NetChallenge::kWindow` 둘)은 같은 응답으로 슬롯을 다시 열지 않는다.
+         * @details 응답은 인증 없는 평문이라 엿본 응답을 옛 주소로 되풀이할 수 있다. 기억하지 않으면 타임아웃으로 닫힌 슬롯이 그 응답으로 다시 열린다.
+         */
+        struct ConsumedChallenge
+        {
+            uint64               _token{ 0 };
+            MonotonicNanoseconds _expireTime{};
+        };
+        static constexpr size_t kMaxConsumedChallengeCount = 1024; ///< 넘으면 가장 오래된 것을 버린다. 슬롯을 여는 응답만 들어오므로 10 초에 이만큼 열리지 않는다
+        /** @brief @p token 이 @p now 에 아직 유효한, 이미 슬롯을 연 값이면 true 입니다. */
+        [[nodiscard]] bool isChallengeConsumed( MonotonicNanoseconds now, uint64 token ) const SW_REQUIRES_LOCK( _mutex );
+
         // 아래 함수는 모두 잠금을 잡은 채로 부른다.
         /** @brief 방금 보낼 배치에 넣은 끊김 알림을 @p slot 의 닫은 기록으로 남깁니다. */
         void addClosingRecord( const NetEndpointSlot& slot ) SW_REQUIRES_LOCK( _mutex );
@@ -843,6 +865,7 @@ namespace sw
         vector<DeferredWarning> _listDeferredWarning            SW_GUARDED_BY( _mutex );        ///< 잠금 안(`handlePacket`)에서 모은 경고. `update` 가 잠금을 놓은 뒤 쓴다.
         vector<NetAddress> _listHandshakeComplete               SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 접속을 받은(수락 · 경로 옮김) 주소. `update` 가 잠금을 놓은 뒤 전송에 알린다(`INetTransport::markHandshakeComplete`).
         vector<ClosingRecord> _listClosing                      SW_GUARDED_BY( _mutex );        ///< 끊김 알림을 보내고 닫은 연결(오래된 것이 앞).
+        vector<ConsumedChallenge> _listConsumedChallenge        SW_GUARDED_BY( _mutex );        ///< 서버 전용. 슬롯을 연 챌린지 값(오래된 것이 앞).
         NetEndpointDesc _settings                               SW_GUARDED_BY( _mutex );
         NetMessageKindStatsTable _sentKindStats                 SW_GUARDED_BY( _mutex ); ///< `sendLocked` 가 큐에 넣은 메시지마다 더한다.
         vector<int32> _listDueSlot                              SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 이번에 볼 슬롯 번호(버퍼를 다시 쓴다).

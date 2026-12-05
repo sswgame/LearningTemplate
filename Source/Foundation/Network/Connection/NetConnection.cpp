@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -709,7 +710,7 @@ namespace sw
             // 신뢰 순서 없음은 받을 때 이미 넘겼으므로 커서만 지나간다. 순서 메시지의 조각 사이에 끼어들었다면 상대가 규약을 어긴 것이다(보내는 쪽은 조각을 연속으로 둔다).
             if ( _listReliableAssembly.empty() == false && _bDiscardingAssembly == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "Net.UnorderedInsideFragments", "NetConnection: an unordered reliable message sits between the fragments of an ordered one - the peer breaks the protocol, dropping the ordered message" );
+                SW_LOG_ERROR_ONCE_ID( "Net.UnorderedInsideFragments", "NetConnection: an unordered reliable message sits between the fragments of an ordered one - the peer breaks the protocol, dropping the ordered message" );
                 _listReliableAssembly.secureZero();
                 _bDiscardingAssembly = SW_TRUE;
             }
@@ -728,8 +729,8 @@ namespace sw
             if ( _listReliableAssembly.size() + incoming._buffer.size() > static_cast<size_t>( kMaxReliableMessageSize ) )
             {
                 // 보내는 쪽은 상한을 넘겨 나누지 않으므로, 상한을 넘으면 상대가 규약을 어긴 것이다. 이 메시지는 마지막 조각까지 버려 받는 쪽 메모리를 지킨다.
-                SW_LOG_ERROR_ID( "Net.ReassemblyTooLarge", "NetConnection: a reliable message grew past %# bytes while reassembling - the peer breaks the protocol, dropping the message",
-                                 kMaxReliableMessageSize );
+                SW_LOG_ERROR_ONCE_ID( "Net.ReassemblyTooLarge", "NetConnection: a reliable message grew past %# bytes while reassembling - the peer breaks the protocol, dropping the message",
+                                      kMaxReliableMessageSize );
                 _listReliableAssembly.secureZero();
                 _bDiscardingAssembly = SW_TRUE;
             }

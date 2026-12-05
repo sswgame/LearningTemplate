@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
@@ -144,6 +145,7 @@ namespace sw
         {
             uint8 _bAllowEncryptionWithoutAuthenticator : 1; ///< 인증기 없는 암호화(일회용 키라 도청만 막고 중간자는 못 막는다) 서버를 연다
             uint8 _bHonorRemoteDebugHold                : 1; ///< 상대가 알린 디버거 대기로 그 연결의 타임아웃을 늘린다. 배포가 믿으면 클라이언트가 비트를 켜서 슬롯을 붙잡는다
+            uint8 _bAllowFixedSaltSeed                  : 1; ///< 고정 챌린지 시드(`NetEndpointDesc::_saltSeed`)를 받는다. 배포가 받으면 설정 한 칸으로 챌린지 값을 맞힐 수 있다
             bool ( *_pIsDebuggerAttached )();                ///< 디버거 대기를 알릴지 묻는다. nullptr 면 알리지 않는다(`NetDebugHold` 설정을 보지 않는다)
 
             static RegistrationSlot<const NetEndpointSecurityPolicy>& getDevOnline();
@@ -151,8 +153,8 @@ namespace sw
             static const NetEndpointSecurityPolicy& getActive();
         };
 
-        constexpr NetEndpointSecurityPolicy kShippingPolicy{ 0, 0, nullptr };
-        constexpr NetEndpointSecurityPolicy kDevelopmentPolicy{ 1, 1, SW_DEV_ONLY_FUNCTION( &Process::isDebuggerPresent ) }; // 배포에는 이 함수가 없다(등록도 하지 않는다)
+        constexpr NetEndpointSecurityPolicy kShippingPolicy{ 0, 0, 0, nullptr };
+        constexpr NetEndpointSecurityPolicy kDevelopmentPolicy{ 1, 1, 1, SW_DEV_ONLY_FUNCTION( &Process::isDebuggerPresent ) }; // 배포에는 이 함수가 없다(등록도 하지 않는다)
 
         const NetEndpointSecurityPolicy& NetEndpointSecurityPolicy::getActive()
         {
@@ -190,6 +192,7 @@ namespace sw
         , _listDeferredWarning{}
         , _listHandshakeComplete{}
         , _listClosing{}
+        , _listConsumedChallenge{}
         , _settings{}
         , _sentKindStats{}
         , _listDueSlot{}
@@ -228,19 +231,26 @@ namespace sw
                 return false;
             }
         }
+        NetChallenge challenge;
+        if ( challenge.initialize( settings._saltSeed, NetEndpointSecurityPolicy::getActive()._bAllowFixedSaltSeed != 0 ) == false )
+        {
+            SW_LOG_ERROR_ID( "NetEndpoint.FixedSaltSeedInShipping", "NetEndpoint: a fixed challenge seed (_saltSeed) makes challenges guessable - this build takes only 0 (random); the endpoint is not initialized" );
+            return false;
+        }
         vector<FinishedConnect> listFinished;
         {
             ScopedLock<mutex> lock{ _mutex };
             finishConnect( NetDisconnectReason::Requested );
             _pTransport = pTransport;
             _settings   = settings;
-            _challenge.initialize( settings._saltSeed );
+            _challenge  = challenge;
             resetSlots( 0 );
             _packetWriter.reserve( kNetMaxPacketSize );
             _pendingBatch.clear();
             _pendingBatch.reserveBytes( static_cast<size_t>( kNetMaxPacketSize ) * 4 );
             _listEvent.clear();
             _listClosing.clear();
+            _listConsumedChallenge.clear();
             _rejectedPacketCount        = 0;
             _authenticationFailureCount = 0;
             _replayRejectedCount        = 0;
@@ -1221,14 +1231,11 @@ namespace sw
             return;
         if ( packet._slotIndex.has_value() )
         {
-            // 이미 연결됐다. 수락을 받지 못한 클라이언트가 요청을 반복한 경우다.
-            NetEndpointSlot& slot = _slotTable.get( *packet._slotIndex );
+            // 이미 연결됐다. 수락을 받지 못한 클라이언트가 응답을 되풀이한 경우다. 확장 바이트(공개 키와 토큰)는 다시 읽지 않고, 보관해 둔 키 확인 태그로 같은 수락을 보낸다.
+            // 슬롯 수명은 늘리지 않는다. 응답은 인증 없는 평문이고 솔트가 선에 보여, 엿본 응답을 옛 주소로 되풀이하면 끊긴 연결의 슬롯이 타임아웃 없이 산다.
+            const NetEndpointSlot& slot = _slotTable.get( *packet._slotIndex );
             if ( slot._clientSalt == packet._valueA && slot._serverSalt == packet._valueB )
-            {
-                // 확장 바이트(공개 키와 토큰)는 다시 읽지 않고, 보관해 둔 키 확인 태그로 같은 수락을 보낸다.
-                slot._lastReceiveTime = packet._now;
                 replyAccepted( packet._reply, *packet._slotIndex );
-            }
             return;
         }
         // 챌린지 값을 다시 만들어 비교한다. 이번 윈도우나 바로 앞 윈도우에서 만든 값만 유효하다(5~10초).
@@ -1237,11 +1244,22 @@ namespace sw
             ++_rejectedPacketCount; // 위조되었거나 만료된 응답.
             return;
         }
+        if ( isChallengeConsumed( packet._now, packet._valueB ) )
+        {
+            ++_rejectedPacketCount; // 이미 슬롯을 연 응답을 되풀이했다(닫힌 연결의 응답을 엿본 쪽).
+            return;
+        }
         const optional<int32> freeSlot = _slotTable.findFreeSlot();
         if ( freeSlot.has_value() == false )
         {
             if ( _slotTable.countReleasePending() == 0 ) // 곧 빌 슬롯이 있으면 답하지 않는다 — 클라이언트가 응답을 다시 보낸다(`handleConnectRequest` 와 같다)
                 replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
+            return;
+        }
+        const NetAddress& remote = packet._reply.getAddress();
+        if ( _settings._maxConnectionsPerRemote > 0 && remote.isLoopback() == false && _slotTable.countLiveFromRemote( remote ) >= _settings._maxConnectionsPerRemote )
+        {
+            replyDenied( packet._reply, NetDisconnectReason::ServerFull, packet._valueA );
             return;
         }
         const int32 freeIndex = *freeSlot;
@@ -1258,12 +1276,21 @@ namespace sw
         if ( _slotTable.bindToken( freeIndex ) == false )
         {
             slot = NetEndpointSlot{};
-            StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "NetEndpoint: refused a connection from %# — its connection token collides with a live connection", packet._reply.getAddress().toString().c_str() );
-            _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
+            // 상대가 솔트를 골라 몇 번이고 일으킬 수 있으므로 한 번만 알린다
+            if ( LogOnce::tryClaim( LogOnceKind::CallSite, LogOnce::makeSiteKey( __FILE__, sizeof( __FILE__ ) - 1, __LINE__ ) ) )
+            {
+                StringBuilder<constant::buffer::kMax512> text;
+                text.appendFormat( "NetEndpoint: refused a connection from %# — its connection token collides with a live connection (further ones are not logged)", packet._reply.getAddress().toString().c_str() );
+                _listDeferredWarning.push_back( DeferredWarning{ DeferredWarningKind::ConnectionRefused, string( text.c_str() ) } ); // 엔드포인트 잠금 안이다 — 로그는 `update` 가 잠금을 놓은 뒤에 쓴다
+            }
             replyDenied( packet._reply, NetDisconnectReason::Rejected, packet._valueA );
             return;
         }
+        (void)VectorUtil::removeIf( _listConsumedChallenge, [&packet]( const ConsumedChallenge& consumed )
+        { return packet._now >= consumed._expireTime; } );
+        if ( _listConsumedChallenge.size() >= kMaxConsumedChallengeCount )
+            _listConsumedChallenge.erase( _listConsumedChallenge.begin() );
+        _listConsumedChallenge.push_back( ConsumedChallenge{ packet._valueB, packet._now + NetChallenge::kWindow * 2 } );
         _slotTable.bindAddress( freeIndex, packet._reply.getAddress() );
         _slotTable.open( freeIndex, NetConnectionState::Connected );
         slot._lastReceiveTime = packet._now;
@@ -1543,6 +1570,12 @@ namespace sw
         record._nextSendTime    = _lastUpdateTime + _settings._connectRetryInterval;
         record._connectionToken = static_cast<uint32>( slot.getConnectionToken() );
         _listClosing.push_back( std::move( record ) );
+    }
+
+    bool NetEndpoint::isChallengeConsumed( MonotonicNanoseconds now, uint64 token ) const
+    {
+        return VectorUtil::containsIf( _listConsumedChallenge, [now, token]( const ConsumedChallenge& consumed )
+        { return consumed._token == token && now < consumed._expireTime; } );
     }
 
     void NetEndpoint::resendClosing( MonotonicNanoseconds now, ReplyAllowance& inoutReply, uint32 connectionToken )
