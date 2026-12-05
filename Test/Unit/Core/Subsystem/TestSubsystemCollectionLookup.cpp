@@ -4,6 +4,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -310,6 +311,24 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, FindsOwnedAndBorrowedByType )
     scope.unregisterBorrowed<ScopeCatalog>();
     SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == nullptr );
     SW_EXPECT_TRUE( scope.registerBorrowed( &other ) );
+}
+
+/**
+ * @brief [SubsystemCollectionLookupTest] 같은 타입을 두 번 addSubsystem 하면 멈춘다(배포 구성도 같은 길). 가로채기를 건 테스트에서는 한 번 세고 먼저 건 것이 남는다
+ */
+SW_TEST_CASE( SubsystemCollectionLookupTest, DuplicateAddSubsystemStops )
+{
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive == false )
+        return; // 가로채기가 없는 구성에서는 reportFatal 이 프로세스를 끝낸다
+    SubsystemCollection  scope;
+    ScopeProbeSubsystem& first = scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    {
+        const test::ScopedAssertCapture capture;
+        SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+        (void)scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    }
+    SW_EXPECT_TRUE( scope.find<ScopeProbeSubsystem>() == &first );
 }
 
 /** @brief [SubsystemCollectionLookupTest] const 로 건 객체는 const 로 찾는 쪽만 찾고, 같은 타입은 const 든 아니든 두 칸이 되지 않는다. */

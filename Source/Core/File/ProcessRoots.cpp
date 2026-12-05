@@ -15,6 +15,9 @@ namespace sw
     {
         struct ProcessRootsInternal
         {
+            /** @brief 소스 트리 루트에 `Content` 와 함께 있어야 하는 빌드 파일입니다. */
+            static constexpr const utf8* kSourceTreeMarker = "CMakeLists.txt";
+
             /** @brief 절대 경로를 만들거나 멈춥니다 - 루트는 폴백 없이 정해져야 한다. */
             static AbsolutePath requireAbsolute( const string& path, const utf8* pWhat )
             {
@@ -22,22 +25,6 @@ namespace sw
                 if ( absolute.has_value() == false )
                     reportFatalError( "ProcessRoots: the %# path '%#' is not absolute", pWhat, path );
                 return *absolute;
-            }
-
-            /** @brief @p startFolder 에서 위로 올라가며 `Content` 가 있는 첫 폴더를 찾습니다. 없으면 빈 경로입니다. */
-            static AbsolutePath findProjectRoot( const AbsolutePath& startFolder )
-            {
-                AbsolutePath folder = startFolder;
-                while ( folder.empty() == false )
-                {
-                    if ( FileUtil::isFolder( folder.join( constant::path::kContentFolder ) ) )
-                        return folder;
-                    const AbsolutePath parent = folder.getParent();
-                    if ( parent.empty() || parent.str() == folder.str() )
-                        break;
-                    folder = parent;
-                }
-                return {};
             }
 
 #if defined( SW_PLATFORM_ANDROID )
@@ -74,18 +61,21 @@ namespace sw
             static ProcessRoots make()
             {
                 const AbsolutePath binary      = findBinaryFolder();
-                AbsolutePath       project     = findProjectRoot( binary );
+                AbsolutePath       project     = ProcessRoots::findSourceTreeRoot( binary );
                 const bool         bSourceTree = project.empty() == false;
 #if defined( SW_PLATFORM_ANDROID )
                 // 팩은 APK 안이라 `<앱 폴더>/Packs` 가 디스크에 없다 — 콘텐츠 소스가 그 경로를 assets/Packs 로 옮긴다. 프로젝트 루트는 앱 폴더다(패키지와 같다).
                 if ( project.empty() )
                     project = binary;
 #endif
-                // 패키지(배포 스테이징)는 `Content` 없이 실행 파일 옆에 `Packs` 만 둔다 - 그때 프로젝트 루트는 바이너리 폴더다. 둘 다 없으면 에셋을 찾을 곳이 없다.
+                // 패키지(배포 스테이징)는 소스 트리 밖에서 실행 파일 옆에 `Packs` 만 둔다 - 그때 프로젝트 루트는 바이너리 폴더다. 둘 다 없으면 에셋을 찾을 곳이 없다.
                 if ( project.empty() && FileUtil::isFolder( binary.join( constant::path::kPacksFolder ) ) )
                     project = binary;
                 if ( project.empty() )
-                    reportFatalError( "ProcessRoots: no '%#' folder above the binaries '%#' and no '%#' beside them", constant::path::kContentFolder, binary.str(), constant::path::kPacksFolder );
+                {
+                    reportFatalError( "ProcessRoots: no source tree ('%#' with '%#') above the binaries '%#' and no '%#' beside them", constant::path::kContentFolder,
+                                      kSourceTreeMarker, binary.str(), constant::path::kPacksFolder );
+                }
 
                 bool               bRunFromParent = false;
                 const AbsolutePath run            = findRunRoot( binary, bRunFromParent );
@@ -108,6 +98,21 @@ namespace sw
 
 namespace sw
 {
+    AbsolutePath ProcessRoots::findSourceTreeRoot( const AbsolutePath& startFolder )
+    {
+        AbsolutePath folder = startFolder;
+        while ( folder.empty() == false )
+        {
+            if ( FileUtil::isFolder( folder.join( constant::path::kContentFolder ) ) && FileUtil::isRegularFile( folder.join( ProcessRootsInternal::kSourceTreeMarker ) ) )
+                return folder;
+            const AbsolutePath parent = folder.getParent();
+            if ( parent.empty() || parent.str() == folder.str() )
+                break;
+            folder = parent;
+        }
+        return {};
+    }
+
     const ProcessRoots& ProcessRoots::get()
     {
         // 실행 파일 위치는 프로세스 동안 바뀌지 않는다 - 함수 정적으로 한 번 정한다(스레드 안전 초기화).

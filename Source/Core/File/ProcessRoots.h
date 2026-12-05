@@ -1,9 +1,8 @@
 /**
  * @file ProcessRoots.h
  * @brief 프로세스의 루트 폴더 모음입니다(R5). 실행 파일 위치로 한 번 정하고 실행 중 작업 폴더는 보지 않는다.
- * @details 예전에는 저장 폴더(`Saved`) 기준이 셋이었다 - 작업 폴더 아래(`getSavedFolderPath` · 상대 `"Saved/…"`), 실행 파일 폴더 아래(셰이더 캐시),
- *          프로젝트 아래(DDC · 쿠킹 저장소 · 트레이스) - 이제 실행 산출물(`_saved`)과 구성이 함께 쓰는 파생물(`_derivedData`) 둘을 이름으로 가른다. 작업 폴더를 바꾸고 띄우면 산출물이 다른 곳에 쌓였다. 여기 한 곳이 답한다.
- *          못 정하면(실행 파일 경로를 모름 · 위로 올라가도 `Content` 가 없음) 처음 묻는 자리에서 멈춘다(폴백 없음). 언리얼 `FPaths::ProjectSavedDir` 자리다.
+ * @details 저장 폴더는 실행 산출물(`_saved`)과 구성이 함께 쓰는 파생물(`_derivedData`) 둘을 이름으로 가른다. 작업 폴더를 기준으로 삼으면 띄운 자리마다 산출물이 흩어진다.
+ *          못 정하면(실행 파일 경로를 모름 · 소스 트리도 아니고 옆에 `Packs` 도 없음) 처음 묻는 자리에서 멈춘다(폴백 없음). 언리얼 `FPaths::ProjectSavedDir` 자리다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -31,7 +30,7 @@ namespace sw
     struct SW_API ProcessRoots
     {
         AbsolutePath _binary;      ///< 엔진 바이너리 폴더(`Bin` - 실행 파일의 폴더)
-        AbsolutePath _project;     ///< 프로젝트 루트 - 바이너리 폴더에서 위로 올라가 `Content` 가 있는 첫 폴더. 없으면(패키지 - `Packs` 만 있다) 바이너리 폴더
+        AbsolutePath _project;     ///< 프로젝트 루트 - 소스 트리 루트(`findSourceTreeRoot`). 없으면(패키지 - `Packs` 만 있다) 바이너리 폴더
         AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다)
         AbsolutePath _packs;       ///< 구운 팩 폴더(`<바이너리>/Packs`)
         AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화)
@@ -49,12 +48,19 @@ namespace sw
          */
         uint8 _bRunFromParent : 1;
         /**
-         * @brief 소스 트리에서 떴다 — 바이너리 위에 `Content` 가 있다. 패키지(`Packs` 만 있다) · Android 는 거짓이다.
+         * @brief 소스 트리에서 떴다(`findSourceTreeRoot` 가 찾았다). 패키지(`Packs` 만 있다) · Android 는 거짓이다.
          * @details 개발 정책 파일(`Config/Dev`)과 원본 콘텐츠는 소스 트리에만 있다. 그것을 읽는 기동 설정(`EngineStartupSettings`)이 이 값으로 읽을지 정한다(배포 쿠킹도 소스 트리에서 돈다).
          */
         uint8 _bSourceTree : 1;
 
         /** @brief 루트들입니다. 처음 부를 때 정하고 그 뒤로 바뀌지 않는다. 정하지 못하면 멈춥니다. */
         [[nodiscard]] static const ProcessRoots& get();
+
+        /**
+         * @brief @p startFolder 에서 위로 올라가며 소스 트리 루트(`Content` 폴더와 `CMakeLists.txt` 가 함께 있는 첫 폴더)를 찾습니다. 없으면 빈 경로입니다.
+         * @details `Content` 하나만 보면 배포본을 `D:/Games/Content/…` 같은 남의 폴더 아래 두었을 때 소스 트리로 잘못 읽어 개발 정책 파일을 읽는다.
+         *          언리얼이 `.uproject` 로 프로젝트 루트를 정하는 것처럼 빌드 파일을 함께 본다.
+         */
+        [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& startFolder );
     };
 } // namespace sw
