@@ -14,9 +14,10 @@ description: 작업자 갈래를 메인 작업 폴더에서 차례로 합치고,
    - `py -3 -m Scripts api-diff --base origin/main <갈래 …>` 의 새 이름과 `겹침` 을 보고, 같은 명령을 갈래 없이(작업 트리 = 지금 main) 한 번 더 돌린다.
    - 갈래마다 새로 든 형식 · 열거 · 결과 형식 · 도움 함수를 diff 에서 뽑아, 같은 일(같은 상태 집합 · 같은 계산 · 같은 입구 검사)을 하는 것끼리 묶는다. 이름이 달라도 하는 일이 같으면 같은 묶음이다(예: 없음 · 읽기 실패 · 읽음을 가르는 결과 형식이 갈래마다 따로 생김).
    - 묶음마다 CommonStructures 에 정본이 있으면 정본으로, 없으면 쓰는 곳 가운데 가장 낮은 층에 하나를 정한다. 이름은 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조해 고른다.
-3. `py -3 -m Scripts merge-branch <갈래 …>` 로 차례로 합친다(병합 → Release 증분 빌드 → 그 갈래가 바꾼 테스트 묶음). 충돌이 나면 두 쪽 뜻을 모두 살려 풀고 커밋한 뒤 `merge-branch @last` 로 잇는다.
-4. 2 에서 정한 묶음을 정본 하나로 모으는 통합 커밋을 메인 폴더에서 만든다: 사본을 지우고 호출처를 정본으로 옮기고, 옛 이름을 `Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올리고(파이썬으로 바이트 단위, 줄 끝 보존), CommonStructures 표에 줄을 더한다. 정본이 받지 못하는 경우는 정본을 넓힌다. 그 뒤 `merge-branch @last` 로 빌드 · 테스트한다.
-5. push 전에 2 를 `origin/main` 기준으로 한 번 더 돌려, 묶음 안에서 아직 모으지 않은 같은 일 형식이 없어야 push 한다. 묶음의 갈래가 모두 들어가면 `bash Scripts/verify/preflight.sh --no-linux` 를 백그라운드로 한 번 돌리고, 지면 진 것만 메인 폴더에서 고쳐 `--rerun-failed` · `--from` 으로 잇는다. `WINDOWS_OK=<sha>` 면 `git push origin <sha>:main`.
+3. 남은 것 모으기: 갈래마다 `git log --format=%B main..<갈래>` 의 커밋 본문 끝에서 "남은 것 · 같은 결함이 있는 다른 위치 · 필요했지만 만들지 않은 공용 형식" 을 모은다. 위치를 CodeGraph · Grep 으로 확인해 같은 결함끼리 묶고, `docs/NEXT.md` 에(결함은 "2. 결함 수정" 절, 같은 일 형식은 "3. 단일화" 절) 한 줄씩 적는다. 이미 있는 줄과 같으면 그 줄을 넓힌다. 필요했지만 만들지 않은 공용 형식은 2 의 정본 판정에 넣는다. 끝 보고에 후속 갈래 목록(폴더가 겹치지 않게 묶은 것)을 낸다. 합쳐 진 갈래가 남긴 몫을 대화 · 메모에만 두지 않는다.
+4. `py -3 -m Scripts merge-branch <갈래 …>` 로 차례로 합친다(병합 → Release 증분 빌드 → 그 갈래가 바꾼 테스트 묶음). 충돌이 나면 두 쪽 뜻을 모두 살려 풀고 커밋한 뒤 `merge-branch @last` 로 잇는다.
+5. 2 에서 정한 묶음을 정본 하나로 모으는 통합 커밋을 메인 폴더에서 만든다: 사본을 지우고 호출처를 정본으로 옮기고, 옛 이름을 `Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올리고(파이썬으로 바이트 단위, 줄 끝 보존), CommonStructures 표에 줄을 더한다. 정본이 받지 못하는 경우는 정본을 넓힌다. 그 뒤 `merge-branch @last` 로 빌드 · 테스트한다.
+6. push 전에 2 를 `origin/main` 기준으로 한 번 더 돌려, 묶음 안에서 아직 모으지 않은 같은 일 형식이 없어야 push 한다. 묶음의 갈래가 모두 들어가면 `bash Scripts/verify/preflight.sh --no-linux` 를 백그라운드로 한 번 돌리고, 지면 진 것만 메인 폴더에서 고쳐 `--rerun-failed` · `--from` 으로 잇는다. `WINDOWS_OK=<sha>` 면 `git push origin <sha>:main`.
 
 ## 지킬 것
 
