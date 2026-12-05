@@ -159,7 +159,7 @@ namespace sw
         for ( const AreaDef& area : director.getGraph().getAreas() )
         {
             const float3 size{ area._width - Internal::kFloorInset, Internal::kFloorHeight, area._height - Internal::kFloorInset };
-            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, area._region == stage._darkRegion ? _darkColor : _roomColor );
+            _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( area.getCenter() ), size, stage.isDarkArea( area ) ? _darkColor : _roomColor );
         }
         for ( const AreaLink& link : director.getGraph().getLinks() )
         {

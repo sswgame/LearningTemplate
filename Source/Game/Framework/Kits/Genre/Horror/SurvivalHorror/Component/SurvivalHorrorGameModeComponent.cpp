@@ -87,7 +87,7 @@ namespace sw
     bool SurvivalHorrorGameModeComponent::isInDarkness() const
     {
         const AreaDef* const pArea = _graph.findArea( _session.getCurrentArea() );
-        return pArea != nullptr && _stage._darkRegion.empty() == false && pArea->_region == _stage._darkRegion;
+        return pArea != nullptr && _stage.isDarkArea( *pArea );
     }
 
     float32 SurvivalHorrorGameModeComponent::getHealthRatio() const

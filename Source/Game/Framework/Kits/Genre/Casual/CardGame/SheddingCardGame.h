@@ -137,7 +137,7 @@ namespace sw
         [[nodiscard]] bool initialize( const SheddingCardRules& settings, uint32 seed );
         /**
          * @brief `initialize` 와 같되 나눌 때 · 다시 섞을 때 비밀 키 @p shuffleKey 로 섞습니다(`CardPile::shuffleSecret`). 같은 키 · 판 번호 @p dealID 면 같은 판입니다.
-         * @details 패를 숨기는 온라인 판의 서버가 쓴다. 키는 상태 바이트에 싣지 않으므로 이 판은 저장하지 않는다 — 서버가 행동을 다시 돌려 되살린다.
+         * @details 패를 숨기는 온라인 판의 서버가 쓴다. 키는 상태 바이트에 싣지 않는다. 이 판의 상태는 같은 키로 이 함수를 부른 판만 읽는다(`readState` 가 키 없는 판을 거절한다).
          */
         [[nodiscard]] bool initializeSecret( const SheddingCardRules& settings, const SipHashKey& shuffleKey, uint64 dealID );
         /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
@@ -153,7 +153,7 @@ namespace sw
 
         /**
          * @brief 손패, 뽑을 더미, 버린 더미, 난수, 차례, 방향, 쌓인 벌칙, 선언 누락 대상, 이긴 사람, 색을 씁니다. 설정은 `initialize` 에서 받으므로 저장하지 않고, 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 인원이 다르거나, 덱에 없거나 겹친 카드, 범위 밖 값이 있거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 인원이 다르거나, 덱에 없거나 겹친 카드, 범위 밖 값이 있거나 데이터가 깨졌거나, 비밀 섞기 판인지가 읽는 판과 다르면(키를 받은 판인지) false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 

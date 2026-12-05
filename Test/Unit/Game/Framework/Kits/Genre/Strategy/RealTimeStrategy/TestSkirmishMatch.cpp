@@ -272,3 +272,24 @@ SW_TEST_CASE( SkirmishMatchTest, LockstepAndStateRoundTripKeepTheChecksum )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( host.computeChecksum(), restored.computeChecksum() );
 }
+
+/**
+ * @brief [SkirmishMatchTest] 결함: 사냥 · 상태 타이머가 프레임 시간으로 돌아, 월드가 멈춘 프레임(배속 0)에도 흘러 체크섬이 갈라졌다. 월드 걸음이 같으면 프레임 수가 달라도 체크섬이 같다
+ */
+SW_TEST_CASE( SkirmishMatchTest, PausedFramesKeepTheChecksum )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSkirmishUnitXML, "SkirmishMatchTest" ) );
+    const SkirmishTestMap map;
+    SkirmishMatch         host;
+    SkirmishMatch         client;
+    SW_REQUIRE_TRUE( map.open( host, catalog, kBothHuman, makeSettings() ) );
+    SW_REQUIRE_TRUE( map.open( client, catalog, kBothHuman, makeSettings() ) );
+    run( host, kGatherFrames );
+    for ( int32 frame = 0; frame < kGatherFrames; ++frame )
+    {
+        client.update( GameSeconds{ kFrameDelta }, 0.0f );
+        client.update( GameSeconds{ kFrameDelta }, 1.0f );
+    }
+    SW_EXPECT_EQUAL( host.computeChecksum(), client.computeChecksum() );
+}

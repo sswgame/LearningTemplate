@@ -5,6 +5,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 namespace sw
 {
@@ -103,5 +104,20 @@ namespace sw
     {
         _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
         _city.pollEvents( _cityEventLease, _listStepEvent );
+    }
+
+    void CityBuilderGameModeComponent::settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent )
+    {
+        for ( size_t index = 0; index < listClockEvent.size(); ++index )
+        {
+            if ( listClockEvent[index]._kind != WorldClockEvent::Kind::DayChanged )
+                continue;
+            bool bNewYear = false;
+            for ( size_t next = index + 1; next < listClockEvent.size() && listClockEvent[next]._kind != WorldClockEvent::Kind::DayChanged; ++next )
+            {
+                bNewYear = bNewYear || listClockEvent[next]._kind == WorldClockEvent::Kind::YearChanged;
+            }
+            city.settleMonth( bNewYear );
+        }
     }
 } // namespace sw
