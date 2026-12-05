@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -75,6 +76,13 @@ namespace sw
         /** @brief 지웁니다. 있었으면 true 입니다. */
         bool clearFlag( const hashed_string& name );
         void clear();
+
+        // 데이터 칸의 선언된 플래그(`FlagName`)를 받는 판이다. 키는 그 철자(`FlagName::getName`)다.
+        void  setFlag( const FlagName& flag, int32 value = 1 );
+        int32 addFlag( const FlagName& flag, int32 delta );
+        int32 getFlag( const FlagName& flag ) const;
+        bool  hasFlag( const FlagName& flag ) const;
+        bool  clearFlag( const FlagName& flag );
 
         /** @brief 컴파일된 조건식을 이 플래그로 평가합니다. 빈 식은 참입니다. */
         bool evaluate( const ConditionExpr& expression ) const;

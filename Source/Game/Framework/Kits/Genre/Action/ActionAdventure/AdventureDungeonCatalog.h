@@ -48,7 +48,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _item{};
         PROPERTY( Required )
-        hashed_string _flag{}; ///< 열린 상자 플래그
+        FlagName _flag{}; ///< 열린 상자 플래그
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };

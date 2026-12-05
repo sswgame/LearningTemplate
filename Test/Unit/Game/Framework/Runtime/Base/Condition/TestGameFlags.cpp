@@ -133,13 +133,14 @@ SW_TEST_CASE( GameFlagsTest, TagCallNeedsDeclaredTag )
     SW_EXPECT_FALSE( ConditionExpr::tryCompile( "!tag(Ammo.Arow)", expr, GameFlags::makeNameResolver() ).has_value() );
 }
 
-/** @brief [GameFlagsTest] 쓰는 동작(`flag.set` · `flag.add`)도 읽는 조건식처럼 선언된 플래그만 받는다. 오타를 쓰면 아무 조건도 읽지 않는 플래그가 켜진다 */
+/** @brief [GameFlagsTest] 쓰는 동작(`flag.set` · `flag.add`)도 읽는 조건식처럼 선언된 플래그만 받는다(칸이 `FlagName`). 오타를 쓰면 아무 조건도 읽지 않는 플래그가 켜진다 */
 SW_TEST_CASE( GameFlagsTest, WriteActionsNeedDeclaredFlag )
 {
     XTestUtil::declareFlags();
     GameActionCall call;
     SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.set(hasKey)", call ).has_value() );
     SW_EXPECT_TRUE( GameActionCall::tryCompileText( "flag.add(flag=count, delta=2)", call ).has_value() );
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
     SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.set(hasKye)", call ).has_value() );
     SW_EXPECT_FALSE( call.isValid() );
     SW_EXPECT_FALSE( GameActionCall::tryCompileText( "flag.add(hasKye, 1)", call ).has_value() );

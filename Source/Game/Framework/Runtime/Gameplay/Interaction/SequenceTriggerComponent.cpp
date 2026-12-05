@@ -146,7 +146,7 @@ namespace sw
         if ( pState == nullptr )
         {
             SW_LOG_ERROR_ID( "SequenceTrigger.ActivatorNoPlayerState", "Sequence trigger '%#' records progress flag '%#' per player but '%#' has no controller with a PlayerStateComponent - nothing plays",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", getProgressFlag().c_str(), pActivator->getName().c_str() );
+                             pOwner != nullptr ? pOwner->getName().c_str() : "?", getProgressFlag().getString(), pActivator->getName().c_str() );
             return nullptr;
         }
         return &pState->getProgressFlags();

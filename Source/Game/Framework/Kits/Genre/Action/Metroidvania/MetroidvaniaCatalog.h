@@ -15,6 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
@@ -49,8 +50,8 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Required )
-        hashed_string _flag{}; ///< 얻으면 켜는 플래그(다른 키트의 같은 id 와 겹치지 않게 `ability.<id>` 처럼 적는다)
-        StatBlock     _motor{};
+        FlagName  _flag{}; ///< 얻으면 켜는 플래그(다른 키트의 같은 id 와 겹치지 않게 `ability.<id>` 처럼 적는다)
+        StatBlock _motor{};
     };
 } // namespace sw
 
@@ -138,7 +139,7 @@ namespace sw
         PROPERTY( Name = "loot" )
         hashed_string _lootTable{}; ///< 기반 `LootCatalog` 의 테이블(비어 있으면 없음)
         PROPERTY()
-        hashed_string _flag{}; ///< 보스를 쓰러뜨리면 켜는 플래그(보스는 반드시 적는다)
+        FlagName _flag{}; ///< 보스를 쓰러뜨리면 켜는 플래그(보스는 반드시 적는다)
         PROPERTY( Min = 0 )
         int32 _currency{ 0 };
         PROPERTY()

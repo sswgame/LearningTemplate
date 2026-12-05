@@ -16,7 +16,7 @@
     "Source/Engine/Object/GameObject/GameObjectManager.inl": {"non-pch": 35, "_reason": "순회 몸체만 — 타입 핸들 찾기 · 틱 뒤 작업은 GameObjectManagerResolve.inl, 서비스 얻기는 매니저 헤더"},
     "Source/Engine/Object/GameObject/GameObjectManagerResolve.inl": {"non-pch": 19, "_reason": "컴포넌트를 앞 선언으로만 보고 ReflectionCast · TickContext 만 포함한다 — 저장소 · 레지스트리 · GameObject 를 읽지 않는다"},
     "Source/Engine/Object/GameObject/GameObjectRegistry.h": {"non-pch": 7, "_reason": "태그 질의 형식을 쓰지 않는다 — TagSystem.h 포함을 지웠다"},
-    "Source/Engine/Object/GameObject/Registry/TagIndex.h": {"non-pch": 7, "_reason": "오브젝트를 포인터로만 들어 GameObject.h 대신 ObjectFwd.h 를 포함한다"},
+    "Source/Engine/Object/GameObject/Registry/TagIndex.h": {"non-pch": 1, "_reason": "오브젝트를 포인터로만 들어 GameObject.h 대신 ObjectFwd.h 를 포함한다"},
     "Source/Engine/Object/GameObject/Subsystem/ISceneSubsystem.h": {"non-pch": 2, "_reason": "서비스 계약만 — 등록 줄 · 레지스트리 · 등록 매크로는 SceneSubsystemRegistry.h"},
     "Source/Engine/Object/HasSerializeState.h": {"non-pch": 36, "_reason": "생성 단위 전부가 읽는다 — 형식 정보(TypeInfo.h)와 레지스트리(TypeRegistry.h) 대신 서술자 표와 TypeRegistrar.h"},
     "Source/Engine/Physics/Collision/PhysicsShapeDesc3D.h": {"non-pch": 9, "_reason": "메시 형식은 전방 선언 — AssetRef<MeshAssetFormat> 칸을 만드는 생성자를 PhysicsShape.cpp 에 둔다(MeshAssetFormat.h 사슬 다섯 개를 뺐다)"},

@@ -127,8 +127,6 @@ namespace sw
     private:
         PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (regions.xml) a new game starts in, at its respawn point" )
         CatalogKey<AdventureRegionDef> _startRegion{};
-        PROPERTY( Category = "Start", DisplayName = "Flag Prefix", Tooltip = "Name in front of this game's progress flags in the shared world state (<prefix>.beacon.<region>); required" )
-        hashed_string _flagPrefix{};
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 6.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m )

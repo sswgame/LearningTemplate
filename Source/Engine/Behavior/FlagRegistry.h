@@ -2,13 +2,15 @@
  * @file FlagRegistry.h
  * @brief 게임 플래그의 선언 표입니다. 조건식은 선언된 플래그만 읽는다 — 그냥 이름(`hasKey`)이든 명시 호출(`flag(hasKey)`)이든 선언에 없으면 컴파일 오류다(`GameFlags::makeNameResolver`).
  * @details 선언은 데이터가 한다 — 팩마다 `<팩>/data/flags.xml`(`FlagTable`)이 제 데이터가 읽는 플래그를 적고 기동 단계(`DeclarationTableSubsystem`)가 모아 올린다.
- *          태그 등록 표(`TagRegistry`)와 같은 꼴이고 언리얼 GameplayTag 표가 선언 안 된 이름을 거절하는 것과 같은 길이다. 플래그는 계층이 없어 이름 하나가 한 줄이다.
+ *          데이터의 플래그 이름 칸(`FlagName`)은 직렬화 처리기가 `resolve` 로 푼다. 태그 등록 표(`TagRegistry`)와 같은 꼴이고 플래그는 계층이 없어 이름 하나가 한 줄이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Behavior/FlagName.h"
 
 namespace sw
 {
@@ -20,9 +22,16 @@ namespace sw
     class SW_API FlagRegistry
     {
     public:
-        /** @brief @p name 을 선언합니다. 비었거나 같은 이름이 다른 철자로 있으면 오류이고 표는 그대로입니다. */
-        [[nodiscard]] static expected<void> declare( const hashed_string& name );
-        /** @brief @p name 이 선언된 플래그면 true 입니다. */
-        [[nodiscard]] static bool isDeclared( string_view name );
+        /** @brief @p name 을 선언하고 그 플래그를 돌려줍니다(같은 철자로 이미 있으면 그 플래그). 비었거나 같은 이름이 다른 철자로 있으면 오류이고 표는 그대로입니다. */
+        [[nodiscard]] static expected<FlagName> declare( const hashed_string& name );
+        /** @brief 선언된 플래그 @p name 입니다. 없으면 비었습니다. 사람이 친 글처럼 없을 수 있는 이름을 묻습니다. */
+        [[nodiscard]] static optional<FlagName> find( string_view name );
+        /**
+         * @brief 데이터가 적은 플래그 이름 @p name 을 풉니다. 선언되지 않았으면 오류 로그(`FlagRegistry.Undeclared`, @p sourceName 과 이름)를 남기고 `NotFound` 입니다.
+         * @details 읽는 쪽은 실패를 로드 실패로 올린다(`TagRegistry::resolve` 와 같은 계약).
+         */
+        [[nodiscard]] static expected<FlagName> resolve( string_view name, string_view sourceName );
+        /** @brief @p name 이 선언된 플래그면 true 입니다(조건식의 이름 판정 `ConditionNameResolver::declared` 가 함수로 받는다). */
+        [[nodiscard]] static bool isDeclared( string_view name ) { return find( name ).has_value(); }
     };
 } // namespace sw

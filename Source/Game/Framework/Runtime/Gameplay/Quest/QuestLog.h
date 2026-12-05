@@ -148,6 +148,8 @@ namespace sw
          * @details 퀘스트가 진행 중이고 선택을 기다리지 않을 때만이다. 월드 목표 마커(`QuestObjectiveMarkerComponent`)가 보일지 묻는다.
          */
         bool isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const;
+        /** @brief `isObjectiveOpen` 의 태그 대상 판입니다(`QuestObjective::_tag` — `Defeat`). */
+        bool isTagObjectiveOpen( const hashed_string& questID, const hashed_string& kind, TagID tag ) const;
         /** @brief 진행 중인 퀘스트의 id 목록입니다. 받은 순서입니다. */
         void collectActive( vector<hashed_string>& outListQuest ) const;
         void pollEvents( vector<QuestEvent>& outListEvent );
@@ -177,7 +179,10 @@ namespace sw
         void tryAdvance( QuestProgress& progress );
         /** @brief @p tag 가 유효하면 태그 대상 목표를, 아니면 이름 @p target 대상 목표를 셉니다. */
         int32 applyNotify( const hashed_string& kind, const hashed_string& target, TagID tag, int32 value, bool bAbsolute );
-        void  pushEvent( QuestEvent::Kind kind, const QuestProgress& progress, optional<int32> objective = nullopt, int32 value = 0, const QuestReward* pReward = nullptr );
+        /** @brief 지금 단계에 @p matchObjective 가 고른 목표가 아직 다 세지 않은 채 남아 있으면 true 입니다(`isObjectiveOpen` · `isTagObjectiveOpen` 의 몸통). */
+        template <typename TMatch>
+        bool isObjectiveOpenWhere( const hashed_string& questID, const TMatch& matchObjective ) const;
+        void pushEvent( QuestEvent::Kind kind, const QuestProgress& progress, optional<int32> objective = nullopt, int32 value = 0, const QuestReward* pReward = nullptr );
 
     private:
         PROPERTY( RuntimeState )

@@ -7,13 +7,10 @@
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
-
-#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -77,25 +74,8 @@ namespace sw
             {
                 return ActionResult::Succeeded; // 실행기가 호출 글을 알림으로 내보낸다 — 이 동작 자체는 세계를 바꾸지 않는다
             }
-
-            /** @brief 쓰는 플래그 이름 @p flag 를 선언 표와 대조합니다. 조건식의 `flag(x)` 와 같은 판정이라, 오타가 아무도 읽지 않는 플래그로 조용히 쓰이지 않는다. */
-            static void validateDeclaredFlag( const hashed_string& flag, ValidationContext& context )
-            {
-                if ( FlagRegistry::isDeclared( flag.view() ) == false )
-                    context.addError( "FlagRegistry.Undeclared", "flag '%#' is not declared in any mounted pack's data/flags.xml", flag.c_str() );
-            }
         };
     } // namespace
-
-    void GameFlagSetParams::validateFlag( ValidationContext& context ) const
-    {
-        GameConditionsInternal::validateDeclaredFlag( _flag, context );
-    }
-
-    void GameFlagAddParams::validateFlag( ValidationContext& context ) const
-    {
-        GameConditionsInternal::validateDeclaredFlag( _flag, context );
-    }
 
     bool ActionValues::set( const hashed_string& name, float32 value )
     {

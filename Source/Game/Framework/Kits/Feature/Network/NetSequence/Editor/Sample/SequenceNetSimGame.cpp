@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Sequencer/SequenceAsset.h"
@@ -54,10 +55,11 @@ namespace sw
             GameObject*               pTriggerObject = manager.createGameObject( hashed_string( name ) );
             SequenceTriggerComponent* pTrigger       = pTriggerObject != nullptr ? pTriggerObject->addComponent<SequenceTriggerComponent>() : nullptr;
             const GameObject*         pDirector      = manager.findGameObjectByName( hashed_string( directorName ) );
-            if ( pTrigger == nullptr || pDirector == nullptr )
+            const expected<FlagName>  progressFlag   = FlagRegistry::resolve( flag, name ); // 선언은 common 팩 표(data/flags.xml)
+            if ( pTrigger == nullptr || pDirector == nullptr || progressFlag.has_value() == false )
                 return;
             pTrigger->setSequence( pDirector->getHandle() );
-            pTrigger->setProgressFlag( hashed_string( flag ) );
+            pTrigger->setProgressFlag( *progressFlag );
             pTrigger->setAudience( audience );
         }
 

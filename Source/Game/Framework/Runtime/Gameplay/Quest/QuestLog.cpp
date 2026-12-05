@@ -59,7 +59,8 @@ namespace sw
         return pProgress != nullptr && pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
     }
 
-    bool QuestLog::isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const
+    template <typename TMatch>
+    bool QuestLog::isObjectiveOpenWhere( const hashed_string& questID, const TMatch& matchObjective ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
         const QuestStage*    pStage    = findCurrentStage( questID );
@@ -71,10 +72,22 @@ namespace sw
         for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
         {
             const QuestObjective& objective = pStage->_listObjective[index];
-            if ( objective.matches( kind, target ) && pProgress->_listCount[index] < objective._count )
+            if ( matchObjective( objective ) && pProgress->_listCount[index] < objective._count )
                 return true;
         }
         return false;
+    }
+
+    bool QuestLog::isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const
+    {
+        return isObjectiveOpenWhere( questID, [&]( const QuestObjective& objective )
+        { return objective.matches( kind, target ); } );
+    }
+
+    bool QuestLog::isTagObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const TagID tag ) const
+    {
+        return isObjectiveOpenWhere( questID, [&]( const QuestObjective& objective )
+        { return objective.matchesTag( kind, tag ); } );
     }
 
     QuestStartResult QuestLog::evaluateStart( const hashed_string& questID, int32 level ) const

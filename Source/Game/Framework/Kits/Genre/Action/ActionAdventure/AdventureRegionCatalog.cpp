@@ -103,11 +103,14 @@ namespace sw
         // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
         auto [attribute, bValid] = XMLFields::readProperties<AdventureRegionAttributeDef>( node, context );
         AdventureRegionDef region;
-        region._id      = attribute._id.empty() ? hashed_string( pID ) : attribute._id;
-        region._name    = attribute._name.empty() ? string( pID ) : attribute._name;
-        region._min     = attribute._min;
-        region._max     = attribute._max;
-        region._respawn = attribute._respawn;
+        region._id          = attribute._id.empty() ? hashed_string( pID ) : attribute._id;
+        region._name        = attribute._name.empty() ? string( pID ) : attribute._name;
+        region._min         = attribute._min;
+        region._max         = attribute._max;
+        region._respawn     = attribute._respawn;
+        region._visitedFlag = attribute._visitedFlag;
+        region._beaconFlag  = attribute._beaconFlag;
+        region._clearedFlag = attribute._clearedFlag;
         if ( bValid && ( region._min._x >= region._max._x || region._min._y >= region._max._y ) )
         {
             context.addError( "Adventure.RegionEmptyBounds", "<Region id=\"%#\">: min must be below max on both axes", pID );
@@ -127,6 +130,17 @@ namespace sw
         Internal::RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.
         bValid = bValid && XMLCatalogReadResult::readChildren( reader, node, context, kArrElement ).isClean();
+        // 봉화 · 전투의 진행은 판 상태의 깃발로만 남는다 — 깃발이 없으면 켠 봉화 · 깬 전투를 다음에 알아보지 못한다.
+        if ( bValid && region._beacon.isSet() && region._beaconFlag.isValid() == false )
+        {
+            context.addError( "Adventure.RegionBeaconFlagMissing", "<Region id=\"%#\"> has a <Beacon> but no beaconFlag", pID );
+            bValid = false;
+        }
+        if ( bValid && region.hasEncounter() && region._clearedFlag.isValid() == false )
+        {
+            context.addError( "Adventure.RegionClearedFlagMissing", "<Region id=\"%#\"> has a fight (<Hall> / <Boss>) but no clearedFlag", pID );
+            bValid = false;
+        }
         // 한 자리는 한 지역이다 — 겹치면 어느 지역에 들어섰는지가 표 순서에 기댄다.
         const AdventureRegionDef* pOverlap = findIf( [&region]( const AdventureRegionDef& other )
         { return region._min._x < other._max._x && other._min._x < region._max._x && region._min._y < other._max._y && other._min._y < region._max._y; } );

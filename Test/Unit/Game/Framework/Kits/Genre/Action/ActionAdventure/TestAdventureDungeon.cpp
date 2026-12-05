@@ -144,11 +144,12 @@ namespace
     };
 } // namespace
 
-/** @brief 던전 표를 읽습니다. 표의 조건이 읽는 플래그(`bombs`)를 먼저 선언한다. */
+/** @brief 던전 표를 읽습니다. 표의 조건이 읽는 플래그(`bombs`)와 문 · 상자 · 회로 Flag 노드의 플래그를 먼저 선언한다. */
 template <typename TCatalog>
 static bool loadDungeonCatalog( TCatalog& catalog )
 {
-    sw::test::declareTestFlags( { "bombs" } );
+    sw::test::declareTestFlags( { "bombs", "forest.d1", "forest.d2", "forest.boss", "forest.crack", "forest.keys", "forest.bossKey", "forest.map", "forest.compass", "forest.gold",
+                                  "forest.eye", "forest.clock", "forest.plate", "forest.latch", "forest.torches", "cave.d1" } );
     return catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" );
 }
 
@@ -598,6 +599,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Validation.Issue" ); // 회로 검증의 글(`Gimmick::validate`)
 
+    sw::test::declareTestFlags( { "f" } );
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="itemKey" region="r"><Lock id="d" key="Rupee" flag="f"/></Dungeon>
@@ -627,6 +629,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
     SW_EXPECT_LOG( "Validation.Issue" ); // 겹친 노드 id 는 회로 검증이 잡는다
 
+    sw::test::declareTestFlags( { "a", "b" } );
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="doors" region="r"><Lock id="d" flag="a"/><Lock id="d" flag="b"/></Dungeon>

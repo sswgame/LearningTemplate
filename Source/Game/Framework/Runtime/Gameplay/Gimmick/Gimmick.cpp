@@ -11,6 +11,7 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
@@ -770,11 +771,12 @@ namespace sw
         return true;
     }
 
-    void GimmickFlagBinding::collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding )
+    bool GimmickFlagBinding::collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding )
     {
         outListBinding.clear();
         const hashed_string flagKind( "Flag" );
         const hashed_string flagParam( "flag" );
+        bool                bAllBound = true;
         for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
         {
             if ( circuit.getKind( node )._name != flagKind )
@@ -783,9 +785,17 @@ namespace sw
             if ( flag.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Gimmick.FlagParamUndeclared", "Logic circuit node '%#': the Flag kind does not declare parameter 'flag'", circuit.getNodeID( node ).c_str() );
+                bAllBound = false;
                 continue;
             }
-            outListBinding.push_back( GimmickFlagBinding{ node, hashed_string( circuit.getParamText( *flag ) ) } );
+            const expected<FlagName> declared = FlagRegistry::resolve( circuit.getParamText( *flag ), circuit.getNodeID( node ).view() );
+            if ( declared.has_value() == false )
+            {
+                bAllBound = false;
+                continue;
+            }
+            outListBinding.push_back( GimmickFlagBinding{ node, *declared } );
         }
+        return bAllBound;
     }
 } // namespace sw

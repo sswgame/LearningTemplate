@@ -11,6 +11,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Object/Component/Component.h"
 
@@ -105,7 +106,7 @@ namespace sw
         /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setOnce( bool bOnce ) { _bOnce = bOnce; }
         /** @brief 발동을 적을 판 상태 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setProgressFlag( const hashed_string& progressFlag ) { _progressFlag = progressFlag; }
+        void setProgressFlag( const FlagName& progressFlag ) { _progressFlag = progressFlag; }
         /** @brief 이미 안에 있는 채로 나타난 활성자를 세지 않을지(참) 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setIgnoreSpawnInside( bool bIgnore ) { _bIgnoreSpawnInside = bIgnore; }
         /** @brief 발동한 뒤 다시 걸리기까지의 시간(초, 0 은 바로)을 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
@@ -145,7 +146,7 @@ namespace sw
         [[nodiscard]] bool hasActivatorTag( const GameObject& object ) const;
         /** @brief 들어온 활성자를 고쳐 쓸 수 있게 월드에서 다시 찾습니다(진입은 읽기 전용으로 온다). 몸을 쏘는 파생이 쓰고, 월드 밖이면 nullptr 입니다. */
         [[nodiscard]] GameObject* resolveMutableActivator( const GameObject& activator ) const;
-        const hashed_string&      getProgressFlag() const { return _progressFlag; }
+        const FlagName&           getProgressFlag() const { return _progressFlag; }
         /** @brief @p object 가 거리로 재는 활성자인지 · 그래서 지금 안에 있는지입니다(거리로 재는 활성자는 이탈 사건이 없다). */
         bool isMeasuredByDistance( GameObjectHandle object ) const { return _radius > 0.0f && _activator == object; }
         bool isInsideByDistance( GameObjectHandle object ) const { return isMeasuredByDistance( object ) && _bActivatorInside; }
@@ -190,7 +191,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Fire Count", Tooltip = "Runtime" )
         int32 _fireCount{ 0 };
         PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
-        hashed_string                   _progressFlag{};
+        FlagName                        _progressFlag{};
         SW_TRANSIENT TriggerSpawnWindow _spawnWindow;          ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
         SW_TRANSIENT GameplayAuthority  _authority;            ///< 판정 자리(파생이 정한다)
         SW_TRANSIENT uint8              _bActivatorInside : 1; ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)

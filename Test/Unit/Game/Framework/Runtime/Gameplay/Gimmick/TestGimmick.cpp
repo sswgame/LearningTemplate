@@ -19,6 +19,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 using namespace sw;
@@ -763,19 +764,31 @@ SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
     GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
+    const FlagName             opened = sw::test::declareTestFlag( "opened" );
     vector<GimmickFlagBinding> listBinding;
-    GimmickFlagBinding::collect( rig._circuit, listBinding );
+    SW_REQUIRE_TRUE( GimmickFlagBinding::collect( rig._circuit, listBinding ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listBinding.size() );
-    SW_EXPECT_TRUE( listBinding[0]._flag == hashed_string( "opened" ) );
+    SW_EXPECT_TRUE( listBinding[0]._flag == opened );
     GameFlags flags;
     SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) ); // 꺼져 있고 플래그도 없다
     (void)rig.press( "go" );
     SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) );
-    SW_EXPECT_TRUE( flags.hasFlag( "opened" ) );
+    SW_EXPECT_TRUE( flags.hasFlag( opened ) );
     SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) );
     rig._circuit.resetToInitial();
     SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
-    SW_EXPECT_FALSE( flags.hasFlag( "opened" ) );
+    SW_EXPECT_FALSE( flags.hasFlag( opened ) );
+}
+
+/** @brief [GimmickTest] Flag 노드의 플래그가 플래그 표에 선언되지 않았으면 묶지 않고 false 다 */
+SW_TEST_CASE( GimmickTest, FlagBindingNeedsDeclaredFlag )
+{
+    GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="gimmickTest.undeclaredOpened"/>
+  <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
+    vector<GimmickFlagBinding> listBinding;
+    SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_FALSE( GimmickFlagBinding::collect( rig._circuit, listBinding ) );
+    SW_EXPECT_TRUE( listBinding.empty() );
 }
 
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 Interaction 을 쓰면 OnUsed 가 켜진 채라 오름이 하나였다. 사용마다 오름 하나를 내고, 남은 사용은 내림 스텝 뒤에 낸다 */

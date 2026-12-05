@@ -2,7 +2,7 @@
  * @file TestFlags.h
  * @brief 테스트 데이터가 읽는 게임 플래그를 플래그 선언 표(`FlagRegistry`)에 선언합니다. 런타임은 팩의 `data/flags.xml` 이 선언한 플래그만 읽는다.
  * @details 테스트 전용 이름은 팩 표에 두지 않고 쓰는 케이스가 데이터를 읽기 전에 선언한다. 선언은 더하기만 하므로 여러 케이스가 같은 이름을 선언해도 된다.
- *          선언되지 않은 이름의 판정(컴파일 오류)을 보는 케이스는 어느 케이스도 선언하지 않는 이름을 쓴다.
+ *          선언되지 않은 이름의 판정(읽기 오류)을 보는 케이스는 어느 케이스도 선언하지 않는 이름을 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,14 +15,20 @@
 
 namespace sw::test
 {
+    /** @brief @p pName 플래그를 선언하고 돌려줍니다(코드가 `FlagName` 칸을 손으로 채우는 케이스). */
+    inline FlagName declareTestFlag( const utf8* pName )
+    {
+        const expected<FlagName> declared = FlagRegistry::declare( hashed_string( pName ) );
+        SW_ASSERT( declared.has_value() && "a test flag name is empty or collides with another spelling" );
+        return declared.has_value() ? *declared : FlagName{};
+    }
+
     /** @brief @p listName 의 플래그를 선언합니다. */
     inline void declareTestFlags( std::initializer_list<const utf8*> listName )
     {
         for ( const utf8* pName : listName )
         {
-            const expected<void> declared = FlagRegistry::declare( hashed_string( pName ) );
-            SW_ASSERT( declared.has_value() && "a test flag name is empty or collides with another spelling" );
-            (void)declared;
+            (void)declareTestFlag( pName );
         }
     }
 } // namespace sw::test

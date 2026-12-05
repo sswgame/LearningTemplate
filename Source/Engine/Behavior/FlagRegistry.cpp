@@ -5,6 +5,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Memory/LifetimeScope.h"
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
@@ -28,7 +29,7 @@ namespace sw
 
 namespace sw
 {
-    expected<void> FlagRegistry::declare( const hashed_string& name )
+    expected<FlagName> FlagRegistry::declare( const hashed_string& name )
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a flag name is empty" } );
@@ -40,17 +41,31 @@ namespace sw
         const utf8* const* const ppExisting = pIndex->find( id );
         if ( ppExisting != nullptr && string_view( *ppExisting ) != name.view() )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the flag is already declared with another spelling", name.view() } );
-        return pIndex->assign( name.view(), id, name.c_str() );
+        const expected<void> assigned = pIndex->assign( name.view(), id, name.c_str() );
+        if ( assigned.has_value() == false )
+            return unexpected( assigned.error() );
+        return FlagName{ id, name.c_str() };
     }
 
-    bool FlagRegistry::isDeclared( string_view name )
+    optional<FlagName> FlagRegistry::find( string_view name )
     {
         const FlagRegistryInternal::Index* pIndex = FlagRegistryInternal::s_index.find();
         if ( name.empty() || pIndex == nullptr )
-            return false;
+            return nullopt;
         const uint64                   id = FlagRegistryInternal::hashName( name );
         ScopedSharedLock<shared_mutex> lock{ FlagRegistryInternal::s_mutex };
         const utf8* const* const       ppName = pIndex->find( id );
-        return ppName != nullptr && StringUtil::equals( string_view( *ppName ), name, TextCase::IgnoreCase );
+        if ( ppName == nullptr || StringUtil::equals( string_view( *ppName ), name, TextCase::IgnoreCase ) == false )
+            return nullopt;
+        return FlagName{ id, *ppName };
+    }
+
+    expected<FlagName> FlagRegistry::resolve( string_view name, string_view sourceName )
+    {
+        const optional<FlagName> flag = find( name );
+        if ( flag.has_value() )
+            return *flag;
+        SW_LOG_ERROR_ID( "FlagRegistry.Undeclared", "%#: flag '%#' is not declared in the flag tables (<pack>/data/flags.xml) - declare it there or fix the spelling", sourceName, name );
+        return unexpected( Error{ ErrorKind::NotFound, "the flag is not declared", name } );
     }
 } // namespace sw

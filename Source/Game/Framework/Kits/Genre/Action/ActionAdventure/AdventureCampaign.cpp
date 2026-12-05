@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureCampaign.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -19,42 +18,23 @@ namespace sw
     {
         struct AdventureCampaignInternal
         {
-            static constexpr const utf8* kVisited = "visited";
-            static constexpr const utf8* kBeacon  = "beacon";
-            static constexpr const utf8* kCleared = "cleared";
-
             static constexpr const utf8* kEventEnter  = "Enter";
             static constexpr const utf8* kEventLight  = "Light";
             static constexpr const utf8* kEventClear  = "Clear";
             static constexpr const utf8* kEventDefeat = "DefeatSpecies"; ///< 대상은 몬스터 종 id 다 — 태그로 세는 `Defeat` 와 가른다
-
-            /** @brief 지역 깃발 이름 `<접두>.<일>.<지역>` 입니다. 일이 일어날 때만 만든다(프레임마다 만들지 않는다). */
-            static hashed_string makeFlag( const hashed_string& prefix, const utf8* pDeed, const AdventureRegionDef& region )
-            {
-                fixed_string<constant::buffer::kMax128> flag;
-                formatstring( flag.data(), flag.capacity(), "%#.%#.%#", prefix.c_str(), pDeed, region._id.c_str() );
-                return hashed_string( flag.c_str() );
-            }
         };
     } // namespace
 
     AdventureCampaign::AdventureCampaign()
         : _vitals{}
-        , _flagPrefix{}
     {
     }
 
-    bool AdventureCampaign::initialize( const AdventureVitalsRules& settings, const hashed_string& startRegion, const hashed_string& flagPrefix )
+    bool AdventureCampaign::initialize( const AdventureVitalsRules& settings, const hashed_string& startRegion )
     {
-        if ( flagPrefix.empty() )
-        {
-            SW_LOG_ERROR_ID( "Adventure.NoFlagPrefix", "Adventure: the flag prefix is empty - region progress flags need a name of their own in the shared world state" );
-            return false;
-        }
         if ( _vitals.initialize( settings ) == false )
             return false;
         _respawnRegion = startRegion;
-        _flagPrefix    = flagPrefix;
         return true;
     }
 
@@ -69,10 +49,9 @@ namespace sw
         }
         static const hashed_string s_enter( Internal::kEventEnter );
         (void)quests.notify( s_enter, region._id );
-        const hashed_string visited = Internal::makeFlag( _flagPrefix, Internal::kVisited, region );
-        if ( flags.hasFlag( visited ) )
+        if ( flags.hasFlag( region._visitedFlag ) )
             return false;
-        flags.setFlag( visited );
+        flags.setFlag( region._visitedFlag );
         return true;
     }
 
@@ -81,7 +60,7 @@ namespace sw
         using Internal = AdventureCampaignInternal;
         if ( region._beacon.isSet() == false || isBeaconLit( region, flags ) )
             return false;
-        flags.setFlag( Internal::makeFlag( _flagPrefix, Internal::kBeacon, region ) );
+        flags.setFlag( region._beaconFlag );
         static const hashed_string s_light( Internal::kEventLight );
         (void)quests.notify( s_light, region._beacon._id );
         return true;
@@ -100,7 +79,7 @@ namespace sw
     void AdventureCampaign::clearEncounter( const AdventureRegionDef& region, QuestLog& quests, GameFlags& flags ) const
     {
         using Internal = AdventureCampaignInternal;
-        flags.setFlag( Internal::makeFlag( _flagPrefix, Internal::kCleared, region ) );
+        flags.setFlag( region._clearedFlag );
         static const hashed_string s_clear( Internal::kEventClear );
         static const hashed_string s_defeat( Internal::kEventDefeat );
         (void)quests.notify( s_clear, region._id );
@@ -148,17 +127,17 @@ namespace sw
 
     bool AdventureCampaign::isBeaconLit( const AdventureRegionDef& region, const GameFlags& flags ) const
     {
-        return flags.hasFlag( AdventureCampaignInternal::makeFlag( _flagPrefix, AdventureCampaignInternal::kBeacon, region ) );
+        return flags.hasFlag( region._beaconFlag );
     }
 
     bool AdventureCampaign::isEncounterCleared( const AdventureRegionDef& region, const GameFlags& flags ) const
     {
-        return flags.hasFlag( AdventureCampaignInternal::makeFlag( _flagPrefix, AdventureCampaignInternal::kCleared, region ) );
+        return flags.hasFlag( region._clearedFlag );
     }
 
     bool AdventureCampaign::isVisited( const AdventureRegionDef& region, const GameFlags& flags ) const
     {
-        return flags.hasFlag( AdventureCampaignInternal::makeFlag( _flagPrefix, AdventureCampaignInternal::kVisited, region ) );
+        return flags.hasFlag( region._visitedFlag );
     }
 
     void AdventureCampaign::serializeState( StateIO& io )

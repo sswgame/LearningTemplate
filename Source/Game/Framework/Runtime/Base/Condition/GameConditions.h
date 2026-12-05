@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/FlagName.h"
 #include "Engine/Behavior/GameActionCall.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -25,7 +26,6 @@ namespace sw
     class GameFlags;
     class GameObject;
     class TagContainer;
-    class ValidationContext;
 
     /** @brief 조건이 읽는 월드 플래그입니다. */
     struct GameFlagsSlot
@@ -135,33 +135,28 @@ namespace sw
 
     // 동작 칸 이름은 행동 트리 노드의 속성(`id` · `name` · `task`)과 겹치지 않게 짓는다 — 칸이 곧 그 노드의 XML 속성이다.
 
-    /** @brief `flag.set` 의 칸입니다. 값 0 은 지우기입니다(`GameFlags` 규칙). 쓰는 이름도 읽는 조건식처럼 플래그 선언 표에 있어야 읽힌다. */
-    REFLECT( ReadValidate = validateFlag )
+    /** @brief `flag.set` 의 칸입니다. 값 0 은 지우기입니다(`GameFlags` 규칙). */
+    REFLECT()
     struct SW_GAME_API GameFlagSetParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Flag name" )
-        hashed_string _flag{};
+        FlagName _flag{};
         PROPERTY( Tooltip = "Value; 0 clears the flag" )
         int32 _value{ 1 };
-
-        /** @brief `_flag` 가 선언되지 않은 플래그면 오류(`FlagRegistry.Undeclared`)를 적습니다. */
-        void validateFlag( ValidationContext& context ) const;
     };
 
-    /** @brief `flag.add` 의 칸입니다. 이름 대조는 `GameFlagSetParams` 와 같다. */
-    REFLECT( ReadValidate = validateFlag )
+    /** @brief `flag.add` 의 칸입니다. */
+    REFLECT()
     struct SW_GAME_API GameFlagAddParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Flag name" )
-        hashed_string _flag{};
+        FlagName _flag{};
         PROPERTY( Tooltip = "Amount to add" )
         int32 _delta{ 1 };
-
-        void validateFlag( ValidationContext& context ) const;
     };
 
     /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `registerOnDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */

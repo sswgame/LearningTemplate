@@ -11,6 +11,7 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw
 {

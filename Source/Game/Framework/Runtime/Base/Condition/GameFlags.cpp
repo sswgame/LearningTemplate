@@ -81,6 +81,31 @@ namespace sw
         return bHad;
     }
 
+    void GameFlags::setFlag( const FlagName& flag, int32 value )
+    {
+        setFlag( flag.getName(), value );
+    }
+
+    int32 GameFlags::addFlag( const FlagName& flag, int32 delta )
+    {
+        return addFlag( flag.getName(), delta );
+    }
+
+    int32 GameFlags::getFlag( const FlagName& flag ) const
+    {
+        return getFlag( flag.getName() );
+    }
+
+    bool GameFlags::hasFlag( const FlagName& flag ) const
+    {
+        return hasFlag( flag.getName() );
+    }
+
+    bool GameFlags::clearFlag( const FlagName& flag )
+    {
+        return clearFlag( flag.getName() );
+    }
+
     void GameFlags::clear()
     {
         if ( _mapFlag.empty() )

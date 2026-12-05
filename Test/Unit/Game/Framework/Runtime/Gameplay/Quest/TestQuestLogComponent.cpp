@@ -126,6 +126,29 @@ SW_TEST_CASE( QuestLogComponentTest, DefeatTargetMustBeADeclaredTag )
                                                  "QuestLogComponentTest" ) );
 }
 
+/**
+ * @brief [QuestLogComponentTest] 태그 대상 목표(`Defeat`)도 월드 목표 마커가 묻는 "열린 목표" 다(`QuestLog::isTagObjectiveOpen` — `QuestObjectiveMarkerComponent` 의 태그 대상).
+ *        같은 글자를 이름 대상으로 물으면 열려 있지 않고, 다 세면 닫힌다.
+ */
+SW_TEST_CASE( QuestLogComponentTest, TagObjectiveIsOpenForTheMarker )
+{
+    const TagID  enemyTag = "Enemy.Wolf"_tag;
+    const TagID  otherTag = "Animal.Deer"_tag;
+    QuestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
+    QuestLog log;
+    log.initialize( catalog );
+    const hashed_string hunt( "hunt" );
+    const hashed_string defeat( QuestObjective::kDefeatKind );
+    SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) ); // 받기 전
+    SW_REQUIRE_TRUE( log.start( hunt, 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_TRUE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );
+    SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, otherTag ) );
+    SW_EXPECT_FALSE( log.isObjectiveOpen( hunt, defeat, hashed_string( "Enemy.Wolf" ) ) ); // 태그 대상은 이름으로 세지 않는다
+    (void)log.notifyTag( defeat, enemyTag, 2 );
+    SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );
+}
+
 /** @brief [QuestLogComponentTest] 카탈로그가 다시 읽히면 일지가 진행을 지킨 채 새 판에 묶인다 — 더한 퀘스트를 바로 받을 수 있다 */
 SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
 {

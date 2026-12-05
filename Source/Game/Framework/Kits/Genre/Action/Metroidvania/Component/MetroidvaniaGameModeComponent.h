@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( Category = "Map", DisplayName = "Site Positions", Units = m )
         vector<float2> _listSitePosition{};
         PROPERTY( Category = "Map", DisplayName = "Goal Flag", Tooltip = "Boss flag that wins the game (required)" )
-        hashed_string _goalFlag{};
+        FlagName _goalFlag{};
         PROPERTY( Category = "Player", DisplayName = "Damage", Min = 0.0 )
         float32 _playerDamage{ 50.0f };
         PROPERTY( Category = "Player", DisplayName = "Poise Damage", Min = 0.0 )
