@@ -89,6 +89,13 @@ namespace sw
         s_pInstance = nullptr;
     }
 
+    HashedStringPool::DeclaredNameTable* HashedStringPool::findDeclaredNameTable( DeclaredNameDomain domain ) noexcept
+    {
+        const size_t domainIndex = static_cast<size_t>( domain );
+        SW_ASSERT( domainIndex < static_cast<size_t>( DeclaredNameDomain::Count ) );
+        return s_pInstance != nullptr ? &s_pInstance->_arrDeclaredNameTable[domainIndex] : nullptr;
+    }
+
     HashedStringPool::ScopedPoolMemoryTag::ScopedPoolMemoryTag() noexcept
         : _previousTag{ MemoryTag::Unknown }
     {

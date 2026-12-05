@@ -70,7 +70,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `…Registration` | 등록 목록에 이어 붙는 정적 레코드(이름 · 순서 · 생성 함수) |
 | `…Registrar` | 만들 때 등록을 더하고 파괴될 때 지우는 정적 객체(`StaticRegistrar`) |
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
-| `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock` — 언리얼 `FScopeLock`, std `scoped_lock`). 꼬리 `…Scope` 는 적용 범위 개념(`LifetimeScope` · `PackRuleScope`)만, `…Guard` 는 검증 보초만 |
+| `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock` — 언리얼 `FScopeLock`, std `scoped_lock`). 꼬리 `…Scope` 는 적용 범위 개념(`PackRuleScope`)만, `…Guard` 는 검증 보초만 |
 | `I…Listener` · `I…Sink` · `I…Hook` | 알림을 받는 인터페이스. 상태 변화 알림은 `…Listener`, 값을 흘려 넣는 출력은 `…Sink`, 확장점은 `…Hook`. `Observer` · `Receiver` · `Callback` 은 인터페이스 꼬리로 쓰지 않는다(델리게이트 형식은 `…Delegate`) |
 | `…Backend` | 인터페이스의 플랫폼 · 라이브러리 구현 |
 | `…API` | C 함수 표 |

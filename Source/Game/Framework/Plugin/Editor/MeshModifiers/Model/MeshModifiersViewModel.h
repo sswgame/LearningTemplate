@@ -8,9 +8,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Memory/IdentityToken.h"
 
 namespace sw::editor
 {

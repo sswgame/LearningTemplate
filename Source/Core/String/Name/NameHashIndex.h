@@ -60,25 +60,6 @@ namespace sw
             return it != _mapEntry.end() ? &it->second._value : nullptr;
         }
 
-        /** @brief 해시의 항목을 뺍니다. 있었으면 true 입니다. */
-        bool erase( HashT hash )
-        {
-            const auto it = _mapEntry.find( hash );
-            if ( it == _mapEntry.end() )
-                return false;
-            _mapEntry.erase( it );
-            return true;
-        }
-        /** @brief 항목마다 @p visit( 처음 든 철자, 값 ) 을 부릅니다(순서는 정해지지 않는다). */
-        template <typename TVisit>
-        void forEach( TVisit&& visit ) const
-        {
-            for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
-            {
-                visit( string_view{ it->second._name }, it->second._value );
-            }
-        }
-
         void   clear() { _mapEntry.clear(); }
         size_t size() const { return _mapEntry.size(); }
 
