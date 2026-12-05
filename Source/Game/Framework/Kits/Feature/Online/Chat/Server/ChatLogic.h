@@ -154,7 +154,8 @@ namespace sw
         /** @brief 보낸 사람 색인(`chat_history_sender`)의 TTL 규칙입니다(TTL 색인 규칙, 기록과 같은 기간). 키트 조립이 함께 올립니다. */
         static ServiceTTLRule makeSenderTTLRule( Duration expireAfter );
         /**
-         * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAfterDeleteAccount`). 보낸 사람 색인으로 찾고, 그 계정이 낀 귓속말 채널은 상대 기록까지 채널째 지운다.
+         * @brief 탈퇴한 계정이 보낸 기록을 지웁니다(`IAfterDeleteAccount`). 보낸 기록은 보낸 사람 색인으로 찾고, 그 계정이 참여자인 귓속말 채널은 채널 id 의 참여자 칸으로 골라
+         *        상대 기록까지 채널째 지운다(받기만 한 채널 포함).
          * @details 신고 레코드(`ServiceReportStore`)에 옮겨 적은 문맥은 운영 증거라 신고 보존 기간까지 남는다. 저장소 스레드에서 부릅니다. 멱등이다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );

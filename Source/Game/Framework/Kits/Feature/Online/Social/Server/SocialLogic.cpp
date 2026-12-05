@@ -21,7 +21,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
 
@@ -44,9 +43,15 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "social/rp/%x";
         };
+        /** @brief 관계 개수(`social_count`) 키 `<계정 16진>` 입니다. */
+        struct SocialCountKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
         using SocialLinkKey      = ServiceKey<SocialLinkKeyShape>;
         using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyShape>;
         using SocialPresenceKey  = ServiceKey<SocialPresenceKeyShape>;
+        using SocialCountKey     = ServiceKey<SocialCountKeyShape>;
 
         struct SocialLogicInternal
         {
@@ -164,7 +169,7 @@ namespace sw
                 using Internal               = SocialLogicInternal;
                 const SocialLinkKey selfKey  = SocialLinkKey{ selfID, otherID };
                 const SocialLinkKey otherKey = SocialLinkKey{ otherID, selfID };
-                const string        countKey = ServiceKeyUtil::makeHex64( otherID );
+                const string        countKey = SocialCountKey{ otherID }.str();
                 ServiceRecord       otherLink;
                 ServiceRecord       otherCount;
                 if ( Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherKey.view(), otherLink ) == false ||
@@ -271,8 +276,8 @@ namespace sw
                 ServiceRecord otherLink;
                 ServiceRecord selfCount;
                 ServiceRecord otherCount;
-                const string  selfCountKey  = ServiceKeyUtil::makeHex64( _accountID );
-                const string  otherCountKey = ServiceKeyUtil::makeHex64( _otherID );
+                const string  selfCountKey  = SocialCountKey{ _accountID }.str();
+                const string  otherCountKey = SocialCountKey{ _otherID }.str();
                 const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _accountID, _otherID }.view(), selfLink ) &&
                                      Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ _otherID, _accountID }.view(), otherLink ) &&
                                      Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
@@ -322,19 +327,17 @@ namespace sw
         {
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
             {
-                ServiceStoreRead<vector<SocialLink>>     read;
-                vector<ServiceRecord>                    listRecord;
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-                const string prefix( prefixBuilder.view() );
-                read._result = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
+                ServiceStoreRead<vector<SocialLink>> read;
+                vector<ServiceRecord>                listRecord;
+                const string                         prefix = SocialLinkKey::makePrefix( accountID );
+                read._result                                = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
                 if ( read._result != ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
                 {
                     SocialLink link;
-                    const bool bParsed = ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), link._otherID ) &&
-                                         SocialLogicInternal::decodeLink( record, link._state, link._since );
+                    AccountID  ownerID = kInvalidAccountID;
+                    const bool bParsed = SocialLinkKey::tryParse( record._key, ownerID, link._otherID ) && SocialLogicInternal::decodeLink( record, link._state, link._since );
                     if ( bParsed )
                         read._value.push_back( link );
                 }
@@ -395,16 +398,15 @@ namespace sw
 
     ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
-        using Internal = SocialLogicInternal;
-        StringBuilder<constant::buffer::kMax128> prefixBuilder;
-        prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        const string    prefix( prefixBuilder.view() );
-        constexpr int32 kPage = 64;
+        using Internal           = SocialLogicInternal;
+        constexpr int32 kPage    = 64;
+        AccountID       parsedID = kInvalidAccountID; // 열거 접두로 고른 줄이라 첫 칸은 accountID 다
         // 내 줄과 상대 쪽 짝 줄
+        const string linkPrefix = SocialLinkKey::makePrefix( accountID );
         while ( true )
         {
             vector<ServiceRecord>    listLink;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", kPage, SortOrder::Ascending, listLink )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), linkPrefix, "", kPage, SortOrder::Ascending, listLink )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listLink.empty() )
@@ -412,7 +414,7 @@ namespace sw
             for ( const ServiceRecord& link : listLink )
             {
                 AccountID otherID = kInvalidAccountID;
-                if ( ServiceKeyUtil::parseHex64( string_view( link._key ).substr( prefix.size() ), otherID ) == false )
+                if ( SocialLinkKey::tryParse( link._key, parsedID, otherID ) == false )
                 {
                     ServiceTransaction broken; // 지운 계정의 깨진 줄이다 — 지우기만 한다
                     broken.erase( SocialLogic::getLinkTable(), link._key, link._version );
@@ -427,10 +429,11 @@ namespace sw
             }
         }
         // 나를 막은 사람 — 내 쪽 줄이 없어 역색인으로 찾는다
+        const string blockedByPrefix = SocialBlockedByKey::makePrefix( accountID );
         while ( true )
         {
             vector<ServiceRecord>    listBlocker;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getBlockedByTable(), prefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getBlockedByTable(), blockedByPrefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listBlocker.empty() )
@@ -438,7 +441,7 @@ namespace sw
             for ( const ServiceRecord& blocker : listBlocker )
             {
                 AccountID blockerID = kInvalidAccountID;
-                if ( ServiceKeyUtil::parseHex64( string_view( blocker._key ).substr( prefix.size() ), blockerID ) == false )
+                if ( SocialBlockedByKey::tryParse( blocker._key, parsedID, blockerID ) == false )
                 {
                     ServiceTransaction broken;
                     broken.erase( SocialLogic::getBlockedByTable(), blocker._key, blocker._version );
@@ -453,7 +456,7 @@ namespace sw
             }
         }
         ServiceTransaction counts;
-        counts.erase( SocialLogic::getCountTable(), ServiceKeyUtil::makeHex64( accountID ) );
+        counts.erase( SocialLogic::getCountTable(), SocialCountKey{ accountID }.view() );
         return ServiceCommitRunner::commitOnce( connection, counts );
     }
 

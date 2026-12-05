@@ -110,13 +110,31 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "lb/%s/%x";
         };
-        using LeaderboardScoreKey            = ServiceKey<LeaderboardScoreKeyShape>;
-        using LeaderboardSeasonResultKey     = ServiceKey<LeaderboardSeasonResultKeyShape>;
-        using LeaderboardSettlementJobKey    = ServiceKey<LeaderboardSettlementJobKeyShape>;
-        using LeaderboardSeasonRewardMailKey = ServiceKey<LeaderboardSeasonRewardMailKeyShape>;
-        using LeaderboardNameKey             = ServiceKey<LeaderboardNameKeyShape>;
-        using LeaderboardReadyKey            = ServiceKey<LeaderboardReadyKeyShape>;
-        using LeaderboardRankKey             = ServiceKey<LeaderboardRankKeyShape>;
+        /** @brief 통계(`lb_stat`) 키 `<계정 16진>/<통계 이름>` 입니다. */
+        struct LeaderboardStatKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s";
+        };
+        /** @brief 업적 달성(`lb_achievement`) 키 `<계정 16진>/<업적 id>` 입니다. */
+        struct LeaderboardAchievementKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x/%s";
+        };
+        /** @brief 업적 보상 우편의 멱등 키 `ach.<계정 16진>.<업적 id>` 입니다. */
+        struct LeaderboardAchievementRewardMailKeyShape
+        {
+            static constexpr const utf8* kLayout = "ach.%x.%s";
+        };
+        using LeaderboardScoreKey                 = ServiceKey<LeaderboardScoreKeyShape>;
+        using LeaderboardStatKey                  = ServiceKey<LeaderboardStatKeyShape>;
+        using LeaderboardAchievementKey           = ServiceKey<LeaderboardAchievementKeyShape>;
+        using LeaderboardAchievementRewardMailKey = ServiceKey<LeaderboardAchievementRewardMailKeyShape>;
+        using LeaderboardSeasonResultKey          = ServiceKey<LeaderboardSeasonResultKeyShape>;
+        using LeaderboardSettlementJobKey         = ServiceKey<LeaderboardSettlementJobKeyShape>;
+        using LeaderboardSeasonRewardMailKey      = ServiceKey<LeaderboardSeasonRewardMailKeyShape>;
+        using LeaderboardNameKey                  = ServiceKey<LeaderboardNameKeyShape>;
+        using LeaderboardReadyKey                 = ServiceKey<LeaderboardReadyKeyShape>;
+        using LeaderboardRankKey                  = ServiceKey<LeaderboardRankKeyShape>;
 
         struct LeaderboardLogicInternal
         {
@@ -516,30 +534,32 @@ namespace sw
             }
 
             /**
-             * @brief 계정 행(`<계정>/<이름>`)을 이름 @p cursor 다음부터 @p maxCount 개 읽어 레코드마다 @p decode 를 부릅니다. 쪽이 가득 차면 @p outNextCursor 가 마지막 이름입니다.
-             * @return 읽지 못했거나 @p decode 가 false 면 false 입니다.
+             * @brief 계정 행(@p TKey 모양 `<계정>/<이름>`)을 이름 @p cursor 다음부터 @p maxCount 개 읽어 레코드마다 @p decode 를 부릅니다. 쪽이 가득 차면 @p outNextCursor 가 마지막 이름입니다.
+             * @return 읽지 못했거나, 키가 모양과 다르거나, @p decode 가 false 면 false 입니다.
              */
-            template <typename Decode>
+            template <typename TKey, typename Decode>
             static bool readAccountPage( IServiceStoreConnection& connection, const hashed_string& table, AccountID accountID, string_view cursor, int32 maxCount, string& outNextCursor,
                                          Decode&& decode )
             {
-                vector<ServiceRecord>                    listRecord;
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-                const string                             prefix( prefixBuilder.view() );
-                StringBuilder<constant::buffer::kMax128> cursorBuilder;
-                if ( cursor.empty() == false )
-                    cursorBuilder.appendFormat( "%#%#", prefix, cursor );
-                const string            cursorKey( cursorBuilder.view() );
-                const ServiceRecordPage page = ServiceRecordReader::readPage( connection, table, prefix, cursorKey, maxCount, SortOrder::Ascending, listRecord );
+                vector<ServiceRecord>   listRecord;
+                const string            cursorKey = cursor.empty() ? string() : TKey{ accountID, cursor }.str();
+                const ServiceRecordPage page      = ServiceRecordReader::readPage( connection, table, TKey::makePrefix( accountID ), cursorKey, maxCount, SortOrder::Ascending, listRecord );
                 if ( page.isOk() == false )
                     return false;
+                AccountID   ownerID = kInvalidAccountID;
+                string_view name;
                 for ( const ServiceRecord& record : listRecord )
                 {
-                    if ( decode( string_view( record._key ).substr( prefix.size() ), record ) == false )
+                    if ( TKey::tryParse( record._key, ownerID, name ) == false || decode( name, record ) == false )
                         return false;
                 }
-                outNextCursor = page.hasMore() ? page._nextCursor.substr( prefix.size() ) : string();
+                outNextCursor.clear();
+                if ( page.hasMore() )
+                {
+                    if ( TKey::tryParse( page._nextCursor, ownerID, name ) == false )
+                        return false;
+                    outNextCursor = string( name );
+                }
                 return true;
             }
 
@@ -547,8 +567,8 @@ namespace sw
             static LeaderboardRead<LeaderboardStatPage> readStats( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
             {
                 LeaderboardRead<LeaderboardStatPage> read;
-                const bool                           bRead = readAccountPage( connection, LeaderboardLogic::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
-                                                                              [&]( string_view name, const ServiceRecord& record )
+                const bool                           bRead = readAccountPage<LeaderboardStatKey>( connection, LeaderboardLogic::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
+                                                                                                  [&]( string_view name, const ServiceRecord& record )
                                           {
                     LeaderboardStat stat;
                     stat._name = string( name );
@@ -570,15 +590,13 @@ namespace sw
             static LeaderboardRead<vector<LeaderboardStat>> readAllStats( IServiceStoreConnection& connection, AccountID accountID )
             {
                 LeaderboardRead<vector<LeaderboardStat>> read;
-                StringBuilder<constant::buffer::kMax128> prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-                const string             prefix( prefixBuilder.view() );
-                bool                     bDecode = true;
-                const ServiceStoreResult listed  = ServiceRecordReader::visitAll( connection, LeaderboardLogic::getStatTable(), prefix, LeaderboardLimit::kMaxStatCount, [&]( const ServiceRecord& record )
-                 {
+                bool                                     bDecode = true;
+                const ServiceStoreResult                 listed  = ServiceRecordReader::visitAll( connection, LeaderboardLogic::getStatTable(), LeaderboardStatKey::makePrefix( accountID ),
+                                                                                                  LeaderboardLimit::kMaxStatCount, [&]( const ServiceRecord& record )
+                                 {
                     LeaderboardStat stat;
-                    stat._name = record._key.substr( prefix.size() );
-                    bDecode    = LeaderboardLogicInternal::decodeScore( record, stat._value );
+                    AccountID       ownerID = kInvalidAccountID;
+                    bDecode                 = LeaderboardStatKey::tryParse( record._key, ownerID, stat._name ) && LeaderboardLogicInternal::decodeScore( record, stat._value );
                     if ( bDecode )
                         read._value.push_back( std::move( stat ) );
                     return bDecode;
@@ -595,10 +613,8 @@ namespace sw
             /** @brief 업적 하나를 "없어야 함" 조건으로 쓰고 보상 우편을 같은 트랜잭션에 넣습니다. 이미 있으면 아무것도 하지 않고 false 입니다. */
             static bool unlockAchievement( IServiceStoreConnection& connection, const OnlineAchievementDef& definition, AccountID accountID, UnixMilliseconds now )
             {
-                using Internal = LeaderboardLogicInternal;
-                StringBuilder<constant::buffer::kMax128> keyBuilder;
-                keyBuilder.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( accountID ), definition._achievementID );
-                const string  key( keyBuilder.view() );
+                using Internal    = LeaderboardLogicInternal;
+                const string  key = LeaderboardAchievementKey{ accountID, definition._achievementID }.str();
                 ServiceRecord existing;
                 if ( connection.readRecord( LeaderboardLogic::getAchievementTable(), key, existing ) != ServiceStoreResult::NotFound )
                     return false; // 이미 달성했거나 저장소가 실패했다. 다음 통계 변화 때 다시 확인한다
@@ -606,11 +622,8 @@ namespace sw
                 transaction.put( LeaderboardLogic::getAchievementTable(), key, Internal::encodeScore( now.count(), now, string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
                 if ( definition._rewardAssetID.isEmpty() == false )
                 {
-                    StringBuilder<constant::buffer::kMax128> keyBuilder;
-                    keyBuilder.appendFormat( "ach.%#.%#", ServiceKeyUtil::makeHex64( accountID ), definition._achievementID );
-                    const string       idempotencyKey( keyBuilder.view() );
-                    const LedgerResult staged = Internal::stageRewardMail( connection, transaction, accountID, definition._rewardAssetID, definition._rewardAmount,
-                                                                           definition._mailTitleKey, Internal::kAchievementSender, idempotencyKey, now );
+                    const LedgerResult staged = Internal::stageRewardMail( connection, transaction, accountID, definition._rewardAssetID, definition._rewardAmount, definition._mailTitleKey,
+                                                                           Internal::kAchievementSender, LeaderboardAchievementRewardMailKey{ accountID, definition._achievementID }.str(), now );
                     if ( staged != LedgerResult::Ok )
                         return false; // 우편 규칙이나 저장소 때문에 실패했으므로 업적도 쓰지 않는다. 다음에 다시 시도한다
                 }
@@ -621,8 +634,8 @@ namespace sw
             static LeaderboardRead<LeaderboardAchievementPage> readAchievements( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
             {
                 LeaderboardRead<LeaderboardAchievementPage> read;
-                const bool                                  bRead = readAccountPage( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
-                                                                                     [&]( string_view achievementID, const ServiceRecord& record )
+                const bool                                  bRead = readAccountPage<LeaderboardAchievementKey>( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
+                                                                                                                [&]( string_view achievementID, const ServiceRecord& record )
                                                  {
                     AchievementState achievement;
                     achievement._achievementID = string( achievementID );
@@ -650,11 +663,8 @@ namespace sw
                 LeaderboardRead<vector<AchievementProgress>> read;
                 vector<ServiceRecord>                        listStatRecord;
                 vector<ServiceRecord>                        listAchievementRecord;
-                StringBuilder<constant::buffer::kMax128>     prefixBuilder;
-                prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-                const string prefix( prefixBuilder.view() );
                 // 끝까지 읽는다 — 통계는 쓰기에 계정당 상한이 없어 한 쪽만 읽으면 뒤의 통계를 쓰는 업적의 진행률이 0 으로 보인다
-                const auto collectInto = [&]( const hashed_string& table, int32 pageSize, vector<ServiceRecord>& outList )
+                const auto collectInto = [&]( const hashed_string& table, const string& prefix, int32 pageSize, vector<ServiceRecord>& outList )
                 {
                     return ServiceRecordReader::visitAll( connection, table, prefix, pageSize, [&]( const ServiceRecord& record )
                     {
@@ -662,15 +672,16 @@ namespace sw
                         return true;
                     } ) == ServiceStoreResult::Ok;
                 };
-                const bool bReadOk = collectInto( LeaderboardLogic::getStatTable(), LeaderboardLimit::kMaxStatCount, listStatRecord ) &&
-                                     collectInto( LeaderboardLogic::getAchievementTable(), LeaderboardLimit::kMaxAchievementCount, listAchievementRecord );
+                const bool bReadOk =
+                    collectInto( LeaderboardLogic::getStatTable(), LeaderboardStatKey::makePrefix( accountID ), LeaderboardLimit::kMaxStatCount, listStatRecord ) &&
+                    collectInto( LeaderboardLogic::getAchievementTable(), LeaderboardAchievementKey::makePrefix( accountID ), LeaderboardLimit::kMaxAchievementCount, listAchievementRecord );
                 if ( bReadOk == false )
                     return read;
                 for ( const OnlineAchievementDef& definition : listDefinition )
                 {
                     AchievementProgress progress;
                     int64               unlockedCount = 0;
-                    if ( findValue( listAchievementRecord, prefix.size(), definition._achievementID, unlockedCount ) == false )
+                    if ( findValue<LeaderboardAchievementKey>( listAchievementRecord, definition._achievementID, unlockedCount ) == false )
                     {
                         read._value.clear();
                         return read;
@@ -682,7 +693,7 @@ namespace sw
                         read._value.push_back( std::move( progress ) );
                         continue;
                     }
-                    if ( findValue( listStatRecord, prefix.size(), definition._statName, progress._progress ) == false )
+                    if ( findValue<LeaderboardStatKey>( listStatRecord, definition._statName, progress._progress ) == false )
                     {
                         read._value.clear();
                         return read;
@@ -783,12 +794,15 @@ namespace sw
             }
 
         private:
-            /** @brief @p listRecord 에서 키 꼬리가 @p name 인 값을 읽습니다. 없으면 @p outValue 는 그대로이고 true, 있는데 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool findValue( const vector<ServiceRecord>& listRecord, size_t prefixSize, string_view name, int64& outValue )
+            /** @brief @p listRecord(한 계정의 @p TKey 행)에서 이름 칸이 @p name 인 값을 읽습니다. 없으면 @p outValue 는 그대로이고 true, 있는데 읽지 못하면 false 입니다. */
+            template <typename TKey>
+            [[nodiscard]] static bool findValue( const vector<ServiceRecord>& listRecord, string_view name, int64& outValue )
             {
+                AccountID   ownerID = kInvalidAccountID;
+                string_view rowName;
                 for ( const ServiceRecord& record : listRecord )
                 {
-                    if ( string_view( record._key ).substr( prefixSize ) == name )
+                    if ( TKey::tryParse( record._key, ownerID, rowName ) && rowName == name )
                         return LeaderboardLogicInternal::decodeScore( record, outValue );
                 }
                 return true;
@@ -958,15 +972,11 @@ namespace sw
 
     ServiceStoreResult LeaderboardLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
     {
-        using Internal                                      = LeaderboardLogicInternal;
-        const string                             accountHex = ServiceKeyUtil::makeHex64( accountID );
-        StringBuilder<constant::buffer::kMax128> accountPrefixBuilder;
-        accountPrefixBuilder.appendFormat( "%#/", accountHex );
-        const string             accountPrefix( accountPrefixBuilder.view() );
-        const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getStatTable(), accountPrefix );
+        using Internal                 = LeaderboardLogicInternal;
+        const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getStatTable(), LeaderboardStatKey::makePrefix( accountID ) );
         if ( stats != ServiceStoreResult::Ok )
             return stats;
-        const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getAchievementTable(), accountPrefix );
+        const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getAchievementTable(), LeaderboardAchievementKey::makePrefix( accountID ) );
         if ( achievements != ServiceStoreResult::Ok )
             return achievements;
         // 점수 · 시즌 결과는 키가 보드 · 기간 앞이라 접두어로 찾지 못한다. 남아 있을 수 있는 기간마다 키를 만들어 지운다(없는 키 지우기는 할 일이 없다).
@@ -1197,10 +1207,8 @@ namespace sw
             return;
         }
         LeaderboardWriteInput input;
-        input._pTable = &LeaderboardLogic::getStatTable();
-        StringBuilder<constant::buffer::kMax128> keyBuilder;
-        keyBuilder.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( accountID ), statName );
-        input._key            = string( keyBuilder.view() );
+        input._pTable         = &LeaderboardLogic::getStatTable();
+        input._key            = LeaderboardStatKey{ accountID, statName }.str();
         input._displayName    = string( displayName );
         input._value          = value;
         input._now            = now;

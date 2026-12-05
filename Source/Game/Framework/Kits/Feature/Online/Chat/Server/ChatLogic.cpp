@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace sw
 {
@@ -91,6 +92,38 @@ namespace sw
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
 
             static uint16 toMethod( bool bWhisper ) { return bWhisper ? ChatMethod::Whisper::kID : ChatMethod::Send::kID; }
+
+            /**
+             * @brief @p accountID 가 참여자인 귓속말 채널을 모두 찾습니다. 보낸 사람 색인과 달리 받기만 한 채널과 색인보다 먼저 쓴 기록의 채널도 찾는다.
+             * @details 채널마다 첫 기록 하나만 읽고 그 채널의 마지막 키 뒤로 건너뛴다. 채널 id 는 작은 계정이 앞이라 작은 계정이 @p accountID 보다 크면 더 볼 채널이 없다.
+             */
+            [[nodiscard]] static ServiceStoreResult findWhisperChannels( IServiceStoreConnection& connection, AccountID accountID, vector<string>& outListChannel )
+            {
+                const string whisperPrefix = ChatChannelID::makeWhisperPrefix();
+                string       cursor;
+                while ( true )
+                {
+                    vector<ServiceRecord>    listFirst;
+                    const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), whisperPrefix, cursor, 1, SortOrder::Ascending, listFirst )._result;
+                    if ( listed != ServiceStoreResult::Ok )
+                        return listed;
+                    if ( listFirst.empty() )
+                        return ServiceStoreResult::Ok;
+                    ChatHistoryKeyParts parts;
+                    AccountID           low  = kInvalidAccountID;
+                    AccountID           high = kInvalidAccountID;
+                    if ( parts.tryParse( listFirst[0]._key ) == false || ChatChannelID::tryParseWhisper( parts._channelID, low, high ) == false )
+                    {
+                        cursor = listFirst[0]._key; // 기록 키 모양이 아닌 줄은 건너뛴다
+                        continue;
+                    }
+                    if ( low > accountID )
+                        return ServiceStoreResult::Ok;
+                    if ( low == accountID || high == accountID )
+                        outListChannel.push_back( string( parts._channelID ) );
+                    cursor = ChatHistoryKey{ parts._channelID, UnixMilliseconds{ std::numeric_limits<int64>::max() }, std::numeric_limits<uint64>::max(), std::numeric_limits<uint64>::max() }.str();
+                }
+            }
         };
 
         /** @brief 제재 상태 읽기가 완료로 넘기는 값입니다. */
@@ -834,7 +867,6 @@ namespace sw
         const string    prefix = ChatSenderKey::makePrefix( accountID );
         constexpr int32 kPage  = 20; ///< 줄 하나에 지우기 셋(색인 · 기록 · TTL 색인 줄)까지라 트랜잭션 상한 안이다
         static_assert( kPage * 3 <= ServiceTransaction::kMaxWriteCount, "a page of sender rows must fit one transaction" );
-        vector<string> listWhisperChannel;
         while ( true )
         {
             vector<ServiceRecord>    listSender;
@@ -860,17 +892,16 @@ namespace sw
                     transaction.erase( ChatLogic::getSenderIndexTable(), senderIndexKey );
                     listSenderIndexKey.push_back( senderIndexKey );
                 }
-                ChatHistoryKeyParts parts;
-                ChatChannelKind     kind     = ChatChannelKind::World;
-                const bool          bWhisper = parts.tryParse( historyKey ) && ChatChannelID::tryParse( parts._channelID, kind ) && kind == ChatChannelKind::Whisper;
-                if ( bWhisper )
-                    VectorUtil::addUnique( listWhisperChannel, string( parts._channelID ) );
             }
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
             if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
-        // 귓속말 채널은 id 에 두 계정이 있다 — 상대가 보낸 기록까지 채널째 지운다. 그 채널의 TTL 색인 줄은 대상이 비어 TTL 쓸기가 지운다
+        vector<string>           listWhisperChannel;
+        const ServiceStoreResult found = ChatLogicInternal::findWhisperChannels( connection, accountID, listWhisperChannel );
+        if ( found != ServiceStoreResult::Ok )
+            return found;
+        // 상대가 보낸 기록까지 채널째 지운다. 그 채널의 TTL 색인 줄은 대상이 비어 TTL 쓸기가 지운다
         for ( const string& channelID : listWhisperChannel )
         {
             const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), ChatHistoryKey::makePrefix( channelID ) );

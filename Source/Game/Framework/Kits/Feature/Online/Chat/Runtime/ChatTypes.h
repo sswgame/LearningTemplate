@@ -125,5 +125,7 @@ namespace sw
         static string             makeParty( uint64 partyID );
         /** @brief 귓속말 기록 키를 만듭니다. 두 계정의 순서와 무관하게 같은 키가 나옵니다. */
         static string makeWhisper( AccountID first, AccountID second );
+        /** @brief 모든 귓속말 채널 id 의 공통 접두입니다. 귓속말 기록을 작은 계정 순으로 열거할 때 넘긴다. */
+        static string makeWhisperPrefix();
     };
 } // namespace sw

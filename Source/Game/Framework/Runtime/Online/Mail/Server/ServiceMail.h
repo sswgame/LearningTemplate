@@ -180,6 +180,8 @@ namespace sw
         [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         /** @brief 우편 키 앞의 받는 계정을 구합니다. 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseRecipient( string_view mailKey, uint64& outAccountID );
+        /** @brief 받는 계정 @p accountID 의 우편 키 접두입니다. 계정의 우편함을 열거할 때 넘긴다. */
+        static string makeRecipientPrefix( uint64 accountID );
 
         static ServiceMailStoreRecord encodeRecord( const ServiceMailRecord& record );
         /** @brief 받은 레코드를 읽습니다. 깨졌거나 보유자 · 열거가 규칙 밖이면 false 입니다. @p outRecord 의 `_mailKey` 와 `_version` 은 부르는 쪽이 채웁니다. */

@@ -130,4 +130,9 @@ namespace sw
         const AccountID high = first < second ? second : first;
         return ServiceKey<ChatWhisperChannelShape>{ low, high }.str();
     }
+
+    string ChatChannelID::makeWhisperPrefix()
+    {
+        return ServiceKey<ChatWhisperChannelShape>::makePrefix();
+    }
 } // namespace sw

@@ -48,13 +48,6 @@ namespace sw
 
             static bool isExpired( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._expires.count() > 0 && message._expires <= now; }
 
-            static string makeAccountPrefix( uint64 accountID )
-            {
-                string prefix = ServiceKeyUtil::makeHex64( accountID );
-                prefix.push_back( '/' );
-                return prefix;
-            }
-
             /** @brief 우편 하나를 읽어 해독합니다. 받는 계정 확인도 포함합니다. */
             static MailboxServiceResult readMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, ServiceMailRecord& outRecord )
             {
@@ -307,7 +300,7 @@ namespace sw
             }
         }
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), MailboxStoreLogicInternal::makeAccountPrefix( accountID ), request._cursor,
+        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), ServiceMail::makeRecipientPrefix( accountID ), request._cursor,
                                                                          request._maxCount, SortOrder::Descending, listRecord )
                                               ._result;
         if ( listed != ServiceStoreResult::Ok )
@@ -437,7 +430,7 @@ namespace sw
     {
         outReply                           = MailboxClaimReply{};
         MailboxServiceResult  firstFailure = MailboxResult::Ok;
-        const string          prefix       = MailboxStoreLogicInternal::makeAccountPrefix( accountID );
+        const string          prefix       = ServiceMail::makeRecipientPrefix( accountID );
         string                cursorKey;
         int32                 scannedCount = 0;
         vector<ServiceRecord> listRecord;
@@ -508,10 +501,8 @@ namespace sw
 
     ServiceStoreResult MailboxStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
-        using Internal = MailboxStoreLogicInternal;
-        StringBuilder<constant::buffer::kMax128> prefixBuilder;
-        prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        const string prefix( prefixBuilder.view() );
+        using Internal      = MailboxStoreLogicInternal;
+        const string prefix = ServiceMail::makeRecipientPrefix( accountID );
         while ( true )
         {
             vector<ServiceRecord>    listMail;
@@ -560,18 +551,17 @@ namespace sw
             ++outStats._failedCount;
             return;
         }
-        const size_t width = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         for ( const ServiceRecord& index : listIndex )
         {
-            uint64 expiresMs = 0;
-            if ( index._key.size() <= width + 1 || ServiceKeyUtil::parseHex64( string_view( index._key ).substr( 0, width ), expiresMs ) == false )
+            UnixMilliseconds expires{};
+            string_view      mailKey;
+            if ( ServiceTTLRule::parseTTLIndexKey( index._key, expires, mailKey ) == false )
             {
                 ++outStats._failedCount;
                 continue;
             }
-            if ( UnixMilliseconds{ static_cast<int64>( expiresMs ) } > now )
+            if ( expires > now )
                 return; // 인덱스가 시각 순서이므로 나머지는 아직 정리할 때가 아니다
-            const string_view            mailKey = string_view( index._key ).substr( width + 1 );
             ServiceTransaction           transaction;
             bool                         bReturned  = false;
             bool                         bDiscarded = false;
