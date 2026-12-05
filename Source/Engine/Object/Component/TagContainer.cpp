@@ -11,7 +11,15 @@ namespace sw
     {
         _listTag.reserve( tags.size() );
         _listTag.assign( tags.begin(), tags.end() );
+        (void)normalize();
+    }
+
+    uint32 TagContainer::normalize()
+    {
+        const size_t invalidCount = VectorUtil::removeIf( _listTag, []( const TagID& tag )
+        { return tag.isValid() == false; } );
         VectorUtil::sortUnique( _listTag );
+        return static_cast<uint32>( invalidCount );
     }
 
     void TagContainer::addTag( TagID tag )

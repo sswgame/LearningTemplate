@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -247,4 +249,47 @@ SW_TEST_CASE( ObjectLifetimeTest, HandleGenerationDoesNotWrap )
     SW_EXPECT_EQUAL( uint32{ GameObjectHandle::kMaxGeneration }, uint32{ pObject->getHandle().generation() } );
     SW_EXPECT_TRUE( manager.resolveGameObject( firstLife ) == nullptr );
     SW_EXPECT_TRUE( manager.resolveGameObject( pObject->getHandle() ) == pObject );
+}
+
+/** @brief [ObjectLifetimeTest] 결함: 번호를 붙이려고 긴 이름을 바이트 96 에서 잘라 한글 글자 한가운데가 잘린 이름이 생겼다. 밑 이름은 글자 경계에서 잘린다 */
+SW_TEST_CASE( ObjectLifetimeTest, LongNameIsCutAtCharacterBoundary )
+{
+    string name{ "a" };
+    for ( uint32 charIndex = 0; charIndex < 40; ++charIndex )
+    {
+        name += "\xEA\xB0\x80"; // 가(3 바이트) — 1 + 3k 바이트라 96 은 글자 한가운데다
+    }
+    GameObjectManager manager;
+    const string_view   nameView{ name.c_str(), name.size() };
+    const hashed_string requested{ nameView };
+    (void)manager.createGameObject( requested );
+    GameObject* const pRenamed = manager.createGameObject( requested );
+    SW_REQUIRE_NOT_NULL( pRenamed );
+    const size_t baseSize = StringUtil::floorToUTF8Boundary( nameView, GameObjectRegistry::kMaxBaseNameBytes );
+    SW_EXPECT_EQUAL( size_t{ 94 }, baseSize );
+    const string_view renamed = pRenamed->getName().view();
+    SW_EXPECT_TRUE( renamed.substr( 0, baseSize ) == nameView.substr( 0, baseSize ) );
+    SW_EXPECT_TRUE( renamed.substr( baseSize ) == string_view{ "_2" } );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 번호 이름은 지운 오브젝트의 번호를 다시 써 전역 이름 풀을 채우지 않고, 풀이 상한에 닿으면 새 번호 이름을 만들지 않는다.
+ * @details 풀이 차면 엔진의 새 이름이 모두 None 이 된다. id 표는 풀보다 많은 오브젝트를 받으므로 번호 이름의 상한은 풀 쪽이 정한다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
+{
+    SW_EXPECT_TRUE( GameObjectRegistry::kObjectNameInternBudget < GameObjectRegistry::kNamePoolCapacity );
+    SW_EXPECT_TRUE( GameObjectRegistry::hasNameInternRoom( GameObjectRegistry::kObjectNameInternBudget - 1 ) );
+    SW_EXPECT_FALSE( GameObjectRegistry::hasNameInternRoom( GameObjectRegistry::kObjectNameInternBudget ) );
+
+    GameObjectManager manager;
+    (void)manager.createGameObject( hashed_string( "PoolChurnBullet" ) );
+    for ( uint32 spawnIndex = 0; spawnIndex < 200; ++spawnIndex )
+    {
+        GameObject* const pBullet = manager.createGameObject( hashed_string( "PoolChurnBullet" ) );
+        SW_REQUIRE_NOT_NULL( pBullet );
+        manager.destroyGameObject( pBullet );
+        manager.update( kFrameSeconds );
+    }
+    SW_EXPECT_TRUE( hashed_string::findInterned( "PoolChurnBullet_3" ).empty() ); // 번호 2 만 돌려 썼다
 }
