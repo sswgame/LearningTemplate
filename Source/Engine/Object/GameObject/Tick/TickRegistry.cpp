@@ -42,7 +42,7 @@ namespace sw
                 uint32                             _objectOrdinal{ 0 }; ///< 후보를 낸 오브젝트의 순번(0 부터, 후보가 있는 오브젝트만)
                 uint64                             _componentID{ 0 };
                 uint32                             _originalIndex{ 0 };
-                const vector<SubTickPrerequisite>* _pListPrerequisite{ nullptr }; ///< 서브틱의 선행 목록
+                const vector<SubTickPrerequisite>* _pListPrerequisite{ nullptr }; ///< 항목(주 틱 · 서브틱)의 선행 목록
                 optional<uint8>                    _externalGroup;                ///< 보통 길에서 도는 선행 조건 중 가장 늦은 그룹. 없으면 비어 있다.
                 optional<uint8>                    _externalWriteGroup;           ///< 그중 쓰기를 보는(`ReadsWrites`) 선행 조건의 가장 늦은 그룹 — 적용을 먼저 할지 가른다
             };
@@ -92,17 +92,12 @@ namespace sw
                 return left._originalIndex < right._originalIndex;
             }
 
-            /** @brief 항목의 서브틱 정보에서 선행 목록을 찾습니다. 주 틱이거나 없으면 nullptr. */
+            /** @brief 항목(주 틱 · 서브틱)의 선행 목록을 찾습니다. 없으면 nullptr. */
             static const vector<SubTickPrerequisite>* findPrerequisiteList( const TickItem& item )
             {
-                if ( item._subTickID == 0 || item._pComponent == nullptr )
+                if ( item._pComponent == nullptr )
                     return nullptr;
-                for ( const SubTickInfo& subTick : item._pComponent->getAllSubTicks() )
-                {
-                    if ( subTick._subTickID == item._subTickID )
-                        return &subTick._listPrerequisite;
-                }
-                return nullptr;
+                return item._pComponent->findTickPrerequisites( item._subTickID );
             }
 
             /**
@@ -721,20 +716,26 @@ namespace sw
                 const uint8 group = static_cast<uint8>( pComp->getTickGroup() );
                 if ( group < kGroupCount )
                 {
-                    TickItem& item   = listItem.emplace_back();
-                    item._pComponent = pComp;
-                    item._group      = group;
-                    item._orderKey   = static_cast<uint8>( TickPhase::Normal );
-                    item._interval   = pComp->getTickInterval();
+                    const vector<SubTickPrerequisite>* pListPrerequisite     = pComp->findTickPrerequisites( 0 ); // 주 틱 선행 조건(`addTickPrerequisite`)
+                    const uint32                       mainPrerequisiteCount = pListPrerequisite != nullptr ? static_cast<uint32>( pListPrerequisite->size() ) : 0u;
+
+                    TickItem& item         = listItem.emplace_back();
+                    item._pComponent       = pComp;
+                    item._group            = group;
+                    item._orderKey         = static_cast<uint8>( TickPhase::Normal );
+                    item._bHasPrerequisite = static_cast<uint8>( mainPrerequisiteCount > 0 ? SW_TRUE : SW_FALSE );
+                    item._interval         = pComp->getTickInterval();
+                    prerequisiteCount += mainPrerequisiteCount;
+                    dependentCount += mainPrerequisiteCount > 0 ? 1u : 0u;
                 }
             }
-            for ( const SubTickInfo& subTick : pComp->getAllSubTicks() )
+            pComp->forEachSubTick( [&listItem, &prerequisiteCount, &dependentCount, pComp]( const SubTickInfo& subTick )
             {
                 if ( subTick._bActive != SW_TRUE )
-                    continue;
+                    return;
                 const uint8 group = static_cast<uint8>( subTick._group );
                 if ( group >= kGroupCount )
-                    continue;
+                    return;
                 const bool bHasPrerequisite = subTick._listPrerequisite.empty() == false;
                 // 우선순위는 등록할 때 `kMaxTickPriority` 로 묶였다 — 단계(64 칸)를 넘지 않는다.
                 TickItem& item         = listItem.emplace_back();
@@ -746,7 +747,7 @@ namespace sw
                 item._interval         = subTick._interval;
                 prerequisiteCount += static_cast<uint32>( subTick._listPrerequisite.size() );
                 dependentCount += bHasPrerequisite ? 1u : 0u;
-            }
+            } );
         }
 
         // (그룹, 선행 조건 여부, 순서 키) 순으로 정렬한다. 같은 키끼리는 컴포넌트 순서 그대로다(안정 정렬). 선행 조건을 가진 항목은 그룹의

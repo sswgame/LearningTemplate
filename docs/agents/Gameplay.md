@@ -1,6 +1,6 @@
 # Gameplay
 
-틱은 자기 오브젝트만 읽고 쓴다. 찾기는 `ComponentRegistry`, 오브젝트 사이 순서는 서브틱 선행 조건, 씬 전체를 한 번 봐야 하는 일은 프레임 시스템, 구조 변경 · 남의 오브젝트 쓰기만 틱 뒤 큐다. 씬 전체 순회는 `SceneIterationKey` 가 있어야 해 틱 코드에서 컴파일되지 않는다(형식 강제).
+틱은 자기 오브젝트만 읽고 쓴다. 찾기는 `ComponentRegistry`, 오브젝트 사이 순서는 틱 선행 조건, 씬 전체를 한 번 봐야 하는 일은 프레임 시스템, 구조 변경 · 남의 오브젝트 쓰기만 틱 뒤 큐다. 씬 전체 순회는 `SceneIterationKey` 가 있어야 해 틱 코드에서 컴파일되지 않는다(형식 강제).
 
 ## 프레임 순서
 
@@ -11,13 +11,13 @@
 위에서부터 처음 맞는 것에서 멈춘다.
 
 1. **자기 오브젝트만 읽고 쓴다** → `onTick`(또는 서브틱). 쓸 수 있는 오브젝트는 `TickContext::getSelf()` 하나이고 `getManager()` 는 읽기 전용이다. 남의 것은 `context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { … } )` 로 쓴다. 틱과 그 도우미에서 `getMutableManager()` 를 부르지 않는다.
-2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → `registerSubTick( group, id )` + `addSubTickPrerequisite( id, other.getTickHandle(), kind )`. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
+2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → 주 틱에 `addTickPrerequisite( other.getTickHandle(), kind )`(언리얼 `AddTickPrerequisiteComponent`). 순서를 얻으려고 서브틱을 만들지 않는다. 서브틱은 틱 함수가 하나 더 필요할 때만 쓰고, 그때는 `addSubTickPrerequisite( id, …, kind )` 다. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
 3. **다른 컴포넌트를 찾는다** → `ComponentRegistry`: 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적고 `getAll<T>()` 를 읽는다(표시가 없으면 컴파일되지 않는다). 프레임 경로에서 `forEachGameObject` + `getComponent` 나 `forEachComponentOfType` 을 쓰지 않는다.
 4. **모드를 고른다** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch`(기본)는 형식마다 비가상 호출을 파도로 돈다, `Task` 는 틱이 적거나 고르지 않을 때(계획 · 풀이 · 게임 모드), `Main` 은 메인 스레드 전용 API(입력 · UI · 렌더 큐).
    - 주기마다만 할 일은 손 타이머 대신 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스별)로 선언한다. 프레임이 주기보다 길면 주 틱은 `context.getIntervalCount( *this )` 만큼 돈다(형식이 `kTickInterval` 을 선언하지 않으면 컴파일되지 않는다). 서브틱은 `getDeltaTime` 을 쓴다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 이다.
 5. **프레임마다 씬 전체를 한 번 본다** → `ISceneFrameSystem` 을 처음 쓰는 쪽이 붙이고 마지막 쓰는 쪽이 떼며, 읽기 · 쓰기는 `getFrameAccess` 에 선언한다. 자기 멤버만 만지면 `ISceneParallelFrameSystem`, 아니면 `ISceneMainFrameSystem`. 공간 질의는 주인이 `onRegister` 에서 채우는 `SceneSpatialGridSubsystem` 층이고 프레임 시스템이 아니다.
 6. **구조를 바꾸거나 남의 오브젝트에 쓴다**(생성 · 파괴 · 부모 바꾸기 · 붙이기 · 프리미티브 등록 · 남에게 피해) → `executeOrDeferPostTickOnComponent( *this, … )` 또는 `executeOrDeferPostTick`.
-   - **순서를 얻으려고 미루지 않는다.** 큐는 워커 순서로 돈다. 뒤 그룹에서 읽거나 선행 조건 서브틱을 쓴다.
+   - **순서를 얻으려고 미루지 않는다.** 큐는 워커 순서로 돈다. 뒤 그룹에서 읽거나 틱 선행 조건을 건다.
    - 게임 스레드 전용 일(물리 질의 · 카메라 레지스트리 · 렌더 상태 · 어빌리티 이벤트 전달)은 **사건**일 때만 큐를 지난다. 형식이 매 프레임 틱 전체를 미루면 안 된다. 틱은 자기 오브젝트 일을 두고, 컴포넌트 순회는 `GameObjectManager::forEachActiveRegistered<T>` 로 한 곳에서 한다(Engine 형식은 `SW_SCENE_SUBSYSTEM( Type, ApplyPrePhysics, access )`, GameFramework 형식은 `runMain` 이 큐에 일감을 **하나** 올리는 프레임 시스템). 사건만 미루는 곳은 호출 자리에 이유 한 줄을 적는다. 다른 형식의 결과를 더 일찍 읽어야 하면 "프레임에 한 번" 호출(`GroundSurfaceComponent::sampleGroundOnce`)로 순서를 드러낸다.
 - 병렬 틱이 남을 읽어 단언에 걸리면 `readOther` · 틱 뒤 작업 · 그룹 옮기기로 고친다. 틱 비용 기반 분배는 기본 정책이 아니다.
 - 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetLinkSubsystem`)는 서비스 파도에 넣지 않는다.

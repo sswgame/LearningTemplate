@@ -4,8 +4,8 @@
  *
  * [왜 틱 시스템에 있는가]
  * 고정 스텝 훅(물리 프레임 시작 · 스텝 앞 · 스텝 뒤 · 프레임 끝)은 주기가 프레임 틱과 다르지만 "누구를 어떤 차례로, 어떤 함수로 부르나"는 같은 문제다.
- * 그래서 컴포넌트가 등록 자리(`onRegister`)에서 멤버 함수 포인터로 그룹마다 명시 등록하고(`add<&T::메서드>` — 프레임 틱 `registerSubTick` ·
- * 사건 `GameObjectEvents::listen` 과 같은 모양), 디스패치는 같은 스케줄러(`SceneTickScheduler::tickFixedStepGroup`)에서 한다. 이름 표식 · 생성기 감지 ·
+ * 그래서 컴포넌트가 등록 자리(`onRegister`)에서 멤버 함수 포인터로 그룹마다 명시 등록하고(`add<&T::메서드>`, 사건 `GameObjectEvents::listen` 과
+ * 같은 모양. 프레임 서브틱 `registerSubTick` 은 아직 정수 id 와 `onSubTick` 분기라 모양이 다르다), 디스패치는 같은 스케줄러(`SceneTickScheduler::tickFixedStepGroup`)에서 한다. 이름 표식 · 생성기 감지 ·
  * 가상 호출이 없다 — 서명이 틀리면 컴파일이 멈추고, 등록하지 않은 메서드는 부르지 않는다(이름을 잘못 써 조용히 빠지는 일이 없다).
  * 유니티 `FixedUpdate` · Godot `_physics_process` 가 프레임 콜백과 같은 실행 순서 장치(Script Execution Order · process priority)를 쓰는 것과 같다.
  *

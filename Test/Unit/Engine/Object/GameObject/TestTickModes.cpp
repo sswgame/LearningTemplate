@@ -544,6 +544,212 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     SW_EXPECT_EQUAL( TickChainRig::kLinkCount - 2, maxLevel ); // 고리 1..7 이 레벨 0..6
 }
 
+namespace
+{
+    constexpr float32 kMainChainDeltaTime = 1.0f / 60.0f;
+
+    /** @brief @p pComponent 의 주 틱 항목이 든 스테이지입니다. 스테이지에 없으면(기본 경로) nullptr 입니다. */
+    const TickStage* findMainTickStage( const TickRegistry& registry, const Component* pComponent )
+    {
+        for ( const TickStage& stage : registry.getStages() )
+        {
+            for ( const TickItem& item : stage._listItem )
+            {
+                if ( item._pComponent == pComponent && item._subTickID == 0 )
+                    return &stage;
+            }
+        }
+        return nullptr;
+    }
+
+    /**
+     * @brief 주 틱 고리를 둔 씬입니다. 머리(0) ←(순서만) 1 ←(쓰기를 봄) 2 ←(순서만) 3 이고, 선행 조건은 모두 주 틱에 건다(`addTickPrerequisite`).
+     * @details 1 은 기본 경로의 머리를 기다려 레벨 0, 2 는 쓰기를 보는 간선이라 레벨 1, 3 은 순서만이라 2 와 같은 스테이지의 태스크 간선이 된다.
+     */
+    struct MainTickChainRig
+    {
+        static constexpr uint32 kLinkCount       = 4;
+        static constexpr uint32 kReadsWritesLink = 2;
+
+        GameObjectManager                       _manager;
+        vector<TickModeMainChainTestComponent*> _listLink;
+
+        MainTickChainRig( const SceneEngineSubsystems& services, bool bBatchPath )
+            : _manager{ services }
+        {
+            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            for ( uint32 index = 0; index < kLinkCount; ++index )
+            {
+                TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "MainLink" ) )->addComponent<TickModeMainChainTestComponent>();
+                pLink->_gain                          = 1.0f + static_cast<float32>( index ) * 0.25f;
+                pLink->_pPrevious                     = index > 0 ? _listLink[index - 1] : nullptr;
+                _listLink.push_back( pLink );
+            }
+            // 주 틱 핸들은 오브젝트에 붙자마자 있다 — 플레이 전에 건다.
+            for ( uint32 index = 1; index < kLinkCount; ++index )
+            {
+                const TickPrerequisiteKind kind = index == kReadsWritesLink ? TickPrerequisiteKind::ReadsWrites : TickPrerequisiteKind::OrderOnly;
+                SW_EXPECT_TRUE( _listLink[index]->addTickPrerequisite( _listLink[index - 1]->getTickHandle(), kind ) );
+            }
+            _manager.beginPlay();
+        }
+
+        void run( uint32 frameCount )
+        {
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                _manager.update( kMainChainDeltaTime );
+            }
+        }
+
+        /** @brief 이번 프레임 값이 사슬 순서대로 계산된 값과 같은지 봅니다. */
+        void expectChainValues() const
+        {
+            float32 expected = static_cast<float32>( _listLink[0]->_frame ) * 0.5f + _listLink[0]->_gain + kMainChainDeltaTime;
+            SW_EXPECT_NEAR( expected, _listLink[0]->_value, 1e-4f );
+            for ( uint32 index = 1; index < kLinkCount; ++index )
+            {
+                expected = expected * 0.5f + _listLink[index]->_gain + kMainChainDeltaTime;
+                SW_EXPECT_NEAR( expected, _listLink[index]->_value, 1e-4f );
+            }
+        }
+    };
+
+    /** @brief 뒤 그룹(PostPhysics)의 주 틱 리더와, 그 리더를 주 틱 선행 조건으로 기다리는 기본 그룹(DuringPhysics) 팔로워입니다. */
+    struct MainTickLeaderRig
+    {
+        GameObjectManager                   _manager;
+        TickModeProtectedTickTestComponent* _pLeader{ nullptr };
+        TickModeMainChainTestComponent*     _pFollower{ nullptr };
+
+        MainTickLeaderRig( const SceneEngineSubsystems& services, TickPrerequisiteKind kind )
+            : _manager{ services }
+        {
+            _pLeader   = _manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeProtectedTickTestComponent>();
+            _pFollower = _manager.createGameObject( hashed_string( "Follower" ) )->addComponent<TickModeMainChainTestComponent>();
+            SW_EXPECT_TRUE( _pFollower->addTickPrerequisite( _pLeader->getTickHandle(), kind ) );
+            _manager.beginPlay();
+        }
+    };
+} // namespace
+
+/**
+ * @brief [TickModesTest] 주 틱 선행 조건(`addTickPrerequisite`)도 서브틱과 같은 스테이지 규칙을 탄다 — 순서만은 같은 레벨의 태스크 간선, 쓰기를 보면 다음 레벨과
+ *        적용 먼저. 순서는 사슬 그대로이고 일괄 길과 기준 길이 같은 값을 낸다
+ */
+SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    MainTickChainRig            batched{ services, true };
+    MainTickChainRig            reference{ services, false };
+    batched.run( 6 );
+    reference.run( 6 );
+    batched.expectChainValues();
+    reference.expectChainValues();
+    for ( uint32 index = 0; index < MainTickChainRig::kLinkCount; ++index )
+    {
+        SW_EXPECT_EQUAL( reference._listLink[index]->_value, batched._listLink[index]->_value );
+    }
+
+    const TickRegistry& registry = batched._manager.getTickRegistry();
+    SW_EXPECT_TRUE( findMainTickStage( registry, batched._listLink[0] ) == nullptr ); // 선행 조건이 없는 머리는 기본 경로(파도)에서 돈다
+    const TickStage* pFirst = findMainTickStage( registry, batched._listLink[1] );
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    SW_EXPECT_EQUAL( uint32{ 0 }, pFirst->_level );
+    const TickStage* pSecond = findMainTickStage( registry, batched._listLink[2] );
+    SW_REQUIRE_TRUE( pSecond != nullptr );
+    SW_EXPECT_TRUE( pSecond == findMainTickStage( registry, batched._listLink[3] ) ); // 순서만 간선은 같은 스테이지 안의 태스크 간선
+    SW_EXPECT_EQUAL( uint32{ 1 }, pSecond->_level );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pSecond->_listEdge.size() );
+    SW_EXPECT_TRUE( pSecond->_bApplyBefore == SW_TRUE ); // 쓰기를 보는 간선이 넘는 레벨
+}
+
+/**
+ * @brief [TickModesTest] 주 틱 선행 조건이 뒤 그룹이면 주 틱이 그 그룹으로 올라가 돈다(언리얼 `ActualStartTickGroup`). 풀면 제 그룹의 기본 경로로 돌아간다.
+ *        자기 자신은 걸 수 없고, 주 틱 칸(id 0)은 서브틱 해제로 지워지지 않는다
+ */
+SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    MainTickLeaderRig           rig{ services, TickPrerequisiteKind::OrderOnly };
+    TickModeMainChainTestComponent* pFollower = rig._pFollower;
+    SW_EXPECT_FALSE( pFollower->addTickPrerequisite( pFollower->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+    SW_EXPECT_FALSE( pFollower->unregisterSubTick( 0 ) );
+    const vector<SubTickPrerequisite>* pListPrerequisite = pFollower->findTickPrerequisites( 0 );
+    SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
+
+    rig._manager.update( kMainChainDeltaTime );
+    const TickRegistry& registry = rig._manager.getTickRegistry();
+    const TickStage*    pStage   = findMainTickStage( registry, pFollower );
+    SW_REQUIRE_TRUE( pStage != nullptr );
+    SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::PostPhysics ), static_cast<uint32>( pStage->_group ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, pFollower->_frame );
+    SW_EXPECT_EQUAL( uint32{ 1 }, rig._pLeader->_tickCount );
+
+    SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( rig._pLeader->getTickHandle() ) );
+    SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( rig._pLeader->getTickHandle() ) ); // 이미 빠졌다
+    rig._manager.update( kMainChainDeltaTime );
+    SW_EXPECT_TRUE( findMainTickStage( registry, pFollower ) == nullptr );
+    SW_EXPECT_FALSE( registry.hasPrerequisites() );
+    SW_EXPECT_EQUAL( uint32{ 2 }, pFollower->_frame ); // 기본 경로로 돌아가 계속 돈다
+}
+
+/**
+ * @brief [TickModesTest] 주 틱 선행 조건의 대상 오브젝트가 사라지면 스테이지를 다시 짓고, 기다리던 주 틱은 제 그룹으로 돌아가 계속 돈다
+ */
+SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    MainTickLeaderRig           rig{ services, TickPrerequisiteKind::ReadsWrites };
+    rig._manager.update( kMainChainDeltaTime );
+    const TickRegistry& registry = rig._manager.getTickRegistry();
+    const TickStage*    pStage   = findMainTickStage( registry, rig._pFollower );
+    SW_REQUIRE_TRUE( pStage != nullptr );
+    SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::PostPhysics ), static_cast<uint32>( pStage->_group ) );
+
+    rig._manager.destroyGameObject( rig._pLeader->getOwner() );
+    rig._pLeader = nullptr;
+    rig._manager.processDeferredDestruction();
+    rig._manager.update( kMainChainDeltaTime );
+    rig._manager.update( kMainChainDeltaTime );
+    pStage = findMainTickStage( registry, rig._pFollower );
+    SW_REQUIRE_TRUE( pStage != nullptr ); // 선행 목록은 그대로라 스테이지에 남는다 — 찾지 못한 대상은 순서를 만들지 않는다
+    SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::DuringPhysics ), static_cast<uint32>( pStage->_group ) );
+    SW_EXPECT_EQUAL( uint32{ 3 }, rig._pFollower->_frame );
+}
+
+/**
+ * @brief [TickModesTest] 틱 중에 건 주 틱 선행 조건은 접수(true)만 하고 틱 뒤로 미룬다 — 그 틱 안에서는 목록이 그대로이고, 다음 프레임부터 스테이지에서 돈다
+ */
+SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    GameObjectManager           manager{ services };
+    const TickModeMainChainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainChainTestComponent>();
+    DeferredSetterProbeTestComponent*     pProbe  = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterProbeTestComponent>();
+    SW_REQUIRE_TRUE( pLeader != nullptr && pProbe != nullptr );
+    const SubTickHandle leaderHandle  = pLeader->getTickHandle();
+    bool                bAccepted     = false;
+    bool                bListDuringTick = true;
+    pProbe->_onFirstTick              = Delegate<void( Component& )>( [&]( Component& self )
+    {
+        bAccepted       = self.addTickPrerequisite( leaderHandle, TickPrerequisiteKind::OrderOnly );
+        bListDuringTick = self.findTickPrerequisites( 0 ) != nullptr;
+    } );
+    manager.beginPlay();
+    manager.update( kMainChainDeltaTime );
+    SW_EXPECT_TRUE( pProbe->_bRanFrozen );
+    SW_EXPECT_TRUE( bAccepted );
+    SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
+    const vector<SubTickPrerequisite>* pListPrerequisite = pProbe->findTickPrerequisites( 0 );
+    SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
+
+    manager.update( kMainChainDeltaTime );
+    SW_EXPECT_TRUE( findMainTickStage( manager.getTickRegistry(), pProbe ) != nullptr );
+}
+
 #if defined( SW_DO_CHECKS )
 /**
  * @brief [TickModesTest] 병렬 틱 안에서 같은 그룹에서 틱하는 남의 오브젝트 컴포넌트를 찾으면 단언한다 — 자기 오브젝트 · 다른 그룹 · Main 모드 · 남 읽기 길(`readOther`)은 허용한다

@@ -102,7 +102,7 @@ namespace sw
 {
     /**
      * @enum TickPrerequisiteKind
-     * @brief 서브틱 선행 조건이 무엇을 기다리는지입니다(`Component::addSubTickPrerequisite` 의 필수 인자 — 기본값이 없어 부르는 쪽이 고른다).
+     * @brief 틱 선행 조건이 무엇을 기다리는지입니다(`Component::addTickPrerequisite` · `addSubTickPrerequisite` 의 필수 인자 — 기본값이 없어 부르는 쪽이 고른다).
      * @details 틱 중 트랜스폼 쓰기는 대기 칸에 쌓였다가 게임 스레드가 적용해야 보인다. 그래서 선행이 쓴 자리를 읽는 간선은 레벨 장벽(그 앞에서 적용)이
      *          있어야 하고, 순서만 필요한 간선(선행이 고친 자기 멤버를 직접 읽거나 그냥 뒤에 돌면 되는 규칙 틱)은 태스크 간선(`TaskHandle::runAfter`)으로
      *          충분하다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다. 언리얼은 쓰기가 즉시라 이 구분이 없다(틱 함수 간선 하나). 여기서는 대기 칸 때문에 고른다.
@@ -113,22 +113,11 @@ namespace sw
         ReadsWrites, ///< 선행이 이번 틱에 쓴 트랜스폼을 읽는다 — 다음 레벨로, 그 앞에서 대기 쓰기를 적용한다
     };
 
-    /** @struct SubTickPrerequisite @brief 서브틱 선행 조건 하나입니다 — 기다릴 틱과 그 종류. 같은 틱을 두 번 걸면 종류만 바뀐다. */
+    /** @struct SubTickPrerequisite @brief 틱(주 틱 · 서브틱) 선행 조건 하나입니다. 기다릴 틱과 그 종류를 담고, 같은 틱을 두 번 걸면 종류만 바뀐다. */
     struct SubTickPrerequisite
     {
         SubTickHandle        _handle{};
         TickPrerequisiteKind _kind{ TickPrerequisiteKind::ReadsWrites };
-    };
-} // namespace sw
-
-namespace sw
-{
-    struct SubTickHandleHash
-    {
-        size_t operator()( const SubTickHandle& handle ) const noexcept
-        {
-            return static_cast<size_t>( handle._componentID ^ ( static_cast<uint64>( handle._subTickID ) << 32 ) );
-        }
     };
 } // namespace sw
 
@@ -558,11 +547,30 @@ namespace sw
          *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 서브틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
          *          소유자 없이 만든 핸들(`_objectID` 0)은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
-        bool addSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind );
+        bool addSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
+        {
+            return subTickID != 0 && addPrerequisite( subTickID, prerequisiteHandle, kind );
+        }
         /** @brief 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
-        [[nodiscard]] bool removeSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle );
+        [[nodiscard]] bool removeSubTickPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle )
+        {
+            return subTickID != 0 && removePrerequisite( subTickID, prerequisiteHandle );
+        }
         /**
-         * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 서브틱 선행 조건으로 등록할 때 씁니다(언리얼의 `AddTickPrerequisiteComponent` 의 대상에 해당).
+         * @brief 주 틱(`onTick`)에 선행 조건을 추가합니다(언리얼 `AddTickPrerequisiteComponent`). 규칙은 `addSubTickPrerequisite` 와 같습니다.
+         * @details 선행이 뒤쪽 그룹에 있으면 주 틱이 그 그룹으로 옮겨 가서 돌고, 선행 조건을 가진 주 틱은 일괄 파도 대신 스테이지에서 돈다.
+         *          선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
+         */
+        bool addTickPrerequisite( const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( 0, prerequisiteHandle, kind ); }
+        /** @brief 주 틱의 선행 조건 하나를 제거합니다. 반환 규칙은 `removeSubTickPrerequisite` 와 같습니다. */
+        [[nodiscard]] bool removeTickPrerequisite( const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( 0, prerequisiteHandle ); }
+        /**
+         * @brief 틱 하나(@p subTickID, 0 이면 주 틱)의 선행 조건 목록입니다. 그 틱이 없거나 주 틱에 선행 조건을 건 적이 없으면 nullptr 입니다.
+         * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
+         */
+        const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
+        /**
+         * @brief 이 컴포넌트의 주 틱(`onTick`)을 가리키는 핸들입니다. 다른 컴포넌트의 선행 조건(`addTickPrerequisite` · `addSubTickPrerequisite`)으로 등록할 때 씁니다.
          * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
          */
         SubTickHandle getTickHandle() const { return makeTickHandle( 0 ); }
@@ -577,8 +585,15 @@ namespace sw
                 return ( _subTickActiveMask.load( std::memory_order_relaxed ) & ( 1ULL << subTickID ) ) != 0;
             return isSubTickActiveSlow( subTickID );
         }
-        /** @brief 등록된 모든 서브틱 목록을 반환합니다. */
-        const vector<SubTickInfo>& getAllSubTicks() const { return _listSubTick; }
+        /** @brief 등록된 서브틱마다 @p func( const SubTickInfo& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
+        template <typename TFunc>
+        void forEachSubTick( TFunc&& func ) const
+        {
+            for ( size_t index = getMainTickSlotCount(); index < _listSubTick.size(); ++index )
+            {
+                func( _listSubTick[index] );
+            }
+        }
 
         /** @brief 소유자 GameObject 를 설정합니다. */
         void setOwner( GameObject* pOwner ) { _pOwner = pOwner; }
@@ -641,7 +656,7 @@ namespace sw
         /** @brief 주 틱에 참여하면 true 입니다. */
         bool canEverTick() const { return _bCanEverTick == SW_TRUE; }
         /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
-        bool hasTickJobs() const { return canEverTick() || _listSubTick.empty() == false; }
+        bool hasTickJobs() const { return canEverTick() || _listSubTick.size() > getMainTickSlotCount(); }
         /**
          * @brief 씬 컴포넌트(트랜스폼을 가진 것)인지 리플렉션 없이 답합니다.
          * @details `castTo<SceneComponent>` 는 가상 호출 하나, 캐시 조회 둘, 조상 테이블 비교로 이루어져 약 8 ns 가 든다. 워커 14개가
@@ -680,6 +695,12 @@ namespace sw
 
     private:
         bool isSubTickActiveSlow( uint32 subTickID ) const;
+        /** @brief `_listSubTick` 맨 앞에 주 틱 선행 조건 칸(id 0)이 있으면 1, 없으면 0 입니다. */
+        size_t getMainTickSlotCount() const { return ( _listSubTick.empty() == false && _listSubTick.front()._subTickID == 0 ) ? 1 : 0; }
+        /** @brief 틱 @p subTickID(0 이면 주 틱)에 선행 조건을 겁니다. 주 틱 칸은 처음 걸 때 맨 앞에 만든다. 틱 중이면 인자만 검사하고 틱 직후로 미룬다. */
+        bool addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind );
+        /** @brief 틱 @p subTickID(0 이면 주 틱)의 선행 조건 하나를 뺍니다. 틱 중이면 틱 직후로 미룬다. */
+        bool removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle );
         /** @brief 이 컴포넌트의 틱 하나(@p subTickID, 0 이면 주 틱)를 가리키는 핸들을 만듭니다. 소유 오브젝트 id 를 함께 담습니다(없으면 0). */
         SubTickHandle makeTickHandle( uint32 subTickID ) const;
         /** @brief 서브틱의 실행 여부를 바로 바꿉니다. 1~63 은 원자 마스크, 64 번부터는 목록 원소의 원자값을 바꿉니다. 틱 중에도 부를 수 있습니다. */
@@ -735,7 +756,7 @@ namespace sw
          * @details 플래그(4 B) 뒤, `_listSubTick` 앞의 정렬 패딩에 들어간다. 앞쪽으로 옮기면 객체가 커진다. 저장소의 `_mutex` 아래에서만 바뀐다.
          */
         SW_TRANSIENT uint32 _poolEntrySlot;
-        SW_TRANSIENT vector<SubTickInfo> _listSubTick;  ///< 등록된 보조 서브틱 목록
+        SW_TRANSIENT vector<SubTickInfo> _listSubTick;  ///< 등록된 서브틱 목록. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다(`addTickPrerequisite`)
         SW_TRANSIENT Duration            _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
     };
 } // namespace sw
