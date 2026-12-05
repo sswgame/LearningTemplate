@@ -298,16 +298,17 @@ namespace sw
         /** @brief 오브젝트 상태에 없는 조립 기록을 값으로 찍은 것입니다. 플레이 종료 복원이 씬을 다시 만들어도 인스턴스 · 레이어 · 상속이 저장에서 풀리지 않게 들고 있습니다. */
         struct AssemblySnapshot
         {
-            SceneSettings                          _sceneSettings{};
-            string                                 _baseScenePath;
-            unordered_map<uint64, string>          _mapSceneInstancePath;
-            unordered_map<uint64, InstanceMember>  _mapInstanceMember;
-            unordered_map<uint64, vector<string>>  _mapObjectDataLayer;
-            SceneFileIDTable                       _fileIDTable;
-            vector<SceneDocument::SceneObjectNode> _listUnresolvedSceneObject;
-            SceneDataLayerState                    _dataLayers;
-            SceneSubLevelCapture                   _subLevels;
-            double3                                _worldOrigin{};
+            SceneSettings                                         _sceneSettings{};
+            string                                                _baseScenePath;
+            unordered_map<uint64, string>                         _mapSceneInstancePath;
+            unordered_map<uint64, InstanceMember>                 _mapInstanceMember;
+            unordered_map<uint64, vector<string>>                 _mapObjectDataLayer;
+            SceneFileIDTable                                      _fileIDTable;
+            vector<SceneDocument::SceneObjectNode>                _listUnresolvedSceneObject;
+            unordered_map<uint64, SceneDocument::SceneObjectNode> _mapStateHeldNode;
+            SceneDataLayerState                                   _dataLayers;
+            SceneSubLevelCapture                                  _subLevels;
+            double3                                               _worldOrigin{};
         };
         /** @brief 지금 조립 기록을 찍습니다. */
         [[nodiscard]] AssemblySnapshot captureAssembly() const;
@@ -315,11 +316,11 @@ namespace sw
         void restoreAssembly( AssemblySnapshot snapshot );
 
         /**
-         * @brief 프리팹을 찾지 못해 오브젝트로 만들지 못한 씬 오브젝트의 수입니다(유니티의 "Missing Prefab").
-         * @details 그 씬 오브젝트는 문서 그대로 들고 있다가 `serializeToDocument` 가 다시 써 넣는다 — 열고 저장하는 것만으로 데이터가
-         *          사라지지 않게. 0 이 아니면 에디터 · 로그가 알려야 할 상태다.
+         * @brief 읽은 원문 그대로 보관한 씬 오브젝트의 수입니다. 프리팹을 찾지 못해 만들지 못한 것(유니티의 "Missing Prefab")과 상태 · 덮어쓰기를 얹지 못한 것을 센다.
+         * @details 그 씬 오브젝트는 문서 그대로 들고 있다가 `serializeToDocument` 가 다시 써 넣는다. 열고 저장하는 것만으로 데이터가
+         *          사라지지 않게 하려는 것이다. 0 이 아니면 에디터 · 로그가 알려야 할 상태다.
          */
-        size_t getUnresolvedSceneObjectCount() const { return _listUnresolvedSceneObject.size(); }
+        size_t getUnresolvedSceneObjectCount() const { return _listUnresolvedSceneObject.size() + _mapStateHeldNode.size(); }
 
     private:
         /** @brief 게임 카메라가 원점에서 월드 설정의 거리(`SceneSettings::_originRebaseDistance`)보다 멀면 원점을 카메라 쪽으로 옮깁니다(`update` 의 앞). */
@@ -337,6 +338,8 @@ namespace sw
          * @param mapNestedPart 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
          */
         void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart ) const;
+        /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 오브젝트가 아직 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
+        void collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */
         enum class NodeBuild : uint8
         {
@@ -393,9 +396,11 @@ namespace sw
          */
         mutable SceneFileIDTable               _fileIDTable;
         vector<SceneDocument::SceneObjectNode> _listUnresolvedSceneObject; ///< 프리팹을 찾지 못한 씬 오브젝트(문서 그대로, 저장 때 다시 써 넣는다)
-        uint8                                  _bRegistrationHeld   : 1;   ///< `holdRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
-        uint8                                  _bBuildAllDataLayers : 1;   ///< `setBuildAllDataLayers` — 쿠커의 씬
-        TComponentHandle<CameraComponent>      _activeGameCamera;          ///< 마지막 `pickActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)
-        TComponentHandle<CameraComponent>      _gameCameraOverride;        ///< `setActiveGameCamera` 로 직접 고른 카메라
+        /** @brief 상태 · 덮어쓰기를 얹지 못한 오브젝트 id → 읽은 씬 오브젝트입니다. 오브젝트는 남기되 저장은 오브젝트 대신 이 원문을 쓴다(일부 칸이 빠진 오브젝트를 쓰면 그 칸이 파일에서 사라진다). */
+        unordered_map<uint64, SceneDocument::SceneObjectNode> _mapStateHeldNode;
+        uint8                                                 _bRegistrationHeld   : 1; ///< `holdRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
+        uint8                                                 _bBuildAllDataLayers : 1; ///< `setBuildAllDataLayers` — 쿠커의 씬
+        TComponentHandle<CameraComponent>                     _activeGameCamera;        ///< 마지막 `pickActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)
+        TComponentHandle<CameraComponent>                     _gameCameraOverride;      ///< `setActiveGameCamera` 로 직접 고른 카메라
     };
 } // namespace sw

@@ -96,6 +96,22 @@ namespace sw
         void collectActiveLayers( vector<string>& outListLayer ) const;
         /** @brief 묶음 목록입니다(레이어 수 · 이름 순서). */
         const vector<Group>& getGroups() const { return _listGroup; }
+        /** @brief 묶음이 든 씬 오브젝트(문서 몫 · 떠 둔 몫)를 고치며 돕니다. 짓지 않은 묶음은 저장이 문서 몫을 그대로 쓰므로 에셋 경로 바꾸기(`Scene::remapAssetPaths`)가 함께 고친다. */
+        template <typename FnVisit>
+        void forEachHeldNode( FnVisit&& fnVisit )
+        {
+            for ( Group& group : _listGroup )
+            {
+                for ( SceneDocument::SceneObjectNode& node : group._listNode )
+                {
+                    fnVisit( node );
+                }
+                for ( SceneDocument::SceneObjectNode& node : group._listHeldNode )
+                {
+                    fnVisit( node );
+                }
+            }
+        }
 
         /** @brief 세이브에 싣는 묶음 하나의 상태입니다. */
         struct SavedGroup

@@ -90,6 +90,11 @@ namespace sw
          *          반드시 있다. 판이 2 가 아닌 씬 파일은 읽지 않는다 — 이관기를 두지 않고 저장소의 씬을 다시 썼다.
          */
         static constexpr AssetTypeDef kAssetType{ "Scene", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".scene.bin", 0, {} };
+        /**
+         * @brief 씬 오브젝트(인스턴스 멤버 제외)의 파일 id 상한입니다. 새 id 는 가장 큰 id + 1 이라 파일 값이 상한 안이어야 0 으로 감기지 않는다.
+         * @details 멤버의 평평한 id 는 앵커 범위와 XOR 한 넓은 값이라 상한을 보지 않는다(`SceneFileIDTable::recordWide`). 2^62 는 하나씩 세어서는 닿지 않는 값이다.
+         */
+        static constexpr uint64 kMaxLocalFileID = uint64{ 1 } << 62;
 
         /** @brief 씬 문서 안의 씬 오브젝트 하나입니다(프리팹 참조 또는 임베디드 GameObject 상태). */
         struct SceneObjectNode

@@ -37,6 +37,11 @@ namespace sw
         string _name{};
         PROPERTY( Tooltip = "Objects of this layer load with the scene" )
         bool _bInitiallyActive{ false };
+        /**
+         * @brief 씬 인스턴스를 펼칠 때 내부 씬에서 들여온 선언이면 true 입니다(`SceneDocument::expandSceneInstances`). PROPERTY 가 아니라 파일에 적히지 않는다.
+         * @details 씬 파일에 쓸 때(`SceneDocument::buildXML`) 빠진다. 적으면 내부 씬의 레이어와 처음 상태가 바깥 씬에 굳어 내부 씬을 고쳐도 퍼지지 않는다.
+         */
+        bool _bInherited{ false };
     };
 
     /**
