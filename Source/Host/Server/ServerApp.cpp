@@ -74,7 +74,6 @@
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ProcessExitCodes.gen.h"
 
-#include "Foundation/Network/NetAddress.h"
 #include "Foundation/Process/ShutdownSignal.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -136,8 +135,9 @@ namespace sw
         [[nodiscard]] bool loadModuleLibraries();
         [[nodiscard]] bool loadServerConfig();
         /**
-         * @brief 읽은 설정의 칸 사이 규칙을 서비스를 세우지 않고 봅니다(`--check-config` · 기동이 같은 검사를 지난다). 어긴 규칙마다 오류를 남기고, 하나라도 있으면 false 입니다.
-         * @details 운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 보고 동의. 배포 전에 CI · 이미지 빌드(`Scripts/package/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
+         * @brief 환경에 달린 서버 설정 규칙을 서비스를 세우지 않고 봅니다(`--check-config` · 기동이 같은 검사를 지난다). 어긴 규칙마다 오류를 남기고, 하나라도 있으면 false 입니다.
+         * @details 운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 보고 동의. 파일만으로 정해지는 칸 사이 규칙(주소 · 포트 · 샤드 · 프록시)은 `ServerConfig::validate` 가 읽기에서 먼저 본다.
+         *          배포 전에 CI · 이미지 빌드(`Scripts/package/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
         // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`ServerApp.cpp`). 중첩 형식이라 ServerApp 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다(게임은 `addGameHostSubsystem`).
@@ -604,15 +604,6 @@ namespace sw
         OpsHTTPEndpointDesc opsSettings;
         if ( config._opsPort > 0 && ServerObservability::readOpsSettings( config, opsSettings ) == false )
             bValid = false;
-        if ( config._adminServicePort > 0 )
-        {
-            NetAddress adminAddress;
-            if ( NetAddress::parse( config._adminListenAddress, static_cast<uint16>( config._adminServicePort ), adminAddress ) == false || adminAddress.isLoopbackOrPrivate() == false )
-            {
-                SW_LOG_ERROR_ID( "Server.CheckAdminListenAddress", "Server config _adminListenAddress '%#' must be a loopback or private IP address (the GM port is never public)", config._adminListenAddress.c_str() );
-                bValid = false;
-            }
-        }
         SecretText adminToken;
         if ( ServerAdminChannel::readToken( config, adminToken ) == false )
             bValid = false;
