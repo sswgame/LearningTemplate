@@ -6,6 +6,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -431,11 +432,15 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct LeaderboardStoreRun
         {
-            /** @brief 멱등 기록의 응답(적용한 뒤의 값)을 읽습니다. 처음 요청이면 NotFound 입니다. */
+            /** @brief 쓰기 요청의 지문입니다(키는 멱등 범위라 넣지 않는다). 같은 멱등 키로 다른 값을 보내면 멱등 기록이 가린다. */
+            static uint64 computeRequestHash( const LeaderboardWriteInput& input ) { return Hasher{}.add( input._update ).add( input._value ).finish(); }
+
+            /** @brief 멱등 기록의 응답(적용한 뒤의 값)을 읽습니다. 처음 요청이면 NotFound, 같은 키로 다른 값을 보냈으면 Invalid 입니다. */
             static ServiceStoreResult findReplayedValue( IServiceStoreConnection& connection, const LeaderboardWriteInput& input, int64& outValue )
             {
                 vector<uint8>            listReply;
-                const ServiceStoreResult found = ServiceIdempotency::findReply( connection, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), listReply );
+                const ServiceStoreResult found =
+                    ServiceIdempotency::findReply( connection, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), computeRequestHash( input ), listReply );
                 if ( found != ServiceStoreResult::Ok )
                     return found;
                 if ( listReply.size() != sizeof( int64 ) )
@@ -458,6 +463,8 @@ namespace sw
                         const ServiceStoreResult replayed = findReplayedValue( attempt, input, write._finalValue );
                         if ( replayed == ServiceStoreResult::Ok )
                             return LeaderboardServiceResult{ LeaderboardResult::Ok }; // 이미 적용했다 — 그때의 값을 돌려준다
+                        if ( replayed == ServiceStoreResult::Invalid )
+                            return LeaderboardServiceResult::fail( OnlineError::kInvalidRequest );
                         if ( replayed != ServiceStoreResult::NotFound )
                             return write._result;
                     }
@@ -483,7 +490,8 @@ namespace sw
                     {
                         vector<uint8> listReply( sizeof( int64 ) );
                         std::memcpy( listReply.data(), &write._finalValue, sizeof( int64 ) );
-                        committed = ServiceIdempotency::commit( attempt, transaction, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), std::move( listReply ) );
+                        committed = ServiceIdempotency::commit( attempt, transaction, input._key, input._idempotencyKey.getHigh(), input._idempotencyKey.getLow(), computeRequestHash( input ),
+                                                                       std::move( listReply ) );
                     }
                     else
                     {

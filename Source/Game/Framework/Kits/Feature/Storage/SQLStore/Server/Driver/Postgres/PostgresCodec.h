@@ -51,7 +51,7 @@ namespace sw
         static SQLResult classifySQLState( string_view state );
         /**
          * @brief 접속 문자열에서 읽은 `host` · `hostaddr` · `sslmode`(없으면 빈 글)로 전송 보안을 판정합니다. 받을 수 없으면 까닭입니다.
-         * @details 대상이 모두 이 기계(루프백 · 유닉스 소켓 폴더)면 무엇이든 받는다. 하나라도 밖이면 `sslmode=verify-full` 을 접속 문자열에 적어야 한다.
+         * @details 대상이 모두 이 기계(`TransportSecurity::isLocalHost`)면 무엇이든 받는다. 하나라도 밖이면 `sslmode=verify-full` 을 접속 문자열에 적어야 한다.
          *          libpq 기본 `prefer` 는 인증서를 보지 않고 거절되면 평문으로 내려가며, 적지 않은 칸은 환경 변수(PGHOST · PGSSLMODE)가 채우므로 host 도 비우면 거절한다.
          *          https://www.postgresql.org/docs/current/libpq-connect.html (sslmode · host · hostaddr)
          */

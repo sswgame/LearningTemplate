@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/TransportSecurity.h"
 
 namespace sw
 {
@@ -186,18 +186,15 @@ namespace sw
         const string_view targets = hostAddress.empty() ? host : hostAddress;
         if ( targets.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the postgres connection string needs an explicit host - without it PGHOST picks one" } );
-        bool bAllLocal = true;
+        const TransportProtection protection = sslMode == "verify-full" ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
         for ( const string_view target : StringUtil::split( targets, "," ) ) // 빈 항목도 남겨 거절한다
         {
             if ( target.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the postgres connection string has an empty host item - libpq would fill it from the environment" } );
-            const bool bSocketFolder = target.front() == '/' || ( target.size() >= 2 && target[1] == ':' ); // 유닉스 소켓 폴더(Windows 는 드라이브 경로)
-            NetAddress address{};
-            const bool bLoopback = target == "localhost" || target == "::1" || ( NetAddress::parse( target, 0, address ) && address.isLoopback() ); // "127.x.example" 같은 이름은 루프백이 아니다
-            bAllLocal            = bAllLocal && ( bSocketFolder || bLoopback );
+            expected<void> allowed = TransportSecurity::validate( target, protection, "a postgres host off this machine needs sslmode=verify-full in the connection string" );
+            if ( allowed.has_value() == false )
+                return allowed;
         }
-        if ( bAllLocal || sslMode == "verify-full" )
-            return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "a postgres host off this machine needs sslmode=verify-full in the connection string", targets } );
+        return {};
     }
 } // namespace sw

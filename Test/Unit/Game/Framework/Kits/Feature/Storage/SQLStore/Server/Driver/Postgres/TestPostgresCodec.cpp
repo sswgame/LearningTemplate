@@ -31,6 +31,11 @@ SW_TEST_CASE( PostgresCodecTest, RemoteHostNeedsVerifyFull )
     SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "localhost", "10.0.0.5", "" ).has_value() );           // hostaddr 가 밖이다
     SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "", "", "verify-full" ).has_value() );                 // PGHOST 가 고른다
     SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "127.0.0.1,", "", "" ).has_value() );                  // 빈 항목도 환경 변수가 채운다
+    // 첫 묶음이 한 자리인 IPv6 는 드라이브 경로(`a:`)가 아니다. 밖 주소라 verify-full 이 있어야 한다
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "a::1", "", "" ).has_value() );
+    SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "db.example", "2::1", "require" ).has_value() );
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "C:/pg/socket", "", "" ).has_value() );
+    SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "::1", "", "" ).has_value() );
 }
 
 using namespace sw;

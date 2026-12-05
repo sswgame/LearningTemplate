@@ -25,7 +25,7 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr const utf8*      kSecretEnv = "SW_TEST_RESP_END_TO_END_SECRET";
-    constexpr const utf8*      kSecret    = "cache-secret";
+    constexpr const utf8*      kSecret    = "cache:se:cret"; // `:` 가 든 비밀번호도 통째로 AUTH 에 간다(사용자 이름으로 갈리지 않는다)
 
     /** @brief 값을 기억하는 작은 RESP 서버입니다. 전용 I/O 스레드에서 답합니다 - 저장소가 구독 확인을 막고 기다린다. 테스트 스레드는 잠금을 지나 값을 봅니다. */
     class RESPEndpointServer final : public IStreamHandler
@@ -128,7 +128,7 @@ namespace
             if ( name == "AUTH" )
             {
                 ++_authCount;
-                reply( handle, listArgument.back() == _password ? string_view( "+OK\r\n" ) : string_view( "-WRONGPASS\r\n" ) );
+                reply( handle, listArgument.size() == 2 && listArgument.back() == _password ? string_view( "+OK\r\n" ) : string_view( "-WRONGPASS\r\n" ) );
             }
             else if ( name == "SET" && listArgument.size() >= 3 )
             {

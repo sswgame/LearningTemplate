@@ -41,7 +41,6 @@ namespace sw
         _parser.reset();
         _listAwaitTag.clear();
         _pendingSendBytes.secureZero();
-        _bAuthRejected = SW_FALSE;
         _peer.reset();
         _state                              = RESPConnectionState::Closed;
         const StreamConnectionHandle handle = transport.connect( address );
@@ -175,7 +174,8 @@ namespace sw
                 _listAwaitTag.pop_front();
                 if ( value.isError() )
                 {
-                    SW_LOG_ERROR_ID( "RespConnection.RESPAUTHRejected", "RESP AUTH rejected: %#", string( value.getText() ).c_str() );
+                    SW_LOG_ERROR_ID( "RespConnection.RESPAUTHRejected", "RESP AUTH rejected: %# - the cache stays unavailable until the server restarts with the right secret",
+                                     string( value.getText() ).c_str() );
                     _bAuthRejected = SW_TRUE;
                     return true;
                 }

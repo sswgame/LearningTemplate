@@ -20,6 +20,7 @@
 #include "Foundation/Network/Transport/DelayedStreamTransport.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
+#include "Foundation/Network/TransportSecurity.h"
 
 namespace sw
 {
@@ -51,6 +52,11 @@ namespace sw
                 if ( name == "prefix" )
                 {
                     outEndpoint._keyPrefix = string( value );
+                    return {};
+                }
+                if ( name == "user" )
+                {
+                    outEndpoint._userName = string( value );
                     return {};
                 }
                 if ( name == "ca" )
@@ -171,16 +177,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );
         if ( bDelayLink )
             transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, CacheStoreFactoryInternal::getRESPClock() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
-        const size_t colon = secret.find( ':' );
-        if ( colon == string_view::npos )
-        {
-            settings._password = SecretText( secret );
-        }
-        else
-        {
-            settings._userName = string( secret.substr( 0, colon ) );
-            settings._password = SecretText( secret.substr( colon + 1 ) );
-        }
+        settings._userName = parsed._userName;
+        settings._password = SecretText( secret ); // 비밀은 통째로 비밀번호다. 쪼개면 `:` 가 든 비밀번호가 사용자 이름으로 갈린다
         StreamTransportDesc transportSettings;
         transportSettings._ioThreadCount       = 1;
         transportSettings._maxConnections      = 4;
@@ -203,9 +201,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint needs host:port" } );
         if ( PlatformSocketUtil::resolveAddress( address, kDefaultRESPPort, outEndpoint._address ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the cache endpoint is not a host:port that resolves to an IP address", address } );
-        if ( query == string_view::npos )
-            return {};
-        string_view rest = endpoint.substr( query + 1 );
+        string_view rest = query == string_view::npos ? string_view{} : endpoint.substr( query + 1 );
         while ( rest.empty() == false )
         {
             const size_t      ampersand = rest.find( '&' );
@@ -219,6 +215,7 @@ namespace sw
             if ( result.has_value() == false )
                 return result;
         }
-        return {};
+        const TransportProtection protection = outEndpoint._bTLS == SW_TRUE ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
+        return TransportSecurity::validate( outEndpoint._host, protection, "a cache host off this machine needs tls=1 in the cache endpoint" );
     }
 } // namespace sw

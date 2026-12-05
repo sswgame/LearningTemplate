@@ -397,8 +397,8 @@ SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
     SW_EXPECT_EQUAL( takeCommands(), string( "AUTH user pw | GET g:k" ) );
 }
 
-// 결함: AUTH 거절 · 깨진 답으로 끊은 연결은 물러섬이 없어, 구독 연결이 폴링마다 다시 접속해 서버를 두드렸다.
-SW_TEST_CASE_F( RESPStoreTest, RejectedAuthBacksOffBeforeReconnecting )
+// 결함: AUTH 가 거절된 연결이 물러섬(최대 5 초)마다 끝없이 다시 접속해 같은 비밀로 거절당하고 오류 로그를 쌓았다. 거절된 연결은 다시 잇지 않는다.
+SW_TEST_CASE_F( RESPStoreTest, RejectedAuthNeverReconnects )
 {
     RESPStoreDesc config;
     config._password = "wrong";
@@ -419,12 +419,17 @@ SW_TEST_CASE_F( RESPStoreTest, RejectedAuthBacksOffBeforeReconnecting )
     {
         (void)collectMessages();
     }
-    SW_EXPECT_TRUE( _server._openedCount - openedAfterCommand <= 2 ); // 시계가 그대로면 첫 실패 뒤 한 번 말고는 다시 접속하지 않는다
+    SW_EXPECT_TRUE( _server._openedCount - openedAfterCommand <= 1 ); // 구독 연결이 처음 한 번 붙고 거절된다
 
     const int32 opened = _server._openedCount;
-    _clock.advance( sw::Duration::fromMilliseconds( 6000 ) );
-    (void)collectMessages();
-    SW_EXPECT_TRUE( _server._openedCount > opened ); // 물러섬이 지나면 다시 해 본다
+    for ( int32 round = 0; round < 4; ++round )
+    {
+        _clock.advance( sw::Duration::fromMilliseconds( 6000 ) ); // 물러섬 상한(5 초)을 넘겨도
+        (void)_store.submit( CacheRequest::makeGet( "k" ) );
+        (void)poll();
+        (void)collectMessages();
+    }
+    SW_EXPECT_EQUAL( opened, _server._openedCount );
 }
 
 // 결함: 온전한 답이 아닌 바이트(잘린 답 · TLS 핸드셰이크)도 물러섬을 풀어, 답하다 마는 서버를 물러서지 않고 두드렸다. 보내기가 져서 끊긴 연결은 물러섬이 아예 없었다.

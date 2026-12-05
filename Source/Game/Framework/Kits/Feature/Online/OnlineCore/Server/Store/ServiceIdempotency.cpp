@@ -5,6 +5,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
+#include <cstring>
+
 namespace sw
 {
     namespace
@@ -23,23 +25,35 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult ServiceIdempotency::findReply( IServiceStoreConnection& connection, string_view scope, uint64 keyHigh, uint64 keyLow, vector<uint8>& outReplyBytes )
+    ServiceStoreResult ServiceIdempotency::findReply( IServiceStoreConnection& connection, string_view scope, uint64 keyHigh, uint64 keyLow, uint64 requestHash,
+                                                      vector<uint8>& outReplyBytes )
     {
         ServiceRecord            record;
         const ServiceStoreResult result = connection.readRecord( getTable(), ServiceIdempotencyKey{ scope, keyHigh, keyLow }.view(), record );
-        if ( result == ServiceStoreResult::Ok )
-            outReplyBytes = ServiceOpaqueTable::takeBytes( record ); // 답 바이트는 그 키트의 응답 형식이다 — 여기서는 뜻을 읽지 않는다
-        return result;
+        if ( result != ServiceStoreResult::Ok )
+            return result;
+        vector<uint8> storedBytes = ServiceOpaqueTable::takeBytes( record );
+        uint64        storedHash  = 0;
+        if ( storedBytes.size() < sizeof( storedHash ) )
+            return ServiceStoreResult::Invalid; // 지문 없는 기록은 어느 요청의 것인지 모른다
+        std::memcpy( &storedHash, storedBytes.data(), sizeof( storedHash ) );
+        if ( storedHash != requestHash )
+            return ServiceStoreResult::Invalid;
+        outReplyBytes.assign( storedBytes.begin() + sizeof( storedHash ), storedBytes.end() ); // 답 바이트는 그 키트의 응답 형식이다. 여기서는 뜻을 읽지 않는다
+        return ServiceStoreResult::Ok;
     }
 
     ServiceStoreResult ServiceIdempotency::commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, string_view scope, uint64 keyHigh, uint64 keyLow,
-                                                   vector<uint8> replyBytes )
+                                                   uint64 requestHash, vector<uint8> replyBytes )
     {
-        inoutTransaction.put( getTable(), ServiceIdempotencyKey{ scope, keyHigh, keyLow }.view(), std::move( replyBytes ), ServiceRecord::kAbsentVersion );
+        vector<uint8> storedBytes( sizeof( requestHash ) );
+        std::memcpy( storedBytes.data(), &requestHash, sizeof( requestHash ) );
+        storedBytes.insert( storedBytes.end(), replyBytes.begin(), replyBytes.end() );
+        inoutTransaction.put( getTable(), ServiceIdempotencyKey{ scope, keyHigh, keyLow }.view(), std::move( storedBytes ), ServiceRecord::kAbsentVersion );
         const ServiceStoreResult committed = attempt.commit( inoutTransaction );
         if ( committed != ServiceStoreResult::Unavailable )
             return committed;
-        vector<uint8> storedBytes;
-        return findReply( attempt, scope, keyHigh, keyLow, storedBytes ) == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+        vector<uint8> foundBytes;
+        return findReply( attempt, scope, keyHigh, keyLow, requestHash, foundBytes ) == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
     }
 } // namespace sw
