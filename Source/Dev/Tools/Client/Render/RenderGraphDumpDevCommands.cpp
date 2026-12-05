@@ -33,7 +33,7 @@ namespace sw
                 { text = pFrameRenderer->getFrameRenderer().getGraph().describeCompiledOrder(); } ) );
                 if ( bRan == false )
                     return DevCommandFailure::make( "the render thread could not run the command (see the log)" );
-                return text;
+                return DevCommandReply::ok( text );
             }
         };
     } // namespace

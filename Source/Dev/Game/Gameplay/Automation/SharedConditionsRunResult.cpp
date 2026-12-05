@@ -100,7 +100,7 @@ namespace sw
 
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( "alarm" ), flags.getFlag( "visits" ), flags.getFlag( "reported" ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다(없으면 0). */

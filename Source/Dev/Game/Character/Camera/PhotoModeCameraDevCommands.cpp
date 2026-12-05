@@ -57,10 +57,10 @@ namespace sw
                 if ( pDirector == nullptr )
                     return DevCommandFailure::make( "photo mode: no game camera director in the active scene" );
                 if ( pDirector->isInPhotoMode() )
-                    return "photo mode: already on";
+                    return DevCommandReply::ok( "photo mode: already on" );
                 if ( pDirector->enterPhotoMode() == false )
                     return DevCommandFailure::make( "photo mode: not entered - no pose yet or the photo mode input map did not load (see the log)" );
-                return "photo mode: on (game paused)";
+                return DevCommandReply::ok( "photo mode: on (game paused)" );
             }
 
             static DevCommandResult runOff( const vector<string>& listArgument )
@@ -69,9 +69,9 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 CameraDirectorComponent* pDirector = findDirector( true );
                 if ( pDirector == nullptr )
-                    return "photo mode: already off";
+                    return DevCommandReply::ok( "photo mode: already off" );
                 pDirector->exitPhotoMode();
-                return "photo mode: off";
+                return DevCommandReply::ok( "photo mode: off" );
             }
 
             static DevCommandResult runShot( const vector<string>& listArgument )

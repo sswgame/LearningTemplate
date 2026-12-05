@@ -80,7 +80,7 @@ namespace sw
                 replyBuilder.appendFormat( "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", listArgument[0].c_str() );
                 if ( bEntering == false )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `minigame.switch <이름>` 의 몸통입니다 — 맨 위 미니게임을 바꾼다(돌아올 자리는 그대로). */
@@ -96,7 +96,7 @@ namespace sw
                 replyBuilder.appendFormat( "minigame.switch: %# '%#'", bSwitching ? "switching" : "refused", listArgument[0].c_str() );
                 if ( bSwitching == false )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /**
@@ -122,7 +122,7 @@ namespace sw
                     return DevCommandFailure::make( "minigame.leave: no game is running" );
                 if ( pFlow->leave( listArgument.empty() ? hashed_string{} : hashed_string( listArgument[0] ), std::move( listValue ) ) == false )
                     return DevCommandFailure::make( "minigame.leave: refused" );
-                return "minigame.leave: leaving";
+                return DevCommandReply::ok( "minigame.leave: leaving" );
             }
 
             /** @brief `minigame.quit` 의 몸통입니다 — 일시정지 메뉴의 "미니게임 나가기" 와 같은 길이다(디렉터들이 모은 값을 결과 `quit` 로 넘긴다). */
@@ -133,7 +133,7 @@ namespace sw
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( "minigame.quit: no game is running" );
                 pFlow->requestQuit();
-                return "minigame.quit: requested";
+                return DevCommandReply::ok( "minigame.quit: requested" );
             }
         };
     } // namespace

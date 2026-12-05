@@ -197,7 +197,7 @@ namespace sw
                     hud.setShown( true ); // 섹션을 켜면 HUD 도 보인다(언리얼 `stat fps` 와 같다)
                 fixed_string<constant::buffer::kMax128> reply;
                 formatstring( reply.data(), reply.capacity(), "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             static DevCommandResult runCommand( const vector<string>& listArgument )
@@ -209,16 +209,16 @@ namespace sw
                 if ( readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
                 {
                     pHUD->setShown( bShown );
-                    return bShown ? "debug HUD on" : "debug HUD off";
+                    return DevCommandReply::ok( bShown ? "debug HUD on" : "debug HUD off" );
                 }
                 const string& word = listArgument[0];
                 if ( StringUtil::equals( word, "list", TextCase::IgnoreCase ) )
-                    return makeSectionList();
+                    return DevCommandReply::ok( makeSectionList() );
                 if ( StringUtil::equals( word, "window", TextCase::IgnoreCase ) )
                 {
                     if ( pHUD->openWindow() == false )
                         return DevCommandFailure::make( "debug HUD window could not open" );
-                    return "debug HUD window";
+                    return DevCommandReply::ok( "debug HUD window" );
                 }
                 if ( StringUtil::equals( word, "corner", TextCase::IgnoreCase ) )
                 {
@@ -228,7 +228,7 @@ namespace sw
                     pHUD->setCorner( corner );
                     fixed_string<constant::buffer::kMax64> reply;
                     formatstring( reply.data(), reply.capacity(), "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
-                    return string( reply.view() );
+                    return DevCommandReply::ok( string( reply.view() ) );
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
@@ -238,7 +238,7 @@ namespace sw
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;
                     formatstring( reply.data(), reply.capacity(), "debug HUD opacity %#", DebugHUDInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
-                    return string( reply.view() );
+                    return DevCommandReply::ok( string( reply.view() ) );
                 }
                 return runSectionCommand( *pHUD, listArgument );
             }

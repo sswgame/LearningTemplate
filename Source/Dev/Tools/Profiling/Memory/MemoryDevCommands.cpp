@@ -56,7 +56,7 @@ namespace sw
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error()._reason );
-                return captureLocal( *policy ).writeText();
+                return DevCommandReply::ok( captureLocal( *policy ).writeText() );
             }
 
             /** @brief `memory.export [폴더]`: 스냅숏을 찍어 `<폴더>/<시각>/`(폴더가 없으면 `Saved/<_exportFolder>`)에 시트별 CSV 로 씁니다(워커). */
@@ -89,7 +89,7 @@ namespace sw
                 pExport->writeAsync( make_shared<const MemorySnapshot>( std::move( snapshot ) ), folder );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "memory.export -> %#", folder.str() );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /**
@@ -136,7 +136,7 @@ namespace sw
                 // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.
                 if ( bBOM == false || bHeaderMatches == false || bTagsComplete == false )
                     return DevCommandFailure::make( reply.view() );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */
@@ -148,7 +148,7 @@ namespace sw
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 MemoryBudgetMonitor::logMemoryReport( *pProfiler, "memory.report" );
-                return pProfiler->isTrackingEnabled() ? "memory: tag table logged" : "memory: tag table logged - tracking is off, the counts did not move (memory.tracking on)";
+                return DevCommandReply::ok( pProfiler->isTrackingEnabled() ? "memory: tag table logged" : "memory: tag table logged - tracking is off, the counts did not move (memory.tracking on)" );
             }
 
             /** @brief `memory.tracking [on|off]`: 메모리 태그 추적을 켜고 끕니다(인자가 없으면 지금 상태를 답한다). 켜거나 끄면 최고치를 다시 잰다 — 꺼진 동안의 할당은 세지 않았다. */
@@ -167,7 +167,7 @@ namespace sw
                     pProfiler->setTrackingEnabled( bOn );
                     pProfiler->resetPeaks();
                 }
-                return pProfiler->isTrackingEnabled() ? "memory tracking: on" : "memory tracking: off";
+                return DevCommandReply::ok( pProfiler->isTrackingEnabled() ? "memory tracking: on" : "memory tracking: off" );
             }
         };
     } // namespace

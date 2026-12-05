@@ -522,7 +522,7 @@ namespace sw::editor
                 if ( listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
                 getState()._bForceNext = true;
-                return "the next frame writes the autosave copies of the dirty documents (ignores the interval)";
+                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
             }
         };
     } // namespace

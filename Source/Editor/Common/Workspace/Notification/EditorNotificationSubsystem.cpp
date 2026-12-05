@@ -38,7 +38,7 @@ namespace sw::editor
                     message.appendFormat( " %#", listArgument[index] );
                 }
                 editor::getSubsystem<EditorNotificationSubsystem>().push( { "notify.push", message.view(), NotificationKind::Info, Duration::fromSeconds( durationSec ) } );
-                return "pushed";
+                return DevCommandReply::ok( "pushed" );
             }
 
             /** @brief 감시 값 Editor.NotificationCount — 지금 떠 있는 알림 수입니다. */

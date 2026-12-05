@@ -95,7 +95,7 @@ namespace sw::editor
                 getEditorState<ExplorerState>()._bDryRun = bDryRun;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "explorer dry run %#", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
@@ -106,7 +106,7 @@ namespace sw::editor
                 EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
                 desc._revealPath = listArgument[0];
                 editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
-                return "toast with Show in Explorer pushed";
+                return DevCommandReply::ok( "toast with Show in Explorer pushed" );
             }
 
             /** @brief `_2` 부터 세다 멈추는 상한입니다. */

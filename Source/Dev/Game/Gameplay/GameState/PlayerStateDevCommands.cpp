@@ -63,7 +63,7 @@ namespace sw
                 const int32                              addedCount = ( *bag )->getInventory().addItem( hashed_string( listArgument[0] ), count );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 기본 통화입니다. */
@@ -84,7 +84,7 @@ namespace sw
                     replyBuilder.appendFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
                 else
                     replyBuilder.appendFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

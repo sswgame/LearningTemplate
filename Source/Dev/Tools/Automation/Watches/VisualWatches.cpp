@@ -113,7 +113,7 @@ namespace sw
                 reply.appendFormat( "%#: %#", listArgument[0], text );
                 replyText = string( reply.view() );
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
-                return replyText;
+                return DevCommandReply::ok( replyText );
             }
 
             /** @brief 감시 값 `Mesh.LOD` — 대상 오브젝트의 메시마다 판정 한 줄(`MeshLODSubsystem::explainLOD`)입니다. */

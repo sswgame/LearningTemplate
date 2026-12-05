@@ -263,13 +263,13 @@ namespace sw
                 if ( listArgument[0] == "clear" )
                 {
                     ActionTrace::clear();
-                    return "action.trace cleared";
+                    return DevCommandReply::ok( "action.trace cleared" );
                 }
                 bool bEnabled = false;
                 if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
                     return DevCommandFailure::invalidArguments();
                 ActionTrace::setEnabled( bEnabled );
-                return bEnabled ? "action.trace on" : "action.trace off";
+                return DevCommandReply::ok( bEnabled ? "action.trace on" : "action.trace off" );
             }
 
             /** @brief HUD 섹션 `action` — 최근 동작 호출(늦은 것부터): 이름 · 결과 · 시작/중단. */

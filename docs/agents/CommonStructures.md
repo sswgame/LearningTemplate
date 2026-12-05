@@ -35,6 +35,6 @@
 | 밖 저장소 연결의 전송 보안 · 이 기계 판정 | `TransportSecurity`(`isLocalHost` · `validate`), 루프백은 `NetAddress::isLoopback` | Foundation/Network/TransportSecurity.h | 드라이버마다 `"localhost"` · `"127.0.0.1"` 글자 비교 |
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
-| 개발 명령 결과 | `DevCommandResult`(성공 `DevCommandReply::ok`, 실패 `DevCommandFailure::make` · `invalidArguments`) | Engine/Console/DevCommandRegistrySubsystem.h | 성공 값으로 맨 `string`, 실패 문구를 답 글로 돌려주기 |
+| 개발 명령 결과 | `DevCommandResult`(성공 `DevCommandReply::ok`, 실패 `DevCommandFailure::make` · `invalidArguments`) | Engine/Console/DevCommandRegistrySubsystem.h | 실패 문구를 `DevCommandReply::ok` 에 담기 · 명령 결과를 `expected<string, …>` 로 따로 두기 |
 | 읽기 한 번의 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 있을 수도 있는 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 · 형식마다 따로 든 없음/못 읽음 열거 |
 | 폴더 안 실제 경로(지우기 · 읽어 올리기를 가두기) | `FileUtil::isPathUnderFolder`(링크를 푼 실제 경로까지), 글 판정만이면 `PathText::isPathUnderRoot` | Core/File/FileUtil.h | `makeRelativePath` + `..` 손 검사 |

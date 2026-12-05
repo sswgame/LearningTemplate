@@ -44,10 +44,10 @@ namespace sw
                 }
                 const GameObject* const pTarget = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
                 if ( pTarget == nullptr )
-                    return "debug.target: none (each section shows the first object that has its component)";
+                    return DevCommandReply::ok( "debug.target: none (each section shows the first object that has its component)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "debug.target: %# #%#", pTarget->getName().c_str(), pTarget->getObjectID() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

@@ -25,16 +25,15 @@ namespace sw
         {
             static DevCommandResult runOpen( const vector<string>& listArgument )
             {
-                string reply;
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
                 FriendList* const  pFriends = game::findSubsystem<FriendList>();
                 UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
                 if ( pFriends == nullptr || pUI == nullptr )
-                    reply = "social.friendlist: no friend list model in the game scope";
+                    return DevCommandFailure::make( "social.friendlist: no friend list model in the game scope" );
                 else if ( ( FriendListScreen::open( *pUI, listArgument[0], *pFriends ) != kInvalidUIScreenHandle ) == false )
                     return DevCommandFailure::make( "social.friendlist: the document did not open" );
-                return "social.friendlist: opened";
+                return DevCommandReply::ok( "social.friendlist: opened" );
             }
         };
     } // namespace

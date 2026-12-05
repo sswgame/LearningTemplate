@@ -61,7 +61,7 @@ namespace sw
                 if ( RenderDocCapture::isAvailable() == false )
                     return DevCommandFailure::make( "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc" );
                 RenderDocCapture::triggerCapture();
-                return "capturing the next frame";
+                return DevCommandReply::ok( "capturing the next frame" );
             }
 
             static DevCommandResult runUI( const vector<string>& listArgument )
@@ -70,7 +70,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 if ( RenderDocCapture::launchReplayUI() == false )
                     return DevCommandFailure::make( "RenderDoc replay UI could not be started" );
-                return "RenderDoc replay UI started";
+                return DevCommandReply::ok( "RenderDoc replay UI started" );
             }
         };
     } // namespace

@@ -39,10 +39,10 @@ namespace sw
                     return DevCommandFailure::make( "online: no game instance" );
                 const expected<void> connected = pSession->connect();
                 if ( connected.has_value() )
-                    return "online: connecting";
+                    return DevCommandReply::ok( "online: connecting" );
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "online: %# (%#)", connected.error().message(), connected.error().detail() );
-                return string( reply.view() );
+                return DevCommandFailure::make( reply.view() );
             }
 
             static DevCommandResult runDisconnect( const vector<string>& listArgument )
@@ -52,7 +52,7 @@ namespace sw
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession != nullptr )
                     pSession->disconnect();
-                return "online: disconnected";
+                return DevCommandReply::ok( "online: disconnected" );
             }
 
             static DevCommandResult runStatus( const vector<string>& listArgument )
@@ -64,7 +64,7 @@ namespace sw
                     return DevCommandFailure::make( "online: no game instance" );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "online: %#, %# kit clients, local server %#", getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             static DevCommandResult runLocalStart( const vector<string>& listArgument )
@@ -80,9 +80,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "OnlineSessionSubsystem.LocalServerFailed", "The local online server did not start: %# (%#)", started.error().message(), started.error().detail() );
                     StringBuilder<constant::buffer::kMax512> reply;
                     reply.appendFormat( "online: %# (%#)", started.error().message(), started.error().detail() );
-                    return string( reply.view() );
+                    return DevCommandFailure::make( reply.view() );
                 }
-                return "online: local server up";
+                return DevCommandReply::ok( "online: local server up" );
             }
         };
     } // namespace

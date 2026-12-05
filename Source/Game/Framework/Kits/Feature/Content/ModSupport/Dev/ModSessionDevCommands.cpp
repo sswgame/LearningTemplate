@@ -58,7 +58,7 @@ namespace sw
                 const ModSetDigest&                      digest = pSession->getDigest();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "mods: %# active [%#] config %#", digest._listEntry.size(), digest.toText(), digest._configHash );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runRead( const vector<string>& listArgument )
@@ -89,7 +89,7 @@ namespace sw
                     line.resize( kReplyLineLimit );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "mod.read %#: %#", listArgument[0], line );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `mod.pack <id>` — 소스 모드를 배포 형태로 묶어 내보내기 폴더에 둔다(`ModSession::exportPackedMod`). */
@@ -107,7 +107,7 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "mod.pack %#: %#", listArgument[0], folder.str() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             [[nodiscard]] static bool readActiveCount( const GameObjectManager* pManager, float64& outValue )

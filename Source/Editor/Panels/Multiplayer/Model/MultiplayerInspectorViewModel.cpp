@@ -85,7 +85,7 @@ namespace sw::editor
                         return DevCommandFailure::make( inspector.getLastError() );
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
-                    return string( replyBuilder.view() );
+                    return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
                 string line;
                 for ( const string& argument : listArgument )
@@ -99,7 +99,7 @@ namespace sw::editor
                 const string lastLine  = inspector.getConsoleLines().empty() ? string{} : inspector.getConsoleLines().back();
                 if ( bExecuted == false )
                     return DevCommandFailure::make( lastLine.empty() ? string_view{ "netplay.inspect: the command failed" } : string_view{ lastLine } );
-                return lastLine;
+                return DevCommandReply::ok( lastLine );
             }
         };
     } // namespace

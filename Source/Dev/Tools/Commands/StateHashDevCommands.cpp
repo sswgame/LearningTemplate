@@ -41,7 +41,7 @@ namespace sw
                 listSample.push_back( StateHashSample{ 0, SceneObjectHash::compute( key, *pManager ) } );
                 reply.clear();
                 StateHashHistorySubsystem::writeReport( listSample, reply );
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             /** @brief `state.objects` — 이름 있는 오브젝트마다 해시(`<16자리 16진 해시> <이름>`)를 답합니다. 어긋난 틱 근처에서 두 프로세스의 답을 견주면 어느 오브젝트가 다른지 나옵니다(`SceneObjectHash::findDifferingObjects`). */
@@ -55,7 +55,7 @@ namespace sw
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( string( tick.error().message() ) );
                 SceneObjectHash::writeTickedObjectReport( *tick, listObject, reply );
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             /** @brief `state.objectline` — `state.objects` 와 같은 값(틱 + 오브젝트별 해시)을 한 줄(`SceneObjectHash::writeObjectReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭의 클라이언트 칸이 쓴다. */
@@ -74,7 +74,7 @@ namespace sw
                     reply.appendFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
                     return DevCommandFailure::make( reply.view() );
                 }
-                return replyText;
+                return DevCommandReply::ok( replyText );
             }
 
             /**
@@ -131,7 +131,7 @@ namespace sw
                 pHistory->collectChannel( channelName, fromTick, static_cast<uint32>( count ), listSample );
                 reply.clear();
                 StateHashHistorySubsystem::writeReport( listSample, reply );
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             /** @brief `state.hashnames` — 해시 이력의 줄 이름(씬 줄 `scene` 과 키트가 더한 줄)을 한 줄에 하나씩 답합니다. */
@@ -153,7 +153,7 @@ namespace sw
                     reply += name;
                     reply += '\n';
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             /** @brief `state.hashline <count> [name]` — 가장 최근 @p count 틱의 이력(@p name 은 키트의 줄, 생략하면 씬 줄)을 한 줄(`StateHashHistorySubsystem::writeReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭이 쓴다. */
@@ -190,7 +190,7 @@ namespace sw
                     replyBuilder.appendFormat( "the hash history does not fit one line (limit %# bytes) - use state.hashes", DebugReplyLine::kMaxBytes );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace

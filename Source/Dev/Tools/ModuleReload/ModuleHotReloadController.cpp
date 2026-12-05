@@ -50,7 +50,7 @@ namespace sw
                 formatstring( arrReply, sizeof( arrReply ), bQueued ? "reload of %# queued" : "no loaded module '%#'", listArgument[0].c_str() );
                 if ( bQueued == false )
                     return DevCommandFailure::make( arrReply );
-                return string( arrReply );
+                return DevCommandReply::ok( string( arrReply ) );
             }
 
             [[nodiscard]] static bool readReloadCount( const GameObjectManager* /*pManager*/, float64& outValue )

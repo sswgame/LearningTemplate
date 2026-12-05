@@ -63,7 +63,7 @@ namespace sw
                     }
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
-                    return string( builder.view() );
+                    return DevCommandReply::ok( string( builder.view() ) );
                 }
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "the ragdoll has no body on bone '%#'", boneName );
@@ -127,7 +127,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> reply;
                 reply.appendFormat( "moving %#", listArgument[0] );
                 replyText.assign( reply.view() );
-                return replyText;
+                return DevCommandReply::ok( replyText );
             }
         };
     } // namespace

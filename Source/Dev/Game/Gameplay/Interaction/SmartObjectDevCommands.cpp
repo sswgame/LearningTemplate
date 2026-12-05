@@ -55,7 +55,7 @@ namespace sw
                     reply.appendFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
                 else
                     reply.appendFormat( "no free slot of %# has the tag %#", listArgument[1], listArgument[2] ); // 거절도 명령의 답이다
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */
@@ -67,7 +67,7 @@ namespace sw
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
                     return DevCommandFailure::make( makeMissingReply( listArgument ) );
-                return pSmart->releaseSlot( *pClaimant ) ? "released" : "held no slot";
+                return DevCommandReply::ok( pSmart->releaseSlot( *pClaimant ) ? "released" : "held no slot" );
             }
         };
     } // namespace

@@ -25,10 +25,12 @@ namespace sw
                 AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
                     return DevCommandFailure::make( "audio.post: no audio service" );
-                const AudioPlayingID                     playingID = pAudio->getEngine().postEvent( hashed_string( listArgument[0] ) ); // 모르는 이벤트는 엔진이 알린다
+                const AudioPlayingID playingID = pAudio->getEngine().postEvent( hashed_string( listArgument[0] ) ); // 모르는 이벤트는 엔진이 알린다
+                if ( playingID.getValue() == 0 )
+                    return DevCommandFailure::make( "audio.post: the event did not play (unknown event - see the log)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "audio.post '%#': playing id %#", listArgument[0].c_str(), playingID.getValue() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

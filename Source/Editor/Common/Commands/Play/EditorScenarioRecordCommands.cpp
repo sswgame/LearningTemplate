@@ -61,7 +61,7 @@ namespace sw::editor
                 getState()._outputPath = path;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "recording input to %#", path );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             [[nodiscard]] static DevCommandResult stopRecording()
@@ -84,7 +84,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "wrote %# (%# steps, %# events skipped)", getState()._outputPath, output._writtenStepCount, output._skippedEventCount );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             static DevCommandResult runRecord( const vector<string>& listArgument )

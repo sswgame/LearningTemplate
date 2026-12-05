@@ -160,12 +160,12 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.start: %# (%#)", started.error().message(), started.error().detail() );
-                    return string( errorBuilder.view() );
+                    return DevCommandReply::ok( string( errorBuilder.view() ) );
                 }
                 (void)session.setInputFocus( 1 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
@@ -181,11 +181,11 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.addclient: %# (%#)", client.error().message(), client.error().detail() );
-                    return string( errorBuilder.view() );
+                    return DevCommandReply::ok( string( errorBuilder.view() ) );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.addclient: client world %# joined", *client );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             [[nodiscard]] static bool tryGetObjectX( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return tryGetObjectAxis( query, outValue, true ); }

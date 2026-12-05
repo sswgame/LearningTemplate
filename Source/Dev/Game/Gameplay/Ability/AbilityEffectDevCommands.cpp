@@ -46,7 +46,7 @@ namespace sw
                     replyBuilder.appendFormat( "ability.apply -> applied %#", listArgument[0] );
                 else
                     replyBuilder.appendFormat( "ability.apply -> rejected %# (see hud.print ability)", listArgument[0] );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief `ability.activate <어빌리티 id>` — 같은 대상에 부여된 어빌리티를 발동 조건대로 발동한다. 시나리오가 어빌리티 도중의 상태(리플레이 키)를 만들 때 쓴다. */
@@ -70,7 +70,7 @@ namespace sw
                     replyBuilder.appendFormat( "ability.activate -> activated %#", listArgument[0] );
                 else
                     replyBuilder.appendFormat( "ability.activate -> rejected %# (result %#)", listArgument[0], static_cast<int32>( result ) );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

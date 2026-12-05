@@ -62,7 +62,7 @@ namespace sw
                 replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
                 if ( startedCount == 0 ) // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

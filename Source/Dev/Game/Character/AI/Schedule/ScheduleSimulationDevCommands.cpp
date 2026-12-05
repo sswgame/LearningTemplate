@@ -67,7 +67,7 @@ namespace sw
                     replyBuilder.appendFormat( "no live schedule NPC matches '%#'", request );
                     reply = string( replyBuilder.view() );
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace

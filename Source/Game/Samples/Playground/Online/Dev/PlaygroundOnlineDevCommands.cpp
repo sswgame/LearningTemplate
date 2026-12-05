@@ -79,7 +79,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 pFlow->requestLogin( *pSession, loginName, password );
-                return "playground.online: login sent";
+                return DevCommandReply::ok( "playground.online: login sent" );
             }
 
             static DevCommandResult runListMail( const vector<string>& listArgument )
@@ -91,7 +91,7 @@ namespace sw
                 if ( findParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( kNoGameReply );
                 pFlow->requestMailList( *pSession );
-                return "playground.online: mail list sent";
+                return DevCommandReply::ok( "playground.online: mail list sent" );
             }
 
             static DevCommandResult runClaimAll( const vector<string>& listArgument )
@@ -103,7 +103,7 @@ namespace sw
                 if ( findParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( kNoGameReply );
                 pFlow->requestClaimAll( *pSession );
-                return "playground.online: claim sent";
+                return DevCommandReply::ok( "playground.online: claim sent" );
             }
 
             static DevCommandResult runSubmitKills( const vector<string>& listArgument )
@@ -116,7 +116,7 @@ namespace sw
                 if ( findParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( kNoGameReply );
                 pFlow->requestSubmitKills( *pSession, kills );
-                return "playground.online: score sent";
+                return DevCommandReply::ok( "playground.online: score sent" );
             }
 
             static DevCommandResult runJoinHub( const vector<string>& listArgument )
@@ -130,7 +130,7 @@ namespace sw
                     return DevCommandFailure::make( kNoGameReply );
                 if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
                     return DevCommandFailure::make( "playground.online: joining the hub is refused" );
-                return "playground.online: hub ticket sent";
+                return DevCommandReply::ok( "playground.online: hub ticket sent" );
             }
 
             static DevCommandResult runTopKills( const vector<string>& listArgument )
@@ -142,7 +142,7 @@ namespace sw
                 if ( findParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( kNoGameReply );
                 pFlow->requestTopKills( *pSession );
-                return "playground.online: top scores sent";
+                return DevCommandReply::ok( "playground.online: top scores sent" );
             }
 
             static DevCommandResult runLiveEvents( const vector<string>& listArgument )
@@ -154,7 +154,7 @@ namespace sw
                 if ( findParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( kNoGameReply );
                 PlaygroundOnlineFlow::requestLiveEvents( *pSession );
-                return "playground.online: live events sent";
+                return DevCommandReply::ok( "playground.online: live events sent" );
             }
 
             static DevCommandResult runServiceStatus( const vector<string>& listArgument )
@@ -166,7 +166,7 @@ namespace sw
                 if ( findParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( kNoGameReply );
                 PlaygroundOnlineFlow::requestServiceStatus( *pSession );
-                return "playground.online: service status sent";
+                return DevCommandReply::ok( "playground.online: service status sent" );
             }
 
             [[nodiscard]] static bool readMatchFound( const GameObjectManager* pManager, float64& outValue )

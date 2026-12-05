@@ -43,7 +43,7 @@ namespace sw::editor
                 {
                     return DevCommandFailure::make( "source control does not track changes (no git)" );
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace

@@ -242,7 +242,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "Editor.UndoCoverageResult", "%#", replyBuilder.view() );
                 if ( failed > 0 || checked == 0 )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             // ------------------------------------------------------------------------------
@@ -405,7 +405,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "Editor.UndoCoveragePropertyResult", "%#", replyBuilder.view() );
                 if ( count._failed > 0 || count._checked == 0 )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /**
@@ -432,7 +432,7 @@ namespace sw::editor
                 replyBuilder.appendFormat( "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
                 if ( listObject.size() != count )
                     return DevCommandFailure::make( replyBuilder.view() );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
         };
     } // namespace

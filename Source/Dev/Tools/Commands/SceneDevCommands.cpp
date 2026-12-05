@@ -61,7 +61,7 @@ namespace sw
                 ( *rootNode )->teleportTo( position );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "teleported %#", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief `move <object> <x> <y> <z>` — 순간이동이 아니라 이어진 움직임으로 옮깁니다. 화면 속도 · 물리의 이동 경로 기록이 남는다(시나리오가 이어진 카메라 움직임을 만든다). */
@@ -74,7 +74,7 @@ namespace sw
                 ( *rootNode )->setWorldPosition( position );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "moved %#", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief `scene.layer <name> <on|off>` — 활성 씬의 데이터 레이어를 켜고 끕니다. 인자가 없으면 켜진 레이어를 알립니다. */
@@ -91,7 +91,7 @@ namespace sw
                 if ( pCamera == nullptr )
                     return DevCommandFailure::make( "camera.cut: the active scene has no game camera" );
                 pCamera->markCut();
-                return "camera.cut: the next frame discards temporal history";
+                return DevCommandReply::ok( "camera.cut: the next frame discards temporal history" );
             }
 
             static DevCommandResult runDataLayer( const vector<string>& listArgument )
@@ -111,7 +111,7 @@ namespace sw
                     {
                         reply.appendFormat( " %#", layer );
                     }
-                    return string( reply.view() );
+                    return DevCommandReply::ok( string( reply.view() ) );
                 }
                 const bool bOn = listArgument.size() == 2 && listArgument[1] == "on";
                 if ( listArgument.size() != 2 || ( bOn == false && listArgument[1] != "off" ) )
@@ -123,7 +123,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "data layer %# %#", listArgument[0], listArgument[1] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /**
@@ -148,7 +148,7 @@ namespace sw
                         (void)subLevels.findSubLevelState( name, state ); // 방금 모은 이름이다
                         reply.appendFormat( " %#(%#)", name, getEnumName( state ) );
                     }
-                    return string( reply.view() );
+                    return DevCommandReply::ok( string( reply.view() ) );
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( listArgument[0] == "remove" && listArgument.size() == 2 )
@@ -159,7 +159,7 @@ namespace sw
                         return DevCommandFailure::make( reply.view() );
                     }
                     reply.appendFormat( "removing sub-level %#", listArgument[1] );
-                    return string( reply.view() );
+                    return DevCommandReply::ok( string( reply.view() ) );
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
@@ -175,7 +175,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "adding sub-level %#", listArgument[1] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
@@ -200,7 +200,7 @@ namespace sw
                 StringUtil::appendNumber( reply, origin._x );
                 reply += ' ';
                 StringUtil::appendNumber( reply, origin._z );
-                return reply;
+                return DevCommandReply::ok( reply );
             }
 
             static DevCommandResult runTagAdd( const vector<string>& listArgument )
@@ -216,7 +216,7 @@ namespace sw
                 }
                 pObject->addTag( TagID::request( listArgument[1] ) );
                 reply.appendFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
 
             /**
@@ -236,10 +236,10 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
-                    return string( replyBuilder.view() );
+                    return DevCommandReply::ok( string( replyBuilder.view() ) );
                 }
                 if ( pScene->getSceneSettings()._bStreaming == false )
-                    return "the active scene does not stream";
+                    return DevCommandReply::ok( "the active scene does not stream" );
                 StreamingCellPreview preview{};
                 if ( StreamingCellPreview::build( *pScene, preview ) == false )
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
@@ -250,7 +250,7 @@ namespace sw
                     return DevCommandFailure::make( textBuilder.view() );
                 }
                 textBuilder.appendFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
-                return string( textBuilder.view() );
+                return DevCommandReply::ok( string( textBuilder.view() ) );
             }
 
             static DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
@@ -263,7 +263,7 @@ namespace sw
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
                 if ( pManager->startLoadLeakCheck( listArgument[0], static_cast<uint32>( measuredRounds ) ) == false )
                     return DevCommandFailure::make( "could not start (see the log)" );
-                return "scene leak probe started - the verdict goes to the log when the rounds finish";
+                return DevCommandReply::ok( "scene leak probe started - the verdict goes to the log when the rounds finish" );
             }
 
             /** @brief `timescale [scale]` — 게임 시간 배율을 보이거나 정합니다. */
@@ -282,7 +282,7 @@ namespace sw
                 const GameTimeScaleSubsystem&            timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
-                return string( replyBuilder.view() );
+                return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
@@ -332,7 +332,7 @@ namespace sw
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->findAssetManager();
                 if ( pAssets == nullptr )
-                    return reply; // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
+                    return DevCommandReply::ok( reply ); // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
                 const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
                 lineBuilder.clear();
                 lineBuilder.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount,
@@ -345,7 +345,7 @@ namespace sw
                     lineBuilder.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
                     reply.append( lineBuilder.view() );
                 }
-                return reply;
+                return DevCommandReply::ok( reply );
             }
         };
     } // namespace

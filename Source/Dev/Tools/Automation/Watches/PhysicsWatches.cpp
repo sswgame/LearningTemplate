@@ -259,7 +259,7 @@ namespace sw
                 if ( listArgument.size() != 1 || StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
                     return DevCommandFailure::invalidArguments();
                 CharacterControllerComponent::setStepHistoryEnabled( bEnabled );
-                return bEnabled ? "movement.history on" : "movement.history off";
+                return DevCommandReply::ok( bEnabled ? "movement.history on" : "movement.history off" );
             }
         };
     } // namespace
@@ -295,7 +295,7 @@ namespace sw
                 }
                 pBody->setLinearVelocity( velocity );
                 reply.appendFormat( "pushed %#", listArgument[0] );
-                return string( reply.view() );
+                return DevCommandReply::ok( string( reply.view() ) );
             }
         };
     } // namespace

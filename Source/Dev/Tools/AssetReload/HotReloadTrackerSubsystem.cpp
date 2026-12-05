@@ -113,11 +113,11 @@ namespace sw
                 if ( option == "clear" )
                 {
                     pTracker->clear();
-                    return "reload.status: cleared";
+                    return DevCommandReply::ok( "reload.status: cleared" );
                 }
                 if ( option.empty() == false && option != "stale" )
                     return DevCommandFailure::invalidArguments();
-                return pTracker->formatReport( option == "stale" ? HotReloadReportFilter::StaleOnly : HotReloadReportFilter::All );
+                return DevCommandReply::ok( pTracker->formatReport( option == "stale" ? HotReloadReportFilter::StaleOnly : HotReloadReportFilter::All ) );
             }
         };
     } // namespace
