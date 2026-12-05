@@ -58,6 +58,27 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
 }
 
 /**
+ * @brief [EditorPanelOpenRequestTest] 한 프레임에 온 패널 열기 요청은 모두 요청한 순서대로 꺼내진다. 결함이면 한 칸이라 앞 요청이 말없이 사라졌다
+ */
+SW_TEST_CASE( EditorPanelOpenRequestTest, SameFrameRequestsAreAllKeptInOrder )
+{
+    sw::editor::EditorWorkspaceSubsystem workspace{
+        nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    workspace.requestOpenPanelByID( "material" );
+    workspace.requestFloatPanelByID( "outputlog" );
+
+    sw::vector<sw::editor::EditorPanelOpenRequest> listRequest;
+    SW_REQUIRE_TRUE( workspace.takeOpenPanelRequests( listRequest ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRequest.size() );
+    SW_EXPECT_TRUE( listRequest[0]._panelID == "material" );
+    SW_EXPECT_FALSE( listRequest[0]._bFloat );
+    SW_EXPECT_TRUE( listRequest[1]._panelID == "outputlog" );
+    SW_EXPECT_TRUE( listRequest[1]._bFloat );
+    SW_EXPECT_FALSE( workspace.takeOpenPanelRequests( listRequest ) );
+}
+
+/**
  * @brief [EditorWorkspaceResetTest] 새로 띄운 에디터로 되돌리면 앞 단계의 기즈모 · 잠금 · 북마크 · 열기 요청 · 씬 파일 요청이 남지 않고, 편집 번호는 낮아지지 않는다
  */
 SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
@@ -88,8 +109,8 @@ SW_TEST_CASE( EditorWorkspaceResetTest, ForgetsViewStateAndRequests )
     SW_EXPECT_TRUE( workspace.getFocusedAssetPath().empty() );
     SW_EXPECT_TRUE( workspace.getPendingSceneAction() == sw::editor::EditorPendingSceneAction::None );
     SW_EXPECT_EQUAL( editSerial, workspace.getSceneEditSerial() );
-    sw::editor::EditorPanelOpenRequest openRequest;
-    SW_EXPECT_FALSE( workspace.consumeOpenPanel( openRequest ) );
+    sw::vector<sw::editor::EditorPanelOpenRequest> listOpenRequest;
+    SW_EXPECT_FALSE( workspace.takeOpenPanelRequests( listOpenRequest ) );
     sw::vector<sw::editor::EditorSceneFileRequest> listRequest;
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
 }

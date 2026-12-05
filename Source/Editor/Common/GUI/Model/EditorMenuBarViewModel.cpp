@@ -38,9 +38,9 @@ namespace sw::editor
         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( kind );
     }
 
-    bool EditorMenuBarViewModel::consumeOpenPanel( EditorPanelOpenRequest& outRequest )
+    bool EditorMenuBarViewModel::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().consumeOpenPanel( outRequest );
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().takeOpenPanelRequests( outListRequest );
     }
 
     void EditorMenuBarViewModel::requestFloatPanelByID( string_view panelID )

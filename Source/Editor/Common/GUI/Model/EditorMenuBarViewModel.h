@@ -38,8 +38,8 @@ namespace sw::editor
 
         /** @brief 종류 @p kind 의 문서를 여는 도구 패널을 다음 프레임에 엽니다. */
         static void requestOpenDocumentPanel( const EditorAssetType& kind );
-        /** @brief 쌓인 패널 열기 요청 하나를 꺼냅니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool consumeOpenPanel( EditorPanelOpenRequest& outRequest );
+        /** @brief 쌓인 패널 열기 요청을 요청한 순서대로 꺼냅니다. 없으면 false 입니다. */
+        [[nodiscard]] static bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest );
         /** @brief 패널 @p panelID 를 띄우는 요청을 다음 프레임으로 넘깁니다(도킹을 푸는 일이 다음 NewFrame 에 끝난다). */
         static void requestFloatPanelByID( string_view panelID );
 

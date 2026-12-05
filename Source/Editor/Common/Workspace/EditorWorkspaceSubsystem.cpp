@@ -66,12 +66,12 @@ namespace sw::editor
         , _selectedComponentKey{}
         , _focusedAssetPath{}
         , _assetsMoved{}
-        , _pendingOpenPanel{}
+        , _listOpenPanelRequest{}
         , _listSceneFileRequest{}
         , _pendingSceneActionPath{}
         , _copiedComponentXML{}
         , _copiedComponentTypeName{}
-        , _pendingSceneMutex{}
+        , _requestMutex{}
         , _sceneDocument{ undoLimit }
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
@@ -124,14 +124,14 @@ namespace sw::editor
         markSceneSaved();
         _scrollToComponentID = 0;
         _focusedAssetPath.clear();
-        _pendingOpenPanel = EditorPanelOpenRequest{};
         _copiedComponentXML.clear();
         _copiedComponentTypeName.clear();
         _arrCameraBookmark = array<CameraBookmark, 9>{};
         _uniqueLockedObjectID.clear();
         _gizmoOperation   = GizmoOperation::Translate;
         _bGizmoLocalSpace = SW_TRUE;
-        ScopedLock<mutex> lock{ _pendingSceneMutex };
+        ScopedLock<mutex> lock{ _requestMutex };
+        _listOpenPanelRequest.clear();
         _listSceneFileRequest.clear();
     }
 
@@ -253,50 +253,54 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::requestOpenPanelByID( string_view panelID )
     {
-        _pendingOpenPanel = EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{} };
+        ScopedLock<mutex> lock{ _requestMutex };
+        _listOpenPanelRequest.push_back( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{} } );
     }
 
     void EditorWorkspaceSubsystem::requestFloatPanelByID( string_view panelID )
     {
-        _pendingOpenPanel = EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{}, true };
+        ScopedLock<mutex> lock{ _requestMutex };
+        _listOpenPanelRequest.push_back( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{}, true } );
     }
 
     void EditorWorkspaceSubsystem::requestOpenDocumentPanel( const EditorAssetType& kind )
     {
-        _pendingOpenPanel = EditorPanelOpenRequest{ string{}, kind };
+        ScopedLock<mutex> lock{ _requestMutex };
+        _listOpenPanelRequest.push_back( EditorPanelOpenRequest{ string{}, kind } );
     }
 
-    bool EditorWorkspaceSubsystem::consumeOpenPanel( EditorPanelOpenRequest& outRequest )
+    bool EditorWorkspaceSubsystem::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
     {
-        if ( _pendingOpenPanel._panelID.empty() && _pendingOpenPanel._documentKind.isUnknown() )
+        outListRequest.clear();
+        ScopedLock<mutex> lock{ _requestMutex };
+        if ( _listOpenPanelRequest.empty() )
             return false;
-        outRequest        = std::move( _pendingOpenPanel );
-        _pendingOpenPanel = EditorPanelOpenRequest{};
+        outListRequest.swap( _listOpenPanelRequest );
         return true;
     }
 
     void EditorWorkspaceSubsystem::requestLoadScene( string_view path )
     {
-        ScopedLock<mutex> lock{ _pendingSceneMutex };
+        ScopedLock<mutex> lock{ _requestMutex };
         _listSceneFileRequest.push_back( EditorSceneFileRequest{ EditorSceneFileRequestKind::Open, string{ path } } );
     }
 
     void EditorWorkspaceSubsystem::requestSaveSceneAs( string_view absPath )
     {
-        ScopedLock<mutex> lock{ _pendingSceneMutex };
+        ScopedLock<mutex> lock{ _requestMutex };
         _listSceneFileRequest.push_back( EditorSceneFileRequest{ EditorSceneFileRequestKind::SaveAs, string{ absPath } } );
     }
 
     void EditorWorkspaceSubsystem::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        ScopedLock<mutex> lock{ _pendingSceneMutex };
+        ScopedLock<mutex> lock{ _requestMutex };
         _listSceneFileRequest.push_back( EditorSceneFileRequest{ EditorSceneFileRequestKind::UnsavedChoice, string{}, choice } );
     }
 
     bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest )
     {
         outListRequest.clear();
-        ScopedLock<mutex> lock{ _pendingSceneMutex };
+        ScopedLock<mutex> lock{ _requestMutex };
         if ( _listSceneFileRequest.empty() )
             return false;
         outListRequest.swap( _listSceneFileRequest );

@@ -179,7 +179,25 @@ namespace sw::editor
                 return bInserted;
             }
 
-            /** @brief 컨테이너 편집입니다. 컨테이너가 풀리면 true 다(맵 항목 더하기만 실제로 넣었을 때). */
+            /** @brief 맵 @p mapWrapper 에서 키 글이 @p keyText 인 항목의 순회 순번입니다. 없으면 false 입니다. */
+            static bool tryFindMapOrdinal( const PropertyInfo& prop, const IMapContainerWrapper& mapWrapper, const void* pContainer, string_view keyText, size_t& outOrdinal )
+            {
+                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+                size_t                  ordinal = 0;
+                bool                    bFound  = false;
+                mapWrapper.forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [&]( const void* pKey, const void* )
+                {
+                    if ( bFound == false && ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context ) == keyText )
+                    {
+                        outOrdinal = ordinal;
+                        bFound     = true;
+                    }
+                    ++ordinal;
+                } ) );
+                return bFound;
+            }
+
+            /** @brief 컨테이너 편집입니다. 비우기 · 기본 원소 더하기는 컨테이너가 풀리면 true, 지우기 · 고치기 · 더하기는 실제로 했을 때만 true 다. */
             static bool editContainer( const Slot& slot, const PropertyEditRequest& request )
             {
                 const PropertyInfo& prop = *slot._pProp;
@@ -208,9 +226,10 @@ namespace sw::editor
                     }
                     case PropertyEditKind::RemoveMapEntry:
                     {
-                        if ( const IMapContainerWrapper* pMap = prop._containerWrapper->asMap() )
-                            (void)pMap->eraseAt( pContainer, request._ordinal );
-                        return true;
+                        // 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없어 키 글로 찾는다.
+                        const IMapContainerWrapper* pMap    = prop._containerWrapper->asMap();
+                        size_t                      ordinal = 0;
+                        return pMap != nullptr && tryFindMapOrdinal( prop, *pMap, pContainer, request._text, ordinal ) && pMap->eraseAt( pContainer, ordinal );
                     }
                     case PropertyEditKind::AddMapEntry:
                     {
@@ -218,21 +237,15 @@ namespace sw::editor
                     }
                     case PropertyEditKind::ReplaceKeyedElement:
                     {
-                        if ( pSeq != nullptr )
-                            (void)pSeq->replaceElement( pContainer, request._ordinal, SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
-                        return true;
+                        return pSeq != nullptr && pSeq->replaceElement( pContainer, request._ordinal, SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                     }
                     case PropertyEditKind::RemoveKeyedElement:
                     {
-                        if ( pSeq != nullptr )
-                            (void)pSeq->eraseAt( pContainer, request._ordinal );
-                        return true;
+                        return pSeq != nullptr && pSeq->eraseAt( pContainer, request._ordinal );
                     }
                     case PropertyEditKind::AddKeyedElement:
                     {
-                        if ( pSeq != nullptr )
-                            (void)pSeq->appendElement( pContainer, pSeq->getSize( pContainer ), SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
-                        return true;
+                        return pSeq != nullptr && pSeq->appendElement( pContainer, pSeq->getSize( pContainer ), SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                     }
                     case PropertyEditKind::SetValue:
                     case PropertyEditKind::SetNumber:
@@ -247,22 +260,27 @@ namespace sw::editor
         };
     } // namespace
 
-    bool PropertyEditRequest::applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry ) const
+    PropertyEditResult PropertyEditRequest::applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry ) const
     {
         using Internal = PropertyEditRequestInternal;
         Internal::Slot slot;
         if ( root.get() == nullptr || Internal::resolve( root, type, registry, _path, slot ) == false )
-            return false;
+            return PropertyEditResult::Unresolved;
+        bool bApplied = false;
         switch ( _kind )
         {
             case PropertyEditKind::SetValue:
-                return Internal::setValue( slot, _value );
+                bApplied = Internal::setValue( slot, _value );
+                break;
             case PropertyEditKind::SetNumber:
-                return Internal::setNumber( slot, _number );
+                bApplied = Internal::setNumber( slot, _number );
+                break;
             case PropertyEditKind::SetText:
-                return Internal::setText( slot, _text );
+                bApplied = Internal::setText( slot, _text );
+                break;
             case PropertyEditKind::SetEnum:
-                return Internal::setEnum( slot, registry, _integer );
+                bApplied = Internal::setEnum( slot, registry, _integer );
+                break;
             case PropertyEditKind::AddElement:
             case PropertyEditKind::ClearElements:
             case PropertyEditKind::RemoveMapEntry:
@@ -270,8 +288,28 @@ namespace sw::editor
             case PropertyEditKind::ReplaceKeyedElement:
             case PropertyEditKind::RemoveKeyedElement:
             case PropertyEditKind::AddKeyedElement:
-                return Internal::editContainer( slot, *this );
+                bApplied = Internal::editContainer( slot, *this );
+                break;
         }
-        return false;
+        return bApplied ? PropertyEditResult::Applied : PropertyEditResult::Rejected;
+    }
+
+    bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText )
+    {
+        const IMapContainerWrapper* pMap = prop._containerWrapper != nullptr ? prop._containerWrapper->asMap() : nullptr;
+        if ( pMap == nullptr || pContainer == nullptr )
+            return false;
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+        size_t                  current = 0;
+        bool                    bFound  = false;
+        pMap->forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [&]( const void* pKey, const void* )
+        {
+            if ( current++ == ordinal )
+            {
+                outKeyText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
+                bFound     = true;
+            }
+        } ) );
+        return bFound;
     }
 } // namespace sw::editor

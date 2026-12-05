@@ -106,7 +106,8 @@ namespace sw::editor
 
             /**
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
-             * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(예전 `copyPropertyToOthers` 와 같은 단위 — 되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 건너뛴다.
+             * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
+             *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
              */
             static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, const vector<PropertyEditTarget>& listOther,
                                         const PropertyEditRequest& request )
@@ -114,11 +115,17 @@ namespace sw::editor
                 SceneTarget target;
                 if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
                     return;
-                GameObject* const     pObject    = target._pObject;
-                Component* const      pComponent = target._pComponent;
-                const TypeInfo* const pType      = target._pType;
-                void* const           pInstance  = target._pInstance;
-                if ( request.applyTo( MutableObjectAddress{ pInstance }, *pType, PropertyGridViewModel::getTypeRegistry() ) == false )
+                GameObject* const        pObject    = target._pObject;
+                Component* const         pComponent = target._pComponent;
+                const TypeInfo* const    pType      = target._pType;
+                void* const              pInstance  = target._pInstance;
+                const PropertyEditResult result     = request.applyTo( MutableObjectAddress{ pInstance }, *pType, PropertyGridViewModel::getTypeRegistry() );
+                if ( result == PropertyEditResult::Unresolved )
+                {
+                    SW_LOG_ERROR_ID( "PropertyGridViewModel.EditPathUnresolved", "Inspector: edit path '%#' (%# nodes) does not resolve on object %# of type %#", request._path._root.c_str(),
+                                     request._path._listNode.size(), objectID, pType->_fullyQualifiedName.c_str() );
+                }
+                if ( result != PropertyEditResult::Applied )
                     return;
                 // 이 알림을 빠뜨리면 값에 반응하는 상태(트랜스폼 캐시 · 렌더 상태)가 어긋난다. 검증은 로그 없이 맵 검사 결과만 바꾼다(끄는 동안 프레임마다 온다).
                 if ( pComponent != nullptr )
@@ -133,13 +140,16 @@ namespace sw::editor
                     return;
                 const string text = PropertySerializer::formatPropertyText( *pRootProp, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
                 const string path{ request._path._root.c_str() };
-                const Scene* pScene = editor::findSceneByKey( sceneKey );
+                const Scene* pScene      = editor::findSceneByKey( sceneKey );
+                size_t       failedCount = 0;
                 for ( const PropertyEditTarget& other : listOther )
                 {
                     GameObject* pOther = editor::findObjectInScene( pScene, other._objectID );
-                    if ( pOther != nullptr )
-                        (void)other.applyTo( *pOther, path, text ); // 알림 · 검증은 `applyTo` 가 한다
+                    if ( pOther != nullptr && other.applyTo( *pOther, path, text ) == false ) // 알림 · 검증은 `applyTo` 가 한다
+                        ++failedCount;
                 }
+                if ( failedCount != 0 )
+                    SW_LOG_WARNING_ID( "PropertyGridViewModel.OtherTargetsNotApplied", "Inspector: '%#' was not applied to %# of %# other selected objects", path.c_str(), failedCount, listOther.size() );
             }
 
             /** @brief 씬 대상 편집 하나를 게임 단계에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`) — 람다는 범위 · id · 요청 값만 붙잡는다. */
@@ -1195,7 +1205,11 @@ namespace sw::editor
 
     void PropertyGridViewModel::removeMapEntry( uint32 rowID, size_t ordinal )
     {
-        submitContainerEdit( rowID, PropertyEditKind::RemoveMapEntry, static_cast<uint32>( ordinal ), {}, "Remove Map Entry" );
+        const RowBinding* pBinding = findValueBinding( rowID );
+        string            keyText;
+        if ( pBinding == nullptr || PropertyEditRequest::tryFindMapKeyText( *pBinding->_pProp, pBinding->_pProp->getRawPointer( pBinding->_instance.get() ), ordinal, keyText ) == false )
+            return;
+        submitContainerEdit( rowID, PropertyEditKind::RemoveMapEntry, 0, keyText, "Remove Map Entry" );
     }
 
     void PropertyGridViewModel::addMapEntry( uint32 rowID, string_view keyText )
@@ -1277,7 +1291,7 @@ namespace sw::editor
             // 씬 밖 대상(환경설정 · 문서) — 주인 패널이 인스턴스 수명을 든다. 지금 적용하고 그 패널에 알린다.
             // 주인이 쓰기를 감싸면(`_applyEdit`) 그 안에서 쓴다. 쓰고 알리면 주인이 전 값을 잡지 못한다.
             const auto apply = [this, &request]()
-            { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ); };
+            { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ) == PropertyEditResult::Applied; };
             const RowBinding* pRoot    = _applyEdit.isBound() ? findValueBinding( pBinding->_rootRowID ) : nullptr;
             const bool        bApplied = pRoot != nullptr ? _applyEdit( *pRoot->_pProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();
             if ( bApplied )

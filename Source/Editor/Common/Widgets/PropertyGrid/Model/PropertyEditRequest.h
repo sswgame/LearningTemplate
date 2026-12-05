@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    struct PropertyInfo;
     struct TypeInfo;
 
     class TypeRegistry;
@@ -59,11 +60,19 @@ namespace sw::editor
         SetEnum,             ///< 열거형 값 `_integer`
         AddElement,          ///< 시퀀스 끝에 기본값 원소
         ClearElements,       ///< 시퀀스 비우기
-        RemoveMapEntry,      ///< 맵의 `_ordinal` 번째 항목 지우기
+        RemoveMapEntry,      ///< 키 글이 `_text` 인 맵 항목 지우기(`tryFindMapKeyText` 로 짓는다)
         AddMapEntry,         ///< 키 글 `_text` 로 기본값 항목 더하기(같은 키가 있으면 아무것도 하지 않는다)
         ReplaceKeyedElement, ///< 원소가 곧 키인 시퀀스의 `_ordinal` 번째 원소를 글 `_text` 로
         RemoveKeyedElement,  ///< 원소가 곧 키인 시퀀스의 `_ordinal` 번째 원소 지우기
         AddKeyedElement,     ///< 원소가 곧 키인 시퀀스에 글 `_text` 의 원소 더하기
+    };
+
+    /** @brief 편집 적용 결과입니다. 부르는 쪽이 경로 결함(`Unresolved`)과 값이 받아들여지지 않은 경우(`Rejected`)를 달리 다룬다. */
+    enum class PropertyEditResult : uint8
+    {
+        Applied,    ///< 썼다
+        Rejected,   ///< 경로는 풀렸지만 쓰지 않았다(읽지 못한 글 · 이미 있는 키 · 없는 키 · 범위 밖 순번)
+        Unresolved, ///< 경로가 풀리지 않았다(없는 프로퍼티 · 그 사이 사라진 원소)
     };
 
     /**
@@ -81,9 +90,15 @@ namespace sw::editor
         PropertyEditKind _kind{ PropertyEditKind::SetValue };
 
         /**
-         * @brief 인스턴스 @p root(타입 @p type)에서 경로를 풀어 편집을 적용합니다. 경로가 풀리지 않거나(그 사이 원소가 사라졌다) 값을 쓰지 못하면 false 입니다.
-         * @details 컨테이너 편집은 컨테이너가 풀리면 true 다(빈 시퀀스 비우기처럼 바뀐 것이 없어도 — 예전 쓰기 길과 같다).
+         * @brief 인스턴스 @p root(타입 @p type)에서 경로를 풀어 편집을 적용합니다.
+         * @details 비우기 · 기본 원소 더하기는 컨테이너가 풀리면 `Applied` 다(빈 시퀀스 비우기처럼 바뀐 것이 없어도). 지우기 · 고치기 · 더하기는 실제로 했을 때만 `Applied` 다.
          */
-        [[nodiscard]] bool applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry ) const;
+        [[nodiscard]] PropertyEditResult applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry ) const;
+
+        /**
+         * @brief 맵 프로퍼티 @p prop 의 컨테이너 @p pContainer 에서 순회 순번 @p ordinal 항목의 키 글입니다(`RemoveMapEntry` 의 `_text`). 없으면 false 입니다.
+         * @details UI 프레임이 그린 순번은 그 프레임에서만 뜻이 있어, 요청에 담기 전에 키 글로 바꾼다.
+         */
+        [[nodiscard]] static bool tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText );
     };
 } // namespace sw::editor
