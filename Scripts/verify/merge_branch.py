@@ -2,7 +2,7 @@
 Scripts/verify/merge_branch.py
 
 통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → 그 갈래가 바꾼 테스트 묶음과 에디터 자체 테스트만 돈다.
-묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 테스트가 산다" 까지만 본다(Integration.md 병합 절).
+묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 테스트가 산다" 까지만 보고, 통과한 갈래의 워크트리와 브랜치를 지운다(Integration.md 병합 절).
 
   py -3 -m Scripts merge-branch w-a w-b          # 차례로 합치고 멈춘 곳에서 끝난다
   py -3 -m Scripts merge-branch @last            # 이미 커밋한 병합(충돌을 손으로 푼 것)을 빌드 · 테스트만
@@ -28,6 +28,23 @@ def read_result_line(stdout: str) -> str:
 
 def report_failures(stdout: str) -> None:
     print("\n".join(line for line in stdout.splitlines() if "FAILED" in line or "error:" in line)[:2000])
+
+
+def remove_merged_worktree(root, branch: str) -> None:
+    """합친 갈래의 워크트리와 브랜치를 지운다. 브랜치는 `-d`(main 에 들어간 것만 지워지는 안전한 삭제)라 합치지 않은 커밋은 잃지 않는다.
+    지우지 않으면 갈래마다 저장소 사본(수 GB)이 남아 디스크가 찬다(2026-12-05 워크트리 78 개)."""
+    path = None
+    for block in run_git_or_raise(["worktree", "list", "--porcelain"], cwd=root).split("\n\n"):
+        fields = dict(line.split(" ", 1) for line in block.splitlines() if " " in line)
+        if fields.get("branch") == f"refs/heads/{branch}":
+            path = fields.get("worktree")
+    if path is not None:
+        removed = run_git(["worktree", "remove", path], cwd=root)   # 커밋 안 한 변경이 있으면 지지 않고 알린다
+        if not removed.succeeded:
+            print(f"[{branch}] 워크트리를 지우지 못했다(커밋 안 한 변경?) — {path}: {removed.stderr.strip()}")
+            return
+    deleted = run_git(["branch", "-d", branch], cwd=root)
+    print(f"[{branch}] 워크트리 · 브랜치 정리" + ("" if deleted.succeeded else f" — 브랜치는 남김: {deleted.stderr.strip()}"))
 
 
 class MergeBranchCommand(Command):
@@ -85,4 +102,6 @@ class MergeBranchCommand(Command):
             print(f"[{ref}] 진 테스트 묶음 {failed}")
             if failed:
                 return ExitCode.FAILURE
+            if not ref.startswith("@"):
+                remove_merged_worktree(root, ref)
         return ExitCode.PASSED
