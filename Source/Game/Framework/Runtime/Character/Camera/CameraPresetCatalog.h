@@ -571,8 +571,8 @@ namespace sw
      *         </Context>
      *     </CameraPresetCatalog>
      * @endcode
-     * @details 모르는 속성, 원소, 열거자 이름과 범위 밖 값은 오류이고 그 프리셋 · 블렌드 · 상황 줄을 넣지 않는다.
-     *          상황의 `<Map>` 이 카탈로그에 없는 프리셋을 부르면 오류이고 그 줄을 넣지 않는다(켜는 순간 조용히 아무 일도 없게 두지 않는다).
+     * @details 모르는 속성, 원소, 열거자 이름과 범위 밖 값은 오류이고 카탈로그 전체가 실패한다.
+     *          상황의 `<Map>` 이 카탈로그에 없는 프리셋을 불러도 오류다(켜는 순간 조용히 아무 일도 없게 두지 않는다).
      */
     class SW_GAME_API CameraPresetCatalog : public GameCatalog<CameraPresetDef, XMLCatalog<CameraPresetCatalog>>
     {
@@ -614,8 +614,8 @@ namespace sw
         [[nodiscard]] bool           loadPreset( const XMLNode& node, const XMLSourceText& source, ValidationContext& context );
         [[nodiscard]] bool           loadBlendRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadContext( const XMLNode& node, ValidationContext& context );
-        /** @brief 상황 줄이 부르는 프리셋이 카탈로그에 있는지 봅니다. 없는 줄은 오류를 남기고 뺍니다(프리셋은 상황보다 뒤에 적어도 된다 — 다 읽은 뒤에 본다). */
-        void validateContextList( string_view sourceName );
+        /** @brief 상황 줄이 부르는 프리셋이 카탈로그에 있는지 봅니다(프리셋은 상황보다 뒤에 적어도 되어 다 읽은 뒤에 본다). 없는 줄마다 @p issues 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool validateContextList( ValidationContext& issues ) const;
 
     private:
         vector<CameraBlendRule>  _listBlendRule;

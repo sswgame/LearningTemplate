@@ -1062,6 +1062,24 @@ SW_TEST_CASE( ScavengerCatalogTest, ReportsBrokenElements )
     SW_EXPECT_TRUE( catalog.getScraps().empty() );
 }
 
+/**
+ * @brief [ScavengerCatalogTest] 나머지가 맞아도 같은 날의 매입률 하나로 파일째 거절한다. 결함: 뒤의 점만 버리고 로드가 성공했다
+ */
+SW_TEST_CASE( ScavengerCatalogTest, DuplicateBuyRateFailsTheLoad )
+{
+    SW_EXPECT_LOG( "ScavengerCatalog.BuyRateDaysLeft" );
+    constexpr const utf8* kDuplicateXML = R"(<ScavengerCatalog>
+  <BuyRate daysLeft="1" rate="0.25"/>
+  <BuyRate daysLeft="1" rate="0.75"/>
+  <Scrap id="bolt" min="10" max="10"/>
+  <Moon id="rust" name="Rust" scrap="3" scrapMax="3"/>
+</ScavengerCatalog>)";
+    sw::ScavengerCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kDuplicateXML, "ScavengerTest" ) );
+    SW_EXPECT_TRUE( catalog.getScraps().empty() );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( kScavengerKeepXML, "ScavengerTest" ) );
+}
+
 namespace
 {
     /** @brief 원정과 빌려 준 지갑 · 시계 · 날씨 · 플래그 · 창고를 한 판으로 묶습니다. 지갑 · 시계는 원정 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */

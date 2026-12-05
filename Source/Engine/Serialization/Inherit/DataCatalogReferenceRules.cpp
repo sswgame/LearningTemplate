@@ -623,12 +623,6 @@ namespace sw
         return bValid;
     }
 
-    bool DataCatalogReferenceRules::validateWithTable( const XMLNode& root, ValidationContext& issues )
-    {
-        DataCatalogReferenceRules rules;
-        return rules.loadFromAsset() && rules.validateDocument( root, issues );
-    }
-
     // ------------------------------------------------------------------------------
     // DataCatalogKeyCheck
     // ------------------------------------------------------------------------------

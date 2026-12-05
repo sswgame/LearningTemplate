@@ -417,17 +417,22 @@ SW_TEST_CASE( ItemCatalogTest, RefusesStackingItemWithDurability )
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "single" } ) != nullptr );
 }
 
-/** @brief [LootCatalogTest] 통화 줄은 지갑에, 아이템 줄은 목록에 간다. 지갑 없이 굴리면 통화를 주지 않고 알린다. 대상이 없거나 둘인 줄은 넣지 않는다 */
+/** @brief [LootCatalogTest] 통화 줄은 지갑에, 아이템 줄은 목록에 간다. 지갑 없이 굴리면 통화를 주지 않고 알린다. 대상이 없거나 둘인 줄이 하나라도 있으면 파일째 거절한다 */
 SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
 {
     SW_EXPECT_LOG( "LootTable.EntryNeedsOneTarget" );
     SW_EXPECT_LOG( "LootTable.CurrencyWithoutWallet" );
     sw::LootCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest" rolls="0">
+  <Always currency="Coins" min="5"/>
+  <Always item="gem" currency="Coins"/>
+  <Always/>
+</Table></LootCatalog>)",
+                                                    "LootCatalogTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest" rolls="0">
   <Always currency="Coins" min="5"/>
   <Always item="gem"/>
-  <Always item="gem" currency="Coins"/>
-  <Always/>
 </Table></LootCatalog>)",
                                                    "LootCatalogTest" ) );
     sw::GameRandom    random( 7 );
@@ -443,17 +448,20 @@ SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
 }
 
 /**
- * @brief [LootCatalogTest] 적지 않은 `max` 는 빈 값(`optional`)이라 검사하지 않고, `min` 보다 작게 적은 `max` 는 그 줄을 뺀다
- * @details 결함: 적었는지를 속성 글에서 따로 찾던 곳은 칸을 개명해도 따라오지 않아 검사가 조용히 꺼졌다.
+ * @brief [LootCatalogTest] 적지 않은 `max` 는 빈 값(`optional`)이라 검사하지 않고, `min` 보다 작게 적은 `max` 는 파일째 거절한다
+ * @details 결함: 적었는지를 속성 글에서 따로 찾던 곳은 칸을 개명해도 따라오지 않아 검사가 조용히 꺼졌다. 틀린 줄만 빼고 로드가 성공했다.
  */
 SW_TEST_CASE( LootCatalogTest, UnwrittenMaxIsEmpty )
 {
     SW_EXPECT_LOG( "LootTable.MaxLessMin" );
     sw::LootCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/><Entry item="coin" min="5" max="1"/></Table></LootCatalog>)", "LootCatalogTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/><Entry item="coin" min="5" max="1"/></Table></LootCatalog>)", "LootCatalogTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/></Table></LootCatalog>)", "LootCatalogTest" ) );
     const sw::LootTableDef* pTable = catalog.find( sw::hashed_string{ "chest" } );
     SW_REQUIRE_TRUE( pTable != nullptr );
-    SW_EXPECT_EQUAL( size_t{ 1 }, pTable->_listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pTable->_listEntry.size() );
+    SW_EXPECT_EQUAL( pTable->_listEntry[0]._minCount, pTable->_listEntry[0]._maxCount );
 }
 
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */

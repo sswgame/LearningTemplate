@@ -214,6 +214,29 @@ SW_TEST_CASE( ScheduleSimulationTest, BrokenLinksFailTheLoad )
 }
 
 /**
+ * @brief [ScheduleSimulationTest] 나머지가 맞아도 틀린 장소 · 순서가 뒤집힌 약속 하나로 파일째 거절한다. 결함: 원소 읽기가 결과를 버려 그 원소만 빼고 로드가 성공했다
+ */
+SW_TEST_CASE( ScheduleSimulationTest, OneBrokenElementFailsTheLoad )
+{
+    {
+        SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+        SW_EXPECT_LOG( "ScheduleCatalog.PlaceInvalidFieldsSkipped" );
+        sw::ScheduleCatalog catalog;
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Place id="lost"/><NPC id="a" home="home" speed="10"/></Schedules>)", "BrokenPlace" ) );
+        SW_EXPECT_TRUE( catalog.getNPCs().empty() );
+    }
+    {
+        SW_EXPECT_LOG( "Schedule.AppointmentTimeOrder" );
+        sw::ScheduleCatalog catalog;
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Appointment id="late" place="home" start="10:00" end="9:00"/><NPC id="a" home="home" speed="10"/></Schedules>)",
+                                                       "BrokenAppointment" ) );
+        SW_EXPECT_TRUE( catalog.getAppointments().empty() );
+    }
+    sw::ScheduleCatalog clean;
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10"/></Schedules>)", "Clean" ) );
+}
+
+/**
  * @brief [ScheduleSimulationTest] 오브젝트가 어느 일정 NPC 인지는 `NPCScheduleComponent` 의 id 로 찾는다 — 이름이 NPC id 와 같아도 칸이 없으면 NPC 가 아니다
  * @details 예전에는 디버그 HUD 가 오브젝트 이름(`Villager.<id>` 의 끝)으로, 상호작용 끼어들기가 이름 그대로 맞췄다. 변이: `findNPCIndex` 가 이름을 보면 둘째 단언이 진다.
  */

@@ -921,9 +921,9 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
 }
 
 /**
- * @brief [FightingTest] 틀린 기술은 그 기술만 버리고 오류를 남긴다
+ * @brief [FightingTest] 틀린 기술이 하나라도 있으면 기술마다 오류를 남기고 카탈로그 전체가 실패한다. 틀린 기술을 뺀 같은 글은 읽힌다
  */
-SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
+SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
 {
     SW_EXPECT_LOG( "FighterCatalog.MoveNoFrameData" );
     SW_EXPECT_LOG( "FighterCatalog.MoveUnknownPostureStanding" );
@@ -934,7 +934,7 @@ SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
     MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog>
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog>
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f">
     <Move id="good" frames="jab" command="1"/>
     <Move id="noframes" command="1"/>
@@ -942,6 +942,14 @@ SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
     <Move id="badcommand" frames="jab" command="zz"/>
     <Move id="badpriority" frames="jab" command="1" priority="-1"/>
     <Move id="badbreak" frames="jab" command="1" breakButtons="1,2"/>
+  </Fighter>
+</FighterCatalog>)",
+                                                   moves, "FightingTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<FighterCatalog>
+  <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="good" frames="jab" command="1"/>
   </Fighter>
 </FighterCatalog>)",
                                                    moves, "FightingTest" ) );

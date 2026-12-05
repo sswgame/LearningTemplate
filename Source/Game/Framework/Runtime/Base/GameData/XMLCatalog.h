@@ -13,6 +13,7 @@ namespace sw
 {
     class AssetID;
     class ValidationContext;
+    class XMLDocument;
     class XMLNode;
     class XMLCatalogRoot;
     class XMLElementReadResult;
@@ -23,7 +24,8 @@ namespace sw
     /**
      * @struct XMLCatalogLoader
      * @brief `XMLCatalog` 가 부르는 문서 열기와 루트 찾기의 몸통입니다. 템플릿 밖에 두어서 카탈로그 헤더가 XML 헤더를 끌어오지 않게 합니다.
-     * @details 문서 열기 · 루트 찾기 · 루트 읽기는 문맥 하나(`ValidationContext`, 출처 이름은 읽은 경로)에 적고 읽기를 끝낸 자리에서 한 번 낸다. 성공 판정은 `isLoaded` 오버로드다.
+     * @details 문서 열기 · 루트 찾기 · 루트 읽기는 문맥 하나(`ValidationContext`, 출처 이름은 읽은 경로)에 적고 읽기를 끝낸 자리(`readAndValidate`)에서 한 번 낸다.
+     *          성공은 루트 읽기의 답(`isLoaded` 오버로드)이 참이고 문맥에 오류가 없을 때뿐이다(전부 아니면 없음 — 언리얼 `UDataTable` 가져오기처럼 틀린 행이 있는 표는 받지 않는다).
      *          루트 표 읽기(`readInDocumentOrder` · `readInTableOrder`)는 엔진 표 읽기의 결과(`XMLElementReadResult`)를 그대로 돌려주고, 빈 파일 경고(`XMLCatalog.NoEntries`)만 더한다.
      *          선언은 여기, 몸통은 표 줄(`XMLCatalogElement`)과 함께 `XMLCatalogElement.h` 에 둔다(몸통은 XML 헤더를 끌어온다).
      *          루트 읽기 뒤에 카탈로그 참조 규칙(데이터 표 `engine/settings/datacatalogreferences.xml` — `DataCatalogReferenceRules`)을 보고 필수 참조가 깨졌으면 실패다.
@@ -34,15 +36,17 @@ namespace sw
     {
         using ReadRootFunction = bool ( * )( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context );
 
-        /** @brief 에셋 경로의 XML 을 열어 @p pRootName 루트를 @p pReadRoot 에 넘깁니다. */
-        [[nodiscard]] static bool loadFromAsset( void* pCatalog, ReadRootFunction pReadRoot, const AssetID& assetID, const utf8* pRootName );
-        /** @brief `loadFromAsset` 과 같되 카탈로그 프레임(`XMLCatalog`)의 루트가 쿠킹 표(`<Cooked root>`)에 있는지 봅니다 — 글로 읽은 루트에 줄이 없으면 오류입니다(배포본만 글 해석으로 남는 카탈로그가 없게). */
-        [[nodiscard]] static bool loadCatalog( void* pCatalog, ReadRootFunction pReadRoot, const AssetID& assetID, const utf8* pRootName );
+        /** @brief 글로 읽은 루트가 쿠킹 표(`<Cooked root>`)에 줄을 가져야 하는지입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 `Require` 다(배포본만 글 해석으로 남는 카탈로그가 없게). */
+        enum class CookedRowCheck : uint8
+        {
+            Skip,
+            Require
+        };
+
+        /** @brief 에셋 경로의 XML 을 열어 @p pRootName 루트를 `readAndValidate` 로 읽습니다. */
+        [[nodiscard]] static bool loadFromAsset( void* pCatalog, ReadRootFunction pReadRoot, const AssetID& assetID, const utf8* pRootName, CookedRowCheck cookedRowCheck );
         /** @brief XML 문자열 버전입니다. 테스트와 에디터 미리보기가 씁니다. */
         [[nodiscard]] static bool loadFromDetachedText( void* pCatalog, ReadRootFunction pReadRoot, string_view xmlText, string_view sourceName, const utf8* pRootName );
-
-        /** @brief 루트 읽기를 부르고 참조 규칙을 봅니다(둘 다 돈다 — 오류를 한 번에 알린다). 둘 다 통과해야 true 입니다. */
-        [[nodiscard]] static bool readAndValidate( void* pCatalog, ReadRootFunction pReadRoot, const XMLCatalogRoot& root, ValidationContext& context );
 
         // 문서 순서는 원소끼리 서로 보지 않는 카탈로그, 표 순서는 뒤 줄이 앞 줄을 읽는 동안 찾아보는 카탈로그(줍는 것 → 능력)가 쓴다.
         /** @brief 루트의 자식 원소를 적힌 순서대로 표로 읽습니다. 세는 원소를 하나도 읽지 못했으면 빈 파일 경고(`XMLCatalog.NoEntries`)를 적습니다. */
@@ -63,6 +67,12 @@ namespace sw
         static constexpr bool isLoaded( bool bLoaded ) { return bLoaded; }
 
     private:
+        /**
+         * @brief 문서를 연 뒤의 한 길입니다. 루트 읽기와 참조 규칙(글 문서만)을 둘 다 돌리고, 문맥을 한 번 로그로 낸 뒤 판정합니다.
+         * @details 루트 읽기 · 참조 검사가 모두 성공하고 문맥에 오류가 하나도 없어야 true 다. 카탈로그 코드는 오류를 문맥에만 적으므로 "오류를 남기고 성공" 이 여기서 막힌다.
+         */
+        [[nodiscard]] static bool readAndValidate( void* pCatalog, ReadRootFunction pReadRoot, const XMLDocument& doc, const XMLNode& root, const utf8* pRootName, CookedRowCheck cookedRowCheck,
+                                                   ValidationContext& context );
         template <typename TCatalog, size_t Count>
         [[nodiscard]] static XMLElementReadResult finishRoot( const XMLNode& root, ValidationContext& context, XMLElementReadResult result,
                                                               const XMLElementRow<TCatalog, GameDataValueRead> ( &arrElement )[Count] );
@@ -119,7 +129,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID )
         {
             return StagedRead::into( static_cast<TCatalog&>( *this ), [&]( TCatalog& staged )
-            { return XMLCatalogLoader::loadCatalog( &staged, &XMLCatalog::readRoot, assetID, TCatalog::kXMLRootName ); } );
+            { return XMLCatalogLoader::loadFromAsset( &staged, &XMLCatalog::readRoot, assetID, TCatalog::kXMLRootName, XMLCatalogLoader::CookedRowCheck::Require ); } );
         }
 
         /**
