@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Memory/IdentityToken.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
