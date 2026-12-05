@@ -193,6 +193,30 @@ SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsAssetIDsOutsideTheLedgerRule )
 }
 
 /**
+ * @brief [EconomyPurchaseTest] 상품이 화폐 카탈로그에 없는 화폐(`cur.`)를 지급하거나 값으로 받으면 기동 검사가 그 상품과 자산을 찾는다. 아이템(`item.`)은 화폐 카탈로그 몫이 아니다
+ * @details 변이: 검사를 빼면 정의 없는 `cur.gem_paid` 가 상한 0 · 양도 가능 자산으로 발행된다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, OfferWithUndefinedCurrencyFailsTheStartupCheck )
+{
+    CurrencyCatalog currencies;
+    SW_REQUIRE_TRUE( currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)", "test" ) );
+    OfferCatalog defined;
+    SW_REQUIRE_TRUE( defined.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( defined.findUndefinedCurrency( currencies ).has_value() );
+
+    OfferCatalog undefinedGrant;
+    SW_REQUIRE_TRUE( undefinedGrant.loadFromDetachedText(
+        R"(<OfferCatalog><Offer id="gems"><Product store="apple" id="com.x.gem"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
+    const optional<string> description = undefinedGrant.findUndefinedCurrency( currencies );
+    SW_REQUIRE_TRUE( description.has_value() );
+    SW_EXPECT_TRUE( description->find( "gems" ) != string::npos && description->find( "cur.gem_paid" ) != string::npos );
+
+    OfferCatalog undefinedPrice;
+    SW_REQUIRE_TRUE( undefinedPrice.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price currency="cur.gem" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( undefinedPrice.findUndefinedCurrency( currencies ).has_value() );
+}
+
+/**
  * @brief [EconomyPurchaseTest] 유료 화폐 행 하나가 틀리면(id 규칙 밖) 화폐 카탈로그 읽기가 실패한다
  * @details 그 행만 빼고 뜨면 정의 없는 자산이 되어 `isTransferable` 이 참 · 상한이 0(원장 상한)으로 읽힌다. 유료 재화가 계정 사이로 옮겨진다.
  */

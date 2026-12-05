@@ -64,6 +64,9 @@ namespace sw
                 _pOfferCatalog = SharedAssetCache<OfferCatalog>::acquire( offerPath );
                 if ( _pOfferCatalog == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", offerPath } );
+                const optional<string> undefinedCurrency = _pOfferCatalog.snapshot()->findUndefinedCurrency( *_pCurrencyCatalog );
+                if ( undefinedCurrency.has_value() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses a currency the currency catalog does not define", *undefinedCurrency } );
                 if ( kitConfig._bFakeReceipts )
                 {
                     expected<void> fake = registerFakeReceipts();
