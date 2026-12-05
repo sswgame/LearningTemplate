@@ -3,7 +3,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
@@ -106,18 +105,22 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRootAndLeftoverTempFilesAre
         SW_REQUIRE_TRUE( storage.writeSlot( "save/slot0", envelopeBytes ) == LocalStoreResult::Ok );
         SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "save/slot0.swls" ) ) );
     }
-    const AbsolutePath leftover = root.join( "save/slot0.swls.tmp2147483644_0" ); // 꺼진 쓰기의 찌꺼기(있을 수 없는 pid — 죽은 쓰는 쪽)
+    const AbsolutePath slotPath = root.join( "save/slot0.swls" );
+    const AbsolutePath leftover = AtomicWriteTemp{ slotPath, 2147483644, 0 }.getPath(); // 꺼진 쓰기의 찌꺼기(있을 수 없는 pid — 죽은 쓰는 쪽)
     SW_REQUIRE_TRUE( FileUtil::writeFile( leftover, reinterpret_cast<const uint8*>( "x" ), 1 ).has_value() );
     // 살아 있는 프로세스(이 프로세스)의 임시 파일은 다른 인스턴스가 쓰는 중인 것이다 — 남긴다(병렬 백엔드 실행이 서로의 쓰기를 지우던 결함)
-    StringBuilder<constant::buffer::kMax64> inFlightName;
-    inFlightName.appendFormat( "save/slot0.swls.tmp%#_0", static_cast<uint64>( Process::getCurrentProcessID() ) );
-    const AbsolutePath inFlight = root.join( inFlightName.view() );
+    const AbsolutePath inFlight = AtomicWriteTemp::make( slotPath ).getPath();
     SW_REQUIRE_TRUE( FileUtil::writeFile( inFlight, reinterpret_cast<const uint8*>( "y" ), 1 ).has_value() );
-    SW_EXPECT_LOG( "LocalStore.LeftoverTempRemoved" );
+    // 사용자가 둔 파일은 이름이 옛 임시 꼴이어도 남긴다
+    const AbsolutePath userFile = root.join( "save/notes.tmp12_3" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, reinterpret_cast<const uint8*>( "z" ), 1 ).has_value() );
+    SW_EXPECT_LOG( "FileUtil.AbandonedWriteTempRemoved" );
     FileLocalStoreBackend restarted{ root };
     SW_EXPECT_FALSE( FileUtil::exists( leftover ) );
     SW_EXPECT_TRUE( FileUtil::exists( inFlight ) );
+    SW_EXPECT_TRUE( FileUtil::exists( userFile ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( inFlight ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( userFile ).has_value() );
     vector<LocalSlotInfo> listSlotInfo;
     SW_EXPECT_TRUE( restarted.listSlots( "", listSlotInfo ) == LocalStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listSlotInfo.size() );
