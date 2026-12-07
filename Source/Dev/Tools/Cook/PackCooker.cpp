@@ -708,7 +708,7 @@ namespace sw
                 string canonical = std::move( *configText );
                 for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
                 {
-                    canonical.append( "\nimported=" ).append( imported._folder ).append( ";packed=" ).append( imported._packedSourceFolder );
+                    canonical.append( "\nimported=" ).append( imported._folder ).append( imported._bPackedSource ? ";packed" : ";raw" );
                 }
                 for ( const string& extension : params._listStoredExtension )
                 {
@@ -861,27 +861,21 @@ namespace sw
              */
             [[nodiscard]] static optional<AssetGUID> readPackedIdentity( const AssetIdentityRules& rules, AssetIdentityKind kind, const string& assetID, const AbsolutePath& absPath )
             {
-                if ( kind != AssetIdentityKind::Header && kind != AssetIdentityKind::Source )
-                    return nullopt;
                 const AbsolutePath metaAbs = AssetMeta::makePath( absPath );
                 string             text;
                 AssetMeta          meta;
-                if ( kind == AssetIdentityKind::Header && AssetIO::readTextFile( absPath, text ) )
-                {
-                    const optional<AssetGUID> headerGUID = AssetGUIDHeader::read( text )._guid;
-                    if ( headerGUID.has_value() )
-                        return headerGUID;
-                }
-                if ( kind == AssetIdentityKind::Source && FileUtil::isRegularFile( metaAbs ) && AssetIO::readTextFile( metaAbs, text ) )
-                    return meta.parseXML( text, AssetMeta::makePath( assetID ) );
-                if ( rules.isUnderDerivedFolder( assetID ) == false )
+                if ( kind == AssetIdentityKind::Header )
+                    return AssetIO::readTextFile( absPath, text ) ? AssetGUIDHeader::read( text )._guid : nullopt;
+                if ( kind == AssetIdentityKind::Source )
+                    return FileUtil::isRegularFile( metaAbs ) && AssetIO::readTextFile( metaAbs, text ) ? meta.parseXML( text, AssetMeta::makePath( assetID ) ) : nullopt;
+                const optional<AbsolutePath> contentRoot = kind == AssetIdentityKind::Derived ? AssetPaths::findContentRoot( absPath, assetID ) : nullopt;
+                if ( contentRoot.has_value() == false )
                     return nullopt;
-                const AbsolutePath          contentRoot = FileUtil::toDiskPath( string_view( absPath.str() ).substr( 0, absPath.str().size() - assetID.size() ) ); // 원본 경로는 에셋 id 로 끝난다(`AssetPaths::makeAssetID`)
                 vector<AssetImportedSource> listSource;
                 rules.collectImportedSources( assetID, listSource );
                 for ( const AssetImportedSource& source : listSource )
                 {
-                    const AbsolutePath sourceMetaAbs = AssetMeta::makePath( AssetIdentityRules::makeSourceDiskPath( contentRoot, source._sourceID ) );
+                    const AbsolutePath sourceMetaAbs = AssetMeta::makePath( AssetIdentityRules::makeSourceDiskPath( *contentRoot, source._sourceID ) );
                     if ( FileUtil::isRegularFile( sourceMetaAbs ) == false )
                         continue;
                     const bool bRead = AssetIO::readTextFile( sourceMetaAbs, text ) && meta.parseXML( text, AssetMeta::makePath( source._sourceID ) ).has_value();
@@ -902,7 +896,7 @@ namespace sw
                 if ( kind == AssetIdentityKind::Skipped || kind == AssetIdentityKind::Sidecar )
                     return true;
                 const optional<AssetGUID> guid = readPackedIdentity( rules, kind, assetID, item._absPath );
-                if ( guid.has_value() == false && rules.isUnderDerivedFolder( assetID ) )
+                if ( guid.has_value() == false && kind == AssetIdentityKind::Derived )
                     return true;
                 if ( guid.has_value() == false )
                 {
@@ -1482,7 +1476,7 @@ namespace sw
         // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 확장자 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            if ( imported._packedSourceFolder.empty() == false && PackCookerInternal::containsFolder( listFolder, imported._packedSourceFolder ) && imported.isExcludedFromPack( fileName ) )
+            if ( imported._bPackedSource && PackCookerInternal::containsFolder( listFolder, imported._folder ) && imported.isExcludedFromPack( fileName ) )
                 return false;
         }
         for ( const string& directory : config._listGlobalExcludeFolder )

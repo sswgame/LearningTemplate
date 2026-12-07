@@ -12,15 +12,6 @@
     "*.astc.dds",
     "*.etc2.dds"
   ],
-  "_listKeptDerived": [
-    "engine/textures/missing.dds*",
-    "engine/textures/loading.dds*",
-    "engine/textures/test/*",
-    "game/playground/textures/twod/*",
-    "game/playground/heightfields/valley.layerweights*",
-    "*/models/*.bonelod.xml",
-    "*/models/*.mirrortable.xml"
-  ],
   "_listPackDomain": [
     "game",
     "dlc"
@@ -31,6 +22,6 @@
     { "_folder": "textures", "_listSourceExtension": [ ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr" ], "_listOutputSuffix": [ ".dds" ], "_bGeneratedReferrers": false },
     { "_folder": "heightfields", "_listSourceExtension": [ ".png", ".r16" ], "_listOutputSuffix": [ ".heightfield", ".layerweights" ], "_bGeneratedReferrers": false },
     { "_folder": "outfitatlases", "_listSourceExtension": [ ".outfitatlas.xml" ], "_listOutputSuffix": [ ".mesh", ".dds" ], "_bGeneratedReferrers": false },
-    { "_folder": "visemes", "_packedSourceFolder": "voice", "_listSourceExtension": [ ".wav", ".ogg" ], "_listOutputSuffix": [ ".visemes.xml" ], "_bGeneratedReferrers": false }
+    { "_folder": "voice", "_listSourceExtension": [ ".wav", ".ogg" ], "_listOutputSuffix": [ ".visemes.xml" ], "_bGeneratedReferrers": false, "_bPackedSource": true }
   ]
 }

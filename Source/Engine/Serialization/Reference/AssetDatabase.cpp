@@ -26,12 +26,33 @@ namespace sw
     {
         struct AssetDatabaseInternal
         {
-            /** @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다. */
-            static string_view findUnderDomain( string_view assetID, string_view domain )
+            /**
+             * @brief 콘텐츠 id @p contentID 를 뿌리 도메인 @p domain(`raw` · `imported`) 아래 id 로 옮깁니다. 맞출 수 없는 id 면 빈 글입니다.
+             * @details 작업 도메인 사본은 그 도메인을 사본 안에 둔다(`scratch/<x>` ↔ `scratch/raw/<x>`). 시나리오가 원본과 결과를 한 실행 뿌리 아래에 함께 복사한다.
+             */
+            [[nodiscard]] static string makeUnderRootDomain( string_view domain, string_view contentID )
             {
-                const bool bUnder = assetID.size() > domain.size() + 1 && ( assetID[domain.size()] == '/' || assetID[domain.size()] == '\\' ) &&
-                                    StringUtil::startsWith( assetID, domain, TextCase::IgnoreCase );
-                return bUnder ? assetID.substr( domain.size() + 1 ) : string_view{};
+                const string id = AssetPaths::normalizeAssetID( contentID );
+                if ( id.empty() )
+                    return {};
+                const string_view scratchRest = AssetPaths::findUnderDomain( id, AssetPaths::kScratchDomain );
+                if ( scratchRest.empty() == false )
+                    return AssetPaths::makeAssetID( AssetPaths::kScratchDomain, AssetPaths::makeAssetID( domain, scratchRest ) );
+                return AssetPaths::makeAssetID( domain, id );
+            }
+
+            /** @brief `makeUnderRootDomain` 의 짝 — 뿌리 도메인 @p domain 아래 id @p rootID 의 콘텐츠 쪽 같은 자리입니다. 그 도메인 아래가 아니면 빈 글입니다. */
+            [[nodiscard]] static string findContentID( string_view domain, string_view rootID )
+            {
+                const string_view scratchRest = AssetPaths::findUnderDomain( rootID, AssetPaths::kScratchDomain );
+                if ( scratchRest.empty() )
+                    return string( AssetPaths::findUnderDomain( rootID, domain ) );
+                const string_view contentRest = AssetPaths::findUnderDomain( scratchRest, domain );
+                if ( contentRest.empty() )
+                    return {};
+                StringBuilder<constant::buffer::kMax512> idBuilder;
+                idBuilder.appendFormat( "%#/%#", rootID.substr( 0, rootID.size() - scratchRest.size() - 1 ), contentRest );
+                return string( idBuilder.view() );
             }
 
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
@@ -56,14 +77,6 @@ namespace sw
                     return;
                 }
                 inoutMapGUIDToPath.emplace( guid, string( assetID ) );
-            }
-
-            /** @brief @p assetID 가 임포트 산출물 자리(산출물 폴더 아래, 원본에서 나오는 접미사)면 true 입니다. 그 정체성은 원본 `.meta` 의 산출물 표 줄이다. */
-            [[nodiscard]] static bool isImportOutput( const AssetIdentityRules& rules, string_view assetID )
-            {
-                vector<AssetImportedSource> listSource;
-                rules.collectImportedSources( assetID, listSource );
-                return listSource.empty() == false;
             }
 
             /** @brief 정체성을 드는 파일의 글 @p text 에서 `AssetDatabase::build` 가 보는 것만 남긴 글입니다(훑기 캐시에 둔다). 결함이 있는 글은 없음입니다 — 다음 훑기가 다시 읽는다. */
@@ -106,7 +119,6 @@ namespace sw
         };
         validateTexts( _listHeaderSuffix, "_listHeaderSuffix" );
         validateTexts( _listSkipPattern, "_listSkipPattern" );
-        validateTexts( _listKeptDerived, "_listKeptDerived" );
         validateTexts( _listPackDomain, "_listPackDomain" );
         if ( _listImportedFolder.empty() )
             context.addError( "AssetIdentityRules.NoImportedFolder", "'_listImportedFolder' is empty" );
@@ -114,8 +126,6 @@ namespace sw
         {
             if ( folder._folder.empty() )
                 context.addError( "AssetIdentityRules.EmptyEntry", "an '_listImportedFolder' entry has an empty folder name" );
-            if ( folder._packedSourceFolder == folder._folder )
-                context.addError( "AssetIdentityRules.PackedSourceInOutputFolder", "'_listImportedFolder' entry '%#' packs its sources in its own output folder", folder._folder );
             validateTexts( folder._listSourceExtension, "_listImportedFolder._listSourceExtension" );
             validateTexts( folder._listOutputSuffix, "_listImportedFolder._listOutputSuffix" );
         }
@@ -123,7 +133,7 @@ namespace sw
 
     bool AssetImportedFolder::isExcludedFromPack( string_view fileName ) const
     {
-        if ( _packedSourceFolder.empty() )
+        if ( _bPackedSource == false )
             return false;
         return std::none_of( _listSourceExtension.begin(), _listSourceExtension.end(), [fileName]( const string& extension )
         { return PathText::hasExtension( fileName, extension ); } );
@@ -136,27 +146,33 @@ namespace sw
 
     string AssetIdentityRules::makeImportSourceID( string_view contentID )
     {
-        const string id = AssetPaths::normalizeAssetID( contentID );
-        if ( id.empty() )
-            return {};
-        // 작업 도메인 사본은 원본 도메인을 그 안에 둔다(`scratch/<x>` ↔ `scratch/raw/<x>`). 시나리오가 원본과 결과를 한 실행 뿌리 아래에 함께 복사한다.
-        const string_view scratchRest = AssetDatabaseInternal::findUnderDomain( id, AssetPaths::kScratchDomain );
-        if ( scratchRest.empty() == false )
-            return AssetPaths::makeAssetID( AssetPaths::kScratchDomain, AssetPaths::makeAssetID( AssetPaths::kImportSourceDomain, scratchRest ) );
-        return AssetPaths::makeAssetID( AssetPaths::kImportSourceDomain, id );
+        return AssetDatabaseInternal::makeUnderRootDomain( AssetPaths::kImportSourceDomain, contentID );
     }
 
     string AssetIdentityRules::findImportSourceContentID( string_view sourceID )
     {
-        const string_view scratchRest = AssetDatabaseInternal::findUnderDomain( sourceID, AssetPaths::kScratchDomain );
-        if ( scratchRest.empty() )
-            return string( AssetDatabaseInternal::findUnderDomain( sourceID, AssetPaths::kImportSourceDomain ) );
-        const string_view contentRest = AssetDatabaseInternal::findUnderDomain( scratchRest, AssetPaths::kImportSourceDomain );
-        if ( contentRest.empty() )
+        return AssetDatabaseInternal::findContentID( AssetPaths::kImportSourceDomain, sourceID );
+    }
+
+    string AssetIdentityRules::makeImportedID( string_view contentID )
+    {
+        return AssetDatabaseInternal::makeUnderRootDomain( AssetPaths::kImportedDomain, contentID );
+    }
+
+    string AssetIdentityRules::findImportedContentID( string_view outputID )
+    {
+        return AssetDatabaseInternal::findContentID( AssetPaths::kImportedDomain, outputID );
+    }
+
+    string AssetIdentityRules::makeImportDigestID( string_view sourceFolderID, string_view digestFileName )
+    {
+        const ContentRootKind kind = AssetPaths::findRootKind( sourceFolderID );
+        if ( kind == ContentRootKind::Derived || digestFileName.empty() )
             return {};
-        StringBuilder<constant::buffer::kMax512> idBuilder;
-        idBuilder.appendFormat( "%#/%#", sourceID.substr( 0, sourceID.size() - scratchRest.size() - 1 ), contentRest );
-        return string( idBuilder.view() );
+        const string contentFolder = kind == ContentRootKind::Source ? findImportSourceContentID( sourceFolderID ) : AssetPaths::normalizeAssetID( sourceFolderID );
+        if ( contentFolder.empty() )
+            return {};
+        return makeImportedID( AssetPaths::makeAssetID( contentFolder, digestFileName ) );
     }
 
     AbsolutePath AssetIdentityRules::makeImportSourceRoot( const AbsolutePath& contentRoot )
@@ -184,6 +200,8 @@ namespace sw
             if ( StringUtil::matchesWildcard( pattern, assetID ) )
                 return AssetIdentityKind::Skipped;
         }
+        if ( isUnderDerivedFolder( assetID ) )
+            return AssetIdentityKind::Derived;
         if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) )
             return AssetIdentityKind::Sidecar;
         for ( const string& suffix : _listHeaderSuffix )
@@ -194,22 +212,9 @@ namespace sw
         return AssetIdentityKind::Source;
     }
 
-    bool AssetIdentityRules::isUnderDerivedFolder( string_view assetID ) const
+    bool AssetIdentityRules::isUnderDerivedFolder( string_view assetID )
     {
-        // 원본 도메인은 산출물과 같은 폴더 이름을 쓰지만 산출물 자리가 아니다.
-        if ( findImportSourceContentID( assetID ).empty() == false )
-            return false;
-        StringBuilder<constant::buffer::kMax512> wrapped;
-        wrapped.appendFormat( "/%#", AssetIDKey( assetID ).view() );
-        StringBuilder<constant::buffer::kMax256> marker;
-        for ( const AssetImportedFolder& imported : _listImportedFolder )
-        {
-            marker.clear();
-            marker.appendFormat( "/%#/", imported._folder );
-            if ( wrapped.view().find( marker.view() ) != string_view::npos )
-                return true;
-        }
-        return false;
+        return AssetPaths::findRootKind( assetID ) == ContentRootKind::Derived;
     }
 
     expected<string> AssetIdentityRules::makeIdentityReference( string_view assetID, const optional<AssetGUID>& guid ) const
@@ -221,65 +226,45 @@ namespace sw
         return unexpected( Error{ ErrorKind::NotFound, "an asset has no identity (.meta or header GUID) and is not an import output", assetID } );
     }
 
-    bool AssetIdentityRules::isMisplacedInDerivedFolder( string_view assetID ) const
-    {
-        if ( classify( assetID ) != AssetIdentityKind::Header || isUnderDerivedFolder( assetID ) == false )
-            return false;
-        for ( const string& pattern : _listKeptDerived )
-        {
-            if ( StringUtil::matchesWildcard( pattern, assetID ) )
-                return false;
-        }
-        return true;
-    }
-
     void AssetIdentityRules::collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const
     {
-        const string      lowered  = PathText::normalizePath( outputID ).str();
-        const string_view fileName = PathText::getFileNamePart( lowered );
-        const bool        bFile    = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
-        if ( findImportSourceContentID( lowered ).empty() == false )
-            return; // 원본 도메인 안은 산출물 자리가 아니다
-        StringBuilder<constant::buffer::kMax16> sourceDomainPrefix;
-        sourceDomainPrefix.appendFormat( "%#/", AssetPaths::kImportSourceDomain );
+        // 산출물 자리는 파생 뿌리의 id 도메인으로 정한다. 그 아래 콘텐츠 경로가 원본의 콘텐츠 경로와 같다.
+        const string      contentID = findImportedContentID( PathText::normalizePath( outputID ).str() );
+        const string_view fileName  = PathText::getFileNamePart( contentID );
+        const bool        bFile     = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
+        if ( contentID.empty() )
+            return;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
-            // 원본 도메인 줄의 원본은 `raw/` + 같은 자리, 팩 포함 줄(음성)은 콘텐츠 트리의 이웃 폴더다.
-            const string_view sourcePrefix = imported._packedSourceFolder.empty() ? sourceDomainPrefix.view() : string_view{};
-            const bool        bOutput      = std::any_of( imported._listOutputSuffix.begin(), imported._listOutputSuffix.end(), [fileName]( const string& suffix )
-                        { return StringUtil::endsWith( fileName, suffix ); } );
+            const bool bOutput = std::any_of( imported._listOutputSuffix.begin(), imported._listOutputSuffix.end(), [fileName]( const string& suffix )
+            { return StringUtil::endsWith( fileName, suffix ); } );
             if ( bFile && bOutput == false )
                 continue;
-            StringBuilder<constant::buffer::kMax256> markerBuilder;
-            markerBuilder.appendFormat( "/%#/", imported._folder );
-            const string_view marker = markerBuilder.view();
-            for ( size_t position = lowered.find( marker ); position != string::npos; position = lowered.find( marker, position + 1 ) )
+            // 줄기 끝을 뒤에서부터 옮긴다 — 마지막 조각은 확장자를 뺀 두 줄기(첫 점 앞 · 마지막 점 앞), 그 앞 조각은 폴더 이름도 줄기다.
+            for ( size_t segmentEnd = contentID.size(); segmentEnd > 0; )
             {
-                const size_t tailStart = position + marker.size();
-                // 줄기 끝을 뒤에서부터 옮긴다 — 마지막 조각은 확장자를 뺀 두 줄기(첫 점 앞 · 마지막 점 앞), 그 앞 조각은 폴더 이름도 줄기다.
-                for ( size_t segmentEnd = lowered.size(); segmentEnd > tailStart; segmentEnd = lowered.rfind( '/', segmentEnd - 1 ) )
+                const size_t slash        = contentID.rfind( '/', segmentEnd - 1 );
+                const size_t segmentStart = slash == string::npos ? 0 : slash + 1;
+                const string segment      = contentID.substr( segmentStart, segmentEnd - segmentStart );
+                const size_t firstStem    = segment.find( '.' );
+                const size_t lastStem     = segment.rfind( '.' );
+                const size_t arrStemEnd[] = { firstStem == string::npos ? segment.size() : firstStem, lastStem == string::npos ? segment.size() : lastStem };
+                for ( size_t stemIndex = 0; stemIndex < SW_COUNT_OF( arrStemEnd ); ++stemIndex )
                 {
-                    const size_t slash        = lowered.rfind( '/', segmentEnd - 1 ); // 폴더 표지의 `/` 가 있어 늘 있다
-                    const string segment      = lowered.substr( slash + 1, segmentEnd - slash - 1 );
-                    const size_t firstStem    = segment.find( '.' );
-                    const size_t lastStem     = segment.rfind( '.' );
-                    const size_t arrStemEnd[] = { firstStem == string::npos ? segment.size() : firstStem, lastStem == string::npos ? segment.size() : lastStem };
-                    for ( size_t stemIndex = 0; stemIndex < SW_COUNT_OF( arrStemEnd ); ++stemIndex )
+                    if ( arrStemEnd[stemIndex] == 0 || ( stemIndex > 0 && arrStemEnd[stemIndex] == arrStemEnd[0] ) )
+                        continue;
+                    const size_t stemEnd = segmentStart + arrStemEnd[stemIndex];
+                    for ( const string& extension : imported._listSourceExtension )
                     {
-                        if ( arrStemEnd[stemIndex] == 0 || ( stemIndex > 0 && arrStemEnd[stemIndex] == arrStemEnd[0] ) )
-                            continue;
-                        const size_t stemEnd = slash + 1 + arrStemEnd[stemIndex];
-                        for ( const string& extension : imported._listSourceExtension )
-                        {
-                            StringBuilder<constant::buffer::kMax512> sourceBuilder;
-                            sourceBuilder.appendFormat( "%#%#/%#/%#%#", sourcePrefix, string_view( lowered ).substr( 0, position ), imported.getSourceFolder(),
-                                                        string_view( lowered ).substr( tailStart, stemEnd - tailStart ), extension );
-                            outListSource.push_back( AssetImportedSource{ string( sourceBuilder.view() ), lowered.substr( stemEnd ) } );
-                        }
+                        // 원본 도메인 줄의 원본은 `raw/` + 같은 자리, 팩 포함 줄(음성)은 콘텐츠 트리의 같은 자리다.
+                        string stemSource = contentID.substr( 0, stemEnd );
+                        stemSource.append( extension );
+                        outListSource.push_back( AssetImportedSource{ imported._bPackedSource ? std::move( stemSource ) : makeImportSourceID( stemSource ), contentID.substr( stemEnd ) } );
                     }
-                    if ( slash < tailStart )
-                        break; // 산출물 폴더 바로 아래 조각까지 봤다
                 }
+                if ( slash == string::npos )
+                    break;
+                segmentEnd = slash;
             }
         }
     }
@@ -288,38 +273,30 @@ namespace sw
     {
         const string                lowered     = PathText::normalizePath( sourceID ).str();
         const string                loweredName = StringUtil::toLower( string( outputName ).c_str() );
+        const ContentRootKind       sourceRoot  = AssetPaths::findRootKind( lowered );
         const string                contentID   = findImportSourceContentID( lowered );
         vector<AssetImportedSource> listSource;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
-            // 원본 도메인 줄은 `raw/` 를 뗀 자리가, 팩 포함 줄은 원본 id 그대로가 산출물 자리의 앞머리를 준다.
-            const bool        bSourceDomain = imported._packedSourceFolder.empty();
-            const string_view body          = bSourceDomain ? string_view{ contentID } : string_view{ lowered };
-            if ( body.empty() || ( bSourceDomain == false && contentID.empty() == false ) )
+            // 원본 도메인 줄은 `raw/` 를 뗀 자리가, 팩 포함 줄은 사람이 적는 뿌리의 원본 id 그대로가 산출물의 콘텐츠 경로를 준다.
+            const bool        bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
+            const string_view body         = imported._bPackedSource ? string_view{ lowered } : string_view{ contentID };
+            if ( bRootMatches == false || body.empty() )
                 continue;
-            StringBuilder<constant::buffer::kMax256> markerBuilder;
-            markerBuilder.appendFormat( "/%#/", imported.getSourceFolder() );
-            const size_t position = body.rfind( markerBuilder.view() );
-            if ( position == string_view::npos || position == 0 )
+            const auto itExtension = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [body]( const string& extension )
+            { return StringUtil::endsWith( body, extension ); } );
+            if ( itExtension == imported._listSourceExtension.end() || body.size() <= itExtension->size() )
                 continue;
-            const string* pExtension = nullptr;
-            for ( const string& extension : imported._listSourceExtension )
-            {
-                if ( pExtension == nullptr && StringUtil::endsWith( body, extension ) )
-                    pExtension = &extension;
-            }
-            const size_t stemStart = position + markerBuilder.view().size();
-            if ( pExtension == nullptr || body.size() < stemStart + pExtension->size() )
-                continue;
-            StringBuilder<constant::buffer::kMax512> outputBuilder;
-            outputBuilder.appendFormat( "%#/%#/%#%#", body.substr( 0, position ), imported._folder, body.substr( stemStart, body.size() - pExtension->size() - stemStart ), loweredName );
+            string stemOutput{ body.substr( 0, body.size() - itExtension->size() ) };
+            stemOutput.append( loweredName );
+            const string outputID = makeImportedID( stemOutput );
             // 거꾸로 풀어 같은 원본 · 같은 이름이 나와야 한다 — 그 원본에서 나오지 않는 종류(`_listOutputSuffix` 밖)를 걸러 낸다
             listSource.clear();
-            collectImportedSources( outputBuilder.view(), listSource );
+            collectImportedSources( outputID, listSource );
             for ( const AssetImportedSource& candidate : listSource )
             {
                 if ( candidate._sourceID == lowered && candidate._outputName == loweredName )
-                    return string( outputBuilder.view() );
+                    return outputID;
             }
         }
         return nullopt;
@@ -383,6 +360,18 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetMeta.InvalidSource", "%# has source '%#' - a source is a file name or store:<SHA-256>/<file name>", label, staged._source );
             return nullopt;
         }
+        // 리맵 줄은 GUID 참조로만 가리키고 슬롯 하나에 한 줄이다 — 경로 글이나 겹친 슬롯은 어느 머티리얼을 쓸지 둘이 된다.
+        for ( size_t rowIndex = 0; rowIndex < staged._listMaterialRemap.size(); ++rowIndex )
+        {
+            const AssetMaterialRemap& remap  = staged._listMaterialRemap[rowIndex];
+            const bool                bTwice = std::any_of( staged._listMaterialRemap.begin(), staged._listMaterialRemap.begin() + static_cast<ptrdiff_t>( rowIndex ), [&remap]( const AssetMaterialRemap& earlier )
+                           { return earlier._slot == remap._slot; } );
+            if ( bTwice || AssetIndex::parseReferenceText( remap._material ).has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "AssetMeta.InvalidMaterialRemap", "%# remaps slot '%#' to '%#' - each slot appears once and points at a guid:<32 hex> reference", label, remap._slot, remap._material );
+                return nullopt;
+            }
+        }
         if ( guid.has_value() )
             *this = std::move( staged );
         return guid;
@@ -405,13 +394,15 @@ namespace sw
         return string( builder.view() );
     }
 
-    string AssetMeta::makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetImportOutput>& listOutput )
+    string AssetMeta::makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetImportOutput>& listOutput,
+                                const vector<AssetMaterialRemap>& listMaterialRemap )
     {
         AssetMeta meta;
         meta._guid               = guid.toString();
         meta._source             = PathText::getFileNamePart( sourcePath );
         meta._listImportOverride = listOverride;
         meta._listOutput         = listOutput;
+        meta._listMaterialRemap  = listMaterialRemap;
         return meta.toXML();
     }
 
@@ -434,9 +425,9 @@ namespace sw
         { return StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ); } );
     }
 
-    bool AssetMeta::saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride )
+    bool AssetMeta::saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetMaterialRemap>& listMaterialRemap )
     {
-        if ( FileUtil::writeFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride ) ).has_value() )
+        if ( FileUtil::writeFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride, {}, listMaterialRemap ) ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "AssetMeta.WriteFailed", "Could not write the asset identity beside '%#'", sourcePath.str() );
         return false;
@@ -449,6 +440,7 @@ namespace sw
         {
             case AssetIdentityKind::Skipped:
             case AssetIdentityKind::Sidecar:
+            case AssetIdentityKind::Derived: // 산출물의 정체성은 원본 `.meta` 의 표 줄이다 — 곁에 서술을 쓰면 한 id 에 GUID 가 둘이 된다
             {
                 return true;
             }
@@ -468,12 +460,13 @@ namespace sw
             }
             case AssetIdentityKind::Source:
             {
-                // 베낀 서술의 임포트 예외는 지킨다(유니티 Duplicate 와 같다) — 복사본은 새 에셋이지만 같은 임포트 설정이다. 읽지 못한 서술은 오류를 남기고 예외 없이 새로 쓴다(복사본의 정체성이 먼저다).
+                // 베낀 서술의 임포트 예외 · 머티리얼 리맵은 지킨다(유니티 Duplicate 와 같다) — 복사본은 새 에셋이지만 같은 임포트 설정이다. 읽지 못한 서술은 오류를 남기고 설정 없이 새로 쓴다(복사본의 정체성이 먼저다).
                 const AbsolutePath metaPath = AssetMeta::makePath( absPath );
                 AssetMeta          copied;
                 string             copiedText;
-                const bool         bCopied = FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() && copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ).has_value();
-                if ( AssetMeta::saveBeside( absPath, guid, bCopied ? copied._listImportOverride : vector<AssetImportOverride>{} ) )
+                if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() )
+                    (void)copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ); // 지면 `copied` 는 빈 값 그대로다(`parseXML` 은 다 읽었을 때만 옮긴다)
+                if ( AssetMeta::saveBeside( absPath, guid, copied._listImportOverride, copied._listMaterialRemap ) )
                 {
                     AssetIndex::record( guid, assetID );
                     return true;
@@ -497,14 +490,14 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetIdentity.WriteSourceNotRead", "'%#' could not be read - not written, its asset guid would be lost", absPath.str() );
             return false;
         }
-        // 임포트 산출물 자리에 저장 입구로 쓰는 글도 머리를 벗긴다(`writeImportOutput` 와 같은 규칙). 정체성은 원본 `.meta` 의 산출물 표 줄이다.
-        const bool                 bHeaderKind = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Header;
-        const bool                 bOutput     = bHeaderKind && AssetDatabaseInternal::isImportOutput( *this, assetID );
-        const bool                 bHeader     = bHeaderKind && bOutput == false;
-        const string               existingLF  = StringUtil::replace( existing, "\r", "" ); // 체크아웃이 줄 끝을 바꿔도 같은 내용으로 본다
-        string                     desired     = bOutput ? AssetGUIDHeader::remove( text ) : read == ReadResult::Read ? AssetGUIDHeader::carryOver( existingLF, text )
-                                                                                                                      : string( text );
-        const AssetGUIDHeaderState state       = AssetGUIDHeader::read( desired )._state;
+        // 파생 뿌리에 저장 입구로 쓰는 글도 머리를 벗긴다(`writeImportOutput` 와 같은 규칙). 정체성은 원본 `.meta` 의 산출물 표 줄이다.
+        const AssetIdentityKind    kind       = assetID.empty() ? AssetIdentityKind::Skipped : classify( assetID );
+        const bool                 bOutput    = kind == AssetIdentityKind::Derived;
+        const bool                 bHeader    = kind == AssetIdentityKind::Header;
+        const string               existingLF = StringUtil::replace( existing, "\r", "" ); // 체크아웃이 줄 끝을 바꿔도 같은 내용으로 본다
+        string                     desired    = bOutput ? AssetGUIDHeader::remove( text ) : read == ReadResult::Read ? AssetGUIDHeader::carryOver( existingLF, text )
+                                                                                                                     : string( text );
+        const AssetGUIDHeaderState state      = AssetGUIDHeader::read( desired )._state;
         // 있던 머리를 읽지 못하면 옮겨 쓰지 못한다 — 새 GUID 로 덮으면 그 에셋을 가리키던 참조가 끊긴다.
         if ( bHeader && ( state == AssetGUIDHeaderState::Invalid || AssetGUIDHeader::read( existingLF )._state == AssetGUIDHeaderState::Invalid ) )
         {
@@ -673,15 +666,6 @@ namespace sw
         AssetDatabase                        database;
         vector<const string*>                listOutputID;  // 임포트 산출물 — 원본이 모두 오른 뒤에 줄을 적는다
         unordered_map<AssetIDKey, AssetMeta> mapSourceMeta; // 원본 에셋 id(접은 열쇠) → 그 `.meta`(산출물 표를 본다)
-        // 산출물 폴더의 머리 글은 `.meta` 산출물 표가 모두 오른 뒤에 올린다. 표 줄이 그 자리를 가졌으면 머리가 진다(정체성은 표 줄이다 — `readIdentity` 의 산출물 규칙).
-        struct DerivedHeader
-        {
-            const string* _pAssetID;
-            AssetGUID     _guid;
-        };
-        vector<DerivedHeader> listDerivedHeader;
-        const auto            headerTaken = []( const string& assetID )
-        { return AssetIdentityIssue{ AssetIdentityIssueKind::InvalidHeader, assetID, {} }; };
         for ( const AssetIdentityFile* pFile : listSorted )
         {
             const string& assetID = pFile->_assetID;
@@ -689,6 +673,11 @@ namespace sw
             {
                 case AssetIdentityKind::Skipped:
                 {
+                    break;
+                }
+                case AssetIdentityKind::Derived:
+                {
+                    listOutputID.push_back( &assetID );
                     break;
                 }
                 case AssetIdentityKind::Header:
@@ -702,12 +691,8 @@ namespace sw
                             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidRedirect, assetID, {} } );
                     }
                     const AssetGUIDHeader header = AssetGUIDHeader::read( pFile->_text );
-                    if ( header._state == AssetGUIDHeaderState::Found && rules.isUnderDerivedFolder( assetID ) )
-                        listDerivedHeader.push_back( DerivedHeader{ &assetID, *header._guid } );
-                    else if ( header._state == AssetGUIDHeaderState::Found )
-                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *header._guid, assetID, headerTaken( assetID ), outListIssue );
-                    else if ( header._state == AssetGUIDHeaderState::Missing && rules.isUnderDerivedFolder( assetID ) )
-                        listOutputID.push_back( &assetID );
+                    if ( header._state == AssetGUIDHeaderState::Found )
+                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *header._guid, assetID, AssetIdentityIssue{ AssetIdentityIssueKind::InvalidHeader, assetID, {} }, outListIssue );
                     else
                         outListIssue.push_back( AssetIdentityIssue{ header._state == AssetGUIDHeaderState::Missing ? AssetIdentityIssueKind::MissingHeader : AssetIdentityIssueKind::InvalidHeader, assetID, {} } );
                     break;
@@ -772,19 +757,11 @@ namespace sw
                 }
                 case AssetIdentityKind::Source:
                 {
-                    if ( ContainerUtil::contains( setSidecarID, AssetIDKey( AssetMeta::makePath( assetID ) ) ) )
-                        break;
-                    if ( rules.isUnderDerivedFolder( assetID ) )
-                        listOutputID.push_back( &assetID );
-                    else
+                    if ( ContainerUtil::contains( setSidecarID, AssetIDKey( AssetMeta::makePath( assetID ) ) ) == false )
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::MissingMeta, assetID, {} } );
                     break;
                 }
             }
-        }
-        for ( const DerivedHeader& derived : listDerivedHeader )
-        {
-            Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, derived._guid, *derived._pAssetID, headerTaken( *derived._pAssetID ), outListIssue );
         }
         vector<AssetImportedSource> listSource;
         for ( const string* pOutputID : listOutputID )
@@ -814,7 +791,7 @@ namespace sw
         using Internal                     = AssetDatabaseInternal;
         const AbsolutePath            root = contentRoot;
         vector<Internal::ScannedFile> listScanned;
-        // 원본 트리(`Content_Raw`)의 파일은 원본 도메인 id(`raw/…`)로 든다 — 원본 `.meta` 가 원본과 산출물의 정체성을 든다.
+        // 원본 · 파생 뿌리의 파일은 그 도메인 id(`raw/…` · `imported/…`)로 든다 — 원본 `.meta` 가 원본과 산출물의 정체성을 든다.
         const auto collectUnder = [&listScanned]( const AbsolutePath& rootPath, string_view idPrefix )
         {
             return FileUtil::forEachFolderEntry( rootPath, ScanDepth::Recursive, [&rootPath, idPrefix, &listScanned]( const FolderEntry& entry )
@@ -837,14 +814,17 @@ namespace sw
             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, root.str(), {} } );
             return AssetDatabase{};
         }
-        // 원본 트리가 없는 체크아웃(원본을 빼고 받음 · 테스트 뿌리)은 원본 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
-        const AbsolutePath                      sourceRoot = AssetIdentityRules::makeImportSourceRoot( root );
-        StringBuilder<constant::buffer::kMax16> sourcePrefix;
-        sourcePrefix.appendFormat( "%#/", AssetPaths::kImportSourceDomain );
-        if ( FileUtil::isFolder( sourceRoot ) && collectUnder( sourceRoot, sourcePrefix.view() ) == false )
+        // 원본 · 파생 뿌리가 없는 체크아웃(원본을 빼고 받음 · 임포트 전 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
+        for ( const string_view domain : { string_view{ AssetPaths::kImportSourceDomain }, string_view{ AssetPaths::kImportedDomain } } )
         {
-            outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, sourceRoot.str(), {} } );
-            return AssetDatabase{};
+            const AbsolutePath                      domainRoot = AssetPaths::joinContentPath( root, domain );
+            StringBuilder<constant::buffer::kMax16> domainPrefix;
+            domainPrefix.appendFormat( "%#/", domain );
+            if ( FileUtil::isFolder( domainRoot ) && collectUnder( domainRoot, domainPrefix.view() ) == false )
+            {
+                outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, domainRoot.str(), {} } );
+                return AssetDatabase{};
+            }
         }
         vector<AssetIdentityFile> listFile;
         for ( const Internal::ScannedFile& scanned : listScanned )
@@ -882,30 +862,28 @@ namespace sw
     {
         const AssetIdentityKind kind = classify( assetID );
         string                  text;
-        const bool              bHeader = kind == AssetIdentityKind::Header;
-        if ( bHeader == false && kind != AssetIdentityKind::Source )
-            return nullopt;
-        if ( bHeader && FileUtil::readTextFile( absPath, text ).has_value() )
+        if ( kind == AssetIdentityKind::Header )
         {
-            const optional<AssetGUID> headerGUID = AssetGUIDHeader::read( text )._guid;
-            if ( headerGUID.has_value() )
-                return headerGUID;
+            const bool bRead = FileUtil::readTextFile( absPath, text ).has_value();
+            return bRead ? AssetGUIDHeader::read( text )._guid : nullopt;
         }
-        const DiskPath metaPath = AssetMeta::makePath( absPath );
-        if ( bHeader == false && FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, text ).has_value() )
+        if ( kind == AssetIdentityKind::Source )
         {
+            const DiskPath metaPath = AssetMeta::makePath( absPath );
+            if ( FileUtil::isRegularFile( metaPath ) == false || FileUtil::readTextFile( metaPath, text ).has_value() == false )
+                return nullopt;
             AssetMeta meta;
             return meta.parseXML( text, AssetMeta::makePath( assetID ) );
         }
-        // 자기 정체성이 없는 산출물 자리의 파일은 임포트 산출물이다 — 원본의 `.meta` 와 산출물 이름이 정체성이다.
-        if ( isUnderDerivedFolder( assetID ) == false || absPath.str().size() <= assetID.size() )
+        // 파생 뿌리의 파일은 임포트 산출물이다 — 원본의 `.meta` 와 산출물 이름이 정체성이다.
+        const optional<AbsolutePath> contentRoot = kind == AssetIdentityKind::Derived ? AssetPaths::findContentRoot( absPath, assetID ) : nullopt;
+        if ( contentRoot.has_value() == false )
             return nullopt;
-        const AbsolutePath          contentRoot = FileUtil::toDiskPath( absPath.str().substr( 0, absPath.str().size() - assetID.size() ) );
         vector<AssetImportedSource> listSource;
         collectImportedSources( assetID, listSource );
         for ( const AssetImportedSource& source : listSource )
         {
-            const AbsolutePath sourceMetaPath = AssetMeta::makePath( makeSourceDiskPath( contentRoot, source._sourceID ) );
+            const AbsolutePath sourceMetaPath = AssetMeta::makePath( makeSourceDiskPath( *contentRoot, source._sourceID ) );
             if ( FileUtil::isRegularFile( sourceMetaPath ) == false || FileUtil::readTextFile( sourceMetaPath, text ).has_value() == false )
                 continue;
             AssetMeta meta;

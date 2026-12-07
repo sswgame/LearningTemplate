@@ -101,7 +101,7 @@ namespace sw::editor
             static bool isPackedSourceFolder( string_view folderName )
             {
                 return VectorUtil::containsIf( AssetIdentityRules::getProjectRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
-                { return string_view{ imported._packedSourceFolder } == folderName; } );
+                { return imported._bPackedSource && string_view{ imported._folder } == folderName; } );
             }
 
             /** @brief 원본 id @p sourceID 에서 원본 폴더 구간을 찾을 콘텐츠 쪽 자리입니다. 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 id 그대로다. 줄과 도메인이 어긋나면 빈 글입니다. */
