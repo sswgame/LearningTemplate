@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -57,7 +58,24 @@ namespace sw::editor
                 return false;
             }
 
-            /** @brief 지운 키를 모든 표에서 빼고, 고친 줄을 원문 · 번역 표에 적용합니다. 번역이 그대로면 두고(원문만 고쳤으면 그 번역은 낡은 것이 된다), 빈 번역은 지웁니다. */
+            /**
+             * @brief 줄마다 표 번호가 표 목록 안이고 번역 칸 수가 문화권 수와 같은지 봅니다. 어긋난 줄이 있으면 오류를 남기고 false 입니다.
+             * @details 범위 밖 번호를 표 0 으로, 모자란 번역 칸을 짧은 쪽으로 맞추면 엉뚱한 표에 쓰거나 번역을 말없이 빠뜨린다.
+             */
+            [[nodiscard]] static bool validateSheet( const LocalizationSheet& sheet )
+            {
+                for ( const LocalizationRecord& record : sheet._listRecord )
+                {
+                    if ( record._tableIndex < sheet._listTablePath.size() && record._listTranslation.size() == sheet._listCulture.size() )
+                        continue;
+                    SW_LOG_ERROR_ID( "EditorDataTableCommands.RecordOutOfShape", "Localization is not saved - key '%#' names table %# of %# and has %# translation(s) for %# culture(s)", record._key,
+                                     record._tableIndex, sheet._listTablePath.size(), record._listTranslation.size(), sheet._listCulture.size() );
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief 지운 키를 모든 표에서 빼고, 고친 줄을 원문 · 번역 표에 적용합니다. 번역이 그대로면 두고(원문만 고쳤으면 그 번역은 낡은 것이 된다), 빈 번역은 지웁니다. 줄 모양은 `validateSheet` 가 봤다. */
             static void applySheetEdits( const LocalizationSheet& sheet, vector<SourceStringTable>& inoutListTable, vector<TranslationTable>& inoutListTranslation )
             {
                 for ( const string& removedKey : sheet._listRemovedKey )
@@ -74,16 +92,15 @@ namespace sw::editor
 
                 for ( const LocalizationRecord& record : sheet._listRecord )
                 {
-                    if ( record._bModified == false || inoutListTable.empty() )
+                    if ( record._bModified == false )
                         continue;
-                    const uint32     tableIndex = record._tableIndex < inoutListTable.size() ? record._tableIndex : 0u;
-                    SourceTextEntry& source     = inoutListTable[tableIndex].getOrCreateEntry( record._key );
-                    source._source              = record._source;
-                    source._context             = record._context;
-                    source._comment             = record._comment;
-                    source._maxLength           = record._maxLength;
-                    const uint64 sourceHash     = SourceTextEntry::computeSourceHash( record._source );
-                    for ( size_t cultureIndex = 0; cultureIndex < inoutListTranslation.size() && cultureIndex < record._listTranslation.size(); ++cultureIndex )
+                    SourceTextEntry& source = inoutListTable[record._tableIndex].getOrCreateEntry( record._key );
+                    source._source          = record._source;
+                    source._context         = record._context;
+                    source._comment         = record._comment;
+                    source._maxLength       = record._maxLength;
+                    const uint64 sourceHash = SourceTextEntry::computeSourceHash( record._source );
+                    for ( size_t cultureIndex = 0; cultureIndex < inoutListTranslation.size(); ++cultureIndex )
                     {
                         TranslationTable& translation = inoutListTranslation[cultureIndex];
                         const string&     text        = record._listTranslation[cultureIndex];
@@ -105,34 +122,55 @@ namespace sw::editor
                 }
             }
 
-            /**
-             * @brief 원문 표와 번역 표를 파일에 씁니다. 읽지 못해 덮어쓰지 않기로 한 문화권(@p listWritable 이 0)은 건너뛰고, 번역이 하나도 없는 문화권의 빈 파일은 만들지 않습니다.
-             * @return 하나라도 쓰지 못하면 오류를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool writeSheetTables( AssetWriter& writer, const LocalizationSheet& sheet, const vector<SourceStringTable>& listTable, const vector<TranslationTable>& listTranslation,
-                                                        const vector<uint8>& listWritable )
+            /** @brief 표 하나를 저널에 적고 씁니다. 못 쓰면 false 입니다(저널 · 쓰기 문의 거절은 그쪽이 이미 알렸다). */
+            template <typename TTable>
+            [[nodiscard]] static bool writeTable( EditorFileTransaction& transaction, AssetWriter& writer, const DiskPath& path, const TTable& table )
             {
-                bool bAllWritten{ true };
-                for ( size_t tableIndex = 0; tableIndex < listTable.size(); ++tableIndex )
+                if ( transaction.prepareOverwrite( FileUtil::toDiskPath( path.str() ) ) == false )
+                    return false;
+                const AssetWriteResult written = writer.saveAsset( path, table );
+                if ( written == AssetWriteResult::Failed )
+                    SW_LOG_ERROR_ID( "EditorDataTableCommands.TableCouldNotWrite", "Localization table '%#' could not be written", path.c_str() );
+                return written == AssetWriteResult::Written;
+            }
+
+            /**
+             * @brief 원문 표와 번역 표를 파일 저널 하나로 묶어 씁니다. 번역이 하나도 없는 문화권의 빈 파일은 만들지 않습니다.
+             * @details 표를 차례로 쓰다 중간에 지면 앞 표만 바뀐 프로젝트가 남는다(원문은 새것, 번역은 옛것). 에셋 옮기기(`EditorAssetFileCommands::applyAssetMoves`)와 같이
+             *          `EditorFileTransaction` 으로 되돌린다. 되돌린 뒤에는 쓰기 문의 기준을 디스크로 다시 적는다(되돌린 글을 밖에서 바뀐 것으로 보지 않게).
+             * @return 모두 썼으면 true 입니다. 아니면 오류를 남기고 아무 표도 바꾸지 않은 채 false 입니다.
+             */
+            [[nodiscard]] static bool writeSheetTables( AssetWriter& writer, const LocalizationSheet& sheet, const vector<SourceStringTable>& listTable, const vector<TranslationTable>& listTranslation )
+            {
+                EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "save localization" };
+                if ( transaction.begin() == false )
+                    return false;
+                vector<DiskPath> listWritten;
+                bool             bAllWritten{ true };
+                for ( size_t tableIndex = 0; bAllWritten && tableIndex < listTable.size(); ++tableIndex )
                 {
-                    const AssetWriteResult written = writer.saveAsset( sheet._listTablePath[tableIndex], listTable[tableIndex] );
-                    if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                        SW_LOG_ERROR_ID( "EditorDataTableCommands.StringTableCouldNot", "String table '%#' could not be written", sheet._listTablePath[tableIndex].c_str() );
-                    bAllWritten = bAllWritten && written == AssetWriteResult::Written;
+                    listWritten.push_back( sheet._listTablePath[tableIndex] );
+                    bAllWritten = writeTable( transaction, writer, sheet._listTablePath[tableIndex], listTable[tableIndex] );
                 }
-                for ( size_t cultureIndex = 0; cultureIndex < listTranslation.size(); ++cultureIndex )
+                for ( size_t cultureIndex = 0; bAllWritten && cultureIndex < listTranslation.size(); ++cultureIndex )
                 {
-                    if ( listWritable[cultureIndex] == 0 )
-                        continue;
                     const DiskPath path = LocalizationProject::makeTranslationPath( sheet._projectPath, sheet._listCulture[cultureIndex] );
                     if ( listTranslation[cultureIndex].getEntries().empty() && FileUtil::exists( path ) == false )
                         continue; // 번역이 하나도 없는 문화권의 빈 파일은 만들지 않는다
-                    const AssetWriteResult written = writer.saveAsset( path, listTranslation[cultureIndex] );
-                    if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                        SW_LOG_ERROR_ID( "EditorDataTableCommands.TranslationTableCouldNot", "Translation table '%#' could not be written", path.c_str() );
-                    bAllWritten = bAllWritten && written == AssetWriteResult::Written;
+                    listWritten.push_back( path );
+                    bAllWritten = writeTable( transaction, writer, path, listTranslation[cultureIndex] );
                 }
-                return bAllWritten;
+                if ( bAllWritten && transaction.commit() )
+                    return true;
+                // 커밋에 지면 `commit` 이 이미 되돌렸다. 되돌리지 못한 파일은 저널이 오류로 남기고 다음 기동이 다시 되돌린다.
+                const bool bRolledBack = bAllWritten == false && transaction.rollback().empty();
+                for ( const DiskPath& path : listWritten )
+                {
+                    writer.capture( path );
+                }
+                if ( bRolledBack )
+                    SW_LOG_WARNING_ID( "EditorDataTableCommands.SaveRolledBack", "Localization is not saved - '%#' was rolled back, no table changed on disk", sheet._projectPath.c_str() );
+                return false;
             }
         };
     } // namespace
@@ -237,7 +275,9 @@ namespace sw::editor
     bool EditorDataTableCommands::saveLocalizationProject( AssetWriter& writer, LocalizationSheet& inoutSheet )
     {
         using Internal = EditorDataTableCommandsInternal;
-        // 표 하나라도 잠그지 않았으면(읽기 전용) 아무것도 쓰지 않는다 — 반만 쓴 프로젝트를 남기지 않고, 패널 저장 · 표 단추가 같은 확인을 지난다.
+        if ( Internal::validateSheet( inoutSheet ) == false )
+            return false;
+        // 표 하나라도 잠그지 않았으면(읽기 전용) 아무것도 쓰지 않는다. 패널 저장 · 표 단추가 같은 확인을 지난다.
         vector<DiskPath> listPath;
         collectLocalizationFiles( inoutSheet, listPath );
         if ( writer.validateSave( listPath ) == false )
@@ -249,24 +289,21 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorDataTableCommands.LocalizationNotSavedString", "Localization is not saved - a string table could not be read (fix it and save again)" );
             return false;
         }
-        bool                     bAllReadable{ true };
+        // 깨진 번역 표가 하나라도 있으면 아무 표도 쓰지 않는다. 덮어쓰면 그 문화권 번역이 모두 지워지고, 나머지만 쓰면 표끼리 어긋난다.
         vector<TranslationTable> listTranslation( inoutSheet._listCulture.size() );
-        vector<uint8>            listWritable( inoutSheet._listCulture.size(), 1 );
         for ( size_t cultureIndex = 0; cultureIndex < inoutSheet._listCulture.size(); ++cultureIndex )
         {
             const DiskPath path = LocalizationProject::makeTranslationPath( inoutSheet._projectPath, inoutSheet._listCulture[cultureIndex] );
             if ( Internal::readTranslation( path, inoutSheet._listCulture[cultureIndex], listTranslation[cultureIndex] ) == false )
             {
-                SW_LOG_ERROR_ID( "EditorDataTableCommands.TranslationTableCouldNot2", "Translation table '%#' could not be read - it is not overwritten (fix the file and save again)", path.c_str() );
-                listWritable[cultureIndex] = 0;
-                bAllReadable               = false;
+                SW_LOG_ERROR_ID( "EditorDataTableCommands.TranslationTableCouldNot2", "Localization is not saved - translation table '%#' could not be read (fix the file and save again)", path.c_str() );
+                return false;
             }
         }
 
         Internal::applySheetEdits( inoutSheet, listTable, listTranslation );
-        const bool bAllWritten = Internal::writeSheetTables( writer, inoutSheet, listTable, listTranslation, listWritable );
-        if ( bAllWritten == false || bAllReadable == false )
-            return false; // 저장되지 않은 것이 남아 있으므로 고친 표시를 지우지 않는다
+        if ( Internal::writeSheetTables( writer, inoutSheet, listTable, listTranslation ) == false )
+            return false; // 고친 표시를 남겨 다시 저장할 수 있게 한다
 
         for ( LocalizationRecord& record : inoutSheet._listRecord )
         {

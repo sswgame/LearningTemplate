@@ -54,9 +54,9 @@ namespace sw::editor
          * @details 실패하면 로그를 남기고 nullptr 을 반환합니다. 기록하면(`EditorSpawnUndo::Record`) 플레이 중 편집 잠금에서 거절하고, 만든 것을 선택합니다.
          */
         static GameObject* spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const EditorPrefabSpawnDesc& desc );
-        /** @brief 텍스처 경로로 스프라이트 오브젝트를 만듭니다. */
+        /** @brief 텍스처 에셋 id 로 스프라이트 오브젝트를 만들고 되돌리기 · 선택을 기록합니다. 콘텐츠 트리 밖 경로면 경고하고 만들지 않는다(nullptr). */
         static GameObject* spawnSprite( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose );
-        /** @brief 메시(`.mesh`) 경로로 그 메시를 그리는 오브젝트를 만들고 되돌리기 · 선택을 기록합니다. 이름은 파일 이름(확장자 뺌)입니다. */
+        /** @brief 메시(`.mesh`) 경로로 그 메시를 그리는 오브젝트를 만들고 되돌리기 · 선택을 기록합니다. 이름은 파일 이름(확장자 뺌)입니다. 콘텐츠 트리 밖이면 `spawnSprite` 와 같이 만들지 않는다. */
         static GameObject* spawnMesh( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose );
         /** @brief @p relativePath 의 종류가 씬 뷰에 놓아 만드는 종류면 true 입니다(`IEditorAssetTypeActions::canPlaceInViewport`). false 면 놓을 때 연다. */
         [[nodiscard]] static bool canPlaceInViewport( string_view relativePath );

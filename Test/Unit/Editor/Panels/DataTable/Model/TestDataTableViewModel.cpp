@@ -2,6 +2,8 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/FileWritePolicy.h"
+#include "Core/File/PathText.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -403,6 +405,76 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     SW_EXPECT_TRUE( saved._listRecord[0]._listState[0] == TranslationState::Current );
     SW_EXPECT_TRUE( saved._listRecord[0]._listTranslation[0] == "글" );
     (void)FileUtil::removeFolder( folder );
+}
+
+namespace
+{
+    /** @brief 한 경로만 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter` 는 함수 포인터만 받아 경로를 정적 칸에 둔다). */
+    struct DataTableRefusedWrite
+    {
+        static inline string s_refusedPath{};
+
+        static expected<void> refuse( string_view path )
+        {
+            if ( PathText::isSameDiskPath( path, s_refusedPath ) )
+                return sw::unexpected( Error{ ErrorKind::AccessDenied, "refused by the test", path } );
+            return {};
+        }
+    };
+} // namespace
+
+// 결함: 원문 표를 쓴 뒤 번역 표 쓰기가 지면 원문만 바뀐 프로젝트가 남았다. 지금은 저널이 원문 표도 되돌린다.
+SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTable )
+{
+    AssetWriter        writer;
+    const AbsolutePath folder      = test::makeScratchPath( "SwDataTableRollback" );
+    const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
+    const AbsolutePath tablePath   = folder.join( "t.strings.xml" );
+    const string       tableText   = "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>";
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( tablePath, tableText ).has_value() );
+
+    LocalizationSheet sheet;
+    SW_REQUIRE_TRUE( EditorDataTableCommands::loadLocalizationProject( projectPath.str(), sheet ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
+    sheet._listRecord[0]._source             = "New";
+    sheet._listRecord[0]._listTranslation[0] = "글"; // 없던 번역 표를 새로 쓰게 한다
+    sheet._listRecord[0]._bModified          = true;
+
+    DataTableRefusedWrite::s_refusedPath           = folder.join( "ko.translation.xml" ).str();
+    const FileWritePolicy::RuleSubscription filter = FileWritePolicy::registerWriteFilter( &DataTableRefusedWrite::refuse );
+    SW_EXPECT_LOG( "File.WriteRefused" );
+    SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
+    SW_EXPECT_LOG( "EditorDataTableCommands.TableCouldNotWrite" );
+    SW_EXPECT_LOG( "EditorDataTableCommands.SaveRolledBack" );
+    SW_EXPECT_FALSE( EditorDataTableCommands::saveLocalizationProject( writer, sheet ) );
+    SW_EXPECT_TRUE( sheet._listRecord[0]._bModified ); // 다시 저장할 수 있게 고친 표시가 남는다
+
+    string afterText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( tablePath, afterText ).has_value() );
+    SW_EXPECT_TRUE( afterText == tableText );
+    SW_EXPECT_FALSE( FileUtil::exists( folder.join( "ko.translation.xml" ) ) );
+    (void)FileUtil::removeFolder( folder );
+}
+
+// 결함: 표 번호가 범위 밖인 줄을 표 0 에 썼다. 지금은 아무 표도 쓰지 않고 멈춘다.
+SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
+{
+    AssetWriter       writer;
+    LocalizationSheet sheet;
+    sheet._listCulture.push_back( "ko" );
+    sheet._listTablePath.push_back( test::makeScratchPath( "SwDataTableUnknownTable.strings.xml" ) );
+    LocalizationRecord& record = sheet._listRecord.emplace_back();
+    record._key                = "a";
+    record._tableIndex         = 1;
+    record._listTranslation.push_back( string{} );
+    record._listState.push_back( TranslationState::Missing );
+    record._bModified = true;
+
+    SW_EXPECT_LOG( "EditorDataTableCommands.RecordOutOfShape" );
+    SW_EXPECT_FALSE( EditorDataTableCommands::saveLocalizationProject( writer, sheet ) );
+    SW_EXPECT_FALSE( FileUtil::exists( sheet._listTablePath[0] ) );
 }
 
 // 할 일만 보기: 없음 · 낡음 · 검토가 남은 행만 지난다. 검색과 함께 걸린다.

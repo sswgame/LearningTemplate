@@ -69,3 +69,16 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
     held._bSceneEditsHeld = SW_TRUE;
     SW_EXPECT_FALSE( held.allowsSceneEdits() );
 }
+
+/**
+ * @brief [EditorPlaySessionWriteKeyTest] 씬 편집의 길은 셋이다 — 정지는 기록, 플레이 중은 사본 편집, 정지인데 베이크가 잠갔으면 거절이다
+ * @details 결함: 허용 여부 bool 하나로 가르던 명령(활성 켜기 · 컴포넌트 지우기 · 옮기기)이 베이크 잠금을 플레이 중으로 읽어 기록 없이 씬을 바꿨다.
+ */
+SW_TEST_CASE( EditorPlaySessionWriteKeyTest, HeldEditsAreRefusedNotApplied )
+{
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( true, false ) == EditorSceneEditRoute::Record );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( true, true ) == EditorSceneEditRoute::Refused );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( false, false ) == EditorSceneEditRoute::PlayCopy );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( false, true ) == EditorSceneEditRoute::PlayCopy );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::routeSceneEdit( "Test edit" ) == EditorSceneEditRoute::Record ); // 에디터 범위가 없으면 "정지"
+}

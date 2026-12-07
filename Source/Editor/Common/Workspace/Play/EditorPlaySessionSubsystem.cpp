@@ -402,6 +402,14 @@ namespace sw::editor
         return false;
     }
 
+    EditorSceneEditRoute EditorPlaySessionSubsystem::routeSceneEdit( const utf8* pAction )
+    {
+        const EditorSceneEditRoute route = chooseSceneEditRoute( isStopped(), isSceneEditHeld() );
+        if ( route == EditorSceneEditRoute::Refused )
+            (void)validateSceneEdit( pAction ); // 거절 이유를 남긴다
+        return route;
+    }
+
     void EditorSceneEditHold::release()
     {
         if ( _bHeld == SW_FALSE )
