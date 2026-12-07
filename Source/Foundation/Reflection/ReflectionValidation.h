@@ -177,9 +177,10 @@ namespace sw
         /**
          * @brief 읽기 검사(`REFLECT( ReadValidate )`)만 돌립니다 — 값으로 든 구조체 · 그 시퀀스 원소까지 내려가고 기반부터. 배포와 개발 구성이 같은 답을 낸다.
          * @details 세이브 · 네트워크에서 읽은 값을 거절할지 정하는 자리가 쓴다(`FightingMatch::serializeState`, 스키마 결합형 읽기 끝은 스키마가 같은 함수를 부른다).
-         * @return 이번에 적힌 결과 수
+         *          결과를 값으로 돌려준다. 문맥을 받아 채우게 하면 부르는 쪽이 반환을 버리고 `hasError` 를 따로 묻는 꼴이 퍼지고, 검사는 끝에 문맥의 범위를 비우므로 부르는 쪽 문맥에 바로 돌릴 수도 없다.
+         *          읽기 검사가 없는 타입(`hasReadValidator`)은 걷지 않고 빈 결과다.
          */
-        static uint32 validateRead( const TypeInfo& type, const void* pInstance, ValidationContext& context );
+        [[nodiscard]] static ValidationContext validateRead( const TypeInfo& type, const void* pInstance );
         /**
          * @brief 이 타입(기반 · 값으로 든 구조체 포함)에 검증 함수가 하나라도 있으면 true 입니다. 없으면 `validateObject` 를 부를 까닭이 없다.
          * @details 형식에 묶인 검사(읽기 검사 · 이름 칸)는 `TypeInfo` 의 판정 비트로 본다. 등록 · 해제가 바뀐 타입과 자손만 다시 구한다(`TypeRegistry::relinkAffectedLocked` → `TypeInfo::computeDerivedFlags`).

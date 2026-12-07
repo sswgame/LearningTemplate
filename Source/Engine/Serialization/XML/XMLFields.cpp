@@ -201,16 +201,11 @@ namespace sw
         }
 
         // 5) 읽기 검사(`REFLECT( ReadValidate )`)는 세 직렬화기의 읽기 끝처럼 여기서도 돈다. 행동 트리 동작 칸(`task="flag.set" flag="…"`)의 이름 대조가 이 길이다.
-        //    따로 모은다: 검사는 끝에 문맥의 범위를 비우므로 부르는 쪽 문맥에 바로 돌리지 않는다.
-        if ( ReflectionValidation::hasReadValidator( typeInfo ) )
+        const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance );
+        for ( const ValidationIssue& issue : readCheck.getIssues() )
         {
-            ValidationContext readCheck;
-            (void)ReflectionValidation::validateRead( typeInfo, pInstance, readCheck );
-            for ( const ValidationIssue& issue : readCheck.getIssues() )
-            {
-                context.addError( "XMLFields.ReadCheckFailed", "<%#> %#", pElement, issue._message.c_str() );
-                bOk = false;
-            }
+            context.addError( "XMLFields.ReadCheckFailed", "<%#> %#", pElement, issue._message.c_str() );
+            bOk = false;
         }
         return bOk;
     }
