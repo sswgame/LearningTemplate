@@ -499,6 +499,9 @@ namespace sw
             return false;
 
         const string_view stripped = StringUtil::trimQuotes( valueString );
+        // 글 처리기가 거절한 긴 글을 아래 "그대로 담기" 가 받지 않게 먼저 거른다(오류는 여기서 한 번만 남는다).
+        if ( SchemaMigrateInternal::isStringType( typeName ) && ValueSerializer::allowsTextField( stripped ) == false )
+            return false;
         if ( ValueSerializer::parseTextValue( value, typeName, pBinding, valueString, context ) )
             return true;
         if ( stripped.data() != valueString.data() || stripped.size() != valueString.size() )

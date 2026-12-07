@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -750,6 +751,16 @@ namespace sw
                                           const SerializeContext& context )
     {
         return parseTextValue( value, typeName, nullptr, valueString, context );
+    }
+
+    bool ValueSerializer::allowsTextField( string_view text )
+    {
+        // 글 하나만 본다. 개수 · 깊이 상한은 문서 입구 몫이다.
+        static constexpr ReadLimits kTextFieldLimits{ 0, kMaxTextFieldBytes, 0 };
+        if ( kTextFieldLimits.allowsByteCount( text.size() ) )
+            return true;
+        SW_LOG_ERROR_ID( "Serialization.TextTooLong", "a %#-byte text is longer than the %#-byte limit of one text field - the field is not read", text.size(), kMaxTextFieldBytes );
+        return false;
     }
 
     void ValueSerializer::reportUnknownEnumerator( const EnumInfo& info, string_view text )
