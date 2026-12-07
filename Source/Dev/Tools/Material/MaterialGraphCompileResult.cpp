@@ -763,15 +763,16 @@ namespace sw
                     const uint32 variable = _nextVariable++;
                     for ( uint32 index = 0; index < kind.getOutputCount(); ++index )
                     {
-                        const MaterialGraphOutputDecl&         output = kind.getOutput( index );
-                        const MaterialGraphValueKind           type   = output._type == MaterialGraphValueKind::Any ? anyType : output._type;
-                        fixed_string<constant::buffer::kMax64> variableName;
-                        variableName.assignFormat( "n%#_%#", variable, output._name );
+                        const MaterialGraphOutputDecl& output = kind.getOutput( index );
+                        const MaterialGraphValueKind   type   = output._type == MaterialGraphValueKind::Any ? anyType : output._type;
+                        // 생성 HLSL 의 이름이라 잘리면 셰이더가 깨진다. 출력 이름 길이는 노드 정의가 정하므로 힙으로 늘어나는 빌더에 쓴다.
+                        StringBuilder<constant::buffer::kMax64> variableName;
+                        variableName.appendFormat( "n%#_%#", variable, output._name );
                         const string expression = expand( output._expression, kind, listInput, outResult._listOutput, parameterName, node, scope );
-                        emitTarget().append( "    const " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " " ).append( variableName.c_str() ).append( " = " ).append( expression ).append( ";\n" );
+                        emitTarget().append( "    const " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " " ).append( variableName.view() ).append( " = " ).append( expression ).append( ";\n" );
                         outResult._listOutput.push_back( NamedValue{
                             string{ output._name },
-                            Value{ string{ variableName.c_str() }, type }
+                            Value{ string{ variableName.view() }, type }
                         } );
                     }
                 }

@@ -384,7 +384,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantNamesAreDeclaredInPassBuff
         const utf8* const                       pName  = shaderslot::kPassConstantNames[field];
         const EngineConstantBuffer              buffer = PassConstantInfo::getBuffer( field );
         fixed_string<constant::buffer::kMax128> message;
-        message.assignFormat( "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );
+        message.assignFormatTruncated( "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );
         SW_EXPECT_TRUE_MSG( Util::hasFieldDeclaration( arrBlock[static_cast<size_t>( buffer )], pName ), message );
     }
 }

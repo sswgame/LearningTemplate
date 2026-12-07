@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -111,10 +112,10 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "GlobalVariablesPanel.PresetNameHasPathCharacter", "Preset name '%#' must not contain a path character", string( presetName ).c_str() );
             return false;
         }
-        const string                            name{ presetName };
-        fixed_string<constant::buffer::kMax256> fileName;
-        fileName.assignFormat( "%#%#", name, GlobalVariablesViewModelInternal::kPresetSuffix );
-        const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( fileName );
+        const string                             name{ presetName };
+        StringBuilder<constant::buffer::kMax256> fileName; // 사용자가 지은 이름이라 길이를 모른다. 잘린 파일 이름에 쓰지 않게 힙으로 늘린다
+        fileName.appendFormat( "%#%#", name, GlobalVariablesViewModelInternal::kPresetSuffix );
+        const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( fileName.view() );
         // 이름 붙인 프리셋 저장은 세션 문서의 저장이 아니다. 세션의 dirty 는 건드리지 않는다.
         AssetWriter            writer; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult saved = EditorGlobalVariableCommands::savePreset( writer, presetPath, name.c_str() );
@@ -216,7 +217,7 @@ namespace sw::editor
     void GlobalVariablesViewModel::recordEdited()
     {
         fixed_string<constant::buffer::kMax256> label;
-        label.assignFormat( "Edit %#", _editName );
+        label.assignFormatTruncated( "Edit %#", _editName );
         _history.getEditRecorder().notifyEdited( label.c_str() );
         if ( _history.isHolding() == false )
             _editName.clear();

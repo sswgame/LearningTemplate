@@ -85,7 +85,7 @@ namespace sw
                         appendVector( value, it->_normal );
                     }
                     fixed_string<constant::buffer::kMax64> label;
-                    label.assignFormat( "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
+                    label.assignFormatTruncated( "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
                     writer.addLine( label.view(), value.view() );
                 }
                 if ( lineCount == 0 )

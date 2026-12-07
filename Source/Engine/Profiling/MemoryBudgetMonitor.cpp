@@ -138,7 +138,7 @@ namespace sw
             if ( _arrTagCounterSlot[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
                 fixed_string<constant::buffer::kMax64> scopeName;
-                scopeName.assignFormat( "Mem.%#KB", getMemoryTagName( tag ) );
+                scopeName.assignFormatTruncated( "Mem.%#KB", getMemoryTagName( tag ) );
                 _arrTagCounterSlot[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
             frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / 1024 );

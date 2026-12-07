@@ -410,7 +410,7 @@ SW_TEST_CASE_F( PushEndToEndTest, ProvidersReachTheirEndpoints )
     SW_REQUIRE_EQUAL( size_t( 1 ), _apns._listRequest.size() );
     const APNSRequestRecord&               request = _apns._listRequest[0];
     fixed_string<constant::buffer::kMax64> expectedPath;
-    expectedPath.assignFormat( "/3/device/%#", kAPNSToken );
+    expectedPath.assignFormatTruncated( "/3/device/%#", kAPNSToken );
     SW_EXPECT_EQUAL( string( expectedPath.view() ), request._path );
     SW_EXPECT_EQUAL( string( kTopic ), request._topic );
     SW_EXPECT_EQUAL( string( "alert" ), request._pushType );

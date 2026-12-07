@@ -49,7 +49,7 @@ namespace sw::editor
         for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
         {
             fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "Add %#", getEnumName( kind ) );
+            label.assignFormatTruncated( "Add %#", getEnumName( kind ) );
             if ( kind != AnimationParameterKind::Float )
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
@@ -190,7 +190,7 @@ namespace sw::editor
         if ( inoutName.empty() )
             preview.assignFormat( "(none)" );
         else
-            preview.assignFormat( bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
+            preview.assignFormatTruncated( bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
@@ -223,7 +223,7 @@ namespace sw::editor
         if ( bAnyListed == false )
         {
             fixed_string<constant::buffer::kMax128> hint;
-            hint.assignFormat( "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
+            hint.assignFormatTruncated( "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
             EditorWidgets::drawEmptyHint( hint.c_str() );
         }
         return bChanged;

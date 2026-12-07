@@ -581,10 +581,10 @@ namespace sw::editor
         // 규칙은 모델 옆에 꺼냈을 경로로 고른다(이름 꼬리 `_normal` · 모델 폴더 패턴). 고른 규칙을 저장소 폴더 이름에 남겨 텍스처 임포트가 같은 규칙으로 임포트한다(`TextureImportConfig::findMatchingRule`).
         TextureImportConfig config{};
         if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
-            return false; // 로드가 오류를 남겼다 — 없거나 깨진 설정을 기본 규칙으로 읽지 않는다
-        fixed_string<constant::buffer::kMax256> fileName;
-        fileName.assignFormat( "%#%#", texture._fileStem, texture._extension );
-        const AbsolutePath     logicalPath = rawTextureFolder.join( fileName );
+            return false;                                  // 로드가 오류를 남겼다 — 없거나 깨진 설정을 기본 규칙으로 읽지 않는다
+        StringBuilder<constant::buffer::kMax256> fileName; // 모델이 준 이름이라 길이를 모른다. 잘린 이름은 다른 텍스처의 규칙을 고르므로 힙으로 늘린다
+        fileName.appendFormat( "%#%#", texture._fileStem, texture._extension );
+        const AbsolutePath     logicalPath = rawTextureFolder.join( fileName.view() );
         TextureImportRuleMatch match       = config.findMatchingRule( assetPaths.toAssetID( logicalPath ) );
         if ( match.hasError() )
         {

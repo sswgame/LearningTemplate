@@ -87,7 +87,7 @@ namespace sw::editor
                     if ( map._listSource.size() != def._listPart.size() )
                     {
                         fixed_string<constant::buffer::kMax256> errorText;
-                        errorText.assignFormat( "Map '%#' needs one Source per Part", map._name.c_str() );
+                        errorText.assignFormatTruncated( "Map '%#' needs one Source per Part", map._name.c_str() );
                         reader.addError( "Outfit.MapSourceCount", errorText );
                     }
                     for ( const OutfitAtlasSourceDef& source : map._listSource )
@@ -100,7 +100,7 @@ namespace sw::editor
                         if ( bKnown == false )
                         {
                             fixed_string<constant::buffer::kMax256> errorText;
-                            errorText.assignFormat( "Map '%#' names unknown part '%#'", map._name.c_str(), source._part.c_str() );
+                            errorText.assignFormatTruncated( "Map '%#' names unknown part '%#'", map._name.c_str(), source._part.c_str() );
                             reader.addError( "Outfit.MapPartUnknown", errorText );
                         }
                     }

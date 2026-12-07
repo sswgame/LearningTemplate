@@ -226,7 +226,7 @@ namespace sw::editor
             }
             case PackagingState::Failed:
             {
-                overlay.assignFormat( "Failed at %#", progress._stepName.c_str() );
+                overlay.assignFormatTruncated( "Failed at %#", progress._stepName.c_str() );
                 break;
             }
         }

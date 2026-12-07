@@ -162,7 +162,7 @@ namespace sw::editor
 
         GameObject*                             pNewObject = listCopy.front();
         fixed_string<constant::buffer::kMax256> newName;
-        newName.assignFormat( "%#_Copy", pOriginal->getName().c_str() );
+        newName.assignFormatTruncated( "%#_Copy", pOriginal->getName().c_str() );
         pNewObject->setName( hashed_string( newName.c_str() ) );
 
         const bool bEditorActive = editor::isEditorShellActive();

@@ -283,7 +283,7 @@ SW_TEST_CASE( NetEmulationTest, ReportLineRoundTripsThroughALogLine )
     untouched._resentMessageCount = 7;
     SW_EXPECT_FALSE( NetEmulationReport::tryParseLine( "net session: Client, connected 1", untouched ) );
     fixed_string<constant::buffer::kMax128> brokenLine;
-    brokenLine.assignFormat( "%# resent=many", NetEmulationReport::kLinePrefix );
+    brokenLine.assignFormatTruncated( "%# resent=many", NetEmulationReport::kLinePrefix );
     SW_EXPECT_FALSE( NetEmulationReport::tryParseLine( brokenLine.view(), untouched ) );
     SW_EXPECT_EQUAL( untouched._resentMessageCount, uint64{ 7 } );
 }

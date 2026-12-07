@@ -120,7 +120,7 @@ namespace sw
                     if ( pType == nullptr )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "'%#' is not a widget type", pTag );
+                        message.assignFormatTruncated( "'%#' is not a widget type", pTag );
                         return fail( context, element, message );
                     }
 
@@ -137,7 +137,7 @@ namespace sw
                         if ( isKnownProperty( *pType, pName ) == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "'%#' has unknown attribute '%#'", pTag, pName );
+                            message.assignFormatTruncated( "'%#' has unknown attribute '%#'", pTag, pName );
                             return fail( context, element, message );
                         }
                         if ( isBindingValue( attribute.getValue() ) )
@@ -160,7 +160,7 @@ namespace sw
                         if ( isKnownProperty( *pType, pChildName ) == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "'%#' has unknown element <%#>", pTag, pChildName );
+                            message.assignFormatTruncated( "'%#' has unknown element <%#>", pTag, pChildName );
                             return fail( context, child, message );
                         }
                         if ( copyPropertyElement( child, propertyRoot, string( pChildName ), node, depth + 1, context ) == false )
@@ -172,21 +172,21 @@ namespace sw
                         if ( listChildWidget.empty() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "'%#' cannot have child widgets - its content is the _document", pTag );
+                            message.assignFormatTruncated( "'%#' cannot have child widgets - its content is the _document", pTag );
                             return fail( context, listChildWidget.front(), message );
                         }
                         const utf8* pFragment = element.findAttribute( kFragmentProperty );
                         if ( StringUtil::isNullOrEmpty( pFragment ) || isBindingValue( pFragment ) )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "'%#' needs a _document path", pTag );
+                            message.assignFormatTruncated( "'%#' needs a _document path", pTag );
                             return fail( context, element, message );
                         }
                         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pFragment ); // 저장 꼴은 GUID 참조다
                         if ( target.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "_document '%#': %#", pFragment, target.error().message() );
+                            message.assignFormatTruncated( "_document '%#': %#", pFragment, target.error().message() );
                             return fail( context, element, message );
                         }
                         node._fragment               = normalizeDocumentPath( target->_path );
@@ -196,7 +196,7 @@ namespace sw
                     else if ( listChildWidget.empty() == false && pType->isDerivedFrom( PanelWidget::StaticType() ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "'%#' cannot have children - it is not a panel", pTag );
+                        message.assignFormatTruncated( "'%#' cannot have children - it is not a panel", pTag );
                         return fail( context, listChildWidget.front(), message );
                     }
 
@@ -248,7 +248,7 @@ namespace sw
                     if ( target.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "_listStyleSheet '%#': %#", pPath, target.error().message() );
+                        message.assignFormatTruncated( "_listStyleSheet '%#': %#", pPath, target.error().message() );
                         return fail( context, item, message );
                     }
                     _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
@@ -275,7 +275,7 @@ namespace sw
                             if ( other._name == animation._name )
                             {
                                 fixed_string<constant::buffer::kMax256> message;
-                                message.assignFormat( "_listAnimation has two animations named '%#'", animation._name.c_str() );
+                                message.assignFormatTruncated( "_listAnimation has two animations named '%#'", animation._name.c_str() );
                                 return fail( context, element, message );
                             }
                         }
@@ -320,7 +320,7 @@ namespace sw
                     if ( bNotWidgetTypeName )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "'%#' is not a widget type", node._typeName.c_str() );
+                        message.assignFormatTruncated( "'%#' is not a widget type", node._typeName.c_str() );
                         widget = failInstantiate( document, node, message );
                         return widget;
                     }
@@ -329,7 +329,7 @@ namespace sw
                     if ( widget == nullptr )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "'%#' cannot be created (abstract or no default constructor)", node._typeName.c_str() );
+                        message.assignFormatTruncated( "'%#' cannot be created (abstract or no default constructor)", node._typeName.c_str() );
                         widget = failInstantiate( document, node, message );
                         return widget;
                     }
@@ -337,7 +337,7 @@ namespace sw
                     if ( pDynamicType == nullptr || pDynamicType->_name != pType->_name )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "'%#' does not override getTypeInfo()", node._typeName.c_str() );
+                        message.assignFormatTruncated( "'%#' does not override getTypeInfo()", node._typeName.c_str() );
                         widget = failInstantiate( document, node, message );
                         return widget;
                     }
@@ -345,7 +345,7 @@ namespace sw
                     vector<SchemaOrphanValue>               listOrphan;
                     const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadParams::soft( listOrphan ) )._result;
                     fixed_string<constant::buffer::kMax256> what;
-                    what.assignFormat( "'%#'", node._typeName.c_str() );
+                    what.assignFormatTruncated( "'%#'", node._typeName.c_str() );
                     const string problem = describeSoftReadProblem( what, result, listOrphan );
                     if ( problem.empty() == false )
                     {
@@ -395,7 +395,7 @@ namespace sw
                         if ( loaded.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "fragment '%#' is not loaded: %#: %#", node._fragment, loaded.error().message(), loaded.error().detail() );
+                            message.assignFormatTruncated( "fragment '%#' is not loaded: %#: %#", node._fragment, loaded.error().message(), loaded.error().detail() );
                             widget = failInstantiate( document, node, message );
                             return widget;
                         }
@@ -542,7 +542,7 @@ namespace sw
             if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                message.assignFormat( "UIDocument has unknown attribute '%#'", attribute.getName() );
+                message.assignFormatTruncated( "UIDocument has unknown attribute '%#'", attribute.getName() );
                 context.fail( issues, root, message );
                 continue;
             }

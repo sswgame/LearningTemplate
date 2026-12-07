@@ -119,7 +119,7 @@ namespace sw::editor
             static void measureBadge( const utf8* pCategory, float32& inoutWidest )
             {
                 fixed_string<constant::buffer::kMax32> badge;
-                badge.assignFormat( "[%#]", pCategory );
+                badge.assignFormatTruncated( "[%#]", pCategory );
                 inoutWidest = MathUtil::max( inoutWidest, ImGui::CalcTextSize( badge.c_str() ).x );
             }
 
@@ -164,7 +164,7 @@ namespace sw::editor
 
                 const Color                            categoryColor = getCategoryColor( item );
                 fixed_string<constant::buffer::kMax32> badge;
-                badge.assignFormat( "[%#]", item._category.c_str() );
+                badge.assignFormatTruncated( "[%#]", item._category.c_str() );
 
                 pDrawList->AddText( ImVec2( cursor.x + layout._badgeX, textY ), EditorColorUtil::toImU32( categoryColor ), badge.c_str() );
 
@@ -371,7 +371,7 @@ namespace sw::editor
                     const EditorIDScope idScope( itemIndex );
 
                     fixed_string<constant::buffer::kMax256> labelBuffer;
-                    labelBuffer.assignFormat( "[%#] %#", item._category.c_str(), item._title.c_str() );
+                    labelBuffer.assignFormatTruncated( "[%#] %#", item._category.c_str(), item._title.c_str() );
 
                     if ( EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || ( bSelected && bEnterPressed ) )
                     {

@@ -31,7 +31,7 @@ namespace sw
                     if ( StringUtil::trySplitKeyValue( token, name, valueText ) == false || StringUtil::parseFloat( valueText, argument._value ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "has malformed argument '%#' (name=number)", token );
+                        message.assignFormatTruncated( "has malformed argument '%#' (name=number)", token );
                         reader.addError( "Character.FitArgumentMalformed", node, message );
                         continue;
                     }
@@ -87,7 +87,7 @@ namespace sw
                 if ( findLayer( layer._name ) != nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "repeats layer '%#'", layer._name.c_str() );
+                    message.assignFormatTruncated( "repeats layer '%#'", layer._name.c_str() );
                     reader.addError( "Character.FitLayerRepeated", child, message );
                 }
                 else
@@ -108,7 +108,7 @@ namespace sw
                 if ( findRegionIndex( region._name ).has_value() )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "repeats region '%#'", region._name.c_str() );
+                    message.assignFormatTruncated( "repeats region '%#'", region._name.c_str() );
                     reader.addError( "Character.FitRegionRepeated", child, message );
                 }
                 else
@@ -124,7 +124,7 @@ namespace sw
                 if ( findProfile( profile._name ) != nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "repeats profile '%#'", profile._name.c_str() );
+                    message.assignFormatTruncated( "repeats profile '%#'", profile._name.c_str() );
                     reader.addError( "Character.FitProfileRepeated", child, message );
                 }
                 else
@@ -149,20 +149,20 @@ namespace sw
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                message.assignFormat( "names unknown inner profile '%#'", interaction._inner.c_str() );
+                message.assignFormatTruncated( "names unknown inner profile '%#'", interaction._inner.c_str() );
                 reader.addError( "Character.FitProfileUnknown", node, message );
             }
             if ( interaction._outer.empty() == false && findProfile( interaction._outer ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                message.assignFormat( "names unknown outer profile '%#'", interaction._outer.c_str() );
+                message.assignFormatTruncated( "names unknown outer profile '%#'", interaction._outer.c_str() );
                 reader.addError( "Character.FitProfileUnknown", node, message );
             }
             const IFitOperator* pOperator = interaction._operator.empty() ? nullptr : operators.findOperator( interaction._operator );
             if ( interaction._operator.empty() == false && pOperator == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                message.assignFormat( "names unknown operator '%#'", interaction._operator.c_str() );
+                message.assignFormatTruncated( "names unknown operator '%#'", interaction._operator.c_str() );
                 reader.addError( "Character.FitOperatorUnknown", node, message );
             }
             if ( pOperator != nullptr )
@@ -172,7 +172,7 @@ namespace sw
                     if ( pOperator->canAcceptArgument( argument._name ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
+                        message.assignFormatTruncated( "operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
                         reader.addError( "Character.FitArgumentUnknown", node, message );
                     }
                 }

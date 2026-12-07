@@ -455,7 +455,7 @@ namespace sw::editor
         for ( const NavigationButton& button : kArrNavigation )
         {
             fixed_string<constant::buffer::kMax32> id;
-            id.assignFormat( "##uipreviewnav%#", button._pMark );
+            id.assignFormatTruncated( "##uipreviewnav%#", button._pMark );
             if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( id.c_str(), button._dir ) ) )
                 (void)_model.navigateFocus( screen, static_cast<uint32>( button._direction ) );
             EditorAutomationMarks::recordFormat( "uipreview.nav.%#", button._pMark );
@@ -884,7 +884,7 @@ namespace sw::editor
             return;
         const TypeInfo*                         pParentType = widget.getParent()->getTypeInfo();
         fixed_string<constant::buffer::kMax256> header;
-        header.assignFormat( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
+        header.assignFormatTruncated( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
         const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;

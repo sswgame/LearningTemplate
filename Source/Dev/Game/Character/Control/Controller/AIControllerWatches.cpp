@@ -57,7 +57,7 @@ namespace sw
             if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                text.assignFormat( "blackboard key '%#' is not set", query._key );
+                text.assignFormatTruncated( "blackboard key '%#' is not set", query._key );
                 outValue.setText( text.view() );
                 return false;
             }

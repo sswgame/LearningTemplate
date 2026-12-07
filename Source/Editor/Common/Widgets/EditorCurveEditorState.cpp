@@ -392,7 +392,7 @@ namespace sw::editor
                 }
             }
             drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
-            keyMark.assignFormat( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
+            keyMark.assignFormatTruncated( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
             EditorCurveEditorInternal::recordRectMark( keyMark.c_str(), center, keyRadius );
         }
         drawList.PopClipRect();

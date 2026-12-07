@@ -15,9 +15,9 @@
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
-| 길이를 아는 글 | `fixed_string`(`assignFormat` · `appendFormat`, 넘치면 멈춤) | Core/String/fixed_string.h | `formatInto( x.data(), x.capacity() + 1, … )` 용량 짝짓기, 래퍼 함수, 길이를 아는데 `StringBuilder` |
-| 잘라도 되는 글(로그 백엔드처럼 경고가 재귀하는 곳, 길이를 모르는 표시 글) | `fixed_string::assignTruncated` · `appendTruncated` · `assignFormatTruncated` · `appendFormatTruncated`, 맨 버퍼는 `formatTruncated`(쓴 길이) | Core/String/fixed_string.h · formatString.h | 기본 대입 · 이어 붙이기의 잘림에 기대기, 경로 · 키 · 식별자 · 와이어 글에 쓰기 |
-| 버퍼에 서식 쓰기(잘리면 실패) | `formatInto` → `[[nodiscard]] FormatResult`(쓴 길이 · 드는 길이 · 잘림) | Core/String/formatString.h | 결과를 버리기, 쓰고 나서 `strlen` 으로 길이 다시 재기 |
+| 길이를 아는 글(인자가 수 · 열거 · 글자 상수뿐) | `fixed_string::assignFormat`(인자 형식이 `FormatString::isKnownLengthArgument` 가 아니면 컴파일되지 않음, 수의 자릿수가 용량을 넘으면 멈춤) | Core/String/fixed_string.h | `formatInto( x.data(), x.capacity() + 1, … )` 용량 짝짓기, 래퍼 함수, 길이를 아는데 `StringBuilder` |
+| 길이를 모르는 표시 · 로그 · 보고 글을 고정 버퍼에(힙을 못 쓰는 곳 · 로그 백엔드) | `fixed_string::assignFormatTruncated` · `appendFormatTruncated` · `assignTruncated` · `appendTruncated`, 맨 버퍼는 `formatTruncated`(쓴 길이). 넘치면 글자 경계에서 잘라 `FormatString::kEllipsis` 를 붙인다 | Core/String/fixed_string.h · formatString.h | 넘치면 멈추는 이름에 글 인자, 기본 대입 · 이어 붙이기의 잘림에 기대기, 경로 · 키 · 식별자 · 와이어 글에 쓰기 |
+| 길이를 모르는데 잘리면 안 되는 글(키 · 경로 · 와이어 글)을 고정 버퍼에 | `fixed_string::tryAssignFormat`, 맨 버퍼는 `formatInto` → `[[nodiscard]] FormatResult`(쓴 길이 · 드는 길이 · 잘림). 넘치면 부르는 쪽이 실패로 다룬다 | Core/String/fixed_string.h · formatString.h | 결과를 버리기, 쓰고 나서 `strlen` 으로 길이 다시 재기, 잘린 앞부분을 키로 쓰기 |
 | UTF-8 글자 경계에서 자르기 | `StringUtil::floorToUTF8Boundary` | Core/String/StringUtil.h | 이어지는 바이트(10xxxxxx)를 세는 손 루프 |
 | 길이를 모르는 글 · 정체성 글 | `StringBuilder`(힙으로 자람, 늘리기 실패는 멈춤) | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기 |
 | 글 나누기 · 잇기 | `StringUtil`(`takeToken` · `forEachToken` · `split` · `trySplitOnce` · `join`) | Core/String/StringUtil.h | 파일마다 손 파서 · 나누기를 감싼 도우미 |

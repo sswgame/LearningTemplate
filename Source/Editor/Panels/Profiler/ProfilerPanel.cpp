@@ -649,8 +649,8 @@ namespace sw::editor
                 value /= 1000.0f;
             }
             fixed_string<constant::buffer::kMax64> overlay;
-            overlay.assignFormat( "%# %# ms", pSeriesName,
-                                  Fmt( static_cast<float64>( _listScratchSeries.back() ), Format().precision( 2 ) ) );
+            overlay.assignFormatTruncated( "%# %# ms", pSeriesName,
+                                           Fmt( static_cast<float64>( _listScratchSeries.back() ), Format().precision( 2 ) ) );
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             fixed_string<constant::buffer::kMax64> plotID{ "##" };
             plotID.append( pSeriesName );
@@ -697,11 +697,11 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax32> p50Header;
         fixed_string<constant::buffer::kMax32> p99Header;
         fixed_string<constant::buffer::kMax32> maxHeader;
-        lastHeader.assignFormat( "Last%#", pUnit );
-        averageHeader.assignFormat( "Avg%#", pUnit );
-        p50Header.assignFormat( "p50%#", pUnit );
-        p99Header.assignFormat( "p99%#", pUnit );
-        maxHeader.assignFormat( "Max%#", pUnit );
+        lastHeader.assignFormatTruncated( "Last%#", pUnit );
+        averageHeader.assignFormatTruncated( "Avg%#", pUnit );
+        p50Header.assignFormatTruncated( "p50%#", pUnit );
+        p99Header.assignFormatTruncated( "p99%#", pUnit );
+        maxHeader.assignFormatTruncated( "Max%#", pUnit );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerScopes",
                                                                         { EditorTableColumn::stretch( "Scope", 3.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
                                                                           EditorTableColumn::stretch( lastHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Last ) ),

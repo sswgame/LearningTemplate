@@ -85,7 +85,7 @@ namespace sw::editor
             const UserSettingCategoryDef& category = listCategory[categoryIndex];
             // 이름은 게임 옵션 메뉴와 같은 데이터(스키마의 `text` 현지화 키)다 — 예전에는 id(`display`)를 그대로 보였다. id 는 탭 ID 로 남는다.
             fixed_string<constant::buffer::kMax256> tabLabel;
-            tabLabel.assignFormat( "%####%#", getCategoryLabel( category ), category._id.c_str() );
+            tabLabel.assignFormatTruncated( "%####%#", getCategoryLabel( category ), category._id.c_str() );
             const EditorTabScope tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
             EditorAutomationMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
             if ( tab.isOpen() == false )

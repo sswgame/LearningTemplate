@@ -129,7 +129,7 @@ namespace sw::editor
                     return false;
                 rule._name = name; // 상속이 부모 이름을 덮어썼을 수 있다. 이 프리셋의 이름이 원본이다.
                 fixed_string<constant::buffer::kMax256> presetLabel;
-                presetLabel.assignFormat( "TextureImportConfig preset '%#'", name );
+                presetLabel.assignFormatTruncated( "TextureImportConfig preset '%#'", name );
                 if ( JSONFields::overlayProperties( presetObject, rule, presetLabel ) == false ) // 부모 프리셋 값 위에 읽는다
                     return false;
                 _mapPreset[name] = rule;

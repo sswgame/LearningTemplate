@@ -138,7 +138,7 @@ namespace sw::editor
             static DevCommandResult runOpenScratchAsset( const vector<string>& listArgument )
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
-                scratchPrefix.assignFormat( "%#/", AutomationScratch::kScratchDomain );
+                scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
                 const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || PathText::hasParentComponent( listArgument[0] );
                 if ( bBadID )
                 {
@@ -173,7 +173,7 @@ namespace sw::editor
             static DevCommandResult runOverwriteScratchAsset( const vector<string>& listArgument )
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
-                scratchPrefix.assignFormat( "%#/", AutomationScratch::kScratchDomain );
+                scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
                 const auto isScratchID = [&scratchPrefix]( const string& id )
                 { return StringUtil::startsWith( id, scratchPrefix ) && PathText::hasParentComponent( id ) == false; };
                 if ( listArgument.size() != 2 || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
@@ -222,7 +222,7 @@ namespace sw::editor
             [[nodiscard]] static expected<string> readScratchText( const vector<string>& listArgument, const utf8* pCommand )
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
-                scratchPrefix.assignFormat( "%#/", AutomationScratch::kScratchDomain );
+                scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
                 const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || PathText::hasParentComponent( listArgument[0] );
                 if ( bBadID )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
@@ -300,7 +300,7 @@ namespace sw::editor
             static DevCommandResult runExpectScratchMissing( const vector<string>& listArgument )
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
-                scratchPrefix.assignFormat( "%#/", AutomationScratch::kScratchDomain );
+                scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
                 const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || PathText::hasParentComponent( listArgument[0] );
                 if ( bBadID )
                 {
@@ -342,7 +342,7 @@ namespace sw::editor
             [[nodiscard]] static expected<EditorAssetMove> readScratchMove( const vector<string>& listArgument, size_t argumentCount, const utf8* pCommand )
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
-                scratchPrefix.assignFormat( "%#/", AutomationScratch::kScratchDomain );
+                scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
                 const auto isScratchID = [&scratchPrefix]( const string& id )
                 { return StringUtil::startsWith( id, scratchPrefix ) && PathText::hasParentComponent( id ) == false; };
                 if ( listArgument.size() != argumentCount || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )

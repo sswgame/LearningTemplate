@@ -127,8 +127,8 @@ namespace sw::editor
         {
             const AnimationGraphLayerDef&           layer = listLayer[index];
             fixed_string<constant::buffer::kMax128> label;
-            label.assignFormat( "%#  (%#, %#)", layer._name.c_str(), layer._slotName.empty() ? layer._clipName.c_str() : layer._slotName.c_str(),
-                                layer._maskName.empty() ? "all bones" : layer._maskName.c_str() );
+            label.assignFormatTruncated( "%#  (%#, %#)", layer._name.c_str(), layer._slotName.empty() ? layer._clipName.c_str() : layer._slotName.c_str(),
+                                         layer._maskName.empty() ? "all bones" : layer._maskName.c_str() );
             const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedLayer.isSelected( static_cast<int32>( index ) ) } ) )
                 _selectedLayer.select( static_cast<int32>( index ) );
@@ -307,8 +307,8 @@ namespace sw::editor
         {
             const AnimationBoneMaskDef&             mask = listMask[index];
             fixed_string<constant::buffer::kMax128> label;
-            label.assignFormat( "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._listEntry.size() ),
-                                mask._filePath.empty() ? "" : ", preset" );
+            label.assignFormatTruncated( "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._listEntry.size() ),
+                                         mask._filePath.empty() ? "" : ", preset" );
             const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask.isSelected( static_cast<int32>( index ) ) } ) )
                 _selectedMask.select( static_cast<int32>( index ) );
@@ -477,7 +477,7 @@ namespace sw::editor
         const bool                              bExplicit = row._source == BoneMaskWeightSource::Subtree || row._source == BoneMaskWeightSource::Bone;
         const int32                             percent   = MathUtil::roundToInt<int32>( row._weight * constant::ratio::kPercent<float32> );
         fixed_string<constant::buffer::kMax128> label;
-        label.assignFormat( "%#  %#%%", row._bone.c_str(), percent );
+        label.assignFormatTruncated( "%#  %#%%", row._bone.c_str(), percent );
         ImGui::SetCursorScreenPos( ImVec2( start.x + barWidth + ImGui::GetStyle().ItemSpacing.x + indent, start.y ) );
         {
             EditorStyleScope textColor;

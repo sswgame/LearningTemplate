@@ -44,7 +44,7 @@ namespace sw::editor
         if ( bScreenStable )
             screenState = "settled";
         else
-            screenState.assignFormat( "moving: %#", EditorAutomationInput::describeLastLayoutChange() );
+            screenState.assignFormatTruncated( "moving: %#", EditorAutomationInput::describeLastLayoutChange() );
         StringBuilder<constant::buffer::kMax256> waitingForBuilder;
         waitingForBuilder.appendFormat( "the editor to settle (screen %#, scene %#, assets %#, work %#; progress %#, idle moving %# frame(s))", screenState,
                                         bSceneStable ? "settled" : "transitioning", bAssetsStable ? "settled" : "pending", pendingJob.isWaiting() ? pendingJob._pName : "none",

@@ -223,7 +223,7 @@ namespace sw::editor
                     const string& id = _selfTests.getCases()[index];
                     // 묶음 아래 줄은 뒷이름만 — 묶음 이름을 되풀이하면("theme" 아래 "theme.palette") 줄이 길고 훑기 어렵다(uiaudit 30). 전체 이름은 툴팁과 ID 에 남는다.
                     fixed_string<constant::buffer::kMax256> label;
-                    label.assignFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
+                    label.assignFormatTruncated( "%###%#", EditorTestSelection::findLeafName( id ), id );
                     bool bSelected = _selfTests.isSelected( id );
                     if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
                         _selfTests.setSelected( id, bSelected );

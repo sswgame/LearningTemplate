@@ -794,7 +794,7 @@ namespace
         static sw::AbsolutePath makeProbeLogPath( const sw::FileLogOutput& output, int32 hour )
         {
             sw::fixed_string<sw::constant::buffer::kMax256> fileName;
-            fileName.assignFormat( "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
+            fileName.assignFormatTruncated( "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
             return output.getLogFolderPath().join( fileName.view() );
         }
     };
@@ -1022,7 +1022,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        message.assignFormat( "unknown deadlock scenario %#", scenario );
+        message.assignFormatTruncated( "unknown deadlock scenario %#", scenario );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }
@@ -1100,7 +1100,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        message.assignFormat( "unknown stderr role %#", role );
+        message.assignFormatTruncated( "unknown stderr role %#", role );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }

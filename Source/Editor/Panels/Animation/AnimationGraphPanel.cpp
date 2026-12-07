@@ -296,7 +296,7 @@ namespace sw::editor
                 const ImVec2                            nameMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
                 const ImVec2                            nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
                 fixed_string<constant::buffer::kMax256> nodeMark;
-                nodeMark.assignFormat( "animationGraph.node.%#", node._name );
+                nodeMark.assignFormatTruncated( "animationGraph.node.%#", node._name );
                 EditorAutomationMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
@@ -853,8 +853,8 @@ namespace sw::editor
             const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
                                            { return node._id == link._toNode; } );
             fixed_string<constant::buffer::kMax128> label;
-            label.assignFormat( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
-                                link._condition != AnimationConditionKind::None ? "  [if]" : "" );
+            label.assignFormatTruncated( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                                         link._condition != AnimationConditionKind::None ? "  [if]" : "" );
             const EditorIDScope idScope( static_cast<int32>( link._id ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
             {
