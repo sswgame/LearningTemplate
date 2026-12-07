@@ -438,7 +438,7 @@ namespace sw
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 fixed_string<constant::buffer::kMax64> gamePrefix;
-                gamePrefix.assignFormat( "%#/", constant::path::kGamePack );
+                gamePrefix.assignFormatTruncated( "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
                 {
                     const AbsolutePath   domainDir = params._contentRoot.join( domain );

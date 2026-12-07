@@ -15,8 +15,6 @@
 
 #include "Foundation/File/IContentFileSource.h"
 
-#include <charconv>
-
 namespace sw
 {
     namespace
@@ -31,7 +29,6 @@ namespace sw
             static constexpr const utf8* kIDAttribute   = "id";
             static constexpr const utf8* kSizeAttribute = "size";
             static constexpr const utf8* kHashAttribute = "hash";
-            static constexpr size_t      kSizeTextBytes = 24; ///< uint64 십진 글(20 자리)이 들어가는 칸
             static constexpr const utf8* kPatchRoot     = "PackPatch";
             static constexpr const utf8* kRemovedName   = "Removed";
             static constexpr const utf8* kRecordRoot    = "PackBuild";
@@ -41,13 +38,6 @@ namespace sw
 
             /** @brief 팩은 목록과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다. */
             static bool isPlainFileName( string_view name ) { return name.empty() == false && name.find_first_of( "/\\" ) == string_view::npos && name != ".."; }
-
-            /** @brief 십진 글 전체가 uint64 하나면 true 입니다(앞뒤 공백 · 부호 · 남는 글자는 거절). */
-            static bool tryParseDecimal( string_view text, uint64& outValue )
-            {
-                const auto [pEnd, error] = std::from_chars( text.data(), text.data() + text.size(), outValue );
-                return text.empty() == false && error == std::errc{} && pEnd == text.data() + text.size();
-            }
         };
     } // namespace
 
@@ -82,7 +72,7 @@ namespace sw
                 // 크기 · 내용 해시는 받은 청크를 견줄 값이라 필수다. 없는 목록을 "견주지 않음" 으로 받지 않는다.
                 PackChunkPackFile packFile;
                 packFile._fileName = string( packName );
-                if ( Internal::tryParseDecimal( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) == false ||
+                if ( StringUtil::parseDecimalDigits( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) == false ||
                      Hash::tryParseText( pack.getAttributeText( Internal::kHashAttribute ), packFile._contentHash ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and a %#-digit hex hash - cook it again", sourceName, packName,
@@ -125,10 +115,9 @@ namespace sw
             for ( const PackChunkPackFile& pack : files._listPack )
             {
                 const XMLNode packNode = chunk.appendChild( Internal::kPackName, pack._fileName );
-                utf8          arrSize[Internal::kSizeTextBytes]; // XML 숫자 속성은 32 비트까지라 글로 쓴다
-                const auto [pSizeEnd, sizeError] = std::to_chars( arrSize, arrSize + sizeof( arrSize ), pack._sizeBytes );
-                (void)sizeError;
-                packNode.appendAttribute( Internal::kSizeAttribute, string_view{ arrSize, static_cast<size_t>( pSizeEnd - arrSize ) } );
+                string        sizeText; // XML 숫자 속성은 32 비트까지라 글로 쓴다
+                StringUtil::appendNumber( sizeText, pack._sizeBytes );
+                packNode.appendAttribute( Internal::kSizeAttribute, string_view( sizeText ) );
                 packNode.appendAttribute( Internal::kHashAttribute, string_view( HexUtil::encodeUint64( pack._contentHash ) ) );
             }
         }

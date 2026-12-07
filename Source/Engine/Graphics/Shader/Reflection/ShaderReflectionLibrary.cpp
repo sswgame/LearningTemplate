@@ -26,7 +26,31 @@ namespace sw
     namespace
     {
         /// @brief 매니페스트 형식입니다. 쿠킹하는 쪽과 읽는 쪽이 이 파일에 함께 있어 판은 여기 하나만 올린다.
-        constexpr FormatDesc kFormat{ "SRFM" };
+        constexpr FormatDesc kFormat{ "SRFM", 1 };
+
+        void writeVariableInternal( Archive& archive, const ShaderVariableInfo& variable )
+        {
+            archive << string_view( variable._name );
+            archive << string_view( variable._type );
+            archive << variable._offset;
+            archive << variable._size;
+            archive << static_cast<uint8>( variable._scalar );
+        }
+
+        /** @brief 변수 하나를 읽습니다. 모르는 수 종류면 false 입니다(조용히 `Unknown` 으로 두지 않는다). */
+        [[nodiscard]] bool readVariableInternal( Archive& archive, ShaderVariableInfo& outVariable )
+        {
+            archive >> outVariable._name;
+            archive >> outVariable._type;
+            archive >> outVariable._offset;
+            archive >> outVariable._size;
+            uint8 scalar{ 0 };
+            archive >> scalar;
+            if ( scalar >= static_cast<uint8>( ShaderScalarKind::Count ) )
+                return false;
+            outVariable._scalar = static_cast<ShaderScalarKind>( scalar );
+            return true;
+        }
 
         void writeReflectionInternal( Archive& archive, const ShaderReflectionData& reflection )
         {
@@ -40,10 +64,7 @@ namespace sw
                 archive << static_cast<uint32>( buffer._listVariable.size() );
                 for ( const ShaderVariableInfo& variable : buffer._listVariable )
                 {
-                    archive << string_view( variable._name );
-                    archive << string_view( variable._type );
-                    archive << variable._offset;
-                    archive << variable._size;
+                    writeVariableInternal( archive, variable );
                 }
             }
 
@@ -67,10 +88,7 @@ namespace sw
                 archive << static_cast<uint32>( element._listVariable.size() );
                 for ( const ShaderVariableInfo& variable : element._listVariable )
                 {
-                    archive << string_view( variable._name );
-                    archive << string_view( variable._type );
-                    archive << variable._offset;
-                    archive << variable._size;
+                    writeVariableInternal( archive, variable );
                 }
             }
             archive << reflection._groupSize._x;
@@ -106,10 +124,8 @@ namespace sw
                 buffer._listVariable.resize( variableCount );
                 for ( ShaderVariableInfo& variable : buffer._listVariable )
                 {
-                    archive >> variable._name;
-                    archive >> variable._type;
-                    archive >> variable._offset;
-                    archive >> variable._size;
+                    if ( readVariableInternal( archive, variable ) == false )
+                        return false;
                 }
             }
 
@@ -150,10 +166,8 @@ namespace sw
                 element._listVariable.resize( variableCount );
                 for ( ShaderVariableInfo& variable : element._listVariable )
                 {
-                    archive >> variable._name;
-                    archive >> variable._type;
-                    archive >> variable._offset;
-                    archive >> variable._size;
+                    if ( readVariableInternal( archive, variable ) == false )
+                        return false;
                 }
             }
 

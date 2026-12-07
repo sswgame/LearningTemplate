@@ -12,10 +12,78 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/UndoRecorder.h"
+
+#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw::editor
 {
+    /**
+     * @struct EditSnapshotBytes
+     * @brief 되돌리기 단계의 스냅샷 값이 쥔 바이트입니다(되돌리기 바이트 한도가 센다). 셀 수 없는 형식은 컴파일이 거절한다.
+     * @details 글은 길이, 수 · 열거는 크기, `getHeldBytes()` 를 가진 형식은 그 값, 반사 타입은 바이너리 직렬화 크기, 시퀀스는 원소 합이다. 그 밖은 받지 않는다.
+     *          `sizeof` 로 세면 벡터 · 맵을 든 스냅샷이 24 바이트로 세어져 큰 문서의 단계가 한도에 닿지 않는다.
+     */
+    struct SW_EDITOR_API EditSnapshotBytes
+    {
+        /** @brief 반사 타입 @p type 의 값 @p pInstance 의 바이너리 직렬화 크기입니다. 직렬화가 실패하면 그 오류를 남기고 0 입니다. */
+        static uint64 measureReflected( const TypeInfo& type, const void* pInstance );
+
+        template <typename T>
+        static uint64 measure( const T& value )
+        {
+            if constexpr ( std::is_same_v<T, string> )
+            {
+                return static_cast<uint64>( value.size() );
+            }
+            else if constexpr ( std::is_arithmetic_v<T> || std::is_enum_v<T> )
+            {
+                return static_cast<uint64>( sizeof( T ) );
+            }
+            else if constexpr ( HasHeldBytes<T>::value )
+            {
+                return value.getHeldBytes();
+            }
+            else if constexpr ( HasStaticType_v<T> )
+            {
+                return measureReflected( *T::StaticType(), &value );
+            }
+            else if constexpr ( IsRange<T>::value )
+            {
+                uint64 bytes = 0;
+                for ( const auto& element : value )
+                {
+                    bytes += measure( element );
+                }
+                return bytes;
+            }
+            else
+            {
+                static_assert( sizeof( T ) == 0, "a snapshot type needs getHeldBytes() (or be a string, a reflected type or a sequence of those)" );
+                return 0;
+            }
+        }
+
+    private:
+        template <typename T, typename = void>
+        struct HasHeldBytes : std::false_type
+        {
+        };
+        template <typename T>
+        struct HasHeldBytes<T, std::void_t<decltype( std::declval<const T&>().getHeldBytes() )>> : std::true_type
+        {
+        };
+        template <typename T, typename = void>
+        struct IsRange : std::false_type
+        {
+        };
+        template <typename T>
+        struct IsRange<T, std::void_t<typename T::value_type, decltype( std::declval<const T&>().begin() ), decltype( std::declval<const T&>().end() )>> : std::true_type
+        {
+        };
+    };
+
     /**
      * @class EditSnapshotHistory
      * @brief 스냅샷 값 @p TSnapshot 의 되돌리기입니다. 쓰기 전에 `bind` 로 상태를 만들고 넣는 법을 준다(필수 — 없으면 단언).
@@ -107,14 +175,8 @@ namespace sw::editor
             bool      _bHasAfter; // NOLINT(sw-bool-flag): 집합체다(중괄호로 만든다)
         };
 
-        /** @brief 단계가 쥔 바이트입니다(되돌리기 바이트 한도가 센다). 글은 길이, 다른 값은 그 형식의 크기입니다. */
-        static uint64 measureBytes( const TSnapshot& snapshot )
-        {
-            if constexpr ( std::is_same_v<TSnapshot, string> )
-                return static_cast<uint64>( snapshot.size() );
-            else
-                return static_cast<uint64>( sizeof( TSnapshot ) );
-        }
+        /** @brief 단계가 쥔 바이트입니다(`EditSnapshotBytes`). */
+        static uint64 measureBytes( const TSnapshot& snapshot ) { return EditSnapshotBytes::measure( snapshot ); }
 
     private:
         UndoRecorder    _recorder;

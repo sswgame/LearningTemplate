@@ -149,7 +149,7 @@ namespace sw::editor
                     if ( readiness.isWaiting() && bStalled == false )
                     {
                         fixed_string<constant::buffer::kMax512> waitingFor;
-                        waitingFor.assignFormat( "%# before the UI capture", pPending->_stability.describeWait() );
+                        waitingFor.assignFormatTruncated( "%# before the UI capture", pPending->_stability.describeWait() );
                         return runner.holdUntilReady( step, input, false, std::numeric_limits<uint32>::max(), waitingFor );
                     }
                     pPending->_bStable = true;

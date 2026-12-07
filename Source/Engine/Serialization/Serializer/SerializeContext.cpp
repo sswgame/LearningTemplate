@@ -24,6 +24,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
@@ -284,7 +285,10 @@ namespace sw
 
             [[nodiscard]] static bool readStringText( void* pPointer, string_view stringView )
             {
-                *static_cast<string*>( pPointer ) = string( StringUtil::trimQuotes( stringView ) );
+                const string_view text = StringUtil::trimQuotes( stringView );
+                if ( ValueSerializer::allowsTextField( text ) == false )
+                    return false;
+                *static_cast<string*>( pPointer ) = string( text );
                 return true;
             }
 
@@ -296,7 +300,9 @@ namespace sw
 
             [[nodiscard]] static bool readHashedStringText( void* pPointer, string_view stringView )
             {
-                const string_view sv                     = unquote( stringView );
+                const string_view sv = unquote( stringView );
+                if ( ValueSerializer::allowsTextField( sv ) == false )
+                    return false;
                 *static_cast<hashed_string*>( pPointer ) = hashed_string( sv.data(), static_cast<uint32>( sv.size() ) );
                 return true;
             }

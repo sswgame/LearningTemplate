@@ -152,7 +152,7 @@ namespace sw::editor
             }
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> label;
-            label.assignFormat( "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
+            label.assignFormatTruncated( "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                 document.selectTrack( row );
@@ -207,7 +207,7 @@ namespace sw::editor
             SequenceEditModel&                      document = _panel._document;
             const SequenceTrackItem&                item     = document._asset._listItem[static_cast<size_t>( row )];
             fixed_string<constant::buffer::kMax256> label;
-            label.assignFormat( "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
+            label.assignFormatTruncated( "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, EditorWidth::measured( width ) } ) )
                 document.selectItem( row );
         }
@@ -795,7 +795,7 @@ namespace sw::editor
                 if ( pInfo == nullptr )
                     continue;
                 fixed_string<constant::buffer::kMax64> label;
-                label.assignFormat( "+ %# Track", pInfo->_pNamePrefix );
+                label.assignFormatTruncated( "+ %# Track", pInfo->_pNamePrefix );
                 if ( kindIndex > 0 )
                     EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, label.c_str() } ) )
@@ -916,7 +916,11 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bTargetFound == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSequencer", "KeyButton" ) } ) )
-                (void)_document.addKey( track, frame, span<const float32>( pArrCurrent, track._listChannel.size() ) ); // 채널 수만큼 읽었다(`readTrackValues`)
+            {
+                // 채널 수만큼 읽었으므로(`readTrackValues`) 지면 트랙 채널이 그 사이 바뀐 것이다.
+                if ( _document.addKey( track, frame, span<const float32>( pArrCurrent, track._listChannel.size() ) ) == false )
+                    SW_LOG_WARNING_ID( "SequencerPanel.KeyNotAdded", "Sequencer: the key at frame %# was not added to track '%#' (value count differs from its channels)", frame, track._name.c_str() );
+            }
         }
         EditorAutomationMarks::record( "sequencer.addKey" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddKeyTip" ) );

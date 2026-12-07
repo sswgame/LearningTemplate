@@ -27,8 +27,15 @@ namespace sw
         REFLECT_BODY();
         /** @brief 빈 컨테이너로 만듭니다. */
         TagContainer() = default;
-        /** @brief 초기 태그 목록으로 만듭니다. */
+        /** @brief 초기 태그 목록으로 만듭니다. 잘못된 태그는 `addTag` 처럼 버립니다. */
         TagContainer( std::initializer_list<TagID> tags );
+
+        /**
+         * @brief 목록의 불변식(정렬 · 유일 · 유효한 태그만)을 다시 세우고 버린 잘못된 태그 수를 돌려줍니다.
+         * @details 찾기 · 넣기 · 빼기가 이분 탐색이라 불변식이 깨지면 조용히 틀린다. 직렬화기는 PROPERTY 목록을 불변식을 모른 채 채우므로
+         *          목록을 읽은 쪽(`TagComponent::onPostLoad`)이 부른다.
+         */
+        uint32 normalize();
 
         /** @brief 용량을 예약합니다. */
         void reserve( uint32 capacity ) { _listTag.reserve( capacity ); }

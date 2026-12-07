@@ -162,7 +162,7 @@ namespace sw::editor
 
         GameObject*                             pNewObject = listCopy.front();
         fixed_string<constant::buffer::kMax256> newName;
-        newName.assignFormat( "%#_Copy", pOriginal->getName().c_str() );
+        newName.assignFormatTruncated( "%#_Copy", pOriginal->getName().c_str() );
         pNewObject->setName( hashed_string( newName.c_str() ) );
 
         const bool bEditorActive = editor::isEditorShellActive();
@@ -319,10 +319,12 @@ namespace sw::editor
     {
         if ( pObject == nullptr || pObject->isActive() == bActive )
             return;
-        if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+        const EditorSceneEditRoute route = EditorPlaySessionSubsystem::routeSceneEdit( "Set active" );
+        if ( route == EditorSceneEditRoute::Refused )
+            return;
+        if ( route == EditorSceneEditRoute::PlayCopy )
         {
-            // 의도한 우회다: 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용). 거절이 아니므로 로그를 남기지 않는다.
-            pObject->setActive( bActive );
+            pObject->setActive( bActive ); // 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용)
             return;
         }
         const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );

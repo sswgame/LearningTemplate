@@ -106,7 +106,7 @@ namespace sw::editor
         }
         const Component* pComp = manager.resolveComponent( value );
         const string     label = pComp != nullptr ? makeLabel( *pComp ) : string();
-        preview.assignFormat( "%#%#", state == PropertyGridHandleState::WrongType ? "(wrong type) " : "", label );
+        preview.assignFormatTruncated( "%#%#", state == PropertyGridHandleState::WrongType ? "(wrong type) " : "", label );
         return string( preview.c_str() );
     }
 } // namespace sw::editor

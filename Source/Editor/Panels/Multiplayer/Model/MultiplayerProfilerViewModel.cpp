@@ -3,7 +3,6 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerProfilerViewModel.h"
 
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -48,7 +47,7 @@ namespace sw::editor
             static DevCommandResult runProfile( const vector<string>& listArgument )
             {
                 int32      seconds                  = kDefaultProfileSeconds;
-                const bool bInvalidProfileArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], seconds ) == false ) || seconds < 0;
+                const bool bInvalidProfileArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && MultiplayerSessionViewModel::parseWaitSeconds( listArgument[0], seconds ) == false );
                 if ( bInvalidProfileArguments )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();

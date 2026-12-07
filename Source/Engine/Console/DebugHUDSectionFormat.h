@@ -16,7 +16,7 @@ namespace sw
     void DebugHUDSectionWriter::addLineFormat( string_view label, string_view format, Args&&... args )
     {
         fixed_string<constant::buffer::kMax128> text;
-        text.assignFormat( format, std::forward<Args>( args )... );
+        text.assignFormatTruncated( format, std::forward<Args>( args )... );
         addLine( label, text.c_str() );
     }
 } // namespace sw

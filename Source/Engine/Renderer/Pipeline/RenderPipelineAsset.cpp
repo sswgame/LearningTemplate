@@ -730,7 +730,7 @@ namespace sw
                 const auto report = [&]( const utf8* pID, string_view name, const utf8* pReason )
                 {
                     fixed_string<constant::buffer::kMax512> text;
-                    text.assignFormat( "[%#] frame graph '%#': %#", sourcePath, name, pReason );
+                    text.assignFormatTruncated( "[%#] frame graph '%#': %#", sourcePath, name, pReason );
                     Logger::writeLogGlobal( LogLevel::Error, SW_LOG_TAG, text.c_str(), __FILE__, __LINE__, pID );
                     ++issueCount;
                 };
@@ -841,7 +841,7 @@ namespace sw
                 const auto              report = [&]( const utf8* pID, const RenderGraphPassDesc& pass, const utf8* pReason )
                 {
                     fixed_string<constant::buffer::kMax512> text;
-                    text.assignFormat( "[%#] pass '%#': %#", sourcePath, pass._name, pReason );
+                    text.assignFormatTruncated( "[%#] pass '%#': %#", sourcePath, pass._name, pReason );
                     Logger::writeLogGlobal( LogLevel::Error, SW_LOG_TAG, text.c_str(), __FILE__, __LINE__, pID );
                     ++issueCount;
                 };

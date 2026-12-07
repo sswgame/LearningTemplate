@@ -96,7 +96,7 @@ namespace sw
                 SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, listVisited, preprocessorText ) );
                 const string_view                       name = getDefineName( define );
                 fixed_string<constant::buffer::kMax512> message;
-                message.assignFormat( "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
+                message.assignFormatTruncated( "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
                 SW_EXPECT_TRUE_MSG( containsToken( preprocessorText, name ), message );
             }
         };

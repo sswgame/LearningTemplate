@@ -39,6 +39,7 @@ namespace sw
     struct ComputePipeline;
     struct RenderGraphExecutionContext;
     struct RenderGraphPassDesc;
+    enum class ShaderScalarKind : uint8;
 
     /**
      * @class IRenderDebugChecks
@@ -142,10 +143,10 @@ namespace sw
         /** @brief 원소 안의 멤버 하나입니다(그 버퍼를 거는 컴퓨트 셰이더의 리플렉션). */
         struct Member
         {
-            string _name;
-            string _type; ///< 리플렉션 형식 라벨(`ShaderVariableInfo::_type` — Float4 · Uint)
-            uint32 _offset{ 0 };
-            uint32 _sizeBytes{ 0 };
+            string           _name;
+            ShaderScalarKind _scalar{}; ///< 성분의 수 종류(`ShaderVariableInfo::_scalar`, 0 이 `Unknown`)
+            uint32           _offset{ 0 };
+            uint32           _sizeBytes{ 0 };
         };
 
         string         _name;

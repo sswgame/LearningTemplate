@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/GridTopologyIO.h"
@@ -29,9 +30,9 @@ namespace sw
             /** @brief 종의 호감도 세력 id 를 반환합니다. 공유 평판에서 키트 접두어로 다른 키트의 세력과 구분하며, 문자열 이어 붙이기는 여기 한 곳에서만 합니다. */
             static hashed_string makeFactionID( const hashed_string& speciesID )
             {
-                fixed_string<constant::buffer::kMax128> factionID;
-                factionID.assignFormat( "creature.%#", speciesID.c_str() );
-                return hashed_string( factionID.c_str() );
+                StringBuilder<constant::buffer::kMax128> factionID; // 평판에 저장되는 키라 자르면 다른 종과 겹친다 — 데이터 id 길이를 모르므로 힙으로 늘린다
+                factionID.appendFormat( "creature.%#", speciesID.c_str() );
+                return hashed_string( factionID.view() );
             }
 
             static constexpr int32 kRotationCount = 4;

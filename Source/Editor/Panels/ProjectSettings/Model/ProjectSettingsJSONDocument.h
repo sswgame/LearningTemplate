@@ -68,6 +68,14 @@ namespace sw::editor
             node._key  = std::move( key );
             return node;
         }
+
+        /** @brief 이 노드가 쥔 바이트입니다(되돌리기 단계의 값으로 셀 때 — `EditSnapshotBytes`). */
+        [[nodiscard]] uint64 getHeldBytes() const
+        {
+            const size_t textBytes  = _key.size() + _text.size() + _textAtOpen.size();
+            const size_t childBytes = ( _listChild.size() + _listChildAtOpen.size() ) * sizeof( uint32 );
+            return static_cast<uint64>( sizeof( ProjectSettingsJSONNode ) + textBytes + childBytes );
+        }
     };
 
     /**

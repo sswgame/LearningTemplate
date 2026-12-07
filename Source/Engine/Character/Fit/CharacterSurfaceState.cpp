@@ -49,7 +49,7 @@ namespace sw
             if ( findChannelIndex( channel._name ).has_value() )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                message.assignFormat( "repeats channel '%#'", channel._name.c_str() );
+                message.assignFormatTruncated( "repeats channel '%#'", channel._name.c_str() );
                 reader.addError( "Character.SurfaceChannelRepeated", child, message );
             }
             else

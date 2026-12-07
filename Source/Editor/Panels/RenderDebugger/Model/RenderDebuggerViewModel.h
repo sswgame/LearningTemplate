@@ -59,6 +59,8 @@ namespace sw::editor
         [[nodiscard]] bool formatRow( const vector<uint8>& byte, uint32 row, vector<string>& outListCell ) const;
         /** @brief 칸 해석의 표시 이름입니다("float" · "uint" · "int" · "hex"). */
         static const utf8* getScalarLabel( BufferViewScalar scalar );
+        /** @brief 셰이더 멤버 성분의 수 종류를 칸 해석으로 옮깁니다. bool 은 부호 없는 정수로, 4 바이트로 못 읽는 성분은 16 진수로 본다. */
+        static BufferViewScalar toViewScalar( ShaderScalarKind scalar );
     };
 } // namespace sw::editor
 
@@ -204,6 +206,11 @@ namespace sw::editor
         void selectTab( RenderDebuggerTab tab );
         /** @brief 프레임 디버거를 켜거나 끕니다. 켜면 전체 프레임을 기록한다(멈춤 없음). */
         void setFrameDebuggerEnabled( bool bEnabled );
+        /**
+         * @brief 창이 닫히거나 탭이 가려졌을 때 부릅니다. 켜 둔 프레임 디버거를 끈다.
+         * @details 보이지 않는 창이 멈춤 지점을 쥐고 있으면 렌더러가 게임 뷰의 씬 드로우를 계속 건너뛴다(유니티 Frame Debugger 도 창을 닫으면 끈다).
+         */
+        void hideView();
         /** @brief 멈춤 지점을 기록 안에서 @p delta 만큼 옮깁니다(`RenderDebugRegistrySubsystem::stepStop`). */
         void stepFrameDebugger( int32 delta );
         /** @brief 기록 @p eventIndex 를 멈춤 지점으로 고릅니다. */

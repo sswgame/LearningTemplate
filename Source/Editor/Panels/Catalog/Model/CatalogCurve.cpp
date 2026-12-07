@@ -76,12 +76,14 @@ namespace sw::editor
                         continue;
                     CatalogCurveKey key;
                     key._elementIndex                         = keyIndex;
-                    const bool bTime                          = readFloat( keyElement, "_time", key._time );
-                    const bool bValue                         = readFloat( keyElement, "_value", key._value );
-                    key._bValid                               = bTime && bValue;
+                    const bool             bTime              = readFloat( keyElement, "_time", key._time );
+                    const bool             bValue             = readFloat( keyElement, "_value", key._value );
                     const optional<uint32> interpolationIndex = keyElement.findAttribute( "_interpolation" );
                     if ( interpolationIndex.has_value() )
                         key._interpolation = keyElement._listAttribute[*interpolationIndex]._value;
+                    // 빈 칸만 키의 기본 보간이다. 모르는 이름(오타)은 기본 보간으로 읽지 않고 틀린 키로 둔다.
+                    const bool bInterpolation = key._interpolation.empty() || tryParseEnum<CurveInterpolation>( key._interpolation ).has_value();
+                    key._bValid               = bTime && bValue && bInterpolation;
                     outListKey.push_back( std::move( key ) );
                 }
             }
@@ -183,7 +185,7 @@ namespace sw::editor
             FloatCurveKey converted;
             converted._time  = key._time;
             converted._value = key._value;
-            // 쓰기(`applyEditedCurve`)와 같은 리플렉션 열거자 이름으로 읽는다. 칸이 없거나 모르는 이름이면 키의 기본 보간이다.
+            // 쓰기(`applyEditedCurve`)와 같은 리플렉션 열거자 이름으로 읽는다. 칸이 없으면 키의 기본 보간이다(모르는 이름은 읽을 때 틀린 키로 걸렀다).
             if ( const optional<CurveInterpolation> interpolation = tryParseEnum<CurveInterpolation>( key._interpolation ) )
                 converted._interpolation = *interpolation;
             result._listKey.push_back( converted );

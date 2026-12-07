@@ -42,6 +42,20 @@ namespace sw::editor
                 }
                 return nullptr;
             }
+
+            /** @brief 참조를 만들 수 있는 씬(오브젝트 관리자가 있고 저장한 적 있어 경로가 있다)이면 true 입니다. */
+            static bool canReferenceInto( const Scene& scene ) { return scene.getObjectManager() != nullptr && scene.getSourcePath().empty() == false; }
+
+            /** @brief 오브젝트 @p objectID 가 사는, 참조를 만들 수 있는 올라온 씬입니다. 없으면 nullptr 입니다. */
+            static const Scene* findObjectScene( uint64 objectID )
+            {
+                for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
+                {
+                    if ( scene != nullptr && canReferenceInto( *scene ) && scene->getObjectManager()->findGameObjectByID( objectID ) != nullptr )
+                        return scene.get();
+                }
+                return nullptr;
+            }
         };
     } // namespace
 
@@ -80,23 +94,23 @@ namespace sw::editor
             }
             case SceneObjectResolveResult::SceneNotLoaded:
             {
-                preview.assignFormat( "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                preview.assignFormatTruncated( "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::ObjectMissing:
             {
-                preview.assignFormat( "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                preview.assignFormatTruncated( "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::ObjectNotLoaded:
             {
-                preview.assignFormat( "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                preview.assignFormatTruncated( "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = editor::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
-                preview.assignFormat( "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                preview.assignFormatTruncated( "%# / %#", PathText::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }
@@ -109,14 +123,12 @@ namespace sw::editor
 
     void SceneObjectReferencePickerState::gatherScenes( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& inoutChoices )
     {
-        using Internal = SceneObjectReferencePickerStateInternal;
         inoutChoices._listScene.clear();
         MutableObjectAddress instance{ nullptr };
         const PropertyInfo*  pProp = nullptr;
         if ( model.findRowValue( rowID, instance, pProp ) == false )
             return;
-        const PropertyInfo&         prop   = *pProp;
-        const SceneObjectReference* pValue = prop.getValuePointer<SceneObjectReference>( instance.get() );
+        const SceneObjectReference* pValue = pProp->getValuePointer<SceneObjectReference>( instance.get() );
         if ( pValue == nullptr )
             return;
         for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
@@ -124,58 +136,41 @@ namespace sw::editor
             if ( scene == nullptr || scene->getObjectManager() == nullptr )
                 continue;
             inoutChoices._listScene.push_back( SceneObjectReferenceScene{} );
-            SceneObjectReferenceScene& sceneRow = inoutChoices._listScene.back();
-            const string&              path     = scene->getSourcePath();
-            // 경로가 없는 씬(저장한 적 없음)은 참조를 만들 수 없다 — 제목을 비워 두면 그리는 쪽이 이유를 보인다.
-            if ( path.empty() )
-                continue;
-            sceneRow._title = PathText::getFileNamePart( path );
-            // 콜백은 오브젝트 맵의 공유 잠금 안이라 이름과 번호만 모으고, 참조는 잠금 밖에서 만든다.
-            vector<SceneObjectReferenceChoice> listCollected;
-            scene->getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listCollected]( GameObject* pObject )
-            { listCollected.push_back( SceneObjectReferenceChoice{ string( pObject->getName().c_str() ), string(), pObject->getObjectID() } ); } );
-            VectorUtil::sort( listCollected, []( const SceneObjectReferenceChoice& lhs, const SceneObjectReferenceChoice& rhs )
-            { return lhs._label < rhs._label; } );
-            for ( SceneObjectReferenceChoice& choice : listCollected )
-            {
-                SceneObjectReference candidate{};
-                if ( SceneObjectReference::makeReference( *scene, choice._objectID, candidate ) == false )
-                    continue;
-                choice._valueText = Internal::formatValue( candidate, prop );
-                sceneRow._listChoice.push_back( std::move( choice ) );
-            }
+            collectSceneChoices( *scene, *pValue, inoutChoices._listScene.back() );
         }
+    }
+
+    void SceneObjectReferencePickerState::collectSceneChoices( const Scene& scene, const SceneObjectReference& current, SceneObjectReferenceScene& outRow )
+    {
+        outRow = SceneObjectReferenceScene{};
+        // 경로가 없는 씬(저장한 적 없음)은 참조를 만들 수 없다 — 제목을 비워 두면 그리는 쪽이 이유를 보인다.
+        if ( SceneObjectReferencePickerStateInternal::canReferenceInto( scene ) == false )
+            return;
+        outRow._title = PathText::getFileNamePart( scene.getSourcePath() );
+        uint64 currentID{ 0 };
+        if ( SceneObjectReference::resolveInScene( scene, current, currentID ) == SceneObjectResolveResult::Resolved )
+            outRow._currentObjectID = currentID;
+        scene.getObjectManager()->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outRow]( GameObject* pObject )
+        { outRow._listChoice.push_back( SceneObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
+        VectorUtil::sort( outRow._listChoice, []( const SceneObjectReferenceChoice& lhs, const SceneObjectReferenceChoice& rhs )
+        { return lhs._label < rhs._label; } );
     }
 
     bool SceneObjectReferencePickerState::canReferenceObject( uint64 objectID )
     {
-        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
-        {
-            // 경로가 없는 씬(저장한 적 없음)의 오브젝트는 참조를 만들 수 없다(`gatherScenes` 와 같은 판정).
-            if ( scene != nullptr && scene->getObjectManager() != nullptr && scene->getSourcePath().empty() == false &&
-                 scene->getObjectManager()->findGameObjectByID( objectID ) != nullptr )
-                return true;
-        }
-        return false;
+        return SceneObjectReferencePickerStateInternal::findObjectScene( objectID ) != nullptr;
     }
 
     bool SceneObjectReferencePickerState::makeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText )
     {
         using Internal = SceneObjectReferencePickerStateInternal;
         MutableObjectAddress instance{ nullptr };
-        const PropertyInfo*  pProp = nullptr;
-        if ( model.findRowValue( rowID, instance, pProp ) == false )
+        const PropertyInfo*  pProp  = nullptr;
+        const Scene*         pScene = Internal::findObjectScene( objectID );
+        SceneObjectReference candidate{};
+        if ( pScene == nullptr || model.findRowValue( rowID, instance, pProp ) == false || SceneObjectReference::makeReference( *pScene, objectID, candidate ) == false )
             return false;
-        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
-        {
-            if ( scene == nullptr || scene->getObjectManager() == nullptr || scene->getSourcePath().empty() || scene->getObjectManager()->findGameObjectByID( objectID ) == nullptr )
-                continue;
-            SceneObjectReference candidate{};
-            if ( SceneObjectReference::makeReference( *scene, objectID, candidate ) == false )
-                return false;
-            outValueText = Internal::formatValue( candidate, *pProp );
-            return true;
-        }
-        return false;
+        outValueText = Internal::formatValue( candidate, *pProp );
+        return true;
     }
 } // namespace sw::editor

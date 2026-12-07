@@ -138,7 +138,7 @@ namespace sw::editor
         if ( _document.getPackDataState() == PackDataState::Missing )
         {
             fixed_string<constant::buffer::kMax512> hint;
-            hint.assignFormat( "This game has no character editor data (%#)", _document.getPackDataPath() );
+            hint.assignFormatTruncated( "This game has no character editor data (%#)", _document.getPackDataPath() );
             EditorWidgets::drawEmptyHint( hint.c_str() );
             return;
         }
@@ -521,7 +521,7 @@ namespace sw::editor
 
         const bool                              bOverridden = pose.hasOverride( bone );
         fixed_string<constant::buffer::kMax128> label;
-        label.assignFormat( "%#%#", bone.c_str(), bOverridden ? " *" : "" );
+        label.assignFormatTruncated( "%#%#", bone.c_str(), bOverridden ? " *" : "" );
         EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
         desc._bLeaf     = listChild.empty();
         desc._bSelected = bone == _document.getSelectedBone();

@@ -168,7 +168,7 @@ namespace sw
                 if ( errno == EINTR )
                     continue;
                 fixed_string<constant::buffer::kMax256> reason;
-                reason.assignFormat( "select failed: %#", strerror( errno ) );
+                reason.assignFormatTruncated( "select failed: %#", strerror( errno ) );
                 reportWatchLost( reason.view() );
                 _bIsWatching = false;
                 return;
@@ -202,7 +202,7 @@ namespace sw
                 if ( errno == EINTR )
                     continue;
                 fixed_string<constant::buffer::kMax256> reason;
-                reason.assignFormat( "inotify read failed: %#", strerror( errno ) );
+                reason.assignFormatTruncated( "inotify read failed: %#", strerror( errno ) );
                 reportWatchLost( reason.view() );
                 return false;
             }

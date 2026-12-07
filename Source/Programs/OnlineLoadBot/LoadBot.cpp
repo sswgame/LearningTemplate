@@ -641,7 +641,7 @@ namespace sw
             case LoadBotGameSession::State::Failed:
             {
                 fixed_string<constant::buffer::kMax64> errorKey;
-                errorKey.assignFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
+                errorKey.assignFormatTruncated( "game.%#", getEnumName( _gameSession.getFailReason() ) );
                 finishStep( errorKey.view() );
                 return;
             }
@@ -828,7 +828,7 @@ namespace sw
         if ( result != 0 )
         {
             fixed_string<constant::buffer::kMax64> errorKey;
-            errorKey.assignFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
+            errorKey.assignFormatTruncated( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
             finishStep( errorKey.view() );
             return;
         }

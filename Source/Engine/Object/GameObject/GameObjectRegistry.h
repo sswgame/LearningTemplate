@@ -151,6 +151,15 @@ namespace sw
     class SW_API GameObjectRegistry
     {
     public:
+        /** @brief 번호를 붙일 밑 이름의 최대 바이트 수입니다. `_` 와 번호(10 자리)를 더해도 이름 버퍼(128)에 든다. 글자 경계에서 자른다. */
+        static constexpr size_t kMaxBaseNameBytes = 96;
+        /** @brief 전역 이름 풀(`hashed_string`)의 칸 수입니다. */
+        static constexpr uint32 kNamePoolCapacity = hashed_string::kChunkSize * hashed_string::kMaxChunks;
+        /** @brief 번호 이름을 새로 intern 해도 되는 풀 사용 상한입니다. 나머지 1/4 은 에셋 경로 · 태그 · 프로퍼티 이름 몫이다. */
+        static constexpr uint32 kObjectNameInternBudget = kNamePoolCapacity / 4 * 3;
+        /** @brief 풀에 @p internedCount 개가 들었을 때 번호 이름을 새로 intern 해도 되면 true 입니다. 아니면 레지스트리가 멈춘다(`NameSuffixState`). */
+        static constexpr bool hasNameInternRoom( uint32 internedCount ) { return internedCount < kObjectNameInternBudget; }
+
         /**
          * @struct IterationScope
          * @brief `forEachGameObject` 가 공유 잠금을 쥔 동안을 표시합니다(스레드별 깊이). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
@@ -326,10 +335,11 @@ namespace sw
         /**
          * @struct NameSuffixState
          * @brief 밑 이름 하나의 번호 상태입니다. 다음 새 번호와, 지운 오브젝트가 반납한 번호들을 담습니다.
-         * @details 번호를 계속 올리기만 하면 안 된다. 번호마다 `hashed_string` 을 새로 intern 하는데 intern 풀은 전역 65,536 슬롯이고
+         * @details 번호를 계속 올리기만 하면 안 된다. 번호마다 `hashed_string` 을 새로 intern 하는데 intern 풀은 전역이고(`kNamePoolCapacity`)
          *          한번 들어간 문자열은 나가지 않는다. 같은 이름으로 스폰과 파괴를 거듭하는 게임(총알)은 결국 풀을 채우고, 그 뒤로 엔진의
          *          모든 새 `hashed_string`(에셋 경로, 태그, 프로퍼티 이름)이 None 이 된다. 번호를 재사용하면 번호 수는 같은 이름으로
-         *          동시에 살아 있던 오브젝트 수를 넘지 않는다. 재사용도 O(1) 이다(맨 뒤에서 꺼낸다).
+         *          동시에 살아 있던 오브젝트 수를 넘지 않는다. 재사용도 O(1) 이다(맨 뒤에서 꺼낸다). 그래도 id 표(`ObjectIDKey`)는 풀보다
+         *          많은 오브젝트를 받으므로 남은 풀이 `kObjectNameInternBudget` 아래면 번호 이름을 새로 intern 하지 않고 멈춘다.
          */
         struct NameSuffixState
         {
@@ -398,7 +408,6 @@ namespace sw
         unordered_map<hashed_string, NameEntry>              _mapNameToObject;
         unordered_map<hashed_string, NameSuffixState>        _mapNameSuffix;       ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
         unordered_map<hashed_string, vector<GameObject*>>    _mapBaseNameToObject; ///< 밑 이름(`computeBaseName`)마다 그 이름을 가진 오브젝트(삭제 대기 포함 — 찾기가 거른다). 이름으로 고르는 질의가 씬을 돌지 않게 한다
-        uint32                                               _nameFallbackSerial;  ///< 번호 붙인 이름이 1024 번 겹쳤을 때의 `_x<번호>` 뒷번호(저장소 잠금 안에서만 올린다 — 이름은 이 저장소 안에서만 겹치지 않으면 된다)
         ObjectIDTable                                        _objectIDTable;       ///< id → 오브젝트(삭제 대기 포함). 고치기는 `_mutex` 배타 잠금 아래, 칸 찾기는 잠금 없이
         vector<GameObject*>                                  _listPendingAdd;
         vector<GameObject*>                                  _listStagedObject; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다

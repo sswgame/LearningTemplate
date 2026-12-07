@@ -24,7 +24,7 @@ namespace sw
             const string                           hex  = ServiceKeyUtil::makeHex64( accountID );
             const string_view                      text = hex;
             fixed_string<constant::buffer::kMax64> token; // 36 자 고정
-            token.assignFormat( "%#-%#-4000-8000-00000000%#", text.substr( 0, 8 ), text.substr( 8, 4 ), text.substr( 12, 4 ) );
+            token.assignFormatTruncated( "%#-%#-4000-8000-00000000%#", text.substr( 0, 8 ), text.substr( 8, 4 ), text.substr( 12, 4 ) );
             return string( token.view() );
         }
     };

@@ -262,7 +262,7 @@ namespace sw::editor
                         const bool                              bOnTarget = hit == EditorMarkHit::Reachable;
                         fixed_string<constant::buffer::kMax256> what;
                         if ( hit == EditorMarkHit::Covered )
-                            what.assignFormat( "the gizmo center is covered by window '%#'", coverName );
+                            what.assignFormatTruncated( "the gizmo center is covered by window '%#'", coverName );
                         else
                             what = "the gizmo center was not drawn or never settled under the pointer";
                         if ( context.expect( bOnTarget, what.c_str() ) == false )

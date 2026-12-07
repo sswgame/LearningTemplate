@@ -5,12 +5,21 @@
 ## 00. 진행 중인 물결(2026-12-06)
 
 - 통합: 병합 담당(워크트리 `w-integ`, 대기열 `git branch --no-merged w-integ` 중 깨끗한 갈래를 스스로 합침, 합친 즉시 워크트리 삭제) · 검증 담당(메인 폴더, 준비 sha → `merge-branch @since:<직전 push>` → `preflight --no-linux` → push, push 뒤 브랜치 삭제). origin/main = 2e67c1b64a, 다음 준비 9cd37cd070 이후 검증 중. 서버 구성 구문 검사는 메인 서버 빌드 PCH 가 낡아 다시 구성해야 본다.
-- 합칠 갈래(커밋 끝): w-format-overflow(고정 버퍼 포맷 넘침 정책 형식화, 742 곳 분류), w-d4-02 · 03 · 04 · 06 · 07 · 08 · 11 · 12 · 13 · 14 · 15 · 16 · 17(물결 4D 결함). 합칠 때 할 일: D4-05 · 07 지적(ReadLimits 를 리플렉션 XML 글 칸에), D4-06(데이터 레이어 · 스트리밍 접근 선언 Transform), D4-14(손 `Count` 열거 끝 → 반사 열거 정본, 리터럴 끝 열거자 순회 전수), D4-15(`AudioGraphViewModel::makeNodeID` 배열 번호 id → 머티리얼 그래프처럼 발급 id, 손 현지화 세 파일 `--gather-text` · `--check-text`), D4-07(SEQP 판 2, 카메라 화각 거절 새 로그).
+- 합친 물결 4D 뒤 단일화 몫(병합 담당이 다음 묶음마다 줄인다):
+  - D4-14: 손 끝 표식 `AudioGraphNodeKind::Count` · `SceneDataKind::Count` → 반사 열거 정본, 마지막 열거자를 리터럴로 박는 순회 전수(수를 커밋 본문에).
+  - D4-15: `AudioGraphViewModel::makeNodeID` 배열 번호 id → 머티리얼 그래프처럼 발급 id, 손 현지화 세 파일 `--gather-text` · `--check-text`. D4-12: `canConnect` · 도달 문제 영어 리터럴 → 현지화 키(sourceHash 와 함께).
+  - D4-08: `Mesh::setSections` 빈 목록을 `MeshLOD::findSectionRange` 규칙에. D4-17: 고정 버퍼 경로 입력칸 13 곳(SpriteClip · Material · AudioMixer · CharacterEditor 다섯 · Retarget · AbilityCatalog · MultiplayerSyncTab · AnimationGraphLayerEditor)을 TileMap 의 `string&` 판 위젯(에셋 경로면 에셋 선택기와 하나)으로, CommonStructures 줄.
+  - D4-11: `PropertyShapeViewModel.cpp:852` 를 `EditorPlaySessionSubsystem::routeSceneEdit` 로, `LocalizationTools::updateTranslation` 을 `EditorFileTransaction` 하나로, 여러 파일 쓰기(applyAssetMoves · saveLocalizationProject · 데이터 표 명령의 AssetWriter + EditorFileTransaction 짝) 정본 하나.
+  - D4-03: `createRuntime` 의 `bakeAllTiles` 결과 `(void)`, 쿠킹본만 읽는 실행에서 쿠킹본이 없으면 굽지 않고 거절, `DetourNavCrowd` const_cast 까닭 주석. D4-02: `PackPatchTrust::_pProvider` null 기본값 → 참조 생성자만, 압축 방식 바이트 캐스팅 두 곳(`CompressionStream` · `NetCompressionDesc`)과 리더 판정 → 열거 + tryFrom 정본(CommonStructures 줄).
+  - D4-16: 형식 이름 글자 판정 두 곳(`MaterialPacking::isFloatShaderType` · `ShaderBindingValidatorIssue::std430Alignment`) → `ShaderScalarKind`, `FrameProfilerSubsystem::setEnabled` 직접 호출(HUD · 콘솔 · 프로파일 세션) → 요청 수만, 개발 명령 인자 범위 검사 정본(MP11 parseWaitSeconds 꼴)을 DevCommandReply 쪽 하나로.
+  - D4-04: `TagContainer` 직렬화 처리기가 읽을 때 `normalize`(PROPERTY 칸 약 35 곳 / 17 파일), TagComponent onPostLoad 정규화 삭제. D4-13: 엔진 `SceneKey` 형식(`kInvalidSceneKey` 가 활성 씬 · 없음을 겸함, `ObjectSnapshot::computeSceneKey` 같은 결함).
+  - 감시자 1차: 태그 · 플래그 선언 표 두 벌(TagID.cpp · FlagRegistry.cpp) → `DeclaredNameRegistry<TName, Domain>` 하나(declare 가 bAdded), TagTable · FlagTable 로드 몸통 → `XMLReadUtil::loadRootOrWarn`, EditorWorkspaceSubsystem 요청 목록 둘 → `LockedSwapQueue`, `validateRead` 뒤 hasError 세 벌(InstancedStruct · XMLFields · PropertyConstraints) → 결과를 돌려주는 입구 하나, CameraComponent 화각 범위 상수와 PROPERTY Min · Max 리터럴 → 한 곳, `CameraLensDef::_focalLength` Max · 결과 화각 데이터 검사, PropertyEditRequest 맵 순번 · 키 글 순회 하나.
+  - 감시자 2차: 번호 이름 상한을 전역 풀 사용량 대신 오브젝트 이름 몫으로. 셰이더 변수 `_type` 글 · `_scalar` 두 벌(Material.cpp 693 · 749, ShaderBindingValidatorIssue 746) → 리플렉터가 성분 종류 · 행 · 열을 칸으로. `getHeldBytes()` 손 셈 다섯(런타임 형식) → 에디터 EditSnapshotBytes 가 직렬화 크기로. `*Truncated` 가 "..." 를 붙이므로 표시 · 로그가 아닌 호출처(스레드 이름 · OS 창 클래스 · 키)를 try_assign · tryAssignFormat 으로.
 - Content 배치 재설계: L1 파생 뿌리(w-d4-01, D4-01 결함 포함) 작업 중. 다음 L2 임포터(+ D4-09 · D4-10 결함) · L3 쿠커 · L4 팩 매니페스트 · L6 콘텐츠 브라우저(+ CB-8) → L5 Extract Materials → L7 이전 스크립트. 결정: 생성물은 `Derived/Imported/`(id `imported/`), `.gitignore` 는 `/Derived/` 한 줄, 모델 머티리얼은 하위 에셋 + Extract/리맵, 게임마다 팩 `Content/game/<게임>/`(playground 팩 없앰, 두 게임 이상 공용은 `common/`, hub → `game/hub`, testbed 류 → `game/testbed`, kitdemo → `game/kitdemos`), 경로 규칙 조회(카탈로그 · 미니게임 · 태그/플래그 · 게임 설정 · AlwaysCook glob)는 팩 매니페스트 GUID 로. 같음 검사: 팩마다 GUID → 내용 해시 전후 같음, 골든 다시 뜨지 않음.
 - 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
 - 결함 물결 5D(25 갈래: Scene subsys · Dev · Game client · Samples · Online · Plugin · Runtime · Kits 9) · 6D(7 갈래).
 - 공용 형식 일괄 전환 남은 것: 개발 명령 응답(DevCommandReply) 호출부, 카탈로그 `required()` 전환.
-- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, UI 재귀 깊이(UIPaintContext · UINavigationSolver · collectRecursive), 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로, 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, TaskNodePool Task 태그 범위 SW_CHECK_INDEX 크래시, fixed_string 넘침 멈춤 메시지에 서식 글, 태그 선택기를 나무로.
+- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, UI 재귀 깊이(UIPaintContext · UINavigationSolver · collectRecursive), 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로, 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, TaskNodePool Task 태그 범위 SW_CHECK_INDEX 크래시, 태그 선택기를 나무로.
 - Linux 검증은 사용자가 요청할 때만.
 
 ## 0. 구조 개편(사용자 요청 2026-12-04)
@@ -93,8 +102,11 @@
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다. 원인을 찾는다(테스트는 노드 수 단언으로 되돌려 두었다).
 - 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
 - Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
-- 기계로 바꾼 `assignFormat` 742 곳 가운데 길이에 끝이 없는 글(대기 글 · 이름 · 경로 · 보고)을 고정 버퍼에 쓰는 자리를 `string` · `assignFormatTruncated` 로 가른다(에디터 자체 테스트 대기 글 282 자가 넘쳐 네 백엔드가 멈췄다). 넘침 멈춤 메시지에 서식 글을 함께 적는다.
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
+- 팩 청크 목록에 서명이 없고 내용 해시가 FNV-1a 다(w-d4-02). 암호 해시와 서명으로.
+- `findContainerValue` 가 아직 순번으로 가리킨다. `Scene::getOrAssignFileID` 가 const 인데 씬을 바꾼다. `captureSnapshot` 을 expected 로(w-d4-13).
+- 셀 색인만 읽은 씬은 `SceneFileIDTable::isHeld` 가 상한 아래 파일 id 를 모두 보류로 답해 지운 오브젝트의 ObjectMissing 판정이 꺼진다. 쿠킹본 셀 색인에 파일 id 목록을 실어 `recordHeld` 로 올린다.
+- 서식 쓰기 남은 몫(w-format-overflow): 상수 포인터 · 열거 이름으로 만든 키 · 자동화 표지 · ImGui ID 는 길이를 형식으로 못 봐 자르는 이름으로 옮겼다(넘치면 찾기 실패, 사용자 이름 뒤 ID 는 잘림). 서식 글 자체의 길이는 C++17 형식으로 막지 못한다. 같은 일을 다른 표지로 하는 곳 셋(AutomationRunTitleInput::truncateUTF8 · DebugReplyLine · formatLowLevelMessage)을 하나로.
 
 ## 3. 단일화
 
@@ -115,7 +127,6 @@
 - 표에 없어 만들지 않은 공용 형식을 정한다: 컴파일 타임 형식 키(TaskValue), 씬 오브젝트 소멸 구독(id 키 서브시스템마다 덜어 내기), 정렬 · 겹침 없는 목록(PackChunkManifest), 강형 FileID · WideFileID, 정수 전역 변수 범위 선언, 빌드 타깃 열거, RHI 필수 · 선택 기능 표(`RHIRequiredFeature`, 다섯 백엔드), 상태 바이트 레이아웃 선언(쓰기 · 읽기를 한 선언에서), RHI 텍스처 한 변 상한 상수, WebGPU 콜백 userdata (장치 세대, 시리얼) 등록표.
 - 태그 선택기 `DeclaredNameCombo<TagID>`(속성 칸 · CallInEditor 인자)를 이름순 납작한 목록에서 `TagRegistry` 의 부모 · 자식으로 접고 펴는 나무로 바꾼다(언리얼 GameplayTag 선택기). 플래그는 계층이 없어 목록 그대로 둔다.
 - `PrimitiveRegistry::getAll` 을 `MeshComponent*` 로 바꿔 `SceneVoxelizer` 의 `static_cast` 를 지운다. 레지스트리 버퍼 표 키를 열거자로 바꿔 `getEngineStructuredBufferKey` 의 `g_` 떼기를 지운다.
-- `XMLCatalogLoader::readAndValidate` 가 문맥 오류가 하나라도 있으면 실패로 판정하게 한다. 오류를 적고도 로드에 성공하는 길(FighterCatalog `FighterMoveNotRead` · LootCatalog Entry/Always · ScheduleCatalog `(void)addUnique` 6 곳 · `CameraPresetCatalog::validateContextList` · Western `BondExperienceNotRising` · Scavenger `BuyRateDaysLeft` · `NoMoonsNowhereLand`)이 한 번에 막힌다.
 - 렌더 이름 칸을 `hashed_string` 으로: 패스 이름(`_name` · `_resolvedName`)과 프레임 그래프 자원 이름 칸 넷(`_name` · `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination`).
 - Windows 핸들을 손으로 닫는 곳(`CloseHandle` 8 파일 33 곳)을 `ScopedWindowsHandle` 로 옮긴다(이동 지원부터). `Engine::update` 가 받는 게임 시간을 `GameSeconds` 로.
 - 문서 입구 깊이 256 과 자산별 깊이 상수 약 10 곳을 `ReadLimits` 로 옮긴다(가장 큰 자산을 재 XML · JSON 읽기 전체의 개수 · 바이트 상한부터 정한다).
@@ -131,6 +142,7 @@
 - vector<uint32> 65536 복사(8.5M ns/1000)가 STL(6.1M)보다 느리다. 잡아 둔 용량에 대입하면 5.6M 이고 할당 · 해제만은 21k 라, 해제 때 힙이 페이지를 돌려줘 새 블록 첫 쓰기마다 페이지 폴트가 나는지 힙 되돌림(purge) 설정으로 재 본다(할당 헤더 48 B 가설은 65524 개 측정으로 버렸다). small_vector size · capacity 4 바이트는 좁히는 변환 약 50 곳이라 빌드하며 한다(`Ninja-Release-NoChecks` bench 5 번 중앙값, 잡음 10 %).
 - 엔진 pch 줄이기: `Engine/Base/EngineSharedPch.h` 가 아직 담는 일곱(deque · map · set · unordered_set · FileUtil · fixed_string · SpinLock, Core pch 에서는 뺐다)을 빼려면 header-include-limits 에 걸리는 다이어트 헤더 약 15 개(ConfigSubsystem.h 7 · Scene.h 4 · Wallet.h 3 · FrameRecorder.h 3 · GameInstance.h 2 …)부터 .cpp · 전방 선언으로 줄인다. 쓰는 곳 직접 include 는 들어가 있다(엔진 pch 83 -> 68 예상).
 - `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 뗀다. `SW_DEFINE_NAMED_ENTRY_REGISTRAR` 의 생성자가 `registerEntry` 주소를 잡아 헤더를 읽는 TU 마다 목록 정의가 필요하다. 생성자를 의존 기본 인자 템플릿으로 바꾸고, 결과 · 정책 열거 · `StaticRegistrar` · 전방 선언을 작은 헤더로 내린 뒤, `getEntries()` 를 인라인으로 부르는 헤더 10 개와 등록 · 찾기 TU 에 include 를 더한다.
+- 내비 긴 경로 탐색이 한 갱신에 몰린다(w-d4-03). 프레임 예산으로 나눈다.
 
 ## 6. RHI
 

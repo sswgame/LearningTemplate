@@ -396,7 +396,7 @@ namespace sw::editor
             const InspectorComponentCard& card = _state._listComponent[index];
             // 카드 헤더 앞에 컴포넌트 아이콘을 둔다. 유니티 Inspector 와 언리얼 Details 의 컴포넌트 헤더에 해당한다
             fixed_string<constant::buffer::kMax128> cardTitle;
-            cardTitle.assignFormat( "%#  %#", EditorComponentIconRow::findRow( registry.findType( card._typeName ) )._pGlyph, card._title.c_str() );
+            cardTitle.assignFormatTruncated( "%#  %#", EditorComponentIconRow::findRow( registry.findType( card._typeName ) )._pGlyph, card._title.c_str() );
             // 체크박스는 컴포넌트 자기 비트다. 실효값(소유 오브젝트의 계층 활성까지 포함)을 읽어 그대로 다시 쓰면
             // 꺼진 부모 아래의 컴포넌트는 인스펙터에 보이기만 해도 자기 비트가 꺼지므로 주의한다. 쓰는 것도 값이 바뀐 때 한 번이다(아래).
             const bool bWasActive = card._bSelfActive == SW_TRUE;

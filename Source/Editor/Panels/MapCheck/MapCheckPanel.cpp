@@ -41,7 +41,7 @@ namespace sw::editor
                                                               : counts._warningCount > 0 ? SW_THEME_COLOR( "Signal", "Warning" )
                                                                                          : SW_THEME_COLOR( "Base", "TextMuted" );
                 fixed_string<constant::buffer::kMax64> label;
-                label.assignFormat( "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
+                label.assignFormatTruncated( "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
                 bool bOpen = false;
                 {
                     const EditorStyleScope textColor{
@@ -130,7 +130,7 @@ namespace sw::editor
         // 보이는 줄 가운데 안전한 고침이 있는 것을 한 번에 고친다(되돌리기 한 단계). 고칠 것이 없으면 꺼 둔다
         const uint32                           fixableCount = _viewState._fixableRowCount;
         fixed_string<constant::buffer::kMax64> fixAllLabel;
-        fixAllLabel.assignFormat( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
+        fixAllLabel.assignFormatTruncated( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
         bool bFixAll = false;
         {

@@ -230,6 +230,16 @@ namespace sw
         const vector<SocketDef>& getSockets() const { return _listSocket; }
         /** @brief 가상 본들입니다. */
         const vector<VirtualBoneDef>& getVirtualBones() const { return _listVirtualBone; }
+        /** @brief 이 값이 쥔 바이트입니다(에디터 되돌리기 바이트 한도가 센다). 이름(`hashed_string`)은 공유 표에 있어 칸 크기만 센다. */
+        [[nodiscard]] uint64 getHeldBytes() const
+        {
+            size_t bytes = sizeof( SocketSet ) + _baseID.size() + _listVirtualBone.size() * sizeof( VirtualBoneDef );
+            for ( const SocketDef& socket : _listSocket )
+            {
+                bytes += sizeof( SocketDef ) + socket._previewMesh.size() + socket._listFallback.size() * sizeof( hashed_string );
+            }
+            return static_cast<uint64>( bytes );
+        }
         /** @brief 모두 비웁니다. */
         void clear();
 

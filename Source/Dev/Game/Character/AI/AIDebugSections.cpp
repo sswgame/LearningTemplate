@@ -108,7 +108,7 @@ namespace sw
                     }
                     const BlackboardValue*                  pValue = pController->getBlackboard().findValue( key );
                     fixed_string<constant::buffer::kMax128> label;
-                    label.assignFormat( "bb %#", key.c_str() );
+                    label.assignFormatTruncated( "bb %#", key.c_str() );
                     writer.addLine( label.view(), pValue != nullptr ? pValue->formatText() : string( "-" ) );
                 }
             }

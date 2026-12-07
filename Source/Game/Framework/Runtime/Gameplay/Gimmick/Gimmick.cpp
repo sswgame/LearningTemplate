@@ -461,7 +461,7 @@ namespace sw
             if ( kind._floatStateCount > 0 )
                 value.appendFormat( "  value %#", getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;
-            label.assignFormat( "%# (%#)", getNodeID( node ).c_str(), kind._name.c_str() );
+            label.assignFormatTruncated( "%# (%#)", getNodeID( node ).c_str(), kind._name.c_str() );
             writer.addLine( label.view(), value.view() );
         }
         vector<GimmickOutputTransition> listTransition;

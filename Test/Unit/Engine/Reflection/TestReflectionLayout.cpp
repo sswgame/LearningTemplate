@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -1123,6 +1124,51 @@ SW_TEST_CASE( ReflectionContainersTest, JSONExternalScalarShapeMustMatch )
     SW_EXPECT_TRUE( loose._text == "5" );
     SW_EXPECT_EQUAL( int64{ 3 }, loose._count );
     SW_EXPECT_TRUE( loose._bFlag );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 글 칸은 `ValueSerializer::kMaxTextFieldBytes` 바이트까지 받는다. 한 바이트라도 넘으면 XML · JSON 모두 그 칸의 읽기 오류이고 값은 비어 있다
+ */
+SW_TEST_CASE( ReflectionContainersTest, TextFieldLongerThanTheLimitIsAFieldError )
+{
+    const sw::string atLimit( static_cast<size_t>( sw::ValueSerializer::kMaxTextFieldBytes ), 'a' );
+    const sw::string overLimit( atLimit.size() + 1, 'a' );
+    const auto       makeJSON = []( const sw::string& text )
+    {
+        sw::string body = "{ \"text\": \"";
+        body += text;
+        body += "\" }";
+        return body;
+    };
+
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    root.appendAttribute( "text", sw::string_view{ atLimit } );
+    auto [fits, bFitsRead] = sw::XMLFields::readPropertiesAndReport<sw::ExternalScalarSubject>( root, "Row" );
+    SW_REQUIRE_TRUE( bFitsRead );
+    SW_EXPECT_EQUAL( atLimit.size(), fits._text.size() );
+
+    sw::JSONDocument json;
+    SW_REQUIRE_TRUE( json.parse( makeJSON( atLimit ) ) );
+    auto [jsonFits, bJSONFitsRead] = sw::JSONFields::readProperties<sw::ExternalScalarSubject>( json.getRoot(), "Row" );
+    SW_REQUIRE_TRUE( bJSONFitsRead );
+    SW_EXPECT_EQUAL( atLimit.size(), jsonFits._text.size() );
+
+    SW_EXPECT_LOG( "Serialization.TextTooLong" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
+    sw::XMLDocument   longDocument;
+    const sw::XMLNode longRoot = longDocument.appendRoot( "Row" );
+    longRoot.appendAttribute( "text", sw::string_view{ overLimit } );
+    auto [tooLong, bLongRead] = sw::XMLFields::readPropertiesAndReport<sw::ExternalScalarSubject>( longRoot, "Row" );
+    SW_EXPECT_FALSE( bLongRead );
+    SW_EXPECT_TRUE( tooLong._text.empty() );
+
+    sw::JSONDocument longJSON;
+    SW_REQUIRE_TRUE( longJSON.parse( makeJSON( overLimit ) ) );
+    auto [jsonTooLong, bJSONLongRead] = sw::JSONFields::readProperties<sw::ExternalScalarSubject>( longJSON.getRoot(), "Row" );
+    SW_EXPECT_FALSE( bJSONLongRead );
+    SW_EXPECT_TRUE( jsonTooLong._text.empty() );
 }
 
 /**

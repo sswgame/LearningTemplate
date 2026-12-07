@@ -139,21 +139,21 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     #error "Unsupported platform"
 #endif
     sw::fixed_string<sw::constant::buffer::kMax256> otherCased;
-    otherCased.assignFormat( "%#/SCRATCH/a.txt", sw::PathText::getFolderPart( root ) );
+    otherCased.assignFormatTruncated( "%#/SCRATCH/a.txt", sw::PathText::getFolderPart( root ) );
     sw::fixed_string<sw::constant::buffer::kMax256> rootWithSlash;
-    rootWithSlash.assignFormat( "%#/", root );
+    rootWithSlash.assignFormatTruncated( "%#/", root );
     sw::fixed_string<sw::constant::buffer::kMax256> path;
 
-    path.assignFormat( "%#/a.txt", root );
+    path.assignFormatTruncated( "%#/a.txt", root );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
-    path.assignFormat( "%#\\sub\\a.txt", root );
+    path.assignFormatTruncated( "%#\\sub\\a.txt", root );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( rootWithSlash.view(), path.view(), sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, root, sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, rootWithSlash.view(), sw::RootInclusion::IncludeRoot ) );
-    path.assignFormat( "%#2/a.txt", root );
+    path.assignFormatTruncated( "%#2/a.txt", root );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
 
-    path.assignFormat( "%#/SCRATCH", sw::PathText::getFolderPart( root ) );
+    path.assignFormatTruncated( "%#/SCRATCH", sw::PathText::getFolderPart( root ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isSameDiskPath( root, path.view() ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::IncludeRoot ) );
@@ -165,7 +165,7 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     SW_EXPECT_EQUAL( sw::string( "copy/a.xml" ), sw::PathText::normalizePath( "Scratch/Copy/A.xml" ).getSuffixAfterComponent( "scratch" ) );
 
     sw::string relative;
-    path.assignFormat( "%#/Sub/A.txt", root );
+    path.assignFormatTruncated( "%#/Sub/A.txt", root );
     SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative ); // 원래 철자
     // 구분자로 끝나는 루트(`/` · `C:/`)도 아래를 안으로 보고, 아래 부분의 첫 글자를 잃지 않는다
@@ -175,13 +175,13 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative );
 
     // `..` 구간은 글로 안에 있어 보여도 밖이다(감사 C-18). 이름에 점이 든 구간은 그대로 안이다
-    path.assignFormat( "%#/../outside.txt", root );
+    path.assignFormatTruncated( "%#/../outside.txt", root );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
-    path.assignFormat( "%#\\sub\\..\\..\\x", root );
+    path.assignFormatTruncated( "%#\\sub\\..\\..\\x", root );
     SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
-    path.assignFormat( "%#/a/../../b", root );
+    path.assignFormatTruncated( "%#/a/../../b", root );
     SW_EXPECT_FALSE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
-    path.assignFormat( "%#/..hidden/a..b.txt", root );
+    path.assignFormatTruncated( "%#/..hidden/a..b.txt", root );
     SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
 }
 
@@ -231,10 +231,10 @@ SW_TEST_CASE( FileTest, CreateParentDirectoryMakesNestedFolders )
 {
     const sw::AbsolutePath                           root = sw::test::makeScratchPath( "SwParentDirTest" );
     sw::fixed_string<sw::constant::buffer::kMax1024> filePath;
-    filePath.assignFormat( "%#/a\\b/c/leaf.txt", root.str() );
+    filePath.assignFormatTruncated( "%#/a\\b/c/leaf.txt", root.str() );
     SW_EXPECT_TRUE( sw::FileUtil::ensureParentFolderExists( sw::FileUtil::toDiskPath( filePath.view() ) ).has_value() );
     sw::fixed_string<sw::constant::buffer::kMax1024> leafFolder;
-    leafFolder.assignFormat( "%#/a/b/c", root.str() );
+    leafFolder.assignFormatTruncated( "%#/a/b/c", root.str() );
     SW_EXPECT_TRUE( sw::FileUtil::isFolder( sw::FileUtil::toDiskPath( leafFolder.view() ) ) );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( sw::FileUtil::toDiskPath( filePath.view() ), "leaf" ).has_value() );
 

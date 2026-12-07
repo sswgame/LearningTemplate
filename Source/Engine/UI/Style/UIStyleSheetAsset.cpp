@@ -115,7 +115,7 @@ namespace sw
                     if ( listRule.empty() )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "TypeVariation '%#' extends class '%#' that no rule uses", pName, pExtends );
+                        message.assignFormatTruncated( "TypeVariation '%#' extends class '%#' that no rule uses", pName, pExtends );
                         return fail( context, element, message );
                     }
                     for ( UIStyleRule& rule : _pSheet->_listRule )
@@ -158,7 +158,7 @@ namespace sw
                     if ( resolveValue( pValue, assignment._text ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "Rule uses unknown variable '%#'", pValue );
+                        message.assignFormatTruncated( "Rule uses unknown variable '%#'", pValue );
                         return fail( context, node, message );
                     }
                     WidgetStyle scratch{};
@@ -167,7 +167,7 @@ namespace sw
                     if ( bRead == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "Rule value '%#' cannot be read as '%#'", assignment._text, pName );
+                        message.assignFormatTruncated( "Rule value '%#' cannot be read as '%#'", assignment._text, pName );
                         return fail( context, node, message );
                     }
                     if ( field == UIStyleField::Transition )
@@ -177,7 +177,7 @@ namespace sw
                         if ( transition.has_value() == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "Rule _transition: %# '%#'", transition.error().message(), transition.error().detail() );
+                            message.assignFormatTruncated( "Rule _transition: %# '%#'", transition.error().message(), transition.error().detail() );
                             return fail( context, node, message );
                         }
                     }
@@ -208,7 +208,7 @@ namespace sw
                     if ( selector.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "%# '%#'", selector.error().message(), selector.error().detail() );
+                        message.assignFormatTruncated( "%# '%#'", selector.error().message(), selector.error().detail() );
                         return fail( context, element, message );
                     }
 
@@ -223,7 +223,7 @@ namespace sw
                         if ( pProperty == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "Rule has unknown style property '%#'", pName );
+                            message.assignFormatTruncated( "Rule has unknown style property '%#'", pName );
                             return fail( context, element, message );
                         }
                         if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
@@ -238,7 +238,7 @@ namespace sw
                         if ( pNested == nullptr || UIStyleFieldTable::tryFindField( pName, field ) == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormat( "Rule has unknown style element <%#>", pName );
+                            message.assignFormatTruncated( "Rule has unknown style element <%#>", pName );
                             return fail( context, child, message );
                         }
                         for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
@@ -247,7 +247,7 @@ namespace sw
                             if ( pInner == nullptr )
                             {
                                 fixed_string<constant::buffer::kMax256> message;
-                                message.assignFormat( "<%#> has unknown attribute '%#'", pName, attribute.getName() );
+                                message.assignFormatTruncated( "<%#> has unknown attribute '%#'", pName, attribute.getName() );
                                 return fail( context, child, message );
                             }
                             if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue(), context ) == false )
@@ -432,7 +432,7 @@ namespace sw
             if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
-                message.assignFormat( "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
+                message.assignFormatTruncated( "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
                 context.fail( issues, root, message );
                 continue;
             }

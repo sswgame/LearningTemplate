@@ -66,7 +66,7 @@ namespace sw
                         if ( index >= frame._limit )
                         {
                             fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormat( "range field '%#' must be declared before this field - the reader needs its value first", name );
+                            message.assignFormatTruncated( "range field '%#' must be declared before this field - the reader needs its value first", name );
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
@@ -78,22 +78,22 @@ namespace sw
                         if ( bDuration != bDurationSite )
                         {
                             fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormat( "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
-                                                  name );
+                            message.assignFormatTruncated( "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
+                                                           name );
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
                         if ( ( bNumeric && bStored ) == false )
                         {
                             fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormat( "range field '%#' must be a non-transient integer or floating-point field", name );
+                            message.assignFormatTruncated( "range field '%#' must be a non-transient integer or floating-point field", name );
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
                         if ( bIntegerSite && kind != LayoutValueKind::Integer )
                         {
                             fixed_string<constant::buffer::kMax512> message;
-                            message.assignFormat( "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
+                            message.assignFormatTruncated( "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
@@ -125,7 +125,7 @@ namespace sw
             if ( term._kind == RangeTermKind::Invalid )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                message.assignFormat( "range term '%#' is not a number", bound._text );
+                message.assignFormatTruncated( "range term '%#' is not a number", bound._text );
                 state.reportError( prop, message.view() );
                 return false;
             }
@@ -139,14 +139,14 @@ namespace sw
                 if ( bInteger && bWholeNumber == false )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormat( "integer range term '%#' is not a whole number", bound._text );
+                    message.assignFormatTruncated( "integer range term '%#' is not a whole number", bound._text );
                     state.reportError( prop, message.view() );
                     return false;
                 }
                 if ( bInteger && bExact == false )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormat( "integer range term '%#' is not exactly representable as float32 - Min/Max are stored as float32", bound._text );
+                    message.assignFormatTruncated( "integer range term '%#' is not exactly representable as float32 - Min/Max are stored as float32", bound._text );
                     state.reportError( prop, message.view() );
                     return false;
                 }
@@ -164,7 +164,7 @@ namespace sw
                 if ( state._listScope.size() > 1 )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormat( "range name '%#' is not a field of this type or of any enclosing type", name );
+                    message.assignFormatTruncated( "range name '%#' is not a field of this type or of any enclosing type", name );
                     state.reportError( prop, message.view() );
                     return false;
                 }
@@ -176,7 +176,7 @@ namespace sw
                     state._unresolvedLine   = prop._line;
                 }
                 fixed_string<constant::buffer::kMax512> reason;
-                reason.assignFormat( "range name '%#' refers to a field of an enclosing type", name );
+                reason.assignFormatTruncated( "range name '%#' refers to a field of an enclosing type", name );
                 state.markIneligible( prop, reason.view() );
                 return false;
             }
@@ -388,7 +388,7 @@ namespace sw
                 {
                     // 범위 비트는 32 비트까지입니다. 넘는 열거형을 실행 중 쓰기 실패로 두지 않고 생성에서 멈춥니다.
                     fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormat( "enum '%#' spans more than 32 bits of values", enumInfo._fullyQualifiedName );
+                    message.assignFormatTruncated( "enum '%#' spans more than 32 bits of values", enumInfo._fullyQualifiedName );
                     state.reportError( *site._pProp, message.view() );
                     return false;
                 }
@@ -707,7 +707,7 @@ namespace sw
                 if ( leaf._bPacked == SW_TRUE )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormat( "packed type '%#' is not in the layout encoding table - mark the field Transient or add a packed encoding to the generator", leaf._typeName );
+                    message.assignFormatTruncated( "packed type '%#' is not in the layout encoding table - mark the field Transient or add a packed encoding to the generator", leaf._typeName );
                     state.reportError( prop, message.view() );
                     return;
                 }

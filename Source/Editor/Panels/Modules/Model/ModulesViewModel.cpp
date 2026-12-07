@@ -36,9 +36,9 @@ namespace sw::editor
                 const string gameName = GameSelection::getName();
                 if ( gameName.empty() )
                     return nullopt;
-                fixed_string<constant::buffer::kMax512> manifestPath;
-                manifestPath.assignFormat( "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
-                return AbsolutePath::tryResolve( manifestPath, ProcessRoots::get()._project );
+                StringBuilder<constant::buffer::kMax512> manifestPath; // 게임 이름은 실행 인자라 길이를 모른다. 잘린 경로를 읽지 않게 힙으로 늘린다
+                manifestPath.appendFormat( "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
+                return AbsolutePath::tryResolve( manifestPath.view(), ProcessRoots::get()._project );
             }
 
             /** @brief 이 실행이 모듈을 올린 조건입니다(`ModuleCatalogLoader` 와 같다). 기본값(Windows · 양쪽 대상)으로 풀면 다른 플랫폼에서 창이 실제와 다른 켜짐을 보인다. */

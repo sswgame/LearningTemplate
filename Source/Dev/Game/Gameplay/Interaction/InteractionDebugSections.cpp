@@ -68,9 +68,9 @@ namespace sw
                     }
                     fixed_string<constant::buffer::kMax256> label;
                     if ( pDef != nullptr )
-                        label.assignFormat( "use %# (%#)", pObject->getName().c_str(), pDef->_id.c_str() );
+                        label.assignFormatTruncated( "use %# (%#)", pObject->getName().c_str(), pDef->_id.c_str() );
                     else
-                        label.assignFormat( "use %#", pObject->getName().c_str() );
+                        label.assignFormatTruncated( "use %#", pObject->getName().c_str() );
                     writer.addLine( label.view(), value.view() );
                     ++lineCount;
                 }
@@ -80,7 +80,7 @@ namespace sw
                     if ( pObject == nullptr || lineCount >= GameplayDebugTarget::kMaxLines )
                         continue;
                     fixed_string<constant::buffer::kMax256> label;
-                    label.assignFormat( "volume %#", pObject->getName().c_str() );
+                    label.assignFormatTruncated( "volume %#", pObject->getName().c_str() );
                     writer.addLineFormat( label.view(), "%# inside", static_cast<uint64>( pVolume->getTracker().getOccupants().size() ) );
                     ++lineCount;
                 }

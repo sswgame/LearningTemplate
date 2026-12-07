@@ -83,8 +83,10 @@ namespace sw
 
     IntentTrackControllerComponent* IntentPlayback::getOrCreateTrackController( GameObjectManager& manager, string_view pawnName )
     {
+        // 조종자는 이름으로 다시 찾는다. 잘린 이름은 앞이 같은 다른 폰의 조종자를 집으므로 넘치면 만들지 않는다(부르는 쪽이 건너뛴 트랙으로 센다).
         fixed_string<constant::buffer::kMax128> controllerText;
-        controllerText.assignFormat( "%#%#", kControllerPrefix, pawnName );
+        if ( controllerText.tryAssignFormat( "%#%#", kControllerPrefix, pawnName ).isTruncated() )
+            return nullptr;
         const hashed_string controllerName( controllerText.c_str() );
         GameObject*         pTrackObject = manager.findGameObjectByName( controllerName );
         if ( pTrackObject == nullptr )

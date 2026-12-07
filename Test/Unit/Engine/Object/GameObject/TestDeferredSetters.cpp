@@ -112,3 +112,25 @@ SW_TEST_CASE( DeferredSettersTest, SceneComponentDetachThenAttachKeepsParent )
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_TRUE( rig._pChildScene->getParent() == rig._pParentScene );
 }
+
+/**
+ * @brief [DeferredSettersTest] 결함: 로컬 값 쓰기가 현재 값과 1e-3 안이면 버려, 프레임마다 조금씩 가는 물체(144 Hz 에서 0.14 m/s 미만)가 제자리에 섰다.
+ *        작은 걸음도 쌓이고, 틱 중 쓰기(틱 뒤 적용)도 같은 규칙이다.
+ */
+SW_TEST_CASE( DeferredSettersTest, SmallLocalStepsAccumulate )
+{
+    DeferredSetterRig rig;
+    constexpr float32 kStep = 1.0e-4f;
+    for ( uint32 stepIndex = 0; stepIndex < 100; ++stepIndex )
+    {
+        rig._pParentScene->setLocalPosition( rig._pParentScene->getLocalPosition() + float3{ kStep, 0.0f, 0.0f } );
+        rig._pParentScene->setLocalRotation( rig._pParentScene->getLocalRotation() + float3{ 0.0f, kStep, 0.0f } );
+    }
+    SW_EXPECT_NEAR( 100.0f * kStep, rig._pParentScene->getLocalPosition()._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 100.0f * kStep, rig._pParentScene->getLocalRotation()._y, 1.0e-6f );
+
+    SceneComponent* const pChildScene = rig._pChildScene;
+    rig.runInTick( Delegate<void( Component& )>( [pChildScene]( Component& /*self*/ )
+    { pChildScene->setLocalPosition( pChildScene->getLocalPosition() + float3{ 0.0f, 0.0f, kStep } ); } ) );
+    SW_EXPECT_NEAR( kStep, rig._pChildScene->getLocalPosition()._z, 1.0e-7f );
+}

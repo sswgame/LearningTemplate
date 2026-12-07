@@ -49,7 +49,7 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
     }
 
     fixed_string<constant::buffer::kMax128> upper;
-    upper.assignFormat( "  %#\n", text );
+    upper.assignFormatTruncated( "  %#\n", text );
     for ( utf8& character : upper )
     {
         character = 'a' <= character && character <= 'f' ? static_cast<utf8>( character - 'a' + 'A' ) : character;
@@ -62,7 +62,7 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
     SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( "", arrBad ) );
     SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( text.substr( 2 ), arrBad ) );
     fixed_string<constant::buffer::kMax128> tooLong;
-    tooLong.assignFormat( "%#00", text );
+    tooLong.assignFormatTruncated( "%#00", text );
     SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( tooLong.view(), arrBad ) );
     string notHex = text;
     notHex[10]    = 'g';

@@ -138,7 +138,7 @@ namespace sw
 
                         auto mOffIt     = memberOffsetMap.find( memberIndex );
                         varInfo._offset = baseOffset + ( ( mOffIt != memberOffsetMap.end() ) ? mOffIt->second : 0 );
-                        varInfo._type   = resolveSPIRVTypeName( memberTypeID, _mapType, varInfo._size, 0 );
+                        varInfo._type   = resolveSPIRVTypeName( memberTypeID, _mapType, varInfo._size, varInfo._scalar, 0 );
 
                         outBuffer._listVariable.push_back( varInfo );
                         outBuffer._totalSize = MathUtil::max( outBuffer._totalSize, varInfo._offset + varInfo._size );
@@ -398,13 +398,17 @@ namespace sw
 
             /** @brief 타입 사슬(벡터 → 성분, 배열 → 원소)을 따라가는 깊이의 상한입니다. 고리를 이룬 깨진 모듈에서 재귀가 스택을 넘기지 않게 한다. */
             static constexpr uint32 kMaxTypeDepth = 16;
+            /** @brief 4 바이트 칸 하나로 읽는 성분의 비트 폭입니다. 다른 폭(16 · 64)의 성분은 수 종류를 `Unknown` 으로 낸다. */
+            static constexpr uint32 kCellScalarBits = 32;
 
-            static string resolveSPIRVTypeName( uint32 typeID, const unordered_map<uint32, SPIRVType>& mapType, uint32& outSize, uint32 depth )
+            /** @brief 타입 @p typeID 의 라벨(Float4 · Uint)입니다. 바이트 수는 @p outSize, 성분의 수 종류는 @p outScalar 에 씁니다(32 비트가 아닌 성분 · 구조체는 `Unknown`). */
+            static string resolveSPIRVTypeName( uint32 typeID, const unordered_map<uint32, SPIRVType>& mapType, uint32& outSize, ShaderScalarKind& outScalar, uint32 depth )
             {
                 auto it = mapType.find( typeID );
                 if ( it == mapType.end() || depth > kMaxTypeDepth )
                 {
-                    outSize = 4;
+                    outSize   = 4;
+                    outScalar = ShaderScalarKind::Unknown;
                     return "Float";
                 }
 
@@ -413,28 +417,32 @@ namespace sw
                 {
                     case SPIRVType::Kind::Bool:
                     {
-                        outSize = 4;
+                        outSize   = 4;
+                        outScalar = ShaderScalarKind::Bool;
                         return "Bool";
                     }
                     case SPIRVType::Kind::Int:
                     {
-                        outSize = spirvType._width / 8;
+                        outSize   = spirvType._width / 8;
+                        outScalar = spirvType._width == kCellScalarBits ? ShaderScalarKind::Int : ShaderScalarKind::Unknown;
                         return ( spirvType._width == 64 ) ? "Int64" : ( spirvType._width == 16 ? "Int16" : "Int" );
                     }
                     case SPIRVType::Kind::Uint:
                     {
-                        outSize = spirvType._width / 8;
+                        outSize   = spirvType._width / 8;
+                        outScalar = spirvType._width == kCellScalarBits ? ShaderScalarKind::Uint : ShaderScalarKind::Unknown;
                         return ( spirvType._width == 64 ) ? "Uint64" : ( spirvType._width == 16 ? "Uint16" : "Uint" );
                     }
                     case SPIRVType::Kind::Float:
                     {
-                        outSize = spirvType._width / 8;
+                        outSize   = spirvType._width / 8;
+                        outScalar = spirvType._width == kCellScalarBits ? ShaderScalarKind::Float : ShaderScalarKind::Unknown;
                         return ( spirvType._width == 64 ) ? "Double" : "Float";
                     }
                     case SPIRVType::Kind::Vector:
                     {
                         uint32 subSize = 4;
-                        string subName = resolveSPIRVTypeName( spirvType._subTypeID, mapType, subSize, depth + 1 );
+                        string subName = resolveSPIRVTypeName( spirvType._subTypeID, mapType, subSize, outScalar, depth + 1 );
                         outSize        = subSize * spirvType._count;
                         StringBuilder<constant::buffer::kMax64> nameBuilder;
                         nameBuilder.appendFormat( "%#%#", subName, spirvType._count );
@@ -443,10 +451,10 @@ namespace sw
                     case SPIRVType::Kind::Matrix:
                     {
                         uint32 columnSize = 16;
-                        resolveSPIRVTypeName( spirvType._subTypeID, mapType, columnSize, depth + 1 );
+                        resolveSPIRVTypeName( spirvType._subTypeID, mapType, columnSize, outScalar, depth + 1 );
                         outSize = columnSize * spirvType._count;
-                        // DXC 는 HLSL `floatRxC` 를 C 성분 벡터 R 개(열)로 낸다 — 열 수가 HLSL 행, 열 벡터의 성분 수가 HLSL 열이다(DX 리플렉터의 `Float{행}x{열}` 과 같은 이름).
-                        // 예전에는 열 수를 두 번 써 정사각이 아닌 행렬(float4x3)을 `Float4x4` · `Float3x3` 로 불러 머티리얼 패커가 크기를 잘못 알았다.
+                        // DXC 는 HLSL `floatRxC` 를 C 성분 벡터 R 개(열)로 낸다. 열 수가 HLSL 행, 열 벡터의 성분 수가 HLSL 열이다(DX 리플렉터의 `Float{행}x{열}` 과 같은 이름).
+                        // 열 수를 두 번 쓰면 정사각이 아닌 행렬(float4x3)의 이름이 `Float4x4` · `Float3x3` 이 되어 머티리얼 패커가 크기를 잘못 안다.
                         const auto   columnIt         = mapType.find( spirvType._subTypeID );
                         const uint32 columnComponents = ( columnIt != mapType.end() && columnIt->second._kind == SPIRVType::Kind::Vector ) ? columnIt->second._count : 1u;
                         if ( spirvType._count == 4 && columnComponents == 4 )
@@ -459,7 +467,7 @@ namespace sw
                     {
                         // 배열 크기 = (원소 수 - 1) * stride + 원소 크기(마지막 원소 뒤 패딩 없음. DX 리플렉션과 같은 규칙).
                         uint32       elementSize = 4;
-                        const string elementName = resolveSPIRVTypeName( spirvType._subTypeID, mapType, elementSize, depth + 1 );
+                        const string elementName = resolveSPIRVTypeName( spirvType._subTypeID, mapType, elementSize, outScalar, depth + 1 );
                         const uint32 stride      = spirvType._arrayStride > 0 ? spirvType._arrayStride : elementSize;
                         outSize                  = spirvType._count > 0 ? ( spirvType._count - 1 ) * stride + elementSize : elementSize;
                         return elementName;
@@ -472,7 +480,8 @@ namespace sw
                     case SPIRVType::Kind::SampledImage:
                     case SPIRVType::Kind::RuntimeArray:
                     {
-                        outSize = 4;
+                        outSize   = 4;
+                        outScalar = ShaderScalarKind::Unknown;
                         return "Float";
                     }
                 }

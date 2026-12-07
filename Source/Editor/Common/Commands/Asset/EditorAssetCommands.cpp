@@ -67,6 +67,35 @@ namespace sw::editor
                 SW_LOG_TRACE_ID( "EditorAssetCommands.SpawnedPrefab", "Spawned prefab from %#", pPath );
                 return pSpawned;
             }
+
+            /**
+             * @brief 에셋 하나를 새 오브젝트로 놓는 공통 길입니다(편집 허용 · 에셋 id · 만들기 · 기록 · 선택). @p build( 오브젝트, 에셋 id ) 가 종류의 컴포넌트를 붙인다.
+             * @details 에셋은 에셋 id 로 적는다(씬 파일이 다른 PC 에서도 읽힌다). 드롭한 것은 콘텐츠 브라우저의 에셋 id 라 프로젝트 루트 기준으로 다시 `makeRelativePath` 하면 깨진다.
+             *          id 가 비면(콘텐츠 트리 밖) 어느 종류도 만들지 않는다. 종류마다 몸통을 따로 두었을 때 스프라이트만 텍스처 없는 오브젝트를 만들었다.
+             */
+            template <typename TBuild>
+            static GameObject* spawnAssetObject( GameObjectManager* pManager, const utf8* pPath, const utf8* pAction, const utf8* pUndoLabel, TBuild&& build )
+            {
+                EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+                if ( EditorPlaySessionSubsystem::validateSceneEdit( pAction ) == false )
+                    return nullptr;
+                if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
+                    return nullptr;
+                const string assetID = AssetPaths::normalizeAssetID( pPath );
+                if ( assetID.empty() )
+                {
+                    SW_LOG_WARNING_ID( "EditorAssetCommands.DropNotInside", "%#: '%#' is not inside the content tree - nothing was placed", pAction, pPath );
+                    return nullptr;
+                }
+                const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
+                GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
+                if ( pSpawned == nullptr )
+                    return nullptr;
+                build( *pSpawned, assetID );
+                transaction.recordCreation( pSpawned, pUndoLabel );
+                EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
+                return pSpawned;
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -122,73 +151,36 @@ namespace sw::editor
 
     GameObject* EditorAssetCommands::spawnSprite( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Spawn sprite" ) == false )
-            return nullptr;
-        if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
-            return nullptr;
-
-        const string filename{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
-
-        GameObject* pSpawned = pManager->createGameObject( hashed_string( filename.c_str() ) );
-        if ( pSpawned == nullptr )
-            return nullptr;
-
-        SceneComponent* pSc = pSpawned->addComponent<SceneComponent>();
-        if ( pSc != nullptr )
+        return EditorAssetCommandsInternal::spawnAssetObject( pManager, pPath, "Spawn sprite", "Spawn Sprite in Viewport", [&pose]( GameObject& spawned, const string& textureID )
         {
-            pSc->setLocalPosition( pose._position );
-            pSc->setLocalRotation( pSc->getLocalRotation() + pose.makeRotationOffset() ); // 놓기 전에 고른 회전 — 기록보다 먼저 입혀 다시 실행도 같은 자세다
-        }
-
-        SpriteComponent* pSprite = pSpawned->addComponent<SpriteComponent>();
-        if ( pSprite != nullptr )
-        {
-            // 드롭한 것은 콘텐츠 브라우저의 에셋 id 다. 이것을 프로젝트 루트 기준으로 다시 `makeRelativePath` 하면 경로가 깨져
-            // 스프라이트가 텍스처를 찾지 못하고 흰 사각형으로 그려지므로 주의한다.
-            const string textureID = AssetPaths::normalizeAssetID( pPath );
-            if ( textureID.empty() )
-                SW_LOG_WARNING_ID( "EditorAssetCommands.SpriteDropNotInside", "Sprite drop: '%#' is not inside the content tree - the sprite has no texture", pPath );
+            SceneComponent* pSc = spawned.addComponent<SceneComponent>();
+            if ( pSc != nullptr )
+            {
+                pSc->setLocalPosition( pose._position );
+                pSc->setLocalRotation( pSc->getLocalRotation() + pose.makeRotationOffset() ); // 놓기 전에 고른 회전 — 기록보다 먼저 입혀 다시 실행도 같은 자세다
+            }
+            SpriteComponent* pSprite = spawned.addComponent<SpriteComponent>();
+            if ( pSprite == nullptr )
+                return;
             pSprite->setTextureName( textureID );
             // 스프라이트 머티리얼은 필수 칸이다. 유니티가 새 SpriteRenderer 에 Sprites-Default 를 적어 두듯 엔진 스프라이트 머티리얼을 적어 저장되게 한다.
             pSprite->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().view() );
             // 편집 모드에서는 시작(onBeginPlay)이 없다. 드롭한 위치에서 바로 그려지도록 렌더 에셋을 해석한다.
             pSprite->resolveRenderAssets();
-        }
-
-        transaction.recordCreation( pSpawned, "Spawn Sprite in Viewport" );
-        EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
-        return pSpawned;
+        } );
     }
 
     GameObject* EditorAssetCommands::spawnMesh( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Spawn mesh" ) == false )
-            return nullptr;
-        if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
-            return nullptr;
-        // 메시 id 는 에셋 id 로 저장한다(씬 파일이 다른 PC 에서도 읽힌다). 콘텐츠 트리 밖이면 만들지 않는다.
-        const string meshID = AssetPaths::normalizeAssetID( pPath ); // 드롭한 것은 콘텐츠 브라우저의 에셋 id 다
-        if ( meshID.empty() )
+        return EditorAssetCommandsInternal::spawnAssetObject( pManager, pPath, "Spawn mesh", "Spawn Mesh in Viewport", [&pose]( GameObject& spawned, const string& meshID )
         {
-            SW_LOG_WARNING_ID( "EditorAssetCommands.MeshDropNotInside", "Mesh drop: '%#' is not inside the content tree - nothing was placed", pPath );
-            return nullptr;
-        }
-        const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
-        GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
-        if ( pSpawned == nullptr )
-            return nullptr;
-        MeshComponent* pMesh = pSpawned->addComponent<MeshComponent>();
-        if ( pMesh != nullptr )
-        {
+            MeshComponent* pMesh = spawned.addComponent<MeshComponent>();
+            if ( pMesh == nullptr )
+                return;
             pMesh->setLocalPosition( pose._position );
             pMesh->setLocalRotation( pMesh->getLocalRotation() + pose.makeRotationOffset() );
             pMesh->setMeshID( meshID );
-        }
-        transaction.recordCreation( pSpawned, "Spawn Mesh in Viewport" );
-        EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
-        return pSpawned;
+        } );
     }
 
     bool EditorAssetCommands::canPlaceInViewport( string_view relativePath )

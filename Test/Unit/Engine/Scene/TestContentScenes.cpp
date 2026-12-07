@@ -19,7 +19,7 @@ SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
 {
     const AbsolutePath&                     contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     fixed_string<constant::buffer::kMax256> gameFolder;
-    gameFolder.assignFormat( "game/%#", StringUtil::toLower( GameSelection::getName().c_str() ) );
+    gameFolder.assignFormatTruncated( "game/%#", StringUtil::toLower( GameSelection::getName().c_str() ) );
     const AbsolutePath listFolder[] = { contentRoot.join( "engine" ), contentRoot.join( gameFolder ) };
     uint32             sceneCount   = 0;
     for ( const AbsolutePath& folder : listFolder )

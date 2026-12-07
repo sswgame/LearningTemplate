@@ -48,9 +48,9 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax128> text;
                 if ( low == high )
-                    text.assignFormat( "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
+                    text.assignFormatTruncated( "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
                 else
-                    text.assignFormat( "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
+                    text.assignFormatTruncated( "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
                 return string{ text.view() };
             }
 
@@ -140,12 +140,12 @@ namespace sw::editor
             // 겹치지 않는 이름을 찾는다 — 이름이 겹치면 라이브러리 검사가 저장을 막는다.
             // 새 이벤트는 원본의 클립 · 곡선 · 설정을 그대로 가져 검사를 바로 통과한다 — 클립 없는 빈 이벤트를 만들면 저장이 막힌다(FMOD 의 Duplicate Event).
             fixed_string<constant::buffer::kMax128> baseName;
-            baseName.assignFormat( "%#_Copy", _eventName.view() );
+            baseName.assignFormatTruncated( "%#_Copy", _eventName.view() );
             hashed_string newName = hashed_string( baseName.view() );
             for ( uint32 suffix = 2; _library.findEvent( newName ) != nullptr; ++suffix )
             {
                 fixed_string<constant::buffer::kMax128> candidate;
-                candidate.assignFormat( "%#%#", baseName, suffix );
+                candidate.assignFormatTruncated( "%#%#", baseName, suffix );
                 newName = hashed_string( candidate.view() );
             }
             AudioEventDef copy = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다

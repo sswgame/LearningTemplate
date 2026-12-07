@@ -50,7 +50,6 @@ namespace sw
         , _mapNameToObject{}
         , _mapNameSuffix{}
         , _mapBaseNameToObject{}
-        , _nameFallbackSerial{ 0 }
         , _objectIDTable{}
         , _listPendingAdd{}
         , _listStagedObject{}
@@ -804,17 +803,17 @@ namespace sw
         if ( StringUtil::isNullOrEmpty( pBase ) )
             pBase = "GameObject";
 
+        // 번호를 붙여도 버퍼(128)에 들게 밑 이름을 자른다. 글자 한가운데서 자르면 깨진 UTF-8 이름이 intern 된다.
         string_view baseView{ pBase };
-        if ( baseView.size() > 96 )
-            baseView = baseView.substr( 0, 96 );
+        baseView = baseView.substr( 0, StringUtil::floorToUTF8Boundary( baseView, kMaxBaseNameBytes ) );
 
         // 이름마다 번호 상태를 기억한다(언리얼의 MakeUniqueObjectName 에 해당). 매번 _2 부터 다시 물으면 같은
-        // 이름 N 개일 때 생성 하나가 N 번 조회다(8000 개에 2.6 초). 지운 오브젝트의 번호부터 재사용한다. 번호마다
-        // 이름을 intern 하므로, 오르기만 하면 스폰과 파괴를 거듭하는 이름이 전역 intern 풀을 채운다(`NameSuffixState` 설명 참고).
+        // 이름 N 개일 때 생성 하나가 N 번 조회다(8000 개에 2.6 초). 지운 오브젝트의 번호부터 재사용한다(`NameSuffixState`).
+        // 번호의 상한을 두지 않는다. 남이 직접 받아 쓴 번호 이름은 살아 있는 오브젝트 수만큼이라 반복은 그 안에서 끝난다.
         StringBuilder<constant::buffer::kMax128> sb;
         const hashed_string                      baseKey( baseView.data(), static_cast<uint32>( baseView.size() ) );
         NameSuffixState&                         suffixState = _mapNameSuffix[baseKey];
-        for ( uint32 probeCount = 0; probeCount < 10000; ++probeCount )
+        for ( ;; )
         {
             uint32 nameSuffix = 0;
             if ( suffixState._listFreeSuffix.empty() == false )
@@ -828,11 +827,13 @@ namespace sw
             }
             sb.clear();
             sb.append( baseView ).append( '_' ).append( nameSuffix );
+            // 풀이 차면 엔진의 모든 새 이름(에셋 경로 · 태그 · 프로퍼티)이 조용히 None 이 된다. 그 전에 오브젝트 이름 쪽에서 멈춘다(언리얼 FNamePool 도 차면 멈춘다).
+            if ( hasNameInternRoom( hashed_string::getInternedCount() ) == false && hashed_string::findInterned( sb.view() ).empty() )
+                SW_LOW_LEVEL_FATAL( "GameObjectRegistry: numbered object names would fill the global name pool - give spawned objects reused names" ); // 레지스트리 잠금 안이라 로거를 거치지 않는다(잠금은 잎이다)
             const hashed_string candidate( sb.c_str(), sb.size() );
             if ( isNameTakenLocked( candidate ) == false )
             {
                 // 같은 이름으로 여럿 만드는 것은 정상 사용(총알, 스폰)이라 조용히 번호를 붙인다(언리얼 MakeUniqueObjectName 도 조용하다).
-                // 로그는 쓰지 않는다 — 이 함수는 오브젝트 매니저의 잠금 안이고 잠금은 잎이라 그 안에서 로그를 쓰지 못한다(`sw::mutex` 의 잎 규칙).
                 outEntry._baseName = baseKey;
                 outEntry._suffix   = nameSuffix;
                 return candidate;
@@ -840,24 +841,6 @@ namespace sw
             // 그 번호의 이름을 다른 오브젝트가 직접 받아 쓰고 있다(누가 `Bullet_7` 로 만들었다). 번호를 버린다. 그 오브젝트는
             // 번호를 붙여 만든 이름이 아니라 사라져도 번호로 돌아오지 않는다.
         }
-
-        for ( uint32 fallbackIndex = 0; fallbackIndex < 1024; ++fallbackIndex )
-        {
-            sb.clear();
-            sb.append( baseView ).append( "_x" ).append( _nameFallbackSerial++ );
-            const hashed_string fallback( sb.c_str(), sb.size() );
-            if ( isNameTakenLocked( fallback ) == false )
-            {
-                SW_LOG_ERROR_ID( "GameObjectRegistry.ExhaustedNumericSuffixesUsing", "Exhausted numeric suffixes for '%#' — using '%#'",
-                                 requested.c_str(), fallback.c_str() );
-                return fallback;
-            }
-        }
-
-        SW_LOG_ERROR_ID( "GameObjectRegistry.FailedUniquifyCreatingUnnamed", "Failed to uniquify '%#' — creating unnamed object", requested.c_str() );
-        sb.clear();
-        sb.append( "GameObject_anon_" ).append( _nameFallbackSerial++ );
-        return hashed_string( sb.c_str(), sb.size() );
     }
 
     ComponentPoolEntry* GameObjectRegistry::getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize )

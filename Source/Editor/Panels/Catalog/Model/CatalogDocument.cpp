@@ -419,9 +419,9 @@ namespace sw::editor
                 _error = "the duplicated row was not found after the original";
                 return false;
             }
-            fixed_string<constant::buffer::kMax256> copyBase;
-            copyBase.assignFormat( "%#_copy", attribute._value );
-            const string     copiedValue = Internal::makeUniqueValue( *this, *pGroup, attribute._name, copyBase );
+            StringBuilder<constant::buffer::kMax256> copyBase; // 파일에 저장되는 id 의 바탕이라 자르지 않는다
+            copyBase.appendFormat( "%#_copy", attribute._value );
+            const string     copiedValue = Internal::makeUniqueValue( *this, *pGroup, attribute._name, copyBase.view() );
             expected<string> editedAgain = CatalogXMLText::setAttributeValue( edited, draft.getElement( *copyIndex ), attribute._name, copiedValue );
             if ( editedAgain.has_value() == false )
             {
@@ -449,10 +449,10 @@ namespace sw::editor
             _error = "only a table row can have a variant";
             return false;
         }
-        fixed_string<constant::buffer::kMax256> variantBase;
-        variantBase.assignFormat( "%#_variant", id );
+        StringBuilder<constant::buffer::kMax256> variantBase; // 파일에 저장되는 id 의 바탕이라 자르지 않는다
+        variantBase.appendFormat( "%#_variant", id );
         const vector<CatalogXMLNewAttribute> listAttribute{
-            CatalogXMLNewAttribute{ key, CatalogDocumentInternal::makeUniqueValue( *this, *pGroup, key, variantBase ) },
+            CatalogXMLNewAttribute{ key, CatalogDocumentInternal::makeUniqueValue( *this, *pGroup, key, variantBase.view() ) },
             CatalogXMLNewAttribute{ DataInheritance::kBaseAttribute, id }
         };
         return addChild( _parsed.getRootIndex(), row._name, listAttribute );

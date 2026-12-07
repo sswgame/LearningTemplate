@@ -42,6 +42,20 @@ namespace sw
         Unused,
     };
 
+    /**
+     * @brief 멤버 성분 하나의 수 종류입니다(벡터 · 행렬 · 배열은 그 성분의 종류). 리플렉터가 형식 정보(D3D `D3D_SHADER_VARIABLE_TYPE` · SPIR-V `OpTypeFloat` 등)에서 바로 낸다.
+     * @details 읽는 쪽이 `_type` 라벨 글자의 앞머리로 종류를 다시 가르지 않게 둔다. 4 바이트 칸 하나로 읽을 수 없는 성분(64 · 16 비트, 구조체)은 `Unknown` 이다.
+     */
+    enum class ShaderScalarKind : uint8
+    {
+        Unknown = 0,
+        Float,
+        Int,
+        Uint,
+        Bool,
+        Count
+    };
+
     /// @brief CB 와 UBO 멤버입니다(이름, 오프셋, 크기, 쓰임).
     struct ShaderVariableInfo
     {
@@ -51,6 +65,7 @@ namespace sw
         uint32              _offset{ 0 };
         uint32              _size{ 0 };
         ShaderVariableUsage _usage{ ShaderVariableUsage::Unknown }; ///< 여러 스테이지를 합친 레이아웃에서는 한 스테이지라도 읽으면 `Used`
+        ShaderScalarKind    _scalar{ ShaderScalarKind::Unknown };   ///< 성분의 수 종류
     };
 } // namespace sw
 

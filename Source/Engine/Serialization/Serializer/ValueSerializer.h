@@ -119,6 +119,14 @@ namespace sw
         [[nodiscard]] SW_API static bool parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                                          const SerializeContext& context );
 
+        /** @brief 글 칸 하나(`string` · `hashed_string`)가 글에서 받는 바이트 상한입니다. 저장소 데이터의 가장 긴 글 값은 8191 바이트(타일맵 층 글)다. */
+        static constexpr uint64 kMaxTextFieldBytes = uint64{ 1 } << 20;
+        /**
+         * @brief 글 칸이 받을 글 @p text 가 `kMaxTextFieldBytes` 안이면 true 입니다. 넘으면 `Serialization.TextTooLong` 을 남기고 false 입니다.
+         * @details 글 처리기가 부른다. 읽는 쪽(XML · JSON 칸 읽기)은 false 를 다른 값 오류처럼 칸 이름과 함께 그 칸의 읽기 실패로 알린다. 칸마다 더 좁은 상한은 `PROPERTY( MaxCount )` 다.
+         */
+        [[nodiscard]] SW_API static bool allowsTextField( string_view text );
+
         /** @brief 값 타입 하나를 세 형식이 모두 실어 나를 수 있으면 true 입니다(텍스트 핸들러, enum, 리플렉션 구조체). */
         SW_API static bool canCarryValueType( hashed_string typeName, const SerializeContext& context );
 

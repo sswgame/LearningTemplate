@@ -65,7 +65,7 @@ namespace sw
             if ( pGameMode == nullptr || StringUtil::parseInt( query._key, player ) == false )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                text.assignFormat( "key must be a player index, got '%#'", query._key );
+                text.assignFormatTruncated( "key must be a player index, got '%#'", query._key );
                 outValue.setText( pGameMode == nullptr ? string_view( "no skirmish game mode" ) : text.view() );
                 return false;
             }
@@ -73,7 +73,7 @@ namespace sw
             if ( pAI == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                text.assignFormat( "player %# is not played by the AI", query._key );
+                text.assignFormatTruncated( "player %# is not played by the AI", query._key );
                 outValue.setText( text.view() );
                 return false;
             }

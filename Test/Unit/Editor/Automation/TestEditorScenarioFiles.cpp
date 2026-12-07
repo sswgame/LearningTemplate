@@ -22,9 +22,9 @@ SW_TEST_CASE( EditorScenarioFilesTest, AllEditorScenariosParseResolveAndValidate
     // 활성 게임의 편집기 시나리오(편집기 체인이 함께 돈다) — 없는 게임도 있다
     const string                            gameName = StringUtil::toLower( GameSelection::getName().c_str() );
     fixed_string<constant::buffer::kMax256> folder;
-    folder.assignFormat( "game/%#/automation/editor", gameName );
+    folder.assignFormatTruncated( "game/%#/automation/editor", gameName );
     (void)test::validateScenarioFolder( folder, pModuleLoader );
     // 편집기를 켜고 혼자 도는 데스크톱 시나리오(플레이 중 리로드 — Test/Integration/Scenario 가 따로 등록한다)
-    folder.assignFormat( "game/%#/automation/desktop/editor", gameName );
+    folder.assignFormatTruncated( "game/%#/automation/desktop/editor", gameName );
     (void)test::validateScenarioFolder( folder, pModuleLoader );
 }

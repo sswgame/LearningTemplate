@@ -61,7 +61,7 @@ SW_TEST_CASE( TextBidiTest, HebrewRunIsReversedVisually )
     const sw::string word = "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D"; // שלום
     SW_EXPECT_EQUAL( sw::string( "\xD7\x9D\xD7\x95\xD7\x9C\xD7\xA9" ), makeVisualText( word, sw::TextDirection::RightToLeft ) );
     sw::fixed_string<sw::constant::buffer::kMax64> embedded;
-    embedded.assignFormat( "abc %# def", word );
+    embedded.assignFormatTruncated( "abc %# def", word );
     SW_EXPECT_EQUAL( sw::string( "abc \xD7\x9D\xD7\x95\xD7\x9C\xD7\xA9 def" ), makeVisualText( embedded, sw::TextDirection::LeftToRight ) );
 
     sw::vector<uint32> listCodepoint{ 'a', 0x05D0u, 'b' };

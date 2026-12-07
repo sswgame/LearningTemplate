@@ -41,16 +41,18 @@ namespace sw::editor
         };
     } // namespace
 
-    /** @brief 접기 · 쓰기 잡의 입력입니다. UI 스레드가 만든다 - 워커는 찍은 면(읽기만)과 경로 사본만 본다. */
+    /**
+     * @brief 접기 잡의 입력입니다. UI 스레드가 만든다. 워커는 찍은 면(읽기만)과 글 사본만 본다.
+     * @details 쓸 경로를 주지 않는다. 파일 쓰기 문(`AssetWriter`)은 알림 · 에디터 서비스를 찾으므로 UI 스레드에서만 부른다(`editor::findSubsystem` 은 다른 스레드에서 멈춘다).
+     */
     struct EditorReflectionProbeFilterInput
     {
         shared_ptr<const ReflectionProbeCapture> _pCapture{};
-        optional<DiskPath>                       _dataPath{}; ///< 쓸 파일(UI 스레드가 `AssetPaths` 로 정했다)
         string                                   _assetPath{};
         uint64                                   _objectID{ 0 };
     };
 
-    /** @brief 접기 · 쓰기 잡의 결과입니다. */
+    /** @brief 접기 잡의 결과입니다. */
     struct EditorReflectionProbeFilterResult
     {
         ReflectionProbeAsset _data{};
@@ -58,12 +60,11 @@ namespace sw::editor
         string               _assetPath{};
         uint64               _objectID{ 0 };
         bool                 _bSucceeded{ false };
-        bool                 _bWriteRefused{ false }; ///< 쓰기 문이 거절했다(경고는 이미 남았다) — 알림에만 까닭을 싣는다
     };
 
     /**
      * @class EditorReflectionProbeFilterJob
-     * @brief 찍은 면을 풀고(half → float) 접고 거르고 `.reflprobe` 로 쓰는 에디터 백그라운드 잡입니다. 프로브에 넘기기(컴포넌트)는 결과를 받은 UI 스레드가 한다.
+     * @brief 찍은 면을 풀고(half → float) 접고 거르는 에디터 백그라운드 잡입니다. `.reflprobe` 쓰기와 프로브에 넘기기는 결과를 받은 UI 스레드가 한다.
      */
     class EditorReflectionProbeFilterJob final : public EditorBackgroundJob<EditorReflectionProbeFilterInput, EditorReflectionProbeFilterResult>
     {
@@ -95,16 +96,6 @@ namespace sw::editor
             {
                 result._bSucceeded = false;
                 result._error      = "the baker produced no reflection data";
-            }
-            AssetWriter      writer;
-            AssetWriteResult written = AssetWriteResult::Written; // 접기가 졌으면 쓰지 않는다 — 까닭은 위에서 정했다
-            if ( result._bSucceeded )
-                written = input._dataPath.has_value() ? writer.saveAsset( *input._dataPath, result._data ) : AssetWriteResult::Failed;
-            if ( written != AssetWriteResult::Written )
-            {
-                result._bSucceeded    = false;
-                result._bWriteRefused = written == AssetWriteResult::Refused;
-                result._error         = EditorReflectionProbeBakeSubsystemInternal::makeWriteError( input._assetPath );
             }
             publish( pState, generation, std::move( result ) );
         }
@@ -146,13 +137,13 @@ namespace sw::editor
 
     const utf8* EditorReflectionProbeBakeSubsystem::findStartBlocker() const
     {
-        // 취소한 베이크의 접기 · 쓰기가 아직 돈다 - 같은 파일을 겹쳐 쓰지 않게 끝난 뒤에 받는다.
-        return _pFilterJob->isPending() ? "the previous bake is still writing a probe - try again in a moment" : nullptr;
+        // 취소한 베이크의 접기가 아직 돈다. 잡은 한 번에 하나라 끝난 뒤에 받는다.
+        return _pFilterJob->isPending() ? "the previous bake is still filtering a probe - try again in a moment" : nullptr;
     }
 
     void EditorReflectionProbeBakeSubsystem::bakeSlice( Scene& scene )
     {
-        // 앞 프로브의 접기 · 쓰기(워커)가 끝났으면 넘기고, 아직이면 이 프레임은 기다린다 - 잡은 한 번에 하나다.
+        // 앞 프로브의 접기(워커)가 끝났으면 쓰고 넘기고, 아직이면 이 프레임은 기다린다 - 잡은 한 번에 하나다.
         EditorReflectionProbeFilterResult result;
         const EditorJobPoll               poll = _pFilterJob->take( result );
         if ( poll == EditorJobPoll::Running )
@@ -170,18 +161,30 @@ namespace sw::editor
 
     void EditorReflectionProbeBakeSubsystem::applyResult( EditorReflectionProbeFilterResult& result )
     {
+        using Internal = EditorReflectionProbeBakeSubsystemInternal;
         if ( result._bSucceeded == false )
         {
-            if ( result._bWriteRefused )
-                recordReportedFailure( result._error ); // 문이 이미 경고로 알렸다
-            else
-                reportFailure( result._error );
+            reportFailure( result._error );
             return;
         }
         ReflectionProbeComponent* pProbe = findTargetOf<ReflectionProbeComponent>( result._objectID );
         if ( pProbe == nullptr )
         {
             reportFailure( "a reflection probe was removed before its bake finished" );
+            return;
+        }
+        // 파일은 넘기기 직전에 쓴다. 취소 · 사라진 프로브의 결과는 여기까지 오지 않아 파일을 남기지 않는다.
+        const optional<DiskPath> dataPath = editor::getSubsystem<AssetPaths>().toDiskPath( result._assetPath );
+        AssetWriter              writer;
+        const AssetWriteResult   written = dataPath.has_value() ? writer.saveAsset( *dataPath, result._data ) : AssetWriteResult::Failed;
+        if ( written == AssetWriteResult::Refused )
+        {
+            recordReportedFailure( Internal::makeWriteError( result._assetPath ) ); // 문이 이미 경고로 알렸다
+            return;
+        }
+        if ( written == AssetWriteResult::Failed )
+        {
+            reportFailure( Internal::makeWriteError( result._assetPath ) );
             return;
         }
         const uint32 resolution = result._data._resolution;
@@ -226,10 +229,9 @@ namespace sw::editor
             reportFailure( string( failureBuilder.view() ) );
             return;
         }
-        optional<DiskPath> dataPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        if ( dataPath.has_value() == false )
+        if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
         {
-            reportFailure( EditorReflectionProbeBakeSubsystemInternal::makeWriteError( assetPath ) );
+            reportFailure( EditorReflectionProbeBakeSubsystemInternal::makeWriteError( assetPath ) ); // 쓸 자리가 없으면 찍지 않는다
             return;
         }
         // 프로브 하나씩 찍는다 — 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`ReflectionProbeBaker`).
@@ -244,7 +246,6 @@ namespace sw::editor
         }
         EditorReflectionProbeFilterInput input;
         input._pCapture  = make_shared<const ReflectionProbeCapture>( std::move( listCapture[0] ) );
-        input._dataPath  = std::move( dataPath );
         input._assetPath = assetPath;
         input._objectID  = objectID;
         _pFilterJob->request( std::move( input ) );

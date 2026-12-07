@@ -15,7 +15,7 @@ namespace sw
     void AutomationScratchFolder::validate( ValidationContext& context ) const
     {
         fixed_string<constant::buffer::kMax64> scratchPrefix;
-        scratchPrefix.assignFormat( "%#/", AutomationScratch::kScratchDomain );
+        scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
         if ( _sourceID.empty() || _scratchID.empty() )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"scratch/<name>\"" );

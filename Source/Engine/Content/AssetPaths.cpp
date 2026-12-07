@@ -639,7 +639,7 @@ namespace sw
             return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
         const string_view                      relativeView{ relative };
         fixed_string<constant::buffer::kMax32> scratchPrefix;
-        scratchPrefix.assignFormat( "%#/", kScratchDomain );
+        scratchPrefix.assignFormatTruncated( "%#/", kScratchDomain );
         return relativeView != kScratchDomain && StringUtil::startsWith( relativeView, scratchPrefix ) == false;
     }
 

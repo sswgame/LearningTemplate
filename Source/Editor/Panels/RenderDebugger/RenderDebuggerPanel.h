@@ -34,8 +34,10 @@ namespace sw::editor
         void        drawContent() override;
         /** @brief 노드 편집기 문맥을 놓습니다. 프레임 디버거는 끈다 — 창이 닫혀도 렌더러가 드로우를 건너뛰면 안 된다. */
         void shutdown() override;
-        /** @brief 창을 닫으면 프레임 디버거를 끈다 — 보이지 않는 창이 게임 뷰의 드로우를 건너뛰게 두지 않는다. */
-        void onPanelClosed() override { _viewModel.setFrameDebuggerEnabled( false ); }
+        /** @brief 창을 닫으면 프레임 디버거를 끕니다(`RenderDebuggerViewModel::hideView`). */
+        void onPanelClosed() override { _viewModel.hideView(); }
+        /** @brief 다른 탭 뒤로 가려져도 닫힌 것과 같이 끕니다. */
+        void onPanelCollapsed() override { _viewModel.hideView(); }
 
         // ------------------------------------------------------------------------------
         // 테스트 감시 값(`RenderDebuggerWatches.cpp`)

@@ -16,7 +16,7 @@ namespace
     /**
      * @brief 값 있는 섹션 하나와 그리기 함수 페이지 하나를 등록부에 잠시 올립니다. 값은 프로퍼티가 둘인 `ModuleOverride`(`_name` · `_bEnabled`)를 빌려 씁니다.
      * @details 항목을 등록자 없이 목록에 바로 올린다 — 등록자의 떼기는 진짜 환경설정 파일에 쓴다(테스트는 그 파일에 쓰지 않는다). 파일 값을 입힌 것으로 두어 파일을 읽지도 않는다.
-     *          저장을 강제하는 `savePendingChanges( true )` 도 같은 까닭에 기다리는 편집이 있을 때는 부르지 않는다.
+     *          저장(`savePendingChanges` · `closeView`)은 `EditorPreferencesStore::saveOpened` 로 가고, 에디터 범위가 없는 이 테스트에서는 파일에 쓰지 않는다.
      */
     struct PreferencesViewModelTest
     {
@@ -169,6 +169,21 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
 
     _model.savePendingChanges( false ); // 시간이 지나지 않았다 — 끌기 한 번을 한 번의 쓰기로 묶는다
     SW_EXPECT_TRUE( _model.hasPendingSave() );
+}
+
+// 닫힌 창은 그리지 않아 지연 저장이 돌지 않는다. 닫는 순간 쥔 편집을 한 단계로 올리고 바로 쓴다.
+SW_TEST_CASE_F( PreferencesViewModelTest, ClosingTheViewSavesThePendingEdit )
+{
+    _model.selectSection( _section );
+    _interaction    = EditInteraction::Continuous; // 끄다가 놓은 프레임에 닫았다
+    _instance._name = "closing";
+    _model.recordEdited( "Edit _name" );
+    SW_REQUIRE_TRUE( _model.hasPendingSave() );
+    _interaction = EditInteraction::Commit;
+
+    _model.closeView();
+    SW_EXPECT_FALSE( _model.hasPendingSave() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, _model.getCommandStack().getCommandCount() );
 }
 
 SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )

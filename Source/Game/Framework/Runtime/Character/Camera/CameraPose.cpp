@@ -36,7 +36,9 @@ namespace sw
     void CameraPose::applyLensToCamera( CameraComponent& camera, const CameraPose& pose )
     {
         camera.setOrthographic( pose._bOrthographic == SW_TRUE );
-        camera.setFieldOfViewY( pose._fieldOfViewY );
+        // 포즈는 블렌드 · 킥 · 렌즈 초점 길이로 합성한 값이라 카메라가 받는 범위를 넘을 수 있다. 카메라는 범위 밖을 오류로 거절하므로 합성 끝인 여기서 자른다
+        // (언리얼 PlayerCameraManager 가 FOV 를 자르는 자리).
+        camera.setFieldOfViewY( MathUtil::clamp( pose._fieldOfViewY, CameraComponent::kMinFOVY, CameraComponent::kMaxFOVY ) );
         camera.setOrthoHeight( pose._orthoHeight );
         camera.setNearPlane( pose._nearPlane );
         camera.setFarPlane( pose._farPlane );
