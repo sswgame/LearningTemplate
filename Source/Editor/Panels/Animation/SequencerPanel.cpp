@@ -916,7 +916,11 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bTargetFound == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSequencer", "KeyButton" ) } ) )
-                (void)_document.addKey( track, frame, span<const float32>( pArrCurrent, track._listChannel.size() ) ); // 채널 수만큼 읽었다(`readTrackValues`)
+            {
+                // 채널 수만큼 읽었으므로(`readTrackValues`) 지면 트랙 채널이 그 사이 바뀐 것이다.
+                if ( _document.addKey( track, frame, span<const float32>( pArrCurrent, track._listChannel.size() ) ) == false )
+                    SW_LOG_WARNING_ID( "SequencerPanel.KeyNotAdded", "Sequencer: the key at frame %# was not added to track '%#' (value count differs from its channels)", frame, track._name.c_str() );
+            }
         }
         EditorAutomationMarks::record( "sequencer.addKey" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddKeyTip" ) );
