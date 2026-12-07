@@ -95,8 +95,11 @@ namespace sw
         [[nodiscard]] float32 computeSecondsSince( uint32 serverTick ) const;
         /** @brief 이 월드의 세대입니다(서버가 정한다). 월드 범위 메시지에 저절로 실리고 라우터가 가른다(`NetWorldMessageTable`). 링크가 비었으면 0 입니다. */
         [[nodiscard]] uint8 getWorldGeneration() const;
-        /** @brief 이 월드가 게임 상태를 정하는 쪽이면 true 입니다 — 혼자 하는 월드나 서버다. 클라이언트 월드는 서버가 정한 결과를 복제로 받는다(언리얼 `HasAuthority`). */
-        [[nodiscard]] bool hasAuthority() const { return isBound() == false || _value._role != NetPeerRole::Client; }
+        /**
+         * @brief 이 월드가 게임 상태를 정하는 쪽이면 true 입니다. 혼자 하는 월드나 서버다. 클라이언트 월드는 서버가 정한 결과를 복제로 받는다(언리얼 `HasAuthority`).
+         * @details 세션이 닫혀 링크가 비어도 서버의 월드(`isServerWorld`)는 권한이 없다. 남의 세계를 비춘 사본이 스스로 판정하면 서버 없이 진입 · 결과를 낸다.
+         */
+        [[nodiscard]] bool hasAuthority() const { return isBound() ? _value._role != NetPeerRole::Client : isServerWorld() == false; }
         /**
          * @brief 이 월드의 상태가 서버의 것이면 true 입니다 — 클라이언트 링크가 한 번이라도 올랐다. 세션이 닫혀 링크가 비어도(`isBound` 거짓) 남는다.
          * @details 서버를 잃은 클라이언트의 씬은 남의 세계를 비춘 사본이다 — 혼자 하는 월드로 돌아간 것이 아니다. 저장을 막고, 세이브 · 이어 하기는 씬을 새로 연다(`GameInstance::leaveServerWorld`).

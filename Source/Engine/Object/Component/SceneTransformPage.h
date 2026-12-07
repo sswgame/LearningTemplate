@@ -96,15 +96,14 @@ namespace sw
                                                                                                           : _arrPendingScale[pageIndex];
         }
         /**
-         * @brief 로컬 값 하나를 씁니다. 현재 값과 거의 같으면 쓰지 않고 false 를 반환합니다.
-         * @details 제곱 거리에는 제곱한 허용치를 쓴다. `kEpsilon` 을 그대로 대면 실제 거리 1e-3 까지가 "안 움직였다"가 되는데, 비교
-         *          기준이 매번 현재 값이라 그 아래 움직임은 쌓이지도 않는다. 한 프레임에 1e-3 보다 조금씩 가는 물체는 영원히 제자리에
-         *          있게 된다. 세터, 틱 뒤 적용, 배치 쓰기가 모두 이 규칙 하나를 쓴다.
+         * @brief 로컬 값 하나를 씁니다. 현재 값과 정확히 같으면 쓰지 않고 false 를 반환합니다.
+         * @details 허용치를 두지 않는다. 비교 기준이 매번 현재 값이라 허용치 아래 움직임은 쌓이지 않고 버려진다(느린 물체가 제자리에 선다).
+         *          위치 · 회전 · 배율은 단위가 달라 허용치 하나로 맞출 수도 없다. 세터, 틱 뒤 적용, 배치 쓰기가 모두 이 규칙 하나를 쓴다.
          */
         [[nodiscard]] bool writeLocalValue( uint32 pageIndex, uint8 bit, const float3& value )
         {
             float3& current = getLocalValueRef( pageIndex, bit );
-            if ( float3::getDistanceSquared( current, value ) <= MathUtil::kEpsilonSquared )
+            if ( current._x == value._x && current._y == value._y && current._z == value._z ) // `float3::operator==` 는 허용치 비교다
                 return false;
             current = value;
             return true;

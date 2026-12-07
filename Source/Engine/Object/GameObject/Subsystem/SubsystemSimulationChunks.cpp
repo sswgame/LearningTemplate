@@ -100,11 +100,32 @@ namespace sw
                 return false;
             }
         }
+        // 서브시스템 하나의 복원은 다 읽은 뒤에 입히지만, 뒤 서브시스템이 거절하면 앞 것은 이미 바뀌었다. 지금 상태를 떠 두었다가 되돌린다.
+        // 떠 둔 바이트의 오브젝트 id 는 지금 id 라, 되돌릴 때는 복원 표의 지금 id 를 자기 자신에 잇는다.
+        vector<vector<uint8>> listBackup( listEntry.size() );
+        for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
+        {
+            if ( listMatched[entryIndex] != nullptr && listEntry[entryIndex]._pSubsystem->writeSimulationState( listBackup[entryIndex] ) == false )
+                return false;
+        }
         for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
         {
             const Chunk* const pChunk = listMatched[entryIndex];
-            if ( pChunk != nullptr && listEntry[entryIndex]._pSubsystem->restoreSimulationState( pChunk->_bytes, context ) == false )
-                return false;
+            if ( pChunk == nullptr || listEntry[entryIndex]._pSubsystem->restoreSimulationState( pChunk->_bytes, context ) )
+                continue;
+            unordered_map<uint64, uint64> mapCurrentID;
+            for ( const auto& pair : context._mapObjectID )
+            {
+                mapCurrentID.emplace( pair.second, pair.second );
+            }
+            const SubsystemSimulationRestoreContext currentContext{ mapCurrentID };
+            for ( size_t undoIndex = 0; undoIndex < entryIndex; ++undoIndex )
+            {
+                const vector<uint8>& backup = listBackup[undoIndex];
+                if ( listMatched[undoIndex] != nullptr && listEntry[undoIndex]._pSubsystem->restoreSimulationState( span<const uint8>{ backup.data(), backup.size() }, currentContext ) == false )
+                    SW_LOG_ERROR_ID( "SubsystemSimulationChunks.UndoFailed", "Subsystem '%#' could not return to its state before the replay key - it keeps the key's state", listEntry[undoIndex]._pSubsystem->getSubsystemName() );
+            }
+            return false;
         }
         return true;
     }

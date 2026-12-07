@@ -203,7 +203,7 @@ namespace sw
             writeTickTransform( bit, value );
             return;
         }
-        // 거의 같은 값이면 쓰지 않는다(허용치 규칙은 `SceneTransformPage::writeLocalValue` 한 곳).
+        // 같은 값이면 쓰지 않는다(규칙은 `SceneTransformPage::writeLocalValue` 한 곳).
         if ( _pTransformPage->writeLocalValue( getPageIndex(), bit, value ) )
             markTransformDirty();
     }

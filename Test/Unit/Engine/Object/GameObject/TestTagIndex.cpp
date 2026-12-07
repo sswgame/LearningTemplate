@@ -1,12 +1,14 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/StdHeaders.h"
 
 #include "Engine/Object/Component/TagComponent.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -88,4 +90,31 @@ SW_TEST_CASE( TagIndexTest, SpawnResetDropsRuntimeTags )
     SW_EXPECT_TRUE( findSorted( manager, "State.Test" ).empty() ); // 색인도 맞췄다
     pEnemy->addTag( "State.Test"_tag );
     SW_EXPECT_TRUE( pEnemy->hasTag( "State.Test"_tag ) );
+}
+
+// 결함: 직렬화기는 태그 목록을 적힌 차례대로 채워, 정렬 · 유일을 믿는 이분 탐색(`hasTag( Exact )` · `removeTag`)이 조용히 틀렸다.
+// 읽은 뒤 목록이 정렬 · 유일이고, 잘못된 태그는 초기화 리스트에서도 `addTag` 처럼 버린다.
+SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
+{
+    const TagID       first  = test::declareTestTag( "Load.First" );
+    const TagID       second = test::declareTestTag( "Load.Second" );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Loaded" ) );
+    const bool        bLoaded = ObjectStateSerializer::load( pObject,
+                                                             R"(<GameObject _schemaVersion="0" _name="Loaded" _bActive="true"><_listComponent>)"
+                                                                    R"(<TagComponent><_tags><_listTag><item>Load.First</item><item>Load.Second</item><item>Load.First</item></_listTag></_tags></TagComponent>)"
+                                                                    R"(</_listComponent></GameObject>)",
+                                                             SerializeFormat::XML,
+                                                             ObjectLoadContext{ SerializePurpose::Authoring } );
+    SW_REQUIRE_TRUE( bLoaded );
+    const TagComponent* pTags = pObject->getComponent<TagComponent>();
+    SW_REQUIRE_NOT_NULL( pTags );
+    const vector<TagID>& listTag = pTags->getTags().getTags();
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTag.size() );
+    SW_EXPECT_TRUE( std::is_sorted( listTag.begin(), listTag.end() ) );
+    SW_EXPECT_TRUE( pTags->hasTag( first, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( pTags->hasTag( second, TagMatch::Exact ) );
+
+    const TagContainer withInvalid{ TagID{}, first };
+    SW_EXPECT_EQUAL( 1u, withInvalid.getTagCount() );
 }

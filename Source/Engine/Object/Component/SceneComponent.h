@@ -317,7 +317,7 @@ namespace sw
         bool isInParallelTick() const;
         /**
          * @brief 세터 세 개가 공통으로 쓰는 본체입니다. 비트 하나(`SceneTransformPage::LocalValueBit`)에 해당하는 로컬 값을 씁니다.
-         * @details 병렬 틱 중이면 `writeTickTransform` 으로 가고, 아니면 슬롯에 쓰고(거의 같은 값이면 건너뜀) 더티로 표시한다.
+         * @details 병렬 틱 중이면 `writeTickTransform` 으로 가고, 아니면 슬롯에 쓰고(같은 값이면 건너뜀) 더티로 표시한다.
          */
         void setLocalValue( uint8 bit, const float3& value );
         /**

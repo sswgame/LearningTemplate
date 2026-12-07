@@ -10,7 +10,9 @@
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
+#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 using namespace sw;
@@ -198,6 +200,28 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
     SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() );
     serverWorld.getSubsystem<SceneNetLinkSubsystem>().unlink();
     server.shutdown();
+}
+
+/** @brief [GameNetSessionTicketLinkTest] 결함: 세션이 닫힌 클라이언트 월드가 권한 쪽(`hasAuthority` 참)이 되어 서버 판정을 스스로 냈다. 서버의 월드는 링크가 비어도 권한이 없다 */
+SW_TEST_CASE( GameNetSessionTicketLinkTest, ClosedClientWorldHasNoAuthority )
+{
+    GameObjectManager      world;
+    test::FakeNetPeers     peers{ NetPeerRole::Client };
+    NetMessageRouter       router;
+    SceneNetLinkSubsystem& netLink = world.getSubsystem<SceneNetLinkSubsystem>();
+    SW_EXPECT_TRUE( netLink.hasAuthority() ); // 혼자 하는 월드
+    peers._clientIndex = 0;
+    NetLinkValue link;
+    link._pPeers  = &peers;
+    link._pRouter = &router;
+    link._role    = NetPeerRole::Client;
+    SW_REQUIRE_TRUE( netLink.link( link, 0 ) );
+    SW_EXPECT_FALSE( netLink.hasAuthority() );
+
+    router.closeSession();
+    SW_EXPECT_FALSE( netLink.isBound() );
+    SW_EXPECT_FALSE( netLink.hasAuthority() );
+    netLink.unlink();
 }
 
 namespace

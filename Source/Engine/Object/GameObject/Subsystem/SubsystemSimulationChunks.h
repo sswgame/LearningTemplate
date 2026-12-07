@@ -23,7 +23,8 @@ namespace sw
         [[nodiscard]] SW_API static bool write( span<const SubsystemSimulationEntry> listEntry, vector<uint8>& outBytes );
         /**
          * @brief `write` 의 덩이를 모두 읽고 이름으로 @p listEntry 의 `carried` 와 맞춘 뒤에만 되돌립니다.
-         * @details 모르는 덩이 · 빠진 덩이 · 판이 다른 덩이면 아무것도 부르지 않고 false 다. 판이 맞지 않는 키가 서브시스템 몇만 바꿔 놓으면 재생이 갈린 까닭을 찾기 어렵다.
+         * @details 모르는 덩이 · 빠진 덩이 · 판이 다른 덩이면 아무것도 부르지 않고 false 다. 서브시스템 하나가 복원을 거절해도 false 이고, 앞서 입힌 서브시스템은
+         *          복원 전에 떠 둔 상태로 되돌린다. 키가 서브시스템 몇만 바꿔 놓으면 재생이 갈린 까닭을 찾기 어렵다.
          */
         [[nodiscard]] SW_API static bool restore( span<const uint8> bytes, span<const SubsystemSimulationEntry> listEntry, const SubsystemSimulationRestoreContext& context );
     };

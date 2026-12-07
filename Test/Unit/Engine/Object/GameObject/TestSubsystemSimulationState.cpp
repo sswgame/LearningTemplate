@@ -143,6 +143,29 @@ namespace
         }
     };
 
+    /** @brief 쓰기는 되지만 복원은 늘 거절하는 서브시스템입니다(뒤 서브시스템이 지면 앞 것이 되돌아가는지 본다). */
+    class RejectingStateProbeSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+
+        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+        void                shutdownSubsystem() override {}
+        const utf8*         getSubsystemName() const override { return "RejectingStateProbe"; }
+
+        bool writeSimulationState( vector<uint8>& outBytes ) const override
+        {
+            outBytes.clear();
+            return true;
+        }
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        {
+            (void)bytes;
+            (void)context;
+            return false;
+        }
+    };
+
     /** @brief @p collection 의 초기화된 서브시스템을 컬렉션이 붙인 선언과 함께 늘어놓습니다(`ControlSceneRewindWorld` 가 엔진 · 게임 범위를 걷는 길). */
     vector<SubsystemSimulationEntry> collectScopeEntries( const SubsystemCollection& collection )
     {
@@ -248,6 +271,24 @@ SW_TEST_CASE( SceneSimulationStateTest, ScopeCarriedChunkRoundTrips )
     const unordered_map<uint64, uint64> mapObjectID;
     SW_REQUIRE_TRUE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, collectScopeEntries( restored ), SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 0xbeefu, probe._value );
+}
+
+/** @brief [SceneSimulationStateTest] 결함: 뒤 서브시스템이 복원을 거절해도 앞 서브시스템은 키의 상태로 바뀐 채 남았다(부분 복원). 거절하면 앞 것도 복원 전 상태다 */
+SW_TEST_CASE( SceneSimulationStateTest, RefusedRestoreLeavesNoPartialState )
+{
+    InstanceStateProbeSubsystem      applied;
+    RejectingStateProbeSubsystem     rejecting;
+    vector<SubsystemSimulationEntry> listEntry;
+    listEntry.push_back( SubsystemSimulationEntry{ &applied, InstanceStateProbeSubsystem::kSimulationState } );
+    listEntry.push_back( SubsystemSimulationEntry{ &rejecting,RejectingStateProbeSubsystem::kSimulationState } );
+    applied._value = 0xbeefu;
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( SubsystemSimulationChunks::write( listEntry, bytes ) );
+
+    applied._value = 5u;
+    const unordered_map<uint64, uint64> mapObjectID;
+    SW_EXPECT_FALSE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, listEntry, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_EQUAL( 5u, applied._value );
 }
 
 /** @brief [SceneSimulationStateTest] 판 번호가 다른 덩이는 거절한다 */
