@@ -96,7 +96,7 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
             const sw::ReflectUnit*                          pUnits = sw::ReflectUnit::findUnit( prop._metadata->_unit );
             const sw::string                                units  = ( pUnits != nullptr ) ? sw::string{ pUnits->_pName } : sw::string{};
             sw::fixed_string<sw::constant::buffer::kMax512> where;
-            where.assignFormat( "%#::%# (Units=%#): ", pType->_fullyQualifiedName.c_str(), prop._name.c_str(), units );
+            where.assignFormatTruncated( "%#::%# (Units=%#): ", pType->_fullyQualifiedName.c_str(), prop._name.c_str(), units );
             const bool    bMax  = prop._metadata->_bHasMaxRange != SW_FALSE;
             const float32 maxAt = prop._metadata->_maxRange;
             if ( pUnits != nullptr )

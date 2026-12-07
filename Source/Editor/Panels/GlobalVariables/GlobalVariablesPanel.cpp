@@ -319,7 +319,7 @@ namespace sw::editor
                         if ( pInfo != nullptr )
                         {
                             fixed_string<constant::buffer::kMax256> pinnedID;
-                            pinnedID.assignFormat( "Pinned_%#", pInfo->_name );
+                            pinnedID.assignFormatTruncated( "Pinned_%#", pInfo->_name );
                             const EditorIDScope idScope( pinnedID.c_str() );
                             drawVariableRow( *pInfo, true );
                         }
@@ -362,7 +362,7 @@ namespace sw::editor
                 if ( bModuleHeaderOpen )
                 {
                     fixed_string<constant::buffer::kMax256> tableID;
-                    tableID.assignFormat( "GvTable_%#", currentModule );
+                    tableID.assignFormatTruncated( "GvTable_%#", currentModule );
                     if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
                     {
                         EditorVirtualList virtualList( static_cast<int32>( rangeEnd - varIndex ) ); // 모듈 하나의 변수 줄 — 보이는 줄만 그린다

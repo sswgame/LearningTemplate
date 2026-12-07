@@ -63,9 +63,9 @@ SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
 
     const PassConstantNames&                names = passConstantNames();
     fixed_string<constant::buffer::kMax128> declaration;
-    declaration.assignFormat( "float4 %#;", names.get( PassConstant::ViewRectScale ).c_str() );
+    declaration.assignFormatTruncated( "float4 %#;", names.get( PassConstant::ViewRectScale ).c_str() );
     SW_EXPECT_TRUE( bindingText.find( declaration.c_str() ) != string::npos );
-    declaration.assignFormat( "float4 %#;", names.get( PassConstant::ViewRectSize ).c_str() );
+    declaration.assignFormatTruncated( "float4 %#;", names.get( PassConstant::ViewRectSize ).c_str() );
     SW_EXPECT_TRUE( bindingText.find( declaration.c_str() ) != string::npos );
     SW_EXPECT_TRUE( textureText.find( "static float2 PassTexture::toViewRectUV( float2 uv )" ) != string::npos );
     SW_EXPECT_TRUE( textureText.find( "static float4 PassTexture::sampleAlbedoPrevious( float2 uv )" ) != string::npos );

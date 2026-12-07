@@ -243,7 +243,7 @@ namespace sw
                 if ( bKnownType == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "unknown argument type '%#'", type );
+                    message.assignFormatTruncated( "unknown argument type '%#'", type );
                     return fail( message );
                 }
                 if ( bEmit && _mode == TextParseMode::Rebuild )
@@ -264,7 +264,7 @@ namespace sw
                 if ( bFormat && pArgument == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "missing argument '%#'", name );
+                    message.assignFormatTruncated( "missing argument '%#'", name );
                     recordArgumentError( message );
                 }
 
@@ -307,14 +307,14 @@ namespace sw
                     if ( bUnknownPluralKeyword )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "unknown plural keyword '%#'", selector );
+                        message.assignFormatTruncated( "unknown plural keyword '%#'", selector );
                         return fail( message );
                     }
                     _cursor.skipSpace();
                     if ( _cursor.consume( '{' ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "'{' expected after keyword '%#'", selector );
+                        message.assignFormatTruncated( "'{' expected after keyword '%#'", selector );
                         return fail( message );
                     }
                     listSelector.push_back( string( selector ) );
@@ -378,7 +378,7 @@ namespace sw
                     else
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "plural argument '%#' must be a number", argument._name );
+                        message.assignFormatTruncated( "plural argument '%#' must be a number", argument._name );
                         recordArgumentError( message );
                     }
                     for ( size_t index = 0; index < listSelector.size(); ++index )
@@ -397,7 +397,7 @@ namespace sw
                 else
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "select argument '%#' must be text", argument._name );
+                    message.assignFormatTruncated( "select argument '%#' must be text", argument._name );
                     recordArgumentError( message );
                 }
 
@@ -440,7 +440,7 @@ namespace sw
                 if ( pArgument == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "missing argument '%#'", name );
+                    message.assignFormatTruncated( "missing argument '%#'", name );
                     recordArgumentError( message );
                     outText.append( "{" ).append( name ).append( "}" );
                     return;
@@ -476,7 +476,7 @@ namespace sw
                 if ( pArgument == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "missing argument '%#'", name );
+                    message.assignFormatTruncated( "missing argument '%#'", name );
                     recordArgumentError( message );
                     outText.append( "{" ).append( name ).append( "}" );
                     return;
@@ -487,7 +487,7 @@ namespace sw
                     if ( bNumber == false )
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "number argument '%#' is not a number", name );
+                        message.assignFormatTruncated( "number argument '%#' is not a number", name );
                         recordArgumentError( message );
                         outText.append( pArgument->_text );
                         return;
@@ -516,7 +516,7 @@ namespace sw
                     else
                     {
                         fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "unknown number style '%#'", style );
+                        message.assignFormatTruncated( "unknown number style '%#'", style );
                         recordArgumentError( message );
                     }
                     return;
@@ -524,7 +524,7 @@ namespace sw
                 if ( pArgument->_kind != TextArgumentKind::DateTime )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "date/time argument '%#' is not a date", name );
+                    message.assignFormatTruncated( "date/time argument '%#' is not a date", name );
                     recordArgumentError( message );
                     return;
                 }
@@ -532,7 +532,7 @@ namespace sw
                 if ( pattern.empty() )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "unknown date/time style '%#'", style );
+                    message.assignFormatTruncated( "unknown date/time style '%#'", style );
                     recordArgumentError( message );
                     return;
                 }

@@ -504,9 +504,9 @@ namespace sw::editor
             string uniqueStem;
             string uniqueSuffix;
             splitAssetName( PathText::getFileNamePart( outAssetAbs.str() ), uniqueStem, uniqueSuffix );
-            fixed_string<constant::buffer::kMax256> nameAttribute;
-            nameAttribute.assignFormat( "name=\"%#\"", uniqueStem );
-            (void)replaceReference( text, assetTemplate._pNameAttribute, nameAttribute ); // 이름 속성이 없으면 템플릿 이름 그대로다
+            StringBuilder<constant::buffer::kMax256> nameAttribute; // 파일에 쓰는 이름이라 자르지 않는다
+            nameAttribute.appendFormat( "name=\"%#\"", uniqueStem );
+            (void)replaceReference( text, assetTemplate._pNameAttribute, nameAttribute.view() ); // 이름 속성이 없으면 템플릿 이름 그대로다
         }
         // 틀은 그 자신의 정체성(머리 GUID)을 든 에셋이다 — 새 에셋은 새 GUID 를 받는다.
         const AssetWriteResult written = AssetWriter{}.writeText( outAssetAbs, text );

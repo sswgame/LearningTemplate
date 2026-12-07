@@ -94,7 +94,7 @@ namespace sw::editor
         {
             const SequenceBinding*                  pBinding = asset.findBinding( pItem->_binding );
             fixed_string<constant::buffer::kMax256> text;
-            text.assignFormat( "%# (%#) %#..%#", pItem->_name, pBinding != nullptr ? pBinding->_name.c_str() : "-", pItem->_start, pItem->_end );
+            text.assignFormatTruncated( "%# (%#) %#..%#", pItem->_name, pBinding != nullptr ? pBinding->_name.c_str() : "-", pItem->_start, pItem->_end );
             outState._listActiveItem.emplace_back( text.c_str() );
         }
 

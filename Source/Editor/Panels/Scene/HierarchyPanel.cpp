@@ -268,7 +268,7 @@ namespace sw::editor
                 for ( const string& typeName : listTypeName )
                 {
                     if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) )
-                        _filterBuffer.assignFormat( "t:%#", typeName );
+                        _filterBuffer.assignFormatTruncated( "t:%#", typeName );
                     EditorAutomationMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
             }

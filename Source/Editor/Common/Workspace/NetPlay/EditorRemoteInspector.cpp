@@ -163,10 +163,10 @@ namespace sw::editor
     bool EditorRemoteInspector::dumpObject( string_view name )
     {
         _selectedName = string( name );
-        string                                  body;
-        fixed_string<constant::buffer::kMax256> commandLine;
-        commandLine.assignFormat( "object.dump %#", _selectedName );
-        const bool bOk = request( commandLine, body );
+        string                                   body;
+        StringBuilder<constant::buffer::kMax256> commandLine; // 원격이 받는 명령이라 이름이 잘리면 다른 오브젝트를 찾는다
+        commandLine.appendFormat( "object.dump %#", _selectedName );
+        const bool bOk = request( commandLine.view(), body );
         _dumpText      = bOk ? std::move( body ) : _lastError;
         return bOk;
     }

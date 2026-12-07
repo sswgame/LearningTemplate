@@ -36,7 +36,7 @@ namespace sw
                 if ( value.has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax256> text;
-                    text.assignFormat( "the target has no attribute '%#'", query._key );
+                    text.assignFormatTruncated( "the target has no attribute '%#'", query._key );
                     outValue.setText( text.view() );
                     return false;
                 }

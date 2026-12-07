@@ -695,11 +695,11 @@ SW_TEST_CASE( LoginLogicTest, PlatformNonceIsServerIssuedAndUsedOnce )
     SW_EXPECT_EQUAL( size_t( LoginConstant::kLoginNonceTextSize ), issued._loginNonce.size() );
 
     fixed_string<constant::buffer::kMax128> ticket;
-    ticket.assignFormat( "subject:sub1:Hero|%#", issued._loginNonce );
+    ticket.assignFormatTruncated( "subject:sub1:Hero|%#", issued._loginNonce );
     SW_EXPECT_TRUE( rig.platformLogin( ticket.view() )._result == LoginResult::Ok );
     SW_EXPECT_TRUE( rig.platformLogin( ticket.view() )._result == LoginResult::ProviderRejected ); // 다시 쓴 토큰
     fixed_string<constant::buffer::kMax128> spoofedTicket;
-    spoofedTicket.assignFormat( "subject:sub1:Hero|%#", string( static_cast<size_t>( LoginConstant::kLoginNonceTextSize ), 'a' ) );
+    spoofedTicket.assignFormatTruncated( "subject:sub1:Hero|%#", string( static_cast<size_t>( LoginConstant::kLoginNonceTextSize ), 'a' ) );
     SW_EXPECT_TRUE( rig.platformLogin( spoofedTicket.view() )._result == LoginResult::ProviderRejected );
     SW_EXPECT_TRUE( rig.platformLogin( "subject:sub1:Hero" )._result == LoginResult::ProviderRejected );
     SW_EXPECT_EQUAL( 1, rig._provider.getSubmittedCount() ); // 거절은 제공자에 닿지 않았다

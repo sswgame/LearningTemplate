@@ -97,7 +97,7 @@ namespace sw
         releaseLand();
         LandBinding                             binding;
         fixed_string<constant::buffer::kMax128> landName;
-        landName.assignFormat( "Housing.%#", _settings._plotID.c_str() );
+        landName.assignFormatTruncated( "Housing.%#", _settings._plotID.c_str() );
         binding.link( land, origin, hashed_string( landName.c_str() ) );
         if ( binding.claimRect( 0, 0, _settings._sizeX - 1, _settings._sizeZ - 1, LandClaim::Walkable ) == false )
         {

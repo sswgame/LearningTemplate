@@ -147,8 +147,8 @@ namespace sw
 
             _lastLogHour = record._hour;
             fixed_string<constant::buffer::kMax128> expectedFileName{};
-            expectedFileName.assignFormat( "LOG_%#-%#-%#-%#_%#.txt",
-                                           record._year, record._month, record._day, record._hour, Process::getSessionID() );
+            expectedFileName.assignFormatTruncated( "LOG_%#-%#-%#-%#_%#.txt",
+                                                    record._year, record._month, record._day, record._hour, Process::getSessionID() );
             _currentLogFileName = expectedFileName.c_str();
             _nextOpenAttempt    = MonotonicNanoseconds{}; // 새 이름은 바로 열어 본다
         }

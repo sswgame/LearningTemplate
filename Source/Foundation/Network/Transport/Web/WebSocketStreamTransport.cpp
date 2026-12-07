@@ -130,17 +130,17 @@ namespace sw
             /**
              * @brief 주소의 호스트 글입니다 — 이름을 푼 가짜 주소면 그 이름, 아니면 숫자 주소입니다.
              * @details Emscripten 은 이름을 풀지 못해 이름마다 172.29.x.x 를 주고 `getnameinfo` 로 되찾게 한다(6.0.13 `src/lib/libcore.js` 의 `$DNS`). 숫자 주소는 `NI_NAMEREQD` 가 실패로 알린다.
+             *          호스트 이름은 버퍼보다 길 수 있다(`NI_MAXHOST`). 잘린 주소로 다른 곳에 붙지 않게 넘치면 false 다.
              */
-            static void formatURL( const NetAddress& remote, fixed_string<constant::buffer::kMax512>& outURL )
+            [[nodiscard]] static bool formatURL( const NetAddress& remote, fixed_string<constant::buffer::kMax512>& outURL )
             {
                 const utf8* const         pScheme = swWebSocketIsSecurePage() != 0 ? "wss" : "ws";
                 const NativeSocketAddress native  = NativeSocketAddress::toNative( remote );
                 utf8                      arrHost[NI_MAXHOST];
                 const bool                bNamed = getnameinfo( native.get(), static_cast<socklen_t>( native._length ), arrHost, sizeof( arrHost ), nullptr, 0, NI_NAMEREQD ) == 0;
-                if ( bNamed )
-                    outURL.assignFormat( "%#://%#:%#/", pScheme, arrHost, remote._port );
-                else
-                    outURL.assignFormat( "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
+                const FormatResult        result = bNamed ? outURL.tryAssignFormat( "%#://%#:%#/", pScheme, arrHost, remote._port )
+                                                          : outURL.tryAssignFormat( "%#://%#/", pScheme, remote.toString() ); // IPv6 는 대괄호를 두른다
+                return result.isTruncated() == false;
             }
         };
     } // namespace
@@ -218,7 +218,11 @@ namespace sw
     StreamConnectionHandle WebSocketStreamTransport::connectOnMainThread( const NetAddress& remote )
     {
         fixed_string<constant::buffer::kMax512> url;
-        WebSocketStreamTransportInternal::formatURL( remote, url );
+        if ( WebSocketStreamTransportInternal::formatURL( remote, url ) == false )
+        {
+            SW_LOG_ERROR_ID( "WebSocketStreamTransport.URLTooLong", "Could not create a WebSocket to %# - the URL does not fit in %# bytes", remote.toString().c_str(), url.capacity() );
+            return {};
+        }
         EmscriptenWebSocketCreateAttributes attributes;
         emscripten_websocket_init_create_attributes( &attributes );
         attributes.url                      = url.c_str();

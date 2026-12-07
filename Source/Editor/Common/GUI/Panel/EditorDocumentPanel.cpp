@@ -117,11 +117,11 @@ namespace sw::editor
         if ( popupScope.isOpen() == false )
             return;
         fixed_string<constant::buffer::kMax128> markPrefix;
-        markPrefix.assignFormat( "%#.open.", pMarkPrefix );
+        markPrefix.assignFormatTruncated( "%#.open.", pMarkPrefix );
         if ( ImGui::IsWindowAppearing() )
             ImGui::SetKeyboardFocusHere();
         fixed_string<constant::buffer::kMax256> searchMark;
-        searchMark.assignFormat( "%#search", markPrefix );
+        searchMark.assignFormatTruncated( "%#search", markPrefix );
         constexpr float32 kSearchFieldColumns = 52.0f; ///< 글자 칸 수
         EditorWidgets::drawSearchField( "##DocumentOpenSearch", _openFilter, SW_LOCKEY( "EdCommon", "SearchAssetsHint" ), EditorWidth::columns( kSearchFieldColumns ), false, searchMark.c_str() );
 

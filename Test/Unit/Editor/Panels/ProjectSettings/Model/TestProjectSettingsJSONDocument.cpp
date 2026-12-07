@@ -40,7 +40,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
         ProjectSettingsJSONDocument document{ documentStack };
         SW_EXPECT_TRUE_MSG( document.openText( path, text ).has_value(), path.c_str() );
         fixed_string<constant::buffer::kMax512> message;
-        message.assignFormat( "%# does not round-trip", path.str() );
+        message.assignFormatTruncated( "%# does not round-trip", path.str() );
         SW_EXPECT_TRUE_MSG( document.getReadOnlyReason() != ProjectSettingsReadOnlyReason::LayoutNotPreserved, message.c_str() );
         SW_EXPECT_TRUE_MSG( document.makeText() == text, message.c_str() );
         SW_EXPECT_FALSE( document.isUnsaved() );

@@ -114,7 +114,7 @@ namespace sw::editor
             static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterKind kind )
             {
                 fixed_string<constant::buffer::kMax64> base;
-                base.assignFormat( "New%#", getEnumName( kind ) );
+                base.assignFormatTruncated( "New%#", getEnumName( kind ) );
                 const string name = EditorNaming::makeUnique( base.view(), "", [&graph]( string_view candidate )
                 { return graph.findParameter( hashed_string( candidate ) ) != nullptr; } );
                 return hashed_string( name.c_str() );

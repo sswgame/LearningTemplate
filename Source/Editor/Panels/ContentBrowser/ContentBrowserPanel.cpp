@@ -345,7 +345,7 @@ namespace sw::editor
         for ( const ContentBrowserSavedSearch& search : _collections.getSavedSearches() )
         {
             fixed_string<constant::buffer::kMax256> label;
-            label.assignFormat( "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
+            label.assignFormatTruncated( "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 pApplySearch = &search;
             EditorWidgets::drawTooltip( search._searchText.c_str() );
@@ -1029,7 +1029,7 @@ namespace sw::editor
         {
             const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
             fixed_string<constant::buffer::kMax256> labelWithIcon;
-            labelWithIcon.assignFormat( "%#  %#", pFolderIcon, label );
+            labelWithIcon.assignFormatTruncated( "%#  %#", pFolderIcon, label );
             EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, labelWithIcon.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::SpanAvailWidth };
             if ( bDefaultOpen )
                 desc._flags |= EditorTreeNodeFlags::DefaultOpen;
@@ -1340,7 +1340,7 @@ namespace sw::editor
                     const Color                             assetColor = EditorThemeUtil::getAssetColorForPath( entry._name, entry._bIsFolder );
                     const string                            statusText = ContentBrowserViewModel::describeSourceControlStatus( entry );
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
-                    nameWithIcon.assignFormat( "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
+                    nameWithIcon.assignFormatTruncated( "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
                     bool bSelected = false;
                     {
                         const EditorStyleScope textColor{

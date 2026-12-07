@@ -114,8 +114,8 @@ namespace sw
         /** @brief 기본 저장 경로 `<실행 산출물>/Traces/<접두어>_<유닉스 밀리초>.trace.json` 입니다(`ProcessRoots::_saved`). */
         AbsolutePath makeDefaultTracePath( string_view prefix, int64 wallUnixMilliseconds )
         {
-            fixed_string<constant::buffer::kMax256> fileName;
-            fileName.assignFormat( "%#_%#%#", prefix, wallUnixMilliseconds, ProfilerTraceExport::kFileExtension );
+            StringBuilder<constant::buffer::kMax256> fileName; // 접두어는 부르는 쪽 글이라 길이를 모른다. 잘린 경로에 쓰지 않게 힙으로 늘린다
+            fileName.appendFormat( "%#_%#%#", prefix, wallUnixMilliseconds, ProfilerTraceExport::kFileExtension );
             return ProcessRoots::get()._saved.join( "Traces" ).join( fileName.view() );
         }
 
@@ -597,7 +597,7 @@ namespace sw
                     writer.beginObject();
                     writer.key( "name" );
                     fixed_string<constant::buffer::kMax64> flowName;
-                    flowName.assignFormat( "%#%#", flow._direction == NetFlowDirection::Receive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
+                    flowName.assignFormatTruncated( "%#%#", flow._direction == NetFlowDirection::Receive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
                     writer.valueString( flowName.view() );
                     writer.key( "cat" );
                     writer.valueString( "net" );

@@ -85,7 +85,7 @@ namespace sw::editor
                 }
                 // 오브젝트 아이콘은 빌보드 종류 컴포넌트(라이트, 카메라, 오디오)가 있으면 그 아이콘이고, 없으면 기본 오브젝트 아이콘이다.
                 const utf8* pIcon = EditorSiblingOrder::isFolder( object ) ? SW_EDITOR_ICON( "Folder" ) : EditorComponentIconRow::findObjectRow( object )._pGlyph;
-                outEntry._label.assignFormat( "%# %###go%#", pIcon, object.getName().c_str(), object.getObjectID() );
+                outEntry._label.assignFormatTruncated( "%# %###go%#", pIcon, object.getName().c_str(), object.getObjectID() );
             }
 
             /** @brief "모두 선택" 하위 메뉴의 종류 항목(이 오브젝트의 컴포넌트 종류, 붙은 순서)입니다. 메뉴와 명령이 같은 순서를 쓴다. */
@@ -309,11 +309,11 @@ namespace sw::editor
             // 행 앞에 컴포넌트 아이콘을 그린다. 언리얼의 Outliner 나 Godot 의 씬 트리처럼 종류를 한눈에 알 수 있다.
             const utf8* pName = component.getComponentName().empty() == false ? component.getComponentName().c_str() : "SceneComponent";
             const utf8* pIcon = EditorComponentIconRow::findRow( component.getTypeInfo() )._pGlyph;
-            outEntry._label.assignFormat( "%# %###sc%#", pIcon, pName, treeRow._id );
+            outEntry._label.assignFormatTruncated( "%# %###sc%#", pIcon, pName, treeRow._id );
             return;
         }
         const utf8* pName = component.getComponentName().empty() == false ? component.getComponentName().c_str() : "Component";
-        outEntry._label.assignFormat( "%###c%#", pName, treeRow._id );
+        outEntry._label.assignFormatTruncated( "%###c%#", pName, treeRow._id );
     }
 
     void HierarchyViewModel::focusMainSelection()
@@ -553,7 +553,7 @@ namespace sw::editor
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;
-            label.assignFormat( "Tag %#", tag.getString() );
+            label.assignFormatTruncated( "Tag %#", tag.getString() );
             outMenu._listLabel.emplace_back( label.view() );
         }
     }

@@ -70,9 +70,10 @@ namespace sw
      *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_arrData[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
      * - 용량을 넘으면 자릅니다:
      *   `N` 을 넘는 입력은 `N` 까지만 담고 경고를 남깁니다. 넘는 부분은 버려지고, 버퍼 밖은 절대 건드리지 않습니다.
-     *   잘림이 문제인 곳은 `try_assign` · `try_append`(넘치면 바꾸지 않고 false, 로그 없음)를 씁니다. 서식 글은 `assignFormat` ·
-     *   `appendFormat` 이고 넘치면 멈춥니다. 잘라도 되는 곳(로그 백엔드처럼 경고가 재귀가 되는 곳)은 `assignTruncated` ·
-     *   `appendTruncated` 로 드러내 씁니다. 길이를 잃으면 안 되는 문자열에는 `sw::string` 을 쓰십시오.
+     *   잘림이 문제인 곳은 `try_assign` · `try_append`(넘치면 바꾸지 않고 false, 로그 없음)를 씁니다. 길이를 잃으면 안 되는 문자열에는 `sw::string` 을 쓰십시오.
+     * - 서식 글의 넘침은 인자 형식이 정합니다:
+     *   수 · 글자 상수만 받는 `assignFormat` 은 길이를 아는 글이고, 글 인자는 컴파일되지 않습니다. 길이를 모르는 글은 표시 · 로그 · 보고 글이면
+     *   `*Truncated`(잘라 표지를 붙인다), 잘리면 안 되는 글이면 `tryAssignFormat`(`[[nodiscard]] FormatResult`)이나 `StringBuilder` 입니다.
      * - 생성자는 `explicit` 입니다: `fixed_string<8> x = 긴글;` 처럼 눈에 안 띄는 잘림 복사를 막습니다.
      * - 할당 없음과 캐시 지역성:
      *   문자열 데이터를 객체 안에 바로 들고 있어 힙 단편화가 생기지 않고 캐시 적중률이 높습니다.
@@ -275,45 +276,70 @@ namespace sw
         [[nodiscard]] bool try_append( const std::basic_string_view<T>& str ) noexcept;
 
         /**
-         * @brief 서식 글(`formatInto` 문법)을 대입합니다. 용량 N 을 넘으면 멈춥니다(`SW_LOW_LEVEL_FATAL`).
-         * @details 글 인자가 이 버퍼 안을 가리키면 멈춘다(쓰는 중인 버퍼를 인자로 읽어 글이 섞인다). `appendFormat` 도 같다.
+         * @brief `assignFormat` 이 받는 인자 묶음인가입니다. 인자마다 길이 상한을 형식만으로 알고(`FormatString::isKnownLengthArgument`), 글자 배열 인자를 다 담아도 N 안이어야 합니다.
+         * @details 서식 글 자체의 길이는 C++17 에서 형식으로 볼 수 없어 넣지 않는다. 그 몫과 수의 자릿수가 N 을 넘는 것은 용량을 잘못 잡은 코드다.
          */
         template <typename... Args>
-        basic_fixed_string& assignFormat( string_view format, Args&&... args ) noexcept;
-
-        /** @brief 서식 글을 끝에 붙입니다. 용량 N 을 넘으면 멈춥니다. */
-        template <typename... Args>
-        basic_fixed_string& appendFormat( string_view format, Args&&... args ) noexcept;
+        static constexpr bool kIsKnownLengthFormat = ( FormatString::isKnownLengthArgument<Args>() && ... ) && ( FormatString::getArrayTextLength<Args>() + ... + 0u ) <= N;
 
         /**
-         * @brief 서식 글을 대입하고, 넘치면 글자 경계에서 자릅니다. 경고를 남기지 않습니다.
-         * @details 로그 백엔드처럼 넘침을 알리는 길이 다시 이 자리를 부르는 곳과, 길이를 모르는 글(사용자 이름 · 경로)을 담는 표시 글에서만 씁니다.
-         *          잘린 글이 틀린 값이 되는 곳(경로 · 키 · 식별자)은 `assignFormat` 이나 `StringBuilder`.
+         * @brief 길이를 아는 서식 글(`formatInto` 문법)을 대입합니다. 인자가 `kIsKnownLengthFormat` 이 아니면 컴파일되지 않습니다.
+         * @details 글 인자(이름 · 경로 · 까닭)는 길이를 실행 때에야 안다. 표시 · 로그 · 보고 글은 `assignFormatTruncated`, 잘리면 안 되는 글(키 · 경로 · 와이어 글)은
+         *          `tryAssignFormat` 결과를 보거나 `StringBuilder` 로 쓴다(언리얼 `TStringBuilder` 처럼 힙으로 늘어난다).
+         *          그래도 넘치면 서식 글과 수의 자릿수에 견줘 용량을 작게 잡은 코드라 멈춘다(`SW_LOW_LEVEL_FATAL`).
+         *          글 인자가 이 버퍼 안을 가리키면 멈춘다(쓰는 중인 버퍼를 인자로 읽어 글이 섞인다). 아래 서식 이름도 모두 같다.
+         */
+        template <typename... Args, std::enable_if_t<kIsKnownLengthFormat<Args...>, int> = 0>
+        basic_fixed_string& assignFormat( string_view format, Args&&... args ) noexcept
+        {
+            static_assert( std::is_same_v<T, utf8>, "assignFormat: formatInto 는 UTF-8 만 쓴다" );
+            assertArgumentsOutside( args... );
+            const FormatResult result = formatInto( _arrData, N + 1, format, std::forward<Args>( args )... );
+            if ( result.isTruncated() )
+                reportFormatOverflow( format, result.getRequiredLength() );
+            fillZeroFrom( result.getLength() );
+            return *this;
+        }
+
+        /**
+         * @brief 잘리면 안 되는 서식 글(키 · 경로 · 와이어 글)을 대입합니다. 넘치면 빈 글로 두고, 잘림을 담은 결과를 돌려줍니다(부르는 쪽이 실패로 다룬다).
+         * @details 잘린 앞부분을 남기지 않는다. 남기면 결과를 본 뒤에도 틀린 키로 찾거나 틀린 경로를 열 수 있다.
+         */
+        template <typename... Args>
+        [[nodiscard]] FormatResult tryAssignFormat( string_view format, Args&&... args ) noexcept;
+
+        /**
+         * @brief 표시 · 로그 · 보고 글을 대입하고, 넘치면 글자 경계에서 잘라 끝에 `FormatString::kEllipsis` 를 붙입니다. 경고를 남기지 않습니다.
+         * @details 경고를 남기지 않는 것은 로그 백엔드처럼 넘침을 알리는 길이 다시 이 자리를 부르는 곳 때문이다. 잘린 글이 틀린 값이 되는 곳은 `tryAssignFormat` 이나 `StringBuilder`.
          */
         template <typename... Args>
         basic_fixed_string& assignFormatTruncated( string_view format, Args&&... args ) noexcept;
 
-        /** @brief 서식 글을 끝에 붙이고, 넘치면 글자 경계에서 자릅니다(`assignFormatTruncated` 와 같은 자리에서만). */
+        /** @brief 표시 · 로그 · 보고 글을 끝에 붙이고, 넘치면 글자 경계에서 잘라 끝에 표지를 붙입니다(남은 칸이 표지보다 작으면 앞 글을 물려 표지 자리를 낸다). */
         template <typename... Args>
         basic_fixed_string& appendFormatTruncated( string_view format, Args&&... args ) noexcept;
 
-        /**
-         * @brief 넘치면 글자 경계에서 잘라 대입합니다. 경고를 남기지 않습니다.
-         * @details 잘려도 되는 글(로그 줄처럼 넘쳐서 남기는 경고가 다시 로그를 부르는 곳)에서만 씁니다. 그 밖은 `try_assign` 이나 `sw::string`.
-         */
+        /** @brief 서식 없는 표시 · 로그 · 보고 글을 대입하고, 넘치면 `assignFormatTruncated` 와 같이 잘라 표지를 붙입니다. 경고를 남기지 않습니다. */
         basic_fixed_string& assignTruncated( const std::basic_string_view<T>& str ) noexcept
         {
-            assignKnownLength( str.data(), fitWithin( str.data(), str.length(), N ) );
+            static_assert( std::is_same_v<T, utf8>, "assignTruncated: 잘림 표지는 UTF-8 만 쓴다" );
+            const uint32 length = fitWithin( str.data(), str.length(), N );
+            assignKnownLength( str.data(), length );
+            if ( length < str.length() )
+                fillZeroFrom( FormatString::writeEllipsis( _arrData, N + 1, length ) );
             return *this;
         }
 
-        /** @brief 남은 공간을 넘치면 글자 경계에서 잘라 붙입니다. 경고를 남기지 않습니다(`assignTruncated` 와 같은 자리에서만). */
+        /** @brief 서식 없는 표시 · 로그 · 보고 글을 끝에 붙이고, 넘치면 `appendFormatTruncated` 와 같이 잘라 표지를 붙입니다. */
         basic_fixed_string& appendTruncated( const std::basic_string_view<T>& str ) noexcept
         {
+            static_assert( std::is_same_v<T, utf8>, "appendTruncated: 잘림 표지는 UTF-8 만 쓴다" );
             const uint32 currentSize = size();
             const uint32 length      = fitWithin( str.data(), str.length(), N - currentSize );
             std::char_traits<T>::copy( _arrData + currentSize, str.data(), length );
             _arrData[currentSize + length] = T{ 0 };
+            if ( length < str.length() )
+                fillZeroFrom( FormatString::writeEllipsis( _arrData, N + 1, currentSize + length ) );
             return *this;
         }
 
@@ -425,12 +451,14 @@ namespace sw
         }
 
         /**
-         * @brief 서식 글이 용량을 넘었을 때 멈춥니다.
-         * @details 멈추기 전에 로그로도 한 줄을 남기므로, 로그 백엔드 안에서 넘치면 재귀한다. 그쪽은 `formatInto` 결과를 보고 `*Truncated` 로 자른다.
+         * @brief 길이를 아는 서식 글이 용량을 넘었을 때 멈춥니다(`assignFormat` 만 부른다).
+         * @details 멈추기 전에 로그로도 한 줄을 남기므로 로그 백엔드 안에서 부르면 재귀한다. 로그 백엔드는 `*Truncated` 를 쓴다.
+         *          서식 글을 함께 적는다. 배포 빌드의 크래시 스택은 인라인된 호출처를 잃어 이 함수까지만 보인다.
          */
-        static void reportFormatOverflow( uint32 requiredLength ) noexcept
+        static void reportFormatOverflow( string_view format, uint32 requiredLength ) noexcept
         {
-            SW_LOW_LEVEL_FATAL( "basic_fixed_string capacity %u exceeded - format needs %u characters", static_cast<uint32>( N ), requiredLength );
+            SW_LOW_LEVEL_FATAL( "basic_fixed_string capacity %u exceeded - format \"%.*s\" needs %u characters", static_cast<uint32>( N ), static_cast<int32>( format.size() ), format.data(),
+                                requiredLength );
         }
 
         /** @brief 서식 인자 @p argument 가 글이고 이 버퍼 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
@@ -808,28 +836,13 @@ namespace sw
 
     template <typename T, uint32 N>
     template <typename... Args>
-    basic_fixed_string<T, N>& basic_fixed_string<T, N>::assignFormat( string_view format, Args&&... args ) noexcept
+    FormatResult basic_fixed_string<T, N>::tryAssignFormat( string_view format, Args&&... args ) noexcept
     {
-        static_assert( std::is_same_v<T, utf8>, "assignFormat: formatInto 는 UTF-8 만 쓴다" );
+        static_assert( std::is_same_v<T, utf8>, "tryAssignFormat: formatInto 는 UTF-8 만 쓴다" );
         assertArgumentsOutside( args... );
         const FormatResult result = formatInto( _arrData, N + 1, format, std::forward<Args>( args )... );
-        if ( result.isTruncated() )
-            reportFormatOverflow( result.getRequiredLength() );
-        fillZeroFrom( result.getLength() );
-        return *this;
-    }
-
-    template <typename T, uint32 N>
-    template <typename... Args>
-    basic_fixed_string<T, N>& basic_fixed_string<T, N>::appendFormat( string_view format, Args&&... args ) noexcept
-    {
-        static_assert( std::is_same_v<T, utf8>, "appendFormat: formatInto 는 UTF-8 만 쓴다" );
-        assertArgumentsOutside( args... );
-        const uint32       currentSize = size();
-        const FormatResult result      = formatInto( _arrData + currentSize, N + 1 - currentSize, format, std::forward<Args>( args )... );
-        if ( result.isTruncated() )
-            reportFormatOverflow( currentSize + result.getRequiredLength() );
-        return *this;
+        fillZeroFrom( result.isTruncated() ? 0 : result.getLength() );
+        return result;
     }
 
     template <typename T, uint32 N>
@@ -838,8 +851,7 @@ namespace sw
     {
         static_assert( std::is_same_v<T, utf8>, "assignFormatTruncated: formatInto 는 UTF-8 만 쓴다" );
         assertArgumentsOutside( args... );
-        const FormatResult result = formatInto( _arrData, N + 1, format, std::forward<Args>( args )... );
-        fillZeroFrom( result.getLength() );
+        fillZeroFrom( formatTruncated( _arrData, N + 1, format, std::forward<Args>( args )... ) );
         return *this;
     }
 
@@ -851,7 +863,8 @@ namespace sw
         assertArgumentsOutside( args... );
         const uint32       currentSize = size();
         const FormatResult result      = formatInto( _arrData + currentSize, N + 1 - currentSize, format, std::forward<Args>( args )... );
-        static_cast<void>( result ); // 잘림을 받아들이는 이름이다. formatInto 가 글자 경계에서 끊고 종료 문자를 썼다.
+        if ( result.isTruncated() )
+            fillZeroFrom( FormatString::writeEllipsis( _arrData, N + 1, currentSize + result.getLength() ) ); // 표지가 앞 글로 물러나면 그 뒤 꼬리를 0 으로
         return *this;
     }
 

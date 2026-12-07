@@ -159,7 +159,7 @@ namespace sw::editor
         using Internal                                = ProjectSettingsTableViewInternal;
         const ProjectSettingsJSONNode&          value = document.getNode( node );
         fixed_string<constant::buffer::kMax512> mark;
-        mark.assignFormat( "projectsettings.table.%#", path );
+        mark.assignFormatTruncated( "projectsettings.table.%#", path );
         switch ( value._type )
         {
             case JSONType::String:

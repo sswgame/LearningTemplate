@@ -417,7 +417,62 @@ namespace sw
             }
         }
 
+        /**
+         * @brief 인자 @p T 가 쓰는 글의 길이 상한을 형식만으로 아는가입니다. 수 · 열거 · bool · 글자 하나 · 글이 아닌 포인터 · UTF-8 글자 배열(글자 상수)과 그것을 감싼 `Fmt` 입니다.
+         * @details 글 포인터 · `string_view` · `string` · `fixed_string` · 이름(`toString()`)은 실행 때 길이가 정해지므로 아니다. `fixed_string::assignFormat` 이 이것으로 인자를 거른다.
+         */
+        template <typename T>
+        static constexpr bool isKnownLengthArgument() noexcept
+        {
+            using TValue = std::remove_cv_t<std::remove_reference_t<T>>;
+            if constexpr ( is_formatted_value_v<TValue> )
+                return isKnownLengthArgument<decltype( std::declval<const TValue&>().getValue() )>();
+            else if constexpr ( std::is_array_v<TValue> )
+                return std::is_same_v<std::remove_cv_t<std::remove_extent_t<TValue>>, utf8>;
+            else if constexpr ( std::is_pointer_v<TValue> )
+                return std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TValue>>, utf8> == false && std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TValue>>, utf16> == false;
+            else
+                return std::is_arithmetic_v<TValue> || std::is_enum_v<TValue> || std::is_null_pointer_v<TValue>;
+        }
+
+        /** @brief 글자 배열 인자(@p T, `Fmt` 로 감싼 것 포함)가 담을 수 있는 최대 바이트입니다. 배열이 아니면 0 입니다. */
+        template <typename T>
+        static constexpr uint32 getArrayTextLength() noexcept
+        {
+            using TValue = std::remove_cv_t<std::remove_reference_t<T>>;
+            if constexpr ( is_formatted_value_v<TValue> )
+                return getArrayTextLength<decltype( std::declval<const TValue&>().getValue() )>();
+            else if constexpr ( std::is_array_v<TValue> && std::extent_v<TValue> > 0 )
+                return static_cast<uint32>( std::extent_v<TValue> ) - kTerminatorLength;
+            else
+                return 0;
+        }
+
+        /**
+         * @brief 표시 · 로그 · 보고 글이 잘렸을 때 끝에 붙는 표지입니다.
+         * @details ASCII 세 점이다. U+2026(…)은 콘솔 코드 페이지 · ImGui 글꼴에 없으면 다른 글자로 보인다(ImGui `RenderTextEllipsis` 도 글꼴에 없으면 점 셋을 쓴다).
+         */
+        static constexpr string_view kEllipsis = "...";
+
+        /**
+         * @brief 잘린 글(@p pBuffer 의 앞 @p length 바이트, @p capacity 는 종료 문자를 넣은 칸 수)의 끝을 `kEllipsis` 로 바꾸고 새 길이를 돌려줍니다.
+         * @details 표지 자리는 글자 경계까지 물려 비운다(`floorToUTF8Boundary`). 칸이 표지보다 작으면 자른 글 그대로 둔다.
+         */
+        static uint32 writeEllipsis( utf8* pBuffer, const uint32 capacity, const uint32 length ) noexcept
+        {
+            constexpr uint32 kMarkerLength   = static_cast<uint32>( kEllipsis.size() );
+            constexpr uint32 kReservedLength = kMarkerLength + kTerminatorLength;
+            if ( capacity < kReservedLength )
+                return length;
+            const uint32 kept = static_cast<uint32>( StringUtil::floorToUTF8Boundary( string_view{ pBuffer, length }, capacity - kReservedLength ) );
+            std::memcpy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
+            pBuffer[kept + kMarkerLength] = '\0';
+            return kept + kMarkerLength;
+        }
+
     private:
+        /** @brief 종료 문자 `\0` 한 칸입니다. 버퍼 칸 수와 글 길이를 오갈 때 씁니다. */
+        static constexpr uint32      kTerminatorLength  = 1;
         static constexpr string_view kDigitLower        = "0123456789abcdefghijklmnopqrstuvwxyz";
         static constexpr string_view kDigitUpper        = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         static constexpr size_t      kIntegerBufferSize = 64;
@@ -1128,13 +1183,14 @@ namespace sw
     }
 
     /**
-     * @brief 서식 글을 @p pBuffer 에 쓰고, 넘치면 글자 경계에서 자릅니다. 쓴 길이를 돌려줍니다.
-     * @details 잘려도 되는 표시 글(로그 · 진단 출력 · 오류 문장 · UI 글)을 맨 버퍼에 쓸 때만 씁니다. 잘린 글이 틀린 값이 되는 곳(경로 · 키 · 식별자 · 와이어 글)은
-     *          `formatInto` 결과를 보고 실패로 다루거나 `fixed_string::assignFormat` 을 씁니다. `fixed_string` 의 `*Truncated` 와 같은 자리입니다.
+     * @brief 서식 글을 @p pBuffer 에 쓰고, 넘치면 글자 경계에서 잘라 끝에 잘림 표지(`FormatString::kEllipsis`)를 붙입니다. 쓴 길이를 돌려줍니다.
+     * @details 표시 · 로그 · 보고 글(진단 출력 · 오류 문장 · UI 글)을 맨 버퍼에 쓸 때 씁니다. 잘린 글이 틀린 값이 되는 곳(경로 · 키 · 식별자 · 와이어 글)은
+     *          `formatInto` 결과를 보고 실패로 다룹니다. `fixed_string` 의 `*Truncated` 와 같은 정책입니다.
      */
     template <typename... Args>
     uint32 formatTruncated( utf8* pBuffer, uint32 capacity, string_view format, Args&&... args ) noexcept
     {
-        return FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... ).getLength();
+        const FormatResult result = FormatString::formatInto( pBuffer, capacity, format, std::forward<Args>( args )... );
+        return result.isTruncated() ? FormatString::writeEllipsis( pBuffer, capacity, result.getLength() ) : result.getLength();
     }
 } // namespace sw

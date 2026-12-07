@@ -88,7 +88,7 @@ namespace sw
                     for ( const GameFlagEntry& flag : listFlag )
                     {
                         fixed_string<constant::buffer::kMax256> label;
-                        label.assignFormat( "flag %#", flag._name.c_str() );
+                        label.assignFormatTruncated( "flag %#", flag._name.c_str() );
                         fixed_string<constant::buffer::kMax32> value;
                         value.assignFormat( "%#", flag._value );
                         add( label.view(), value.view() );
@@ -97,7 +97,7 @@ namespace sw
                 for ( const WalletBalance& balance : pWallet->getWallet().getBalances() )
                 {
                     fixed_string<constant::buffer::kMax256> label;
-                    label.assignFormat( "wallet %#", balance._currency.c_str() );
+                    label.assignFormatTruncated( "wallet %#", balance._currency.c_str() );
                     fixed_string<constant::buffer::kMax32> value;
                     value.assignFormat( "%#", balance._amount );
                     add( label.view(), value.view() );
@@ -113,7 +113,7 @@ namespace sw
                         fixed_string<constant::buffer::kMax32> label;
                         label.assignFormat( "slot %#", slot );
                         fixed_string<constant::buffer::kMax256> value;
-                        value.assignFormat( "%# x%#", content._itemID.c_str(), content._count );
+                        value.assignFormatTruncated( "%# x%#", content._itemID.c_str(), content._count );
                         add( label.view(), value.view() );
                     }
                 }

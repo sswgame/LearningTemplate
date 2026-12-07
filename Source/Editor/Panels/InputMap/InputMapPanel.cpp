@@ -427,8 +427,8 @@ namespace sw::editor
             const InputMapConflictView&             view = _listActionConflictView[index];
             const EditorIDScope                     idScope( static_cast<int32>( index ) );
             fixed_string<constant::buffer::kMax256> conflictText;
-            conflictText.assignFormat( "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
-                                       view._otherAction.c_str(), view._layer.c_str() );
+            conflictText.assignFormatTruncated( "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
+                                                view._otherAction.c_str(), view._layer.c_str() );
             EditorThemeUtil::textError( conflictText.c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RebindThis" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RebindThis" ) } ) )

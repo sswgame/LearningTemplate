@@ -169,11 +169,11 @@ namespace sw
                 continue;
             unique_ptr<TextWidget>                 row = make_unique<TextWidget>();
             fixed_string<constant::buffer::kMax64> rowName;
-            rowName.assignFormat( "%#%#", Internal::kRowPrefix, static_cast<uint64>( rowIndex ) );
+            rowName.assignFormatTruncated( "%#%#", Internal::kRowPrefix, static_cast<uint64>( rowIndex ) );
             row->setName( hashed_string( rowName.view() ) );
             // 보낸 이름(32 바이트)과 본문(ChatLimit::kMaxTextSize = 512 바이트)이 다 들어가는 크기다.
             fixed_string<constant::buffer::kMax1024> rowText;
-            rowText.assignFormat( "[%#] %#", listLine[index]._senderName, listLine[index]._text );
+            rowText.assignFormatTruncated( "[%#] %#", listLine[index]._senderName, listLine[index]._text );
             row->setLocalized( false ); // 플레이어가 친 글이다 — 키로 풀지 않는다
             row->setText( rowText.view() );
             (void)pLines->addChild( std::move( row ) );

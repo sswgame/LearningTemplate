@@ -120,7 +120,7 @@ namespace sw
             }
         }
         fixed_string<constant::buffer::kMax128> directorName;
-        directorName.assignFormat( "%#_Private%#", source.getOwner()->getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
+        directorName.assignFormatTruncated( "%#_Private%#", source.getOwner()->getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
         GameObject* pDirector = manager.createGameObject( hashed_string( directorName.c_str() ) );
         if ( pDirector == nullptr )
             return nullptr;

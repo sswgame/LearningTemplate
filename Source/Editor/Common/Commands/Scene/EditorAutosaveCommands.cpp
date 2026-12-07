@@ -107,8 +107,8 @@ namespace sw::editor
             static AbsolutePath makeMetaPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, kMetaSuffix ); }
             static AbsolutePath makeGenerationPath( const AbsolutePath& slotFolder, uint32 generation, string_view suffix )
             {
-                fixed_string<constant::buffer::kMax64> fileName;
-                fileName.assignFormat( "%#%#", generation, suffix );
+                StringBuilder<constant::buffer::kMax64> fileName; // 파일 경로라 잘리면 다른 세대 파일을 덮는다. 꼬리는 글 인자라 힙으로 늘린다
+                fileName.appendFormat( "%#%#", generation, suffix );
                 return slotFolder.join( fileName.view() );
             }
 
@@ -247,7 +247,7 @@ namespace sw::editor
                     return false;
                 const string                           sourceID = pScene->getSourcePath();
                 fixed_string<constant::buffer::kMax64> domainPrefix;
-                domainPrefix.assignFormat( "%#/", EditorAutosaveCommands::kDomain );
+                domainPrefix.assignFormatTruncated( "%#/", EditorAutosaveCommands::kDomain );
                 if ( StringUtil::startsWith( sourceID, domainPrefix ) )
                     return false; // 복원 중인 사본 자신이다
                 State& state = getState();
@@ -476,7 +476,7 @@ namespace sw::editor
             EditorAutosaveSession{ FileSession::get().getID() }.removeOwned( folder, FileSession::getDefaultRoot() );
         AssetPaths*                            pAssetPaths = editor::findSubsystem<AssetPaths>();
         fixed_string<constant::buffer::kMax64> sessionID;
-        sessionID.assignFormat( "%#/session", kDomain );
+        sessionID.assignFormatTruncated( "%#/session", kDomain );
         if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( sessionID ) )
             (void)pAssetPaths->unmountDiskDomain( kDomain );
     }

@@ -49,7 +49,7 @@ SW_TEST_CASE( EditorIconNames, EveryNameCodeAndDataUseIsInTheTable )
     for ( const utf8* pName : EditorIconName::List::kArrName )
     {
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormat( "EditorIconNameList lists '%#' which the icon table does not have", pName );
+        message.assignFormatTruncated( "EditorIconNameList lists '%#' which the icon table does not have", pName );
         SW_EXPECT_TRUE_MSG( hasIcon( table, pName ), message.c_str() );
     }
 
@@ -60,13 +60,13 @@ SW_TEST_CASE( EditorIconNames, EveryNameCodeAndDataUseIsInTheTable )
     for ( const string* pName : { &componentTable._defaultIcon, &componentTable._objectIcon } )
     {
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormat( "component icon table names '%#'", *pName );
+        message.assignFormatTruncated( "component icon table names '%#'", *pName );
         SW_EXPECT_TRUE_MSG( hasIcon( table, *pName ), message.c_str() );
     }
     for ( const EditorComponentCategoryIcon& row : componentTable._listCategory )
     {
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormat( "category '%#' names icon '%#'", row._category, row._icon );
+        message.assignFormatTruncated( "category '%#' names icon '%#'", row._category, row._icon );
         SW_EXPECT_TRUE_MSG( hasIcon( table, row._icon ), message.c_str() );
     }
 
@@ -79,7 +79,7 @@ SW_TEST_CASE( EditorIconNames, EveryNameCodeAndDataUseIsInTheTable )
             return;
         ++metaCount;
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormat( "%# has Meta Icon=%# which the icon table does not have", type._name.c_str(), *pIcon );
+        message.assignFormatTruncated( "%# has Meta Icon=%# which the icon table does not have", type._name.c_str(), *pIcon );
         SW_EXPECT_TRUE_MSG( hasIcon( table, *pIcon ), message.c_str() );
     } );
     SW_EXPECT_TRUE( metaCount > 5 );
