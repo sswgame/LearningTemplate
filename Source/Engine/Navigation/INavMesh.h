@@ -155,8 +155,9 @@ namespace sw
         /**
          * @brief 든 타일에서 대략 그래프(`NavClusterGraph`: 타일 안 이어진 덩어리 · 타일 경계와 오프 메시 링크의 이음)를 짓습니다(쿠킹, 모든 타일을 끼운 뒤).
          * @details 끼우지 않은 타일 쪽 이음은 없다. 스트리밍 런타임이 아니라 다 끼운 쿠킹이 부른다.
+         * @return 초기화 전이거나 짓기(`NavClusterGraph::build`)가 거절하면 false 이고 @p outGraph 는 빈다. 빈 그래프가 쿠킹본에 실리면 스트리밍 씬의 먼 경로가 꺼진다.
          */
-        virtual void collectClusterGraph( NavClusterGraph& outGraph ) const = 0;
+        [[nodiscard]] virtual bool collectClusterGraph( NavClusterGraph& outGraph ) const = 0;
         /** @brief 든 타일 수입니다. */
         virtual uint32 getLoadedTileCount() const = 0;
         /** @brief 걸을 폴리곤 수입니다(진단). */

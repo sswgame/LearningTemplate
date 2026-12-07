@@ -1,8 +1,8 @@
 /**
  * @file NavMeshModifierComponent.h
  * @brief 베이크에서 이 오브젝트(와 자식)의 기하를 빼거나 영역을 바꿉니다 — 유니티 `NavMeshModifier` 의 자리입니다.
- * @details 가장 가까운 조상의 수정자가 이깁니다. 영역 이름은 내비게이션 표(`NavMeshSettings::_listArea`)의 이름이고, 모르는 이름은 베이크 때 오류를 남기고
- *          보통 땅으로 베이크합니다. 바꾸면(속성 · 켜기 · 끄기) 그 오브젝트 자리의 타일을 다시 베이크합니다.
+ * @details 가장 가까운 조상의 수정자가 이깁니다. 영역 이름은 내비게이션 표(`NavMeshSettings::_listArea`)의 이름이다. 모르는 이름은 저작 검증이 오류로 알리고,
+ *          베이크는 오류를 남기고 그 기하를 빼고 굽습니다. 바꾸면(속성 · 켜기 · 끄기) 그 오브젝트 자리의 타일을 다시 베이크합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

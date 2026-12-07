@@ -154,7 +154,7 @@ namespace
             entry._settingsHash = NavMeshSettings::computeAgentTypeHash( agentType );
             entry._bounds       = bounds;
             pBaked->collectTiles( entry._listTile );
-            pBaked->collectClusterGraph( entry._clusterGraph ); // 쿠커(`SceneNavigationSubsystem::makeCookedEntry`)와 같다
+            SW_EXPECT_TRUE( pBaked->collectClusterGraph( entry._clusterGraph ) ); // 쿠커(`SceneNavigationSubsystem::makeCookedEntry`)와 같다
             for ( const NavTileData& tile : entry._listTile )
             {
                 entry._listTileInputHash.push_back( bTileHashes ? geometry.computeRegionHash( pBaked->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) : uint64{ 0 } );
@@ -251,6 +251,57 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, restored ) == original._status );
     SW_EXPECT_EQUAL( original._listPoint.size(), restored._listPoint.size() );
     SW_EXPECT_NEAR( original.computeLength(), restored.computeLength(), 1.0e-4f );
+}
+
+/**
+ * @brief [NavTileStreamingTest] 결함: 끼우기에 실패한 타일(`Failed`)은 반경을 벗어나도 `Idle` 로 돌아가지 않아 그 세션에서 다시 읽지 않았다
+ *        — 반경 밖으로 나가면 실패 표시가 풀린다
+ */
+SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
+{
+    SW_EXPECT_LOG( "RecastNavMesh.NavmeshRejectedTileBytes" );
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavTileStreamFailed" );
+    const NavMeshSettings settings   = Util::makeSettings();
+    const hashed_string   agentName  = settings._listAgentType[0]._name;
+    const vector<Box>     listGround = {
+        Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
+    };
+    uint32                         tileCount = 0;
+    const shared_ptr<NavMeshAsset> pCooked   = Util::cook( settings, listGround, true, tileCount );
+    SW_REQUIRE_NOT_NULL( pCooked );
+    const NavMeshAssetEntry* pCookedEntry = pCooked->findEntry( agentName );
+    SW_REQUIRE_NOT_NULL( pCookedEntry );
+    // 첫 타일 바이트의 `dtMeshHeader` 표를 깨 끼우기가 실패하게 한다.
+    NavMeshAssetEntry entry = *pCookedEntry;
+    SW_REQUIRE_TRUE( entry._listTile.empty() == false && entry._listTile[0]._bytes.empty() == false );
+    entry._listTile[0]._bytes[0] = static_cast<uint8>( entry._listTile[0]._bytes[0] ^ 0xFFu );
+    shared_ptr<NavMeshAsset> pAsset = make_shared<NavMeshAsset>();
+    pAsset->setEntry( entry );
+
+    Scene scene{ "NavStream" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeStreamingDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
+    const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
+    navigation.setSettings( settings );
+    navigation.setCookedAsset( pAsset );
+    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+
+    vector<NavStreamStats> listStats;
+    Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
+    navigation.update( 0.0f );
+    navigation.collectStreamStats( listStats );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
+    SW_EXPECT_EQUAL( 1u, listStats[0]._failedTileCount );
+
+    Util::setSource( streaming, float3{ -500.0f, 0.0f, -500.0f } );
+    navigation.update( 0.0f );
+    navigation.collectStreamStats( listStats );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listStats.size() );
+    SW_EXPECT_EQUAL( 0u, listStats[0]._failedTileCount ); // 다시 들어오면 `Idle && bInLoad` 로 다시 읽는다
+    SW_EXPECT_EQUAL( 0u, listStats[0]._loadedTileCount );
 }
 
 /** @brief [NavTileStreamingTest] 타일 영역의 입력이 쿠킹 때와 다르면 그 타일만 다시 굽고, 이웃 타일은 쿠킹본 그대로 끼운다 */

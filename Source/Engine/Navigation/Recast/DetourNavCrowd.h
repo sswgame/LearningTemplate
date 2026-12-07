@@ -70,6 +70,13 @@ namespace sw
         bool isActiveAgent( NavCrowdAgentID agentID ) const;
         /** @brief 에이전트가 링크를 건너기 시작했으면 그 링크(폴리곤 · 번호 · 오른 끝)를 기록합니다. */
         void beginLinkTraversal( LinkTraversal& inoutTraversal ) const;
+        /**
+         * @brief 경로 줄(`dtPathQueue`)의 탐색을 모두 끝냅니다. 갱신 첫머리에서 부른다.
+         * @details Detour 는 갱신마다 반복 100 번만 돌려 긴 탐색이 여러 갱신에 걸친다. 그 진행은 리플레이 키에 실을 수 없어, 되돌린 쪽이 처음부터 다시 찾으면 결과가 늦게 와 재생이 갈린다.
+         *          줄에 선 탐색이 모두 다음 갱신 첫머리에서 끝나면 기록 쪽(이어 찾기)과 되돌린 쪽(처음부터 찾기)이 같은 갱신에서 같은 결과를 받는다.
+         *          대가는 긴 탐색이 한 갱신(군중 워커)에 몰리는 것이다.
+         */
+        void flushPathQueue();
 
     private:
         dtCrowd*              _pCrowd;

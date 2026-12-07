@@ -7,10 +7,16 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/ContentSource.h"
+#include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Navigation/Component/NavMeshModifierComponent.h"
 #include "Engine/Navigation/INavMesh.h"
+#include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
@@ -22,21 +28,23 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 원점에 놓인 16 m × 16 m 바닥 상자 하나를 냅니다. */
+    /** @brief @p center(기본 원점)에 놓인 16 m × 16 m 바닥 상자 하나를 냅니다. */
     class FloorGeometrySource final : public INavGeometrySource
     {
     public:
-        explicit FloorGeometrySource( const GameObject* pOwner )
+        explicit FloorGeometrySource( const GameObject* pOwner, const float3& center = float3{} )
             : _pOwner{ pOwner }
+            , _center{ center }
         {
         }
 
         const GameObject* getNavGeometryOwner() const override { return _pOwner; }
         bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override { outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area ); }
+        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override { outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( _center ), area ); }
 
     private:
         const GameObject* _pOwner;
+        float3            _center;
     };
 
     struct SceneNavigationBakeTestUtil
@@ -97,4 +105,100 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     navigation.collectBakedAgentTypes( listAgentType );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listAgentType.size() );
     SW_EXPECT_TRUE( listAgentType[0] == agentName );
+}
+
+namespace
+{
+    /** @brief 콘텐츠 정책을 바꿨다가 소멸자에서 되돌리는 가드입니다(정책은 프로세스 전역 팩 매니저의 값이다 — `PrefabSpawnTemplateTest` 와 같은 모양). */
+    struct ScopedContentSource
+    {
+        PackManager&  _packs;
+        ContentSource _previous;
+        ScopedContentSource( PackManager& packs, ContentSource source )
+            : _packs{ packs }
+            , _previous{ packs.getContentSource() }
+        {
+            _packs.setContentSource( source );
+        }
+        ~ScopedContentSource() { _packs.setContentSource( _previous ); }
+        ScopedContentSource( const ScopedContentSource& )            = delete;
+        ScopedContentSource& operator=( const ScopedContentSource& ) = delete;
+    };
+} // namespace
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 설정 해시가 맞지 않는 쿠킹본을 경고만 남기고 런타임에 구웠다(쿠킹본만 읽는 배포가 매 기동 조용히 느려진다)
+ *        — 쿠킹본만 읽는 실행은 오류로 멈추고, 소스 실행만 굽는다
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedContent )
+{
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshRefused" );
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime" );
+    const NavMeshSettings settings  = Util::makeSettings();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    NavMeshAssetEntry     staleEntry;
+    staleEntry._agentType    = agentName;
+    staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._listAgentType[0] ) + 1u;
+    shared_ptr<NavMeshAsset> pStale = make_shared<NavMeshAsset>();
+    pStale->setEntry( staleEntry );
+    PackManager* pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
+    SW_REQUIRE_NOT_NULL( pPacks );
+
+    for ( const ContentSource source : { ContentSource::Cooked, ContentSource::Source } )
+    {
+        Scene scene{ "NavBake" };
+        SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        navigation.setSettings( settings );
+        navigation.setCookedAsset( pStale );
+        const ScopedContentSource contentSource{ *pPacks, source };
+        const INavMesh*           pNavMesh = navigation.ensureNavMesh( agentName );
+        if ( source == ContentSource::Cooked )
+            SW_EXPECT_NULL( pNavMesh );
+        else
+            SW_EXPECT_NOT_NULL( pNavMesh );
+    }
+}
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 표에 없는 영역 이름을 단 수정자의 기하를 보통 땅으로 구워, 막으려던 곳이 걸을 곳이 되었다
+ *        — 그 기하는 굽지 않는다(그 오브젝트가 없는 씬과 폴리곤 수가 같다)
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
+{
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown" );
+    const NavMeshSettings settings  = Util::makeSettings();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    uint32                arrPolygonCount[2]{};
+    for ( uint32 caseIndex = 0; caseIndex < 2; ++caseIndex )
+    {
+        const bool bWithPool = caseIndex == 1;
+        Scene      scene{ "NavBake" };
+        SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        // 바닥 옆 30 m 에 같은 바닥 상자를 하나 더 둔다. 수정자의 영역 이름은 표에 없다.
+        GameObject* pPool = bWithPool ? objects.createGameObject( hashed_string{ "Pool" } ) : nullptr;
+        unique_ptr<FloorGeometrySource> pPoolSource;
+        Subscription                    poolSubscription;
+        if ( bWithPool )
+        {
+            SW_REQUIRE_NOT_NULL( pPool );
+            pPool->addComponent<SceneComponent>()->setWorldPosition( float3{ 30.0f, 0.0f, 0.0f } );
+            pPool->addComponent<NavMeshModifierComponent>()->setAreaName( hashed_string{ "SceneNavigationBakeTestUnknownArea" } );
+            pPoolSource      = make_unique<FloorGeometrySource>( pPool, float3{ 30.0f, 0.0f, 0.0f } );
+            poolSubscription = navigation.registerGeometrySource( pPoolSource.get() );
+        }
+        navigation.setSettings( settings );
+        const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+        SW_REQUIRE_NOT_NULL( pNavMesh );
+        arrPolygonCount[caseIndex] = pNavMesh->getPolygonCount();
+    }
+    SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
+    SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
 }

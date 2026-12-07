@@ -45,7 +45,7 @@ namespace sw
 
         /**
          * @brief 지금 오브젝트 자세의 링크(월드)를 채웁니다. 영역 이름은 @p settings 의 번호로 바꾸고, 비었으면 @p fallbackArea 입니다.
-         * @return 오브젝트에 씬 컴포넌트가 없으면 false 입니다.
+         * @return 오브젝트에 씬 컴포넌트가 없거나 영역 이름이 표에 없으면 false 입니다(뒤의 것은 오류를 남긴다).
          */
         [[nodiscard]] bool makeLink( const NavMeshSettings& settings, uint8 fallbackArea, NavOffMeshLink& outLink ) const;
         /** @brief 두 끝의 월드 위치입니다. 오브젝트에 씬 컴포넌트가 없으면 false 입니다. */

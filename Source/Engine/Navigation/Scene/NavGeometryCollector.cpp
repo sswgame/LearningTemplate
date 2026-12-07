@@ -2,6 +2,7 @@
 
 #include "Engine/Navigation/Scene/NavGeometryCollector.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 
@@ -63,12 +64,16 @@ namespace sw
                         {
                             bAreaSet                   = true;
                             const optional<uint8> area = settings.findAreaIndex( pModifier->getAreaName() );
+                            // 모르는 영역을 보통 땅으로 구우면 막으려던 곳(물 · 용암)이 걸을 곳이 된다 — 그 기하를 굽지 않는다.
+                            // 저작 검증(`NameSource = NavArea`)이 먼저 잡는다. 여기는 재베이크마다 되풀이하지 않게 영역 이름마다 한 번 남긴다.
                             if ( area.has_value() == false )
                             {
-                                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown", "NavMesh modifier on '%#' names unknown area '%#' - baked as plain ground", pCurrent->getName().c_str(),
-                                                 pModifier->getAreaName().c_str() );
+                                SW_LOG_ERROR_ONCE_FOR_ID( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown", pModifier->getAreaName().view(),
+                                                          "NavMesh modifier on '%#' names unknown area '%#' - its geometry is left out of the bake", pCurrent->getName().c_str(),
+                                                          pModifier->getAreaName().c_str() );
+                                return result;
                             }
-                            result._area = area.value_or( uint8{ 0 } );
+                            result._area = *area;
                         }
                     }
                     if ( pSurface != nullptr )
