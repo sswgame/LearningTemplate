@@ -168,7 +168,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsMustBeDeclaredAndPresent )
     SW_EXPECT_LOG( "Adventure.RegionClearedFlagMissing" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog regions;
-    SW_EXPECT_TRUE( regions.loadFromDetachedText( R"(<AdventureRegionCatalog>
+    SW_EXPECT_FALSE( regions.loadFromDetachedText( R"(<AdventureRegionCatalog>
       <Region id="typo" min="0,0" max="10,10" respawn="1,1" visitedFlag="adventureTest.visited.heart"/>
       <Region id="beacon" min="10,0" max="20,10" respawn="11,1" visitedFlag="adventureTest.visited.hearth"><Beacon id="b" at="12,2"/></Region>
       <Region id="fight" min="20,0" max="30,10" respawn="21,1" visitedFlag="adventureTest.visited.hearth"><Boss monster="m" at="22,2"/></Region>
@@ -178,8 +178,16 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsMustBeDeclaredAndPresent )
     SW_EXPECT_TRUE( regions.find( hashed_string( "typo" ) ) == nullptr );
     SW_EXPECT_TRUE( regions.find( hashed_string( "beacon" ) ) == nullptr );
     SW_EXPECT_TRUE( regions.find( hashed_string( "fight" ) ) == nullptr );
-    SW_REQUIRE_TRUE( regions.find( hashed_string( "fine" ) ) != nullptr );
-    SW_EXPECT_TRUE( regions.find( hashed_string( "fine" ) )->_visitedFlag.getName() == hashed_string( "adventureTest.visited.hearth" ) );
+    SW_EXPECT_TRUE( regions.find( hashed_string( "fine" ) ) == nullptr ); // 틀린 지역이 있으면 파일째 거절한다(전부 아니면 없음)
+
+    // 선언된 깃발만 쓴 파일은 그대로 읽힌다
+    AdventureRegionCatalog fineOnly;
+    SW_REQUIRE_TRUE( fineOnly.loadFromDetachedText( R"(<AdventureRegionCatalog>
+      <Region id="fine" min="30,0" max="40,10" respawn="31,1" visitedFlag="adventureTest.visited.hearth"/>
+    </AdventureRegionCatalog>)",
+                                                    "AdventureCampaignTest" ) );
+    SW_REQUIRE_TRUE( fineOnly.find( hashed_string( "fine" ) ) != nullptr );
+    SW_EXPECT_TRUE( fineOnly.find( hashed_string( "fine" ) )->_visitedFlag.getName() == hashed_string( "adventureTest.visited.hearth" ) );
 }
 
 /** @brief [AdventureCampaignTest] 야영지에서 쉬면 체력이 차고 일어설 지역이 그곳이 된다. 쓰러진 뒤 일어서면 체력이 다시 찬다. 몸 · 일어설 지역은 저장 왕복한다 */
