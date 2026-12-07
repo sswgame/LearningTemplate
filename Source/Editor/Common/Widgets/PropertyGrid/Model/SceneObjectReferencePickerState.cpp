@@ -90,7 +90,7 @@ namespace sw::editor
             }
             case SceneObjectResolveResult::ObjectNotLoaded:
             {
-                preview.assignFormat( "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                preview.assignFormatTruncated( "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case SceneObjectResolveResult::Resolved:
