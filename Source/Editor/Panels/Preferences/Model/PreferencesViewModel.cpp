@@ -171,6 +171,12 @@ namespace sw::editor
         (void)EditorPreferencesStore::saveOpened(); // 실패는 saveAll 이 경고로 알린다
     }
 
+    void PreferencesViewModel::closeView()
+    {
+        flushEdit();
+        savePendingChanges( true );
+    }
+
     void PreferencesViewModel::requestSave()
     {
         if ( _pendingSaveTime.has_value() == false )

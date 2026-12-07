@@ -8,6 +8,8 @@
 
 #include "Editor/Panels/RenderDebugger/Model/RenderDebuggerViewModel.h"
 
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -75,8 +77,8 @@ SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
 SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
 {
     const vector<RenderBufferEntry::Member> listMember{
-        RenderBufferEntry::Member{"_center", "Float3",  0, 12},
-        RenderBufferEntry::Member{ "_count",   "Uint", 12,  4},
+        RenderBufferEntry::Member{"_center", ShaderScalarKind::Float,  0, 12},
+        RenderBufferEntry::Member{ "_count",  ShaderScalarKind::Uint, 12,  4},
     };
     const BufferViewLayout layout = BufferViewLayout::make( 20, BufferViewScalar::Shader, listMember );
     SW_REQUIRE_EQUAL( size_t{ 5 }, layout._listColumnName.size() );
@@ -94,6 +96,22 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
     SW_EXPECT_EQUAL( string( "0.5" ), listCell[1] );
     SW_EXPECT_EQUAL( string( "7" ), listCell[3] );
     SW_EXPECT_EQUAL( string( "0x00000000" ), listCell[4] );
+}
+
+// 칸 해석은 리플렉션의 수 종류에서 온다. 4 바이트로 못 읽는 성분(double · 16 비트)은 16 진수, bool 은 부호 없는 정수다.
+SW_TEST_CASE( BufferViewLayoutTest, ShaderScalarKindPicksTheColumnScalar )
+{
+    const vector<RenderBufferEntry::Member> listMember{
+        RenderBufferEntry::Member{   "_offset",     ShaderScalarKind::Int, 0, 4},
+        RenderBufferEntry::Member{  "_visible",    ShaderScalarKind::Bool, 4, 4},
+        RenderBufferEntry::Member{   "_weight", ShaderScalarKind::Unknown, 8, 8},
+    };
+    const BufferViewLayout layout = BufferViewLayout::make( 16, BufferViewScalar::Shader, listMember );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, layout._listColumnScalar.size() );
+    SW_EXPECT_TRUE( layout._listColumnScalar[0] == BufferViewScalar::Int );
+    SW_EXPECT_TRUE( layout._listColumnScalar[1] == BufferViewScalar::Uint );
+    SW_EXPECT_TRUE( layout._listColumnScalar[2] == BufferViewScalar::Hex );
+    SW_EXPECT_TRUE( layout._listColumnScalar[3] == BufferViewScalar::Hex );
 }
 
 SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraws )
@@ -139,6 +157,24 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraw
     SW_EXPECT_TRUE( state._listEvent[1]._bSkipped != SW_FALSE ); // 멈춤 뒤는 건너뛴다
 
     viewModel.setFrameDebuggerEnabled( false );
+    SW_EXPECT_TRUE( registry.getFrameDebugger()._bEnabled == SW_FALSE );
+}
+
+// 창이 닫히거나 다른 탭 뒤로 가려지면 켜 둔 프레임 디버거를 끈다. 보이지 않는 창이 멈춤 지점을 쥐면 게임 뷰의 씬 드로우가 계속 빠진다.
+SW_TEST_CASE( RenderDebuggerViewModelTest, HidingTheViewTurnsTheFrameDebuggerOff )
+{
+    RenderDebugRegistrySubsystem registry;
+    RenderDebuggerViewModel      viewModel;
+    RenderDebuggerSources        sources{};
+    sources._pRegistry = &registry;
+    (void)viewModel.gather( sources );
+
+    viewModel.hideView(); // 꺼져 있으면 아무것도 쓰지 않는다
+    SW_EXPECT_TRUE( registry.getFrameDebugger()._bEnabled == SW_FALSE );
+
+    viewModel.setFrameDebuggerEnabled( true );
+    (void)viewModel.gather( sources );
+    viewModel.hideView();
     SW_EXPECT_TRUE( registry.getFrameDebugger()._bEnabled == SW_FALSE );
 }
 

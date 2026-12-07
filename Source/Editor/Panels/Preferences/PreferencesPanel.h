@@ -39,6 +39,8 @@ namespace sw::editor
         static uint32 getVisibleSectionCount();
 
     private:
+        void onPanelCollapsed() override;
+        void onPanelClosed() override;
         void onPropertyEdited( const PropertyInfo& prop );
 
     private:

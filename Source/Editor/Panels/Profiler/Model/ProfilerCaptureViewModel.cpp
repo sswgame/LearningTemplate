@@ -21,14 +21,15 @@ namespace sw::editor
         , _bCollect{ SW_TRUE }
         , _bPauseOnSpike{ SW_FALSE }
         , _bCapturePaused{ SW_FALSE }
+        , _bHoldsEnableRequest{ SW_FALSE }
     {
     }
 
     void ProfilerCaptureViewModel::update( FrameProfilerSubsystem& profiler )
     {
-        // 패널이 열려 있는 동안 엔진 프로파일러를 켜 두고 프레임마다 한 칸씩 담는다. 탭과 무관하게 담으므로 탭을 바꿔도 그래프가 끊기지 않는다.
-        if ( _bCollect == SW_TRUE && profiler.isEnabled() == false )
-            profiler.setEnabled( true );
+        // 탭과 무관하게 프레임마다 한 칸씩 담는다. 탭을 바꿔도 그래프가 끊기지 않는다.
+        if ( _bCollect == SW_TRUE )
+            holdEnableRequest( profiler );
         if ( _bCapturePaused == SW_FALSE && _scopeHistory.capture( profiler ) )
             pauseOnSpike();
     }
@@ -36,7 +37,26 @@ namespace sw::editor
     void ProfilerCaptureViewModel::setCollect( FrameProfilerSubsystem& profiler, bool bCollect )
     {
         _bCollect = bCollect ? SW_TRUE : SW_FALSE;
-        profiler.setEnabled( bCollect );
+        if ( bCollect )
+            holdEnableRequest( profiler );
+        else
+            releaseProfiler( profiler );
+    }
+
+    void ProfilerCaptureViewModel::releaseProfiler( FrameProfilerSubsystem& profiler )
+    {
+        if ( _bHoldsEnableRequest == SW_FALSE )
+            return;
+        _bHoldsEnableRequest = SW_FALSE;
+        profiler.removeEnableRequest();
+    }
+
+    void ProfilerCaptureViewModel::holdEnableRequest( FrameProfilerSubsystem& profiler )
+    {
+        if ( _bHoldsEnableRequest != SW_FALSE )
+            return;
+        _bHoldsEnableRequest = SW_TRUE;
+        profiler.addEnableRequest();
     }
 
     void ProfilerCaptureViewModel::clear()

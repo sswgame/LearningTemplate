@@ -65,29 +65,9 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "the editor is not running" );
-                EditorNetPlayParams& playParams = pSession->getPlayParams();
-                playParams._mode                = playParams._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playParams._mode;
                 string firstScenePath;
-                for ( const string& argument : listArgument )
-                {
-                    if ( StringUtil::startsWith( argument, kSceneArgumentPrefix ) )
-                    {
-                        firstScenePath = argument.substr( kSceneArgumentPrefix.size() );
-                        if ( firstScenePath.empty() )
-                            return DevCommandFailure::invalidArguments();
-                        continue;
-                    }
-                    int32      playerCount          = 0;
-                    const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayParams::kMaxPlayerCount;
-                    if ( argument == "dedicated" )
-                        playParams._mode = EditorNetMode::DedicatedServer;
-                    else if ( argument == "listen" )
-                        playParams._mode = EditorNetMode::ListenHost;
-                    else if ( bPlayerCountArgument )
-                        playParams._clientCount = playerCount;
-                    else
-                        return DevCommandFailure::invalidArguments();
-                }
+                if ( MultiplayerSessionViewModel::parseStartArguments( listArgument, pSession->getPlayParams(), firstScenePath ) == false )
+                    return DevCommandFailure::invalidArguments();
                 if ( pSession->start( pSession->getPlayParams(), firstScenePath ) == false )
                     return DevCommandFailure::make( "multiplayer session did not start (see the log)" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -132,10 +112,12 @@ namespace sw::editor
             /** @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 붙을 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다). */
             static DevCommandResult runWait( const vector<string>& listArgument )
             {
-                int32      clientCount             = 0;
-                int32      seconds                 = kDefaultWaitSeconds;
-                const bool bInvalidClientArguments = listArgument.empty() || StringUtil::parseInt( listArgument[0], clientCount ) == false ||
-                                                     ( listArgument.size() > 1 && StringUtil::parseInt( listArgument[1], seconds ) == false );
+                int32      clientCount       = 0;
+                int32      seconds           = kDefaultWaitSeconds;
+                const bool bValidClientCount = listArgument.empty() == false && StringUtil::parseInt( listArgument[0], clientCount ) && 1 <= clientCount &&
+                                               clientCount <= EditorNetPlayParams::kMaxPlayerCount;
+                const bool bInvalidClientArguments = bValidClientCount == false || listArgument.size() > 2 ||
+                                                     ( listArgument.size() == 2 && MultiplayerSessionViewModel::parseWaitSeconds( listArgument[1], seconds ) == false );
                 if ( bInvalidClientArguments )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
@@ -204,6 +186,47 @@ namespace sw::editor
     EditorNetPlaySessionSubsystem& MultiplayerSessionViewModel::getSession()
     {
         return editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+    }
+
+    bool MultiplayerSessionViewModel::parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inOutParams, string& outScenePath )
+    {
+        // 사본에 모두 읽은 뒤 한 번에 넣는다. 읽으면서 구성을 고치면 뒤 인자가 틀렸을 때 앞 인자의 변경이 다음 Play 구성에 남는다.
+        using Internal             = MultiplayerSessionViewModelInternal;
+        EditorNetPlayParams params = inOutParams;
+        string              scenePath;
+        params._mode = params._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : params._mode;
+        for ( const string& argument : listArgument )
+        {
+            if ( StringUtil::startsWith( argument, Internal::kSceneArgumentPrefix ) )
+            {
+                scenePath = argument.substr( Internal::kSceneArgumentPrefix.size() );
+                if ( scenePath.empty() )
+                    return false;
+                continue;
+            }
+            int32      playerCount          = 0;
+            const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayParams::kMaxPlayerCount;
+            if ( argument == "dedicated" )
+                params._mode = EditorNetMode::DedicatedServer;
+            else if ( argument == "listen" )
+                params._mode = EditorNetMode::ListenHost;
+            else if ( bPlayerCountArgument )
+                params._clientCount = playerCount;
+            else
+                return false;
+        }
+        inOutParams  = params;
+        outScenePath = std::move( scenePath );
+        return true;
+    }
+
+    bool MultiplayerSessionViewModel::parseWaitSeconds( const string& argument, int32& outSeconds )
+    {
+        int32 seconds = 0;
+        if ( StringUtil::parseInt( argument, seconds ) == false || seconds < 0 )
+            return false;
+        outSeconds = seconds;
+        return true;
     }
 
     void MultiplayerSessionViewModel::gather( MultiplayerSessionViewState& outState ) const

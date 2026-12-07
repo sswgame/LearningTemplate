@@ -35,6 +35,34 @@ namespace sw
                 return iter != s_mapBindingKind.end() ? iter->second : ShaderBindingKind::Unknown;
             }
 
+            /** @brief 성분 형식 @p varType 의 수 종류입니다. 32 비트 float · int · uint · bool 밖(double · min16 · uint8)은 `Unknown` 입니다. */
+            static ShaderScalarKind toScalarKind( D3D_SHADER_VARIABLE_TYPE varType )
+            {
+                switch ( static_cast<uint32>( varType ) )
+                {
+                    case static_cast<uint32>( D3D_SVT_FLOAT ):
+                    {
+                        return ShaderScalarKind::Float;
+                    }
+                    case static_cast<uint32>( D3D_SVT_INT ):
+                    {
+                        return ShaderScalarKind::Int;
+                    }
+                    case static_cast<uint32>( D3D_SVT_UINT ):
+                    {
+                        return ShaderScalarKind::Uint;
+                    }
+                    case static_cast<uint32>( D3D_SVT_BOOL ):
+                    {
+                        return ShaderScalarKind::Bool;
+                    }
+                    default:
+                    {
+                        return ShaderScalarKind::Unknown;
+                    }
+                }
+            }
+
             static string hlslVariableTypeName( D3D_SHADER_VARIABLE_CLASS varClass, D3D_SHADER_VARIABLE_TYPE varType,
                                                 uint32 rows, uint32 columns )
             {
@@ -178,6 +206,7 @@ namespace sw
                                 varInfo._offset = onlyVarDesc.StartOffset + memberDesc.Offset;
                                 varInfo._size   = computePackedSize<TType, TTypeDesc>( pMemberType );
                                 varInfo._type   = hlslVariableTypeName( memberDesc.Class, memberDesc.Type, memberDesc.Rows, memberDesc.Columns );
+                                varInfo._scalar = toScalarKind( memberDesc.Type );
                                 outBuffer._listVariable.push_back( varInfo );
                             }
                             return;
@@ -204,7 +233,8 @@ namespace sw
                     {
                         TTypeDesc typeDesc{};
                         pTy->GetDesc( &typeDesc );
-                        varInfo._type = hlslVariableTypeName( typeDesc.Class, typeDesc.Type, typeDesc.Rows, typeDesc.Columns );
+                        varInfo._type   = hlslVariableTypeName( typeDesc.Class, typeDesc.Type, typeDesc.Rows, typeDesc.Columns );
+                        varInfo._scalar = toScalarKind( typeDesc.Type );
                     }
                     outBuffer._listVariable.push_back( varInfo );
                 }

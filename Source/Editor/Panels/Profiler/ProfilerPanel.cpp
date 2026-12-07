@@ -293,6 +293,11 @@ namespace sw::editor
         }
     }
 
+    void ProfilerPanel::onPanelClosed()
+    {
+        _capture.releaseProfiler( ProfilerViewModel::getFrameProfiler() );
+    }
+
     void ProfilerPanel::drawScopeTab( ProfilerScopeKind kind )
     {
         drawCaptureControls();

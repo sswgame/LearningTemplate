@@ -497,6 +497,25 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, TickTurnsTheProfilerOnAndCaptures )
     SW_EXPECT_FALSE( pProfiler->isEnabled() ); // 끈 수집은 다시 켜지 않는다
 }
 
+// 창은 켜 둘 요청만 걸고 놓는다. 수집을 끄거나 창을 닫아도 다른 도구가 켠 계측은 남고, 다른 도구가 꺼도 창이 쥔 동안은 켜져 있다.
+SW_TEST_CASE( ProfilerCaptureViewModelTest, CollectDoesNotFightOtherProfilerUsers )
+{
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    ProfilerCaptureViewModel           model;
+    pProfiler->setEnabled( true ); // HUD · 콘솔이 켰다
+    model.update( *pProfiler );
+    model.setCollect( *pProfiler, false );
+    SW_EXPECT_TRUE( pProfiler->isEnabled() );
+
+    pProfiler->setEnabled( false );
+    model.setCollect( *pProfiler, true );
+    SW_EXPECT_TRUE( pProfiler->isEnabled() ); // 창이 쥐고 있다
+    model.update( *pProfiler );
+    model.releaseProfiler( *pProfiler ); // 창을 닫았다
+    model.releaseProfiler( *pProfiler ); // 두 번 놓아도 한 번이다
+    SW_EXPECT_FALSE( pProfiler->isEnabled() );
+}
+
 SW_TEST_CASE( ProfilerCaptureViewModelTest, PauseStopsCapturingResumeClearsTheSelection )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
