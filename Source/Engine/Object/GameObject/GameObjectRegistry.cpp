@@ -829,7 +829,7 @@ namespace sw
             sb.append( baseView ).append( '_' ).append( nameSuffix );
             // 풀이 차면 엔진의 모든 새 이름(에셋 경로 · 태그 · 프로퍼티)이 조용히 None 이 된다. 그 전에 오브젝트 이름 쪽에서 멈춘다(언리얼 FNamePool 도 차면 멈춘다).
             if ( hasNameInternRoom( hashed_string::getInternedCount() ) == false && hashed_string::findInterned( sb.view() ).empty() )
-                ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), "GameObjectRegistry: numbered object names would fill the global name pool - give spawned objects reused names" );
+                SW_LOW_LEVEL_FATAL( "GameObjectRegistry: numbered object names would fill the global name pool - give spawned objects reused names" ); // 레지스트리 잠금 안이라 로거를 거치지 않는다(잠금은 잎이다)
             const hashed_string candidate( sb.c_str(), sb.size() );
             if ( isNameTakenLocked( candidate ) == false )
             {

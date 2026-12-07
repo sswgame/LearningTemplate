@@ -21,24 +21,36 @@ namespace sw::editor
     struct SW_EDITOR_API PropertyGridObjectEdit
     {
         /**
-         * @brief 오브젝트 하나를 바꾸는 인스펙터 편집입니다. 정지 상태이면 되돌리기 기록과 씬 dirty 를 남기고, 플레이 중이면 바로 바꿉니다.
-         * @details 이름, 활성, 부모 해제, 컴포넌트 활성, 컴포넌트 제거가 이 함수를 지난다. 기록도 dirty 도 없이 바꾸면 그 편집은
-         *          다른 씬을 열거나 에디터를 끌 때 묻지도 않고 사라지고 Ctrl+Z 로도 돌릴 수 없다. 플레이 중에는 씬 명령이 막히므로
-         *          (플레이 사본은 Stop 이 되돌린다) 바로 바꾼다. 부른 쪽이 연 거래 구간 @p transaction 안에서만 부른다.
+         * @brief 오브젝트 하나를 바꾸는 인스펙터 편집입니다. 길은 `EditorPlaySessionSubsystem::routeSceneEdit` 하나가 정한다.
+         * @details 이름, 활성, 부모 해제, 컴포넌트 활성, 컴포넌트 제거가 이 함수를 지난다. 정지면 되돌리기 기록과 씬 dirty 를 남기고(기록 없이 바꾸면
+         *          씬을 닫을 때 묻지도 않고 사라진다), 플레이 중이면 사본을 바로 바꾸고(Stop 이 되돌린다), 정지인데 베이크가 편집을 잠갔으면 바꾸지 않는다.
+         *          부른 쪽이 연 거래 구간 @p transaction 안에서만 부른다.
          */
         template <typename EditFunc>
         static void applyObjectEdit( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel, EditFunc&& edit )
         {
             if ( pObject == nullptr )
                 return;
-            if ( EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
+            const string action( undoLabel );
+            switch ( EditorPlaySessionSubsystem::routeSceneEdit( action.c_str() ) )
             {
-                edit();
-                return;
+                case EditorSceneEditRoute::Refused:
+                {
+                    return;
+                }
+                case EditorSceneEditRoute::PlayCopy:
+                {
+                    edit();
+                    return;
+                }
+                case EditorSceneEditRoute::Record:
+                {
+                    const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+                    edit();
+                    EditorSceneCommands::commitModify( transaction, pObject, beforeSnapshot, undoLabel );
+                    return;
+                }
             }
-            const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-            edit();
-            EditorSceneCommands::commitModify( transaction, pObject, beforeSnapshot, undoLabel );
         }
     };
 } // namespace sw::editor
