@@ -52,6 +52,12 @@ namespace sw
         uint32                        _seed{ 0 };
 
         bool isPartial() const { return _listCategory.empty() == false; }
+        /** @brief 이 값이 쥔 바이트입니다(에디터 되돌리기 바이트 한도가 센다). 꾸미기 값 묶음은 칸 크기만 센다. */
+        [[nodiscard]] uint64 getHeldBytes() const
+        {
+            return static_cast<uint64>( sizeof( AppearanceSelection ) + _listSlot.size() * sizeof( AppearanceSlotRequest ) + _listSkinLayer.size() * sizeof( SkinLayerValue ) +
+                                        _listCategory.size() * sizeof( hashed_string ) );
+        }
         /** @brief 카테고리를 담고 있으면 true 입니다. 전체 프리셋은 모든 카테고리를 담습니다. */
         bool includesCategory( const hashed_string& category ) const;
 

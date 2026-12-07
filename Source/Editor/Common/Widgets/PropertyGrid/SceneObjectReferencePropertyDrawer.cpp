@@ -1,7 +1,7 @@
 /**
  * @file SceneObjectReferencePropertyDrawer.cpp
  * @brief `SceneObjectReference` 프로퍼티의 그리기 확장입니다 — 올라와 있는 씬들의 오브젝트에서 하나를 고르는 콤보(다른 씬 · 프리팹 파일의 오브젝트 참조).
- * @details 미리보기와 고를 줄은 Model `SceneObjectReferencePickerState` 가 값으로 모은다(씬 매니저를 읽는 일은 거기 있다). 고르면 그 줄의 값 글을 편집 모델의 한 길
+ * @details 미리보기와 고를 줄은 Model `SceneObjectReferencePickerState` 가 값으로 모은다(씬 매니저를 읽는 일은 거기 있다). 고르면 그 오브젝트의 값 글을 그때 만들어 편집 모델의 한 길
  *          (`PropertyGridViewModel::setPropertyText`)로 쓴다. 지금 값이 올라와 있지 않은 씬을 가리키면 정상 상태(하위 레벨 · 셀이 내려감)로, 씬은 있는데
  *          오브젝트가 없으면 결함으로 미리보기에 색을 달리해 알린다.
  */
@@ -33,6 +33,7 @@ namespace sw::editor
                     return false;
                 const bool    bWarn       = _choices._bWarn == SW_TRUE;
                 const string* pPickedText = nullptr;
+                uint64        pickedObjectID{ 0 };
                 {
                     // 경고 색은 콤보 칸에만 입힌다 — 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
                     EditorStyleScope::Pushed textColor{};
@@ -56,11 +57,15 @@ namespace sw::editor
                     SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
                     for ( const SceneObjectReferenceScene& scene : _choices._listScene )
                     {
-                        const string* pSceneText = drawSceneChoices( scene, _choices._currentText );
-                        if ( pSceneText != nullptr )
-                            pPickedText = pSceneText;
+                        const uint64 sceneObjectID = drawSceneChoices( scene );
+                        if ( sceneObjectID != 0 )
+                            pickedObjectID = sceneObjectID;
                     }
                 }
+                // 고른 오브젝트 하나에만 참조(파일 id)를 만든다 — 목록을 그리는 일은 씬을 바꾸지 않는다.
+                string pickedText;
+                if ( pickedObjectID != 0 && SceneObjectReferencePickerState::makeObjectValueText( model, row._rowID, pickedObjectID, pickedText ) )
+                    pPickedText = &pickedText;
                 if ( pPickedText != nullptr )
                     model.setPropertyText( row._rowID, *pPickedText, "Pick Scene Object" );
                 return true;
@@ -84,27 +89,27 @@ namespace sw::editor
                     model.setPropertyText( row._rowID, valueText, "Pick Scene Object" );
             }
 
-            /** @brief 씬 하나의 오브젝트 줄을 보이고, 지금 값과 다른 줄을 골랐으면 그 값 글을 돌려줍니다. */
-            static const string* drawSceneChoices( const SceneObjectReferenceScene& scene, const string& currentText )
+            /** @brief 씬 하나의 오브젝트 줄을 보이고, 지금 값과 다른 줄을 골랐으면 그 오브젝트의 런타임 id 를 돌려줍니다(없으면 0). */
+            static uint64 drawSceneChoices( const SceneObjectReferenceScene& scene )
             {
                 if ( scene._title.empty() )
                 {
                     ImGui::TextDisabled( "(unsaved scene: save it to reference its objects)" );
-                    return nullptr;
+                    return 0;
                 }
-                const string* pPickedText = nullptr;
+                uint64 pickedObjectID{ 0 };
                 ImGui::SeparatorText( scene._title.c_str() );
                 for ( const SceneObjectReferenceChoice& choice : scene._listChoice )
                 {
                     {
                         const EditorIDScope idScope( static_cast<int32>( choice._objectID ) );
-                        const bool          bCurrent = choice._valueText == currentText;
+                        const bool          bCurrent = choice._objectID == scene._currentObjectID;
                         if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
-                            pPickedText = &choice._valueText;
+                            pickedObjectID = choice._objectID;
                     }
                     EditorAutomationMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );
                 }
-                return pPickedText;
+                return pickedObjectID;
             }
 
         private:

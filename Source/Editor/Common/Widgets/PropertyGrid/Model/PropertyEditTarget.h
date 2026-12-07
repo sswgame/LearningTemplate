@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -45,8 +46,13 @@ namespace sw::editor
          */
         static void applyPropertyText( UndoStepContext& context, uint32 sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
                                        vector<uint32> listTextIndex );
-        /** @brief @p object 가 사는 씬의 키입니다(활성 씬이면 0, 미리보기 씬이면 그 키 — `ObjectSnapshot` 과 같은 규칙). 씬 관리자가 없으면 0 입니다. */
-        static uint32 findSceneKey( const GameObject& object );
+        /**
+         * @brief @p object 가 사는 씬의 키입니다(활성 씬이면 `kInvalidSceneKey`, 미리보기 씬이면 그 키 — `editor::findSceneByKey` 가 받는 값).
+         * @details 씬 관리자가 없거나, 키로 다시 찾을 수 없는 씬(활성도 미리보기도 아닌 올라온 씬)이면 nullopt 다. 0 은 "활성 씬" 이라 "없음" 을 담을 수 없다.
+         */
+        [[nodiscard]] static optional<uint32> findSceneKey( const GameObject& object );
+        /** @brief 키 @p sceneKey 의 씬에서 이 대상의 오브젝트입니다. 키가 없거나(nullopt) 그 사이 사라졌으면 nullptr 입니다. */
+        [[nodiscard]] GameObject* findObject( const optional<uint32>& sceneKey ) const;
 
         /** @brief 오브젝트 @p object 에서 이 대상의 인스턴스(지역 id 의 컴포넌트, 0 이면 오브젝트 자신)와 그 타입입니다. 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] void* findInstance( GameObject& object, Component*& outComponent, const TypeInfo*& outType ) const;
@@ -71,11 +77,11 @@ namespace sw::editor
     /** @brief 편집 구간 하나 — 연 때의 대상 · 값 글입니다. 닫힐 때 지금 값과 견줘 바뀐 대상만 남긴다(`commit`). */
     struct SW_EDITOR_API PropertyEditSpan
     {
-        uint32                     _sceneKey{ 0 }; ///< 대상이 사는 씬(`PropertyEditTarget::findSceneKey`)
-        vector<PropertyEditTarget> _listTarget;    ///< 대상들(다중 선택이면 선택 전부)
-        vector<string>             _listPath;      ///< 대상마다 깊이 0 프로퍼티 이름(확장 영역은 컴포넌트의 프로퍼티마다 한 줄)
-        vector<string>             _listBefore;    ///< 대상마다 연 때의 값 글
-        string                     _label;         ///< 되돌리기 이름("Edit Position" · "Paste Value")
+        optional<uint32>           _sceneKey{}; ///< 대상이 사는 씬(`PropertyEditTarget::findSceneKey`). 없으면 기록하지 않는다
+        vector<PropertyEditTarget> _listTarget; ///< 대상들(다중 선택이면 선택 전부)
+        vector<string>             _listPath;   ///< 대상마다 깊이 0 프로퍼티 이름(확장 영역은 컴포넌트의 프로퍼티마다 한 줄)
+        vector<string>             _listBefore; ///< 대상마다 연 때의 값 글
+        string                     _label;      ///< 되돌리기 이름("Edit Position" · "Paste Value")
 
         /**
          * @brief 오브젝트 @p owner 의 컴포넌트 @p pComponent(nullptr 이면 오브젝트 자신)의 깊이 0 프로퍼티 @p prop 구간을 찍습니다.

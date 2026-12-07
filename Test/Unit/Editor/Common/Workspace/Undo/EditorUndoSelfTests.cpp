@@ -2,6 +2,7 @@
 
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
@@ -62,8 +63,43 @@ namespace sw::editor
                 manager.destroyGameObject( pObject );
                 return test::TestStep::Done;
             }
+
+            /**
+             * @brief 찍지 못한 스냅샷(빈 글)으로 기록하면 단계는 없지만 씬은 미저장이 되는지 봅니다.
+             * @details 결함이면 전후 두 빈 글을 "바뀐 것 없음" 으로 보아 되돌리기도 미저장도 남지 않았다 — 저장하지 않고 닫으면 편집이 사라진다.
+             */
+            static test::TestStep runUncapturedSnapshotMarksUnsaved( test::TestStepContext& context )
+            {
+                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
+                if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
+                    return test::TestStep::Done;
+                GameObjectManager& manager = *pScene->getObjectManager();
+                GameObject* const  pObject = manager.createGameObject( hashed_string( "UndoUncapturedProbe" ) );
+                if ( context.expect( pObject != nullptr, "the probe object could not be created" ) == false )
+                    return test::TestStep::Done;
+                (void)context.expect( EditorTransaction::captureSnapshot( pObject ).isCaptured(), "a live object did not capture a snapshot" );
+                (void)context.expect( EditorTransaction::captureSnapshot( nullptr ).isCaptured() == false, "a missing object captured a snapshot" );
+
+                EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                CommandStack&             stack     = editor::getSubsystem<CommandStack>();
+                const bool                bWasUnsaved = workspace.isSceneUnsaved();
+                workspace.markSceneSaved();
+                const size_t commandCount = stack.getCommandCount();
+                {
+                    EditorTransaction transaction;
+                    transaction.recordModify( pObject, ObjectSnapshot{}, ObjectSnapshot{}, "Uncaptured Probe" );
+                }
+                (void)context.expect( stack.getCommandCount() == commandCount, "an uncaptured snapshot pushed an undo step" );
+                (void)context.expect( workspace.isSceneUnsaved(), "an edit with an uncaptured snapshot left the scene saved" );
+
+                manager.destroyGameObject( pObject );
+                if ( bWasUnsaved == false )
+                    workspace.markSceneSaved();
+                return test::TestStep::Done;
+            }
         };
     } // namespace
 
     SW_EDITOR_SELF_TEST( undo, historySurvivesHandoff, &EditorUndoSelfTestsInternal::runHistorySurvivesHandoff )
+    SW_EDITOR_SELF_TEST( undo, uncapturedSnapshotMarksUnsaved, &EditorUndoSelfTestsInternal::runUncapturedSnapshotMarksUnsaved )
 } // namespace sw::editor

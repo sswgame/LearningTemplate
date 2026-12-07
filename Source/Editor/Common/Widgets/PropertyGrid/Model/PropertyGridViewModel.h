@@ -399,7 +399,7 @@ namespace sw::editor
          */
         void ensureEditSpan( const RowBinding& binding, string_view label );
         /** @brief 다중 선택에서 주 대상 말고 편집 · 호출이 닿는 대상들과 그 씬 키입니다(`_collectEditTargets`). 씬 밖 대상 · 단일 선택이면 비워 둡니다. */
-        void collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, uint32& outSceneKey ) const;
+        void collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<uint32>& outSceneKey ) const;
         /** @brief 행 @p rowID 의 값 자리까지의 경로(깊이 0 프로퍼티 + 필드 · 원소 · 맵 항목 마디)를 @p outPath 에 채웁니다. 값 행이 아니면 false 입니다. */
         bool buildEditPath( uint32 rowID, PropertyEditPath& outPath ) const;
         /**

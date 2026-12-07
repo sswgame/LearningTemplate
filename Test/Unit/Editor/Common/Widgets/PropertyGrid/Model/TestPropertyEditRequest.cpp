@@ -135,6 +135,21 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
 }
 
 /**
+ * @brief [PropertyEditRequestTest] 활성 씬도 미리보기 씬도 아닌 매니저의 오브젝트는 씬 키가 없다(nullopt) — 키로 대상을 찾지 않는다.
+ *        결함이면 "없음" 이 0 으로 와 활성 씬 키와 같아, 되돌리기가 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다
+ */
+SW_TEST_CASE( PropertyEditRequestTest, ObjectOutsideKnownScenesHasNoSceneKey )
+{
+    sw::GameObjectManager manager;
+    sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Loose" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    const sw::optional<uint32> sceneKey = sw::editor::PropertyEditTarget::findSceneKey( *pObject );
+    SW_EXPECT_FALSE( sceneKey.has_value() );
+    const sw::editor::PropertyEditTarget target = sw::editor::PropertyEditTarget::make( *pObject, nullptr );
+    SW_EXPECT_TRUE( target.findObject( sceneKey ) == nullptr );
+}
+
+/**
  * @brief [PropertyEditRequestTest] 끌기는 프레임마다 요청이고 되돌리기는 한 단계다 — 구간은 첫 요청 전에 한 번 찍고, 놓은 프레임에 닫혀 처음 값 → 마지막 값 하나를 남긴다.
  *        그 단계의 되돌리기 · 다시 하기는 값 글을 모델의 쓰기 길로 쓴다
  */
