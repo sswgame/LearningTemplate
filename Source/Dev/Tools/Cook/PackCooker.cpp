@@ -27,6 +27,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -38,6 +39,7 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -676,15 +678,15 @@ namespace sw
                 return hasher.finish();
             }
 
-            /** @brief 쿠킹 표의 셰이더 바이너리 폴더(백엔드마다 하나)입니다. 담을 폴더가 아닌 것은 팩에서 뺀다. */
-            static constexpr const utf8* kArrShaderFolder[] = {
-#define SW_PACK_COOKER_SHADER_FOLDER_ROW( Backend, ShaderFolder, ... ) ShaderFolder,
-                SW_RHI_BACKEND_TABLE( SW_PACK_COOKER_SHADER_FOLDER_ROW )
-#undef SW_PACK_COOKER_SHADER_FOLDER_ROW
-            };
-
-            /** @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리(`shaders/bin/<다른 폴더>`)면 true 입니다 — 이 팩의 런타임이 읽지 않는다. */
-            static bool isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder );
+            /**
+             * @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리면 true 입니다 — 이 팩의 런타임이 읽지 않는다.
+             * @details 바이너리인지와 그 형식은 바이너리 자리 규칙(`ShaderBinaryLocation::findBinaryFormat`)이 정한다.
+             */
+            static bool isOtherBackendShaderBinary( string_view normalized, string_view shaderFolder )
+            {
+                const optional<RHIBackend> format = ShaderBinaryLocation::findBinaryFormat( normalized );
+                return format.has_value() && StringUtil::equals( ShaderCooker::getSubfolderForFormat( *format ), shaderFolder, TextCase::IgnoreCase ) == false;
+            }
 
             /** @brief 폴더 성분 가운데 @p name 이 있으면 true 입니다(대소문자 무시). */
             static bool containsFolder( const vector<string_view>& listFolder, string_view name )
@@ -1045,7 +1047,7 @@ namespace sw
                     const string assetID = AssetPaths::makeAssetID( domain, relativePath );
                     if ( selection._staged.isSelected( domain, relativePath ) == false )
                     {
-                        if ( StringUtil::contains( assetID, "/shaders/bin/" ) )
+                        if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
                         {
                             ( PackCooker::isRequestedByReachedOrigin( params._mapRequestedShaderBinary, selection._setIncluded, assetID ) ? outListing._droppedRequested : outListing._droppedOther )
                                 .add( relativePath );
@@ -1512,7 +1514,7 @@ namespace sw
         const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", { ._bDropEmpty = true } );
         const string_view         fileName   = PathText::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
-            return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
+            return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
         // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 확장자 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
@@ -1544,19 +1546,7 @@ namespace sw
         if ( config._bExcludeRawShaderSource && ShaderSourceAsset::isRawSource( fileName ) )
             return false;
 
-        return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
-    }
-
-    bool PackCookerInternal::isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder )
-    {
-        if ( StringUtil::contains( normalized, "shaders/bin", TextCase::IgnoreCase ) == false )
-            return false;
-        for ( const utf8* pShaderFolder : kArrShaderFolder )
-        {
-            if ( StringUtil::equals( pShaderFolder, shaderFolder, TextCase::IgnoreCase ) == false && containsFolder( listFolder, pShaderFolder ) )
-                return true;
-        }
-        return false;
+        return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
     }
 
     bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest )

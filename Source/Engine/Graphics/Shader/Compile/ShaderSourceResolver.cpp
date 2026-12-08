@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/CookJob.h"
@@ -162,9 +163,26 @@ namespace sw
     {
         ShaderBinaryLocation location;
         location._binFolder = string( shadersFolder );
-        location._binFolder += "/bin/";
+        location._binFolder += '/';
+        location._binFolder += kBinFolder;
+        location._binFolder += '/';
         location._binFolder += ShaderCooker::getSubfolderForFormat( format );
         return location;
+    }
+
+    optional<RHIBackend> ShaderBinaryLocation::findBinaryFormat( string_view path )
+    {
+        const vector<string_view> listPart = StringUtil::split( path, "/", { ._bDropEmpty = true } );
+        for ( size_t index = 0; index + 3 < listPart.size(); ++index ) // `shaders` · `bin` · 형식 폴더 · 파일
+        {
+            if ( StringUtil::equals( listPart[index], constant::path::kShaderFolder, TextCase::IgnoreCase ) == false )
+                continue;
+            if ( StringUtil::equals( listPart[index + 1], kBinFolder, TextCase::IgnoreCase ) == false )
+                return nullopt;
+            const RHIBackend format = ShaderCooker::getFormatForSubfolder( listPart[index + 2] );
+            return format == RHIBackend::Count ? nullopt : optional<RHIBackend>{ format };
+        }
+        return nullopt;
     }
 
     AssetID ShaderBinaryLocation::makeFileID( string_view fileName ) const

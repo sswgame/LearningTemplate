@@ -20,9 +20,6 @@ namespace sw
     /** @struct SceneHLODMeshCooker @brief 파일 머리말 참고(전부 static). */
     struct SceneHLODMeshCooker
     {
-        /** @brief 합치기를 켠 씬의 글에 있는 설정 칸 이름입니다 — 글에 없으면 합칠 대리가 없다(씬을 짓지 않고 거른다). */
-        static constexpr string_view kSettingMarker = "_hlodMergeMaxInstanceCount";
-
         /** @brief 쿠킹한 씬 경로(`*.scene.bin`) 옆의 합친 메시 경로입니다. 쿠킹한 씬 경로가 아니면 빈 글입니다. */
         static string makeMeshPath( string_view cookedScenePath );
         /** @brief 대리 @p proxyFileID 의 컴포넌트 @p localID 가 그리는 구간 이름입니다(파일 안에서 하나뿐이다). */

@@ -78,8 +78,15 @@ namespace sw
         [[nodiscard]] static ShaderBinaryLocation makeForDomain( string_view domain, RHIBackend format );
         /** @brief 폴더 안 파일 @p fileName 의 에셋 id 입니다. */
         [[nodiscard]] AssetID makeFileID( string_view fileName ) const;
+        /**
+         * @brief `makeUnderShadersFolder` 의 짝입니다. @p path 가 바이너리 폴더(`…/shaders/bin/<rhi>/` 아래 파일)에 있으면 그 형식, 아니면 빈 값입니다.
+         * @details 도메인을 뗀 팩 안 경로(`shaders/bin/dx12/a.dxil`)도 받는다. 칸 단위로 첫 `shaders` 칸만 보고(`ShaderSourceID::getShadersFolder` 와 같다), 형식 폴더는 쿠킹 표(`ShaderCooker::getFormatForSubfolder`)로 푼다.
+         */
+        [[nodiscard]] static optional<RHIBackend> findBinaryFormat( string_view path );
 
     private:
+        /** @brief `shaders` 폴더 아래 바이너리 폴더 이름입니다. */
+        static constexpr const utf8* kBinFolder = "bin";
         /** @brief `<shadersFolder>/bin/<rhi>` — 바이너리 자리 규칙이 사는 한 곳입니다. */
         [[nodiscard]] static ShaderBinaryLocation makeUnderShadersFolder( string_view shadersFolder, RHIBackend format );
     };

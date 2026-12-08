@@ -288,16 +288,15 @@ namespace sw
              */
             static CookOutputResult cookHLODMesh( const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
-                // 합치기를 켜지 않은 씬은 세우지 않는다 — 글에 설정 칸이 없으면 넘긴다. 작업 안에서 읽어 씬이 이 작업의 입력이 된다.
-                string text;
-                if ( AssetIO::readTextFile( scenePath, text ) == false || text.find( SceneHLODMeshCooker::kSettingMarker ) == string::npos )
-                    return CookOutputResult::Skipped;
                 SceneDocument doc{};
                 if ( doc.loadFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneHLODMeshCookFailedRead", "Scene HLOD mesh cook failed to read '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;
                 }
+                // 합치기는 펼친 월드 설정이 정한다(부모 씬에서 물려받은 값 포함). 끈 씬은 세우지 않는다.
+                if ( doc._sceneSettings._hlodMergeMaxInstanceCount == 0 )
+                    return CookOutputResult::Skipped;
                 MeshAssetData data{};
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false || SceneCellSplitter::split( services, doc, scenePath.str() ) == false ||
                      SceneHLODMeshCooker::buildMesh( services, doc, scenePath.str(), data ) == false )

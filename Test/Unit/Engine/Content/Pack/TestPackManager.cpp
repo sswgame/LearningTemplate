@@ -78,6 +78,28 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
     SW_EXPECT_EQUAL( string( "snow" ), Internal::read( packs, "dlc/winter/maps/snow.txt" ) );
 }
 
+/** @brief [PackManagerTest] 파생 뿌리 산출물은 원본 도메인 팩에 전체 id 로 담기고, 소스 실행과 같은 id 로 읽히고 폴더로 나열된다 */
+SW_TEST_CASE( PackManagerTest, DerivedOutputsAreFoundInTheirSourceDomainPack )
+{
+    using Internal          = TestPackManagerInternal;
+    const AbsolutePath root = test::makeScratchPath( "Packs" );
+    const AbsolutePath game = root.join( "game_x.pack" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
+    SW_REQUIRE_TRUE( Internal::writePack( game, "game/x", {
+                                                              { "maps/a.txt", "map" },
+                                                              { "imported/game/x/models/a.mesh", "mesh" }
+    } ) );
+
+    PackManager packs;
+    SW_REQUIRE_TRUE( packs.mountPack( game, 1 ) );
+    SW_EXPECT_EQUAL( string( "map" ), Internal::read( packs, "game/x/maps/a.txt" ) );
+    SW_EXPECT_EQUAL( string( "mesh" ), Internal::read( packs, "imported/game/x/models/a.mesh" ) );
+    vector<string> listEntry;
+    packs.collectFolderEntries( "imported/game/x/models", listEntry );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
+    SW_EXPECT_EQUAL( string( "imported/game/x/models/a.mesh" ), listEntry[0] );
+}
+
 SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 {
     // 도메인 팩을 패치로, 패치 팩을 도메인 팩으로 붙이면 항목 경로의 뜻이 어긋난다 — 붙이지 않는다.

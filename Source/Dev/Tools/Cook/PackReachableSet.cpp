@@ -18,6 +18,7 @@
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Object/Component/DeclarationTableSubsystem.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
@@ -814,7 +815,7 @@ namespace sw
     bool PackStagedSelection::isSelected( string_view domain, string_view relativePath ) const
     {
         const string assetID = AssetPaths::makeAssetID( domain, relativePath );
-        if ( StringUtil::contains( assetID, "/shaders/bin/" ) )
+        if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
         {
             const string      normalizedDomain = PathText::normalizePath( domain ).str();
             const string_view fileName         = PackReachabilityInternal::getFileName( assetID );
