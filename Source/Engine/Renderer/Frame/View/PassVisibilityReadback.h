@@ -94,8 +94,10 @@ namespace sw
         void publishStats( const CullStats& stats );
         /** @brief 요청 @p serial 때 적은 값입니다. 그 칸을 다른 요청이 덮었으면 nullptr 입니다. */
         const ReadbackMeta* findMeta( uint64 serial ) const;
+        /** @brief 요청 @p serial 의 되읽은 바이트 @p bytes 를 그 요청 때 적은 값으로 풀어 판정 · 통계를 고칩니다(`poll` 이 고리에서 받은 뒤 부른다). */
+        void applyReadback( const vector<uint8>& bytes, uint64 serial );
 
-        friend struct PassVisibilityReadbackTestAccess; ///< 테스트가 칸을 채우고 `findMeta` 를 부른다
+        friend struct PassVisibilityReadbackTestAccess; ///< 테스트가 칸을 채우고 장치 없이 `applyReadback` 을 부른다
 
     private:
         AsyncBufferReadback                              _readback{};

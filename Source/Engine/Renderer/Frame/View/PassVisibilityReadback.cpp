@@ -31,7 +31,6 @@ namespace sw
 
     void PassVisibilityReadback::poll()
     {
-        using Internal = PassVisibilityReadbackInternal;
         // 나눈 수는 읽는 쪽(렌더 디버거 · 감시 값)이 요청한 뒤 잠시만 센다 — 컬링의 원자 연산 비용을 평소에 내지 않는다.
         if ( _bCullReasonsRequested.exchange( 0 ) != 0 )
             _cullReasonFramesLeft = kCullReasonHoldFrames;
@@ -39,8 +38,13 @@ namespace sw
             --_cullReasonFramesLeft;
         vector<uint8> bytes;
         uint64        serial = 0;
-        if ( _readback.takeLatest( bytes, serial ) == false )
-            return;
+        if ( _readback.takeLatest( bytes, serial ) )
+            applyReadback( bytes, serial );
+    }
+
+    void PassVisibilityReadback::applyReadback( const vector<uint8>& bytes, uint64 serial )
+    {
+        using Internal            = PassVisibilityReadbackInternal;
         const ReadbackMeta* pMeta = findMeta( serial );
         if ( pMeta == nullptr || bytes.size() < static_cast<size_t>( pMeta->_batchCount ) * Internal::kArgsSize )
             return; // 고리를 다시 만든 사이의 늦은 값이다
