@@ -72,26 +72,6 @@ namespace sw::editor
                 return valueEnd == string_view::npos ? nullopt : AssetGUID::tryParse( text.substr( valueAt, valueEnd - valueAt ) );
             }
 
-            /**
-             * @brief 디스크 경로 @p filePath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다. 루트 밖이면 빈 글입니다.
-             * @details 작업 도메인(`scratch/`)은 콘텐츠 루트 밖, 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath` — 프로세스 상수라 워커에서도 읽는다).
-             */
-            static string makeDisplayPath( string_view contentRoot, string_view filePath )
-            {
-                string underScratch;
-                if ( PathText::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), filePath, underScratch ) )
-                {
-                    StringBuilder<constant::buffer::kMax256> idBuilder;
-                    idBuilder.appendFormat( "%#/%#", AssetPaths::kScratchDomain, underScratch );
-                    return string( idBuilder.view() );
-                }
-                string       relativePath;
-                const string rootPath = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot ) );
-                if ( FileUtil::makeRelativePath( FileUtil::toDiskPath( rootPath ), FileUtil::toDiskPath( PathText::normalizeSeparators( filePath ) ), relativePath ) == false )
-                    return {};
-                return PathText::normalizeSeparators( relativePath );
-            }
-
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
             static string makeKey( string_view displayPath ) { return PathText::normalizePath( displayPath ).str(); }
 
@@ -370,14 +350,15 @@ namespace sw::editor
         outData = EditorAssetIndexData{};
         vector<EditorContentFile> listFile;
         // `.meta` 는 목록의 파일이 아니다(EditorContentScan::isListedFile — 한 파일 갱신과 같은 규칙). 작업 도메인(시나리오 사본)은 실행 뿌리 아래라 따로 훑는다.
-        if ( contentRoot.empty() || EditorContentScan::collectTreeFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
+        // 원본 · 파생 뿌리도 훑는다 — 산출물(메시 · 텍스처)이 파생 뿌리로 옮겨도 참조 찾기 · 빠른 열기 · 에셋 선택기에서 빠지지 않는다(유니티 AssetDatabase 가 Library 의 하위 에셋까지 색인하는 것과 같다).
+        if ( contentRoot.empty() || EditorContentScan::collectRootSetFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
             return;
 
         vector<Internal::ScanFile> listScan;
         listScan.reserve( listFile.size() );
         for ( const EditorContentFile& file : listFile )
         {
-            string displayPath = Internal::makeDisplayPath( contentRoot.str(), file._path );
+            string displayPath = AssetPaths::toContentAssetID( contentRoot, file._path );
             if ( displayPath.empty() == false )
                 listScan.push_back( Internal::ScanFile{ std::move( displayPath ), file._fileStat, file._sidecarStat } );
         }
@@ -486,7 +467,7 @@ namespace sw::editor
                 (void)EditorContentScan::collectFiles( absPath, "", listFile, ScanDepth::Recursive );
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileDisplayPath = EditorAssetIndexInternal::makeDisplayPath( contentRoot.str(), filePath.str() );
+                    const string fileDisplayPath = AssetPaths::toContentAssetID( contentRoot, filePath.str() );
                     if ( fileDisplayPath.empty() == false )
                         readFromDisk( contentRoot, fileDisplayPath, nullptr, outListChange );
                 }

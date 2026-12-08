@@ -676,6 +676,39 @@ namespace sw
         return contentRoot.join( assetID );
     }
 
+    string AssetPaths::toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath )
+    {
+        const auto makeDomainID = []( string_view domain, string_view rest )
+        {
+            StringBuilder<constant::buffer::kMax512> idBuilder;
+            idBuilder.appendFormat( "%#/%#", domain, rest );
+            return PathText::normalizeSeparators( idBuilder.view() );
+        };
+        string rest;
+        // 작업 도메인이 먼저다(`joinContentPath` 와 같은 차례). 테스트가 쓰는 콘텐츠 뿌리는 그 폴더 안에 있을 수 있다.
+        if ( PathText::tryMakePathUnderRoot( getScratchFolderPath().str(), diskPath, rest ) )
+            return makeDomainID( kScratchDomain, rest );
+        if ( contentRoot.empty() )
+            return {};
+        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
+        {
+            if ( row._domain.empty() == false && PathText::tryMakePathUnderRoot( contentRoot.getParent().join( row._folder ).str(), diskPath, rest ) )
+                return makeDomainID( row._domain, rest );
+        }
+        if ( PathText::tryMakePathUnderRoot( contentRoot.str(), diskPath, rest ) == false || PathText::normalizePath( rest ).isAtOrUnderComponent( kScratchDomain ) )
+            return {};
+        return PathText::normalizeSeparators( rest );
+    }
+
+    void AssetPaths::collectSiblingRoots( const AbsolutePath& contentRoot, vector<AbsolutePath>& outListRoot )
+    {
+        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
+        {
+            if ( row._domain.empty() == false )
+                outListRoot.push_back( contentRoot.getParent().join( row._folder ) );
+        }
+    }
+
     optional<AbsolutePath> AssetPaths::findContentRoot( const DiskPath& diskPath, string_view assetID )
     {
         using Internal         = AssetPathsRootInternal;

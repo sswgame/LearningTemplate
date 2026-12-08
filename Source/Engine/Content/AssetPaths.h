@@ -110,6 +110,14 @@ namespace sw
          */
         [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );
         /**
+         * @brief `joinContentPath` 의 거꾸로입니다. 디스크 자리 @p diskPath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다(글로만 — 디스크를 보지 않는다).
+         * @details 작업 도메인 폴더, 뿌리 표의 원본 · 파생 뿌리(`raw/…` · `imported/…`), 콘텐츠 루트 @p contentRoot 차례로 본다. 어디에도 없거나 콘텐츠 루트 안 `scratch/`(옛 작업 도메인 찌꺼기)면
+         *          빈 글입니다. 서비스를 찾지 않고 루트만 받은 쪽(에디터 에셋 색인의 작업 스레드 · 파일 감시)이 쓴다.
+         */
+        [[nodiscard]] static string toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath );
+        /** @brief 콘텐츠 루트 @p contentRoot 의 뿌리 셋 가운데 사람이 적는 뿌리 밖의 폴더(원본 · 파생 뿌리, 뿌리 표 차례)를 @p outListRoot 끝에 더합니다. 디스크를 보지 않는다. */
+        static void collectSiblingRoots( const AbsolutePath& contentRoot, vector<AbsolutePath>& outListRoot );
+        /**
          * @brief `joinContentPath` 의 짝입니다. 에셋 id @p assetID 의 디스크 자리 @p diskPath 에서 콘텐츠 루트를 되찾는다(글로만 — 디스크를 보지 않는다).
          * @details 원본 · 파생 뿌리의 자리는 `<프로젝트>/<뿌리 폴더>/<도메인 아래 부분>` 이라 그 뿌리 폴더를 떼고 사람이 적는 뿌리 폴더를 잇는다. 작업 도메인 id 는 콘텐츠 루트와 상관없이
          *          풀리므로(`getScratchFolderPath`) 자리에서 id 를 뗀 앞부분이다. 자리가 그 꼴로 끝나지 않을 만큼 짧으면 없음입니다.
