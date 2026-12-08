@@ -64,6 +64,8 @@ FILE_KINDS: tuple[tuple[str, str], ...] = (
     ("benchscene", "automation/benchscene.xml"),
     ("nileautoplan", "data/autoplan.xml"),
     ("items", "data/items.xml"),
+    ("tags", "data/tags.xml"),
+    ("flags", "data/flags.xml"),
 )
 # 폴더 종류는 파일 묶음이라 GUID 가 없다. 매니페스트가 팩 루트 기준 폴더를 적는다.
 FOLDER_KINDS: tuple[tuple[str, str], ...] = (("appearance", "data/appearance"),)
@@ -71,6 +73,7 @@ MINIGAME_KIND = "minigame"
 MINIGAME_FOLDER = "minigames"
 MINIGAME_SUFFIX = ".minigame.xml"
 MANIFEST_SUFFIX = ".pack.xml"
+SHARED_PACKS = ("engine", "editor", "common")   # 게임 팩이 아닌 콘텐츠 팩(태그 · 플래그 표 · 공용 데이터)
 
 HEADER = re.compile(r'<\?asset guid="([0-9a-f]{32})"\?>')
 
@@ -121,7 +124,9 @@ def collect_manifest_entries(content: Path, pack: str, manifest: Path) -> set[En
 class PackManifestLookupTest(unittest.TestCase):
     def test_manifests_find_what_the_path_rules_found(self) -> None:
         content = get_project_root() / "Content"
-        list_manifest = sorted(content.glob("game/*/*" + MANIFEST_SUFFIX)) + sorted(content.glob("common/*" + MANIFEST_SUFFIX))
+        list_manifest = sorted(content.glob("game/*/*" + MANIFEST_SUFFIX))
+        for pack in SHARED_PACKS:
+            list_manifest += sorted(content.glob(f"{pack}/*" + MANIFEST_SUFFIX))
         self.assertTrue(list_manifest, "no pack manifest under Content")
         for manifest in list_manifest:
             pack = manifest.parent.relative_to(content).as_posix()
@@ -131,7 +136,7 @@ class PackManifestLookupTest(unittest.TestCase):
 
     def test_every_data_pack_has_a_manifest(self) -> None:
         content = get_project_root() / "Content"
-        list_pack = [p for p in (content / "game").iterdir() if p.is_dir()] + [content / "common"]
+        list_pack = [p for p in (content / "game").iterdir() if p.is_dir()] + [content / pack for pack in SHARED_PACKS]
         for folder in sorted(list_pack):
             with self.subTest(pack=folder.name):
                 self.assertTrue((folder / (folder.name + MANIFEST_SUFFIX)).is_file())

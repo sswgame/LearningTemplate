@@ -91,4 +91,6 @@
   <Data kind="minigame" owner="themepark" asset="7468961ecaa3205a573fac8d95855349"/>
   <Data kind="minigame" owner="velmora" asset="f85f9ae486412b408ca264fd51f3f773"/>
   <Data kind="minigame" owner="voxelcraft" asset="8940306b8dba02947f6cc74cb4814af6"/>
+  <Data kind="tags" asset="093bb3b5b72b41de950d6b4143b5043a"/>
+  <Data kind="flags" asset="0388ffff2afc42a7b9df81404fccef6d"/>
 </ContentPack>

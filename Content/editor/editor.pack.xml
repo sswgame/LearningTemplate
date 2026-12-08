@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="286caa84c6a741e6a1ab624716f37b55"?>
+<!-- 에디터 팩의 데이터 선언(ContentPackManifest). 에디터가 쓰는 태그 · 플래그 표를 적는다. -->
+<ContentPack>
+  <Data kind="tags" asset="fb6a1c4147424d73a94a3cd80319fb25"/>
+  <Data kind="flags" asset="08e425897b8f4dc5a5f12c9425dabf8c"/>
+</ContentPack>

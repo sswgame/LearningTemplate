@@ -353,21 +353,25 @@ namespace sw
                     uint32 rootCount = 0;
                     for ( const string& domain : _graph.getFiles()._listDomain )
                     {
+                        const bool                          bEngine  = domain == constant::path::kEnginePack;
+                        const optional<ContentPackManifest> manifest = loadManifest( domain, bEngine ? ManifestNeed::Required : ManifestNeed::Optional );
+                        if ( manifest.has_value() == false )
+                            continue;
                         for ( const DeclarationTableFile& file : DeclarationTableSubsystem::kArrTableFile )
                         {
-                            StringBuilder<constant::buffer::kMax512> path;
-                            path.appendFormat( "%#/%#", domain, file._pPath );
-                            const string tableID   = PathText::normalizePath( path.view() ).str();
-                            const bool   bRequired = file._bRequiredInEnginePack && domain == constant::path::kEnginePack;
-                            if ( ContainerUtil::contains( _graph.getFiles()._setExisting, tableID ) == false )
+                            const ContentPackEntry* const pEntry = manifest->findEntry( file._pKind, {} );
+                            if ( pEntry == nullptr )
                             {
-                                if ( bRequired )
+                                if ( file._bRequiredInEnginePack && bEngine )
                                 {
-                                    SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack has no declaration table '%#' - a shipped build stops at startup", tableID );
+                                    SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack manifest does not list its '%#' table - a shipped build stops at startup", file._pKind );
                                     _bFailed = true;
                                 }
                                 continue;
                             }
+                            const string tableID = makeEntryID( domain, *pEntry );
+                            if ( tableID.empty() )
+                                continue;
                             if ( ContainerUtil::contains( _graph.getFiles()._setPackable, tableID ) == false )
                             {
                                 SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
@@ -401,11 +405,20 @@ namespace sw
                     return rootCount;
                 }
 
-                /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽습니다. 없거나 틀리면 오류를 남기고 없음이다. */
-                optional<ContentPackManifest> loadManifest( string_view packRoot )
+                /** @brief 매니페스트가 꼭 있어야 하는 팩인지입니다. 게임 팩 · 의존 팩 · 엔진 팩은 있어야 하고, 그 밖의 도메인은 없으면 선언한 데이터가 없다. */
+                enum class ManifestNeed : uint8
+                {
+                    Required,
+                    Optional,
+                };
+
+                /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽어 담습니다. 틀렸거나, 꼭 있어야 하는데 없으면 오류를 남기고 없음이다. */
+                optional<ContentPackManifest> loadManifest( string_view packRoot, ManifestNeed need = ManifestNeed::Required )
                 {
                     const string manifestID = PathText::normalizePath( ContentPackManifest::makeAssetID( packRoot ) ).str();
                     string       text;
+                    if ( need == ManifestNeed::Optional && ContainerUtil::contains( _graph.getFiles()._setExisting, manifestID ) == false )
+                        return nullopt;
                     if ( _graph.getSource().readText( manifestID, text ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.ManifestMissing", "Pack cook: pack %# has no readable manifest '%#' - its data cannot be found", packRoot, manifestID );

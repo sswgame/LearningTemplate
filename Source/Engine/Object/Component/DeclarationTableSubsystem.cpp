@@ -15,8 +15,10 @@
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/FlagTable.h"
 #include "Engine/Object/Component/TagTable.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 
 namespace sw
 {
@@ -34,26 +36,41 @@ namespace sw
                 return listPack;
             }
 
+            /** @brief 팩 매니페스트(@p pManifest — 없는 팩은 nullptr)가 적은 표 @p file 을 읽어 올립니다. 엔진 팩의 필수 표가 없으면 오류다. */
             template <typename TTable, typename TName>
-            static bool declareTable( string_view pack, const DeclarationTableFile& file, vector<TName>* pOutListAdded )
+            static bool declareTable( string_view pack, const ContentPackManifest* pManifest, const DeclarationTableFile& file, vector<TName>* pOutListAdded )
             {
-                StringBuilder<constant::buffer::kMax256> pathBuilder;
-                pathBuilder.appendFormat( "%#/%#", pack, file._pPath );
-                const string  path{ pathBuilder.view() };
-                const AssetID assetID{ path };
-                const bool    bRequired = file._bRequiredInEnginePack && pack == constant::path::kEnginePack;
-                if ( bRequired == false && AssetIO::hasAsset( assetID ) == false )
-                    return true;
+                const bool              bRequired = file._bRequiredInEnginePack && pack == constant::path::kEnginePack;
+                const ContentPackEntry* pEntry    = pManifest != nullptr ? pManifest->findEntry( file._pKind, {} ) : nullptr;
+                if ( pEntry == nullptr )
+                {
+                    if ( bRequired )
+                        SW_LOG_ERROR_ID( "DeclarationTable.RequiredTableNotDeclared", "the engine pack manifest does not list its '%#' table", file._pKind );
+                    return bRequired == false;
+                }
+                const expected<string> path = ContentPackManifest::makeEntryID( pack, *pEntry, pEntry->_guid.has_value() ? AssetIndex::resolve( *pEntry->_guid ) : nullopt );
+                if ( path.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %# (%#)", pack, file._pKind, path.error().message(), path.error().detail() );
+                    return false;
+                }
                 TTable table;
-                return table.loadFromAsset( assetID ) && table.declareAll( path, pOutListAdded );
+                return table.loadFromAsset( AssetID{ *path } ) && table.declareAll( *path, pOutListAdded );
             }
 
-            /** @brief @p pack 의 표를 올립니다. @p pOutAdded 가 있으면 새로 더한 이름을 거기 붙인다(기동 때는 빼지 않으므로 없다). */
+            /** @brief @p pack 의 표를 올립니다. @p pOutAdded 가 있으면 새로 더한 이름을 거기 붙인다(기동 때는 빼지 않으므로 없다). 매니페스트가 없는 팩은 선언한 표가 없다. */
             static bool declarePack( string_view pack, DeclaredNameSet* pOutAdded )
             {
                 static_assert( SW_COUNT_OF( DeclarationTableSubsystem::kArrTableFile ) == 2, "a new declaration table needs its reader here" );
-                return declareTable<TagTable>( pack, DeclarationTableSubsystem::kArrTableFile[0], pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
-                       declareTable<FlagTable>( pack, DeclarationTableSubsystem::kArrTableFile[1], pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
+                const expected<ContentPackManifest> manifest = ContentPackManifest::load( pack );
+                if ( manifest.has_value() == false && manifest.error().kind() != ErrorKind::NotFound )
+                {
+                    SW_LOG_ERROR_ID( "DeclarationTable.ManifestInvalid", "pack '%#': %# (%#)", pack, manifest.error().message(), manifest.error().detail() );
+                    return false;
+                }
+                const ContentPackManifest* const pManifest = manifest.has_value() ? &*manifest : nullptr;
+                return declareTable<TagTable>( pack, pManifest, DeclarationTableSubsystem::kArrTableFile[0], pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
+                       declareTable<FlagTable>( pack, pManifest, DeclarationTableSubsystem::kArrTableFile[1], pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
             }
         };
     } // namespace
@@ -62,7 +79,7 @@ namespace sw
     {
         if ( DeclarationTableInternal::declarePack( packRoot, &inoutAdded ) )
             return true;
-        SW_LOG_ERROR_ID( "DeclarationTable.PackFailed", "the declaration tables of pack '%#' (data/tags.xml, data/flags.xml) could not be read", packRoot );
+        SW_LOG_ERROR_ID( "DeclarationTable.PackFailed", "the declaration tables of pack '%#' (its manifest's tags and flags) could not be read", packRoot );
         return false;
     }
 
@@ -92,7 +109,7 @@ namespace sw
         {
             if ( Internal::declarePack( pack, nullptr ) == false )
             {
-                SW_LOG_ERROR_ID( "DeclarationTable.StartupFailed", "the declaration tables of pack '%#' (data/tags.xml, data/flags.xml) could not be read - stopping startup", pack );
+                SW_LOG_ERROR_ID( "DeclarationTable.StartupFailed", "the declaration tables of pack '%#' (its manifest's tags and flags) could not be read - stopping startup", pack );
                 return SubsystemInitResult::Failed;
             }
         }

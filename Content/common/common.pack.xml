@@ -4,4 +4,6 @@
 <ContentPack>
   <Data kind="items" asset="4badc0e51625bfd6a27973c9146fa095"/>
   <Data kind="appearance" folder="data/appearance"/>
+  <Data kind="tags" asset="4e7a11ea09a040ac8c0f52d8a22f198b"/>
+  <Data kind="flags" asset="2d01eada883a4df5861eee6b413febad"/>
 </ContentPack>

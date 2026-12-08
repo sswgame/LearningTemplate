@@ -454,8 +454,8 @@ SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 }
 
 /**
- * @brief [PackReachabilityTest] 굽는 도메인마다 태그 · 플래그 선언 표가 팩에 든다. 아무 참조도 표를 가리키지 않아, 빠지면 배포본이 게임 태그를 몰라 로드가 멈췄다.
- *        엔진 팩의 태그 표가 없거나 있는 표를 제외 규칙이 빼면 쿠킹 오류다.
+ * @brief [PackReachabilityTest] 굽는 도메인마다 팩 매니페스트가 적은 태그 · 플래그 선언 표가 팩에 든다. 아무 참조도 표를 가리키지 않아, 빠지면 배포본이 게임 태그를 몰라 로드가 멈췄다.
+ *        엔진 팩 매니페스트가 태그 표를 적지 않았거나 적은 표를 제외 규칙이 빼면 쿠킹 오류다. 매니페스트가 없는 도메인은 선언한 표가 없다.
  */
 SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
 {
@@ -464,25 +464,35 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     PackReachFiles     files;
     Util::MemorySource source;
     files._listDomain = { "engine", "common", "game/x" };
+    Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e1"/></ContentPack>)" );
+    Util::addText( files, source, "game/x/x.pack.xml",
+                   R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e2"/><Data kind="flags" asset="000000000000000000000000000000e3"/></ContentPack>)" );
     Util::addText( files, source, "engine/data/tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/flags.xml", "<FlagTable/>" );
     Util::addText( files, source, "game/y/data/tags.xml", "<TagTable/>" ); // 굽지 않는 게임
+    source._mapGUID.try_emplace( "000000000000000000000000000000e1", "engine/data/tags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e2", "game/x/data/tags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e3", "game/x/data/flags.xml" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "engine/data/tags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/data/tags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/data/flags.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/x.pack.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/y/data/tags.xml" ) ) );
 
-    files._setExisting.insert( "common/data/flags.xml" ); // 있지만 제외 규칙이 뺀 표
+    // 공용 매니페스트가 적은 표가 있지만 제외 규칙이 뺐다
+    Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data kind="flags" asset="000000000000000000000000000000e4"/></ContentPack>)" );
+    files._setExisting.insert( "common/data/flags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/data/flags.xml" );
     SW_EXPECT_LOG( "PackReachability.DeclarationTableExcluded" );
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    files._setExisting.erase( "common/data/flags.xml" );
+    files._setExisting.erase( "common/common.pack.xml" );
+    files._setPackable.erase( "common/common.pack.xml" );
 
-    files._setExisting.erase( "engine/data/tags.xml" );
-    files._setPackable.erase( "engine/data/tags.xml" );
+    source._mapText["engine/engine.pack.xml"] = "<ContentPack/>"; // 엔진 팩이 태그 표를 적지 않았다
     SW_EXPECT_LOG( "PackReachability.DeclarationTableMissing" );
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
 }
