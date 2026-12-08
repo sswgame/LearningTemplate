@@ -243,16 +243,21 @@ namespace sw
                     _bFailed = SW_TRUE;
                 }
 
-                /** @brief @p assetID 가 이 구성에서 쓰는 항상 담기 묶음 하나에 맞으면 true 입니다. */
+                /**
+                 * @brief @p assetID 가 이 구성에서 쓰는 항상 담기 묶음 하나에 맞으면 true 입니다.
+                 * @details 파생 뿌리 산출물(`imported/<도메인>/…`)은 원본이 속한 팩의 자리(`<도메인>/…`)로 맞춘다. 산출물은 그 팩을 따르므로 팩 루트 규칙이 그대로 닿는다.
+                 */
                 bool matchesAlwaysCook( const string& assetID ) const
                 {
+                    const string  ownerID = AssetIdentityRules::findImportedContentID( assetID );
+                    const string& matched = ownerID.empty() ? assetID : ownerID;
                     for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
                         if ( rule._bAutomationOnly && _graph.getFiles()._bIncludeAutomation == false )
                             continue; // 자동화 없는 배포 - 시나리오는 읽히지 않는다
-                        if ( rule._scope.isApplicableTo( assetID ) == false )
+                        if ( rule._scope.isApplicableTo( matched ) == false )
                             continue; // 이 팩에는 닿지 않는 규칙이다(다른 게임의 규칙 · 이 게임이 덮은 엔진 규칙)
-                        if ( StringUtil::matchesAnyPathPattern( rule._listPattern, assetID ) && StringUtil::matchesAnyPathPattern( rule._listExcludePattern, assetID ) == false )
+                        if ( StringUtil::matchesAnyPathPattern( rule._listPattern, matched ) && StringUtil::matchesAnyPathPattern( rule._listExcludePattern, matched ) == false )
                             return true;
                     }
                     return false;

@@ -204,11 +204,14 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 디스크의 에셋 파일 하나의 정체성 — 에디터 새로 만들기 · 복제 · 가져오기(새 GUID)와 내용 바꾸기(GUID 유지)가 함께 지난다. 자리는 `classify` 가 정한다.
         // ------------------------------------------------------------------------------
+        /** @brief 정체성 읽기가 글을 읽는 입구입니다. 쿠커는 읽은 파일이 작업 입력으로 기록되게 `AssetIO::readTextFile` 을 넘긴다. */
+        using TextReader = bool ( * )( const DiskPath& path, string& outText );
         /**
          * @brief 디스크 파일 @p absPath(에셋 id @p assetID, 경로는 id 로 끝난다)의 GUID 입니다. 우리 형식 글은 머리, 원본은 곁의 `.meta`, 임포트 산출물은 원본의 `.meta` 와 산출물 이름.
+         * @param readText 글을 읽는 입구입니다. 기본은 디스크를 바로 읽는다(`FileUtil::readTextFile`).
          * @return 정체성이 없거나 읽지 못하면 없음입니다.
          */
-        [[nodiscard]] optional<AssetGUID> readIdentity( const DiskPath& absPath, string_view assetID ) const;
+        [[nodiscard]] optional<AssetGUID> readIdentity( const DiskPath& absPath, string_view assetID, TextReader readText = &readDiskText ) const;
         /**
          * @brief 막 생긴 파일 @p absPath(에셋 id @p assetID)에 새 GUID 를 줍니다. 베낀 글이 든 머리 · 베낀 원본의 옛 서술은 새 것으로 바꾼다(복사본은 새 에셋이다).
          * @return 읽거나 쓰지 못하면 오류를 남기고 false 입니다. 정체성이 없는 파일(건너뛰는 파일 · `.meta` 자신)은 할 일이 없어 true 입니다.
@@ -239,6 +242,8 @@ namespace sw
 
     private:
         static void assertSourceFolder( bool bFound, string_view sourceFolder );
+        /** @brief `readIdentity` 의 기본 입구입니다(디스크를 바로 읽는다). */
+        static bool readDiskText( const DiskPath& path, string& outText );
     };
 
     /**

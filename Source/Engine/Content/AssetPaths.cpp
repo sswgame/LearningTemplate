@@ -703,6 +703,18 @@ namespace sw
         return FileUtil::toDiskPath( rootPath.substr( 0, rootPath.size() - rootFolder.size() - 1 ) ).join( Internal::getRow( ContentRootKind::Authored )._folder );
     }
 
+    string AssetPaths::makePathInPack( string_view domain, string_view assetID )
+    {
+        if ( findUnderDomain( findUnderDomain( assetID, kImportedDomain ), domain ).empty() == false )
+            return string( assetID );
+        return string( findUnderDomain( assetID, domain ) );
+    }
+
+    string AssetPaths::makePackedAssetID( string_view domain, string_view pathInPack )
+    {
+        return findRootKind( pathInPack ) == ContentRootKind::Derived ? normalizeAssetID( pathInPack ) : makeAssetID( domain, pathInPack );
+    }
+
     expected<void> AssetPaths::validateLowercaseAssetName( string_view diskPath )
     {
         // 에셋 id 는 소문자이고 디스크 이름이 곧 id 다 — 대문자 이름은 리눅스에서 id 로 다시 찾지 못하고 Windows 에서는 소문자 파일과 겹친다.

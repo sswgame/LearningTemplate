@@ -113,6 +113,17 @@ SW_TEST_CASE( AssetDatabaseTest, DerivedIsDecidedByTheIDDomainOnly )
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "common/models/a.mesh" ) == ContentRootKind::Authored );
 }
 
+/** @brief [AssetDatabaseTest] 산출물은 원본이 속한 팩에 전체 id 로 담기고, 팩 색인의 경로에서 같은 id 로 되돌아온다 */
+SW_TEST_CASE( AssetDatabaseTest, DerivedOutputsRideTheirSourcePack )
+{
+    SW_EXPECT_EQUAL( string( "maps/a.scene.xml" ), AssetPaths::makePathInPack( "game/x", "game/x/maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "imported/game/x/models/a.mesh" ), AssetPaths::makePathInPack( "game/x", "imported/game/x/models/a.mesh" ) );
+    SW_EXPECT_TRUE( AssetPaths::makePathInPack( "game/y", "imported/game/x/models/a.mesh" ).empty() ); // 다른 팩의 산출물
+    SW_EXPECT_TRUE( AssetPaths::makePathInPack( "common", "engine/textures/a.dds" ).empty() );
+    SW_EXPECT_EQUAL( string( "game/x/maps/a.scene.xml" ), AssetPaths::makePackedAssetID( "game/x", "maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "imported/game/x/models/a.mesh" ), AssetPaths::makePackedAssetID( "game/x", "imported/game/x/models/a.mesh" ) );
+}
+
 SW_TEST_CASE( AssetDatabaseTest, IndexesHeadersAndSidecarsBothWays )
 {
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();

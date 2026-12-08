@@ -6,7 +6,6 @@
 #include "Core/File/FileUtil.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
-#include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
@@ -39,6 +38,8 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneNavigationCooker.NavmeshCookCouldNot", "Navmesh cook could not read scene '%#'", sceneAssetPath );
             return false;
         }
+        if ( document._sceneSettings._bEditorOnly )
+            return true; // 짓지 않는다 — 빈 결과라 `cookAll` 이 건너뛴다
         Scene scene{ "NavMeshCook", services };
         if ( scene.instantiate( document ) == false || scene.getObjectManager() == nullptr )
         {
@@ -85,11 +86,9 @@ namespace sw
         const CookJobDesc    desc = CookJobDesc::make( "NavMesh", reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
         const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { Internal::kSceneSuffix } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
-            const string& relativePath = source.getAssetID();
-            if ( SceneCooker::isEditorOnlyScene( relativePath ) )
-                return;
-            const string       outputID   = NavMeshAsset::makeCookedPath( relativePath );
-            const AbsolutePath cookedPath = cookedDir.join( outputID );
+            const string&      relativePath = source.getAssetID();
+            const string       outputID     = NavMeshAsset::makeCookedPath( relativePath );
+            const AbsolutePath cookedPath   = cookedDir.join( outputID );
             inoutPass.addOutput( cookCache.cookFile( desc, outputID, cookedPath, [&]()
             {
                 // 표면은 지은 씬에서 찾는다. 프리팹 · 중첩 씬 안에만 있는 표면은 씬 글에 이름이 없다. 작업 안에서 지어 씬과 그 프리팹이 이 작업의 입력이 된다.

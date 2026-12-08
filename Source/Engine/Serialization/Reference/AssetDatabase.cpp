@@ -858,19 +858,21 @@ namespace sw
         return build( listFile, rules, outListIssue );
     }
 
-    optional<AssetGUID> AssetIdentityRules::readIdentity( const DiskPath& absPath, string_view assetID ) const
+    bool AssetIdentityRules::readDiskText( const DiskPath& path, string& outText )
+    {
+        return FileUtil::readTextFile( path, outText ).has_value();
+    }
+
+    optional<AssetGUID> AssetIdentityRules::readIdentity( const DiskPath& absPath, string_view assetID, TextReader readText ) const
     {
         const AssetIdentityKind kind = classify( assetID );
         string                  text;
         if ( kind == AssetIdentityKind::Header )
-        {
-            const bool bRead = FileUtil::readTextFile( absPath, text ).has_value();
-            return bRead ? AssetGUIDHeader::read( text )._guid : nullopt;
-        }
+            return readText( absPath, text ) ? AssetGUIDHeader::read( text )._guid : nullopt;
         if ( kind == AssetIdentityKind::Source )
         {
             const DiskPath metaPath = AssetMeta::makePath( absPath );
-            if ( FileUtil::isRegularFile( metaPath ) == false || FileUtil::readTextFile( metaPath, text ).has_value() == false )
+            if ( FileUtil::isRegularFile( metaPath ) == false || readText( metaPath, text ) == false )
                 return nullopt;
             AssetMeta meta;
             return meta.parseXML( text, AssetMeta::makePath( assetID ) );
@@ -884,7 +886,7 @@ namespace sw
         for ( const AssetImportedSource& source : listSource )
         {
             const AbsolutePath sourceMetaPath = AssetMeta::makePath( makeSourceDiskPath( *contentRoot, source._sourceID ) );
-            if ( FileUtil::isRegularFile( sourceMetaPath ) == false || FileUtil::readTextFile( sourceMetaPath, text ).has_value() == false )
+            if ( FileUtil::isRegularFile( sourceMetaPath ) == false || readText( sourceMetaPath, text ) == false )
                 continue;
             AssetMeta meta;
             return meta.parseXML( text, AssetMeta::makePath( source._sourceID ) ).has_value() ? meta.findOutputGUID( source._outputName ) : nullopt;

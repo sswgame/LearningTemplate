@@ -195,6 +195,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
                     return CookOutputResult::Failed;
                 }
+                if ( doc._sceneSettings._bEditorOnly )
+                    return CookOutputResult::Skipped;
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
                     return CookOutputResult::Failed;
                 Scene source{ "SceneCooker.TransformOutput", services };
@@ -221,6 +223,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedRead", "Scene cook failed to read '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;
                 }
+                // 에디터만 여는 씬은 짓지 않는다(`SceneSettings::_bEditorOnly`). 건너뛴 출력은 요청이 아니라 옛 쿠킹본이 치워지고, 프리로드 · HLOD 도 뒤따르지 않는다.
+                if ( doc._sceneSettings._bEditorOnly )
+                    return CookOutputResult::Skipped;
                 // 다른 게임 팩의 씬은 훑기(`AssetCookPath::collectFilesToCook`)가 이미 뺐다. 여기 오는 씬의 모르는 타입은 아래에서 실패로 센다.
 
                 // Packed Level: 묶는 씬을 넣은 앵커의 정적 메시를 인스턴스 메시로 바꾼다(에디터는 원본을 편집한다). 바뀐 씬 오브젝트도 아래에서 바이너리 상태로 쿠킹된다.
@@ -493,8 +498,6 @@ namespace sw
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();
-            if ( isEditorOnlyScene( relativeScene ) )
-                return;
 
             // 출력은 `<cookedDir>/<Resource 기준 상대 경로>` 에 같은 이름으로, 확장자만 .bin 이다.
             const string       outputID   = AssetCookPath::toCookedPath( relativeScene );
@@ -906,10 +909,4 @@ namespace sw
                         static_cast<uint32>( listPacked.size() ) );
         return true;
     }
-
-    bool SceneCooker::isEditorOnlyScene( string_view relativePath )
-    {
-        return StringUtil::startsWith( relativePath, "editor/", TextCase::IgnoreCase ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
-    }
-
 } // namespace sw

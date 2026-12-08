@@ -115,6 +115,17 @@ namespace sw
          *          풀리므로(`getScratchFolderPath`) 자리에서 id 를 뗀 앞부분이다. 자리가 그 꼴로 끝나지 않을 만큼 짧으면 없음입니다.
          */
         [[nodiscard]] static optional<AbsolutePath> findContentRoot( const DiskPath& diskPath, string_view assetID );
+        /**
+         * @brief 도메인 @p domain(`common` · `game/<팩>`)의 팩이 담는 에셋 @p assetID 의 팩 안 경로입니다. 그 팩의 것이 아니면 빈 글입니다.
+         * @details 도메인 아래 id 는 도메인을 뗀 나머지이고, 그 도메인의 파생 뿌리 산출물(`imported/<도메인>/…`)은 전체 id 그대로다. 산출물은 원본이 속한 팩에 담긴다
+         *          (유니티 Library 산출물이 원본 에셋의 번들을 따르는 것과 같다). 런타임이 전체 키로 찾아 소스 실행과 같은 id 로 읽힌다. 짝은 `makePackedAssetID`.
+         */
+        [[nodiscard]] static string makePathInPack( string_view domain, string_view assetID );
+        /**
+         * @brief `makePathInPack` 의 짝입니다. 도메인 @p domain 팩의 항목 경로 @p pathInPack 의 에셋 id(정규화)이고, 첫 마디가 파생 뿌리 도메인이면 그 경로가 곧 id 다.
+         * @details 그래서 사람이 적는 뿌리의 `<도메인>/imported/…` 자리는 팩에 담지 못한다(쿠커가 거절한다). 팩 색인을 거는 쪽(`AssetManager`)과 패치 빌더가 이 함수로 id 를 짓는다.
+         */
+        [[nodiscard]] static string makePackedAssetID( string_view domain, string_view pathInPack );
 
         /**
          * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않고, 모르는 타깃 이름은 단언이다.
