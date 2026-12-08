@@ -136,7 +136,7 @@ namespace sw
 {
     /**
      * @struct VisemeTrack
-     * @brief 비즘 가중치 트랙(곡선 묶음)입니다. 프레임 × 비즘 가중치이며, `visemes/<음성>.visemes.xml` 로 저장합니다(`App --import-models` 의 립싱크 임포트, `LipSyncImporter`).
+     * @brief 비즘 가중치 트랙(곡선 묶음)입니다. 프레임 × 비즘 가중치이며, 파생 뿌리의 `imported/<…>/voice/<음성>.visemes.xml` 로 저장합니다(`App --import-models` 의 립싱크 임포트, `LipSyncImporter`).
      * @details 형식은 `<VisemeTrack _frameRate="30"><_listViseme><item>이름</item>…</_listViseme><_listFrame><Frame>가중치,가중치,…</Frame>…</_listFrame></VisemeTrack>` 이다.
      */
     struct SW_API VisemeTrack
@@ -166,12 +166,10 @@ namespace sw
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 음성을 두는 폴더 이름입니다. 이 폴더의 소리가 립싱크 임포트의 원본이다(정체성 규칙 `AssetIdentity.json` 의 원본 폴더). */
         static constexpr string_view kVoiceFolder = "voice";
-        /** @brief 임포트한 트랙을 두는 폴더 이름입니다. 원본 폴더(`voice/`)와 나눠 두어 산출물을 git 밖에 둔다. */
-        static constexpr string_view kTrackFolder = "visemes";
         /**
-         * @brief 음성 경로의 트랙 경로입니다(`a/voice/b/line.wav` → `a/visemes/b/line.visemes.xml`). 음성 폴더 안의 소리가 아니면 빈 글입니다.
+         * @brief 음성 경로의 트랙 경로입니다(`a/voice/b/line.wav` → `imported/a/voice/b/line.visemes.xml`). 음성 폴더 안의 소리가 아니면 빈 글입니다.
          * @details 곁 파일 규칙(`SW_ASSET_COMPANION( VoiceVisemeTrack, … )`)이기도 하다. 팩은 리치로 고르므로 담긴 음성에서 트랙으로 가는 고리가 이 규칙이다.
-         *          마지막 `/voice/` 마디를 바꾼다(`AssetIdentityRules::makeOutputID` 와 같다). 런타임이라 개발 정책 파일은 읽지 않는다.
+         *          트랙은 파생 뿌리의 같은 콘텐츠 경로다(`AssetIdentityRules::makeImportedID` — 임포터 `makeOutputID` 와 같은 자리). 런타임이라 개발 정책 파일은 읽지 않는다.
          */
         static string makePathForAudio( string_view audioPath );
 

@@ -155,11 +155,11 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode );
 
         /**
-         * @brief 원본 경로에 해당하는 DDS 경로를 만듭니다(`Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds`, id 판은 `raw/<x>/textures/<y>.png` → `<x>/textures/<y>.dds`). 원본 트리의 `textures/` 아래가 아니면 빈 값입니다.
+         * @brief 원본 id 에 해당하는 DDS id 를 만듭니다(`raw/<x>/textures/<y>.png` → `imported/<x>/textures/<y>.dds`). 원본 트리의 `textures/` 아래가 아니면 빈 값입니다.
          */
         static string makeImportedTexturePath( string_view rawTexturePath );
-        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다. */
-        static AbsolutePath makeImportedTexturePath( const AbsolutePath& rawTexturePath );
+        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content_Raw/<x>/textures/<y>.png` → `Derived/Imported/<x>/textures/<y>.dds`). */
+        static AbsolutePath makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath );
         /** @brief 텍스처 칸에 놓은 에셋 @p path 의 쿠킹본 에셋 id 입니다 — 쿠킹본이면 그대로, 원본 이미지면 임포트한 자리다. 산출물 자리가 없는 원본은 @p path 그대로라 칸의 종류 검사가 거절한다. */
         static string resolveTextureAsset( string_view path );
 

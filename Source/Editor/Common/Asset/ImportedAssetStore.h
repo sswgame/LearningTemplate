@@ -1,6 +1,6 @@
 /**
  * @file ImportedAssetStore.h
- * @brief 임포트 결과를 내용 해시로 한 벌만 두는 공유 저장소(`<도메인>/models/_shared/<종류>/<키>.<확장자>`)입니다.
+ * @brief 임포트 결과를 내용 해시로 한 벌만 두는 공유 저장소(파생 뿌리의 `<도메인>/_shared/<종류>/<키>.<확장자>`, id `imported/<도메인>/_shared/…`)입니다.
  * @details 임포트 결과는 사람이 차이를 적을 수 없으므로 내용으로 합친다(언리얼 Derived Data Cache · 유니티 Library 의 내용 키와 같다). 키는 결과 바이트에 그 결과를 만든 설정을 섞은 값이다 —
  *          설정이 다르면 지금 바이트가 같아도 다른 결과다. 저장소는 도메인마다 하나다. 도메인을 넘어 합치지 않는다 — 임포트는 자기 도메인(곧 자기 팩)에만 쓴다(규칙: docs/agents/FolderLayout.md "콘텐츠").
  *          원본 하나의 임포트는 자기 결과 자리에만 쓴다는 `IRawAssetImporter` 규칙의 유일한 예외다. 이름이 내용에서 나오므로 두 원본이 같은 자리를 쓰면 바이트도 같고, 쓰기는 임시 파일에 다 쓴 뒤 바꿔 끼운다(잠그지 않는다).
@@ -25,17 +25,23 @@ namespace sw::editor
      */
     struct ImportedAssetStore
     {
-        /** @brief 저장소 폴더 이름입니다. `models/` 아래라 Git 무시 · 쿠킹 대상이 다른 임포트 결과와 같다. 원본 트리의 `models/_shared.*` 원본은 이 이름과 겹치므로 두지 않는다. */
-        static constexpr string_view kStoreFolderName = "_shared";
-
-        /** @brief 임포트한 모델이 있는 폴더 이름입니다. */
-        static constexpr string_view kModelFolderName = "models";
+        /**
+         * @brief 저장소 폴더 이름입니다. 파생 뿌리의 도메인 폴더 바로 아래라 다른 임포트 결과와 함께 커밋하지 않고 쿠킹된다.
+         * @details 텍스처 내용 주소 원본의 `_shared`(`TextureImportConfig`)와 다른 이름이라야 꺼낸 이미지의 산출물(`imported/<x>/textures/_shared/…`)을 저장소 참조로 읽지 않는다.
+         *          원본 트리의 `<도메인>/_store` 자리는 이 자리와 겹치므로 두지 않는다.
+         */
+        static constexpr string_view kStoreFolderName = "_store";
 
         /** @brief 결과 바이트와 설정 글로 키(소문자 16 자리 16 진수)를 만듭니다. 설정 글이 다르면 다른 키이고, 설정 글이 비면 바이트의 `Hash::compute` 값 그대로입니다(커밋한 내용 주소 원본의 이름). */
         [[nodiscard]] static string makeKey( const void* pBytes, size_t byteCount, string_view paramsText );
 
-        /** @brief @p sourcePath 의 결과 쪽 도메인 폴더입니다(`Content_Raw/<x>/models/<y>` → `Content/<x>`). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다. */
-        [[nodiscard]] static AbsolutePath findDomainFolder( const AbsolutePath& sourcePath );
+        /**
+         * @brief 콘텐츠 루트 @p contentRoot 기준 모델 원본 @p sourcePath 의 결과 쪽 도메인 폴더입니다(`Content_Raw/<x>/models/<y>` → `Derived/Imported/<x>`).
+         * @details 모델 원본 폴더 아래가 아니면 빈 경로입니다. 임포트는 자기 도메인(팩)의 저장소에만 쓴다.
+         */
+        [[nodiscard]] static AbsolutePath findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath );
+        /** @brief 에셋 id @p assetID 가 공유 저장소 파일(파생 뿌리 아래 `…/_shared/…`)이면 true 입니다. 지우지 않고 `writeIfAbsent` 로만 쓰는 파일이다. */
+        [[nodiscard]] static bool isStoreID( string_view assetID );
 
         /**
          * @brief 임포트 결과 글 @p text 를 @p diskPath 에 씁니다(부모 폴더를 만든다). 실패하면 false 입니다 — 쓰기 실패 오류는 부르는 쪽이 자기 결과 이름으로 남긴다.
@@ -44,7 +50,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool writeResultText( const AbsolutePath& diskPath, string_view text );
 
-        /** @brief 저장소 파일 경로입니다(`<x>/models/_shared/<kind>/<key><extension>`). */
+        /** @brief 저장소 파일 경로입니다(`<도메인 폴더>/_shared/<kind>/<key><extension>`). */
         [[nodiscard]] static AbsolutePath makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension );
 
         /**
@@ -60,14 +66,14 @@ namespace sw::editor
          */
         [[nodiscard]] static bool writeSourceIfAbsent( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const void* pBytes, size_t byteCount );
 
-        /** @brief 글 @p text 에서 저장소를 가리키는 에셋 경로(`"…/models/_shared/…"` 따옴표 안)를 모두 찾아 @p outListPath 에 더합니다. */
+        /** @brief 글 @p text 에서 저장소를 가리키는 에셋 id(따옴표 안의 글 가운데 `isStoreID` 인 것)를 모두 찾아 @p outListPath 에 더합니다. */
         static void collectReferences( string_view text, vector<string>& outListPath );
 
         /** @brief 저장소 경로를 가리킬 수 있는 임포트 결과인지 봅니다(`.material` · `.animset.xml` · `.prefab.xml`). */
         [[nodiscard]] static bool isReferrer( string_view path );
 
         /**
-         * @brief @p importedPath(콘텐츠 루트 아래 디스크 경로)의 글 @p text 가 가리키는 저장소 파일이 모두 있고, 그 가운데 공유 머티리얼이 가리키는 꺼낸 이미지 원본
+         * @brief @p importedPath(파생 뿌리 아래 디스크 경로)의 글 @p text 가 가리키는 저장소 파일이 모두 있고, 그 가운데 공유 머티리얼이 가리키는 꺼낸 이미지 원본
          *        (`Content_Raw/<x>/textures/_shared/…`, 이 임포트가 쓴다)도 모두 있으면 true 입니다(`IRawAssetImporter::hasAllOutputs`).
          * @details 결과 목록은 있는 파일만 담아 지워진 공유 파일은 조용히 빠진다. false 면 결과 해시가 0 이라, DDC 항목(이미지가 없다)으로 되살려도 다시 임포트한다.
          *          빠진 것을 해시에 섞기만 하면 스탬프가 그 상태로 맞아 머티리얼이 없는 DDS 를 가리킨 채 남고 쿠킹이 진다.
@@ -77,7 +83,7 @@ namespace sw::editor
         static void collectReferencedFiles( const AbsolutePath& importedPath, string_view text, vector<AbsolutePath>& outListPath );
 
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 의 도메인(`engine` · `common` · `game/<팩>`)과 게임 팩의 소유자 폴더(`game/<팩>/<미니게임>`) 가운데 저장소가 있는 폴더를
+         * @brief 콘텐츠 뿌리 @p contentRoot 의 파생 뿌리에서 도메인(`engine` · `common` · `game/<팩>`)과 게임 팩의 소유자 폴더(`game/<팩>/<미니게임>`) 가운데 저장소가 있는 폴더를
          *        @p inoutListDomainFolder 에 겹치지 않게 더합니다.
          * @details 모델 원본이 모두 사라진 도메인의 저장소도 거두려고 원본이 아니라 폴더로 찾는다. 게임 팩 · 소유자 폴더 목록을 다 읽지 못하면 false 입니다(읽은 만큼은 더한다).
          */

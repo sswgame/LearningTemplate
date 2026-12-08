@@ -20,6 +20,7 @@ namespace sw
     class JSONDocument;
 
     struct AssetImportOverride;
+    struct AssetMeta;
 } // namespace sw
 
 namespace sw::editor
@@ -183,6 +184,11 @@ namespace sw::editor
          * @return 서술이 있는데 읽지 못하면 오류를 남기고 false 입니다 — 예외를 버리고 규칙만으로 임포트하지 않는다(폴백 없음).
          */
         [[nodiscard]] static bool readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride );
+        /**
+         * @brief 원본 @p sourcePath 곁 `.meta` 를 통째로 @p outMeta 에 읽습니다(임포트 예외 · 머티리얼 리맵을 함께 보는 임포터가 쓴다). 서술이 없으면 빈 서술이고 true 입니다.
+         * @return 서술이 있는데 읽지 못하면 오류를 남기고 false 입니다(`readMetaOverrides` 와 같은 규칙 — 그 함수가 이것을 부른다).
+         */
+        [[nodiscard]] static bool readSourceMeta( const AbsolutePath& sourcePath, AssetMeta& outMeta );
 
         /**
          * @brief 서술의 예외 @p listOverride 를 규칙 파일과 같은 꼴의 JSON 객체(`{"키": 값, …}`)로 @p outDoc 에 짓습니다 — 규칙과 같은 파서로 마지막 층을 읽게 한다.

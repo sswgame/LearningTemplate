@@ -35,14 +35,6 @@ namespace sw::editor
         /** @brief 공유 저장소의 TU 로컬 상태 · 도우미입니다. */
         struct ImportedAssetStoreInternal
         {
-            /** @brief 글에서 찾는 저장소 구간입니다(`/models/_shared/`). */
-            static string makeMarker()
-            {
-                StringBuilder<constant::buffer::kMax64> markerBuilder;
-                markerBuilder.appendFormat( "/%#/%#/", ImportedAssetStore::kModelFolderName, ImportedAssetStore::kStoreFolderName );
-                return string( markerBuilder.view() );
-            }
-
             /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/_shared/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
@@ -72,16 +64,6 @@ namespace sw::editor
                 }
                 return true;
             }
-
-            /** @brief 결과 @p importedPath 가 든 콘텐츠 루트입니다 — 저장소 참조 @p reference 의 도메인(`common` · `game/x`)을 디스크 경로에서 찾는다. 못 찾으면 빈 값입니다. */
-            static AbsolutePath findContentRoot( const AbsolutePath& importedPath, const string& reference )
-            {
-                const string                             domain = reference.substr( 0, reference.find( makeMarker() ) );
-                StringBuilder<constant::buffer::kMax256> rootBuilder;
-                rootBuilder.appendFormat( "/%#/%#/", domain, ImportedAssetStore::kModelFolderName );
-                const size_t rootEnd = importedPath.str().find( rootBuilder.view() );
-                return rootEnd == string::npos ? AbsolutePath{} : FileUtil::toDiskPath( string_view( importedPath.str() ).substr( 0, rootEnd ) );
-            }
         };
     } // namespace
 
@@ -102,16 +84,26 @@ namespace sw::editor
         return AssetIdentityRules::writeImportOutput( diskPath, text );
     }
 
-    AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& sourcePath )
+    AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath )
     {
-        // 원본(`Content_Raw/<x>/models/<y>`)과 같은 자리의 결과 쪽 도메인 폴더(`Content/<x>`)다. 저장소는 결과 트리에 있다.
-        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( sourcePath, ModelImporter::kImportFolder );
-        return site.has_value() ? site->makeDomainFolder() : AbsolutePath{};
+        // 원본(`Content_Raw/<x>/models/<y>`)과 같은 콘텐츠 경로의 파생 뿌리 도메인 폴더(`Derived/Imported/<x>`)다. 저장소는 결과 쪽에 있다.
+        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( contentRoot, sourcePath, ModelImporter::kImportFolder );
+        return site.has_value() ? site->makeOutputDomainFolder() : AbsolutePath{};
+    }
+
+    bool ImportedAssetStore::isStoreID( string_view assetID )
+    {
+        const string contentID = AssetIdentityRules::findImportedContentID( PathText::normalizePath( assetID ).str() );
+        if ( contentID.empty() )
+            return false;
+        StringBuilder<constant::buffer::kMax32> componentBuilder;
+        componentBuilder.appendFormat( "/%#/", kStoreFolderName );
+        return contentID.find( componentBuilder.view() ) != string::npos;
     }
 
     AbsolutePath ImportedAssetStore::makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension )
     {
-        return domainFolder.join( kModelFolderName ).join( kStoreFolderName ).join( kind ).join( key ).appendSuffix( extension );
+        return domainFolder.join( kStoreFolderName ).join( kind ).join( key ).appendSuffix( extension );
     }
 
     bool ImportedAssetStore::writeIfAbsent( const AbsolutePath& storePath, const void* pBytes, size_t byteCount )
@@ -148,14 +140,19 @@ namespace sw::editor
 
     void ImportedAssetStore::collectReferences( string_view text, vector<string>& outListPath )
     {
-        const string marker = ImportedAssetStoreInternal::makeMarker();
-        for ( size_t at = text.find( marker ); at != string_view::npos; at = text.find( marker, at + marker.size() ) )
+        // 결과 글의 저장소 참조는 따옴표 안의 산출물 id 다. 저장소 구간이 든 따옴표 글만 본다.
+        StringBuilder<constant::buffer::kMax32> componentBuilder;
+        componentBuilder.appendFormat( "/%#/", kStoreFolderName );
+        const string_view component = componentBuilder.view();
+        for ( size_t at = text.find( component ); at != string_view::npos; at = text.find( component, at + component.size() ) )
         {
             const size_t begin = text.rfind( '"', at );
             const size_t end   = text.find( '"', at );
             if ( begin == string_view::npos || end == string_view::npos )
                 continue;
-            outListPath.push_back( string( text.substr( begin + 1, end - begin - 1 ) ) );
+            const string_view reference = text.substr( begin + 1, end - begin - 1 );
+            if ( isStoreID( reference ) )
+                outListPath.push_back( string( reference ) );
         }
     }
 
@@ -169,16 +166,16 @@ namespace sw::editor
     {
         vector<string> listReference;
         collectReferences( text, listReference );
+        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedPath );
+        if ( listReference.empty() || contentRoot.has_value() == false )
+            return listReference.empty(); // 뿌리 밖 결과의 참조는 풀 수 없다 — 결과가 다 서지 않은 것으로 본다
         for ( const string& reference : listReference )
         {
-            const AbsolutePath contentRoot = ImportedAssetStoreInternal::findContentRoot( importedPath, reference );
-            if ( contentRoot.empty() )
-                continue; // 풀지 못한 참조는 결과 목록에도 없다(`collectReferencedFiles`)
-            const AbsolutePath shared = contentRoot.join( reference );
+            const AbsolutePath shared = AssetPaths::joinContentPath( *contentRoot, reference );
             string             sharedText;
             if ( FileUtil::isRegularFile( shared ) == false )
                 return false;
-            if ( isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() && ImportedAssetStoreInternal::hasExtractedImages( contentRoot, sharedText ) == false )
+            if ( isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() && ImportedAssetStoreInternal::hasExtractedImages( *contentRoot, sharedText ) == false )
                 return false;
         }
         return true;
@@ -188,30 +185,33 @@ namespace sw::editor
     {
         vector<string> listReference;
         collectReferences( text, listReference );
+        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedPath );
+        if ( contentRoot.has_value() == false )
+            return; // 풀지 못한 참조는 결과 목록에도 없다
         VectorUtil::sort( listReference );
         for ( const string& reference : listReference )
         {
-            const AbsolutePath contentRoot = ImportedAssetStoreInternal::findContentRoot( importedPath, reference );
-            if ( contentRoot.empty() == false )
-                outListPath.push_back( contentRoot.join( reference ) );
+            outListPath.push_back( AssetPaths::joinContentPath( *contentRoot, reference ) );
         }
     }
 
     bool ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder )
     {
-        vector<string> listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-        const size_t   sharedCount = listDomain.size();
-        bool           bListed     = AssetPaths::collectGamePackDomains( contentRoot, listDomain );
+        // 팩은 파생 뿌리에서 나열한다 — 콘텐츠에서 팩을 통째로 지워도 남은 저장소를 거둔다.
+        const AbsolutePath derivedRoot = AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain );
+        vector<string>     listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        const size_t       sharedCount = listDomain.size();
+        bool               bListed     = AssetPaths::collectGamePackDomains( derivedRoot, listDomain );
         for ( size_t index = 0; index < listDomain.size(); ++index )
         {
-            const AbsolutePath   folder = contentRoot.join( listDomain[index] );
+            const AbsolutePath   folder = derivedRoot.join( listDomain[index] );
             vector<AbsolutePath> listFolder{ folder };
             // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
-            if ( index >= sharedCount && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
+            if ( index >= sharedCount && FileUtil::isFolder( folder ) && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
                 bListed = false;
             for ( const AbsolutePath& candidate : listFolder )
             {
-                if ( FileUtil::isFolder( candidate.join( kModelFolderName ).join( kStoreFolderName ) ) )
+                if ( FileUtil::isFolder( candidate.join( kStoreFolderName ) ) )
                     VectorUtil::addUnique( inoutListDomainFolder, candidate );
             }
         }
@@ -223,13 +223,13 @@ namespace sw::editor
         uint32 removedCount = 0;
         for ( const AbsolutePath& domainFolder : listDomainFolder )
         {
-            const AbsolutePath store = domainFolder.join( kModelFolderName ).join( kStoreFolderName );
+            const AbsolutePath store = domainFolder.join( kStoreFolderName );
             if ( FileUtil::isFolder( store ) == false )
                 continue;
-            // 같은 도메인의 임포트 결과(`<x>/models/**`)가 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
+            // 같은 도메인의 임포트 결과(파생 뿌리의 `<x>/**`)가 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
-            const bool           bListed = EditorContentScan::collectFiles( store.getParent(), "", listResult, ScanDepth::Recursive ) && EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive );
+            const bool           bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive ) && EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive );
             if ( bListed == false )
             {
                 // 다 훑지 못한 목록으로 "가리키지 않는다" 를 판정하면 쓰는 파일을 지운다.

@@ -202,7 +202,7 @@ namespace sw::editor
             {
                 outListNode.clear();
                 vector<uint32> listStack{ root };
-                while ( listStack.empty() == false && outListNode.size() <= names._listNodeName.size() )
+                while ( listStack.empty() == false && outListNode.size() < names._listNodeName.size() ) // 노드 수를 넘는 목록은 순환이다 — `<=` 는 한 칸을 더 받았다(D4-09)
                 {
                     const uint32 node = listStack.back();
                     listStack.pop_back();
@@ -1240,6 +1240,19 @@ namespace sw::editor
                 Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
             }
 
+            // 사슬 본마다 관절이 있어야 아래 역참조가 선다. 공개 구조체라 손으로 채운 값은 읽기 검증을 지나지 않는다(D4-09) — 없으면 그 사슬을 넣지 않고 알린다.
+            bool bJointsFound = true;
+            for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
+            {
+                bJointsFound = bJointsFound && Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] ) != nullptr;
+            }
+            if ( bJointsFound == false )
+            {
+                StringBuilder<constant::buffer::kMax256> ignoredBuilder;
+                ignoredBuilder.appendFormat( "springBone '%#' chain from '%#' (a bone has no joint)", spring._name, chain._listBone.front() );
+                Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                continue;
+            }
             const XMLNode node = nodes.appendChild( "item" );
             node.appendAttribute( "type", "SpringChain" );
             StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -1277,6 +1290,13 @@ namespace sw::editor
             vector<uint32> listCollider;
             for ( const uint32 groupIndex : spring._listColliderGroup )
             {
+                if ( groupIndex >= _listColliderGroup.size() )
+                {
+                    StringBuilder<constant::buffer::kMax256> ignoredBuilder;
+                    ignoredBuilder.appendFormat( "springBone '%#' collider group %# (out of range)", spring._name, groupIndex );
+                    Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    continue;
+                }
                 for ( const uint32 colliderIndex : _listColliderGroup[groupIndex]._listCollider )
                 {
                     VectorUtil::addUnique( listCollider, colliderIndex );
@@ -1285,6 +1305,13 @@ namespace sw::editor
             const XMLNode colliders = node.appendChild( "colliders" );
             for ( const uint32 colliderIndex : listCollider )
             {
+                if ( colliderIndex >= _listCollider.size() )
+                {
+                    StringBuilder<constant::buffer::kMax256> ignoredBuilder;
+                    ignoredBuilder.appendFormat( "springBone '%#' collider %# (out of range)", spring._name, colliderIndex );
+                    Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    continue;
+                }
                 const VrmSpringCollider& collider = _listCollider[colliderIndex];
                 if ( skeleton.findBoneIndex( hashed_string( collider._bone ) ).has_value() == false )
                 {

@@ -12,6 +12,8 @@
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -116,7 +118,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, WriteIfAbsentSharesAndRefusesOtherBytes )
 {
     const AbsolutePath root = test::makeScratchPath( "ImportedAssetStore" );
     const AbsolutePath path = ImportedAssetStore::makeStorePath( root, "clips", "aaaa", ".animclip" );
-    SW_EXPECT_TRUE( StringUtil::endsWith( path.str(), "/models/_shared/clips/aaaa.animclip" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( path.str(), "/_store/clips/aaaa.animclip" ) );
     const string bytes = "first";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( path, bytes.data(), bytes.size() ) );
     SW_EXPECT_TRUE( ImportedAssetStore::writeIfAbsent( path, bytes.data(), bytes.size() ) );
@@ -130,15 +132,19 @@ SW_TEST_CASE( ImportedAssetStoreTest, WriteIfAbsentSharesAndRefusesOtherBytes )
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 도메인은 원본 `Content_Raw/<x>/models/…` 의 `<x>` 를 결과 트리(`Content/<x>`)에서 가리킨다. 임포트는 자기 도메인(팩)의 저장소에만 쓴다
+ * @brief [ImportedAssetStoreTest] 도메인은 원본 `Content_Raw/<x>/models/…` 의 `<x>` 를 파생 뿌리(`Derived/Imported/<x>`)에서 가리킨다. 임포트는 자기 도메인(팩)의 저장소에만 쓴다
  */
 SW_TEST_CASE( ImportedAssetStoreTest, DomainFolderIsBeforeRawFolder )
 {
     const AbsolutePath contentRoot = test::makeScratchPath( "ImportedAssetStoreDomain" ).join( constant::path::kContentFolder );
     const AbsolutePath sourceRoot  = AssetIdentityRules::makeImportSourceRoot( contentRoot );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( sourceRoot.join( "game/playground/models/a/b.glb" ) ) == contentRoot.join( "game/playground" ) );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( sourceRoot.join( "game/playground/other/b.glb" ) ).empty() );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot.join( "game/playground/models/a/b.glb" ) ).empty() ); // 결과 트리는 원본 자리가 아니다
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/playground/models/a/b.glb" ) ) == AssetPaths::joinContentPath( contentRoot, "imported/game/playground" ) );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/playground/other/b.glb" ) ).empty() );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, contentRoot.join( "game/playground/models/a/b.glb" ) ).empty() ); // 사람이 적는 트리는 원본 자리가 아니다
+    // 저장소 판정은 파생 뿌리의 저장소 폴더다 — 꺼낸 이미지의 산출물(`textures/_shared`)은 저장소가 아니다
+    SW_EXPECT_TRUE( ImportedAssetStore::isStoreID( "imported/game/x/_store/clips/a.animclip" ) );
+    SW_EXPECT_FALSE( ImportedAssetStore::isStoreID( "imported/game/x/textures/_shared/rule/a.dds" ) );
+    SW_EXPECT_FALSE( ImportedAssetStore::isStoreID( "game/x/_store/clips/a.animclip" ) );
 }
 
 /**
@@ -212,32 +218,59 @@ SW_TEST_CASE( ImportedAssetStoreTest, SlotRoundTripsAndInstanceValuesDoNotMix )
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 글에서 저장소 경로를 찾아 디스크 경로로 풀고(결과 목록), 가리키는 파일이 사라지면 결과가 다 서지 않은 것이다(결과 해시 0)
+ * @brief [ImportedAssetStoreTest] 원본 `.meta` 의 머티리얼 리맵(`_listMaterialRemap`)에 오른 슬롯은 손 머티리얼(GUID 참조)을 가리키고, 나머지 슬롯은 만든 공유 머티리얼을 가리킨다
+ * @details 유니티 ModelImporter 의 externalObjects 자리다.
+ */
+SW_TEST_CASE( ImportedAssetStoreTest, MaterialRemapPointsTheSlotAtTheHandMaterial )
+{
+    using Util                    = ImportedAssetStoreTestUtil;
+    const AbsolutePath& scratch   = AssetPaths::getScratchFolderPath();
+    const AbsolutePath sourcePath = scratch.join( "raw/remapstore/models/crate.glb" );
+    const AbsolutePath sideFolder = scratch.join( "imported/remapstore/models/crate" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, "glb" ).has_value() );
+    AssetMaterialRemap remap;
+    remap._slot     = "body";
+    remap._material = AssetIndex::makeReferenceText( AssetGUID::create() );
+    SW_REQUIRE_TRUE( AssetMeta::saveBeside( sourcePath, AssetGUID::create(), {}, { remap } ) );
+
+    const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+    const string      parent     = "engine/materials/pbrmaterial.material";
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "body", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "body", sourcePath, sideFolder ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeSharedMaterial( assetPaths, Util::makeFull( "trim", "0.5", "common/textures/a.dds" ), Util::kTemplate, parent, "trim", sourcePath, sideFolder ) );
+    SW_EXPECT_EQUAL( remap._material, ModelImportMaterial::findSharedMaterial( sideFolder, "body" ) );
+    SW_EXPECT_TRUE( ImportedAssetStore::isStoreID( ModelImportMaterial::findSharedMaterial( sideFolder, "trim" ) ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( scratch.join( "raw/remapstore" ) ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( scratch.join( "imported/remapstore" ) ).has_value() );
+}
+
+/**
+ * @brief [ImportedAssetStoreTest] 글에서 저장소 id 를 찾아 디스크 경로로 풀고(결과 목록), 가리키는 파일이 사라지면 결과가 다 서지 않은 것이다(결과 해시 0)
  */
 SW_TEST_CASE( ImportedAssetStoreTest, ReferencesResolveAndMissingOnesMeanNoResult )
 {
-    const AbsolutePath root = test::makeScratchPath( "ImportedAssetStoreRefs" );
+    const AbsolutePath root = test::makeScratchPath( "ImportedAssetStoreRefs" ).join( constant::path::kContentFolder );
     vector<string>     listReference;
-    const string       text = R"(<clip name="a" path="common/models/_shared/clips/aaaa.animclip"/><clip name="b" path="common/models/_shared/clips/bbbb.animclip"/><x y="common/models/other.mesh"/>)";
+    const string       text = R"(<clip name="a" path="imported/common/_store/clips/aaaa.animclip"/><clip name="b" path="imported/common/_store/clips/bbbb.animclip"/><x y="imported/common/models/other.mesh"/>)";
     ImportedAssetStore::collectReferences( text, listReference );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listReference.size() );
-    SW_EXPECT_EQUAL( string( "common/models/_shared/clips/bbbb.animclip" ), listReference[1] );
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/bbbb.animclip" ), listReference[1] );
 
-    const AbsolutePath one     = root.join( "common/models/_shared/clips/aaaa.animclip" );
-    const AbsolutePath two     = root.join( "common/models/_shared/clips/bbbb.animclip" );
-    const AbsolutePath mesh    = root.join( "common/models/knight.mesh" );
+    const AbsolutePath one     = AssetPaths::joinContentPath( root, "imported/common/_store/clips/aaaa.animclip" );
+    const AbsolutePath two     = AssetPaths::joinContentPath( root, "imported/common/_store/clips/bbbb.animclip" );
+    const AbsolutePath mesh    = AssetPaths::joinContentPath( root, "imported/common/models/knight.mesh" );
     const string       content = "bytes";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( one, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( two, content.data(), content.size() ) );
     vector<AbsolutePath> listShared;
     ImportedAssetStore::collectReferencedFiles( mesh, text, listShared );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listShared.size() );
-    SW_EXPECT_TRUE( StringUtil::endsWith( listShared[0].str(), "/common/models/_shared/clips/aaaa.animclip" ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( listShared[1].str(), "/common/models/_shared/clips/bbbb.animclip" ) );
+    SW_EXPECT_TRUE( listShared[0] == one );
+    SW_EXPECT_TRUE( listShared[1] == two );
     SW_EXPECT_TRUE( ImportedAssetStore::hasReferencedOutputs( mesh, text ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( two ).has_value() );
     SW_EXPECT_FALSE( ImportedAssetStore::hasReferencedOutputs( mesh, text ) );
-    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
 
 /**
@@ -248,12 +281,12 @@ SW_TEST_CASE( ImportedAssetStoreTest, ReferencesResolveAndMissingOnesMeanNoResul
 SW_TEST_CASE( ImportedAssetStoreTest, MissingExtractedImageMeansNoResult )
 {
     const AbsolutePath root     = test::makeScratchPath( "ImportedAssetStoreImages" ).join( constant::path::kContentFolder );
-    const AbsolutePath shared   = root.join( "game/x/models/_shared/materials/aaaa.material" );
+    const AbsolutePath shared   = AssetPaths::joinContentPath( root, "imported/game/x/_store/materials/aaaa.material" );
     const AbsolutePath image    = AssetIdentityRules::makeImportSourceRoot( root ).join( "game/x/textures/_shared/rule/1111.png" );
-    const AbsolutePath mesh     = root.join( "game/x/models/unit.mesh" );
-    const string       slotText = R"(<MaterialDef name="body" _base="game/x/models/_shared/materials/aaaa.material"/>)";
-    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, R"(<MaterialDef><_properties><item assetPath="game/x/textures/_shared/rule/1111.dds" name="_baseColorMap"/>)"
-                                                  R"(<item assetPath="game/x/textures/hand.dds" name="_matcapMap"/></_properties></MaterialDef>)" )
+    const AbsolutePath mesh     = AssetPaths::joinContentPath( root, "imported/game/x/models/unit.mesh" );
+    const string       slotText = R"(<MaterialDef name="body" _base="imported/game/x/_store/materials/aaaa.material"/>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, R"(<MaterialDef><_properties><item assetPath="imported/game/x/textures/_shared/rule/1111.dds" name="_baseColorMap"/>)"
+                                                  R"(<item assetPath="imported/game/x/textures/hand.dds" name="_matcapMap"/></_properties></MaterialDef>)" )
                          .has_value() );
     const string bytes = "png";
     SW_REQUIRE_TRUE( FileUtil::writeFile( image, bytes ).has_value() );
@@ -270,13 +303,13 @@ SW_TEST_CASE( ImportedAssetStoreTest, MissingExtractedImageMeansNoResult )
 SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
 {
     const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreClean" );
-    const AbsolutePath kept    = root.join( "common/models/_shared/clips/aaaa.animclip" );
-    const AbsolutePath stale   = root.join( "common/models/_shared/clips/bbbb.animclip" );
+    const AbsolutePath kept    = root.join( "common/_store/clips/aaaa.animclip" );
+    const AbsolutePath stale   = root.join( "common/_store/clips/bbbb.animclip" );
     const string       content = "bytes";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( kept, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( stale, content.data(), content.size() ) );
     const AbsolutePath setPath = root.join( "common/models/knight/knight.animset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( setPath, R"(<AnimationSet formatVersion="0"><clip name="a" path="common/models/_shared/clips/aaaa.animclip"/></AnimationSet>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( setPath, R"(<AnimationSet formatVersion="0"><clip name="a" path="imported/common/_store/clips/aaaa.animclip"/></AnimationSet>)" ).has_value() );
 
     vector<string> listProblem;
     SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ root.join( "common" ) }, listProblem ) );
@@ -288,20 +321,21 @@ SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
 
 /**
  * @brief [ImportedAssetStoreTest] 모델 원본이 하나도 없는 도메인의 저장소도 도메인 나열에 들어 전체 임포트가 거둔다. 범위 임포트처럼 도메인 하나만 넘기면 다른 도메인은 그대로다
- * @details 음성 대조: 원본에서 도메인을 찾던 때 `game/gone` 처럼 모델 원본을 모두 지운 팩의 `_shared` 는 끝까지 남았다.
+ * @details 음성 대조: 원본에서 도메인을 찾던 때 `game/gone` 처럼 모델 원본을 모두 지운 팩의 저장소는 끝까지 남았다. 팩은 파생 뿌리에서 나열해 콘텐츠에서 지운 팩도 거둔다.
  */
 SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
 {
-    const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreDomains" );
-    const AbsolutePath common  = root.join( "common/models/_shared/clips/aaaa.animclip" );
-    const AbsolutePath gone    = root.join( "game/gone/models/_shared/clips/bbbb.animclip" );
+    const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreDomains" ).join( constant::path::kContentFolder );
+    const AbsolutePath derived = AssetPaths::joinContentPath( root, AssetPaths::kImportedDomain );
+    const AbsolutePath common  = derived.join( "common/_store/clips/aaaa.animclip" );
+    const AbsolutePath gone    = derived.join( "game/gone/_store/clips/bbbb.animclip" );
     const string       content = "bytes";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( common, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( gone, content.data(), content.size() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/kept/maps/a.txt" ), "no store" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( derived.join( "game/kept/maps/a.txt" ), "no store" ).has_value() );
 
     vector<string> listProblem;
-    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ root.join( "game/gone" ) }, listProblem ) ); // 범위 임포트 — 그 도메인만
+    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ derived.join( "game/gone" ) }, listProblem ) ); // 범위 임포트 — 그 도메인만
     SW_EXPECT_TRUE( FileUtil::exists( common ) );
     SW_EXPECT_FALSE( FileUtil::exists( gone ) );
 
@@ -311,26 +345,27 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
     SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( listDomain, listProblem ) );
     SW_EXPECT_FALSE( FileUtil::exists( common ) );
     SW_EXPECT_TRUE( listProblem.empty() );
-    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 게임 팩 소유자 폴더(`game/<팩>/<미니게임>/models/_shared`)의 저장소도 도메인 나열에 들어 전체 임포트가 거둔다
+ * @brief [ImportedAssetStoreTest] 게임 팩 소유자 폴더(파생 뿌리의 `game/<팩>/<미니게임>/_store`)의 저장소도 도메인 나열에 들어 전체 임포트가 거둔다
  * @details 음성 대조: 팩 뿌리만 보던 때 `findDomainFolder` 가 소유자 폴더에 만든 저장소는 나열에 없어 고아가 쌓였다.
  */
 SW_TEST_CASE( ImportedAssetStoreTest, StoresOfOwnerFoldersAreSwept )
 {
     const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreOwners" ).join( constant::path::kContentFolder );
-    const AbsolutePath owned   = root.join( "game/pack/arena/models/_shared/clips/aaaa.animclip" );
+    const AbsolutePath derived = AssetPaths::joinContentPath( root, AssetPaths::kImportedDomain );
+    const AbsolutePath owned   = derived.join( "game/pack/arena/_store/clips/aaaa.animclip" );
     const string       content = "bytes";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( owned, content.data(), content.size() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/pack/maps/a.txt" ), "no store" ).has_value() );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( AssetIdentityRules::makeImportSourceRoot( root ).join( "game/pack/arena/models/a.glb" ) ).str() == root.join( "game/pack/arena" ).str() ); // 임포트가 쓰는 자리
+    SW_REQUIRE_TRUE( FileUtil::writeFile( derived.join( "game/pack/maps/a.txt" ), "no store" ).has_value() );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( root, AssetIdentityRules::makeImportSourceRoot( root ).join( "game/pack/arena/models/a.glb" ) ) == derived.join( "game/pack/arena" ) ); // 임포트가 쓰는 자리
 
     vector<AbsolutePath> listDomain;
     SW_REQUIRE_TRUE( ImportedAssetStore::collectDomainFolders( root, listDomain ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDomain.size() ); // 팩 뿌리(`game/pack`)와 `maps` 는 저장소가 없다
-    SW_EXPECT_TRUE( listDomain[0].str() == root.join( "game/pack/arena" ).str() );
+    SW_EXPECT_TRUE( listDomain[0] == derived.join( "game/pack/arena" ) );
     vector<string> listProblem;
     SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( listDomain, listProblem ) );
     SW_EXPECT_FALSE( FileUtil::exists( owned ) );
@@ -349,7 +384,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceUsesRuleInItsFolder )
                    { "name": "Vrm_Character", "format": "BC3", "filter": { "includePatterns": ["**/textures/avatar/**"] } } ]
     })",
                                   SerializeFormat::JSON ) );
-    const AbsolutePath domain     = test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ).join( "game/x" );
+    const AbsolutePath domain     = AssetIdentityRules::makeImportSourceRoot( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ) ).join( "game/x" );
     const string       normalPath = TextureImportConfig::makeSharedSourcePath( domain, "Normal_Maps", "aaaa", ".png" ).str();
     const string       colorPath  = TextureImportConfig::makeSharedSourcePath( domain, "Vrm_Character", "aaaa", ".png" ).str();
     SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content_Raw/game/x/textures/_shared/normal_maps/aaaa.png" ) );

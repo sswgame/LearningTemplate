@@ -17,6 +17,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
@@ -73,8 +74,9 @@ namespace sw::editor
             cgltf_free( pData );
             return hash; // 깨진 원본은 임포트가 오류로 알린다
         }
-        Hasher     hasher{ hash };
-        const auto mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
+        const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 뿌리 밖 원본의 이미지는 텍스처 원본이 아니다(곁 파일로 섞는다)
+        Hasher             hasher{ hash };
+        const auto         mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
         {
             if ( path.empty() == false )
                 outListInput.push_back( path );
@@ -98,7 +100,7 @@ namespace sw::editor
                 continue;
             }
             const AbsolutePath imagePath = resolveURI( sourcePath, pData->images[imageIndex].uri );
-            if ( TextureImporter::makeImportedTexturePath( imagePath ).empty() == false )
+            if ( TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, imagePath.str() ) ).empty() == false )
                 continue; // 텍스처 원본은 텍스처 임포트가 따라간다(`ModelImportMaterial::writePBRMaterialFile` 과 같은 판정)
             bHasEmbeddedImage = true;
             mixFile( imagePath );

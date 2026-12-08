@@ -34,7 +34,7 @@ namespace sw::editor
      */
     struct HeightfieldImporter
     {
-        /** @brief 원본(`raw/<x>/heightfields/…`)과 결과(`<x>/heightfields/…`)가 함께 쓰는 폴더 이름입니다. 원본 확장자는 `AssetIdentityRules::isImportSource( kImportFolder, … )` 가 답한다. */
+        /** @brief 원본(`raw/<x>/heightfields/…`)과 결과(`imported/<x>/heightfields/…`)가 함께 쓰는 폴더 이름입니다. 원본 확장자는 `AssetIdentityRules::isImportSource( kImportFolder, … )` 가 답한다. */
         static constexpr string_view kImportFolder = "heightfields";
         /** @brief 16 비트 원시 높이 원본의 확장자입니다. */
         static constexpr string_view kRaw16SourceExtension = ".r16";
@@ -47,9 +47,9 @@ namespace sw::editor
         [[nodiscard]] static bool importHeightfield( const AbsolutePath& sourcePath, const AbsolutePath& outputPath );
         /** @brief 원본 트리(`Content_Raw/`)의 모든 `heightfields/` 를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 임포트합니다. */
         [[nodiscard]] static AssetImportSummary importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode );
-        /** @brief 원본 경로의 결과 경로입니다(`Content_Raw/…/heightfields/x.png` → `Content/…/heightfields/x.heightfield`). */
-        static AbsolutePath makeImportedHeightfieldPath( const AbsolutePath& rawPath );
-        /** @brief 원본 바이트 + 곁 파일(구멍 마스크 · 레이어 4..7 스플랫) + 임포터 버전의 해시입니다. 곁 파일의 자리는 없어도 @p outListInput 에 더한다(입력 기록). */
+        /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 경로의 결과 경로입니다(`Content_Raw/…/heightfields/x.png` → `Derived/Imported/…/heightfields/x.heightfield`). */
+        static AbsolutePath makeImportedHeightfieldPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath );
+        /** @brief 원본 바이트 + 곁 파일(구멍 마스크 · 레이어 4..7 스플랫) + 임포터 버전의 해시입니다. 곁 파일의 자리는 없어도 @p outListInput 에 더한다(입력 기록). 원본이나 있는 곁 파일을 못 읽으면 0 입니다. */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput );
         /** @brief 원본 파일이면 true 입니다(곁 파일 `_holes` 와 스플랫 원본 `_splat` 은 아닙니다). */
         static bool isSourceHeightfield( string_view path );
@@ -57,8 +57,8 @@ namespace sw::editor
         static bool isSourceLayerWeights( string_view path );
         /** @brief 스플랫 원본(RGBA PNG)을 읽어 레이어 가중치로 만듭니다. 알파가 없거나 크기가 범위 밖이면 이유를 남기고 false 를 반환합니다. */
         [[nodiscard]] static bool readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData );
-        /** @brief 스플랫 원본의 결과 경로입니다(`Content_Raw/…/heightfields/x_splat.png` → `Content/…/heightfields/x.layerweights`). */
-        static AbsolutePath makeImportedLayerWeightsPath( const AbsolutePath& rawPath );
+        /** @brief 스플랫 원본의 결과 경로입니다(`Content_Raw/…/heightfields/x_splat.png` → `Derived/Imported/…/heightfields/x.layerweights`). */
+        static AbsolutePath makeImportedLayerWeightsPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath );
         /** @brief 원본 id `raw/…/heightfields/` 아래의 원본, 구멍 마스크, 스플랫 원본(`.png`, `.r16`)이면 true 입니다. 에디터 핫 리로드는 이 경로를 텍스처가 아니라 높이장 임포트로 보냅니다. */
         static bool isRawHeightfieldPath( string_view path );
         /**
