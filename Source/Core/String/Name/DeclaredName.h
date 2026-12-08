@@ -1,7 +1,7 @@
 /**
  * @file DeclaredName.h
  * @brief 선언 표에 선언된 이름 하나의 강형 키입니다(이름 해시 + 표가 든 철자). 태그(`TagID`)와 게임 플래그(`FlagName`)가 이 형식을 바탕으로 쓴다.
- * @details 값은 표(@p TRegistry)만 만든다. 파생 형식이 생성자를 private 으로 두고 그 표를 friend 로 둔다. 그래서 데이터의 이름은 표의 `resolve` 를 거쳐야 키가 되고,
+ * @details 값은 표(`DeclaredNameRegistry`)만 만든다. 파생 형식이 생성자를 private 으로 두고 표의 생성 통로(`DeclaredNameAccess`)를 friend 로 둔다. 그래서 데이터의 이름은 표의 `resolve` 를 거쳐야 키가 되고,
  *          선언되지 않은 이름(오타)은 빈 키로 조용히 읽히지 않고 로드 오류가 된다. 표마다 형식이 달라 태그와 플래그는 서로 비교 · 대입되지 않는다.
  *          언리얼 `FGameplayTag`(표 `UGameplayTagsManager` 만 만든다)와 같은 꼴이다.
  */
@@ -11,6 +11,8 @@
 
 namespace sw
 {
+    struct DeclaredNameAccess;
+
     /**
      * @class DeclaredName
      * @brief 선언 표 @p TRegistry 의 이름 하나입니다. 기본값은 빈 이름입니다.
@@ -46,5 +48,13 @@ namespace sw
         // 칸이 공개면 표를 거치지 않고 아무 해시 · 글자로 값을 지을 수 있다. 값은 파생 형식의 생성자(표만 부른다)로만 생긴다.
         uint64      _id{ 0 };            ///< 이름 해시(대소문자 무시). 0 이면 빈 이름
         const utf8* _pString{ nullptr }; ///< 표가 든 철자(이름 풀의 글자, 프로세스가 끝날 때까지 산다)
+    };
+
+    /** @brief 선언 한 번의 결과입니다. 세션 중에 붙는 팩이 내릴 때 뺄 이름은 `_bAdded` 인 것뿐이다(`DeclarationTableSubsystem::removeNames`). */
+    template <typename TName>
+    struct DeclaredNameResult
+    {
+        TName _name{};
+        bool  _bAdded{ false }; ///< 이 선언이 표에 줄을 새로 더했으면 true. 다른 표가 같은 철자로 먼저 선언했으면 false 다
     };
 } // namespace sw

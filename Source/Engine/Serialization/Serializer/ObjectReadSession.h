@@ -100,8 +100,11 @@ namespace sw
         /**
          * @brief 칸 결과를 모은 객체 결과입니다. 금지된 필드나 객체째 실패가 있으면 `ObjectRejected`, 이어 읽지 않는 세션에 칸 오류가 있으면 `FieldFailed` 입니다.
          * @details 선언된 범위(`PropertyConstraints::isReadAccepted`)는 여기서 보지 않는다. 부르는 쪽이 `getRestoredValues` 를 넘겨 읽기 공통 끝에서 본다.
+         *          `Read` 면 형식의 읽은 뒤 처리기(`applyPostReadHandler`)를 부른 뒤 돌려준다 — 범위 · 읽기 검사가 불변식을 세운 값을 본다.
          */
         [[nodiscard]] FieldReadResult finish() const;
+        /** @brief 이 객체 형식의 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)를 부릅니다. `finish` 를 지나지 않는 읽기 끝(바이너리 배치 스트림)만 따로 부른다. */
+        void applyPostReadHandler() const;
         /** @brief 지금까지 되돌린 칸입니다. 소프트 읽기 끝의 범위 검사(`PropertyConstraints::isWithinDeclaredRanges`)가 뺀다. */
         [[nodiscard]] const vector<RestoredPropertyValue>& getRestoredValues() const { return _listRestored; }
 

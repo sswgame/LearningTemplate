@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -117,4 +118,21 @@ SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
 
     const TagContainer withInvalid{ TagID{}, first };
     SW_EXPECT_EQUAL( 1u, withInvalid.getTagCount() );
+}
+
+// 결함: 정렬은 TagComponent 의 onPostLoad 만 해서, 다른 칸(TurretComponent `_targetTags` 등)의 태그 목록은 적힌 차례로 남았다.
+// 이제 TagContainer 의 읽은 뒤 처리기가 어느 칸이든 읽기 끝에서 세운다.
+SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
+{
+    const TagID  first  = test::declareTestTag( "Load.First" );
+    const TagID  second = test::declareTestTag( "Load.Second" );
+    TagContainer tags;
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &tags, *TagContainer::StaticType(),
+                                                 R"(<TagContainer><_listTag><item>Load.Second</item><item>Load.First</item><item>Load.Second</item></_listTag></TagContainer>)" )
+                         .isRead() );
+    const vector<TagID>& listTag = tags.getTags();
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTag.size() );
+    SW_EXPECT_TRUE( std::is_sorted( listTag.begin(), listTag.end() ) );
+    SW_EXPECT_TRUE( tags.hasTag( first, TagMatch::Exact ) );
+    SW_EXPECT_TRUE( tags.hasTag( second, TagMatch::Exact ) );
 }

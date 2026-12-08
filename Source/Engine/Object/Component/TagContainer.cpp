@@ -4,9 +4,28 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Log/Logger.h"
+
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct TagContainerInternal
+        {
+            /** @brief 읽은 뒤 처리기입니다. 빈 글(`<item/>`)은 빈 태그로 읽힌다 — 선언되지 않은 이름은 TagID 처리기가 이미 로드 오류로 막았다. */
+            static void normalizeRead( void* pValuePointer )
+            {
+                const uint32 invalidCount = static_cast<TagContainer*>( pValuePointer )->normalize();
+                if ( invalidCount > 0 )
+                    SW_LOG_ERROR_ID( "TagContainer.EmptyTagRead", "a tag list held %# empty tag(s) - they are dropped; fix the tag list in the data", invalidCount );
+            }
+        };
+    } // namespace
+
+    SW_SERIALIZE_POST_READ( TagContainer, &TagContainerInternal::normalizeRead );
+
     TagContainer::TagContainer( std::initializer_list<TagID> tags )
     {
         _listTag.reserve( tags.size() );

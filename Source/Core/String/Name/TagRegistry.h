@@ -18,17 +18,17 @@ namespace sw
     /**
      * @class TagRegistry
      * @brief 프로세스 하나의 태그 표입니다(전부 static, 어느 스레드에서 불러도 된다). 이름은 대소문자를 무시한다.
-     * @details 줄은 이름 풀이 든다(`HashedStringPool::findDeclaredNameTable`). 글자와 수명이 같아 엔진을 다시 세우면 빈 표에서 다시 선언된다.
+     * @details 몸통은 `DeclaredNameRegistry<TagID, DeclaredNameDomain::Tag>` 이고 줄은 이름 풀이 든다(`HashedStringPool::findDeclaredNameTable`). 글자와 수명이 같아 엔진을 다시 세우면 빈 표에서 다시 선언된다.
      */
     class SW_API TagRegistry
     {
     public:
         /**
          * @brief @p parent 아래에 @p leafName 태그를 선언합니다. @p parent 가 빈 태그면 뿌리 태그입니다. 전체 이름은 `부모 이름.leafName` 입니다.
-         * @return 선언한 태그입니다(같은 철자로 이미 있으면 그 태그 — 여러 팩의 표가 공용 뿌리를 함께 선언한다). @p leafName 이 비었거나 '.' 를 담았거나
+         * @return 선언한 태그와 새로 더했는지입니다(같은 철자로 이미 있으면 그 태그이고 `_bAdded` 는 false — 여러 팩의 표가 공용 뿌리를 함께 선언한다). @p leafName 이 비었거나 '.' 를 담았거나
          *         @p parent 가 선언되지 않았으면 `InvalidArgument`, 같은 태그가 다른 철자(대소문자)로 이미 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<TagID> declare( TagID parent, string_view leafName );
+        [[nodiscard]] static expected<DeclaredNameResult<TagID>> declare( TagID parent, string_view leafName );
         /** @brief 선언된 태그 @p name(전체 이름)입니다. 없으면 비었습니다. 사람이 친 글(에디터 칸 · 개발 명령)처럼 없을 수 있는 이름을 묻습니다. */
         [[nodiscard]] static optional<TagID> find( string_view name );
         /**

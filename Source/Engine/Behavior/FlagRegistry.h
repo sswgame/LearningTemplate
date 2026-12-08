@@ -19,13 +19,16 @@ namespace sw
      * @class FlagRegistry
      * @brief 프로세스 하나의 플래그 선언입니다(전부 static, 어느 스레드에서 불러도 된다). 이름은 대소문자를 무시한다.
      * @details 같은 플래그를 두 팩이 선언해도 되고, 철자(대소문자)가 다르면 오류다. 빼기(`remove`)는 세션 중에 붙었다 떨어지는 팩(모드)만 쓴다(`TagRegistry::remove` 와 같은 규칙).
-     *          줄은 태그 표처럼 이름 풀이 든다(`HashedStringPool::DeclaredNameDomain::Flag`).
+     *          몸통은 태그 표와 한 벌이다(`DeclaredNameRegistry<FlagName, DeclaredNameDomain::Flag>`, 줄은 이름 풀이 든다).
      */
     class SW_API FlagRegistry
     {
     public:
-        /** @brief @p name 을 선언하고 그 플래그를 돌려줍니다(같은 철자로 이미 있으면 그 플래그). 비었거나 같은 이름이 다른 철자로 있으면 오류이고 표는 그대로입니다. */
-        [[nodiscard]] static expected<FlagName> declare( const hashed_string& name );
+        /**
+         * @brief @p name 을 선언하고 그 플래그와 새로 더했는지를 돌려줍니다(같은 철자로 이미 있으면 그 플래그이고 `_bAdded` 는 false).
+         *        비었거나 같은 이름이 다른 철자로 있으면 오류이고 표는 그대로입니다.
+         */
+        [[nodiscard]] static expected<DeclaredNameResult<FlagName>> declare( const hashed_string& name );
         /** @brief 선언된 플래그 @p name 입니다. 없으면 비었습니다. 사람이 친 글처럼 없을 수 있는 이름을 묻습니다. */
         [[nodiscard]] static optional<FlagName> find( string_view name );
         /**

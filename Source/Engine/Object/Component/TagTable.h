@@ -20,7 +20,6 @@
 namespace sw
 {
     class ValidationContext;
-    class XMLDocument;
     class XMLNode;
 
     /** @brief `<Tag name>` 입니다. */
@@ -64,7 +63,8 @@ namespace sw
             string _name{};
         };
 
-        [[nodiscard]] bool loadFromDocument( const XMLDocument& doc, string_view sourceName );
+        /** @brief 루트를 찾았으면(@p bRootFound) 표를 새로 읽고 @p context 를 알립니다. 오류가 하나라도 있으면 표를 비우고 false 입니다. */
+        [[nodiscard]] bool readRoot( bool bRootFound, const XMLNode& root, ValidationContext& context );
         /** @brief @p node 의 `<Tag>` 자식을 @p parentIndex 아래로 읽습니다(끝까지 읽고 오류는 @p context 에 남긴다). */
         void readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context );
 

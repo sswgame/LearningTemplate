@@ -30,11 +30,13 @@ SW_TEST_CASE( FlagTableTest, TableDeclaresItsFlags )
     SW_EXPECT_FALSE( FlagRegistry::isDeclared( "flagTableBad" ) );
 }
 
-/** @brief [FlagTableTest] 같은 플래그를 두 팩이 같은 철자로 적으면 하나이고, 철자가 다르면 선언 오류다 */
+/** @brief [FlagTableTest] 같은 플래그를 두 팩이 같은 철자로 적으면 하나이고(둘째 선언은 더하지 않았다고 답한다), 철자가 다르면 선언 오류다 */
 SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
 {
     SW_REQUIRE_TRUE( FlagRegistry::declare( hashed_string( "flagTableShared" ) ).has_value() );
-    SW_EXPECT_TRUE( FlagRegistry::declare( hashed_string( "flagTableShared" ) ).has_value() );
+    const expected<DeclaredNameResult<FlagName>> again = FlagRegistry::declare( hashed_string( "flagTableShared" ) );
+    SW_REQUIRE_TRUE( again.has_value() );
+    SW_EXPECT_FALSE( again->_bAdded );
     SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string( "FlagTableShared" ) ).has_value() );
     SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string{} ).has_value() );
 }
