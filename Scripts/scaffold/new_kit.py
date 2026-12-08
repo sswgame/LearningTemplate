@@ -226,8 +226,8 @@ namespace sw
 
     public:
         static constexpr const utf8* kDataKind = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
-        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( kDataKind, AssetPathRule{{ "game/", {{}}, "/data/{kind}.xml" }}, {{}} );
+        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="{kind}" asset="<guid>"/>` 줄이 선언한다. */
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {{}} );
 
         {name}Catalog();
 
@@ -360,7 +360,7 @@ namespace sw
 {{
     namespace
     {{
-        /** @brief 카탈로그(팩의 `data/{kind}.xml`)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
+        /** @brief 카탈로그(팩 매니페스트의 `{kind}` 줄)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
         [[nodiscard]] bool activate{name}( GameFeatureScope& scope )
         {{
             return scope.registerCatalog<{name}Catalog>() && scope.addComponent<{name}Component>( "{name}" );

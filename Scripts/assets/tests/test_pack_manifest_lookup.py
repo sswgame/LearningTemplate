@@ -1,7 +1,7 @@
 """
 팩 매니페스트(`<팩 루트>/<팩 이름>.pack.xml`, C++ `ContentPackManifest`)가 옛 경로 규칙과 같은 에셋을 찾는지 본다.
 
-옛 조회는 종류 등록 줄의 팩 안 접미(`AssetPathRule::game( "/data/items.xml" )`), 미니게임 폴더(`minigames/<이름>.minigame.xml`),
+옛 조회는 종류 등록 줄의 팩 안 접미(지운 `AssetPathRule::game( "/data/items.xml" )`), 미니게임 폴더(`minigames/<이름>.minigame.xml`),
 소유 폴더(`<팩>/<미니게임>/data/…`)로 경로를 지었다. 그 규칙을 아래 표에 얼려 두고, 지금 배치에서 그 규칙이 찾던 (종류, 소유, 에셋) 집합과
 매니페스트 선언(GUID · 폴더)을 푼 집합을 견준다. L7 이 파일을 옮기면 옛 규칙이 더는 맞지 않으므로 그때 이 테스트를 지운다.
 

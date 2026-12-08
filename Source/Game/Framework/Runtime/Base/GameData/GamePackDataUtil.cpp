@@ -6,7 +6,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -43,34 +46,19 @@ namespace sw
     expected<void> GamePackDataUtil::tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath )
     {
         outPath.clear();
-        const AssetTypeDef* pFrom = AssetTypeRegistry::findType( fromKind );
-        const AssetTypeDef* pTo   = AssetTypeRegistry::findType( toKind );
-        if ( pFrom == nullptr || pTo == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", pFrom == nullptr ? fromKind : toKind } );
-        const string_view fromSuffix = pFrom->_pathRule._suffix;
-        const string_view toSuffix   = pTo->_pathRule._suffix;
-        const bool        bFileKinds = fromSuffix.empty() == false && fromSuffix.front() == '/' && toSuffix.empty() == false && toSuffix.front() == '/';
-        if ( bFileKinds == false )
+        // 같은 팩 · 같은 소유의 다른 종류다 — 어느 팩이 이 파일을 선언했는지는 매니페스트가 답한다(경로에서 접미를 떼지 않는다).
+        const IAssetKindSource& kinds = game::getSubsystem<IAssetKindSource>();
+        AssetKindDeclaration    declaration;
+        if ( kinds.tryFindDeclaration( assetID, declaration ) == false || StringUtil::equals( declaration._kind, fromKind, TextCase::IgnoreCase ) == false )
         {
-            Error error{ ErrorKind::Unsupported, "both data kinds must be in-pack files (a '/...' suffix)", fromKind };
-            error.appendDetail( ", " ).appendDetail( toKind );
+            Error error{ ErrorKind::NotFound, "no pack manifest declares the asset as its data kind (id, kind)", assetID };
+            error.appendDetail( ", " ).appendDetail( fromKind );
             return unexpected( error );
         }
-        if ( StringUtil::equals( pFrom->_pathRule._prefix, pTo->_pathRule._prefix, TextCase::IgnoreCase ) == false )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the data kinds have different prefixes - they do not share packs", fromKind };
-            error.appendDetail( ", " ).appendDetail( toKind );
-            return unexpected( error );
-        }
-        if ( StringUtil::endsWith( assetID, fromSuffix, TextCase::IgnoreCase ) == false || assetID.size() == fromSuffix.size() )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the asset id does not end with the suffix of its data kind (id, suffix, kind)", assetID };
-            error.appendDetail( ", " ).appendDetail( fromSuffix ).appendDetail( ", " ).appendDetail( fromKind );
-            return unexpected( error );
-        }
-        StringBuilder<constant::buffer::kMax512> path;
-        path.appendFormat( "%#%#", assetID.substr( 0, assetID.size() - fromSuffix.size() ), toSuffix );
-        outPath = string( path.view() );
+        expected<string> path = kinds.resolveKind( declaration._packRoot, toKind, declaration._owner );
+        if ( path.has_value() == false )
+            return unexpected( path.error() );
+        outPath = std::move( *path );
         return {};
     }
 } // namespace sw

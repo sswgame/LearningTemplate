@@ -3,13 +3,20 @@
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
 
 #include "Core/File/PathText.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Content/IAssetKindSource.h"
+#include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -183,4 +190,109 @@ namespace sw
                 outListOwner.push_back( entry._owner );
         }
     }
+} // namespace sw
+
+namespace sw
+{
+    bool ContentPackManifest::collectContentPackRoots( vector<string>& outListPackRoot )
+    {
+        outListPackRoot.clear();
+        if ( AssetIO::getContentSource() == ContentSource::Cooked )
+        {
+            const PackManager* const pPacks = engine::findSubsystem<PackManager>();
+            if ( pPacks == nullptr )
+                return false;
+            outListPackRoot = pPacks->getMountedDomainsByPriority();
+            return true;
+        }
+        outListPackRoot.assign( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        return AssetPaths::collectGamePackDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath(), outListPackRoot );
+    }
+
+    namespace
+    {
+        /**
+         * @class ContentPackKindSource
+         * @brief 콘텐츠 팩들의 매니페스트로 `IAssetKindSource` 를 답합니다. 묻을 때마다 매니페스트를 읽는다 — 에디터가 고친 매니페스트 · 붙인 디스크 도메인(테스트 · 도구)이 바로 보인다.
+         * @details 판정은 에디터의 카탈로그 검사 · 타입 있는 참조 대입처럼 드물게 부른다. 팩 몇 개의 작은 글이라 캐시를 두지 않는다(shortcut: 판정이 프레임마다 불리면 색인 세대로 캐시한다).
+         */
+        class ContentPackKindSource final : public IAssetKindSource
+        {
+        public:
+            bool tryFindDeclaration( string_view assetID, AssetKindDeclaration& outDeclaration ) const override
+            {
+                vector<string> listPackRoot;
+                if ( ContentPackManifest::collectContentPackRoots( listPackRoot ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ContentPackKindSource.PacksUnlisted", "The content packs could not be listed - '%#' has no declared kind", assetID );
+                    return false;
+                }
+                vector<string> listDiskDomain;
+                engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( listDiskDomain ); // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다
+                listPackRoot.insert( listPackRoot.end(), listDiskDomain.begin(), listDiskDomain.end() );
+                for ( const string& packRoot : listPackRoot )
+                {
+                    const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
+                    if ( manifest.has_value() == false )
+                    {
+                        if ( manifest.error().kind() != ErrorKind::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(엔진 · 원본 도메인)
+                            SW_LOG_ERROR_ID( "ContentPackKindSource.ManifestInvalid", "%# '%#'", manifest.error().message(), manifest.error().detail() );
+                        continue;
+                    }
+                    for ( const ContentPackEntry& entry : manifest->getEntries() )
+                    {
+                        if ( isDeclaring( packRoot, entry, assetID ) == false )
+                            continue;
+                        outDeclaration = AssetKindDeclaration{ packRoot, entry._owner, entry._kind };
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner ) const override { return ContentPackManifest::resolveKind( packRoot, kind, owner ); }
+
+        private:
+            /** @brief 줄 @p entry 가 에셋 @p assetID 를 적었으면(GUID 가 그 자리이거나, 적은 폴더 아래 파일이면) true 입니다. */
+            static bool isDeclaring( string_view packRoot, const ContentPackEntry& entry, string_view assetID )
+            {
+                if ( entry._guid.has_value() == false )
+                    return PathText::isPathUnderRoot( PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder ), assetID, RootInclusion::ExcludeRoot );
+                const optional<string> declaredID = AssetIndex::resolve( *entry._guid );
+                return declaredID.has_value() && StringUtil::equals( *declaredID, assetID, TextCase::IgnoreCase );
+            }
+        };
+
+        /**
+         * @class ContentPackKindSourceSubsystem
+         * @brief 매니페스트 종류 칸(`IAssetKindSource`)을 든 엔진 서비스입니다. 공장이 칸에 건다 — 콘텐츠 층의 종류 판정이 이 층을 include 하지 않고 찾는다.
+         */
+        class ContentPackKindSourceSubsystem final : public Subsystem
+        {
+        public:
+            static constexpr const utf8* kSubsystemName = "ContentPackKindSource";
+
+            SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+            void                shutdownSubsystem() override {}
+            const utf8*         getSubsystemName() const override { return kSubsystemName; }
+
+            IAssetKindSource& getKindSource() { return _kindSource; }
+
+        private:
+            ContentPackKindSource _kindSource;
+
+            SW_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem, Required );
+        };
+    } // namespace
+
+    // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( ContentPackKindSourceSubsystem, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    {
+        (void)build;
+        ContentPackKindSourceSubsystem& owner = scope.emplaceSubsystem<ContentPackKindSourceSubsystem>();
+        (void)scope.exposeMember( owner, owner.getKindSource() ); // 새 범위라 겹치지 않는다
+    } );
+
+    // 위 공장이 건 종류 칸이다(`IAssetKindSource.h`).
+    SW_ENGINE_SUBSYSTEM_SLOT( IAssetKindSource, GameVisible ); // 게임 쪽 같은 팩 종류 찾기(`GamePackDataUtil::tryMakeSiblingKindPath`)도 묻는다
 } // namespace sw

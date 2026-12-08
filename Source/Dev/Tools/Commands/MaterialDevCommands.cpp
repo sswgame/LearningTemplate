@@ -16,6 +16,7 @@
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 
 namespace sw
 {
@@ -25,24 +26,6 @@ namespace sw
         struct MaterialCommandsInternal
         {
             static constexpr size_t kMaxListedMaterial = 16; ///< `matfind` 답에 적는 머티리얼 수 상한(수는 모두 센다)
-
-            /**
-             * @brief 지금 읽는 콘텐츠의 도메인(낮은 우선순위가 앞)입니다. 쿠킹본은 마운트한 도메인 팩이고, 소스는 팩 쿠커가 굽는 도메인(`engine` · `common` · `game/<팩>`)이다.
-             * @return 목록을 끝까지 내지 못하면 false 입니다.
-             */
-            [[nodiscard]] static bool collectContentDomains( vector<string>& outListDomain )
-            {
-                if ( AssetIO::getContentSource() == ContentSource::Cooked )
-                {
-                    const PackManager* const pPacks = engine::findSubsystem<PackManager>();
-                    if ( pPacks == nullptr )
-                        return false;
-                    outListDomain = pPacks->getMountedDomainsByPriority();
-                    return true;
-                }
-                outListDomain.assign( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-                return AssetPaths::collectGamePackDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath(), outListDomain );
-            }
 
             /**
              * @brief `matfind <keyword|shader> <값> [머티리얼]` — 키워드(define 이름)를 켠 머티리얼이나 그 셰이더로 그리는 머티리얼을 찾습니다(`MaterialTagIndex`). 읽지 않은 머티리얼도 든다.
@@ -57,7 +40,7 @@ namespace sw
                 if ( bKeyword == false && bShader == false )
                     return DevCommandFailure::make( "usage: matfind <keyword|shader> <value> [material]" );
                 vector<string> listDomain;
-                if ( collectContentDomains( listDomain ) == false )
+                if ( ContentPackManifest::collectContentPackRoots( listDomain ) == false )
                     return DevCommandFailure::make( "the content domains could not be listed" );
                 const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( listDomain );
                 if ( index.has_value() == false )

@@ -24,7 +24,9 @@ namespace sw
             if ( StringUtil::endsWith( path, type._pSuffix[index]._text, TextCase::IgnoreCase ) )
                 return true;
         }
-        // 접미사가 있는 종류는 접미사로만 가른다. 접미사가 없는 카탈로그는 경로 규칙(`/data/crops.xml`)으로 가른다.
+        // 팩이 선언하는 종류(카탈로그 · 게임 설정)는 매니페스트가 답한다. 접미사가 있는 나머지는 접미사로만, 접미사가 없는 엔진 설정은 경로 규칙으로 가른다.
+        if ( type._bPackDeclared )
+            return AssetTypeRegistry::isDeclaredAs( path, type );
         if ( type._suffixCount > 0 || type._pathRule.isEmpty() )
             return false;
         return type._pathRule.matches( path );

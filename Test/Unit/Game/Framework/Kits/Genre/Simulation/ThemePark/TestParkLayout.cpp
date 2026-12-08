@@ -7,6 +7,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Content/AssetGUID.h"
+#include "Engine/Content/AssetIndex.h"
+
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -52,16 +55,28 @@ SW_TEST_CASE( ParkLayoutTest, OwnerFolderIsThePackChildHoldingTheScene )
 
 /**
  * @brief [ParkLayoutTest] 같은 경로는 공유 캐시의 같은 객체이고, 로더가 같은 팩(배치 종류의 접미를 뗀 곳)의 코스터 레이아웃을 공유 캐시의 한 벌로 쥐며, 다시 읽기는 쥔 객체를 바꾸지 않고 다시 받은 쪽이 새 값을 보는지 검증
- * @details 팩은 테스트 도메인(`testproject/park`) 안에 있다 — 같은 팩의 종류 파일은 팩이 어디 있는지(`game/` 접두)가 아니라 두 종류의 접미 규칙으로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`).
+ * @details 팩은 테스트 도메인(`testproject`)이다 — 같은 팩의 종류 파일은 그 도메인의 매니페스트(`testproject.pack.xml`)가 적은 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`).
+ *          GUID 는 이 케이스가 색인에 적고 끝에 앞 색인을 되돌린다.
  */
 SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
 {
     const test::ScopedScratchDomain domain;
-    (void)domain.makeDiskFolder( "park/data" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "park/data/coasters.xml" ), kParkCoasters ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "park/data/rides.xml" ), Util::makeLayout( "5" ) ).has_value() );
-    const string layoutID  = test::ScopedScratchDomain::makeID( "park/data/rides.xml" ).str();
-    const string coasterID = test::ScopedScratchDomain::makeID( "park/data/coasters.xml" ).str();
+    (void)domain.makeDiskFolder( "data" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/coasters.xml" ), kParkCoasters ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), Util::makeLayout( "5" ) ).has_value() );
+    const string    layoutID    = test::ScopedScratchDomain::makeID( "data/rides.xml" ).str();
+    const string    coasterID   = test::ScopedScratchDomain::makeID( "data/coasters.xml" ).str();
+    const AssetGUID layoutGUID  = AssetGUID::create();
+    const AssetGUID coasterGUID = AssetGUID::create();
+    StringBuilder<constant::buffer::kMax512> manifest;
+    manifest.appendFormat( R"(<ContentPack><Data kind="%#" asset="%#"/><Data kind="%#" asset="%#"/></ContentPack>)", ParkLayout::kDataKind, layoutGUID.toString(), CoasterLayoutCatalog::kDataKind,
+                           coasterGUID.toString() );
+    StringBuilder<constant::buffer::kMax256> manifestName;
+    manifestName.appendFormat( "%#.pack.xml", test::ScopedScratchDomain::kDomain );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() );
+    const AssetIndex previous = AssetIndex::install( AssetIndex{} );
+    AssetIndex::record( layoutGUID, layoutID );
+    AssetIndex::record( coasterGUID, coasterID );
 
     const shared_ptr<const ParkLayout> pHeld  = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();
     const shared_ptr<const ParkLayout> pAgain = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();
@@ -85,6 +100,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
     SW_REQUIRE_TRUE( SharedAssetCache<CoasterLayoutCatalog>::reloadShared( coasterID ) );
     SW_EXPECT_TRUE( pFresh->getCoasterLayouts().get() == SharedAssetCache<CoasterLayoutCatalog>::acquire( coasterID ).snapshot().get() );
     SW_EXPECT_TRUE( pFresh->getCoasterLayouts().get() != pCoasterSnapshot.get() );
+    (void)AssetIndex::install( previous );
 }
 
 /** @brief [ParkLayoutTest] 공원 규칙(`<Rules>`) 없는 배치는 읽히지 않는다 — 공원이 C++ 기본값으로 열리지 않는다(감사 K-4). 규칙 줄의 통화가 공원 돈의 통화다 */

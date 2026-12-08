@@ -2207,5 +2207,5 @@ namespace sw
     }
 
     /** @brief 벤치 장면 설정(`StressTestSceneSettings`)의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDef::makeDataFile( StressTestSceneSettings::kDataKind, AssetPathRule::game( "/automation/benchscene.xml" ), AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
+    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDef::makePackData( StressTestSceneSettings::kDataKind, AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
 } // namespace sw

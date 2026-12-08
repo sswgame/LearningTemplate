@@ -29,10 +29,9 @@ namespace sw
          */
         [[nodiscard]] static expected<void> tryMakeOwnedKindPath( string_view packRoot, string_view owner, string_view kindLabel, string& outPath );
         /**
-         * @brief 종류 @p fromKind 의 파일 @p assetID 와 같은 팩에 있는 종류 @p toKind 의 파일 경로를 @p outPath 에 만듭니다(공원 배치 → 같은 팩의 코스터 레이아웃).
-         * @details 팩 루트는 @p assetID 에서 @p fromKind 의 접미를 뗀 것이다. 두 종류가 같은 팩에 있다는 사실은 두 종류의 접두가 같다는 데이터로 확인한다.
-         *          그래서 테스트 도메인(`ScopedScratchDomain`)의 팩도 같은 규칙으로 풀린다.
-         * @return 종류가 없거나, 두 종류가 팩 안 파일 종류(`/…` 접미)가 아니거나, 접두가 다르거나, @p assetID 가 @p fromKind 의 접미로 끝나지 않으면 그 이유입니다.
+         * @brief 종류 @p fromKind 의 파일 @p assetID 를 선언한 팩 · 소유의 종류 @p toKind 에셋 id 를 @p outPath 에 만듭니다(공원 배치 → 같은 미니게임의 코스터 레이아웃).
+         * @details 어느 팩이 그 파일을 선언했는지는 매니페스트 종류 칸(`IAssetKindSource`)이 답한다. 붙인 디스크 도메인(`ScopedScratchDomain`)의 매니페스트도 같은 길이다.
+         * @return 어느 매니페스트도 @p assetID 를 @p fromKind 로 선언하지 않았거나, 그 팩이 @p toKind 를 적지 않았으면 그 이유입니다.
          */
         [[nodiscard]] static expected<void> tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath );
         /** @brief 팩 @p packRoot 안의 에셋 @p assetID 가 든 팩 바로 아래 폴더 이름입니다(`game/playground/themepark/maps/park.scene.xml` → `themepark`). 팩 밖이거나 팩 바로 아래 파일이면 빈 글입니다. */
