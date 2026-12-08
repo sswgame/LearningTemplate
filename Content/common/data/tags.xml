@@ -62,6 +62,7 @@
 		<Tag name="Machine" />
 		<Tag name="Undead" />
 	</Tag>
+	<Tag name="Scare" />
 	<Tag name="Set">
 		<Tag name="Knight" />
 	</Tag>
