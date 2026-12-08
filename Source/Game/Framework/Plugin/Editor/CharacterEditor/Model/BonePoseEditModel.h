@@ -104,6 +104,7 @@ namespace sw::editor
     private:
         using CaptureDelegate = EditorDocumentState<ReferencePoseOverride>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<ReferencePoseOverride>::ApplyDelegate;
+        using MeasureDelegate = EditorDocumentState<ReferencePoseOverride>::MeasureDelegate;
 
     private:
         Skeleton                                   _skeleton;

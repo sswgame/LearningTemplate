@@ -125,6 +125,7 @@ namespace sw::editor
     private:
         using CaptureDelegate = EditorDocumentState<PairedAnimationContentDef>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<PairedAnimationContentDef>::ApplyDelegate;
+        using MeasureDelegate = EditorDocumentState<PairedAnimationContentDef>::MeasureDelegate;
 
     private:
         PairedAnimationContentDef                      _content;

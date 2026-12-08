@@ -38,11 +38,13 @@ namespace sw::editor
         , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const PairedAnimationContentDef& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const PairedAnimationContentDef& snapshot )
         { _content = snapshot; } ),
-                     std::move( readInteraction ) );
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const PairedAnimationContentDef& snapshot )
+        { return static_cast<uint64>( PairedAnimationDef::makeXMLText( snapshot, AssetFieldWrite::WriteAll ).size() ); } ),
+                             std::move( readInteraction ) );
     }
 
     template <typename TMutate>

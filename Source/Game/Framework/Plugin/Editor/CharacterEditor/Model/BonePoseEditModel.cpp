@@ -37,11 +37,13 @@ namespace sw::editor
         , _override{}
         , _state{ stack, _override.saveToString() }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _override; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const ReferencePoseOverride& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const ReferencePoseOverride& snapshot )
         { _override = snapshot; } ),
-                     std::move( readInteraction ) );
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const ReferencePoseOverride& snapshot )
+        { return static_cast<uint64>( snapshot.saveToString().size() ); } ),
+                             std::move( readInteraction ) );
     }
 
     bool BonePoseEditModel::loadSkeleton( const AssetID& assetID )

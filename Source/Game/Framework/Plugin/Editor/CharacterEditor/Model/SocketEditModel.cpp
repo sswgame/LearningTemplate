@@ -43,11 +43,13 @@ namespace sw::editor
         , _state{ stack, _sockets.saveToString() }
         , _mirrorAxis{ CoordinateAxis::X }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _sockets; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const SocketSet& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const SocketSet& snapshot )
         { _sockets = snapshot; } ),
-                     std::move( readInteraction ) );
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const SocketSet& snapshot )
+        { return static_cast<uint64>( snapshot.saveToString().size() ); } ),
+                             std::move( readInteraction ) );
     }
 
     bool SocketEditModel::loadFromDetachedText( string_view xmlText, string_view sourceName )

@@ -199,12 +199,6 @@ namespace sw
         PairedAnimationSelectDef         _select{};
         Duration                         _duration{};
         bool                             _bHasSelect{ false };
-
-        /** @brief 이 값이 쥔 바이트입니다(에디터 되돌리기 바이트 한도가 센다). 역할 · 알림 칸의 크기로 센다. */
-        [[nodiscard]] uint64 getHeldBytes() const
-        {
-            return static_cast<uint64>( sizeof( PairedAnimationContentDef ) + _listRole.size() * sizeof( PairedAnimationRoleDef ) + _listNotify.size() * sizeof( PairedAnimationNotifyDef ) );
-        }
     };
 } // namespace sw
 

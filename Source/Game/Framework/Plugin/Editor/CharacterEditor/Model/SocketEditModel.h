@@ -133,6 +133,7 @@ namespace sw::editor
     private:
         using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<SocketSet>::ApplyDelegate;
+        using MeasureDelegate = EditorDocumentState<SocketSet>::MeasureDelegate;
 
     private:
         SocketSet                      _sockets;
