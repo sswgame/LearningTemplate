@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Scene/SceneObjectReference.h"
@@ -52,7 +53,7 @@ namespace sw
         PROPERTY()
         vector<ScheduleInterruptionSaveState> _listInterruption{};
         PROPERTY()
-        vector<string> _listTag{};
+        vector<TagID> _listTag{}; ///< 지금 태그(세이브 글은 표 철자, 표에 없는 이름은 로드 오류)
         PROPERTY()
         float3 _originPosition{};
         PROPERTY()

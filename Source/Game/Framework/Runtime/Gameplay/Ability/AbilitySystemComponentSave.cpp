@@ -142,11 +142,8 @@ namespace sw
             saved._startTime       = activeEffect._startTime;
             SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
             SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
-            for ( const TagID& tag : spec._dynamicGrantedTags.getTags() )
-            {
-                saved._listDynamicGrantedTag.push_back( string( tag.getString() ) );
-            }
-            saved._listModifier = activeEffect._listEvaluatedModifier;
+            saved._listDynamicGrantedTag = spec._dynamicGrantedTags.getTags();
+            saved._listModifier          = activeEffect._listEvaluatedModifier;
             outState._listEffect.push_back( std::move( saved ) );
         }
 
@@ -172,7 +169,7 @@ namespace sw
         for ( const AbilityComponentSaveInternal::TagCount& entry : listTagCount )
         {
             if ( entry._count > 0 )
-                outState._listLooseTag.push_back( SavedAbilityTag{ string( entry._tag.getString() ), entry._count } );
+                outState._listLooseTag.push_back( SavedAbilityTag{ entry._tag, entry._count } );
         }
     }
 
@@ -224,25 +221,11 @@ namespace sw
                 return false;
             }
         }
-        // 태그 이름도 쓰기 전에 푼다 — 선언되지 않은 이름이면 상태를 반쯤 바꾸기 전에 거절한다.
+        // 태그는 상태 읽기가 이미 표와 대조했다(`StateIO::declaredName` — 표에 없는 이름은 상태째 거절).
         vector<AbilityComponentSaveInternal::TagCount> listTarget;
         for ( const SavedAbilityTag& saved : state._listLooseTag )
         {
-            const expected<TagID> tag = TagRegistry::resolve( saved._tag, ownerName.c_str() );
-            if ( tag.has_value() == false )
-                return false;
-            listTarget.push_back( AbilityComponentSaveInternal::TagCount{ *tag, saved._count } );
-        }
-        vector<vector<TagID>> listDynamicTag( state._listEffect.size() );
-        for ( size_t savedIndex = 0; savedIndex < state._listEffect.size(); ++savedIndex )
-        {
-            for ( const string& tagText : state._listEffect[savedIndex]._listDynamicGrantedTag )
-            {
-                const expected<TagID> tag = TagRegistry::resolve( tagText, ownerName.c_str() );
-                if ( tag.has_value() == false )
-                    return false;
-                listDynamicTag[savedIndex].push_back( *tag );
-            }
+            listTarget.push_back( AbilityComponentSaveInternal::TagCount{ saved._tag, saved._count } );
         }
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
@@ -306,7 +289,7 @@ namespace sw
                     pNewEffect->_spec._mapSourceAttribute.insert_or_assign( value._attribute, value._value );
                 }
                 pNewEffect->_grantedTags = def._grantedTags;
-                for ( const TagID& tag : listDynamicTag[savedIndex] )
+                for ( const TagID& tag : saved._listDynamicGrantedTag )
                 {
                     pNewEffect->_spec._dynamicGrantedTags.addTag( tag );
                     pNewEffect->_grantedTags.addTag( tag );
