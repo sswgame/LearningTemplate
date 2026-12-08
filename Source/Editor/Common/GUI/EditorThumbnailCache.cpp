@@ -89,13 +89,15 @@ namespace sw::editor
         }
     }
 
-    void* EditorThumbnailCache::findTexture( string_view assetID )
+    void* EditorThumbnailCache::findTexture( string_view assetID, float32* pOutAspect )
     {
         const string key    = PathText::normalizePath( assetID ).str();
         Entry*       pEntry = _mapEntry.touch( key );
         if ( pEntry != nullptr )
         {
             pEntry->_lastUsedFrame = _frame;
+            if ( pOutAspect != nullptr )
+                *pOutAspect = pEntry->_aspect;
             return pEntry->_pTextureID;
         }
         // 예약 · 읽는 중 · 실패는 한 집합에 있다 — 프레임마다 보이는 모든 칸이 부르므로 목록을 훑지 않는다.
@@ -188,6 +190,7 @@ namespace sw::editor
         entry._textureHandle = pTexture->getHandle();
         entry._pTextureID    = pBackend->registerTexture( entry._textureHandle, pTexture->getRenderTargetColorSpace() );
         entry._lastUsedFrame = _frame;
+        entry._aspect        = static_cast<float32>( pTexture->getWidth() ) / static_cast<float32>( pTexture->getHeight() ); // 위에서 RHI 가 산 텍스처만 받았다 — 크기가 있다
         if ( entry._pTextureID == nullptr )
             return false;
         _mapEntry.insertOrAssign( assetID, std::move( entry ) );

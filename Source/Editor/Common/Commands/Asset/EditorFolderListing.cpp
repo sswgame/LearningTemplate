@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 
@@ -15,6 +16,7 @@
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {
@@ -47,6 +49,58 @@ namespace sw::editor
 
                 outList.push_back( std::move( item ) );
             }
+
+            /**
+             * @brief 폴더 @p folderAbs 의 파생 뿌리 짝 폴더(원본 `raw/x` 와 팩 포함 원본 `x` 는 `imported/x`)에서 산출물 후보를 @p outList 끝에 더합니다. 더했으면 true 입니다.
+             * @details 직속만 볼 때는 짝 폴더의 직속 파일, 그리고 직속 폴더 가운데 이 목록의 원본에서 나온 폴더(`a.glb` 의 `a/`)의 하위 파일만 본다. 하위 폴더 원본의 산출물까지 훑으면
+             *          원본 뿌리 맨 위를 열 때 파생 뿌리 전체를 읽는다. 파생 뿌리를 직접 연 목록(`content.open imported/…`)은 산출물을 그대로 보이므로 여기서 아무것도 하지 않는다.
+             */
+            static bool appendOutputCandidates( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, const ScanDepth fileDepth, vector<EditorFolderListingEntry>& outList,
+                                                const StopToken& stopToken )
+            {
+                const string          folderID = assetPaths.toAssetID( folderAbs );
+                const ContentRootKind rootKind = AssetPaths::findRootKind( folderID );
+                if ( folderID.empty() || rootKind == ContentRootKind::Derived )
+                    return false;
+                const string mirrorID = AssetIdentityRules::makeImportedID( rootKind == ContentRootKind::Source ? AssetIdentityRules::findImportSourceContentID( folderID ) : folderID );
+                if ( mirrorID.empty() )
+                    return false; // 원본 뿌리 자신(`raw`)은 짝 폴더가 파생 뿌리 전체다
+                const AbsolutePath mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
+                if ( FileUtil::isFolder( mirrorAbs ) == false )
+                    return false;
+
+                vector<AbsolutePath> listOutput;
+                (void)EditorContentScan::collectFiles( mirrorAbs, {}, listOutput, fileDepth, stopToken ); // 표시용 — 멈춘 목록은 collect 가 알린다
+                if ( fileDepth == ScanDepth::TopOnly )
+                {
+                    unordered_set<string> uniqueOwnID;
+                    for ( const EditorFolderListingEntry& entry : outList )
+                    {
+                        if ( entry._bIsFolder == false )
+                            uniqueOwnID.insert( PathText::normalizePath( entry._relativePath ).str() );
+                    }
+                    const AssetIdentityRules&   rules = AssetIdentityRules::getProjectRules();
+                    vector<AbsolutePath>        listOutputFolder;
+                    vector<AssetImportedSource> listSource;
+                    (void)EditorContentScan::collectFolders( mirrorAbs, listOutputFolder, ScanDepth::TopOnly );
+                    for ( const AbsolutePath& outputFolder : listOutputFolder )
+                    {
+                        listSource.clear();
+                        rules.collectImportedSources( assetPaths.toAssetID( outputFolder ), listSource );
+                        const bool bOwned = std::any_of( listSource.begin(), listSource.end(), [&uniqueOwnID]( const AssetImportedSource& source )
+                        { return ContainerUtil::contains( uniqueOwnID, PathText::normalizePath( source._sourceID ).str() ); } );
+                        if ( bOwned )
+                            (void)EditorContentScan::collectFiles( outputFolder, {}, listOutput, ScanDepth::Recursive, stopToken );
+                    }
+                }
+                for ( const AbsolutePath& output : listOutput )
+                {
+                    if ( stopToken.isStopRequested() )
+                        break;
+                    appendFolderListingEntry( outList, output, false, assetPaths );
+                }
+                return listOutput.empty() == false;
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -77,6 +131,7 @@ namespace sw::editor
                 return;
             EditorFolderListingInternal::appendFolderListingEntry( outList, file, false, assetPaths );
         }
+        const bool bOutputsAppended = EditorFolderListingInternal::appendOutputCandidates( assetPaths, folderAbs, fileDepth, outList, stopToken );
         // 곁 파일(텍스처 형식 변형 · 파생 데이터, `SW_ASSET_COMPANION`)은 원본 에셋의 일부라 따로 보이지 않는다. 보이면 썸네일 · 열기가 이 플랫폼이 못 읽는
         // 형식(ASTC · ETC2 를 데스크톱 D3D12)을 텍스처로 만들다 실패했다(언리얼 콘텐츠 브라우저도 플랫폼 파생 데이터를 에셋으로 보이지 않는다).
         vector<string> listCompanion;
@@ -92,6 +147,39 @@ namespace sw::editor
         }
         (void)VectorUtil::removeIf( outList, [&uniqueCompanion]( const EditorFolderListingEntry& entry )
         { return entry._bIsFolder == false && ContainerUtil::contains( uniqueCompanion, PathText::normalizePath( entry._relativePath ).str() ); } );
+        if ( bOutputsAppended )
+            attachImportedOutputs( AssetIdentityRules::getProjectRules(), outList );
+    }
+
+    void EditorFolderListing::attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList )
+    {
+        unordered_map<string, size_t> mapOwnerIndex; // 원본 에셋 id(정규화) → 항목 번호
+        for ( size_t index = 0; index < inoutList.size(); ++index )
+        {
+            const EditorFolderListingEntry& entry = inoutList[index];
+            if ( entry._bIsFolder == false && AssetPaths::findRootKind( entry._relativePath ) != ContentRootKind::Derived )
+                mapOwnerIndex.emplace( PathText::normalizePath( entry._relativePath ).str(), index );
+        }
+        vector<AssetImportedSource> listSource;
+        for ( EditorFolderListingEntry& entry : inoutList )
+        {
+            if ( AssetPaths::findRootKind( entry._relativePath ) != ContentRootKind::Derived )
+                continue;
+            listSource.clear();
+            rules.collectImportedSources( entry._relativePath, listSource );
+            for ( const AssetImportedSource& source : listSource )
+            {
+                const auto itOwner = mapOwnerIndex.find( PathText::normalizePath( source._sourceID ).str() );
+                if ( itOwner == mapOwnerIndex.end() )
+                    continue;
+                entry._ownerSourceID = inoutList[itOwner->second]._relativePath;
+                ++inoutList[itOwner->second]._subAssetCount;
+                break;
+            }
+        }
+        // 원본이 이 목록에 없는 산출물(원본이 지워진 찌꺼기)은 보이지 않는다 — 원본을 다시 임포트하면 파생 뿌리가 새로 찬다
+        (void)VectorUtil::removeIf( inoutList, []( const EditorFolderListingEntry& entry )
+        { return entry._ownerSourceID.empty() && AssetPaths::findRootKind( entry._relativePath ) == ContentRootKind::Derived; } );
     }
 
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )

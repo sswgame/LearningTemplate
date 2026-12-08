@@ -51,9 +51,9 @@ namespace sw::editor
 
         /**
          * @brief @p assetID 텍스처의 ImGui 텍스처 id 입니다. 아직 없으면(예약 · 읽는 중 포함) 읽기를 예약하고 nullptr 을 돌려줍니다.
-         * @details 읽지 못한 경로는 기억해 두고 다시 읽지 않습니다(`clear` 가 잊는다).
+         * @details 읽지 못한 경로는 기억해 두고 다시 읽지 않습니다(`clear` 가 잊는다). @p pOutAspect 가 있으면 id 를 돌려줄 때 텍스처의 가로 ÷ 세로를 씁니다(비율을 지켜 그리는 쪽이 쓴다).
          */
-        void* findTexture( string_view assetID );
+        void* findTexture( string_view assetID, float32* pOutAspect = nullptr );
         /** @brief 지금 보관하고 있는 썸네일 수입니다. */
         uint32 getCachedCount() const { return static_cast<uint32>( _mapEntry.size() ); }
         /** @brief 읽기를 기다리거나 읽는 중인 썸네일이 있으면 true 입니다. 그동안 패널은 연속 프레임을 청한다(워커가 끝내도 창 메시지는 오지 않는다). */
@@ -66,6 +66,7 @@ namespace sw::editor
             shared_ptr<TextureLoadOperation> _pOperation; ///< 끝난 로드 — 텍스처 참조 하나를 쥔다(놓으면 엔진이 참조를 놓는다)
             void*                            _pTextureID{ nullptr };
             RHITextureHandle                 _textureHandle{ 0 }; ///< 등록한 RHI 텍스처 — 바뀌면(다시 읽기, 디바이스 교체) 다시 등록한다
+            float32                          _aspect{ 1.0f };     ///< 텍스처의 가로 ÷ 세로
             uint64                           _lastUsedFrame{ 0 };
         };
 
