@@ -473,10 +473,20 @@ namespace sw
             SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime", "Cooked navmesh '%#' (%#) %# - baking at runtime", cookedPath.c_str(), agentType._name.c_str(), pReason );
             return CookedInstall::Bake;
         };
+        // 쿠커는 표면이 맡는 에이전트 종류만 굽는다(`SceneNavigationCooker::cookScene`). 표면이 없는 종류는 쿠킹본이 없는 게 맞으니 쿠킹 실행은 그 종류를
+        // 내비 없이 둔다(언리얼도 NavMeshBoundsVolume 이 없으면 내비메시가 없다). 표면이 있는데 쿠킹본이 없을 때만 다시 쿠킹하라는 오류다.
+        const auto missing = [&reject, &runtime, &agentType]( const utf8* pReason ) -> CookedInstall
+        {
+            if ( runtime._pSurface != nullptr || AssetIO::getContentSource() != ContentSource::Cooked )
+                return reject( pReason );
+            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.CookedNavmeshNoSurface", "Agent type '%#' has no navmesh surface in this scene - the cook bakes only surface agent types, so it has no navmesh",
+                               agentType._name.c_str() );
+            return CookedInstall::Refused;
+        };
         if ( pAsset == nullptr )
         {
             if ( cookedPath.empty() || AssetIO::hasAsset( AssetID{ cookedPath } ) == false )
-                return AssetIO::getContentSource() == ContentSource::Cooked ? reject( "is missing" ) : CookedInstall::Bake;
+                return AssetIO::getContentSource() == ContentSource::Cooked ? missing( "is missing" ) : CookedInstall::Bake;
             shared_ptr<NavMeshAsset> pLoaded = make_shared<NavMeshAsset>();
             const bool               bLoaded = bStreamTiles ? pLoaded->loadHeadFromAsset( AssetID{ cookedPath } ) : pLoaded->loadFromAsset( AssetID{ cookedPath } );
             if ( bLoaded == false )
@@ -485,7 +495,7 @@ namespace sw
         }
         const NavMeshAssetEntry* pEntry = pAsset->findEntry( agentType._name );
         if ( pEntry == nullptr )
-            return reject( "has no entry for this agent type" );
+            return missing( "has no entry for this agent type" );
         if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) || ( bStreamTiles == false && pEntry->_inputHash != inputHash ) )
             return reject( "does not match the scene or the settings" );
         const Stopwatch stopwatch;
