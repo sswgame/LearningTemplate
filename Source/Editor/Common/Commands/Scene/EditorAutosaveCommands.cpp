@@ -827,7 +827,9 @@ namespace sw::editor
     uint64 EditorAutosaveCommands::computeSourceHash( string_view sourceID )
     {
         const optional<DiskPath> sourcePath = editor::getSubsystem<AssetPaths>().toDiskPath( sourceID );
-        return sourcePath.has_value() ? ContentHash::computeFile( *sourcePath ) : 0;
+        const expected<uint64>   hash       = sourcePath.has_value() ? ContentHash::computeFile( *sourcePath ) : expected<uint64>{ uint64{ 0 } };
+        // shortcut: 읽지 못한 원본도 0(없음)이다 — 복구는 기록한 해시와 달라 "원본이 바뀌었다" 로 묻는다. 없던 원본이 읽지 못하게 생긴 경우만 같은 값이 된다.
+        return hash.has_value() ? *hash : 0;
     }
 
     uint64 EditorAutosaveCommands::computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry )
@@ -835,6 +837,7 @@ namespace sw::editor
         if ( entry._panelID.empty() )
             return computeSourceHash( entry._documentPath );
         const optional<AbsolutePath> filePath = EditorDocumentAutosaveEntry::resolveFileID( entry._documentPath );
-        return filePath.has_value() ? ContentHash::computeFile( *filePath ) : 0;
+        const expected<uint64>       hash     = filePath.has_value() ? ContentHash::computeFile( *filePath ) : expected<uint64>{ uint64{ 0 } };
+        return hash.has_value() ? *hash : 0; // `computeSourceHash` 와 같은 규칙
     }
 } // namespace sw::editor

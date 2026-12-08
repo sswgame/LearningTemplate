@@ -101,7 +101,7 @@ namespace sw::editor
             static bool isPackedSourceFolder( string_view folderName )
             {
                 return VectorUtil::containsIf( AssetIdentityRules::getProjectRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
-                { return string_view{ imported._packedSourceFolder } == folderName; } );
+                { return imported._bPackedSource && string_view{ imported._folder } == folderName; } );
             }
 
             /** @brief 원본 id @p sourceID 에서 원본 폴더 구간을 찾을 콘텐츠 쪽 자리입니다. 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 id 그대로다. 줄과 도메인이 어긋나면 빈 글입니다. */
@@ -1361,7 +1361,11 @@ namespace sw::editor
     {
         FileStat   fileStat{};
         const bool bMissingOrEmpty = FileUtil::getFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
-        return bMissingOrEmpty ? 0 : ContentHash::computeFile( path );
+        if ( bMissingOrEmpty )
+            return 0;
+        const expected<uint64> hash = ContentHash::computeFile( path );
+        // shortcut: 읽지 못한 파일도 장부에서 0(없음)이다 — 임포트가 그 원본을 다시 읽다 실패를 알린다. 장부 값을 `expected` 로 올리는 일은 임포터 갈래(L2)에서 한다.
+        return hash.has_value() ? *hash : 0;
     }
 
     void AssetImportDigestUtil::readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord )

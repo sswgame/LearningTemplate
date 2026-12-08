@@ -198,8 +198,8 @@ namespace sw
         static CookJobDesc makeJobDesc( const CookJobDesc& desc, string_view output );
         /** @brief `cookEachSource` 의 루트 검사와 소스 훑기입니다(출력 루트 → 소스 루트 → 훑기 차례). */
         [[nodiscard]] static CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource );
-        /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. */
-        uint64 hashOutputFile( const AbsolutePath& outputPath ) const;
+        /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. 읽지 못하면 오류입니다. */
+        [[nodiscard]] expected<uint64> hashOutputFile( const AbsolutePath& outputPath ) const;
 
         /** @brief 기록이 새것이고 DDC 에 그 출력이 있으면 출력 파일에 쓰고 true 입니다. */
         [[nodiscard]] bool reuseFreshOutput( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath ) const;

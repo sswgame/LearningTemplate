@@ -37,8 +37,8 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
-from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_source_disk_path,
-                               parse_meta)
+from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, IMPORTED_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, find_imported_content_id, make_import_source_id,
+                               make_imported_id, make_meta_text, make_source_disk_path, parse_meta)
 from assets.asset_reference_scan import FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config, make_redirect_table_id
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
@@ -225,6 +225,8 @@ def to_asset_id(argument: str) -> str:
     normalized = find_asset_id(normalized) or normalized
     if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or normalized.lower() == IMPORT_SOURCE_DOMAIN:
         raise ValueError(f"'{argument}' 는 Content/ · Content_Raw/ 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
+    if normalized.lower() == IMPORTED_DOMAIN or find_imported_content_id(normalized):
+        raise ValueError(f"'{argument}' 는 임포트 산출물(파생 뿌리)이다 — 원본(raw/…)을 옮기면 산출물 자리가 따라간다")
     return normalized
 
 
@@ -242,19 +244,27 @@ def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: b
 
 
 def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
-    """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리."""
-    list_rule = [(old_id.lower(), new_id.lower(), is_folder)]
+    """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리(파생 뿌리의 같은 콘텐츠 경로).
+    C++ `AssetReferenceFields::makeRewriteRules` 와 같다 — 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다."""
+    old_lower, new_lower = old_id.lower(), new_id.lower()
+    list_rule = [(old_lower, new_lower, is_folder)]
+    is_authored = not any(find_import_source_content_id(path) or find_imported_content_id(path) for path in (old_lower, new_lower))
     for imported in config.list_imported:
-        old_split, new_split = imported.split_source_path(old_id), imported.split_source_path(new_id)
-        if old_split is None or new_split is None:
+        if imported.packed_source:
+            old_body, new_body = (old_lower, new_lower) if is_authored else ("", "")
+        else:
+            old_body, new_body = find_import_source_content_id(old_lower), find_import_source_content_id(new_lower)
+        if not old_body or not new_body:
             continue
-        old_imported, new_imported = (f"{head}/{imported.folder}" + (f"/{tail}" if tail else "") for head, tail in (old_split, new_split))
         if not is_folder:
-            if not old_id.lower().endswith(imported.list_source_extension) or not new_id.lower().endswith(imported.list_source_extension):
+            old_extension = next((extension for extension in imported.list_source_extension if old_body.endswith(extension)), "")
+            new_extension = next((extension for extension in imported.list_source_extension if new_body.endswith(extension)), "")
+            if not old_extension or not new_extension:
                 continue
-            old_imported = old_imported.rsplit(".", 1)[0]
-            new_imported = new_imported.rsplit(".", 1)[0]
-        list_rule.append((old_imported.lower(), new_imported.lower(), True))   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
+            old_body, new_body = old_body[:-len(old_extension)], new_body[:-len(new_extension)]
+        rule = (make_imported_id(old_body), make_imported_id(new_body), True)   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
+        if rule not in list_rule:
+            list_rule.append(rule)
     return list_rule
 
 
@@ -321,7 +331,7 @@ def move_sidecar(root: Path, old_path: str, new_path: str) -> None:
     if meta is None:
         raise RuntimeError(f"{old_meta} 를 읽지 못했다 — 손으로 고친 뒤 다시 옮긴다")
     git_move(root, old_meta, new_meta)
-    (root / new_meta).write_bytes(make_meta_text(new_path, meta[0], meta[2], meta[1], meta[3]).encode("utf-8"))
+    (root / new_meta).write_bytes(make_meta_text(new_path, meta[0], meta[2], meta[1], meta[3], meta[4]).encode("utf-8"))
     result = run_git(["add", new_meta], cwd=root)
     if not result.succeeded:
         raise RuntimeError(f"git add {new_meta} 실패: {result.stderr.strip()}")

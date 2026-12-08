@@ -345,10 +345,10 @@ namespace sw::editor
 
     bool VFXPreviewViewModel::updateContentHash( const DiskPath& diskPath, uint64& inoutHash )
     {
-        const uint64 hash = ContentHash::computeFile( diskPath );
-        if ( hash == 0 || hash == inoutHash )
+        const expected<uint64> hash = ContentHash::computeFile( diskPath );
+        if ( hash.has_value() == false || *hash == inoutHash ) // 읽지 못하면(쓰는 중) 다음 틱에 다시 본다
             return false;
-        inoutHash = hash;
+        inoutHash = *hash;
         return true;
     }
 
