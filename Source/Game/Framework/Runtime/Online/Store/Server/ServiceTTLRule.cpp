@@ -23,6 +23,12 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%t/%s";
         };
+        /** @brief TTL 색인 백필 진행(`service_ttl_backfill`) 키 `<표 이름>/<규칙 접두>` 입니다. 규칙 하나(표 · 접두)에 진행 줄 하나다. */
+        struct ServiceTTLBackfillProgressKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s/%s";
+        };
+        using ServiceTTLBackfillProgressKey = ServiceKey<ServiceTTLBackfillProgressKeyShape>;
 
         /** @brief TTL 색인 백필의 쪽 하나입니다. 규칙의 표(`_keyPrefix` 아래)를 읽어 레코드마다 색인 줄을 넣는다. */
         class ServiceTTLIndexBackfillStep final : public IServiceBackfillStep
@@ -173,8 +179,9 @@ namespace sw
     ServiceStoreResult ServiceTTLRule::backfillTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds now, int32 maxScanCount,
                                                          ServiceTTLSweepReport& inoutReport )
     {
-        StringBuilder<constant::buffer::kMax128> progressKey;
-        progressKey.appendFormat( "%#/%#", rule._table.view(), rule._keyPrefix );
+        const optional<ServiceTTLBackfillProgressKey> progressKey = ServiceTTLBackfillProgressKey::tryMake( rule._table.view(), rule._keyPrefix );
+        if ( progressKey.has_value() == false )
+            return ServiceStoreResult::Invalid; // 표 이름에 '/' 가 들면 다른 규칙의 진행 줄과 겹친다
         ServiceTTLIndexBackfillStep step( rule );
         int32                       scannedCount = 0;
         while ( scannedCount < maxScanCount )
@@ -182,7 +189,7 @@ namespace sw
             // 한 트랜잭션에 진행 줄 하나가 함께 들어가므로 쓰기 상한보다 하나 적게 읽는다
             const int32              pageSize = MathUtil::min( ServiceTransaction::kMaxWriteCount - 1, maxScanCount - scannedCount );
             ServiceBackfillReport    report;
-            const ServiceStoreResult ran = ServiceBackfillRecord::runPage( connection, getBackfillTable(), progressKey.view(), *rule._backfillVersion, rule._backfillRollout, now, pageSize,
+            const ServiceStoreResult ran = ServiceBackfillRecord::runPage( connection, getBackfillTable(), progressKey->view(), *rule._backfillVersion, rule._backfillRollout, now, pageSize,
                                                                            step, report );
             if ( ran == ServiceStoreResult::Conflict )
                 return ServiceStoreResult::Ok; // 다른 쓸기가 같은 진행을 옮겼다. 다음 회차가 이어 간다

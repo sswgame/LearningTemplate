@@ -43,17 +43,10 @@ namespace sw
 
     bool ServiceAuditLog::readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
     {
-        constexpr size_t kUniqueWidth = 32;
-        constexpr size_t kTailWidth   = 1 + static_cast<size_t>( ServiceKeyUtil::kHexWidth ) + 1 + kUniqueWidth; // "/<시각>/<고유>"
-        const string&    key          = record._key;
-        const bool       bMalformed   = key.size() <= kTailWidth || key[key.size() - kTailWidth] != '/' || key[key.size() - 1 - kUniqueWidth] != '/';
-        if ( bMalformed )
-            return false;
-        uint64 timeMs = 0;
-        if ( ServiceKeyUtil::parseHex64( string_view( key ).substr( key.size() - kTailWidth + 1, static_cast<size_t>( ServiceKeyUtil::kHexWidth ) ), timeMs ) == false )
-            return false;
-        outTime = UnixMilliseconds{ static_cast<int64>( timeMs ) };
-        return true;
+        string_view subject;
+        uint64      uniqueHigh = 0;
+        uint64      uniqueLow  = 0;
+        return EntryKey::tryParse( record._key, subject, outTime, uniqueHigh, uniqueLow ) && subject.empty() == false;
     }
 
     const ServiceIndexTable& ServiceAuditLog::getExpiryTable()

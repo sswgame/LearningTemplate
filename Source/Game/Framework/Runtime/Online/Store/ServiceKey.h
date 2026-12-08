@@ -25,7 +25,7 @@ namespace sw
             Hex,   ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다
             Hex32, ///< 32 비트 이하 부호 없는 정수. "%x" 칸과 "%h" 칸(16진 8자)을 받는다
             Time,  ///< "%t": 유닉스 시각. 음수는 0 으로 붙여 16진 16자(키 순서가 시각 순서다)
-            Text   ///< "%s": 글 그대로. 뒤따르는 구분 글자를 담지 못한다(읽기가 거기서 칸을 끊는다)
+            Text   ///< "%s": 글 그대로. 뒤따르는 구분 글자를 담지 못한다(읽기가 거기서 칸을 끊는다). "%p": 구분 글자를 담는 경로 글. 뒤에는 폭이 정해진 칸과 글자만 온다(읽기가 뒤에서 센다)
         };
 
         template <typename U>
@@ -70,6 +70,7 @@ namespace sw
                 case 't':
                     return kind == Kind::Time;
                 case 's':
+                case 'p':
                     return kind == Kind::Text;
                 default:
                     return false;
@@ -99,15 +100,62 @@ namespace sw
             return index == sizeof...( TArgs );
         }
 
-        /** @brief 글 칸("%s")마다 뒤에 구분 글자가 있거나 모양이 끝나면 true 입니다. 글 칸 바로 뒤에 칸이 오면 읽기가 경계를 모른다. */
+        /**
+         * @brief 앞 칸 인자 @p TArgs 가운데 뒤에 구분 글자가 붙는 글 칸이 있으면 true 입니다. 그 칸에 구분 글자가 든 값은 키를 모양 밖으로 만들므로 만들기가 질 수 있다.
+         * @details 정수 · 시각 칸, 경로 칸("%p"), 모양 끝의 글 칸은 어떤 값이든 받는다. 그래서 이 값이 false 인 인자만 생성자 · `makePrefix` 로 받고, 나머지는 `tryMake` · `tryMakePrefix` 가 실패를 돌려준다.
+         */
+        template <typename... TArgs>
+        static constexpr bool hasBoundedText( const utf8* pLayout )
+        {
+            const Kind arrKind[] = { getKind<TArgs>()..., Kind::Hex }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
+            size_t     index     = 0;
+            for ( ; *pLayout != '\0' && index < sizeof...( TArgs ); ++pLayout )
+            {
+                if ( *pLayout != '%' )
+                    continue;
+                if ( arrKind[index] == Kind::Text && pLayout[1] == 's' && pLayout[2] != '\0' )
+                    return true;
+                ++pLayout;
+                ++index;
+            }
+            return false;
+        }
+
+        /**
+         * @brief 칸 경계를 읽을 수 있는 모양이면 true 입니다. 글 칸("%s") 바로 뒤에 칸이 오면 경계를 모른다.
+         *        경로 칸("%p")은 끝에서 세어 읽으므로 그 뒤에 글 칸 · 경로 칸이 오면 안 된다.
+         */
         static constexpr bool isReadable( const utf8* pLayout )
         {
+            bool bAfterPath = false;
             for ( ; *pLayout != '\0'; ++pLayout )
             {
-                if ( pLayout[0] == '%' && pLayout[1] == 's' && pLayout[2] == '%' )
+                if ( pLayout[0] != '%' )
+                    continue;
+                const bool bText = pLayout[1] == 's' || pLayout[1] == 'p';
+                if ( ( pLayout[1] == 's' && pLayout[2] == '%' ) || ( bText && bAfterPath ) )
                     return false;
+                bAfterPath = bAfterPath || pLayout[1] == 'p';
+                ++pLayout;
             }
             return true;
+        }
+
+        /** @brief @p pLayout 부터 끝까지의 글자 수입니다. 칸은 정해진 폭으로 센다(경로 칸 뒤라 글 칸은 없다). */
+        static size_t getFixedWidth( const utf8* pLayout )
+        {
+            size_t width = 0;
+            for ( ; *pLayout != '\0'; ++pLayout )
+            {
+                if ( *pLayout != '%' )
+                {
+                    ++width;
+                    continue;
+                }
+                ++pLayout;
+                width += static_cast<size_t>( *pLayout == 'h' ? ServiceKeyUtil::kHex32Width : ServiceKeyUtil::kHexWidth );
+            }
+            return width;
         }
 
         /** @brief 다음 칸 표시 앞까지의 글자를 붙입니다. 표시가 없으면 끝까지 붙입니다. */
@@ -127,32 +175,40 @@ namespace sw
             return mark;
         }
 
-        /** @brief 칸 하나를 붙입니다. 글 칸이 뒤따르는 구분 글자를 담았으면 false 입니다(붙이기는 한다). */
+        /** @brief 칸 하나를 붙입니다. 글 칸 값이 뒤따르는 구분 글자를 담았는지는 `isWithinPart` 가 본다. */
         template <typename T>
-        [[nodiscard]] static bool appendPart( string& outKey, const utf8*& inoutLayout, const T& value )
+        static void appendPart( string& outKey, const utf8*& inoutLayout, const T& value )
         {
             appendLiteral( outKey, inoutLayout );
             [[maybe_unused]] const utf8 mark  = takeMark( inoutLayout );
             constexpr Kind              kKind = getKind<T>();
             if constexpr ( kKind == Kind::Time )
-            {
                 ServiceKeyUtil::appendHex64( outKey, static_cast<uint64>( value.count() < 0 ? 0 : value.count() ) );
-            }
             else if constexpr ( kKind == Kind::Text )
-            {
-                const string_view text( value );
-                outKey.append( text );
-                return *inoutLayout == '\0' || text.find( *inoutLayout ) == string_view::npos;
-            }
+                outKey.append( string_view( value ) );
             else if ( mark == 'h' )
-            {
                 ServiceKeyUtil::appendHex32( outKey, static_cast<uint32>( value ) );
+            else
+                ServiceKeyUtil::appendHex64( outKey, static_cast<uint64>( value ) );
+        }
+
+        /** @brief 다음 칸 @p value 가 칸 안에 드는지 봅니다. @p pLayout 은 그 칸 앞 글자부터다. 글 칸("%s")이 그 뒤 구분 글자를 담으면 false 입니다. */
+        template <typename T>
+        [[nodiscard]] static bool isWithinPart( const utf8* pLayout, const T& value )
+        {
+            if constexpr ( getKind<T>() == Kind::Text )
+            {
+                while ( *pLayout != '%' )
+                {
+                    ++pLayout;
+                }
+                const utf8 separator = pLayout[2];
+                return pLayout[1] != 's' || separator == '\0' || string_view( value ).find( separator ) == string_view::npos;
             }
             else
             {
-                ServiceKeyUtil::appendHex64( outKey, static_cast<uint64>( value ) );
+                return true;
             }
-            return true;
         }
 
         /** @brief @p key 의 @p inoutPosition 부터 다음 칸 표시 앞까지가 모양 글자와 같으면 지납니다. */
@@ -176,7 +232,16 @@ namespace sw
             constexpr Kind              kKind = getKind<T>();
             if constexpr ( kKind == Kind::Text )
             {
-                const size_t end = *inoutLayout == '\0' ? key.size() : key.find( *inoutLayout, inoutPosition );
+                size_t end = string_view::npos;
+                if ( mark == 'p' )
+                {
+                    const size_t tailWidth = getFixedWidth( inoutLayout );
+                    end                    = key.size() - inoutPosition >= tailWidth ? key.size() - tailWidth : string_view::npos;
+                }
+                else
+                {
+                    end = *inoutLayout == '\0' ? key.size() : key.find( *inoutLayout, inoutPosition );
+                }
                 if ( end == string_view::npos )
                     return false;
                 outValue      = T( key.substr( inoutPosition, end - inoutPosition ) );
@@ -220,7 +285,9 @@ namespace sw
      * @brief 표 하나의 저장소 키입니다. 접두 · 칸 · 구분 글자는 @p TShape 의 `kLayout` 한 줄로 정하고, 만들기 · 읽기 · 열거 접두가 모두 그 한 줄을 쓴다.
      * @details `kLayout` 의 "%x" 는 부호 없는 정수(16진 16자), "%h" 는 32 비트 이하 부호 없는 정수(16진 8자), "%t" 는 유닉스 시각(음수는 0), "%s" 는 글이고 나머지 글자는 그대로 붙는다.
      *          인자 수 · 종류가 모양과 다르면 컴파일되지 않고, 표마다 형식이 달라 다른 표의 키를 섞어 넘기지 못한다(DynamoDB 키 스키마, 언리얼 `FUniqueNetId` 처럼 종류가 붙은 키).
-     *          저장된 키의 칸은 `tryParse` 로 꺼낸다. 글 칸은 뒤따르는 구분 글자까지라 그 글자를 담은 글은 읽히지 않는다. 남이 준 글을 넣을 때는 `tryMake` 가 그런 글을 거절한다.
+     *          저장된 키의 칸은 `tryParse` 로 꺼낸다. 글 칸은 뒤따르는 구분 글자까지라, 그 글자를 담은 값은 다른 칸 값과 같은 키가 되거나 다른 주인의 접두에 걸린다.
+     *          그래서 구분 글자가 뒤에 붙는 글 칸이 있는 모양은 생성자 · `makePrefix` 를 막고(컴파일 오류) `tryMake` · `tryMakePrefix` 만 열어 그런 값을 실패로 돌려준다.
+     *          "%p" 는 구분 글자를 담는 계층 이름(감사 주체 `liveops/<id>`)이다. 뒤 칸이 모두 폭이 정해져 끝에서 세어 읽고, 그 접두는 아래 이름까지 고른다(운영자 접두 조회가 바라는 동작).
      * @code
      *   struct SocialLinkKeyShape { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>
      *   using SocialLinkKey = ServiceKey<SocialLinkKeyShape>;
@@ -233,21 +300,34 @@ namespace sw
     template <typename TShape>
     class ServiceKey
     {
+        static_assert( ServiceKeyLayout::isReadable( TShape::kLayout ), "a text part must be followed by a literal character or end the layout, and nothing but fixed-width parts may follow a path part" );
+
+        // 칸 값이 아닌 인자(복사 · `optional` 변환)에서는 `getKind` 의 static_assert 를 부르지 않도록 `std::conjunction` 이 앞 조건이 참일 때만 연다
+        template <typename... TArgs>
+        struct HasNoBoundedText : std::bool_constant<ServiceKeyLayout::hasBoundedText<TArgs...>( TShape::kLayout ) == false>
+        {
+        };
+
     public:
-        /** @brief 칸을 채워 키를 만듭니다. 글 칸에 구분 글자가 들 수 있으면 `tryMake` 를 쓴다. */
-        template <typename... TArgs, std::enable_if_t<( ServiceKeyLayout::kIsPart<TArgs> && ... ), int32> = 0>
+        /** @brief 칸을 채워 키를 만듭니다. 모든 칸이 어떤 값이든 받는 모양만 연다. 구분 글자가 뒤에 붙는 글 칸이 있으면 `tryMake` 를 쓴다. */
+        template <typename... TArgs,
+                  std::enable_if_t<std::conjunction_v<std::bool_constant<( ServiceKeyLayout::kIsPart<TArgs> && ... )>, HasNoBoundedText<TArgs...>>, int32> = 0>
         explicit ServiceKey( const TArgs&... args )
             : _key{}
         {
-            (void)build( args... );
+            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the arguments do not match the key layout of this table" );
+            const utf8* pLayout = TShape::kLayout;
+            ( ServiceKeyLayout::appendPart( _key, pLayout, args ), ... );
+            ServiceKeyLayout::appendLiteral( _key, pLayout );
         }
 
-        /** @brief 칸을 채워 키를 만듭니다. 글 칸이 뒤따르는 구분 글자를 담으면 레이아웃 오류라 없음입니다. */
+        /** @brief 칸을 채워 키를 만듭니다. 글 칸 값이 뒤따르는 구분 글자를 담으면 없음입니다(그 값은 다른 키와 겹칠 수 있다). */
         template <typename... TArgs>
         [[nodiscard]] static optional<ServiceKey> tryMake( const TArgs&... args )
         {
+            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the arguments do not match the key layout of this table" );
             ServiceKey key{ EmptyTag{} };
-            if ( key.build( args... ) == false )
+            if ( appendChecked( key._key, args... ) == false )
                 return nullopt;
             return key;
         }
@@ -257,7 +337,6 @@ namespace sw
         [[nodiscard]] static bool tryParse( string_view key, TArgs&... outArgs )
         {
             static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the outputs do not match the key layout of this table" );
-            static_assert( ServiceKeyLayout::isReadable( TShape::kLayout ), "a text part must be followed by a literal character or end the layout" );
             std::tuple<TArgs...> values{};
             if ( readAll( key, values, std::index_sequence_for<TArgs...>{} ) == false )
                 return false;
@@ -265,15 +344,33 @@ namespace sw
             return true;
         }
 
-        /** @brief 앞 칸 @p args 와 그 뒤 구분 글자까지의 접두입니다. 저장소 열거(`readPage` · `erasePrefix`)에 넘긴다. 인자가 없으면 모양의 앞 글자다. */
+        /**
+         * @brief 앞 칸 @p args 와 그 뒤 구분 글자까지의 접두입니다. 저장소 열거(`readPage` · `erasePrefix`)에 넘긴다. 인자가 없으면 모양의 앞 글자다.
+         * @details 구분 글자가 뒤에 붙는 글 칸 인자는 받지 않는다(컴파일 오류). 그 칸은 `tryMakePrefix` 를 쓴다.
+         */
         template <typename... TArgs>
         [[nodiscard]] static string makePrefix( const TArgs&... args )
         {
             static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout, false ), "the arguments do not match the leading parts of this table's key layout" );
+            static_assert( ServiceKeyLayout::hasBoundedText<TArgs...>( TShape::kLayout ) == false, "a text part followed by a separator can fail; use tryMakePrefix" );
             string      prefix;
             const utf8* pLayout = TShape::kLayout;
-            ( (void)ServiceKeyLayout::appendPart( prefix, pLayout, args ), ... );
+            ( ServiceKeyLayout::appendPart( prefix, pLayout, args ), ... );
             ServiceKeyLayout::appendLiteral( prefix, pLayout );
+            return prefix;
+        }
+
+        /**
+         * @brief `makePrefix` 와 같되 글 칸 값이 뒤따르는 구분 글자를 담으면 없음입니다.
+         * @details 그런 값의 접두는 다른 주인의 키까지 고르므로(`a` 의 접두 `a/` 가 `a/b` 의 키를 고른다) 열거 · 지우기에 넘기지 않는다.
+         */
+        template <typename... TArgs>
+        [[nodiscard]] static optional<string> tryMakePrefix( const TArgs&... args )
+        {
+            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout, false ), "the arguments do not match the leading parts of this table's key layout" );
+            string prefix;
+            if ( appendChecked( prefix, args... ) == false )
+                return nullopt;
             return prefix;
         }
 
@@ -290,14 +387,14 @@ namespace sw
         {
         }
 
+        /** @brief 앞 칸 @p args 와 그 뒤 글자를 @p outKey 에 붙입니다. 글 칸 값이 바로 뒤 구분 글자를 담으면 false 입니다. */
         template <typename... TArgs>
-        [[nodiscard]] bool build( const TArgs&... args )
+        [[nodiscard]] static bool appendChecked( string& outKey, const TArgs&... args )
         {
-            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the arguments do not match the key layout of this table" );
             const utf8* pLayout = TShape::kLayout;
             bool        bValid  = true;
-            ( ( bValid = ServiceKeyLayout::appendPart( _key, pLayout, args ) && bValid ), ... );
-            ServiceKeyLayout::appendLiteral( _key, pLayout );
+            ( ( bValid = bValid && ServiceKeyLayout::isWithinPart( pLayout, args ), ServiceKeyLayout::appendPart( outKey, pLayout, args ) ), ... );
+            ServiceKeyLayout::appendLiteral( outKey, pLayout );
             return bValid;
         }
 
