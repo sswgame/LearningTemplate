@@ -260,18 +260,10 @@ namespace sw
         uint8 mask = 0;
         StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
         {
-            const hashed_string name( token );
-            bool                bFound = false;
-            for ( uint32 phaseIndex = 0; phaseIndex <= static_cast<uint32>( DayPhase::Dusk ); ++phaseIndex )
-            {
-                const DayPhase phase = static_cast<DayPhase>( phaseIndex );
-                if ( name == hashed_string( getEnumName( phase ) ) )
-                {
-                    mask   = static_cast<uint8>( mask | ( 1u << phaseIndex ) );
-                    bFound = true;
-                }
-            }
-            if ( bFound == false )
+            const optional<DayPhase> phase = tryParseEnum<DayPhase>( token );
+            if ( phase.has_value() )
+                mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( *phase ) ) );
+            else
                 context.addWarning( "ScheduleCondition.UnknownPhase", "'%#' has an unknown phase '%#'", ownerName, token );
         } );
         return mask;
@@ -381,12 +373,16 @@ namespace sw
         addAffinityBound( maxAffinity, CompareOp::LessEqual );
         addCall( ScheduleConditionClause::Season, "season", StringUtil::split( node.getAttributeText( "seasons" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
         addCall( ScheduleConditionClause::Weather, "weather", StringUtil::split( node.getAttributeText( "weathers" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
-        const uint8         phaseMask = parsePhaseMask( node.getAttributeText( "phases" ), context, ownerName );
-        vector<string_view> listPhaseName;
-        for ( uint32 phaseIndex = 0; phaseIndex <= static_cast<uint32>( DayPhase::Dusk ); ++phaseIndex )
+        const uint8           phaseMask = parsePhaseMask( node.getAttributeText( "phases" ), context, ownerName );
+        vector<string_view>   listPhaseName;
+        const EnumInfo* const pPhaseInfo = findEnumInfo<DayPhase>();
+        if ( pPhaseInfo != nullptr )
         {
-            if ( ( phaseMask & ( 1u << phaseIndex ) ) != 0 )
-                listPhaseName.push_back( getEnumName( static_cast<DayPhase>( phaseIndex ) ) );
+            for ( const EnumeratorInfo& enumerator : pPhaseInfo->_listEnumerator )
+            {
+                if ( ( phaseMask & ( 1u << static_cast<uint32>( enumerator._value ) ) ) != 0 )
+                    listPhaseName.push_back( enumerator._name.view() );
+            }
         }
         addCall( ScheduleConditionClause::Phase, "phase", listPhaseName );
 

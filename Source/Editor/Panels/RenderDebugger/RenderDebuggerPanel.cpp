@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/RenderDebugger/RenderDebuggerPanel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -316,10 +317,10 @@ namespace sw::editor
                 _viewModel.refreshBuffer();
             EditorAutomationMarks::record( "renderDebugger.readBuffer" );
         }
-        for ( uint32 scalar = 0; scalar < static_cast<uint32>( BufferViewScalar::Count ); ++scalar )
+        for ( const BufferViewScalar scalar : EnumRange<BufferViewScalar>{} )
         {
             ImGui::SameLine();
-            const BufferViewScalar value = static_cast<BufferViewScalar>( scalar );
+            const BufferViewScalar value = scalar;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, BufferViewLayout::getScalarLabel( value ), nullptr, state._bufferLayout._scalar == value } ) )
                 _viewModel.setBufferScalar( value );
         }

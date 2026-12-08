@@ -41,7 +41,7 @@ namespace sw
     class SceneDataKindSet
     {
     public:
-        static_assert( static_cast<uint32>( SceneDataKind::Count ) <= 64, "SceneDataKindSet holds 64 kinds - widen _bits before adding a 65th SceneDataKind" );
+        static_assert( kEnumCount<SceneDataKind> <= 64, "SceneDataKindSet holds 64 kinds - widen _bits before adding a 65th SceneDataKind" );
 
         constexpr SceneDataKindSet()
             : _bits{ 0 }
@@ -69,10 +69,10 @@ namespace sw
         /** @brief 집합에 든 값이 가장 작은 종류입니다. 비어 있으면 `Count` 입니다. */
         constexpr SceneDataKind getFirstKind() const
         {
-            for ( uint32 index = 0; index < static_cast<uint32>( SceneDataKind::Count ); ++index )
+            for ( const SceneDataKind kind : EnumRange<SceneDataKind>{} )
             {
-                if ( ( _bits & ( uint64{ 1 } << index ) ) != 0 )
-                    return static_cast<SceneDataKind>( index );
+                if ( ( _bits & toBit( kind ) ) != 0 )
+                    return kind;
             }
             return SceneDataKind::Count;
         }

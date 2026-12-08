@@ -75,14 +75,11 @@ namespace sw
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
                     return false;
-                for ( uint8 kindIndex = 0; kindIndex <= static_cast<uint8>( SequenceHistoryKind::Span ); ++kindIndex )
+                const optional<SequenceHistoryKind> kind = tryParseEnum<SequenceHistoryKind>( query._key );
+                if ( kind.has_value() )
                 {
-                    const SequenceHistoryKind kind = static_cast<SequenceHistoryKind>( kindIndex );
-                    if ( query._key == getEnumName( kind ) )
-                    {
-                        outValue.setNumber( static_cast<float64>( pPlayer->getHistory().countKind( kind ) ) );
-                        return true;
-                    }
+                    outValue.setNumber( static_cast<float64>( pPlayer->getHistory().countKind( *kind ) ) );
+                    return true;
                 }
                 outValue.setText( "key must be Started, Finished, Stopped, Event, CameraSignal, UnboundBinding or Span" );
                 return false;

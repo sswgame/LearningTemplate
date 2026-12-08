@@ -2,6 +2,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -257,9 +258,8 @@ namespace sw::editor
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( Internal::kListLines ) }, ImGuiChildFlags_Borders ) )
         {
-            for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( AbilityEntryKind::Count ); ++kindIndex )
+            for ( const AbilityEntryKind kind : EnumRange<AbilityEntryKind>{} )
             {
-                const AbilityEntryKind kind = static_cast<AbilityEntryKind>( kindIndex );
                 ImGui::SeparatorText( LocalizedText::findEnum( kind ) );
                 for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( list.size() ); ++entryIndex )
                 {

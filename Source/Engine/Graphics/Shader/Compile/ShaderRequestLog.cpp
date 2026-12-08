@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/set.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
@@ -31,9 +32,8 @@ namespace sw
             /** @brief 형식 폴더 이름(`dx12` …)의 형식입니다. 모르면 빈 값입니다. */
             static optional<RHIBackend> findFormat( string_view folder )
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( RHIBackend::Count ); ++index )
+                for ( const RHIBackend format : EnumRange<RHIBackend>{} )
                 {
-                    const RHIBackend format = static_cast<RHIBackend>( index );
                     if ( ShaderCooker::getSubfolderForFormat( format ) == folder )
                         return format;
                 }
@@ -43,9 +43,8 @@ namespace sw
             /** @brief 스테이지 태그(`vs` …)의 스테이지입니다. 모르면 빈 값입니다. */
             static optional<ShaderStage> findStage( string_view tag )
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( ShaderStage::Count ); ++index )
+                for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
                 {
-                    const ShaderStage stage = static_cast<ShaderStage>( index );
                     if ( string_view( ShaderStageInfo::find( stage )._pTag ) == tag )
                         return stage;
                 }

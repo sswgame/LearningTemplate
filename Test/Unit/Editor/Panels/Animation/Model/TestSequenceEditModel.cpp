@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -810,9 +811,9 @@ SW_TEST_CASE( SequenceEditModelTest, TrackIssuesFollowTheKindTable )
     SW_EXPECT_TRUE( document.findTrackIssue( 5 ) == SequenceTrackIssue::None );
 
     // 종류 표의 줄마다 채널 수가 `getChannelCount` 와 같다(새 종류는 표 한 줄).
-    for ( int32 kindIndex = 0; kindIndex < static_cast<int32>( SequenceTrackKind::Count ); ++kindIndex )
+    for ( const SequenceTrackKind kind : EnumRange<SequenceTrackKind>{} )
     {
-        const SequenceTrackKindInfo* pInfo = SequenceAsset::findTrackKindInfo( static_cast<SequenceTrackKind>( kindIndex ) );
+        const SequenceTrackKindInfo* pInfo = SequenceAsset::findTrackKindInfo( kind );
         SW_REQUIRE_TRUE( pInfo != nullptr );
         SW_EXPECT_EQUAL( pInfo->_channelCount, SequenceKeyTrack::getChannelCount( pInfo->_kind ) );
     }

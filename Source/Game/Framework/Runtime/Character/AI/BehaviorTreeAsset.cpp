@@ -297,11 +297,14 @@ namespace sw
 
     string BehaviorTreeNames::joinNodeTypeNames()
     {
-        string text;
-        for ( int32 value = 0; value <= static_cast<int32>( BehaviorNodeKind::SubTree ); ++value )
+        string          text;
+        const EnumInfo* pInfo = findEnumInfo<BehaviorNodeKind>();
+        if ( pInfo == nullptr )
+            return text;
+        for ( const EnumeratorInfo& enumerator : pInfo->_listEnumerator )
         {
             text += text.empty() ? "" : ", ";
-            text += getEnumName( static_cast<BehaviorNodeKind>( value ) );
+            text += enumerator._name.view();
         }
         return text;
     }

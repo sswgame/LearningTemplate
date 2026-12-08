@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
@@ -121,9 +122,8 @@ namespace sw
     {
         if ( _desc._shadingModel == RenderPipelineShadingModel::Custom )
             return RenderPipelineFeature::Count;
-        for ( uint32 index = 0; index < static_cast<uint32>( RenderPipelineFeature::Count ); ++index )
+        for ( const RenderPipelineFeature feature : EnumRange<RenderPipelineFeature>{} )
         {
-            const RenderPipelineFeature feature = static_cast<RenderPipelineFeature>( index );
             if ( supportsFeature( feature ) == false && isDeclaredUnsupported( feature ) == false )
                 return feature;
         }

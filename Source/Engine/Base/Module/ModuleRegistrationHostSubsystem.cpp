@@ -15,8 +15,8 @@ namespace sw
 {
     namespace
     {
-        constexpr uint8  kScopeCount       = static_cast<uint8>( ModuleSubsystemScope::Engine ) + 1; ///< 범위 열거자 수
-        constexpr uint32 kBuildIDHexDigits = sizeof( uint64 ) * 2;                                   ///< 빌드 id 글의 16진 자리 수
+        constexpr uint8  kScopeCount       = static_cast<uint8>( ModuleSubsystemScope::Count ); ///< 범위 열거자 수
+        constexpr uint32 kBuildIDHexDigits = sizeof( uint64 ) * 2;                              ///< 빌드 id 글의 16진 자리 수
     } // namespace
 
     ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask )

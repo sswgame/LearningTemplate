@@ -303,11 +303,10 @@ namespace sw
         if ( pKindInfo == nullptr )
             return SequenceItemFieldIssue::UnknownKind;
         // 빈 필수 칸을 두면 재생이 조용히 아무것도 하지 않는다(스폰이 만들지 않는다). 남은 다른 종류의 칸은 뜻이 없다.
-        for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( SequenceItemField::Count ); ++fieldIndex )
+        for ( const SequenceItemField field : EnumRange<SequenceItemField>{} )
         {
-            const SequenceItemField field   = static_cast<SequenceItemField>( fieldIndex );
-            const bool              bFilled = hasField( field );
-            SequenceItemFieldIssue  issue   = SequenceItemFieldIssue::None;
+            const bool             bFilled = hasField( field );
+            SequenceItemFieldIssue issue   = SequenceItemFieldIssue::None;
             if ( pKindInfo->needsField( field ) && bFilled == false )
                 issue = SequenceItemFieldIssue::MissingField;
             else if ( pKindInfo->allowsField( field ) == false && bFilled )

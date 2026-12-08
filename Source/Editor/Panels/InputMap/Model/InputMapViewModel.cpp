@@ -3,6 +3,7 @@
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -598,9 +599,8 @@ namespace sw::editor
         GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
         if ( canCaptureSlot() == false || pGamepad == nullptr || pGamepad->isConnected() == false )
             return;
-        for ( uint32 buttonIndex = 0; buttonIndex < static_cast<uint32>( GamepadButton::Count ); ++buttonIndex )
+        for ( const GamepadButton button : EnumRange<GamepadButton>{} )
         {
-            const GamepadButton button = static_cast<GamepadButton>( buttonIndex );
             if ( pGamepad->wasButtonPressed( button ) )
             {
                 (void)finishSlotCapture( InputSlot::fromGamepadButton( button, 0 ) );

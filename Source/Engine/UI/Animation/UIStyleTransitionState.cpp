@@ -3,6 +3,7 @@
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -118,9 +119,8 @@ namespace sw
                     if ( UIStyleTransition::isInterpolable( entry._field ) == false )
                         return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", arrToken[0] } );
                 }
-                for ( uint32 index = 0; index < static_cast<uint32>( UIStyleField::Count ); ++index )
+                for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
-                    const UIStyleField field = static_cast<UIStyleField>( index );
                     if ( ( bAll && UIStyleTransition::isInterpolable( field ) ) || ( bAll == false && field == entry._field ) )
                         setEntry( inoutTransition, field, entry );
                 }
@@ -296,9 +296,8 @@ namespace sw
         }
 
         unique_ptr<UIStyleTransitionState>& state = widget._styleTransition;
-        for ( uint32 index = 0; index < static_cast<uint32>( UIStyleField::Count ); ++index )
+        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
         {
-            const UIStyleField field = static_cast<UIStyleField>( index );
             if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
                 continue;
             // 바뀐 필드: 기존 채널은 지금 값을 넘겨주고 빠진다.

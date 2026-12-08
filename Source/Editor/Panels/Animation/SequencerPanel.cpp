@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/SequencerPanel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -739,9 +740,8 @@ namespace sw::editor
         EditorWidth::measured( ImGui::CalcTextSize( pAdd ).x + ImGui::GetFrameHeight() * 2.0f ).applyToNextItem();
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##addItem", pAdd ) )
         {
-            for ( int32 kindIndex = 0; kindIndex < static_cast<int32>( SequenceItemKind::Count ); ++kindIndex )
+            for ( const SequenceItemKind kind : EnumRange<SequenceItemKind>{} )
             {
-                const SequenceItemKind kind = static_cast<SequenceItemKind>( kindIndex );
                 if ( EditorWidgets::drawSelectable( { getEnumName( kind ), false } ) )
                 {
                     const optional<int32> added = _document.addItem( kind, getEnumName( kind ) );

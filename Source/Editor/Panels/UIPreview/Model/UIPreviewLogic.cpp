@@ -526,9 +526,8 @@ namespace sw::editor
 
     UIPreviewAnchorPreset UIPreviewLogic::findAnchorPreset( const WidgetLayoutSlot& slot )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( UIPreviewAnchorPreset::Count ); ++index )
+        for ( const UIPreviewAnchorPreset preset : EnumRange<UIPreviewAnchorPreset>{} )
         {
-            const UIPreviewAnchorPreset preset = static_cast<UIPreviewAnchorPreset>( index );
             const UIPreviewAnchorValues values = getAnchorPreset( preset );
             const bool                  bSame  = values._anchorMin._x == slot._anchorMin._x && values._anchorMin._y == slot._anchorMin._y && values._anchorMax._x == slot._anchorMax._x && values._anchorMax._y == slot._anchorMax._y;
             if ( bSame )

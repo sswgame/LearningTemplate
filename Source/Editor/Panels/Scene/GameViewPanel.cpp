@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Scene/GameViewPanel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -165,9 +166,8 @@ namespace sw::editor
             EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
-                for ( uint32 aspectIndex = 0; aspectIndex < static_cast<uint32>( EditorGameViewAspect::Count ); ++aspectIndex )
+                for ( const EditorGameViewAspect aspect : EnumRange<EditorGameViewAspect>{} )
                 {
-                    const EditorGameViewAspect aspect = static_cast<EditorGameViewAspect>( aspectIndex );
                     if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( aspect ), aspect == _model.getAspect() } ) )
                         _model.setAspect( aspect );
                 }
