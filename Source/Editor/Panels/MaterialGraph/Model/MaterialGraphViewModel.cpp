@@ -46,6 +46,7 @@ namespace sw::editor
         , _result{}
         , _preview{}
         , _listNodePin{}
+        , _nodeIDs{}
         , _basePath{}
         , _previewPath{}
         , _pendingEdit{}
@@ -83,8 +84,7 @@ namespace sw::editor
         _previewPath.clear();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
-        _listNodePin.clear(); // 새 문서는 id 1 부터 파일 순서로 받는다 — 캔버스 저장 파일의 노드 상태가 같은 노드에 붙는다
-        _nextNodeID = 1;
+        _nodeIDs.reset();
         rebuildPins();
     }
 
@@ -146,25 +146,18 @@ namespace sw::editor
 
     void MaterialGraphViewModel::rebuildPins()
     {
-        vector<NodePins> listOld = std::move( _listNodePin );
         _listNodePin.clear();
         _listNodePin.resize( _graph._listNode.size() );
+        vector<string_view> listName;
+        for ( const MaterialGraphNodeDef& node : _graph._listNode )
+        {
+            listName.push_back( node._name );
+        }
+        _nodeIDs.rebuild( listName ); // 지우기 · 되돌리기로 번호가 밀려도 남은 노드는 이름으로 옛 id 를 이어 받는다
         for ( size_t nodeIndex = 0; nodeIndex < _graph._listNode.size(); ++nodeIndex )
         {
             const MaterialGraphNodeDef& node = _graph._listNode[nodeIndex];
             NodePins&                   pins = _listNodePin[nodeIndex];
-            pins._nodeName                   = node._name;
-            // 지우기 · 되돌리기로 번호가 밀려도 남은 노드는 이름으로 옛 id 를 이어 받는다. 받은 id 는 0 으로 비워 같은 이름이 둘이어도 한 번만 준다.
-            for ( NodePins& old : listOld )
-            {
-                if ( old._nodeID == 0 || old._nodeName != node._name )
-                    continue;
-                pins._nodeID = old._nodeID;
-                old._nodeID  = 0;
-                break;
-            }
-            if ( pins._nodeID == 0 )
-                pins._nodeID = _nextNodeID++;
             // 모르는 종류 · 읽지 못한 하위 그래프는 핀 없이 그린다 — 컴파일 문제가 노드에 이유를 붙인다.
             (void)MaterialGraphCompileResult::collectNodePins( node, pins._listInput, pins._listOutput );
             if ( pins._listInput.size() > kOutputPinBase || pins._listOutput.size() > kOutputPinBase )
@@ -180,12 +173,7 @@ namespace sw::editor
 
     optional<uint32> MaterialGraphViewModel::findNodeIndexByID( uint32 nodeID ) const
     {
-        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _listNodePin.size() ); ++nodeIndex )
-        {
-            if ( nodeID != 0 && _listNodePin[nodeIndex]._nodeID == nodeID )
-                return nodeIndex;
-        }
-        return nullopt;
+        return _nodeIDs.findIndex( nodeID );
     }
 
     bool MaterialGraphViewModel::tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const

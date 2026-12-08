@@ -34,6 +34,42 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
     SW_EXPECT_EQUAL( count, 1u );
 }
 
+/** @brief [AudioGraphViewModelTest] 앞 노드를 지우거나 이름을 바꾸거나 다른 순서로 되돌려도 남은 노드의 캔버스 id 는 그대로이고, 지운 id 는 다른 노드에 가지 않는다 */
+SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
+{
+    AudioGraphViewModel model;
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
+    const string firstText = model.captureText();
+    const uint32 firstID   = model.makeNodeID( 0 );
+    const uint32 secondID  = model.makeNodeID( 1 );
+    const uint32 gainID    = model.makeNodeID( 2 );
+
+    vector<uint32> listLinkID;
+    vector<uint32> listNodeID{ firstID };
+    model.applyDeletions( listLinkID, listNodeID );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
+    SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
+    SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
+    SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
+
+    model.selectNodeByID( gainID );
+    AudioGraphNodeDef* pGain = model.editSelectedNode();
+    SW_REQUIRE_TRUE( pGain != nullptr );
+    const hashed_string previousName = pGain->_name;
+    pGain->_name                     = hashed_string( "Mixer" );
+    model.followSelectedRename( previousName );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 200.0f } ) );
+    SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
+    SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 위치 · 고름을 붙인다
+
+    model.restore( firstText ); // 되돌리기: 지운 노드가 앞 번호로 돌아와 남은 노드의 번호가 밀린다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), model.getGraph()._listNode.size() );
+    SW_EXPECT_EQUAL( secondID, model.makeNodeID( 1 ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), model.findNodeIndexByID( secondID ).value_or( 0 ) );
+}
+
 /**
  * @brief [AudioGraphViewModelTest] 복제는 사본끼리의 입력만 새 이름으로 잇고, 바깥에서 오던 입력은 버린다
  */

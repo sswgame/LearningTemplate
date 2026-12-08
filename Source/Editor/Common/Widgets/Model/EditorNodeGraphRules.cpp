@@ -8,6 +8,8 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
+#include "Engine/Localization/LocalizedText.h"
+
 #include <algorithm>
 
 namespace sw::editor
@@ -61,18 +63,18 @@ namespace sw::editor
         outReason = nullptr;
         if ( pinA == pinB )
         {
-            outReason = "Cannot link a pin to itself";
+            outReason = SW_LOCKEY( "EdCommon", "GraphLinkSelf" );
             return false;
         }
         if ( infoA._bInput == infoB._bInput )
         {
-            outReason = infoA._bInput ? "Both pins are inputs" : "Both pins are outputs";
+            outReason = infoA._bInput ? SW_LOCKEY( "EdCommon", "GraphLinkBothInputs" ) : SW_LOCKEY( "EdCommon", "GraphLinkBothOutputs" );
             return false;
         }
         const bool bTypeMatches = infoA._type == infoB._type || infoA._type == kWildcardPinType || infoB._type == kWildcardPinType;
         if ( bTypeMatches == false )
         {
-            outReason = "Pin types differ";
+            outReason = SW_LOCKEY( "EdCommon", "GraphLinkTypeMismatch" );
             return false;
         }
         outFromPin = infoA._bInput ? pinB : pinA;
@@ -101,9 +103,63 @@ namespace sw::editor
                 continue;
             EditorGraphNodeIssue issue{};
             issue._nodeID  = nodeID;
-            issue._message = "No path from a start node reaches this node - it never runs";
+            issue._message = SW_LOCKEY( "EdCommon", "GraphNodeUnreachable" );
             outListIssue.push_back( std::move( issue ) );
         }
+    }
+
+    void EditorGraphNodeIDTable::reset()
+    {
+        _listName.clear();
+        _listID.clear();
+        _nextID = 1;
+    }
+
+    void EditorGraphNodeIDTable::rebuild( const vector<string_view>& listName )
+    {
+        vector<string> listOldName = std::move( _listName );
+        vector<uint32> listOldID   = std::move( _listID );
+        _listName.assign( listName.begin(), listName.end() );
+        _listID.assign( listName.size(), 0 );
+        for ( size_t nodeIndex = 0; nodeIndex < listName.size(); ++nodeIndex )
+        {
+            // 받은 옛 id 는 0 으로 비워 같은 이름이 둘이어도 한 번만 준다.
+            for ( size_t oldIndex = 0; oldIndex < listOldName.size(); ++oldIndex )
+            {
+                if ( listOldID[oldIndex] == 0 || listOldName[oldIndex] != listName[nodeIndex] )
+                    continue;
+                _listID[nodeIndex]  = listOldID[oldIndex];
+                listOldID[oldIndex] = 0;
+                break;
+            }
+            if ( _listID[nodeIndex] == 0 )
+                _listID[nodeIndex] = _nextID++;
+        }
+    }
+
+    void EditorGraphNodeIDTable::rename( string_view oldName, string_view newName )
+    {
+        for ( string& name : _listName )
+        {
+            if ( name == oldName )
+            {
+                name = string( newName );
+                return;
+            }
+        }
+    }
+
+    uint32 EditorGraphNodeIDTable::getID( uint32 nodeIndex ) const
+    {
+        SW_ASSERT( nodeIndex < _listID.size() ); // 모델이 노드 목록을 바꿀 때마다 `rebuild` 한다
+        return _listID[nodeIndex];
+    }
+
+    optional<uint32> EditorGraphNodeIDTable::findIndex( uint32 nodeID ) const
+    {
+        if ( nodeID == 0 )
+            return nullopt;
+        return VectorUtil::findIndex<uint32>( _listID, nodeID );
     }
     bool EditorNodeGraphRules::alignNodes( vector<EditorGraphNodeRect>& ioListRect, EditorGraphAlign align )
     {
