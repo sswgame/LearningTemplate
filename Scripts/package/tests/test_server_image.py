@@ -23,7 +23,7 @@ class ServerImageTest(unittest.TestCase):
         assert "TimeoutStopSec=105" in unit, "시한 = 드레인 + 저장 + 여유"
         assert "ExecStart=/opt/swserver/Arena/Server -server-config=/etc/swserver/Arena.json" in unit
         assert "EnvironmentFile=/etc/swserver/Arena.env" in unit and "User=swserver" in unit
-        assert "Environment=SW_USER_DATA_ROOT=/opt/swserver/Arena/Saved" in unit, "배포본의 쓰기 뿌리는 유닛이 쓸 수 있는 폴더여야 한다"
+        assert "Environment=SW_USER_DATA_ROOT=/opt/swserver/Arena\n" in unit,"뿌리는 설치 폴더다 — 엔진이 붙이는 Saved 가 유닛의 쓰기 폴더(Saved/Saved 로 겹치지 않는다)"
         with tempfile.TemporaryDirectory(prefix="swserverimage-") as folder:
             package_dir = Path(folder) / "package"
             package_dir.mkdir()

@@ -18,8 +18,8 @@ WORKDIR /srv/game
 COPY --chown=swserver:swserver . /srv/game
 RUN mkdir -p /srv/game/Saved /etc/swserver && chown -R swserver:swserver /srv/game/Saved /etc/swserver && chmod +x /srv/game/Server
 USER swserver
-# 배포본은 바이너리 옆이 아니라 사용자 데이터 뿌리 아래에 쓴다(ProcessRoots::findInstalledSavedFolder) — 뿌리를 쓰기 폴더로 정한다. 산출물은 `Saved/Saved/` 아래다.
-ENV SW_USER_DATA_ROOT=/srv/game/Saved
+# 배포본은 사용자 데이터 뿌리 아래 `Saved` 에 쓴다(ProcessRoots::findInstalledSavedFolder 가 뿌리에 Saved 를 붙인다) — 뿌리를 /srv/game 으로 주어 산출물이 위의 /srv/game/Saved 에 든다.
+ENV SW_USER_DATA_ROOT=/srv/game
 
 # 게임(UDP) · 서비스(TCP) · 운영 HTTP(`/metrics` `/healthz` `/readyz`, 평문 — 클러스터 안에서만 연다)
 EXPOSE 7777/udp 7780/tcp 9100/tcp

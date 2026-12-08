@@ -97,7 +97,7 @@ spec:
       volumes:
         - name: config
           configMap: { name: game-server-config }
-        - name: saved # 로그 · 크래시 묶음 · 프레임 이력 덤프(`Saved/Saved/ServerReports` — 이미지가 `SW_USER_DATA_ROOT` 를 이 폴더로 정한다). 파드가 사라지면 같이 사라지므로 오래 둘 덤프는 수집기가 가져간다.
+        - name: saved # 로그 · 크래시 묶음 · 프레임 이력 덤프(`Saved/ServerReports` — 이미지가 `SW_USER_DATA_ROOT` 를 이 폴더의 부모로 정한다). 파드가 사라지면 같이 사라지므로 오래 둘 덤프는 수집기가 가져간다.
           emptyDir: {}
         - name: tls # `_tlsCertificateFile` · `_tlsPrivateKeyFile` 이 가리키는 파일. 서버 설정에 `/etc/swserver/tls/tls.crt` · `tls.key` 를 적는다.
           secret: { secretName: game-server-tls }
