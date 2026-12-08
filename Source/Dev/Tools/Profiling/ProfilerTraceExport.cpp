@@ -673,7 +673,7 @@ namespace sw
             {
                 // 링 버퍼 기록을 켜고 끈다(에디터 Timeline 탭의 Record 와 같다) — bugreport 이 최근 프레임을 trace.trace.json 으로 같이 담는다.
                 FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                profiler.getTraceSession()._timelineRequest.set( profiler, bOn );
+                profiler.getCommandRequests()._timeline.set( bOn );
                 if ( bOn )
                     profiler.getTimeline().clear();
                 profiler.getTimeline().setRecording( bOn );

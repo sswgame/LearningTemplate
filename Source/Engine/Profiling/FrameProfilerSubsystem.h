@@ -108,11 +108,28 @@ namespace sw
         uint32               _slowFramesUntilSave{ 0 }; ///< 0 이면 저장 대기 없음
         uint32               _slowSavedFileCount{ 0 };
         bool                 _bSlowRecordingByCapture{ false }; ///< 느린 틱 캡처가 링 버퍼 기록을 켰다 — 끌 때 되돌린다
-        // 켜 둘 요청(쥔 쪽마다 하나). 명령은 상태가 없어 그 요청을 여기 둔다
+        // 켜 둘 요청(쥔 쪽마다 하나). 캡처는 제 끝에서 놓는다
         FrameProfilerEnableRequest _longRecordingRequest; ///< 긴 캡처
         FrameProfilerEnableRequest _slowCaptureRequest;   ///< 느린 틱 캡처
-        FrameProfilerEnableRequest _timelineRequest;      ///< `profile.trace on|off` 의 링 버퍼 기록
-        FrameProfilerEnableRequest _gpuTimingsRequest;    ///< `gpu.timings on|off`
+    };
+
+    /**
+     * @struct ProfilerCommandRequests
+     * @brief 켜고 끄는 콘솔 명령이 쥐는 켜기 요청입니다. 명령은 상태가 없어 프로파일러가 값으로 든다.
+     * @details 도구 상태 칸이라 자동화 단계 사이의 되돌리기(`Subsystem::resetToolState`)가 놓는다. 캡처 세션(`ProfilerTraceSession`)과 나눈 까닭은
+     *          되돌리는 시점이 달라서다(캡처는 제 끝에서 놓는다).
+     */
+    struct ProfilerCommandRequests
+    {
+        FrameProfilerToolEnableRequest _timeline;   ///< `profile.trace on|off` 의 링 버퍼 기록
+        FrameProfilerToolEnableRequest _gpuTimings; ///< `gpu.timings on|off`
+
+        /** @brief 두 칸을 주인 @p owner(= @p profiler)의 도구 상태 목록에 겁니다. */
+        ProfilerCommandRequests( Subsystem& owner, FrameProfilerSubsystem& profiler )
+            : _timeline{ owner, profiler }
+            , _gpuTimings{ owner, profiler }
+        {
+        }
     };
 } // namespace sw
 
@@ -212,6 +229,8 @@ namespace sw
         /** @brief 트레이스 저장의 세션 상태입니다(긴 캡처 · 느린 틱 캡처 — `ProfilerTraceExport` 만 쓴다). */
         ProfilerTraceSession&       getTraceSession() { return _traceSession; }
         const ProfilerTraceSession& getTraceSession() const { return _traceSession; }
+        /** @brief 켜고 끄는 콘솔 명령의 켜기 요청입니다(자동화 단계 사이에 놓인다). */
+        ProfilerCommandRequests& getCommandRequests() { return _commandRequests; }
 
         // ------------------------------------------------------------------------------
         // 실시간 조회 — 에디터 프로파일러 패널이 프레임마다 읽는다(게임 스레드가 쓰는 중에 다른 스레드가 읽어도 된다)
@@ -291,13 +310,14 @@ namespace sw
         static void plotCounter( IProfilerBackend& backend, Scope& scope, uint64 value );
 
     private:
-        unique_ptr<Scope[]>  _arrScope{ make_unique<Scope[]>( kMaxScope ) }; ///< 힙에 둔다 — 구간 512 개면 1 MB 라 스택(테스트의 지역 프로파일러)에 못 놓는다
-        ProfilerTimeline     _timeline;
-        ProfilerTraceSession _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
-        atomic<uint32>       _scopeCount{ 0 };
-        atomic<uint64>       _frameCount{ 0 };
-        ToolState<bool>      _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
-        atomic<uint32>       _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
+        unique_ptr<Scope[]>     _arrScope{ make_unique<Scope[]>( kMaxScope ) }; ///< 힙에 둔다 — 구간 512 개면 1 MB 라 스택(테스트의 지역 프로파일러)에 못 놓는다
+        ProfilerTimeline        _timeline;
+        ProfilerTraceSession    _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
+        ProfilerCommandRequests _commandRequests{ *this, *this };
+        atomic<uint32>          _scopeCount{ 0 };
+        atomic<uint64>          _frameCount{ 0 };
+        ToolState<bool>         _bEnabled{ *this, false }; ///< 프로세스 내내 켜 둠(`enableForProcess` 의 시작 값만 쓴다)
+        atomic<uint32>          _enableRequestCount{ 0 };  ///< 켜 둘 요청 수(`FrameProfilerEnableRequest`). 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required );
     };
