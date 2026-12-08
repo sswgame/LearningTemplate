@@ -121,7 +121,9 @@ namespace sw::editor
 
     void AssetWriter::capture( const DiskPath& path )
     {
-        setBaseline( path, FileUtil::isRegularFile( path ) ? ContentHash::computeFile( path ) : 0 );
+        // 기준 0 은 "기준 없음" 이다 — 읽지 못한 파일은 기준을 두지 않는다(그 뒤의 변경 검사가 읽지 못한 것을 바뀐 것으로 본다).
+        const expected<uint64> hash = FileUtil::isRegularFile( path ) ? ContentHash::computeFile( path ) : expected<uint64>{ uint64{ 0 } };
+        setBaseline( path, hash.has_value() ? *hash : 0 );
     }
 
     bool AssetWriter::readText( const DiskPath& path, string& outText )
@@ -135,8 +137,10 @@ namespace sw::editor
     bool AssetWriter::isChangedOnDisk( const DiskPath& path ) const
     {
         const Entry* const pEntry = find( path.str() );
-        const uint64       hash   = pEntry != nullptr && FileUtil::isRegularFile( path ) ? ContentHash::computeFile( path ) : 0;
-        return hash != 0 && hash != pEntry->_hash;
+        if ( pEntry == nullptr || FileUtil::isRegularFile( path ) == false )
+            return false;
+        const expected<uint64> hash = ContentHash::computeFile( path );
+        return hash.has_value() == false || *hash != pEntry->_hash; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
     }
 
     AssetWriteResult AssetWriter::replaceText( const DiskPath& path, const AssetFileExpectation& expected, string_view text )
@@ -159,11 +163,11 @@ namespace sw::editor
     {
         if ( isChangedOnDisk( path ) == false )
             return true; // 기준이 없거나(새 자리) 지워졌거나(다시 만든다) 그대로다
-        Entry* const pEntry = find( path.str() );
-        const uint64 hash   = ContentHash::computeFile( path );
-        if ( hash == pEntry->_refusedHash )
-            return true; // 이미 알린 내용이다 — 알고 다시 저장한다
-        pEntry->_refusedHash = hash;
+        Entry* const           pEntry = find( path.str() );
+        const expected<uint64> hash   = ContentHash::computeFile( path );
+        if ( hash.has_value() && *hash == pEntry->_refusedHash )
+            return true; // 이미 알린 내용이다 — 알고 다시 저장한다. 읽지 못한 파일은 알린 내용과 같다고 볼 수 없어 매번 막는다
+        pEntry->_refusedHash = hash.has_value() ? *hash : 0;
         SW_LOG_WARNING_ID( "AssetWriter.ChangedOnDisk", "Not saved - '%#' changed on disk after it was opened, save again to overwrite it", path.str() );
         AssetWriterInternal::notifyRefused( SW_LOCKEY( "EdCommon", "SaveRefusedTitle" ),
                                             SW_LOCKEYFORMAT( "EdCommon", "ContentChangedOnDisk", TextArgumentList().addText( "path", path.str() ) ) );

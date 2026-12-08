@@ -674,9 +674,9 @@ namespace sw::editor
             (void)reloadChangedAsset( AssetID{ assetID } );
             return;
         }
-        const uint64 contentHash = ContentHash::computeFile( *diskPath );
-        if ( contentHash != 0 )
-            _mapAppliedContentHash[PathText::normalizePath( relativePath ).str()] = contentHash;
+        const expected<uint64> contentHash = ContentHash::computeFile( *diskPath );
+        if ( contentHash.has_value() ) // 읽지 못하면 적용 기록을 두지 않는다 — 감시가 알리는 다음 변경을 다시 적용한다
+            _mapAppliedContentHash[PathText::normalizePath( relativePath ).str()] = *contentHash;
         applyChangedFile( relativePath );
     }
 
@@ -685,7 +685,8 @@ namespace sw::editor
         const auto itApplied = _mapAppliedContentHash.find( PathText::normalizePath( relativePath ).str() );
         if ( itApplied == _mapAppliedContentHash.end() )
             return false;
-        return ContentHash::computeFile( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) ) == itApplied->second;
+        const expected<uint64> contentHash = ContentHash::computeFile( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) );
+        return contentHash.has_value() && *contentHash == itApplied->second; // 읽지 못한 파일은 적용했다고 보지 않는다
     }
 
     void AssetHotReloadSubsystem::reloadDependents( const string& relativePath )

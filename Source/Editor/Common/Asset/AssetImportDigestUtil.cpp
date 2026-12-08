@@ -1361,7 +1361,11 @@ namespace sw::editor
     {
         FileStat   fileStat{};
         const bool bMissingOrEmpty = FileUtil::getFileStat( path, fileStat ) == false || fileStat._sizeBytes == 0;
-        return bMissingOrEmpty ? 0 : ContentHash::computeFile( path );
+        if ( bMissingOrEmpty )
+            return 0;
+        const expected<uint64> hash = ContentHash::computeFile( path );
+        // shortcut: 읽지 못한 파일도 장부에서 0(없음)이다 — 임포트가 그 원본을 다시 읽다 실패를 알린다. 장부 값을 `expected` 로 올리는 일은 임포터 갈래(L2)에서 한다.
+        return hash.has_value() ? *hash : 0;
     }
 
     void AssetImportDigestUtil::readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord )

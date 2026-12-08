@@ -75,7 +75,7 @@ namespace sw
         {
             const AssetReadRemapHook* const pHook = engine::findSubsystem<AssetReadRemapHook>();
             string                          remapped;
-            if ( pHook != nullptr && CookJob::findCurrent() == nullptr && pHook->_pResolve( relativePath, remapped ) )
+            if ( pHook != nullptr && CookJob::findCurrent() == nullptr && pHook->tryResolve( relativePath, remapped ) )
             {
                 storage = std::move( remapped );
                 return storage;
