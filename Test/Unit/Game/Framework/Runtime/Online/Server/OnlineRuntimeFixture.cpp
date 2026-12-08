@@ -52,6 +52,7 @@ namespace sw::test
         settings._config._ioThreadCount = 0;
         settings._bTLS                  = SW_FALSE;
         settings._pClock                = &_clock;
+        settings._pMetricRegistry       = &_metricRegistry;
         settings._pTransport            = _serverTransport.get();
         settings._listenAddress         = NetAddress::makeLoopback( kPort );
         return _runtime.initialize( std::move( settings ), serverNow );

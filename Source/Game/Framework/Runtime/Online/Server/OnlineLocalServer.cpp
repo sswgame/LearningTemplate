@@ -11,6 +11,7 @@
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
+#include "Engine/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -27,7 +28,8 @@ namespace sw
     {
     public:
         OnlineLocalServer()
-            : _runtime{}
+            : _metricRegistry{}
+            , _runtime{}
         {
         }
         ~OnlineLocalServer() override { _runtime.shutdown(); }
@@ -35,13 +37,18 @@ namespace sw
         OnlineLocalServer( const OnlineLocalServer& )            = delete;
         OnlineLocalServer& operator=( const OnlineLocalServer& ) = delete;
 
-        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now ) { return _runtime.initialize( std::move( settings ), now ); }
+        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now )
+        {
+            settings._pMetricRegistry = &_metricRegistry;
+            return _runtime.initialize( std::move( settings ), now );
+        }
 
         uint16        getListenPort() const override { return _runtime.getListenPort(); }
         void          update( UnixMilliseconds now ) override { _runtime.update( now ); }
         ServiceStore* findStore() const override { return _runtime.getContext()._pStore; }
 
     private:
+        MetricRegistry      _metricRegistry; ///< 내보내지 않는 프로세스 안 서버의 지표다. 런타임보다 먼저 서고 늦게 진다
         OnlineServerRuntime _runtime;
     };
 

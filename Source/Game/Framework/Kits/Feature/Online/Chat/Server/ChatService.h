@@ -30,8 +30,8 @@ namespace sw
     public:
         ChatService();
 
-        /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. @p pMetricRegistry 가 없으면 지표를 세지 않습니다. */
-        void initialize( ChatLogic* pService, MetricRegistry* pMetricRegistry = nullptr );
+        /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
+        void initialize( ChatLogic* pService, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제하고 기다리던 호출을 버립니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 

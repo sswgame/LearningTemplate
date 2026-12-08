@@ -45,7 +45,6 @@ namespace sw
     /** @brief 우편함 서비스 설정입니다. 포인터는 빌려 씁니다. */
     struct MailboxServiceDesc : MailboxDeliveryPolicy
     {
-        MetricRegistry*          _pMetricRegistry{ nullptr };
         int32                    _maxClaimAllCount{ 0 };           ///< 필수. 모두 받기 한 번에 받는 우편 수(`MailboxKitConfig::_maxClaimAllCount`). 0 이하면 `initialize` 가 거절한다
         int32                    _maxClaimAllScanCount{ 0 };       ///< 필수. 모두 받기 한 번에 훑는 우편 레코드 수(`MailboxKitConfig::_maxClaimAllScanCount`)
         Duration                 _claimedRetention{};              ///< 필수. 받은 우편을 남기는 기간이다(`MailboxKitConfig::_claimedRetentionDays`). 0 이하면 서지 않는다
@@ -75,7 +74,7 @@ namespace sw
          * @brief 설정 값이 범위 밖이면 false 를 반환합니다. 첫 `tick` 이 캠페인 읽기를 맡깁니다.
          * @param ledgerPolicy 수령이 볼 계정 상한과 이전 가능 여부다(화폐 카탈로그, 빌려 쓴다). 참조로 받는다. 정책 없이 서면 다른 계정이 맡긴 유료 재화도 받는다.
          */
-        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry );
         /** @brief 맡긴 작업(요청, 만료 정리, 캠페인)이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 

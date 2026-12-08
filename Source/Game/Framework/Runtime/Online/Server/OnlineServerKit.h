@@ -86,7 +86,8 @@ namespace sw
         template <class, class, class, class>
         friend class OnlineServerKit;
 
-        const IClock& _clock; ///< 시한 · 백오프를 재는 단조 시계(외부 HTTP 클라이언트가 받는다). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
+        const IClock&   _clock;          ///< 시한 · 백오프를 재는 단조 시계(외부 HTTP 클라이언트가 받는다). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
+        MetricRegistry& _metricRegistry; ///< 서버 조립의 지표 레지스트리다. 키트는 늘 센다(없는 실행이 없다 — 테스트 · 봇도 자기 레지스트리를 든다)
 
         // 런타임이 채운다.
         OnlineServiceHost*        _pHost{ nullptr };
@@ -96,7 +97,6 @@ namespace sw
         CacheStoreRouter*         _pRouter{ nullptr }; ///< 호스트를 띄운 뒤(`start`)부터 있다
         ServiceScheduler*         _pScheduler{ nullptr };
         RemoteConfig*             _pRemoteConfig{ nullptr };
-        MetricRegistry*           _pMetricRegistry{ nullptr }; ///< 없으면 세지 않는다
         ServiceHealthRegistry*    _pHealthRegistry{ nullptr };
         const OnlineServerConfig* _pConfig{ nullptr };
         uint64                    _serverID{ 1 };
@@ -108,8 +108,9 @@ namespace sw
         // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAfterDeleteAccount` 를 키트 이름과 함께 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 훅은 키트가 소유한다.
         vector<AfterDeleteAccountEntry> _listAfterDeleteAccount{};
 
-        OnlineServerKitContext( SubsystemCollection& kits, const IClock& clock )
+        OnlineServerKitContext( SubsystemCollection& kits, const IClock& clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
+            , _metricRegistry{ metricRegistry }
             , _kits{ kits }
             , _listImplementation{}
         {

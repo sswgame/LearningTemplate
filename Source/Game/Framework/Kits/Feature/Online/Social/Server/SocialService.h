@@ -33,7 +33,7 @@ namespace sw
         SocialService();
 
         /** @brief 넘긴 객체는 빌려 씁니다. @p pPresence 는 서버가 여러 대일 때만 넘기며, 없으면 nullptr 이고 서버가 한 대입니다. */
-        void initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry* pMetricRegistry = nullptr );
+        void initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 

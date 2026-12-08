@@ -116,7 +116,7 @@ namespace sw
                 _pGroupChannels = unordered.find<IGroupChannelMembership>();
                 if ( _pGroupChannels != nullptr )
                     _guildEventSubscription = _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
-                _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._pMetricRegistry );
+                _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._metricRegistry );
                 return {};
             }
 

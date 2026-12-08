@@ -18,10 +18,10 @@ namespace sw
         setReady( false );
     }
 
-    void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry* pMetricRegistry )
+    void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( pMetricRegistry, "server_directory" );
+        initializeCalls( metricRegistry, "server_directory" );
         setReady( pService != nullptr );
     }
 

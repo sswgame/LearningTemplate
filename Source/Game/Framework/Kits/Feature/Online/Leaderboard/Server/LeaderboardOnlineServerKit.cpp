@@ -90,7 +90,7 @@ namespace sw
                     _service.shutdown(); // 실패한 start 는 `stop` · `shutdown` 이 보지 않으므로 세운 서비스를 여기서 내린다
                     return definitions;
                 }
-                _server.initialize( &_service, interfaces.find<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._pMetricRegistry );
+                _server.initialize( &_service, interfaces.find<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
                 return {};
             }
 

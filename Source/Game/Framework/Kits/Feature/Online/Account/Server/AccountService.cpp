@@ -45,7 +45,7 @@ namespace sw
         setReady( false );
     }
 
-    void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings )
+    void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings, MetricRegistry& metricRegistry )
     {
         // 앞이 틀려도 뒤를 함께 보고 알린다.
         const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( static_cast<const AccountServicePolicy&>( settings ), "AccountService (account kit _server)" );
@@ -55,7 +55,7 @@ namespace sw
         _pLoginLogic = pLoginLogic;
         _settings    = settings;
         _presence.setSettings( settings._presence );
-        initializeCalls( settings._pMetricRegistry, "account" );
+        initializeCalls( metricRegistry, "account" );
         setReady( pLoginLogic != nullptr );
     }
 

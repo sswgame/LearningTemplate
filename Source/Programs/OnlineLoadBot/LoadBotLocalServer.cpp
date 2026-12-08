@@ -7,6 +7,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Config/ServerConfig.h"
+#include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
@@ -116,7 +117,8 @@ namespace sw
 namespace sw
 {
     LoadBotLocalServer::LoadBotLocalServer()
-        : _runtime{ make_unique<OnlineServerRuntime>() }
+        : _metricRegistry{ make_unique<MetricRegistry>() }
+        , _runtime{ make_unique<OnlineServerRuntime>() }
     {
     }
 
@@ -133,11 +135,12 @@ namespace sw
         const expected<void> loaded = Internal::applyLoad( settings, runtimeSettings._config );
         if ( loaded.has_value() == false )
             return loaded;
-        runtimeSettings._listenAddress = NetAddress::makeLoopback( settings._port );
-        runtimeSettings._pTransport    = pTransport;
-        runtimeSettings._gamePort      = Internal::kGameServerPort;
-        runtimeSettings._bTLS          = SW_FALSE; // 봇과 테스트는 평문 루프백이다
-        runtimeSettings._pClock        = settings._pClock;
+        runtimeSettings._listenAddress   = NetAddress::makeLoopback( settings._port );
+        runtimeSettings._pTransport      = pTransport;
+        runtimeSettings._gamePort        = Internal::kGameServerPort;
+        runtimeSettings._bTLS            = SW_FALSE; // 봇과 테스트는 평문 루프백이다
+        runtimeSettings._pClock          = settings._pClock;
+        runtimeSettings._pMetricRegistry = _metricRegistry.get();
         if ( settings._pStoreConfig != nullptr )
         {
             // 전용 서버와 같은 규칙으로 고른다 — 이름이 비거나 목록에 없으면 오류(메모리로 대신하지 않는다)

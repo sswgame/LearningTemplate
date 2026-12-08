@@ -16,6 +16,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
@@ -121,6 +123,7 @@ namespace sw::test
     public:
         static constexpr uint16 kFirstPort = 7400;
 
+        MetricRegistry               _metricRegistry; ///< 서버 조립의 지표 자리다(테스트가 올린 서비스의 `initialize` 에 넘긴다). 서비스 · 호스트보다 오래 산다
         MemoryServiceStore           _store;
         MemoryCacheStore             _cache;
         LocalServerBus               _bus;
@@ -131,7 +134,8 @@ namespace sw::test
 
         OnlineTestServer( LoopbackStreamNetwork& network, MemoryServiceDatabase* pDatabase, MemoryCacheDatabase* pCacheDatabase, LocalServerBusHub* pBusHub,
                           uint64 serverID )
-            : _store{ pDatabase }
+            : _metricRegistry{}
+            , _store{ pDatabase }
             , _cache{ pCacheDatabase }
             , _bus{ pBusHub, serverID }
             , _loginLogic{}

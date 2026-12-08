@@ -89,8 +89,8 @@ namespace sw
 
 namespace sw
 {
-    RemoteConfigExperimentMetrics::RemoteConfigExperimentMetrics( MetricRegistry* pRegistry )
-        : _pRegistry{ pRegistry }
+    RemoteConfigExperimentMetrics::RemoteConfigExperimentMetrics( MetricRegistry& registry )
+        : _registry{ registry }
     {
     }
 
@@ -111,14 +111,12 @@ namespace sw
         string variant;
         if ( config.findVariant( experiment, accountID, variant ) == false )
             return false;
-        if ( _pRegistry == nullptr )
-            return true;
         const vector<MetricLabel> listLabel = {
             {"experiment", string( experiment )},
             {   "variant",              variant},
             {     "event",  string( eventName )}
         };
-        MetricCounter* pCounter = _pRegistry->registerCounter( "remote_config_experiment_total", "A/B experiment exposures and events per variant", listLabel );
+        MetricCounter* pCounter = _registry.registerCounter( "remote_config_experiment_total", "A/B experiment exposures and events per variant", listLabel );
         if ( pCounter != nullptr )
             pCounter->add();
         return true;

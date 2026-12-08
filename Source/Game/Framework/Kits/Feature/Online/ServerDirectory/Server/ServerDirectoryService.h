@@ -29,7 +29,7 @@ namespace sw
         ServerDirectoryService();
 
         /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
-        void initialize( ServerDirectoryLogic* pService, MetricRegistry* pMetricRegistry = nullptr );
+        void initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 

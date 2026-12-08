@@ -21,10 +21,10 @@ namespace sw
         setReady( false );
     }
 
-    void ChatService::initialize( ChatLogic* pService, MetricRegistry* pMetricRegistry )
+    void ChatService::initialize( ChatLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( pMetricRegistry, "chat" );
+        initializeCalls( metricRegistry, "chat" );
         setReady( pService != nullptr );
     }
 

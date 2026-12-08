@@ -49,13 +49,13 @@ namespace sw
         setReady( false );
     }
 
-    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry* pMetricRegistry )
+    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )
     {
         _pPartyLobby = pPartyLobby;
         _pQueue      = pQueue;
         _pAgent      = pAgent;
         _presenceFinds.link( pPresence );
-        initializeCalls( pMetricRegistry, "matchmaking" );
+        initializeCalls( metricRegistry, "matchmaking" );
         setReady( pPartyLobby != nullptr && pQueue != nullptr );
     }
 

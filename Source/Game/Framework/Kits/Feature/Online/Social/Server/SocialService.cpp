@@ -27,12 +27,12 @@ namespace sw
         setReady( false );
     }
 
-    void SocialService::initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry* pMetricRegistry )
+    void SocialService::initialize( SocialLogic* pSocialLogic, GuildLogic* pGuildLogic, AccountPresence* pPresence, MetricRegistry& metricRegistry )
     {
         _pSocialLogic = pSocialLogic;
         _pGuildLogic  = pGuildLogic;
         _pPresence    = pPresence;
-        initializeCalls( pMetricRegistry, "social" );
+        initializeCalls( metricRegistry, "social" );
         setReady( pSocialLogic != nullptr && pGuildLogic != nullptr );
     }
 

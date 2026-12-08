@@ -203,7 +203,7 @@ namespace
             settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
             _tradeLogic.initialize( _pRig->_server._store, _policy, test::OpenLedgerPolicy::get(), kServerID, settings ); // 정책 규칙은 TradeLogicTest 가 본다
-            _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr );
+            _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr, _pRig->_server._metricRegistry );
             _directory.add( "alice", kAlice );
             _directory.add( "bob", kBob );
             _directory.add( "carol", kCarol );

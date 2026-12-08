@@ -44,7 +44,7 @@ namespace sw
         MatchmakingService();
 
         /** @brief 넘긴 객체는 빌려 씁니다. @p pAgent 는 게임 서버일 때만, @p pPresence 는 서버가 여러 대일 때만 넘기고 없으면 nullptr 입니다. */
-        void initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry* pMetricRegistry = nullptr );
+        void initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제하고 유예 중인 계정을 파티와 로비에서 뺍니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
         /** @brief 떠난 계정을 파티와 로비에 남겨 둘 시간입니다. 0 이면 바로 뺍니다. */

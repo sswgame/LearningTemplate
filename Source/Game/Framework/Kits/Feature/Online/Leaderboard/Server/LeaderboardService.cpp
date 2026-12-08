@@ -22,12 +22,12 @@ namespace sw
         setReady( false );
     }
 
-    void LeaderboardService::initialize( LeaderboardLogic* pService, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry* pMetricRegistry )
+    void LeaderboardService::initialize( LeaderboardLogic* pService, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry& metricRegistry )
     {
         _pService   = pService;
         _pDirectory = pDirectory;
         _pPresence  = pPresence;
-        initializeCalls( pMetricRegistry, "leaderboard" );
+        initializeCalls( metricRegistry, "leaderboard" );
         setReady( pService != nullptr );
     }
 

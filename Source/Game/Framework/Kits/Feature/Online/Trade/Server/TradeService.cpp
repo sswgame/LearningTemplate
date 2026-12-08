@@ -25,12 +25,12 @@ namespace sw
         setReady( false );
     }
 
-    void TradeService::initialize( TradeLogic* pTradeLogic, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry* pMetricRegistry )
+    void TradeService::initialize( TradeLogic* pTradeLogic, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry& metricRegistry )
     {
         _pTradeLogic = pTradeLogic;
         _pDirectory  = pDirectory;
         _presenceFinds.link( pPresence );
-        initializeCalls( pMetricRegistry, "trade" );
+        initializeCalls( metricRegistry, "trade" );
         setReady( pTradeLogic != nullptr );
     }
 

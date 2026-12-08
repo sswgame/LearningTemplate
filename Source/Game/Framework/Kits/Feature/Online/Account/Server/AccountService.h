@@ -39,7 +39,6 @@ namespace sw
     /** @brief 계정 바인딩 설정입니다. */
     struct AccountServiceDesc : AccountServicePolicy
     {
-        MetricRegistry* _pMetricRegistry{ nullptr }; ///< 없으면 요청 지표를 세지 않는다
     };
 } // namespace sw
 
@@ -63,8 +62,8 @@ namespace sw
     public:
         AccountService();
 
-        /** @brief @p pLoginLogic 는 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
-        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings );
+        /** @brief @p pLoginLogic · @p metricRegistry 는 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
+        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings, MetricRegistry& metricRegistry );
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다. 응답은 계정을 연결에 묶은 뒤에 보낸다.

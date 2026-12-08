@@ -34,7 +34,7 @@ namespace sw
         LeaderboardService();
 
         /** @brief 넘긴 객체는 빌려 씁니다. @p pDirectory 는 점수 제출의 표시 이름에 쓰며 없으면 빈 이름이고, @p pPresence 는 서버가 여러 대일 때만 넘깁니다. */
-        void initialize( LeaderboardLogic* pService, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry* pMetricRegistry = nullptr );
+        void initialize( LeaderboardLogic* pService, const IAccountDirectory* pDirectory, AccountPresence* pPresence, MetricRegistry& metricRegistry );
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다.

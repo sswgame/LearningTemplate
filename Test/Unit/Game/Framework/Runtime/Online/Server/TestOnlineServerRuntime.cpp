@@ -3,6 +3,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Config/ServerConfig.h"
+#include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
@@ -364,6 +365,7 @@ namespace
         const OnlineServerKitRegistrar<ConsumerTestKit> _consumer{ ConsumerTestKit::kName };
         const OnlineServerKitRegistrar<ProviderTestKit> _provider{ ProviderTestKit::kName };
         SystemMonotonicClock                            _clock{};
+        MetricRegistry                                  _metricRegistry{};
         LoopbackStreamNetwork                           _network{};
         unique_ptr<IStreamTransport>                    _transport{ _network.createTransport() };
         OnlineServerRuntimeTest() { getKitEventLog().clear(); }
@@ -375,6 +377,7 @@ namespace
             OnlineServerRuntimeDesc settings;
             settings._bTLS                                    = SW_FALSE;
             settings._pClock                                  = &_clock;
+            settings._pMetricRegistry                         = &_metricRegistry;
             settings._pTransport                              = _transport.get();
             settings._config._ioThreadCount                   = 0;
             settings._config._serverKind                      = "game"; // 아래는 온라인 서버 설정 파일의 값 — 필수 칸이다
@@ -657,6 +660,19 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingClockStopsStartup )
     error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
     const sw::string error1( error1Builder.view() );
     SW_EXPECT_TRUE( error1.find( "_pClock" ) != string::npos );
+    SW_EXPECT_FALSE( runtime.isInitialized() );
+    SW_EXPECT_TRUE( getKitEventLog().empty() );
+}
+
+/** @brief [OnlineServerRuntimeTest] 지표 레지스트리가 없으면 아무것도 만들지 않고 기동 오류다(세지 않고 서는 길은 없다) */
+SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingMetricRegistryStopsStartup )
+{
+    OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
+    settings._pMetricRegistry        = nullptr;
+    OnlineServerRuntime runtime;
+    const auto          failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+    SW_REQUIRE_FALSE( failed.has_value() );
+    SW_EXPECT_TRUE( sw::string( failed.error().message() ).find( "_pMetricRegistry" ) != string::npos );
     SW_EXPECT_FALSE( runtime.isInitialized() );
     SW_EXPECT_TRUE( getKitEventLog().empty() );
 }

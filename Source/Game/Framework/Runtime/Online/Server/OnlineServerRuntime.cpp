@@ -224,10 +224,11 @@ namespace sw
         MemoryServiceDatabase _memoryDatabase{};
 
         const IClock&                     _clock;                 ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        MetricRegistry&                   _metricRegistry;        ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
         unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{}; ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
         SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
-        OnlineServerKitContext            _context{ _kitScope, _clock };
+        OnlineServerKitContext            _context{ _kitScope, _clock, _metricRegistry };
         unique_ptr<ServiceStore>          _store{};
         unique_ptr<ICacheStore>           _cache{};
         unique_ptr<IStreamTransport>      _ownedTransport{};
@@ -248,8 +249,9 @@ namespace sw
         optional<int32>                   _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
         uint8                             _bRegistered{ SW_FALSE };
-        explicit Parts( const IClock& clock )
+        Parts( const IClock& clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
+            , _metricRegistry{ metricRegistry }
         {
         }
     };
@@ -363,7 +365,9 @@ namespace sw
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._pClock == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a monotonic clock (_pClock)" } );
-        _parts        = make_unique<Parts>( *settings._pClock );
+        if ( settings._pMetricRegistry == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a metric registry (_pMetricRegistry)" } );
+        _parts        = make_unique<Parts>( *settings._pClock, *settings._pMetricRegistry );
         _bInitialized = SW_TRUE; // 실패해도 `shutdown` 이 만든 것까지 정리한다
         Parts& parts  = *_parts;
 
@@ -520,7 +524,6 @@ namespace sw
         context._pBus                = parts._busFront.get();
         context._pScheduler          = &parts._scheduler;
         context._pRemoteConfig       = &parts._remoteConfig;
-        context._pMetricRegistry     = settings._pMetricRegistry;
         context._pHealthRegistry     = settings._pHealthRegistry;
         context._pConfig             = &parts._config;
         context._serverID            = serverID;

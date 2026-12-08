@@ -161,7 +161,7 @@ SW_TEST_CASE( RemoteConfigTest, ExperimentAssignsStableVariantsAndCountsThem )
     SW_EXPECT_EQUAL( variant, clientVariant ); // 클라이언트도 같은 변형이다
 
     MetricRegistry                registry;
-    RemoteConfigExperimentMetrics metrics{ &registry };
+    RemoteConfigExperimentMetrics metrics{ registry };
     SW_EXPECT_TRUE( metrics.recordExposure( server, "exp.gem_price", 77 ) );
     SW_EXPECT_TRUE( metrics.recordEvent( server, "exp.gem_price", 77, "purchase" ) );
     SW_EXPECT_FALSE( metrics.recordEvent( server, "exp.gem_price", 77, "Bad Event" ) );

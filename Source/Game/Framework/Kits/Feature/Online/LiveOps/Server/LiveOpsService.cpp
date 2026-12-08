@@ -23,11 +23,11 @@ namespace sw
         setReady( false );
     }
 
-    void LiveOpsService::initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher, MetricRegistry* pMetricRegistry )
+    void LiveOpsService::initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher, MetricRegistry& metricRegistry )
     {
         _pService    = pService;
         _pDispatcher = pDispatcher;
-        initializeCalls( pMetricRegistry, "liveops" );
+        initializeCalls( metricRegistry, "liveops" );
         setReady( pService != nullptr );
     }
 

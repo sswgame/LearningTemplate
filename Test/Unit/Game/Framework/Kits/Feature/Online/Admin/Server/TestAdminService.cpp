@@ -195,6 +195,7 @@ namespace
         FakeDirectoryControl    _directoryControl;
         FakeLiveEventControl    _liveControl;
         AdminReplySink          _sink;
+        MetricRegistry          _metricRegistry;
         AdminService            _service;
         uint64                  _nextKey{ 1 };
 
@@ -208,6 +209,7 @@ namespace
             , _directoryControl{}
             , _liveControl{}
             , _sink{}
+            , _metricRegistry{}
             , _service{}
         {
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
@@ -225,7 +227,7 @@ namespace
                 settings._pBalanceNotification = &_balances;
                 settings._pLiveEventControl    = &_liveControl;
             }
-            SW_EXPECT_TRUE( _service.initialize( _store, getOpenLedgerPolicy(), settings ) );
+            SW_EXPECT_TRUE( _service.initialize( _store, getOpenLedgerPolicy(), settings, _metricRegistry ) );
         }
 
         ~AdminFixture() { _service.shutdown(); }
@@ -574,6 +576,7 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     SW_EXPECT_LOG( "AdminService.AdminServiceNeedsSanctionLimit" );
     MemoryServiceDatabase database;
     MemoryServiceStore    store{ &database };
+    MetricRegistry        metricRegistry;
     AdminService          service;
-    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), AdminServiceDesc{} ) );
+    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), AdminServiceDesc{}, metricRegistry ) );
 }

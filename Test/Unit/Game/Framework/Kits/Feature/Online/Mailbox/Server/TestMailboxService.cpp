@@ -52,7 +52,7 @@ namespace
 
         explicit MailboxFixture( MailboxServiceDesc settings, bool bLogin = true )
         {
-            SW_EXPECT_TRUE( _service.initialize( _rig._server._store, getOpenLedgerPolicy(), settings ) );
+            SW_EXPECT_TRUE( _service.initialize( _rig._server._store, getOpenLedgerPolicy(), settings, _rig._server._metricRegistry ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
             _rig._server.start();
             _clientIndex = _rig._clients.connect( _rig._server._port, { &_client } );
@@ -327,8 +327,9 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
     MemoryServiceStore    store{ &database };
     MailboxServiceDesc    settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._claimedRetention     = Duration::zero();
+    MetricRegistry metricRegistry;
     MailboxService service;
-    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), settings ) );
+    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), settings, metricRegistry ) );
 }
 
 /** @brief [MailboxServiceTest] 시작: 우편함 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 다른 계정이 맡긴 유료 재화도 받는다 */
@@ -412,11 +413,9 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
 /** @brief [MailboxServiceTest] 지표: 업무 결과와 공통 범주를 메서드마다 한 표에 센다 */
 SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 {
-    MetricRegistry     registry;
-    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._pMetricRegistry   = &registry;
-    MailboxFixture rig( settings );
-    const string   mailKey = rig.sendMail( 5 );
+    MailboxFixture  rig( MailboxServiceTestUtil::makeQuietSettings() );
+    MetricRegistry& registry = rig._rig._server._metricRegistry;
+    const string    mailKey  = rig.sendMail( 5 );
 
     (void)rig.list();
     BitWriter claimBody;
