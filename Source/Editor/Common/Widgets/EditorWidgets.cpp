@@ -880,27 +880,6 @@ namespace sw::editor
         return EditorWidgetsInternal::finishHintField( bEnter, bSubmitOnEnter, pMark );
     }
 
-    EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pExpectedExt,
-                                                                      const utf8* pMark )
-    {
-        HintFieldResult  result = drawHintField( pID, pBuffer, bufferBytes, pHint, nullptr );
-        EditorDropResult drop{};
-        const bool       bAccepted = pBuffer != nullptr && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop );
-        if ( bAccepted && drop._name.size() >= bufferBytes )
-        {
-            SW_LOG_WARNING_ID( "EditorWidgets.DroppedPathTooLong", "Dropped path '%#' is longer than this field holds - not applied", drop._name.c_str() );
-        }
-        else if ( bAccepted )
-        {
-            Memory::copy( pBuffer, drop._name.c_str(), drop._name.size() + 1 );
-            result._bChanged              = SW_TRUE;
-            result._bDeactivatedAfterEdit = true;
-        }
-        if ( pMark != nullptr )
-            EditorAutomationMarks::record( pMark );
-        return result;
-    }
-
     EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark )
     {
         HintFieldResult  result = drawHintField( pID, text, pHint, nullptr );

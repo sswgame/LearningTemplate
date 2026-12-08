@@ -94,7 +94,7 @@ namespace sw::editor
 
     void MaterialViewModel::setShaderPath( string_view shaderPath )
     {
-        _shaderPath = shaderPath;
+        _shaderPath = string{ shaderPath };
         _material->setShaderPath( _shaderPath.c_str() );
         getEditRecorder().notifyEdited( "Edit Material Shader" );
     }

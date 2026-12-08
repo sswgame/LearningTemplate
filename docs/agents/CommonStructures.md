@@ -45,6 +45,7 @@
 | 밖 저장소 연결의 전송 보안 · 이 기계 판정 | `TransportSecurity`(`isLocalHost` · `validate`), 루프백은 `NetAddress::isLoopback` | Foundation/Network/TransportSecurity.h | 드라이버마다 `"localhost"` · `"127.0.0.1"` 글자 비교 |
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
+| 에디터의 경로 입력칸(에셋 경로는 끌어 놓기 포함) | `string` 칸 + `EditorWidgets::drawAssetPathField( string& )`, 에셋이 아닌 파일 · 폴더 경로는 `drawHintField( string& )` · `inputText( string& )` | Editor/Common/Widgets/EditorWidgets.h | `fixed_string` 경로 칸과 `.data()` · `max_size()` 넘기기(긴 경로 · 끌어 놓은 경로가 잘리거나 버려진다) |
 | 개발 명령 결과 | `DevCommandResult`(성공 `DevCommandReply::ok`, 실패 `DevCommandFailure::make` · `invalidArguments`) | Engine/Console/DevCommandRegistrySubsystem.h | 실패 문구를 `DevCommandReply::ok` 에 담기 · 명령 결과를 `expected<string, …>` 로 따로 두기 |
 | 읽기 한 번의 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 있을 수도 있는 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 · 형식마다 따로 든 없음/못 읽음 열거 |
 | GPU 자원 만들기 · 업로드 한 번의 결과(됨 · 다시 시도 · 실패)와 실패 기억 | `RHISubmitResult`(`Accepted` · `Busy` · `Rejected`, 만들기 실패는 `Rejected`, 여럿은 `mergeSubmitResults`), 다음 시도는 `RHIRetryTracker<열쇠>`(`Busy` 는 `consumeRetry` 로 다시 냄, `Rejected` 는 같은 열쇠면 `canAttempt` 가 막음, 장치를 놓으면 `reset`) | Engine/Graphics/RHI/RHIFormat.h | 업로드 함수의 `bool` 결과 · `_bUploadRetry` · `_bAtlasCreateFailed` · `_hzbFailedWidth` 같은 칸마다 든 실패 표시 · `Rejected` 를 프레임마다 다시 내기 |
