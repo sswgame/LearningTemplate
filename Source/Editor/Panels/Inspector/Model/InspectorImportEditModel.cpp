@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
@@ -39,6 +40,21 @@ namespace sw::editor
             {
                 const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 return diskPath.has_value() ? AssetMeta::makePath( *diskPath ) : DiskPath{};
+            }
+
+            /** @brief 원본 @p assetID 의 디스크 자리입니다. 에셋 id 가 아니면 빈 경로입니다. */
+            static AbsolutePath findSourcePath( string_view assetID )
+            {
+                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
+                return diskPath.has_value() ? FileUtil::toDiskPath( diskPath->str() ) : AbsolutePath{};
+            }
+
+            /** @brief 표 위 오류 줄에 보일 글(문장과 대상)입니다. */
+            static string describe( const Error& error )
+            {
+                StringBuilder<constant::buffer::kMax1024> text;
+                text.appendFormat( "%# '%#'", error.message(), error.detail() );
+                return string{ text.view() };
             }
 
             /** @brief 서술 글을 읽습니다. 없거나 읽지 못하면 false 입니다. */
@@ -89,6 +105,7 @@ namespace sw::editor
             _assetID.clear();
             _metaText.clear();
             _listRow.clear();
+            _listMaterialSlot.clear();
             _kind = SourceKind::None;
             return false;
         }
@@ -101,11 +118,13 @@ namespace sw::editor
         if ( meta.parseXML( _metaText, _assetID ).has_value() == false )
         {
             _listRow.clear();
+            _listMaterialSlot.clear();
             _ruleName.clear();
             _error = "The .meta of this asset cannot be read (see the log).";
             return true;
         }
         rebuild( meta._listImportOverride );
+        rebuildMaterialSlots();
         return true;
     }
 
@@ -199,8 +218,13 @@ namespace sw::editor
             return false;
         }
         meta._listImportOverride = listOverride;
-        const string beforeText  = _metaText;
-        const string afterText   = meta.toXML();
+        return writeMeta( meta, undoLabel );
+    }
+
+    bool InspectorImportEditModel::writeMeta( const AssetMeta& meta, string_view undoLabel )
+    {
+        const string beforeText = _metaText;
+        const string afterText  = meta.toXML();
         if ( afterText == beforeText )
             return true;
         if ( InspectorImportEditModelInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
@@ -254,6 +278,53 @@ namespace sw::editor
         if ( listOverride.size() == countBefore )
             return true;
         return writeOverrides( listOverride, "Revert Import Setting" );
+    }
+
+    void InspectorImportEditModel::rebuildMaterialSlots()
+    {
+        _listMaterialSlot.clear();
+        if ( _kind != SourceKind::Model )
+            return;
+        const expected<vector<ModelMaterialSlot>> listSlot = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
+        if ( listSlot.has_value() == false )
+        {
+            _error = InspectorImportEditModelInternal::describe( listSlot.error() );
+            return;
+        }
+        _listMaterialSlot = *listSlot;
+    }
+
+    bool InspectorImportEditModel::extractMaterials()
+    {
+        if ( _kind != SourceKind::Model )
+            return false;
+        const expected<uint32> extracted = ModelMaterialExtract::extract( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
+        if ( extracted.has_value() == false )
+        {
+            _error = InspectorImportEditModelInternal::describe( extracted.error() );
+            return false;
+        }
+        if ( *extracted == 0 )
+            return true;
+        // 서술의 리맵이 원본 해시에 섞여 이 원본만 다시 임포트되고, 슬롯이 손 머티리얼을 가리키게 된다.
+        AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        if ( pHotReload != nullptr )
+            pHotReload->applySavedAsset( _assetID );
+        _metaText.clear(); // 다음 `refresh` 가 쓴 서술로 다시 짓는다
+        return true;
+    }
+
+    bool InspectorImportEditModel::clearMaterialRemap( string_view slot )
+    {
+        AssetMeta meta;
+        if ( _kind != SourceKind::Model || meta.parseXML( _metaText, _assetID ).has_value() == false )
+            return false;
+        const size_t countBefore = meta._listMaterialRemap.size();
+        (void)VectorUtil::removeIf( meta._listMaterialRemap, [slot]( const AssetMaterialRemap& remap )
+        { return slot.empty() || string_view{ remap._slot } == slot; } ); // 지운 수는 아래 크기 비교가 본다
+        if ( meta._listMaterialRemap.size() == countBefore )
+            return true;
+        return writeMeta( meta, "Clear Material Remap" );
     }
 
     void InspectorImportEditModel::restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText )

@@ -5,17 +5,20 @@
  * @details 유니티 `.meta` 임포터 블록을 인스펙터가 고치는 것, 언리얼 `UAssetImportData` 를 Details 가 보이는 것과 같은 자리다(설계 M3). 기본값은 폴더 규칙이 주고
  *          서술은 차이만 든다(우선순위 프리셋 < 규칙 < 서술). 검증은 임포터의 해석(`resolveRule`)이 한다 — 해석이 지는 예외는 쓰지 않는다(폴백 없음).
  *          서술 쓰기는 되돌리기 한 단계다(서술 글 전 · 후, 데이터 단계 `restoreMetaText` — 되돌려도 다시 임포트한다). 씬은 dirty 가 아니다.
+ *          모델 원본이면 머티리얼 슬롯 표(리맵)와 꺼내기(Extract Materials) · 리맵 지우기도 맡는다(유니티 Model Importer 의 Materials 탭).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
 #include "Editor/Common/EditorExports.h"
 
 namespace sw
 {
     struct AssetImportOverride;
+    struct AssetMeta;
     struct TypeInfo;
 } // namespace sw
 
@@ -56,6 +59,16 @@ namespace sw::editor
         /** @brief 칸 @p key 의 예외를 지워 폴더 규칙 값으로 돌아갑니다. 예외가 없으면 할 일이 없고 true 입니다. */
         [[nodiscard]] bool clearOverride( string_view key );
 
+        /** @brief 모델 원본의 머티리얼 슬롯 표입니다(리맵한 슬롯은 손 머티리얼 참조를 든다). 모델이 아니면 비어 있다. */
+        const vector<ModelMaterialSlot>& getMaterialSlots() const { return _listMaterialSlot; }
+        /**
+         * @brief 리맵이 없는 슬롯을 손 머티리얼로 꺼내고 서술의 리맵에 적은 뒤 그 원본을 다시 임포트합니다(`ModelMaterialExtract::extract`, 유니티 Extract Materials).
+         * @details 되돌리기 단계는 남기지 않는다. 꺼낸 파일은 손 에셋으로 남고, 슬롯을 되돌리는 길은 리맵 지우기다(유니티도 꺼낸 머티리얼을 지우지 않는다). 지면 `getError` 에 이유를 둔다.
+         */
+        [[nodiscard]] bool extractMaterials();
+        /** @brief 슬롯 @p slot 의 리맵을 지워(빈 글이면 모두) 모델이 만든 머티리얼로 돌아갑니다. 서술을 쓰고 되돌리기 한 단계를 남기고 다시 임포트한다. 지울 줄이 없으면 true 입니다. */
+        [[nodiscard]] bool clearMaterialRemap( string_view slot );
+
         /** @brief 되돌리기 · 다시 하기의 데이터 단계입니다 — 원본 @p source(정체성으로 든다)의 서술을 글 @p metaText 로 되돌리고 그 원본을 다시 임포트합니다. 원본을 지웠으면 쓰지 않는다. */
         static void restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText );
 
@@ -76,6 +89,10 @@ namespace sw::editor
         void appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride );
         /** @brief 예외 목록 @p listOverride 를 해석해 보고, 맞으면 서술을 그것으로 써 되돌리기에 남깁니다. */
         [[nodiscard]] bool writeOverrides( const vector<AssetImportOverride>& listOverride, string_view undoLabel );
+        /** @brief 고친 서술 @p meta 를 쓰고 되돌리기 한 단계(@p undoLabel)를 남깁니다. 글이 같으면 쓰지 않고 true 입니다. */
+        [[nodiscard]] bool writeMeta( const AssetMeta& meta, string_view undoLabel );
+        /** @brief 모델 원본이면 머티리얼 슬롯 표를 다시 모읍니다. 읽지 못하면 표를 비우고 `getError` 에 이유를 둔다. */
+        void rebuildMaterialSlots();
         /** @brief 예외 목록 @p listOverride 의 해석 오류입니다. 없으면 빈 글입니다. */
         string findResolveError( const vector<AssetImportOverride>& listOverride ) const;
 
@@ -85,6 +102,7 @@ namespace sw::editor
         string                     _ruleName{};
         string                     _error{};
         vector<InspectorImportRow> _listRow{};
+        vector<ModelMaterialSlot>  _listMaterialSlot{};
         SourceKind                 _kind{ SourceKind::None };
     };
 } // namespace sw::editor

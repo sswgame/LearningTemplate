@@ -6698,10 +6698,30 @@ msgctxt "EditorInspector.ClearAssetReference"
 msgid "Clear asset reference"
 msgstr "이 에셋 참조를 비웁니다."
 
+#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.ClearMaterialRemapTooltip"
+msgid "Clear the remap and use the material the model makes again (the extracted file stays)"
+msgstr "리맵을 지우고 모델이 만드는 머티리얼을 다시 씁니다(꺼낸 파일은 남습니다)"
+
+#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.ClearMaterialRemaps"
+msgid "Clear All Remaps"
+msgstr "리맵 모두 지우기"
+
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.DiagnosticMethodTag"
 msgid "Diagnostic"
 msgstr "진단"
+
+#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.ExtractMaterials"
+msgid "Extract Materials"
+msgstr "머티리얼 꺼내기"
+
+#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.ExtractMaterialsTooltip"
+msgid "Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it"
+msgstr "리맵하지 않은 슬롯마다 주인의 materials 폴더에 고칠 수 있는 머티리얼을 만들고 슬롯을 그 머티리얼로 리맵합니다"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.FavoriteProperty"
@@ -6737,6 +6757,16 @@ msgstr "임포트 설정"
 msgctxt "EditorInspector.LockedToObject"
 msgid "Locked to this object - click to follow the selection"
 msgstr "이 오브젝트에 고정되어 있습니다 - 클릭하면 선택을 따라갑니다"
+
+#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.MaterialFromModel"
+msgid "From the model"
+msgstr "모델이 만든 것"
+
+#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
+msgctxt "EditorInspector.MaterialRemap"
+msgid "Materials"
+msgstr "머티리얼"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.MultiCallHint"

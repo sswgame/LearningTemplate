@@ -6890,9 +6890,29 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorInspector.ClearMaterialRemapTooltip" source="Clear the remap and use the material the model makes again (the extracted file stays)">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.ClearMaterialRemaps" source="Clear All Remaps">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorInspector.DiagnosticMethodTag" source="Diagnostic">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.ExtractMaterials" source="Extract Materials">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.ExtractMaterialsTooltip" source="Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.FavoriteProperty" source="Favorite property">
@@ -6926,6 +6946,16 @@
 			</origins>
 		</entry>
 		<entry key="EditorInspector.LockedToObject" source="Locked to this object - click to follow the selection">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.MaterialFromModel" source="From the model">
+			<origins>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorInspector.MaterialRemap" source="Materials">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>

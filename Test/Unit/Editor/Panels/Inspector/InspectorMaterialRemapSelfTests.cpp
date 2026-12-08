@@ -1,0 +1,155 @@
+/**
+ * @file InspectorMaterialRemapSelfTests.cpp
+ * @brief 인스펙터 머티리얼 리맵 절의 에디터 자체 테스트입니다. 작업 도메인의 머티리얼 둘인 glTF 를 임포트하고 Extract Materials · 리맵 지우기를 인스펙터 모델로 부른 뒤,
+ *        에디터의 다시 임포트(핫 리로드 임포트 잡)가 슬롯을 손 머티리얼로 돌렸다가 모델이 만든 머티리얼로 되돌리는지 확인합니다.
+ */
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Editor/Common/Asset/ImportedAssetStore.h"
+#include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
+#include "Editor/Common/Asset/ModelImport/ModelImportMaterial.h"
+#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Common/Asset/ModelImport/ModelMaterialExtract.h"
+#include "Editor/Common/EditorSelfTestCase.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Panels/Inspector/Model/InspectorImportEditModel.h"
+
+#include "Engine/Content/AssetGUID.h"
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct InspectorMaterialRemapSelfTestsInternal
+        {
+            /** @brief 작업 도메인 이름입니다(원본 `scratch/raw/<이름>`, 산출물 `scratch/imported/<이름>`, 꺼낸 머티리얼 `scratch/<이름>`). */
+            static constexpr const utf8* kDomain = "selftestextract";
+            /** @brief 원본 에셋 id 입니다. */
+            static constexpr const utf8* kSourceID = "scratch/raw/selftestextract/models/pair.gltf";
+            /** @brief 다시 임포트는 핫 리로드 임포트 잡이 한다. 에디터가 멈출 때마다 다시 보는 최대 횟수입니다(단계마다). */
+            static constexpr uint32 kMaxWaitSteps = 30;
+
+            /** @brief 진행 단계입니다. */
+            enum class Phase : uint8
+            {
+                WaitExtracted, ///< 꺼낸 뒤 다시 임포트가 슬롯을 손 머티리얼로 돌리기를 기다린다
+                WaitCleared,   ///< 리맵을 지운 뒤 슬롯이 공유 저장소 머티리얼로 돌아오기를 기다린다
+            };
+
+            struct MaterialRemapTestState
+            {
+                static test::TestStep runExtractAndClear( test::TestStepContext& context )
+                {
+                    MaterialRemapTestState& probe = context.getTestState<MaterialRemapTestState>();
+                    if ( context.getStepIndex() == 0 )
+                        return probe.start( context );
+                    const string wood = ModelImportMaterial::findSharedMaterial( probe._sideFolder, "wood" );
+                    if ( probe._phase == Phase::WaitExtracted )
+                    {
+                        const bool bApplied = wood == probe._woodRemap;
+                        if ( bApplied == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
+                            return test::TestStep::WaitStable;
+                        if ( context.expect( bApplied, "the reimport after Extract Materials did not point the slot at the extracted material" ) == false )
+                            return probe.finish();
+                        (void)probe._model.refresh( kSourceID );
+                        if ( context.expect( probe._model.clearMaterialRemap( string_view{} ), "Clear All Remaps failed" ) == false )
+                            return probe.finish();
+                        probe._phase     = Phase::WaitCleared;
+                        probe._phaseStep = context.getStepIndex();
+                        return test::TestStep::WaitStable;
+                    }
+                    const bool bReverted = ImportedAssetStore::isStoreID( wood );
+                    if ( bReverted == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
+                        return test::TestStep::WaitStable;
+                    (void)context.expect( bReverted, "the reimport after clearing the remap did not bring back the generated material" );
+                    (void)probe._model.refresh( kSourceID );
+                    const bool bNoRemap = probe._model.getMaterialSlots().size() == 2 && probe._model.getMaterialSlots()[0]._material.empty() && probe._model.getMaterialSlots()[1]._material.empty();
+                    (void)context.expect( bNoRemap, "the material table still shows a remap after Clear All Remaps" );
+                    (void)context.expect( FileUtil::exists( ModelMaterialExtract::makeExtractPath( probe._sourcePath, "wood" ) ), "clearing the remap removed the extracted material" );
+                    return probe.finish();
+                }
+
+            private:
+                /** @brief 원본을 쓰고 임포트한 뒤 인스펙터 모델로 꺼냅니다. */
+                test::TestStep start( test::TestStepContext& context )
+                {
+                    const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
+                    _sourcePath                 = scratch.join( "raw" ).join( kDomain ).join( "models/pair.gltf" );
+                    const AbsolutePath meshPath = ModelImporter::makeImportedModelPath( AssetPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath );
+                    _sideFolder                 = ModelImporter::makeImportedSideFolder( meshPath );
+                    if ( context.expect( writeSource(), "could not write the probe glTF" ) == false )
+                        return finish();
+                    if ( context.expect( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), _sourcePath, ModelImportRule{}, meshPath ), "the probe glTF did not import" ) == false )
+                        return finish();
+                    (void)_model.refresh( kSourceID );
+                    const vector<ModelMaterialSlot>& listSlot = _model.getMaterialSlots();
+                    if ( context.expect( listSlot.size() == 2 && listSlot[0]._material.empty() && listSlot[1]._material.empty(), "the material table does not show the two generated slots" ) == false )
+                        return finish();
+                    if ( context.expect( _model.extractMaterials(), "Extract Materials failed" ) == false )
+                        return finish();
+                    (void)_model.refresh( kSourceID );
+                    for ( const ModelMaterialSlot& slot : _model.getMaterialSlots() )
+                    {
+                        if ( slot._slot == "wood" )
+                            _woodRemap = slot._material;
+                    }
+                    if ( context.expect( _woodRemap.empty() == false && FileUtil::exists( ModelMaterialExtract::makeExtractPath( _sourcePath, "wood" ) ), "Extract Materials wrote no hand material or remap" ) == false )
+                        return finish();
+                    _phase     = Phase::WaitExtracted;
+                    _phaseStep = context.getStepIndex();
+                    return test::TestStep::WaitStable;
+                }
+
+                /** @brief 삼각형 둘(머티리얼 나무 · 돌, 나무만 기본색 텍스처)인 glTF 와 서술을 씁니다. 텍스처는 커밋한 원본 이미지를 베낀다(다시 임포트가 읽는다). */
+                bool writeSource() const
+                {
+                    const AbsolutePath       modelFolder = _sourcePath.getParent();
+                    const AbsolutePath       imagePath   = modelFolder.getParent().join( "textures/pair/wood.png" );
+                    const optional<DiskPath> image       = editor::getSubsystem<AssetPaths>().toDiskPath( "raw/editor/textures/splash.png" );
+                    if ( image.has_value() == false || FileUtil::ensureParentFolderExists( imagePath ).has_value() == false || FileUtil::copyFile( *image, imagePath ).has_value() == false )
+                        return false;
+                    const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
+                    if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
+                        return false;
+                    const string_view json = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0 ] } ], "nodes": [ { "mesh": 0 } ],
+                        "buffers": [ { "uri": "pair.bin", "byteLength": 72 } ],
+                        "bufferViews": [ { "buffer": 0, "byteOffset": 0, "byteLength": 36 }, { "buffer": 0, "byteOffset": 36, "byteLength": 36 } ],
+                        "accessors": [ { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] },
+                                       { "bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3", "min": [ 0, 0, 0 ], "max": [ 1, 0, 1 ] } ],
+                        "images": [ { "uri": "../textures/pair/wood.png", "mimeType": "image/png" } ],
+                        "textures": [ { "source": 0 } ],
+                        "materials": [ { "name": "Wood", "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 }, "metallicFactor": 0 } }, { "name": "Stone", "pbrMetallicRoughness": { "baseColorFactor": [ 0.5, 0.5, 0.5, 1 ] } } ],
+                        "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "material": 0 }, { "attributes": { "POSITION": 1 }, "material": 1 } ] } ] })";
+                    return FileUtil::writeFile( _sourcePath, json ).has_value() && AssetMeta::saveBeside( _sourcePath, AssetGUID::create() );
+                }
+
+                /** @brief 작업 도메인의 원본 · 산출물 · 꺼낸 머티리얼을 지웁니다. */
+                test::TestStep finish() const
+                {
+                    const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
+                    (void)FileUtil::removeFolder( scratch.join( "raw" ).join( kDomain ) ); // 지우지 못한 작업 도메인은 다음 실행의 정리가 지운다
+                    (void)FileUtil::removeFolder( scratch.join( "imported" ).join( kDomain ) );
+                    (void)FileUtil::removeFolder( scratch.join( kDomain ) );
+                    return test::TestStep::Done;
+                }
+
+            private:
+                InspectorImportEditModel _model; // 인스펙터와 같은 편집 모델 — 꺼내기 · 지우기 · 다시 임포트가 같은 길이다
+                AbsolutePath             _sourcePath;
+                AbsolutePath             _sideFolder;
+                string                   _woodRemap;
+                uint32                   _phaseStep{ 0 };
+                Phase                    _phase{ Phase::WaitExtracted };
+            };
+        };
+    } // namespace
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    SW_EDITOR_SELF_TEST( inspector, materialRemapExtractAndClear, &InspectorMaterialRemapSelfTestsInternal::MaterialRemapTestState::runExtractAndClear )
+} // namespace sw::editor
