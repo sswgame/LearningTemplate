@@ -47,6 +47,7 @@ UNIT_ROOT = PurePosixPath("/etc/systemd/system")
 USER_FRAGMENT_ROOT = PurePosixPath("/etc/sysusers.d")
 FOLDER_FRAGMENT_ROOT = PurePosixPath("/etc/tmpfiles.d")
 SERVICE_USER = "swserver"
+USER_DATA_ROOT_VARIABLE = "SW_USER_DATA_ROOT"   # Core/File/UserDataPath.h 의 kUserDataRootVariable
 #: 설정의 드레인 · 저장 시간 위에 더하는 여유(초) — systemd 가 SIGKILL 로 드레인을 끊지 않게.
 STOP_MARGIN_SECONDS = 30
 DOCKERFILE = Path("deploy") / "docker" / "Dockerfile"
@@ -91,6 +92,8 @@ WorkingDirectory={install_dir}
 ExecStart={install_dir / SERVER_EXECUTABLE} -server-config={CONFIG_ROOT / (game + '.json')}
 # 비밀(토큰 · 비밀번호)은 운영자가 둔 파일에서만 온다 — 없으면 기동하지 않는다(서버가 빈 토큰으로 뜨지 않는 것과 같은 규칙).
 EnvironmentFile={CONFIG_ROOT / (game + '.env')}
+# 배포본은 바이너리 옆이 아니라 사용자 데이터 뿌리 아래에 쓴다(ProcessRoots::findInstalledSavedFolder). 이 유닛이 쓸 수 있는 곳은 아래 쓰기 폴더뿐이라 뿌리를 그리로 정한다.
+Environment={USER_DATA_ROOT_VARIABLE}={install_dir / 'Saved'}
 KillSignal=SIGTERM
 TimeoutStopSec={stop_seconds}
 Restart=on-failure

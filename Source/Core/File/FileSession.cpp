@@ -7,7 +7,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/File/UserDataPath.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Memory/Memory.h"
@@ -144,11 +143,7 @@ namespace sw
 
     AbsolutePath FileSession::makeRoot( const ProcessRoots& roots )
     {
-        if ( roots._bSourceTree == 1 )
-            return roots._derivedData.join( FileSessionInternal::kRootFolderName );
-        // 게임 이름 없는 데이터 폴더(`<사용자 데이터 뿌리>/default`)의 부모가 게임 폴더들의 뿌리다
-        const AbsolutePath dataFolder = UserDataPath::findDataFolder( {} );
-        return dataFolder.empty() ? AbsolutePath{} : dataFolder.getParent().join( FileSessionInternal::kRootFolderName );
+        return roots._derivedData.join( FileSessionInternal::kRootFolderName ); // 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`findInstalledSavedFolder`)
     }
 
     expected<void> FileSession::open( const AbsolutePath& root )

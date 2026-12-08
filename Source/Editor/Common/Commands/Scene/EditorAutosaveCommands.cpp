@@ -750,6 +750,7 @@ namespace sw::editor
         if ( Internal::writeSessionRecord( ownRecord, listOwnedFolder ) == false )
             return false;
         // 주인이 끝난 파일 세션의 기록에 적힌 이 뿌리 아래 폴더를 넘겨받는다. 그 세션의 잠금을 쥔 채라, 동시에 기동한 다른 에디터는 잡지 못해 함께 넘겨받지 않는다.
+        bool bEndedRecordsUpdated = true; // 끝난 세션의 기록을 지우거나 고쳐 쓰지 못하면 그 기록이 다음 회수에 다시 읽힌다
         FileSession::recoverAbandoned( sessionsRoot, [&]( const AbsolutePath& endedSessionFolder )
         {
             const AbsolutePath endedRecord = endedSessionFolder.join( kRecordFileName );
@@ -767,6 +768,11 @@ namespace sw::editor
                     listLeftFolder.push_back( *folder );
                     continue;
                 }
+                // 지금 주인이 잠금을 쥔 이 끝난 세션일 때만 넘겨받는다. 기록을 고치지 못해 남은 옛 줄은 이미 다른 세션(살아 있을 수 있다)이 넘겨받은 폴더를 가리킨다.
+                // 그 세션의 기록이 먼저 적혔으니 이 기록에서는 뺀다. 주인 기록이 없는 폴더는 열다 끊긴 세션의 빈 폴더다.
+                string ownerID;
+                if ( readOwner( *folder, ownerID ) == false || PathText::isSameDiskPath( sessionsRoot.join( ownerID ).str(), endedSessionFolder.str() ) == false )
+                    continue;
                 // 이 세션의 기록에 먼저 적고 주인을 고친다 — 그 사이에 이 프로세스가 끝나도 다음 회수가 이 세션의 기록으로 넘겨받는다
                 VectorUtil::addUnique( listOwnedFolder, *folder );
                 if ( Internal::writeSessionRecord( ownRecord, listOwnedFolder ) == false || FileUtil::writeFile( folder->join( kOwnerFileName ), ownerBuilder.view() ).has_value() == false )
@@ -776,12 +782,10 @@ namespace sw::editor
                 }
                 VectorUtil::addUnique( outListRecoveredFolder, *folder );
             }
-            if ( listLeftFolder.empty() )
-                (void)FileUtil::removeFile( endedRecord );
-            else
-                (void)Internal::writeSessionRecord( endedRecord, listLeftFolder );
+            const bool bUpdated  = listLeftFolder.empty() ? FileUtil::removeFile( endedRecord ).has_value() : Internal::writeSessionRecord( endedRecord, listLeftFolder );
+            bEndedRecordsUpdated = bEndedRecordsUpdated && bUpdated;
         } );
-        return FileUtil::writeFile( ownFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value();
+        return FileUtil::writeFile( ownFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value() && bEndedRecordsUpdated;
     }
 
     void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const AbsolutePath& sessionsRoot ) const

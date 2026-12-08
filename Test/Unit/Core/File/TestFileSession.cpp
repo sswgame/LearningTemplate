@@ -3,8 +3,6 @@
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/File/UserDataPath.h"
-#include "Core/Process/Process.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -165,26 +163,17 @@ SW_TEST_CASE( FileSessionTest, UnopenedSessionNamesTempsWithoutRecording )
 }
 
 /**
- * @brief [FileSessionTest] 세션 뿌리는 소스 트리면 `<_derivedData>/Sessions`, 배포본이면 사용자 데이터 폴더(`SW_USER_DATA_ROOT`)의 게임 폴더 옆 `Sessions` 다
- * @details 변이: 배포본도 `_derivedData`(바이너리 옆 `Saved`)를 쓰면 읽기 전용 설치에서 세션을 열지 못한다.
+ * @brief [FileSessionTest] 세션 뿌리는 소스 트리든 배포본이든 `<_derivedData>/Sessions` 다. 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`ProcessRootsTest.InstalledSavedFolderIsUnderTheUserDataFolder`)
+ * @details 변이: 배포본만 따로 사용자 폴더를 다시 셈하면 세션이 ProcessRoots 의 쓰기 뿌리와 다른 곳에 생긴다.
  */
-SW_TEST_CASE( FileSessionTest, PackagedRootIsUnderTheUserDataFolder )
+SW_TEST_CASE( FileSessionTest, RootFollowsTheDerivedDataRoot )
 {
     ProcessRoots roots{};
-    roots._derivedData  = test::makeScratchPath( "project/Saved" );
-    roots._bSourceTree  = 1;
+    roots._derivedData = test::makeScratchPath( "project/Saved" );
+    roots._bSourceTree = 1;
     SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._derivedData.join( "Sessions" ) );
-
-    string     previous;
-    const bool bHadValue    = Process::tryReadEnvironment( kUserDataRootVariable, previous );
-    const AbsolutePath userRoot = test::makeScratchPath( "userdata" );
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, userRoot.str() ) );
     roots._bSourceTree = 0;
-    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == userRoot.join( "Sessions" ) );
-    if ( bHadValue )
-        SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
-    else
-        SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
+    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._derivedData.join( "Sessions" ) );
 }
 
 /**
