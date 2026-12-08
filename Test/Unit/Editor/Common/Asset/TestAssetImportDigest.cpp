@@ -597,9 +597,7 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
     string digestText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( root, "pack/things/import.stamp" ), digestText ).has_value() );
     SW_EXPECT_TRUE( digestText.find( bodyReference ) != string::npos );
-    SW_EXPECT_TRUE( digestText.find( "
-< raw/pack/things
-" ) != string::npos ); // 원본 폴더 줄
+    SW_EXPECT_TRUE( digestText.find( "< raw/pack/things" ) != string::npos ); // 원본 폴더 줄(머리 줄 바로 아래)
 
     AssetImportInputIndex index;
     index.refreshRecord( makeOutputPath( root, "pack/things/import.stamp" ) );
