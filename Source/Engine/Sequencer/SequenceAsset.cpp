@@ -13,8 +13,8 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -288,10 +288,10 @@ namespace sw
             {
                 for ( const FloatCurveKey& key : track._listChannel[0]._listKey )
                 {
-                    if ( CameraComponent::isFieldOfViewYInRange( key._value ) )
+                    if ( CameraFieldOfView::isInRange( key._value ) )
                         continue;
-                    context.addError( "Sequence.LensFieldOfViewRange", "track '%#' field of view key %# at frame %# is outside %#..%# radians", track._name, key._value, key._time, CameraComponent::kMinFOVY,
-                                      CameraComponent::kMaxFOVY );
+                    context.addError( "Sequence.LensFieldOfViewRange", "track '%#' field of view key %# at frame %# is outside %#..%# radians", track._name, key._value, key._time,
+                                      CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians );
                 }
             }
         }

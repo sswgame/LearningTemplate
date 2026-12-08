@@ -6,6 +6,9 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -537,6 +540,21 @@ SW_TEST_CASE( CameraModeTest, LensValuesReachThePose )
     // 더치는 앞축으로만 기울인다 - 앞은 그대로, 위가 옆으로 눕는다.
     CameraModeTestUtil::expectPoint( CameraModeTestUtil::computeForward( pose ), float3{ 0.0f, 0.0f, 1.0f } );
     SW_EXPECT_NEAR( MathUtil::abs( float3::transform( float3{ 0.0f, 1.0f, 0.0f }, pose._rotation )._x ), 1.0f, CameraModeTestUtil::kNear );
+}
+
+/**
+ * @brief [CameraModeTest] 초점 길이로 구한 화각이 카메라 범위(`CameraFieldOfView`) 밖이면 렌즈 읽기 검사가 거절한다. 같은 초점 길이도 센서 높이에 따라 갈린다
+ */
+SW_TEST_CASE( CameraModeTest, LensFocalLengthFieldOfViewMustBeInTheCameraRange )
+{
+    const TypeInfo& type = *CameraLensDef::StaticType();
+    CameraLensDef   lens;
+    lens._focalLength = 24.0f;
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    lens._focalLength = 900.0f; // 24 mm 센서에서 약 1.5 도 — 최소 5.7 도보다 좁다
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( type, &lens ).hasError() );
+    lens._sensorSize = float2{ 300.0f, 200.0f }; // 큰 센서면 같은 초점 길이도 범위 안이다
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( type, &lens ).hasError() );
 }
 
 /**

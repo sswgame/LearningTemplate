@@ -9,6 +9,7 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
+#include "Engine/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Object/Component/SceneComponent.h"
 
@@ -113,10 +114,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kDefaultFOVY = 0.70f;
-        /** @brief 세로 화각의 범위(라디안)입니다. `_fovY` PROPERTY 의 Min · Max(도)와 같은 값이다. 0 이하 · π 이상은 투영 행렬이 뒤집히거나 무한이 된다. */
-        static constexpr float32 kMinFOVY            = 5.7f * MathUtil::kDegreeToRadian;
-        static constexpr float32 kMaxFOVY            = 179.9f * MathUtil::kDegreeToRadian;
+        static constexpr float32 kDefaultFOVY        = 0.70f;
         static constexpr float32 kDefaultNearZ       = 0.1f;
         static constexpr float32 kDefaultFarZ        = 100.0f;
         static constexpr float32 kDefaultOrthoHeight = 10.0f;
@@ -151,9 +149,7 @@ namespace sw
         /** @brief 카메라 역할을 반환합니다. */
         CameraRole getRole() const { return _role; }
 
-        /** @brief @p fovRadians 가 `[kMinFOVY, kMaxFOVY]` 안인지입니다(NaN 은 밖). 키 · 프리셋 데이터를 읽을 때 같은 범위로 거절한다. */
-        static constexpr bool isFieldOfViewYInRange( float32 fovRadians ) { return kMinFOVY <= fovRadians && fovRadians <= kMaxFOVY; }
-        /** @brief 수직 시야각(라디안)을 설정합니다. 범위(`isFieldOfViewYInRange`) 밖이면 오류를 남기고 지금 값을 둡니다. 시퀀스 렌즈 키 · 카메라 포즈 · 에디터가 모두 이 길로 쓴다. */
+        /** @brief 수직 시야각(라디안)을 설정합니다. 범위(`CameraFieldOfView::isInRange`) 밖이면 오류를 남기고 지금 값을 둡니다. 시퀀스 렌즈 키 · 카메라 포즈 · 에디터가 모두 이 길로 쓴다. */
         void setFieldOfViewY( float32 fovRadians );
         /** @brief 수직 시야각(라디안)을 반환합니다. */
         float32 getFieldOfViewY() const { return _fovY.radians(); }
@@ -198,13 +194,6 @@ namespace sw
          * @details 언리얼 `FSceneView` · 유니티 `Camera.WorldToScreenPoint` 자리다. 한 프레임 안에서 여러 번 물을 때는 하나를 만들어 다시 쓴다(역행렬을 한 번 구한다).
          */
         SceneViewQuery makeViewQuery( float32 aspectRatio ) const;
-        /**
-         * @brief 오브젝트의 렌더 경계(`PrimitiveComponent::computeObjectRenderBounds`)가 @p view 의 절두체에 걸치면 true 입니다. 렌더 경계가 없으면 false 입니다.
-         * @details 기하만 본다 — 가림 · 렌더러가 실제로 그렸는지(언리얼 `WasRecentlyRendered`, 유니티 `Renderer.isVisible`)는 보지 않는다. GPU 컬링과 같은 평면 · 같은 구다.
-         */
-        [[nodiscard]] static bool isObjectInFrustum( const SceneViewQuery& view, const GameObject& object );
-        /** @brief 오브젝트 렌더 경계의 화면 크기(지름 / 화면 높이)입니다. 절두체 밖이거나 렌더 경계가 없으면 0 — LOD 와 같은 식입니다. */
-        [[nodiscard]] static float32 computeObjectScreenSize( const SceneViewQuery& view, const GameObject& object );
 
         /** @brief 카메라가 그리는 눈의 월드 위치입니다. 월드 위치에 그리기 전용 오프셋(`setViewOffset`)을 더한 것이며, 뷰 행렬이 이 점을 씁니다. */
         float3 getCameraPosition() const { return getWorldPosition() + _viewOffset; }
@@ -280,7 +269,7 @@ namespace sw
         void recordSelectionInputChanged() const;
 
     private:
-        PROPERTY( Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = 5.7, Max = 179.9 )
+        PROPERTY( Category = "Projection", DisplayName = "Field Of View", Tooltip = "Vertical FOV", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fovY{ Radians::fromRadians( kDefaultFOVY ) };
         PROPERTY( Category = "Clipping", DisplayName = "Near Plane", Tooltip = "Near clipping distance", Min = 0.01, Max = 1000.0, Units = m )
         float32 _nearZ{ kDefaultNearZ };

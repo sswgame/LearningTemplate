@@ -14,7 +14,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 
@@ -119,9 +118,10 @@ namespace sw
 
     void CameraComponent::setFieldOfViewY( float32 fovRadians )
     {
-        if ( isFieldOfViewYInRange( fovRadians ) == false )
+        if ( CameraFieldOfView::isInRange( fovRadians ) == false )
         {
-            SW_LOG_ERROR_ID( "Camera.FieldOfViewOutOfRange", "Camera field of view %# radians is outside %#..%# - keeping %#", fovRadians, kMinFOVY, kMaxFOVY, _fovY.radians() );
+            SW_LOG_ERROR_ID( "Camera.FieldOfViewOutOfRange", "Camera field of view %# radians is outside %#..%# - keeping %#", fovRadians, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians,
+                             _fovY.radians() );
             return;
         }
         if ( _fovY == Radians::fromRadians( fovRadians ) )
@@ -261,19 +261,4 @@ namespace sw
     {
         return SceneViewQuery::make( getViewProjectionMatrix( aspectRatio ), getCameraPosition() );
     }
-
-    bool CameraComponent::isObjectInFrustum( const SceneViewQuery& view, const GameObject& object )
-    {
-        float3  center{};
-        float32 radius = 0.0f;
-        return PrimitiveComponent::computeObjectRenderBounds( object, center, radius ) && view.isSphereInFrustum( center, radius );
-    }
-
-    float32 CameraComponent::computeObjectScreenSize( const SceneViewQuery& view, const GameObject& object )
-    {
-        float3  center{};
-        float32 radius = 0.0f;
-        return PrimitiveComponent::computeObjectRenderBounds( object, center, radius ) ? view.computeScreenSize( center, radius ) : 0.0f;
-    }
-
 } // namespace sw

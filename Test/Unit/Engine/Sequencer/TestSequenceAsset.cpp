@@ -212,7 +212,7 @@ SW_TEST_CASE( SequencerTest, EntryCountsAreCapped )
 }
 
 /**
- * @brief [SequencerTest] 렌즈 트랙의 화각 키는 카메라가 받는 범위(`CameraComponent::kMinFOVY` .. `kMaxFOVY`) 안이어야 읽힌다
+ * @brief [SequencerTest] 렌즈 트랙의 화각 키는 카메라가 받는 범위(`CameraFieldOfView::kMinRadians` .. `kMaxRadians`) 안이어야 읽힌다
  */
 SW_TEST_CASE( SequencerTest, LensFieldOfViewKeysMustBeInTheCameraRange )
 {
