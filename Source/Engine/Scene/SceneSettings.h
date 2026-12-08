@@ -98,6 +98,14 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "HLOD proxies merge meshes placed at most this many times in a cell into one mesh per material; meshes placed more often stay instanced (0 merges nothing)" )
         uint32 _hlodMergeMaxInstanceCount{ 0 };
 
+        /**
+         * @brief 에디터만 여는 씬(에디터 시나리오 픽스처)이면 true 입니다. 씬을 짓는 쿠커(씬 · 쿠킹 변환 · 내비메시)가 굽지 않고 건너뛴다(언리얼 EditorOnly 패키지).
+         * @details 에디터는 Dev 에만 있고 Dev 런타임은 쿠킹 폴더를 마운트하지 않아 쓰일 곳이 없다. 픽스처에는 일부러 틀린 씬이 있어 지으면 검증 경고가 빌드 로그에 남는다.
+         *          자리(`automation/editor/`)로 고르지 않고 씬이 스스로 적는다. 없는 씬 파일은 거짓으로 읽힌다.
+         */
+        PROPERTY( Tooltip = "Only the editor opens this scene (an editor scenario fixture); the cookers skip it" )
+        bool _bEditorOnly{ false };
+
         /** @brief `_packing` 이 정적 메시를 묶는다는 값입니다. */
         static constexpr const utf8* kPackStaticMeshes = "StaticMeshes";
         /** @brief 쿠킹이 정적 메시를 묶으면 true 입니다. */

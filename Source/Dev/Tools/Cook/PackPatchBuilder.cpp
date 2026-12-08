@@ -11,6 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
 
@@ -85,10 +86,8 @@ namespace sw
                             SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex].str(), pathInPack );
                             return false;
                         }
-                        Source                                   source;
-                        StringBuilder<constant::buffer::kMax256> fullPath;
-                        fullPath.appendFormat( "%#/%#", domain, pathInPack );
-                        source._fullPath    = string( fullPath.view() );
+                        Source source;
+                        source._fullPath    = AssetPaths::makePackedAssetID( domain, pathInPack );
                         source._contentHash = Hash::compute( bytes.data(), bytes.size() );
                         source._packIndex   = packIndex;
                         source._pathInPack  = pathInPack;

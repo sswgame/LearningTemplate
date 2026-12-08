@@ -503,7 +503,7 @@ namespace sw
                 layer._listEntry.reserve( index->_listEntry.size() );
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
                 {
-                    layer._listEntry.push_back( AssetIndexEntry{ entry._guid, AssetPaths::makeAssetID( domain, entry._path ) } );
+                    layer._listEntry.push_back( AssetIndexEntry{ entry._guid, AssetPaths::makePackedAssetID( domain, entry._path ) } );
                 }
                 outListLayer.push_back( std::move( layer ) );
             }

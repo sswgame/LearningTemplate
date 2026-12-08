@@ -105,33 +105,24 @@ namespace sw
             }
 
             /**
-             * @brief "engine/textures/splash.dds" 나 "game/playground/maps/title.xml" 을 도메인과 나머지 경로로 나눕니다.
+             * @brief 팩 @p mounted 가 도메인 팩이고 @p relativePath 가 그 마운트 도메인 아래(`<도메인>/…`)면 도메인을 뗀 나머지, 아니면 빈 글입니다.
+             * @details 도메인은 팩이 적은 마운트 도메인 그대로 맞춘다(`game/<팩>` · `dlc/<이름>` 처럼 두 마디여도 이름 목록이 필요 없다).
              */
-            [[nodiscard]] static bool trySplitDomainPrefix( string_view relativePath, string_view& outDomain, string_view& outSubPath )
+            [[nodiscard]] static string_view findPathInDomainPack( const MountedPack& mounted, string_view relativePath )
             {
-                outDomain  = {};
-                outSubPath = {};
+                return mounted._domainName.empty() ? string_view{} : AssetPaths::findUnderDomain( relativePath, mounted._domainName );
+            }
 
-                const size_t firstSlash = relativePath.find( '/' );
-                if ( firstSlash == string_view::npos )
-                    return false;
-
-                const string_view firstPart = relativePath.substr( 0, firstSlash );
-                // game/<pack>/... · dlc/<이름>/... 는 두 칸이 도메인이다. 예전에는 game 만 보아 dlc 팩에서 찾지 못했다.
-                if ( StringUtil::equals( firstPart, "game", TextCase::IgnoreCase ) || StringUtil::equals( firstPart, "dlc", TextCase::IgnoreCase ) )
-                {
-                    const size_t secondSlash = relativePath.find( '/', firstSlash + 1 );
-                    if ( secondSlash != string_view::npos )
-                    {
-                        outDomain  = relativePath.substr( 0, secondSlash ); // 예: "game/playground"
-                        outSubPath = relativePath.substr( secondSlash + 1 );
-                        return outSubPath.empty() == false;
-                    }
-                }
-
-                outDomain  = firstPart; // 예: "engine", "common", "editor", "dlc"
-                outSubPath = relativePath.substr( firstSlash + 1 );
-                return outSubPath.empty() == false;
+            /**
+             * @brief @p relativePath 를 전체 키 그대로 찾아야 하면 true 입니다 — 마운트된 도메인 팩 아래의 키이거나, 파생 뿌리 산출물(`imported/<도메인>/…`)이다.
+             * @details 산출물은 원본이 속한 도메인 팩에 전체 id 로 담긴다(`AssetPaths::makePathInPack`). 그래서 전체 키 해시가 그 팩의 항목에 바로 맞는다.
+             */
+            [[nodiscard]] static bool isFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath )
+            {
+                if ( AssetPaths::findRootKind( relativePath ) == ContentRootKind::Derived )
+                    return true;
+                return std::any_of( listMountedPack.begin(), listMountedPack.end(), [relativePath]( const MountedPack& mounted )
+                { return findPathInDomainPack( mounted, relativePath ).empty() == false; } );
             }
 
             /** @brief @p packPath 가 패치 목록이 가리키는 패치 팩이면 true 입니다(파일 이름 비교, 대소문자 무시). */
@@ -171,7 +162,7 @@ namespace sw
 
             /**
              * @brief 경로를 가진 팩을 찾아 `visit( mounted, pathHash, pathInPack )` 을 부릅니다. 방문자가 true 를 반환하면 멈춥니다.
-             * @details 두 단계입니다. 전체 경로의 해시로 모든 팩을 보고, 그다음 경로가 도메인으로 시작하면(`engine/…`) 그 도메인 팩에서
+             * @details 두 단계입니다. 전체 경로의 해시로 모든 팩을 보고(산출물은 이 단계에서 맞는다), 그다음 경로가 마운트 도메인으로 시작하면(`engine/…`) 그 도메인 팩에서
              *          나머지 경로로 봅니다. `hasFile` · `readFile` · `readTextFile` 이 함께 씁니다. 잠금은 부르는 쪽이 쥡니다.
              * @return 방문자가 true 를 반환한 적이 있으면 true 입니다.
              */
@@ -188,17 +179,13 @@ namespace sw
                         return true;
                 }
 
-                string_view queryDomain;
-                string_view subPath;
-                if ( trySplitDomainPrefix( relativePath, queryDomain, subPath ) == false )
-                    return false;
-
-                const uint64 subHash = Hash::compute( subPath, TextCase::IgnoreCase );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted = listMountedPack[packIndex];
-                    if ( mounted._pReader == nullptr || StringUtil::equals( mounted._domainName, queryDomain, TextCase::IgnoreCase ) == false )
+                    const string_view  subPath = findPathInDomainPack( mounted, relativePath );
+                    if ( mounted._pReader == nullptr || subPath.empty() )
                         continue;
+                    const uint64 subHash = Hash::compute( subPath, TextCase::IgnoreCase );
                     if ( mounted._pReader->hasFile( subHash ) && visit( mounted, subHash, subPath ) )
                         return true;
                 }
@@ -236,7 +223,7 @@ namespace sw
 
             /**
              * @brief 경로를 가진 팩을 찾아 `visit( mounted, pathHash, pathInPack )` 을 부릅니다. 방문자가 true 를 반환하면 멈춥니다. 잠금은 부르는 쪽이 쥡니다.
-             * @details 도메인이 붙은 키(`engine/…` · `game/playground/…`)는 그대로 찾는다(`visitPacksWithFullKey`). 도메인 없는 키(`textures/x.dds`)는 도메인 팩의 우선순위 순서로
+             * @details 도메인이 붙은 키(`engine/…` · `game/playground/…`)와 파생 뿌리 산출물 키(`imported/…`)는 그대로 찾는다(`visitPacksWithFullKey`). 도메인 없는 키(`textures/x.dds`)는 도메인 팩의 우선순위 순서로
              *          `<도메인>/<키>` 전체 키를 만들어 같은 규칙으로 찾는다 - 그래야 패치 팩(전체 경로로 담는다)의 교체와 지움 목록이 도메인 없는 읽기에도 보인다.
              *          예전에는 도메인 없는 키가 도메인 팩의 도메인을 뗀 항목에 바로 맞아, 패치가 바꾸거나 지운 파일을 옛 것으로 읽었다.
              *          방문자가 받는 `pathInPack` 은 이 호출 안에서만 유효하다(만든 키를 가리킬 수 있다).
@@ -244,16 +231,8 @@ namespace sw
             template <typename VisitFn>
             static bool visitPacksWithFile( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                string_view queryDomain;
-                string_view subPath;
-                if ( trySplitDomainPrefix( relativePath, queryDomain, subPath ) )
-                {
-                    for ( const MountedPack& mounted : listMountedPack )
-                    {
-                        if ( StringUtil::equals( mounted._domainName, queryDomain, TextCase::IgnoreCase ) )
-                            return visitPacksWithFullKey( listMountedPack, relativePath, visit );
-                    }
-                }
+                if ( isFullKey( listMountedPack, relativePath ) )
+                    return visitPacksWithFullKey( listMountedPack, relativePath, visit );
                 // 붙은 도메인 팩이 없는 도메인의 키(`mods/<id>/…`, 소스 구성의 `game/playground/…`)는 패치 팩(전체 경로로 담는다)에서 그대로 찾는다.
                 // 예전에는 이 키가 도메인 없는 키로만 다뤄져 도메인 팩이 하나도 없으면 패치 팩의 항목을 찾지 못했다. 도메인 팩은 보지 않는다 — 그 항목은 도메인을 뗀 경로라
                 // 도메인 없는 키가 다른 도메인의 항목에 맞는다.
@@ -513,22 +492,19 @@ namespace sw
             }
         }
 
-        // 도메인 팩은 도메인을 뗀 경로로 담겨 있다(`visitPacksWithFile` 의 둘째 단계와 같은 규칙).
-        string_view queryDomain;
-        string_view subFolder;
-        if ( PackManagerInternal::trySplitDomainPrefix( relativeFolder, queryDomain, subFolder ) == false )
-            return;
+        // 도메인 팩은 도메인을 뗀 경로로 담겨 있다(`visitPacksWithFile` 의 둘째 단계와 같은 규칙). 파생 뿌리 산출물은 전체 id 로 담겨 위에서 이미 나왔다.
         vector<string> listPathInPack;
         for ( size_t packIndex = 0; packIndex < _listMountedPack.size(); ++packIndex )
         {
-            const MountedPack& mounted = _listMountedPack[packIndex];
-            if ( mounted._pReader == nullptr || StringUtil::equals( mounted._domainName, queryDomain, TextCase::IgnoreCase ) == false )
+            const MountedPack& mounted   = _listMountedPack[packIndex];
+            const string_view  subFolder = PackManagerInternal::findPathInDomainPack( mounted, relativeFolder );
+            if ( mounted._pReader == nullptr || subFolder.empty() )
                 continue;
             listPathInPack.clear();
             mounted._pReader->collectFolderEntries( subFolder, listPathInPack );
             for ( const string& pathInPack : listPathInPack )
             {
-                string fullPath = PathText::joinPath( queryDomain, pathInPack );
+                string fullPath = PathText::joinPath( mounted._domainName, pathInPack );
                 if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, Hash::compute( fullPath, TextCase::IgnoreCase ), packIndex ) )
                     outListPath.push_back( std::move( fullPath ) );
             }

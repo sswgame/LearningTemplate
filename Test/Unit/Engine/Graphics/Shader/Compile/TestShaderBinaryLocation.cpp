@@ -63,3 +63,19 @@ SW_TEST_CASE( ShaderBinaryLocationTest, SubfolderNameMapsBackToItsFormat )
     SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( "not-a-backend" ) == RHIBackend::Count );
     SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( "" ) == RHIBackend::Count );
 }
+
+/** @brief [ShaderBinaryLocationTest] 바이너리 자리에서 형식을 되찾는다 — 만든 자리는 왕복하고, 도메인을 뗀 팩 안 경로도 받으며, 자리 규칙 밖은 바이너리가 아니다 */
+SW_TEST_CASE( ShaderBinaryLocationTest, BinaryPathMapsBackToItsFormat )
+{
+    const ShaderBinaryLocation location = ShaderBinaryLocation::makeForDomain( "game/playground", RHIBackend::DirectX12 );
+    const optional<RHIBackend> made = ShaderBinaryLocation::findBinaryFormat( location.makeFileID( "lit_ps.dxil" ).view() );
+    SW_EXPECT_TRUE( made.has_value() && *made == RHIBackend::DirectX12 );
+    StringBuilder<constant::buffer::kMax128> inPack;
+    inPack.appendFormat( "shaders/bin/%#/lit_ps.dxil", ShaderCooker::getSubfolderForFormat( RHIBackend::DirectX12 ) );
+    const optional<RHIBackend> packed = ShaderBinaryLocation::findBinaryFormat( inPack.view() );
+    SW_EXPECT_TRUE( packed.has_value() && *packed == RHIBackend::DirectX12 );
+    SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/shaders/bin/not-a-backend/x.bin" ).has_value() );
+    SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/shaders/forward_lit.hlsl" ).has_value() );
+    SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/myshaders/bin/dx12/x.bin" ).has_value() ); // `myshaders` 는 shaders 칸이 아니다
+    SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( location._binFolder ).has_value() ); // 폴더 자신은 파일이 아니다
+}
