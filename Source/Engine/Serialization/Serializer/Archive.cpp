@@ -670,7 +670,7 @@ namespace sw
                     _bError = SW_TRUE;
                     return false;
                 }
-                ( *this ) << static_cast<uint8>( codec );
+                ( *this ) << CompressionCodecKindInfo::toByte( codec );
                 if ( codec != CompressionCodecKind::None )
                     return writeCompressedSection( bytes.data(), bytes.size(), codec );
                 writeSection( bytes.data(), bytes.size() );
@@ -717,12 +717,16 @@ namespace sw
 
         if ( format == SerializeFormat::Binary )
         {
-            uint8 codec = 0;
-            ( *this ) >> codec;
-            if ( _bError == SW_TRUE )
+            uint8 codecByte = 0;
+            ( *this ) >> codecByte;
+            CompressionCodecKind codec = CompressionCodecKind::None;
+            if ( _bError == SW_TRUE || CompressionCodecKindInfo::tryFromByte( codecByte, codec ) == false )
+            {
+                _bError = SW_TRUE;
                 return false;
+            }
             vector<uint8> bytes;
-            const bool    bSectionRead = codec == static_cast<uint8>( CompressionCodecKind::None ) ? readSection( bytes ) : readCompressedSection( bytes );
+            const bool    bSectionRead = codec == CompressionCodecKind::None ? readSection( bytes ) : readCompressedSection( bytes );
             const bool    bRead        = bSectionRead && bytes.empty() == false && BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), params, context ).isRead();
             if ( bRead == false )
                 _bError = SW_TRUE; // 객체 읽기 실패도 끈적한 오류다 — 반환값만 보고 뒤 칸을 이어 읽는 쪽이 어긋난 바이트를 값으로 받지 않게

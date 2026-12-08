@@ -33,7 +33,7 @@ namespace sw
         if ( pCodec == nullptr )
             return false;
         vector<uint8> listHeader; // 코덱 표식 · 원래 크기 — 비밀이 아니다
-        listHeader.push_back( static_cast<uint8>( settings._codec ) );
+        listHeader.push_back( CompressionCodecKindInfo::toByte( settings._codec ) );
         const size_t headerSize = 1 + VarIntUtil::encodeVarUint64( static_cast<uint64>( size ), listHeader );
         uint8* const pOut       = outBytes.resetForWrite( static_cast<size_t>( kMaxEnvelopeHeaderSize ) + pCodec->compressBound( static_cast<size_t>( size ) ) );
         Memory::copy( pOut, listHeader.data(), headerSize );
@@ -62,10 +62,11 @@ namespace sw
         const bool bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize ) || bOverRatio;
         if ( bInvalidCompressedHeader )
             return false; // 폭탄 · 깨진 크기 — 코덱을 부르기 전에 끊는다
-        if ( pData[0] == static_cast<uint8>( CompressionCodecKind::None ) )
+        CompressionCodecKind codec = CompressionCodecKind::None;
+        if ( CompressionCodecKindInfo::tryFromByte( pData[0], codec ) == false || codec == CompressionCodecKind::None )
             return false;
         CompressionCodecRegistrySubsystem*  pResolved = NetCompressionInternal::resolveRegistry( pRegistry );
-        const shared_ptr<ICompressionCodec> pCodec    = pResolved != nullptr ? pResolved->getCodec( static_cast<CompressionCodecKind>( pData[0] ) ) : nullptr;
+        const shared_ptr<ICompressionCodec> pCodec    = pResolved != nullptr ? pResolved->getCodec( codec ) : nullptr;
         if ( pCodec == nullptr )
             return false;
         if ( rawSize > pCodec->decompressBound( static_cast<size_t>( size - 1 - sizeBytes ) ) )

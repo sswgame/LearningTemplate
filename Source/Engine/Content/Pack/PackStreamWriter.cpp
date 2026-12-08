@@ -469,7 +469,7 @@ namespace sw
         header._magic              = kPackFormat._tag;
         header._formatVersion      = kPackFormat._version;
         header._dlcAppID           = _desc._dlcAppID;
-        header._compressionType    = static_cast<uint8>( _desc._compression );
+        header._compressionType    = CompressionCodecKindInfo::toByte( _desc._compression );
         header._encryptionType     = static_cast<uint8>( PackEncryptionKind::None );
         header._sectorAlignment    = kPackSectorAlignment;
         const bool bBlockHash      = _desc._pDigestProvider != nullptr;

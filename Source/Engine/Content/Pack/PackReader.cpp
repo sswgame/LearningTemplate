@@ -47,25 +47,6 @@ namespace sw
                     return nullopt;
                 return path.substr( 0, slash );
             }
-
-            /**
-             * @brief 헤더의 압축 방식 값이 열거자 가운데 하나인지 봅니다. 코덱이 등록됐는지는 읽을 때 본다(코덱 레지스트리 없이 여는 도구가 있다).
-             * @details switch 에 default 가 없어 열거자를 더하면 -Wswitch 가 이 자리를 가리킨다.
-             */
-            static bool isKnownCompression( uint8 value )
-            {
-                switch ( static_cast<CompressionCodecKind>( value ) )
-                {
-                    case CompressionCodecKind::None:
-                    case CompressionCodecKind::RLE:
-                    case CompressionCodecKind::LZ4:
-                    case CompressionCodecKind::Zstd:
-                    case CompressionCodecKind::Zlib:
-                    case CompressionCodecKind::Custom:
-                        return true;
-                }
-                return false;
-            }
         };
     } // namespace
 } // namespace sw
@@ -208,8 +189,9 @@ namespace sw
             SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath.str() );
             return false;
         }
-        // 모르는 압축 방식인 팩을 열어 두면 항목마다 읽을 때 진다. 여는 자리에서 한 번 거절한다.
-        if ( PackReaderInternal::isKnownCompression( _header._compressionType ) == false )
+        // 모르는 압축 방식인 팩을 열어 두면 항목마다 읽을 때 진다. 여는 자리에서 한 번 거절한다(코덱이 등록됐는지는 읽을 때 본다 — 레지스트리 없이 여는 도구가 있다).
+        CompressionCodecKind headerCompression = CompressionCodecKind::None;
+        if ( CompressionCodecKindInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
         {
             const uint32 compressionType = static_cast<uint32>( _header._compressionType );
             closeLocked();
@@ -228,7 +210,7 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const CompressionCodecKind compression = static_cast<CompressionCodecKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
+        const CompressionCodecKind compression = headerCompression;
         const PackEncryptionKind   encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
         const uint32               fileCount   = static_cast<uint32>( _header._fileCount );
 #endif

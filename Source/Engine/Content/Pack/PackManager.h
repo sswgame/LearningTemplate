@@ -199,7 +199,7 @@ namespace sw
          * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `mountPackFolder` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
          * @details 설정하면 `mountPatchChain` 이 팩을 하나도 올리기 전에 사슬의 모든 목록에서 서명 · 팩 해시를 확인하고, 서명이 없거나 하나라도 틀리면 실패한다
          *          (이 호출이 올린 기본 팩도 `mountPackFolder` 가 모두 내린다). 설정하지 않으면 서명을 보지 않는다 — 스팀처럼 스토어가 무결성을 맡는 채널의 기본이다.
-         *          @p trust 의 제공자가 내려가면(`INetSecurityProvider::retire`) 서명한 팩의 읽기와 새 패치 마운트는 오류로 진다. 제공자가 없는 설정은 오류로 거절하고 false 다(서명을 요구하면서 확인하지 못하는 길을 만들지 않는다).
+         *          @p trust 의 제공자가 내려가면(`INetSecurityProvider::retire`) 서명한 팩의 읽기와 새 패치 마운트는 오류로 진다. 제공자가 없는 설정은 형식이 만들 수 없다(`PackPatchTrust` 는 제공자를 참조로 받는다).
          */
         [[nodiscard]] bool setPatchTrust( const PackPatchTrust& trust );
 
@@ -247,8 +247,8 @@ namespace sw
         /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */
         struct PatchTrustState
         {
-            PackPatchTrust _trust{};              ///< `_pProvider` 가 null 이면 서명을 보지 않는다
-            uint8          _bRetired{ SW_FALSE }; ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
+            optional<PackPatchTrust> _trust{};              ///< nullopt 면 서명을 보지 않는다
+            uint8                    _bRetired{ SW_FALSE }; ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
         };
         DLCEntitlementDelegate _dlcValidator     SW_GUARDED_BY( _vfsMutex ); ///< 청크 마운트(작업 스레드)가 읽으므로 잠금 안에서 사본을 떠 잠금 밖에서 부른다
         atomic<ContentSource>                    _contentSource;             ///< 기동 때 정하고 로드 스레드가 잠금 없이 읽는다 — 원자값
