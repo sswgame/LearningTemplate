@@ -149,11 +149,11 @@ namespace sw::editor
                     bAllWritten = transaction.writeFile( writer, path, [&]()
                     { return writer.saveAsset( path, translation ); } );
                 }
-                if ( bAllWritten && transaction.commit() )
+                // 되돌리지 못한 파일은 `finish` 가 오류로 남기고 다음 기동이 다시 되돌린다.
+                const EditorFileTransaction::Finish finished = transaction.finish( bAllWritten );
+                if ( finished == EditorFileTransaction::Finish::Committed )
                     return true;
-                // 커밋에 지면 `commit` 이 이미 되돌렸다. 되돌리지 못한 파일은 저널이 오류로 남기고 다음 기동이 다시 되돌린다.
-                const bool bRolledBack = bAllWritten == false && transaction.rollback().empty();
-                if ( bRolledBack )
+                if ( finished == EditorFileTransaction::Finish::RolledBack )
                     SW_LOG_WARNING_ID( "EditorDataTableCommands.SaveRolledBack", "Localization is not saved - '%#' was rolled back, no table changed on disk", sheet._projectPath.c_str() );
                 return false;
             }
