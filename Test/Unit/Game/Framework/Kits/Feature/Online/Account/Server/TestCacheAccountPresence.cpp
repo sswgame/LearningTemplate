@@ -172,8 +172,10 @@ SW_TEST_CASE( CacheAccountPresenceTest, RenameMovesTheNameRecord )
 /** @brief [CacheAccountPresenceTest] 캐시 · 버스가 없는(붙지 않은) 접속 상태의 찾기는 맡긴 함수 안이 아니라 다음 틱에 "없음" 으로 한 번 끝난다 */
 SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsNotFoundOnTheNextTick )
 {
+    MetricRegistry       metricRegistry;
+    OnlinePushRelayLog   relayLog( metricRegistry );
     CacheAccountPresence presence;
-    presence.attach( nullptr );
+    presence.attach( nullptr, relayLog );
     SW_EXPECT_FALSE( presence.isEnabled() );
     Subscription owner = presence.openFindOwner();
     FoundSink    sink;
