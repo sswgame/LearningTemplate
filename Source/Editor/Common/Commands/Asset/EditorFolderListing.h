@@ -15,6 +15,7 @@
 namespace sw
 {
     class AssetPaths;
+    struct AssetIdentityRules;
     enum class ScanDepth : uint8; // Core/File/FileUtil.h — 값으로만 넘겨 헤더를 끌어오지 않는다
 } // namespace sw
 
@@ -26,9 +27,18 @@ namespace sw::editor
      */
     struct EditorFolderListing
     {
-        /** @brief 폴더의 직속 하위 폴더와 파일을 채웁니다. @p fileDepth 가 `ScanDepth::Recursive` 면 파일은 하위 폴더 전부에서 모으고 폴더는 직속만 모읍니다. */
+        /**
+         * @brief 폴더의 직속 하위 폴더와 파일을 채웁니다. @p fileDepth 가 `ScanDepth::Recursive` 면 파일은 하위 폴더 전부에서 모으고 폴더는 직속만 모읍니다.
+         * @details 원본이 놓이는 폴더(원본 뿌리 · 팩 포함 원본)면 파생 뿌리의 짝 폴더에서 그 원본들의 임포트 산출물을 하위 에셋으로 함께 싣는다(`attachImportedOutputs`).
+         */
         static void collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, ScanDepth fileDepth,
                                           const StopToken& stopToken = {} );
+        /**
+         * @brief 목록 @p inoutList 의 파생 뿌리 항목(`imported/`)을 같은 목록의 원본 항목 아래 하위 에셋으로 묶습니다. 원본이 목록에 없는 산출물은 뺍니다. 디스크를 보지 않는다.
+         * @details 산출물에서 원본을 찾는 길은 `AssetIdentityRules::collectImportedSources` 하나이고 폴더 이름은 보지 않는다. 원본에는 `_subAssetCount`, 산출물에는 `_ownerSourceID` 를 적는다.
+         *          파생 뿌리 밖 폴더의 목록에만 부른다. 유니티가 모델 아래에 메시 · 머티리얼을 하위 에셋으로 보이는 것과 같다.
+         */
+        static void attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList );
         /** @brief 폴더의 직속 하위 폴더 절대 경로를 채웁니다. */
         static void collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList );
         /** @brief `collectChildFolders` 가 디스크를 읽은 횟수입니다. 에디터 범위의 누계이며, 자체 테스트가 "그릴 때마다 디스크를 읽지 않는다" 를 확인할 때 씁니다. */

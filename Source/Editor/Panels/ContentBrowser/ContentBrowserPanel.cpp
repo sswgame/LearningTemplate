@@ -155,6 +155,9 @@ namespace sw::editor
                                    ContentBrowserPanel, &ContentBrowserPanel::getSavedSearchCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentCollectionItemCount, "Editor.ContentCollectionItemCount", "Assets of the collection the Content Browser shows (-1 when it shows a folder)",
                                    ContentBrowserPanel, &ContentBrowserPanel::getActiveCollectionItemCount, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorContentVisibleSubAssetCount, "Editor.ContentVisibleSubAssetCount",
+                                   "Import outputs the Content Browser showed last frame under their source (expanded sources and search hits)", ContentBrowserPanel,
+                                   &ContentBrowserPanel::getVisibleSubAssetCount, Simulation );
     SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name gv_editorWatchAsset (the reference index)",
                          &ContentBrowserPanelInternal::readReferenceCount, Simulation );
 
@@ -184,15 +187,19 @@ namespace sw::editor
             if ( pActions != nullptr && pActions->hasImagePreview() )
             {
                 const string previewPath = pActions->findImagePreviewPath( entry._relativePath );
-                void*        pTextureID  = previewPath.empty() ? nullptr : _thumbnailCache.findTexture( previewPath );
+                float32      aspect      = 1.0f;
+                void*        pTextureID  = previewPath.empty() ? nullptr : _thumbnailCache.findTexture( previewPath, &aspect );
                 if ( pTextureID != nullptr )
                 {
-                    // 정사각형으로 가운데에 그린다. 썸네일 영역은 가로가 길다. 텍스처 비율은 보지 않으며, 정사각형이 아니면 늘어난 채 보인다.
-                    const float32 side    = MathUtil::min( maxPosition._x - minPosition._x, maxPosition._y - minPosition._y );
-                    const float32 centerX = ( minPosition._x + maxPosition._x ) * 0.5f;
-                    const float32 centerY = ( minPosition._y + maxPosition._y ) * 0.5f;
-                    pDrawList->AddImage( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2( centerX - side * 0.5f, centerY - side * 0.5f ),
-                                         ImVec2( centerX + side * 0.5f, centerY + side * 0.5f ) );
+                    // 텍스처 비율을 지켜 영역 안에 가장 크게 가운데에 그린다(레터박스 — 언리얼 · 유니티 썸네일과 같다). 남는 칸은 배경색이다.
+                    const float32 boxWidth  = maxPosition._x - minPosition._x;
+                    const float32 boxHeight = maxPosition._y - minPosition._y;
+                    const float32 width     = MathUtil::min( boxWidth, boxHeight * aspect );
+                    const float32 height    = width / aspect;
+                    const float32 centerX   = ( minPosition._x + maxPosition._x ) * 0.5f;
+                    const float32 centerY   = ( minPosition._y + maxPosition._y ) * 0.5f;
+                    pDrawList->AddImage( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2( centerX - width * 0.5f, centerY - height * 0.5f ),
+                                         ImVec2( centerX + width * 0.5f, centerY + height * 0.5f ) );
                     bDrawn = true;
                 }
             }
@@ -298,6 +305,7 @@ namespace sw::editor
         , _tileSize{ 96.0f }
         , _fallbackGlyphCount{ 0 }
         , _lastFallbackGlyphCount{ 0 }
+        , _visibleSubAssetCount{ 0 }
         , _viewMode{ ViewMode::Tiles }
         , _bOpenDeleteConfirm{ SW_FALSE }
         , _bOpenReferenceResults{ SW_FALSE }
@@ -1068,6 +1076,8 @@ namespace sw::editor
         // 충분하고, 버퍼도 멤버로 두면 첫 프레임 이후로는 할당이 없다.
         vector<const AssetEntry*>& listVisible = _listVisibleEntry;
         _model.collectVisibleEntries( _searchBuffer.view(), listVisible );
+        _visibleSubAssetCount = static_cast<uint32>( std::count_if( listVisible.begin(), listVisible.end(), []( const AssetEntry* pEntry )
+        { return pEntry->_ownerSourceID.empty() == false; } ) );
 
         editor::EditorSectionDesc assetsDesc{};
         assetsDesc._pID   = "##cb_assets";
@@ -1264,8 +1274,8 @@ namespace sw::editor
                     const Color frameBg  = SW_THEME_COLOR( "Base", "FrameBg" );
                     {
                         const EditorStyleScope colors{
-                            {       ImGuiCol_Button, selected ? accent.withAlpha( 0.40f ) : frameBg.withAlpha( 0.60f )},
-                            {ImGuiCol_ButtonHovered,                                         accent.withAlpha( 0.60f )}
+                            {       ImGuiCol_Button, selected ? accent.withAlpha( 0.40f ) : frameBg.withAlpha( entry._ownerSourceID.empty() ? 0.60f : 0.30f )}, // 하위 에셋은 옅은 바탕(유니티 하위 에셋 띠)
+                            {ImGuiCol_ButtonHovered,                                                                                accent.withAlpha( 0.60f )}
                         };
 
                         {
@@ -1300,14 +1310,31 @@ namespace sw::editor
                             }
 
                             if ( _model.isRenaming( entry ) )
+                            {
                                 drawRenameField( cell );
+                            }
                             else
-                                EditorWidgets::drawClampedLabel( entry._name, EditorWidth::measured( cell ), ContentBrowserPanelInternal::kTileLabelLineCount );
+                            {
+                                const float32 toggleWidth = drawSubAssetToggle( entry );
+                                EditorWidgets::drawClampedLabel( entry._name, EditorWidth::measured( cell - toggleWidth ), ContentBrowserPanelInternal::kTileLabelLineCount );
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    float32 ContentBrowserPanel::drawSubAssetToggle( const AssetEntry& entry )
+    {
+        if ( entry._subAssetCount == 0 )
+            return 0.0f;
+        const bool bExpanded = _model.isSubAssetsExpanded( entry );
+        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##subassets", bExpanded ? ImGuiDir_Left : ImGuiDir_Right ) ) )
+            _model.toggleSubAssets( entry._absolutePath );
+        EditorAutomationMarks::recordFormat( "contentBrowser.subAssets.%#", entry._name );
+        ImGui::SameLine();
+        return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
     }
 
     void ContentBrowserPanel::drawListView( const vector<const AssetEntry*>& listVisible )
@@ -1341,12 +1368,24 @@ namespace sw::editor
                     const string                            statusText = ContentBrowserViewModel::describeSourceControlStatus( entry );
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
                     nameWithIcon.assignFormatTruncated( "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
-                    bool bSelected = false;
+                    // 원본은 펼침 화살표를 앞에 두고(행보다 먼저 그려 누름을 먼저 받는다), 하위 에셋은 들여 쓴다(스타일의 들여쓰기 폭)
+                    drawSubAssetToggle( entry ); // 이름 칸은 늘어나므로 화살표 폭을 빼지 않는다
+                    const auto drawNameRow = [&]()
                     {
                         const EditorStyleScope textColor{
                             { ImGuiCol_Text, assetColor }
                         };
-                        bSelected = EditorWidgets::drawSelectable( { nameWithIcon.c_str(), selected, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
+                        return EditorWidgets::drawSelectable( { nameWithIcon.c_str(), selected, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
+                    };
+                    bool bSelected = false;
+                    if ( entry._ownerSourceID.empty() )
+                    {
+                        bSelected = drawNameRow();
+                    }
+                    else
+                    {
+                        const EditorChromeScope indentScope = EditorChrome::beginIndent( EditorPx{ 0.0f } );
+                        bSelected                           = drawNameRow();
                     }
                     if ( bSelected )
                     {

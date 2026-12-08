@@ -200,6 +200,21 @@ namespace sw
          *          산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
          */
         [[nodiscard]] optional<string> makeOutputID( string_view sourceID, string_view outputName ) const;
+        /** @brief `matchImportedOutputs` 가 어느 원본에서도 나오지 않은 산출물에 적는 번호입니다. */
+        static constexpr size_t kNoImportedSource = static_cast<size_t>( -1 );
+        /**
+         * @brief 원본 목록 @p listSourceID 와 파생 뿌리 파일 목록 @p listOutputID 를 짝짓습니다(원본 → 산출물). 산출물마다 그 원본의 번호를, 목록의 어느 원본에서도 나오지 않았으면
+         *        `kNoImportedSource` 를 @p outListSourceIndex 에 씁니다(길이는 @p listOutputID 와 같다). 디스크를 보지 않는다.
+         * @details 짝은 `collectImportedSources` 하나로 정한다(가까운 원본 후보가 먼저). 원본 id 는 대소문자를 가리지 않는다. 콘텐츠 브라우저의 하위 에셋과 참조 찾기가 쓴다.
+         */
+        void matchImportedOutputs( const vector<string>& listSourceID, const vector<string>& listOutputID, vector<size_t>& outListSourceIndex ) const;
+        /**
+         * @brief 원본 @p sourceID 의 산출물 id 를 디스크의 파생 뿌리(@p contentRoot 의 이웃)에서 모아 @p outListOutputID 끝에 더합니다.
+         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래 파일만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
+         */
+        void collectImportedOutputs( const AbsolutePath& contentRoot, string_view sourceID, vector<string>& outListOutputID ) const;
+        /** @brief 산출물 @p outputID 의 원본 가운데 디스크(@p contentRoot 기준)에 있는 첫 원본 id 입니다(`collectImportedSources` 순서). 산출물이 아니거나 원본이 없으면 빈 글입니다. */
+        [[nodiscard]] string findImportedSource( const AbsolutePath& contentRoot, string_view outputID ) const;
 
         // ------------------------------------------------------------------------------
         // 디스크의 에셋 파일 하나의 정체성 — 에디터 새로 만들기 · 복제 · 가져오기(새 GUID)와 내용 바꾸기(GUID 유지)가 함께 지난다. 자리는 `classify` 가 정한다.

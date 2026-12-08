@@ -132,4 +132,19 @@ namespace sw::editor
             bListed = EditorContentScanInternal::collectFolderFiles( scratchFolder, outListFile, stopToken ) && bListed;
         return bListed;
     }
+
+    bool EditorContentScan::collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
+    {
+        bool bListed = collectTreeFiles( contentRoot, scratchFolder, outListFile, stopToken );
+        if ( contentRoot.empty() )
+            return bListed;
+        vector<AbsolutePath> listRoot;
+        AssetPaths::collectSiblingRoots( contentRoot, listRoot );
+        for ( const AbsolutePath& root : listRoot )
+        {
+            if ( FileUtil::isFolder( root ) ) // 원본 트리를 빼고 받은 체크아웃 · 아직 임포트하지 않은 파생 뿌리는 없다
+                bListed = EditorContentScanInternal::collectFolderFiles( root, outListFile, stopToken ) && bListed;
+        }
+        return bListed;
+    }
 } // namespace sw::editor

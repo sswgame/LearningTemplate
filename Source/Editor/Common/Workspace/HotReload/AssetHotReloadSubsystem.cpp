@@ -110,7 +110,10 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 디스크 경로 @p diskPath 의 에셋 id(디스크 표기, `AssetPaths::toContentAssetID`)입니다. 감시 사건과 저장이 같은 규칙으로 쓴다. 트리 밖이면 빈 글입니다. */
+            /**
+             * @brief 디스크 경로 @p diskPath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다 — 감시 사건과 저장이 같은 규칙으로 쓴다. 트리 밖이면 빈 글입니다.
+             * @details 콘텐츠 루트 · 작업 도메인 · 원본 · 파생 뿌리를 한 규칙(`AssetPaths::toContentAssetID`, 짝은 `joinContentPath`)으로 푼다.
+             */
             static string makeTreePath( string_view diskPath ) { return AssetPaths::toContentAssetID( editor::getSubsystem<AssetPaths>().getRootFolderPath(), diskPath ); }
 
             /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_folder` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더 · 원본 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
@@ -255,10 +258,7 @@ namespace sw::editor
         , _contentWatch{}
         , _scratchAssetWatch{}
         , _scratchContentWatch{}
-        , _sourceAssetWatch{}
-        , _sourceContentWatch{}
-        , _derivedAssetWatch{}
-        , _derivedContentWatch{}
+        , _listSiblingRootWatch{}
         , _contentChangeSerial{ 0 }
         , _listChangedPath{}
         , _uniqueSetChangedPath{}
@@ -310,19 +310,16 @@ namespace sw::editor
             _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         }
-        // 원본 도메인도 콘텐츠 루트 밖(이웃 `Content_Raw/`)이라 따로 건다. 언리얼 Auto Reimport 가 원본 폴더를 보는 것과 같다. 원본 트리가 없는 체크아웃은 걸 것이 없다.
-        const AbsolutePath sourceFolder = AssetIdentityRules::makeImportSourceRoot( rootFolder );
-        if ( FileUtil::isFolder( sourceFolder ) )
+        // 원본 · 파생 뿌리도 콘텐츠 루트 밖(이웃 `Content_Raw/` · `Derived/Imported/`)이라 따로 건다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트하고, 산출물은 다시 읽고 색인을 고친다.
+        // 원본 트리가 없는 체크아웃은 걸 것이 없다. 파생 뿌리는 기동이 만든다(`AssetPaths::initialize`).
+        vector<AbsolutePath> listSiblingRoot;
+        AssetPaths::collectSiblingRoots( rootFolder, listSiblingRoot );
+        for ( const AbsolutePath& siblingRoot : listSiblingRoot )
         {
-            _sourceAssetWatch   = fileWatch.watch( sourceFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
-            _sourceContentWatch = fileWatch.watch( sourceFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
-        }
-        // 임포트 산출물은 파생 뿌리(이웃 `Derived/Imported/`)에 쓰인다. 그 변경으로 캐시가 다시 읽으므로 같은 처리로 건다(유니티가 Library 의 산출물을 다시 읽는 자리).
-        const AbsolutePath derivedFolder = AssetPaths::joinContentPath( rootFolder, AssetPaths::kImportedDomain );
-        if ( FileUtil::isFolder( derivedFolder ) )
-        {
-            _derivedAssetWatch   = fileWatch.watch( derivedFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
-            _derivedContentWatch = fileWatch.watch( derivedFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
+            if ( FileUtil::isFolder( siblingRoot ) == false )
+                continue;
+            _listSiblingRootWatch.push_back( fileWatch.watch( siblingRoot, ScanDepth::Recursive, listExtension, fileWatchDelegate ) );
+            _listSiblingRootWatch.push_back( fileWatch.watch( siblingRoot, ScanDepth::Recursive, {}, treeWatchDelegate ) );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
         IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
@@ -402,10 +399,7 @@ namespace sw::editor
         _contentWatch.reset();
         _scratchAssetWatch.reset();
         _scratchContentWatch.reset();
-        _sourceAssetWatch.reset();
-        _sourceContentWatch.reset();
-        _derivedAssetWatch.reset();
-        _derivedContentWatch.reset();
+        _listSiblingRootWatch.clear(); // 구독을 놓으면 감시가 풀린다
     }
 
     void AssetHotReloadSubsystem::update()

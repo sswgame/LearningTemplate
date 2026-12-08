@@ -33,6 +33,7 @@ namespace sw::editor
         /**
          * @brief 에셋의 참조를 찾아 결과를 바꿉니다.
          * @param bDependencies false 면 그 에셋을 사용하는 쪽(Find References)을, true 면 그 에셋이 사용하는 쪽(Show Dependencies)을 찾습니다.
+         * @details 임포트 원본이면 그 산출물(`AssetIdentityRules::collectImportedOutputs`)의 결과를 함께 낸다.
          */
         void query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies );
 
@@ -230,8 +231,8 @@ namespace sw::editor
         void navigateBack();
         void navigateForward();
 
-        /** @brief `game/` 아래 루트의 수입니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
-        uint32 getGameRootCount() const;
+        /** @brief 게임 팩 루트의 수입니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
+        uint32 getGameRootCount() const { return _gameRootCount; }
         /** @brief 그 표시 이름(`game/playground`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
 
@@ -240,8 +241,15 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         ContentBrowserTypeFilter&       getTypeFilter() { return _typeFilter; }
         const ContentBrowserTypeFilter& getTypeFilter() const { return _typeFilter; }
-        /** @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outListVisible 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다. */
+        /**
+         * @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outListVisible 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다.
+         * @details 하위 에셋(임포트 산출물)은 그 원본을 펼쳤을 때만 보인다. 검색 중에는 펼침과 상관없이 맞는 하위 에셋도 보인다.
+         */
         void collectVisibleEntries( string_view searchText, vector<const AssetEntry*>& outListVisible ) const;
+        /** @brief 원본 @p sourceAbs 의 하위 에셋을 펼치거나 접습니다. 보기만 바꾸므로 되돌리기에 적지 않는다. */
+        void toggleSubAssets( const AbsolutePath& sourceAbs );
+        /** @brief 원본 항목 @p entry 의 하위 에셋을 펼쳤으면 true 입니다. */
+        bool isSubAssetsExpanded( const AssetEntry& entry ) const;
 
         const AbsolutePath& getSelectedAssetPath() const { return _selectedAssetAbs; }
         /** @brief 항목을 고릅니다. 파일이면 작업 공간 포커스도 그 에셋으로 옮긴다. */
@@ -346,6 +354,13 @@ namespace sw::editor
         EditorAssetIndex* findCurrentReferenceIndex();
         /** @brief 역색인이 따라왔으면 미뤄 둔 옮기기를 실행합니다(`update`). */
         void applyPendingMove();
+        /**
+         * @brief 임포트 산출물 @p assetID(파생 뿌리)의 원본 파일 자리입니다. 산출물이 아니거나 원본이 디스크에 없으면 빈 경로입니다.
+         * @details 산출물은 원본 아래 하위 에셋으로 보이므로 "에셋 찾아가기" 는 원본 폴더를 열고 원본을 펼친다(유니티 Ping 이 모델을 펼치는 것과 같다).
+         */
+        static AbsolutePath findOwnerSourceFile( string_view assetID );
+        /** @brief 원본 에셋 id @p sourceID 의 하위 에셋을 펼친 채로 둡니다. */
+        void expandSubAssets( string_view sourceID );
 
     private:
         vector<ContentBrowserRoot>       _listRoot;
@@ -366,6 +381,8 @@ namespace sw::editor
         EditorFolderListingJob           _folderJob;
         ContentBrowserFolderCache        _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                           _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
+        vector<string>                   _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
+        uint32                           _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                            _bRootsDirty         : 1;
         uint8                            _bFolderDirty        : 1;
         uint8                            _bListingRecursive   : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */

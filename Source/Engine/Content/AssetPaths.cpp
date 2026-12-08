@@ -651,7 +651,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> idBuilder;
             idBuilder.appendFormat( "%#/%#", domain, under );
-            return string( idBuilder.view() );
+            return PathText::normalizeSeparators( idBuilder.view() );
         };
         string              relative;
         const AbsolutePath& scratchFolder = getScratchFolderPath();
@@ -667,7 +667,7 @@ namespace sw
         // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다. 그 id 는 실행 뿌리의 사본을 가리킨다.
         if ( PathText::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false || isScratchAssetID( relative ) )
             return {};
-        return relative;
+        return PathText::normalizeSeparators( relative );
     }
 
     optional<AbsolutePath> AssetPaths::findContentRootOf( const DiskPath& diskPath )
@@ -732,6 +732,15 @@ namespace sw
                 return contentRoot.getParent().join( row._folder ).join( findUnderDomain( assetID, row._domain ) );
         }
         return contentRoot.join( assetID );
+    }
+
+    void AssetPaths::collectSiblingRoots( const AbsolutePath& contentRoot, vector<AbsolutePath>& outListRoot )
+    {
+        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
+        {
+            if ( row._domain.empty() == false )
+                outListRoot.push_back( contentRoot.getParent().join( row._folder ) );
+        }
     }
 
     optional<AbsolutePath> AssetPaths::findContentRoot( const DiskPath& diskPath, string_view assetID )

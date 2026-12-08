@@ -121,6 +121,10 @@ namespace sw::editor
         uint32 getThumbnailCacheCount() const { return _thumbnailCache.getCachedCount(); }
         /** @brief 지난 그리기에서 종류 아이콘으로 그린 타일 수를 반환합니다. 이미지 썸네일이 없는 종류가 해당합니다. */
         uint32 getFallbackGlyphCount() const { return _lastFallbackGlyphCount; }
+        /** @brief 지난 그리기에서 원본 아래에 보인 하위 에셋(임포트 산출물) 수입니다(감시 값 `Editor.ContentVisibleSubAssetCount`). */
+        uint32 getVisibleSubAssetCount() const { return _visibleSubAssetCount; }
+        /** @brief 원본 @p sourceAbs 의 하위 에셋을 펼치거나 접습니다(타일 · 줄의 화살표와 같다). */
+        void toggleSubAssets( const AbsolutePath& sourceAbs ) { _model.toggleSubAssets( sourceAbs ); }
         /** @brief 저장 검색 수입니다(로컬 · 공유 합 — 감시 값 `Editor.ContentSavedSearchCount`). */
         uint32 getSavedSearchCount() const { return static_cast<uint32>( _collections.getSavedSearches().size() ); }
         /** @brief 펼친 컬렉션의 에셋 수입니다. 펼친 컬렉션이 없으면 -1 입니다(감시 값 `Editor.ContentCollectionItemCount`). */
@@ -171,6 +175,8 @@ namespace sw::editor
         void drawTilesView( const vector<const AssetEntry*>& listVisible );
         /** @brief 보이는 항목의 리스트 행을 그립니다. */
         void drawListView( const vector<const AssetEntry*>& listVisible );
+        /** @brief 원본 항목이면 하위 에셋 펼침 화살표를 그리고 같은 줄로 잇습니다. 쓴 폭을 돌려줍니다(원본이 아니면 0). */
+        float32 drawSubAssetToggle( const AssetEntry& entry );
         /** @brief 애셋 항목을 우클릭했을 때의 컨텍스트 메뉴를 그립니다. */
         void drawAssetContextMenu( const AssetEntry& entry );
         /** @brief 에셋 명령이 쌓은 창 요청(`ContentBrowserViewModel::takeViewRequest`)을 엽니다 — 이름 칸 · 지우기 확인 · 참조 결과 창. */
@@ -222,6 +228,7 @@ namespace sw::editor
         float32                                 _tileSize;
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
+        uint32                                  _visibleSubAssetCount;   /**< 지난 그리기에서 보인 하위 에셋 수. 감시 값이 읽는다 */
         ViewMode                                _viewMode;
         uint8                                   _bOpenDeleteConfirm      : 1; /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
         uint8                                   _bOpenReferenceResults   : 1; /**< 다음 그리기에서 참조 결과 창을 연다 */

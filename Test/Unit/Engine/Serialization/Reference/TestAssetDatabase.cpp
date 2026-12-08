@@ -898,3 +898,27 @@ SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
         SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
     }
 }
+
+/** @brief [AssetDatabaseTest] 원본 → 산출물 짝짓기(`matchImportedOutputs`) — 가까운 원본(같은 줄기 · 줄기 폴더 아래)이 짝이고, 목록에 원본이 없거나 그 원본이 내지 않는 접미사면 짝이 없다 */
+SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsMatchTheirSource )
+{
+    const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
+    const vector<string>     listSourceID{ "raw/x/models/crate.glb", "RAW/x/textures/brick.png", "common/voice/hello.wav" };
+    const vector<string>     listOutputID{
+        "imported/x/models/crate.mesh",
+        "imported/x/models/crate/materials/wood.material",
+        "imported/x/textures/brick.dds",
+        "imported/common/voice/hello.visemes.xml",
+        "imported/x/models/barrel.mesh",  // 원본이 목록에 없다
+        "imported/x/textures/brick.mesh", // 텍스처 원본이 내지 않는 접미사다
+    };
+    vector<size_t> listSourceIndex;
+    rules.matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
+    SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listSourceIndex[2] );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listSourceIndex[3] );
+    SW_EXPECT_EQUAL( AssetIdentityRules::kNoImportedSource, listSourceIndex[4] );
+    SW_EXPECT_EQUAL( AssetIdentityRules::kNoImportedSource, listSourceIndex[5] );
+}

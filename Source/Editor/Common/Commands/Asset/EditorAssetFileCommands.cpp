@@ -170,7 +170,9 @@ namespace sw::editor
                 for ( const string& referrerID : listReferrerID )
                 {
                     if ( AssetRedirect::isTable( referrerID ) )
-                        continue;                                                                                           // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
+                        continue; // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
+                    if ( AssetIdentityRules::isUnderDerivedFolder( referrerID ) )
+                        continue;                                                                                           // 파생 뿌리의 글(임포터가 쓴 머티리얼 · 프리팹)은 임포터가 원본에서 다시 쓴다 — 손으로 고치면 다음 임포트가 덮는다(유니티 Library 와 같다)
                     const optional<DiskPath> referrerFile = editor::getSubsystem<AssetPaths>().findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
                     PreparedRewrite          rewrite{};
                     if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )

@@ -278,10 +278,7 @@ namespace sw::editor
         Subscription                         _contentWatch;              ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
         Subscription                         _scratchAssetWatch;         ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
         Subscription                         _scratchContentWatch;       ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        Subscription                         _sourceAssetWatch;          ///< 원본 도메인(`Content_Raw/`)의 에셋 종류 감시 구독. 원본을 고치면 다시 임포트한다
-        Subscription                         _sourceContentWatch;        ///< 원본 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        Subscription                         _derivedAssetWatch;         ///< 파생 뿌리(`Derived/Imported/`)의 에셋 종류 감시 구독. 임포트가 쓴 산출물을 캐시가 다시 읽는다
-        Subscription                         _derivedContentWatch;       ///< 파생 뿌리의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
+        vector<Subscription>                 _listSiblingRootWatch;      ///< 원본 · 파생 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트하고 산출물을 다시 쓰면 다시 읽는다
         uint64                               _contentChangeSerial;
         vector<string>                       _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)
         unordered_set<string>                _uniqueSetChangedPath;     ///< `_listChangedPath` 의 중복 검사 집합(묶음 하나가 수천 개다)
