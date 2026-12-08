@@ -1074,11 +1074,14 @@ namespace sw::editor
         class ModelRawImporter final : public IRawAssetImporter
         {
         public:
-            /** @brief @p assetPaths 는 부른 스레드가 찾아 넘긴 경로 상태다 — `importSource` 가 워커에서 돌아 서비스를 찾지 않는다. */
-            ModelRawImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, const TextureImportConfig& textureConfig, TaskSubsystem* pTaskManager )
+            /**
+             * @brief @p assetPaths 는 부른 스레드가 찾아 넘긴 경로 상태다 — `importSource` 가 워커에서 돌아 서비스를 찾지 않는다.
+             * @p hashInput 은 부른 쪽이 한 번 모은 재료다(`ModelImportHashInput::collect` — 못 모으면 임포터를 만들기 전에 멈춘다).
+             */
+            ModelRawImporter( const AssetPaths& assetPaths, const ModelImportConfig& config, ModelImportHashInput hashInput, TaskSubsystem* pTaskManager )
                 : _assetPaths{ assetPaths }
                 , _config{ config }
-                , _hashInput{ ModelImportHashInput::collect( textureConfig ) }
+                , _hashInput{ std::move( hashInput ) }
                 , _pTaskManager{ pTaskManager }
             {
             }
@@ -1290,7 +1293,13 @@ namespace sw::editor
                             textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() );
         if ( bReady == false )
             return;
-        const ModelRawImporter importer{ batch._assetPaths, config, textureConfig, batch._pTaskManager };
+        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect( textureConfig );
+        if ( hashInput.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImporter.HashInputUnreadable", "Model import skipped: %# (%#)", hashInput.error().message(), hashInput.error().detail() );
+            return;
+        }
+        const ModelRawImporter importer{ batch._assetPaths, config, std::move( *hashInput ), batch._pTaskManager };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
 
         // 다시 임포트한 원본이 놓은 옛 키의 공유 파일을 거둔다. 잡의 묶음은 차례로 돌아 이 도메인에 쓰는 다른 임포트가 지금 없다.
@@ -1315,8 +1324,15 @@ namespace sw::editor
         TextureImportConfig textureConfig{};
         if ( textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
             return AssetImportSummary::makeFailed( "ModelImporter: the texture import rules could not be read (see the log)" );
+        expected<ModelImportHashInput> hashInput = ModelImportHashInput::collect( textureConfig );
+        if ( hashInput.has_value() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> problemBuilder;
+            problemBuilder.appendFormat( "ModelImporter: %# (%#)", hashInput.error().message(), hashInput.error().detail() );
+            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
+        }
         TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
-        const ModelRawImporter           importer{ assetPaths, config, textureConfig, pTaskManager };
+        const ModelRawImporter           importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
         {
@@ -1456,15 +1472,17 @@ namespace sw::editor
         return sourcePath.removeExtension().appendSuffix( ModelImportUtil::kClipDataSuffix );
     }
 
-    ModelImportHashInput ModelImportHashInput::collect( const TextureImportConfig& textureConfig )
+    expected<ModelImportHashInput> ModelImportHashInput::collect( const TextureImportConfig& textureConfig )
     {
         ModelImportHashInput                  input;
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
         input._imageRuleText                                 = textureConfig.makeSelectionText();
         if ( pDefaultAssets == nullptr )
-            return input;                                                                                                // 읽기가 까닭을 남겼다 — 빈 견본은 computeSourceHash 가 원본마다 오류로 알린다
-        (void)AssetIO::readTextAsset( AssetID{ pDefaultAssets->_toonMaterialTemplate.get() }, input._toonTemplateText ); // 못 읽으면 빈 글 — 위와 같다
-        (void)AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, input._pbrTemplateText );
+            return unexpected( Error{ ErrorKind::NotFound, "the engine default assets (material templates) could not be read", "EngineDefaultAssets" } );
+        if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_toonMaterialTemplate.get() }, input._toonTemplateText ) == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the toon material template could not be read", pDefaultAssets->_toonMaterialTemplate.get() } );
+        if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, input._pbrTemplateText ) == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the PBR material template could not be read", pDefaultAssets->_pbrMaterialTemplate.get() } );
         return input;
     }
 

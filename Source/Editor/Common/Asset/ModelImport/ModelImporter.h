@@ -1,6 +1,6 @@
 /**
  * @file ModelImporter.h
- * @brief glTF 2.0 모델 원본(`Content_Raw/<x>/models/` 의 `.glb`, `.gltf`, `.vrm`)을 엔진 에셋으로 임포트합니다. 결과는 `Content/<x>/models/` 의 `.mesh`, 스켈레톤, 부착 메시, 애니메이션 클립입니다.
+ * @brief glTF 2.0 모델 원본(`Content_Raw/<x>/models/` 의 `.glb`, `.gltf`, `.vrm`)을 엔진 에셋으로 임포트합니다. 결과는 파생 뿌리 `Derived/Imported/<x>/models/` 의 `.mesh`, 스켈레톤, 부착 메시, 애니메이션 클립입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -45,11 +45,14 @@ namespace sw::editor
     struct ModelImportHashInput
     {
         string _imageRuleText;    ///< 꺼낼 이미지의 텍스처 규칙을 고르는 글(`TextureImportConfig::makeSelectionText`) - 이미지를 꺼내는 모델에만 섞는다
-        string _toonTemplateText; ///< VRM 머티리얼의 견본 글. 못 읽었으면 빈 글이다
-        string _pbrTemplateText;  ///< 그 밖의 머티리얼 견본 글. 못 읽었으면 빈 글이다
+        string _toonTemplateText; ///< VRM 머티리얼의 견본 글
+        string _pbrTemplateText;  ///< 그 밖의 머티리얼 견본 글
 
-        /** @brief 재료를 모읍니다. 견본을 못 읽으면 그 칸이 비고, 그 견본을 쓰는 원본의 해시가 오류(0)가 됩니다. */
-        [[nodiscard]] static ModelImportHashInput collect( const TextureImportConfig& textureConfig );
+        /**
+         * @brief 재료를 모읍니다. 기본 에셋 표나 견본을 못 읽으면 그 까닭이 오류입니다.
+         * @details 일괄 임포트가 한 번 멈춘다. 빈 글로 접으면 원본마다 같은 오류가 되풀이되고, 빈 글을 먼저 쓰는 길이 생기면 해시가 말없이 달라진다(D4-09).
+         */
+        [[nodiscard]] static expected<ModelImportHashInput> collect( const TextureImportConfig& textureConfig );
     };
 } // namespace sw::editor
 

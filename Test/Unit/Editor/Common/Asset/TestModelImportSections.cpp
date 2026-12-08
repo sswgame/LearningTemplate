@@ -181,7 +181,9 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     ModelImportRule rule{};
     rule._bodySurface = test::EditorScratchDomain::makeID( "body.mesh" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.mesh" ), "body one" ).has_value() );
-    const ModelImportHashInput input = ModelImportHashInput::collect( TextureImportConfig{} );
+    const expected<ModelImportHashInput> collected = ModelImportHashInput::collect( TextureImportConfig{} );
+    SW_REQUIRE_TRUE( collected.has_value() );
+    const ModelImportHashInput& input = *collected;
     AssetImportInputList       recorded;
     const uint64               before = ModelImporter::computeSourceHash( sourcePath, rule, input, recorded );
     SW_EXPECT_TRUE( before != 0 );
