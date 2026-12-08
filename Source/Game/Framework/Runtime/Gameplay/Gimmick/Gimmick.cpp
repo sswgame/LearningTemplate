@@ -792,12 +792,12 @@ namespace sw
         return true;
     }
 
-    bool GimmickFlagBinding::collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding )
+    optional<vector<GimmickFlagBinding>> GimmickFlagBinding::collect( const Gimmick& circuit )
     {
-        outListBinding.clear();
-        const hashed_string flagKind( "Flag" );
-        const hashed_string flagParam( "flag" );
-        bool                bAllBound = true;
+        vector<GimmickFlagBinding> listBinding;
+        const hashed_string        flagKind( "Flag" );
+        const hashed_string        flagParam( "flag" );
+        bool                       bAllBound = true;
         for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
         {
             if ( circuit.getKind( node )._name != flagKind )
@@ -809,8 +809,10 @@ namespace sw
                 bAllBound = false;
                 continue;
             }
-            outListBinding.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamKind::Flag`)
+            listBinding.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamKind::Flag`)
         }
-        return bAllBound;
+        if ( bAllBound == false )
+            return nullopt; // 끝까지 돈 것은 노드마다 오류를 남기려고다
+        return listBinding;
     }
 } // namespace sw

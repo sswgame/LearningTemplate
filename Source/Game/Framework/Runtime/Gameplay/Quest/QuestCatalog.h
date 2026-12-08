@@ -60,25 +60,39 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름과 대상 꼴은 `QuestObjective::getCountedKindName` · `isTagTargetKind` 의 선언 표가 정한다. */
+    enum class QuestCountedKind : uint8
+    {
+        Defeat = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
+        Interact,   ///< 상호작용 이름으로 센다
+        Cue,        ///< 연출 신호 이름으로 센다
+        Count
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @brief 목표 하나입니다. "무엇을(종류) 누구에게(대상) 몇 번" 하는지 담습니다. 종류는 게임이 정하는 이름입니다("Kill", "Collect", "Talk", "Reach").
      * @details 대상은 둘 중 하나만 적는다. 이름 대상(`target` — 아이템 · 상호작용 · 연출 신호 이름)과 태그 대상(`tag` — 쓰러뜨린 대상이 단 태그)이다.
      *          태그 칸은 다른 태그 칸처럼 읽을 때 태그 등록 표와 대조된다.
      */
     REFLECT()
-    struct QuestObjective
+    struct SW_GAME_API QuestObjective
     {
         REFLECT_BODY();
 
-        /** @brief 쓰러뜨린 대상의 태그로 세는 종류입니다(`QuestLogComponent` 가 센다). 이 종류는 `tag` 를 적는다. */
-        static constexpr const utf8* kDefeatKind = "Defeat";
+        /** @brief 일지가 스스로 세는 종류의 데이터 이름입니다(`<Objective kind="…">`). */
+        static hashed_string getCountedKindName( QuestCountedKind kind );
+        /** @brief 종류 @p kind 의 목표가 태그 대상이면 true 입니다. 선언 표에 없는 종류(게임이 정한 것)는 이름 대상이다. */
+        static bool isTagTargetKind( const hashed_string& kind );
 
         PROPERTY( Required )
         hashed_string _kind{};
         PROPERTY()
         hashed_string _target{}; ///< 이름 대상
         PROPERTY()
-        TagID _tag{}; ///< 태그 대상(`Defeat`)
+        TagID _tag{}; ///< 태그 대상(`isTagTargetKind` 인 종류)
         PROPERTY()
         string _text{};
         PROPERTY( Min = 1 )
