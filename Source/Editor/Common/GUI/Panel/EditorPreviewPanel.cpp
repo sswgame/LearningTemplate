@@ -4,7 +4,7 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -77,9 +77,10 @@ namespace sw::editor
     {
         if ( _viewport.isInitialized() == false || size._x <= 1.0f || size._y <= 1.0f )
             return;
-        fixed_string<constant::buffer::kMax128> scope;
-        scope.assignFormatTruncated( "%#.preview", getDocumentKind().getID() );
-        const float32 margin = ImGui::GetStyle().ItemSpacing.x;
+        StringBuilder<constant::buffer::kMax128> scopeBuilder;
+        scopeBuilder.appendFormat( "%#.preview", getDocumentKind().getID() );
+        const string_view scope  = scopeBuilder.view();
+        const float32     margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ origin._x + margin, origin._y + margin } );
         const EditorStyleScope colors{
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
@@ -121,8 +122,8 @@ namespace sw::editor
             if ( readPreviewTimeline( time, duration ) && duration > 0.0f )
             {
                 ImGui::SameLine();
-                fixed_string<constant::buffer::kMax128> scrubMark;
-                scrubMark.assignFormatTruncated( "%#.scrub", scope );
+                StringBuilder<constant::buffer::kMax128> scrubMark;
+                scrubMark.appendFormat( "%#.scrub", scope );
                 const float32  labelWidth = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
                 EditorTimeline ruler;
                 ruler._pID              = "##previewScrub";

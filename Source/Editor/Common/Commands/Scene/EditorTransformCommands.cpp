@@ -8,7 +8,6 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -193,10 +192,10 @@ namespace sw::editor
     {
         if ( pComp == nullptr )
             return {};
-        const string                            fileName{ PathText::getFileNamePart( presetFilePath ) };
-        fixed_string<constant::buffer::kMax128> prefix;
-        prefix.assignFormatTruncated( "%#_", pComp->getTypeName().c_str() );
-        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false ||
+        const string                             fileName{ PathText::getFileNamePart( presetFilePath ) };
+        StringBuilder<constant::buffer::kMax128> prefix;
+        prefix.appendFormat( "%#_", pComp->getTypeName().c_str() );
+        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false ||
                                         fileName.size() <= prefix.size() + EditorTransformCommandsInternal::kPresetSuffix.size();
         if ( bNotPresetFileName )
             return {};

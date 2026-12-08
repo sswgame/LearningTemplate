@@ -4,7 +4,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -116,12 +116,12 @@ namespace sw::editor
         const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##DocumentOpen" );
         if ( popupScope.isOpen() == false )
             return;
-        fixed_string<constant::buffer::kMax128> markPrefix;
-        markPrefix.assignFormatTruncated( "%#.open.", pMarkPrefix );
+        StringBuilder<constant::buffer::kMax128> markPrefix;
+        markPrefix.appendFormat( "%#.open.", pMarkPrefix );
         if ( ImGui::IsWindowAppearing() )
             ImGui::SetKeyboardFocusHere();
-        fixed_string<constant::buffer::kMax256> searchMark;
-        searchMark.assignFormatTruncated( "%#search", markPrefix );
+        StringBuilder<constant::buffer::kMax256> searchMark;
+        searchMark.appendFormat( "%#search", markPrefix.view() );
         constexpr float32 kSearchFieldColumns = 52.0f; ///< 글자 칸 수
         EditorWidgets::drawSearchField( "##DocumentOpenSearch", _openFilter, SW_LOCKEY( "EdCommon", "SearchAssetsHint" ), EditorWidth::columns( kSearchFieldColumns ), false, searchMark.c_str() );
 
@@ -135,7 +135,7 @@ namespace sw::editor
             ++shownCount;
             if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                 openPath = path;
-            EditorAutomationMarks::recordFormat( "%#%#", markPrefix, PathText::getFileNamePart( path ) );
+            EditorAutomationMarks::recordFormat( "%#%#", markPrefix.view(), PathText::getFileNamePart( path ) );
         }
         if ( shownCount == 0 )
         {

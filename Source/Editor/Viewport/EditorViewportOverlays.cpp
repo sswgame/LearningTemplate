@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -402,13 +403,14 @@ namespace sw::editor
 
         const bool bVertical = EditorViewportOverlayLayout::isVertical( state );
         ImGui::SetCursorScreenPos( ImVec2{ canvasMin._x + position._x, canvasMin._y + position._y } );
-        const Color                             background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
-        const EditorStyleScope                  barStyle( {
+        const Color            background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
+        const EditorStyleScope barStyle( {
                                              { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
         },
-                                                          { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
-        fixed_string<constant::buffer::kMax128> childID;
-        childID.assignFormatTruncated( "##overlay.%#", state._id );
+                                         { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
+
+        StringBuilder<constant::buffer::kMax128> childID;
+        childID.appendFormat( "##overlay.%#", state._id );
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), EditorSize::inherit(),
                                                                            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,

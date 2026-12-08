@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -119,9 +119,9 @@ namespace sw
                 return pIdle;
             }
         }
-        fixed_string<constant::buffer::kMax128> directorName;
-        directorName.assignFormatTruncated( "%#_Private%#", source.getOwner()->getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
-        GameObject* pDirector = manager.createGameObject( hashed_string( directorName.c_str() ) );
+        StringBuilder<constant::buffer::kMax128> directorName;
+        directorName.appendFormat( "%#_Private%#", source.getOwner()->getName().c_str(), static_cast<uint32>( _listPrivateDirector.size() ) );
+        GameObject* pDirector = manager.createGameObject( hashed_string( directorName.view() ) );
         if ( pDirector == nullptr )
             return nullptr;
         pDirector->setTransient( true ); // 트리거가 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)

@@ -126,6 +126,7 @@ namespace sw::editor
     private:
         using CaptureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<AppearanceSelection, AppearanceSelection>::ApplyDelegate;
+        using MeasureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::MeasureDelegate;
 
     private:
         AppearanceSelection                                           _selection;

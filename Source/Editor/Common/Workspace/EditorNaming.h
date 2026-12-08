@@ -20,14 +20,26 @@ namespace sw::editor
         template <typename TIsTaken>
         [[nodiscard]] static string makeUnique( string_view base, string_view separator, const TIsTaken& isTaken )
         {
-            string candidate{ base };
-            for ( uint64 suffix = 2; isTaken( string_view{ candidate } ); ++suffix )
+            if ( isTaken( base ) == false )
+                return string{ base };
+            return makeNumbered( base, separator, 2, isTaken );
+        }
+        /**
+         * @brief 번호를 늘 붙이는 이름입니다. `<base><separator><firstNumber>` 부터 올리며 처음 비는 것을 돌려줍니다(머티리얼 노드 `Multiply1`).
+         * @details 후보는 힙 글로 만든다. 고정 버퍼에서 자르면 긴 밑 이름의 번호가 잘림 표지 뒤로 밀려 후보가 늘 같아지고 찾기가 끝나지 않는다.
+         */
+        template <typename TIsTaken>
+        [[nodiscard]] static string makeNumbered( string_view base, string_view separator, uint64 firstNumber, const TIsTaken& isTaken )
+        {
+            string candidate;
+            for ( uint64 suffix = firstNumber;; ++suffix )
             {
                 candidate = string{ base };
                 candidate += separator;
                 candidate += to_string( suffix );
+                if ( isTaken( string_view{ candidate } ) == false )
+                    return candidate;
             }
-            return candidate;
         }
     };
 } // namespace sw::editor

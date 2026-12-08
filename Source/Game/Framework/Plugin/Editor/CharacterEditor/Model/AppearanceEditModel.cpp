@@ -55,6 +55,21 @@ namespace sw::editor
                 return true;
             }
 
+            /**
+             * @brief 되돌리기 단계 하나가 쥔 바이트입니다(`EditSnapshotHistory::bindMeasured`). 칸 크기에 꾸미기 값 · 떨어진 부품 같은 중첩 목록까지 더한다.
+             * @details 선택의 직렬화(`AppearanceSelection::encode`)는 콘텐츠 데이터베이스가 있어야 하는데 이 모델은 데이터베이스를 모른다. 그래서 칸으로 센다.
+             */
+            static uint64 measureSnapshot( const AppearanceSelection& selection )
+            {
+                size_t bytes = sizeof( AppearanceSelection ) + selection._customization.getCount() * sizeof( CustomizationValue ) +
+                               selection._listSkinLayer.size() * sizeof( SkinLayerValue ) + selection._listCategory.size() * sizeof( hashed_string );
+                for ( const AppearanceSlotRequest& request : selection._listSlot )
+                {
+                    bytes += sizeof( AppearanceSlotRequest ) + request._customization.getCount() * sizeof( CustomizationValue ) + request._listDetachedPart.size() * sizeof( hashed_string );
+                }
+                return static_cast<uint64>( bytes );
+            }
+
             static AppearanceSlotRequest* findSlot( AppearanceSelection& selection, const hashed_string& slot )
             {
                 for ( AppearanceSlotRequest& request : selection._listSlot )
@@ -75,11 +90,13 @@ namespace sw::editor
         , _state{ stack }
         , _revision{ 0 }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _selection; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const AppearanceSelection& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const AppearanceSelection& snapshot )
         { _selection = snapshot; ++_revision; } ),
-                     std::move( readInteraction ) );
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const AppearanceSelection& snapshot )
+        { return AppearanceEditModelInternal::measureSnapshot( snapshot ); } ),
+                             std::move( readInteraction ) );
     }
 
     template <typename TMutate>

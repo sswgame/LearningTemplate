@@ -168,15 +168,24 @@ namespace sw::editor
         , _readOnlyReason{ ProjectSettingsReadOnlyReason::None }
         , _bTrailingNewLine{ 0 }
     {
-        _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
+        _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _listNode; } ),
-                     SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
+                             SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
         {
             _listNode = snapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
         } ),
-                     std::move( readInteraction ) );
+                             SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& snapshot )
+        {
+            uint64 bytes = 0;
+            for ( const ProjectSettingsJSONNode& node : snapshot )
+            {
+                bytes += node.getHeldBytes();
+            }
+            return bytes;
+        } ),
+                             std::move( readInteraction ) );
     }
 
     ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;

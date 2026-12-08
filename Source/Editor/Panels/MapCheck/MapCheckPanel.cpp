@@ -3,6 +3,7 @@
 #include "Editor/Panels/MapCheck/MapCheckPanel.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -36,12 +37,12 @@ namespace sw::editor
             /** @brief 상태줄의 맵 검사 수 — 오류가 있으면 빨강, 경고만 있으면 주황, 없으면 흐리게. 누르면 Map Check 창. */
             static void drawStatusItem()
             {
-                const MapCheckCounts                   counts = MapCheckViewModel::updateStatusCounts();
-                const Color                            color  = counts._errorCount > 0   ? SW_THEME_COLOR( "Signal", "Error" )
-                                                              : counts._warningCount > 0 ? SW_THEME_COLOR( "Signal", "Warning" )
-                                                                                         : SW_THEME_COLOR( "Base", "TextMuted" );
-                fixed_string<constant::buffer::kMax64> label;
-                label.assignFormatTruncated( "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
+                const MapCheckCounts                    counts = MapCheckViewModel::updateStatusCounts();
+                const Color                             color  = counts._errorCount > 0   ? SW_THEME_COLOR( "Signal", "Error" )
+                                                               : counts._warningCount > 0 ? SW_THEME_COLOR( "Signal", "Warning" )
+                                                                                          : SW_THEME_COLOR( "Base", "TextMuted" );
+                StringBuilder<constant::buffer::kMax64> label;
+                label.appendFormat( "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
                 bool bOpen = false;
                 {
                     const EditorStyleScope textColor{
@@ -128,9 +129,9 @@ namespace sw::editor
             _viewModel.setShowWarnings( bShowWarnings );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowWarnings" ) );
         // 보이는 줄 가운데 안전한 고침이 있는 것을 한 번에 고친다(되돌리기 한 단계). 고칠 것이 없으면 꺼 둔다
-        const uint32                           fixableCount = _viewState._fixableRowCount;
-        fixed_string<constant::buffer::kMax64> fixAllLabel;
-        fixAllLabel.assignFormatTruncated( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
+        const uint32                            fixableCount = _viewState._fixableRowCount;
+        StringBuilder<constant::buffer::kMax64> fixAllLabel;
+        fixAllLabel.appendFormat( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
         bool bFixAll = false;
         {

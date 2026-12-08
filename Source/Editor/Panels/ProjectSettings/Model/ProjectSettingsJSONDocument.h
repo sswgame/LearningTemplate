@@ -69,7 +69,7 @@ namespace sw::editor
             return node;
         }
 
-        /** @brief 이 노드가 쥔 바이트입니다(되돌리기 단계의 값으로 셀 때 — `EditSnapshotBytes`). */
+        /** @brief 이 노드가 쥔 바이트입니다(되돌리기 단계의 값으로 셀 때, `EditSnapshotHistory::bindMeasured`). */
         [[nodiscard]] uint64 getHeldBytes() const
         {
             const size_t textBytes  = _key.size() + _text.size() + _textAtOpen.size();
@@ -170,6 +170,7 @@ namespace sw::editor
     private:
         using CaptureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::CaptureDelegate;
         using ApplyDelegate   = EditorDocumentState<vector<ProjectSettingsJSONNode>>::ApplyDelegate;
+        using MeasureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::MeasureDelegate;
 
     private:
         vector<ProjectSettingsJSONNode> _listNode;

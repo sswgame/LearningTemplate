@@ -5,6 +5,7 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -32,9 +33,9 @@ namespace sw::editor
         if ( bFocusSearch )
             ImGui::SetKeyboardFocusHere();
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        const string_view                       markPrefix{ pMarkPrefix };
-        fixed_string<constant::buffer::kMax256> searchMark;
-        searchMark.assignFormatTruncated( "%#.search", markPrefix );
+        const string_view                        markPrefix{ pMarkPrefix };
+        StringBuilder<constant::buffer::kMax256> searchMark;
+        searchMark.appendFormat( "%#.search", markPrefix );
         const bool             bEnter = EditorWidgets::drawHintField( "##compSearch", search.data(), search.capacity(), SW_LOCKEY( "EdCommon", "SearchHint" ), searchMark.c_str(), true )._bSubmitted;
         const EditorListFilter compFilter{ search.c_str() };
         const bool             bHasFilter = compFilter.isActive();

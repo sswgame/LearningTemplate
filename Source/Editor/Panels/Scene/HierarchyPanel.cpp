@@ -3,6 +3,7 @@
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -139,7 +140,7 @@ namespace sw::editor
             }
 
             /** @brief 방금 그린 행(트리 노드) 이름 뒤에 배지를 회색으로 얹습니다. 배치는 바꾸지 않는다 — 창이 좁으면 배지만 잘린다. */
-            static void drawRowBadge( const fixed_string<constant::buffer::kMax256>& label, const fixed_string<constant::buffer::kMax256>& badge )
+            static void drawRowBadge( const string& label, const fixed_string<constant::buffer::kMax256>& badge )
             {
                 if ( badge.empty() )
                     return;
@@ -267,8 +268,9 @@ namespace sw::editor
                 viewModel.collectTypeFilterNames( listTypeName );
                 for ( const string& typeName : listTypeName )
                 {
-                    if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) )
-                        _filterBuffer.assignFormatTruncated( "t:%#", typeName );
+                    // 잘린 `t:` 거르개는 다른 종류를 거르거나 아무것도 못 찾는다 — 넘치면 거르개를 비우고 알린다
+                    if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) && _filterBuffer.tryAssignFormat( "t:%#", typeName ).isTruncated() )
+                        SW_LOG_WARNING_ID( "HierarchyPanel.TypeFilterTooLong", "Hierarchy type filter: '%#' is longer than the search field - the filter is cleared", typeName );
                     EditorAutomationMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
             }

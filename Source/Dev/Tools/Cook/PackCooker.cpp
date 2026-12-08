@@ -437,8 +437,8 @@ namespace sw
                 if ( outInputs._catalogKeys.loadFromAsset() == false )
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
-                fixed_string<constant::buffer::kMax64> gamePrefix;
-                gamePrefix.assignFormatTruncated( "%#/", constant::path::kGamePack );
+                StringBuilder<constant::buffer::kMax64> gamePrefix;
+                gamePrefix.appendFormat( "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
                 {
                     const AbsolutePath   domainDir = params._contentRoot.join( domain );
@@ -462,14 +462,14 @@ namespace sw
                         candidates._listFile.push_back( PackCandidateFile{ std::move( assetID ), absPath } );
                     }
                     outInputs._files._listDomain.push_back( PathText::normalizePath( domain ).str() );
-                    if ( StringUtil::startsWith( domain, gamePrefix ) )
+                    if ( StringUtil::startsWith( domain, gamePrefix.view() ) )
                         outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 if ( outInputs._files.collectConfigRoots() == false )
                     return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._bIncludeAutomation = params._bIncludeAutomation;
-                return collectLayerRoots( listDomain, gamePrefix.data(), outInputs._files._listGameLayerRoot );
+                return collectLayerRoots( listDomain, gamePrefix.view(), outInputs._files._listGameLayerRoot );
             }
 
             /**

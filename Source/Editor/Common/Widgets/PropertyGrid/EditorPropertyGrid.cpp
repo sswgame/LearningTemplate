@@ -52,8 +52,8 @@ namespace sw::editor
             /** @brief 화면 밖 행의 자체 테스트 표식을 그 자리 사각형으로 남깁니다 — 시나리오가 요청하면 그 창이 스크롤해 행이 보이게 되고, 다음 프레임에 값이 채워진다. */
             static void recordSkippedMark( const utf8* pHead, const string& tail, float32 minX, float32 minY, float32 maxX, float32 maxY )
             {
-                fixed_string<constant::buffer::kMax128> mark;
-                mark.assignFormatTruncated( "%#.%#", pHead, tail.c_str() );
+                StringBuilder<constant::buffer::kMax128> mark;
+                mark.appendFormat( "%#.%#", pHead, tail.c_str() );
                 EditorAutomationMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
             }
 

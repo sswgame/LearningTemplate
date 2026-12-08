@@ -7,7 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -158,8 +158,8 @@ namespace sw
                     entry._arrProfilerSlot[phase] = FrameProfilerSubsystem::kInvalidSlot;
                     if ( bFrameProfiler )
                     {
-                        fixed_string<constant::buffer::kMax128> name;
-                        name.assignFormatTruncated( "Asset.%#.%#", record._kind.c_str(), getEnumName( phase ) );
+                        StringBuilder<constant::buffer::kMax128> name;
+                        name.appendFormat( "Asset.%#.%#", record._kind.c_str(), getEnumName( phase ) );
                         entry._arrProfilerSlot[phase] = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( name.c_str() );
                     }
                 }

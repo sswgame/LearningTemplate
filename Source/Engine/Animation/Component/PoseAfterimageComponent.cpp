@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -40,9 +39,9 @@ namespace sw
         _listGhost.assign( count, Ghost{} );
         for ( uint32 ghostIndex = 0; ghostIndex < count && pManager != nullptr; ++ghostIndex )
         {
-            fixed_string<constant::buffer::kMax128> ghostName;
-            ghostName.assignFormatTruncated( "%#_Afterimage%#", pOwner->getName().c_str(), ghostIndex );
-            GameObject* pGhost = pManager->createGameObject( hashed_string( ghostName.c_str() ) );
+            StringBuilder<constant::buffer::kMax128> ghostName;
+            ghostName.appendFormat( "%#_Afterimage%#", pOwner->getName().c_str(), ghostIndex );
+            GameObject* pGhost = pManager->createGameObject( hashed_string( ghostName.view() ) );
             if ( pGhost == nullptr )
                 continue;
             pGhost->setTransient( true ); // 세운 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)

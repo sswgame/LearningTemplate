@@ -139,11 +139,6 @@ namespace sw
         CoordinateAxis getMirrorAxis() const { return _mirrorAxis; }
         /** @brief 대칭 축을 정합니다. */
         void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
-        /** @brief 이 값이 쥔 바이트입니다(되돌리기 바이트 한도가 센다). */
-        [[nodiscard]] uint64 getHeldBytes() const
-        {
-            return static_cast<uint64>( sizeof( ReferencePoseOverride ) + _listOverride.size() * sizeof( BoneOverride ) + _listMirrorPair.size() * sizeof( BoneMirrorPair ) );
-        }
 
     private:
         void readRoot( const XMLNode& root, CharacterDataReader& reader );

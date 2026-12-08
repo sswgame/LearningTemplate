@@ -3,7 +3,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -57,15 +57,15 @@ namespace sw::editor
         // 프리셋 수 + 1 개의 번호 가운데 하나는 반드시 비어 있다.
         for ( uint32 number = 0;; ++number )
         {
-            fixed_string<constant::buffer::kMax64> slot;
-            slot.assignFormatTruncated( "%#%#", CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, number );
+            StringBuilder<constant::buffer::kMax64> slot;
+            slot.appendFormat( "%#%#", CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, number );
             bool bTaken = false;
             for ( const UserAppearancePresetRecord& preset : listPreset )
             {
-                bTaken = bTaken || string_view( preset._thumbnailSlot.c_str() ) == string_view( slot.c_str() );
+                bTaken = bTaken || string_view( preset._thumbnailSlot.c_str() ) == slot.view();
             }
             if ( bTaken == false )
-                return string{ slot.c_str() };
+                return string{ slot.view() };
         }
     }
 

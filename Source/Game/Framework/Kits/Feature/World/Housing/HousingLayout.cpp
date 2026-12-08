@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
@@ -95,10 +96,10 @@ namespace sw
     bool HousingLayout::claimLand( LandRegistry& land, const int2& origin )
     {
         releaseLand();
-        LandBinding                             binding;
-        fixed_string<constant::buffer::kMax128> landName;
-        landName.assignFormatTruncated( "Housing.%#", _settings._plotID.c_str() );
-        binding.link( land, origin, hashed_string( landName.c_str() ) );
+        LandBinding                              binding;
+        StringBuilder<constant::buffer::kMax128> landName;
+        landName.appendFormat( "Housing.%#", _settings._plotID.c_str() );
+        binding.link( land, origin, hashed_string( landName.view() ) );
         if ( binding.claimRect( 0, 0, _settings._sizeX - 1, _settings._sizeZ - 1, LandClaim::Walkable ) == false )
         {
             SW_LOG_ERROR_ID( "HousingLayout.LandTaken", "Housing plot '%#': its %#x%# cells at land cell %#,%# are outside the land or used by another kit", _settings._plotID.c_str(), _settings._sizeX,

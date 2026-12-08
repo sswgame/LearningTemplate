@@ -10,6 +10,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -454,8 +455,8 @@ namespace sw::editor
         };
         for ( const NavigationButton& button : kArrNavigation )
         {
-            fixed_string<constant::buffer::kMax32> id;
-            id.assignFormatTruncated( "##uipreviewnav%#", button._pMark );
+            StringBuilder<constant::buffer::kMax32> id;
+            id.appendFormat( "##uipreviewnav%#", button._pMark );
             if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( id.c_str(), button._dir ) ) )
                 (void)_model.navigateFocus( screen, static_cast<uint32>( button._direction ) );
             EditorAutomationMarks::recordFormat( "uipreview.nav.%#", button._pMark );
@@ -882,9 +883,9 @@ namespace sw::editor
         const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, "_slot" );
         if ( pSlotProp == nullptr )
             return;
-        const TypeInfo*                         pParentType = widget.getParent()->getTypeInfo();
-        fixed_string<constant::buffer::kMax256> header;
-        header.assignFormatTruncated( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
+        const TypeInfo*                          pParentType = widget.getParent()->getTypeInfo();
+        StringBuilder<constant::buffer::kMax256> header;
+        header.appendFormat( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
         const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;

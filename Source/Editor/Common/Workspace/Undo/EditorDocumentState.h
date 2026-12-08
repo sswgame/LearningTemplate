@@ -27,6 +27,7 @@ namespace sw::editor
         using CaptureDelegate     = typename EditSnapshotHistory<TSnapshot>::CaptureDelegate;
         using ApplyDelegate       = typename EditSnapshotHistory<TSnapshot>::ApplyDelegate;
         using InteractionDelegate = typename EditSnapshotHistory<TSnapshot>::InteractionDelegate;
+        using MeasureDelegate     = typename EditSnapshotHistory<TSnapshot>::MeasureDelegate;
 
         /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택, 테스트는 자기 스택)에 올리고 저장한 값을 @p saved 로 둡니다. 스택은 이 상태보다 오래 산다. */
         explicit EditorDocumentState( CommandStack& stack, TSaved saved = TSaved{} )
@@ -44,6 +45,11 @@ namespace sw::editor
         void bind( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction = {} )
         {
             _history.bind( std::move( capture ), std::move( apply ), std::move( readInteraction ) );
+        }
+        /** @brief 셀 수 없는 스냅샷의 `bind` 입니다. @p measure 는 스냅샷 하나의 바이트입니다(`EditSnapshotHistory::bindMeasured`). */
+        void bindMeasured( CaptureDelegate capture, ApplyDelegate apply, MeasureDelegate measure, InteractionDelegate readInteraction = {} )
+        {
+            _history.bindMeasured( std::move( capture ), std::move( apply ), std::move( measure ), std::move( readInteraction ) );
         }
         /** @brief 되돌리기 명령이 쌓이는 스택입니다(창이 Ctrl+Z 를 이리 보낸다). */
         CommandStack& getStack() const { return _history.getStack(); }

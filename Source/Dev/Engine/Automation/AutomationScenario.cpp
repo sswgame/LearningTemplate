@@ -629,8 +629,8 @@ namespace sw
             return lhs._frameIndex < rhs._frameIndex;
         } );
         // 부하 시나리오는 측정 창이 끝낸다 — `<Pass/>` 가 있으면 창이 닫히기 전에 프로세스가 끝나 보고가 없다.
-        fixed_string<constant::buffer::kMax64> outputFolderText; // 시나리오 글 안의 직접 표기를 찾는다(디스크 경로가 아니다)
-        outputFolderText.assignFormatTruncated( "%#/", kAutomationOutputFolder );
+        StringBuilder<constant::buffer::kMax64> outputFolderText; // 시나리오 글 안의 직접 표기를 찾는다(디스크 경로가 아니다)
+        outputFolderText.appendFormat( "%#/", kAutomationOutputFolder );
         for ( const AutomationStep& step : _listStep )
         {
             for ( const AutomationAttribute& attribute : step._listAttribute )

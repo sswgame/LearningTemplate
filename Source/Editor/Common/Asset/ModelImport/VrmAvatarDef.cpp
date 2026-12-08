@@ -542,8 +542,8 @@ namespace sw::editor
             [[nodiscard]] static expected<void> readVrm1Expression( const JSONValue& value, const string& name, bool bPreset, const VrmGltfNames& names, VrmAvatarDef& inoutDef,
                                                                     vector<string>* pOutListIgnored )
             {
-                fixed_string<constant::buffer::kMax256> expressionKey;
-                expressionKey.assignFormatTruncated( "VRMC_vrm.expressions.%#", name );
+                StringBuilder<constant::buffer::kMax256> expressionKey;
+                expressionKey.appendFormat( "VRMC_vrm.expressions.%#", name );
                 fixed_string<constant::buffer::kMax256> context;
                 context.assignFormatTruncated( "VRM 1.0 expression '%#'", name );
                 Vrm1ExpressionParams expressionParams;
@@ -564,9 +564,9 @@ namespace sw::editor
                 const JSONValue listBind = value.get( "morphTargetBinds" );
                 for ( size_t index = 0; index < listBind.size(); ++index )
                 {
-                    const JSONValue                         bindValue = listBind.at( index );
-                    fixed_string<constant::buffer::kMax256> bindContext;
-                    bindContext.assignFormatTruncated( "VRMC_vrm.expressions.%#.morphTargetBinds", name );
+                    const JSONValue                          bindValue = listBind.at( index );
+                    StringBuilder<constant::buffer::kMax256> bindContext;
+                    bindContext.appendFormat( "VRMC_vrm.expressions.%#.morphTargetBinds", name );
                     // 적지 않은 가중치는 `VrmExpressionBind::_weight` 의 초기값(1.0 명세의 기본값)이다.
                     VrmBindParams weightParams;
                     weightParams._weight          = VrmExpressionBind{}._weight;
@@ -1015,9 +1015,9 @@ namespace sw::editor
         {
             if ( VectorUtil::contains( Internal::kArrHumanBone, humanBone ) == false )
                 return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "unknown human bone", "VRM 1.0 humanoid", humanBone ) );
-            const JSONValue                         entry = humanBones.get( humanBone );
-            fixed_string<constant::buffer::kMax256> boneKey;
-            boneKey.assignFormatTruncated( "VRMC_vrm.humanoid.humanBones.%#", humanBone );
+            const JSONValue                          entry = humanBones.get( humanBone );
+            StringBuilder<constant::buffer::kMax256> boneKey;
+            boneKey.appendFormat( "VRMC_vrm.humanoid.humanBones.%#", humanBone );
             fixed_string<constant::buffer::kMax256> boneContext;
             boneContext.assignFormatTruncated( "VRM 1.0 humanoid bone '%#'", humanBone );
             const expected<void> entryRead = ModelImportJSON::overlayExternal( entry, boneKey.view(), boneContext.view(), keysOnly, pOutListIgnored, { "node" } );

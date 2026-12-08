@@ -22,13 +22,25 @@ namespace sw::editor
     /**
      * @struct EditSnapshotBytes
      * @brief 되돌리기 단계의 스냅샷 값이 쥔 바이트입니다(되돌리기 바이트 한도가 센다). 셀 수 없는 형식은 컴파일이 거절한다.
-     * @details 글은 길이, 수 · 열거는 크기, `getHeldBytes()` 를 가진 형식은 그 값, 반사 타입은 바이너리 직렬화 크기, 시퀀스는 원소 합이다. 그 밖은 받지 않는다.
-     *          `sizeof` 로 세면 벡터 · 맵을 든 스냅샷이 24 바이트로 세어져 큰 문서의 단계가 한도에 닿지 않는다.
+     * @details 글은 길이, 수 · 열거는 크기, 반사 타입은 바이너리 직렬화 크기, 시퀀스는 원소 합이다. 그 밖의 스냅샷은 모델이 자기 직렬화로 센다(`EditSnapshotHistory::bindMeasured`).
+     *          `sizeof` 로 세면 벡터 · 맵을 든 스냅샷이 24 바이트로 세어져 큰 문서의 단계가 한도에 닿지 않는다. 런타임 형식에는 에디터 셈을 두지 않는다.
      */
     struct SW_EDITOR_API EditSnapshotBytes
     {
         /** @brief 반사 타입 @p type 의 값 @p pInstance 의 바이너리 직렬화 크기입니다. 직렬화가 실패하면 그 오류를 남기고 0 입니다. */
         static uint64 measureReflected( const TypeInfo& type, const void* pInstance );
+
+        /** @brief @p T 를 이 형식이 셀 수 있으면 true 입니다. */
+        template <typename T>
+        static constexpr bool isMeasurable()
+        {
+            if constexpr ( std::is_same_v<T, string> || std::is_arithmetic_v<T> || std::is_enum_v<T> || HasStaticType_v<T> )
+                return true;
+            else if constexpr ( IsRange<T>::value )
+                return isMeasurable<typename T::value_type>();
+            else
+                return false;
+        }
 
         template <typename T>
         static uint64 measure( const T& value )
@@ -40,10 +52,6 @@ namespace sw::editor
             else if constexpr ( std::is_arithmetic_v<T> || std::is_enum_v<T> )
             {
                 return static_cast<uint64>( sizeof( T ) );
-            }
-            else if constexpr ( HasHeldBytes<T>::value )
-            {
-                return value.getHeldBytes();
             }
             else if constexpr ( HasStaticType_v<T> )
             {
@@ -60,20 +68,12 @@ namespace sw::editor
             }
             else
             {
-                static_assert( sizeof( T ) == 0, "a snapshot type needs getHeldBytes() (or be a string, a reflected type or a sequence of those)" );
+                static_assert( sizeof( T ) == 0, "a snapshot type must be a string, a number, a reflected type or a sequence of those - bind others with bindMeasured" );
                 return 0;
             }
         }
 
     private:
-        template <typename T, typename = void>
-        struct HasHeldBytes : std::false_type
-        {
-        };
-        template <typename T>
-        struct HasHeldBytes<T, std::void_t<decltype( std::declval<const T&>().getHeldBytes() )>> : std::true_type
-        {
-        };
         template <typename T, typename = void>
         struct IsRange : std::false_type
         {
@@ -95,12 +95,14 @@ namespace sw::editor
         using CaptureDelegate     = Delegate<TSnapshot()>;
         using ApplyDelegate       = Delegate<void( const TSnapshot& )>;
         using InteractionDelegate = UndoRecorder::InteractionDelegate;
+        using MeasureDelegate     = Delegate<uint64( const TSnapshot& )>;
 
         /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다. 스택은 이 기록보다 오래 산다. */
         explicit EditSnapshotHistory( CommandStack& stack )
             : _recorder{ stack }
             , _capture{}
             , _apply{}
+            , _measure{}
             , _pendingBefore{}
         {
         }
@@ -113,16 +115,18 @@ namespace sw::editor
          */
         void bind( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction = {} )
         {
-            _capture = std::move( capture );
-            _apply   = std::move( apply );
-            _recorder.bindEdit( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
-            { _pendingBefore = _capture(); } ),
-                                SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view label )
-            {
-                pushStep( _pendingBefore, label );
-                _pendingBefore = TSnapshot{}; // 단계가 사본을 쥐었다 — 큰 문서의 전 값을 두 벌 들지 않는다
-            } ),
-                                std::move( readInteraction ) );
+            static_assert( EditSnapshotBytes::isMeasurable<TSnapshot>(), "EditSnapshotBytes cannot measure this snapshot type - use bindMeasured" );
+            bindHistory( std::move( capture ), std::move( apply ), std::move( readInteraction ) );
+        }
+        /**
+         * @brief `EditSnapshotBytes` 가 셀 수 없는 스냅샷(반사가 아닌 런타임 형식)의 `bind` 입니다. @p measure 는 스냅샷 하나의 바이트이며, 모델이 자기 파일 직렬화의 크기로 센다.
+         * @details 셈을 런타임 형식에 두면 에디터만 쓰는 손 셈이 게임 헤더에 남는다. 직렬화는 모델이 이미 가진 길이라 빠진 칸이 없다.
+         */
+        void bindMeasured( CaptureDelegate capture, ApplyDelegate apply, MeasureDelegate measure, InteractionDelegate readInteraction = {} )
+        {
+            static_assert( EditSnapshotBytes::isMeasurable<TSnapshot>() == false, "EditSnapshotBytes measures this snapshot type - use bind" );
+            _measure = std::move( measure );
+            bindHistory( std::move( capture ), std::move( apply ), std::move( readInteraction ) );
         }
         /** @brief 명령이 올라가는 스택입니다. 창이 Ctrl+Z 를 이리 보낸다(`EditorPanel::findPanelCommandStack`). */
         CommandStack& getStack() const { return _recorder.getStack(); }
@@ -147,6 +151,20 @@ namespace sw::editor
         bool   isUnsaved() const { return _recorder.isUnsaved(); }
 
     private:
+        void bindHistory( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction )
+        {
+            _capture = std::move( capture );
+            _apply   = std::move( apply );
+            _recorder.bindEdit( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+            { _pendingBefore = _capture(); } ),
+                                SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view label )
+            {
+                pushStep( _pendingBefore, label );
+                _pendingBefore = TSnapshot{}; // 단계가 사본을 쥐었다 — 큰 문서의 전 값을 두 벌 들지 않는다
+            } ),
+                                std::move( readInteraction ) );
+        }
+
         /** @brief 편집 직전 상태 @p before 를 명령으로 올립니다(창구가 부른다). 다시 하기 기록은 스택이 버린다. */
         void pushStep( const TSnapshot& before, string_view label )
         {
@@ -175,13 +193,20 @@ namespace sw::editor
             bool      _bHasAfter; // NOLINT(sw-bool-flag): 집합체다(중괄호로 만든다)
         };
 
-        /** @brief 단계가 쥔 바이트입니다(`EditSnapshotBytes`). */
-        static uint64 measureBytes( const TSnapshot& snapshot ) { return EditSnapshotBytes::measure( snapshot ); }
+        /** @brief 단계가 쥔 바이트입니다(`EditSnapshotBytes`, 셀 수 없는 형식은 `bindMeasured` 로 받은 셈). */
+        uint64 measureBytes( const TSnapshot& snapshot ) const
+        {
+            if constexpr ( EditSnapshotBytes::isMeasurable<TSnapshot>() )
+                return EditSnapshotBytes::measure( snapshot );
+            else
+                return _measure( snapshot ); // `bind` 가 컴파일에서 거절하므로 `bindMeasured` 로만 묶였다
+        }
 
     private:
         UndoRecorder    _recorder;
         CaptureDelegate _capture{};
         ApplyDelegate   _apply{};
+        MeasureDelegate _measure{};
         TSnapshot       _pendingBefore; ///< 창구가 mutate 앞에서 잡은 전 값(쥔 구간이면 구간 첫 편집의 것)
     };
 } // namespace sw::editor

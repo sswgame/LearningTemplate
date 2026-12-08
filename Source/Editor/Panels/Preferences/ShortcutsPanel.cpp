@@ -24,14 +24,6 @@ namespace sw::editor
         struct ShortcutsPanelInternal
         {
             static constexpr Color kConflictRowBg{ 0.55f, 0.12f, 0.12f, 0.6f };
-
-            /** @brief 그 커맨드 줄의 이름입니다(`shortcuts.<동작>.<커맨드 id>`). */
-            static fixed_string<constant::buffer::kMax128> makeMark( const utf8* pAction, const string& commandID )
-            {
-                fixed_string<constant::buffer::kMax128> mark;
-                mark.assignFormatTruncated( "shortcuts.%#.%#", pAction, commandID.c_str() );
-                return mark;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -136,7 +128,7 @@ namespace sw::editor
         ImGui::TableSetColumnIndex( 3 );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Set" ) } ) )
             _capture.beginCapture( bindings, desc._inputAction );
-        EditorAutomationMarks::record( ShortcutsPanelInternal::makeMark( "set", desc._id ).c_str() );
+        EditorAutomationMarks::recordFormat( "shortcuts.set.%#", desc._id );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SetShortcut" ) );
         if ( shortcuts.isShortcutModified( desc._inputAction ) )
         {

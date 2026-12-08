@@ -16,7 +16,6 @@
 #include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -637,10 +636,10 @@ namespace sw
             return true; // 원본 트리는 통째로 추적한다(작업 도메인 자리가 없다)
         if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
             return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
-        const string_view                      relativeView{ relative };
-        fixed_string<constant::buffer::kMax32> scratchPrefix;
-        scratchPrefix.assignFormatTruncated( "%#/", kScratchDomain );
-        return relativeView != kScratchDomain && StringUtil::startsWith( relativeView, scratchPrefix ) == false;
+        const string_view                       relativeView{ relative };
+        StringBuilder<constant::buffer::kMax32> scratchPrefix;
+        scratchPrefix.appendFormat( "%#/", kScratchDomain );
+        return relativeView != kScratchDomain && StringUtil::startsWith( relativeView, scratchPrefix.view() ) == false;
     }
 
     bool AssetPaths::initialize( const vector<string>& listBasePriority )
