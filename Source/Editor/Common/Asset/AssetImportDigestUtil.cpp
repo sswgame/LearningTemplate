@@ -1060,6 +1060,39 @@ namespace sw::editor
             }
 
             /**
+             * @brief 파일이 하나도 남지 않은 원본 폴더를 장부로 찾아 @p inoutMapFolder 에 빈 파일 목록으로 더합니다(전체 대조만 부른다).
+             * @details 장부는 파생 뿌리에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
+             *          장부의 원본 폴더 줄(`kSourceFolderLinePrefix`)로 폴더를 되찾는다. 훑기가 이미 찾은 폴더는 파일이 남은 폴더라 더하지 않는다.
+             */
+            static void collectRecordedRawFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, map<string, vector<EditorContentFile>>& inoutMapFolder )
+            {
+                const AbsolutePath derivedRoot = AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain );
+                if ( FileUtil::isFolder( derivedRoot ) == false )
+                    return;
+                const string_view    digestFileName = importer.getDigestFileName();
+                vector<AbsolutePath> listDigest;
+                (void)EditorContentScan::collectFiles( derivedRoot, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
+                unordered_set<string> uniqueScanned;
+                for ( const auto& scanned : inoutMapFolder )
+                {
+                    uniqueScanned.insert( StringUtil::toLower( PathText::normalizeSeparators( scanned.first ).c_str() ) );
+                }
+                for ( const AbsolutePath& digestPath : listDigest )
+                {
+                    if ( StringUtil::equals( PathText::getFileNamePart( digestPath.str() ), digestFileName, TextCase::IgnoreCase ) == false )
+                        continue;
+                    map<string, DigestEntry> mapRecorded;
+                    string                   sourceFolderID;
+                    readDigest( digestPath, importer.getDigestHeader(), mapRecorded, &sourceFolderID );
+                    if ( mapRecorded.empty() || sourceFolderID.empty() )
+                        continue;
+                    const AbsolutePath rawFolder = AssetIdentityRules::makeSourceDiskPath( contentRoot, sourceFolderID );
+                    if ( uniqueScanned.insert( StringUtil::toLower( PathText::normalizeSeparators( rawFolder.str() ).c_str() ) ).second )
+                        (void)inoutMapFolder.try_emplace( rawFolder.str() );
+                }
+            }
+
+            /**
              * @brief 콘텐츠 루트 아래 원본 폴더들을 스탬프와 대조하고, Apply 이면 어긋난 것을 임포트합니다. @p pListScopePath 가 있으면 그 원본(에셋 경로)만 봅니다.
              * @details 단계는 준비(직렬: 폴더마다 스탬프 · 파일 목록, 모든 폴더에 걸친 사슬) → 병렬 임포트(다른 원본의 결과를 읽지 않는 원본, 그 뒤 읽는 원본) → 합치기(직렬, 폴더 · 파일 순서)입니다.
              *          폴더마다 끝을 기다리지 않는다 — 폴더 하나의 무거운 원본이 도는 동안 다른 폴더의 원본이 워커를 채운다.
@@ -1092,6 +1125,8 @@ namespace sw::editor
                     summary._listProblem.push_back( string( problemBuilder.view() ) );
                     return summary;
                 }
+                if ( pListScopePath == nullptr )
+                    collectRecordedRawFolders( rootDir, importer, mapRawFolder );
 
                 const unordered_set<string>* const pScope = pListScopePath != nullptr ? &uniqueScope : nullptr;
                 vector<RawFolder>                  listFolder;

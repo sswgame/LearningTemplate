@@ -105,14 +105,16 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     SW_REQUIRE_TRUE( extracted.has_value() );
     SW_EXPECT_EQUAL( uint32{ 1 }, *extracted );
 
-    // 손 머티리얼은 GUID 머리와 공유 머티리얼의 값 · 부모를 들고 이름만 제 것이다.
+    // 손 머티리얼은 GUID 머리와 공유 머티리얼의 값 · 부모를 들고 이름만 제 것이다. 부모(`_base`)는 견본의 GUID 참조로 적힌다(`DataInheritance::makeBaseText`).
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( target, text ).has_value() );
     const AssetGUIDHeader header = AssetGUIDHeader::read( text );
     SW_REQUIRE_TRUE( header._state == AssetGUIDHeaderState::Found && header._guid.has_value() );
     SW_EXPECT_TRUE( StringUtil::contains( text, "name=\"crate_body\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( text, "defaultValue=\"0.5\"" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( text, Util::kTemplatePath ) );
+    const optional<AssetGUID> templateGUID = AssetIndex::resolveGUID( Util::kTemplatePath );
+    SW_REQUIRE_TRUE( templateGUID.has_value() );
+    SW_EXPECT_TRUE( StringUtil::contains( text, AssetIndex::makeReferenceText( *templateGUID ) ) );
 
     const AssetMeta meta = model.readMeta();
     SW_REQUIRE_EQUAL( size_t{ 1 }, meta._listMaterialRemap.size() );

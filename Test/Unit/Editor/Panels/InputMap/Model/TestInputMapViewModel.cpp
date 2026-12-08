@@ -1,10 +1,21 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
+
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Content/AssetGUID.h"
+#include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/IAssetKindSource.h"
+
 #include "Framework/TestCaseRegistration.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -13,6 +24,28 @@ namespace
 {
     struct InputMapViewModelTestUtil
     {
+        /** @brief 묶음 픽스처입니다(공통 맵 · 게임 차이). 어느 팩 매니페스트도 게임 설정으로 적지 않아 테스트가 임시 도메인에서 선언한다(`declareSourceList`). */
+        static constexpr const utf8* kSourceListPath = "game/playground/input/bundletest/data/gamesettings.xml";
+
+        /**
+         * @brief 임시 도메인 @p domain 의 매니페스트에 묶음 픽스처를 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
+         * @details 게임 설정인지는 팩 매니페스트가 답한다(`InputMapSourceList::isSettingsFile`). 도메인을 떼면 선언도 사라진다.
+         */
+        static bool declareSourceList( const test::ScopedScratchDomain& domain )
+        {
+            const optional<AssetGUID> fixtureGUID = AssetIndex::resolveGUID( kSourceListPath );
+            if ( fixtureGUID.has_value() == false )
+                return false;
+            StringBuilder<constant::buffer::kMax256> manifest;
+            manifest.appendFormat( R"(<ContentPack><Data kind="%#" asset="%#"/></ContentPack>)", constant::path::kGameSettingsKind, fixtureGUID->toString() );
+            StringBuilder<constant::buffer::kMax256> manifestName;
+            manifestName.appendFormat( "%#.pack.xml", test::ScopedScratchDomain::kDomain );
+            if ( FileUtil::writeFile( domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() == false )
+                return false;
+            engine::getSubsystem<IAssetKindSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다 — 종류 표를 다시 짓게 한다
+            return true;
+        }
+
         /** @brief 액션 @p pAction 을 만들고 키 @p key 를 잡아 바인딩 하나를 더합니다. */
         static void addKeyBinding( InputMapViewModel& document, const utf8* pAction, Key key, uint8 modifierMask = ModifierKey::None )
         {
@@ -42,9 +75,12 @@ namespace
 /** @brief [InputMapViewModelTest] 경로가 게임 설정 파일이면 묶음을 읽고, 액션마다 그것을 정한 파일을 보인다 */
 SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
 {
+    const test::ScopedScratchDomain domain;
+    const string_view               sourceListPath = Util::kSourceListPath;
+    SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( sourceListPath ) ); // 선언하기 전에는 이름이 gamesettings.xml 이어도 맵 파일로 본다
+    SW_REQUIRE_TRUE( Util::declareSourceList( domain ) );
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
-    const string_view             sourceListPath = "game/playground/input/bundletest/data/gamesettings.xml";
     SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/default.input.xml" ) );
     SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
     SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
@@ -412,9 +448,11 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 /** @brief [InputMapViewModelTest] 묶음도 되돌리기 글이 파일마다 몫을 담아 돌아온다 — 되돌린 뒤 액션은 원래 파일로 간다 */
 SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
 {
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Util::declareSourceList( domain ) );
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    const string_view             path = "game/playground/input/bundletest/data/gamesettings.xml";
+    const string_view             path = Util::kSourceListPath;
     SW_REQUIRE_TRUE( document.loadDocument( path ) == ToolAssetLoadResult::Loaded );
     const string before = document.captureText( path );
     SW_REQUIRE_TRUE( before.empty() == false );
