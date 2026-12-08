@@ -34,8 +34,8 @@ namespace sw
         AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다)
         AbsolutePath _contentRaw;  ///< 임포트 원본 루트(`<프로젝트>/Content_Raw`) - 소스 트리에만 있다. 에셋 id 는 `raw` 도메인이다(`AssetPaths::kImportSourceDomain`)
         AbsolutePath _packs;       ///< 구운 팩 폴더(`<바이너리>/Packs`)
-        AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화)
-        AbsolutePath _derivedData; ///< 빌드 구성(Debug · Release)이 함께 쓰는 파생물(`<프로젝트>/Saved` - DDC · 쿠킹 기록 · 개발 인증서)
+        AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화). 배포본은 `findInstalledSavedFolder`
+        AbsolutePath _derivedData; ///< 빌드 구성(Debug · Release)이 함께 쓰는 파생물(`<프로젝트>/Saved` - DDC · 쿠킹 기록 · 개발 인증서). 배포본은 `_saved` 와 같다
         /**
          * @brief 실행 뿌리 — 이 프로세스가 쓰고 버리는 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본 `scratch` 도메인 · 죽이기 전 덤프)가 모두 이 아래다.
          * @details 부모가 `kRunRootVariable` 로 주면 그 폴더(`Saved/Automation/Runs/<실행 id>/<백엔드>`), 혼자 뜬 실행은 `<_saved>/Automation/Runs/<pid>-<시작 ns>` 를 스스로 정한다.
@@ -63,5 +63,13 @@ namespace sw
          *          언리얼이 `.uproject` 로 프로젝트 루트를 정하는 것처럼 빌드 파일을 함께 본다.
          */
         [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& startFolder );
+
+        /**
+         * @brief 배포본(소스 트리 밖)의 쓰기 뿌리입니다. 데스크톱은 사용자 데이터 폴더(`UserDataPath`)의 게임 폴더들 옆 `Saved` 이고, 사용자 폴더를 모르면 멈춘다.
+         *        Android · 웹은 바이너리 폴더가 앱 전용 쓰기 폴더라 `<바이너리>/Saved` 다.
+         * @details 설치 폴더(Program Files · `/opt`)는 읽기 전용일 수 있다. 언리얼 설치판의 `%LOCALAPPDATA%/<프로젝트>/Saved` 와 같은 자리다. 이 표는 설정보다 먼저 서서
+         *          게임마다 가르지 않는다. 서버 유닛 · 컨테이너는 `kUserDataRootVariable` 로 쓰기 폴더를 정한다.
+         */
+        [[nodiscard]] static AbsolutePath findInstalledSavedFolder( const AbsolutePath& binary );
     };
 } // namespace sw

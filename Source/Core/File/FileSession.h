@@ -64,10 +64,9 @@ namespace sw
         /** @brief 이 프로세스의 세션 폴더 뿌리입니다(`makeRoot( ProcessRoots::get() )`). */
         [[nodiscard]] static AbsolutePath getDefaultRoot();
         /**
-         * @brief @p roots 의 세션 폴더 뿌리입니다. 소스 트리(에디터 · 개발 실행)는 `<_derivedData>/Sessions` 라 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다.
-         *        배포본은 프로젝트 폴더가 바이너리 폴더라 읽기 전용 설치(Program Files)에서 쓸 수 없다. 그래서 사용자 데이터 폴더(`UserDataPath`)의 게임 폴더들 옆 `Sessions` 다.
-         *        사용자 폴더를 모르면 빈 경로다(열기가 지고 `get` 이 기록 없이 잇는다).
-         * @details 언리얼 `FPaths::ProjectSavedDir` 이 설치판에서 사용자 폴더로 가는 것과 같다. 게임마다 가르지 않는다. 세션은 프로세스 것이고 기록은 절대 경로다.
+         * @brief @p roots 의 세션 폴더 뿌리 `<_derivedData>/Sessions` 입니다. 소스 트리(에디터 · 개발 실행)는 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다.
+         *        배포본은 `_derivedData` 가 사용자 데이터 폴더 쪽이라(`ProcessRoots::findInstalledSavedFolder`) 읽기 전용 설치(Program Files)에서도 쓸 수 있다.
+         * @details 쓰기 자리는 ProcessRoots 한 곳이 정한다. 게임마다 가르지 않는다. 세션은 프로세스 것이고 기록은 절대 경로다.
          */
         [[nodiscard]] static AbsolutePath makeRoot( const ProcessRoots& roots );
 

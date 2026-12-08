@@ -3,6 +3,7 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/UserDataPath.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
@@ -47,7 +48,7 @@ namespace sw
 #endif
 
             /** @brief 실행 뿌리입니다. 부모가 준 폴더(`kRunRootVariable`)이고, 없으면 이 실행만의 이름(`<pid>-<시작 ns>`, Windows 가 pid 를 다시 써도 겹치지 않는다)이다. */
-            static AbsolutePath findRunRoot( const AbsolutePath& binary, bool& bOutFromParent )
+            static AbsolutePath findRunRoot( const AbsolutePath& saved, bool& bOutFromParent )
             {
                 string run;
                 bOutFromParent = Process::tryReadEnvironmentNonEmpty( kRunRootVariable, run );
@@ -55,7 +56,7 @@ namespace sw
                     return requireAbsolute( run, "run" );
                 StringBuilder<constant::buffer::kMax64> runName;
                 runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
-                return binary.join( constant::path::kSavedFolder ).join( "Automation/Runs" ).join( runName.view() );
+                return saved.join( "Automation/Runs" ).join( runName.view() );
             }
 
             static ProcessRoots make()
@@ -77,16 +78,19 @@ namespace sw
                                       kSourceTreeMarker, binary.str(), constant::path::kPacksFolder );
                 }
 
+                // 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어 쓰는 두 뿌리를 하나로 모아 사용자 데이터 쪽에 둔다
+                const AbsolutePath saved          = bSourceTree ? binary.join( constant::path::kSavedFolder ) : ProcessRoots::findInstalledSavedFolder( binary );
+                const AbsolutePath derivedData    = bSourceTree ? project.join( constant::path::kSavedFolder ) : saved;
                 bool               bRunFromParent = false;
-                const AbsolutePath run            = findRunRoot( binary, bRunFromParent );
+                const AbsolutePath run            = findRunRoot( saved, bRunFromParent );
                 ProcessRoots       roots{
                     binary,
                     project,
                     project.join( constant::path::kContentFolder ),
                     project.join( constant::path::kContentRawFolder ),
                     binary.join( constant::path::kPacksFolder ),
-                    binary.join( constant::path::kSavedFolder ),
-                    project.join( constant::path::kSavedFolder ),
+                    saved,
+                    derivedData,
                     run,
                     static_cast<uint8>( bRunFromParent ? 1 : 0 ),
                     static_cast<uint8>( bSourceTree ? 1 : 0 ),
@@ -112,6 +116,25 @@ namespace sw
             folder = parent;
         }
         return {};
+    }
+
+    AbsolutePath ProcessRoots::findInstalledSavedFolder( const AbsolutePath& binary )
+    {
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
+        (void)binary;
+        // 게임 이름 없는 데이터 폴더(`<사용자 데이터 뿌리>/default`)의 부모가 게임 폴더들의 뿌리다. 이 표는 설정보다 먼저 서서 게임 이름을 모른다.
+        const AbsolutePath dataFolder = UserDataPath::findDataFolder( {} );
+        if ( dataFolder.empty() )
+        {
+            reportFatalError( "ProcessRoots: the user data folder is unknown (no LOCALAPPDATA / XDG_DATA_HOME / HOME) - set %# to choose where an installed build writes",
+                              kUserDataRootVariable );
+        }
+        return dataFolder.getParent().join( constant::path::kSavedFolder );
+#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+        return binary.join( constant::path::kSavedFolder ); // 바이너리 폴더가 앱 전용 쓰기 폴더다(앱 내부 저장소 · MEMFS)
+#else
+    #error "Unsupported platform"
+#endif
     }
 
     const ProcessRoots& ProcessRoots::get()
