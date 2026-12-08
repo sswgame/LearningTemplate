@@ -4,6 +4,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
@@ -212,7 +213,7 @@ SW_TEST_CASE( LedgerTest, AuditRefusesBalanceOfUnknownHolderKind )
     sw::LedgerBalanceRecord stray;
     stray._amount = -3;
     sw::ServiceTransaction write;
-    write.put( sw::Ledger::getBalanceTable(), "debt/0000000000000065/gold", stray, sw::ServiceRecord::kAbsentVersion );
+    write.put( sw::Ledger::getBalanceTable(), "debt.0000000000000065/gold", stray, sw::ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( database.commit( write ) == sw::ServiceStoreResult::Ok );
 
     sw::LedgerAuditReport report;
@@ -224,6 +225,44 @@ SW_TEST_CASE( LedgerTest, AuditRefusesBalanceOfUnknownHolderKind )
     const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 10 ), pGold->_held ); // 읽지 못한 레코드는 보유에 더하지 않는다
+}
+
+/**
+ * @brief [LedgerTest] 바깥에서 온 맡김 토큰(우편 멱등 키)이 다른 보유자의 토큰을 앞에 담아도 잔액 키 · 열거 접두가 겹치지 않고, 저장된 잔액 키는 같은 보유자로 읽힌다
+ * @details 변이: 보유자 키에 원장 키 구분 글자 '/' 를 다시 쓰거나 접두를 손으로 붙여 `tryMakePrefix` 를 거치지 않으면 `lot` 의 열거가 `lot.x` · `lot/x` 의 잔액을 고르고 개수 단언이 진다.
+ */
+SW_TEST_CASE( LedgerTest, ExternalEscrowTokensCannotReachAnotherHoldersBalances )
+{
+    sw::MemoryServiceDatabase database;
+    sw::LedgerTransferResult  result;
+    const sw::LedgerHolder    shortToken  = sw::LedgerHolder::makeEscrow( "mail", "lot" );
+    const sw::LedgerHolder    longerToken = sw::LedgerHolder::makeEscrow( "mail", "lot.x" );
+    SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), shortToken, 5, "test/grant.lot" ), result ) == sw::LedgerResult::Ok );
+    SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), longerToken, 7, "test/grant.lot_x" ), result ) == sw::LedgerResult::Ok );
+
+    sw::vector<sw::LedgerBalance> listBalance;
+    SW_REQUIRE_TRUE( sw::Ledger::listBalances( database, shortToken, listBalance ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( listBalance.size() == 1 );
+    SW_EXPECT_EQUAL( int64( 5 ), listBalance[0]._amount );
+
+    // 구분 글자를 담은 토큰은 보유자 규칙이 먼저 거절하고, 규칙을 비켜 와도 원장 키를 만들지 않는다
+    const sw::LedgerHolder separatorToken = sw::LedgerHolder::makeEscrow( "mail", "lot/gold" );
+    sw::LedgerBalance      balance;
+    SW_EXPECT_TRUE( sw::Ledger::readBalance( database, separatorToken, sw::LedgerAssetID::parseOrEmpty( kGold ), balance ) == sw::ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), separatorToken, 1, "test/grant.separator" ), result ) == sw::LedgerResult::Invalid );
+
+    sw::LedgerHolder              holder;
+    sw::LedgerAssetID             assetID;
+    sw::vector<sw::ServiceRecord> listRecord;
+    SW_REQUIRE_TRUE( sw::ServiceRecordReader::readPage( database, sw::Ledger::getBalanceTable(), "", "", 16, sw::SortOrder::Ascending, listRecord )._result == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( listRecord.size() == 2 );
+    for ( const sw::ServiceRecord& record : listRecord )
+    {
+        SW_REQUIRE_TRUE( sw::Ledger::parseBalanceKey( record._key, holder, assetID ) );
+        SW_EXPECT_TRUE( holder == shortToken || holder == longerToken );
+        SW_EXPECT_EQUAL( sw::string_view( kGold ), sw::string_view( assetID.getText() ) );
+    }
+    expectAuditBalanced( database );
 }
 
 /**

@@ -54,7 +54,6 @@ namespace sw
         struct LedgerInternal
         {
             static constexpr int32 kListPageSize = 64;
-            static constexpr int32 kTimeHexWidth = 16;
 
             /** @brief 한 (보유자, 자산)의 순변화입니다. */
             struct Delta
@@ -167,8 +166,11 @@ namespace sw
                 return s_table;
             }
 
-            /** @brief 지우는 분개 @p journalKey 의 내역 색인 줄(보유자마다 하나)을 지우는 쓰기를 붙입니다. 없는 줄을 지워도 된다(조건 없음). */
-            static void stageHistoryRemoval( const LedgerJournalEntry& entry, string_view journalKey, ServiceTransaction& inoutTransaction )
+            /**
+             * @brief 지우는 분개 @p journalKey 의 내역 색인 줄(보유자마다 하나)을 지우는 쓰기를 붙입니다. 없는 줄을 지워도 된다(조건 없음).
+             * @return 보유자 키가 내역 키 모양에 들지 않으면 false 입니다(넣을 때도 거절했으니 깨진 분개다).
+             */
+            [[nodiscard]] static bool stageHistoryRemoval( const LedgerJournalEntry& entry, string_view journalKey, ServiceTransaction& inoutTransaction )
             {
                 vector<Delta> listDelta;
                 collectDeltas( entry._listPosting, listDelta ); // 넣을 때(`stageTransfer`)와 같은 보유자 키 · 같은 순서다
@@ -177,9 +179,13 @@ namespace sw
                 {
                     if ( pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey )
                         continue;
-                    inoutTransaction.erase( Ledger::getHistoryTable(), LedgerHistoryKey{ delta._holderKey, entry._time, journalKey }.view() );
+                    const optional<LedgerHistoryKey> historyKey = LedgerHistoryKey::tryMake( delta._holderKey, entry._time, journalKey );
+                    if ( historyKey.has_value() == false )
+                        return false;
+                    inoutTransaction.erase( Ledger::getHistoryTable(), historyKey->view() );
                     pLastHolderKey = &delta._holderKey;
                 }
+                return true;
             }
 
             /**
@@ -195,7 +201,8 @@ namespace sw
                     if ( decodeJournal( *pRecord, entry, nullptr ) == false )
                         return ServiceStoreResult::Invalid; // 시각을 읽은 분개라 여기 오지 않는다
                     Ledger::addSupply( entry, mapSupply );
-                    stageHistoryRemoval( entry, pRecord->_key, inoutTransaction );
+                    if ( stageHistoryRemoval( entry, pRecord->_key, inoutTransaction ) == false )
+                        return ServiceStoreResult::Invalid;
                 }
                 for ( const auto& [assetID, supply] : mapSupply )
                 {
@@ -385,9 +392,11 @@ namespace sw
                 }
                 for ( const Delta& delta : listDelta )
                 {
-                    const LedgerBalanceKey   balanceKey{ delta._holderKey, delta._assetID.getText() };
+                    const optional<LedgerBalanceKey> balanceKey = LedgerBalanceKey::tryMake( delta._holderKey, delta._assetID.getText() );
+                    if ( balanceKey.has_value() == false )
+                        return finish( outResult, LedgerResult::Invalid ); // `validate` 를 지난 보유자 키에는 '/' 가 없다
                     ServiceRecord            balanceRecord;
-                    const ServiceStoreResult balanceRead = connection.readRecord( Ledger::getBalanceTable(), balanceKey.view(), balanceRecord );
+                    const ServiceStoreResult balanceRead = connection.readRecord( Ledger::getBalanceTable(), balanceKey->view(), balanceRecord );
                     if ( balanceRead != ServiceStoreResult::Ok && balanceRead != ServiceStoreResult::NotFound )
                         return finish( outResult, LedgerResult::Unavailable );
                     int64 currentAmount = 0;
@@ -408,9 +417,9 @@ namespace sw
                     if ( delta._delta != 0 )
                     {
                         if ( nextAmount == 0 )
-                            pending.erase( Ledger::getBalanceTable(), balanceKey.view(), balanceRecord._version );
+                            pending.erase( Ledger::getBalanceTable(), balanceKey->view(), balanceRecord._version );
                         else
-                            pending.put( Ledger::getBalanceTable(), balanceKey.view(), LedgerBalanceRecord{ nextAmount, {} }, balanceRecord._version );
+                            pending.put( Ledger::getBalanceTable(), balanceKey->view(), LedgerBalanceRecord{ nextAmount, {} }, balanceRecord._version );
                     }
                     LedgerTransferResult::HolderBalance& holderBalance = outResult._listHolderBalance.emplace_back();
                     holderBalance._holder                              = delta._holder;
@@ -430,8 +439,13 @@ namespace sw
                     const bool bSameHolder = pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey;
                     if ( bSameHolder )
                         continue;
-                    pending.put( Ledger::getHistoryTable(), LedgerHistoryKey{ delta._holderKey, request._time, request._journalKey }.view(),
-                                 ServiceRecord::kAbsentVersion );
+                    const optional<LedgerHistoryKey> historyKey = LedgerHistoryKey::tryMake( delta._holderKey, request._time, request._journalKey );
+                    if ( historyKey.has_value() == false )
+                    {
+                        outResult._listHolderBalance.clear();
+                        return finish( outResult, LedgerResult::Invalid );
+                    }
+                    pending.put( Ledger::getHistoryTable(), historyKey->view(), ServiceRecord::kAbsentVersion );
                     pLastHolderKey = &delta._holderKey;
                 }
 
@@ -756,21 +770,31 @@ namespace sw
         const bool bInvalidPageQuery = holder.isValid() == false || holder.isSystem() || maxCount <= 0;
         if ( bInvalidPageQuery )
             return ServiceStoreResult::Invalid;
-        string prefix = holder.makeKey();
-        prefix.push_back( '/' );
-        StringBuilder<constant::buffer::kMax256> cursorBuilder;
+        const string           holderKey = holder.makeKey();
+        const optional<string> prefix    = LedgerBalanceKey::tryMakePrefix( holderKey );
+        if ( prefix.has_value() == false )
+            return ServiceStoreResult::Invalid;
+        string cursor;
         if ( afterAssetID.has_value() )
-            cursorBuilder.appendFormat( "%#%#", prefix, afterAssetID->getText() );
-        const string             cursor( cursorBuilder.view() );
+        {
+            const optional<LedgerBalanceKey> afterKey = LedgerBalanceKey::tryMake( holderKey, afterAssetID->getText() );
+            if ( afterKey.has_value() == false )
+                return ServiceStoreResult::Invalid;
+            cursor = afterKey->str();
+        }
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getBalanceTable(), prefix, cursor, maxCount, SortOrder::Ascending, listRecord )._result;
+        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getBalanceTable(), *prefix, cursor, maxCount, SortOrder::Ascending, listRecord )._result;
         if ( listed != ServiceStoreResult::Ok )
             return listed;
         for ( ServiceRecord& record : listRecord )
         {
-            optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( string_view( record._key ).substr( prefix.size() ) );
+            string_view             storedHolderKey;
+            string_view             assetText;
+            optional<LedgerAssetID> assetID;
+            if ( LedgerBalanceKey::tryParse( record._key, storedHolderKey, assetText ) )
+                assetID = LedgerAssetID::tryParse( assetText );
             if ( assetID.has_value() == false )
-                return ServiceStoreResult::Unavailable; // 저장된 잔액 키가 자산 id 규칙 밖이다
+                return ServiceStoreResult::Unavailable; // 저장된 잔액 키가 키 모양이나 자산 id 규칙 밖이다
             LedgerBalance& balance = outListBalance.emplace_back();
             balance._assetID       = std::move( *assetID );
             balance._version       = record._version;
@@ -787,8 +811,11 @@ namespace sw
         const bool bInvalidBalanceQuery = holder.isValid() == false || holder.isSystem();
         if ( bInvalidBalanceQuery )
             return ServiceStoreResult::Invalid;
+        const optional<LedgerBalanceKey> balanceKey = LedgerBalanceKey::tryMake( holder.makeKey(), assetID.getText() );
+        if ( balanceKey.has_value() == false )
+            return ServiceStoreResult::Invalid;
         ServiceRecord            record;
-        const ServiceStoreResult read = connection.readRecord( getBalanceTable(), LedgerBalanceKey{ holder.makeKey(), assetID.getText() }.view(), record );
+        const ServiceStoreResult read = connection.readRecord( getBalanceTable(), balanceKey->view(), record );
         if ( read == ServiceStoreResult::NotFound )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
@@ -804,19 +831,22 @@ namespace sw
         const bool bInvalidHistoryQuery = holder.isValid() == false || holder.isSystem() || maxCount <= 0;
         if ( bInvalidHistoryQuery )
             return ServiceStoreResult::Invalid;
-        string prefix = holder.makeKey();
-        prefix.push_back( '/' );
+        const optional<string> prefix = LedgerHistoryKey::tryMakePrefix( holder.makeKey() );
+        if ( prefix.has_value() == false )
+            return ServiceStoreResult::Invalid;
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getHistoryTable(), prefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
+        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getHistoryTable(), *prefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
         if ( listed != ServiceStoreResult::Ok )
             return listed;
-        const size_t journalOffset = prefix.size() + static_cast<size_t>( LedgerInternal::kTimeHexWidth ) + 1;
         for ( const ServiceRecord& record : listRecord )
         {
-            if ( record._key.size() <= journalOffset )
+            string_view      storedHolderKey;
+            UnixMilliseconds movedTime{};
+            string_view      journalKey;
+            if ( LedgerHistoryKey::tryParse( record._key, storedHolderKey, movedTime, journalKey ) == false )
                 continue;
             LedgerJournalEntry&      entry = outListEntry.emplace_back();
-            const ServiceStoreResult found = findJournal( connection, string_view( record._key ).substr( journalOffset ), entry );
+            const ServiceStoreResult found = findJournal( connection, journalKey, entry );
             if ( found != ServiceStoreResult::Ok )
             {
                 outListEntry.pop_back();
@@ -859,11 +889,12 @@ namespace sw
 
     bool Ledger::parseBalanceKey( string_view key, LedgerHolder& outHolder, LedgerAssetID& outAssetID )
     {
-        const size_t slash = key.rfind( '/' ); // 자산 id 규칙(`[0-9a-z_.-]`)에 '/' 가 없어 마지막 '/' 가 보유자 키의 끝이다
-        if ( slash == string_view::npos )
+        string_view holderKey;
+        string_view assetText;
+        if ( LedgerBalanceKey::tryParse( key, holderKey, assetText ) == false )
             return false;
-        optional<LedgerHolder>  holder  = LedgerHolder::tryParseKey( key.substr( 0, slash ) );
-        optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( key.substr( slash + 1 ) );
+        optional<LedgerHolder>  holder  = LedgerHolder::tryParseKey( holderKey );
+        optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText );
         if ( holder.has_value() == false || assetID.has_value() == false )
             return false;
         outHolder  = std::move( *holder );
