@@ -6,10 +6,10 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -22,48 +22,31 @@ namespace sw
 
     bool TagTable::loadFromAsset( const AssetID& assetID )
     {
-        string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "TagTable.NotFound", "tag table '%#' not found", assetID.view() );
-            return false;
-        }
-        XMLDocument doc;
-        if ( doc.parseAssetText( text, assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "TagTable.ParseFailed", "%#", doc.getLastError() );
-            return false;
-        }
-        return loadFromDocument( doc, assetID.view() );
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context;
+        const bool        bRootFound = XMLReadUtil::loadRootOrWarn( doc, assetID, "Tags", root, context );
+        return readRoot( bRootFound, root, context );
     }
 
     bool TagTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        XMLDocument doc;
-        if ( doc.parseData( xmlText, sourceName ) == false )
-        {
-            SW_LOG_ERROR_ID( "TagTable.ParseFailed", "%#", doc.getLastError() );
-            return false;
-        }
-        return loadFromDocument( doc, sourceName );
+        XMLDocument       doc;
+        XMLNode           root;
+        ValidationContext context( sourceName );
+        const bool        bRootFound = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "Tags", root );
+        return readRoot( bRootFound, root, context );
     }
 
-    bool TagTable::loadFromDocument( const XMLDocument& doc, string_view sourceName )
+    bool TagTable::readRoot( const bool bRootFound, const XMLNode& root, ValidationContext& context )
     {
         _listRow.clear();
-        ValidationContext context( sourceName );
-        const XMLNode     root = doc.getRoot( "Tags" );
-        if ( root.isValid() == false )
-            context.addError( "TagTable.RootElementMustTags", "the root element must be <Tags>" );
-        else
+        if ( bRootFound )
             readChildren( root, kNoParent, context );
-        (void)context.report();
-        if ( context.hasError() )
-        {
+        const bool bRead = context.report() && bRootFound;
+        if ( bRead == false )
             _listRow.clear();
-            return false;
-        }
-        return true;
+        return bRead;
     }
 
     void TagTable::readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context )
@@ -106,17 +89,16 @@ namespace sw
         listDeclared.reserve( _listRow.size() );
         for ( const Row& row : _listRow )
         {
-            const TagID           parent      = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
-            const size_t          countBefore = TagRegistry::getCount(); // 표는 게임 스레드 기동 · 모드 세션만 고친다 — 수가 늘었으면 이 줄이 더한 태그다
-            const expected<TagID> declared    = TagRegistry::declare( parent, row._name );
+            const TagID                               parent   = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
+            const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( parent, row._name );
             if ( declared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "TagTable.DeclareFailed", "%#: tag '%#' could not be declared: %# (%#)", sourceName, row._name, declared.error().message(), declared.error().detail() );
                 return false;
             }
-            if ( pOutListAdded != nullptr && TagRegistry::getCount() > countBefore )
-                pOutListAdded->push_back( *declared );
-            listDeclared.push_back( *declared );
+            if ( pOutListAdded != nullptr && declared->_bAdded )
+                pOutListAdded->push_back( declared->_name );
+            listDeclared.push_back( declared->_name );
         }
         return true;
     }

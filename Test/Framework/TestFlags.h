@@ -18,9 +18,9 @@ namespace sw::test
     /** @brief @p pName 플래그를 선언하고 돌려줍니다(코드가 `FlagName` 칸을 손으로 채우는 케이스). */
     inline FlagName declareTestFlag( const utf8* pName )
     {
-        const expected<FlagName> declared = FlagRegistry::declare( hashed_string( pName ) );
+        const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( hashed_string( pName ) );
         SW_ASSERT( declared.has_value() && "a test flag name is empty or collides with another spelling" );
-        return declared.has_value() ? *declared : FlagName{};
+        return declared.has_value() ? declared->_name : FlagName{};
     }
 
     /** @brief @p listName 의 플래그를 선언합니다. */

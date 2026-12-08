@@ -30,7 +30,7 @@ namespace sw
         bool isSubtagOf( const TagID& parentTag ) const;
 
     private:
-        friend class TagRegistry; ///< 테스트도 표에 선언해 받는다(`Test/Framework/TestTags.h`)
+        friend struct DeclaredNameAccess; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다. 테스트도 표에 선언해 받는다(`Test/Framework/TestTags.h`)
 
         constexpr TagID( uint64 id, const utf8* pString )
             : DeclaredName{ id, pString }

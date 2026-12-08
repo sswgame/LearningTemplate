@@ -271,7 +271,7 @@ namespace sw
             }
             case XMLRootStatus::NotLoaded:
             {
-                context.addWarning( "Xml.ReadFailed", "Failed to read the document" );
+                context.addWarning( "Xml.ReadFailed", "Failed to read the document: %#", outDocument.getLastError() ); // 없는 파일 · 빈 글은 문서가 로그를 남기지 않는다
                 return false;
             }
             case XMLRootStatus::RootMissing:
@@ -293,7 +293,7 @@ namespace sw
             }
             case XMLRootStatus::NotLoaded:
             {
-                context.addWarning( "Xml.ParseFailed", "Failed to parse the document" );
+                context.addWarning( "Xml.ParseFailed", "Failed to parse the document: %#", outDocument.getLastError() );
                 return false;
             }
             case XMLRootStatus::RootMissing:

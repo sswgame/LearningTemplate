@@ -97,8 +97,7 @@ namespace sw
     void TagComponent::onPostLoad()
     {
         Component::onPostLoad();
-        _spawnTags.reset(); // 저작 값이 새로 실렸다
-        normalizeWrittenTags();
+        _spawnTags.reset(); // 저작 값이 새로 실렸다(정렬 · 유일은 `TagContainer` 의 읽은 뒤 처리기가 세웠다)
         syncTagIndex();
     }
 

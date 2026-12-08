@@ -416,8 +416,8 @@ namespace sw
         [[nodiscard]] expected<int32> addAbility( const AbilityDef& def ) { return _abilities.tryAdd( def ); }
         /** @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
         [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def ) { return _abilitySets.tryAdd( def ); }
-        /** @brief 큐 정의를 추가합니다. */
-        [[nodiscard]] expected<void> addCue( const AbilityPresentationDef& def );
+        /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
+        [[nodiscard]] expected<int32> addCue( const AbilityPresentationDef& def ) { return _cues.tryAdd( def ); }
 
         // --------------------------------------------------------------------------
         // 데이터. XML 로 읽는다
@@ -439,7 +439,7 @@ namespace sw
         uint32 getEffectCount() const { return static_cast<uint32>( _effects.getCount() ); }
         uint32 getAbilityCount() const { return static_cast<uint32>( _abilities.getCount() ); }
         uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
-        uint32 getCueCount() const { return static_cast<uint32>( _mapCue.size() ); }
+        uint32 getCueCount() const { return static_cast<uint32>( _cues.getCount() ); }
 
     private:
         /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
@@ -471,11 +471,11 @@ namespace sw
         };
 
     private:
-        GameCatalog<EffectEntry>                           _effects;
-        GameCatalog<AbilityDef>                            _abilities;
-        GameCatalog<AbilitySetDef>                         _abilitySets;
-        unordered_map<uint64, AbilityPresentationDef>      _mapCue; ///< 큐 태그 id → 정의. `GameCatalog` 키는 글 id 라 TagID 를 받지 못한다
-        unordered_map<hashed_string, ExecutionFactoryFunc> _mapExecutionFactory;
+        GameCatalog<EffectEntry>                                                                 _effects;
+        GameCatalog<AbilityDef>                                                                  _abilities;
+        GameCatalog<AbilitySetDef>                                                               _abilitySets;
+        GameCatalog<AbilityPresentationDef, GameCatalogNoBase, &AbilityPresentationDef::_cueTag> _cues; ///< 큐 태그 → 정의
+        unordered_map<hashed_string, ExecutionFactoryFunc>                                       _mapExecutionFactory;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AbilityCatalog>::acquire` 로 한 벌을 받습니다. */

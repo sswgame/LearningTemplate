@@ -16,7 +16,8 @@
 
 namespace sw
 {
-    class XMLDocument;
+    class ValidationContext;
+    class XMLNode;
 
     /** @brief `<Flag name>` 입니다. */
     REFLECT()
@@ -50,7 +51,8 @@ namespace sw
         size_t getCount() const { return _listName.size(); }
 
     private:
-        [[nodiscard]] bool loadFromDocument( const XMLDocument& doc, string_view sourceName );
+        /** @brief 루트를 찾았으면(@p bRootFound) 표를 새로 읽고 @p context 를 알립니다. 오류가 하나라도 있으면 표를 비우고 false 입니다(`TagTable::readRoot` 와 같다). */
+        [[nodiscard]] bool readRoot( bool bRootFound, const XMLNode& root, ValidationContext& context );
 
     private:
         vector<hashed_string> _listName;

@@ -200,7 +200,7 @@ namespace sw
         : _effects{}
         , _abilities{}
         , _abilitySets{}
-        , _mapCue{}
+        , _cues{}
         , _mapExecutionFactory{}
     {
         registerExecutionClass( "Damage", &AbilityCatalogInternal::createDamageExecution );
@@ -224,35 +224,24 @@ namespace sw
         return pDef;
     }
 
-    expected<void> AbilityCatalog::addCue( const AbilityPresentationDef& def )
-    {
-        // 판정 · 오류 꼴은 `GameCatalog::tryAdd` 와 같다. 큐만 태그 id 로 찾으므로 그 목록을 쓰지 못한다(`_mapCue`).
-        if ( def._cueTag.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
-        if ( _mapCue.find( def._cueTag.getID() ) != _mapCue.end() )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", def._cueTag.getString() } );
-        _mapCue.insert_or_assign( def._cueTag.getID(), def );
-        return {};
-    }
-
     void AbilityCatalog::clearDefinitions()
     {
         _effects.clear();
         _abilities.clear();
         _abilitySets.clear();
-        _mapCue.clear();
+        _cues.clear();
     }
 
     const AbilityPresentationDef* AbilityCatalog::findCue( TagID cueTag ) const
     {
-        if ( cueTag.isValid() == false || _mapCue.empty() )
+        if ( cueTag.isValid() == false || _cues.isEmpty() )
             return nullptr;
         // 같은 태그부터 조상 쪽으로 찾는다("AbilityPresentation.Hit.Fire", "AbilityPresentation.Hit", "AbilityPresentation").
         for ( TagID tag = cueTag; tag.isValid(); tag = TagRegistry::getParent( tag ) )
         {
-            const auto mapIter = _mapCue.find( tag.getID() );
-            if ( mapIter != _mapCue.end() )
-                return &mapIter->second;
+            const AbilityPresentationDef* pDef = _cues.find( tag );
+            if ( pDef != nullptr )
+                return pDef;
         }
         return nullptr;
     }
@@ -335,11 +324,7 @@ namespace sw
         AbilityPresentationDef def;
         if ( readCue( node, context, def ) == false )
             return false;
-        const expected<void> added = addCue( def );
-        if ( added.has_value() )
-            return true;
-        GameDataXML::reportAddFailed( context, added.error() );
-        return false;
+        return GameDataXML::isAdded( addCue( def ), context );
     }
 
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const

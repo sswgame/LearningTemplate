@@ -30,7 +30,7 @@ namespace sw
         [[nodiscard]] hashed_string getName() const { return isValid() ? hashed_string( getString() ) : hashed_string{}; }
 
     private:
-        friend class FlagRegistry;
+        friend struct DeclaredNameAccess; ///< 값은 선언 표(`DeclaredNameRegistry`)만 짓는다
 
         constexpr FlagName( uint64 id, const utf8* pString )
             : DeclaredName{ id, pString }

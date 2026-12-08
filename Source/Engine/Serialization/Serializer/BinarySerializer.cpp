@@ -268,6 +268,8 @@ namespace sw
                 } );
                 if ( bAllRead && readCount != propCount )
                     return FieldReadResult::FieldFailed; // 머리의 개수와 배치가 다르다 — 깨진 스트림이다
+                if ( result == FieldReadResult::Read )
+                    state._session.applyPostReadHandler(); // 태그 스트림의 `finish` 와 같은 읽기 끝
                 return result;
             }
 

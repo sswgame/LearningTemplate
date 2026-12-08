@@ -18,9 +18,9 @@ namespace sw::test
         TagID tag{};
         StringUtil::forEachToken( fullName, ".", [&tag]( string_view part )
         {
-            const expected<TagID> declared = TagRegistry::declare( tag, part );
+            const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( tag, part );
             SW_ASSERT( declared.has_value() && "a test tag name part is invalid or collides" );
-            tag = declared.has_value() ? *declared : TagID{};
+            tag = declared.has_value() ? declared->_name : TagID{};
         } );
         return tag;
     }

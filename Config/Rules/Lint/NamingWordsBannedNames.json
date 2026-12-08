@@ -7459,6 +7459,8 @@
     "isUnderRawFolder": "isUnderSourceFolder — 원본이 Content_Raw 로 옮겨 원본 폴더 이름에서 _raw 가 빠졌다",
     "loadCatalog": "registerCatalog — registerCatalog — 게임 기능 범위에 공유 캐시 카탈로그를 거는 일. XMLCatalogLoader::loadCatalog 를 loadFromAsset( CookedRowCheck ) 로 합친 뒤 같은 이름이 남아 금지 표에 올리지 못했다",
     "DetachedKeyForwarder": "HeldKeyForwarder — 주 창과 떼어 낸 게임 뷰가 함께 쓰는 눌림 추적이다",
+    "TagRegistryInternal": "DeclaredNameRegistry<TagID, DeclaredNameDomain::Tag>(Core/String/Name/DeclaredNameRegistry.h) — 태그 · 플래그 선언 표가 같은 몸통을 두 벌 들었다",
+    "FlagRegistryInternal": "DeclaredNameRegistry<FlagName, DeclaredNameDomain::Flag>(Core/String/Name/DeclaredNameRegistry.h) — 태그 · 플래그 선언 표가 같은 몸통을 두 벌 들었다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

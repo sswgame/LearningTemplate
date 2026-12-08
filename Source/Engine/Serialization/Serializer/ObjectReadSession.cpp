@@ -5,10 +5,13 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 namespace sw
 {
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( SerializePostReadEntry::getEntries, const SerializePostReadEntry, "SerializePostReadEntry", RegistrationOrder::Insertion, true )
+
     namespace
     {
         struct ObjectReadSessionInternal
@@ -165,6 +168,14 @@ namespace sw
             return FieldReadResult::ObjectRejected;
         if ( _bContinuesAfterUnreadable == SW_FALSE && _bFieldError == SW_TRUE )
             return FieldReadResult::FieldFailed;
+        applyPostReadHandler();
         return FieldReadResult::Read;
+    }
+
+    void ObjectReadSession::applyPostReadHandler() const
+    {
+        const SerializePostReadEntry* pEntry = SerializePostReadRegistry::find( _typeInfo._name.view() );
+        if ( pEntry != nullptr )
+            pEntry->_pPostRead( _instance.get() );
     }
 } // namespace sw

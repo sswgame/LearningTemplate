@@ -1,0 +1,179 @@
+/**
+ * @file DeclaredNameRegistry.h
+ * @brief 선언 표(태그 · 게임 플래그) 한 벌의 몸통입니다. 줄은 이름 풀이 들고(`HashedStringPool::findDeclaredNameTable`), 표마다 다른 것은 이름 형식과 종류(`DeclaredNameDomain`)뿐이다.
+ * @details 공개 입구는 `TagRegistry` · `FlagRegistry` 다. 그 둘의 .cpp 만 이 머리를 include 한다(템플릿 몸통을 공개 머리에 끌지 않는다).
+ *          이름은 대소문자를 무시한다(이름 풀의 같음과 같은 규칙). 언리얼 `UGameplayTagsManager` 의 선언 표 자리이고, 표 종류마다 사본을 두지 않는다.
+ */
+#pragma once
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/vector.h"
+#include "Core/Hash/Hash.h"
+#include "Core/String/Name/DeclaredName.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
+
+namespace sw
+{
+    /** @brief 선언 표만 이름 값을 짓는 통로입니다. 이름 형식(`TagID` · `FlagName`)은 생성자를 private 으로 두고 이 형식을 friend 로 둔다. */
+    struct DeclaredNameAccess
+    {
+        template <typename TName>
+        [[nodiscard]] static constexpr TName make( uint64 id, const utf8* pString )
+        {
+            return TName{ id, pString };
+        }
+    };
+
+    /**
+     * @class DeclaredNameRegistry
+     * @brief 종류 @p kDomain 의 선언 표입니다(전부 static, 어느 스레드에서 불러도 된다). 줄마다 부모 링크를 들고, 계층 없는 표는 늘 뿌리(부모 0)다.
+     * @tparam TName 표가 짓는 이름 형식입니다.
+     */
+    template <typename TName, HashedStringPool::DeclaredNameDomain kDomain>
+    class DeclaredNameRegistry
+    {
+    public:
+        using Table = HashedStringPool::DeclaredNameTable;
+        using Entry = HashedStringPool::DeclaredNameEntry;
+
+        /**
+         * @brief 전체 이름 @p fullName 을 부모 id @p parentID 아래로 선언합니다. 같은 철자로 이미 있으면 그 이름이고 `_bAdded` 는 false 다(여러 팩의 표가 공용 뿌리를 함께 선언한다).
+         * @details 더했는지는 표 잠금 안의 삽입 결과다. 잠금 밖에서 수 · 있음을 앞뒤로 묻는 판정은 다른 스레드의 선언과 겹치면 틀린다.
+         * @return 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자)로 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
+         */
+        [[nodiscard]] static expected<DeclaredNameResult<TName>> declare( string_view fullName, uint64 parentID )
+        {
+            Table* pTable = findTable();
+            if ( pTable == nullptr )
+                return unexpected( Error{ ErrorKind::Unsupported, "the name pool is not up (names are declared after it starts)", fullName } );
+            const hashed_string                         internedName{ fullName };
+            const uint64                                id = hashName( fullName );
+            const HashedStringPool::ScopedPoolMemoryTag poolMemoryTag;
+            UniqueLock<shared_mutex>                    lock{ pTable->_mutex };
+            const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID } );
+            // 철자가 다르면 어느 쪽이 맞는지 모르므로 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
+            if ( bInserted == false && string_view( it->second._pName ) != fullName )
+            {
+                const bool bSameName = StringUtil::equals( string_view( it->second._pName ), fullName, TextCase::IgnoreCase );
+                return unexpected( Error{ ErrorKind::AlreadyExists, bSameName ? "the name is already declared with another spelling" : "the name shares a hash with another declared name", fullName } );
+            }
+            return DeclaredNameResult<TName>{ DeclaredNameAccess::make<TName>( id, it->second._pName ), bInserted };
+        }
+
+        /** @brief 선언된 이름 @p name 입니다. 없으면 비었습니다. */
+        [[nodiscard]] static optional<TName> find( string_view name )
+        {
+            const Table* pTable = findTable();
+            if ( name.empty() || pTable == nullptr )
+                return nullopt;
+            const uint64                   id = hashName( name );
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*                   pEntry = findLocked( *pTable, id );
+            if ( pEntry == nullptr || StringUtil::equals( string_view( pEntry->_pName ), name, TextCase::IgnoreCase ) == false )
+                return nullopt;
+            return DeclaredNameAccess::make<TName>( id, pEntry->_pName );
+        }
+
+        /** @brief id @p id 의 부모 사슬에 @p ancestorID 가 있으면 true 입니다(자신은 보지 않는다). 판정은 표의 부모 링크로 한다. */
+        [[nodiscard]] static bool hasAncestor( uint64 id, uint64 ancestorID )
+        {
+            const Table* pTable = findTable();
+            if ( ancestorID == 0 || pTable == nullptr )
+                return false;
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            while ( id != 0 )
+            {
+                const Entry* pEntry = findLocked( *pTable, id );
+                if ( pEntry == nullptr )
+                    return false;
+                id = pEntry->_parentID;
+                if ( id == ancestorID )
+                    return true;
+            }
+            return false;
+        }
+
+        /** @brief @p name 의 부모입니다. 뿌리 · 빈 이름 · 선언되지 않은 이름이면 빈 이름입니다. */
+        [[nodiscard]] static TName getParent( TName name )
+        {
+            const Table* pTable = findTable();
+            if ( name.isValid() == false || pTable == nullptr )
+                return TName{};
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*                   pEntry = findLocked( *pTable, name.getID() );
+            if ( pEntry == nullptr || pEntry->_parentID == 0 )
+                return TName{};
+            const Entry* pParent = findLocked( *pTable, pEntry->_parentID );
+            return pParent != nullptr ? DeclaredNameAccess::make<TName>( pEntry->_parentID, pParent->_pName ) : TName{};
+        }
+
+        /** @brief 선언된 이름 수입니다. */
+        [[nodiscard]] static size_t getCount()
+        {
+            const Table* pTable = findTable();
+            if ( pTable == nullptr )
+                return 0;
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            return pTable->_mapEntry.size();
+        }
+
+        /** @brief 선언된 이름을 이름순(대소문자 무시)으로 @p outListName 에 채웁니다(먼저 비운다). */
+        static void collectAll( vector<TName>& outListName )
+        {
+            outListName.clear();
+            const Table* pTable = findTable();
+            if ( pTable == nullptr )
+                return;
+            {
+                ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+                outListName.reserve( pTable->_mapEntry.size() );
+                for ( const auto& [id, entry] : pTable->_mapEntry )
+                {
+                    outListName.push_back( DeclaredNameAccess::make<TName>( id, entry._pName ) );
+                }
+            }
+            VectorUtil::sort( outListName, []( const TName& lhs, const TName& rhs )
+            { return StringUtil::compare( lhs.getString(), rhs.getString(), TextCase::IgnoreCase ) < 0; } );
+        }
+
+        /** @brief @p name 의 선언을 뺍니다. 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다. */
+        [[nodiscard]] static expected<void> remove( TName name )
+        {
+            Table* pTable = findTable();
+            if ( name.isValid() && pTable != nullptr )
+            {
+                UniqueLock<shared_mutex> lock{ pTable->_mutex };
+                const auto               it = pTable->_mapEntry.find( name.getID() );
+                if ( it != pTable->_mapEntry.end() )
+                {
+                    for ( const auto& [id, entry] : pTable->_mapEntry )
+                    {
+                        if ( entry._parentID == name.getID() )
+                            return unexpected( Error{ ErrorKind::InvalidArgument, "the name still has declared children (remove them first)", name.getString() } );
+                    }
+                    pTable->_mapEntry.erase( it );
+                    return {};
+                }
+            }
+            return unexpected( Error{ ErrorKind::NotFound, "the name is not declared", name.isValid() ? name.getString() : "" } );
+        }
+
+    private:
+        /** @brief 이 종류의 표입니다. 이름 풀이 들고, 풀이 서지 않았으면 nullptr 이다. */
+        static Table* findTable() { return HashedStringPool::findDeclaredNameTable( kDomain ); }
+
+        /** @brief 이름의 id 입니다. 대소문자를 무시한다 — 이름 풀의 같음(`hashed_string`)과 같은 규칙이라 `Player` · `player` 는 한 이름이다. */
+        static uint64 hashName( string_view name ) { return Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ); }
+
+        /** @brief 잠금을 든 채로 @p id 의 줄을 찾습니다. */
+        static const Entry* findLocked( const Table& table, uint64 id ) SW_REQUIRES_SHARED_LOCK( table._mutex )
+        {
+            const auto it = table._mapEntry.find( id );
+            return it != table._mapEntry.end() ? &it->second : nullptr;
+        }
+    };
+} // namespace sw

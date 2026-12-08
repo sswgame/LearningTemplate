@@ -33,7 +33,7 @@ namespace sw
         /**
          * @brief 목록의 불변식(정렬 · 유일 · 유효한 태그만)을 다시 세우고 버린 잘못된 태그 수를 돌려줍니다.
          * @details 찾기 · 넣기 · 빼기가 이분 탐색이라 불변식이 깨지면 조용히 틀린다. 직렬화기는 PROPERTY 목록을 불변식을 모른 채 채우므로
-         *          목록을 읽은 쪽(`TagComponent::onPostLoad`)이 부른다.
+         *          세 형식의 읽기 끝이 이 형식의 읽은 뒤 처리기(TagContainer.cpp 의 `SW_SERIALIZE_POST_READ`)로 부른다. 인스펙터가 칸을 바로 고친 쪽은 칸의 주인이 부른다.
          */
         uint32 normalize();
 
