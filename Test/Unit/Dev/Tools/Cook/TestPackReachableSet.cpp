@@ -117,6 +117,19 @@ namespace
             ioSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
             ioSource._mapGUID.try_emplace( kItemsGUID, "common/data/items.xml" );
         }
+
+        static constexpr const utf8* kOtherSettingsGUID = "000000000000000000000000000000a2";
+
+        /** @brief 둘째 게임 `game/y` 와 그 설정(시작 맵 `game/y/maps/b.scene.xml`), 게임 매니페스트를 둡니다. 게임 팩에 매니페스트가 없으면 고르기가 오류로 멈춘다. */
+        static void addOtherGame( PackReachFiles& ioFiles, MemorySource& ioSource )
+        {
+            ioFiles._listGameDomain.push_back( "game/y" );
+            addText( ioFiles, ioSource, "game/y/data/gamesettings.xml", "<GameSettings><startMap>game/y/maps/b.scene.xml</startMap></GameSettings>" );
+            StringBuilder<constant::buffer::kMax512> manifest;
+            manifest.appendFormat( R"(<ContentPack><Data kind="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
+            addText( ioFiles, ioSource, "game/y/y.pack.xml", string( manifest.view() ) );
+            ioSource._mapGUID.try_emplace( kOtherSettingsGUID, "game/y/data/gamesettings.xml" );
+        }
     };
     using Util = PackReachabilityTestUtil;
 
@@ -237,8 +250,9 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     SW_EXPECT_EQUAL( sceneA._setIncluded.size(), sceneAAgain._setIncluded.size() );
     for ( const auto& [assetID, readCount] : source._mapReadCount )
     {
-        // 게임 설정은 필수 데이터 줄을 읽느라 한 번 더 읽는다(전체 고르기 하나뿐이다).
-        SW_EXPECT_TRUE( readCount <= ( assetID == "game/x/data/gamesettings.xml" ? 2u : 1u ) );
+        // 게임 설정(필수 데이터 줄)과 게임 매니페스트(뿌리 줄)는 고르기가 줄을 풀려고 한 번 더 읽는다. 전체 고르기에서 한 번뿐이다.
+        const bool bReadForLines = assetID == "game/x/data/gamesettings.xml" || assetID == "game/x/x.pack.xml";
+        SW_EXPECT_TRUE( readCount <= ( bReadForLines ? 2u : 1u ) );
     }
 }
 
@@ -730,8 +744,7 @@ SW_TEST_CASE( PackReachabilityTest, OverriddenEngineRuleStillAppliesToOtherPacks
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addText( files, source, "game/x/maps/unused.scene.xml", "<Scene/>" );
     Util::addText( files, source, "game/x/levels/l.scene.xml", "<Scene/>" );
-    files._listGameDomain.push_back( "game/y" );
-    Util::addText( files, source, "game/y/data/gamesettings.xml", "<GameSettings><startMap>game/y/maps/b.scene.xml</startMap></GameSettings>" );
+    Util::addOtherGame( files, source );
     Util::addText( files, source, "game/y/maps/b.scene.xml", "<Scene/>" );
     Util::addText( files, source, "game/y/maps/unused.scene.xml", "<Scene/>" );
 
@@ -761,8 +774,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    files._listGameDomain.push_back( "game/y" );
-    Util::addText( files, source, "game/y/data/gamesettings.xml", "<GameSettings><startMap>game/y/maps/b.scene.xml</startMap></GameSettings>" );
+    Util::addOtherGame( files, source );
     Util::addText( files, source, "game/y/maps/b.scene.xml", "<Scene/>" );
     Util::addBinary( files, "imported/game/x/models/unit.mesh" );
     Util::addBinary( files, "imported/game/y/models/unit.mesh" );
