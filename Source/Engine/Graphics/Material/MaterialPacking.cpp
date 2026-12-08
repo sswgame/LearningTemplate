@@ -414,48 +414,58 @@ namespace sw
                 return packSize != 0 ? packSize : 4u;
             }
 
-            /** @brief 글을 float 칸으로 읽는 셰이더 타입이면 true 입니다(`writeNumericValue` 의 float 갈래). */
-            static bool isFloatShaderType( MaterialPropertyKind shaderType )
-            {
-                return shaderType == MaterialPropertyKind::Float || shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4 || shaderType == MaterialPropertyKind::Float4x4 || shaderType == MaterialPropertyKind::Range || shaderType == MaterialPropertyKind::Color;
-            }
-
-            /** @brief 종류 하나의 기본 셰이더 타입(리플렉션 전 `getDefaultShaderTypeFor`)과, 글을 그대로 `writeNumericValue` 로 넘기는지(불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽는다)입니다. */
+            /**
+             * @brief 종류 하나의 기본 셰이더 타입(리플렉션 전 `getDefaultShaderTypeFor`), 셰이더 타입으로 쓸 때 성분의 수 종류,
+             *        글을 그대로 `writeNumericValue` 로 넘기는지(불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽는다)입니다.
+             */
             struct KindRow
             {
                 MaterialPropertyKind _defaultShaderType;
+                ShaderScalarKind     _scalar;
                 uint8                _bNumeric : 1;
             };
 
             static constexpr auto kArrKindRow = makeKeyedEnumTable<MaterialPropertyKind, KindRow>( {
-                {         MaterialPropertyKind::Float,    { MaterialPropertyKind::Float, 1 }},
-                {        MaterialPropertyKind::Float2,   { MaterialPropertyKind::Float2, 1 }},
-                {        MaterialPropertyKind::Float3,   { MaterialPropertyKind::Float3, 1 }},
-                {        MaterialPropertyKind::Float4,   { MaterialPropertyKind::Float4, 1 }},
-                {      MaterialPropertyKind::Float4x4, { MaterialPropertyKind::Float4x4, 1 }},
-                {          MaterialPropertyKind::Uint,     { MaterialPropertyKind::Uint, 1 }},
-                {         MaterialPropertyKind::Uint2,    { MaterialPropertyKind::Uint2, 1 }},
-                {         MaterialPropertyKind::Uint3,    { MaterialPropertyKind::Uint3, 1 }},
-                {         MaterialPropertyKind::Uint4,    { MaterialPropertyKind::Uint4, 1 }},
-                {           MaterialPropertyKind::Int,      { MaterialPropertyKind::Int, 1 }},
-                {          MaterialPropertyKind::Int2,     { MaterialPropertyKind::Int2, 1 }},
-                {          MaterialPropertyKind::Int3,     { MaterialPropertyKind::Int3, 1 }},
-                {          MaterialPropertyKind::Int4,     { MaterialPropertyKind::Int4, 1 }},
-                {          MaterialPropertyKind::Bool,     { MaterialPropertyKind::Uint, 0 }},
-                {         MaterialPropertyKind::Range,    { MaterialPropertyKind::Float, 0 }},
-                {         MaterialPropertyKind::Color,   { MaterialPropertyKind::Float4, 1 }},
-                {          MaterialPropertyKind::Enum,     { MaterialPropertyKind::Uint, 0 }},
-                {       MaterialPropertyKind::BitFlag,     { MaterialPropertyKind::Uint, 0 }},
-                {   MaterialPropertyKind::ChannelMask,     { MaterialPropertyKind::Uint, 0 }},
-                {     MaterialPropertyKind::Texture2D,     { MaterialPropertyKind::Uint, 0 }},
-                {   MaterialPropertyKind::TextureCube,     { MaterialPropertyKind::Uint, 0 }},
-                {     MaterialPropertyKind::Texture3D,     { MaterialPropertyKind::Uint, 0 }},
-                {MaterialPropertyKind::Texture2DArray,     { MaterialPropertyKind::Uint, 0 }},
-                {       MaterialPropertyKind::Keyword,  { MaterialPropertyKind::Unknown, 0 }},
-                {       MaterialPropertyKind::Unknown,  { MaterialPropertyKind::Unknown, 0 }},
+                {         MaterialPropertyKind::Float,     { MaterialPropertyKind::Float, ShaderScalarKind::Float, 1 }},
+                {        MaterialPropertyKind::Float2,    { MaterialPropertyKind::Float2, ShaderScalarKind::Float, 1 }},
+                {        MaterialPropertyKind::Float3,    { MaterialPropertyKind::Float3, ShaderScalarKind::Float, 1 }},
+                {        MaterialPropertyKind::Float4,    { MaterialPropertyKind::Float4, ShaderScalarKind::Float, 1 }},
+                {      MaterialPropertyKind::Float4x4,  { MaterialPropertyKind::Float4x4, ShaderScalarKind::Float, 1 }},
+                {          MaterialPropertyKind::Uint,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint2,      { MaterialPropertyKind::Uint2, ShaderScalarKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint3,      { MaterialPropertyKind::Uint3, ShaderScalarKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint4,      { MaterialPropertyKind::Uint4, ShaderScalarKind::Uint, 1 }},
+                {           MaterialPropertyKind::Int,         { MaterialPropertyKind::Int, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Int2,        { MaterialPropertyKind::Int2, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Int3,        { MaterialPropertyKind::Int3, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Int4,        { MaterialPropertyKind::Int4, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Bool,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {         MaterialPropertyKind::Range,     { MaterialPropertyKind::Float, ShaderScalarKind::Float, 0 }},
+                {         MaterialPropertyKind::Color,    { MaterialPropertyKind::Float4, ShaderScalarKind::Float, 1 }},
+                {          MaterialPropertyKind::Enum,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {       MaterialPropertyKind::BitFlag,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {   MaterialPropertyKind::ChannelMask,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {     MaterialPropertyKind::Texture2D,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {   MaterialPropertyKind::TextureCube,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {     MaterialPropertyKind::Texture3D,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {MaterialPropertyKind::Texture2DArray,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {       MaterialPropertyKind::Keyword, { MaterialPropertyKind::Unknown, ShaderScalarKind::Unknown, 0 }},
+                {       MaterialPropertyKind::Unknown, { MaterialPropertyKind::Unknown, ShaderScalarKind::Unknown, 0 }},
             } );
 
             static bool isNumericPropertyType( MaterialPropertyKind type ) { return type < MaterialPropertyKind::Count && kArrKindRow[type]._bNumeric != 0; }
+
+            /** @brief 글을 float 칸으로 읽는 셰이더 타입이면 true 입니다(`writeNumericValue` 의 float 갈래). */
+            static bool isFloatShaderType( MaterialPropertyKind shaderType ) { return shaderType < MaterialPropertyKind::Count && kArrKindRow[shaderType]._scalar == ShaderScalarKind::Float; }
+
+            /** @brief 행 하나짜리 성분 종류 · 열 수의 셰이더 타입입니다(행 = 종류 - 1, 칸 = 열 - 1). 불리언은 4 바이트 uint 칸이다. */
+            static constexpr MaterialPropertyKind kArrVectorShaderType[4][4] = {
+                {MaterialPropertyKind::Float, MaterialPropertyKind::Float2, MaterialPropertyKind::Float3, MaterialPropertyKind::Float4},
+                {  MaterialPropertyKind::Int,   MaterialPropertyKind::Int2,   MaterialPropertyKind::Int3,   MaterialPropertyKind::Int4},
+                { MaterialPropertyKind::Uint,  MaterialPropertyKind::Uint2,  MaterialPropertyKind::Uint3,  MaterialPropertyKind::Uint4},
+                { MaterialPropertyKind::Uint,  MaterialPropertyKind::Uint2,  MaterialPropertyKind::Uint3,  MaterialPropertyKind::Uint4},
+            };
+            static_assert( static_cast<uint32>( ShaderScalarKind::Count ) == 5, "kArrVectorShaderType 의 행은 Unknown 을 뺀 성분 종류 차례다" );
 
             /** @brief `packFloatsIntoBuffer` · `packLinearColorIntoBuffer` 의 몸통입니다. @p bDecodeSRGB 면 앞 세 칸을 sRGB 에서 선형으로 푼다. */
             static bool packFloats( const MaterialProperty& prop, const float32* pValue, uint32 count, bool bDecodeSRGB, vector<uint8>& buffer )
@@ -557,19 +567,15 @@ namespace sw
         return cpuType < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[cpuType]._defaultShaderType : cpuType;
     }
 
-    MaterialPropertyKind MaterialPacking::shaderTypeFromReflectionName( string_view typeName, uint32 byteSize )
+    MaterialPropertyKind MaterialPacking::shaderTypeFromReflection( const ShaderVariableInfo& variable )
     {
-        if ( typeName.empty() == false )
-        {
-            uint32                     ignored{ 0 };
-            const MaterialPropertyKind reflectedType       = MaterialPacking::stringToType( typeName, ignored );
-            const bool                 bPlainReflectedType = reflectedType != MaterialPropertyKind::Unknown && MaterialPacking::isNonBufferType( reflectedType ) == false && MaterialPacking::isTextureType( reflectedType ) == false && reflectedType != MaterialPropertyKind::Enum && reflectedType != MaterialPropertyKind::BitFlag && reflectedType != MaterialPropertyKind::Range && reflectedType != MaterialPropertyKind::Color && reflectedType != MaterialPropertyKind::ChannelMask && reflectedType != MaterialPropertyKind::Bool;
-            if ( bPlainReflectedType )
-                return reflectedType;
-            // HLSL 의 bool 은 보통 "Bool" 로 보고된다
-            if ( MaterialPackingInternal::equalsName( typeName, "Bool" ) )
-                return MaterialPropertyKind::Uint;
-        }
+        const bool bKnownScalar = variable._scalar != ShaderScalarKind::Unknown && variable._scalar < ShaderScalarKind::Count;
+        if ( bKnownScalar && variable.isMatrix() == false && 1 <= variable._columns && variable._columns <= 4 )
+            return MaterialPackingInternal::kArrVectorShaderType[static_cast<uint32>( variable._scalar ) - 1][variable._columns - 1];
+        if ( variable._scalar == ShaderScalarKind::Float && variable._rows == 4 && variable._columns == 4 )
+            return MaterialPropertyKind::Float4x4;
+        // 성분을 모르거나(구조체 · 64 비트) 4 × 4 가 아닌 행렬이면 크기로 고른다
+        const uint32 byteSize = variable._size;
         if ( byteSize == 4 )
             return MaterialPropertyKind::Float;
         if ( byteSize == 8 )
@@ -598,10 +604,11 @@ namespace sw
         return StringUtil::startsWith( memberName, "_swPad" );
     }
 
-    bool MaterialPacking::isTextureIndexMember( string_view memberName, string_view reflectedType )
+    bool MaterialPacking::isTextureIndexMember( const ShaderVariableInfo& member )
     {
-        // 리플렉션 이름을 직접 본다 — `shaderTypeFromReflectionName` 은 Bool 도 Uint 로 묶으므로 `bool useNormalMap` 이 텍스처 인덱스가 된다.
-        return MaterialPackingInternal::equalsName( reflectedType, "Uint" ) && StringUtil::endsWith( memberName, string_view{ kTextureIndexMemberSuffix } );
+        // 성분 종류를 직접 본다. `shaderTypeFromReflection` 은 Bool 도 Uint 로 묶으므로 그 결과로 가르면 `bool useNormalMap` 이 텍스처 인덱스가 된다.
+        const bool bScalarUint = member._scalar == ShaderScalarKind::Uint && member._rows == 1 && member._columns == 1;
+        return bScalarUint && StringUtil::endsWith( member._name, string_view{ kTextureIndexMemberSuffix } );
     }
 
     vector<uint8> MaterialPacking::makeFallbackElement( const vector<ShaderVariableInfo>& listMember, uint32 stride )
@@ -612,7 +619,7 @@ namespace sw
         for ( const ShaderVariableInfo& member : listMember )
         {
             const bool bFits = member._offset + indexSize <= stride;
-            if ( bFits && isTextureIndexMember( member._name, member._type ) )
+            if ( bFits && isTextureIndexMember( member ) )
                 Memory::copy( bytes.data() + member._offset, &noTexture, indexSize );
         }
         return bytes;

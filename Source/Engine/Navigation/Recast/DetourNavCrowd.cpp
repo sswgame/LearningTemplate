@@ -592,6 +592,7 @@ namespace sw
         {
             // 기록 쪽 줄의 탐색과 같은 끝점(`dtCrowd` 가 줄에 넣는 인자 그대로)으로 다시 줄을 선다. 두 쪽 모두 다음 갱신 첫머리(`flushPathQueue`)에서 끝난다.
             // 줄이 차면 Detour 처럼 줄을 기다린다.
+            // const 를 벗기는 까닭은 `flushPathQueue` 와 같다(Detour 가 상수가 아닌 줄을 읽기 전용 접근자로만 내준다).
             dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
             pAgent->targetPathqRef  = pPathQueue->request( pAgent->corridor.getLastPoly(), pAgent->targetRef, pAgent->corridor.getTarget(), pAgent->targetPos,
                                                            _pCrowd->getFilter( pAgent->params.queryFilterType ) );

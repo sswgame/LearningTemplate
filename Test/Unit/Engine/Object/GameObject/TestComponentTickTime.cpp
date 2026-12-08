@@ -27,13 +27,13 @@ SW_TEST_CASE( ComponentTickTimeTest, BothPhasesAccumulateIntoTheComponentTickSco
     }
     manager.update( 1.0f / 60.0f ); // 만든 오브젝트가 합쳐지는 프레임(계측 밖) — 재는 프레임은 두 단계가 모두 돈다
 
-    FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
-    const bool              bWasEnabled = profiler.isEnabled();
-    profiler.setEnabled( true );
+    FrameProfilerSubsystem&    profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+    FrameProfilerEnableRequest request;
+    request.set( profiler, true );
     profiler.beginFrame();
     manager.update( 1.0f / 60.0f );
     profiler.endFrame();
-    profiler.setEnabled( bWasEnabled );
+    request.set( profiler, false );
 
     const uint32 slot = profiler.registerScope( SceneTickScheduler::kComponentTickScopeName );
     SW_EXPECT_EQUAL( uint64{ 2 }, profiler.getLastFrameCount( slot ) );

@@ -11,6 +11,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -47,7 +48,7 @@ namespace sw
             [[nodiscard]] static bool parseCoordinate( const string& text, uint32& outValue )
             {
                 int32 value = 0;
-                if ( StringUtil::parseInt( text, value ) == false || value < 0 )
+                if ( DevCommandRegistrySubsystem::readIntArgument( text, 0, MathUtil::kMaxInt32, value ) == false )
                     return false;
                 outValue = static_cast<uint32>( value );
                 return true;
@@ -121,7 +122,7 @@ namespace sw
                     const bool bOn = listArgument[0] == "on";
                     if ( bOn == false && listArgument[0] != "off" )
                         return DevCommandFailure::invalidArguments();
-                    pProfiler->setEnabled( bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
+                    pProfiler->getTraceSession()._gpuTimingsRequest.set( *pProfiler, bOn ); // GPU 타임스탬프는 계측이 켜졌을 때만 쓴다(GPUPassTimeline::isRecording)
                     return DevCommandReply::ok( bOn ? "GPU timings on - run gpu.timings again after a few frames" : "GPU timings off" );
                 }
                 if ( pProfiler->isEnabled() == false )

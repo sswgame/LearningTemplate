@@ -126,30 +126,6 @@ namespace sw
                 pExecution->setParameters( params._setByCaller, params._attackPowerCoefficient, params._base );
                 return pExecution;
             }
-
-            /**
-             * @brief 키가 비었거나 이미 있으면 넣지 않고 오류입니다(`GameCatalog::tryAdd` 와 같은 판정 · 같은 오류 꼴). 앞 정의를 바꾸지 않는다.
-             * @param pKeyText 오류에 싣는 키의 글입니다.
-             */
-            template <typename TMap, typename TValue>
-            [[nodiscard]] static expected<void> addUnique( TMap& inoutMap, const typename TMap::key_type& key, bool bEmptyKey, const utf8* pKeyText, const TValue& value )
-            {
-                if ( bEmptyKey )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
-                if ( inoutMap.find( key ) != inoutMap.end() )
-                    return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", pKeyText != nullptr ? pKeyText : "" } );
-                inoutMap.insert_or_assign( key, value );
-                return {};
-            }
-
-            /** @brief 읽은 정의를 더한 결과를 검사 문맥에 적습니다(`GameDataXML::addUnique` 와 같은 오류). 더했으면 true 입니다. */
-            [[nodiscard]] static bool reportAdded( const expected<void>& added, ValidationContext& context )
-            {
-                if ( added.has_value() )
-                    return true;
-                GameDataXML::reportAddFailed( context, added.error() );
-                return false;
-            }
         };
     } // namespace
 } // namespace sw
@@ -221,9 +197,9 @@ namespace sw
 namespace sw
 {
     AbilityCatalog::AbilityCatalog()
-        : _mapEffect{}
-        , _mapAbility{}
-        , _mapAbilitySet{}
+        : _effects{}
+        , _abilities{}
+        , _abilitySets{}
         , _mapCue{}
         , _mapExecutionFactory{}
     {
@@ -242,32 +218,28 @@ namespace sw
     expected<shared_ptr<const AbilityEffectDef>> AbilityCatalog::addEffect( const AbilityEffectDef& def )
     {
         shared_ptr<const AbilityEffectDef> pDef  = make_shared<AbilityEffectDef>( def );
-        const expected<void>               added = AbilityCatalogInternal::addUnique( _mapEffect, def._id, def._id.empty(), def._id.c_str(), pDef );
+        const expected<int32>              added = _effects.tryAdd( EffectEntry{ def._id, pDef } );
         if ( added.has_value() == false )
             return unexpected( added.error() );
         return pDef;
     }
 
-    expected<void> AbilityCatalog::addAbility( const AbilityDef& def )
-    {
-        return AbilityCatalogInternal::addUnique( _mapAbility, def._id, def._id.empty(), def._id.c_str(), def );
-    }
-
-    expected<void> AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
-    {
-        return AbilityCatalogInternal::addUnique( _mapAbilitySet, def._id, def._id.empty(), def._id.c_str(), def );
-    }
-
     expected<void> AbilityCatalog::addCue( const AbilityPresentationDef& def )
     {
-        return AbilityCatalogInternal::addUnique( _mapCue, def._cueTag.getID(), def._cueTag.isValid() == false, def._cueTag.getString(), def );
+        // 판정 · 오류 꼴은 `GameCatalog::tryAdd` 와 같다. 큐만 태그 id 로 찾으므로 그 목록을 쓰지 못한다(`_mapCue`).
+        if ( def._cueTag.isValid() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
+        if ( _mapCue.find( def._cueTag.getID() ) != _mapCue.end() )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", def._cueTag.getString() } );
+        _mapCue.insert_or_assign( def._cueTag.getID(), def );
+        return {};
     }
 
     void AbilityCatalog::clearDefinitions()
     {
-        _mapEffect.clear();
-        _mapAbility.clear();
-        _mapAbilitySet.clear();
+        _effects.clear();
+        _abilities.clear();
+        _abilitySets.clear();
         _mapCue.clear();
     }
 
@@ -287,27 +259,25 @@ namespace sw
 
     shared_ptr<const AbilityEffectDef> AbilityCatalog::findEffect( const hashed_string& effectID ) const
     {
-        const auto mapIter = _mapEffect.find( effectID );
-        return mapIter != _mapEffect.end() ? mapIter->second : nullptr;
+        const EffectEntry* pEntry = _effects.find( effectID );
+        return pEntry != nullptr ? pEntry->_pDef : nullptr;
     }
 
     const AbilityDef* AbilityCatalog::findAbility( const hashed_string& abilityID ) const
     {
-        const auto mapIter = _mapAbility.find( abilityID );
-        return mapIter != _mapAbility.end() ? &mapIter->second : nullptr;
+        return _abilities.find( abilityID );
     }
 
     const AbilitySetDef* AbilityCatalog::findAbilitySet( const hashed_string& setID ) const
     {
-        const auto mapIter = _mapAbilitySet.find( setID );
-        return mapIter != _mapAbilitySet.end() ? &mapIter->second : nullptr;
+        return _abilitySets.find( setID );
     }
 
     bool AbilityCatalog::hasAttribute( const hashed_string& attribute ) const
     {
-        for ( const auto& setPair : _mapAbilitySet )
+        for ( const AbilitySetDef& set : _abilitySets.getAll() )
         {
-            for ( const AbilitySetAttributeSetEntry& attributeSet : setPair.second._listAttributeSet )
+            for ( const AbilitySetAttributeSetEntry& attributeSet : set._listAttributeSet )
             {
                 for ( const AbilitySetAttributeEntry& entry : attributeSet._listAttribute )
                 {
@@ -349,7 +319,7 @@ namespace sw
         AbilityDef def;
         if ( readAbility( node, context, def ) == false )
             return false;
-        return AbilityCatalogInternal::reportAdded( addAbility( def ), context );
+        return GameDataXML::isAdded( addAbility( def ), context );
     }
 
     bool AbilityCatalog::loadAbilitySet( const XMLNode& node, ValidationContext& context )
@@ -357,7 +327,7 @@ namespace sw
         AbilitySetDef def;
         if ( readAbilitySet( node, context, def ) == false )
             return false;
-        return AbilityCatalogInternal::reportAdded( addAbilitySet( def ), context );
+        return GameDataXML::isAdded( addAbilitySet( def ), context );
     }
 
     bool AbilityCatalog::loadCue( const XMLNode& node, ValidationContext& context )
@@ -365,7 +335,11 @@ namespace sw
         AbilityPresentationDef def;
         if ( readCue( node, context, def ) == false )
             return false;
-        return AbilityCatalogInternal::reportAdded( addCue( def ), context );
+        const expected<void> added = addCue( def );
+        if ( added.has_value() )
+            return true;
+        GameDataXML::reportAddFailed( context, added.error() );
+        return false;
     }
 
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const

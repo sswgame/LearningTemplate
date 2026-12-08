@@ -71,12 +71,29 @@ namespace
             reflection._listVertexInput.push_back( input );
         }
 
-        static void addElementMember( ShaderBufferInfo& element, const utf8* pName, const utf8* pType, uint32 offset )
+        /** @brief 멤버 꼴(성분 종류 · 행 · 열)입니다. */
+        struct Shape
+        {
+            ShaderScalarKind _scalar;
+            uint8            _rows;
+            uint8            _columns;
+        };
+        static constexpr Shape kFloat{ ShaderScalarKind::Float, 1, 1 };
+        static constexpr Shape kFloat3{ ShaderScalarKind::Float, 1, 3 };
+        static constexpr Shape kFloat4{ ShaderScalarKind::Float, 1, 4 };
+        static constexpr Shape kFloat4x4{ ShaderScalarKind::Float, 4, 4 };
+        static constexpr Shape kUint{ ShaderScalarKind::Uint, 1, 1 };
+        static constexpr Shape kUint2{ ShaderScalarKind::Uint, 1, 2 };
+        static constexpr Shape kBool{ ShaderScalarKind::Bool, 1, 1 };
+
+        static void addElementMember( ShaderBufferInfo& element, const utf8* pName, const Shape& shape, uint32 offset )
         {
             ShaderVariableInfo variable{};
-            variable._name   = pName;
-            variable._type   = pType;
-            variable._offset = offset;
+            variable._name    = pName;
+            variable._scalar  = shape._scalar;
+            variable._rows    = shape._rows;
+            variable._columns = shape._columns;
+            variable._offset  = offset;
             element._listVariable.push_back( variable );
         }
 
@@ -107,7 +124,7 @@ namespace
             for ( const PassConstant constant : EnumRange<PassConstant>{} )
             {
                 if ( PassConstantInfo::getBuffer( constant ) == buffer )
-                    addElementMember( info, shaderslot::kPassConstantNames[constant], "float4", 0 );
+                    addElementMember( info, shaderslot::kPassConstantNames[constant], kFloat4, 0 );
             }
             reflection._listConstantBuffer.push_back( info );
             return reflection._listConstantBuffer.back();
@@ -347,8 +364,8 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
     ShaderReflectionData reflection;
     Util::addEngineBuffer( reflection, EngineConstantBuffer::Pass );
     ShaderBufferInfo& view = Util::addEngineBuffer( reflection, EngineConstantBuffer::View );
-    Util::addElementMember( view, shaderslot::kPassConstantNames[PassConstant::Flags], "uint", 0 );
-    Util::addElementMember( view, "g_SceneDepthIndex", "uint", 0 ); // 레지스트리 번호 칸은 패스가 등록해 PassCB 에만 둔다
+    Util::addElementMember( view, shaderslot::kPassConstantNames[PassConstant::Flags], Util::kUint, 0 );
+    Util::addElementMember( view, "g_SceneDepthIndex", Util::kUint, 0 ); // 레지스트리 번호 칸은 패스가 등록해 PassCB 에만 둔다
     SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( reflection, RHIBackend::DirectX12, "", "Test" ) );
 }
 
@@ -400,21 +417,21 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMe
 
     ShaderReflectionData full;
     ShaderBufferInfo&    passCb = Util::addEngineBuffer( full, EngineConstantBuffer::Pass );
-    Util::addElementMember( passCb, "g_SceneDepthIndex", "uint", 0 );
-    Util::addElementMember( passCb, "g_SwInstancesIndex", "uint", 0 );
+    Util::addElementMember( passCb, "g_SceneDepthIndex", Util::kUint, 0 );
+    Util::addElementMember( passCb, "g_SwInstancesIndex", Util::kUint, 0 );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, RHIBackend::DirectX12, "", "Test" ) );
 
     ShaderReflectionData unset = full;
-    Util::addElementMember( unset._listConstantBuffer[0], "g_TestUnset", "float4", 0 );
-    Util::addElementMember( unset._listConstantBuffer[0], "g_TestMissingIndex", "uint", 0 ); // 등록된 리소스 이름이 아니다
+    Util::addElementMember( unset._listConstantBuffer[0], "g_TestUnset", Util::kFloat4, 0 );
+    Util::addElementMember( unset._listConstantBuffer[0], "g_TestMissingIndex", Util::kUint, 0 ); // 등록된 리소스 이름이 아니다
     SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( unset, RHIBackend::DirectX11, "", "Test" ) );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( unset, RHIBackend::Vulkan, "", "Test" ) );
 
     ShaderReflectionData userParams = full;
-    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestBeforeMarker", "float", 1000 );
-    Util::addElementMember( userParams._listConstantBuffer[0], shaderslot::kPassUserParamsBegin, "uint", 1004 );
-    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestInputIndex", "uint", 1008 );
-    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestWeight", "float", 1012 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestBeforeMarker", Util::kFloat, 1000 );
+    Util::addElementMember( userParams._listConstantBuffer[0], shaderslot::kPassUserParamsBegin, Util::kUint, 1004 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestInputIndex", Util::kUint, 1008 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestWeight", Util::kFloat, 1012 );
     SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( userParams, RHIBackend::DirectX12, "", "Test" ) ); // 표지 앞 칸만 걸린다
 }
 
@@ -764,25 +781,25 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementValidLayouts )
     ShaderBufferInfo mixed{};
     mixed._name      = "g_TestElement";
     mixed._totalSize = 48;
-    Util::addElementMember( mixed, "scalar", "Float", 0 );
-    Util::addElementMember( mixed, "pair", "Uint2", 8 );
-    Util::addElementMember( mixed, "vector3", "Float3", 16 );
-    Util::addElementMember( mixed, "tail", "Uint", 28 );
-    Util::addElementMember( mixed, "vector4", "Float4", 32 );
+    Util::addElementMember( mixed, "scalar", Util::kFloat, 0 );
+    Util::addElementMember( mixed, "pair", Util::kUint2, 8 );
+    Util::addElementMember( mixed, "vector3", Util::kFloat3, 16 );
+    Util::addElementMember( mixed, "tail", Util::kUint, 28 );
+    Util::addElementMember( mixed, "vector4", Util::kFloat4, 32 );
     Util::expectElementViolations( mixed, 0 );
 
     ShaderBufferInfo matrix{};
     matrix._name      = "g_TestElement";
     matrix._totalSize = 64;
-    Util::addElementMember( matrix, "world", "Float4x4", 0 );
+    Util::addElementMember( matrix, "world", Util::kFloat4x4, 0 );
     Util::expectElementViolations( matrix, 0 );
 
     ShaderBufferInfo scalars{};
     scalars._name      = "g_TestElement";
     scalars._totalSize = 12; // 스칼라뿐이면 4 의 배수면 된다
-    Util::addElementMember( scalars, "a", "Uint", 0 );
-    Util::addElementMember( scalars, "b", "Bool", 4 );
-    Util::addElementMember( scalars, "c", "Float", 8 );
+    Util::addElementMember( scalars, "a", Util::kUint, 0 );
+    Util::addElementMember( scalars, "b", Util::kBool, 4 );
+    Util::addElementMember( scalars, "c", Util::kFloat, 8 );
     Util::expectElementViolations( scalars, 0 );
 }
 
@@ -797,34 +814,34 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementInvalidLayouts )
     ShaderBufferInfo misalignedVector3{};
     misalignedVector3._name      = "g_TestElement";
     misalignedVector3._totalSize = 16;
-    Util::addElementMember( misalignedVector3, "scalar", "Float", 0 );
-    Util::addElementMember( misalignedVector3, "vector3", "Float3", 4 );
+    Util::addElementMember( misalignedVector3, "scalar", Util::kFloat, 0 );
+    Util::addElementMember( misalignedVector3, "vector3", Util::kFloat3, 4 );
     Util::expectElementViolations( misalignedVector3, 1 );
 
     ShaderBufferInfo misalignedPair{};
     misalignedPair._name      = "g_TestElement";
     misalignedPair._totalSize = 16;
-    Util::addElementMember( misalignedPair, "pair", "Uint2", 4 );
+    Util::addElementMember( misalignedPair, "pair", Util::kUint2, 4 );
     Util::expectElementViolations( misalignedPair, 1 );
 
     ShaderBufferInfo misalignedMatrix{};
     misalignedMatrix._name      = "g_TestElement";
     misalignedMatrix._totalSize = 80;
-    Util::addElementMember( misalignedMatrix, "world", "Float4x4", 8 );
+    Util::addElementMember( misalignedMatrix, "world", Util::kFloat4x4, 8 );
     Util::expectElementViolations( misalignedMatrix, 1 );
 
     ShaderBufferInfo sizeNotMultiple{};
     sizeNotMultiple._name      = "g_TestElement";
     sizeNotMultiple._totalSize = 20;
-    Util::addElementMember( sizeNotMultiple, "vector4", "Float4", 0 );
-    Util::addElementMember( sizeNotMultiple, "scalar", "Float", 16 );
+    Util::addElementMember( sizeNotMultiple, "vector4", Util::kFloat4, 0 );
+    Util::addElementMember( sizeNotMultiple, "scalar", Util::kFloat, 16 );
     Util::expectElementViolations( sizeNotMultiple, 1 );
 
     ShaderBufferInfo both{};
     both._name      = "g_TestElement";
     both._totalSize = 52;
-    Util::addElementMember( both, "scalar", "Float", 0 );
-    Util::addElementMember( both, "vector4", "Float4", 4 );
+    Util::addElementMember( both, "scalar", Util::kFloat, 0 );
+    Util::addElementMember( both, "vector4", Util::kFloat4, 4 );
     Util::expectElementViolations( both, 2 );
 }
 
@@ -839,10 +856,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     ShaderBufferInfo fogVolume{};
     fogVolume._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes];
     fogVolume._totalSize = shaderslot::GPUStructSize::findBytes( fogVolume._name.c_str() );
-    Util::addElementMember( fogVolume, "_worldToLocal", "Float4x4", 0 );
-    Util::addElementMember( fogVolume, "_colorDensity", "Float4", 64 );
-    Util::addElementMember( fogVolume, "_heightParams", "Float4", 80 );
-    Util::addElementMember( fogVolume, "_screenRect", "Float4", 96 );
+    Util::addElementMember( fogVolume, "_worldToLocal", Util::kFloat4x4, 0 );
+    Util::addElementMember( fogVolume, "_colorDensity", Util::kFloat4, 64 );
+    Util::addElementMember( fogVolume, "_heightParams", Util::kFloat4, 80 );
+    Util::addElementMember( fogVolume, "_screenRect", Util::kFloat4, 96 );
     Util::expectElementViolations( fogVolume, 0 );
 
     ShaderBufferInfo shortFogVolume = fogVolume;
@@ -853,7 +870,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     ShaderBufferInfo decal{};
     decal._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals];
     decal._totalSize = shaderslot::GPUStructSize::findBytes( decal._name.c_str() ) + 16;
-    Util::addElementMember( decal, "_worldToDecal", "Float4x4", 0 );
+    Util::addElementMember( decal, "_worldToDecal", Util::kFloat4x4, 0 );
     Util::expectElementViolations( decal, 1 );
 }
 
@@ -880,7 +897,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
         ShaderBufferInfo buffer{};
         buffer._name      = pName;
         buffer._totalSize = totalSize;
-        Util::addElementMember( buffer, "_value", "Float4", 0 );
+        Util::addElementMember( buffer, "_value", Util::kFloat4, 0 );
         return buffer;
     };
     // 상수 버퍼 하나만 든 리플렉션의 위반 수입니다. 예약 이름이면 그 백엔드의 계약 자리에 둔다(자리 규칙은 이 테스트가 보지 않는다).
@@ -920,7 +937,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     ShaderBufferInfo scalar{};
     scalar._name      = "g_TestWords";
     scalar._totalSize = 4;
-    Util::addElementMember( scalar, "$Element", "Uint", 0 );
+    Util::addElementMember( scalar, "$Element", Util::kUint, 0 );
     exempt._listStructuredElement.push_back( scalar );
     ShaderReflectionData wrongElement;
     wrongElement._listStructuredElement.push_back( makeBuffer( "g_VFXParticles", shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) + 16 ) );
@@ -967,7 +984,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
         {
             ShaderVariableInfo variable{};
             variable._name   = "g_TestRoot";
-            variable._type   = "Uint";
+            variable._scalar = ShaderScalarKind::Uint;
             variable._offset = offset;
             variable._size   = sizeof( uint32 );
             buffer._listVariable.push_back( variable );

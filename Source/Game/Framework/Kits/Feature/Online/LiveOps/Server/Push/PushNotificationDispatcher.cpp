@@ -162,8 +162,10 @@ namespace sw
                         {
                             PushDeviceRegistration evicted;
                             const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcher::getDeviceTable().decode( record, evicted );
-                            if ( bEvicted && Internal::stageOwnerRemoval( connection, PushDeviceOwnerKey{ evicted._providerID, Internal::hashToken( evicted._token ) }.str(), record._key,
-                                                                          outTransaction ) != ServiceStoreResult::Ok )
+                            // 제공자 id 가 키 모양 밖이면 등록 때도 역색인을 쓰지 못했다 — 지울 줄이 없다
+                            const optional<PushDeviceOwnerKey> evictedOwnerKey =
+                                bEvicted ? PushDeviceOwnerKey::tryMake( evicted._providerID, Internal::hashToken( evicted._token ) ) : nullopt;
+                            if ( evictedOwnerKey.has_value() && Internal::stageOwnerRemoval( connection, evictedOwnerKey->str(), record._key, outTransaction ) != ServiceStoreResult::Ok )
                                 return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                         }
                     }
@@ -290,8 +292,10 @@ namespace sw
             PushDeviceRegistration registration;
             if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                 continue;
-            const PushDeviceOwnerKey ownerKey{ registration._providerID, Internal::hashToken( registration._token ) };
-            const ServiceStoreResult staged = Internal::stageOwnerRemoval( connection, ownerKey.str(), record._key, transaction );
+            const optional<PushDeviceOwnerKey> ownerKey = PushDeviceOwnerKey::tryMake( registration._providerID, Internal::hashToken( registration._token ) );
+            if ( ownerKey.has_value() == false )
+                continue; // 제공자 id 가 키 모양 밖이면 등록 때도 역색인을 쓰지 못했다
+            const ServiceStoreResult staged = Internal::stageOwnerRemoval( connection, ownerKey->str(), record._key, transaction );
             if ( staged != ServiceStoreResult::Ok )
                 return staged;
         }
@@ -481,9 +485,7 @@ namespace sw
                 _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
             return;
         }
-        submitWrite( accountID, string( PushDeviceKey{ accountID, registration._providerID, PushNotificationDispatcherInternal::hashToken( registration._token ) }.view() ),
-                     string( PushDeviceOwnerKey{ registration._providerID, PushNotificationDispatcherInternal::hashToken( registration._token ) }.view() ),
-                     optional<PushDeviceRegistration>{ registration }, requestTag );
+        submitDeviceWrite( accountID, registration._providerID, registration._token, optional<PushDeviceRegistration>{ registration }, requestTag );
     }
 
     void PushNotificationDispatcher::unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag )
@@ -495,8 +497,22 @@ namespace sw
                 _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
             return;
         }
-        submitWrite( accountID, string( PushDeviceKey{ accountID, providerID, PushNotificationDispatcherInternal::hashToken( token ) }.view() ), string( PushDeviceOwnerKey{ providerID, PushNotificationDispatcherInternal::hashToken( token ) }.view() ),
-                     nullopt, requestTag );
+        submitDeviceWrite( accountID, providerID, token, nullopt, requestTag );
+    }
+
+    void PushNotificationDispatcher::submitDeviceWrite( AccountID accountID, string_view providerID, string_view token, optional<PushDeviceRegistration>&& registration, uint64 requestTag )
+    {
+        const uint64                       tokenHash = PushNotificationDispatcherInternal::hashToken( token );
+        const optional<PushDeviceKey>      key       = PushDeviceKey::tryMake( accountID, providerID, tokenHash );
+        const optional<PushDeviceOwnerKey> ownerKey  = PushDeviceOwnerKey::tryMake( providerID, tokenHash );
+        if ( key.has_value() == false || ownerKey.has_value() == false )
+        {
+            // 제공자 id 에 '.' 이 들면 다른 제공자의 키와 겹칠 수 있다(`PushLimit::isValidProviderID` 가 먼저 막는다)
+            if ( requestTag != 0 )
+                _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            return;
+        }
+        submitWrite( accountID, string( key->view() ), string( ownerKey->view() ), std::move( registration ), requestTag );
     }
 
     void PushNotificationDispatcher::submitWrite( AccountID accountID, string&& key, string&& ownerKey, optional<PushDeviceRegistration>&& registration, uint64 requestTag )

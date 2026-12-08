@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Core/Container/EnumArray.h"
+
 using namespace sw;
 
 namespace AnimationVisibilityTickTestInternal
@@ -149,9 +151,9 @@ namespace AnimationVisibilityTickTestInternal
     {
         if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )
             return;
-        for ( uint32 phase = 0; phase < static_cast<uint32>( AnimationPhase::Count ); ++phase )
+        for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
         {
-            mesh.runAnimationPhase( static_cast<AnimationPhase>( phase ) );
+            mesh.runAnimationPhase( animationPhase );
         }
         mesh.finishAnimationFrame();
     }

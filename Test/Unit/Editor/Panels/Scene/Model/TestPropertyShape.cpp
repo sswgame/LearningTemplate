@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -837,10 +838,12 @@ SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
 {
     using sw::editor::PropertyShapeDragEnd;
     using sw::editor::PropertyShapeHandleEdit;
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, true, true ) == PropertyShapeDragEnd::Record );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, false, true, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, false, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, false, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, false, true, true, true ) == PropertyShapeDragEnd::None );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, true, false ) == PropertyShapeDragEnd::None );
+    using Route = sw::editor::EditorSceneEditRoute;
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, Route::Record, true ) == PropertyShapeDragEnd::Record );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, false, Route::Record, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragEnd::Lost ); // 끄는 중에 플레이가 시작됐다
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, false, true, Route::Record, true ) == PropertyShapeDragEnd::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, Route::Record, false ) == PropertyShapeDragEnd::None );
 }

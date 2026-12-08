@@ -3,6 +3,7 @@
 #include "Engine/Input/InputSubsystem.h"
 
 #include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -1110,11 +1111,11 @@ namespace sw
         }
         if ( _pMouse != nullptr )
         {
-            for ( uint32 index = 0; index < static_cast<uint32>( MouseButton::Count ); ++index )
+            for ( const MouseButton mouseButton : EnumRange<MouseButton>{} )
             {
-                if ( _pMouse->wasButtonPressed( static_cast<MouseButton>( index ) ) )
+                if ( _pMouse->wasButtonPressed( mouseButton ) )
                 {
-                    outSlot = InputSlot::fromMouseButton( static_cast<MouseButton>( index ) );
+                    outSlot = InputSlot::fromMouseButton( mouseButton );
                     return true;
                 }
             }
@@ -1124,11 +1125,11 @@ namespace sw
             const GamepadDevice* pPad = getGamepad( padIndex );
             if ( pPad == nullptr || pPad->isConnected() == false )
                 continue;
-            for ( uint32 index = 0; index < static_cast<uint32>( GamepadButton::Count ); ++index )
+            for ( const GamepadButton gamepadButton : EnumRange<GamepadButton>{} )
             {
-                if ( pPad->wasButtonPressed( static_cast<GamepadButton>( index ) ) )
+                if ( pPad->wasButtonPressed( gamepadButton ) )
                 {
-                    outSlot = InputSlot::fromGamepadButton( static_cast<GamepadButton>( index ), static_cast<uint8>( padIndex ) );
+                    outSlot = InputSlot::fromGamepadButton( gamepadButton, static_cast<uint8>( padIndex ) );
                     return true;
                 }
             }

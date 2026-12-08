@@ -140,6 +140,8 @@ namespace sw
         /** @brief 기기 등록 · 해지(@p bytes 가 비었다) 일을 맡깁니다. */
         /** @brief 기기 등록(@p registration 이 있다)이나 해지(없다)를 저장 일로 맡깁니다. */
         void submitWrite( AccountID accountID, string&& key, string&& ownerKey, optional<PushDeviceRegistration>&& registration, uint64 requestTag );
+        /** @brief 기기 키와 역색인 키를 만들어 `submitWrite` 로 맡깁니다. 키 모양에 들지 않는 제공자 id 는 `kInvalidRequest` 로 끝낸다. */
+        void submitDeviceWrite( AccountID accountID, string_view providerID, string_view token, optional<PushDeviceRegistration>&& registration, uint64 requestTag );
         /** @brief 저장소 일의 완료입니다. */
         void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds now );
         void applyWrite( uint64 requestTag, LiveOpsServiceResult result );

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
@@ -58,14 +59,14 @@ namespace sw::editor
         void drawReplay();
 
     private:
-        MultiplayerSyncViewModel                   _viewModel;
-        MultiplayerSyncViewState                   _viewState;
-        fixed_string<constant::buffer::kMax64>     _arrChannelName;                                     ///< 읽을 해시 줄 이름(편집 필드)
-        fixed_string<constant::file::kMaxPathSize> _arrPath[MultiplayerSyncViewModel::kSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
-        fixed_string<constant::buffer::kMax64>     _arrAddress[MultiplayerSyncViewModel::kSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
-        fixed_string<constant::buffer::kMax128>    _arrToken[MultiplayerSyncViewModel::kSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
-        fixed_string<constant::file::kMaxPathSize> _arrReplayPath;                                      ///< 재생할 `.swreplay` 경로(편집 필드)
-        int32                                      _replayStepCount;                                    ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
+        MultiplayerSyncViewModel                _viewModel;
+        MultiplayerSyncViewState                _viewState;
+        fixed_string<constant::buffer::kMax64>  _arrChannelName;                                     ///< 읽을 해시 줄 이름(편집 필드)
+        string                                  _arrPath[MultiplayerSyncViewModel::kSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
+        fixed_string<constant::buffer::kMax64>  _arrAddress[MultiplayerSyncViewModel::kSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
+        fixed_string<constant::buffer::kMax128> _arrToken[MultiplayerSyncViewModel::kSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
+        string                                  _arrReplayPath;                                      ///< 재생할 `.swreplay` 경로(편집 필드)
+        int32                                   _replayStepCount;                                    ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
     };
 } // namespace sw::editor
 
@@ -129,7 +130,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) );
 
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncPath" ), "StateHashes/<name>.txt", _arrPath[sourceIndex].data(), _arrPath[sourceIndex].capacity() );
+        (void)EditorWidgets::drawHintField( "##SyncPath", _arrPath[sourceIndex], "StateHashes/<name>.txt", nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LoadFile" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
             _viewModel.loadFile( sourceIndex, _arrPath[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
@@ -149,7 +150,7 @@ namespace sw::editor
     {
         const bool bSessionRunning = _viewState._bSessionRunning != SW_FALSE;
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncReplayPath" ), "<name>.swreplay", _arrReplayPath.data(), _arrReplayPath.capacity() );
+        (void)EditorWidgets::drawHintField( "##SyncReplayPath", _arrReplayPath, "<name>.swreplay", nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReplayServer" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSessionRunning || _arrReplayPath.empty() );

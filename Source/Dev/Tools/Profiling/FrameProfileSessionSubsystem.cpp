@@ -215,7 +215,7 @@ namespace sw
         _secondsTarget                   = gv_profileSeconds > 0 ? static_cast<int64>( gv_profileSeconds ) : 0;
         _bActive                         = SW_TRUE;
         FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-        profiler.setEnabled( true );
+        _profilerRequest.set( profiler, true );
         profiler.reset(); // 워밍업을 지금부터 센다
         // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다 — 예전에는 엔진이 "프로파일 실행 중" 을 앱 루프에 따로 알렸다. 실행 인자가 고른 페이싱은 그대로 둔다.
         GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
@@ -299,7 +299,7 @@ namespace sw
         reportAllocations( frames );
         if ( gv_profileTracePath.get().empty() == false )
             (void)ProfilerTraceExport::finishRecording( profiler ); // 저장 경로 · 실패 이유는 finishRecording 이 로그로 남긴다
-        profiler.setEnabled( false );
+        _profilerRequest.set( profiler, false );
         return true;
     }
 

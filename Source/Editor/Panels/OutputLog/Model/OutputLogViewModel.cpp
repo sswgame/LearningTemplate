@@ -55,9 +55,8 @@ namespace sw::editor
             {
                 if ( listArgument.size() < 3 )
                     return DevCommandFailure::invalidArguments();
-                int32      count{ 0 };
-                const bool bInvalidLogCount = StringUtil::parseInt( listArgument[0], count ) == false || count <= 0 || count > kMaxRepeatCount;
-                if ( bInvalidLogCount )
+                int32 count{ 0 };
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, kMaxRepeatCount, count ) == false )
                     return DevCommandFailure::invalidArguments();
                 const bool bWarning = listArgument[1] == "warning";
                 if ( bWarning == false && listArgument[1] != "info" )

@@ -73,10 +73,13 @@ namespace
 SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyFollowsTheLayoutOfItsTable )
 {
     // 틀리면: 칸 사이 글자를 빼먹으면 "/" · "." 단언이, 꼬리 글자를 붙이지 않으면 "/end" 단언이, 음수 시각을 그대로 바꾸면 "ffff…" 가 되어 0 단언이 진다.
+    using MixedKey = ServiceKey<TestMixedKeyShape>;
     SW_EXPECT_EQUAL( string_view( "000000000000002a/00000000000000ff" ), ServiceKey<TestPairKeyShape>( uint64( 0x2a ), uint64( 0xff ) ).view() );
-    SW_EXPECT_EQUAL( string_view( "lb/board/0000000000000010.0000000000000003/end" ),
-                     ServiceKey<TestMixedKeyShape>( string_view( "board" ), UnixMilliseconds{ 16 }, uint64( 3 ) ).view() );
-    SW_EXPECT_EQUAL( string_view( "lb/b/0000000000000000.0000000000000001/end" ), ServiceKey<TestMixedKeyShape>( "b", UnixMilliseconds{ -5 }, uint64( 1 ) ).view() );
+    const optional<MixedKey> mixed    = MixedKey::tryMake( string_view( "board" ), UnixMilliseconds{ 16 }, uint64( 3 ) );
+    const optional<MixedKey> negative = MixedKey::tryMake( string_view( "b" ), UnixMilliseconds{ -5 }, uint64( 1 ) );
+    SW_REQUIRE_TRUE( mixed.has_value() && negative.has_value() );
+    SW_EXPECT_EQUAL( string_view( "lb/board/0000000000000010.0000000000000003/end" ), mixed->view() );
+    SW_EXPECT_EQUAL( string_view( "lb/b/0000000000000000.0000000000000001/end" ), negative->view() );
 
     static_assert( ServiceKeyLayout::matches<uint64, uint64>( "%x/%x" ), "two hex parts" );
     static_assert( ServiceKeyLayout::matches<uint64>( "%x/%x" ) == false, "a missing part does not compile" );
@@ -87,6 +90,56 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyFollowsTheLayoutOfItsTable )
     static_assert( ServiceKeyLayout::matches<uint64>( "%h" ) == false, "a 64-bit part does not fit the 8-digit mark" );
     static_assert( ServiceKeyLayout::matches<uint64>( "%x/%x", false ), "a prefix matches the leading parts" );
     static_assert( ServiceKeyLayout::isReadable( "%s%x" ) == false, "a text part needs a delimiter or the end" );
+    static_assert( ServiceKeyLayout::isReadable( "%p/%s" ) == false, "a path part is read from the end, so no text part may follow it" );
+    static_assert( ServiceKeyLayout::hasBoundedText<string_view>( "%s/%s" ), "a text part before a separator can fail" );
+    static_assert( ServiceKeyLayout::hasBoundedText<uint64, string_view>( "%x/%s" ) == false, "a trailing text part takes any value" );
+    static_assert( ServiceKeyLayout::hasBoundedText<string_view, uint64>( "%p/%x" ) == false, "a path part takes any value" );
+}
+
+namespace
+{
+    /** @brief 원장 잔액 키(`ledger_balance`)와 같은 모양이다. 두 칸 모두 바깥에서 온 글이다. */
+    struct TestTwoTextKeyShape
+    {
+        static constexpr const utf8* kLayout = "%s/%s";
+    };
+    /** @brief 감사 줄 키(`service_audit`)와 같은 모양이다. */
+    struct TestPathKeyShape
+    {
+        static constexpr const utf8* kLayout = "%p/%t/%x";
+    };
+} // namespace
+
+/** @brief [ServiceKeyUtilTest] 바깥 글을 받는 글 칸은 구분 글자를 담으면 키 · 접두를 만들지 않아 다른 주인의 키와 겹치지 않고, 경로 칸은 구분 글자를 담아도 끝에서 세어 읽는다 */
+SW_TEST_CASE( ServiceKeyUtilTest, BoundedTextRefusesItsSeparatorAndPathPartsCountFromTheEnd )
+{
+    // 틀리면: 만들기가 구분 글자를 보지 않으면 `a/b` 가 `a` 의 열거 접두 `a/` 에 걸려 없음 단언이, 경로 칸을 앞에서 끊으면 `liveops/spring.sale` 단언이 진다.
+    using TwoTextKey = ServiceKey<TestTwoTextKeyShape>;
+    SW_EXPECT_FALSE( TwoTextKey::tryMake( string_view( "a/b" ), string_view( "c" ) ).has_value() );
+    SW_EXPECT_FALSE( TwoTextKey::tryMakePrefix( string_view( "a/b" ) ).has_value() );
+    const optional<string> ownerPrefix = TwoTextKey::tryMakePrefix( string_view( "a" ) );
+    SW_REQUIRE_TRUE( ownerPrefix.has_value() );
+    SW_EXPECT_EQUAL( string( "a/" ), *ownerPrefix );
+    const optional<TwoTextKey> own = TwoTextKey::tryMake( string_view( "a" ), string_view( "b/c" ) ); // 끝 칸은 구분 글자를 담아도 키 끝까지다
+    SW_REQUIRE_TRUE( own.has_value() );
+    string_view owner;
+    string_view rest;
+    SW_REQUIRE_TRUE( TwoTextKey::tryParse( own->view(), owner, rest ) );
+    SW_EXPECT_EQUAL( string_view( "a" ), owner );
+    SW_EXPECT_EQUAL( string_view( "b/c" ), rest );
+
+    using PathKey = ServiceKey<TestPathKeyShape>;
+    const PathKey path( string_view( "liveops/spring.sale" ), UnixMilliseconds{ 16 }, uint64( 3 ) );
+    SW_EXPECT_EQUAL( string_view( "liveops/spring.sale/0000000000000010/0000000000000003" ), path.view() );
+    string_view      subject;
+    UnixMilliseconds time{};
+    uint64           unique = 0;
+    SW_REQUIRE_TRUE( PathKey::tryParse( path.view(), subject, time, unique ) );
+    SW_EXPECT_EQUAL( string_view( "liveops/spring.sale" ), subject );
+    SW_EXPECT_EQUAL( int64( 16 ), time.count() );
+    SW_EXPECT_EQUAL( uint64( 3 ), unique );
+    SW_EXPECT_FALSE( PathKey::tryParse( "0000000000000010/0000000000000003", subject, time, unique ) ); // 꼬리 폭보다 짧다
+    SW_EXPECT_FALSE( PathKey::tryParse( "a.0000000000000010/0000000000000003", subject, time, unique ) ); // 꼬리 앞 구분 글자가 다르다
 }
 
 /** @brief [ServiceKeyUtilTest] 읽기는 모양 그대로인 키만 받고 거절하면 출력을 건드리지 않으며, 접두는 앞 칸과 그 뒤 구분 글자까지이고, 글 칸이 구분 글자를 담으면 만들기가 레이아웃 오류다 */
@@ -125,7 +178,9 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyParsesOnlyItsLayout )
 
     SW_EXPECT_EQUAL( string( "000000000000000a/" ), ServiceKey<TestGrantKeyShape>::makePrefix( uint64( 10 ) ) );
     SW_EXPECT_EQUAL( string( "lb/" ), ServiceKey<TestMixedKeyShape>::makePrefix() );
-    SW_EXPECT_EQUAL( string( "world.kr/" ), ServiceKey<TestHistoryKeyShape>::makePrefix( string_view( "world.kr" ) ) );
+    const optional<string> historyPrefix = ServiceKey<TestHistoryKeyShape>::tryMakePrefix( string_view( "world.kr" ) );
+    SW_REQUIRE_TRUE( historyPrefix.has_value() );
+    SW_EXPECT_EQUAL( string( "world.kr/" ), *historyPrefix );
 }
 
 /** @brief [ServiceKeyUtilTest] 옛 손 조립이 저장한 키 글 표본을 읽어 다시 만들면 같은 바이트다 */
@@ -141,7 +196,9 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
     SW_EXPECT_EQUAL( string_view( "world.kr_1" ), channel );
     SW_EXPECT_EQUAL( int64( 0x18c2b3a4f00 ), sent.count() );
     SW_EXPECT_EQUAL( uint32( 7 ), sequence );
-    SW_EXPECT_EQUAL( history, ServiceKey<TestHistoryKeyShape>( channel, sent, server, sequence ).view() );
+    const optional<ServiceKey<TestHistoryKeyShape>> historyMade = ServiceKey<TestHistoryKeyShape>::tryMake( channel, sent, server, sequence );
+    SW_REQUIRE_TRUE( historyMade.has_value() );
+    SW_EXPECT_EQUAL( history, historyMade->view() );
 
     const string_view grant = "000000000000000a/000000000000000b/000000000000000c/gold.coin";
     uint64            guild     = 0;
@@ -159,7 +216,9 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
     SW_REQUIRE_TRUE( ServiceKey<TestJobKeyShape>::tryParse( job, board, season ) );
     SW_EXPECT_EQUAL( string_view( "season" ), board );
     SW_EXPECT_EQUAL( uint32( 1 ), season );
-    SW_EXPECT_EQUAL( job, ServiceKey<TestJobKeyShape>( board, season ).view() );
+    const optional<ServiceKey<TestJobKeyShape>> jobMade = ServiceKey<TestJobKeyShape>::tryMake( board, season );
+    SW_REQUIRE_TRUE( jobMade.has_value() );
+    SW_EXPECT_EQUAL( job, jobMade->view() );
 }
 
 namespace
@@ -251,7 +310,9 @@ SW_TEST_CASE( ServiceKeyUtilTest, HandSlicedKeySamplesRoundTripByteForByte )
     string_view       provider;
     SW_REQUIRE_TRUE( ServiceKey<TestDeviceKeyShape>::tryParse( device, owner, provider, hash ) );
     SW_EXPECT_EQUAL( string_view( "fcm" ), provider );
-    SW_EXPECT_EQUAL( device, ServiceKey<TestDeviceKeyShape>( owner, provider, hash ).view() );
+    const optional<ServiceKey<TestDeviceKeyShape>> deviceMade = ServiceKey<TestDeviceKeyShape>::tryMake( owner, provider, hash );
+    SW_REQUIRE_TRUE( deviceMade.has_value() );
+    SW_EXPECT_EQUAL( device, deviceMade->view() );
     SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestDeviceKeyShape>::makePrefix( uint64( 11 ) ) );
 }
 

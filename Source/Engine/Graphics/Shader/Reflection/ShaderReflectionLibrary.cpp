@@ -26,27 +26,29 @@ namespace sw
     namespace
     {
         /// @brief 매니페스트 형식입니다. 쿠킹하는 쪽과 읽는 쪽이 이 파일에 함께 있어 판은 여기 하나만 올린다.
-        constexpr FormatDesc kFormat{ "SRFM", 1 };
+        constexpr FormatDesc kFormat{ "SRFM", 2 };
 
         void writeVariableInternal( Archive& archive, const ShaderVariableInfo& variable )
         {
             archive << string_view( variable._name );
-            archive << string_view( variable._type );
             archive << variable._offset;
             archive << variable._size;
             archive << static_cast<uint8>( variable._scalar );
+            archive << variable._rows;
+            archive << variable._columns;
         }
 
-        /** @brief 변수 하나를 읽습니다. 모르는 수 종류면 false 입니다(조용히 `Unknown` 으로 두지 않는다). */
+        /** @brief 변수 하나를 읽습니다. 모르는 수 종류이거나 행 · 열이 0 이면 false 입니다(조용히 `Unknown` 으로 두지 않는다). */
         [[nodiscard]] bool readVariableInternal( Archive& archive, ShaderVariableInfo& outVariable )
         {
             archive >> outVariable._name;
-            archive >> outVariable._type;
             archive >> outVariable._offset;
             archive >> outVariable._size;
             uint8 scalar{ 0 };
             archive >> scalar;
-            if ( scalar >= static_cast<uint8>( ShaderScalarKind::Count ) )
+            archive >> outVariable._rows;
+            archive >> outVariable._columns;
+            if ( scalar >= static_cast<uint8>( ShaderScalarKind::Count ) || outVariable._rows == 0 || outVariable._columns == 0 )
                 return false;
             outVariable._scalar = static_cast<ShaderScalarKind>( scalar );
             return true;
@@ -100,7 +102,7 @@ namespace sw
 
         [[nodiscard]] bool readReflectionInternal( Archive& archive, ShaderReflectionData& outReflection )
         {
-            // 원소의 최소 바이트: 이름 길이 + 안의 개수(버퍼 · 요소), 이름 · 형식 길이(변수 · 바인딩).
+            // 원소의 최소 바이트: 이름 길이 + 안의 개수(버퍼 · 요소), 이름 길이 + 다음 4 바이트 칸(변수 · 바인딩).
             constexpr uint32 kMinElementBytes = sizeof( uint32 ) * 2;
 
             uint32 bufferCount{ 0 };

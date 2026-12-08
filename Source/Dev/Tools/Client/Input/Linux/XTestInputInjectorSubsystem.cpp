@@ -229,7 +229,7 @@ namespace sw
             }
             else if ( verb == "button" )
             {
-                if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[1], button ) == false || button < 1 || button > 9 || parseAction( listArgument[2], bPress, bRelease ) == false )
+                if ( listArgument.size() != 3 || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) == false || parseAction( listArgument[2], bPress, bRelease ) == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "key" )

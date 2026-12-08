@@ -14,7 +14,8 @@ using namespace sw;
 SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
-    pProfiler->setEnabled( true );
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
     const uint32 slotLighting = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Lighting" ).c_str(), &ProfileStatGroup::kGPUPass );
     const uint32 slotShadow   = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Shadow" ).c_str(), &ProfileStatGroup::kGPUPass );
     const uint32 slotCPU      = pProfiler->registerScope( "RT.Frame" );
@@ -45,7 +46,8 @@ SW_TEST_CASE( GPUTimingRowTest, CollectsGPUScopesSlowestFirst )
 SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
-    pProfiler->setEnabled( true );
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
     const uint32 slotPass    = pProfiler->registerScope( GPUTimingRow::makePassScopeName( "Opaque" ).c_str(), &ProfileStatGroup::kGPUPass );
     const uint32 slotFrame   = pProfiler->registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
     const uint32 slotCompute = pProfiler->registerScope( "GPU.Compute", &ProfileStatGroup::kGPUCompute );
@@ -71,7 +73,8 @@ SW_TEST_CASE( GPUTimingRowTest, FrameAndComputeTotalsStayOutOfPassRows )
 SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
-    pProfiler->setEnabled( true );
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
     const uint32 slotPass = pProfiler->registerScope( "Opaque", &ProfileStatGroup::kGPUPass );
     const uint32 slotCPU  = pProfiler->registerScope( "GPU.Opaque" );
     const uint32 slotSame = pProfiler->registerScope( "Opaque" ); // 이름이 같아도 그룹이 다르면 다른 구간이다

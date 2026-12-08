@@ -271,6 +271,12 @@
 		<entry key="EdCommon.GraphFitTip"
 		       text="모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다(F)"
 		       sourceHash="68dbf70ee7bed75e" />
+		<entry key="EdCommon.GraphLinkBothInputs" text="두 핀이 모두 입력입니다" sourceHash="335b172f9039a20d" />
+		<entry key="EdCommon.GraphLinkBothOutputs" text="두 핀이 모두 출력입니다" sourceHash="033ce38f0b0cc3b2" />
+		<entry key="EdCommon.GraphLinkSelf"
+		       text="핀을 자기 자신에 이을 수 없습니다"
+		       sourceHash="888ba104279fea86" />
+		<entry key="EdCommon.GraphLinkTypeMismatch" text="핀 형식이 다릅니다" sourceHash="029745328ab26b83" />
 		<entry key="EdCommon.GraphMinimap" text="미니맵" sourceHash="eb91c968d48b5d64" />
 		<entry key="EdCommon.GraphMinimapAreaTip"
 		       text="누르거나 끌면 가장 가까운 노드로 보기를 옮깁니다"
@@ -280,6 +286,9 @@
 		       sourceHash="e1ecf2ef3f360a20" />
 		<entry key="EdCommon.GraphNeedThreeNodes" text="노드를 셋 이상 고르세요" sourceHash="0a74f13bf3c6c89e" />
 		<entry key="EdCommon.GraphNeedTwoNodes" text="노드를 둘 이상 고르세요" sourceHash="226ea6c30f65587c" />
+		<entry key="EdCommon.GraphNodeUnreachable"
+		       text="시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다"
+		       sourceHash="a927de69566c5db7" />
 		<entry key="EdCommon.GridSnap"
 		       text="그리드 스냅: 옮기는 오브젝트가 오른쪽의 그리드 크기 단위로 움직입니다."
 		       sourceHash="08f774ea618f6e95" />
@@ -2325,12 +2334,12 @@
 		<entry key="EditorInspector.ApplyInstanceOverrides"
 		       text="씬을 저장합니다. 인스턴스 멤버의 변경은 앵커에 차이로 적히고, 넣은 씬 파일은 그대로입니다"
 		       sourceHash="278f05d97077dbac" />
-		<entry key="EditorInspector.ApplyToPrefab"
-		       text="현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
-		       sourceHash="eea047cb60eefcdf" />
 		<entry key="EditorInspector.ApplyToOuterPrefab"
 		       text="이 부품의 변경사항을 바깥 프리팹 원본 파일에 저장합니다"
 		       sourceHash="a0f64f70f127272f" />
+		<entry key="EditorInspector.ApplyToPrefab"
+		       text="현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
+		       sourceHash="eea047cb60eefcdf" />
 		<entry key="EditorInspector.CallFailedArgumentMismatch"
 		       text="인자를 그 인자 형식으로 바꿀 수 없습니다"
 		       sourceHash="6cf767c7af8f47d3" />

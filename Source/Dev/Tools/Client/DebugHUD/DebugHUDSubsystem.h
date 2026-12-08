@@ -15,6 +15,7 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Profiling/FrameProfilerEnableRequest.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
@@ -156,11 +157,11 @@ namespace sw
         uint64                                     _seenSectionRevision;       ///< `refreshSectionCache` 가 마지막으로 본 레지스트리 판 번호입니다(처음은 아무 판과도 다른 값).
         vector<const DebugHUDSectionRegistration*> _listShownSection;          ///< 켜진 사용자 섹션입니다(`refreshSectionCache`).
         vector<const DebugHUDSectionRegistration*> _listHiddenSection;         ///< 꺼졌지만 걷는 부름을 받는 섹션입니다(`DebugHUDSectionFlag::kDrawsWhileHidden`).
-        uint8                                      _bProfilerEnabledByHUD : 1; ///< HUD 가 프로파일러를 켰는지 나타냅니다(감출 때 끕니다).
+        FrameProfilerEnableRequest                 _profilerRequest;           ///< 프로파일러 섹션을 보이는 동안 건 켜 둘 요청입니다(감출 때 놓습니다).
         uint8                                      _bSectionsNeedProfiler : 1; ///< 켜진 섹션 중 프로파일러를 쓰는 것이 있는지의 캐시입니다(판 번호 · 상태 글이 같으면 다시 세지 않습니다).
         uint8                                      _bRunVisibilityRead    : 1; ///< `readRunVisibility` 가 읽었다
         uint8                                      _bOffScreenRun         : 1; ///< 창을 띄우지 않는 무인 실행이다 — 실행 상태 섹션을 그리지 않는다
         uint8                                      _bSectionsDrawn        : 1; ///< 지난 프레임에 섹션을 그렸다(HUD 가 켜져 있었다)
-        [[maybe_unused]] uint8                     _reserved              : 3;
+        [[maybe_unused]] uint8                     _reserved              : 4;
     };
 } // namespace sw

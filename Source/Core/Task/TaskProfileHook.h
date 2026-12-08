@@ -17,6 +17,7 @@ namespace sw
         Execute,   ///< 태스크 본문 실행(이름 = 태스크 이름)
         WaitStage, ///< 스테이지를 기다림(이름 = 스테이지 이름)
         WaitJoin,  ///< `parallelFor` 계열의 호출 스레드가 남의 청크를 기다림(이름 = "parallelFor")
+        Count,     ///< 끝 표식(종류의 수)이라 종류가 아니다
     };
 
     struct TaskProfileHook;

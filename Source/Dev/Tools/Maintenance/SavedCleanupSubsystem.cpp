@@ -148,9 +148,15 @@ namespace sw
             SW_LOG_ERROR_ID( "SavedCleanup.ConfigInvalid", "Saved retention rules: %# (%#) - nothing is removed", loaded.error().message(), loaded.error().detail() );
             return;
         }
-        const RetentionSettings&                 settings = *loaded;
-        const AbsolutePath                       saved    = ProcessRoots::get()._saved;
-        const FileSession&                       session  = FileSession::get();
+        const RetentionSettings& settings = *loaded;
+        const AbsolutePath       saved    = ProcessRoots::get()._saved;
+        const FileSession&       session  = FileSession::get();
+        if ( session.isOpen() == false )
+        {
+            // 버릴 더미는 세션 폴더의 기록이 있어야 지우다 끊겨도 다음 기동이 잇는다
+            SW_LOG_WARNING_ID( "SavedCleanup.NoFileSession", "Saved retention skipped - this process has no file session folder to record its trash pile" );
+            return;
+        }
         SavedCleanupSubsystemInternal::TrashPile pile{ saved.join( settings._trashFolder ).join( session.getID() ), session.getFolder().join( kTrashRecordFileName ) };
         const int64                              nowTicks    = FileUtil::getCurrentFileWriteTime();
         const int64                              minAgeTicks = settings._minAgeSeconds * FileUtil::kFileTimeTicksPerSecond;

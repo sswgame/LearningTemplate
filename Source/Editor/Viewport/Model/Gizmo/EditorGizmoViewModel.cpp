@@ -136,7 +136,8 @@ namespace sw::editor
     {
         // 상호작용을 먼저 닫는다 — 다음 Ctrl+Z 는 이 드래그의 단계를 되돌려야 한다.
         _pUndo->_interaction.reset();
-        if ( _bDragged && _pTarget != nullptr && EditorPlaySessionSubsystem::allowsSceneEdits() )
+        // 끝에서 길을 묻는다. 끄는 중에 베이크가 잠갔으면(`Refused`) 거절 이유가 남고, 플레이가 시작됐으면(`PlayCopy`) 사본에 기록하지 않는다.
+        if ( _bDragged && _pTarget != nullptr && EditorPlaySessionSubsystem::routeSceneEdit( "Gizmo Transform" ) == EditorSceneEditRoute::Record )
         {
             // 대상이 여럿이어도 거래는 하나다. 다중 선택 이동을 Ctrl+Z 한 번에 되돌린다(언리얼 `FScopedTransaction` 하나 안에서 대상마다 `Modify`).
             EditorTransaction transaction( "Gizmo Transform" );

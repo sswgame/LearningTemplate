@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -88,6 +89,22 @@ namespace sw
             }
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with an unknown shader target format" } );
+    }
+
+    string ShaderVariableInfo::describeType() const
+    {
+        static constexpr const utf8* kArrScalarName[] = { "Unknown", "Float", "Int", "Uint", "Bool" };
+        static_assert( sizeof( kArrScalarName ) / sizeof( kArrScalarName[0] ) == static_cast<size_t>( ShaderScalarKind::Count ), "성분 종류마다 이름 하나" );
+        const utf8* const pScalar = _scalar < ShaderScalarKind::Count ? kArrScalarName[static_cast<uint32>( _scalar )] : "Unknown";
+
+        StringBuilder<constant::buffer::kMax64> nameBuilder;
+        if ( isMatrix() )
+            nameBuilder.appendFormat( "%#%#x%#", pScalar, static_cast<uint32>( _rows ), static_cast<uint32>( _columns ) );
+        else if ( _columns > 1 )
+            nameBuilder.appendFormat( "%#%#", pScalar, static_cast<uint32>( _columns ) );
+        else
+            nameBuilder.appendFormat( "%#", pScalar );
+        return string( nameBuilder.view() );
     }
 
     uint32 ShaderReflectionData::findRootConstantBytes() const

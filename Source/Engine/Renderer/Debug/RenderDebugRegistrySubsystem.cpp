@@ -49,7 +49,7 @@ namespace sw
                 for ( const ShaderVariableInfo& member : listMember )
                 {
                     StringBuilder<constant::buffer::kMax256> line;
-                    line.appendFormat( "    %# %# @%#", member._name.c_str(), member._type.c_str(), member._offset );
+                    line.appendFormat( "    %# %# @%#", member._name.c_str(), member.describeType().c_str(), member._offset );
                     outList.emplace_back( line.view() );
                 }
             }

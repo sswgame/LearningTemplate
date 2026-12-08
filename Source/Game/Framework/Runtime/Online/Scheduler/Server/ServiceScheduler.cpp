@@ -17,10 +17,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 일정 차지(`service_schedule`) 키 `<작업 id>/<회차 시각 16진>` 입니다. 회차마다 한 서버만 차지한다. */
+        /** @brief 일정 차지(`service_schedule`) 키 `<작업 id>/<회차 시각 16진>` 입니다. 회차마다 한 서버만 차지한다. 작업 id 는 접두로 열거하지 않아 '/' 를 담아도 되는 경로 칸이다. */
         struct ServiceScheduleRunKeyShape
         {
-            static constexpr const utf8* kLayout = "%s/%t";
+            static constexpr const utf8* kLayout = "%p/%t";
         };
         using ServiceScheduleRunKey = ServiceKey<ServiceScheduleRunKeyShape>;
 

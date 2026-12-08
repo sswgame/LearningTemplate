@@ -2,6 +2,9 @@
 
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+#include "Core/File/UserDataPath.h"
+#include "Core/Process/Process.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -133,4 +136,68 @@ SW_TEST_CASE( FileSessionTest, JournalEmptiesWhenNoTempIsOpen )
     session.endTemp( *second );
     SW_REQUIRE_TRUE( FileUtil::getFileStat( journalPath, stat ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, stat._sizeBytes );
+}
+
+/**
+ * @brief [FileSessionTest] 열지 못한 세션(배포본의 쓰기 불가 뿌리)도 원자적 쓰기를 막지 않는다. 겹치지 않는 임시 이름을 기록 없이 짓고, 빈 뿌리는 열기를 거절한다
+ * @details 변이: 열지 않은 세션이 예전처럼 닫힌 기록 핸들에 쓰려 하면 `beginTemp` 가 져 모든 저장이 진다. id 를 만들 때 정하지 않으면 두 프로세스의 임시 이름이 겹친다.
+ */
+SW_TEST_CASE( FileSessionTest, UnopenedSessionNamesTempsWithoutRecording )
+{
+    const AbsolutePath target = test::makeScratchPath( "files/target.bin" );
+    FileSession        unrecorded;
+    const expected<void> opened = unrecorded.open( AbsolutePath{} );
+    SW_REQUIRE_FALSE( opened.has_value() );
+    SW_EXPECT_TRUE( opened.error().kind() == ErrorKind::NotFound );
+    SW_REQUIRE_FALSE( unrecorded.isOpen() );
+    SW_EXPECT_EQUAL( size_t{ 16 }, unrecorded.getID().size() );
+    SW_EXPECT_TRUE( unrecorded.getFolder().empty() );
+
+    const expected<AbsolutePath> first  = unrecorded.beginTemp( target );
+    const expected<AbsolutePath> second = unrecorded.beginTemp( target );
+    SW_REQUIRE_TRUE( first.has_value() && second.has_value() );
+    SW_EXPECT_TRUE( *first != *second );
+    SW_EXPECT_TRUE( first->str().find( unrecorded.getID() ) != string::npos );
+    unrecorded.endTemp( *first ); // 기록에 없는 임시라 할 일이 없다
+
+    FileSession other;
+    SW_EXPECT_TRUE( other.getID() != unrecorded.getID() );
+}
+
+/**
+ * @brief [FileSessionTest] 세션 뿌리는 소스 트리면 `<_derivedData>/Sessions`, 배포본이면 사용자 데이터 폴더(`SW_USER_DATA_ROOT`)의 게임 폴더 옆 `Sessions` 다
+ * @details 변이: 배포본도 `_derivedData`(바이너리 옆 `Saved`)를 쓰면 읽기 전용 설치에서 세션을 열지 못한다.
+ */
+SW_TEST_CASE( FileSessionTest, PackagedRootIsUnderTheUserDataFolder )
+{
+    ProcessRoots roots{};
+    roots._derivedData  = test::makeScratchPath( "project/Saved" );
+    roots._bSourceTree  = 1;
+    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == roots._derivedData.join( "Sessions" ) );
+
+    string     previous;
+    const bool bHadValue    = Process::tryReadEnvironment( kUserDataRootVariable, previous );
+    const AbsolutePath userRoot = test::makeScratchPath( "userdata" );
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, userRoot.str() ) );
+    roots._bSourceTree = 0;
+    SW_EXPECT_TRUE( FileSession::makeRoot( roots ) == userRoot.join( "Sessions" ) );
+    if ( bHadValue )
+        SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
+    else
+        SW_EXPECT_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
+}
+
+/**
+ * @brief [FileSessionTest] OS 파일 잠금이 없는 플랫폼(웹, `kHasProcessFileLock` 거짓)은 끝난 세션도 거두지 않는다. 잠금이 늘 잡혀 살아 있는 세션과 가를 수 없다
+ * @details 변이: 회수가 능력 플래그를 보지 않으면 웹에서 이 폴더가 지워진다(살아 있는 자기 세션도 같은 길로 지워진다).
+ */
+SW_TEST_CASE( FileSessionTest, RecoveryRunsOnlyWhereLocksTellEndedOwners )
+{
+    const AbsolutePath root = test::makeScratchPath( "sessions" );
+    FileSession        ended;
+    SW_REQUIRE_TRUE( ended.open( root ).has_value() );
+    const AbsolutePath endedFolder = ended.getFolder();
+    ended.close();
+    FileSession::recoverAbandoned( root );
+    SW_EXPECT_EQUAL( FileSession::kHasProcessFileLock == false, FileUtil::isFolder( endedFolder ) );
 }

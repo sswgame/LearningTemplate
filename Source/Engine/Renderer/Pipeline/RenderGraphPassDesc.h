@@ -357,6 +357,8 @@ namespace sw
          *        종이 흰색 휘도의 출력 신호로 옮겨 장면 출력 RT 위에 섞는다(언리얼 `r.HDR.UI.CompositeMode`). 인코딩 바로 앞에 돈다. 모니터가 HDR 을 받을 때만 PSO 가 있다.
          */
         DisplayCompositeUI,
+        /** @brief 끝 표식(패스 종류의 수)이라 패스 종류가 아닙니다. */
+        Count,
     };
 
     /**

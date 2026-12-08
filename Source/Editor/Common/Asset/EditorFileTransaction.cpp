@@ -9,6 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
 namespace sw::editor
@@ -360,6 +362,7 @@ namespace sw::editor
         , _label{ label }
         , _listStep{}
         , _listTouched{}
+        , _listWritten{}
         , _bOpen{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -477,6 +480,21 @@ namespace sw::editor
         return false;
     }
 
+    bool EditorFileTransaction::prepareWrite( AssetWriter& writer, const DiskPath& path )
+    {
+        if ( prepareOverwrite( EditorAssetWriteAccess::toWritablePath( path ) ) == false )
+            return false;
+        _listWritten.push_back( WrittenFile{ &writer, path } );
+        return true;
+    }
+
+    bool EditorFileTransaction::finishWrite( const DiskPath& path, AssetWriteResult written )
+    {
+        if ( written == AssetWriteResult::Failed ) // 거절은 쓰기 문이 이미 알렸다
+            SW_LOG_ERROR_ID( "EditorFileTransaction.WriteFailed", "'%#' could not be written", path.str() );
+        return written == AssetWriteResult::Written;
+    }
+
     bool EditorFileTransaction::remove( const AbsolutePath& path )
     {
         if ( FileUtil::exists( path ) == false )
@@ -507,24 +525,27 @@ namespace sw::editor
         return prepareOverwrite( path ); // 없던 자리 — 되돌리기가 새로 쓴 파일을 지운다
     }
 
-    bool EditorFileTransaction::commit()
+    EditorFileTransaction::Finish EditorFileTransaction::finish( bool bAllDone )
     {
         SW_ASSERT( _bOpen == SW_TRUE );
-        if ( EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) == false )
+        if ( bAllDone && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {
-            // 저널이 남으면 다음 기동이 끝난 연산을 되돌린다 — 지금 되돌려 두 쪽을 맞춘다.
-            (void)rollback();
-            return false;
+            _bOpen = SW_FALSE;
+            (void)FileUtil::removeFolder( _backupFolder ); // 남으면 다음 기동의 정리가 지운다(저널 없는 백업 폴더)
+            return Finish::Committed;
         }
-        _bOpen = SW_FALSE;
-        (void)FileUtil::removeFolder( _backupFolder ); // 남으면 다음 기동의 정리가 지운다(저널 없는 백업 폴더)
-        return true;
+        // 저널을 지우지 못해도 되돌린다. 저널이 남으면 다음 기동이 끝난 연산을 되돌리므로 지금 되돌려 두 쪽을 맞춘다.
+        return rollback().empty() ? Finish::RolledBack : Finish::Incomplete;
     }
 
     vector<string> EditorFileTransaction::rollback()
     {
         SW_ASSERT( _bOpen == SW_TRUE );
         vector<string> listStuck = EditorFileTransactionInternal::undoSteps( _listStep );
+        for ( const WrittenFile& written : _listWritten )
+        {
+            written._pWriter->capture( written._path );
+        }
         if ( listStuck.empty() && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {
             _bOpen = SW_FALSE;
@@ -533,8 +554,13 @@ namespace sw::editor
         }
         // 되돌리지 못한 것이 있으면 저널을 남긴다 — 다음 기동이 다시 되돌린다.
         _bOpen = SW_FALSE;
-        SW_LOG_ERROR_ID( "EditorFileTransaction.RollbackIncomplete", "Rolling back '%#' left %# file(s) - its journal '%#' is retried at the next start", _label, listStuck.size(),
-                         _journalPath.str() );
+        StringBuilder<constant::buffer::kMax1024> stuckText;
+        for ( const string& stuck : listStuck )
+        {
+            stuckText.appendFormat( "%#%#", stuckText.size() == 0 ? "" : ", ", stuck );
+        }
+        SW_LOG_ERROR_ID( "EditorFileTransaction.RollbackIncomplete", "Rolling back '%#' left %# file(s) - fix by hand or let the next start retry its journal '%#': %#", _label,
+                         listStuck.size(), _journalPath.str(), stuckText.view() );
         return listStuck;
     }
 } // namespace sw::editor

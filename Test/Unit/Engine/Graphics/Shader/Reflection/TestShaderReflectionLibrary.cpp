@@ -88,13 +88,13 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, RootConstantBytesAreTheLastMemberEnd 
 
     ShaderBufferInfo pass;
     pass._name = "PassCB";
-    pass._listVariable.push_back( ShaderVariableInfo{ "g_Far", "Float", 60, 4 } );
+    pass._listVariable.push_back( ShaderVariableInfo{ "g_Far", 60, 4 } );
     reflection._listConstantBuffer.push_back( pass );
     ShaderBufferInfo root;
     root._name      = shaderslot::cbname::kRootConstants;
     root._totalSize = 16;
-    root._listVariable.push_back( ShaderVariableInfo{ "g_Count", "Uint", 0, 4 } );
-    root._listVariable.push_back( ShaderVariableInfo{ "g_Slot", "Uint", 8, 4 } );
+    root._listVariable.push_back( ShaderVariableInfo{ "g_Count", 0, 4 } );
+    root._listVariable.push_back( ShaderVariableInfo{ "g_Slot", 8, 4 } );
     reflection._listConstantBuffer.push_back( root );
     SW_EXPECT_EQUAL( 12u, reflection.findRootConstantBytes() );
 }

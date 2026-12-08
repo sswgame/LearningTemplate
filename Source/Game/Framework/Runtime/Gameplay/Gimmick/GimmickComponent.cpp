@@ -261,6 +261,7 @@ namespace sw
         _state      = GimmickState{};
         _checkpoint = GimmickState{};
         _circuit.clear();
+        _listFlagBinding.clear(); // 빈 회로의 노드 번호를 가리키지 않게
     }
 
     void GimmickComponent::makeDef( GimmickDef& outDef, ValidationContext& context ) const
@@ -310,8 +311,11 @@ namespace sw
         GimmickDef def;
         makeDef( def, _issues );
         const bool bParsed = _issues.getIssues().empty();
-        // 매개변수 이름은 로드에서 한 번 대조한다(`linkParams`). 모르는 이름이 있으면 회로를 돌리지 않는다.
-        const bool bBuilt = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed && linkParams();
+        // 매개변수 이름은 로드에서 한 번 대조한다(`linkParams`). 모르는 이름이 있거나 `Flag` 노드를 다 묶지 못하면 회로를 돌리지 않는다.
+        optional<vector<GimmickFlagBinding>> listFlagBinding;
+        if ( _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed && linkParams() )
+            listFlagBinding = GimmickFlagBinding::collect( _circuit );
+        const bool bBuilt = listFlagBinding.has_value();
         if ( bBuilt == false )
         {
             _circuit.clear();
@@ -327,6 +331,8 @@ namespace sw
         _listPendingPulse.clear();
         _listTriggerRead.clear();
         _listFlagBinding.clear();
+        if ( bBuilt )
+            _listFlagBinding = std::move( *listFlagBinding );
         _bFlagOwnerMissingReported = SW_FALSE;
         return bBuilt;
     }
@@ -404,7 +410,6 @@ namespace sw
         _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
         _listRestPose.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
         _listPlateWeight.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
-        (void)GimmickFlagBinding::collect( _circuit, _listFlagBinding ); // 플래그 이름은 회로를 읽을 때 대조됐다. 실패는 종류 등록의 잘못뿐이고 그 노드는 묶지 않는다
         if ( pManager == nullptr )
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )

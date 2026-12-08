@@ -7,6 +7,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -15,18 +16,25 @@ namespace sw
 {
     namespace
     {
+        /** @brief 에스크로 보유자 키에서 접두 뒤 `<도메인>.<토큰>` 입니다. 도메인 규칙(`[0-9a-z_]`)에 '.' 이 없어 첫 '.' 이 도메인 끝이다. */
+        struct LedgerEscrowKeyShape
+        {
+            static constexpr const utf8* kLayout = "%s.%s";
+        };
+        using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyShape>;
+
         struct LedgerTypesInternal
         {
             static constexpr int32 kMaxEscrowDomainSize = 16;
             static constexpr int32 kMaxEscrowTokenSize  = 64;
             static constexpr utf8  kInstanceSeparator   = '-';
 
-            // 저장소에 이미 있는 키의 글 꼴이다. 바꾸면 옛 잔액 · 묘비를 못 읽는다. Mint · Sink 는 접두가 키 전체다.
+            // 저장된 키의 글 꼴이다. Mint · Sink 는 접두가 키 전체다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
             static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = makeKeyedEnumTable<LedgerHolderKind, string_view>( {
-                {LedgerHolderKind::Account,    "acct/"},
-                { LedgerHolderKind::Escrow,     "esc/"},
-                {   LedgerHolderKind::Mint, "sys/mint"},
-                {   LedgerHolderKind::Sink, "sys/sink"},
+                {LedgerHolderKind::Account,    "acct."},
+                { LedgerHolderKind::Escrow,     "esc."},
+                {   LedgerHolderKind::Mint, "sys.mint"},
+                {   LedgerHolderKind::Sink, "sys.sink"},
             } );
 
             // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
@@ -48,12 +56,7 @@ namespace sw
                     }
                     case LedgerHolderKind::Escrow:
                     {
-                        const size_t slash = body.find( '/' ); // 도메인 규칙(`[0-9a-z_]`)에 '/' 가 없어 첫 '/' 가 도메인 끝이다
-                        if ( slash == string_view::npos )
-                            return false;
-                        inoutHolder._escrowDomain = string( body.substr( 0, slash ) );
-                        inoutHolder._escrowToken  = string( body.substr( slash + 1 ) );
-                        return true;
+                        return LedgerEscrowKey::tryParse( body, inoutHolder._escrowDomain, inoutHolder._escrowToken );
                     }
                     case LedgerHolderKind::Mint:
                     case LedgerHolderKind::Sink:
@@ -170,9 +173,10 @@ namespace sw
             }
             case LedgerHolderKind::Escrow:
             {
-                key.append( _escrowDomain );
-                key.push_back( '/' );
-                key.append( _escrowToken );
+                const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( _escrowDomain, _escrowToken );
+                if ( body.has_value() == false )
+                    return string{}; // 도메인이 규칙 밖(`isValid` 가 false)이다. 빈 키는 저장소가 거절한다
+                key.append( body->view() );
                 break;
             }
             case LedgerHolderKind::Mint:

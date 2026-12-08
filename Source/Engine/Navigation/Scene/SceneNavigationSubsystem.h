@@ -371,7 +371,7 @@ namespace sw
         {
             Installed, ///< 쿠킹본으로 채웠다
             Bake,      ///< 쿠킹본이 없거나(소스 실행이면) 맞지 않는다 — 런타임에 굽는다
-            Refused,   ///< 쿠킹본만 읽는 실행(`ContentSource::Cooked`)인데 쿠킹본이 맞지 않는다 — 굽지 않고 오류로 멈춘다
+            Refused,   ///< 쿠킹본만 읽는 실행(`ContentSource::Cooked`)인데 쿠킹본이 없거나 맞지 않는다 — 굽지 않고 오류로 멈춘다
         };
         /** @brief 쿠킹본이 맞으면 그것으로 채웁니다. 낡은 쿠킹본을 받아 굽는 것은 소스 실행뿐이다 — 배포가 매 기동 조용히 느려지지 않게. */
         CookedInstall installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash );

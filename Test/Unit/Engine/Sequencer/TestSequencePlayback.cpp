@@ -1080,16 +1080,42 @@ SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenSkipOnlyRequests )
     pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::KeepState ) );
     pPlayer->setBinding( 1, pHero->getHandle() );
 
-    pPlayer->setRemoteDriven( true );
     pPlayer->play();
+    pPlayer->setRemoteDriven( true );
     SW_EXPECT_TRUE( pPlayer->requestSkip() );
     SW_EXPECT_TRUE( pPlayer->isPlaying() );
     SW_EXPECT_TRUE( pPlayer->consumeSkipRequest() );
     SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
     SW_EXPECT_TRUE( pPlayer->skipToEnd() ); // 서버가 보낸 끝
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pPlayer->isRemoteDriven() ); // 끝내기가 표지를 푼다
 
-    pPlayer->setRemoteDriven( false );
+    pPlayer->play();
+    SW_EXPECT_TRUE( pPlayer->requestSkip() );
+    SW_EXPECT_FALSE( pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pPlayer->consumeSkipRequest() );
+}
+
+/** @brief [SequencePlaybackTest] 원격 재생이 서버의 끝보다 먼저 끝 프레임에 닿아도 표지가 풀려, 다음 로컬 재생의 건너뛰기는 바로 끝낸다 */
+SW_TEST_CASE( SequencePlaybackTest, RemoteDrivenClearsWhenPlaybackFinishesLocally )
+{
+    using Util = SequencePlaybackTestUtil;
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::KeepState ) );
+    pPlayer->setBinding( 1, pHero->getHandle() );
+
+    pPlayer->play();
+    pPlayer->setRemoteDriven( true );
+    for ( int32 tickIndex = 0; tickIndex < 20 && pPlayer->isPlaying(); ++tickIndex )
+    {
+        Util::update( manager, *pPlayer, 0.05f );
+    }
+    SW_REQUIRE_FALSE( pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pPlayer->isRemoteDriven() );
+
     pPlayer->play();
     SW_EXPECT_TRUE( pPlayer->requestSkip() );
     SW_EXPECT_FALSE( pPlayer->isPlaying() );

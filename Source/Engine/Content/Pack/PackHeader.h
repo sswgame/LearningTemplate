@@ -84,6 +84,29 @@ namespace sw
         AES256GCM = 2, ///< AES-256-GCM(상용 수준 보안)
     };
 
+    /** @brief 팩 헤더 바이트와 `PackEncryptionKind` 를 오가는 정본입니다(`CompressionCodecKindInfo` 와 같은 꼴). 읽은 바이트를 열거로 바로 캐스팅하지 않는다. */
+    struct PackEncryptionKindInfo
+    {
+        static constexpr uint8 toByte( PackEncryptionKind kind ) { return static_cast<uint8>( kind ); }
+
+        /** @brief @p value 가 열거자 하나면 @p outKind 에 담고 true, 아니면 false 입니다. */
+        [[nodiscard]] static constexpr bool tryFromByte( uint8 value, PackEncryptionKind& outKind )
+        {
+            const PackEncryptionKind kind = static_cast<PackEncryptionKind>( value );
+            switch ( kind )
+            {
+                case PackEncryptionKind::None:
+                case PackEncryptionKind::SimpleXor:
+                case PackEncryptionKind::AES256GCM:
+                {
+                    outKind = kind;
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
+
     /**
      * @brief 현재 지원하는 에셋 팩 바이너리 포맷 버전입니다. 레이아웃을 바꾸면 올립니다.
      * @details 스트링 풀의 맨 앞(오프셋 0)이 마운트 도메인(NUL 종료, 언리얼 pak mount point)이다 — `engine` · `game/playground` · `dlc/winter`, 패치 팩은 빈 글(항목이 전체 경로).

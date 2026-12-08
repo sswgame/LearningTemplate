@@ -136,6 +136,13 @@ namespace sw
         [[nodiscard]] static expected<AbsolutePath, DevCommandFailure> readDiskPathArgument( string_view argument );
         /** @brief 개수 인자(프레임 수 · 초)를 읽습니다. 숫자만으로 된 1000000 이하의 값이면 true 입니다(부호 · 공백 · 소수는 받지 않는다). */
         [[nodiscard]] static bool readCountArgument( string_view argument, uint32& outValue );
+        /**
+         * @brief 정수 인자(초 · 번호 · 인원)를 [@p minValue, @p maxValue] 안에서 읽습니다. 명령마다 `parseInt` 뒤 범위를 손으로 비교하지 않고 이 입구로 읽는다.
+         * @return 정수가 아니거나 범위 밖이면 false 이고(사용법으로 거절) @p outValue 는 그대로입니다. 위 끝이 없으면 `MathUtil::kMaxInt32` 를 넘긴다.
+         */
+        [[nodiscard]] static bool readIntArgument( string_view argument, int32 minValue, int32 maxValue, int32& outValue );
+        /** @brief 실수 인자를 [@p minValue, @p maxValue] 안에서 읽습니다. NaN 은 범위 밖이다. 나머지는 `readIntArgument` 와 같다(위 끝이 없으면 `MathUtil::kMaxFloat`). */
+        [[nodiscard]] static bool readFloatArgument( string_view argument, float32 minValue, float32 maxValue, float32& outValue );
 
         /** @brief 명령을 올립니다. 이름이 비었거나 이미 있으면 false 입니다. */
         [[nodiscard]] bool registerEntry( const DevCommandRegistration* pRegistration );

@@ -107,23 +107,23 @@ namespace sw::editor
         void syncFromProfile();
 
     private:
-        RetargetProfileEditModel                   _model; ///< 편집 중인 프로필과 편집 연산(연산이 알린다 — 감사 E-16)
-        RetargetProfileInspection                  _inspection;
-        RetargetPreviewViewModel                   _preview;
-        vector<ChainText>                          _listChainText;
-        string                                     _inspectionError;
-        string                                     _status;
-        fixed_string<constant::file::kMaxPathSize> _sourceSkeleton;
-        fixed_string<constant::file::kMaxPathSize> _targetSkeleton;
-        fixed_string<constant::file::kMaxPathSize> _newDocumentPath;
-        fixed_string<constant::buffer::kMax64>     _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상
-        fixed_string<constant::buffer::kMax64>     _newChainName;
-        string                                     _newChainSource;
-        string                                     _newChainTarget;
-        fixed_string<constant::buffer::kMax64>     _newPairSource;
-        fixed_string<constant::buffer::kMax64>     _newPairTarget;
-        fixed_string<constant::buffer::kMax64>     _newPoseBone;
-        Published                                  _published; ///< 감시 값이 읽는 게시 값
+        RetargetProfileEditModel               _model; ///< 편집 중인 프로필과 편집 연산(연산이 알린다 — 감사 E-16)
+        RetargetProfileInspection              _inspection;
+        RetargetPreviewViewModel               _preview;
+        vector<ChainText>                      _listChainText;
+        string                                 _inspectionError;
+        string                                 _status;
+        string                                 _sourceSkeleton;
+        string                                 _targetSkeleton;
+        string                                 _newDocumentPath;
+        fixed_string<constant::buffer::kMax64> _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상
+        fixed_string<constant::buffer::kMax64> _newChainName;
+        string                                 _newChainSource;
+        string                                 _newChainTarget;
+        fixed_string<constant::buffer::kMax64> _newPairSource;
+        fixed_string<constant::buffer::kMax64> _newPairTarget;
+        fixed_string<constant::buffer::kMax64> _newPoseBone;
+        Published                              _published; ///< 감시 값이 읽는 게시 값
     };
 
     namespace
@@ -346,13 +346,13 @@ namespace sw::editor
     void RetargetPanel::drawNewDocumentRow()
     {
         EditorChrome::setNextItemWidthColumns( 48.0f );
-        (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath.data(), _newDocumentPath.max_size(), "<asset id>.retarget.xml", "retarget.newPath" );
+        (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath, "<asset id>.retarget.xml", "retarget.newPath" );
         ImGui::SameLine();
-        const bool bPathValid = canAcceptDocumentPath( string_view( _newDocumentPath.c_str() ) );
+        const bool bPathValid = canAcceptDocumentPath( _newDocumentPath );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPathValid == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
-                requestOpenDocument( string_view( _newDocumentPath.c_str() ) ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
+                requestOpenDocument( _newDocumentPath ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
         }
         EditorAutomationMarks::record( "retarget.new" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisAsset" ) );
@@ -362,9 +362,9 @@ namespace sw::editor
     {
         const float32 fieldWidth = -EditorChrome::measureColumns( RetargetPanelInternal::kLabelColumns );
         EditorWidth::measured( fieldWidth ).applyToNextItem();
-        const bool bSourceDone = EditorWidgets::drawAssetPathField( "Source skeleton", _sourceSkeleton.data(), _sourceSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.sourceSkeleton" )._bDeactivatedAfterEdit;
+        const bool bSourceDone = EditorWidgets::drawAssetPathField( "Source skeleton", _sourceSkeleton, "*.skeleton.xml", ".skeleton.xml", "retarget.sourceSkeleton" )._bDeactivatedAfterEdit;
         EditorWidth::measured( fieldWidth ).applyToNextItem();
-        const bool bTargetDone = EditorWidgets::drawAssetPathField( "Target skeleton", _targetSkeleton.data(), _targetSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.targetSkeleton" )._bDeactivatedAfterEdit;
+        const bool bTargetDone = EditorWidgets::drawAssetPathField( "Target skeleton", _targetSkeleton, "*.skeleton.xml", ".skeleton.xml", "retarget.targetSkeleton" )._bDeactivatedAfterEdit;
         if ( bSourceDone || bTargetDone )
         {
             _model.setSkeletonPaths( _sourceSkeleton.c_str(), _targetSkeleton.c_str() );

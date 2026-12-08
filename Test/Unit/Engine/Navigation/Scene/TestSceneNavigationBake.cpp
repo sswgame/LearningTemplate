@@ -164,6 +164,30 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 }
 
 /**
+ * @brief [SceneNavigationBakeTest] 결함: 쿠커가 굽지 않는 종류(표면이 없는 씬)를 쿠킹 실행이 "다시 쿠킹하라" 는 오류로 거절했다
+ *        — 표면이 없으면 쿠킹본이 없는 게 맞다. 그 종류를 내비 없이 두고 경고만 남긴다
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, CookedRunWithoutSurfaceHasNoNavMeshWithoutError )
+{
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshNoSurface" );
+    const NavMeshSettings settings  = Util::makeSettings();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    PackManager*          pPacks    = engine::findSubsystem<PackManager>();
+    SW_REQUIRE_NOT_NULL( pPacks );
+
+    Scene scene{ "NavBake" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) ); // 표면 없는 씬 — 쿠커가 내비를 굽지 않는다
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    navigation.setSettings( settings );
+    navigation.setCookedAsset( make_shared<NavMeshAsset>() ); // 이 종류 항목이 없는 쿠킹본
+    const ScopedContentSource contentSource{ *pPacks, ContentSource::Cooked };
+    SW_EXPECT_NULL( navigation.ensureNavMesh( agentName ) );
+}
+
+/**
  * @brief [SceneNavigationBakeTest] 결함: 표에 없는 영역 이름을 단 수정자의 기하를 보통 땅으로 구워, 막으려던 곳이 걸을 곳이 되었다
  *        — 그 기하는 굽지 않는다(그 오브젝트가 없는 씬과 폴리곤 수가 같다)
  */

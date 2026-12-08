@@ -316,7 +316,7 @@ namespace sw
 
     const utf8* HotReloadTrackerSubsystem::getSourceName( HotReloadKind source )
     {
-        static_assert( static_cast<uint32>( HotReloadKind::Module ) + 1 == kHotReloadKindCount, "HotReloadKind 열거자 수와 kHotReloadKindCount 가 같아야 한다" );
+        static_assert( static_cast<uint32>( HotReloadKind::Count ) == kHotReloadKindCount, "HotReloadKind 열거자 수와 kHotReloadKindCount 가 같아야 한다" );
         return getEnumName( source );
     }
 

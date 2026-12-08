@@ -14,6 +14,7 @@
 
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Profiling/FrameProfileReport.h"
+#include "Engine/Profiling/FrameProfilerEnableRequest.h"
 
 namespace sw
 {
@@ -147,10 +148,12 @@ namespace sw
         uint32 _arrPacingBin[kPacingBinCount];
         /** @brief 측정 창의 기계 판독 보고입니다(`fillReport` 가 채우고 `reportEngineTables` 가 쓴다). */
         FrameProfileReport _report;
-        uint8              _bActive                    : 1; ///< 계측을 시작했다(프레임 · 시간 목표 가운데 하나라도 있었다)
-        uint8              _bReported                  : 1; ///< 보고를 이미 냈다 — 프레임마다 다시 찍지 않는다
-        uint8              _bWarmedUp                  : 1; ///< 워밍업 구간을 이미 버렸다
-        uint8              _bAllocationTrackingStarted : 1; ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
-        uint8              _bExitOnCompletion          : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
+        /** @brief 측정 동안 건 계측 켜 둘 요청입니다(보고 뒤 놓는다). */
+        FrameProfilerEnableRequest _profilerRequest;
+        uint8                      _bActive                    : 1; ///< 계측을 시작했다(프레임 · 시간 목표 가운데 하나라도 있었다)
+        uint8                      _bReported                  : 1; ///< 보고를 이미 냈다 — 프레임마다 다시 찍지 않는다
+        uint8                      _bWarmedUp                  : 1; ///< 워밍업 구간을 이미 버렸다
+        uint8                      _bAllocationTrackingStarted : 1; ///< 측정 구간에서 할당 추적을 켰다(보고 뒤 세부 추적을 끈다)
+        uint8                      _bExitOnCompletion          : 1; ///< 보고를 낸 프레임에 종료 코드(통과)를 낸다(`setExitOnCompletion`)
     };
 } // namespace sw

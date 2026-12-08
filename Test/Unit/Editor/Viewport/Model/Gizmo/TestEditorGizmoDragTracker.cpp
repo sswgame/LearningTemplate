@@ -2,10 +2,7 @@
 // 기록(`EditorGizmoViewModel`)은 그룹 드래그 하나가 되돌리기 하나인지 본다.
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemCollection.h"
-
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
@@ -13,6 +10,8 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -102,18 +101,19 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupToSingleClosesGroupDrag )
 
 /**
  * @brief [EditorGizmoDragTrackerTest] 두 대상을 함께 끈 드래그 하나는 되돌리기 하나(안쪽 명령 둘)로 남는다. 결함이면 대상 수만큼 Ctrl+Z 를 눌러야 한다
- * @details 메인 스택을 더럽히지 않게 지역 스택을 범위에 건다. 오브젝트는 활성 씬에 만든다(메인 선택은 활성 씬에서 핸들을 찾는다).
+ * @details 헤드리스 셸에는 활성 씬이 없다. 미리보기 씬을 만들어 선택을 그 씬과 지역 스택에 묶는다(미리보기 창과 같은 범위). 기록은 메인 스택 · 메인 씬 dirty 로 새지 않는다.
  */
 SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
 {
     SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
-    sw::GameObjectManager* pManager = sw::editor::getActiveObjectManager();
-    SW_REQUIRE_NOT_NULL( pManager );
-    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
-    const bool                            bWasDirty = workspace.isSceneUnsaved();
+    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    sw::Scene* pScene = pSceneManager->createPreviewScene( "GizmoGroupPreview" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    sw::GameObjectManager& manager = *pScene->getObjectManager();
 
-    sw::GameObject* pFirst  = pManager->createGameObject( sw::hashed_string( "GizmoGroupFirst" ) );
-    sw::GameObject* pSecond = pManager->createGameObject( sw::hashed_string( "GizmoGroupSecond" ) );
+    sw::GameObject* pFirst  = manager.createGameObject( sw::hashed_string( "GizmoGroupFirst" ) );
+    sw::GameObject* pSecond = manager.createGameObject( sw::hashed_string( "GizmoGroupSecond" ) );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
     (void)pFirst->addComponent<sw::SceneComponent>();
@@ -122,12 +122,10 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     {
-        const sw::editor::ScopedEditorScope scopedEditor( scope );
         sw::editor::EditorSelectionSubsystem selection;
-        sw::editor::EditorGizmoViewModel     gizmo;
+        selection.linkPreviewScope( *pScene, stack );
+        sw::editor::EditorGizmoViewModel gizmo;
 
         sw::float4x4 moved{};
         moved.setTranslation( sw::float3{ 1.0f, 2.0f, 3.0f } );
@@ -147,8 +145,5 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
         SW_REQUIRE_NOT_NULL( group._listChild.get() );
         SW_EXPECT_EQUAL( size_t{ 2 }, group._listChild->size() );
     }
-    pManager->destroyGameObject( pFirst );
-    pManager->destroyGameObject( pSecond );
-    if ( bWasDirty == false )
-        workspace.markSceneSaved();
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }

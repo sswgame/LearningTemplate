@@ -104,6 +104,7 @@ namespace sw
         /**
          * @brief 이 재생을 서버가 쥐는지 정합니다(복제 클라이언트가 서버의 시작을 받아 튼 재생). 켜면 로컬 입력은 재생을 바꾸지 않는다.
          * @details 건너뛰기는 요청으로만 남고(`consumeSkipRequest` 로 꺼내 서버에 보낸다) 빨리감기는 받지 않는다(서버 재생 속도와 갈린다).
+         *          재생이 끝나면(끝 프레임 · 건너뛰기 · 멈춤 · 다시 틀기) 표지가 풀린다. 원격 재생은 틀고 난 뒤에 켠다.
          */
         void setRemoteDriven( bool bRemote ) { _bRemoteDriven = bRemote ? SW_TRUE : SW_FALSE; }
         bool isRemoteDriven() const { return _bRemoteDriven == SW_TRUE; }

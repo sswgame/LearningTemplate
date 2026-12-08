@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -95,9 +96,9 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::destroyViewTargets()
     {
-        for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( EditorViewKind::Count ); ++kindIndex )
+        for ( const EditorViewKind kind : EnumRange<EditorViewKind>{} )
         {
-            destroyViewTarget( static_cast<EditorViewKind>( kindIndex ) );
+            destroyViewTarget( kind );
         }
         for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {

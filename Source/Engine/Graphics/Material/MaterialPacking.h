@@ -31,7 +31,11 @@ namespace sw
 
         static MaterialPropertyKind getDefaultShaderTypeFor( MaterialPropertyKind cpuType );
 
-        static MaterialPropertyKind shaderTypeFromReflectionName( string_view typeName, uint32 byteSize );
+        /**
+         * @brief 리플렉션 멤버의 셰이더 타입입니다. 행 하나짜리 32 비트 성분은 종류 · 열 수로, float 4 × 4 는 `Float4x4` 로 고릅니다(불리언은 uint 칸).
+         *        성분을 모르거나 다른 꼴의 행렬이면 크기(4 · 8 · 12 · 16 · 64)로 고르고, 맞는 크기가 없으면 `Unknown` 입니다.
+         */
+        static MaterialPropertyKind shaderTypeFromReflection( const ShaderVariableInfo& variable );
 
         static uint32 alignOffset( uint32 offset, uint32 typeSize );
 
@@ -39,11 +43,11 @@ namespace sw
         static constexpr const utf8* kTextureIndexMemberSuffix = "Map";
 
         /**
-         * @brief 셰이더 머티리얼 원소의 멤버가 텍스처 인덱스 필드인지 판정합니다. `uint` 이고 이름이 `kTextureIndexMemberSuffix` 로 끝나면 텍스처 인덱스 필드입니다.
+         * @brief 셰이더 머티리얼 원소의 멤버가 텍스처 인덱스 필드인지 판정합니다. 스칼라 `uint` 이고 이름이 `kTextureIndexMemberSuffix` 로 끝나면 텍스처 인덱스 필드입니다.
          * @details 리플렉션은 텍스처 인덱스도 그냥 `uint` 로 알려 주므로(`pointFilter` 같은 플래그와 구분되지 않습니다) 셰이더 쪽 이름 규칙이 구분 기준입니다.
          *          유니티 셰이더의 `_MainTex`, `_BumpMap` 처럼 이름이 텍스처 슬롯을 말합니다. 규칙은 `binding.hlsli` 의 `SW_MATERIAL_BEGIN` 옆에 적혀 있습니다.
          */
-        static bool isTextureIndexMember( string_view memberName, string_view reflectedType );
+        static bool isTextureIndexMember( const ShaderVariableInfo& member );
         /**
          * @brief 셰이더 머티리얼 원소의 채움 칸(`_swPad#`)이면 true 입니다. 원소 크기를 16 바이트 배수로 맞추는 자리라 머티리얼 속성이 아니다(값을 적지 않는다).
          * @details 규칙은 `binding.hlsli` 의 `SW_MATERIAL_BEGIN` 옆 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(`ShaderBindingValidatorIssue`).

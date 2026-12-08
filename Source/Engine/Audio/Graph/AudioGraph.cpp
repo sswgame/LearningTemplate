@@ -3,6 +3,7 @@
 #include "Engine/Audio/Graph/AudioGraph.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
@@ -119,7 +120,7 @@ namespace sw
                 {"BandPass",     kArrFilterParameter,     SW_COUNT_OF( kArrFilterParameter ), false, false},
                 {    "Gain",       kArrGainParameter,       SW_COUNT_OF( kArrGainParameter ), false, false},
             };
-            static_assert( SW_COUNT_OF( kArrNodeType ) == static_cast<size_t>( AudioGraphNodeKind::Count ), "kArrNodeType must list every AudioGraphNodeKind in order" );
+            static_assert( SW_COUNT_OF( kArrNodeType ) == kEnumCount<AudioGraphNodeKind>, "kArrNodeType must list every AudioGraphNodeKind in order" );
             static_assert( SW_COUNT_OF( kArrGranularParameter ) <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
 
             /** @brief PolyBLEP 보정입니다(위상 @p phase, 한 프레임의 위상 증가 @p step). 불연속 근처에서만 0 이 아니다. */

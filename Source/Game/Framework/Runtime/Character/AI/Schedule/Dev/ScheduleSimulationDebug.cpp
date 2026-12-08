@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
+
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulationInternal.h"
@@ -68,9 +70,8 @@ namespace sw
                 const ScheduleConditionResult blockResult   = block._condition.evaluate( blockContext );
                 text.appendFormat( "    %# routine '%#' p%# block #%# %#", routineResult.isPassed() && blockResult.isPassed() ? "+" : "-", routine._id.c_str(),
                                    routine._priority, blockIndex, block._activity.c_str() );
-                for ( uint32 clauseIndex = 0; clauseIndex < static_cast<uint32>( ScheduleConditionClause::Count ); ++clauseIndex )
+                for ( const ScheduleConditionClause clause : EnumRange<ScheduleConditionClause>{} )
                 {
-                    const ScheduleConditionClause clause = static_cast<ScheduleConditionClause>( clauseIndex );
                     if ( routineResult.hasFailed( clause ) || blockResult.hasFailed( clause ) )
                         text.appendFormat( " [%# failed]", toString( clause ) );
                 }
@@ -85,9 +86,8 @@ namespace sw
             ScheduleConditionContext      eventContext = makeContext( npcIndex, npc._planDay, ScheduleHash::computeNameKey( event._id ) );
             const ScheduleConditionResult result       = event._condition.evaluate( eventContext );
             text.appendFormat( "    %# event '%#' p%#", result.isPassed() ? "+" : "-", event._id.c_str(), event._priority );
-            for ( uint32 clauseIndex = 0; clauseIndex < static_cast<uint32>( ScheduleConditionClause::Count ); ++clauseIndex )
+            for ( const ScheduleConditionClause clause : EnumRange<ScheduleConditionClause>{} )
             {
-                const ScheduleConditionClause clause = static_cast<ScheduleConditionClause>( clauseIndex );
                 if ( result.hasFailed( clause ) )
                     text.appendFormat( " [%# failed]", toString( clause ) );
             }

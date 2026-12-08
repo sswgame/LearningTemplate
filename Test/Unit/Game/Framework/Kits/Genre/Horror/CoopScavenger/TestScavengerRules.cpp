@@ -597,6 +597,7 @@ SW_TEST_CASE( ScavengerCatalogUnlockFlagsTest, LockedFacilityNeedsDeclaredFlagFo
                                                      "ScavengerShort" ) );
 
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // 선언 안 된 이름이 든 목록은 칸 읽기가 통째로 거절한다
     sw::ScavengerCatalog typo;
     SW_EXPECT_FALSE( typo.loadFromDetachedText( R"(<ScavengerCatalog><Facility rooms="2" roomsMax="2" lockedChance="0.5" unlockFlags="scavengerTest.unlockd.room1"/>
   <Moon id="rust" name="Rust"/></ScavengerCatalog>)",

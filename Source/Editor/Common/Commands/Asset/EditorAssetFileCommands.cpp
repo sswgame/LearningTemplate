@@ -729,6 +729,7 @@ namespace sw::editor
 
         // 파일 옮기기(①)와 참조 글 쓰기(②)를 디스크 저널 하나로 묶는다. 도중에 지면 여기서, 에디터가 죽으면 다음 기동이 저널을 거꾸로 되돌린다
         // (`EditorFileTransaction` — 복사와 지우기 사이에 멈춰 같은 GUID 를 든 두 벌이 남거나 옮긴 파일의 참조 글이 옛 경로로 남지 않는다).
+        AssetWriter           writer; // 트랜잭션보다 먼저 만든다 — 되돌리기가 이 쓰기 문의 기준을 다시 적는다(`writeFile`)
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "move assets" };
         bool                  bFailed = transaction.begin() == false;
         if ( bFailed )
@@ -747,44 +748,31 @@ namespace sw::editor
         }
 
         // ② 참조 파일을 쓴다.
-        AssetWriter writer;
         for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
             const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
-            if ( transaction.prepareOverwrite( EditorAssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
+            if ( transaction.writeFile( writer, rewrite._referrerAbs, [&]()
+            { return writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ); } ) )
                 continue;
             bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder;
             failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
             outPlan._failure = string( failureBuilder.view() );
         }
-        if ( bFailed == false && transaction.commit() == false )
-        {
-            bFailed          = true;
+        // 저널을 열지 못했으면 디스크는 그대로다. 되돌리지 못한 경로는 `finish` 가 오류로 남긴다(저널이 남아 다음 기동이 다시 되돌린다).
+        using Finish          = EditorFileTransaction::Finish;
+        const Finish finished = transaction.isOpen() ? transaction.finish( bFailed == false ) : Finish::RolledBack;
+        if ( bFailed == false && finished != Finish::Committed )
             outPlan._failure = "could not finish the file journal - the move was rolled back";
-        }
-
-        if ( bFailed )
+        if ( finished != Finish::Committed )
         {
-            // 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다(저널이 남아 다음 기동이 다시 되돌린다).
-            const vector<string> listStuck = transaction.isOpen() ? transaction.rollback() : vector<string>{};
-            if ( listStuck.empty() )
-            {
+            if ( finished == Finish::RolledBack )
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
-            }
             else
-            {
-                StringBuilder<constant::buffer::kMax1024> stuckText;
-                for ( const string& stuck : listStuck )
-                {
-                    stuckText.appendFormat( "%#%#", stuckText.size() == 0 ? "" : ", ", stuck );
-                }
-                SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and %# file(s) could not be put back - fix by hand: %#", outPlan._failure, listStuck.size(),
-                                 stuckText.view() );
-            }
+                SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and some files could not be put back - see EditorFileTransaction.RollbackIncomplete", outPlan._failure );
             const bool bEditorActive = editor::isEditorShellActive();
             if ( bEditorActive )
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationKind::Warning : NotificationKind::Error } );
             vector<string> listChanged = outPlan._listOldID;
             listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );

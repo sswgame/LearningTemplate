@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -1667,12 +1668,12 @@ namespace sw
             NetEndpointSlot& slot  = _slotTable.get( index );
             if ( slot._state != NetConnectionState::Connected )
                 continue;
-            for ( int32 channel = 0; channel < static_cast<int32>( NetChannelKind::Count ); ++channel )
+            for ( const NetChannelKind channelKind : EnumRange<NetChannelKind>{} )
             {
-                if ( slot._connection->receiveMessage( static_cast<NetChannelKind>( channel ), outBuffer ) )
+                if ( slot._connection->receiveMessage( channelKind, outBuffer ) )
                 {
                     outConnectionID = index;
-                    outChannel      = static_cast<NetChannelKind>( channel );
+                    outChannel      = channelKind;
                     _receiveCursor  = index; // 다음에는 같은 연결부터 이어서 비운다.
                     return true;
                 }
@@ -1769,18 +1770,18 @@ namespace sw
             {
                 outInbound._listDeliveryNotification[notificationIndex]._connectionID = index;
             }
-            for ( int32 channel = 0; channel < static_cast<int32>( NetChannelKind::Count ); ++channel )
+            for ( const NetChannelKind channelKind : EnumRange<NetChannelKind>{} )
             {
                 // 메시지를 아레나 뒤에 바로 덧붙인다(중간 버퍼를 거치지 않는다).
                 int32 offset = static_cast<int32>( outInbound._bytes.size() );
-                while ( slot._connection->receiveMessageAppend( static_cast<NetChannelKind>( channel ), outInbound._bytes ) )
+                while ( slot._connection->receiveMessageAppend( channelKind, outInbound._bytes ) )
                 {
                     const int32       end = static_cast<int32>( outInbound._bytes.size() );
                     NetInboundMessage message;
                     message._connectionID = index;
                     message._offset       = offset;
                     message._size         = end - offset;
-                    message._channel      = static_cast<NetChannelKind>( channel );
+                    message._channel      = channelKind;
                     outInbound._listMessage.push_back( message );
                     offset = end;
                 }

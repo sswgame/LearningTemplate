@@ -52,7 +52,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 원장 보유자 하나입니다. 키는 `acct/<16 진 16>`, `esc/<도메인>/<토큰>`, `sys/mint`, `sys/sink` 중 하나이고, `makeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. */
+    /** @brief 원장 보유자 하나입니다. 키는 `acct.<16 진 16>`, `esc.<도메인>.<토큰>`, `sys.mint`, `sys.sink` 중 하나이고, `makeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. 원장 키의 앞 칸이라 '/' 가 없다. */
     REFLECT()
     struct SW_GAME_API LedgerHolder
     {

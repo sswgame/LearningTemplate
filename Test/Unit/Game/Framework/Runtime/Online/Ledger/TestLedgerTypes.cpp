@@ -122,32 +122,36 @@ SW_TEST_CASE( LedgerTypesTest, JournalKeyNeedsAScopeAndATail )
     SW_EXPECT_FALSE( LedgerJournalKey::isValid( longest ) );
 }
 
-/** @brief [LedgerTypesTest] 보유자 키 — 계정은 소문자 16 진 16 자, 에스크로는 도메인/토큰, 시스템은 고정 이름이다 */
+/** @brief [LedgerTypesTest] 보유자 키 — 계정은 소문자 16 진 16 자, 에스크로는 도메인.토큰, 시스템은 고정 이름이고, 원장 키 구분 글자 '/' 가 없다 */
 SW_TEST_CASE( LedgerTypesTest, HolderKeysFollowTheirFormat )
 {
-    // 틀리면: 16 진 폭 · 대소문자 · 접두가 바뀌면 키 문장 단언이 진다(저장된 잔액 레코드를 못 찾는다).
-    SW_EXPECT_EQUAL( sw::string( "acct/00000000000000ab" ), LedgerHolder::makeAccount( 0xAB ).makeKey() );
-    SW_EXPECT_EQUAL( sw::string( "esc/mail/tok1" ), LedgerHolder::makeEscrow( "mail", "tok1" ).makeKey() );
-    SW_EXPECT_EQUAL( sw::string( "sys/mint" ), LedgerHolder::makeMint().makeKey() );
-    SW_EXPECT_EQUAL( sw::string( "sys/sink" ), LedgerHolder::makeSink().makeKey() );
+    // 틀리면: 16 진 폭 · 대소문자 · 접두가 바뀌면 키 문장 단언이 진다(저장된 잔액 레코드를 못 찾는다). 보유자 키에 '/' 가 다시 들면 원장 키(`<보유자>/<자산>`)를 만들지 못한다.
+    SW_EXPECT_EQUAL( sw::string( "acct.00000000000000ab" ), LedgerHolder::makeAccount( 0xAB ).makeKey() );
+    SW_EXPECT_EQUAL( sw::string( "esc.mail.tok1" ), LedgerHolder::makeEscrow( "mail", "tok1" ).makeKey() );
+    SW_EXPECT_EQUAL( sw::string( "sys.mint" ), LedgerHolder::makeMint().makeKey() );
+    SW_EXPECT_EQUAL( sw::string( "sys.sink" ), LedgerHolder::makeSink().makeKey() );
+    SW_EXPECT_TRUE( LedgerHolder::makeEscrow( "mail.x", "tok1" ).makeKey().empty() ); // 도메인이 구분 글자를 담으면 키를 만들지 않는다
 }
 
 /** @brief [LedgerTypesTest] 저장된 보유자 키 글은 `tryParseKey` 로 같은 보유자가 되고 다시 만든 키가 같다. 모르는 접두 · 규칙 밖 칸은 비어 있다 */
 SW_TEST_CASE( LedgerTypesTest, HolderKeyParsesBackToTheSameHolder )
 {
     // 틀리면: 접두 표가 만들기 · 읽기에서 갈리면 왕복 단언이, 접두만 보고 칸을 검사하지 않으면 거절 단언이 진다.
-    for ( const utf8* pStoredKey : { "acct/00000000000000ab", "esc/mail/tok1", "esc/auction/lot-7.a_b", "sys/mint", "sys/sink" } )
+    for ( const utf8* pStoredKey : { "acct.00000000000000ab", "esc.mail.tok1", "esc.auction.lot-7.a_b", "sys.mint", "sys.sink" } )
     {
         const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( pStoredKey );
         SW_REQUIRE_TRUE_MSG( holder.has_value(), pStoredKey );
         SW_EXPECT_EQUAL( sw::string( pStoredKey ), holder->makeKey() );
     }
-    const optional<LedgerHolder> account = LedgerHolder::tryParseKey( "acct/00000000000000ab" );
+    const optional<LedgerHolder> account = LedgerHolder::tryParseKey( "acct.00000000000000ab" );
     SW_REQUIRE_TRUE( account.has_value() );
     SW_EXPECT_TRUE( *account == LedgerHolder::makeAccount( 0xAB ) );
-    SW_EXPECT_TRUE( LedgerHolder::tryParseKey( "esc/mail/tok1" )->_kind == LedgerHolderKind::Escrow );
+    const optional<LedgerHolder> escrow = LedgerHolder::tryParseKey( "esc.auction.lot-7.a_b" );
+    SW_REQUIRE_TRUE( escrow.has_value() );
+    SW_EXPECT_TRUE( *escrow == LedgerHolder::makeEscrow( "auction", "lot-7.a_b" ) ); // 도메인은 첫 '.' 까지, 토큰은 '.' 을 담아도 끝까지다
 
-    for ( const utf8* pBadKey : { "debt/00000000000000ab", "acct/0000000000000000", "acct/00000000000000AB", "acct/ab", "esc/mail", "esc/Mail/tok", "sys/mint2", "" } )
+    for ( const utf8* pBadKey :
+          { "debt.00000000000000ab", "acct.0000000000000000", "acct.00000000000000AB", "acct.ab", "esc.mail", "esc.Mail.tok", "esc.mail.a/b", "sys.mint2", "acct/00000000000000ab", "" } )
     {
         SW_EXPECT_FALSE_MSG( LedgerHolder::tryParseKey( pBadKey ).has_value(), pBadKey );
     }

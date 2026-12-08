@@ -122,22 +122,9 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 표 하나를 저널에 적고 씁니다. 못 쓰면 false 입니다(저널 · 쓰기 문의 거절은 그쪽이 이미 알렸다). */
-            template <typename TTable>
-            [[nodiscard]] static bool writeTable( EditorFileTransaction& transaction, AssetWriter& writer, const DiskPath& path, const TTable& table )
-            {
-                if ( transaction.prepareOverwrite( FileUtil::toDiskPath( path.str() ) ) == false )
-                    return false;
-                const AssetWriteResult written = writer.saveAsset( path, table );
-                if ( written == AssetWriteResult::Failed )
-                    SW_LOG_ERROR_ID( "EditorDataTableCommands.TableCouldNotWrite", "Localization table '%#' could not be written", path.c_str() );
-                return written == AssetWriteResult::Written;
-            }
-
             /**
-             * @brief 원문 표와 번역 표를 파일 저널 하나로 묶어 씁니다. 번역이 하나도 없는 문화권의 빈 파일은 만들지 않습니다.
-             * @details 표를 차례로 쓰다 중간에 지면 앞 표만 바뀐 프로젝트가 남는다(원문은 새것, 번역은 옛것). 에셋 옮기기(`EditorAssetFileCommands::applyAssetMoves`)와 같이
-             *          `EditorFileTransaction` 으로 되돌린다. 되돌린 뒤에는 쓰기 문의 기준을 디스크로 다시 적는다(되돌린 글을 밖에서 바뀐 것으로 보지 않게).
+             * @brief 원문 표와 번역 표를 파일 저널 하나로 묶어 씁니다(`EditorFileTransaction::writeFile`). 번역이 하나도 없는 문화권의 빈 파일은 만들지 않습니다.
+             * @details 표를 차례로 쓰다 중간에 지면 앞 표만 바뀐 프로젝트가 남는다(원문은 새것, 번역은 옛것). 그래서 하나라도 지면 모두 되돌린다.
              * @return 모두 썼으면 true 입니다. 아니면 오류를 남기고 아무 표도 바꾸지 않은 채 false 입니다.
              */
             [[nodiscard]] static bool writeSheetTables( AssetWriter& writer, const LocalizationSheet& sheet, const vector<SourceStringTable>& listTable, const vector<TranslationTable>& listTranslation )
@@ -145,30 +132,28 @@ namespace sw::editor
                 EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "save localization" };
                 if ( transaction.begin() == false )
                     return false;
-                vector<DiskPath> listWritten;
-                bool             bAllWritten{ true };
+                bool bAllWritten{ true };
                 for ( size_t tableIndex = 0; bAllWritten && tableIndex < listTable.size(); ++tableIndex )
                 {
-                    listWritten.push_back( sheet._listTablePath[tableIndex] );
-                    bAllWritten = writeTable( transaction, writer, sheet._listTablePath[tableIndex], listTable[tableIndex] );
+                    const DiskPath&          path  = sheet._listTablePath[tableIndex];
+                    const SourceStringTable& table = listTable[tableIndex];
+                    bAllWritten                    = transaction.writeFile( writer, path, [&]()
+                                       { return writer.saveAsset( path, table ); } );
                 }
                 for ( size_t cultureIndex = 0; bAllWritten && cultureIndex < listTranslation.size(); ++cultureIndex )
                 {
-                    const DiskPath path = LocalizationProject::makeTranslationPath( sheet._projectPath, sheet._listCulture[cultureIndex] );
-                    if ( listTranslation[cultureIndex].getEntries().empty() && FileUtil::exists( path ) == false )
+                    const DiskPath          path        = LocalizationProject::makeTranslationPath( sheet._projectPath, sheet._listCulture[cultureIndex] );
+                    const TranslationTable& translation = listTranslation[cultureIndex];
+                    if ( translation.getEntries().empty() && FileUtil::exists( path ) == false )
                         continue; // 번역이 하나도 없는 문화권의 빈 파일은 만들지 않는다
-                    listWritten.push_back( path );
-                    bAllWritten = writeTable( transaction, writer, path, listTranslation[cultureIndex] );
+                    bAllWritten = transaction.writeFile( writer, path, [&]()
+                    { return writer.saveAsset( path, translation ); } );
                 }
-                if ( bAllWritten && transaction.commit() )
+                // 되돌리지 못한 파일은 `finish` 가 오류로 남기고 다음 기동이 다시 되돌린다.
+                const EditorFileTransaction::Finish finished = transaction.finish( bAllWritten );
+                if ( finished == EditorFileTransaction::Finish::Committed )
                     return true;
-                // 커밋에 지면 `commit` 이 이미 되돌렸다. 되돌리지 못한 파일은 저널이 오류로 남기고 다음 기동이 다시 되돌린다.
-                const bool bRolledBack = bAllWritten == false && transaction.rollback().empty();
-                for ( const DiskPath& path : listWritten )
-                {
-                    writer.capture( path );
-                }
-                if ( bRolledBack )
+                if ( finished == EditorFileTransaction::Finish::RolledBack )
                     SW_LOG_WARNING_ID( "EditorDataTableCommands.SaveRolledBack", "Localization is not saved - '%#' was rolled back, no table changed on disk", sheet._projectPath.c_str() );
                 return false;
             }
