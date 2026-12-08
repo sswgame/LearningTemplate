@@ -261,8 +261,8 @@ namespace sw::editor
          * @param pAction 거절된 동작의 이름(로그에 들어간다)
          */
         [[nodiscard]] static bool validateSceneEdit( const utf8* pAction );
-        /** @brief 지금 세션에서 씬 편집 @p pAction 이 갈 길입니다(`chooseSceneEditRoute`). 거절이면 `validateSceneEdit` 와 같이 이유를 남긴다. */
-        [[nodiscard]] static EditorSceneEditRoute routeSceneEdit( const utf8* pAction );
+        /** @brief 지금 세션에서 씬 편집 @p pAction 이 갈 길입니다(`chooseSceneEditRoute`). 거절이면 `validateSceneEdit` 와 같이 이유를 남긴다. 확장 모듈의 인스펙터(`PropertyGridObjectEdit` 인라인)가 부르므로 내보낸다. */
+        [[nodiscard]] SW_EDITOR_API static EditorSceneEditRoute routeSceneEdit( const utf8* pAction );
         /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
         static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
         {
