@@ -6,6 +6,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
+#include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/TickModeMoverTestComponent.h"
@@ -292,4 +293,6 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
         manager.update( kFrameSeconds );
     }
     SW_EXPECT_TRUE( hashed_string::findInterned( "PoolChurnBullet_3" ).empty() ); // 번호 2 만 돌려 썼다
+    // 상한은 풀 전체가 아니라 번호 이름이 새로 넣은 몫을 센다. 돌려 쓴 번호는 다시 세지 않는다(앞 실행이 이미 넣었으면 0).
+    SW_EXPECT_TRUE( manager.getObjectIDAllocator().getObjectNameInternCount() <= 1u );
 }

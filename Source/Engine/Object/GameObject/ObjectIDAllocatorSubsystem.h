@@ -45,9 +45,18 @@ namespace sw
         /** @brief 정해 둔 컴포넌트 id(상태 복원)를 쓰겠다고 알립니다. 공간을 그 뒤로 밀고 @p componentID 를 그대로 돌려줍니다. */
         uint64 reserveComponentID( uint64 componentID );
 
+        /**
+         * @brief 오브젝트 번호 이름(`Bullet_7`)이 이름 풀에 새로 넣은 문자열 수입니다. 번호 이름의 상한(`GameObjectRegistry::hasNameInternRoom`)은 풀 전체 사용량이 아니라 이 몫을 본다.
+         * @details 풀 전체를 보면 에셋 경로 · 태그가 풀을 채웠을 때 오브젝트 스폰이 멈춰 엉뚱한 쪽이 치명 오류를 낸다. 번호 이름을 만드는 레지스트리들이 같은 몫을 세도록 id 공간과 함께 둔다.
+         */
+        uint32 getObjectNameInternCount() const { return _objectNameInternCount.load( std::memory_order_relaxed ); }
+        /** @brief 번호 이름 하나를 풀에 새로 넣었다고 셉니다. */
+        void recordObjectNameIntern() { _objectNameInternCount.fetch_add( 1, std::memory_order_relaxed ); }
+
     private:
-        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _objectIDs;    ///< 오브젝트 id 공간
-        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _componentIDs; ///< 컴포넌트 id 공간
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _objectIDs;             ///< 오브젝트 id 공간
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _componentIDs;          ///< 컴포넌트 id 공간
+        atomic<uint32>                                 _objectNameInternCount; ///< `getObjectNameInternCount`
 
         SW_SUBSYSTEM_SLOT( ObjectIDAllocatorSubsystem, Required );
     };

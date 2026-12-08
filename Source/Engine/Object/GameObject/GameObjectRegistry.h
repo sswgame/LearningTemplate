@@ -155,10 +155,10 @@ namespace sw
         static constexpr size_t kMaxBaseNameBytes = 96;
         /** @brief 전역 이름 풀(`hashed_string`)의 칸 수입니다. */
         static constexpr uint32 kNamePoolCapacity = hashed_string::kChunkSize * hashed_string::kMaxChunks;
-        /** @brief 번호 이름을 새로 intern 해도 되는 풀 사용 상한입니다. 나머지 1/4 은 에셋 경로 · 태그 · 프로퍼티 이름 몫이다. */
+        /** @brief 번호 이름이 풀에 새로 넣을 수 있는 문자열 수(오브젝트 이름 몫)입니다. 나머지 1/4 은 에셋 경로 · 태그 · 프로퍼티 이름 몫이다. */
         static constexpr uint32 kObjectNameInternBudget = kNamePoolCapacity / 4 * 3;
-        /** @brief 풀에 @p internedCount 개가 들었을 때 번호 이름을 새로 intern 해도 되면 true 입니다. 아니면 레지스트리가 멈춘다(`NameSuffixState`). */
-        static constexpr bool hasNameInternRoom( uint32 internedCount ) { return internedCount < kObjectNameInternBudget; }
+        /** @brief 번호 이름이 풀에 이미 @p objectNameInternCount 개를 넣었을 때 하나 더 넣어도 되면 true 입니다(`ObjectIDAllocatorSubsystem::getObjectNameInternCount`). 아니면 레지스트리가 멈춘다(`NameSuffixState`). */
+        static constexpr bool hasNameInternRoom( uint32 objectNameInternCount ) { return objectNameInternCount < kObjectNameInternBudget; }
 
         /**
          * @struct IterationScope
@@ -339,7 +339,7 @@ namespace sw
          *          한번 들어간 문자열은 나가지 않는다. 같은 이름으로 스폰과 파괴를 거듭하는 게임(총알)은 결국 풀을 채우고, 그 뒤로 엔진의
          *          모든 새 `hashed_string`(에셋 경로, 태그, 프로퍼티 이름)이 None 이 된다. 번호를 재사용하면 번호 수는 같은 이름으로
          *          동시에 살아 있던 오브젝트 수를 넘지 않는다. 재사용도 O(1) 이다(맨 뒤에서 꺼낸다). 그래도 id 표(`ObjectIDKey`)는 풀보다
-         *          많은 오브젝트를 받으므로 남은 풀이 `kObjectNameInternBudget` 아래면 번호 이름을 새로 intern 하지 않고 멈춘다.
+         *          많은 오브젝트를 받으므로 번호 이름이 새로 넣은 수가 `kObjectNameInternBudget` 에 닿으면 더 intern 하지 않고 멈춘다.
          */
         struct NameSuffixState
         {
