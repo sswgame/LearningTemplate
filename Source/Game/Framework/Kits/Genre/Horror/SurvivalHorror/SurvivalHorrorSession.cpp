@@ -172,10 +172,12 @@ namespace sw
                 SW_LOG_ERROR_ID( "SurvivalHorrorSession.SequencePortMissing", "%#: the Sequence node has no Done/OnStep output", def.describeSource() );
                 return false;
             }
-            runtime._donePort = *donePort;
-            runtime._stepPort = *stepPort;
-            if ( GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag ) == false )
+            runtime._donePort                             = *donePort;
+            runtime._stepPort                             = *stepPort;
+            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit );
+            if ( listFlag.has_value() == false )
                 return false; // 까닭은 collect 가 남겼다
+            runtime._listFlag = std::move( *listFlag );
         }
         _pCatalog   = &catalog;
         _pAreaGraph = &areaGraph;

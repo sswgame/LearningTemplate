@@ -42,7 +42,38 @@ namespace sw
             } ) && bValid;
             return bValid;
         }
+
+        /** @brief 스스로 세는 종류 하나의 데이터 이름과 대상 꼴입니다. */
+        struct QuestCountedKindEntry
+        {
+            const utf8* _pName;
+            bool        _bTagTarget;
+        };
+
+        /** @brief `QuestCountedKind` 순서의 선언 표입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
+        constexpr QuestCountedKindEntry kArrCountedKind[] = {
+            {  "Defeat",  true},
+            {"Interact", false},
+            {     "Cue", false},
+        };
+        static_assert( SW_COUNT_OF( kArrCountedKind ) == static_cast<size_t>( QuestCountedKind::Count ), "one entry per QuestCountedKind" );
     } // namespace
+
+    hashed_string QuestObjective::getCountedKindName( QuestCountedKind kind )
+    {
+        SW_ASSERT( kind < QuestCountedKind::Count );
+        return hashed_string( kArrCountedKind[static_cast<size_t>( kind )]._pName );
+    }
+
+    bool QuestObjective::isTagTargetKind( const hashed_string& kind )
+    {
+        for ( const QuestCountedKindEntry& entry : kArrCountedKind )
+        {
+            if ( kind == hashed_string( entry._pName ) )
+                return entry._bTagTarget;
+        }
+        return false;
+    }
 
     const QuestStage* QuestDef::findStage( const hashed_string& stageID ) const
     {
@@ -77,11 +108,11 @@ namespace sw
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
-                // 대상은 이름이나 태그 하나다. 쓰러뜨림은 대상의 태그로 세므로 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
-                const bool bDefeat       = objective._kind == hashed_string( QuestObjective::kDefeatKind );
+                // 대상은 이름이나 태그 하나다. 태그로 세는 종류(선언 표)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
+                const bool bTagKind      = QuestObjective::isTagTargetKind( objective._kind );
                 const bool bTagTarget    = objective._tag.isValid();
                 const bool bNameTarget   = objective._target.empty() == false;
-                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bDefeat;
+                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagKind;
                 if ( bObjectiveRead && bTargetBroken )
                 {
                     context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of target=\"name\" or tag=\"Tag\" (Defeat counts tags, other kinds count names)",

@@ -26,7 +26,6 @@ namespace sw
     {
         /** @brief 퀘스트 일지를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 형제 `PlayerStateComponent` 와 같다). */
         const StatefulComponentRegistrar<QuestLogComponent> s_questLogStateRegistration{ "QuestLogComponent" };
-        static_assert( string_view( QuestLogComponent::kDefeatKind ) == string_view( QuestObjective::kDefeatKind ), "the quest log counts by tag the kind whose objectives the catalog reads as tags" );
     } // namespace
 
     QuestLogComponent::QuestLogComponent()
@@ -121,10 +120,10 @@ namespace sw
         const GameObject* const        pTarget  = pManager->resolveGameObject( event._target );
         if ( pTarget == nullptr )
             return;
-        static const hashed_string s_defeatKind( kDefeatKind );
+        const hashed_string defeatKind = QuestObjective::getCountedKindName( QuestCountedKind::Defeat );
         for ( const TagID tag : pTarget->getTags().getTags() )
         {
-            (void)_questLog.notifyTag( s_defeatKind, tag );
+            (void)_questLog.notifyTag( defeatKind, tag );
         }
     }
 
@@ -132,16 +131,14 @@ namespace sw
     {
         if ( _restore.isOpen() == false || event._request._interaction.empty() || isOwnedPawn( event._request._interactor ) == false )
             return;
-        static const hashed_string s_interactKind( kInteractKind );
-        (void)_questLog.notify( s_interactKind, event._request._interaction );
+        (void)_questLog.notify( QuestObjective::getCountedKindName( QuestCountedKind::Interact ), event._request._interaction );
     }
 
     void QuestLogComponent::handleCue( const GimmickCueEvent& event )
     {
         if ( _restore.isOpen() == false || event._cue.empty() || isOwnedPawn( event._target ) == false )
             return;
-        static const hashed_string s_cueKind( kCueKind );
-        (void)_questLog.notify( s_cueKind, event._cue );
+        (void)_questLog.notify( QuestObjective::getCountedKindName( QuestCountedKind::Cue ), event._cue );
     }
 
     void QuestLogComponent::serializeState( StateIO& io )

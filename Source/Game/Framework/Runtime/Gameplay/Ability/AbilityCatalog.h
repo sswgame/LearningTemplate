@@ -26,6 +26,7 @@
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
@@ -406,15 +407,15 @@ namespace sw
         // --------------------------------------------------------------------------
         // 정의. 코드로 추가한다
         // --------------------------------------------------------------------------
-        // 네 add 는 `GameCatalog::tryAdd` 와 같은 판정이다. id(큐는 태그)가 비었으면 `InvalidArgument`, 이미 있으면 `AlreadyExists`(대상은 id)이고 앞 정의를 바꾸지 않는다.
+        // 이펙트 · 어빌리티 · 세트의 add 는 `GameCatalog::tryAdd` 다. id(큐는 태그)가 비었으면 `InvalidArgument`, 이미 있으면 `AlreadyExists`(대상은 id)이고 앞 정의를 바꾸지 않는다.
         // 다시 읽을 때는 `clearDefinitions` 뒤에 더한다. 데이터 읽기는 이 오류를 검사 문맥에 적어(`GameDataXML.DuplicateID`) 그 글의 로드를 실패시킨다.
 
         /** @brief 이펙트 정의를 추가하고 그 정의를 돌려줍니다. */
         [[nodiscard]] expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
-        /** @brief 어빌리티 정의를 추가합니다. */
-        [[nodiscard]] expected<void> addAbility( const AbilityDef& def );
-        /** @brief 어빌리티 세트를 추가합니다. */
-        [[nodiscard]] expected<void> addAbilitySet( const AbilitySetDef& def );
+        /** @brief 어빌리티 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
+        [[nodiscard]] expected<int32> addAbility( const AbilityDef& def ) { return _abilities.tryAdd( def ); }
+        /** @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
+        [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def ) { return _abilitySets.tryAdd( def ); }
         /** @brief 큐 정의를 추가합니다. */
         [[nodiscard]] expected<void> addCue( const AbilityPresentationDef& def );
 
@@ -435,9 +436,9 @@ namespace sw
         /** @brief @p cueTag 나 그 가장 가까운 조상 태그의 큐 정의입니다. 없으면 nullptr 입니다(그 큐는 연출 없이 이벤트만 나간다). */
         const AbilityPresentationDef* findCue( TagID cueTag ) const;
 
-        uint32 getEffectCount() const { return static_cast<uint32>( _mapEffect.size() ); }
-        uint32 getAbilityCount() const { return static_cast<uint32>( _mapAbility.size() ); }
-        uint32 getAbilitySetCount() const { return static_cast<uint32>( _mapAbilitySet.size() ); }
+        uint32 getEffectCount() const { return static_cast<uint32>( _effects.getCount() ); }
+        uint32 getAbilityCount() const { return static_cast<uint32>( _abilities.getCount() ); }
+        uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
         uint32 getCueCount() const { return static_cast<uint32>( _mapCue.size() ); }
 
     private:
@@ -462,11 +463,19 @@ namespace sw
         shared_ptr<const AbilityEffectDef> resolveEffectReference( const utf8* pEffectID, const utf8* pOwnerID, string_view sourceName ) const;
 
     private:
-        unordered_map<hashed_string, shared_ptr<const AbilityEffectDef>> _mapEffect;
-        unordered_map<hashed_string, AbilityDef>                         _mapAbility;
-        unordered_map<hashed_string, AbilitySetDef>                      _mapAbilitySet;
-        unordered_map<uint64, AbilityPresentationDef>                    _mapCue; ///< 큐 태그 id → 정의
-        unordered_map<hashed_string, ExecutionFactoryFunc>               _mapExecutionFactory;
+        /** @brief 이펙트 한 줄입니다. 정의는 공유 포인터로 준다(카탈로그를 다시 읽어도 쥔 쪽의 정의가 산다). */
+        struct EffectEntry
+        {
+            hashed_string                      _id{};
+            shared_ptr<const AbilityEffectDef> _pDef{};
+        };
+
+    private:
+        GameCatalog<EffectEntry>                           _effects;
+        GameCatalog<AbilityDef>                            _abilities;
+        GameCatalog<AbilitySetDef>                         _abilitySets;
+        unordered_map<uint64, AbilityPresentationDef>      _mapCue; ///< 큐 태그 id → 정의. `GameCatalog` 키는 글 id 라 TagID 를 받지 못한다
+        unordered_map<hashed_string, ExecutionFactoryFunc> _mapExecutionFactory;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AbilityCatalog>::acquire` 로 한 벌을 받습니다. */
