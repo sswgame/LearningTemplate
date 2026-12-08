@@ -58,13 +58,7 @@ namespace sw
         void unregisterAllChanged();
 
     private:
-        struct CountEntry
-        {
-            TagID _tag{};
-            int32 _count{ 0 };
-        };
-
-        unordered_map<uint64, CountEntry>       _mapCount; ///< 태그 id → 개수
+        unordered_map<TagID, int32>             _mapCount; ///< 태그 → 개수(1 이상만)
         TagContainer                            _tags;     ///< 개수 1 이상인 태그
         MulticastDelegate<void( TagID, int32 )> _changedMulticast;
     };

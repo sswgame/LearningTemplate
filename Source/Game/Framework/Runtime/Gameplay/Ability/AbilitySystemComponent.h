@@ -567,16 +567,16 @@ namespace sw
         Subscription                                    _moduleUnloadingSubscription; ///< 등록된 동안 모듈 내림을 듣는 구독(`onModuleUnloading`)
         SW_TRANSIENT TagCountContainer                  _blockedAbilityTagCounts;     ///< `_blockAbilitiesWithTags` 가 막은 어빌리티 태그(알림 없이 센다)
         SW_TRANSIENT unordered_map<hashed_string, unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>> _mapAttributeChangedMulticast;
-        SW_TRANSIENT unordered_map<uint64, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _mapGameplayEventMulticast;
-        MulticastDelegate<void( const AttributeChangeData& )>                                              _anyAttributeChangedMulticast;
-        MulticastDelegate<void( const ActiveGameplayEffect& )>                                             _effectAppliedMulticast;
-        MulticastDelegate<void( const ActiveGameplayEffect& )>                                             _effectRemovedMulticast;
-        MulticastDelegate<void( const Ability& )>                                                          _abilityActivatedMulticast;
-        MulticastDelegate<void( const Ability&, bool )>                                                    _abilityEndedMulticast;
-        MulticastDelegate<void( const AbilityPresentationEvent& )>                                         _gameplayCueMulticast;
-        const AbilityCatalog*                                                                              _pCatalog;
-        const AbilityClassRegistry*                                                                        _pClassRegistry;
-        SW_CODEC_STATE float32                                                                             _time;
+        SW_TRANSIENT unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _mapGameplayEventMulticast;
+        MulticastDelegate<void( const AttributeChangeData& )>                                             _anyAttributeChangedMulticast;
+        MulticastDelegate<void( const ActiveGameplayEffect& )>                                            _effectAppliedMulticast;
+        MulticastDelegate<void( const ActiveGameplayEffect& )>                                            _effectRemovedMulticast;
+        MulticastDelegate<void( const Ability& )>                                                         _abilityActivatedMulticast;
+        MulticastDelegate<void( const Ability&, bool )>                                                   _abilityEndedMulticast;
+        MulticastDelegate<void( const AbilityPresentationEvent& )>                                        _gameplayCueMulticast;
+        const AbilityCatalog*                                                                             _pCatalog;
+        const AbilityClassRegistry*                                                                       _pClassRegistry;
+        SW_CODEC_STATE float32                                                                            _time;
         SW_TRANSIENT IDAllocator<uint64>    _handleIDAllocator;
         SW_TRANSIENT AbilityEffectLogEntry  _arrEffectLog[kEffectLogCapacity]; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
         SW_TRANSIENT uint32                 _effectLogCount;                   ///< 적은 누계(다음 칸은 `% kEffectLogCapacity`)
