@@ -5,6 +5,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
+#include "Core/Process/Process.h"
 #include "Core/Time/IClock.h"
 
 namespace sw::editor
@@ -19,15 +20,24 @@ namespace sw::editor
              */
             static constexpr int64 kRenderStallLimitSeconds = 60;
 
-            /** @brief @p tryOnce 가 참을 낼 때까지 양보하며 기다립니다. 상한을 넘으면 @p pWait(기다린 약속)과 함께 멈춥니다. */
+            /**
+             * @brief @p tryOnce 가 참을 낼 때까지 양보하며 기다립니다. 상한을 넘으면 @p pWait(기다린 약속)과 함께 멈춥니다.
+             * @details 디버거가 붙어 있으면 상한을 다시 건다 — 중단점에 멈춘 렌더 스레드를 응답 없음으로 보지 않는다(언리얼 hang detector 도 디버거가 붙으면 쉰다).
+             *          디버거 판정은 Linux 에서 파일을 읽으므로 상한이 지났을 때만 묻는다.
+             */
             template <typename TryOnce>
             static void waitForRenderThread( TryOnce&& tryOnce, const utf8* pWait )
             {
-                const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) ) );
+                const Duration limit    = Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) );
+                Deadline       deadline = Deadline::after( SystemMonotonicClock::get(), limit );
                 while ( tryOnce() == false )
                 {
                     if ( deadline.isExpired() )
-                        reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
+                    {
+                        if ( Process::isDebuggerPresent() == false )
+                            reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
+                        deadline = Deadline::after( SystemMonotonicClock::get(), limit );
+                    }
                     ThreadUtil::yield();
                 }
             }

@@ -230,7 +230,7 @@ namespace sw
                 : _mutex{}
                 , _mapGUID{}
                 , _listFolder{}
-                , _listBuiltDiskDomain{}
+                , _builtDiskDomainGeneration{ 0 }
                 , _listAddedPackRoot{}
                 , _bDirty{ SW_TRUE }
                 , _listWatch{}
@@ -239,12 +239,17 @@ namespace sw
 
             bool tryFindDeclaration( string_view assetID, AssetKindDeclaration& outDeclaration ) const override
             {
-                vector<string> listDiskDomain;
-                engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( listDiskDomain ); // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다
-                const optional<AssetGUID> guid = AssetIndex::resolveGUID( assetID );
+                // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다. 판정마다 목록을 복사하지 않고 세대만 견준다 — 바뀌었을 때만 목록을 읽어 다시 짓는다.
+                const AssetPaths&         assetPaths = engine::getSubsystem<AssetPaths>();
+                const uint64              generation = assetPaths.getDiskDomainGeneration();
+                const optional<AssetGUID> guid       = AssetIndex::resolveGUID( assetID );
                 ScopedLock<mutex>         lock{ _mutex };
-                if ( _bDirty || listDiskDomain != _listBuiltDiskDomain )
-                    rebuildLocked( std::move( listDiskDomain ) );
+                if ( _bDirty || generation != _builtDiskDomainGeneration )
+                {
+                    vector<string> listDiskDomain;
+                    assetPaths.collectMountedDiskDomains( listDiskDomain );
+                    rebuildLocked( listDiskDomain, generation );
+                }
                 if ( guid.has_value() )
                 {
                     const auto found = _mapGUID.find( *guid );
@@ -314,7 +319,7 @@ namespace sw
             }
 
             /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
-            void rebuildLocked( vector<string> listDiskDomain ) const
+            void rebuildLocked( const vector<string>& listDiskDomain, uint64 diskDomainGeneration ) const
             {
                 _mapGUID.clear();
                 _listFolder.clear();
@@ -344,15 +349,15 @@ namespace sw
                             SW_LOG_ERROR_ID( "ContentPackKindSource.GUIDDeclaredTwice", "Pack '%#' declares asset %# that another pack already declares - the first stays", packRoot, entry._guid->toString() );
                     }
                 }
-                _listBuiltDiskDomain = std::move( listDiskDomain );
-                _bDirty              = SW_FALSE;
+                _builtDiskDomainGeneration = diskDomainGeneration;
+                _bDirty                    = SW_FALSE;
             }
 
         private:
             mutable mutex                                                       _mutex;
             mutable unordered_map<AssetGUID, AssetKindDeclaration> _mapGUID     SW_GUARDED_BY( _mutex );
             mutable vector<std::pair<string, AssetKindDeclaration>> _listFolder SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
-            mutable vector<string> _listBuiltDiskDomain                         SW_GUARDED_BY( _mutex );
+            mutable uint64 _builtDiskDomainGeneration                           SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
             vector<string> _listAddedPackRoot                                   SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
             mutable uint8 _bDirty                                               SW_GUARDED_BY( _mutex );
             vector<Subscription>                                                _listWatch; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)

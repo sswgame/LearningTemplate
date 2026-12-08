@@ -250,6 +250,11 @@ namespace sw
         uint32 rebakeAllNavMeshes();
         /** @brief 지금 마련한 에이전트 종류를 @p outListAgentType 에 채웁니다(편집기 보기 목록). */
         void collectBakedAgentTypes( vector<hashed_string>& outListAgentType ) const;
+        /**
+         * @brief 켜진 표면이 맡는 에이전트 종류를 @p outListAgentType 에 채웁니다(비우고 채움, 목록이 빈 표면은 빈 이름 = 기본 종류). 중복은 거르지 않는다.
+         * @details 쿠커(`SceneNavigationCooker::cookScene`) · 다시 굽기 · 갱신이 이 판정 하나를 쓴다. 쿠킹 실행이 쿠킹본을 기대하는 범위(`installCooked`)도 켜진 표면이다.
+         */
+        void collectSurfaceAgentTypes( vector<hashed_string>& outListAgentType ) const;
         /** @brief 이미 마련한 내비메시입니다(자리는 절대 — 로컬 자리로 묻는 길은 이 클래스의 질의다). 없으면 nullptr 입니다. */
         const INavMesh* findNavMesh( const hashed_string& agentType ) const;
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
@@ -410,6 +415,7 @@ namespace sw
         vector<unique_ptr<NavMeshState>>  _listRuntime;
         vector<NavMeshAgentComponent*>    _listAgent;
         vector<NavMeshSurfaceComponent*>  _listSurface;
+        vector<hashed_string>             _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
         vector<NavMeshObstacleComponent*> _listObstacle;
         vector<NavMeshLinkComponent*>     _listLink; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
 

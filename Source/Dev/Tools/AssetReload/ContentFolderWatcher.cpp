@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/IAssetKindSource.h"
 
 namespace sw
 {
@@ -27,6 +28,7 @@ namespace sw
         : _fileWatch{ fileWatch }
         , _listWatch{}
         , _watchIDAllocator{}
+        , _bKindSourceArmed{ SW_FALSE }
         , _bInBroadcast{ SW_FALSE }
     {
     }
@@ -59,6 +61,14 @@ namespace sw
 
     void ContentFolderWatcher::update()
     {
+        // 팩 매니페스트 종류 칸은 기동 중에 매니페스트 감시를 건다. 그때 이 창구 · 경로 표가 아직 서지 않았으면 감시가 걸리지 않고 남는다.
+        // 창구가 도는 첫 프레임(게임 스레드)에 칸이 감시를 다시 걸게 한다 — 칸이 없는 호스트(도구)는 할 일이 없다.
+        if ( _bKindSourceArmed == SW_FALSE )
+        {
+            _bKindSourceArmed = SW_TRUE;
+            if ( IAssetKindSource* const pKinds = engine::findSubsystem<IAssetKindSource>() )
+                pKinds->invalidate();
+        }
         // 알림 안에서 구독을 놓거나(지금 감시 · 다른 감시) 새로 걸어도 된다. 풀린 감시는 표시만 하고 다 돈 뒤 지운다 —
         // 그 자리에서 지우면 부르는 중인 델리게이트가 사라지고 뒤 감시가 한 칸 당겨져 건너뛴다. 새 감시는 끝에 붙고 인덱스로 돌아 함께 본다.
         _bInBroadcast = SW_TRUE;

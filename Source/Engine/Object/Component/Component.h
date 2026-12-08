@@ -43,10 +43,10 @@ namespace sw
         Count,         ///< 끝 표식(그룹의 수)이라 그룹이 아니다
     };
 
-    /** @brief `TickGroup` 이 유효한 값(PrePhysics..PostUpdate)이면 true 입니다. 정수에서 캐스트한 값은 범위를 넘을 수 있습니다. */
+    /** @brief `TickGroup` 이 유효한 값(`Count` 앞)이면 true 입니다. 정수에서 캐스트한 값은 범위를 넘을 수 있습니다. 끝 표식에 묶어 그룹을 더해도 판정이 따라간다(언리얼 TG_MAX). */
     constexpr bool isValidTickGroup( TickGroup group )
     {
-        return static_cast<uint32>( group ) <= static_cast<uint32>( TickGroup::PostUpdate );
+        return static_cast<uint32>( group ) < static_cast<uint32>( TickGroup::Count );
     }
 
     /**

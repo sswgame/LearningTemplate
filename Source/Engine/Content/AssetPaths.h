@@ -273,6 +273,8 @@ namespace sw
         bool isMountedDiskDomainID( string_view assetID ) const;
         /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */
         void collectMountedDiskDomains( vector<string>& outListDomain ) const;
+        /** @brief 붙인 디스크 도메인 목록의 세대입니다. 붙이고 뗄 때마다 오른다 — 목록으로 지은 표가 판정마다 목록을 복사해 견주지 않고 이 수만 견준다. */
+        [[nodiscard]] uint64 getDiskDomainGeneration() const;
 
         /** @brief `Content/` 폴더의 절대 경로입니다. 표시와 감시용 최상위이며 검색 루트는 아닙니다. 참조는 이 객체가 사는 동안 유효합니다. */
         const AbsolutePath& getRootFolderPath() const;

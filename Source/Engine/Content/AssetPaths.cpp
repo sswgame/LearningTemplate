@@ -110,7 +110,8 @@ namespace sw
         // --- 붙인 디스크 도메인 ---
         mutex                                     _diskDomainMutex{};
         vector<MountedDiskDomain> _listDiskDomain SW_GUARDED_BY( _diskDomainMutex ){};
-        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{}; ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
+        atomic<uint64>                            _diskDomainGeneration{ 0 }; ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
+        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
 
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
@@ -1080,7 +1081,10 @@ namespace sw
                 break;
             }
             if ( bConflict == false )
+            {
                 state._listDiskDomain.push_back( MountedDiskDomain{ domain, folder } );
+                state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
+            }
         }
         if ( bConflict )
         {
@@ -1103,6 +1107,7 @@ namespace sw
                 if ( it->_domain == domain )
                 {
                     state._listDiskDomain.erase( it );
+                    state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
                     bFound = true;
                     break;
                 }
@@ -1127,6 +1132,11 @@ namespace sw
     {
         return assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false &&
                AssetPathsInternal::findMountedDiskDomain( *_pState, PathText::normalizePath( assetID ).str() ).has_value();
+    }
+
+    uint64 AssetPaths::getDiskDomainGeneration() const
+    {
+        return _pState->_diskDomainGeneration.load( std::memory_order_acquire );
     }
 
     void AssetPaths::collectMountedDiskDomains( vector<string>& outListDomain ) const

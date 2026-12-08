@@ -661,6 +661,22 @@ namespace sw
         return pRuntime != nullptr ? pRuntime->_pNavMesh.get() : nullptr;
     }
 
+    void SceneNavigationSubsystem::collectSurfaceAgentTypes( vector<hashed_string>& outListAgentType ) const
+    {
+        outListAgentType.clear();
+        for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
+        {
+            if ( pSurface->isActive() == false )
+                continue;
+            if ( pSurface->getAgentTypes().empty() )
+                outListAgentType.push_back( hashed_string{} );
+            for ( const hashed_string& agentType : pSurface->getAgentTypes() )
+            {
+                outListAgentType.push_back( agentType );
+            }
+        }
+    }
+
     void SceneNavigationSubsystem::collectBakedAgentTypes( vector<hashed_string>& outListAgentType ) const
     {
         outListAgentType.clear();
@@ -675,17 +691,9 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Navigation.rebakeAll" );
         vector<hashed_string> listAgentType;
         collectBakedAgentTypes( listAgentType );
-        for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
-        {
-            if ( pSurface->isActive() == false )
-                continue;
-            if ( pSurface->getAgentTypes().empty() )
-                listAgentType.push_back( hashed_string{} );
-            for ( const hashed_string& agentType : pSurface->getAgentTypes() )
-            {
-                listAgentType.push_back( agentType );
-            }
-        }
+        vector<hashed_string> listSurfaceAgentType;
+        collectSurfaceAgentTypes( listSurfaceAgentType );
+        listAgentType.insert( listAgentType.end(), listSurfaceAgentType.begin(), listSurfaceAgentType.end() );
         onSceneCleared();
         _listFailedAgentType.clear();
         _bIgnoreCooked = SW_TRUE;
@@ -895,21 +903,11 @@ namespace sw
         // 플레이 중이면 표면이 맡은 종류를 마련한다(처음 쓸 때 — 쿠킹본이 맞으면 읽고 아니면 베이크한다).
         if ( _pManager->hasBegunPlay() )
         {
-            for ( size_t surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
+            // 있게만 한다 — 모르는 종류 · 기하 없음은 createRuntime 이 이미 남긴다. 메시를 읽는 중이면 다음 갱신이 다시 마련한다(게임 스레드가 디스크를 기다리지 않는다).
+            collectSurfaceAgentTypes( _listSurfaceAgentTypeScratch );
+            for ( const hashed_string& agentType : _listSurfaceAgentTypeScratch )
             {
-                const NavMeshSurfaceComponent* pSurface = _listSurface[surfaceIndex];
-                if ( pSurface->isActive() == false )
-                    continue;
-                // 있게만 한다 — 모르는 종류 · 기하 없음은 createRuntime 이 이미 남긴다. 메시를 읽는 중이면 다음 갱신이 다시 마련한다(게임 스레드가 디스크를 기다리지 않는다).
-                if ( pSurface->getAgentTypes().empty() )
-                {
-                    (void)getOrCreateRuntime( hashed_string{}, NavMeshArrival::Defer );
-                    continue;
-                }
-                for ( const hashed_string& agentType : pSurface->getAgentTypes() )
-                {
-                    (void)getOrCreateRuntime( agentType, NavMeshArrival::Defer );
-                }
+                (void)getOrCreateRuntime( agentType, NavMeshArrival::Defer );
             }
         }
         // 순서에 뜻이 있다 — 끝난 타일 끼우기는 읽는 워커가 없는 이 자리(⓪ 의 증표)에서만, 새 일(베이크 · 경로 질의 · 군중)은 끼운 뒤에 넘긴다.

@@ -49,15 +49,7 @@ namespace sw
         GameObjectManager&        manager    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
         vector<hashed_string>     listAgentType;
-        manager.forEachComponentOfType<NavMeshSurfaceComponent>( DevSceneIterationAccess::getKey(), [&listAgentType]( NavMeshSurfaceComponent* pSurface )
-        {
-            if ( pSurface->getAgentTypes().empty() )
-                listAgentType.push_back( hashed_string{} );
-            for ( const hashed_string& agentType : pSurface->getAgentTypes() )
-            {
-                listAgentType.push_back( agentType );
-            }
-        } );
+        navigation.collectSurfaceAgentTypes( listAgentType ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
         // 매니저 순회는 순서를 약속하지 않는다. 쿠킹 항목이 방문 순서에 따라 달라지지 않게 이름순으로 정렬하고, 같은 에이전트 타입은 한 번만 베이크한다.
         VectorUtil::sort( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
         {
