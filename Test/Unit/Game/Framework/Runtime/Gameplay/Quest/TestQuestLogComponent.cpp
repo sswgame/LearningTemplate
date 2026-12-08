@@ -139,7 +139,7 @@ SW_TEST_CASE( QuestLogComponentTest, TagObjectiveIsOpenForTheMarker )
     QuestLog log;
     log.initialize( catalog );
     const hashed_string hunt( "hunt" );
-    const hashed_string defeat( QuestObjective::kDefeatKind );
+    const hashed_string defeat =QuestObjective::getCountedKindName( QuestCountedKind::Defeat );
     SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) ); // 받기 전
     SW_REQUIRE_TRUE( log.start( hunt, 1 ) == QuestStartResult::Ok );
     SW_EXPECT_TRUE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );

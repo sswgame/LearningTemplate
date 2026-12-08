@@ -120,9 +120,7 @@ namespace sw
                 continue;
             SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _listPlay[index]._director );
             if ( pPlayer != nullptr && pPlayer->skipToEnd() )
-                ++_stats._endAppliedCount; // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다
-            if ( pPlayer != nullptr )
-                pPlayer->setRemoteDriven( false );
+                ++_stats._endAppliedCount; // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다. 원격 표지는 끝내기가 푼다
             _listPlay.erase( _listPlay.begin() + static_cast<ptrdiff_t>( index ) );
             break;
         }

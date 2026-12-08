@@ -456,6 +456,9 @@ namespace sw
         const bool bHoldsState = _state._listSpawned.empty() == false || _state._listSpan.empty() == false || _state._bRestoreCaptured == SW_TRUE || _cutsceneLayer.isActive() ||
                                  _hudHide.isActive() || _state._cameraCut.isActive();
         _bSkipRequested = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
+        // 원격 표지도 끝난 재생의 것이다. 서버의 끝보다 로컬 끝(끝 프레임 · 다시 틀기)이 먼저 오면 다음 로컬 재생의 건너뛰기가 서버 요청으로만 남았다.
+        if ( bWasPlaying )
+            _bRemoteDriven = SW_FALSE;
         if ( bWasPlaying == false && bHoldsState == false )
             return;
         if ( _bTimelineOnly == SW_TRUE )

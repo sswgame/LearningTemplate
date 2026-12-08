@@ -150,7 +150,10 @@ namespace sw
                 (void)context.report();
                 continue;
             }
-            if ( GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag ) == false )
+            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit );
+            if ( listFlag.has_value() )
+                runtime._listFlag = std::move( *listFlag );
+            else
                 runtime._circuit.clear(); // 까닭은 collect 가 남겼다. 쓰지 못하는 플래그를 반쯤 묶은 장치로 돌지 않는다(위 populate 실패와 같다)
         }
     }

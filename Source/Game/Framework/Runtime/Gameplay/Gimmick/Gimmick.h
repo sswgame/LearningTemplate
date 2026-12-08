@@ -279,9 +279,9 @@ namespace sw
         /** @brief 플래그를 노드의 On 출력에 맞춥니다. 값을 바꿨으면 true 입니다(알림을 낼 자리). */
         bool apply( const Gimmick& circuit, GameFlags& flags ) const;
         /**
-         * @brief @p circuit 의 `Flag` 노드를 노드 순서로 @p outListBinding 에 채웁니다(먼저 비운다). 플래그 이름은 회로를 읽을 때 선언과 대조됐다.
-         * @return `Flag` 종류가 매개변수 `flag` 를 선언하지 않았으면(종류 등록의 잘못) 오류를 남기고 false 입니다. 그 노드는 묶지 않는다.
+         * @brief @p circuit 의 `Flag` 노드를 노드 순서로 모읍니다. 플래그 이름은 회로를 읽을 때 선언과 대조됐다.
+         * @return `Flag` 종류가 매개변수 `flag` 를 선언하지 않았으면(종류 등록의 잘못) 오류를 남기고 nullopt 입니다. 반만 묶인 목록은 내지 않으므로 받은 쪽은 그 회로를 돌리지 않는다.
          */
-        [[nodiscard]] static bool collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding );
+        [[nodiscard]] static optional<vector<GimmickFlagBinding>> collect( const Gimmick& circuit );
     };
 } // namespace sw
