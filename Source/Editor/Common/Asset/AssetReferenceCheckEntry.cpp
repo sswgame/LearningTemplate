@@ -2,7 +2,7 @@
  * @file AssetReferenceCheckEntry.cpp
  * @brief 에디터 모듈의 헤드리스 에셋 참조 검사 진입점(`EditorAPI::validateAssetReferences`)입니다. `App --check-asset-refs`(ctest `ToolCheckAssetRefs`)가 부릅니다.
  * @details 두 가지를 본다. 1) 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록(`Config/Dev/AssetReferenceFields.generated.json`)에 있는지 — 새 경로 칸이 목록을 비켜 가면
- *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋과 테스트 CMake 의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물은 원본이 있으면 있다).
+ *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋과 테스트 CMake 의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물도 파생 뿌리에 그 파일이 있어야 한다).
  *          커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 칸 목록 · 같은 규칙이다 — 그쪽은 스테이지만, 이쪽은 디스크의 트리(임포트 산출물 포함)를 본다.
  *          개발 도구라 에디터 모듈에 둔다(배포 엔진에는 검증 코드가 없다 — 언리얼 Data Validation 이 에디터 모듈인 것과 같다).
  * @note 모듈 전용입니다. `EditorTest` 는 이 파일을 넣지 않는다.
@@ -78,23 +78,26 @@ namespace sw::editor
                     return nullopt;
                 uint32 problemCount = validateReflectedProperties( params );
 
-                // 트리의 파일이 있는 것이다(임포트 산출물 포함 — ctest 는 임포트 단계 뒤에 돈다). 참조자는 그 가운데 글 에셋이다.
+                // 뿌리 셋(콘텐츠 · 원본 · 파생)의 파일이 있는 것이다. 산출물도 파일이 있어야 한다(ctest 는 임포트 단계 뒤에 돈다). 참조자는 그 가운데 글 에셋이다.
                 const AbsolutePath&  contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
                 vector<AbsolutePath> listFile;
-                if ( EditorContentScan::collectFiles( contentRoot, "", listFile, ScanDepth::Recursive ) == false ) // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan)
+                for ( const AbsolutePath& root : { contentRoot, AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain ), AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain ) } )
                 {
-                    SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", contentRoot.str() );
-                    return nullopt;
+                    // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan). 원본 · 파생 뿌리가 없는 체크아웃은 그 몫이 비었다.
+                    if ( ( root == contentRoot || FileUtil::isFolder( root ) ) && EditorContentScan::collectFiles( root, "", listFile, ScanDepth::Recursive ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", root.str() );
+                        return nullopt;
+                    }
                 }
                 AssetSourceLocator::collectStoredSources( contentRoot, listFile ); // 저장소 밖 원본의 산출물도 있는 것이다
                 AssetIDSet                         assets;
                 vector<pair<AbsolutePath, string>> listReferrer; // (디스크 경로, 에셋 id)
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    string assetID;
-                    if ( FileUtil::makeRelativePath( contentRoot, filePath, assetID ) == false )
+                    const string assetID = AssetPaths::toContentAssetID( contentRoot, filePath.str() );
+                    if ( assetID.empty() )
                         continue;
-                    assetID = PathText::normalizeSeparators( assetID );
                     assets.addFile( assetID );
                     if ( params.isReferrer( assetID ) )
                         listReferrer.emplace_back( filePath, assetID );
@@ -106,9 +109,7 @@ namespace sw::editor
                     string text;
                     if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                         return nullopt; // 이유는 FileUtil 이 남겼다
-                    StringBuilder<constant::buffer::kMax256> labelBuilder;
-                    labelBuilder.appendFormat( "Content/%#", assetID );
-                    problemCount += validateFile( params, assets, labelBuilder.view(), text, AssetReferenceFields::getSyntaxOf( assetID ) );
+                    problemCount += validateFile( params, assets, assetID, text, AssetReferenceFields::getSyntaxOf( assetID ) );
                     ++scannedCount;
                 }
                 for ( const string& cmakeFile : params.getCMakeFiles() )

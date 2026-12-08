@@ -16,10 +16,11 @@ SW_TEST_CASE( SkeletonBoneLODTest, SkeletonCandidatesRoundTripToTheBoneLODPath )
     string importedPath;
     string siblingPath;
     SkeletonBoneLOD::makeSkeletonCandidatePaths( "a/knight.bonelod.xml", importedPath, siblingPath );
-    SW_EXPECT_EQUAL( string( "a/knight/knight.skeleton.xml" ), importedPath );
+    SW_EXPECT_EQUAL( string( "imported/a/knight/knight.skeleton.xml" ), importedPath ); // 임포트한 스켈레톤은 파생 뿌리, 손 파일은 사람이 적는 뿌리다
     SW_EXPECT_EQUAL( string( "a/knight.skeleton.xml" ), siblingPath );
     SW_EXPECT_EQUAL( string( "a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( importedPath ) );
     SW_EXPECT_EQUAL( string( "a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( siblingPath ) );
+    SW_EXPECT_EQUAL( string( "scratch/a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( "scratch/imported/a/knight/knight.skeleton.xml" ) ); // 작업 도메인 사본도 같다
 
     importedPath = "stale";
     siblingPath  = "stale";

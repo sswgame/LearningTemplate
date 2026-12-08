@@ -17,6 +17,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -425,29 +426,15 @@ namespace sw
     {
         if ( AudioClipAssetKind::isDecodable( audioPath ) == false )
             return {};
+        // 원본 폴더(`voice/`, 도메인 바로 아래도 된다) 안의 소리만 립싱크 원본이다.
         StringBuilder<constant::buffer::kMax64> markerBuilder;
         markerBuilder.appendFormat( "/%#/", kVoiceFolder );
         const string_view marker   = markerBuilder.view();
-        const size_t      position = audioPath.rfind( marker );
-        size_t            prefixSize{ 0 };
-        size_t            stemStart{ 0 };
-        if ( position != string_view::npos )
-        {
-            prefixSize = position + 1;
-            stemStart  = position + marker.size();
-        }
-        else if ( StringUtil::startsWith( audioPath, marker.substr( 1 ), TextCase::IgnoreCase ) )
-        {
-            stemStart = marker.size() - 1; // 도메인 바로 아래의 `voice/`
-        }
-        else
-        {
+        const bool        bInVoice = audioPath.find( marker ) != string_view::npos || StringUtil::startsWith( audioPath, marker.substr( 1 ), TextCase::IgnoreCase );
+        if ( bInVoice == false )
             return {};
-        }
-        const string                             stem{ PathText::removeExtension( audioPath.substr( stemStart ) ) };
-        StringBuilder<constant::buffer::kMax512> pathBuilder;
-        pathBuilder.appendFormat( "%#%#/%#%#", audioPath.substr( 0, prefixSize ), kTrackFolder, stem, kExtension );
-        return string( pathBuilder.view() );
+        // 트랙은 음성과 같은 콘텐츠 경로의 파생 뿌리다. 산출물 폴더 이름을 따로 두지 않는다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
+        return AssetIdentityRules::makeImportedID( PathText::replaceExtension( audioPath, kExtension ) );
     }
 
     float32 VisemeTrack::computeOpenness( float32 rms, const LipSyncSettings& settings )

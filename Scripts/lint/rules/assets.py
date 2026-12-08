@@ -18,10 +18,11 @@ from typing import Any, Mapping
 
 from assets.asset_guid import (
     CONTENT_RAW_FOLDER, FOUND, GUID_LENGTH, INVALID, MISSING, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
-    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, parse_meta, read_header,
-    read_worktree_texts, write_header,
+    is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_outputs, parse_meta, read_header,
+    read_output_ids, read_worktree_texts, write_header,
 )
-from assets.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
+from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config,
+                                         make_asset_set, read_index_blobs, resolves)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
@@ -100,13 +101,17 @@ class IdentityPart(RulePart):
         assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported), None) is None   # 옛 배치의 산출물 자리
         assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "imported/common/models/a/b/c.mesh"
         assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "imported/common/models/a.mesh"
-        assert make_output_id(glb, ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다 — C++ `AssetReferenceFieldsTest.ImportedOutputsResolveFromTheirSource` 와 같은 사례
+        assert make_output_id(glb, ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다
         assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "imported/common/models/a/a.facial.xml"
         assert make_output_id("common/sounds/a.ogg", ".mesh", rules.list_imported) is None
         third = create_guid()
         model_meta = make_meta_text(glb, sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
         list_issue, map_guid = collect_issues({glb: "", glb + ".meta": model_meta}, rules)
         assert not list_issue and map_guid == {sample: glb, other: "imported/common/models/a.mesh", third: "imported/common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
+        # 참조 검사의 산출물은 표에 오른 이름만 있다 — 원본이 있어도 표에 없는 이름은 없다(감시자 6차, C++ `AssetReferenceFieldsTest.ImportedOutputsResolveOnlyWhenTheyExist`)
+        listed = make_asset_set(["Content_Raw/common/models/a.glb"], read_output_ids(glb, model_meta, rules))
+        assert resolves("imported/common/models/a/materials/mi_eyes.material", listed, None) and resolves("imported/common/models/a", listed, None)
+        assert not resolves("imported/common/models/a/materials/typo.material", listed, None) and not resolves("imported/common/models/a/a.skeleton.xml", listed, None)
         list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
@@ -184,7 +189,7 @@ class ReferencePart(RulePart):
             return []
         map_key = get_index_keys(self.root)
         list_index = list(map_key)
-        assets = AssetSet(asset_id for path in list_index if (asset_id := find_asset_id(path)) is not None)
+        assets = make_asset_set(list_index, open_index_outputs(self.root, load_rules(self.root)).summary)   # 산출물은 원본 `.meta` 표에 오른 이름만 있다
         list_referrer = [path for path in list_index if is_referrer(path, config)]
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,

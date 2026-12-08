@@ -550,21 +550,9 @@ namespace sw
         }
     }
 
-    bool AssetReferenceFields::isImportedFromSource( string_view assetID, const AssetIDSet& assets ) const
-    {
-        vector<AssetImportedSource> listSource;
-        _identityRules.collectImportedSources( assetID, listSource );
-        if ( std::any_of( listSource.begin(), listSource.end(), [&assets]( const AssetImportedSource& source )
-        { return assets.contains( source._sourceID ); } ) )
-            return true;
-        // 파생 뿌리의 폴더(`imported/game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 같은 콘텐츠 경로의 원본 폴더(`raw/game/x/models`, 팩 포함 원본은 `game/x/voice`)가 있으면 있다.
-        const string contentID = AssetIdentityRules::findImportedContentID( PathText::normalizePath( assetID ).str() );
-        return contentID.empty() == false && ( assets.contains( AssetIdentityRules::makeImportSourceID( contentID ) ) || assets.contains( contentID ) );
-    }
-
     bool AssetReferenceFields::canResolve( string_view assetID, const AssetIDSet& assets ) const
     {
-        return assets.contains( assetID ) || isImportedFromSource( assetID, assets );
+        return assets.contains( assetID );
     }
 
     vector<AssetReferenceRewriteRule> AssetReferenceFields::makeRewriteRules( string_view oldID, string_view newID, bool bFolder ) const

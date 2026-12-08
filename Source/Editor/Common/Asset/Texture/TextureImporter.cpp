@@ -645,7 +645,7 @@ namespace sw::editor
             string_view  getImportedLabel() const override { return "DDS"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "TextureImport" ); }
             bool         isSourceFile( string_view path ) const override { return TextureImporterInternal::isSourceImage( path ); }
-            AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( sourcePath ); }
+            AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return TextureImporter::makeImportedTexturePath( contentRoot, sourcePath ); }
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 TextureImportRule rule;
@@ -715,8 +715,11 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return "SWTEXVARIANT 0"; }
             string_view  getDigestFileName() const override { return _digestFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
-            AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }
-            uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
+            AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
+            {
+                return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( contentRoot, sourcePath ).str(), _family._suffix ) );
+            }
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outInput );
                 return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
@@ -1066,12 +1069,12 @@ namespace sw::editor
 
     string TextureImporter::makeImportedTexturePath( string_view rawTexturePath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
+        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
-    AbsolutePath TextureImporter::makeImportedTexturePath( const AbsolutePath& rawTexturePath )
+    AbsolutePath TextureImporter::makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
+        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
     }
 
     uint64 TextureImporter::computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput )

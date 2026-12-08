@@ -398,7 +398,7 @@ namespace sw::editor
                 string_view  getImportedLabel() const override { return "아틀라스 메시"; }
                 uint64       findCodeDigest() const override { return CookCodeDigest::find( "OutfitAtlasImport" ); }
                 bool         isSourceFile( string_view path ) const override { return StringUtil::endsWith( path, OutfitAtlasDef::kExtension ); }
-                AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return OutfitAtlasDef::makeImportedPath( sourcePath ); }
+                AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return OutfitAtlasDef::makeImportedPath( contentRoot, sourcePath ); }
                 const utf8*  findUnsupportedReason( const AbsolutePath& sourcePath ) const override
                 {
                     (void)sourcePath;
@@ -492,12 +492,12 @@ namespace sw::editor
         return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "OutfitAtlas", outDef, &OutfitAtlasBakerInternal::readLoaded );
     }
 
-    AbsolutePath OutfitAtlasDef::makeImportedPath( const AbsolutePath& defFile )
+    AbsolutePath OutfitAtlasDef::makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& defFile )
     {
         if ( StringUtil::endsWith( defFile.str(), kExtension ) == false )
             return {};
         // 접미사가 두 마디(`.outfitatlas.xml`)라 한 마디를 먼저 뗀다 — 경로 바꾸기는 마지막 마디만 바꾼다.
-        return AssetImportDigestUtil::makeImportedPath( defFile.removeExtension(), kImportFolder, kImportFolder, MeshAssetFormat::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( contentRoot, defFile.removeExtension(), kImportFolder, MeshAssetFormat::kExtension );
     }
 
     bool OutfitAtlasDef::isRawDefPath( string_view path )

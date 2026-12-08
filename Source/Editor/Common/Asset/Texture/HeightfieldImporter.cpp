@@ -152,11 +152,11 @@ namespace sw::editor
             {
                 return HeightfieldImporter::isSourceHeightfield( path ) || HeightfieldImporter::isSourceLayerWeights( path );
             }
-            AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override
+            AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 if ( HeightfieldImporter::isSourceLayerWeights( sourcePath.str() ) )
-                    return HeightfieldImporter::makeImportedLayerWeightsPath( sourcePath );
-                return HeightfieldImporter::makeImportedHeightfieldPath( sourcePath );
+                    return HeightfieldImporter::makeImportedLayerWeightsPath( contentRoot, sourcePath );
+                return HeightfieldImporter::makeImportedHeightfieldPath( contentRoot, sourcePath );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
@@ -202,7 +202,7 @@ namespace sw::editor
         return PathText::hasExtension( path, HeightfieldImporter::kImageSourceExtension ) && StringUtil::endsWith( PathText::removeExtension( path ), Internal::kSplatSuffix, TextCase::IgnoreCase );
     }
 
-    AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& rawPath )
+    AbsolutePath HeightfieldImporter::makeImportedLayerWeightsPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
     {
         using Internal = HeightfieldImporterInternal;
         if ( isSourceLayerWeights( rawPath.str() ) == false )
@@ -211,7 +211,7 @@ namespace sw::editor
         const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) ) };
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
-        return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kImportFolder, kImportFolder, LayerWeightsAsset::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawPath.getParent().join( nameBuilder.view() ), kImportFolder, LayerWeightsAsset::kExtension );
     }
 
     bool HeightfieldImporter::readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData )
@@ -283,9 +283,9 @@ namespace sw::editor
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 
-    AbsolutePath HeightfieldImporter::makeImportedHeightfieldPath( const AbsolutePath& rawPath )
+    AbsolutePath HeightfieldImporter::makeImportedHeightfieldPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
     {
-        return AssetImportDigestUtil::makeImportedPath( rawPath, kImportFolder, kImportFolder, HeightfieldAsset::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawPath, kImportFolder, HeightfieldAsset::kExtension );
     }
 
     uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
@@ -303,9 +303,12 @@ namespace sw::editor
         // 옆에 둔 파일(스플랫이면 레이어 4..7 의 `x_splat1.png`, 높이장이면 구멍 마스크)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
         vector<uint8>      sideBytes;
         const AbsolutePath sidePath = bSplat ? Internal::makeHighSplatPath( sourcePath ) : Internal::makeHolePath( sourcePath );
-        outListInput.push_back( sidePath );                                                                             // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
-        const bool   bSideRead = FileUtil::exists( sidePath ) && FileUtil::readFile( sidePath, sideBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
-        const size_t sideSize  = bSideRead ? sideBytes.size() : 0;
+        outListInput.push_back( sidePath ); // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+        // 곁 파일은 선택이라 없는 것은 정상이다. 있는데 못 읽으면 "없음" 과 같은 해시를 내지 않고 0(읽지 못함)이다 — 텍스처 채널 팩 입력과 같은 규약(D4-10 T9).
+        const bool bSideExists = FileUtil::exists( sidePath );
+        if ( bSideExists && FileUtil::readFile( sidePath, sideBytes ).has_value() == false )
+            return 0; // 읽기가 이유를 남겼다
+        const size_t sideSize = bSideExists ? sideBytes.size() : 0;
         Hasher       hasher{ sourceHash };
         hasher.add( versionText.view(), TextCase::Exact ); // 글은 길이를 앞에 두어 뒤의 곁 파일 바이트와 경계가 섞이지 않는다
         hasher.add( static_cast<uint64>( sideSize ) );

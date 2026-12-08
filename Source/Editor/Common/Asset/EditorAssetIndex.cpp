@@ -72,25 +72,8 @@ namespace sw::editor
                 return valueEnd == string_view::npos ? nullopt : AssetGUID::tryParse( text.substr( valueAt, valueEnd - valueAt ) );
             }
 
-            /**
-             * @brief 디스크 경로 @p filePath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다. 루트 밖이면 빈 글입니다.
-             * @details 작업 도메인(`scratch/`)은 콘텐츠 루트 밖, 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath` — 프로세스 상수라 워커에서도 읽는다).
-             */
-            static string makeDisplayPath( string_view contentRoot, string_view filePath )
-            {
-                string underScratch;
-                if ( PathText::tryMakePathUnderRoot( AssetPaths::getScratchFolderPath().str(), filePath, underScratch ) )
-                {
-                    StringBuilder<constant::buffer::kMax256> idBuilder;
-                    idBuilder.appendFormat( "%#/%#", AssetPaths::kScratchDomain, underScratch );
-                    return string( idBuilder.view() );
-                }
-                string       relativePath;
-                const string rootPath = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot ) );
-                if ( FileUtil::makeRelativePath( FileUtil::toDiskPath( rootPath ), FileUtil::toDiskPath( PathText::normalizeSeparators( filePath ) ), relativePath ) == false )
-                    return {};
-                return PathText::normalizeSeparators( relativePath );
-            }
+            /** @brief 디스크 경로 @p filePath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다(`AssetPaths::toContentAssetID`). 루트 밖이면 빈 글입니다. */
+            static string makeDisplayPath( const AbsolutePath& contentRoot, string_view filePath ) { return AssetPaths::toContentAssetID( contentRoot, filePath ); }
 
             /** @brief 색인의 열쇠(소문자 에셋 id)입니다. */
             static string makeKey( string_view displayPath ) { return PathText::normalizePath( displayPath ).str(); }
@@ -377,7 +360,7 @@ namespace sw::editor
         listScan.reserve( listFile.size() );
         for ( const EditorContentFile& file : listFile )
         {
-            string displayPath = Internal::makeDisplayPath( contentRoot.str(), file._path );
+            string displayPath = Internal::makeDisplayPath( contentRoot, file._path );
             if ( displayPath.empty() == false )
                 listScan.push_back( Internal::ScanFile{ std::move( displayPath ), file._fileStat, file._sidecarStat } );
         }
@@ -428,7 +411,7 @@ namespace sw::editor
                 ++outData._scannedFileCount;
             // 읽는 동안 멈춘 스캔의 칸은 비어 있다 — 캐시에 빈 줄을 적지 않는다. 작업 도메인은 실행마다 새 사본이고, 막 쓴 서술은 도장으로 가릴 수 없다(파일 자신의 도장은 `record` 가 본다).
             const bool bNewRow = pCache != nullptr && read._bRead == SW_TRUE && read._bCached == SW_FALSE && ContentHash::isStatStable( file._sidecarStat );
-            if ( bNewRow && PathText::normalizePath( file._displayPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) == false )
+            if ( bNewRow && AssetPaths::isScratchAssetID( file._displayPath ) == false )
                 pCache->record( file._displayPath, file._fileStat, Internal::encodeContent( file._sidecarStat, read._content ) );
             insertEntry( outData, file._displayPath, file._fileStat, std::move( read._content ) );
         }
@@ -486,7 +469,7 @@ namespace sw::editor
                 (void)EditorContentScan::collectFiles( absPath, "", listFile, ScanDepth::Recursive );
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileDisplayPath = EditorAssetIndexInternal::makeDisplayPath( contentRoot.str(), filePath.str() );
+                    const string fileDisplayPath = EditorAssetIndexInternal::makeDisplayPath( contentRoot, filePath.str() );
                     if ( fileDisplayPath.empty() == false )
                         readFromDisk( contentRoot, fileDisplayPath, nullptr, outListChange );
                 }

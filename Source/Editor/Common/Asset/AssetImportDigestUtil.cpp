@@ -53,6 +53,21 @@ namespace sw::editor
 
             /** @brief 입력 줄의 머리입니다. 해시 줄은 16진 수로 시작해 겹치지 않고, 이 줄을 모르는 옛 읽기는 해시를 못 읽어 건너뛴다. */
             static constexpr string_view kInputLinePrefix = "@ ";
+            /**
+             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 파생 뿌리에 있어 자리만으로는 원본 폴더를 되찾지 못한다
+             *        (팩 포함 원본 `common/voice` 는 `raw/` 아래가 아니다) — 장부가 제 원본 폴더 id 를 든다. 입력 역참조가 이 줄로 원본 id 를 짓는다.
+             */
+            static constexpr string_view kSourceFolderLinePrefix = "< ";
+
+            /**
+             * @brief 원본 폴더 @p rawFolder 의 장부 자리입니다 — 파생 뿌리의 같은 콘텐츠 폴더(`AssetIdentityRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
+             * @details 파생 뿌리를 지우면 장부도 함께 사라져 다음 임포트가 모두 다시 굽는다. 원본 폴더 id 를 풀지 못하면 빈 경로다.
+             */
+            static AbsolutePath makeDigestPath( const AbsolutePath& contentRoot, string_view sourceFolderID, string_view digestFileName )
+            {
+                const string digestID = AssetIdentityRules::makeImportDigestID( sourceFolderID, digestFileName );
+                return digestID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( contentRoot, digestID );
+            }
 
             /**
              * @brief 원본의 입력 @p input 을 기록 줄의 글로 바꿉니다. 파일은 에셋 id(`toImportAssetID` — 원본 뿌리는 `raw/…`)이고 두 뿌리 밖의 파일은 적을 수 없어 뺀다(대조는 해시가 한다). 에셋 참조는 그대로다.
@@ -125,27 +140,18 @@ namespace sw::editor
                 return isPackedSourceFolder( folderName ) ? contentRoot : AssetIdentityRules::makeImportSourceRoot( contentRoot );
             }
 
-            /**
-             * @brief 디스크 경로 @p path 의 에셋 id 입니다. 작업 도메인 폴더 아래는 `scratch/…`(그 안의 원본 사본은 `scratch/raw/…`), 원본 뿌리 아래는 `raw/…`,
-             *        콘텐츠 뿌리 @p contentRoot 아래는 그 상대 경로이고, 모두 밖이면 빈 글입니다. 거꾸로는 `AssetPaths::joinContentPath` 다.
-             */
-            static string toImportAssetID( const AbsolutePath& contentRoot, string_view path )
-            {
-                string              relative;
-                const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
-                if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), path, relative ) )
-                    return AssetPaths::makeAssetID( AssetPaths::kScratchDomain, relative );
-                if ( PathText::tryMakePathUnderRoot( AssetIdentityRules::makeImportSourceRoot( contentRoot ).str(), path, relative ) )
-                    return AssetIdentityRules::makeImportSourceID( relative );
-                if ( PathText::tryMakePathUnderRoot( contentRoot.str(), path, relative ) )
-                    return PathText::normalizeSeparators( relative );
-                return {};
-            }
+            /** @brief 디스크 경로 @p path 의 에셋 id(`AssetPaths::toContentAssetID`)를 소문자로 맞춘 글입니다. 스탬프 · 문제 줄 · 범위 표의 열쇠라 대소문자를 접는다. */
+            static string toImportAssetID( const AbsolutePath& contentRoot, string_view path ) { return AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
 
-            /** @brief 스탬프를 읽습니다. 없거나 머리 줄이 다르면 빈 표입니다(= 모든 원본이 어긋남). @p header 가 비면 머리 줄을 견주지 않는다(입력 역참조). 형식이 아닌 줄은 건너뜁니다. */
-            static void readDigest( const AbsolutePath& digestPath, string_view header, map<string, DigestEntry>& outMapEntry )
+            /**
+             * @brief 스탬프를 읽습니다. 없거나 머리 줄이 다르면 빈 표입니다(= 모든 원본이 어긋남). @p header 가 비면 머리 줄을 견주지 않는다(입력 역참조). 형식이 아닌 줄은 건너뜁니다.
+             * @param pOutSourceFolderID 원본 폴더 줄(`kSourceFolderLinePrefix`)의 id 를 받는다(nullptr 이면 받지 않는다). 줄이 없으면 빈 글이다.
+             */
+            static void readDigest( const AbsolutePath& digestPath, string_view header, map<string, DigestEntry>& outMapEntry, string* pOutSourceFolderID = nullptr )
             {
                 outMapEntry.clear();
+                if ( pOutSourceFolderID != nullptr )
+                    pOutSourceFolderID->clear();
                 string text;
                 if ( FileUtil::readOptionalTextFile( digestPath, text ) != ReadResult::Read )
                     return;
@@ -159,6 +165,12 @@ namespace sw::editor
                     {
                         bHeaderSeen = true;
                         return header.empty() || line == header; // 머리 줄이 다르면 빈 표
+                    }
+                    if ( StringUtil::startsWith( line, kSourceFolderLinePrefix ) )
+                    {
+                        if ( pOutSourceFolderID != nullptr )
+                            *pOutSourceFolderID = string( line.substr( kSourceFolderLinePrefix.size() ) );
+                        return true;
                     }
                     if ( StringUtil::startsWith( line, kInputLinePrefix ) )
                     {
@@ -186,11 +198,11 @@ namespace sw::editor
                 } );
             }
 
-            /** @brief 스탬프 본문입니다. 줄은 경로 순이라 같은 테이블은 같은 바이트입니다. */
-            static string makeDigestText( string_view header, const map<string, DigestEntry>& mapEntry )
+            /** @brief 스탬프 본문입니다(머리 줄 · 원본 폴더 줄 · 원본 줄). 줄은 경로 순이라 같은 테이블은 같은 바이트입니다. */
+            static string makeDigestText( string_view header, string_view sourceFolderID, const map<string, DigestEntry>& mapEntry )
             {
                 StringBuilder<constant::buffer::kMax4096> text;
-                text.appendFormat( "%#\n", header );
+                text.appendFormat( "%#\n%#%#\n", header, kSourceFolderLinePrefix, sourceFolderID );
                 for ( const auto& [relativePath, entry] : mapEntry )
                 {
                     text.appendFormat( "%# %# %#\n", HexUtil::encodeUint64( entry._sourceHash ), HexUtil::encodeUint64( entry._importedHash ), relativePath );
@@ -226,12 +238,12 @@ namespace sw::editor
             }
 
             /** @brief 스탬프를 씁니다. 내용이 같으면 쓰지 않습니다 — 맞는 트리에서 임포트를 돌려도 작업 트리가 더러워지지 않습니다. */
-            static void writeDigestIfChanged( const AbsolutePath& digestPath, string_view header, const map<string, DigestEntry>& mapCurrent, AssetImportSummary& inoutSummary )
+            static void writeDigestIfChanged( const AbsolutePath& digestPath, string_view header, string_view sourceFolderID, const map<string, DigestEntry>& mapCurrent, AssetImportSummary& inoutSummary )
             {
                 const bool bDigestExists = FileUtil::exists( digestPath );
                 if ( mapCurrent.empty() && bDigestExists == false )
                     return;
-                const string digestText = makeDigestText( header, mapCurrent );
+                const string digestText = makeDigestText( header, sourceFolderID, mapCurrent );
                 string       existingText;
                 if ( bDigestExists && FileUtil::readTextFile( digestPath, existingText ).has_value() )
                 {
@@ -263,7 +275,10 @@ namespace sw::editor
             /** @brief 원본 폴더 하나의 준비 결과입니다 — 스탬프와, 원본 목록(모든 폴더가 한 목록)에서 이 폴더의 구간. */
             struct RawFolder
             {
-                AbsolutePath                  _path;
+                AbsolutePath _path;
+                string       _sourceFolderID; ///< 원본 폴더 id(`raw/common/models` · 팩 포함 원본 `common/voice`) — 장부의 원본 폴더 줄
+                AbsolutePath _digestPath;     ///< 장부 자리(파생 뿌리, `makeDigestPath`). 풀지 못하면 빈 경로다
+
                 map<string, DigestEntry>      _mapRecorded;
                 unordered_map<string, string> _mapImportedOwner; ///< 결과 경로(소문자) → 먼저 나온 원본
                 vector<string>                _listProblem;      ///< 준비에서 나온 문제(두 원본이 한 결과에 쓴다)
@@ -327,13 +342,8 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 저장소 공유 파일(`<x>/models/_shared/…`)인지 봅니다 — 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
-            static bool isSharedStorePath( string_view path )
-            {
-                string marker( "/" );
-                marker.append( ImportedAssetStore::kModelFolderName ).append( "/" ).append( ImportedAssetStore::kStoreFolderName ).append( "/" );
-                return PathText::normalizeSeparators( path ).find( marker ) != string::npos;
-            }
+            /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`ImportedAssetStore::isStoreID`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
+            static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path ) { return ImportedAssetStore::isStoreID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
 
             /**
              * @brief 원본 하나의 결과 파일을 (이름, 바이트) 덩어리로 묶습니다. 이름 순서이고 한 파일은 `<이름>\n<바이트 수 hex16>\n<바이트>` 입니다.
@@ -421,7 +431,7 @@ namespace sw::editor
                 importer.collectImportedFiles( file._importedPath, listOld );
                 for ( const AbsolutePath& oldPath : listOld )
                 {
-                    if ( isSharedStorePath( oldPath.str() ) == false && transaction.remove( oldPath ) == false )
+                    if ( isSharedStorePath( file._contentRoot, oldPath.str() ) == false && transaction.remove( oldPath ) == false )
                         return abandon();
                 }
                 const string base = makeCacheNameBase( importer, file );
@@ -438,7 +448,7 @@ namespace sw::editor
                         pathBuilder.appendFormat( "%#%#", base, entry._name );
                     const AbsolutePath path( FileUtil::toDiskPath( pathBuilder.view() ) );
                     const uint8*       pBytes  = payload.data() + entry._offset;
-                    const bool         bShared = isSharedStorePath( path.str() );
+                    const bool         bShared = isSharedStorePath( file._contentRoot, path.str() );
                     // 머리를 벗기는 산출물 쓰기 입구를 지난다 — 머리를 벗기기 전 판이 DDC 에 넣은 바이트도 풀 때 고쳐진다.
                     const bool bWritten = bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
                                                   : transaction.setAside( path ) && AssetIdentityRules::writeImportOutput( path, string_view( reinterpret_cast<const char*>( pBytes ), entry._size ) );
@@ -744,9 +754,17 @@ namespace sw::editor
                                           const unordered_set<string>* pScope, vector<RawFolder>& inoutListFolder, vector<SourceFile>& inoutListFile )
             {
                 RawFolder folder;
-                folder._path      = rawFolder;
-                folder._firstFile = inoutListFile.size();
-                readDigest( rawFolder.join( importer.getDigestFileName() ), importer.getDigestHeader(), folder._mapRecorded );
+                folder._path           = rawFolder;
+                folder._firstFile      = inoutListFile.size();
+                folder._sourceFolderID = toImportAssetID( contentRoot, rawFolder.str() );
+                folder._digestPath     = makeDigestPath( contentRoot, folder._sourceFolderID, importer.getDigestFileName() );
+                if ( folder._digestPath.empty() )
+                {
+                    StringBuilder<constant::buffer::kMax512> problemBuilder;
+                    problemBuilder.appendFormat( "%#: 원본 폴더의 장부 자리를 풀지 못했습니다", rawFolder.str() );
+                    folder._listProblem.push_back( string( problemBuilder.view() ) );
+                }
+                readDigest( folder._digestPath, importer.getDigestHeader(), folder._mapRecorded );
 
                 unordered_map<string, uint64> mapByteCount;
                 vector<AbsolutePath>          listPath;
@@ -769,7 +787,7 @@ namespace sw::editor
 
                     file._relativePath = file._sourcePath.str().substr( rawFolder.str().size() + 1 );
                     file._contentRoot  = contentRoot;
-                    file._importedPath = importer.makeImportedPath( file._sourcePath );
+                    file._importedPath = importer.makeImportedPath( contentRoot, file._sourcePath );
                     file._folderIndex  = static_cast<uint32>( inoutListFolder.size() );
                     const auto itBytes = mapByteCount.find( file._sourcePath.str() );
                     file._byteCount    = itBytes != mapByteCount.end() ? itBytes->second : 0; // 저장소 주소만 적은 원본은 크기를 모른다 — 순서에만 쓰는 값이다
@@ -798,7 +816,7 @@ namespace sw::editor
              *          있던 이름은 그 GUID 를 그대로, 새 이름은 원본 GUID 와 이름에서 만든다(`AssetGUID::fromName`) — 다시 임포트해도 · 다른 PC 에서 처음 임포트해도 같은 GUID 다.
              *          결과에서 사라진 이름의 줄은 지운다. 곁에 `.meta` 가 없는 원본은 정체성이 없다(`asset-ids` 가 알린다) — 표를 만들지 않는다.
              */
-            static void syncOutputTable( const string& rootDir, const SourceFile& file, const IRawAssetImporter& importer, WriteMode mode, AssetImportSummary& inoutSummary )
+            static void syncOutputTable( const AbsolutePath& contentRoot, const SourceFile& file, const IRawAssetImporter& importer, WriteMode mode, AssetImportSummary& inoutSummary )
             {
                 const AbsolutePath metaPath = AssetMeta::makePath( file._sourcePath );
                 string             metaText;
@@ -821,10 +839,12 @@ namespace sw::editor
                 vector<AssetImportedSource> listSource;
                 for ( const AbsolutePath& importedPath : listImported )
                 {
-                    if ( StringUtil::startsWith( importedPath.str(), rootDir ) == false || importedPath.str().size() <= rootDir.size() + 1 )
+                    // 산출물 id 는 파생 뿌리의 `imported/…` 다(공유 저장소 파일도 같은 뿌리지만 원본으로 풀리지 않아 표에 들지 않는다).
+                    const string outputID = AssetPaths::toContentAssetID( contentRoot, importedPath.str() );
+                    if ( outputID.empty() )
                         continue;
                     listSource.clear();
-                    rules.collectImportedSources( PathText::normalizeSeparators( importedPath.str().substr( rootDir.size() + 1 ) ), listSource );
+                    rules.collectImportedSources( outputID, listSource );
                     for ( const AssetImportedSource& source : listSource )
                     {
                         if ( AssetIDKey( source._sourceID ) != sourceKey )
@@ -883,14 +903,14 @@ namespace sw::editor
                     if ( fileResult._bRecorded )
                     {
                         mapCurrent[listFile[fileIndex]._relativePath] = fileResult._current;
-                        syncOutputTable( contentRoot.str(), listFile[fileIndex], importer, mode, inoutSummary ); // 결과가 맞는 원본 — 방금 임포트했거나 그대로다
+                        syncOutputTable( contentRoot, listFile[fileIndex], importer, mode, inoutSummary ); // 결과가 맞는 원본 — 방금 임포트했거나 그대로다
                     }
                     if ( fileResult._bImported )
                         ++inoutSummary._importedCount;
                 }
 
                 // 이번에 보지 않은 줄 — 범위 밖 · 취소한 원본, 훑은 뒤 다른 실행이 더한 원본. 지우면 다음 전체 대조가 그 원본들을 모두 다시 임포트한다.
-                const AbsolutePath       digestPath = rawFolder.join( importer.getDigestFileName() );
+                const AbsolutePath&      digestPath = folder._digestPath;
                 map<string, DigestEntry> mapOnDisk;
                 if ( mode == WriteMode::Apply )
                     readDigest( digestPath, importer.getDigestHeader(), mapOnDisk );
@@ -921,7 +941,7 @@ namespace sw::editor
                         inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                         continue;
                     }
-                    const AbsolutePath importedPath = importer.makeImportedPath( sourcePath );
+                    const AbsolutePath importedPath = importer.makeImportedPath( contentRoot, sourcePath );
                     if ( ContainerUtil::contains( folder._mapImportedOwner, makeImportedKey( importedPath.str() ) ) )
                         continue; // 남은 원본이 그 결과의 주인이다(`a.png` 를 지우고 `a.jpg` 를 두었다)
                     if ( bLiveAncestorBuilt == false )
@@ -932,12 +952,12 @@ namespace sw::editor
                         }
                         bLiveAncestorBuilt = true;
                     }
-                    removeOrphanedResult( importer, importedPath, uniqueLiveAncestor, inoutSummary );
+                    removeOrphanedResult( contentRoot, importer, importedPath, uniqueLiveAncestor, inoutSummary );
                 }
 
-                if ( mode == WriteMode::CheckOnly )
-                    return;
-                writeDigestIfChanged( digestPath, importer.getDigestHeader(), mapCurrent, inoutSummary );
+                if ( mode == WriteMode::CheckOnly || digestPath.empty() )
+                    return; // 자리를 풀지 못한 장부는 준비가 문제로 알렸다
+                writeDigestIfChanged( digestPath, importer.getDigestHeader(), folder._sourceFolderID, mapCurrent, inoutSummary );
             }
 
             /** @brief 결과 경로의 비교 열쇠입니다(구분자를 `/` 로 맞춘 소문자 — 파일 이름의 대소문자는 OS 가 구분하지 않는다). */
@@ -959,7 +979,8 @@ namespace sw::editor
              *          공유 저장소 파일은 다른 원본도 쓰므로 두고(`ImportedAssetStore::removeUnreferenced` 가 거둔다), 옆 폴더 아래에 남은 원본의 결과 자리가 있으면
              *          (@p uniqueLiveAncestor — 남은 자리의 조상 `collectFootprintAncestors`) 옆 폴더 안은 두고 나머지만 지운다.
              */
-            static void removeOrphanedResult( const IRawAssetImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor, AssetImportSummary& inoutSummary )
+            static void removeOrphanedResult( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const AbsolutePath& importedPath, const unordered_set<string>& uniqueLiveAncestor,
+                                              AssetImportSummary& inoutSummary )
             {
                 const string footprint = makeFootprintKey( importedPath.str() );
                 if ( footprint.empty() )
@@ -972,7 +993,7 @@ namespace sw::editor
                 for ( const AbsolutePath& result : listResult )
                 {
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
-                    if ( isSharedStorePath( result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
+                    if ( isSharedStorePath( contentRoot, result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", result.str() );
@@ -1236,8 +1257,9 @@ namespace sw::editor
                 string            relativePath;
                 if ( Internal::splitRawPath( Internal::findSourceContentPart( sourcePath, folderName ), folderName, rawFolder, relativePath ) )
                 {
-                    const AbsolutePath folderPath = AssetIdentityRules::makeSourceDiskPath( root, Internal::makeSourceID( rawFolder, folderName ) );
-                    (void)VectorUtil::addUnique( batch._listDigestPath, folderPath.join( importer.getDigestFileName() ) );
+                    const AbsolutePath digestPath = Internal::makeDigestPath( root, Internal::makeSourceID( rawFolder, folderName ), importer.getDigestFileName() );
+                    if ( digestPath.empty() == false )
+                        (void)VectorUtil::addUnique( batch._listDigestPath, digestPath );
                 }
             }
             AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
@@ -1273,88 +1295,40 @@ namespace sw::editor
         return AssetImportDigestInternal::splitRawPath( AssetImportDigestInternal::findSourceContentPart( path, rawFolderName ), rawFolderName, rawFolder, relativePath );
     }
 
-    string AssetImportDigestUtil::makeImportedPath( string_view rawPath, string_view rawFolderName, string_view importedFolderName, string_view importedExtension )
+    string AssetImportDigestUtil::makeImportedPath( string_view sourceID, string_view rawFolderName, string_view importedExtension )
     {
-        string rawFolder;
-        string relativePath;
-        if ( AssetImportDigestInternal::splitRawPath( AssetImportDigestInternal::findSourceContentPart( rawPath, rawFolderName ), rawFolderName, rawFolder, relativePath ) == false )
+        const string contentID = AssetImportDigestInternal::findSourceContentPart( sourceID, rawFolderName );
+        string       rawFolder;
+        string       relativePath;
+        if ( AssetImportDigestInternal::splitRawPath( contentID, rawFolderName, rawFolder, relativePath ) == false )
             return {};
-
-        const string domainFolder{ PathText::getFolderPart( rawFolder ) };
-        const string importedFolder = domainFolder.empty() ? string( importedFolderName ) : PathText::joinPath( domainFolder, importedFolderName );
-        return PathText::replaceExtension( PathText::joinPath( importedFolder, relativePath ), importedExtension );
+        return AssetIdentityRules::makeImportedID( PathText::replaceExtension( contentID, importedExtension ) );
     }
 
-    AbsolutePath AssetImportDigestUtil::makeImportedPath( const AbsolutePath& rawPath, string_view rawFolderName, string_view importedFolderName, string_view importedExtension )
+    AbsolutePath AssetImportDigestUtil::makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, string_view rawFolderName, string_view importedExtension )
+    {
+        const string outputID = makeImportedPath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ), rawFolderName, importedExtension );
+        return outputID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( contentRoot, outputID );
+    }
+
+    optional<AssetImportDigestUtil::SourceSite> AssetImportDigestUtil::findSourceSite( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath, string_view folderName )
     {
         using Internal = AssetImportDigestInternal;
         string rawFolder;
         string relativePath;
-        if ( Internal::isPackedSourceFolder( rawFolderName ) )
-        {
-            // 팩 포함 원본(음성)은 콘텐츠 트리 안 이웃 폴더다 — 뿌리를 모르므로 디스크 경로에서 폴더 구간을 바로 찾는다.
-            if ( Internal::splitRawPath( rawPath.str(), rawFolderName, rawFolder, relativePath ) == false )
-                return {};
-            return FileUtil::toDiskPath( rawFolder ).getParent().join( importedFolderName ).join( relativePath ).removeExtension().appendSuffix( importedExtension );
-        }
-        const optional<SourceSite> site = findSourceSite( rawPath, rawFolderName );
-        if ( site.has_value() == false )
-            return {};
-        const string outputFolder = site->_domainFolder.empty() ? string( importedFolderName ) : PathText::joinPath( site->_domainFolder, importedFolderName );
-        return AssetPaths::joinContentPath( site->_contentRoot, PathText::replaceExtension( PathText::joinPath( outputFolder, site->_relativePath ), importedExtension ) );
-    }
-
-    optional<AssetImportDigestUtil::SourceSite> AssetImportDigestUtil::findSourceSite( const AbsolutePath& sourcePath, string_view folderName )
-    {
-        using Internal = AssetImportDigestInternal;
-        // 작업 도메인 사본은 `<실행 뿌리>/scratch/raw/<x>`(id `scratch/raw/<x>`), 나머지는 `<프로젝트>/Content_Raw/<x>` 다.
-        // 결과 뿌리는 원본 뿌리의 이웃 `Content` 다 — `ProcessRoots` 가 두 폴더를 같은 부모에 두고, `AssetIdentityRules::makeImportSourceRoot` 가 그 거꾸로다.
-        // `Content_Raw` 아래 이름은 소문자 규칙이라(`AssetPaths::validateLowercaseAssetName`) 마지막 표지가 뿌리다.
-        AbsolutePath        contentRoot;
-        string              sourceID;
-        string              relative;
-        const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), sourcePath.str(), relative ) )
-        {
-            contentRoot = scratchFolder.getParent();
-            sourceID    = AssetPaths::makeAssetID( AssetPaths::kScratchDomain, relative );
-        }
-        else
-        {
-            StringBuilder<constant::buffer::kMax64> marker;
-            marker.appendFormat( "/%#/", constant::path::kContentRawFolder );
-            const string_view path = sourcePath.str();
-            const size_t      at   = path.rfind( marker.view() );
-            if ( at == string_view::npos )
-                return nullopt;
-            contentRoot = FileUtil::toDiskPath( path.substr( 0, at ) ).join( constant::path::kContentFolder );
-            sourceID    = AssetIdentityRules::makeImportSourceID( path.substr( at + marker.view().size() ) );
-        }
-        string rawFolder;
-        string relativePath;
-        if ( Internal::splitRawPath( AssetIdentityRules::findImportSourceContentID( sourceID ), folderName, rawFolder, relativePath ) == false )
+        if ( Internal::splitRawPath( Internal::findSourceContentPart( AssetPaths::toContentAssetID( contentRoot, sourcePath.str() ), folderName ), folderName, rawFolder, relativePath ) == false )
             return nullopt;
-        return SourceSite{ std::move( contentRoot ), string( PathText::getFolderPart( rawFolder ) ), std::move( relativePath ) };
+        return SourceSite{ contentRoot, string( PathText::getFolderPart( rawFolder ) ), std::move( relativePath ) };
     }
 
-    AbsolutePath AssetImportDigestUtil::SourceSite::makeDomainFolder() const
+    AbsolutePath AssetImportDigestUtil::SourceSite::makeOutputDomainFolder() const
     {
-        return _domainFolder.empty() ? _contentRoot : AssetPaths::joinContentPath( _contentRoot, _domainFolder );
+        return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::kImportedDomain ) : AssetIdentityRules::makeImportedID( _domainFolder ) );
     }
 
-    AbsolutePath AssetImportDigestUtil::makeSourceDiskPath( const AbsolutePath& outputPath )
+    AbsolutePath AssetImportDigestUtil::SourceSite::makeSourceDomainFolder() const
     {
-        string              relative;
-        const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), outputPath.str(), relative ) )
-            return scratchFolder.join( AssetPaths::kImportSourceDomain ).join( relative );
-        StringBuilder<constant::buffer::kMax64> marker;
-        marker.appendFormat( "/%#/", constant::path::kContentFolder );
-        const string_view path = outputPath.str();
-        const size_t      at   = path.rfind( marker.view() );
-        if ( at == string_view::npos )
-            return {};
-        return AssetIdentityRules::makeImportSourceRoot( FileUtil::toDiskPath( path.substr( 0, at + marker.view().size() - 1 ) ) ).join( path.substr( at + marker.view().size() ) );
+        return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::kImportSourceDomain ) : AssetIdentityRules::makeImportSourceID( _domainFolder ) );
     }
 
     uint64 AssetImportDigestUtil::computeFileHash( const DiskPath& path )
@@ -1368,10 +1342,13 @@ namespace sw::editor
         return hash.has_value() ? *hash : 0;
     }
 
-    void AssetImportDigestUtil::readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord )
+    void AssetImportDigestUtil::readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord )
     {
         map<string, AssetImportDigestInternal::DigestEntry> mapEntry;
-        AssetImportDigestInternal::readDigest( digestPath, {}, mapEntry );
+        string                                              rawFolderID;
+        AssetImportDigestInternal::readDigest( digestPath, {}, mapEntry, &rawFolderID );
+        if ( rawFolderID.empty() )
+            return; // 원본 폴더 줄이 없는 장부는 원본 id 를 지을 수 없다 — 다음 임포트가 그 줄과 함께 다시 쓴다
         for ( const auto& [relativePath, entry] : mapEntry )
         {
             if ( entry._listInput.empty() )
@@ -1416,34 +1393,30 @@ namespace sw::editor
     {
         _mapFileRecord.clear();
         _mapDependent.clear();
+        // 장부는 파생 뿌리(`Derived/Imported/…/import.stamp`)와 작업 도메인 사본의 파생 뿌리(`scratch/imported/…`)에 있다. 파생 뿌리가 없는 체크아웃에는 읽을 것이 없다.
         vector<EditorContentFile> listFile;
-        bool                      bComplete = EditorContentScan::collectTreeFiles( assetPaths.getRootFolderPath(), AssetPaths::getScratchFolderPath(), listFile, stopToken );
-        // 원본 도메인의 기록 파일(`Content_Raw/…/import.stamp`)도 읽는다. 원본 트리가 없는 체크아웃에는 읽을 것이 없다.
-        const AbsolutePath sourceRoot = AssetIdentityRules::makeImportSourceRoot( assetPaths.getRootFolderPath() );
-        if ( FileUtil::isFolder( sourceRoot ) )
-            bComplete = EditorContentScan::collectTreeFiles( sourceRoot, AbsolutePath{}, listFile, stopToken ) && bComplete;
+        bool                      bComplete   = true;
+        const AbsolutePath        derivedRoot = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), AssetPaths::kImportedDomain );
+        for ( const AbsolutePath& root : { derivedRoot, AssetPaths::getScratchFolderPath() } )
+        {
+            if ( FileUtil::isFolder( root ) )
+                bComplete = EditorContentScan::collectTreeFiles( root, AbsolutePath{}, listFile, stopToken ) && bComplete;
+        }
         for ( const EditorContentFile& file : listFile )
         {
             if ( PathText::hasExtension( file._path, ".stamp" ) )
-                refreshRecord( assetPaths, FileUtil::toDiskPath( file._path ) );
+                refreshRecord( FileUtil::toDiskPath( file._path ) );
         }
         _bBuilt = SW_TRUE; // 덜 훑었어도 다시 짓지 않는다 — 다음 임포트가 그 묶음의 기록을 고친다
         return bComplete;
     }
 
-    void AssetImportInputIndex::refreshRecord( const AssetPaths& assetPaths, const AbsolutePath& digestPath )
-    {
-        const string rawFolderID = assetPaths.toAssetID( digestPath.getParent() );
-        if ( rawFolderID.empty() == false )
-            refreshRecord( digestPath, rawFolderID );
-    }
-
-    void AssetImportInputIndex::refreshRecord( const AbsolutePath& digestPath, string_view rawFolderID )
+    void AssetImportInputIndex::refreshRecord( const AbsolutePath& digestPath )
     {
         const string recordKey = StringUtil::toLower( PathText::normalizeSeparators( digestPath.str() ).c_str() );
         removeRecord( recordKey );
         vector<pair<string, string>> listRecord;
-        AssetImportDigestUtil::readRecordedInputs( digestPath, rawFolderID, listRecord );
+        AssetImportDigestUtil::readRecordedInputs( digestPath, listRecord );
         if ( listRecord.empty() )
             return;
         for ( const pair<string, string>& record : listRecord )

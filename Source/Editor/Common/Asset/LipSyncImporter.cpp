@@ -87,9 +87,9 @@ namespace sw::editor
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( "LipSyncImport" ); }
             bool         isSourceFile( string_view path ) const override { return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
-            AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override
+            AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
-                return AssetImportDigestUtil::makeImportedPath( sourcePath, VisemeTrack::kVoiceFolder, VisemeTrack::kTrackFolder, VisemeTrack::kExtension );
+                return AssetImportDigestUtil::makeImportedPath( contentRoot, sourcePath, VisemeTrack::kVoiceFolder, VisemeTrack::kExtension );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {

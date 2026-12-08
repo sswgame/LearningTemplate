@@ -109,11 +109,11 @@ namespace sw
         static DataInheritanceSchema makeInheritanceSchema();
 
         /**
-         * @brief 스켈레톤 경로 옆의 본 LOD 경로를 반환합니다. `a/knight/knight.skeleton.xml`(임포트 옆 폴더, 폴더 이름 = 파일 이름)은 `a/knight.bonelod.xml`,
-         *        `a/b.skeleton.xml` 은 `a/b.bonelod.xml` 입니다. 스켈레톤 확장자가 아니면 빈 문자열입니다.
+         * @brief 스켈레톤 경로 옆의 본 LOD 경로를 반환합니다. `imported/a/knight/knight.skeleton.xml`(임포트 옆 폴더, 폴더 이름 = 파일 이름)은 사람이 적는 뿌리의 `a/knight.bonelod.xml`,
+         *        `a/b.skeleton.xml` 은 `a/b.bonelod.xml` 입니다(`Skeleton::makeSidePath`). 스켈레톤 확장자가 아니면 빈 문자열입니다.
          */
         static string makePathForSkeleton( string_view skeletonPath );
-        /** @brief `makePathForSkeleton` 의 역함수입니다. 본 LOD 경로에서 스켈레톤 후보 둘(임포트 옆 폴더 안, 같은 폴더)을 구합니다. */
+        /** @brief `makePathForSkeleton` 의 역함수입니다. 본 LOD 경로에서 스켈레톤 후보 둘(파생 뿌리의 임포트 옆 폴더 안, 같은 폴더)을 구합니다. */
         static void makeSkeletonCandidatePaths( string_view boneLODPath, string& outImportedPath, string& outSiblingPath );
 
     private:

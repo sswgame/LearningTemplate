@@ -111,7 +111,7 @@ namespace sw::editor
                 input._listItem[listBatchItem[0]]._pfnImport( batch );
             for ( const AbsolutePath& digestPath : batch._listDigestPath )
             {
-                inputIndex.refreshRecord( *input._pAssetPaths, digestPath ); // 이 묶음이 고쳐 쓴 기록만 다시 읽는다
+                inputIndex.refreshRecord( digestPath ); // 이 묶음이 고쳐 쓴 기록만 다시 읽는다
             }
             for ( size_t index = 0; index < listBatchItem.size(); ++index )
             {

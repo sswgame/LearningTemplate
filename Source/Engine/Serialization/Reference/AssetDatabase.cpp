@@ -801,7 +801,7 @@ namespace sw
                 const string_view relative = string_view( entry._path ).substr( rootPath.str().size() + 1 );
                 // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 머리째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
                 // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.assetidentity).
-                if ( idPrefix.empty() && PathText::normalizePath( relative ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) )
+                if ( idPrefix.empty() && AssetPaths::isScratchAssetID( PathText::normalizeSeparators( relative ) ) )
                     return true;
                 string assetID{ idPrefix };
                 assetID.append( relative );

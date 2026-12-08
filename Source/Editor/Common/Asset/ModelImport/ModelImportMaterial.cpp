@@ -18,6 +18,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/AssetImportPathFilter.h"
 #include "Editor/Common/Asset/AssetSourceLocator.h"
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
@@ -36,6 +37,7 @@
 #include "Engine/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {
@@ -493,16 +495,17 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.GlTFNotUnderNo", "glTF '%#' is not under %#/ - there is no texture source folder for its material", sourcePath.str(), ModelImporter::kImportFolder.data() );
             return false;
         }
+        const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 위 원본 폴더를 찾았으면 뿌리도 있다
         // 텍스처 원본을 꺼내 두고(바이트가 같으면 건드리지 않는다) 텍스처 임포트가 만들 DDS 경로를 머티리얼에 적는다.
         auto writeSource = [&]( const ModelImportTexture& texture, string& outAssetPath )
         {
             if ( texture._bytes.empty() )
                 return true;
             // 원본이 이미 텍스처 원본 폴더의 파일이면 그대로 가리킨다. 내려받은 에셋은 이미지를 `Content_Raw/<x>/textures/` 에 두므로 같은 이미지를 두 벌 두지 않는다.
-            const AbsolutePath importedPath = texture._sourcePath.empty() ? AbsolutePath{} : TextureImporter::makeImportedTexturePath( FileUtil::toDiskPath( texture._sourcePath ) );
-            if ( importedPath.empty() == false )
+            const string importedID = texture._sourcePath.empty() ? string{} : TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, texture._sourcePath ) );
+            if ( importedID.empty() == false )
             {
-                outAssetPath = assetPaths.toAssetID( importedPath );
+                outAssetPath = importedID;
                 return true;
             }
             return writeEmbeddedImage( assetPaths, texture, rawTextureFolder, outAssetPath );
@@ -591,17 +594,18 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.TextureImportRuleRejected", "%#", match._error.c_str() );
             return false;
         }
-        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( logicalPath, TextureImporter::kImportFolder );
+        const AbsolutePath                                contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
+        const optional<AssetImportDigestUtil::SourceSite> site        = AssetImportDigestUtil::findSourceSite( contentRoot, logicalPath, TextureImporter::kImportFolder );
         if ( site.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "'%#' is not under %#/ - there is no shared source folder for its embedded image", logicalPath.str(), TextureImporter::kImportFolder.data() );
             return false;
         }
         const string       key     = ImportedAssetStore::makeKey( texture._bytes.data(), texture._bytes.size(), string_view{} );
-        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeDomainFolder(), match._rule._name, key, texture._extension );
+        const AbsolutePath rawPath = TextureImportConfig::makeSharedSourcePath( site->makeSourceDomainFolder(), match._rule._name, key, texture._extension );
         if ( ImportedAssetStore::writeSourceIfAbsent( assetPaths, rawPath, texture._bytes.data(), texture._bytes.size() ) == false )
             return false;
-        outAssetPath = assetPaths.toAssetID( TextureImporter::makeImportedTexturePath( rawPath ) );
+        outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( contentRoot, rawPath.str() ) );
         return true;
     }
 
@@ -641,10 +645,22 @@ namespace sw::editor
 
     bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
+        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
+        fileNameBuilder.appendFormat( "%#.material", fileStem );
+        const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
+        AssetMeta sourceMeta;
+        if ( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) == false )
+            return false; // 읽기가 이유를 남겼다 — 리맵을 버리고 만든 머티리얼로 대신하지 않는다
+        const auto itRemap = std::find_if( sourceMeta._listMaterialRemap.begin(), sourceMeta._listMaterialRemap.end(), [fileStem]( const AssetMaterialRemap& remap )
+        { return string_view{ remap._slot } == fileStem; } );
+        if ( itRemap != sourceMeta._listMaterialRemap.end() )
+            return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, itRemap->_material ) );
+
         SharedMaterialText shared;
         if ( makeSharedMaterialText( fullText, templateText, templatePath, shared ) == false )
             return false;
-        const AbsolutePath domain = ImportedAssetStore::findDomainFolder( sourcePath );
+        const AbsolutePath domain = ImportedAssetStore::findDomainFolder( AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ), sourcePath );
         if ( domain.empty() )
         {
             SW_LOG_ERROR_ID( "ModelImporter.MaterialSourceNotUnderRaw", "'%#' is not under %#/ - there is no shared store for its material", sourcePath.str(), ModelImporter::kImportFolder.data() );
@@ -654,9 +670,6 @@ namespace sw::editor
         if ( ImportedAssetStore::writeIfAbsent( sharedPath, shared._text.data(), shared._text.size() ) == false )
             return false;
         // 손 데이터(씬 · 프리팹)가 부르는 슬롯 주소는 그대로 둔다 — 값은 공유 파일 한 벌이고 슬롯 파일은 그것을 가리키는 한 줄이다(언리얼 Redirector · 덮어쓰기 없는 Material Instance).
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
         return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, assetPaths.toAssetID( sharedPath ) ) );
     }
 
@@ -674,10 +687,11 @@ namespace sw::editor
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
-        // 모델 원본과 같은 도메인의 텍스처 원본 자리다. 결과 쪽 자리를 만들고 원본 트리로 옮긴다(`makeSourceDiskPath`).
-        const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( sourcePath, ModelImporter::kImportFolder );
+        // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content_Raw/<x>/models/<y>.glb` → `Content_Raw/<x>/textures/<y>`).
+        const optional<AbsolutePath>                      contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AssetImportDigestUtil::SourceSite> site        = contentRoot.has_value() ? AssetImportDigestUtil::findSourceSite( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )
             return {};
-        return AssetImportDigestUtil::makeSourceDiskPath( site->makeDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) ) );
+        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) );
     }
 } // namespace sw::editor

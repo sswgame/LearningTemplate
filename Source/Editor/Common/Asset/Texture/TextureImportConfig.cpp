@@ -307,11 +307,11 @@ namespace sw::editor
         return match;
     }
 
-    AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& domainFolder, string_view ruleName, string_view key, string_view extension )
+    AbsolutePath TextureImportConfig::makeSharedSourcePath( const AbsolutePath& sourceDomainFolder, string_view ruleName, string_view key, string_view extension )
     {
         const string rule = ruleName.empty() ? string( kSharedDefaultRuleName ) : StringUtil::toLower( ruleName );
-        // 공유 원본은 커밋하는 원본이라 결과 쪽 도메인 폴더(`Content/<x>`)와 같은 자리의 원본 트리(`Content_Raw/<x>/textures/_shared/…`)에 둔다.
-        return AssetImportDigestUtil::makeSourceDiskPath( domainFolder.join( TextureImporter::kImportFolder ) ).join( kSharedFolderName ).join( rule ).join( key ).appendSuffix( extension );
+        // 공유 원본은 커밋하는 원본이라 원본 트리의 도메인 폴더(`Content_Raw/<x>/textures/_shared/…`)에 둔다(`AssetImportDigestUtil::SourceSite::makeSourceDomainFolder`).
+        return sourceDomainFolder.join( TextureImporter::kImportFolder ).join( kSharedFolderName ).join( rule ).join( key ).appendSuffix( extension );
     }
 
     string TextureImportConfig::makeSelectionText() const

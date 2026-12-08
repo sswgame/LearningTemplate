@@ -4,6 +4,7 @@
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
@@ -66,7 +67,8 @@ namespace sw
 
         const wstring filterText = makeFilterText( params );
         ofn.lpstrFilter          = filterText.c_str();
-        ofn.Flags                = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+        // 저장은 새 이름을 받아야 하고 덮어쓰기는 묻는다(Linux 대화상자의 `--confirm-overwrite` 와 같다). 있는 파일만 받는 것은 열기뿐이다(D4-10 B12).
+        ofn.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | ( params._type == FileDialogParams::Kind::Save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST );
         if ( params._bEnableMultiselect && params._type == FileDialogParams::Kind::Open )
             ofn.Flags |= OFN_ALLOWMULTISELECT;
 
@@ -86,7 +88,13 @@ namespace sw
         }
 
         if ( result == FALSE )
+        {
+            // 취소는 확장 오류가 0 이다. 그 밖(다중 선택이 버퍼를 넘음 `FNERR_BUFFERTOOSMALL` 등)은 취소와 섞지 않고 알린다.
+            const DWORD extendedError = CommDlgExtendedError();
+            if ( extendedError != 0 )
+                SW_LOG_ERROR_ID( "WindowsFileDialog.Failed", "The file dialog failed (CommDlgExtendedError %#) - nothing was picked", static_cast<uint32>( extendedError ) );
             return false;
+        }
 
         const utf16* pCurrent = arrFileBuffer;
         if ( pCurrent == nullptr || *pCurrent == L'\0' )

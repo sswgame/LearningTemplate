@@ -308,6 +308,7 @@ namespace sw
         /**
          * @brief 스켈레톤 경로 옆에 손으로 두는 데이터(본 LOD · 미러 표)의 경로입니다. 임포트가 다시 써도 지워지지 않는 자리다.
          * @details `a/knight/knight.skeleton.xml`(임포트 옆 폴더, 폴더 이름 = 파일 이름)은 `a/knight<확장자>`, `a/b.skeleton.xml` 은 `a/b<확장자>` 입니다. 스켈레톤 확장자가 아니면 빈 문자열입니다.
+         *          파생 뿌리의 스켈레톤(`imported/a/knight/knight.skeleton.xml`)이면 사람이 적는 뿌리의 같은 콘텐츠 자리(`a/knight<확장자>`)다 — 손 파일은 머리 GUID 를 든 보통 에셋이다.
          */
         static string makeSidePath( string_view skeletonPath, string_view extension );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
