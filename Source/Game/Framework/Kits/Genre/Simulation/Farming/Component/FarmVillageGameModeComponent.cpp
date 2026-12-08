@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -223,8 +223,8 @@ namespace sw
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
             // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
-            fixed_string<constant::buffer::kMax128> name;
-            name.assignFormatTruncated( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
+            StringBuilder<constant::buffer::kMax128> name;
+            name.appendFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
             GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, static_cast<uint64>( npcIndex ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
             if ( pVillager == nullptr )
                 continue;

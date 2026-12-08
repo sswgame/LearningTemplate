@@ -4,7 +4,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
@@ -359,15 +359,16 @@ namespace sw
             addBinding( binding );
         }
 
-        fixed_string<constant::buffer::kMax256> widgetName;
-        widgetName.assignFormatTruncated( "%#.%#", prefix, Internal::kLabelName );
-        TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( widgetName.c_str() ) );
+        StringBuilder<constant::buffer::kMax256> widgetName;
+        widgetName.appendFormat( "%#.%#", prefix, Internal::kLabelName );
+        TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( widgetName.view() ) );
         if ( pLabel != nullptr )
             pLabel->setText( setting._textKey.empty() ? string_view( prefix ) : string_view( setting._textKey ) );
         RowEntry entry{};
         entry._settingID = setting._id;
-        widgetName.assignFormatTruncated( "%#.%#", prefix, Internal::kValueName );
-        Widget* pValue = tree.findWidgetByName( hashed_string( widgetName.c_str() ) );
+        widgetName.clear();
+        widgetName.appendFormat( "%#.%#", prefix, Internal::kValueName );
+        Widget* pValue = tree.findWidgetByName( hashed_string( widgetName.view() ) );
         if ( pValue == nullptr )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowDocumentNo", "[UI] Options row document %# has no '%#' widget", documentPath, Internal::kValueName );
@@ -381,16 +382,18 @@ namespace sw
         const utf8* pProperty = Internal::getRowWidget( setting._type )._pValueProperty;
         if ( pProperty != nullptr )
             addBinding( UIBindingDef{ pProperty, string( expression.view() ), pValue->getID(), 0 } );
-        widgetName.assignFormatTruncated( "%#.%#", prefix, Internal::kValueTextName );
-        Widget* pValueText = tree.findWidgetByName( hashed_string( widgetName.c_str() ) );
+        widgetName.clear();
+        widgetName.appendFormat( "%#.%#", prefix, Internal::kValueTextName );
+        Widget* pValueText = tree.findWidgetByName( hashed_string( widgetName.view() ) );
         if ( pValueText != nullptr )
         {
             expression.clear();
             expression.appendFormat( "{setting:%#, mode=OneWay}", prefix );
             addBinding( UIBindingDef{ "_text", string( expression.view() ), pValueText->getID(), 0 } );
         }
-        widgetName.assignFormatTruncated( "%#.%#", prefix, Internal::kGlyphName );
-        Widget* pGlyph = tree.findWidgetByName( hashed_string( widgetName.c_str() ) );
+        widgetName.clear();
+        widgetName.appendFormat( "%#.%#", prefix, Internal::kGlyphName );
+        Widget* pGlyph = tree.findWidgetByName( hashed_string( widgetName.view() ) );
         if ( pGlyph != nullptr )
             entry._glyph = pGlyph->getID();
         _listRow.push_back( entry );

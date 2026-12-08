@@ -167,9 +167,9 @@ namespace sw
         {
             if ( listLine[index]._channelID != _channelID )
                 continue;
-            unique_ptr<TextWidget>                 row = make_unique<TextWidget>();
-            fixed_string<constant::buffer::kMax64> rowName;
-            rowName.assignFormatTruncated( "%#%#", Internal::kRowPrefix, static_cast<uint64>( rowIndex ) );
+            unique_ptr<TextWidget>                  row = make_unique<TextWidget>();
+            StringBuilder<constant::buffer::kMax64> rowName;
+            rowName.appendFormat( "%#%#", Internal::kRowPrefix, static_cast<uint64>( rowIndex ) );
             row->setName( hashed_string( rowName.view() ) );
             // 보낸 이름(32 바이트)과 본문(ChatLimit::kMaxTextSize = 512 바이트)이 다 들어가는 크기다.
             fixed_string<constant::buffer::kMax1024> rowText;

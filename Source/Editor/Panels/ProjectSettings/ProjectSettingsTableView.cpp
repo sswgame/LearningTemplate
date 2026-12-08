@@ -156,10 +156,10 @@ namespace sw::editor
 
     void ProjectSettingsTableView::drawLeaf( ProjectSettingsJSONDocument& document, uint32 node, const string& path )
     {
-        using Internal                                = ProjectSettingsTableViewInternal;
-        const ProjectSettingsJSONNode&          value = document.getNode( node );
-        fixed_string<constant::buffer::kMax512> mark;
-        mark.assignFormatTruncated( "projectsettings.table.%#", path );
+        using Internal                                 = ProjectSettingsTableViewInternal;
+        const ProjectSettingsJSONNode&           value = document.getNode( node );
+        StringBuilder<constant::buffer::kMax512> mark;
+        mark.appendFormat( "projectsettings.table.%#", path );
         switch ( value._type )
         {
             case JSONType::String:

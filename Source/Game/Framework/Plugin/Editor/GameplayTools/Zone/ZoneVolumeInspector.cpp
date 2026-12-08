@@ -9,6 +9,7 @@
  */
 #include "pch.h"
 
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -92,8 +93,8 @@ namespace sw::editor
                     }
                     ImGui::TextUnformatted( bOwn ? "*" : " " ); // 이 자리가 적은 값 — 글 표시(강조색 없음, 앱 화면 규칙)
                     ImGui::SameLine();
-                    fixed_string<constant::buffer::kMax128> label;
-                    label.assignFormatTruncated( "%###value", param._name.c_str() );
+                    StringBuilder<constant::buffer::kMax128> label;
+                    label.appendFormat( "%###value", param._name.c_str() );
                     string value = param._value;
                     if ( EditorWidgets::drawTextField( label.c_str(), value, EditorWidth::fillLeaving( bRevertable ? revertWidth : 0.0f ) ) && value != param._value )
                     {

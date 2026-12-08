@@ -5,6 +5,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -322,8 +323,8 @@ namespace sw::editor
 
             PairedAnimationRoleSlot& slot = _previewController.editSlots()[roleIndex];
             EditorWidth::fill().applyToNextItem();
-            fixed_string<constant::buffer::kMax128> prefabMark;
-            prefabMark.assignFormatTruncated( "pairedanim.role.%#.prefab", role._name.c_str() );
+            StringBuilder<constant::buffer::kMax128> prefabMark;
+            prefabMark.appendFormat( "pairedanim.role.%#.prefab", role._name.c_str() );
             (void)EditorWidgets::drawAssetPathField( "##Prefab", slot._prefabPath.data(), slot._prefabPath.max_size(), "Preview prefab (asset id, not saved)", ".prefab.xml,.prefab.json",
                                                      prefabMark.c_str() );
 

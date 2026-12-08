@@ -11,7 +11,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
@@ -137,8 +136,8 @@ namespace sw
                 continue;
             if ( _arrTagCounterSlot[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
-                fixed_string<constant::buffer::kMax64> scopeName;
-                scopeName.assignFormatTruncated( "Mem.%#KB", getMemoryTagName( tag ) );
+                StringBuilder<constant::buffer::kMax64> scopeName;
+                scopeName.appendFormat( "Mem.%#KB", getMemoryTagName( tag ) );
                 _arrTagCounterSlot[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
             frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / 1024 );

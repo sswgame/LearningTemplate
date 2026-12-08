@@ -7,8 +7,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
@@ -276,10 +276,10 @@ namespace sw::editor
         if ( EditorAutomationMarks::isEnabled() == false || _listFramePin.empty() )
             return;
         // 캔버스 안의 항목 좌표는 캔버스 좌표다 — 화면 좌표로 바꿔 적는다(시나리오가 핀을 빈 곳으로 끈다).
-        const ImVec2                           pinMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
-        const ImVec2                           pinMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
-        fixed_string<constant::buffer::kMax64> markName;
-        markName.assignFormatTruncated( "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
+        const ImVec2                            pinMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
+        const ImVec2                            pinMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
+        StringBuilder<constant::buffer::kMax64> markName;
+        markName.appendFormat( "%#.pin.%#", _markScope.c_str(), _listFramePin.back()._pinID );
         EditorAutomationMarks::recordRect( markName.c_str(), float2{ pinMin.x, pinMin.y }, float2{ pinMax.x, pinMax.y } );
     }
 
@@ -371,8 +371,8 @@ namespace sw::editor
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
             EditorChrome::setNextItemWidthColumns( 29.0f );
-            fixed_string<constant::buffer::kMax256> titleMark;
-            titleMark.assignFormatTruncated( "%#.comment.title", _markScope );
+            StringBuilder<constant::buffer::kMax256> titleMark;
+            titleMark.appendFormat( "%#.comment.title", _markScope );
             const bool bSubmitted = EditorWidgets::drawHintField( "##commentTitle", _renameText, SW_LOCKEY( "EdCommon", "GraphCommentHint" ), titleMark.c_str(), true )._bSubmitted;
             if ( bSubmitted || ImGui::IsItemDeactivatedAfterEdit() )
             {
@@ -737,8 +737,8 @@ namespace sw::editor
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
             EditorChrome::setNextItemWidthColumns( 29.0f );
-            fixed_string<constant::buffer::kMax256> searchMark;
-            searchMark.assignFormatTruncated( "%#.addNode.search", _markScope );
+            StringBuilder<constant::buffer::kMax256> searchMark;
+            searchMark.appendFormat( "%#.addNode.search", _markScope );
             const bool     bEnter = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
             vector<uint32> listIndex;
             EditorNodeGraphRules::filterNodeKinds( listKind, _addNodeFilter.c_str(), listIndex );

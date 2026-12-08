@@ -308,8 +308,9 @@ namespace sw::editor
     AbsolutePath EditorNetPlaySessionSubsystem::makeDefaultExecutablePath( const utf8* pBaseName )
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        fixed_string<constant::buffer::kMax64> fileName;
-        fileName.assignFormatTruncated( "%#.exe", pBaseName );
+        StringBuilder<constant::buffer::kMax64> fileNameBuilder;
+        fileNameBuilder.appendFormat( "%#.exe", pBaseName );
+        const string_view fileName = fileNameBuilder.view();
 #else
         const string_view fileName = pBaseName;
 #endif
@@ -636,10 +637,10 @@ namespace sw::editor
             {
                 // 바란 틱보다 이른 답(서버는 멈췄고 클라이언트가 아직 따라오는 중)은 답으로 세지 않고 다시 묻는다 — 비교는 두 쪽이 같은 틱이어야 한다.
                 // 상한에 닿으면 이른 답을 그대로 넘긴다: 비교가 "틱이 다르다" 로 실패해 드러난다(숨기지 않는다).
-                const bool                             bEarly = child._objectHashTick < child._objectHashMinTick && child._objectHashRetryCount < EditorNetPlaySessionSubsystem::kMaxObjectHashRetry;
-                fixed_string<constant::buffer::kMax64> hashCommand;
-                hashCommand.assignFormatTruncated( "%#\n", EditorNetPlaySessionSubsystem::kObjectHashCommand );
-                if ( bEarly && child._process.writeInput( hashCommand ) )
+                const bool                              bEarly = child._objectHashTick < child._objectHashMinTick && child._objectHashRetryCount < EditorNetPlaySessionSubsystem::kMaxObjectHashRetry;
+                StringBuilder<constant::buffer::kMax64> hashCommand;
+                hashCommand.appendFormat( "%#\n", EditorNetPlaySessionSubsystem::kObjectHashCommand );
+                if ( bEarly && child._process.writeInput( hashCommand.view() ) )
                 {
                     ++child._objectHashRetryCount;
                     continue;

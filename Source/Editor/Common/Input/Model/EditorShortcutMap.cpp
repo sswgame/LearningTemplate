@@ -7,7 +7,7 @@
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -108,8 +108,8 @@ namespace sw::editor
         hashed_string focusedLayer{};
         if ( panelID.empty() == false )
         {
-            fixed_string<constant::buffer::kMax256> layerName;
-            layerName.assignFormatTruncated( "%#%#", kPanelLayerPrefix, panelID );
+            StringBuilder<constant::buffer::kMax256> layerName;
+            layerName.appendFormat( "%#%#", kPanelLayerPrefix, panelID );
             const hashed_string layer( layerName.c_str() );
             if ( _map.hasLayer( layer ) )
                 focusedLayer = layer;

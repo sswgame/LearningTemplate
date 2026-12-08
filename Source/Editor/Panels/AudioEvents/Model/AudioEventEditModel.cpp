@@ -10,6 +10,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -139,17 +140,14 @@ namespace sw::editor
         {
             // 겹치지 않는 이름을 찾는다 — 이름이 겹치면 라이브러리 검사가 저장을 막는다.
             // 새 이벤트는 원본의 클립 · 곡선 · 설정을 그대로 가져 검사를 바로 통과한다 — 클립 없는 빈 이벤트를 만들면 저장이 막힌다(FMOD 의 Duplicate Event).
-            fixed_string<constant::buffer::kMax128> baseName;
-            baseName.assignFormatTruncated( "%#_Copy", _eventName.view() );
-            hashed_string newName = hashed_string( baseName.view() );
-            for ( uint32 suffix = 2; _library.findEvent( newName ) != nullptr; ++suffix )
-            {
-                fixed_string<constant::buffer::kMax128> candidate;
-                candidate.assignFormatTruncated( "%#%#", baseName, suffix );
-                newName = hashed_string( candidate.view() );
-            }
-            AudioEventDef copy = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다
-            copy._name         = newName;
+            // 이름을 고정 버퍼에서 자르면 긴 이름은 번호가 "..." 에 가려 후보가 늘 같아져 찾기가 끝나지 않는다. 힙 글로 붙인다.
+            string baseName{ _eventName.view() };
+            baseName += "_Copy";
+            const string        uniqueName = EditorNaming::makeUnique( baseName, "", [this]( string_view candidate )
+                   { return _library.findEvent( hashed_string( candidate ) ) != nullptr; } );
+            const hashed_string newName( string_view{ uniqueName } );
+            AudioEventDef       copy = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다
+            copy._name               = newName;
             _library._listEvent.push_back( std::move( copy ) );
             _eventName = newName;
         }

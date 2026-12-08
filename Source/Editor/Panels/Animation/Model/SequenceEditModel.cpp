@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/EditorNaming.h"
@@ -34,18 +33,8 @@ namespace sw::editor
             template <typename TEntry>
             [[nodiscard]] static string makeNumberedName( const vector<TEntry>& listEntry, string_view prefix )
             {
-                size_t                                   number = listEntry.size();
-                StringBuilder<constant::buffer::kMax256> nameBuilder2;
-                nameBuilder2.appendFormat( "%# %#", prefix, number );
-                string name{ nameBuilder2.view() };
-                while ( isNameTaken( listEntry, name ) )
-                {
-                    ++number;
-                    StringBuilder<constant::buffer::kMax256> nameBuilder;
-                    nameBuilder.appendFormat( "%# %#", prefix, number );
-                    name = string( nameBuilder.view() );
-                }
-                return name;
+                return EditorNaming::makeNumbered( prefix, " ", static_cast<uint64>( listEntry.size() ), [&listEntry]( string_view candidate )
+                { return isNameTaken( listEntry, candidate ); } );
             }
 
             /** @brief 복사본 이름입니다. @p name 이 목록에 없으면 그대로, 있으면 `<name> 2`, `<name> 3` … 가운데 처음 비는 것입니다(`EditorNaming::makeUnique`). */

@@ -3,7 +3,7 @@
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
@@ -113,8 +113,8 @@ namespace sw::editor
             /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
             static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterKind kind )
             {
-                fixed_string<constant::buffer::kMax64> base;
-                base.assignFormatTruncated( "New%#", getEnumName( kind ) );
+                StringBuilder<constant::buffer::kMax64> base;
+                base.appendFormat( "New%#", getEnumName( kind ) );
                 const string name = EditorNaming::makeUnique( base.view(), "", [&graph]( string_view candidate )
                 { return graph.findParameter( hashed_string( candidate ) ) != nullptr; } );
                 return hashed_string( name.c_str() );

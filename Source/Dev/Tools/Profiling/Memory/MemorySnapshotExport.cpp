@@ -276,9 +276,9 @@ namespace sw
         result._listFile.push_back( std::move( *summary ) );
         for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
         {
-            const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
-            fixed_string<constant::buffer::kMax128> fileName;
-            fileName.assignFormatTruncated( "%#.csv", MemorySheetSchema::find( kind )._pName );
+            const MemorySheetKind                    kind = static_cast<MemorySheetKind>( sheetIndex );
+            StringBuilder<constant::buffer::kMax128> fileName;
+            fileName.appendFormat( "%#.csv", MemorySheetSchema::find( kind )._pName );
             expected<MemoryExportFile> file = writeTable( makeSheetTable( snapshot, kind ), folder.join( fileName.view() ) );
             if ( file.has_value() == false )
                 return unexpected( file.error() );

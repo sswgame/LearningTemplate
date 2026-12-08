@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -457,10 +456,10 @@ namespace sw::editor
                 ImGui::TextUnformatted( paramInfo._name.c_str() );
                 if ( ImGui::IsItemHovered() )
                     EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", paramInfo._defaultText.empty() ? "no" : "yes" ).addText( "value", paramInfo._defaultText ) ).c_str() );
-                string                                  newValue;
-                const string                            current = GimmickGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
-                fixed_string<constant::buffer::kMax128> paramID;
-                paramID.assignFormatTruncated( "gimmick.param.%#", paramInfo._name.c_str() );
+                string                                   newValue;
+                const string                             current = GimmickGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
+                StringBuilder<constant::buffer::kMax128> paramID;
+                paramID.appendFormat( "gimmick.param.%#", paramInfo._name.c_str() );
                 if ( drawCommittedText( paramID.c_str(), current, newValue ) )
                 {
                     editSetParam( node._graphID, paramInfo._name.c_str(), newValue );

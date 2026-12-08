@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
@@ -15,6 +14,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -279,13 +279,8 @@ namespace sw::editor
         node._position = canvasPosition;
         if ( MaterialGraphViewModelInternal::assignAsset( node, assetPath ) == false )
             return false; // 종류가 다른 에셋을 놓았다 — 칸이 이유를 남겼다
-        for ( uint32 number = 1; node._name.empty(); ++number )
-        {
-            fixed_string<constant::buffer::kMax64> name;
-            name.assignFormatTruncated( "%#%#", kindName, number );
-            if ( _graph.findNodeIndex( name.c_str() ).has_value() == false )
-                node._name = name.c_str();
-        }
+        node._name = EditorNaming::makeNumbered( kindName, "", 1, [this]( string_view candidate )
+        { return _graph.findNodeIndex( candidate ).has_value(); } );
         _graph._listNode.push_back( std::move( node ) );
         const int32 nodeIndex = static_cast<int32>( _graph._listNode.size() ) - 1;
         _selectedNode.select( nodeIndex );

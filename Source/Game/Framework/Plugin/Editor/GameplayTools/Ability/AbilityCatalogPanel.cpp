@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -133,8 +134,8 @@ namespace sw::editor
             {
                 if ( EditorAutomationMarks::isEnabled() == false )
                     return;
-                fixed_string<constant::buffer::kMax64> key;
-                key.assignFormatTruncated( "%#.%#", pPrefix, index );
+                StringBuilder<constant::buffer::kMax64> key;
+                key.appendFormat( "%#.%#", pPrefix, index );
                 EditorAutomationMarks::record( key.c_str() );
             }
 
@@ -316,9 +317,9 @@ namespace sw::editor
     {
         bool bPicked = false;
         _model.collectIDs( kind, _listScratchID );
-        const string                            preview( current.empty() ? string_view( SW_LOCKEY( "EdAbilityCatalog", "NoneChoice" ) ) : current );
-        fixed_string<constant::buffer::kMax128> comboID;
-        comboID.assignFormatTruncated( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
+        const string                             preview( current.empty() ? string_view( SW_LOCKEY( "EdAbilityCatalog", "NoneChoice" ) ) : current );
+        StringBuilder<constant::buffer::kMax128> comboID;
+        comboID.appendFormat( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
         EditorChrome::setNextItemWidthColumns( 24.0f );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {

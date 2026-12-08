@@ -730,9 +730,9 @@ namespace sw
                         const string text = PropertySerializer::formatPropertyText( param, ObjectAddress{ params.getInstance() }, serializeContext );
                         if ( text.empty() )
                             return;
-                        fixed_string<constant::buffer::kMax256> context;
-                        context.assignFormatTruncated( "%#.%#", pEntry->_pName, param._name.c_str() );
-                        gatherValue( param, text, context, false, originName, gatherer );
+                        StringBuilder<constant::buffer::kMax256> context; // 번역 표에 남는 맥락이라 자르지 않는다
+                        context.appendFormat( "%#.%#", pEntry->_pName, param._name.c_str() );
+                        gatherValue( param, text, context.view(), false, originName, gatherer );
                     }, true );
                 }
             }
@@ -761,9 +761,9 @@ namespace sw
                             gatherActionList( value, originName, gatherer );
                             return;
                         }
-                        fixed_string<constant::buffer::kMax256> context;
-                        context.assignFormatTruncated( "%#.%#", pType->_name.c_str(), property._name.c_str() );
-                        gatherValue( property, value, context, isTurnedOff( node, *pType, property ), originName, gatherer );
+                        StringBuilder<constant::buffer::kMax256> context; // 번역 표에 남는 맥락이라 자르지 않는다
+                        context.appendFormat( "%#.%#", pType->_name.c_str(), property._name.c_str() );
+                        gatherValue( property, value, context.view(), isTurnedOff( node, *pType, property ), originName, gatherer );
                     }, true );
                 }
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )

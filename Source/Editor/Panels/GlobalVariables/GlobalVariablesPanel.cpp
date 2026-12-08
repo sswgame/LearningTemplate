@@ -7,7 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -318,8 +318,8 @@ namespace sw::editor
                         GlobalVariableInfo* pInfo = GlobalVariablesViewModel::findVariable( pinnedName );
                         if ( pInfo != nullptr )
                         {
-                            fixed_string<constant::buffer::kMax256> pinnedID;
-                            pinnedID.assignFormatTruncated( "Pinned_%#", pInfo->_name );
+                            StringBuilder<constant::buffer::kMax256> pinnedID;
+                            pinnedID.appendFormat( "Pinned_%#", pInfo->_name );
                             const EditorIDScope idScope( pinnedID.c_str() );
                             drawVariableRow( *pInfo, true );
                         }
@@ -361,8 +361,8 @@ namespace sw::editor
 
                 if ( bModuleHeaderOpen )
                 {
-                    fixed_string<constant::buffer::kMax256> tableID;
-                    tableID.assignFormatTruncated( "GvTable_%#", currentModule );
+                    StringBuilder<constant::buffer::kMax256> tableID;
+                    tableID.appendFormat( "GvTable_%#", currentModule );
                     if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
                     {
                         EditorVirtualList virtualList( static_cast<int32>( rangeEnd - varIndex ) ); // 모듈 하나의 변수 줄 — 보이는 줄만 그린다

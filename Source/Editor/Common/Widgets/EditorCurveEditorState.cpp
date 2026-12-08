@@ -3,6 +3,7 @@
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -373,11 +374,11 @@ namespace sw::editor
         EditorCurveEditorInternal::drawGrid( drawList, view );
         EditorCurveEditorInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
 
-        const ImU32                            keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
-        const ImU32                            selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
-        const float32                          keyRadius    = EditorCurveEditorInternal::kKeyRadius.toScreen();
-        const float32                          handleLength = EditorCurveEditorInternal::kTangentLength.toScreen();
-        fixed_string<constant::buffer::kMax32> keyMark;
+        const ImU32                             keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
+        const ImU32                             selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
+        const float32                           keyRadius    = EditorCurveEditorInternal::kKeyRadius.toScreen();
+        const float32                           handleLength = EditorCurveEditorInternal::kTangentLength.toScreen();
+        StringBuilder<constant::buffer::kMax64> keyMark;
         for ( size_t index = 0; index < state._working._listKey.size(); ++index )
         {
             const FloatCurveKey& key       = state._working._listKey[index];
@@ -393,7 +394,8 @@ namespace sw::editor
                 }
             }
             drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
-            keyMark.assignFormatTruncated( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
+            keyMark.clear();
+            keyMark.appendFormat( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
             EditorCurveEditorInternal::recordRectMark( keyMark.c_str(), center, keyRadius );
         }
         drawList.PopClipRect();

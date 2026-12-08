@@ -1470,10 +1470,10 @@ namespace sw::editor
                 listAssetID.push_back( EditorPaths::getAssetPaths().toAssetID( filePath ) );
             }
         }
-        fixed_string<constant::buffer::kMax128> opening;
-        opening.assignFormatTruncated( "<%#", pTarget->_catalog );
-        fixed_string<constant::buffer::kMax128> entryOpening; // 항목 하나짜리 파일(`collectEntryIDs` 가 루트 이름으로 가린다)
-        entryOpening.assignFormatTruncated( "<%#", pTarget->_entry );
+        StringBuilder<constant::buffer::kMax128> opening;
+        opening.appendFormat( "<%#", pTarget->_catalog );
+        StringBuilder<constant::buffer::kMax128> entryOpening; // 항목 하나짜리 파일(`collectEntryIDs` 가 루트 이름으로 가린다)
+        entryOpening.appendFormat( "<%#", pTarget->_entry );
         for ( const string& assetID : listAssetID )
         {
             string text;

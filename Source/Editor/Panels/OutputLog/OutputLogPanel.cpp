@@ -358,11 +358,11 @@ namespace sw::editor
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
         // 한 줄 툴바: 자주 쓰는 것(지우기 · 접기 · 레벨 · 검색 · 태그)만 밖에 두고 가끔 켜는 설정과 내보내기는 옵션 메뉴로 — 언리얼 Output Log 의 Filters · Settings 와 같은 나눔.
         // 예전에는 단추 열하나가 두 줄로 접혀 검색 칸이 셋째 줄로 밀렸다.
-        fixed_string<constant::buffer::kMax32> tagLabel;
+        StringBuilder<constant::buffer::kMax32> tagLabel;
         if ( _tagFilter.getHiddenCount() > 0 )
-            tagLabel.assignFormatTruncated( "%# (-%#)###Tags", SW_LOCKEY( "EdWidget", "TagFilter" ), _tagFilter.getHiddenCount() );
+            tagLabel.appendFormat( "%# (-%#)###Tags", SW_LOCKEY( "EdWidget", "TagFilter" ), _tagFilter.getHiddenCount() );
         else
-            tagLabel.assignFormatTruncated( "%####Tags", SW_LOCKEY( "EdWidget", "TagFilter" ) );
+            tagLabel.appendFormat( "%####Tags", SW_LOCKEY( "EdWidget", "TagFilter" ) );
         const ImGuiStyle& style         = ImGui::GetStyle();
         const float32     trailing      = EditorChrome::measureSmallButton( tagLabel.c_str() ) + ImGui::GetFrameHeight() + style.ItemSpacing.x * 2.0f;
         const float32     minSearch     = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" );

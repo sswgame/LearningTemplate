@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -55,8 +54,8 @@ namespace sw
                     context.addError( "ModManifest.BadOverride", "override '%#' is not an asset id in normal form (lowercase, '/', a file under a domain, no '..')", path );
                     return false;
                 }
-                fixed_string<constant::buffer::kMax16> modRoot;
-                modRoot.assignFormatTruncated( "%#/", ModManifest::kModDomainRoot );
+                StringBuilder<constant::buffer::kMax16> modRoot;
+                modRoot.appendFormat( "%#/", ModManifest::kModDomainRoot );
                 if ( StringUtil::startsWith( path, modRoot.view() ) )
                 {
                     context.addError( "ModManifest.OverridesModContent", "override '%#' is under '%#/' - a mod overrides base game assets, not another mod's", path, ModManifest::kModDomainRoot );

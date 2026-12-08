@@ -183,11 +183,11 @@ namespace sw
                             continue;
                         _listScannedTexture.push_back( attachment._texture );
 
-                        utf8 arrName[constant::buffer::kMax64];
-                        formatTruncated( arrName, sizeof( arrName ), "%#:%#", pass._name, output._attachment.view() );
+                        StringBuilder<constant::buffer::kMax64> name; // 슬롯을 이름으로 찾는다(GPUNanCheck::getOrCreateSlot)
+                        name.appendFormat( "%#:%#", pass._name, output._attachment.view() );
                         // 컴퓨트가 엔진 텍스처로 읽도록 셰이더 읽기 상태로 옮기고, 다음 프레임의 패스가 쓰도록 렌더 타깃 상태로 돌려 둔다.
                         pCmd->prepareTextureForShaderRead( attachment._texture );
-                        _nanCheck.scan( *pCmd, pipeline, arrName, attachment._srv, attachment._width, attachment._height );
+                        _nanCheck.scan( *pCmd, pipeline, name.view(), attachment._srv, attachment._width, attachment._height );
                         pCmd->prepareTextureForRenderTarget( attachment._texture );
                     }
                 }

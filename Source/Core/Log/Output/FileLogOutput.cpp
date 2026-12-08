@@ -9,7 +9,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -146,10 +146,9 @@ namespace sw
             }
 
             _lastLogHour = record._hour;
-            fixed_string<constant::buffer::kMax128> expectedFileName{};
-            expectedFileName.assignFormatTruncated( "LOG_%#-%#-%#-%#_%#.txt",
-                                                    record._year, record._month, record._day, record._hour, Process::getSessionID() );
-            _currentLogFileName = expectedFileName.c_str();
+            StringBuilder<constant::buffer::kMax128> expectedFileName;
+            expectedFileName.appendFormat( "LOG_%#-%#-%#-%#_%#.txt", record._year, record._month, record._day, record._hour, Process::getSessionID() );
+            _currentLogFileName = string( expectedFileName.view() );
             _nextOpenAttempt    = MonotonicNanoseconds{}; // 새 이름은 바로 열어 본다
         }
         if ( _pFile == nullptr && MonotonicClock::now() >= _nextOpenAttempt )
