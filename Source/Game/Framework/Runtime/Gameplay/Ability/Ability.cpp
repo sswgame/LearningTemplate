@@ -292,27 +292,20 @@ namespace sw
         io.flag( inoutTriggered );
         if ( inoutTriggered == SW_FALSE || io.isOk() == false )
             return;
-        // 태그는 글자로 싣는다(`TagID` 의 id 는 문자열 해시라 실행이 달라도 같은 글자면 같은 태그다).
+        // 태그는 표 철자로 싣고, 표에 없는 이름은 읽기를 거절한다(`StateIO::declaredName`).
         const auto serializeTags = [&io]( TagContainer& inoutTags )
         {
-            vector<hashed_string> listName;
-            for ( const TagID& tag : inoutTags.getTags() )
-            {
-                listName.push_back( hashed_string( tag.getString() ) );
-            }
-            io.list( listName );
-            if ( io.isWriting() )
+            vector<TagID> listTag = inoutTags.getTags();
+            io.list( listTag );
+            if ( io.isWriting() || io.isOk() == false )
                 return;
             inoutTags.clear();
-            for ( const hashed_string& name : listName )
+            for ( const TagID tag : listTag )
             {
-                const expected<TagID> tag = TagRegistry::resolve( name.view(), "ability state" );
-                if ( io.check( tag.has_value() ) == false )
-                    return;
-                inoutTags.addTag( *tag );
+                inoutTags.addTag( tag );
             }
         };
-        hashed_string eventTag = inoutEvent._eventTag.isValid() ? hashed_string( inoutEvent._eventTag.getString() ) : hashed_string{};
+        TagID eventTag = inoutEvent._eventTag;
         io.value( eventTag );
         io.value( inoutEvent._magnitude );
         serializeTags( inoutEvent._instigatorTags );
@@ -326,14 +319,7 @@ namespace sw
         io.flag( bTarget );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        inoutEvent._eventTag = TagID{};
-        if ( eventTag.empty() == false )
-        {
-            const expected<TagID> declared = TagRegistry::resolve( eventTag.view(), "ability state" );
-            if ( io.check( declared.has_value() ) == false )
-                return;
-            inoutEvent._eventTag = *declared;
-        }
+        inoutEvent._eventTag   = eventTag;
         inoutEvent._instigator = bInstigator == SW_TRUE ? owner : GameObjectHandle{};
         inoutEvent._target     = bTarget == SW_TRUE ? owner : GameObjectHandle{};
     }

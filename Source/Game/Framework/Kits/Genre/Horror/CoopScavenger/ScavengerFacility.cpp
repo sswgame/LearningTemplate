@@ -199,12 +199,11 @@ namespace sw
 
     void ScavengerFacility::clear()
     {
-        // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다(상태 칸은 표 철자를 싣는다 — 표에서 다시 찾는다).
-        for ( const hashed_string& name : _listUnlockedFlag )
+        // 빌린 플래그는 나눠 쓴다. 이 시설이 둔 잠금 해제만 지운다.
+        for ( const FlagName& flag : _listUnlockedFlag )
         {
-            const optional<FlagName> flag = FlagRegistry::find( name.view() );
-            if ( _pFlags != nullptr && flag.has_value() )
-                (void)_pFlags->clearFlag( *flag );
+            if ( _pFlags != nullptr )
+                (void)_pFlags->clearFlag( flag );
         }
         _listUnlockedFlag.clear();
         _listGroundScrap.clear();
@@ -218,7 +217,7 @@ namespace sw
         if ( _pFlags == nullptr || pDoor == nullptr || _pFlags->hasFlag( pDoor->_unlockFlag ) )
             return false;
         _pFlags->setFlag( pDoor->_unlockFlag );
-        _listUnlockedFlag.push_back( pDoor->_unlockFlag.getName() );
+        _listUnlockedFlag.push_back( pDoor->_unlockFlag );
         return true;
     }
 

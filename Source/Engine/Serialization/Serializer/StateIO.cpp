@@ -8,10 +8,12 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
 namespace sw
@@ -24,6 +26,22 @@ namespace sw
             return;
         }
         writeName( *_pArchive, inoutName );
+    }
+
+    void StateIO::value( TagID& inoutTag )
+    {
+        declaredName( inoutTag );
+    }
+
+    void StateIO::value( FlagName& inoutFlag )
+    {
+        declaredName( inoutFlag );
+    }
+
+    void StateIO::rejectUndeclaredName( const hashed_string& name )
+    {
+        SW_LOG_ERROR_ID( "StateIO.UndeclaredName", "state names '%#', which no declaration table (<pack>/data/tags.xml, flags.xml) declares - the state is not read", name.c_str() );
+        fail();
     }
 
     void StateIO::value( string& inoutText )

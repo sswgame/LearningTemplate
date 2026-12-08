@@ -4,6 +4,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
@@ -45,6 +46,7 @@ namespace sw
                 String,
                 Name,
                 Duration, ///< 시간 길이 — int64 나노초
+                Tag,      ///< 태그 — 표 철자(`StateIO::declaredName`)
                 Enum,
                 Struct,
                 Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
@@ -110,6 +112,8 @@ namespace sw
                         return LeafKind::Name;
                     case ReflectBuiltinIndex::kDuration:
                         return LeafKind::Duration;
+                    case ReflectBuiltinIndex::kTagID:
+                        return LeafKind::Tag;
                     default:
                         return LeafKind::Unsupported;
                 }
@@ -404,6 +408,11 @@ namespace sw
                 case LeafKind::Duration:
                 {
                     value( *static_cast<Duration*>( pValue ) );
+                    return;
+                }
+                case LeafKind::Tag:
+                {
+                    value( *static_cast<TagID*>( pValue ) );
                     return;
                 }
                 case LeafKind::Enum:

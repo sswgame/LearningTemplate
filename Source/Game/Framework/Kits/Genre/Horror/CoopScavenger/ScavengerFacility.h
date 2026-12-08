@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listGroundScrap{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listUnlockedFlag{}; ///< 이 시설이 빌린 플래그에 둔 것이다(하루가 끝나면 이것만 지운다)
+        vector<FlagName> _listUnlockedFlag{}; ///< 이 시설이 빌린 플래그에 둔 것이다(하루가 끝나면 이것만 지운다). 상태는 표 철자로 싣는다(`FlagName::serializeState`)
         PROPERTY( RuntimeState )
         hashed_string           _layoutMoonID{}; ///< 그래프를 만든 위성이다(비어 있으면 만든 적이 없다. `clear` 뒤에도 그래프와 함께 남는다)
         GameFlags*              _pFlags;         ///< 빌린 플래그

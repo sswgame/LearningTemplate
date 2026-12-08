@@ -36,7 +36,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _name{};
+        FlagName _name{}; ///< 선언 표의 플래그(세이브 글은 표 철자, 표에 없는 이름은 로드 오류)
         PROPERTY()
         int32 _value{ 0 };
     };
@@ -66,7 +66,7 @@ namespace sw
         GameFlags();
 
         // 플래그는 선언 표가 만든 `FlagName` 으로만 받는다. 글 · 해시를 받으면 선언하지 않은 이름(오타)이 아무 조건도 읽지 않는 플래그가 된다.
-        // 표의 키는 그 철자(`FlagName::getName`)이고, 빈 이름은 받지 않는다.
+        // 빈 이름은 받지 않는다.
 
         /** @brief 값을 정합니다. 0 이면 지웁니다. */
         void setFlag( const FlagName& flag, int32 value = 1 );
@@ -97,7 +97,7 @@ namespace sw
         size_t getCount() const { return _mapFlag.size(); }
 
     private:
-        unordered_map<hashed_string, int32> _mapFlag;
-        uint32                              _revision;
+        unordered_map<FlagName, int32> _mapFlag;
+        uint32                         _revision;
     };
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -19,15 +20,12 @@
 
 namespace sw
 {
-    bool SpawnEntryDef::hasAnyTag( const vector<hashed_string>& listTagName ) const
+    bool SpawnEntryDef::hasAnyTag( const vector<TagID>& listTag ) const
     {
         for ( const TagID& tag : _listTag )
         {
-            for ( const hashed_string& otherName : listTagName )
-            {
-                if ( string_view( tag.getString() ) == otherName.view() ) // 등록 표가 철자 하나만 받으므로 글자 그대로 견준다
-                    return true;
-            }
+            if ( VectorUtil::contains( listTag, tag ) )
+                return true;
         }
         return false;
     }
@@ -116,7 +114,7 @@ namespace sw
         _pTable = pTable;
         _random.setSeed( seed );
         _listAlive.clear();
-        _listAllowedTagName.clear();
+        _listAllowedTag.clear();
         _eventBuffer.clear();
         _listAliveCount.assign( pTable != nullptr ? pTable->getEntries().size() : 0, 0 );
         _budget       = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
@@ -136,11 +134,7 @@ namespace sw
 
     void SpawnDirector::setAllowedTags( const vector<TagID>& listTag )
     {
-        _listAllowedTagName.clear();
-        for ( const TagID& tag : listTag )
-        {
-            _listAllowedTagName.emplace_back( tag.getString() );
-        }
+        _listAllowedTag = listTag;
         if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
             _pendingIndex = constant::invalid_index::kInt32;
     }
@@ -150,7 +144,7 @@ namespace sw
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
         const bool           bTimeOk     = entry._minTimeSeconds.toSecondsFloat32() <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
-        const bool           bTagOk      = _listAllowedTagName.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTagName );
+        const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
         return entry._weight > 0.0f && bTimeOk && bCountOk && bTagOk && bAffordable;
     }

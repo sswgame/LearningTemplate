@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -169,7 +170,7 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
     vector<GameFlagEntry> listEntry;
     first.fillEntries( listEntry );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
-    SW_EXPECT_TRUE( listEntry[0]._name == hashed_string( "alpha" ) );
+    SW_EXPECT_TRUE( listEntry[0]._name == alpha );
 
     Archive firstBytes;
     first.writeState( firstBytes );
@@ -193,10 +194,27 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
     SW_EXPECT_EQUAL( 2, restored.getFlag( beta ) );
 
     restored.restoreEntries( {
-        GameFlagEntry{         "kept", 7},
-        GameFlagEntry{         "zero", 0},
-        GameFlagEntry{hashed_string{}, 5}
+        GameFlagEntry{                         kept, 7},
+        GameFlagEntry{test::declareTestFlag( "zero" ), 0},
+        GameFlagEntry{                   FlagName{}, 5}
     } );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
     SW_EXPECT_EQUAL( 7, restored.getFlag( kept ) );
+}
+
+/** @brief [GameFlagsTest] 상태는 표 철자로 싣는다 — 쓴 뒤 표에서 빠진 플래그는 빈 이름 · 0 으로 바꿔 읽지 않고 상태 읽기를 거절한다(`StateIO::declaredName`) */
+SW_TEST_CASE( GameFlagsTest, StateRefusesUndeclaredFlag )
+{
+    const FlagName gone = test::declareTestFlag( "gameFlagsTest.gone" );
+    GameFlags      written;
+    written.setFlag( gone, 3 );
+    Archive bytes;
+    written.writeState( bytes );
+    SW_REQUIRE_TRUE( FlagRegistry::remove( gone ).has_value() );
+
+    SW_EXPECT_LOG( "StateIO.UndeclaredName" );
+    GameFlags restored;
+    Archive   reading( bytes.getData(), bytes.getSize() );
+    SW_EXPECT_FALSE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), restored.getCount() );
 }
