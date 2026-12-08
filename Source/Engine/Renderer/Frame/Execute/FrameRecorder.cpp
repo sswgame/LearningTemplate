@@ -1132,7 +1132,7 @@ namespace sw
         if ( passIndex >= listFramePass.size() || pCmd == nullptr )
             return;
         const RenderGraphPassDesc& passDesc = listFramePass[passIndex];
-        // 프레임 패스마다 GPU 시간(`GPU.<프레임 패스>` — gpu.timings · 감시 값 GPU.PassMs)을 고정 칸 쌍에 쓴다. 게이트는 뷰 패스와 같다(계측 스위치 · 칸 수).
+        // 프레임 패스마다 GPU 시간(`GPU.<프레임 패스>` — gpu.timings · 렌더 디버거가 읽는다)을 고정 칸 쌍에 쓴다. 게이트는 뷰 패스와 같다(계측 스위치 · 칸 수).
         // 비동기 컴퓨트 큐 리스트(pCmd != _pCmd)는 백엔드가 큐 사이의 리셋 · 해석 순서와 시계를 대조했을 때만 잰다(`IRHIDevice::isComputeQueueTimestampComparable`).
         uint32 timestampBeginSlot = GPUPassScope::kNoTimestamp;
 #if SW_PROFILE_COMPILED

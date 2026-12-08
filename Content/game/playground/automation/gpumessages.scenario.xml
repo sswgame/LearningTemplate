@@ -4,7 +4,7 @@
   GPU 진단 — 셰이더 메시지 채널 · 픽셀 검사 · 패스별 GPU 시간.
   `gpu.inspect 16 16` 이 픽셀을 고르면 (1) 렌더 스레드가 공개된 첨부의 그 픽셀 값을 GPUInspect.Pixel 로 내고, (2) Present 의 fullscreen_blit 이 그 픽셀에서만
   SW_GPU_PRINT 를 적어 몇 프레임 뒤 GPUMessage.Print("present pixel color …")가 나온다(-gv_gpuMessages=1 의 메시지 변형 PSO). 고르지 않은 동안에는 출력이 없다.
-  `gpu.timings on` 뒤 패스별 GPU 시간 줄(GPUTiming.Pass)과 감시 값 GPU.FrameMs · GPU.PassMs 를 본다(값은 통합이 측정에 쓴다 — 여기서는 있는지만 본다).
+  `gpu.timings on` 뒤 패스별 GPU 시간 줄(GPUTiming.Pass)과 감시 값 GPU.FrameMs 를 본다(값은 통합이 측정에 쓴다 — 여기서는 있는지만 본다).
   실행: ctest -R Scenario.playground
 -->
 <Scenario name="game.playground.gpumessages" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
