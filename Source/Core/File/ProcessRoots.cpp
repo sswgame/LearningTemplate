@@ -87,7 +87,6 @@ namespace sw
                     binary,
                     project,
                     project.join( constant::path::kContentFolder ),
-                    project.join( constant::path::kContentRawFolder ),
                     binary.join( constant::path::kPacksFolder ),
                     saved,
                     derivedData,

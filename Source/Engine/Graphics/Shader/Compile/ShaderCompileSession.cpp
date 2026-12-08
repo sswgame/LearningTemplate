@@ -61,11 +61,14 @@ namespace sw
     bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& listInput )
     {
         const CookInput* const pChanged = VectorUtil::findIf( listInput, [this]( const CookInput& input )
-        { return computeInputHash( input ) != input._contentHash; } );
+        {
+            const expected<uint64> hash = computeInputHash( input );
+            return hash.has_value() == false || *hash != input._contentHash; // 읽지 못한 입력은 바뀐 것이다
+        } );
         return pChanged == nullptr;
     }
 
-    uint64 ShaderCompileSession::computeInputHash( const CookInput& input )
+    expected<uint64> ShaderCompileSession::computeInputHash( const CookInput& input )
     {
         string key = input.makeSourceKey();
         {
@@ -74,8 +77,10 @@ namespace sw
             if ( iter != _mapInputHash.end() )
                 return iter->second;
         }
-        const uint64      hash = input.computeCurrentHash();
+        const expected<uint64> hash = input.computeCurrentHash();
+        if ( hash.has_value() == false )
+            return hash; // 읽기 실패는 남기지 않는다 — 다음 물음이 다시 읽는다
         ScopedLock<mutex> lock{ _mutex };
-        return _mapInputHash.emplace( std::move( key ), hash ).first->second;
+        return _mapInputHash.emplace( std::move( key ), *hash ).first->second;
     }
 } // namespace sw

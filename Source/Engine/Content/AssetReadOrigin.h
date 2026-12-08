@@ -5,6 +5,7 @@
  *          파일 이름을 떼거나 경로로 다시 연다. 상용 엔진: 언리얼 `FPackagePath` 가 출처(디스크 · 팩)를 함께 든다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Path/DiskPath.h"
 
@@ -21,8 +22,16 @@ namespace sw
 
         /** @brief 디스크의 낱개 파일 @p filePath 에서 읽었습니다. */
         [[nodiscard]] static AssetReadOrigin makeLooseFile( const DiskPath& filePath ) { return AssetReadOrigin{ filePath, string{} }; }
-        /** @brief 팩 파일 @p packFilePath 의 항목 @p entryPath(전체 가상 경로)에서 읽었습니다. */
-        [[nodiscard]] static AssetReadOrigin makePackEntry( const DiskPath& packFilePath, string_view entryPath ) { return AssetReadOrigin{ packFilePath, string( entryPath ) }; }
+        /**
+         * @brief 팩 파일 @p packFilePath 의 항목 @p entryPath(전체 가상 경로)에서 읽었습니다. 둘 중 하나라도 비면 계약 위반으로 멈춘다.
+         * @details 빈 항목은 낱개 파일처럼(`isPackEntry` 가 false), 빈 팩 경로는 "읽지 않음"(`empty`)이면서 팩 항목으로 보인다 — 두 칸이 모두 있어야 팩 항목이다.
+         */
+        [[nodiscard]] static AssetReadOrigin makePackEntry( const DiskPath& packFilePath, string_view entryPath )
+        {
+            if ( packFilePath.empty() || entryPath.empty() )
+                internal::reportContractViolation( "AssetReadOrigin::makePackEntry needs a pack file and an entry path" );
+            return AssetReadOrigin{ packFilePath, string( entryPath ) };
+        }
 
         /** @brief 아직 읽지 않았으면 true 입니다. */
         [[nodiscard]] bool empty() const { return _filePath.empty(); }

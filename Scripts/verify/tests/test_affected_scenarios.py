@@ -23,7 +23,7 @@ CONTENT = frozenset({"game/g/automation/walk.scenario.xml", "game/g/automation/i
 TEXT = {
     "game/g/automation/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="gv_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
     "game/g/automation/idle.scenario.xml": '<Scenario><Expect watch="Nav.Agents" equals="1"/><ExpectLog id="Nav.Lost"/><Click/></Scenario>',
-    "game/g/maps/town.scene.xml": f'<Scene><Mesh material="game/g/materials/stone.material" mesh="game/g/models/tree_leaf.mesh" image="{GUID}"/></Scene>',
+    "game/g/maps/town.scene.xml": f'<Scene><Mesh material="game/g/materials/stone.material" mesh="imported/game/g/models/tree_leaf.mesh" image="{GUID}"/></Scene>',
     "game/g/materials/stone.material": '<MaterialDef shader="engine/shaders/lit.hlsl"/>',
     "engine/shaders/lit.hlsl": '  #include "light.hlsli"\n',
 }
@@ -32,8 +32,10 @@ REFERENCES = {path: collect_references(path, text, CONTENT, {GUID: "game/g/textu
 
 class ScenarioReachTest(unittest.TestCase):
     def test_imported_product_resolves_to_its_source(self) -> None:
-        self.assertEqual(resolve_token("game/g/models/tree_leaf.mesh", CONTENT, IMPORTED), SOURCE)
-        self.assertIsNone(resolve_token("game/g/models/treehouse.mesh", CONTENT, IMPORTED))
+        self.assertEqual(resolve_token("imported/game/g/models/tree_leaf.mesh", CONTENT, IMPORTED), SOURCE)
+        self.assertEqual(resolve_token("imported/game/g/models/tree/materials/bark.mesh", CONTENT, IMPORTED), SOURCE)
+        self.assertIsNone(resolve_token("imported/game/g/models/treehouse.mesh", CONTENT, IMPORTED))
+        self.assertIsNone(resolve_token("game/g/models/tree_leaf.mesh", CONTENT, IMPORTED))   # 옛 배치의 산출물 자리는 산출물이 아니다
 
     def test_output_guid_resolves_to_its_source_without_the_output(self) -> None:
         source_guid = "0123456789abcdef0011223344556677"

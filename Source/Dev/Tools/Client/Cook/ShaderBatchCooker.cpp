@@ -329,9 +329,13 @@ namespace sw
                         appendProblem( outListProblem, "%#: the manifest misses '%#' - cook again", label, fileName );
                     const auto hashIt = mapBytecodeHash.find( &request );
                     if ( hashIt == mapBytecodeHash.end() )
+                    {
                         appendProblem( outListProblem, "%#: '%#' (%#) was not cooked again after its source, a header or the toolchain changed", label, fileName, request._shaderPath );
-                    else if ( ContentHash::computeFile( filePath ) != hashIt->second )
-                        appendProblem( outListProblem, "%#: '%#' is not the bytecode of its compile record - cook again", label, fileName );
+                        continue;
+                    }
+                    const expected<uint64> fileHash = ContentHash::computeFile( filePath );
+                    if ( fileHash.has_value() == false || *fileHash != hashIt->second )
+                        appendProblem( outListProblem, "%#: '%#' is not the bytecode of its compile record (or cannot be read) - cook again", label, fileName );
                 }
                 unordered_set<string> uniqueMissingSource;
                 for ( const auto& [fileName, pRequest] : mapRequest )

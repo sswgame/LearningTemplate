@@ -7462,6 +7462,11 @@
     "TagRegistryInternal": "DeclaredNameRegistry<TagID, DeclaredNameDomain::Tag>(Core/String/Name/DeclaredNameRegistry.h) — 태그 · 플래그 선언 표가 같은 몸통을 두 벌 들었다",
     "FlagRegistryInternal": "DeclaredNameRegistry<FlagName, DeclaredNameDomain::Flag>(Core/String/Name/DeclaredNameRegistry.h) — 태그 · 플래그 선언 표가 같은 몸통을 두 벌 들었다",
     "_listAllowedTagName": "_listAllowedTag — TagID 에 상태 역할(State)이 생겨 상태 칸이 철자(hashed_string) 대신 태그를 든다",
+    "isMisplacedInDerivedFolder": "AssetIdentityRules::isUnderDerivedFolder — 파생인지는 id 도메인(`imported/`) 하나로 가르고, 파생 뿌리에는 손 파일을 두지 않는다(허락 목록 `_listKeptDerived` 를 지웠다)",
+    "_listKeptDerived": "없음 — 산출물은 파생 뿌리(`Derived/Imported/`)에 있어 산출물 폴더에 손 파일을 둘 일이 없다(폴더 이름 glob 판정을 지웠다)",
+    "_packedSourceFolder": "AssetImportedFolder::_bPackedSource — 원본 폴더 이름은 `_folder` 하나이고 산출물 쪽 폴더 이름은 없다",
+    "getSourceFolder": "AssetImportedFolder::_folder — 원본 폴더 이름은 칸 하나다(산출물 폴더 이름 `_folder` 의 뜻을 지웠다)",
+    "_contentRaw": "AssetPaths::joinContentPath( contentRoot, kImportSourceDomain ) — 뿌리 폴더는 `ContentFolders.json` 의 `_roots` 표(`ContentRootKind`) 하나다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

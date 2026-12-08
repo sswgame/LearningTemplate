@@ -189,12 +189,17 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %# (%#)", cache.error().message(), cache.error().detail() );
                     return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error().detail() } );
                 }
-                const uint64  sourceHash = ContentHash::computeFile( input->_source );
-                CompileAction action     = makeCompileAction( desc, sourceHash );
-                string        profile    = ShaderBackendCall::getTargetProfile( desc._stage, desc._targetFormat );
+                const expected<uint64> sourceHash = ContentHash::computeFile( input->_source );
+                if ( sourceHash.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnreadable", "%#: %#", sourceHash.error().message(), sourceHash.error().detail() );
+                    return unexpected( sourceHash.error() );
+                }
+                CompileAction action  = makeCompileAction( desc, *sourceHash );
+                string        profile = ShaderBackendCall::getTargetProfile( desc._stage, desc._targetFormat );
                 return CompileSetup{
                     pResolver, ShaderBackendCall{ std::move( desc ), *input, &pResolver->getIncludeResolver(), std::move( profile ) },
-                    &*cache, sourceHash, std::move( action )
+                    &*cache, *sourceHash, std::move( action )
                 };
             }
 
@@ -570,8 +575,11 @@ namespace sw
                     if ( desc._enginePolicy.has_value() == false )
                         return;
                     const expected<ShaderCompileInput> input = _pSession->resolve( desc._source );
-                    if ( input.has_value() )
-                        outAction = makeCompileAction( makeFullDesc( desc ), ContentHash::computeFile( input->_source ) );
+                    if ( input.has_value() == false )
+                        return;
+                    const expected<uint64> hash = ContentHash::computeFile( input->_source );
+                    if ( hash.has_value() ) // 소스를 읽지 못하면 동작이 없다 — 그 요청은 지금 바이트코드가 없는 것으로 센다
+                        outAction = makeCompileAction( makeFullDesc( desc ), *hash );
                 }
             };
 

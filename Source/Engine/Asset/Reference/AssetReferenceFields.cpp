@@ -271,18 +271,14 @@ namespace sw
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
         if ( isTextAsset( lowered ) == false || AssetPaths::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered ) )
             return false;
-        // 경로 길이에 상한이 없으므로 고정 버퍼(늘리지 못하면 잘린 채 남는다) 대신 `string` 에 담는다.
-        string wrapped( 1, '/' );
-        wrapped += lowered;
-        string marker;
-        return std::none_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [&wrapped, &marker]( const AssetImportedFolder& folder )
+        // 파생 뿌리의 글(임포터가 쓴 머티리얼 · 프리팹)은 그 원본 종류가 `_bGeneratedReferrers` 면 훑지 않는다 — 참조를 맞추는 것은 임포터의 몫이다.
+        if ( AssetIdentityRules::isUnderDerivedFolder( lowered ) == false )
+            return true;
+        const string_view fileName = PathText::getFileNamePart( lowered );
+        return std::none_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [fileName]( const AssetImportedFolder& folder )
         {
-            if ( folder._bGeneratedReferrers == false )
-                return false;
-            marker.assign( 1, '/' );
-            marker += folder._folder;
-            marker += '/';
-            return string_view( wrapped ).find( string_view( marker ) ) != string_view::npos;
+            return folder._bGeneratedReferrers && std::any_of( folder._listOutputSuffix.begin(), folder._listOutputSuffix.end(), [fileName]( const string& suffix )
+            { return StringUtil::endsWith( fileName, suffix ); } );
         } );
     }
 
@@ -561,16 +557,9 @@ namespace sw
         if ( std::any_of( listSource.begin(), listSource.end(), [&assets]( const AssetImportedSource& source )
         { return assets.contains( source._sourceID ); } ) )
             return true;
-        // 산출물 폴더 뿌리(`game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 원본 폴더(`raw/game/x/models`, 음성은 이웃 `game/x/voice`)가 있으면 있다.
-        return std::any_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [assetID, &assets]( const AssetImportedFolder& imported )
-        {
-            const size_t folderSize = imported._folder.size();
-            if ( assetID.size() <= folderSize + 1 || StringUtil::endsWith( assetID, imported._folder ) == false || assetID[assetID.size() - folderSize - 1] != '/' )
-                return false;
-            string sourceID{ assetID.substr( 0, assetID.size() - folderSize ) };
-            sourceID += imported.getSourceFolder();
-            return assets.contains( imported._packedSourceFolder.empty() ? AssetIdentityRules::makeImportSourceID( sourceID ) : sourceID );
-        } );
+        // 파생 뿌리의 폴더(`imported/game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 같은 콘텐츠 경로의 원본 폴더(`raw/game/x/models`, 팩 포함 원본은 `game/x/voice`)가 있으면 있다.
+        const string contentID = AssetIdentityRules::findImportedContentID( PathText::normalizePath( assetID ).str() );
+        return contentID.empty() == false && ( assets.contains( AssetIdentityRules::makeImportSourceID( contentID ) ) || assets.contains( contentID ) );
     }
 
     bool AssetReferenceFields::canResolve( string_view assetID, const AssetIDSet& assets ) const
@@ -585,48 +574,39 @@ namespace sw
         vector<AssetReferenceRewriteRule> listRule{
             AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
         };
-        // 원본을 옮기면 그 산출물 자리도 옮긴다. 원본 도메인 줄의 산출물은 `raw/` 를 뗀 같은 자리, 팩 포함 줄(음성)은 이웃 폴더 이름을 바꾼 자리다.
-        const string oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
-        const string newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
+        // 원본을 옮기면 그 산출물 자리도 옮긴다. 산출물은 원본과 같은 콘텐츠 경로의 파생 뿌리(`imported/…`)에 있다 — 원본 도메인 줄은 `raw/` 를 뗀 자리,
+        // 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다.
+        const string          oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
+        const string          newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
+        const ContentRootKind oldRoot      = AssetPaths::findRootKind( oldPath );
+        const ContentRootKind newRoot      = AssetPaths::findRootKind( newPath );
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
-            const bool        bSourceDomain = imported._packedSourceFolder.empty();
-            const string_view oldBody       = bSourceDomain ? string_view{ oldContentID } : oldContentID.empty() ? string_view{ oldPath }
-                                                                                                                 : string_view{};
-            const string_view newBody       = bSourceDomain ? string_view{ newContentID } : newContentID.empty() ? string_view{ newPath }
-                                                                                                                 : string_view{};
+            const bool  bAuthored = oldRoot == ContentRootKind::Authored && newRoot == ContentRootKind::Authored;
+            string_view oldBody   = imported._bPackedSource ? ( bAuthored ? string_view{ oldPath } : string_view{} ) : string_view{ oldContentID };
+            string_view newBody   = imported._bPackedSource ? ( bAuthored ? string_view{ newPath } : string_view{} ) : string_view{ newContentID };
             if ( oldBody.empty() || newBody.empty() )
                 continue;
-            StringBuilder<constant::buffer::kMax256> markerBuilder;
-            markerBuilder.appendFormat( "/%#/", imported.getSourceFolder() );
-            const string_view                        marker = markerBuilder.view();
-            StringBuilder<constant::buffer::kMax256> folderBuilder;
-            folderBuilder.appendFormat( "/%#/", imported._folder );
-            const string_view folderMarker = folderBuilder.view();
-            string            oldImported( 1, '/' );
-            oldImported += oldBody;
-            string newImported( 1, '/' );
-            newImported += newBody;
-            const size_t oldAt = string_view( oldImported ).find( marker );
-            const size_t newAt = string_view( newImported ).find( marker );
-            if ( oldAt == string::npos || newAt == string::npos )
-                continue;
-            oldImported.replace( oldAt, marker.size(), folderMarker );
-            newImported.replace( newAt, marker.size(), folderMarker );
             if ( bFolder == false )
             {
-                const auto hasSourceExtension = [&imported]( const string& path )
+                const auto findSourceExtension = [&imported]( string_view path )
                 {
-                    return std::any_of( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [&path]( const string& extension )
+                    const auto found = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [path]( const string& extension )
                     { return StringUtil::endsWith( path, extension ); } );
+                    return found == imported._listSourceExtension.end() ? size_t{ 0 } : found->size();
                 };
-                if ( hasSourceExtension( oldImported ) == false || hasSourceExtension( newImported ) == false )
+                const size_t oldExtension = findSourceExtension( oldBody );
+                const size_t newExtension = findSourceExtension( newBody );
+                if ( oldExtension == 0 || newExtension == 0 )
                     continue;
-                oldImported = PathText::removeExtension( oldImported );
-                newImported = PathText::removeExtension( newImported );
+                oldBody.remove_suffix( oldExtension );
+                newBody.remove_suffix( newExtension );
             }
-            // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다.
-            listRule.push_back( AssetReferenceRewriteRule{ oldImported.substr( 1 ), newImported.substr( 1 ), true } );
+            // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
+            AssetReferenceRewriteRule rule{ AssetIdentityRules::makeImportedID( oldBody ), AssetIdentityRules::makeImportedID( newBody ), true };
+            if ( rule._oldPath.empty() == false && rule._newPath.empty() == false && VectorUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
+            { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false )
+                listRule.push_back( std::move( rule ) );
         }
         return listRule;
     }
