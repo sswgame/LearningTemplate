@@ -43,17 +43,16 @@ namespace sw
 
         void store( const RenderConvergenceSample& sample )
         {
-            // 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 같은 순간 다른 쓰기가 칸을 잡았으면 그 값이 남는다.
-            [[maybe_unused]] const bool bWritten = _sample.tryWriteWithoutWaiting( sample );
+            // 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 마지막 표본이 남아야 해서 겹치면 기다려 쓴다.
+            _sample.writeRetrying( sample );
         }
 
-        /** @brief 한 번에 올린 값 한 벌을 읽습니다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰는 중이면 끝날 때까지 다시 읽는다. */
+        /** @brief 한 번에 올린 값 한 벌을 읽습니다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰기와 끝내 겹치면 올리기 전 기본값이다. */
         RenderConvergenceSample load() const
         {
-            RenderConvergenceSample sample;
-            while ( _sample.tryRead( sample ) == false )
-            {
-            }
+            RenderConvergenceSample sample{};
+            if ( _sample.readRetrying( sample ) == false )
+                return RenderConvergenceSample{};
             return sample;
         }
 

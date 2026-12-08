@@ -107,8 +107,8 @@ namespace sw
 
     void PassVisibilityReadback::publishStats( const CullStats& stats )
     {
-        // 쓰기는 렌더 스레드 하나라 겹치지 않는다. 만든 스레드와 쓰는 스레드가 달라 여러 쓰기 칸으로 둔다.
-        [[maybe_unused]] const bool bWritten = _stats.tryWriteWithoutWaiting( stats );
+        // 만든 스레드와 쓰는 스레드(렌더 스레드)가 달라 여러 쓰기 칸으로 둔다. 마지막 통계가 남아야 해서 겹치면 기다려 쓴다.
+        _stats.writeRetrying( stats );
     }
 
     void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber )
@@ -191,11 +191,10 @@ namespace sw
 
     PassVisibilityReadback::CullStats PassVisibilityReadback::getCullStats() const
     {
-        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받는다.
+        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받고, 끝내 겹치면 빈 통계(`_bValid` 거짓)다.
         CullStats stats{};
-        while ( _stats.tryRead( stats ) == false )
-        {
-        }
+        if ( _stats.readRetrying( stats ) == false )
+            return CullStats{};
         return stats;
     }
 } // namespace sw

@@ -136,3 +136,56 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersSerializedWriteKeepsTheGivenSequen
     SW_REQUIRE_TRUE( cell.tryRead( value, 4 ) );        // 앞 번호 + 1
     SW_EXPECT_EQUAL( uint64( 6 ), value );
 }
+
+/** @brief [SeqlockCellTest] 다시 읽기는 쓴 적 없는 칸에서 정해진 횟수 뒤 false 로 돌아오고 받는 쪽을 건드리지 않는다(쓰는 쪽이 멈춰도 기다림이 끝난다) */
+SW_TEST_CASE( SeqlockCellTest, ReadRetryingGivesUpOnAnUnwrittenCell )
+{
+    SeqlockCell<uint64, SeqlockWriters::Multiple> cell;
+    uint64                                        value = 7;
+    SW_EXPECT_FALSE( cell.readRetrying( value ) );
+    SW_EXPECT_EQUAL( uint64( 7 ), value );
+    cell.writeRetrying( 8 );
+    SW_REQUIRE_TRUE( cell.readRetrying( value ) );
+    SW_EXPECT_EQUAL( uint64( 8 ), value );
+}
+
+/**
+ * @brief [SeqlockCellTest] (여러 쓰기) 기다리는 쓰기는 하나도 버려지지 않고, 다시 읽기는 섞인 값을 받지 않는다
+ * @details 쓰기마다 순번이 하나 오르므로 다 끝난 뒤 순번이 쓰기 수와 같아야 한다. 변이: `writeRetrying` 이 겹친 쓰기를 버리면 그 순번으로 읽지 못한다.
+ */
+SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
+{
+    using Internal = SeqlockCellTestInternal;
+    SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
+    atomic<uint32>                                                writerDoneCount{ 0 };
+    vector<std::thread>                                           listThread;
+    for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
+    {
+        listThread.emplace_back( [&cell, &writerDoneCount, threadIndex]()
+        {
+            for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
+            {
+                Internal::CheckedValue value;
+                value._value   = ( static_cast<uint64>( threadIndex ) << 32 ) | writeIndex;
+                value._inverse = ~value._value;
+                value._copy    = value._value;
+                cell.writeRetrying( value );
+            }
+            writerDoneCount.fetch_add( 1 );
+        } );
+    }
+    uint32 mixedCount = 0;
+    while ( writerDoneCount.load() < Internal::kThreadCount )
+    {
+        Internal::CheckedValue value;
+        if ( cell.readRetrying( value ) && value.isWhole() == false )
+            ++mixedCount;
+    }
+    for ( std::thread& thread : listThread )
+    {
+        thread.join();
+    }
+    SW_EXPECT_EQUAL( 0u, mixedCount );
+    Internal::CheckedValue last;
+    SW_EXPECT_TRUE( cell.tryRead( last, static_cast<uint64>( Internal::kThreadCount ) * Internal::kWriteCount ) );
+}
