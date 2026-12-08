@@ -112,7 +112,9 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
 SW_TEST_CASE( QuestLogComponentTest, DefeatTargetMustBeADeclaredTag )
 {
     SW_EXPECT_LOG( "TagRegistry.Undeclared" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" ); // 오타 태그는 칸 읽기가 거절한다
     SW_EXPECT_LOG( "QuestCatalog.ObjectiveTargetInvalid" );
+    SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" ); // 두 파일 모두 그 퀘스트를 넣지 않는다
     QuestCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
   <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>

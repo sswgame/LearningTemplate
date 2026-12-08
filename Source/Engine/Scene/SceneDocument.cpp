@@ -196,8 +196,9 @@ namespace sw
              * @brief 파일 id 가 0 이거나 겹치거나 상한(`kMaxLocalFileID`)을 넘는 씬 오브젝트가 있으면 오류를 남기고 false 입니다. 글 문서(펼친 뒤), 쿠킹 바이너리(머리 · 셀 내용), 세이브 씬 오브젝트 목록이 함께 쓴다.
              * @details 부착 · 오브젝트 참조는 배치 안에서 파일 id 로 풀린다. 겹치면 한쪽만 찾아 엉뚱한 씬 오브젝트에 붙고, 0 은 id 가 없는 것으로 읽혀 참조가 끊긴다.
              *          상한을 넘는 id 를 받으면 씬의 다음 파일 id(가장 큰 id + 1)가 0 으로 감긴다.
+             * @param wideFileID 상한을 보지 않는 넓은 id 하나입니다(세이브의 하위 레벨 앵커 — 이름에서 나온 넓은 값이라 멤버처럼 앵커 id 가 없다). 0 이면 없다.
              */
-            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath )
+            [[nodiscard]] static bool validateFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode, string_view absPath, const uint64 wideFileID = 0 )
             {
                 unordered_set<uint64> uniqueFileID;
                 uniqueFileID.reserve( listNode.size() );
@@ -208,7 +209,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "SceneDocument.InstanceIDCollision", "Entity '%#' in %# has the file id %#, which is zero or already taken - the scene is not loaded", node._name, absPath, node._fileID );
                         return false;
                     }
-                    if ( node._instanceAnchorFileID == 0 && node._fileID > SceneDocument::kMaxLocalFileID )
+                    if ( node._instanceAnchorFileID == 0 && node._fileID != wideFileID && node._fileID > SceneDocument::kMaxLocalFileID )
                     {
                         SW_LOG_ERROR_ID( "SceneDocument.FileIDTooLarge", "Entity '%#' in %# has the file id %#, above the limit %# - the scene is not loaded", node._name, absPath, node._fileID,
                                          SceneDocument::kMaxLocalFileID );
@@ -865,12 +866,13 @@ namespace sw
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
 
-    bool SceneDocument::readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath )
+    bool SceneDocument::readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath, const uint64 wideFileID )
     {
         outListNode.clear();
         Archive arch( pData, size );
         // 다시 지을 때 부착 · 핸들이 파일 id 로 이어지므로 쿠킹 씬과 같은 규칙(0 · 겹침 거절)을 쓴다. 뜰 때 id 가 없던 것도 새 id 를 받았다(`Scene::captureCellNodes`).
-        if ( pData == nullptr || SceneDocumentInternal::readSceneObjects( arch, outListNode, sourcePath ) == false || SceneDocumentInternal::validateFileIDs( outListNode, sourcePath ) == false )
+        if ( pData == nullptr || SceneDocumentInternal::readSceneObjects( arch, outListNode, sourcePath ) == false ||
+             SceneDocumentInternal::validateFileIDs( outListNode, sourcePath, wideFileID ) == false )
         {
             outListNode.clear();
             return false;
