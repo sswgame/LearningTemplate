@@ -863,15 +863,15 @@ namespace sw
                 vector<RenderGraphResourceAccess> listExtensionAccess;
                 for ( const ExtensionPassRead& read : modulePass._params._listRead )
                 {
-                    addAttachmentAccess( listExtensionAccess, hashed_string( read._attachment.c_str() ), RenderGraphAccess::ShaderRead );
+                    addAttachmentAccess( listExtensionAccess, read._attachment, RenderGraphAccess::ShaderRead );
                 }
-                for ( const string& write : modulePass._params._listWrite )
+                for ( const hashed_string& write : modulePass._params._listWrite )
                 {
-                    addAttachmentAccess( listExtensionAccess, hashed_string( write.c_str() ), RenderGraphAccess::RenderTarget );
+                    addAttachmentAccess( listExtensionAccess, write, RenderGraphAccess::RenderTarget );
                 }
                 // 깊이 첨부도 쓰기 선언이다(XML 패스와 같은 규칙 — 레벨 프롤로그가 첨부 전이를 낸다).
                 if ( modulePass._params._depthAttachment.empty() == false )
-                    addAttachmentAccess( listExtensionAccess, hashed_string( modulePass._params._depthAttachment.c_str() ), RenderGraphAccess::DepthWrite );
+                    addAttachmentAccess( listExtensionAccess, modulePass._params._depthAttachment, RenderGraphAccess::DepthWrite );
                 _state._graph.addPass( modulePass._graphName, std::move( listExtensionAccess ),
                                        SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics, passCount + moduleIndex );
             }

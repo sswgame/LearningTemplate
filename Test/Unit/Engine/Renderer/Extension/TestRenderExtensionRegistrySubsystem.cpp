@@ -31,7 +31,7 @@ namespace
         {
             ++_declareCount;
             ExtensionTextureDesc texture;
-            texture._name = _pName;
+            texture._name = hashed_string( _pName );
             ExtensionPassParams params;
             params._name      = _pName;
             params._listWrite = { builder.createTexture( texture ) };
@@ -129,8 +129,8 @@ SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration 
     SW_EXPECT_EQUAL( 1u, extension._declareCount );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getEntries().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getTextures().size() );
-    SW_EXPECT_EQUAL( string( "Extension.Pass" ), builder.getTextures()[0]._name );
-    SW_EXPECT_EQUAL( string( "Extension.Pass" ), builder.getEntries()[0]._params._listWrite[0] );
+    SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getTextures()[0]._name );
+    SW_EXPECT_EQUAL( hashed_string( "Extension.Pass" ), builder.getEntries()[0]._params._listWrite[0] );
 }
 
 /** @brief [RenderExtensionRegistryTest] 풀면 빠지고 다시 올릴 수 있다. 없는 객체를 풀어도 아무 일 없다 */

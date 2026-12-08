@@ -753,13 +753,12 @@ namespace sw
         {
             for ( const ExtensionPassRead& read : extension._params._listRead )
             {
-                Internal::markNeeded( listAttachment, hashed_string::findInterned( read._attachment ), listNeeded );
+                Internal::markNeeded( listAttachment, read._attachment, listNeeded );
             }
-            for ( const string& write : extension._params._listWrite )
+            for ( const hashed_string& write : extension._params._listWrite )
             {
-                const hashed_string writeName( write.c_str() );
-                Internal::markNeeded( listAttachment, writeName, listNeeded );
-                Internal::addWritten( writeName, _listScratchWrittenAttachment );
+                Internal::markNeeded( listAttachment, write, listNeeded );
+                Internal::addWritten( write, _listScratchWrittenAttachment );
             }
             if ( extension._depthTarget.empty() == false )
                 Internal::markNeeded( listAttachment, extension._depthTarget, listNeeded );
