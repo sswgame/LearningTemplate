@@ -723,7 +723,8 @@ namespace sw
 
     bool DataInheritanceDiskSource::readText( string_view assetID, string& outText )
     {
-        const AbsolutePath diskPath = _contentRoot.join( assetID );
+        // 부모가 이웃 뿌리(`imported/…` 산출물 · `raw/…` 원본)일 수 있다 — 콘텐츠 루트에 그냥 이으면 `Content/imported/…` 를 찾아 쿠킹이 부모를 못 읽었다
+        const AbsolutePath diskPath = AssetPaths::joinContentPath( _contentRoot, assetID );
         return AssetIO::readTextFile( diskPath, outText ); // 없는 파일도 작업의 입력(해시 0)으로 남는다 — 부모가 생기면 다시 굽는다
     }
 
