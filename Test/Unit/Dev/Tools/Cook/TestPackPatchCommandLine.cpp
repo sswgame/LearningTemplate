@@ -97,10 +97,10 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     string yHex;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kPublicKeyXFileName ), xHex ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kPublicKeyYFileName ), yHex ).has_value() );
-    PackPatchTrust trust{};
-    trust._pProvider            = pProvider;
-    trust._publicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
-    SW_REQUIRE_TRUE( HexUtil::decodeBytes( xHex, trust._publicKey._x ) && HexUtil::decodeBytes( yHex, trust._publicKey._y ) );
+    NetPublicKey publicKey;
+    publicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
+    SW_REQUIRE_TRUE( HexUtil::decodeBytes( xHex, publicKey._x ) && HexUtil::decodeBytes( yHex, publicKey._y ) );
+    const PackPatchTrust trust{ *pProvider, std::move( publicKey ) };
 
     // 런타임 적용 길 그대로 — 패치 팩 · 목록을 설치된 빌드(1) 폴더에 두고 폴더를 훑는다. 서명이 틀리면 마운트가 진다.
     const AbsolutePath oldFolder = root.join( Util::kOldFolder );

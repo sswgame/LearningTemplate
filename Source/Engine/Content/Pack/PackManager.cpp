@@ -750,12 +750,7 @@ namespace sw
 
     bool PackManager::setPatchTrust( const PackPatchTrust& trust )
     {
-        if ( trust._pProvider == nullptr )
-        {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchTrustNo", "Pack patch trust has no crypto provider - a signature requirement that cannot be checked is not accepted" );
-            return false;
-        }
-        if ( followTrustProvider( *trust._pProvider ) == false )
+        if ( followTrustProvider( trust.getProvider() ) == false )
             return false;
         ScopedLock<mutex> lock{ _vfsMutex };
         _patchTrust = PatchTrustState{ trust, SW_FALSE };
@@ -787,9 +782,9 @@ namespace sw
         ScopedLock<mutex> lock{ _vfsMutex };
         _trustRetiring.reset(); // 방송 안의 해제라 표시만 한다(방송을 기다리지 않는다)
         _pFollowedProvider = nullptr;
-        if ( _patchTrust._trust._pProvider != nullptr )
+        if ( _patchTrust._trust.has_value() )
             _patchTrust._bRetired = SW_TRUE;
-        _patchTrust._trust._pProvider = nullptr;
+        _patchTrust._trust.reset();
         for ( const MountedPack& mounted : _listMountedPack )
         {
             if ( mounted._pReader != nullptr )
@@ -810,14 +805,14 @@ namespace sw
             SW_LOG_ERROR_ID( "PackManager.TrustProviderRetired", "Pack patch signatures cannot be checked - the crypto provider is gone" );
             return false;
         }
-        if ( state._trust._pProvider == nullptr )
+        if ( state._trust.has_value() == false )
             return true; // 신뢰 설정이 없는 채널은 서명을 보지 않는다
         // 목록의 서명만 본다 — 팩 바이트는 읽지 않는다. 색인 요약은 마운트가 여는 핸들로 견주고 페이로드는 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들).
         outListTrust.reserve( listOrder.size() );
         for ( const size_t manifestIndex : listOrder )
         {
             const PackPatchManifest&       manifest = listManifest[manifestIndex];
-            const optional<PackIndexTrust> trust    = PackPatchManifest::verify( *state._trust._pProvider, state._trust._publicKey, manifest, manifest._packFileName );
+            const optional<PackIndexTrust> trust    = PackPatchManifest::verify( state._trust->getProvider(), state._trust->getPublicKey(), manifest, manifest._packFileName );
             if ( trust.has_value() == false )
             {
                 outListTrust.clear();

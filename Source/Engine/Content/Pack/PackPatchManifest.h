@@ -167,15 +167,27 @@ namespace sw
      *          - 서명을 요구하는데(키가 있는데) 공개된 제공자가 없으면 오류로 멈춘다 — 서명을 못 보는 채로 패치를 올리는 폴백은 없다.
      *          - 개인 키는 이 설정에 없다 — 서명하는 쪽만 `-patch-sign-key <PEM 경로>` 로 저장소 밖 파일에서 읽는다(`PackPatchBuilder`).
      */
-    struct SW_API PackPatchTrust
+    class SW_API PackPatchTrust
     {
-        INetSecurityProvider* _pProvider{ nullptr };
-        NetPublicKey          _publicKey{}; ///< ES256(P-256) 공개 키
+    public:
+        /** @brief 제공자는 참조로 받는다. 제공자 없는 신뢰는 만들 수 없고, "서명을 보지 않음" 은 `optional<PackPatchTrust>` 의 nullopt 하나다. */
+        PackPatchTrust( INetSecurityProvider& provider, NetPublicKey publicKey )
+            : _pProvider{ &provider }
+            , _publicKey{ std::move( publicKey ) }
+        {
+        }
+
+        INetSecurityProvider& getProvider() const { return *_pProvider; }
+        const NetPublicKey&   getPublicKey() const { return _publicKey; }
 
         /**
-         * @brief 공개 키 좌표 @p publicKeyXHex · @p publicKeyYHex(엔진 설정 값)와 공개된 암호 제공자로 @p outTrust 를 만듭니다. 결과 값은 `PackPatchTrustResult` 를 보세요.
+         * @brief 공개 키 좌표 @p publicKeyXHex · @p publicKeyYHex(엔진 설정 값)와 공개된 암호 제공자로 @p outTrust 를 만듭니다. `Ready` 일 때만 값이 들고, 나머지는 nullopt 입니다.
          * @details 설정 값은 부르는 쪽이 넘긴다. 콘텐츠 층이 설정 형식을 읽으면 설정 ↔ 콘텐츠가 서로 include 한다(언리얼 PakFile 도 키를 인자로 받는다).
          */
-        [[nodiscard]] static PackPatchTrustResult resolve( string_view publicKeyXHex, string_view publicKeyYHex, PackPatchTrust& outTrust );
+        [[nodiscard]] static PackPatchTrustResult resolve( string_view publicKeyXHex, string_view publicKeyYHex, optional<PackPatchTrust>& outTrust );
+
+    private:
+        INetSecurityProvider* _pProvider; ///< null 이 아니다. 참조 대신 포인터인 까닭은 대입(`PatchTrustState` 사본)뿐이다
+        NetPublicKey          _publicKey; ///< ES256(P-256) 공개 키
     };
 } // namespace sw
