@@ -154,7 +154,9 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
     const sw::AbsolutePath liveCopy = Internal::writeCopy( root, liveSession );
     // 끝난 세션의 기록에 살아 있는 세션의 폴더가 남았다
     const sw::AbsolutePath endedRecord = endedFileSession.getFolder().join( Session::kRecordFileName );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( endedRecord, liveSession.makeFolder( root ).str() + "\n" ).has_value() );
+    sw::string             recordText{ liveSession.makeFolder( root ).str() };
+    recordText.append( 1, '\n' );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( endedRecord, recordText ).has_value() );
     endedFileSession.close();
 
     sw::FileSession recoveringFileSession;
