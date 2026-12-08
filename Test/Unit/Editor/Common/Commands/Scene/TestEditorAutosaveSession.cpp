@@ -135,6 +135,43 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
 }
 
 /**
+ * @brief [EditorAutosaveSessionTest] 끝난 세션의 기록에 남은 옛 줄이 살아 있는 세션의 폴더를 가리켜도 넘겨받지 않는다
+ * @details 넘겨받은 뒤 끝난 기록을 지우지 못하면 그 줄이 남는다. 다음 회수가 주인 기록을 보지 않고 넘겨받으면 살아 있는 에디터의 사본을 빼앗아 그 에디터가 끝날 때 지운다.
+ */
+SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSessionFolder )
+{
+    using Session                       = sw::editor::EditorAutosaveSession;
+    using Internal                      = EditorAutosaveSessionTestInternal;
+    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    sw::FileSession        liveFileSession;
+    sw::FileSession        endedFileSession;
+    SW_REQUIRE_TRUE( liveFileSession.open( sessionsRoot ).has_value() );
+    SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
+    const Session                liveSession{ liveFileSession.getID() };
+    sw::vector<sw::AbsolutePath> listRecoveredFolder;
+    SW_REQUIRE_TRUE( liveSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    const sw::AbsolutePath liveCopy = Internal::writeCopy( root, liveSession );
+    // 끝난 세션의 기록에 살아 있는 세션의 폴더가 남았다
+    const sw::AbsolutePath endedRecord = endedFileSession.getFolder().join( Session::kRecordFileName );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( endedRecord, liveSession.makeFolder( root ).str() + "\n" ).has_value() );
+    endedFileSession.close();
+
+    sw::FileSession recoveringFileSession;
+    SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
+    const Session recoveringSession{ recoveringFileSession.getID() };
+    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    SW_EXPECT_TRUE( listRecoveredFolder.empty() );
+    sw::string ownerID;
+    SW_REQUIRE_TRUE( Session::readOwner( liveSession.makeFolder( root ), ownerID ) );
+    SW_EXPECT_TRUE( ownerID == liveSession._sessionID );
+    SW_EXPECT_FALSE( sw::FileUtil::exists( endedRecord ) ); // 넘겨줄 것이 없는 기록은 지웠다
+
+    recoveringSession.removeOwned( root, sessionsRoot );
+    SW_EXPECT_TRUE( sw::FileUtil::exists( liveCopy ) );
+}
+
+/**
  * @brief [EditorAutosaveSessionTest] 폐기가 지울 수 있는 곳은 세션 폴더 안쪽뿐이다 — 뿌리 · 세션 폴더 통째 · 뿌리 밖 · `..` 로 빠지는 경로는 거절한다
  */
 SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder )

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common import verify_config  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
-from common.host_platform import is_windows_host, read_available_commit_bytes  # noqa: E402
+from common.host_platform import is_process_alive, read_available_commit_bytes  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
 from verify import preflight_stages  # noqa: E402
 from verify.preflight_run import (  # noqa: E402
@@ -37,25 +37,6 @@ from verify.preflight_stages import (  # noqa: E402
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
 from verify.verify_record import read_failures, reset_failures  # noqa: E402
-
-def is_process_alive(pid: int) -> bool:
-    """@p pid 가 아직 돌면 참. Windows 의 `os.kill(pid, 0)` 은 묻지 않고 끝내므로 핸들의 신호 상태로 본다."""
-    if is_windows_host():
-        import ctypes
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.OpenProcess(0x00100000, False, pid)   # SYNCHRONIZE
-        if not handle:
-            return False   # 끝나 핸들이 모두 닫혔다
-        try:
-            return kernel32.WaitForSingleObject(handle, 0) != 0   # WAIT_OBJECT_0 이면 끝났다
-        finally:
-            kernel32.CloseHandle(handle)
-    try:
-        os.kill(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
-
 
 def wait_process_exit(pid: int, timeout_seconds: float) -> bool:
     return wait_until(lambda: is_process_alive(pid) is False, timeout_seconds)

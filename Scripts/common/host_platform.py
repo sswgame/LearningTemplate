@@ -85,6 +85,34 @@ def read_available_commit_bytes() -> int:
     raise RuntimeError("[HostPlatform] /proc/meminfo 에 MemAvailable 이 없다")
 
 
+def is_process_alive(pid: int) -> bool:
+    """
+    @p pid 의 프로세스가 아직 돌면 True 다. 있는지 모르면(권한 없음 · 0 이하 pid) 도는 것으로 본다. 지우기 판정이 남의 것을 건드리지 않는 쪽으로 틀리게 하려는 것이다.
+    Windows 의 `os.kill(pid, 0)` 은 묻지 않고 끝내므로 핸들의 신호 상태로 본다. pid 는 OS 가 다시 쓰므로 True 는 "그 프로세스" 가 살았다는 뜻이 아니다.
+    """
+    if pid <= 0:
+        return True
+    if is_windows_host():
+        import ctypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        synchronize, error_invalid_parameter, wait_timeout = 0x00100000, 87, 0x102
+        handle = kernel32.OpenProcess(synchronize, False, pid)
+        if not handle:
+            return ctypes.get_last_error() != error_invalid_parameter   # 87 은 그런 pid 가 없다. 나머지(거절)는 있다
+        try:
+            return kernel32.WaitForSingleObject(handle, 0) == wait_timeout
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 def executable_name(stem: str) -> str:
     """호스트의 실행 파일 이름(`App` → `App.exe`)."""
     return f"{stem}{HOST.executable_suffix}"
