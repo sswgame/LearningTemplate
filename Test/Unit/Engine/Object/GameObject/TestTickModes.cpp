@@ -232,7 +232,7 @@ SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
     SW_EXPECT_TRUE( registry.registerEntry( declared ) );
 
     TickBatchRegistrySubsystem::Entry inherited = makeDeclaredTickEntry<TickModeMainDerivedTestComponent, kMoverBatchScopeName>();
-    SW_EXPECT_TRUE( inherited._pStaticType == nullptr );
+    SW_EXPECT_TRUE( inherited._bInheritsTick );
     SW_EXPECT_FALSE( registry.registerEntry( inherited ) );
     SW_EXPECT_EQUAL( 1u, registry.getRegisteredCount() );
     registry.unregisterEntry( declared );
