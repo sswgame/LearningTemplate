@@ -247,7 +247,7 @@ namespace sw::editor
         /** @brief 현재 플레이 세션 상태를 반환합니다. */
         static PlaySessionState getState();
         /** @brief 플레이 중이면 true 입니다. Step 대기 중일 때도 true 입니다. */
-        static bool isPlaying();
+        SW_EDITOR_API static bool isPlaying();
         /** @brief 일시정지 상태이면 true 입니다. */
         static bool isPaused();
         /** @brief 정지(편집 모드) 상태이면 true 입니다. 확장 모듈(`GF_EditorPlugin_*`)의 패널이 런타임 상태 유무를 가르는 데 쓰므로 내보낸다. */
@@ -299,14 +299,14 @@ namespace sw::editor
         static bool isPlayQueued();
 
         /** @brief 플레이 세션 상태를 바꿉니다. 이때 스냅샷 캡처와 롤백 복구도 처리합니다. */
-        static void setState( const EditorPlaySessionWriteKey& key, PlaySessionState state );
+        SW_EDITOR_API static void setState( const EditorPlaySessionWriteKey& key, PlaySessionState state );
         /**
          * @brief `setState` 의 본체입니다. 상태를 인자로 받아 에디터 범위 없이도 테스트할 수 있습니다.
          * @details 정지에서 시작할 때 씬을 여는 중이면(`SceneSubsystem::isTransitioning`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
          *          등록해 두고 다음 틱에 시작하는 것과 같이, 로드가 끝난 프레임에 `update` 가 시작한다. 지금 시작하면 스냅샷이 곧 언로드될 씬을 찍고,
          *          플레이 중에 로드가 끝나 씬이 바뀐다. Stop 은 미룬 시작도 취소한다.
          */
-        static void setState( PlaySessionData& data, PlaySessionState state );
+        SW_EDITOR_API static void setState( PlaySessionData& data, PlaySessionState state );
         /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있고 씬 로드가 끝났으면 시작합니다. */
         static void update( const EditorPlaySessionWriteKey& key );
         /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
@@ -371,7 +371,7 @@ namespace sw::editor
          * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 상태와 스냅샷이 한 값이라 하나만 넘어가는 경우가 없다.
          *          편집 막기 수 · 거절 기록은 맡기지 않는다(막기를 쥔 작업은 옛 인스턴스와 함께 사라진다). @p data 는 정지 상태의 빈 세션으로 남는다.
          */
-        [[nodiscard]] static unique_ptr<ScenePlaySnapshot> carryOut( PlaySessionData& data );
+        [[nodiscard]] SW_EDITOR_API static unique_ptr<ScenePlaySnapshot> carryOut( PlaySessionData& data );
         /**
          * @brief `carryOut` 이 맡긴 세션을 @p data 에 되찾습니다. 맡긴 것이 없거나 형식 판이 다르면 @p data 를 건드리지 않고 false 입니다.
          * @details 상태를 바로 적는다. `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다).
