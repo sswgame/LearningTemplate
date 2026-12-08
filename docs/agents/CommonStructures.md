@@ -62,3 +62,4 @@
 | 계정이 낀 묶음 찾기(탈퇴 정리가 계정의 채널 · 관계를 읽기) | 계정이 앞 칸인 색인 표(`ServiceKey`, 예 `ChatWhisperParticipantKey` `<참여자>/<날짜 끝>/<상대>`)를 쓰는 트랜잭션에 함께 넣고 TTL 색인 규칙으로 같은 기간에 지운다. 옛 데이터는 판 있는 서버 백필로 채운다 | Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.cpp | 계정마다 표 전체를 훑어 참여자 칸으로 고르기(N × C) |
 | 프로파일 구간의 종류(CPU · GPU 패스 · GPU 프레임 · GPU 컴퓨트) | `ProfileScopeKind`(`FrameProfilerSubsystem::registerScope` 가 받고 `getScopeKind` 로 읽는다) | Engine/Profiling/ProfileScopeID.h | 구간 이름 앞머리(`GPU.`)로 가르기 |
 | 프로파일 구간의 통계 그룹(GPU 패스 · GPU 프레임 · 씬 서비스 …)과 장치(CPU · GPU) | 그룹은 등록 표 `ProfileStatGroup`(새 그룹은 상수 선언 + `SW_DEFINE_PROFILE_STAT_GROUP` 한 줄, `registerScope` 가 받고 `findScopeGroup` 의 주소로 견준다), 장치는 그룹이 드는 `ProfileDevice`(`getScopeDevice`) | Engine/Profiling/ProfileStatGroup.h | 구간 이름 앞머리(`GPU.`)로 가르기, 그룹마다 열거 값 · switch 늘리기 |
+| 그래프 노드의 캔버스 id(지우기 · 이름 바꾸기 · 되돌리기를 넘어 같은 노드를 가리킴) | `EditorGraphNodeIDTable`(모델이 발급) | Editor/Common/Widgets/Model/EditorNodeGraphRules.h | 노드 배열 번호 + 1 을 id 로 쓰기 |
