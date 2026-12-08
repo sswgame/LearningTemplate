@@ -2,6 +2,7 @@
 
 #include "Engine/UI/Style/UIStyleResolver.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 
@@ -112,9 +113,8 @@ namespace sw
         if ( pParentStyle != nullptr )
         {
             // 텍스트 필드는 부모가 정한 값을 먼저 물려받는다(CSS 상속 속성).
-            for ( uint32 index = 0; index < static_cast<uint32>( UIStyleField::Count ); ++index )
+            for ( const UIStyleField field : EnumRange<UIStyleField>{} )
             {
-                const UIStyleField field = static_cast<UIStyleField>( index );
                 if ( ( UIStyleFieldTable::getFlags( field ) & UIStyleFieldTable::kInherited ) == 0 || pParentStyle->has( field ) == false )
                     continue;
                 style->_setMask |= UIStyleFieldTable::makeBit( field );

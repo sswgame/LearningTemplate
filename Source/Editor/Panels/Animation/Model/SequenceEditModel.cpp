@@ -3,6 +3,7 @@
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -288,9 +289,8 @@ namespace sw::editor
             candidate._name              = _itemEdit._name;
             candidate._binding           = _itemEdit._binding;
             // 글 칸은 종류 표의 칸 목록 그대로 옮긴다(칸을 하나 더해도 여기를 고치지 않는다).
-            for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( SequenceItemField::Count ); ++fieldIndex )
+            for ( const SequenceItemField field : EnumRange<SequenceItemField>{} )
             {
-                const SequenceItemField field = static_cast<SequenceItemField>( fieldIndex );
                 (void)candidate.setFieldText( field, _itemEdit.getFieldText( field ) ); // 사본의 값은 이미 받아들인 값이다. 바인딩은 위에서 옮겼다
             }
             const SequenceTrackItem* pSpawnOwner = _asset.findSpawnItem( candidate._binding );

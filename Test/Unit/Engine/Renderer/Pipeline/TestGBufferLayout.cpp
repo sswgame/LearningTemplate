@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -77,13 +78,13 @@ SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
 SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
 {
     const uint32 arrChannels[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
-    for ( uint32 id = 0; id < static_cast<uint32>( ShadingModelID::Count ); ++id )
+    for ( const ShadingModelID shadingModelID : EnumRange<ShadingModelID>{} )
     {
         for ( const uint32 channels : arrChannels )
         {
-            const float32 encoded   = GBufferLayout::encodeShadingModel( static_cast<ShadingModelID>( id ), channels );
+            const float32 encoded   = GBufferLayout::encodeShadingModel( shadingModelID, channels );
             const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
-            SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == static_cast<ShadingModelID>( id ) );
+            SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == shadingModelID );
             SW_EXPECT_EQUAL( channels & 0xFu, GBufferLayout::decodeLightingChannels( quantized ) );
         }
     }

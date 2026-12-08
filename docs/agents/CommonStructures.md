@@ -12,6 +12,7 @@
 | --- | --- | --- | --- |
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률은 `getProgress( 정의의 전체 길이 )` | Core/Time/Countdown.h | 맨 `float += dt` · `x -= dt` 손 루프, 전체 길이를 상태에 다시 적고 `getRemaining() / total` 을 손으로 쓰기 |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`, 쿨다운 · 만료는 `getElapsedSince( 그 걸음, step )`), "아직 없음" 은 `optional<StepCount<TTag>>`(상태 코덱 `StateIO::value( optional<T>& )`) | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
+| 열거자 수 · 열거자 순회 | 컴파일 타임은 끝 표식 `Count`(리플렉션도 같은 열거자를 센티널로 본다)와 `kEnumCount<E>` · `EnumRange<E>`, 이름이 필요한 순회와 이름 읽기는 리플렉션 `findEnumInfo<E>()->_listEnumerator` · `tryParseEnum<E>` | Core/Container/EnumArray.h · Foundation/Reflection/EnumNameCache.h | 마지막 열거자 + 1 로 센 개수, `<= X::Last` 순회, 이름을 찾으려고 정수로 돌며 `getEnumName` 견주기, 색인을 열거자로만 쓰는 `for ( i < static_cast<T>( X::Count ) )` |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |

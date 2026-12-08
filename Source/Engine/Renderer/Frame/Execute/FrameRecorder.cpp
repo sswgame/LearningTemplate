@@ -10,6 +10,7 @@
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Hash/Hash.h"
@@ -954,9 +955,8 @@ namespace sw
             inoutListAccess.push_back( ViewGraphResource::autoExposureTarget() );
         }
         // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassKindInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `RenderGraphPassDesc::usesEngineResource` 가 본다.
-        for ( uint32 index = 0; index < static_cast<uint32>( RenderPassEngineResource::Count ); ++index )
+        for ( const RenderPassEngineResource resource : EnumRange<RenderPassEngineResource>{} )
         {
-            const RenderPassEngineResource resource = static_cast<RenderPassEngineResource>( index );
             if ( pass.usesEngineResource( resource ) == false )
                 continue;
             // 2 단계 가림의 뒤 단계는 장면 깊이를 깊이 쓰기로 선언한다(패스 안에서 복사 동안만 셰이더 읽기로 옮기고 되돌린다. 돌지 않는 프레임에는 전이가 없다).

@@ -6,6 +6,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Core/Container/EnumArray.h"
+
 using namespace sw;
 
 namespace
@@ -55,9 +57,8 @@ SW_TEST_CASE( ShaderBinaryLocationTest, DomainFolderMatchesTheSourceRule )
  */
 SW_TEST_CASE( ShaderBinaryLocationTest, SubfolderNameMapsBackToItsFormat )
 {
-    for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( RHIBackend::Count ); ++formatIndex )
+    for ( const RHIBackend format : EnumRange<RHIBackend>{} )
     {
-        const RHIBackend format = static_cast<RHIBackend>( formatIndex );
         SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( ShaderCooker::getSubfolderForFormat( format ) ) == format );
     }
     SW_EXPECT_TRUE( ShaderCooker::getFormatForSubfolder( "not-a-backend" ) == RHIBackend::Count );

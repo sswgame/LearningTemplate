@@ -12,6 +12,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Core/Container/EnumArray.h"
+
 using namespace sw;
 
 /** @brief [PoseAfterimageTest] 투명도는 수명 비율 곡선 × 색 알파이고 0..1 로 자르며, 키가 없으면 0 이다 */
@@ -81,9 +83,9 @@ SW_TEST_CASE( PoseAfterimageTest, FrozenPoseSurvivesTheNextEvaluation )
     pMesh->markPoseDirty(); // 스킨 원본 교체 · 스킨 바인딩 갱신이 남기는 상태
 
     SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1 ) );
-    for ( uint32 phase = 0; phase < static_cast<uint32>( AnimationPhase::Count ); ++phase )
+    for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
     {
-        pMesh->runAnimationPhase( static_cast<AnimationPhase>( phase ) );
+        pMesh->runAnimationPhase( animationPhase );
     }
     pMesh->finishAnimationFrame();
     SW_EXPECT_NEAR( 0.7f, pMesh->getLocalPose().getBoneTransform( 1 )._translation._y, 1e-6f );

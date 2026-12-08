@@ -22,7 +22,8 @@ namespace sw
         Menu,     ///< 일시정지와 옵션 메뉴입니다.
         Modal,    ///< 확인 창("유지할까요? N 초")입니다. 아래를 모두 막습니다.
         Overlay,  ///< 알림과 토스트입니다. 입력을 받지 않습니다.
-        Loading   ///< 로딩 화면입니다. 맨 위에서 입력을 막습니다.
+        Loading,  ///< 로딩 화면입니다. 맨 위에서 입력을 막습니다.
+        Count     ///< 끝 표식(레이어의 수)이라 레이어가 아닙니다.
     };
 
     /**
@@ -42,8 +43,8 @@ namespace sw
         Loading  = BitUtil::bit( 5 )
     };
 
-    /** @brief 레이어 개수입니다(`UILayer` 의 마지막 열거자 + 1). */
-    inline constexpr uint32 kUILayerCount = static_cast<uint32>( UILayer::Loading ) + 1;
+    /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */
+    inline constexpr uint32 kUILayerCount = static_cast<uint32>( UILayer::Count );
 
     /** @brief `UILayer` 와 `UILayerMask` 사이의 변환입니다. 아래 `static_assert` 가 두 열거형이 한 비트씩 맞는지 지킵니다(한쪽에만 열거자를 더하면 컴파일이 멈춘다). */
     /** @brief 레이어 하나만 든 집합입니다. */

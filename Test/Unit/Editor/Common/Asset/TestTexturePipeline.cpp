@@ -18,6 +18,8 @@
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -29,14 +31,16 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
 {
-    for ( uint8 value = 0; value <= static_cast<uint8>( TextureImportFormat::R8 ); ++value )
+    const EnumInfo* const pFormatInfo = findEnumInfo<TextureImportFormat>();
+    SW_REQUIRE_NOT_NULL( pFormatInfo );
+    for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
-        const TextureImportFormat format = static_cast<TextureImportFormat>( value );
+        const TextureImportFormat format = static_cast<TextureImportFormat>( enumerator._value );
         for ( const bool bSRGB : { false, true } )
         {
             const uint32                           dxgiFormat = TextureImportFormatTable::getDXGIFormat( format, bSRGB );
             fixed_string<constant::buffer::kMax64> text;
-            text.assignFormat( "import format %# writes DXGI %# which the loader table lacks", static_cast<uint32>( value ), dxgiFormat );
+            text.assignFormat( "import format %# writes DXGI %# which the loader table lacks", static_cast<uint32>( enumerator._value ), dxgiFormat );
             SW_EXPECT_TRUE_MSG( DDSFormat::findRow( dxgiFormat ) != nullptr, text );
         }
     }
@@ -48,9 +52,11 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
  */
 SW_TEST_CASE( EditorTexturePipelineTest, SRGBNumbersLoadAsTheFormatPair )
 {
-    for ( uint8 value = 0; value <= static_cast<uint8>( TextureImportFormat::R8 ); ++value )
+    const EnumInfo* const pFormatInfo = findEnumInfo<TextureImportFormat>();
+    SW_REQUIRE_NOT_NULL( pFormatInfo );
+    for ( const EnumeratorInfo& enumerator : pFormatInfo->_listEnumerator )
     {
-        const TextureImportFormat format     = static_cast<TextureImportFormat>( value );
+        const TextureImportFormat format     = static_cast<TextureImportFormat>( enumerator._value );
         const uint32              linearDXGI = TextureImportFormatTable::getDXGIFormat( format, false );
         const uint32              srgbDXGI   = TextureImportFormatTable::getDXGIFormat( format, true );
         const DDSFormatRow*       pLinear    = DDSFormat::findRow( linearDXGI );

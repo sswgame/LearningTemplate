@@ -6,7 +6,7 @@
 
 - 통합: 병합 담당(워크트리 `w-integ`, 대기열 `git branch --no-merged w-integ` 중 깨끗한 갈래를 스스로 합침, 합친 즉시 워크트리 삭제) · 검증 담당(메인 폴더, 준비 sha → `merge-branch @since:<직전 push>` → `preflight --no-linux` → push, push 뒤 브랜치 삭제). origin/main = 2e67c1b64a, 다음 준비 9cd37cd070 이후 검증 중. 서버 구성 구문 검사는 메인 서버 빌드 PCH 가 낡아 다시 구성해야 본다.
 - 합친 물결 4D 뒤 단일화 몫(병합 담당이 다음 묶음마다 줄인다):
-  - D4-14: 손 끝 표식 `AudioGraphNodeKind::Count` · `SceneDataKind::Count` → 반사 열거 정본, 마지막 열거자를 리터럴로 박는 순회 전수(수를 커밋 본문에).
+  - D4-14 남은 몫: 마지막 열거자 + 1 로 센 개수 셋(`UIBindingValue` 의 `ReflectBuiltinClass` · `UserSettingsSchema` · `OptionsMenuScreen` 의 `UserSettingKind` 표, exhaustive switch 12 곳에 `case Count` 를 함께 더한다), 본문이 정수 색인을 쓰는 `Count` 경계 순회 30(비트 마스크 · 배열 첨자 · 0 이 아닌 시작), 개수로 쓰는 `static_cast<…>( X::Count )` 약 120 → `kEnumCount<E>`(CommonStructures 줄).
   - D4-15: `AudioGraphViewModel::makeNodeID` 배열 번호 id → 머티리얼 그래프처럼 발급 id, 손 현지화 세 파일 `--gather-text` · `--check-text`. D4-12: `canConnect` · 도달 문제 영어 리터럴 → 현지화 키(sourceHash 와 함께).
   - D4-08: `Mesh::setSections` 빈 목록을 `MeshLOD::findSectionRange` 규칙에. D4-17: 고정 버퍼 경로 입력칸 13 곳(SpriteClip · Material · AudioMixer · CharacterEditor 다섯 · Retarget · AbilityCatalog · MultiplayerSyncTab · AnimationGraphLayerEditor)을 TileMap 의 `string&` 판 위젯(에셋 경로면 에셋 선택기와 하나)으로, CommonStructures 줄.
   - D4-16: 형식 이름 글자 판정 두 곳(`MaterialPacking::isFloatShaderType` · `ShaderBindingValidatorIssue::std430Alignment`) → `ShaderScalarKind`, `FrameProfilerSubsystem::setEnabled` 직접 호출(HUD · 콘솔 · 프로파일 세션) → 요청 수만, 개발 명령 인자 범위 검사 정본(MP11 parseWaitSeconds 꼴)을 DevCommandReply 쪽 하나로.

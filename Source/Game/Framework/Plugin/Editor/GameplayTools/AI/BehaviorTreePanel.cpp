@@ -71,7 +71,13 @@ namespace sw::editor
                 return "Composite";
             }
 
-            static constexpr uint32 kNodeTypeCount = static_cast<uint32>( BehaviorNodeKind::SubTree ) + 1;
+            /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
+            static const vector<EnumeratorInfo>& getNodeKinds()
+            {
+                static const vector<EnumeratorInfo> s_listEmpty;
+                const EnumInfo* const               pInfo = findEnumInfo<BehaviorNodeKind>();
+                return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -217,9 +223,9 @@ namespace sw::editor
             {
                 if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
                 {
-                    for ( uint32 index = 0; index < BehaviorTreePanelInternal::kNodeTypeCount; ++index )
+                    for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
                     {
-                        const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( index );
+                        const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
                         if ( EditorWidgets::drawSelectable( { getEnumName( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
@@ -427,10 +433,10 @@ namespace sw::editor
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 선택한 노드의 맨 뒤 자식(트리가 비었으면 루트)이다.
         vector<EditorGraphNodeKind> listKind;
-        for ( uint32 index = 0; index < BehaviorTreePanelInternal::kNodeTypeCount; ++index )
+        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
         {
-            const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( index );
-            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), BehaviorTreePanelInternal::getCategoryName( type ), index } );
+            const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
+            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), BehaviorTreePanelInternal::getCategoryName( type ), static_cast<uint32>( enumerator._value ) } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};

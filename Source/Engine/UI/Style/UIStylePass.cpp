@@ -2,6 +2,7 @@
 
 #include "Engine/UI/Style/UIStylePass.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
@@ -20,9 +21,8 @@ namespace sw
         if ( changedProperties == 0 )
             return WidgetDirty::kNone;
         uint32 reason = WidgetDirty::kPaint;
-        for ( uint32 index = 0; index < static_cast<uint32>( UIStyleField::Count ); ++index )
+        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
         {
-            const UIStyleField field = static_cast<UIStyleField>( index );
             if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
                 continue;
             const uint32 flags = UIStyleFieldTable::getFlags( field );

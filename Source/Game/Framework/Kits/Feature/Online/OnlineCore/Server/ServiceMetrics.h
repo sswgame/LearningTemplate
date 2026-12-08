@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
@@ -66,9 +67,9 @@ namespace sw
         static vector<string> makeLabelNames()
         {
             vector<string> listName;
-            for ( int32 index = 0; index < static_cast<int32>( TEnum::Count ); ++index )
+            for ( const TEnum value : EnumRange<TEnum>{} )
             {
-                listName.push_back( StringUtil::toSnakeCase( getEnumName( static_cast<TEnum>( index ) ), false ) );
+                listName.push_back( StringUtil::toSnakeCase( getEnumName( value ), false ) );
             }
             return listName;
         }

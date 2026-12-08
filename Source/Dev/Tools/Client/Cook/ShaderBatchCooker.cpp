@@ -21,6 +21,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -891,9 +892,9 @@ namespace sw
         writer.endArray();
         writer.key( "stages" );
         writer.beginObject();
-        for ( uint32 stageIndex = 0; stageIndex < static_cast<uint32>( ShaderStage::Count ); ++stageIndex )
+        for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
         {
-            const ShaderStageInfo& info = ShaderStageInfo::find( static_cast<ShaderStage>( stageIndex ) );
+            const ShaderStageInfo& info = ShaderStageInfo::find( stage );
             writer.key( info._pTag );
             writer.beginObject();
             writer.key( "macro" );
@@ -905,9 +906,8 @@ namespace sw
         writer.endObject();
         // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자와 형식 define(`ShaderCompiler::appendTargetDefines`, 컴파일과 같은 함수). 이 플랫폼에서 낼 수 없는 형식은 뺀다.
         vector<RHIBackend> listFormat;
-        for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( RHIBackend::Count ); ++formatIndex )
+        for ( const RHIBackend format : EnumRange<RHIBackend>{} )
         {
-            const RHIBackend format = static_cast<RHIBackend>( formatIndex );
             if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
                 listFormat.push_back( format );
         }
@@ -917,9 +917,8 @@ namespace sw
         {
             writer.key( ShaderCooker::getSubfolderForFormat( format ) );
             writer.beginObject();
-            for ( uint32 stageIndex = 0; stageIndex < static_cast<uint32>( ShaderStage::Count ); ++stageIndex )
+            for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
             {
-                const ShaderStage stage = static_cast<ShaderStage>( stageIndex );
                 writer.key( ShaderStageInfo::find( stage )._pTag );
                 writer.beginArray();
                 for ( const string& argument : ShaderBackendCall::makeCommandLineArguments( stage, format ) )
