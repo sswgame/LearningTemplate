@@ -479,15 +479,8 @@ namespace sw::editor
     {
         if ( AssetPaths::findRootKind( assetID ) != ContentRootKind::Derived )
             return {};
-        vector<AssetImportedSource> listSource;
-        AssetIdentityRules::getProjectRules().collectImportedSources( assetID, listSource );
-        for ( const AssetImportedSource& source : listSource )
-        {
-            AbsolutePath sourceAbs = findAssetFile( source._sourceID );
-            if ( sourceAbs.empty() == false )
-                return sourceAbs;
-        }
-        return {};
+        const string sourceID = AssetIdentityRules::getProjectRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
+        return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );
     }
 
     void ContentBrowserViewModel::selectAsset( const AssetEntry& entry )
@@ -867,11 +860,24 @@ namespace sw::editor
 
     void ContentBrowserReferenceSearch::query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies )
     {
-        _queryID          = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
-        _bDependencyQuery = bDependencies ? SW_TRUE : SW_FALSE;
-        if ( bDependencies )
-            index.findDependencies( _queryID, _listResult );
-        else
-            index.findReferrers( _queryID, _listResult );
+        const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+        _queryID                     = assetPaths.toAssetID( absolutePath );
+        _bDependencyQuery            = bDependencies ? SW_TRUE : SW_FALSE;
+        // 원본은 그 산출물까지 함께 묻는다 — 씬 · 프리팹은 원본이 아니라 산출물(메시 · 머티리얼)을 가리키므로 원본만 물으면 늘 빈 결과다(유니티도 모델의 참조에 하위 에셋을 넣는다).
+        vector<string> listTarget{ _queryID };
+        AssetIdentityRules::getProjectRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
+        _listResult.clear();
+        vector<EditorAssetReference> listFound;
+        for ( const string& target : listTarget )
+        {
+            if ( bDependencies )
+                index.findDependencies( target, listFound );
+            else
+                index.findReferrers( target, listFound );
+            for ( EditorAssetReference& found : listFound )
+            {
+                _listResult.push_back( std::move( found ) );
+            }
+        }
     }
 } // namespace sw::editor

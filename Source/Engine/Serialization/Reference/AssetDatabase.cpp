@@ -302,6 +302,94 @@ namespace sw
         return nullopt;
     }
 
+    void AssetIdentityRules::matchImportedOutputs( const vector<string>& listSourceID, const vector<string>& listOutputID, vector<size_t>& outListSourceIndex ) const
+    {
+        unordered_map<string, size_t> mapSourceIndex; // 원본 id(정규화) → 번호
+        for ( size_t index = 0; index < listSourceID.size(); ++index )
+        {
+            mapSourceIndex.emplace( PathText::normalizePath( listSourceID[index] ).str(), index );
+        }
+        outListSourceIndex.assign( listOutputID.size(), kNoImportedSource );
+        vector<AssetImportedSource> listCandidate;
+        for ( size_t outputIndex = 0; outputIndex < listOutputID.size(); ++outputIndex )
+        {
+            listCandidate.clear();
+            collectImportedSources( listOutputID[outputIndex], listCandidate );
+            for ( const AssetImportedSource& candidate : listCandidate )
+            {
+                const auto itSource = mapSourceIndex.find( PathText::normalizePath( candidate._sourceID ).str() );
+                if ( itSource == mapSourceIndex.end() )
+                    continue;
+                outListSourceIndex[outputIndex] = itSource->second;
+                break;
+            }
+        }
+    }
+
+    void AssetIdentityRules::collectImportedOutputs( const AbsolutePath& contentRoot, string_view sourceID, vector<string>& outListOutputID ) const
+    {
+        // 산출물 자리는 원본의 콘텐츠 경로 줄기를 파생 뿌리로 옮긴 것이다(`makeOutputID`). 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 원본 id 그대로다.
+        const string          lowered    = PathText::normalizePath( sourceID ).str();
+        const ContentRootKind sourceRoot = AssetPaths::findRootKind( lowered );
+        const string          body       = sourceRoot == ContentRootKind::Source ? findImportSourceContentID( lowered ) : sourceRoot == ContentRootKind::Authored ? lowered
+                                                                                                                                                                  : string{};
+        string                stemID;
+        for ( const AssetImportedFolder& imported : _listImportedFolder )
+        {
+            const bool bRootMatches = imported._bPackedSource ? sourceRoot == ContentRootKind::Authored : sourceRoot == ContentRootKind::Source;
+            const auto itExtension  = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [&body]( const string& extension )
+             { return StringUtil::endsWith( body, extension ); } );
+            if ( bRootMatches && itExtension != imported._listSourceExtension.end() && body.size() > itExtension->size() )
+            {
+                stemID = makeImportedID( string_view( body ).substr( 0, body.size() - itExtension->size() ) );
+                break;
+            }
+        }
+        const size_t slash = stemID.rfind( '/' );
+        if ( stemID.empty() || slash == string::npos )
+            return; // 임포트하는 원본이 아니다
+        const string         folderID  = stemID.substr( 0, slash );
+        const string         stemName  = stemID.substr( slash + 1 );
+        const AbsolutePath   folderAbs = AssetPaths::joinContentPath( contentRoot, folderID );
+        vector<AbsolutePath> listFile;
+        (void)FileUtil::collectFiles( folderAbs, {}, listFile, ScanDepth::TopOnly ); // 짝 폴더가 없으면 산출물도 없다
+        (void)VectorUtil::removeIf( listFile, [&stemName]( const AbsolutePath& file )
+        {
+            const string_view fileName = PathText::getFileNamePart( file.str() );
+            return fileName.size() <= stemName.size() || fileName[stemName.size()] != '.' || StringUtil::startsWith( fileName, stemName, TextCase::IgnoreCase ) == false;
+        } );
+        (void)FileUtil::collectFiles( folderAbs.join( stemName ), {}, listFile, ScanDepth::Recursive ); // 원본 줄기 폴더(`a.glb` 의 `a/`) 아래 전부
+        vector<string> listCandidateID;
+        for ( const AbsolutePath& file : listFile )
+        {
+            string relative;
+            if ( PathText::tryMakePathUnderRoot( folderAbs.str(), file.str(), relative ) == false )
+                continue;
+            string outputID = AssetPaths::makeAssetID( folderID, relative );
+            if ( classify( outputID ) == AssetIdentityKind::Derived ) // 곁 형식 변형(`*.astc.dds`)은 건너뛰는 패턴이라 빠진다
+                listCandidateID.push_back( std::move( outputID ) );
+        }
+        vector<size_t> listSourceIndex;
+        matchImportedOutputs( vector<string>{ lowered }, listCandidateID, listSourceIndex );
+        for ( size_t index = 0; index < listCandidateID.size(); ++index )
+        {
+            if ( listSourceIndex[index] != kNoImportedSource )
+                outListOutputID.push_back( std::move( listCandidateID[index] ) );
+        }
+    }
+
+    string AssetIdentityRules::findImportedSource( const AbsolutePath& contentRoot, string_view outputID ) const
+    {
+        vector<AssetImportedSource> listCandidate;
+        collectImportedSources( outputID, listCandidate );
+        for ( AssetImportedSource& candidate : listCandidate )
+        {
+            if ( FileUtil::isRegularFile( makeSourceDiskPath( contentRoot, candidate._sourceID ) ) )
+                return std::move( candidate._sourceID );
+        }
+        return {};
+    }
+
     optional<AssetSourceAddress> AssetSourceAddress::tryParse( string_view text )
     {
         AssetSourceAddress address;
