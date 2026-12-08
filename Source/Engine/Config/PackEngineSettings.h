@@ -59,9 +59,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr const utf8* kPackRelativePath = "data/gamesettings.xml"; ///< 팩 루트 기준 설정 파일
-        static constexpr const utf8* kRootElementName  = "GameSettings";          ///< 설정 파일의 루트 요소
-        static constexpr const utf8* kElementName      = "Engine";                ///< 이 구조체가 읽는 요소 — `GameSettings` 는 건너뛴다
+        static constexpr const utf8* kRootElementName = "GameSettings"; ///< 설정 파일의 루트 요소
+        static constexpr const utf8* kElementName     = "Engine";       ///< 이 구조체가 읽는 요소 — `GameSettings` 는 건너뛴다
 
         PROPERTY( Required )
         string _windowTitle{}; ///< 주 창 제목(언리얼 ProjectName · 유니티 productName 자리). 창은 이 설정을 읽은 뒤에 만들어진다(`RHISubsystem`)
@@ -113,8 +112,8 @@ namespace sw
         map<string, string> _mapUserSettingDefault{};
 
         /**
-         * @brief 팩 루트 @p packRoot 의 `data/gamesettings.xml` 에서 `<Engine>` 요소를 읽습니다.
-         * @return 파일 · 요소가 없거나, 필수 칸이 빠졌거나, 모르는 칸이 있거나, (개발 빌드에서) 경로 칸이 가리키는 파일이 없으면 false 입니다(이유는 오류 로그). 대신 쓸 값은 없습니다.
+         * @brief 팩 루트 @p packRoot 의 매니페스트가 적은 설정 파일(`constant::path::kGameSettingsKind`)에서 `<Engine>` 요소를 읽습니다.
+         * @return 매니페스트 줄 · 파일 · 요소가 없거나, 필수 칸이 빠졌거나, 모르는 칸이 있거나, (개발 빌드에서) 경로 칸이 가리키는 파일이 없으면 false 입니다(이유는 오류 로그). 대신 쓸 값은 없습니다.
          */
         [[nodiscard]] bool loadFromPack( const DataPath& packRoot );
         /** @brief `loadFromPack` 의 XML 문자열 버전입니다(테스트가 씁니다). @p sourceName 은 오류 로그에 씁니다. */

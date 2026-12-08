@@ -139,13 +139,6 @@ namespace sw
          */
         static uint32 cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache,
                                      uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount );
-
-        /**
-         * @brief @p relativePath(콘텐츠 루트 기준)가 에디터만 여는 씬이면 true 입니다. 에디터 팩(`editor/`)과 에디터 시나리오 픽스처(`…/automation/editor/`)입니다.
-         * @details 에디터는 Dev 에만 있고 Dev 런타임은 쿠킹 폴더를 마운트하지 않으므로 쓰일 곳이 없다(언리얼 `DirectoriesToNeverCook`).
-         *          에디터 시나리오 픽스처에는 일부러 틀린 씬(`mapcheck_expect_error`)이 있어 지으면 검증 경고가 빌드 로그에 남는다. 씬을 짓는 쿠커(씬 · 내비메시)가 같은 기준으로 거른다.
-         */
-        static bool isEditorOnlyScene( string_view relativePath );
     };
 
 } // namespace sw

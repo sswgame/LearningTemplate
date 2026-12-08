@@ -12,7 +12,9 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"
+#include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -51,8 +53,9 @@ namespace sw
 {
     bool InputMapSourceList::isSettingsFile( string_view settingsAssetID )
     {
-        const string_view suffix = constant::path::kGameSettingsFile;
-        return settingsAssetID.size() >= suffix.size() && settingsAssetID.substr( settingsAssetID.size() - suffix.size() ) == suffix;
+        // 게임 설정인지는 팩 매니페스트가 답한다(파일 이름 글자로 가르지 않는다).
+        AssetKindDeclaration declaration;
+        return engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( settingsAssetID, declaration ) && declaration._kind == constant::path::kGameSettingsKind;
     }
 
     bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
@@ -110,6 +113,12 @@ namespace sw
 
     bool InputMapSourceList::validatePack( string_view packRoot )
     {
-        return validateSettings( AssetID{ AssetPaths::makeAssetID( packRoot, constant::path::kGameSettingsFile ) } );
+        const expected<string> found = ContentPackManifest::resolveKind( packRoot, constant::path::kGameSettingsKind, {} );
+        if ( found.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "InputMapSourceList.SettingsNotDeclared", "Input map bundle: pack '%#' has no settings file in its manifest: %# (%#)", packRoot, found.error().message(), found.error().detail() );
+            return false;
+        }
+        return validateSettings( AssetID{ *found } );
     }
 } // namespace sw

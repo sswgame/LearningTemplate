@@ -332,7 +332,7 @@ namespace sw
 
     bool GameInstance::loadGameSettings()
     {
-        if ( _gamePack.load( constant::path::kGameSettingsFile ) == false )
+        if ( _gamePack.load() == false )
             return false;
         // 개발 구성의 실행 인자 덮어쓰기(로컬 수신기 · 로컬 서버로 끝점을 돌린다)가 서비스로 걸기 전에 고친다. 배포에는 창구가 없다.
         if ( IGameSettingsOverride* const pOverride = IGameSettingsOverride::find() )
@@ -361,7 +361,15 @@ namespace sw
 
         // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. 공통 맵 · 키트 맵 · 게임 차이의 묶음이다(`InputMapSourceList`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
-        const AssetID   settingsAssetID{ _gamePack.resolve( constant::path::kGameSettingsFile ) };
+        string               settingsPath;
+        const expected<void> settingsFound = _gamePack.makeSettingsPath( settingsPath );
+        if ( settingsFound.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "GameInstance.GameSettingsNotDeclared", "Game pack '%#' has no game settings for its input maps: %# (%#)", _gamePack._packRoot.c_str(), settingsFound.error().message(),
+                             settingsFound.error().detail() );
+            return false;
+        }
+        const AssetID   settingsAssetID{ settingsPath };
         vector<AssetID> listInputMap;
         if ( InputMapSourceList::collectAssets( settingsAssetID, listInputMap ) == false )
             return false;

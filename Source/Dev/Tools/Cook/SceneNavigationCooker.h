@@ -24,7 +24,7 @@ namespace sw
     struct SceneNavigationCooker
     {
         /**
-         * @brief 씬 하나의 내비메시를 베이크해 @p outAsset 에 담습니다. 표면이 없으면 true 이고 항목이 비었습니다.
+         * @brief 씬 하나의 내비메시를 베이크해 @p outAsset 에 담습니다. 표면이 없거나 에디터만 여는 씬(`SceneSettings::_bEditorOnly`, 짓지 않는다)이면 true 이고 항목이 비었습니다.
          * @param services 쿠킹용 씬을 지을 엔진 서비스 묶음입니다. 런타임 씬과 같은 묶음을 받고, 전역 표를 다시 찾지 않습니다(`SceneCooker` 와 같음).
          * @return 씬을 읽지 못했거나 어느 종류를 베이크하지 못하면 false 입니다.
          */

@@ -79,8 +79,8 @@ namespace sw
 
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
         inline constexpr const utf8* kEngineDefaultAssets = "engine/data/enginedefaultassets.xml";
-        /** @brief 팩 상대 게임 설정 파일입니다(`GameSettings`). 게임마다 이 이름 하나다. */
-        inline constexpr const utf8* kGameSettingsFile = "data/gamesettings.xml";
+        /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
+        inline constexpr const utf8* kGameSettingsKind = "gamesettings";
         /** @brief 에셋 메타 파일 확장자입니다. */
     } // namespace constant::path
 

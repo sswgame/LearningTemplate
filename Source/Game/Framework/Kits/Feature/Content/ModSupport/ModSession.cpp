@@ -24,6 +24,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
+#include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
@@ -162,6 +163,7 @@ namespace sw
         , _listOverridePath{}
         , _listLayerPath{}
         , _listPreviousLayerRoot{}
+        , _listKindPackRoot{}
         , _declaredNames{}
         , _digest{}
         , _bApplied{ 0 }
@@ -318,6 +320,13 @@ namespace sw
             }
             _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
+        // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
+        IAssetKindSource& kinds = game::getSubsystem<IAssetKindSource>();
+        for ( const size_t manifestIndex : listOrder )
+        {
+            _listKindPackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
+            kinds.addPackRoot( _listKindPackRoot.back() );
+        }
         // 모드 팩이 덮은 도메인 색인까지 GUID 참조가 보게 색인을 다시 짓는다 — 못 지으면 모드를 들이지 않는다.
         if ( _assets.rebuildAssetIndex() == false )
         {
@@ -417,6 +426,17 @@ namespace sw
         }
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
+        // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
+        if ( IAssetKindSource* const pKinds = game::findSubsystem<IAssetKindSource>() )
+        {
+            for ( const string& packRoot : _listKindPackRoot )
+            {
+                pKinds->removePackRoot( packRoot );
+            }
+            if ( bHadMounts == false && _listKindPackRoot.empty() == false )
+                pKinds->invalidate(); // 색인을 다시 짓지 않는 길이다
+        }
+        _listKindPackRoot.clear();
         // 모드 팩이 덮었던 색인 줄을 걷는다 — 다음 세션의 GUID 참조가 내린 팩의 경로로 풀리지 않게.
         if ( bHadMounts && _assets.rebuildAssetIndex() == false )
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );

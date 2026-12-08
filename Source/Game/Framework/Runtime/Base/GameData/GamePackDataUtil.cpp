@@ -5,105 +5,50 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Content/IAssetKindSource.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
-    expected<void> GamePackDataUtil::preferOwnedKindPath( string_view packRoot, string_view ownerFolder, string_view kindLabel, string& inoutPath )
-    {
-        if ( ownerFolder.empty() )
-            return {};
-        string       ownerPath;
-        const string ownerRoot = PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), ownerFolder );
-        if ( tryMakeKindPath( ownerRoot, kindLabel, ownerPath ).has_value() == false || AssetIO::hasAsset( AssetID{ ownerPath } ) == false )
-            return {}; // 소유 폴더에 없으면 팩 공용 데이터다
-        if ( AssetIO::hasAsset( AssetID{ inoutPath } ) )
-        {
-            StringBuilder<constant::buffer::kMax512> both;
-            both.appendFormat( "%# | %#", ownerPath, inoutPath );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind is both in the owner folder and in the pack data - keep one", both.view() } );
-        }
-        inoutPath = std::move( ownerPath );
-        return {};
-    }
-
-    string_view GamePackDataUtil::findOwnerFolder( string_view packRoot, string_view assetID )
-    {
-        const string root{ PathText::trimTrailingSlashes( packRoot ) };
-        if ( root.empty() || assetID.size() <= root.size() + 1 || StringUtil::startsWith( assetID, root ) == false || assetID[root.size()] != '/' )
-            return {};
-        const string_view rest  = assetID.substr( root.size() + 1 );
-        const size_t      slash = rest.find( '/' );
-        return slash == string_view::npos ? string_view{} : rest.substr( 0, slash );
-    }
-
     expected<void> GamePackDataUtil::tryMakeKindPath( string_view packRoot, string_view kindLabel, string& outPath )
     {
+        return tryMakeOwnedKindPath( packRoot, {}, kindLabel, outPath );
+    }
+
+    expected<void> GamePackDataUtil::tryMakeOwnedKindPath( string_view packRoot, string_view owner, string_view kindLabel, string& outPath )
+    {
         outPath.clear();
-        const AssetTypeDef* pKind = AssetTypeRegistry::findType( kindLabel );
-        if ( pKind == nullptr )
+        // 코드가 적은 종류 이름의 철자는 등록 줄이 확인한다. 매니페스트에만 있는 이름을 코드가 잘못 적으면 "적지 않은 종류" 로 보여 원인이 흐려진다.
+        if ( AssetTypeRegistry::findType( kindLabel ) == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", kindLabel } );
-        const string pack = PathText::trimTrailingSlashes( packRoot );
-        if ( pack.empty() )
+        if ( PathText::trimTrailingSlashes( packRoot ).empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind needs a pack root, but the game has none", kindLabel } );
-        const AssetPathRule& rule = pKind->_pathRule;
-        if ( rule._prefix.empty() == false && StringUtil::startsWith( pack, rule._prefix, TextCase::IgnoreCase ) == false )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the pack is outside the prefix of the data kind (pack, prefix, kind)", pack };
-            error.appendDetail( ", " ).appendDetail( rule._prefix ).appendDetail( ", " ).appendDetail( kindLabel );
-            return unexpected( error );
-        }
-        const bool bFileKind = rule._suffix.empty() == false && rule._suffix.front() == '/';
-        if ( bFileKind )
-        {
-            StringBuilder<constant::buffer::kMax512> path;
-            path.appendFormat( "%#%#", pack, rule._suffix );
-            outPath = string( path.view() );
-            return {};
-        }
-        const bool bFolderKind = rule._contains.empty() == false && rule._contains.front() == '/';
-        if ( bFolderKind )
-        {
-            StringBuilder<constant::buffer::kMax512> path;
-            path.appendFormat( "%#%#", pack, PathText::trimTrailingSlashes( rule._contains ) );
-            outPath = string( path.view() );
-            return {};
-        }
-        return unexpected( Error{ ErrorKind::Unsupported, "the data kind has no in-pack path rule (a '/...' suffix or a '/.../' folder)", kindLabel } );
+        expected<string> path = ContentPackManifest::resolveKind( packRoot, kindLabel, owner );
+        if ( path.has_value() == false )
+            return unexpected( path.error() );
+        outPath = std::move( *path );
+        return {};
     }
 
     expected<void> GamePackDataUtil::tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath )
     {
         outPath.clear();
-        const AssetTypeDef* pFrom = AssetTypeRegistry::findType( fromKind );
-        const AssetTypeDef* pTo   = AssetTypeRegistry::findType( toKind );
-        if ( pFrom == nullptr || pTo == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", pFrom == nullptr ? fromKind : toKind } );
-        const string_view fromSuffix = pFrom->_pathRule._suffix;
-        const string_view toSuffix   = pTo->_pathRule._suffix;
-        const bool        bFileKinds = fromSuffix.empty() == false && fromSuffix.front() == '/' && toSuffix.empty() == false && toSuffix.front() == '/';
-        if ( bFileKinds == false )
+        // 같은 팩 · 같은 소유의 다른 종류다 — 어느 팩이 이 파일을 선언했는지는 매니페스트가 답한다(경로에서 접미를 떼지 않는다).
+        const IAssetKindSource& kinds = game::getSubsystem<IAssetKindSource>();
+        AssetKindDeclaration    declaration;
+        if ( kinds.tryFindDeclaration( assetID, declaration ) == false || StringUtil::equals( declaration._kind, fromKind, TextCase::IgnoreCase ) == false )
         {
-            Error error{ ErrorKind::Unsupported, "both data kinds must be in-pack files (a '/...' suffix)", fromKind };
-            error.appendDetail( ", " ).appendDetail( toKind );
+            Error error{ ErrorKind::NotFound, "no pack manifest declares the asset as its data kind (id, kind)", assetID };
+            error.appendDetail( ", " ).appendDetail( fromKind );
             return unexpected( error );
         }
-        if ( StringUtil::equals( pFrom->_pathRule._prefix, pTo->_pathRule._prefix, TextCase::IgnoreCase ) == false )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the data kinds have different prefixes - they do not share packs", fromKind };
-            error.appendDetail( ", " ).appendDetail( toKind );
-            return unexpected( error );
-        }
-        if ( StringUtil::endsWith( assetID, fromSuffix, TextCase::IgnoreCase ) == false || assetID.size() == fromSuffix.size() )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the asset id does not end with the suffix of its data kind (id, suffix, kind)", assetID };
-            error.appendDetail( ", " ).appendDetail( fromSuffix ).appendDetail( ", " ).appendDetail( fromKind );
-            return unexpected( error );
-        }
-        StringBuilder<constant::buffer::kMax512> path;
-        path.appendFormat( "%#%#", assetID.substr( 0, assetID.size() - fromSuffix.size() ), toSuffix );
-        outPath = string( path.view() );
+        expected<string> path = kinds.resolveKind( declaration._packRoot, toKind, declaration._owner );
+        if ( path.has_value() == false )
+            return unexpected( path.error() );
+        outPath = std::move( *path );
         return {};
     }
 } // namespace sw

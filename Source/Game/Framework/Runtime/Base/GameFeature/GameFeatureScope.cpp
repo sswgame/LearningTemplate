@@ -8,7 +8,6 @@
 
 #include "Engine/Input/Map/InputMap.h"
 
-#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
@@ -257,25 +256,12 @@ namespace sw
             SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pKind );
             return false;
         }
-        // 팩 데이터 규칙(게임 범위)은 경로가 있으면 선언된 것이다 — 없으면 아래가 이유를 알린다.
-        const expected<void> path = _gamePack.makeRequiredDataPath( kind.view(), outPath );
+        // 팩 데이터 규칙(게임 범위)은 매니페스트에 줄이 있으면 선언된 것이다. 미니게임 범위는 그 미니게임 전용 줄(owner)을 먼저 본다.
+        const string_view    owner = _catalogRule == CatalogRule::Declared ? _name.view() : string_view{};
+        const expected<void> path  = _gamePack.makeOwnedDataPath( owner, kind.view(), outPath );
         if ( path.has_value() )
-        {
-            if ( _catalogRule == CatalogRule::Declared )
-                return preferMinigameCatalog( kind, outPath );
             return true;
-        }
         SW_LOG_ERROR_ID( "GameFeatureScope.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %# (%#)", _name.c_str(), pKind, path.error().message(), path.error().detail() );
-        return false;
-    }
-
-    bool GameFeatureScope::preferMinigameCatalog( const hashed_string& kind, string& inoutPath ) const
-    {
-        // 미니게임 하나만 쓰는 카탈로그는 그 미니게임 폴더에 둔다 — 규칙은 에디터 미리보기와 한 함수다(`GamePackDataUtil::findOwnedKindPath`).
-        const expected<void> owned = GamePackDataUtil::preferOwnedKindPath( _gamePack.resolve( {} ), _name.view(), kind.view(), inoutPath );
-        if ( owned.has_value() )
-            return true;
-        SW_LOG_ERROR_ID( "GameFeatureScope.CatalogInTwoPlaces", "Game feature scope '%#': catalog '%#': %# (%#)", _name.c_str(), kind.c_str(), owned.error().message(), owned.error().detail() );
         return false;
     }
 

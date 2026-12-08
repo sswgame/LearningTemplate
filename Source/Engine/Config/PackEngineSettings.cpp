@@ -4,10 +4,12 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -16,8 +18,14 @@ namespace sw
 {
     bool PackEngineSettings::loadFromPack( const DataPath& packRoot )
     {
-        const string path = PathText::joinPath( PathText::trimTrailingSlashes( packRoot.get() ), kPackRelativePath );
-        string       text;
+        const expected<string> found = ContentPackManifest::resolveKind( packRoot.get(), constant::path::kGameSettingsKind, {} );
+        if ( found.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "PackEngineSettings.SettingsNotDeclared", "Pack '%#' has no settings file in its manifest: %# (%#)", packRoot.c_str(), found.error().message(), found.error().detail() );
+            return false;
+        }
+        const string& path = *found;
+        string        text;
         if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )
         {
             SW_LOG_ERROR_ID( "PackEngineSettings.PackSettingsFileCould", "%#: the pack settings file could not be read", path.c_str() );

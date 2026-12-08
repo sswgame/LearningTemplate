@@ -138,7 +138,7 @@
         "automation/": "시험 묶음 — 시나리오 이름 · 체인 · 골든이 game.<팩>.<이름> 이다",
         "audio/": "팩 전체 소리 표 — gamesettings.xml · playground.strings.xml 이 참조한다",
         "layers/": "겹침 층 — gamesettings 가 layers/<이름> 으로 건다",
-        "data/gamesettings.xml": "게임 설정 — 팩 설정이 이 경로로 읽는다(PackConfig _gameSettingsPath)",
+        "data/gamesettings.xml": "게임 설정 — 팩 매니페스트(<팩>.pack.xml)의 gamesettings 줄이 가리킨다",
         "data/abilities.xml": "게임 범위 카탈로그 — gameFeatures 가 종류 경로(<팩>/data/<이름>.xml)로 읽는다",
         "data/actionplatformer.xml": "게임 범위 카탈로그 — ActionPlatformerCatalog 의 경로 규칙(AssetPathRule::game( \"/data/actionplatformer.xml\" ))으로 읽는다",
         "data/housingparts.xml": "게임 범위 카탈로그 — HousingPartCatalog 의 경로 규칙(/data/housingparts.xml)으로 읽는다",

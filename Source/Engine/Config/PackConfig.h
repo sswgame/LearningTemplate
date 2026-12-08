@@ -171,24 +171,6 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct PackRequiredDataPath
-     * @brief 게임 설정 `<RequiredData kind pack>` 의 종류 하나가 팩 안에서 차지하는 자리(`data/items.xml` · 폴더 `data/appearance`)입니다.
-     * @details 런타임은 종류 등록 줄의 경로 규칙으로 자리를 만든다(`GamePackDataUtil::tryMakeKindPath`). 팩 쿠킹은 게임 · 키트 모듈을 올리기 전에 돌아 그 등록을 보지 못하므로
-     *          같은 자리를 데이터로 적는다(`datacataloginheritance.xml` 과 같은 까닭). 둘이 같은지는 `PackCookRulesTest.RequiredDataPathsMatchTheKindRegistry` 가 본다.
-     */
-    REFLECT()
-    struct SW_API PackRequiredDataPath
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _kind; ///< 데이터 종류 이름(`SW_ASSET_TYPE` 의 이름 — `items`)
-
-        PROPERTY( Required )
-        string _path; ///< 팩 루트 기준 자리(파일이면 그 파일, 폴더면 그 아래 전부)
-    };
-
-    /**
      * @struct PackEntryCatalog
      * @brief 항목 단위로 고르는 카탈로그 파일 하나입니다 — 쓰는 항목이 가리키는 에셋만 담는다(파일 자체는 통째로 담긴다. 런타임이 표를 읽어 id 로 찾는다).
      * @details 파일을 통째로 쓰겠다고 말한 길(폴더 참조 · 항상 담기 · `#` 없는 파일 참조)로 닿으면 모든 항목이 쓰인다. 필수 데이터(`<RequiredData>`)나 `파일#id` 로 닿으면 이름이 불린 항목만 쓰인다.
@@ -222,7 +204,7 @@ namespace sw
     /**
      * @struct PackCookRules
      * @brief 무엇을 담을지의 뿌리 규칙입니다 — 쓰는 것만 담는다(`PackReachableSet`).
-     * @details 담는 것은 뿌리(항상 담기 묶음 · 게임 설정의 필수 데이터)에서 참조 칸(`AssetReferenceFields`)과 곁 파일(`SW_ASSET_COMPANION`)을 따라 닿는 파일이다.
+     * @details 담는 것은 뿌리(항상 담기 묶음 · 팩 매니페스트의 줄 · 게임 설정의 필수 데이터)에서 참조 칸(`AssetReferenceFields`)과 곁 파일(`SW_ASSET_COMPANION`)을 따라 닿는 파일이다.
      *          언리얼 쿠커가 맵 · Primary Asset 에서 참조된 패키지만 쿠킹하는 것과 같다. 닿는 참조가 가리키는 파일이 없으면 쿠킹 오류다(조용히 빼지 않는다).
      */
     REFLECT()
@@ -232,12 +214,6 @@ namespace sw
 
         PROPERTY( Required )
         vector<PackAlwaysCookRule> _listAlwaysCook; ///< 참조가 없어도 담는 묶음(뿌리)
-
-        PROPERTY( Required )
-        string _gameSettingsPath; ///< 게임 팩 루트 기준 게임 설정 파일(`data/gamesettings.xml`) — 그 `<RequiredData>` 가 다른 팩의 데이터를 뿌리로 더한다
-
-        PROPERTY( Required )
-        vector<PackRequiredDataPath> _listRequiredData; ///< 필수 데이터 종류의 팩 안 자리. 게임 설정이 이 표에 없는 종류를 적으면 쿠킹 오류다
 
         PROPERTY( Required )
         vector<string> _listUnfollowedField; ///< 따라가지 않는 경로 칸 — 런타임이 읽지 않는 개발 도구 입력(현지화 수집 뿌리 `assetRoots`)

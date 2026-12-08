@@ -7,6 +7,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/IAssetKindSource.h"
+
 namespace sw
 {
     namespace
@@ -138,14 +141,35 @@ namespace sw
     void AssetTypeRegistry::collectPathMatches( string_view assetID, vector<const AssetTypeDef*>& outListType )
     {
         outListType.clear();
+        vector<const AssetTypeDef*> listDeclared;
         AssetTypeRegistryInternal::getTypes().withLock( [&]( const AssetTypeRegistryInternal::TypeList& types )
         {
             for ( const AssetTypeDef* pType : types.getItems() )
             {
-                if ( pType->_pathRule.matches( assetID ) )
+                if ( pType->_bPackDeclared )
+                    listDeclared.push_back( pType );
+                else if ( pType->_pathRule.matches( assetID ) )
                     outListType.push_back( pType );
             }
         } );
+        if ( listDeclared.empty() )
+            return;
+        // 팩이 선언하는 종류는 매니페스트가 답한다(잠금 밖 — 칸이 매니페스트를 읽는다). 칸이 없으면 `getSubsystem` 이 멈춘다.
+        AssetKindDeclaration declaration;
+        if ( engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( assetID, declaration ) == false )
+            return;
+        for ( const AssetTypeDef* pType : listDeclared )
+        {
+            if ( StringUtil::equals( pType->_name, declaration._kind, TextCase::IgnoreCase ) )
+                outListType.push_back( pType );
+        }
+    }
+
+    bool AssetTypeRegistry::isDeclaredAs( string_view assetID, const AssetTypeDef& def )
+    {
+        AssetKindDeclaration declaration;
+        return def._bPackDeclared && engine::getSubsystem<IAssetKindSource>().tryFindDeclaration( assetID, declaration ) &&
+               StringUtil::equals( def._name, declaration._kind, TextCase::IgnoreCase );
     }
 
     bool AssetTypeRegistry::validateLoad( const AssetTypeDef& def, const AssetID& assetID )

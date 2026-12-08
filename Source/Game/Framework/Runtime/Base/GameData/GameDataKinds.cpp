@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -19,7 +20,7 @@ namespace sw
     } // namespace
 
     /** @brief `GameSettings` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
-    SW_ASSET_TYPE( GameSettings, AssetTypeDef::makeDataFile( "gamesettings", AssetPathRule::game( "/data/gamesettings.xml" ), AssetTypeLoader::with<GameSettings, &loadGameSettings>() ) );
+    SW_ASSET_TYPE( GameSettings, AssetTypeDef::makePackData( constant::path::kGameSettingsKind, AssetTypeLoader::with<GameSettings, &loadGameSettings>() ) );
 
     /**
      * @brief 회선 흉내 프리셋 표(`NetEmulationPresetTable`)의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 표를 읽어 본다).

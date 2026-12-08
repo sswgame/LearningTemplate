@@ -152,7 +152,7 @@ namespace sw
 
         /**
          * 필수 데이터를 이 게임 팩 밖에서 읽는 종류와 그 팩입니다 — `<RequiredData kind="items" pack="common"/>`, 종류 이름 → 팩 루트.
-         * 자리는 어느 팩이든 등록 줄의 팩 안 규칙 하나(`GamePackDataUtil::tryMakeKindPath`)로 만든다. 적지 않은 종류는 이 게임 팩이다.
+         * 자리는 그 팩의 매니페스트가 적은 줄이고(`GamePackDataUtil::tryMakeKindPath`), 그 팩은 이 게임 팩 매니페스트의 `<Depends>` 에 있어야 한다. 적지 않은 종류는 이 게임 팩이다.
          * 여러 게임이 함께 쓰는 캐릭터 키트 데이터(아이템 · 외형)가 공용 팩에 있어서다.
          */
         map<string, string> _mapRequiredDataPack{};
@@ -189,18 +189,20 @@ namespace sw
         DataPath _packRoot; ///< Content 상대 팩 폴더 — `GameConfig::_packRoot` 를 그대로 받는다(문자열을 넣을 수 없다)
 
         PROPERTY()
-        GameSettings _data{}; ///< `{packRoot}/data/gamesettings.xml` 테이블
+        GameSettings _data{}; ///< 팩 매니페스트가 `gamesettings` 로 적은 테이블
 
-        /** @brief packRoot 아래 상대 경로를 Resource 상대 경로로 만듭니다. */
-        string resolve( string_view packRelative ) const;
         /**
-         * @brief 필수 데이터 종류 @p kindLabel 의 경로를 @p outPath 에 만듭니다 — 팩은 gamesettings 의 `<RequiredData kind pack>` 이 적은 팩(공용 `common` 등), 없으면 이 게임 팩입니다.
-         * @details 게임 인스턴스의 필수 데이터(`GameInstance::loadRequiredData`)와 게임 기능의 카탈로그(`GameFeatureScope::registerCatalog`)가 같은 규칙을 쓴다. 파일이 있는지는 보지 않는다.
-         * @return 종류가 등록되지 않았거나 팩에 경로 규칙이 없으면 그 이유입니다(`GamePackDataUtil::tryMakeKindPath`).
+         * @brief 필수 데이터 종류 @p kindLabel 의 에셋 id 를 @p outPath 에 만듭니다. 팩은 gamesettings 의 `<RequiredData kind pack>` 이 적은 팩(공용 `common` 등), 없으면 이 게임 팩입니다.
+         * @details 게임 인스턴스의 필수 데이터(`GameInstance::loadRequiredData`)와 게임 기능의 카탈로그(`GameFeatureScope::registerCatalog`)가 같은 규칙을 쓴다. 다른 팩은 이 팩 매니페스트의 `<Depends>` 에 있어야 한다.
+         * @return 종류가 등록되지 않았거나, 매니페스트가 그 종류를 적지 않았거나, 다른 팩을 의존으로 적지 않았으면 그 이유입니다.
          */
         [[nodiscard]] expected<void> makeRequiredDataPath( string_view kindLabel, string& outPath ) const;
+        /** @brief `makeRequiredDataPath` 와 같되, 이 게임 팩에서는 소유 @p owner(미니게임) 전용 줄을 먼저 봅니다(`GamePackDataUtil::tryMakeOwnedKindPath`). */
+        [[nodiscard]] expected<void> makeOwnedDataPath( string_view owner, string_view kindLabel, string& outPath ) const;
+        /** @brief 이 팩 매니페스트가 적은 gamesettings 의 에셋 id 를 @p outPath 에 만듭니다. */
+        [[nodiscard]] expected<void> makeSettingsPath( string& outPath ) const;
 
-        /** @brief `{packRoot}/data/gamesettings.xml` 을 읽습니다. */
-        [[nodiscard]] bool load( string_view gameSettingsFileName = PackEngineSettings::kPackRelativePath );
+        /** @brief 이 팩의 gamesettings(`makeSettingsPath`)를 읽습니다. 매니페스트에 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool load();
     };
 } // namespace sw

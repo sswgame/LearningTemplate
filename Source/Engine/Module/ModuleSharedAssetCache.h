@@ -11,7 +11,7 @@
  *        모듈 서브시스템으로 등록하며, 같은 정의로 종류를 등록합니다(`SW_ASSET_TYPE`). 인스턴스화하는 .cpp, `namespace sw` 안에 둔다.
  * @param id 정적 이름 · 서브시스템 이름을 만드는 식별자입니다.
  * @code
- *     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, AssetTypeDef::makeDataFile( CropCatalog::kDataKind, AssetPathRule::game( "/data/crops.xml" ), AssetTypeLoader::of<CropCatalog>() ) );
+ *     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, AssetTypeDef::makePackData( CropCatalog::kDataKind, AssetTypeLoader::of<CropCatalog>() ) );
  * @endcode
  */
 #define SW_MODULE_SHARED_ASSET_CACHE( id, AssetType, ExportMacro, ... )                            \

@@ -16,6 +16,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 
 namespace sw::editor
 {
@@ -58,20 +59,17 @@ namespace sw::editor
     bool ParkLayoutPreviewSubsystem::refresh( bool bForce )
     {
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
-        // 미니게임 하나만 쓰는 배치는 그 미니게임 폴더에 있다 — 열린 씬이 든 팩 하위 폴더가 소유 폴더다(런타임 미니게임 범위와 같은 규칙).
-        const Scene* const   pScene      = editor::getActiveScene();
-        const string_view    ownerFolder = pScene != nullptr ? GamePackDataUtil::findOwnerFolder( packRoot, pScene->getSourcePath() ) : string_view{};
+        // 미니게임 하나만 쓰는 배치는 그 미니게임 전용 줄이다 — 열린 씬을 맵으로 적은 미니게임이 소유다(런타임 미니게임 범위와 같은 규칙).
+        const Scene* const   pScene = editor::getActiveScene();
+        const string         owner  = pScene != nullptr ? MinigameSubsystem::findMinigameOfMap( packRoot, pScene->getSourcePath() ) : string{};
         string               coasterPath;
-        const expected<void> paths = GamePackDataUtil::tryMakeKindPath( packRoot, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
+        const expected<void> paths = GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
+        { return GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, CoasterLayoutCatalog::kDataKind, coasterPath ); } );
+        if ( paths.has_value() == false && paths.error().kind() == ErrorKind::NotFound )
         {
-            return GamePackDataUtil::tryMakeKindPath( packRoot, CoasterLayoutCatalog::kDataKind, coasterPath );
-        } ).and_then( [&]
-        {
-            return GamePackDataUtil::preferOwnedKindPath( packRoot, ownerFolder, ParkLayout::kDataKind, _layoutPath );
-        } ).and_then( [&]
-        {
-            return GamePackDataUtil::preferOwnedKindPath( packRoot, ownerFolder, CoasterLayoutCatalog::kDataKind, coasterPath );
-        } );
+            _model.setMissing(); // 이 팩(이 미니게임)의 매니페스트가 공원 배치를 적지 않았다 — 패널이 그 상태를 보인다
+            return false;
+        }
         if ( paths.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> error;

@@ -208,8 +208,6 @@ namespace sw
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
         /** @brief `registerCatalog` 의 경로입니다 — 선언되지 않았거나 경로를 못 만들면 알리고 false 입니다. */
         [[nodiscard]] bool resolveCatalogPath( const utf8* pKind, string& outPath ) const;
-        /** @brief 미니게임 범위에서 그 미니게임 폴더에 카탈로그가 있으면 그 경로로 바꿉니다. 팩 공용 데이터에도 있으면 알리고 false 입니다. */
-        [[nodiscard]] bool preferMinigameCatalog( const hashed_string& kind, string& inoutPath ) const;
         /** @brief 같은 타입이 이미 걸려 있음을 알립니다. */
         void reportServiceConflict( uint64 typeHash ) const;
         /** @brief 카탈로그를 읽지 못했음을 알립니다. */

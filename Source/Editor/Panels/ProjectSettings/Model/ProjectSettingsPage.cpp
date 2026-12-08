@@ -16,6 +16,8 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -122,19 +124,23 @@ namespace sw::editor
 
         // 활성 팩의 `<Engine>` 요소(창 제목 · 렌더 파이프라인 · 스키마 · UI 규칙) — 게임의 엔진 설정은 프리셋이 아니라 팩 gamesettings.xml 에 있다.
         // 유니티 · 언리얼의 Project Settings 처럼 열린 프로젝트(활성 게임) 하나만 고친다.
-        const DataPath& packRoot   = editor::getSubsystem<const GameConfig>()._packRoot;
-        const DiskPath  packFolder = packRoot.isSet() ? EditorPaths::findContentFolder( packRoot.get() ) : DiskPath{};
-        // 팩 폴더를 못 찾았는데 빈 루트에 이어 붙이면 상대 경로가 돼 작업 폴더의 파일을 열고 쓴다 — 페이지를 만들지 않고 알린다.
-        if ( packRoot.isSet() && packFolder.empty() )
-            SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the active pack folder '%#' was not found - its <Engine> settings page is not listed", packRoot.get().c_str() );
-        if ( packFolder.empty() == false )
+        // 설정 파일은 팩 매니페스트의 gamesettings 줄이 가리킨다(경로를 짓지 않는다). 못 찾았는데 빈 경로로 열면 작업 폴더의 파일을 열고 쓴다 — 페이지를 만들지 않고 알린다.
+        const DataPath&          packRoot     = editor::getSubsystem<const GameConfig>()._packRoot;
+        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveKind( packRoot.get(), constant::path::kGameSettingsKind, {} ) : expected<string>{ string{} };
+        const optional<DiskPath> packFilePath = packFileID.has_value() && packFileID->empty() == false ? editor::getSubsystem<AssetPaths>().toDiskPath( *packFileID ) : nullopt;
+        if ( packRoot.isSet() && packFilePath.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the settings file of the active pack '%#' was not found (%#) - its <Engine> settings page is not listed",
+                             packRoot.get().c_str(), packFileID.has_value() ? string_view{ *packFileID } : packFileID.error().message() );
+        }
+        if ( packFilePath.has_value() )
         {
             unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );
             pPackPage->_entry._typeName               = pPackPage->_entry._page;
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
-            pPackPage->_entry._relativePath           = PathText::joinPath( PathText::joinPath( constant::path::kContentFolder, packRoot.get() ), PackEngineSettings::kPackRelativePath );
-            pPackPage->_entry._absolutePath           = packFolder.join( PackEngineSettings::kPackRelativePath );
+            pPackPage->_entry._relativePath           = PathText::joinPath( constant::path::kContentFolder, *packFileID );
+            pPackPage->_entry._absolutePath           = *packFilePath;
             pPackPage->_absolutePath                  = pPackPage->_entry._absolutePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
             outListPage.push_back( std::move( pPackPage ) );

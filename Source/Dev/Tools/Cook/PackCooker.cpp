@@ -27,8 +27,10 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
@@ -38,6 +40,7 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -45,6 +48,7 @@
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -144,6 +148,16 @@ namespace sw
                     outText = string( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) );
                     return true;
                 }
+
+                bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const override
+                {
+                    // 쿠커는 원본 콘텐츠를 굽는다 — 기동이 지은 원본 색인(`AssetManager::buildBaseIndexLayers`)이 GUID 의 자리다.
+                    optional<string> assetID = AssetIndex::resolve( guid );
+                    if ( assetID.has_value() == false )
+                        return false;
+                    outAssetID = PathText::normalizePath( *assetID ).str();
+                    return true;
+                }
             };
 
             /** @brief 도메인 하나의 후보 파일(정규화 id · 절대 경로)입니다. 요약 로그가 담은 수 · 크기를 센다. */
@@ -158,6 +172,60 @@ namespace sw
                 vector<PackCandidateFile> _listFile;     ///< 담을 수 있는 원본
                 vector<string>            _listExisting; ///< 있는 모든 원본(제외 규칙이 뺀 것 포함) — 스테이징 산출물의 원본 표를 만든다
             };
+
+            /** @brief 도메인 팩에 담길 수 있는 원본 파일 하나입니다. 사람이 적는 뿌리의 파일이거나, 원본이 이 도메인에 있는 파생 뿌리 산출물(`imported/<도메인>/…`)이다. */
+            struct PackSourceFile
+            {
+                string       _assetID;    ///< 정규화한 에셋 id
+                string       _pathInPack; ///< 팩 항목 경로(`AssetPaths::makePathInPack`)
+                string       _domainPath; ///< 제외 규칙이 보는 도메인 안 자리. 산출물은 `imported/<도메인>/` 을 뗀 것이라 옛 배치와 같은 규칙이 맞는다
+                AbsolutePath _absPath;
+            };
+
+            /**
+             * @brief 도메인 @p domain 의 원본 파일을 @p outList 에 모읍니다. 고르기(`loadReachInputs`)와 팩 목록(`collectDomainItems`)이 같은 목록을 본다.
+             * @details 목록은 `CookJob::collectFiles` 로 읽어 작업 안이면 그 입력이 된다. 파생 뿌리에 그 도메인 폴더가 없으면(아직 임포트하지 않음) 사람이 적는 뿌리만 본다.
+             *          사람이 적는 뿌리의 `<도메인>/imported/…` 는 팩 안 경로가 산출물 id 와 겹쳐(`AssetPaths::makePackedAssetID`) 담지 않고 오류로 멈춘다.
+             * @return 목록을 끝까지 못 읽었거나 겹치는 자리가 있으면 이유를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool collectDomainSources( const AbsolutePath& contentRoot, const string& domain, vector<PackSourceFile>& outList )
+            {
+                const AbsolutePath   domainDir = contentRoot.join( domain );
+                vector<AbsolutePath> listFile;
+                if ( CookJob::collectFiles( domainDir, "", listFile ) == false )
+                    return false;
+                for ( const AbsolutePath& absPath : listFile )
+                {
+                    string relativePath;
+                    if ( makeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
+                        return false;
+                    if ( AssetPaths::findRootKind( relativePath ) == ContentRootKind::Derived )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.AuthoredFileInDerivedPackPath", "Pack cook: '%#' would sit at a derived output id inside the pack of %# - move it out of '%#/'; no pack is written",
+                                         absPath.str(), domain, AssetPaths::kImportedDomain );
+                        return false;
+                    }
+                    string assetID = AssetPaths::makeAssetID( domain, relativePath );
+                    outList.push_back( PackSourceFile{ std::move( assetID ), relativePath, relativePath, absPath } );
+                }
+                const string       importedDomain = AssetPaths::makeAssetID( AssetPaths::kImportedDomain, domain );
+                const AbsolutePath importedDir    = AssetPaths::joinContentPath( contentRoot, importedDomain );
+                if ( FileUtil::isFolder( importedDir ) == false )
+                    return true;
+                listFile.clear();
+                if ( CookJob::collectFiles( importedDir, "", listFile ) == false )
+                    return false;
+                for ( const AbsolutePath& absPath : listFile )
+                {
+                    string relativePath;
+                    if ( makeListedRelativePath( importedDir.str(), absPath.str(), relativePath ) == false )
+                        return false;
+                    string assetID    = AssetPaths::makeAssetID( importedDomain, relativePath );
+                    string pathInPack = AssetPaths::makePathInPack( domain, assetID );
+                    outList.push_back( PackSourceFile{ std::move( assetID ), std::move( pathInPack ), std::move( relativePath ), absPath } );
+                }
+                return true;
+            }
 
             /** @brief 원본 파일 하나가 팩에 담길 수 있는지(제외 규칙 · 낡은 쿠킹본이 아닌지)입니다. 고르기의 후보 판정이다. */
             static bool isPackableSource( string_view relativePath, const PackConfig& config, const PackCookParams& params )
@@ -212,7 +280,14 @@ namespace sw
                 {
                     if ( StringUtil::startsWith( domain, gamePrefix ) == false )
                         continue;
-                    const AssetID      settingsID{ PathText::joinPath( PathText::trimTrailingSlashes( domain ), PackEngineSettings::kPackRelativePath ) };
+                    const expected<string> settingsPath = ContentPackManifest::resolveKind( domain, constant::path::kGameSettingsKind, {} );
+                    if ( settingsPath.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %# (%#)", domain, settingsPath.error().message(),
+                                         settingsPath.error().detail() );
+                        return false;
+                    }
+                    const AssetID      settingsID{ *settingsPath };
                     string             text;
                     PackEngineSettings settings;
                     if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromDetachedText( text, settingsID.view() ) == false )
@@ -441,25 +516,20 @@ namespace sw
                 gamePrefix.appendFormat( "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
                 {
-                    const AbsolutePath   domainDir = params._contentRoot.join( domain );
-                    vector<AbsolutePath> listFile;
-                    if ( CookJob::collectFiles( domainDir, "", listFile ) == false )
+                    vector<PackSourceFile> listSource;
+                    if ( collectDomainSources( params._contentRoot, domain, listSource ) == false )
                         return false;
                     PackDomainCandidates& candidates = outInputs._listCandidates.emplace_back();
                     candidates._domain               = domain;
-                    for ( const AbsolutePath& absPath : listFile )
+                    for ( PackSourceFile& source : listSource )
                     {
-                        string relativePath;
-                        if ( makeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
-                            return false;
-                        string assetID = AssetPaths::makeAssetID( domain, relativePath );
-                        outInputs._files._setExisting.insert( assetID );
-                        candidates._listExisting.push_back( assetID );
-                        if ( isPackableSource( relativePath, config, params ) == false )
+                        outInputs._files._setExisting.insert( source._assetID );
+                        candidates._listExisting.push_back( source._assetID );
+                        if ( isPackableSource( source._domainPath, config, params ) == false )
                             continue;
-                        outInputs._files._setPackable.insert( assetID );
-                        outInputs._source._mapAbsolutePath.try_emplace( assetID, absPath );
-                        candidates._listFile.push_back( PackCandidateFile{ std::move( assetID ), absPath } );
+                        outInputs._files._setPackable.insert( source._assetID );
+                        outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._absPath );
+                        candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
                     outInputs._files._listDomain.push_back( PathText::normalizePath( domain ).str() );
                     if ( StringUtil::startsWith( domain, gamePrefix.view() ) )
@@ -587,7 +657,7 @@ namespace sw
             /** @brief 항목 하나의 씬 청크입니다 — 원본은 계획의 것, 스테이징 산출물은 같은 줄기 원본의 것. 없으면 빈 글(기본 청크)입니다. */
             static string findAssignedChunk( const PackSelection& selection, const string& domain, const PackItem& item )
             {
-                const string assetID = AssetPaths::makeAssetID( domain, item._relativePath );
+                const string assetID = AssetPaths::makePackedAssetID( domain, item._relativePath );
                 if ( item._source == PackItemSource::Source )
                 {
                     const auto itChunk = selection._scenePlan._mapAssetChunk.find( assetID );
@@ -601,17 +671,18 @@ namespace sw
                 return {};
             }
 
-            /** @brief 도메인 팩 작업의 설정 해시입니다 — 쿠킹 설정 해시에 그 도메인에서 고른 파일 목록(정렬)을 섞는다. 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽는다. */
+            /**
+             * @brief 도메인 팩 작업의 설정 해시입니다 — 쿠킹 설정 해시에 그 도메인 팩이 고른 파일 목록(정렬)을 섞는다. 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽는다.
+             * @details 그 팩의 파일은 `AssetPaths::makePathInPack` 이 정한다(원본이 이 도메인에 있는 산출물 포함).
+             */
             static uint64 computeSelectionHash( uint64 settingsHash, const string& domain, const PackSelection& selection )
             {
-                StringBuilder<constant::buffer::kMax256> prefix;
-                prefix.appendFormat( "%#/", PathText::normalizePath( domain ).str() );
                 vector<string> listID;
                 for ( const unordered_set<string>* pSet : { &selection._setIncluded, &selection._setReferencedExcluded } )
                 {
                     for ( const string& assetID : *pSet )
                     {
-                        if ( StringUtil::startsWith( assetID, prefix.view() ) )
+                        if ( AssetPaths::makePathInPack( domain, assetID ).empty() == false )
                             listID.push_back( assetID );
                     }
                 }
@@ -626,15 +697,15 @@ namespace sw
                 return hasher.finish();
             }
 
-            /** @brief 쿠킹 표의 셰이더 바이너리 폴더(백엔드마다 하나)입니다. 담을 폴더가 아닌 것은 팩에서 뺀다. */
-            static constexpr const utf8* kArrShaderFolder[] = {
-#define SW_PACK_COOKER_SHADER_FOLDER_ROW( Backend, ShaderFolder, ... ) ShaderFolder,
-                SW_RHI_BACKEND_TABLE( SW_PACK_COOKER_SHADER_FOLDER_ROW )
-#undef SW_PACK_COOKER_SHADER_FOLDER_ROW
-            };
-
-            /** @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리(`shaders/bin/<다른 폴더>`)면 true 입니다 — 이 팩의 런타임이 읽지 않는다. */
-            static bool isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder );
+            /**
+             * @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리면 true 입니다 — 이 팩의 런타임이 읽지 않는다.
+             * @details 바이너리인지와 그 형식은 바이너리 자리 규칙(`ShaderBinaryLocation::findBinaryFormat`)이 정한다.
+             */
+            static bool isOtherBackendShaderBinary( string_view normalized, string_view shaderFolder )
+            {
+                const optional<RHIBackend> format = ShaderBinaryLocation::findBinaryFormat( normalized );
+                return format.has_value() && StringUtil::equals( ShaderCooker::getSubfolderForFormat( *format ), shaderFolder, TextCase::IgnoreCase ) == false;
+            }
 
             /** @brief 폴더 성분 가운데 @p name 이 있으면 true 입니다(대소문자 무시). */
             static bool containsFolder( const vector<string_view>& listFolder, string_view name )
@@ -833,7 +904,7 @@ namespace sw
                     vector<uint8> bytes;
                     bool          bRead = true;
                     if ( item._source == PackItemSource::Source )
-                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, AssetPaths::makeAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
+                        bRead = readSourceFile( item._relativePath, item._absPath, params._contentRoot, references, isLayerFile( selection, AssetPaths::makePackedAssetID( writerDesc._mountDomain, item._relativePath ) ), ioTiming, bytes );
                     else if ( item._source == PackItemSource::Staged )
                         bRead = readStagedFile( item._absPath, ioTiming, bytes );
                     else
@@ -856,32 +927,12 @@ namespace sw
             }
 
             /**
-             * @brief 소스 파일 하나의 정체성(GUID)입니다 — 우리 형식 글은 머리, 원본은 곁의 `.meta`, 임포트 산출물은 원본의 `.meta` 와 산출물 이름. 없으면 없음입니다.
-             * @details 디스크 입구(`AssetIO::readTextFile`)로 읽는다 — 이 작업의 입력이 되어 GUID 가 바뀌면 팩을 다시 굽는다. 규칙은 저작 색인(`AssetDatabase::build`)과 같다.
+             * @brief 소스 파일 하나의 정체성(GUID)입니다. 디스크 입구(`AssetIO::readTextFile`)로 읽어 이 작업의 입력이 되므로 GUID 가 바뀌면 팩을 다시 굽는다.
+             * @details 규칙은 저작 색인과 같은 `AssetIdentityRules::readIdentity` 하나이고, 쿠커는 읽는 입구만 바꾼다.
              */
-            [[nodiscard]] static optional<AssetGUID> readPackedIdentity( const AssetIdentityRules& rules, AssetIdentityKind kind, const string& assetID, const AbsolutePath& absPath )
+            [[nodiscard]] static optional<AssetGUID> readPackedIdentity( const AssetIdentityRules& rules, const string& assetID, const AbsolutePath& absPath )
             {
-                const AbsolutePath metaAbs = AssetMeta::makePath( absPath );
-                string             text;
-                AssetMeta          meta;
-                if ( kind == AssetIdentityKind::Header )
-                    return AssetIO::readTextFile( absPath, text ) ? AssetGUIDHeader::read( text )._guid : nullopt;
-                if ( kind == AssetIdentityKind::Source )
-                    return FileUtil::isRegularFile( metaAbs ) && AssetIO::readTextFile( metaAbs, text ) ? meta.parseXML( text, AssetMeta::makePath( assetID ) ) : nullopt;
-                const optional<AbsolutePath> contentRoot = kind == AssetIdentityKind::Derived ? AssetPaths::findContentRoot( absPath, assetID ) : nullopt;
-                if ( contentRoot.has_value() == false )
-                    return nullopt;
-                vector<AssetImportedSource> listSource;
-                rules.collectImportedSources( assetID, listSource );
-                for ( const AssetImportedSource& source : listSource )
-                {
-                    const AbsolutePath sourceMetaAbs = AssetMeta::makePath( AssetIdentityRules::makeSourceDiskPath( *contentRoot, source._sourceID ) );
-                    if ( FileUtil::isRegularFile( sourceMetaAbs ) == false )
-                        continue;
-                    const bool bRead = AssetIO::readTextFile( sourceMetaAbs, text ) && meta.parseXML( text, AssetMeta::makePath( source._sourceID ) ).has_value();
-                    return bRead ? meta.findOutputGUID( source._outputName ) : nullopt; // 산출물 표의 줄이 정체성이다(`AssetMeta::_listOutput`)
-                }
-                return nullopt;
+                return rules.readIdentity( absPath, assetID, &AssetIO::readTextFile );
             }
 
             /**
@@ -891,11 +942,11 @@ namespace sw
              */
             [[nodiscard]] static bool addPackedIdentity( const AssetIdentityRules& rules, const string& domain, const PackItem& item, AssetPackIndex& inoutIndex )
             {
-                const string            assetID = AssetPaths::makeAssetID( domain, item._relativePath );
+                const string            assetID = AssetPaths::makePackedAssetID( domain, item._relativePath );
                 const AssetIdentityKind kind    = rules.classify( assetID );
                 if ( kind == AssetIdentityKind::Skipped || kind == AssetIdentityKind::Sidecar )
                     return true;
-                const optional<AssetGUID> guid = readPackedIdentity( rules, kind, assetID, item._absPath );
+                const optional<AssetGUID> guid = readPackedIdentity( rules, assetID, item._absPath );
                 if ( guid.has_value() == false && kind == AssetIdentityKind::Derived )
                     return true;
                 if ( guid.has_value() == false )
@@ -920,8 +971,8 @@ namespace sw
                 {
                     if ( params._shaderFolder.empty() || item._source != PackItemSource::Source || StringUtil::endsWith( item._relativePath, ".material", TextCase::IgnoreCase ) == false )
                         continue;
-                    const string     assetID   = AssetPaths::makeAssetID( domain, item._relativePath );
-                    expected<string> reference = rules.makeIdentityReference( assetID, readPackedIdentity( rules, rules.classify( assetID ), assetID, item._absPath ) );
+                    const string     assetID   = AssetPaths::makePackedAssetID( domain, item._relativePath );
+                    expected<string> reference = rules.makeIdentityReference( assetID, readPackedIdentity( rules, assetID, item._absPath ) );
                     if ( reference.has_value() == false )
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
@@ -977,32 +1028,28 @@ namespace sw
              */
             [[nodiscard]] static bool collectDomainItems( const PackConfig& config, const PackCookParams& params, const string& domain, const PackSelection& selection, DomainListing& outListing )
             {
-                const AbsolutePath domainDir = params._contentRoot.join( domain );
                 const AbsolutePath stagedDir = params._cookedDir.join( domain );
                 const auto         addItem   = [&outListing]( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
                 { outListing._listItem.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} } ); };
 
-                vector<AbsolutePath> listSourceFile;
-                if ( CookJob::collectFiles( domainDir, "", listSourceFile ) == false )
+                vector<PackSourceFile> listSource;
+                if ( collectDomainSources( params._contentRoot, domain, listSource ) == false )
                     return false;
-                for ( const AbsolutePath& absPath : listSourceFile )
+                for ( const PackSourceFile& source : listSource )
                 {
-                    string relativePath;
-                    if ( makeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
-                        return false;
-                    if ( ContainerUtil::contains( selection._setReferencedExcluded, AssetPaths::makeAssetID( domain, relativePath ) ) )
-                        outListing._listReferencedExcluded.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, PackItemSource::Source, {} } );
-                    if ( PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
+                    if ( ContainerUtil::contains( selection._setReferencedExcluded, source._assetID ) )
+                        outListing._listReferencedExcluded.push_back( PackItem{ PackStreamWriter::makePathHash( source._pathInPack ), source._pathInPack, source._absPath, PackItemSource::Source, {} } );
+                    if ( PackCooker::shouldIncludeFile( source._domainPath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
                     // 산출물은 스테이징에만 있다. 소스 트리에 남은 것은 낡은 쿠킹 잔재이고, Dev 런타임이 소스가 없을 때 그것으로 물러나 실패를 가리므로 넣지 않는다.
-                    if ( AssetCookPath::isCookedOutput( relativePath ) )
+                    if ( AssetCookPath::isCookedOutput( source._domainPath ) )
                     {
-                        outListing._listStale.push_back( relativePath );
+                        outListing._listStale.push_back( source._pathInPack );
                         continue;
                     }
-                    if ( ContainerUtil::contains( selection._setIncluded, AssetPaths::makeAssetID( domain, relativePath ) ) == false )
+                    if ( ContainerUtil::contains( selection._setIncluded, source._assetID ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
-                    addItem( relativePath, absPath, PackItemSource::Source );
+                    addItem( source._pathInPack, source._absPath, PackItemSource::Source );
                 }
 
                 vector<AbsolutePath> listStagedFile;
@@ -1019,7 +1066,7 @@ namespace sw
                     const string assetID = AssetPaths::makeAssetID( domain, relativePath );
                     if ( selection._staged.isSelected( domain, relativePath ) == false )
                     {
-                        if ( StringUtil::contains( assetID, "/shaders/bin/" ) )
+                        if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
                         {
                             ( PackCooker::isRequestedByReachedOrigin( params._mapRequestedShaderBinary, selection._setIncluded, assetID ) ? outListing._droppedRequested : outListing._droppedOther )
                                 .add( relativePath );
@@ -1248,8 +1295,7 @@ namespace sw
                     // 닿았지만 이 대상이 싣지 않는 원본(셰이더 원본, 전용 서버의 텍스처)도 줄은 싣는다 — 줄이 없으면 그것을 가리키는 GUID 참조가 풀리지 않아 읽기가 진다.
                     for ( const PackItem& item : listing._listReferencedExcluded )
                     {
-                        const string              assetID = AssetPaths::makeAssetID( domain, item._relativePath );
-                        const optional<AssetGUID> guid    = readPackedIdentity( identityRules, identityRules.classify( assetID ), assetID, item._absPath );
+                        const optional<AssetGUID> guid = readPackedIdentity( identityRules, AssetPaths::makePackedAssetID( domain, item._relativePath ), item._absPath );
                         if ( guid.has_value() )
                             identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
                     }
@@ -1487,7 +1533,7 @@ namespace sw
         const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", { ._bDropEmpty = true } );
         const string_view         fileName   = PathText::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
-            return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
+            return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
         // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 확장자 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
@@ -1519,19 +1565,7 @@ namespace sw
         if ( config._bExcludeRawShaderSource && ShaderSourceAsset::isRawSource( fileName ) )
             return false;
 
-        return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
-    }
-
-    bool PackCookerInternal::isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder )
-    {
-        if ( StringUtil::contains( normalized, "shaders/bin", TextCase::IgnoreCase ) == false )
-            return false;
-        for ( const utf8* pShaderFolder : kArrShaderFolder )
-        {
-            if ( StringUtil::equals( pShaderFolder, shaderFolder, TextCase::IgnoreCase ) == false && containsFolder( listFolder, pShaderFolder ) )
-                return true;
-        }
-        return false;
+        return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
     }
 
     bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest )
@@ -1726,7 +1760,7 @@ namespace sw
                         chunkKey.clear();
                         if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
                             chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-                        mapPlacedChunk.emplace( AssetPaths::makeAssetID( domain, item._relativePath ), string( chunkKey.view() ) );
+                        mapPlacedChunk.emplace( AssetPaths::makePackedAssetID( domain, item._relativePath ), string( chunkKey.view() ) );
                     }
                 }
             }
