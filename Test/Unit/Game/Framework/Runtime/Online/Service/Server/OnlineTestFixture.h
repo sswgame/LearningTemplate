@@ -19,6 +19,7 @@
 #include "Engine/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
@@ -124,6 +125,7 @@ namespace sw::test
         static constexpr uint16 kFirstPort = 7400;
 
         MetricRegistry               _metricRegistry; ///< 서버 조립의 지표 자리다(테스트가 올린 서비스의 `initialize` 에 넘긴다). 서비스 · 호스트보다 오래 산다
+        ServerBusReadLog             _busReadLog;     ///< 호스트 버스 앞의 읽기 거절 지표다
         MemoryServiceStore           _store;
         MemoryCacheStore             _cache;
         LocalServerBus               _bus;
@@ -135,6 +137,7 @@ namespace sw::test
         OnlineTestServer( LoopbackStreamNetwork& network, MemoryServiceDatabase* pDatabase, MemoryCacheDatabase* pCacheDatabase, LocalServerBusHub* pBusHub,
                           uint64 serverID )
             : _metricRegistry{}
+            , _busReadLog{ _metricRegistry }
             , _store{ pDatabase }
             , _cache{ pCacheDatabase }
             , _bus{ pBusHub, serverID }
@@ -168,6 +171,7 @@ namespace sw::test
             settings._pServiceStore                              = &_store;
             settings._pCacheStore                                = &_cache;
             settings._pServerBusTransport                        = &_bus;
+            settings._pServerBusReadLog                          = &_busReadLog;
             settings._requestBurstPerRemote                      = 1000; // 테스트 클라이언트는 모두 127.0.0.1 이다
             settings._requestBurstPerAccount                     = 1000;
             settings._maxPendingCallsPerService                  = 100000;

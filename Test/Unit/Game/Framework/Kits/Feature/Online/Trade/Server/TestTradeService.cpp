@@ -243,6 +243,7 @@ namespace
             settings._pServiceStore                              = &server._store;
             settings._pCacheStore                                = &server._cache;
             settings._pServerBusTransport                        = &server._bus;
+            settings._pServerBusReadLog                          = &server._busReadLog;
             settings._pRemoteConfig                              = &_remoteConfig;
             settings._requestBurstPerRemote                      = 1000;
             settings._requestBurstPerAccount                     = 1000;

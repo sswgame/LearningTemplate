@@ -650,15 +650,16 @@ namespace sw
 
     void SocialLogic::handleBusMessage( const ServerBusMessage& message )
     {
+        const ServerBus&  bus = *_dependencies._pBus; // 버스 메시지는 버스가 있는 구성에서만 온다
         SocialLinkChanged changed;
-        if ( SocialBus::kLinksTopic.read( message, changed ) == ServerBusReadResult::Read )
+        if ( SocialBus::kLinksTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
         {
             reloadIfLocal( changed._firstID );
             reloadIfLocal( changed._secondID );
             return;
         }
         SocialPresence presence;
-        if ( SocialBus::kPresenceTopic.read( message, presence ) == ServerBusReadResult::Read )
+        if ( SocialBus::kPresenceTopic.read( bus, message, presence ) == ServerBusReadResult::Read )
             notifyFriendsOfPresence( presence );
     }
 

@@ -104,13 +104,13 @@ namespace sw
 
     void LiveOpsService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
     {
-        const ServerBus* pBus = host.getServerBus();
         if ( _pService == nullptr || LiveOpsBus::kChangedTopic.matches( message ) == false )
             return;
-        if ( pBus != nullptr && message.getOriginServerID() == pBus->getServerID() )
+        const ServerBus& bus = *host.getServerBus(); // 버스 메시지는 호스트가 버스 전송에서 회수한 것이라 앞이 늘 있다
+        if ( message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 낸 것이다. 쓰기 완료 때 이미 다시 읽기를 걸었다
         LiveOpsChanged changed;
-        if ( LiveOpsBus::kChangedTopic.read( message, changed ) == ServerBusReadResult::Read )
+        if ( LiveOpsBus::kChangedTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
             _pService->notifyChanged(); // 못 읽으면(의미 버전이 다름) 주기 다시 읽기를 기다린다
     }
 

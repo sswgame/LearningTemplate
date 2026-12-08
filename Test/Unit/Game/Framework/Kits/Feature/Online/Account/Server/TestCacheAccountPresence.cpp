@@ -34,6 +34,8 @@ namespace
         LocalServerBusHub      _hub{};
         test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_hub, kServer };
         test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_hub, kOther };
+        OnlinePushRelayLog     _relayLogA{ _serverA._metricRegistry };
+        OnlinePushRelayLog     _relayLogB{ _serverB._metricRegistry };
         CacheAccountPresence   _presenceA{};
         CacheAccountPresence   _presenceB{};
         FoundSink              _sink{};
@@ -43,8 +45,8 @@ namespace
         {
             _serverA.start();
             _serverB.start();
-            _presenceA.attach( &_serverA._host );
-            _presenceB.attach( &_serverB._host );
+            _presenceA.attach( &_serverA._host, _relayLogA );
+            _presenceB.attach( &_serverB._host, _relayLogB );
             _ownerB = _presenceB.openFindOwner();
         }
 

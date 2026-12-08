@@ -32,6 +32,7 @@ namespace sw
         , _listCompletionScratch{}
         , _listEventScratch{}
         , _listBusSubscription{}
+        , _pRelayLog{}
         , _presence{}
         , _sessionControl{ *this }
         , _settings{}
@@ -47,6 +48,7 @@ namespace sw
 
     void AccountService::initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings, MetricRegistry& metricRegistry )
     {
+        _pRelayLog = make_unique<OnlinePushRelayLog>( metricRegistry ); // 설정이 틀려도 만든다 — 붙기(`attachHost`)가 늘 기록을 넘기게
         // 앞이 틀려도 뒤를 함께 보고 알린다.
         const bool bPolicyOk   = ConfigRangeUtil::acceptRanges( static_cast<const AccountServicePolicy&>( settings ), "AccountService (account kit _server)" );
         const bool bPresenceOk = ConfigRangeUtil::acceptRanges( settings._presence, "AccountService (account kit _server._presence)" );
@@ -278,10 +280,11 @@ namespace sw
             (void)_presence.handlePushMessage( message );
             return;
         }
-        if ( host.getServerBus() != nullptr && message.getOriginServerID() == host.getServerBus()->getServerID() )
+        const ServerBus& bus = *host.getServerBus(); // 버스 메시지는 호스트가 버스 전송에서 회수한 것이라 앞이 늘 있다
+        if ( message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 보낸 알림이므로 이미 끊었다
         AccountRevoked notification;
-        if ( AccountBus::kRevokeTopic.read( message, notification ) != ServerBusReadResult::Read )
+        if ( AccountBus::kRevokeTopic.read( bus, message, notification ) != ServerBusReadResult::Read )
             return; // 읽기가 (타입, 결과, 버전)마다 한 번 오류 로그와 카운터를 남겼다 — 그 세션은 영속 레코드 다시 읽기로 끊긴다
         if ( notification._reasonCode.empty() == false && findSessionID( notification._accountID ) == notification._sessionID )
             _mapAccountToReasonCode[notification._accountID] = notification._reasonCode;
@@ -463,7 +466,7 @@ namespace sw
     {
         _bHostAttached = SW_TRUE;
         _pHost         = &host;
-        _presence.attach( &host );
+        _presence.attach( &host, *_pRelayLog );
         if ( _presence.isEnabled() == false )
             return; // 서버가 한 대이다
         _listBusSubscription.push_back( host.subscribeServerBus( AccountBus::kRevokeTopic.getName(), this ) );

@@ -845,23 +845,24 @@ namespace sw
 
     void ChatLogic::handleBusMessage( const ServerBusMessage& busMessage )
     {
+        const ServerBus& bus = *_dependencies._pBus; // 버스 메시지는 버스가 있는 구성에서만 온다
         if ( ServiceSanctionBus::kChangedTopic.matches( busMessage ) )
         {
             ServiceSanctionChanged changed;
-            if ( ServiceSanctionBus::kChangedTopic.read( busMessage, changed ) == ServerBusReadResult::Read )
+            if ( ServiceSanctionBus::kChangedTopic.read( bus, busMessage, changed ) == ServerBusReadResult::Read )
                 refreshSanction( changed._accountID ); // 못 읽으면 묵힘 시한 안에 다시 읽는다
             return;
         }
         if ( ChatBus::kMemberRemovalTopic.matches( busMessage ) )
         {
             ChatMemberRemoval removal;
-            if ( ChatBus::kMemberRemovalTopic.read( busMessage, removal ) == ServerBusReadResult::Read )
+            if ( ChatBus::kMemberRemovalTopic.read( bus, busMessage, removal ) == ServerBusReadResult::Read )
                 removeMember( removal._accountID, removal._channelID ); // 자기 서버가 낸 것도 받는다 — 이미 뺐으면 아무것도 하지 않는다
             return;
         }
         ChatMessage               message;
         const bool                bChannelTopic = ChatBus::kChannelTopic.matches( busMessage );
-        const ServerBusReadResult result        = bChannelTopic ? ChatBus::kChannelTopic.read( busMessage, message ) : ChatBus::kServerTopic.read( busMessage, message );
+        const ServerBusReadResult result        = bChannelTopic ? ChatBus::kChannelTopic.read( bus, busMessage, message ) : ChatBus::kServerTopic.read( bus, busMessage, message );
         if ( result != ServerBusReadResult::Read || message._serverID == _dependencies._serverID )
             return;
         if ( message._kind == ChatChannelKind::Whisper )

@@ -4,7 +4,7 @@
  * @details - 알림 번호(메서드 테이블의 열거자 순서)와 알림 본문(B)은 빌드마다 다를 수 있으므로 봉투는 그것을 싣지 않습니다. 알림 열거형 FQN, 열거자 이름, 본문 타입 FQN,
  *            본문의 A(본문 타입의 `kBusVersion` 머리)를 싣고, 받는 서버가 자기 빌드의 번호와 B 로 다시 씁니다. 그래서 클라이언트는 언제나 접속한 서버 빌드의 B 를 받습니다.
  *          - 중계할 수 있는 알림은 키트 서버 `.cpp` 가 이름 공간 범위의 `OnlinePushRelayEntry` 로 등록합니다(메서드 테이블, 알림 열거자, 키트 메시지 목록, 본문 타입).
- *            등록하지 않은 알림, 본문 타입이 다른 알림, 본문을 읽지 못한 알림은 (열거형, 열거자)마다 한 번 오류 로그와 카운터를 남기고 버립니다.
+ *            등록하지 않은 알림, 본문 타입이 다른 알림, 본문을 읽지 못한 알림은 받는 쪽의 기록(`OnlinePushRelayLog`)이 세고 (열거형, 열거자)마다 한 번 오류 로그를 남긴 뒤 버립니다.
  *          - 열거자 이름을 바꾸면 섞인 동안 옛 빌드가 보낸 중계를 찾지 못합니다(위험 10).
  */
 #pragma once
@@ -27,6 +27,33 @@
 
 namespace sw
 {
+    class MetricCounter;
+    class MetricRegistry;
+    struct OnlinePushRelay;
+
+    /**
+     * @class OnlinePushRelayLog
+     * @brief 중계를 바꾸지 못해 버린 일의 로그와 지표 `online_push_relay_rejected_total` 입니다. 중계를 받는 쪽(계정 키트의 접속 상태)이 서버 조립의 레지스트리로 하나 만듭니다.
+     * @details 지표는 레지스트리에 올린 카운터로 센다. "한 번만" 로그 상태(`LogOnce`)는 로그 백엔드의 것이라 지표로 쓰지 않는다(`ServerBusReadLog` 와 같은 모양).
+     */
+    class SW_ONLINE_CORE_SERVER_API OnlinePushRelayLog
+    {
+    public:
+        /** @brief @p registry 에 카운터를 올립니다. 레지스트리는 이 객체보다 오래 살아야 합니다. */
+        explicit OnlinePushRelayLog( MetricRegistry& registry );
+
+        OnlinePushRelayLog( const OnlinePushRelayLog& )            = delete;
+        OnlinePushRelayLog& operator=( const OnlinePushRelayLog& ) = delete;
+
+        /** @brief 버린 중계 @p relay 를 셉니다. 로그는 (열거형, 열거자, 이유)마다 한 번입니다. */
+        void recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const;
+        /** @brief 이 기록이 센 버린 중계 수입니다(진단, 테스트). */
+        uint64 getRejectedCount() const;
+
+    private:
+        MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다
+    };
+
     /** @brief push 중계 봉투입니다(주제 `push.<서버 id>`). */
     REFLECT()
     struct SW_ONLINE_CORE_SERVER_API OnlinePushRelay
@@ -68,12 +95,9 @@ namespace sw
 
         /**
          * @brief 이 빌드의 알림 번호와 B 본문으로 바꿉니다(항목은 `OnlinePushRelayEntry::find`).
-         * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 (열거형, 열거자)마다 한 번 오류 로그와 카운터를 남기고 false 입니다.
+         * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 @p log 가 세고 (열거형, 열거자, 이유)마다 한 번 오류 로그를 남긴 뒤 false 입니다.
          */
-        [[nodiscard]] bool convert( uint16& outKind, BitWriter& outBody ) const;
-
-        /** @brief 바꾸지 못해 버린 중계 수입니다(진단, 테스트). */
-        static uint64 getRejectedCount();
+        [[nodiscard]] bool convert( uint16& outKind, BitWriter& outBody, const OnlinePushRelayLog& log ) const;
 
     private:
         static void recordMissingPushName( const hashed_string& pushEnum, int64 value );

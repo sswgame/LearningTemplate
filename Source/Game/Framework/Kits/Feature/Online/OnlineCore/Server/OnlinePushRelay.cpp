@@ -6,25 +6,34 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
-    namespace
+    OnlinePushRelayLog::OnlinePushRelayLog( MetricRegistry& registry )
+        : _pRejected{ registry.registerCounter( "online_push_relay_rejected_total", "Relayed pushes this process could not convert to its own build (no entry, other body type, unreadable body)" ) }
     {
-        struct OnlinePushRelayInternal
-        {
-            /** @brief 거절을 세고, (열거형, 열거자, 이유)마다 한 번 로그를 남깁니다. 세는 것과 "한 번만" 은 `LogOnce` 의 한 호출이다 — 부른 횟수가 곧 거절 수(`getRejectedCount`)다. */
-            static void recordRejected( const OnlinePushRelay& relay, const utf8* pReason )
-            {
-                const uint64 key = ( Hash::compute( relay._pushEnum.data(), relay._pushEnum.size(), TextCase::IgnoreCase ) * 31u ) ^
-                                   Hash::compute( relay._pushName.data(), relay._pushName.size(), TextCase::IgnoreCase ) ^ Hash::compute( pReason, StringUtil::strlen( pReason ), TextCase::IgnoreCase );
-                if ( LogOnce::tryClaim( LogOnceKind::PushRelayRejected, key ) == false )
-                    return;
-                SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
-            }
-        };
-    } // namespace
+        // 이름이 고정이라 거절은 같은 이름을 다른 종류로 올린 조립 실수뿐이다 — 세지 않고 서지 않는다.
+        if ( _pRejected == nullptr )
+            reportFatalError( "OnlinePushRelayLog could not register online_push_relay_rejected_total (the name is taken by another metric kind)" );
+    }
+
+    void OnlinePushRelayLog::recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const
+    {
+        _pRejected->add(); // 지표는 매번 센다. 로그는 (열거형, 열거자, 이유)마다 한 번이다
+        const uint64 key = ( Hash::compute( relay._pushEnum.data(), relay._pushEnum.size(), TextCase::IgnoreCase ) * 31u ) ^
+                           Hash::compute( relay._pushName.data(), relay._pushName.size(), TextCase::IgnoreCase ) ^ Hash::compute( pReason, StringUtil::strlen( pReason ), TextCase::IgnoreCase );
+        if ( LogOnce::tryClaim( LogOnceKind::PushRelayRejected, key ) == false )
+            return;
+        SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
+    }
+
+    uint64 OnlinePushRelayLog::getRejectedCount() const
+    {
+        return _pRejected->getValue();
+    }
 } // namespace sw
 
 namespace sw
@@ -70,31 +79,26 @@ namespace sw
         return nullptr;
     }
 
-    bool OnlinePushRelay::convert( uint16& outKind, BitWriter& outBody ) const
+    bool OnlinePushRelay::convert( uint16& outKind, BitWriter& outBody, const OnlinePushRelayLog& log ) const
     {
         const OnlinePushRelayEntry* pEntry = OnlinePushRelayEntry::find( *this );
         if ( pEntry == nullptr )
         {
-            OnlinePushRelayInternal::recordRejected( *this, "this build has no relay entry for the push" );
+            log.recordRejected( *this, "this build has no relay entry for the push" );
             return false;
         }
         if ( string_view( pEntry->_pGetBodyFqn().c_str() ) != string_view( _bodyType ) )
         {
-            OnlinePushRelayInternal::recordRejected( *this, "the push carries another body type in this build" );
+            log.recordRejected( *this, "the push carries another body type in this build" );
             return false;
         }
         if ( pEntry->_pConvert( _bodyBytes, outBody ) == false )
         {
-            OnlinePushRelayInternal::recordRejected( *this, "the body could not be read (semantic version, unknown enumerator, range)" );
+            log.recordRejected( *this, "the body could not be read (semantic version, unknown enumerator, range)" );
             return false;
         }
         outKind = pEntry->_kind;
         return true;
-    }
-
-    uint64 OnlinePushRelay::getRejectedCount()
-    {
-        return LogOnce::getAttemptCount( LogOnceKind::PushRelayRejected );
     }
 
     void OnlinePushRelay::recordMissingPushName( const hashed_string& pushEnum, int64 value )

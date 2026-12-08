@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/CacheServerBus.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
@@ -223,9 +224,10 @@ namespace sw
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                     _clock;                 ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
-        MetricRegistry&                   _metricRegistry;        ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
-        unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{}; ///< 캐시 드라이버가 메모리일 때만 있다
+        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        MetricRegistry&                   _metricRegistry;                ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
+        ServerBusReadLog                  _busReadLog{ _metricRegistry }; ///< 버스 읽기 거절 지표다. 키트에 가는 앞과 호스트의 앞이 함께 받는다
+        unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{};         ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
         SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
         OnlineServerKitContext            _context{ _kitScope, _clock, _metricRegistry };
@@ -508,7 +510,7 @@ namespace sw
 
         const uint64 serverID = static_cast<uint64>( parts._config._serverID );
         parts._bus            = make_unique<CacheServerBus>( nullptr, serverID ); // 라우터는 호스트가 연 뒤에 묶는다
-        parts._busFront       = make_unique<ServerBus>( *parts._bus );
+        parts._busFront       = make_unique<ServerBus>( *parts._bus, parts._busReadLog );
         parts._scheduler.initialize( *parts._store, serverID );
         parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
         parts._remoteConfig.requestReload( *parts._store );
@@ -648,6 +650,7 @@ namespace sw
         hostSettings._pServiceStore                              = parts._store.get();
         hostSettings._pCacheStore                                = parts._cache.get();
         hostSettings._pServerBusTransport                        = parts._bus.get();
+        hostSettings._pServerBusReadLog                          = &parts._busReadLog;
         hostSettings._pRemoteConfig                              = &parts._remoteConfig;
         hostSettings._requestBurstPerRemote                      = parts._config._requestBurstPerRemote;
         hostSettings._maxPendingCallsPerService                  = parts._config._maxPendingCallsPerService;

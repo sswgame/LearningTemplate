@@ -5,6 +5,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 
@@ -56,9 +58,17 @@ namespace sw
         SW_LOG_ERROR_ID( "ServerBus.EncodeFailed", "%# (version %#) is not written: %#", typeFqn.c_str(), version, bInRange ? "a field has no binary handler" : "a value is out of its declared range" );
     }
 
-    void ServerBusReadLog::recordRejected( const hashed_string& typeFqn, string_view topic, ServerBusReadResult result, uint32 readVersion )
+    ServerBusReadLog::ServerBusReadLog( MetricRegistry& registry )
+        : _pRejected{ registry.registerCounter( "server_bus_rejected_total", "Server bus messages this process could not read (semantic version, unknown field, range)" ) }
     {
-        // 거절을 세는 것과 "한 번만" 알리는 것은 `LogOnce` 의 한 호출이다 — 부른 횟수가 곧 거절 수(`getRejectedCount`)다.
+        // 이름이 고정이라 거절은 같은 이름을 다른 종류로 올린 조립 실수뿐이다 — 세지 않고 서지 않는다.
+        if ( _pRejected == nullptr )
+            reportFatalError( "ServerBusReadLog could not register server_bus_rejected_total (the name is taken by another metric kind)" );
+    }
+
+    void ServerBusReadLog::recordRejected( const hashed_string& typeFqn, string_view topic, ServerBusReadResult result, uint32 readVersion ) const
+    {
+        _pRejected->add(); // 지표는 매번 센다. 로그는 (타입, 결과, 받은 버전)마다 한 번이다
         const uint64 key = ( static_cast<uint64>( typeFqn.getHash() ) << 32 ) ^ ( static_cast<uint64>( result ) << 24 ) ^ readVersion;
         if ( LogOnce::tryClaim( LogOnceKind::BusMessageRejected, key ) == false )
             return;
@@ -71,8 +81,8 @@ namespace sw
         SW_LOG_ERROR_ID( "ServerBus.MessageTooLarge", "Bus message %# on '%#' is %# bytes, over the %# byte limit - not published", typeFqn.c_str(), topic, byteCount, IServerBusTransport::kMaxMessageSize );
     }
 
-    uint64 ServerBusReadLog::getRejectedCount()
+    uint64 ServerBusReadLog::getRejectedCount() const
     {
-        return LogOnce::getAttemptCount( LogOnceKind::BusMessageRejected );
+        return _pRejected->getValue();
     }
 } // namespace sw

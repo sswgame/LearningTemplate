@@ -925,11 +925,14 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
 
 SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices )
 {
+    MetricRegistry        registry;
+    ServerBusReadLog      readLog( registry );
     LocalServerBusHub     hub;
     LocalServerBus        busOfHost( &hub, 1 );
     LocalServerBus        busOfOther( &hub, 2 );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pServerBusTransport  = &busOfHost;
+    settings._pServerBusReadLog    = &readLog;
     HostFixture        rig( settings );
     Subscription       subscriptionA = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
     const Subscription subscriptionB = rig._host.subscribeServerBus( "sd.changed", &rig._serviceB );
@@ -967,11 +970,14 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     SystemMonotonicClock  clock;
     MemoryCacheDatabase   database{ clock };
     MemoryCacheStore      hostCache( &database );
+    MetricRegistry        registry;
+    ServerBusReadLog      readLog( registry );
     LocalServerBusHub     hub;
     LocalServerBus        busOfHost( &hub, 1 );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pCacheStore          = &hostCache;
     settings._pServerBusTransport  = &busOfHost;
+    settings._pServerBusReadLog    = &readLog;
     HostFixture        rig( settings );
     const Subscription subscription    = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
     const Subscription cacheReplyOwner = rig._host.getCacheRouter()->openReplyOwner();

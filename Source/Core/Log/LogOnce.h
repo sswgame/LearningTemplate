@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
@@ -55,7 +54,7 @@ namespace sw
 
     /**
      * @class LogOnceClaims
-     * @brief 종류마다 알린 키와 `tryClaim` 을 부른 횟수입니다. 로그 백엔드가 하나를 들고(`ILogBackend::findOnceClaims`) 백엔드와 함께 사라집니다.
+     * @brief 종류마다 알린 키입니다. 로그 백엔드가 하나를 들고(`ILogBackend::findOnceClaims`) 백엔드와 함께 사라집니다.
      * @details 엔진에서는 로거 서브시스템의 백엔드가 들어, 기동 뒤 자란 집합이 엔진 종료의 누수 보고 전에 돌아간다(언리얼 엔진 서브시스템이 상태를 드는 모양).
      */
     class SW_API LogOnceClaims
@@ -63,16 +62,13 @@ namespace sw
     public:
         /** @brief `LogOnce::tryClaim` 의 몸통입니다. */
         [[nodiscard]] bool tryClaim( LogOnceKind kind, uint64 key );
-        /** @brief `LogOnce::getAttemptCount` 의 몸통입니다. */
-        [[nodiscard]] uint64 getAttemptCount( LogOnceKind kind ) const;
-        /** @brief 모든 종류의 알린 키를 잊습니다. 부른 횟수는 남깁니다. */
+        /** @brief 모든 종류의 알린 키를 잊습니다. */
         void clear();
 
     private:
         static constexpr size_t kKindCount = static_cast<size_t>( LogOnceKind::Count );
 
-        OnceKeySet     _arrClaimed[kKindCount];
-        atomic<uint64> _arrAttemptCount[kKindCount]{}; ///< `tryClaim` 을 부른 횟수 — `clear` 가 지우지 않는다
+        OnceKeySet _arrClaimed[kKindCount];
     };
 
     /**
@@ -82,17 +78,13 @@ namespace sw
     struct SW_API LogOnce
     {
         /**
-         * @brief 이번 범위에서 @p kind 의 @p key 를 처음 알리는 것이면 true 이고, 그 키를 알린 것으로 적습니다. 부른 횟수는 `getAttemptCount` 가 센다.
+         * @brief 이번 범위에서 @p kind 의 @p key 를 처음 알리는 것이면 true 이고, 그 키를 알린 것으로 적습니다.
          * @details 키는 호출자가 이름들의 해시로 만든 값이라 서로 다른 일이 같은 키로 겹치면 두 번째 알림이 사라진다. 그 대가는 알림 한 줄이고 기능은 틀리지 않으므로
          *          원문 키를 두지 않는다(원문 키는 거절이 쏟아지는 길에서 문자열을 만들어야 한다). 결과를 바꾸는 판정에는 쓰지 않는다.
          *          상태를 든 백엔드가 없으면(백엔드가 서기 전 · 엔진 종료 뒤) 기억할 곳이 없어 늘 true 다.
+         *          같은 까닭으로 부른 횟수를 세지 않는다. 거절 · 버림 지표는 부르는 쪽이 원자 카운터(`MetricCounter`)로 따로 센다.
          */
         [[nodiscard]] static bool tryClaim( LogOnceKind kind, uint64 key );
-        /**
-         * @brief `tryClaim` 을 @p kind 로 부른 횟수입니다(처음이 아니라 알리지 않은 것도 셉니다). 거절 · 버림을 세는 지표로 씁니다.
-         * @details 전역 백엔드가 사는 동안 쌓이고 `clearClaims` 가 지우지 않는다 — 범위를 새로 열어도 센 횟수는 남는다. 백엔드가 없으면 0 이다.
-         */
-        [[nodiscard]] static uint64 getAttemptCount( LogOnceKind kind );
         /** @brief 새 범위를 엽니다 — 모든 종류의 알린 키를 잊습니다. 테스트 하니스가 케이스마다 부릅니다. */
         static void clearClaims();
         /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */

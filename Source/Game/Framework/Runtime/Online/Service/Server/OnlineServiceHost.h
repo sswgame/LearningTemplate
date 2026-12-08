@@ -180,6 +180,7 @@ namespace sw
         ServiceStore*        _pServiceStore{ nullptr };
         ICacheStore*         _pCacheStore{ nullptr };         ///< 없으면 서버 한 대(라우터 없음)
         IServerBusTransport* _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
+        ServerBusReadLog*    _pServerBusReadLog{ nullptr };   ///< 전송이 있으면 필수(비면 `initialize` 가 거절한다). 호스트 앞의 읽기 거절을 센다 — 조립의 다른 앞과 같은 기록이다
         RemoteConfig*        _pRemoteConfig{ nullptr };
         int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
         Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격

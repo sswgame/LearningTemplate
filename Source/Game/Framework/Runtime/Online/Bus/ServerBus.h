@@ -22,6 +22,7 @@ namespace sw
     class ServerBusTopic;
     template <typename T>
     class ServerBusTopicFamily;
+    class ServerBusReadLog;
 
     /** @brief 버스 메시지 하나입니다. 본문 바이트는 주제 정의만 읽습니다. */
     class ServerBusMessage
@@ -97,14 +98,16 @@ namespace sw
 {
     /**
      * @class ServerBus
-     * @brief 타입 있는 버스의 앞입니다. 키트 의존성은 이것만 받습니다. 전송은 빌려 쓰며 이 객체보다 오래 살아야 합니다.
-     * @details 공개 함수는 서버 id 하나입니다. 발행은 주제 정의(`ServerBusTopic::publish`)로만 합니다.
+     * @brief 타입 있는 버스의 앞입니다. 키트 의존성은 이것만 받습니다. 전송과 읽기 기록은 빌려 쓰며 이 객체보다 오래 살아야 합니다.
+     * @details 공개 함수는 서버 id 하나입니다. 발행과 읽기는 주제 정의(`ServerBusTopic::publish` · `read`)로만 하고, 읽기 거절은 이 앞의 읽기 기록이 셉니다.
+     *          한 조립의 앞들(런타임 · 호스트)은 같은 읽기 기록을 받는다 — 지표가 앞마다 갈리지 않게.
      */
     class ServerBus final
     {
     public:
-        explicit ServerBus( IServerBusTransport& transport )
+        ServerBus( IServerBusTransport& transport, ServerBusReadLog& readLog )
             : _pTransport{ &transport }
+            , _readLog{ readLog }
         {
         }
 
@@ -123,5 +126,6 @@ namespace sw
         friend class ServerBusTopicFamily;
 
         IServerBusTransport* _pTransport;
+        ServerBusReadLog&    _readLog;
     };
 } // namespace sw

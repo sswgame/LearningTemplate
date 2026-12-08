@@ -5,6 +5,8 @@
 
 #include "Core/Time/IClock.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
@@ -13,6 +15,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
@@ -109,6 +112,8 @@ namespace
     /** @brief 서버 하나입니다. 캐시 데이터와 버스 허브는 빌립니다. @p pHub 가 없으면 서버 한 대(항상 권한)입니다. */
     struct QueueServer
     {
+        MetricRegistry             _metricRegistry;
+        ServerBusReadLog           _busReadLog{ _metricRegistry };
         MemoryCacheStore           _cache;
         RecordFaultCacheStore      _faultCache;
         CacheStoreRouter           _router;
@@ -129,7 +134,7 @@ namespace
             if ( pHub != nullptr )
             {
                 _transport = make_unique<LocalServerBus>( pHub, serverID );
-                _bus       = make_unique<ServerBus>( *_transport );
+                _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
             }
         }
 
@@ -1269,6 +1274,9 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     LocalServerBus gameBus( &world._hub, kGameID );
     gameBus.subscribe( MatchQueueLogic::makeAssignTopic( kGameID ) );
+    MetricRegistry   gameMetrics;
+    ServerBusReadLog gameReadLog( gameMetrics );
+    const ServerBus  gameFront( gameBus, gameReadLog );
     MatchServerAgent agent;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     agent.startReading( &world._serverA._router );
@@ -1287,7 +1295,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     world.updateBoth( kNow + Duration::fromMilliseconds( 1 ) );
     vector<ServerBusMessage> listMessage;
     SW_REQUIRE_EQUAL( 1, gameBus.pollMessages( listMessage ) );
-    SW_REQUIRE_TRUE( agent.handleAssign( listMessage[0], kNow + Duration::fromMilliseconds( 1 ) ) );
+    SW_REQUIRE_TRUE( agent.handleAssign( gameFront, listMessage[0], kNow + Duration::fromMilliseconds( 1 ) ) );
     SW_EXPECT_TRUE( sender.submitPlayerLeft( kAlice, kNow + Duration::fromMilliseconds( 2 ) ) == MatchmakingResult::Ok );
 
     agent.update( kNow + Duration::fromMilliseconds( 2 ) ); // 이제 기록을 읽는다
