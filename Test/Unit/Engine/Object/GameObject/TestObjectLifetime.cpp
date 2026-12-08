@@ -284,6 +284,8 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
     SW_EXPECT_FALSE( GameObjectRegistry::hasNameInternRoom( GameObjectRegistry::kObjectNameInternBudget ) );
 
     GameObjectManager manager;
+    // 센 수는 엔진 전체 몫이라 앞서 돈 케이스가 남긴 값이 있다 — 이 케이스의 루프가 더한 차이만 본다
+    const uint32 internCountBefore = manager.getObjectIDAllocator().getObjectNameInternCount();
     (void)manager.createGameObject( hashed_string( "PoolChurnBullet" ) );
     for ( uint32 spawnIndex = 0; spawnIndex < 200; ++spawnIndex )
     {
@@ -294,5 +296,5 @@ SW_TEST_CASE( ObjectLifetimeTest, NumberedNamesStayInsideTheNamePool )
     }
     SW_EXPECT_TRUE( hashed_string::findInterned( "PoolChurnBullet_3" ).empty() ); // 번호 2 만 돌려 썼다
     // 상한은 풀 전체가 아니라 번호 이름이 새로 넣은 몫을 센다. 돌려 쓴 번호는 다시 세지 않는다(앞 실행이 이미 넣었으면 0).
-    SW_EXPECT_TRUE( manager.getObjectIDAllocator().getObjectNameInternCount() <= 1u );
+    SW_EXPECT_TRUE( manager.getObjectIDAllocator().getObjectNameInternCount() - internCountBefore <= 1u );
 }
