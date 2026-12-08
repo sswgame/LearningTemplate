@@ -546,9 +546,9 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
     const FakeThingImporter importer;
     SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
 
-    const AbsolutePath    digestPath = makeSourcePath( root, "pack/things/import.stamp" );
+    const AbsolutePath    digestPath = makeOutputPath( root, "pack/things/import.stamp" ); // 장부는 파생 뿌리에 있고 원본 폴더 id 줄을 든다
     AssetImportInputIndex index;
-    index.refreshRecord( digestPath, "raw/pack/things" );
+    index.refreshRecord( digestPath );
     vector<string> listSource;
     index.findDependents( "raw/pack/things/a.extra", listSource );
     SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/pack/things/a.src" } ) );
@@ -566,7 +566,7 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
     // 원본을 지우면 다시 읽은 기록에서 빠진다
     SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/a.src" ) ).has_value() );
     SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
-    index.refreshRecord( digestPath, "raw/pack/things" );
+    index.refreshRecord( digestPath );
     index.findDependents( "raw/pack/things/a.extra", listSource );
     SW_EXPECT_TRUE( listSource.empty() );
 
@@ -595,11 +595,14 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
     const AssetInputImporter importer( "pack/bodies/body.mesh" );
     SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
     string digestText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeSourcePath( root, "pack/things/import.stamp" ), digestText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( root, "pack/things/import.stamp" ), digestText ).has_value() );
     SW_EXPECT_TRUE( digestText.find( bodyReference ) != string::npos );
+    SW_EXPECT_TRUE( digestText.find( "
+< raw/pack/things
+" ) != string::npos ); // 원본 폴더 줄
 
     AssetImportInputIndex index;
-    index.refreshRecord( makeSourcePath( root, "pack/things/import.stamp" ), "raw/pack/things" );
+    index.refreshRecord( makeOutputPath( root, "pack/things/import.stamp" ) );
     vector<string> listSource;
     index.findDependents( "pack/bodies/body.mesh", listSource ); // 바뀐 몸 메시 → 그것을 읽는 원본
     SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/pack/things/a.src" } ) );

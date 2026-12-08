@@ -259,9 +259,9 @@ namespace sw::editor
     struct AssetImportDigestUtil
     {
         /**
-         * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면
-         *        어긋난 것을 임포트합니다.
-         * @details 스탬프 한 줄은 `<원본 해시> <결과 해시> <원본 폴더 기준 상대 경로>` 형식이고, 그 아래 `@ <입력 경로>` 줄이 원본 해시에 섞은 입력 파일이다(`computeSourceHash`). 원본 해시에는 규칙과 임포터 버전이 섞이므로 규칙만
+         * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 장부 `import.stamp`(파생 뿌리의 같은 콘텐츠 폴더, 유니티 ArtifactDB 자리)와 대조합니다.
+         *        @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
+         * @details 스탬프는 머리 줄 · 원본 폴더 줄(`< <원본 폴더 id>`) 뒤에 원본마다 `<원본 해시> <결과 해시> <원본 폴더 기준 상대 경로>` 한 줄이고, 그 아래 `@ <입력 경로>` 줄이 원본 해시에 섞은 입력 파일이다(`computeSourceHash`). 원본 해시에는 규칙과 임포터 버전이 섞이므로 규칙만
          *          바꿔도 어긋남이고, 결과 해시 덕분에 결과를 손댄 경우도 잡힌다. 판정은 파일 시간이 아니라 내용으로 한다. 원본과 결과를 둘 다 커밋하므로
          *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
          *          결과는 생성물이라 깨끗한 클론에 없으므로, 남기면 지운 원본을 아직 가리키는 것이 이 PC 에서만 숨는다. 스탬프는 내용이 바뀔 때만 쓴다.
@@ -343,10 +343,11 @@ namespace sw::editor
         [[nodiscard]] static AssetWriteResult replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text );
 
         /**
-         * @brief 임포트 기록 파일(원본 폴더의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 @p rawFolderID(그 원본 폴더의 에셋 id) 아래 경로이고, 입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
-         * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없으면 더할 것이 없다.
+         * @brief 임포트 기록 파일(파생 뿌리의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
+         *        입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
+         * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없거나 원본 폴더 줄이 없으면 더할 것이 없다.
          */
-        static void readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord );
+        static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord );
     };
 } // namespace sw::editor
 
@@ -364,12 +365,10 @@ namespace sw::editor
     public:
         AssetImportInputIndex();
 
-        /** @brief 콘텐츠 트리(@p assetPaths 의 루트와 작업 도메인)의 기록 파일을 모두 읽어 표를 새로 짓습니다. 훑기를 끝까지 못 했으면(@p stopToken 포함) false 이고 표는 지은 데까지입니다. */
+        /** @brief 파생 뿌리(@p assetPaths 의 루트 이웃)와 작업 도메인의 기록 파일을 모두 읽어 표를 새로 짓습니다. 훑기를 끝까지 못 했으면(@p stopToken 포함) false 이고 표는 지은 데까지입니다. */
         [[nodiscard]] bool build( const AssetPaths& assetPaths, const StopToken& stopToken );
-        /** @brief 기록 파일 @p digestPath 하나를 다시 읽어 그 파일의 짝을 바꿉니다. 없어진 파일이면 그 짝을 지웁니다. */
-        void refreshRecord( const AssetPaths& assetPaths, const AbsolutePath& digestPath );
-        /** @brief @p rawFolderID 폴더의 기록 파일 @p digestPath 를 다시 읽습니다(경로 풀기 뒤 — 테스트가 임시 뿌리로 부른다). */
-        void refreshRecord( const AbsolutePath& digestPath, string_view rawFolderID );
+        /** @brief 기록 파일 @p digestPath 하나를 다시 읽어 그 파일의 짝을 바꿉니다. 원본 폴더는 장부가 든 줄로 안다. 없어진 파일이면 그 짝을 지웁니다. */
+        void refreshRecord( const AbsolutePath& digestPath );
         /**
          * @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outListSource 에 더합니다(자기 자신은 넣지 않는다).
          * @details 경로로 적힌 입력과, 그 파일의 정체성(프로세스 색인 `AssetIndex` — 워커에서도 읽는다)으로 적힌 입력(`guid:<32자>`)을 함께 찾는다. 옮긴 에셋도 GUID 가 같아 찾는다.
