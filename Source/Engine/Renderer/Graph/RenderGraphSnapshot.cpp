@@ -49,34 +49,28 @@ namespace sw
             const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr };
             uint32                                   _transitionCount{ 0 };
         };
-        unordered_map<size_t, PlannedPass> mapPlanned;
-        RenderGraphExecutionContext        context{};
+        unordered_map<hashed_string, PlannedPass> mapPlanned;
+        RenderGraphExecutionContext               context{};
         graph.beginExecution( context );
-        if ( graph._listPlan.empty() == false )
+        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess )
         {
-            for ( const vector<RenderGraph::PlanPass>& listLevelPass : graph._listPlan[graph._activePlanIndex]._listLevel )
+            const uint32 transitionsBefore = context._lastTransitionCount;
+            for ( const RenderGraphResourceAccess& access : listAccess )
             {
-                for ( const RenderGraph::PlanPass& planPass : listLevelPass )
-                {
-                    const uint32 transitionsBefore = context._lastTransitionCount;
-                    for ( const RenderGraphResourceAccess& access : planPass._listAccess )
-                    {
-                        (void)context.transitionTo( access._resource, access._access );
-                    }
-                    mapPlanned[planPass._nodeIndex] = PlannedPass{ &planPass._listAccess, context._lastTransitionCount - transitionsBefore };
-                }
+                (void)context.transitionTo( access._resource, access._access );
             }
-        }
+            mapPlanned[node._name] = PlannedPass{ &listAccess, context._lastTransitionCount - transitionsBefore };
+        } );
 
         const vector<hashed_string>&        listOrder     = graph.getExecutionOrder();
         const vector<RenderGraphQueueStep>& listQueueStep = graph.getQueueSteps();
         snapshot._listPass.reserve( listOrder.size() );
         for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
         {
-            const auto itNode = graph._mapNameToIndex.find( listOrder[orderIndex] );
-            if ( itNode == graph._mapNameToIndex.end() )
+            const RenderGraphNode* const pNode = graph.findNode( listOrder[orderIndex] );
+            if ( pNode == nullptr )
                 continue;
-            const RenderGraphNode&  node = graph._listNode[itNode->second];
+            const RenderGraphNode&  node = *pNode;
             RenderGraphSnapshotPass pass{};
             pass._name             = node._name.c_str();
             const auto itPassLevel = mapPassLevel.find( node._name );
@@ -88,7 +82,7 @@ namespace sw
                 pass._asyncBatch = listQueueStep[orderIndex]._batch;
             }
             // 계획에 없는 패스는 이번 실행에서 빠졌다. 선언한 접근만 보이고 전이는 없다.
-            const auto                               itPlanned  = mapPlanned.find( itNode->second );
+            const auto                               itPlanned  = mapPlanned.find( node._name );
             const bool                               bPlanned   = itPlanned != mapPlanned.end();
             const vector<RenderGraphResourceAccess>& listAccess = bPlanned ? *itPlanned->second._pListAccess : node._listAccess;
             pass._bSkipped                                      = bPlanned ? SW_FALSE : SW_TRUE;
