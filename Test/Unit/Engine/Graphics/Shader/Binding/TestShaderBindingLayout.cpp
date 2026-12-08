@@ -51,7 +51,7 @@ namespace
         {
             ShaderVariableInfo variable{};
             variable._name   = pName;
-            variable._type   = "Float";
+            variable._scalar = ShaderScalarKind::Float;
             variable._offset = offset;
             variable._size   = size;
             return variable;

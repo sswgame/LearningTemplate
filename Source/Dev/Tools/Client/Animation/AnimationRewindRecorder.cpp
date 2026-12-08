@@ -275,7 +275,7 @@ namespace sw
                     return DevCommandReply::ok( describeRewind( rewind ) );
                 }
                 float32    secondsAgo              = 0.0f;
-                const bool bInvalidRewindArguments = listArgument.size() != 1 || StringUtil::parseFloat( listArgument[0], secondsAgo ) == false || secondsAgo < 0.0f;
+                const bool bInvalidRewindArguments = listArgument.size() != 1 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 0.0f, MathUtil::kMaxFloat, secondsAgo ) == false;
                 if ( bInvalidRewindArguments )
                     return DevCommandFailure::invalidArguments();
                 if ( rewind.getTracks().empty() )

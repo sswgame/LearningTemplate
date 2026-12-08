@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -65,7 +66,7 @@ namespace sw
                 else if ( listArgument.size() == 2 )
                 {
                     int32 drawIndex = 0;
-                    if ( StringUtil::parseInt( listArgument[1], drawIndex ) == false || drawIndex < 0 )
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, drawIndex ) == false )
                         return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
                     settings._stopPass = listArgument[0];
                     settings._stopDraw = static_cast<uint32>( drawIndex );

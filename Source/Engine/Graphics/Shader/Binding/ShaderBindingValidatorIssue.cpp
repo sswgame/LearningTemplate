@@ -743,13 +743,13 @@ namespace sw
                     uint32 structAlign = 4;
                     for ( const ShaderVariableInfo& variable : element._listVariable )
                     {
-                        const uint32 align = std430Alignment( variable._type );
+                        const uint32 align = std430Alignment( variable );
                         structAlign        = MathUtil::max( structAlign, align );
                         if ( variable._offset % align != 0 )
                         {
                             StringBuilder<constant::buffer::kMax256> textBuilder;
                             textBuilder.appendFormat( "원소의 '%#'(%#)가 오프셋 %# 에서 시작합니다 — GL std430 은 %# 바이트 경계를 요구한다(멤버 순서를 바꾸거나 채움을 넣을 것)", variable._name,
-                                                      variable._type, variable._offset, align );
+                                                      variable.describeType(), variable._offset, align );
                             report( element._name, string( textBuilder.view() ) );
                         }
                     }
@@ -828,15 +828,14 @@ namespace sw
                 report( buffer._name, string( textBuilder.view() ) );
             }
 
-            /** @brief 리플렉션 형식 이름(`Float4`, `Uint2`, `Float4x4`, 스칼라)의 std430 기본 정렬입니다. */
-            static uint32 std430Alignment( const string& typeName )
+            /** @brief 멤버 꼴(스칼라 · 벡터 · 행렬)의 std430 기본 정렬입니다. */
+            static uint32 std430Alignment( const ShaderVariableInfo& variable )
             {
-                if ( typeName.find( 'x' ) != string::npos )
-                    return 16; // 행렬 — 열 하나가 4 성분 벡터 정렬
-                const char last = typeName.empty() ? '\0' : typeName.back();
-                if ( last == '2' )
+                if ( variable.isMatrix() )
+                    return 16; // 열 하나가 4 성분 벡터 정렬
+                if ( variable._columns == 2 )
                     return 8;
-                if ( last == '3' || last == '4' )
+                if ( variable._columns >= 3 )
                     return 16;
                 return 4;
             }

@@ -219,6 +219,20 @@ namespace sw
         _arrScope[slot]._frameCalls.fetch_add( count, std::memory_order_relaxed );
     }
 
+    void FrameProfilerEnableRequest::set( FrameProfilerSubsystem& profiler, bool bHeld )
+    {
+        if ( isHeld() == bHeld )
+            return;
+        _bHeld = bHeld ? SW_TRUE : SW_FALSE;
+        if ( bHeld )
+        {
+            profiler._enableRequestCount.fetch_add( 1u, std::memory_order_relaxed );
+            return;
+        }
+        [[maybe_unused]] const uint32 previous = profiler._enableRequestCount.fetch_sub( 1u, std::memory_order_relaxed );
+        SW_ASSERT( previous > 0u );
+    }
+
     void FrameProfilerSubsystem::beginFrame()
     {
         // 여기서 누적을 지우지 않는다. 지우면 `endFrame` 과 이 호출 사이에 렌더 스레드가 더한 샘플이 통째로 버려진다.

@@ -76,8 +76,6 @@ namespace sw::editor
          * @return 틀린 인자가 하나라도 있으면 false 이고, 그때 @p inOutParams · @p outScenePath 는 그대로입니다.
          */
         [[nodiscard]] static bool parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inOutParams, string& outScenePath );
-        /** @brief 세션 개발 명령(`netplay.wait` · `stats` · `profile` · `waitResent`)의 기다릴 초 인자를 읽습니다. 정수가 아니거나 음수면 false 이고 @p outSeconds 는 그대로입니다. */
-        [[nodiscard]] static bool parseWaitSeconds( const string& argument, int32& outSeconds );
 
         /** @brief 창이 그릴 세션 값을 채웁니다(@p outState 의 목록은 저장 공간을 다시 쓴다). */
         void gather( MultiplayerSessionViewState& outState ) const;

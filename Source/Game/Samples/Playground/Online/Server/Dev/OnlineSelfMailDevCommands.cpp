@@ -7,6 +7,7 @@
  */
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -124,7 +125,7 @@ namespace sw
             static DevCommandResult runSendMail( const vector<string>& listArgument )
             {
                 int32 amount = 0;
-                if ( listArgument.empty() || listArgument.size() > 2 || StringUtil::parseInt( listArgument[0], amount ) == false || amount <= 0 )
+                if ( listArgument.empty() || listArgument.size() > 2 || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 PlaygroundOnlineFlow* const   pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();

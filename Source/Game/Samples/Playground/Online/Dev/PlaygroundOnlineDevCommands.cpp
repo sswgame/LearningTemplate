@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Base/expected.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -109,7 +110,7 @@ namespace sw
             static DevCommandResult runSubmitKills( const vector<string>& listArgument )
             {
                 int32 kills = 0;
-                if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], kills ) == false || kills < 0 )
+                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, kills ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;

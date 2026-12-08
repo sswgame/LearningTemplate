@@ -38,6 +38,25 @@ namespace sw
         return true;
     }
 
+    bool DevCommandRegistrySubsystem::readIntArgument( string_view argument, int32 minValue, int32 maxValue, int32& outValue )
+    {
+        int32 value{ 0 };
+        if ( StringUtil::parseInt( argument, value ) == false || value < minValue || value > maxValue )
+            return false;
+        outValue = value;
+        return true;
+    }
+
+    bool DevCommandRegistrySubsystem::readFloatArgument( string_view argument, float32 minValue, float32 maxValue, float32& outValue )
+    {
+        float32 value{ 0.0f };
+        // 비교를 뒤집어 NaN 도 범위 밖으로 친다
+        if ( StringUtil::parseFloat( argument, value ) == false || ( minValue <= value && value <= maxValue ) == false )
+            return false;
+        outValue = value;
+        return true;
+    }
+
     DevCommandRegistrySubsystem::DevCommandRegistrySubsystem()
         : _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {

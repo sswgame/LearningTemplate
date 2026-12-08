@@ -228,7 +228,7 @@ namespace sw
             static DevCommandResult runAdvance( const vector<string>& listArgument )
             {
                 float32 hour = 0.0f;
-                if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], hour ) == false || hour < 0.0f || hour > kMaxHour )
+                if ( listArgument.size() != 2 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, kMaxHour, hour ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false )

@@ -94,7 +94,7 @@ namespace sw
             [[nodiscard]] static bool readPlacementID( const string& argument, uint32& outPlacementID )
             {
                 int32 value = 0;
-                if ( StringUtil::parseInt( argument, value ) == false || value <= 0 )
+                if ( DevCommandRegistrySubsystem::readIntArgument( argument, 1, MathUtil::kMaxInt32, value ) == false )
                     return false;
                 outPlacementID = static_cast<uint32>( value );
                 return true;
@@ -140,7 +140,7 @@ namespace sw
             static DevCommandResult runFill( const vector<string>& listArgument )
             {
                 int32 level = 0;
-                if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[2], level ) == false || level < 0 )
+                if ( listArgument.size() != 3 || DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, level ) == false )
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )

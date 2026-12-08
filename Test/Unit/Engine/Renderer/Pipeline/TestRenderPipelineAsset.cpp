@@ -2418,12 +2418,12 @@ namespace
     vector<ShaderVariableInfo> makePassCbMembers( const vector<string>& listUser )
     {
         vector<ShaderVariableInfo> listMember;
-        listMember.push_back( ShaderVariableInfo{ "g_ViewProj", "Float4x4", 0, 64 } );
-        listMember.push_back( ShaderVariableInfo{ shaderslot::kPassUserParamsBegin, "Uint", 64, 4 } );
+        listMember.push_back( ShaderVariableInfo{ "g_ViewProj", 0, 64, ShaderVariableUsage::Unknown, ShaderScalarKind::Float, 4, 4 } );
+        listMember.push_back( ShaderVariableInfo{ shaderslot::kPassUserParamsBegin, 64, 4, ShaderVariableUsage::Unknown, ShaderScalarKind::Uint } );
         uint32 offset = 68;
         for ( const string& name : listUser )
         {
-            listMember.push_back( ShaderVariableInfo{ name, "Uint", offset, 4 } );
+            listMember.push_back( ShaderVariableInfo{ name, offset, 4, ShaderVariableUsage::Unknown, ShaderScalarKind::Uint } );
             offset += 4;
         }
         return listMember;

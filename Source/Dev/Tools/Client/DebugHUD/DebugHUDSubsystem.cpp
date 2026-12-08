@@ -703,7 +703,7 @@ namespace sw
         , _seenSectionRevision{ ~uint64{ 0 } }
         , _listShownSection{}
         , _listHiddenSection{}
-        , _bProfilerEnabledByHUD{ SW_FALSE }
+        , _profilerRequest{}
         , _bSectionsNeedProfiler{ SW_FALSE }
         , _bRunVisibilityRead{ SW_FALSE }
         , _bOffScreenRun{ SW_FALSE }
@@ -728,11 +728,11 @@ namespace sw
     {
         _screen.reset();
         _window.reset();
-        if ( _bProfilerEnabledByHUD == SW_TRUE && engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<FrameProfilerSubsystem>().setEnabled( false );
-        _bProfilerEnabledByHUD = SW_FALSE;
-        _pUI                   = nullptr;
-        _pSettings             = nullptr;
+        if ( _profilerRequest.isHeld() && engine::isEveryEngineSubsystemBound() )
+            _profilerRequest.set( engine::getSubsystem<FrameProfilerSubsystem>(), false );
+        _profilerRequest = FrameProfilerEnableRequest{}; // 엔진이 먼저 내려갔으면 프로파일러도 없다
+        _pUI             = nullptr;
+        _pSettings       = nullptr;
     }
 
     void DebugHUDSubsystem::update( const InputMap* pShellMap )
@@ -747,7 +747,7 @@ namespace sw
         const bool bShowScreen = isShown() || isRunStatusShown(); // 실행 상태만으로 띄운 화면은 사용자 설정에 쓰지 않는다
         if ( bShowScreen != bScreenOpen )
             syncScreen( bShowScreen );
-        if ( _screen.isHeld() || _bProfilerEnabledByHUD == SW_TRUE )
+        if ( _screen.isHeld() || _profilerRequest.isHeld() )
             syncFrameProfiler();
         drawSections();
         // 창이 닫혔다(닫기 단추나 뒤로 가기). 창의 설정 바인딩이 넣은 보류 값을 확정해 사용자 파일에 남긴다.
@@ -1006,17 +1006,7 @@ namespace sw
         if ( _screen.isHeld() )
             refreshSectionCache();
         // 실행 상태만으로 띄운 화면(사용자 HUD 꺼짐)은 프로파일러를 켜지 않는다 — 보이는 실행과 숨김 실행의 프로파일러 상태가 같다.
-        const bool              bNeedsProfiler = _screen.isHeld() && isShown() && _bSectionsNeedProfiler == SW_TRUE;
-        FrameProfilerSubsystem& profiler       = engine::getSubsystem<FrameProfilerSubsystem>();
-        if ( bNeedsProfiler && profiler.isEnabled() == false )
-        {
-            profiler.setEnabled( true );
-            _bProfilerEnabledByHUD = SW_TRUE;
-        }
-        else if ( bNeedsProfiler == false && _bProfilerEnabledByHUD == SW_TRUE )
-        {
-            profiler.setEnabled( false );
-            _bProfilerEnabledByHUD = SW_FALSE;
-        }
+        const bool bNeedsProfiler = _screen.isHeld() && isShown() && _bSectionsNeedProfiler == SW_TRUE;
+        _profilerRequest.set( engine::getSubsystem<FrameProfilerSubsystem>(), bNeedsProfiler );
     }
 } // namespace sw

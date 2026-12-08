@@ -3,6 +3,7 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -112,12 +113,11 @@ namespace sw::editor
             /** @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 붙을 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다). */
             static DevCommandResult runWait( const vector<string>& listArgument )
             {
-                int32      clientCount       = 0;
-                int32      seconds           = kDefaultWaitSeconds;
-                const bool bValidClientCount = listArgument.empty() == false && StringUtil::parseInt( listArgument[0], clientCount ) && 1 <= clientCount &&
-                                               clientCount <= EditorNetPlayParams::kMaxPlayerCount;
+                int32      clientCount             = 0;
+                int32      seconds                 = kDefaultWaitSeconds;
+                const bool bValidClientCount       = listArgument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, EditorNetPlayParams::kMaxPlayerCount, clientCount );
                 const bool bInvalidClientArguments = bValidClientCount == false || listArgument.size() > 2 ||
-                                                     ( listArgument.size() == 2 && MultiplayerSessionViewModel::parseWaitSeconds( listArgument[1], seconds ) == false );
+                                                     ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds ) == false );
                 if ( bInvalidClientArguments )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
@@ -217,15 +217,6 @@ namespace sw::editor
         }
         inOutParams  = params;
         outScenePath = std::move( scenePath );
-        return true;
-    }
-
-    bool MultiplayerSessionViewModel::parseWaitSeconds( const string& argument, int32& outSeconds )
-    {
-        int32 seconds = 0;
-        if ( StringUtil::parseInt( argument, seconds ) == false || seconds < 0 )
-            return false;
-        outSeconds = seconds;
         return true;
     }
 

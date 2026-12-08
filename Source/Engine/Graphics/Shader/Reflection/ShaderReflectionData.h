@@ -44,7 +44,7 @@ namespace sw
 
     /**
      * @brief 멤버 성분 하나의 수 종류입니다(벡터 · 행렬 · 배열은 그 성분의 종류). 리플렉터가 형식 정보(D3D `D3D_SHADER_VARIABLE_TYPE` · SPIR-V `OpTypeFloat` 등)에서 바로 낸다.
-     * @details 읽는 쪽이 `_type` 라벨 글자의 앞머리로 종류를 다시 가르지 않게 둔다. 4 바이트 칸 하나로 읽을 수 없는 성분(64 · 16 비트, 구조체)은 `Unknown` 이다.
+     * @details 4 바이트 칸 하나로 읽을 수 없는 성분(64 · 16 비트, 구조체)은 `Unknown` 이다.
      */
     enum class ShaderScalarKind : uint8
     {
@@ -56,16 +56,25 @@ namespace sw
         Count
     };
 
-    /// @brief CB 와 UBO 멤버입니다(이름, 오프셋, 크기, 쓰임).
-    struct ShaderVariableInfo
+    /**
+     * @brief CB 와 UBO 멤버입니다(이름, 오프셋, 크기, 쓰임, 성분 꼴).
+     * @details 형식은 성분 종류 · 행 · 열 칸으로만 든다. 라벨 글을 함께 두면 읽는 쪽이 그 글자를 잘라 형식을 다시 가르게 된다.
+     *          행 · 열은 HLSL 선언 꼴이다(`float4` 는 1 × 4, `float4x3` 은 4 × 3, 배열은 원소의 꼴). 구조체 · 모르는 형식은 1 × 1 에 `Unknown` 이다.
+     */
+    struct SW_API ShaderVariableInfo
     {
-        string _name;
-        /** @brief 머티리얼 패킹용 HLSL 과 SPIR-V 타입 라벨입니다(예: Float4, Uint, Bool). */
-        string              _type;
+        string              _name;
         uint32              _offset{ 0 };
         uint32              _size{ 0 };
         ShaderVariableUsage _usage{ ShaderVariableUsage::Unknown }; ///< 여러 스테이지를 합친 레이아웃에서는 한 스테이지라도 읽으면 `Used`
         ShaderScalarKind    _scalar{ ShaderScalarKind::Unknown };   ///< 성분의 수 종류
+        uint8               _rows{ 1 };                             ///< 행 수(벡터 · 스칼라는 1)
+        uint8               _columns{ 1 };                          ///< 열 수(벡터의 성분 수)
+
+        /** @brief 행이 둘 이상인 행렬이면 true 입니다. */
+        bool isMatrix() const { return _rows > 1; }
+        /** @brief 로그 · 디버그 표시용 형식 이름입니다(`Float4` · `Uint` · `Float4x3` · `Unknown`). 판정에는 쓰지 않는다. */
+        string describeType() const;
     };
 } // namespace sw
 

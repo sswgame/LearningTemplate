@@ -4,6 +4,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -85,7 +86,7 @@ namespace sw
                 if ( verb == "spike" )
                 {
                     float32    seconds                = 0.0f;
-                    const bool bInvalidSpikeArguments = listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], seconds ) == false || seconds < 0.0f;
+                    const bool bInvalidSpikeArguments = listArgument.size() != 2 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, MathUtil::kMaxFloat, seconds ) == false;
                     if ( bInvalidSpikeArguments )
                         return DevCommandFailure::invalidArguments();
                     for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
