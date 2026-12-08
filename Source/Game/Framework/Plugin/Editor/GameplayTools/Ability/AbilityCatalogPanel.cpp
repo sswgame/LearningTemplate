@@ -92,15 +92,15 @@ namespace sw::editor
         void reportEdit( bool bEdited );
 
     private:
-        AbilityCatalogEditModel                 _model;
-        fixed_string<constant::buffer::kMax256> _pathInput; ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
-        fixed_string<constant::buffer::kMax64>  _filter;
-        string                                  _status;
-        vector<string>                          _listWarning; ///< 검증 실패의 까닭 줄(로더는 까닭을 로그에만 남겨 안내 한 줄이다)
-        vector<int32>                           _listScratchReference;
-        vector<string>                          _listScratchID;
-        int32                                   _selectedEntry;
-        CatalogValidationState                  _validation;
+        AbilityCatalogEditModel                _model;
+        string                                 _pathInput; ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
+        fixed_string<constant::buffer::kMax64> _filter;
+        string                                 _status;
+        vector<string>                         _listWarning; ///< 검증 실패의 까닭 줄(로더는 까닭을 로그에만 남겨 안내 한 줄이다)
+        vector<int32>                          _listScratchReference;
+        vector<string>                         _listScratchID;
+        int32                                  _selectedEntry;
+        CatalogValidationState                 _validation;
     };
 
     namespace
@@ -213,7 +213,7 @@ namespace sw::editor
         _status                          = _model.getStatus();
         if ( result == ToolAssetLoadResult::Malformed )
             return result;
-        _pathInput     = string{ path }.c_str();
+        _pathInput     = string{ path };
         _selectedEntry = _model.getEntries().empty() ? -1 : 0;
         _validation    = CatalogValidationState::None;
         _listWarning.clear();

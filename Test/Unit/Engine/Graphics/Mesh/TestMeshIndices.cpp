@@ -120,6 +120,17 @@ SW_TEST_CASE( MeshIndicesTest, LODSectionRangeLookupIsBounded )
     SW_EXPECT_EQUAL( 6u, pRange->_firstIndex );
     SW_EXPECT_EQUAL( 3u, pRange->_indexCount );
     SW_EXPECT_TRUE( lod.findSectionRange( 1 ) == nullptr );
+
+    // LOD 가 있는 메시에 빈 구간 목록을 주면 단계의 범위도 비어 구간 없는 메시와 같다. 구간 있는 목록은 순서 오류로 거절하고 구간 · 범위가 모두 빈다.
+    SW_REQUIRE_TRUE( mesh->setSections( sw::vector<sw::MeshSection>{} ) );
+    SW_EXPECT_TRUE( mesh->getSections().empty() );
+    SW_EXPECT_TRUE( mesh->getLODs()[0].findSectionRange( 0 ) == nullptr );
+    sw::vector<sw::MeshSection> listAgain;
+    listAgain.push_back( section );
+    SW_EXPECT_LOG( "Mesh.MeshLODsSectionsNot" );
+    SW_EXPECT_FALSE( mesh->setSections( std::move( listAgain ) ) );
+    SW_EXPECT_TRUE( mesh->getSections().empty() );
+    SW_EXPECT_TRUE( mesh->getLODs()[0].findSectionRange( 0 ) == nullptr );
 }
 
 /**

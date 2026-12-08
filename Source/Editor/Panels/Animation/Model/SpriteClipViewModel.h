@@ -118,9 +118,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 4) 아틀라스
         // ------------------------------------------------------------------------------
-        fixed_string<constant::buffer::kMax256>& editAtlasPath() { return _atlasPath; }
-        const utf8*                              getAtlasPath() const { return _atlasPath.c_str(); }
-        bool                                     hasAtlasPath() const { return _atlasPath.empty() == false; }
+        string&     editAtlasPath() { return _atlasPath; }
+        const utf8* getAtlasPath() const { return _atlasPath.c_str(); }
+        bool        hasAtlasPath() const { return _atlasPath.empty() == false; }
         /** @brief 아틀라스 픽셀 크기 입력란입니다. 입력을 마치면 `commitAtlasPixelSize` 로 클립에 옮긴다. */
         float2& editAtlasPixelSize() { return _atlasPixelSizeInput; }
         /** @brief 클립에 적힌 아틀라스 픽셀 크기입니다(입력란이 아니라 확정된 값). 모르면 0 입니다. */
@@ -201,17 +201,17 @@ namespace sw::editor
         float32 getPreviewFrameSeconds( int32 frameIndex ) const { return _clip.getFrameDurationSeconds( frameIndex, kPreviewFrameSeconds ); }
 
     private:
-        SpriteClipAsset                         _clip; ///< 편집 중인 클립 하나다 — 칸을 따로 옮겨 담으면 새 칸(`_atlasPixelSize`)이 저장에서 빠진다. 아틀라스 경로만 입력란(`_atlasPath`)에서 저장할 때 옮긴다
-        fixed_string<constant::buffer::kMax256> _atlasPath;
-        fixed_string<constant::buffer::kMax64>  _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
-        float2                                  _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
-        ListSelection                           _frameSelection;
-        ListSelection                           _keySelection;
-        ListSelection                           _animationSelection;
-        int32                                   _sliceColumns;   ///< 아틀라스를 나눌 열 수(셀 고르기)
-        int32                                   _sliceRows;      ///< 아틀라스를 나눌 행 수
-        float32                                 _previewSeconds; ///< 미리보기 구간 시작부터 흐른 시간(초)
-        uint8                                   _bPreviewPlaying : 1;
-        const DocumentEditRecorder*             _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        SpriteClipAsset                        _clip; ///< 편집 중인 클립 하나다 — 칸을 따로 옮겨 담으면 새 칸(`_atlasPixelSize`)이 저장에서 빠진다. 아틀라스 경로만 입력란(`_atlasPath`)에서 저장할 때 옮긴다
+        string                                 _atlasPath;
+        fixed_string<constant::buffer::kMax64> _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
+        float2                                 _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
+        ListSelection                          _frameSelection;
+        ListSelection                          _keySelection;
+        ListSelection                          _animationSelection;
+        int32                                  _sliceColumns;   ///< 아틀라스를 나눌 열 수(셀 고르기)
+        int32                                  _sliceRows;      ///< 아틀라스를 나눌 행 수
+        float32                                _previewSeconds; ///< 미리보기 구간 시작부터 흐른 시간(초)
+        uint8                                  _bPreviewPlaying : 1;
+        const DocumentEditRecorder*            _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor
