@@ -29,7 +29,7 @@ namespace sw
 {
     /**
      * @class ContentHash
-     * @brief 파일 · 바이트의 내용 해시입니다. 파일을 읽지 못하면 값이 아니라 오류다(`computeFile` · `computeFileStream`) — "없음" 과 "읽지 못함" 을 한 값에 섞지 않는다.
+     * @brief 파일 · 바이트의 내용 해시입니다. 0 은 "읽지 못함" 입니다(내용 해시가 0 인 파일은 사실상 없다).
      */
     class SW_API ContentHash
     {
@@ -54,11 +54,10 @@ namespace sw
         /** @brief 바이트의 내용 해시입니다. */
         static uint64 computeBytes( const vector<uint8>& bytes ) { return computeBytes( bytes.data(), bytes.size() ); }
         /**
-         * @brief 파일의 내용 해시입니다. 크기와 쓰기 시각이 지난번과 같으면 파일을 열지 않습니다(`ContentHashCacheSubsystem`). 없거나 읽지 못하면 오류입니다. 엔진 서비스가 없으면 멈춘다.
+         * @brief 파일의 내용 해시입니다. 크기와 쓰기 시각이 지난번과 같으면 파일을 열지 않습니다(`ContentHashCacheSubsystem`). 읽지 못하면 0 입니다. 엔진 서비스가 없으면 멈춘다.
          * @details "파일이 바뀌었나" 를 묻는 쪽(핫 리로드의 자기 저장 거르기 · 미리보기 자동 갱신)은 도장이 아니라 이 값을 비교한다 — 같은 틱 · 같은 크기의 다시 쓰기도 놓치지 않는다.
-         *          읽지 못한 파일(백신 잠금 · 권한)을 0 으로 접으면 "없던 입력" 기록과 같아져 바뀌지 않음으로 읽힌다 — 부르는 쪽이 그 경우를 따로 정한다.
          */
-        [[nodiscard]] static expected<uint64> computeFile( const DiskPath& absPath );
+        static uint64 computeFile( const DiskPath& absPath );
         /**
          * @brief @p fileStat 를 열쇠로 내용 값을 캐시해도 되는지 — 쓴 지 시간 창(2 초)이 지났는지입니다.
          * @details git 의 racy-git 과 같은 결함이다: 같은 틱 안에 같은 크기로 다시 쓴 파일은 (크기, 시각) 도장이 같아 옛 값이 돌아왔다(셰이더 쿠킹 판정 테스트가 전체 실행에서만 졌다).
@@ -97,7 +96,7 @@ namespace sw
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief `ContentHash::computeFile` 의 본문입니다. */
-        [[nodiscard]] expected<uint64> computeFile( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );
+        uint64 computeFile( const DiskPath& absPath ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 영속 캐시 파일의 판입니다. 항목 모양이나 해시 규칙을 바꾸면 올린다 — 다른 판의 파일은 빈 캐시로 읽는다. */
         static constexpr FormatDesc kCacheFormat{ "SWHC" };
         /** @brief 로컬 영속 캐시 파일(`<프로젝트>/Saved/ContentHashCacheSubsystem.bin`)입니다. */

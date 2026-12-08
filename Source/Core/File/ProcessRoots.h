@@ -31,7 +31,8 @@ namespace sw
     {
         AbsolutePath _binary;      ///< 엔진 바이너리 폴더(`Bin` - 실행 파일의 폴더)
         AbsolutePath _project;     ///< 프로젝트 루트 - 소스 트리 루트(`findSourceTreeRoot`). 없으면(패키지 - `Packs` 만 있다) 바이너리 폴더
-        AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다). 원본 · 파생 뿌리는 엔진의 뿌리 표(`ContentRootKind`)가 `_project` 아래로 정한다
+        AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다)
+        AbsolutePath _contentRaw;  ///< 임포트 원본 루트(`<프로젝트>/Content_Raw`) - 소스 트리에만 있다. 에셋 id 는 `raw` 도메인이다(`AssetPaths::kImportSourceDomain`)
         AbsolutePath _packs;       ///< 구운 팩 폴더(`<바이너리>/Packs`)
         AbsolutePath _saved;       ///< 실행 산출물 · 개발 캐시(`<바이너리>/Saved` - 로그 · 스크린샷 · 셰이더 캐시 · 자동화)
         AbsolutePath _derivedData; ///< 빌드 구성(Debug · Release)이 함께 쓰는 파생물(`<프로젝트>/Saved` - DDC · 쿠킹 기록 · 개발 인증서)

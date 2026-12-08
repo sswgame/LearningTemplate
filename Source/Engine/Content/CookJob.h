@@ -6,12 +6,13 @@
  *          - 범위는 스레드 지역 값이다. 병렬 쿠킹에서도 읽기가 다른 작업에 섞이지 않는다. 안쪽 범위의 입력은 바깥 범위에도 기록된다.
  *            그래서 쿠킹 중의 에셋 로드는 워커로 넘기지 않고 요청한 스레드에서 읽는다(`needsCallingThreadRead` — `AssetLoadOperation::startLoad` 가 본다).
  *          - 쿠킹 세션(`CookSession`)이 열려 있는 동안 범위 밖에서 일어난 읽기는 오류다(읽기가 실패한다). 전역 캐시가 미리 읽어 둔 것을 쓰면 기록이 빠지기 때문이다.
- *          - 작업 키 = 해시(쿠커 이름, 쿠커 코드 지문, 대상, 설정 해시, 출력 이름, 정렬한 입력 목록)이다(`computeKey`). 코드 지문은 빌드가 쿠커 소스를 해시한 값이다(`CookCodeDigest`).
+ *          - 작업 키 = 해시(쿠커 이름, 쿠커 버전, 대상, 설정 해시, 출력 이름, 정렬한 입력 목록)이다(`computeKey`). 쿠커 버전은 쿠커 소스 옆의 사람이 올리는 상수다.
  *          - 입력은 셋이다(`CookInputKind`): 에셋(에셋 id 의 내용 해시), 디스크 파일(콘텐츠 루트 밖 절대 경로의 내용 해시), 목록(폴더 아래 확장자가 같은 파일 이름들의 해시, `collectFiles`).
- *            없는 것을 찾은 것도 해시 0 으로 남는다. 종류는 기록할 때 정하고 다시 풀 때 그 종류의 규칙으로만 푼다(글 모양으로 종류를 짐작하지 않는다).
+ *            없는 것을 찾은 것도 해시 0 으로 남는다. 종류는 기록할 때 정하고 다시 풀 때 그 종류의 규칙으로만 푼다 — 예전에는 한 칸(`_source`)에 다섯 종류를 담고 다시 풀 때
+ *            `findLooseFile` 이 글 모양으로 추측했다(절대 경로 갈래를 지우면 디스크 · 목록 입력이 조용히 0 이 되어 늘 다시 구웠다).
  *            폴더를 훑어 정한 출력(레지스트리)은 파일이 하나 더 생겨도 읽은 파일이 바뀌지 않으므로 목록이 입력이어야 한다.
  *          - 디스크 읽기가 콘텐츠 루트 · 붙인 도메인 아래면 에셋 입력으로 기록한다(`AssetPaths::toAssetID`). 같은 파일을 절대 경로와 id 로 읽어도 입력 하나다.
- *            루트 밖으로 나가는 에셋 id(`..`)는 입력이 될 수 없어 그 읽기가 실패한다.
+ *            루트 밖으로 나가는 에셋 id(`..`)는 입력이 될 수 없어 그 읽기가 실패한다(받은 글 그대로 기록하던 폴백을 없앴다).
  *          - 에셋 읽기(`AssetID`)와 디스크 읽기(경로 글)는 입구가 다르다. 디스크 경로는 작업 폴더 기준이어도 절대 경로로 바꿔 기록한다 — 상대 글을 그대로 두면
  *            다시 풀 때(`CookInput::computeCurrentHash`) 에셋 id 로 읽혀 다른 파일이나 없음이 되고, 기록이 늘 낡거나 엉뚱한 파일과 비교된다.
  */
@@ -88,11 +89,8 @@ namespace sw
             key.append( _extension );
             return key;
         }
-        /**
-         * @brief 이 입력의 지금 해시입니다. 에셋 · 디스크 파일은 내용 해시(없으면 0), 목록은 지금 목록의 해시입니다. 종류의 규칙으로만 푼다. 기록이 새것인지 이 값으로 본다.
-         * @return 있는데 읽지 못하면(잠금 · 권한) 오류입니다 — 0(없음)으로 접으면 "없던 입력" 기록과 같아져 낡은 결과를 새것으로 본다. 부르는 쪽은 오류를 "바뀌었다" 로 다룬다.
-         */
-        [[nodiscard]] SW_API expected<uint64> computeCurrentHash() const;
+        /** @brief 이 입력의 지금 해시입니다. 에셋 · 디스크 파일은 내용 해시(없으면 0), 목록은 지금 목록의 해시입니다. 종류의 규칙으로만 푼다. 기록이 새것인지 이 값으로 본다. */
+        SW_API uint64 computeCurrentHash() const;
     };
 } // namespace sw
 
@@ -107,13 +105,13 @@ namespace sw
     struct CookJobDesc
     {
         string _cookerName;        ///< 쿠커 이름(예: "Scene")
-        uint64 _codeDigest{ 0 };   ///< 쿠커 코드의 지문(`CookCodeDigest::find`) — 코드가 바뀌면 그 쿠커의 결과가 모두 다시 베이크된다. 0 이면 `make` · 키 짓기가 계약 위반으로 멈춘다
+        uint64 _codeDigest{ 0 };   ///< 쿠커 코드의 지문(`CookCodeDigest::find`) — 코드가 바뀌면 그 쿠커의 결과가 모두 다시 베이크된다. 사람이 올리는 번호가 없다
         string _target;            ///< 대상 플랫폼 · 백엔드(예: "Windows")
         uint64 _settingsHash{ 0 }; ///< 쿠킹 설정의 해시(설정이 없으면 0 을 명시한다)
         string _output{};          ///< 이 작업이 만드는 출력의 이름(`CookCache` 가 채운다)
 
         /**
-         * @brief 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키). 표에 없는 이름은 계약 위반으로 멈춘다.
+         * @brief 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키).
          * @param settingsHash 쿠킹 설정의 해시입니다. 설정이 없는 쿠커도 0 을 적어 넘긴다.
          * @param target 대상 플랫폼 · 백엔드입니다. 대상을 가리지 않는 쿠커는 `"Any"` 이고, 팩은 빌드 대상과 셰이더 폴더다.
          * @details 셰이더 컴파일 작업은 이것을 쓰지 않는다. 코드 지문이 입력 목록의 한 줄이 아니라 도구 지문(`ShaderCompiler::getToolchainDigest`, DXC 판과 경고 목록을 섞는다)이라서다.
@@ -162,18 +160,14 @@ namespace sw
     /**
      * @class CookJob
      * @brief 파일 머리말 참고. 스택에 만들고 범위가 끝나면 사라집니다.
-     * @details 이 스레드의 작업 사슬(`findCurrent` · `_pOuter`)의 한 고리라 만든 스레드에서 만든 순서의 거꾸로 사라져야 한다. 힙에 두면 다른 스레드 · 다른 순서로
-     *          소멸해 사슬이 죽은 객체를 가리키므로 `new` 를 막고, 소멸자는 자기가 사슬의 맨 안쪽이 아니면 계약 위반으로 멈춘다.
      */
     class SW_API CookJob
     {
     public:
         explicit CookJob( const CookJobDesc& desc );
         ~CookJob();
-        CookJob( const CookJob& )                = delete;
-        CookJob&     operator=( const CookJob& ) = delete;
-        static void* operator new( size_t )      = delete;
-        static void* operator new[]( size_t )    = delete;
+        CookJob( const CookJob& )            = delete;
+        CookJob& operator=( const CookJob& ) = delete;
 
         /** @brief 이 스레드의 가장 안쪽 작업입니다. 없으면 nullptr 입니다. */
         static CookJob* findCurrent();
@@ -214,13 +208,8 @@ namespace sw
          * @return 폴더가 없으면 빈 목록으로 true, 순회가 도중에 멈췄으면(부분 목록 — 구울 것을 빠뜨린다) false 입니다.
          */
         [[nodiscard]] static bool collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outListFile );
-        /** @brief 지금 폴더를 훑은 목록 입력의 해시입니다(기록이 새것인지 볼 때). 폴더가 없거나 순회가 도중에 멈췄으면 0 입니다. */
+        /** @brief 목록 입력의 해시입니다. 폴더 기준 상대 경로를 정렬해 해시합니다. 폴더가 없거나 순회가 도중에 멈췄으면 0 입니다. */
         static uint64 computeListingHash( const AbsolutePath& folderPath, string_view extension );
-        /**
-         * @brief 이미 모은 목록 @p listFile(@p folderPath 아래 파일)의 해시입니다 — 폴더 기준 상대 경로를 정렬해 해시한다. 디스크를 보지 않는다.
-         * @details `collectFiles` 는 쿠커에 넘긴 그 목록으로 해시한다. 폴더를 다시 훑으면 두 훑기 사이에 생긴 파일 때문에 쿠커가 쓴 목록과 기록이 다른 스냅숏이 된다.
-         */
-        static uint64 computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile );
 
         /** @brief 디스크 파일 입력 하나를 기록합니다(쿠커가 `AssetIO` 를 거치지 않고 읽은 파일). 경로는 `recordDiskReadInput` 처럼 맞춥니다. 절대 경로를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool recordDiskInput( const DiskPath& diskPath, uint64 contentHash );

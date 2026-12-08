@@ -30,13 +30,13 @@ namespace sw
             /** @brief 영속 항목 하나가 파일에서 차지하는 최소 바이트입니다(빈 경로 길이 4 + 크기 · 시각 · 해시 24). */
             static constexpr size_t kMinCacheEntryBytes = 28;
 
-            /** @brief 파일을 조각으로 읽어 해시를 구하고 읽은 바이트를 @p inoutByteCount 에 더합니다(캐시 밖 본체). 못 읽으면 그 오류입니다. */
-            static expected<uint64> readFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
+            /** @brief 파일을 조각으로 읽어 해시를 구하고 읽은 바이트를 @p inoutByteCount 에 더합니다(캐시 밖 본체). 못 읽으면 0 입니다. */
+            static uint64 readFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
             {
                 uint64                 byteCount = 0;
                 const expected<uint64> hash      = ContentHash::computeFileStream( absPath, &byteCount );
                 inoutByteCount.fetch_add( byteCount );
-                return hash;
+                return hash.has_value() ? *hash : 0;
             }
 
             /** @brief 쓰기 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 캐시 서브시스템이다. */
@@ -91,7 +91,7 @@ namespace sw
         return state;
     }
 
-    expected<uint64> ContentHash::computeFile( const DiskPath& absPath )
+    uint64 ContentHash::computeFile( const DiskPath& absPath )
     {
         return engine::getSubsystem<ContentHashCacheSubsystem>().computeFile( absPath );
     }
@@ -137,7 +137,7 @@ namespace sw
         return PathText::normalizeSeparators( path );
     }
 
-    expected<uint64> ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
+    uint64 ContentHashCacheSubsystem::computeFile( const DiskPath& absPath )
     {
         const string key = makeKey( absPath.str() );
         FileStat     fileStat{};
@@ -157,16 +157,16 @@ namespace sw
             }
         }
 
-        const expected<uint64> hash = ContentHashInternal::readFileHash( absPath, _hashedByteCount );
+        const uint64 hash = ContentHashInternal::readFileHash( absPath, _hashedByteCount );
         // 자기 쓰기도 시간 창이 지나야 남긴다 — 쓴 그 틱에 바깥 도구가 같은 크기로 다시 쓰면 도장으로 알 길이 없다(두 프로세스의 순서 없는 경합).
-        if ( bHasFileStat == false || hash.has_value() == false || ContentHash::isStatStable( fileStat ) == false )
+        if ( bHasFileStat == false || hash == 0 || ContentHash::isStatStable( fileStat ) == false )
             return hash;
         ScopedLock<mutex> lock{ _mutex };
         // 읽는 사이에 자기 쓰기가 끼었으면(번호가 바뀌었거나 새 표가 생겼다) 읽은 내용이 어느 쓰기의 것인지 모른다 — 남기지 않는다. 바깥 쓰기가 끼었으면 다음 조회의 도장이 달라 다시 읽는다.
         const auto iter             = _mapEntry.find( key );
         const bool bOwnWriteBetween = iter != _mapEntry.end() ? ( bHadEntry == false || iter->second._writeSerial != serialSeen ) : bHadEntry;
         if ( bOwnWriteBetween == false )
-            _mapEntry[key] = Entry{ fileStat, *hash, serialSeen };
+            _mapEntry[key] = Entry{ fileStat, hash, serialSeen };
         return hash;
     }
 

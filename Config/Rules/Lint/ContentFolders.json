@@ -1,10 +1,5 @@
 {
-    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/[<소유자>/]<형식 폴더>/… 이고 소유자는 _ownerDomains 에서만 둔다. _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. _packRoot: 게임 팩 뿌리에 소유자 없이 두는 것(팩 기준 경로 · 폴더는 / 로 끝) — 나머지는 소유자 폴더(<미니게임> · hub · testbed) 아래다. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인) — 파생인지는 폴더 이름이 아니라 id 도메인으로 가르고, C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generate/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다.",
-    "_roots": [
-        { "_folder": "Content", "_kind": "authored", "_domain": "" },
-        { "_folder": "Content_Raw", "_kind": "source", "_domain": "raw" },
-        { "_folder": "Derived/Imported", "_kind": "derived", "_domain": "imported" }
-    ],
+    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/[<소유자>/]<형식 폴더>/… 이고 소유자는 _ownerDomains 에서만 둔다. _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. _packRoot: 게임 팩 뿌리에 소유자 없이 두는 것(팩 기준 경로 · 폴더는 / 로 끝) — 나머지는 소유자 폴더(<미니게임> · hub · testbed) 아래다. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다.",
     "_ownerDomains": [ "game", "dlc" ],
     "_formatFolders": {
         ".input.xml": "input",

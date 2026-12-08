@@ -23,7 +23,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open imported/game/playground/testbed/models"/>
+	<DevCommand line="content.open game/playground/testbed/models"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.search"/>
 	<EditorWaitStable/>

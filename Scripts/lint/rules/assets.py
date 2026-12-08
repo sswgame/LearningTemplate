@@ -55,15 +55,15 @@ class IdentityPart(RulePart):
         assert read_header(f'<?asset guid="{sample}"?>\n<!-- <?asset guid?> -->\n<Root/>') == (FOUND, sample)
         assert read_header('<?xml version="1.0"\n<Root/>')[0] == INVALID
         assert not is_guid(sample.upper()) and not is_guid("0" * GUID_LENGTH) and not is_guid(sample[:-1])
-        assert parse_meta(make_meta_text("a/b/hit.ogg", sample)) == (sample, "hit.ogg", (), (), ())
+        assert parse_meta(make_meta_text("a/b/hit.ogg", sample)) == (sample, "hit.ogg", (), ())
         overrides = (("animationCodec", "raw"), ("generateMips", "false"))
-        assert parse_meta(make_meta_text("a/horse.glb", sample, overrides)) == (sample, "horse.glb", overrides, (), ())
+        assert parse_meta(make_meta_text("a/horse.glb", sample, overrides)) == (sample, "horse.glb", overrides, ())
         outputs = ((".mesh", other), ("/materials/mi_eyes.material", sample))
         with_outputs = make_meta_text("a/horse.glb", sample, overrides, outputs=outputs)
         assert with_outputs.endswith(f'\t<_listOutput>\n\t\t<AssetImportOutput _name=".mesh" _guid="{other}" />\n'
                                      f'\t\t<AssetImportOutput _name="/materials/mi_eyes.material" _guid="{sample}" />\n\t</_listOutput>\n</AssetMeta>'), with_outputs   # C++ `AssetMeta::toXML` 의 꼴
-        assert parse_meta(with_outputs) == (sample, "horse.glb", overrides, outputs, ())
-        assert parse_meta(make_meta_text("a/horse.glb", sample, outputs=outputs)) == (sample, "horse.glb", (), outputs, ())
+        assert parse_meta(with_outputs) == (sample, "horse.glb", overrides, outputs)
+        assert parse_meta(make_meta_text("a/horse.glb", sample, outputs=outputs)) == (sample, "horse.glb", (), outputs)
         assert parse_meta(with_outputs.replace(f'_guid="{other}" />', '_guid="nope" />')) is None
         assert parse_meta(make_meta_text("a/horse.glb", sample, outputs=((".mesh", other), (".MESH", sample)))) is None   # 겹친 이름
         swapped = f'<AssetMeta _guid="{sample}" _source="horse.glb">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=".mesh" _guid="{other}" />\n\t</_listOutput>\n\t<_listImportOverride />\n</AssetMeta>'
@@ -73,16 +73,10 @@ class IdentityPart(RulePart):
         assert parse_meta(f'<AssetMeta _guid="{sample}" _source="hit.ogg" _extra="1" />') is None
         stored_source = f"store:{'0a' * 32}/horse.glb"   # 저장소 밖 원본 — C++ AssetMetaTest.StoredSourceAddressIsOneOfTwoForms 와 같은 사례
         stored = make_meta_text("a/horse.glb", sample, overrides, stored_source)
-        assert parse_meta(stored) == (sample, stored_source, overrides, (), ())
-        assert parse_meta(make_meta_text("b/pony.glb", sample, overrides, stored_source)) == (sample, f"store:{'0a' * 32}/pony.glb", overrides, (), ())
+        assert parse_meta(stored) == (sample, stored_source, overrides, ())
+        assert parse_meta(make_meta_text("b/pony.glb", sample, overrides, stored_source)) == (sample, f"store:{'0a' * 32}/pony.glb", overrides, ())
         for wrong in (f"store:{'0A' * 32}/horse.glb", "store:0a/horse.glb", f"store:{'0a' * 32}/", f"store:{'0a' * 32}/a/horse.glb", "a/horse.glb", "..", "C:horse.glb", ""):
             assert parse_meta(f'<AssetMeta _guid="{sample}" _source="{wrong}" />') is None, wrong
-        remaps = (("Body", f"guid:{other}"),)   # 머티리얼 리맵 — C++ AssetMetaTest.MaterialRemapRoundTripsAndRejectsPaths 와 같은 사례
-        with_remaps = make_meta_text("a/horse.glb", sample, overrides, outputs=outputs, remaps=remaps)
-        assert with_remaps.endswith(f'\t<_listMaterialRemap>\n\t\t<AssetMaterialRemap _slot="Body" _material="guid:{other}" />\n\t</_listMaterialRemap>\n</AssetMeta>'), with_remaps
-        assert parse_meta(with_remaps) == (sample, "horse.glb", overrides, outputs, remaps)
-        assert parse_meta(make_meta_text("a/horse.glb", sample, remaps=(("Body", "common/materials/body.material"),))) is None   # 경로 글은 리맵이 아니다
-        assert parse_meta(make_meta_text("a/horse.glb", sample, remaps=remaps * 2)) is None   # 겹친 슬롯
 
         rules = load_rules(self.root)
         assert make_output_guid("0123456789abcdef0011223344556677", ".MESH") == "28016f06802dfbf1a257d90c3347b2fb"   # C++ AssetGUIDTest.OutputIdentityComesFromSourceAndOutputName 과 같은 글
@@ -94,19 +88,16 @@ class IdentityPart(RulePart):
             assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
             assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
         assert find_asset_id("Content/common/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
-        assert find_asset_id(make_source_disk_path("imported/common/a.mesh")) == "imported/common/a.mesh"   # 파생 뿌리(`_roots`)도 같은 짝이다
-        # 산출물은 파생 뿌리(`imported/`)의 같은 콘텐츠 경로다 — 폴더 이름은 보지 않는다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
-        assert next(iterate_imported_sources("imported/common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
-        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported), None) is None   # 옛 배치의 산출물 자리
-        assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "imported/common/models/a/b/c.mesh"
-        assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "imported/common/models/a.mesh"
+        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
+        assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
+        assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "common/models/a.mesh"
         assert make_output_id(glb, ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다 — C++ `AssetReferenceFieldsTest.ImportedOutputsResolveFromTheirSource` 와 같은 사례
-        assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "imported/common/models/a/a.facial.xml"
+        assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "common/models/a/a.facial.xml"
         assert make_output_id("common/sounds/a.ogg", ".mesh", rules.list_imported) is None
         third = create_guid()
         model_meta = make_meta_text(glb, sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
         list_issue, map_guid = collect_issues({glb: "", glb + ".meta": model_meta}, rules)
-        assert not list_issue and map_guid == {sample: glb, other: "imported/common/models/a.mesh", third: "imported/common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
+        assert not list_issue and map_guid == {sample: glb, other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
         list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
@@ -116,9 +107,10 @@ class IdentityPart(RulePart):
         assert add_identity_redirect(table, sample, "0" * 31 + "1").count("IdentityRedirect") == 1   # 같은 옛 GUID 의 줄은 바꾼다
         list_issue, _ = collect_issues({"a/x.prefab.xml": write_header("<P/>", sample), "a/y.prefab.xml": write_header("<P/>", sample), "a/z.ogg": "",
                                       "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/golden/q.ppm": ""}, rules)
-        # 파생 뿌리의 파일은 산출물이다(남은 머리는 보지 않고, 원본이 없으면 정체성이 없을 뿐이다). 옛 산출물 폴더 이름의 손 글은 사람이 적는 에셋이다
-        derived, _ = collect_issues({"imported/game/x/models/head.facial.xml": write_header("<F/>", create_guid()), "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other)}, rules)
-        assert not derived, derived
+        misplaced = write_header("<F/>", create_guid())
+        kept, _ = collect_issues({"game/x/models/head.facial.xml": misplaced, "game/x/data/head.facial.xml": write_header("<F/>", sample),
+                                 "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other), models.make_source_path("game/x", "head.facial.xml"): write_header("<F/>", create_guid())}, rules)
+        assert [(issue.kind, issue.asset_id) for issue in kept] == [("kept-in-derived", "game/x/models/head.facial.xml")], kept
         assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
         list_issue, map_guid = collect_issues({"a/horse.glb.meta": stored}, rules)   # 원본이 저장소 밖에 있다 — 짝 잃은 서술이 아니다
         assert not list_issue and map_guid == {sample: "a/horse.glb"}, list_issue

@@ -1,5 +1,5 @@
 {
-    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Serialization/Reference/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/lint/tests/test_asset_identity_cases.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _listFile 은 에셋 id 와 글(머리 글 · .meta 만, 원본은 빈 글), _listIssue 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueKind 와 짝). 순서는 보지 않는다. 판정이 갈렸던 것을 담는다: 파생 뿌리(imported/…)의 파일은 산출물이다(표에 없으면 원본 GUID + 이름), 산출물인지는 id 도메인으로만 가른다(원본 도메인 raw/… · 옛 배치의 models/ 폴더는 산출물 자리가 아니다), .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _listRedirectTableCase 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디이고, Config/Dev/AssetIdentity.json 의 _listPackDomain(팩 · 묶음 뿌리)이면 두 마디다.",
+    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Serialization/Reference/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/lint/tests/test_asset_identity_cases.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _listFile 은 에셋 id 와 글(머리 글 · .meta 만, 원본은 빈 글), _listIssue 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueKind 와 짝). 순서는 보지 않는다. 판정이 갈렸던 넷을 담는다: 산출물 폴더의 정체성 없는 파일은 산출물이다(표에 없으면 unlisted-output), 원본 도메인(raw/…)은 산출물 폴더 이름을 써도 산출물 자리가 아니다, .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _listRedirectTableCase 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디이고, Config/Dev/AssetIdentity.json 의 _listPackDomain(팩 · 묶음 뿌리)이면 두 마디다.",
     "_listCase": [
         {
             "_name": "source-domain-shares-output-folder-names-but-is-not-an-output",
@@ -112,7 +112,7 @@
             }
         },
         {
-            "_name": "derived-root-file-without-identity-is-an-output",
+            "_name": "derived-folder-file-without-identity-is-an-output",
             "_listFile": [
                 {
                     "_assetID": "raw/game/x/models/hero.glb",
@@ -123,51 +123,23 @@
                     "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000005\" _source=\"hero.glb\">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef0000000000000006\" />\n\t</_listOutput>\n</AssetMeta>"
                 },
                 {
-                    "_assetID": "imported/game/x/models/hero.mesh",
+                    "_assetID": "game/x/models/hero.mesh",
                     "_text": ""
                 },
                 {
-                    "_assetID": "imported/game/x/models/hero.prefab.xml",
+                    "_assetID": "game/x/models/hero.prefab.xml",
                     "_text": "<Prefab formatVersion=\"0\"/>\n"
                 },
                 {
-                    "_assetID": "imported/game/x/models/stray.prefab.xml",
+                    "_assetID": "game/x/models/stray.prefab.xml",
                     "_text": "<Prefab formatVersion=\"0\"/>\n"
                 }
             ],
             "_listIssue": [],
             "_mapGUID": {
                 "0123456789abcdef0000000000000005": "raw/game/x/models/hero.glb",
-                "0123456789abcdef0000000000000006": "imported/game/x/models/hero.mesh",
-                "79f00634ca7f1c66e3545910e88ba5b1": "imported/game/x/models/hero.prefab.xml"
-            }
-        },
-        {
-            "_name": "old-layout-output-folder-is-authored",
-            "_listFile": [
-                {
-                    "_assetID": "raw/game/x/models/hero.glb",
-                    "_text": ""
-                },
-                {
-                    "_assetID": "raw/game/x/models/hero.glb.meta",
-                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000005\" _source=\"hero.glb\">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef0000000000000006\" />\n\t</_listOutput>\n</AssetMeta>"
-                },
-                {
-                    "_assetID": "game/x/models/hero.mesh",
-                    "_text": ""
-                }
-            ],
-            "_listIssue": [
-                {
-                    "_kind": "missing-meta",
-                    "_assetID": "game/x/models/hero.mesh",
-                    "_otherAssetID": ""
-                }
-            ],
-            "_mapGUID": {
-                "0123456789abcdef0000000000000005": "raw/game/x/models/hero.glb",
-                "0123456789abcdef0000000000000006": "imported/game/x/models/hero.mesh"
+                "0123456789abcdef0000000000000006": "game/x/models/hero.mesh",
+                "79f00634ca7f1c66e3545910e88ba5b1": "game/x/models/hero.prefab.xml"
             }
         },
         {
@@ -197,7 +169,7 @@
             "_listIssue": [
                 {
                     "_kind": "duplicate",
-                    "_assetID": "imported/game/x/models/rig/materials/skin.material",
+                    "_assetID": "game/x/models/rig/materials/skin.material",
                     "_otherAssetID": "game/x/prefabs/e.prefab.xml"
                 },
                 {
@@ -208,7 +180,7 @@
             ],
             "_mapGUID": {
                 "0123456789abcdef0000000000000007": "raw/game/x/models/rig.glb",
-                "0123456789abcdef0000000000000008": "imported/game/x/models/rig.mesh",
+                "0123456789abcdef0000000000000008": "game/x/models/rig.mesh",
                 "0123456789abcdef0000000000000009": "game/x/prefabs/e.prefab.xml"
             }
         },

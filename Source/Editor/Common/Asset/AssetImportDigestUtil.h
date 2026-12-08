@@ -191,7 +191,7 @@ namespace sw::editor
         IRawAssetImporter( const IRawAssetImporter& )            = delete;
         IRawAssetImporter& operator=( const IRawAssetImporter& ) = delete;
 
-        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::_folder`). 결과는 파생 뿌리(`imported/`)의 같은 콘텐츠 경로다. */
+        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::getSourceFolder`). 원본 트리와 결과 트리에서 같은 이름이다. */
         virtual string_view getSourceFolderName() const = 0;
         /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
         virtual string_view getDigestHeader() const = 0;

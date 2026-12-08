@@ -55,8 +55,7 @@ namespace sw
         }
         // 출력 파일이 이미 기록의 바이트면 다시 쓰지 않는다 — 무변경 재쿠킹이 파일(큰 팩)을 건드리지 않는다.
         // 해시는 내용 해시 캐시로 구한다 — 도장(크기 · 시각)이 지난번과 같으면 큰 팩을 다시 읽지 않는다.
-        const expected<uint64> outputHash     = FileUtil::isRegularFile( outputPath ) ? hashOutputFile( outputPath ) : expected<uint64>{ uint64{ 0 } };
-        const bool             bOutputCurrent = outputHash.has_value() && *outputHash == record._outputHash; // 읽지 못한 출력은 DDC 에서 다시 쓴다
+        const bool bOutputCurrent = FileUtil::isRegularFile( outputPath ) && hashOutputFile( outputPath ) == record._outputHash;
         if ( bOutputCurrent )
             return true;
         // DDC 의 출력을 출력 옆 임시 파일로 흘려 쓰고(DDC 가 본문 해시를 본다), 그 해시가 기록과 같을 때만 출력과 바꿔 끼운다 — 다르면 출력 자리를 건드리지 않는다(메모리로 들지도 않는다).
@@ -69,9 +68,8 @@ namespace sw
             SW_LOG_INFO_ID( "CookCache.CookFreshRecordBut", "Cook: '%#' has a fresh record but no DDC entry (or it could not be copied) - cooked again", outputID );
             return false;
         }
-        const AbsolutePath&    tempPath = *recordedTemp;
-        const expected<uint64> tempHash = hashOutputFile( tempPath );
-        if ( tempHash.has_value() == false || *tempHash != record._outputHash )
+        const AbsolutePath& tempPath = *recordedTemp;
+        if ( hashOutputFile( tempPath ) != record._outputHash )
         {
             session.discardTemp( tempPath );
             SW_LOG_WARNING_ID( "CookCache.CookDDCEntryDoes", "Cook: the DDC entry of '%#' does not match its record - cooked again", outputID );
@@ -110,10 +108,10 @@ namespace sw
         return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
     }
 
-    expected<uint64> CookCache::hashOutputFile( const AbsolutePath& outputPath ) const
+    uint64 CookCache::hashOutputFile( const AbsolutePath& outputPath ) const
     {
-        const Stopwatch        watch;
-        const expected<uint64> hash = ContentHash::computeFile( outputPath );
+        const Stopwatch watch;
+        const uint64    hash = ContentHash::computeFile( outputPath );
         _outputHashNanos += watch.getElapsed().toNanoseconds();
         return hash;
     }
@@ -153,13 +151,13 @@ namespace sw
         if ( finished.has_value() )
             return *finished;
         // 출력 해시는 파일을 조각으로 읽어 센다(내용 해시 캐시가 그 값을 남긴다). DDC 에는 파일을 복사한다 — 출력을 한 벡터로 들지 않는다.
-        const expected<uint64> outputHash = hashOutputFile( outputPath );
-        if ( outputHash.has_value() == false )
+        const uint64 outputHash = hashOutputFile( outputPath );
+        if ( outputHash == 0 )
         {
             SW_LOG_ERROR_ID( "CookCache.CookReportedWrittenBut", "Cook: '%#' was reported written but cannot be read back", outputPath.str() );
             return CookResult::Failed;
         }
-        const CookRecord record = CookRecord::make( job, *outputHash );
+        const CookRecord record = CookRecord::make( job, outputHash );
         if ( _derivedDataCache.store( record._key, job.makeKeyDescription(), outputPath ) == false || record.write( makeRecordPath( outputID ) ) == false )
         {
             SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore", "Cook: could not store '%#' in the DDC or write its record", outputID );

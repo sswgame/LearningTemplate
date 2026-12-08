@@ -116,17 +116,17 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
     {
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.
         StringBuilder<constant::buffer::kMax256> folder;
-        folder.appendFormat( "common/%#", imported._folder );
-        const string sourceFolder = imported._bPackedSource ? string( folder.view() ) : AssetIdentityRules::makeImportSourceID( folder.view() );
+        folder.appendFormat( "common/%#", imported.getSourceFolder() );
+        const string sourceFolder = imported._packedSourceFolder.empty() ? AssetIdentityRules::makeImportSourceID( folder.view() ) : string( folder.view() );
         for ( const string& extension : imported._listSourceExtension )
         {
             StringBuilder<constant::buffer::kMax256> path;
             path.appendFormat( "%#/rock%#", sourceFolder, extension );
             // 팩에 담기는 원본(음성)도 바뀌면 산출물(비즘 트랙)을 다시 굽는다.
             SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findReloadRoute( path.view() )._pfnImportBatch != nullptr, path.c_str() );
-            SW_EXPECT_TRUE( rules.isImportSource( imported._folder, path.view() ) );
+            SW_EXPECT_TRUE( rules.isImportSource( imported.getSourceFolder(), path.view() ) );
         }
-        SW_EXPECT_FALSE( rules.isImportSource( imported._folder, "common/rock.stamp" ) );
+        SW_EXPECT_FALSE( rules.isImportSource( imported.getSourceFolder(), "common/rock.stamp" ) );
     }
     // 스프라이트 시트는 텍스처의 원본(HDR 빼고)과 임포트한 텍스처다.
     const EditorAssetType sprite{ SpriteClipAsset::kAssetType };

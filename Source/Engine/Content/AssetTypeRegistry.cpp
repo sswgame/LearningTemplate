@@ -58,15 +58,6 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief @p def 를 @p types 에 올립니다(잠금 안). 막히면(접미사 꼴 · 접미사 주인 · 같은 이름 · 빈 이름) 올리지 않고 false 입니다 — 거절 목록에 넣는 것은 부르는 쪽이다. */
-            [[nodiscard]] static bool tryAdd( TypeList& types, const AssetTypeDef& def )
-            {
-                if ( findDisallowedSuffix( def ) != nullptr || findSuffixOwner( types, def ) != nullptr )
-                    return false;
-                const RegistrationResult result = types.add( &def, def._name );
-                return result != RegistrationResult::DuplicateName && result != RegistrationResult::EmptyName;
-            }
-
             /** @brief 문제 한 줄입니다. */
             static string makeProblem( string_view what, string_view first, string_view second )
             {
@@ -96,8 +87,15 @@ namespace sw
         using Internal = AssetTypeRegistryInternal;
         Internal::getTypes().withLock( [&def]( Internal::TypeList& types )
         {
-            if ( Internal::tryAdd( types, def ) == false )
-                (void)Internal::getRejected().add( &def ); // 까닭은 `collectProblems` 가 지금 목록과 견줘 낸다 — 막은 쪽이 내려가면 `unregisterType` 이 다시 올린다
+            const bool bRejected = Internal::findDisallowedSuffix( def ) != nullptr || Internal::findSuffixOwner( types, def ) != nullptr;
+            if ( bRejected )
+            {
+                (void)Internal::getRejected().add( &def ); // 까닭은 `collectProblems` 가 다시 낸다
+                return;
+            }
+            const RegistrationResult result = types.add( &def, def._name );
+            if ( result == RegistrationResult::DuplicateName || result == RegistrationResult::EmptyName )
+                (void)Internal::getRejected().add( &def );
         } );
     }
 
@@ -108,25 +106,10 @@ namespace sw
 
     void AssetTypeRegistry::unregisterType( const AssetTypeDef& def )
     {
-        using Internal = AssetTypeRegistryInternal;
-        Internal::getTypes().withLock( [&def]( Internal::TypeList& types )
+        AssetTypeRegistryInternal::getTypes().withLock( [&def]( AssetTypeRegistryInternal::TypeList& types )
         {
             if ( types.remove( &def ) == false ) // 빼면 대체당했던 옛 등록이 돌아올 수 있다 — 접미사 찾기는 목록을 그대로 훑는다
-            {
-                (void)Internal::getRejected().remove( &def );
-                return;
-            }
-            // 이 종류가 막았던 등록(같은 접미사 · 같은 이름)을 다시 올린다. 두면 그 종류가 표 밖에서 조용히 없고, 문제 보고는 막은 쪽을 찾지 못해 까닭을 틀리게 적는다.
-            vector<const AssetTypeDef*> listRetry;
-            for ( const AssetTypeDef* pRejected : Internal::getRejected().getItems() )
-            {
-                listRetry.push_back( pRejected );
-            }
-            for ( const AssetTypeDef* pRejected : listRetry )
-            {
-                if ( Internal::tryAdd( types, *pRejected ) )
-                    (void)Internal::getRejected().remove( pRejected );
-            }
+                (void)AssetTypeRegistryInternal::getRejected().remove( &def );
         } );
     }
 

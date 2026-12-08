@@ -101,14 +101,9 @@ namespace sw::editor
                 if ( now - lastCheck >= kRecheckInterval && texture._lastCheck.compare_exchange_strong( lastCheck, now, std::memory_order_relaxed ) )
                 {
                     if ( texture._resolvedPath.empty() )
-                    {
                         bStale = true; // 못 찾았던 파일이 생겼을 수 있다
-                    }
                     else
-                    {
-                        const expected<uint64> hash = ContentHash::computeFile( texture._resolvedPath );
-                        bStale                      = hash.has_value() == false || *hash != texture._contentHash; // 읽지 못하면 다시 읽어 실패를 알린다
-                    }
+                        bStale = ContentHash::computeFile( texture._resolvedPath ) != texture._contentHash; // 읽지 못하면 0 — 다시 읽어 실패를 알린다
                 }
                 return bStale;
             }

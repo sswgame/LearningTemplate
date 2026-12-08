@@ -244,8 +244,7 @@ namespace sw
         }
 
         // 무변경 재쿠킹이 파일을 건드리지 않는다 — 내용 해시는 도장(크기 · 시각)이 그대로면 파일을 다시 읽지 않는다.
-        const expected<uint64> existingHash = FileUtil::isRegularFile( outputPath ) ? ContentHash::computeFile( outputPath ) : expected<uint64>{ uint64{ 0 } };
-        if ( existingHash.has_value() && *existingHash == compileResult._record._outputHash ) // 읽지 못한 옛 파일은 다시 쓴다
+        if ( FileUtil::isRegularFile( outputPath ) && ContentHash::computeFile( outputPath ) == compileResult._record._outputHash )
             return true;
         if ( FileUtil::writeFile( outputPath, compileResult._bytecode.data(), compileResult._bytecode.size() ).has_value() == false )
         {

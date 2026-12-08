@@ -49,8 +49,8 @@ namespace sw
             bool           _bClean{ false };
         };
 
-        /** @brief 입력의 지금 해시입니다(표에 없으면 구해 넣는다). 있는데 읽지 못하면 오류이고 표에 넣지 않는다(`CookInput::computeCurrentHash`). */
-        [[nodiscard]] expected<uint64> computeInputHash( const CookInput& input );
+        /** @brief 입력의 지금 해시입니다(표에 없으면 구해 넣는다). */
+        [[nodiscard]] uint64 computeInputHash( const CookInput& input );
 
     private:
         shared_ptr<const ShaderSourceResolver>              _pResolver;

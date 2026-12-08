@@ -16,7 +16,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
-	<DevCommand line="content.open imported/game/playground/testbed/models"/>
+	<DevCommand line="content.open game/playground/testbed/models"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.ContentSavedSearchCount" equals="0"/>
 	<!-- ① 저장 검색 -->
@@ -62,9 +62,9 @@
 	<WaitUntil watch="Editor.ContentCollectionItemCount" equals="1" timeoutFrames="60"/>
 	<CaptureEditorUI file="savedsearch/collections.png"/>
 	<!-- 줄 끝 Remove 는 줄(Selectable)과 겹친다 — 겹침을 허락하지 않으면 눌리지 않았다 -->
-	<EditorClick mark="contentBrowser.collection.remove.imported/game/playground/testbed/models/crate_medium.mesh" state="Down"/>
+	<EditorClick mark="contentBrowser.collection.remove.game/playground/testbed/models/crate_medium.mesh" state="Down"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
-	<EditorClick mark="contentBrowser.collection.remove.imported/game/playground/testbed/models/crate_medium.mesh" state="Up"/>
+	<EditorClick mark="contentBrowser.collection.remove.game/playground/testbed/models/crate_medium.mesh" state="Up"/>
 	<WaitUntil watch="Editor.ContentCollectionItemCount" equals="0" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorClick mark="contentBrowser.collection.close" state="Down"/>

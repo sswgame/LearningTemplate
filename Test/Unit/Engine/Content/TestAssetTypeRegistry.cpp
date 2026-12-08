@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Core/Memory/Memory.h"
-
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
@@ -100,39 +98,6 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixWithoutLeadingDotIsRejected )
     vector<string> listProblem;
     AssetTypeRegistry::collectProblems( listProblem );
     SW_EXPECT_TRUE( listProblem.empty() );
-}
-
-/**
- * @brief [AssetTypeRegistryTest] 접미사를 먼저 쥔 종류가 내려가면 그 접미사로 막혔던 종류가 표에 오르고 문제 목록이 빈다
- * @details 음성 대조: 막은 쪽이 내려가도 거절 목록에 두면 종류가 표에 없고(`findType` 단언), 문제 보고가 막은 쪽을 찾지 못해 "asset type has no name" 으로 틀리게 적는다.
- */
-SW_TEST_CASE( AssetTypeRegistryTest, RejectedTypeIsPromotedWhenItsBlockerLeaves )
-{
-    static constexpr AssetSuffix kArrSuffix[] = {
-        { ".blockedsuffixtest.xml", AssetSuffixRole::CookSource }
-    };
-    AssetTypeDef owner{ "blockedsuffixowner" };
-    owner._pSuffix     = kArrSuffix;
-    owner._suffixCount = 1;
-    AssetTypeDef blocked{ "blockedsuffixwaiter" };
-    blocked._pSuffix     = kArrSuffix;
-    blocked._suffixCount = 1;
-    {
-        unique_ptr<AssetTypeRegistrar> pOwnerRegistrar = make_unique<AssetTypeRegistrar>( owner );
-        const AssetTypeRegistrar     blockedRegistrar{ blocked };
-        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) == nullptr );
-        vector<string> listProblem;
-        AssetTypeRegistry::collectProblems( listProblem );
-        SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listProblem.size() );
-        SW_EXPECT_TRUE( listProblem[0].find( "claimed by two types" ) != string::npos );
-
-        pOwnerRegistrar.reset();
-        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) != nullptr );
-        listProblem.clear();
-        AssetTypeRegistry::collectProblems( listProblem );
-        SW_EXPECT_TRUE( listProblem.empty() );
-    }
-    SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) == nullptr );
 }
 
 /**
