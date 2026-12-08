@@ -41,6 +41,11 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
+    // 되돌리기 글은 검사를 지나야 다시 읽힌다(`restore` 가 데이터 에셋 읽기를 쓴다) — 잇고 출력을 골라 검사를 통과하는 그래프로 찍는다
+    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 0, 2 ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 1, 2 ) );
+    model.editGraph()._output          = model.getGraph()._listNode[2]._name;
+    model.editGraph()._durationSeconds = Duration::fromSeconds( 1 );
     const string firstText = model.captureText();
     const uint32 firstID   = model.makeNodeID( 0 );
     const uint32 secondID  = model.makeNodeID( 1 );

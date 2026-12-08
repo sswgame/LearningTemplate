@@ -1,10 +1,8 @@
 #include "pch.h"
 
-#include "Core/Subsystem/SubsystemCollection.h"
-
 #include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
@@ -13,6 +11,7 @@
 #include "Engine/Object/Component/TagComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -94,28 +93,29 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateReadsTheSelfBitNotTheHiera
 
 /**
  * @brief [InspectorMultiSelectionTest] 활성 적용은 모두에게 입히고 바뀐 것만 되돌리기 한 번으로 묶는다 — 이미 그 값이면 기록이 없다
- * @details 에디터 안에서 돌므로 메인 스택을 더럽히지 않게 지역 스택을 범위에 건다. 기록은 씬 dirty 도 표시하므로 끝에 되돌린다. 되돌리기 실행은 씬의 오브젝트를 찾으므로
- *          여기서 하지 않는다(스냅샷 복원은 시나리오 `editor/multiedit` 의 길이다).
+ * @details 기록은 오브젝트가 든 씬의 스택에 남고, 씬 밖 오브젝트는 기록하지 않는다(`ObjectSnapshot.NoSceneKey`). 헤드리스 셸에는 활성 씬이 없어
+ *          미리보기 씬을 만들어 선택을 그 씬과 지역 스택에 묶는다(미리보기 창과 같은 범위) — 메인 스택 · 메인 씬 dirty 로 새지 않는다.
+ *          되돌리기 실행은 여기서 하지 않는다(스냅샷 복원은 시나리오 `editor/multiedit` 의 길이다).
  */
 SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsIntoOneUndo )
 {
     using Internal = InspectorMultiSelectionTestInternal;
     using Multi    = sw::editor::InspectorMultiSelection;
 
-    SW_REQUIRE_NOT_NULL( sw::editor::findSubsystem<sw::SceneSubsystem>() ); // 없으면 기록이 남지 않아 아래가 뜻이 없다
-    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() );                   // 셸(헤드리스 에디터) 안에서 돈다
-    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
-    const bool                            bWasDirty = workspace.isSceneUnsaved();
+    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
+    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    sw::Scene* pScene = pSceneManager->createPreviewScene( "InspectorMultiPreview" );
+    SW_REQUIRE_NOT_NULL( pScene );
 
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     {
-        const sw::editor::ScopedEditorScope scopedEditor( scope );
+        sw::editor::EditorSelectionSubsystem selection;
+        selection.linkPreviewScope( *pScene, stack );
 
-        sw::GameObjectManager manager;
+        sw::GameObjectManager& manager = *pScene->getObjectManager();
         sw::GameObject*       pFirst  = Internal::spawn( manager, "First", true );
         sw::GameObject*       pSecond = Internal::spawn( manager, "Second", false );
         sw::GameObject*       pThird  = Internal::spawn( manager, "Third", true );
@@ -146,8 +146,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 2 } );
         SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Set Active (multiple)" );
     }
-    if ( bWasDirty == false )
-        workspace.markSceneSaved();
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
 
 /**
