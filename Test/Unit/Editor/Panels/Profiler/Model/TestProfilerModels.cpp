@@ -43,7 +43,8 @@ namespace
         static unique_ptr<FrameProfilerSubsystem> makeProfiler()
         {
             unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
-            pProfiler->setEnabled( true );
+            FrameProfilerEnableRequest         request;
+            request.set( *pProfiler, true ); // 놓지 않는다 — 요청은 프로파일러와 함께 사라진다
             return pProfiler;
         }
 
@@ -265,8 +266,10 @@ SW_TEST_CASE( ProfilerTimelineLayoutTest, PanMovesAndStopsAtTheEdge )
 
 SW_TEST_CASE( ProfilerScopeHistoryTest, CapturesEachProfilerFrameOnce )
 {
-    unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
-    const uint32                       slot      = pProfiler->registerScope( "A" );
+    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
+    const uint32 slot = pProfiler->registerScope( "A" );
     ProfilerScopeHistory               history( 4 );
     Util::addFrame( *pProfiler, history, slot, 5 );
     SW_EXPECT_FALSE( history.capture( *pProfiler ) ); // 새 프레임이 없다
@@ -278,7 +281,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturesEachProfilerFrameOnce )
     SW_EXPECT_FALSE( history.readValue( "A", 4, value ) ); // 창 밖
     SW_EXPECT_FALSE( history.readValue( "B", 0, value ) );
 
-    pProfiler->setEnabled( false );
+    request.set( *pProfiler, false );
     SW_EXPECT_FALSE( history.capture( *pProfiler ) );
 }
 
@@ -502,12 +505,14 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, CollectDoesNotFightOtherProfilerUser
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     ProfilerCaptureViewModel           model;
-    pProfiler->setEnabled( true ); // HUD · 콘솔이 켰다
+    FrameProfilerEnableRequest         hudRequest;
+    hudRequest.set( *pProfiler, true ); // HUD · 콘솔이 켰다
     model.update( *pProfiler );
     model.setCollect( *pProfiler, false );
     SW_EXPECT_TRUE( pProfiler->isEnabled() );
 
-    pProfiler->setEnabled( false );
+    hudRequest.set( *pProfiler, false );
+    hudRequest.set( *pProfiler, false ); // 두 번 놓아도 창의 요청은 남는다
     model.setCollect( *pProfiler, true );
     SW_EXPECT_TRUE( pProfiler->isEnabled() ); // 창이 쥐고 있다
     model.update( *pProfiler );

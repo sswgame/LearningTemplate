@@ -152,7 +152,7 @@ namespace sw::editor
             static DevCommandResult runStats( const vector<string>& listArgument )
             {
                 int32 seconds = kDefaultStatsWaitSeconds;
-                if ( listArgument.size() > 1 || ( listArgument.size() == 1 && MultiplayerSessionViewModel::parseWaitSeconds( listArgument[0], seconds ) == false ) )
+                if ( listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds ) == false ) )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
@@ -177,7 +177,8 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
-                const bool bParsed     = StringUtil::parseInt( listArgument[0], wantedCount ) && wantedCount >= 0 && MultiplayerSessionViewModel::parseWaitSeconds( listArgument[1], seconds );
+                const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
+                                     DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();

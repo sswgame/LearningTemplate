@@ -35,14 +35,21 @@ namespace
             prop._listEnumEntry.push_back( entry );
         }
 
-        static ShaderVariableInfo makeMember( const utf8* pName, const utf8* pType, uint32 offset, uint32 size )
+        static ShaderVariableInfo makeMember( const utf8* pName, ShaderScalarKind scalar, uint32 offset, uint32 size, uint8 columns = 1, uint8 rows = 1 )
         {
             ShaderVariableInfo member{};
-            member._name   = pName;
-            member._type   = pType;
-            member._offset = offset;
-            member._size   = size;
+            member._name    = pName;
+            member._scalar  = scalar;
+            member._offset  = offset;
+            member._size    = size;
+            member._rows    = rows;
+            member._columns = columns;
             return member;
+        }
+
+        static MaterialPropertyKind computeShaderType( ShaderScalarKind scalar, uint32 size, uint8 columns = 1, uint8 rows = 1 )
+        {
+            return MaterialPacking::shaderTypeFromReflection( makeMember( "_test", scalar, 0, size, columns, rows ) );
         }
 
         static float32 readFloat( const vector<uint8>& buffer, uint32 offset )
@@ -149,22 +156,24 @@ SW_TEST_CASE( MaterialPackingTest, DefaultShaderTypes )
 }
 
 /**
- * @brief [MaterialPackingTest] 리플렉션 이름이 숫자 타입이면 그대로, Bool 은 Uint, CPU 전용 이름 · 빈 이름은 크기로 고르고, 맞는 크기가 없으면 Unknown 이다
+ * @brief [MaterialPackingTest] 리플렉션 성분 종류 · 열 수로 셰이더 타입을 고르고(불리언은 Uint), 성분을 모르거나 4 × 4 가 아닌 행렬이면 크기로, 맞는 크기가 없으면 Unknown 이다
  */
-SW_TEST_CASE( MaterialPackingTest, ShaderTypeFromReflectionName )
+SW_TEST_CASE( MaterialPackingTest, ShaderTypeFromReflection )
 {
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Uint2, MaterialPacking::shaderTypeFromReflectionName( "Uint2", 0 ) );
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Int, MaterialPacking::shaderTypeFromReflectionName( "Int", 64 ) ); // 이름이 크기보다 먼저다
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Uint, MaterialPacking::shaderTypeFromReflectionName( "Bool", 4 ) );
+    using Util = MaterialPackingTestUtil;
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Uint2, Util::computeShaderType( ShaderScalarKind::Uint, 0, 2 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Int, Util::computeShaderType( ShaderScalarKind::Int, 64 ) ); // 성분 꼴이 크기보다 먼저다(배열)
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Uint, Util::computeShaderType( ShaderScalarKind::Bool, 4 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Uint3, Util::computeShaderType( ShaderScalarKind::Bool, 12, 3 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Float4, Util::computeShaderType( ShaderScalarKind::Float, 16, 4 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Float4x4, Util::computeShaderType( ShaderScalarKind::Float, 64, 4, 4 ) );
 
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Float4, MaterialPacking::shaderTypeFromReflectionName( "Color", 16 ) );
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Float, MaterialPacking::shaderTypeFromReflectionName( "Texture2D", 4 ) );
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Float3, MaterialPacking::shaderTypeFromReflectionName( "Enum", 12 ) );
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Float2, MaterialPacking::shaderTypeFromReflectionName( "", 8 ) );
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Float4x4, MaterialPacking::shaderTypeFromReflectionName( "", 64 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Float2, Util::computeShaderType( ShaderScalarKind::Unknown, 8 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Float4x4, Util::computeShaderType( ShaderScalarKind::Unknown, 64 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Unknown, Util::computeShaderType( ShaderScalarKind::Float, 44, 4, 3 ) ); // float3x4 는 대응하는 머티리얼 타입이 없다
 
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Unknown, MaterialPacking::shaderTypeFromReflectionName( "", 5 ) );
-    SW_EXPECT_EQUAL( MaterialPropertyKind::Unknown, MaterialPacking::shaderTypeFromReflectionName( "SomeStruct", 20 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Unknown, Util::computeShaderType( ShaderScalarKind::Unknown, 5 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Unknown, Util::computeShaderType( ShaderScalarKind::Unknown, 20 ) );
 }
 
 /**
@@ -200,12 +209,14 @@ SW_TEST_CASE( MaterialPackingTest, PaddingMemberIsNamePrefix )
  */
 SW_TEST_CASE( MaterialPackingTest, TextureIndexMemberNeedsUintAndSuffix )
 {
-    SW_EXPECT_TRUE( MaterialPacking::isTextureIndexMember( "albedoMap", "Uint" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( "pointFilter", "Uint" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( "mapScale", "Uint" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( "albedoMap", "Float" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( "albedoMap", "" ) );
-    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( "useNormalMap", "Bool" ) );
+    using Util = MaterialPackingTestUtil;
+    SW_EXPECT_TRUE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Uint, 0, 4 ) ) );
+    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "pointFilter", ShaderScalarKind::Uint, 0, 4 ) ) );
+    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "mapScale", ShaderScalarKind::Uint, 0, 4 ) ) );
+    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Float, 0, 4 ) ) );
+    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Unknown, 0, 4 ) ) );
+    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "albedoMap", ShaderScalarKind::Uint, 0, 8, 2 ) ) ); // uint2 는 인덱스 하나가 아니다
+    SW_EXPECT_FALSE( MaterialPacking::isTextureIndexMember( Util::makeMember( "useNormalMap", ShaderScalarKind::Bool, 0, 4 ) ) );
 }
 
 /**
@@ -215,11 +226,11 @@ SW_TEST_CASE( MaterialPackingTest, FallbackElementMarksOnlyTextureIndices )
 {
     using Util = MaterialPackingTestUtil;
     vector<ShaderVariableInfo> listMember;
-    listMember.push_back( Util::makeMember( "albedoMap", "Uint", 0, 4 ) );
-    listMember.push_back( Util::makeMember( "pointFilter", "Uint", 4, 4 ) );
-    listMember.push_back( Util::makeMember( "normalMap", "Uint", 8, 4 ) );
-    listMember.push_back( Util::makeMember( "useShadowMap", "Bool", 12, 4 ) );
-    listMember.push_back( Util::makeMember( "tint", "Float4", 16, 16 ) );
+    listMember.push_back( Util::makeMember( "albedoMap", ShaderScalarKind::Uint, 0, 4 ) );
+    listMember.push_back( Util::makeMember( "pointFilter", ShaderScalarKind::Uint, 4, 4 ) );
+    listMember.push_back( Util::makeMember( "normalMap", ShaderScalarKind::Uint, 8, 4 ) );
+    listMember.push_back( Util::makeMember( "useShadowMap", ShaderScalarKind::Bool, 12, 4 ) );
+    listMember.push_back( Util::makeMember( "tint", ShaderScalarKind::Float, 16, 16, 4 ) );
 
     const vector<uint8> bytes = MaterialPacking::makeFallbackElement( listMember, 32 );
     SW_REQUIRE_EQUAL( size_t{ 32 }, bytes.size() );
@@ -237,7 +248,7 @@ SW_TEST_CASE( MaterialPackingTest, FallbackElementStaysInsideStride )
 {
     using Util = MaterialPackingTestUtil;
     vector<ShaderVariableInfo> listMember;
-    listMember.push_back( Util::makeMember( "lastMap", "Uint", 12, 4 ) );
+    listMember.push_back( Util::makeMember( "lastMap", ShaderScalarKind::Uint, 12, 4 ) );
 
     const vector<uint8> bytesFit = MaterialPacking::makeFallbackElement( listMember, 16 );
     SW_REQUIRE_EQUAL( size_t{ 16 }, bytesFit.size() );

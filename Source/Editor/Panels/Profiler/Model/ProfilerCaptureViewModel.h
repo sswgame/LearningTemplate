@@ -12,10 +12,7 @@
 
 #include "Editor/Panels/Profiler/Model/ProfilerScopeHistory.h"
 
-namespace sw
-{
-    class FrameProfilerSubsystem;
-} // namespace sw
+#include "Engine/Profiling/FrameProfilerEnableRequest.h"
 
 namespace sw::editor
 {
@@ -78,16 +75,14 @@ namespace sw::editor
     private:
         /** @brief 새로 수집한 프레임의 GT.Frame 이 임계값을 넘었으면 수집을 멈추고 플레이를 일시정지합니다(Pause on spike). */
         void pauseOnSpike();
-        /** @brief 아직 걸지 않았으면 엔진 프로파일러에 켜 둘 요청을 하나 겁니다. */
-        void holdEnableRequest( FrameProfilerSubsystem& profiler );
 
     private:
-        ProfilerScopeHistory _scopeHistory;              ///< 최근 N 프레임을 담는 링 버퍼
-        ProfilerRowQuery     _rowQuery;                  ///< 검색어 · 정렬 · 고른 프레임(종류는 탭이 정한다)
-        float32              _spikeThresholdMs{ 33.3f }; ///< Pause on spike 임계값(GT.Frame, ms)
-        uint8                _bCollect            : 1;   ///< 엔진 프로파일러를 켜 두고 수집한다
-        uint8                _bPauseOnSpike       : 1;   ///< GT.Frame 이 임계값을 넘으면 멈춘다
-        uint8                _bCapturePaused      : 1;   ///< 수집을 멈췄다
-        uint8                _bHoldsEnableRequest : 1;   ///< 엔진 프로파일러에 켜 둘 요청(`FrameProfilerSubsystem::addEnableRequest`)을 걸었다
+        ProfilerScopeHistory       _scopeHistory;              ///< 최근 N 프레임을 담는 링 버퍼
+        ProfilerRowQuery           _rowQuery;                  ///< 검색어 · 정렬 · 고른 프레임(종류는 탭이 정한다)
+        FrameProfilerEnableRequest _enableRequest;             ///< 엔진 프로파일러에 건 켜 둘 요청
+        float32                    _spikeThresholdMs{ 33.3f }; ///< Pause on spike 임계값(GT.Frame, ms)
+        uint8                      _bCollect       : 1;        ///< 엔진 프로파일러를 켜 두고 수집한다
+        uint8                      _bPauseOnSpike  : 1;        ///< GT.Frame 이 임계값을 넘으면 멈춘다
+        uint8                      _bCapturePaused : 1;        ///< 수집을 멈췄다
     };
 } // namespace sw::editor

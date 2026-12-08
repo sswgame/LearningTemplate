@@ -52,9 +52,9 @@ namespace
 // 매니저가 붙인 프레임 시스템 · 씬 서브시스템을 부르는 자리마다 등록 이름으로 구간을 연다 — 시스템이 손으로 구간을 걸지 않아도 `GT.Scene.tick` 이 나뉘어 보인다.
 SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredName )
 {
-    FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
-    const bool              bWasEnabled = profiler.isEnabled();
-    profiler.setEnabled( true );
+    FrameProfilerSubsystem&    profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+    FrameProfilerEnableRequest request;
+    request.set( profiler, true );
 
     GameObjectManager              manager;
     unique_ptr<ProfileProbeSystem> pProbe    = make_unique<ProfileProbeSystem>();
@@ -64,7 +64,7 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     profiler.beginFrame();
     manager.update( 1.0f / 60.0f );
     profiler.endFrame();
-    profiler.setEnabled( bWasEnabled );
+    request.set( profiler, false );
 
     SW_EXPECT_EQUAL( 1u, pProbeRaw->_runCount );
     const uint32 slot = findScopeSlot( profiler, "GT.Scene.frameSystem.DispatchProfileProbe" );

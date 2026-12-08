@@ -50,7 +50,8 @@ SW_TEST_CASE( GPUPassTimelineTest, SlotMaskCrossesWords )
 SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
-    pProfiler->setEnabled( true );
+    FrameProfilerEnableRequest         request;
+    request.set( *pProfiler, true );
     GPUPassTimeline timeline;
     timeline.linkProfiler( pProfiler.get() );
 

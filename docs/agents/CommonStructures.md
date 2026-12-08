@@ -46,6 +46,9 @@
 | 자동화 대상 찾기 | `AutomationTarget` | Dev/Engine/Automation/AutomationWatchRegistry.h | 이름이 같으면 첫째를 고르는 찾기 |
 | 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 개발 명령 결과 | `DevCommandResult`(성공 `DevCommandReply::ok`, 실패 `DevCommandFailure::make` · `invalidArguments`) | Engine/Console/DevCommandRegistrySubsystem.h | 실패 문구를 `DevCommandReply::ok` 에 담기 · 명령 결과를 `expected<string, …>` 로 따로 두기 |
+| 개발 명령 인자 읽기(범위 · 개수 · 경로 · 불리언) | `DevCommandRegistrySubsystem::readIntArgument` · `readFloatArgument`(양 끝 포함 범위) · `readCountArgument` · `readDiskPathArgument`, 불리언은 `readOptionalBoolArgument` | Engine/Console/DevCommandRegistrySubsystem.h | `parseInt` 뒤 `< 0` · `> 상한` 손 비교 · 명령마다 둔 `parseWaitSeconds` 같은 읽기 함수 |
+| 프레임 프로파일러 켜기 | `FrameProfilerEnableRequest`(쥔 쪽마다 하나, 요청이 하나라도 있으면 켜짐) | Engine/Profiling/FrameProfilerEnableRequest.h | 켜기 칸 하나를 여럿이 켜고 끄기 · 쥔 표시 손 비트 |
+| 셰이더 멤버 형식 | `ShaderVariableInfo` 의 `_scalar` · `_rows` · `_columns`(표시만 `describeType`) | Engine/Graphics/Shader/Reflection/ShaderReflectionData.h | 형식 이름 글("Float4" · "Uint")의 앞머리 · 끝 글자 · `x` 로 가르기 |
 | 읽기 한 번의 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 있을 수도 있는 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 · 형식마다 따로 든 없음/못 읽음 열거 |
 | GPU 자원 만들기 · 업로드 한 번의 결과(됨 · 다시 시도 · 실패)와 실패 기억 | `RHISubmitResult`(`Accepted` · `Busy` · `Rejected`, 만들기 실패는 `Rejected`, 여럿은 `mergeSubmitResults`), 다음 시도는 `RHIRetryTracker<열쇠>`(`Busy` 는 `consumeRetry` 로 다시 냄, `Rejected` 는 같은 열쇠면 `canAttempt` 가 막음, 장치를 놓으면 `reset`) | Engine/Graphics/RHI/RHIFormat.h | 업로드 함수의 `bool` 결과 · `_bUploadRetry` · `_bAtlasCreateFailed` · `_hzbFailedWidth` 같은 칸마다 든 실패 표시 · `Rejected` 를 프레임마다 다시 내기 |
 | 폴더 안 실제 경로(지우기 · 읽어 올리기를 가두기) | `FileUtil::isPathUnderFolder`(링크를 푼 실제 경로까지), 글 판정만이면 `PathText::isPathUnderRoot` | Core/File/FileUtil.h | `makeRelativePath` + `..` 손 검사 |

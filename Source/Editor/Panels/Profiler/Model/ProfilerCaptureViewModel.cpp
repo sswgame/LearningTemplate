@@ -21,7 +21,6 @@ namespace sw::editor
         , _bCollect{ SW_TRUE }
         , _bPauseOnSpike{ SW_FALSE }
         , _bCapturePaused{ SW_FALSE }
-        , _bHoldsEnableRequest{ SW_FALSE }
     {
     }
 
@@ -29,7 +28,7 @@ namespace sw::editor
     {
         // 탭과 무관하게 프레임마다 한 칸씩 담는다. 탭을 바꿔도 그래프가 끊기지 않는다.
         if ( _bCollect == SW_TRUE )
-            holdEnableRequest( profiler );
+            _enableRequest.set( profiler, true );
         if ( _bCapturePaused == SW_FALSE && _scopeHistory.capture( profiler ) )
             pauseOnSpike();
     }
@@ -37,26 +36,12 @@ namespace sw::editor
     void ProfilerCaptureViewModel::setCollect( FrameProfilerSubsystem& profiler, bool bCollect )
     {
         _bCollect = bCollect ? SW_TRUE : SW_FALSE;
-        if ( bCollect )
-            holdEnableRequest( profiler );
-        else
-            releaseProfiler( profiler );
+        _enableRequest.set( profiler, bCollect );
     }
 
     void ProfilerCaptureViewModel::releaseProfiler( FrameProfilerSubsystem& profiler )
     {
-        if ( _bHoldsEnableRequest == SW_FALSE )
-            return;
-        _bHoldsEnableRequest = SW_FALSE;
-        profiler.removeEnableRequest();
-    }
-
-    void ProfilerCaptureViewModel::holdEnableRequest( FrameProfilerSubsystem& profiler )
-    {
-        if ( _bHoldsEnableRequest != SW_FALSE )
-            return;
-        _bHoldsEnableRequest = SW_TRUE;
-        profiler.addEnableRequest();
+        _enableRequest.set( profiler, false );
     }
 
     void ProfilerCaptureViewModel::clear()

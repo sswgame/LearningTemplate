@@ -349,7 +349,7 @@
     "Source/Engine/Graphics/Shader/Compile/RHIShaderRequest.cpp": {"integer": 1},
     "Source/Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.cpp": {"integer": 1},
     "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilDx.cpp": {"integer": 3},
-    "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp": {"integer": 10},
+    "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp": {"integer": 4},
     "Source/Engine/Input/Devices/GamepadDevice.cpp": {"integer": 12},
     "Source/Engine/Input/Devices/KeyboardDevice.cpp": {"integer": 8},
     "Source/Engine/Input/Devices/MouseDevice.cpp": {"integer": 4},

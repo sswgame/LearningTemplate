@@ -99,9 +99,14 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsConstantBufferLayout )
     SW_EXPECT_EQUAL( 2u, buffer._bindPoint );
     SW_REQUIRE_EQUAL( size_t( 2 ), buffer._listVariable.size() );
     SW_EXPECT_EQUAL( string( "world" ), buffer._listVariable[0]._name );
-    SW_EXPECT_EQUAL( string( "Float4x3" ), buffer._listVariable[0]._type );
+    SW_EXPECT_TRUE( buffer._listVariable[0]._scalar == ShaderScalarKind::Float );
+    SW_EXPECT_EQUAL( uint32( 4 ), uint32( buffer._listVariable[0]._rows ) ); // HLSL float4x3: 행 4, 열 3
+    SW_EXPECT_EQUAL( uint32( 3 ), uint32( buffer._listVariable[0]._columns ) );
+    SW_EXPECT_EQUAL( string( "Float4x3" ), buffer._listVariable[0].describeType() );
     SW_EXPECT_EQUAL( string( "tint" ), buffer._listVariable[1]._name );
-    SW_EXPECT_EQUAL( string( "Float3" ), buffer._listVariable[1]._type );
+    SW_EXPECT_TRUE( buffer._listVariable[1]._scalar == ShaderScalarKind::Float );
+    SW_EXPECT_EQUAL( uint32( 1 ), uint32( buffer._listVariable[1]._rows ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), uint32( buffer._listVariable[1]._columns ) );
     SW_EXPECT_EQUAL( 64u, buffer._listVariable[1]._offset );
     SW_EXPECT_EQUAL( 0u, buffer._totalSize % 256u ); // 256 바이트로 맞춘다
     SW_REQUIRE_EQUAL( size_t( 1 ), data._listResource.size() );

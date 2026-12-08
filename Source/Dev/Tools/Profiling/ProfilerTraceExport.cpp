@@ -673,11 +673,9 @@ namespace sw
             {
                 // 링 버퍼 기록을 켜고 끈다(에디터 Timeline 탭의 Record 와 같다) — bugreport 이 최근 프레임을 trace.trace.json 으로 같이 담는다.
                 FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+                profiler.getTraceSession()._timelineRequest.set( profiler, bOn );
                 if ( bOn )
-                {
-                    profiler.setEnabled( true );
                     profiler.getTimeline().clear();
-                }
                 profiler.getTimeline().setRecording( bOn );
                 return DevCommandReply::ok( bOn ? "timeline recording on" : "timeline recording off" );
             }
@@ -892,7 +890,7 @@ namespace sw
         ProfilerTraceSession& session = profiler.getTraceSession();
         if ( session._bLongRecordingActive.load( std::memory_order_acquire ) )
             return DevCommandFailure::make( "a trace recording is already running" );
-        profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
+        session._longRecordingRequest.set( profiler, true ); // 스코프가 시계를 읽어야 사건이 쌓인다
         profiler.getTimeline().beginLongCapture( budget == 0 ? kDefaultEventBudgetPerThread : budget );
         const bool bTimed                 = length > Duration::zero();
         session._longRecordingEnd         = bTimed ? optional<MonotonicNanoseconds>{ MonotonicClock::now() + length } : nullopt;
@@ -930,6 +928,7 @@ namespace sw
         ProfilerTimeline& timeline = profiler.getTimeline();
         timeline.endLongCapture();
         session._bLongRecordingActive.store( false, std::memory_order_release );
+        session._longRecordingRequest.set( profiler, false );
 
         vector<ProfilerTimelineThread> listThread;
         vector<uint64>                 listFrameBegin;
@@ -965,13 +964,14 @@ namespace sw
                 timeline.setRecording( false );
                 capture._bSlowRecordingByCapture = false;
                 capture._slowFramesUntilSave     = 0;
+                capture._slowCaptureRequest.set( profiler, false );
             }
             return;
         }
         if ( timeline.isRecording() == false )
         {
             // 링 버퍼가 돌고 있어야 넘긴 틱의 앞을 저장할 수 있다. 다른 사람이 끈 기록도 다시 켠다(이 스위치를 켠 동안은 늘 켜져 있다).
-            profiler.setEnabled( true );
+            capture._slowCaptureRequest.set( profiler, true );
             timeline.setRecording( true );
             capture._bSlowRecordingByCapture = true;
             return;

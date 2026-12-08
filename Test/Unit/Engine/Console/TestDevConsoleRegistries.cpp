@@ -114,6 +114,28 @@ SW_TEST_CASE( DevConsoleRegistryTest, CountArgument )
     SW_EXPECT_EQUAL( uint32( 77 ), value );
 }
 
+/** @brief [DevConsoleRegistryTest] 범위 인자: 정수 · 실수를 양 끝을 넣은 범위 안에서만 받는다. 글 · 범위 밖 · NaN 은 거절하고 값은 그대로다(`netplay.wait` 의 음수 초 결함) */
+SW_TEST_CASE( DevConsoleRegistryTest, RangeArguments )
+{
+    int32 seconds = 7;
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readIntArgument( "-1", 0, 60, seconds ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readIntArgument( "soon", 0, 60, seconds ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readIntArgument( "61", 0, 60, seconds ) );
+    SW_EXPECT_EQUAL( 7, seconds );
+    SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readIntArgument( "0", 0, 60, seconds ) );
+    SW_EXPECT_EQUAL( 0, seconds );
+    SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readIntArgument( "60", 0, 60, seconds ) );
+    SW_EXPECT_EQUAL( 60, seconds );
+
+    float32 hour = 7.0f;
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readFloatArgument( "-0.5", 0.0f, 24.0f, hour ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readFloatArgument( "nan", 0.0f, 24.0f, hour ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readFloatArgument( "24.5", 0.0f, 24.0f, hour ) );
+    SW_EXPECT_EQUAL( 7.0f, hour );
+    SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readFloatArgument( "24", 0.0f, 24.0f, hour ) );
+    SW_EXPECT_EQUAL( 24.0f, hour );
+}
+
 /** @brief [DevConsoleRegistryTest] 경로 인자는 절대 경로만 받고 거절하면 이유를 답한다. 불리언 인자는 없으면 기본값을 둔다 */
 SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
 {

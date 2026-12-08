@@ -63,56 +63,14 @@ namespace sw
                 }
             }
 
-            static string hlslVariableTypeName( D3D_SHADER_VARIABLE_CLASS varClass, D3D_SHADER_VARIABLE_TYPE varType,
-                                                uint32 rows, uint32 columns )
+            /** @brief 타입 서술 @p desc 의 성분 종류 · 행 · 열을 @p outVariable 에 씁니다. 스칼라 · 벡터 · 행렬이 아니면(구조체 등) 1 × 1 입니다. */
+            template <typename TTypeDesc>
+            static void fillShape( const TTypeDesc& desc, ShaderVariableInfo& outVariable )
             {
-                const utf8* pBase = "Float";
-                switch ( static_cast<uint32>( varType ) )
-                {
-                    case static_cast<uint32>( D3D_SVT_FLOAT ):
-                    {
-                        pBase = "Float";
-                        break;
-                    }
-                    case static_cast<uint32>( D3D_SVT_INT ):
-                    {
-                        pBase = "Int";
-                        break;
-                    }
-                    case static_cast<uint32>( D3D_SVT_UINT ):
-                    case static_cast<uint32>( D3D_SVT_UINT8 ):
-                    {
-                        pBase = "Uint";
-                        break;
-                    }
-                    case static_cast<uint32>( D3D_SVT_BOOL ):
-                    {
-                        return "Bool";
-                    }
-                    default:
-                    {
-                        break;
-                    }
-                }
-
-                if ( varClass == D3D_SVC_MATRIX_ROWS || varClass == D3D_SVC_MATRIX_COLUMNS )
-                {
-                    const bool bFloat4x4Matrix = rows == 4 && columns == 4 && varType == D3D_SVT_FLOAT;
-                    if ( bFloat4x4Matrix )
-                        return string( "Float4x4" );
-                    StringBuilder<constant::buffer::kMax256> resultBuilder;
-                    resultBuilder.appendFormat( "%#%#x%#", string( pBase ), rows, columns );
-                    return string( resultBuilder.view() );
-                }
-                if ( varClass == D3D_SVC_VECTOR )
-                {
-                    if ( columns <= 1 )
-                        return string( pBase );
-                    StringBuilder<constant::buffer::kMax64> resultBuilder;
-                    resultBuilder.appendFormat( "%#%#", pBase, columns );
-                    return string( resultBuilder.view() );
-                }
-                return string( pBase );
+                const bool bNumeric  = desc.Class == D3D_SVC_SCALAR || desc.Class == D3D_SVC_VECTOR || desc.Class == D3D_SVC_MATRIX_ROWS || desc.Class == D3D_SVC_MATRIX_COLUMNS;
+                outVariable._scalar  = toScalarKind( desc.Type );
+                outVariable._rows    = static_cast<uint8>( bNumeric && desc.Rows > 0 ? desc.Rows : 1 );
+                outVariable._columns = static_cast<uint8>( bNumeric && desc.Columns > 0 ? desc.Columns : 1 );
             }
 
             /**
@@ -205,8 +163,7 @@ namespace sw
                                 varInfo._name   = pMemberName != nullptr ? pMemberName : "";
                                 varInfo._offset = onlyVarDesc.StartOffset + memberDesc.Offset;
                                 varInfo._size   = computePackedSize<TType, TTypeDesc>( pMemberType );
-                                varInfo._type   = hlslVariableTypeName( memberDesc.Class, memberDesc.Type, memberDesc.Rows, memberDesc.Columns );
-                                varInfo._scalar = toScalarKind( memberDesc.Type );
+                                fillShape( memberDesc, varInfo );
                                 outBuffer._listVariable.push_back( varInfo );
                             }
                             return;
@@ -233,8 +190,7 @@ namespace sw
                     {
                         TTypeDesc typeDesc{};
                         pTy->GetDesc( &typeDesc );
-                        varInfo._type   = hlslVariableTypeName( typeDesc.Class, typeDesc.Type, typeDesc.Rows, typeDesc.Columns );
-                        varInfo._scalar = toScalarKind( typeDesc.Type );
+                        fillShape( typeDesc, varInfo );
                     }
                     outBuffer._listVariable.push_back( varInfo );
                 }

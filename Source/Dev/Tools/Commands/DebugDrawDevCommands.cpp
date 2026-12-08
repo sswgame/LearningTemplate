@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -123,7 +124,7 @@ namespace sw
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
                 int32 frame = 0;
-                if ( StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), frame ) == false || frame < 0 )
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, frame ) == false )
                     return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem*   pLogger = findLogger();
                 DebugDrawQueueSubsystem* pQueue  = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;

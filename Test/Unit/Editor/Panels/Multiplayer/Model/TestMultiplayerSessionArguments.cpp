@@ -28,14 +28,3 @@ SW_TEST_CASE( MultiplayerSessionArgumentsTest, StartArgumentsApplyAllOrNothing )
     SW_EXPECT_EQUAL( 3, params._clientCount );
     SW_EXPECT_EQUAL( string( "game/a.scene.xml" ), scenePath );
 }
-
-// `netplay.wait` · `stats` · `profile` · `waitResent` 가 같은 검사로 초를 읽는다. 음수 시한은 거절한다.
-SW_TEST_CASE( MultiplayerSessionArgumentsTest, WaitSecondsRejectNegativeAndText )
-{
-    int32 seconds = 7;
-    SW_EXPECT_FALSE( MultiplayerSessionViewModel::parseWaitSeconds( "-1", seconds ) );
-    SW_EXPECT_FALSE( MultiplayerSessionViewModel::parseWaitSeconds( "soon", seconds ) );
-    SW_EXPECT_EQUAL( 7, seconds );
-    SW_REQUIRE_TRUE( MultiplayerSessionViewModel::parseWaitSeconds( "0", seconds ) );
-    SW_EXPECT_EQUAL( 0, seconds );
-}

@@ -8,6 +8,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -67,14 +68,14 @@ namespace sw
                 {
                     float32  seconds = 0.0f;
                     Duration elapsed;
-                    if ( StringUtil::parseFloat( text.substr( 0, text.size() - 1 ), seconds ) == false || seconds < 0.0f ||
+                    if ( DevCommandRegistrySubsystem::readFloatArgument( text.substr( 0, text.size() - 1 ), 0.0f, MathUtil::kMaxFloat, seconds ) == false ||
                          Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, elapsed ) == false )
                         return false;
                     outTick = player.findTickAtTime( elapsed );
                     return true;
                 }
                 int32 tick = 0;
-                if ( StringUtil::parseInt( text, tick ) == false || tick < 0 )
+                if ( DevCommandRegistrySubsystem::readIntArgument( text, 0, MathUtil::kMaxInt32, tick ) == false )
                     return false;
                 outTick = static_cast<uint32>( tick );
                 return true;
