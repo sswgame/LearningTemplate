@@ -7,6 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/File/UserDataPath.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Memory/Memory.h"
@@ -92,13 +93,24 @@ namespace sw
             static FileSession& openProcessSession()
             {
                 // 정적 소멸 뒤의 쓰기도 기록해야 해 내리지 않는다
-                FileSession* const   pSession = make_unique<FileSession>().release();
-                const AbsolutePath   root     = FileSession::getDefaultRoot();
-                const expected<void> opened   = pSession->open( root );
-                if ( opened.has_value() == false )
-                    reportFatalError( "FileSession: could not open the process file session under '%#': %# (%#)", root.str(), opened.error().message(), opened.error().detail() );
-                FileSession::recoverAbandoned( root );
-                return *pSession;
+                FileSession* const pSession = make_unique<FileSession>().release();
+                if constexpr ( FileSession::kHasProcessFileLock )
+                {
+                    const AbsolutePath   root   = FileSession::getDefaultRoot();
+                    const expected<void> opened = pSession->open( root );
+                    if ( opened.has_value() )
+                    {
+                        FileSession::recoverAbandoned( root );
+                        return *pSession;
+                    }
+                    // 소스 트리는 세션 폴더에 파일 트랜잭션 저널 · 저장 잠금 장부 · 자동 저장 넘겨받기를 둔다(에디터 데이터를 지키는 기록이라 멈춘다).
+                    // 배포본에서 잃는 것은 크래시 뒤 `.tmp` 회수뿐이라 기동을 막지 않는다.
+                    if ( ProcessRoots::get()._bSourceTree == 1 )
+                        reportFatalError( "FileSession: could not open the process file session under '%#': %# (%#)", root.str(), opened.error().message(), opened.error().detail() );
+                    SW_LOG_ERROR_ID( "FileSession.NotRecorded", "Could not open the process file session under '%#': %# (%#) - atomic writes go on unrecorded, so a crash can leave their temp files",
+                                     root.str(), opened.error().message(), opened.error().detail() );
+                }
+                return *pSession; // 주인이 끝났는지 가릴 수 없는 플랫폼은 기록해도 거둘 수 없다
             }
         };
     } // namespace
@@ -106,7 +118,7 @@ namespace sw
     FileSession::FileSession()
         : _mutex{}
         , _folder{}
-        , _id{}
+        , _id{ HexUtil::encodeUint64( SecureRandom::nextUint64() ) }
         , _listOpenTemp{}
         , _tempSerial{ 0 }
         , _lockHandle{ kInvalidNativeFileHandle }
@@ -127,13 +139,24 @@ namespace sw
 
     AbsolutePath FileSession::getDefaultRoot()
     {
-        return ProcessRoots::get()._derivedData.join( FileSessionInternal::kRootFolderName );
+        return makeRoot( ProcessRoots::get() );
+    }
+
+    AbsolutePath FileSession::makeRoot( const ProcessRoots& roots )
+    {
+        if ( roots._bSourceTree == 1 )
+            return roots._derivedData.join( FileSessionInternal::kRootFolderName );
+        // 게임 이름 없는 데이터 폴더(`<사용자 데이터 뿌리>/default`)의 부모가 게임 폴더들의 뿌리다
+        const AbsolutePath dataFolder = UserDataPath::findDataFolder( {} );
+        return dataFolder.empty() ? AbsolutePath{} : dataFolder.getParent().join( FileSessionInternal::kRootFolderName );
     }
 
     expected<void> FileSession::open( const AbsolutePath& root )
     {
         if ( isOpen() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the file session is already open", _folder.str() } );
+        if ( root.empty() )
+            return unexpected( Error{ ErrorKind::NotFound, "the file session root is unknown (no user data folder)" } );
         string             id     = HexUtil::encodeUint64( SecureRandom::nextUint64() );
         const AbsolutePath folder = root.join( id );
         if ( FileUtil::exists( folder ) )
@@ -190,7 +213,9 @@ namespace sw
             ScopedLock<mutex>                       lock{ _mutex };
             StringBuilder<constant::buffer::kMax64> suffix;
             suffix.append( '.' ).append( _id ).append( '_' ).append( _tempSerial++ ).append( Internal::kTempExtension );
-            tempPath  = targetPath.appendSuffix( suffix.view() );
+            tempPath = targetPath.appendSuffix( suffix.view() );
+            if ( isOpen() == false )
+                return tempPath; // 기록 없이 도는 세션(`get` 이 열지 못했다)
             bRecorded = Internal::appendLine( _journalHandle, Internal::kBeginMark, tempPath.str() );
             if ( bRecorded )
                 _listOpenTemp.push_back( tempPath );
@@ -221,6 +246,8 @@ namespace sw
 
     void FileSession::recoverAbandonedWith( const AbsolutePath& root, const RecordRecoverFn recoverRecords, void* const pContext )
     {
+        if constexpr ( kHasProcessFileLock == false )
+            return; // 잠금이 늘 잡혀 살아 있는 세션(자기 것 포함)을 끝난 세션으로 거둔다
         vector<AbsolutePath> listFolder;
         (void)FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ); // 뿌리가 없으면 거둘 세션도 없다
         for ( const AbsolutePath& folder : listFolder )

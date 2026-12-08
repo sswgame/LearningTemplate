@@ -28,6 +28,8 @@ namespace sw
     {
         /** @brief 데이터 폴더(세이브 · 로컬 저장 · 장치 키)입니다. 끝에 구분자가 없습니다. */
         static AbsolutePath getDataFolder( string_view gameName );
+        /** @brief `getDataFolder` 와 같되 사용자 폴더를 모르면 멈추지 않고 빈 경로입니다. 그 폴더가 없어도 기동을 잇는 쪽(`FileSession` 의 배포본 세션 뿌리)이 쓴다. */
+        static AbsolutePath findDataFolder( string_view gameName );
         /** @brief 설정 폴더(`usersettings.json`)입니다. 끝에 구분자가 없습니다. */
         static AbsolutePath getConfigFolder( string_view gameName );
         /**
