@@ -17,6 +17,7 @@
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -303,7 +304,7 @@ namespace sw
         const string_view                        stem     = PathText::getFileNamePart( stemPath );
         StringBuilder<constant::buffer::kMax256> importedPath;
         importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
-        outImportedPath.assign( importedPath.view() );
+        outImportedPath = AssetIdentityRules::makeImportedID( importedPath.view() ); // 임포트한 스켈레톤은 파생 뿌리에 있다(`Skeleton::makeSidePath` 의 거꾸로)
         StringBuilder<constant::buffer::kMax256> siblingPath;
         siblingPath.appendFormat( "%#%#", stemPath, Skeleton::kExtension );
         outSiblingPath.assign( siblingPath.view() );

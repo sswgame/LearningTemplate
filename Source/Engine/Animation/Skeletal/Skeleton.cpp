@@ -20,6 +20,7 @@
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -404,7 +405,9 @@ namespace sw
         // 임포트 옆 폴더(폴더 이름 = 파일 이름)는 다시 임포트할 때 지워진다. 그 밖의 메시 옆에 둔다.
         string path = ( folder.empty() == false && folderName == stem ) ? string{ folder } : string{ stemPath };
         path.append( extension.data(), extension.size() );
-        return path;
+        // 손으로 쓰는 파일이라 사람이 적는 뿌리의 같은 콘텐츠 경로에 둔다 — 파생 뿌리(`imported/`)는 커밋하지 않고 통째로 다시 뽑는다(유니티 · Godot 도 손 설정을 산출물 폴더에 두지 않는다).
+        const string authoredPath = AssetIdentityRules::findImportedContentID( path );
+        return authoredPath.empty() ? path : authoredPath;
     }
 
     string Skeleton::toXML() const
