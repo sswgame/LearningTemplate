@@ -936,16 +936,23 @@ namespace sw
         return kInvalidSceneKey;
     }
 
-    uint32 SceneSubsystem::getPreviewSceneKeyOf( const GameObjectManager* pManager ) const
+    optional<SceneKey> SceneSubsystem::findSceneKeyOf( const GameObjectManager* pManager ) const
     {
         if ( pManager == nullptr )
-            return kInvalidSceneKey;
+            return nullopt;
         for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
             if ( entry._scene->getObjectManager() == pManager )
-                return entry._key;
+                return SceneKey::makePreview( entry._key );
         }
-        return kInvalidSceneKey;
+        if ( _pActiveScene != nullptr && _pActiveScene->getObjectManager() == pManager )
+            return SceneKey::makeActive();
+        return nullopt;
+    }
+
+    Scene* SceneSubsystem::findScene( const SceneKey key ) const
+    {
+        return key.isActive() ? _pActiveScene : findPreviewScene( key.getPreviewKey() );
     }
 
     void SceneSubsystem::collectAllScenes( vector<Scene*>& outListScene ) const

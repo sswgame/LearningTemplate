@@ -30,6 +30,46 @@ namespace sw::editor
                 unique_ptr<PropertyInfo> _pOwnedProp{};
             };
 
+            /** @brief 맵 항목 하나의 순회 순번과 값 주소입니다. 찾지 못했으면 `_pValue` 가 nullptr 입니다. */
+            struct MapEntry
+            {
+                size_t _ordinal{ 0 };
+                void*  _pValue{ nullptr };
+            };
+
+            /**
+             * @brief 맵 항목마다 순회 순번 · 키 글 · 값 주소를 @p fn 에 넘깁니다. @p fn 이 true 를 돌려주면 뒤 항목은 보지 않습니다.
+             * @details 맵 항목을 찾는 길(UI 순번 → 키 글, 경로 마디 · 지우기 · 더하기의 키 글 → 항목)이 모두 이 순회 하나를 쓴다. 키 글은 저작 문맥의 값 글이다.
+             */
+            template <typename TFn>
+            static void forEachMapEntry( const PropertyInfo& prop, const IMapContainerWrapper& mapWrapper, void* pContainer, TFn&& fn )
+            {
+                const SerializeContext& context  = SerializeContext::getDefault( SerializePurpose::Authoring );
+                size_t                  ordinal  = 0;
+                bool                    bStopped = false;
+                mapWrapper.forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&]( const void* pKey, void* pValue )
+                {
+                    if ( bStopped )
+                        return;
+                    const string keyText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
+                    bStopped             = fn( ordinal++, string_view{ keyText }, pValue );
+                } ) );
+            }
+
+            /** @brief 키 글이 @p keyText 인 맵 항목입니다. */
+            static MapEntry findMapEntry( const PropertyInfo& prop, const IMapContainerWrapper& mapWrapper, void* pContainer, string_view keyText )
+            {
+                MapEntry found;
+                forEachMapEntry( prop, mapWrapper, pContainer, [&]( size_t ordinal, string_view entryKeyText, void* pValue )
+                {
+                    if ( entryKeyText != keyText )
+                        return false;
+                    found = MapEntry{ ordinal, pValue };
+                    return true;
+                } );
+                return found;
+            }
+
             /** @brief 컨테이너 프로퍼티 @p prop(인스턴스 @p pInstance)의 @p node 자리 값 주소입니다. 없으면 nullptr 입니다. */
             static void* findContainerValue( const PropertyInfo& prop, void* pInstance, const PropertyPathNode& node )
             {
@@ -46,16 +86,7 @@ namespace sw::editor
                     return pSeq->getElement( pContainer, node._ordinal );
                 }
                 const IMapContainerWrapper* pMap = prop._containerWrapper->asMap();
-                if ( pMap == nullptr )
-                    return nullptr;
-                void*  pFound  = nullptr;
-                uint32 ordinal = 0;
-                pMap->forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&]( const void* /*pKey*/, void* pValue )
-                {
-                    if ( ordinal++ == node._ordinal )
-                        pFound = pValue;
-                } ) );
-                return pFound;
+                return pMap != nullptr ? findMapEntry( prop, *pMap, pContainer, node._keyText )._pValue : nullptr;
             }
 
             /** @brief 인스턴스 @p root(타입 @p type)에서 @p path 를 풉니다. 그리드의 모으기(`PropertyGridViewModel::appendChildRows`)와 같은 걸음이다. */
@@ -162,13 +193,7 @@ namespace sw::editor
                 if ( ValueSerializer::parseTextValue( MutableValueAddress{ pKey }, prop._keyTypeName, keyText, context ) )
                 {
                     const string stagedText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
-                    bool         bExists    = false;
-                    mapWrapper.forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [&]( const void* pExistingKey, const void* )
-                    {
-                        if ( ValueSerializer::formatValueText( ValueAddress{ pExistingKey }, prop._keyTypeName, context ) == stagedText )
-                            bExists = true;
-                    } ) );
-                    if ( bExists == false )
+                    if ( findMapEntry( prop, mapWrapper, pContainer, stagedText )._pValue == nullptr )
                     {
                         mapWrapper.insertKeyValue( pContainer, pKey, pValue );
                         bInserted = true;
@@ -177,24 +202,6 @@ namespace sw::editor
                 mapWrapper.destroyKey( pKey );
                 mapWrapper.destroyValue( pValue );
                 return bInserted;
-            }
-
-            /** @brief 맵 @p mapWrapper 에서 키 글이 @p keyText 인 항목의 순회 순번입니다. 없으면 false 입니다. */
-            static bool tryFindMapOrdinal( const PropertyInfo& prop, const IMapContainerWrapper& mapWrapper, const void* pContainer, string_view keyText, size_t& outOrdinal )
-            {
-                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-                size_t                  ordinal = 0;
-                bool                    bFound  = false;
-                mapWrapper.forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [&]( const void* pKey, const void* )
-                {
-                    if ( bFound == false && ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context ) == keyText )
-                    {
-                        outOrdinal = ordinal;
-                        bFound     = true;
-                    }
-                    ++ordinal;
-                } ) );
-                return bFound;
             }
 
             /** @brief 컨테이너 편집입니다. 비우기 · 기본 원소 더하기는 컨테이너가 풀리면 true, 지우기 · 고치기 · 더하기는 실제로 했을 때만 true 다. */
@@ -227,9 +234,11 @@ namespace sw::editor
                     case PropertyEditKind::RemoveMapEntry:
                     {
                         // 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없어 키 글로 찾는다.
-                        const IMapContainerWrapper* pMap    = prop._containerWrapper->asMap();
-                        size_t                      ordinal = 0;
-                        return pMap != nullptr && tryFindMapOrdinal( prop, *pMap, pContainer, request._text, ordinal ) && pMap->eraseAt( pContainer, ordinal );
+                        const IMapContainerWrapper* pMap = prop._containerWrapper->asMap();
+                        if ( pMap == nullptr )
+                            return false;
+                        const MapEntry entry = findMapEntry( prop, *pMap, pContainer, request._text );
+                        return entry._pValue != nullptr && pMap->eraseAt( pContainer, entry._ordinal );
                     }
                     case PropertyEditKind::AddMapEntry:
                     {
@@ -294,22 +303,20 @@ namespace sw::editor
         return bApplied ? PropertyEditResult::Applied : PropertyEditResult::Rejected;
     }
 
-    bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText )
+    bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, void* pContainer, size_t ordinal, string& outKeyText )
     {
         const IMapContainerWrapper* pMap = prop._containerWrapper != nullptr ? prop._containerWrapper->asMap() : nullptr;
         if ( pMap == nullptr || pContainer == nullptr )
             return false;
-        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        size_t                  current = 0;
-        bool                    bFound  = false;
-        pMap->forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [&]( const void* pKey, const void* )
+        bool bFound = false;
+        PropertyEditRequestInternal::forEachMapEntry( prop, *pMap, pContainer, [&]( size_t entryOrdinal, string_view keyText, void* /*pValue*/ )
         {
-            if ( current++ == ordinal )
-            {
-                outKeyText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
-                bFound     = true;
-            }
-        } ) );
+            if ( entryOrdinal != ordinal )
+                return false;
+            outKeyText = string{ keyText };
+            bFound     = true;
+            return true;
+        } );
         return bFound;
     }
 } // namespace sw::editor

@@ -15,6 +15,8 @@
 
 #include "Editor/Common/EditorExports.h"
 
+#include "Engine/Base/SceneKey.h"
+
 // 인스펙터 프로퍼티 편집의 되돌리기 단위입니다: (오브젝트 id, 컴포넌트 지역 id, 프로퍼티 경로, 값 글). 되돌리기 · 다시 하기가 같은 데이터 단계(`PropertyEditTarget::applyPropertyText`)를 탄다. 유니티 `Undo.RecordObject` 의 `PropertyModification`(대상 · `propertyPath` · 값), Godot `add_do_property` / `add_undo_property` 와 같은 단위다. 예전에는 위젯이 활성화되면 선택 전체를 직렬화했다(8000 선택에서 숫자 한 칸이 XML 16000 개, 감사 E-7). 컴포넌트는 영속 지역 id(`ComponentStableKey::getLocalID` — 프리팹 오버라이드 키 `#<16진>` 의 값)이고 0 이면 오브젝트 자신이다(지역 id 는 0 이 아니다). 프로퍼티 경로는 깊이 0 프로퍼티 이름이다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입히므로(`PropertyGridViewModel` 의 편집 요청 적용) 단위가 같다. 값 글은 `PropertySerializer::formatPropertyText` 꼴이다(`PropertyGridViewModel::setPropertyText` 와 같다). 단계 하나는 경로 하나와 대상 목록이고 값 글은 겹치지 않게 한 벌만 든다 — 다중 선택은 대개 값이 하나라 8000 선택의 거래도 대상 수 × 20 바이트 남짓이다.
 namespace sw
 {
@@ -44,15 +46,12 @@ namespace sw::editor
          *        모델의 쓰기 길대로 알립니다(`onPropertyChanged` · 맵 검사).
          * @details 대상을 못 찾으면 그 대상만 건너뛴다(언리얼 트랜잭션 · `ObjectSnapshot::restore` 와 같다). 단계를 실행하는 스택에 오브젝트 편집을 알린다(선택 · dirty).
          */
-        static void applyPropertyText( UndoStepContext& context, uint32 sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
+        static void applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
                                        vector<uint32> listTextIndex );
-        /**
-         * @brief @p object 가 사는 씬의 키입니다(활성 씬이면 `kInvalidSceneKey`, 미리보기 씬이면 그 키 — `editor::findSceneByKey` 가 받는 값).
-         * @details 씬 관리자가 없거나, 키로 다시 찾을 수 없는 씬(활성도 미리보기도 아닌 올라온 씬)이면 nullopt 다. 0 은 "활성 씬" 이라 "없음" 을 담을 수 없다.
-         */
-        [[nodiscard]] static optional<uint32> findSceneKey( const GameObject& object );
-        /** @brief 키 @p sceneKey 의 씬에서 이 대상의 오브젝트입니다. 키가 없거나(nullopt) 그 사이 사라졌으면 nullptr 입니다. */
-        [[nodiscard]] GameObject* findObject( const optional<uint32>& sceneKey ) const;
+        /** @brief @p object 가 사는 씬의 열쇠입니다(`SceneSubsystem::findSceneKeyOf`). 씬 관리자가 없거나 활성 씬도 미리보기 씬도 아니면 nullopt 입니다. */
+        [[nodiscard]] static optional<SceneKey> findSceneKey( const GameObject& object );
+        /** @brief 열쇠 @p sceneKey 의 씬에서 이 대상의 오브젝트입니다. 열쇠가 없거나(nullopt) 그 사이 사라졌으면 nullptr 입니다. */
+        [[nodiscard]] GameObject* findObject( const optional<SceneKey>& sceneKey ) const;
 
         /** @brief 오브젝트 @p object 에서 이 대상의 인스턴스(지역 id 의 컴포넌트, 0 이면 오브젝트 자신)와 그 타입입니다. 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] void* findInstance( GameObject& object, Component*& outComponent, const TypeInfo*& outType ) const;
@@ -77,7 +76,7 @@ namespace sw::editor
     /** @brief 편집 구간 하나 — 연 때의 대상 · 값 글입니다. 닫힐 때 지금 값과 견줘 바뀐 대상만 남긴다(`commit`). */
     struct SW_EDITOR_API PropertyEditSpan
     {
-        optional<uint32>           _sceneKey{}; ///< 대상이 사는 씬(`PropertyEditTarget::findSceneKey`). 없으면 기록하지 않는다
+        optional<SceneKey>         _sceneKey{}; ///< 대상이 사는 씬(`PropertyEditTarget::findSceneKey`). 없으면 기록하지 않는다
         vector<PropertyEditTarget> _listTarget; ///< 대상들(다중 선택이면 선택 전부)
         vector<string>             _listPath;   ///< 대상마다 깊이 0 프로퍼티 이름(확장 영역은 컴포넌트의 프로퍼티마다 한 줄)
         vector<string>             _listBefore; ///< 대상마다 연 때의 값 글

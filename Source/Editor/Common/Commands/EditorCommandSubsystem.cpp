@@ -217,8 +217,7 @@ namespace sw::editor
             return false;
         if ( EditorCommandSubsystem::isRequested( pDesc->_edit ) == false )
             return executeDesc( *pDesc, target ); // 씬을 바꾸지 않는 명령(창 · 저장 · 플레이 요청)은 UI 쪽에서 바로 — 씬은 명령 안에서 다시 명령으로 넘긴다
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listRequested.push_back( RequestedCommand{ string( commandID ), target, {}, {} } );
+        _requestedQueue.push( RequestedCommand{ string( commandID ), target, {}, {} } );
         return true;
     }
 
@@ -226,30 +225,24 @@ namespace sw::editor
     {
         if ( edit.isBound() == false )
             return;
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listRequested.push_back( RequestedCommand{ string{}, EditorCommandTarget{}, edit, {} } );
+        _requestedQueue.push( RequestedCommand{ string{}, EditorCommandTarget{}, edit, {} } );
     }
 
     void EditorCommandSubsystem::requestHistoryMove( const Delegate<void()>& move )
     {
         if ( move.isBound() == false )
             return;
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listRequested.push_back( RequestedCommand{ string{}, EditorCommandTarget{}, {}, move } );
+        _requestedQueue.push( RequestedCommand{ string{}, EditorCommandTarget{}, {}, move } );
     }
 
     void EditorCommandSubsystem::resetToFreshEditor()
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listRequested.clear(); // 앞 단계가 넘긴 편집이 다음 단계의 씬에 돌지 않게 한다
+        _requestedQueue.clear(); // 앞 단계가 넘긴 편집이 다음 단계의 씬에 돌지 않게 한다
     }
 
     void EditorCommandSubsystem::runRequestedSceneCommands()
     {
-        {
-            ScopedLock<mutex> lock{ _requestMutex };
-            _listRunning.swap( _listRequested );
-        }
+        (void)_requestedQueue.takeAll( _listRunning );
         for ( const RequestedCommand& requested : _listRunning )
         {
             if ( requested._moveHistory.isBound() )

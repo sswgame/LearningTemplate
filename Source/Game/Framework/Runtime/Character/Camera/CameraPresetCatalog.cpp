@@ -197,6 +197,18 @@ namespace sw
         return 2.0f * MathUtil::atan2( _sensorSize._y * 0.5f, _focalLength );
     }
 
+    void CameraLensDef::validateRead( ValidationContext& context ) const
+    {
+        // 초점 길이를 적지 않았으면 `_fieldOfViewY` 의 칸 범위가 이미 막았다.
+        if ( _focalLength <= 0.0f )
+            return;
+        const float32 fieldOfViewY = computeFieldOfViewY();
+        if ( CameraFieldOfView::isInRange( fieldOfViewY ) )
+            return;
+        context.addError( "CameraLens.FieldOfViewOutOfRange", "focal length %# mm on a %# mm high sensor gives a vertical field of view of %# radians, outside %#..%#", _focalLength,
+                          _sensorSize._y, fieldOfViewY, CameraFieldOfView::kMinRadians, CameraFieldOfView::kMaxRadians );
+    }
+
     float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime )
     {
         if ( timeConstant <= Duration::zero() || deltaTime <= 0.0f )

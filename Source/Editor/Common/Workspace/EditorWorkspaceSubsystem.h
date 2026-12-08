@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -300,13 +300,12 @@ namespace sw::editor
         uint64                                                 _scrollToComponentID;
         string                                                 _selectedComponentKey;
         string                                                 _focusedAssetPath;
-        MulticastDelegate<void( const EditorAssetMoveEvent& )> _assetsMoved;                   ///< `notifyAssetsMoved`
-        vector<EditorPanelOpenRequest> _listOpenPanelRequest   SW_GUARDED_BY( _requestMutex ); ///< 패널 열기 요청(요청 순서)
-        vector<EditorSceneFileRequest> _listSceneFileRequest   SW_GUARDED_BY( _requestMutex ); ///< UI 가 넘긴 씬 파일 요청(요청 순서)
+        MulticastDelegate<void( const EditorAssetMoveEvent& )> _assetsMoved;           ///< `notifyAssetsMoved`
+        LockedSwapQueue<EditorPanelOpenRequest>                _openPanelRequestQueue; ///< 패널 열기 요청(요청 순서)
+        LockedSwapQueue<EditorSceneFileRequest>                _sceneFileRequestQueue; ///< UI 가 넘긴 씬 파일 요청(요청 순서)
         string                                                 _pendingSceneActionPath;
         string                                                 _copiedComponentXML;
         string                                                 _copiedComponentTypeName;
-        mutex                                                  _requestMutex;
         EditorDocument                                         _sceneDocument; ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다

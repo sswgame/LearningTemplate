@@ -4,7 +4,7 @@
  * @details 그리드 모델(`PropertyGridViewModel`)은 View 가 행 번호로 낸 명령을 이 요청으로 바꾸고, 씬 대상이면 (범위, 오브젝트 id, 컴포넌트 id)와 함께 게임 단계에 넘긴다
  *          (`EditorCommandSubsystem::requestSceneEdit`) — UI 프레임은 씬 메모리에 쓰지 않는다. 씬 밖 대상(환경설정 · 문서)은 주인 패널이 수명을 들어 바로 적용한다.
  *          언리얼 `IPropertyHandle::SetValue`(프로퍼티 노드 경로로 대상을 찾아 쓰고 `NotifyPostChange`) · 유니티 `SerializedProperty.propertyPath` 와 같은 단위다.
- *          경로는 깊이 0 프로퍼티 이름과 그 아래 마디(구조체 필드 이름 · 시퀀스 원소 자리 · 맵 항목 자리)다 — 행 번호와 달리 다음 모으기 뒤에도 뜻이 같다.
+ *          경로는 깊이 0 프로퍼티 이름과 그 아래 마디(구조체 필드 이름 · 시퀀스 원소 자리 · 맵 항목 키 글)다 — 행 번호와 달리 다음 모으기 뒤에도 뜻이 같다.
  *          끌기 중의 쓰기는 프레임마다 요청이고 되돌리기는 편집 구간(`PropertyEditSpanSet`)이 한 단계로 묶는다(언리얼 `InteractiveChange` 뒤 한 트랜잭션과 같다).
  */
 #pragma once
@@ -33,15 +33,19 @@ namespace sw::editor
     {
         Field,    ///< 구조체 필드 — `_name`
         Element,  ///< 시퀀스 원소 — `_ordinal` 번째
-        MapValue, ///< 맵 항목의 값 — `_ordinal` 번째 항목
+        MapValue, ///< 맵 항목의 값 — 키 글이 `_keyText` 인 항목
     };
 
-    /** @brief 경로 마디 하나입니다. */
+    /**
+     * @brief 경로 마디 하나입니다.
+     * @details 맵 항목은 순번 대신 키 글로 가리킨다. 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없다(유니티 `SerializedProperty` 도 사전 항목은 키로 찾는다).
+     */
     struct PropertyPathNode
     {
         hashed_string    _name{};       ///< `Field` 의 필드 이름
-        uint32           _ordinal{ 0 }; ///< `Element` · `MapValue` 의 자리
+        uint32           _ordinal{ 0 }; ///< `Element` 의 자리
         PropertyPathStep _step{ PropertyPathStep::Field };
+        string           _keyText{}; ///< `MapValue` 의 키 글(`tryFindMapKeyText` 로 짓는다)
     };
 
     /** @brief 대상 인스턴스에서 값 자리까지의 경로입니다 — 깊이 0 프로퍼티(`_root`)와 그 아래 마디. 되돌리기 · 알림의 단위는 `_root` 다. */
@@ -96,9 +100,9 @@ namespace sw::editor
         [[nodiscard]] PropertyEditResult applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry ) const;
 
         /**
-         * @brief 맵 프로퍼티 @p prop 의 컨테이너 @p pContainer 에서 순회 순번 @p ordinal 항목의 키 글입니다(`RemoveMapEntry` 의 `_text`). 없으면 false 입니다.
-         * @details UI 프레임이 그린 순번은 그 프레임에서만 뜻이 있어, 요청에 담기 전에 키 글로 바꾼다.
+         * @brief 맵 프로퍼티 @p prop 의 컨테이너 @p pContainer 에서 순회 순번 @p ordinal 항목의 키 글입니다(`RemoveMapEntry` 의 `_text` · `MapValue` 마디의 `_keyText`). 없으면 false 입니다.
+         * @details UI 프레임이 그린 순번은 그 프레임에서만 뜻이 있어, 요청에 담기 전에 키 글로 바꾼다. 적용 쪽은 키 글로만 찾는다.
          */
-        [[nodiscard]] static bool tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText );
+        [[nodiscard]] static bool tryFindMapKeyText( const PropertyInfo& prop, void* pContainer, size_t ordinal, string& outKeyText );
     };
 } // namespace sw::editor

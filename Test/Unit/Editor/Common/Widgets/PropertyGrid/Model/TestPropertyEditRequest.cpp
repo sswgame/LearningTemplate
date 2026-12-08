@@ -135,6 +135,38 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
 }
 
 /**
+ * @brief [PropertyEditRequestTest] 맵 값 경로 마디도 키 글로 가리킨다 — 적용 전에 앞에 항목이 끼어도 그 키의 값을 쓰고, 없는 키는 `Unresolved` 다.
+ *        결함이면 순번으로 찾아 다른 키의 값을 고쳤다
+ */
+SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
+{
+    using Internal = PropertyEditRequestTestInternal;
+    sw::ComplexData data;
+    data._mapStat["a"] = 1;
+    data._mapStat["b"] = 2;
+    const sw::TypeInfo* pType = sw::ComplexData::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_mapStat" ) );
+    SW_REQUIRE_NOT_NULL( pProp );
+
+    sw::editor::PropertyEditRequest set = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::SetText );
+    sw::editor::PropertyPathNode    node{};
+    node._step = sw::editor::PropertyPathStep::MapValue;
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryFindMapKeyText( *pProp, &data._mapStat, 1, node._keyText ) ); // UI 프레임의 1 번째 = "b"
+    set._path._listNode.push_back( node );
+    set._text          = "7";
+    data._mapStat["0"] = 0; // 적용 전에 앞에 항목이 끼어 순번이 밀린다
+
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    SW_EXPECT_TRUE( set.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Applied );
+    SW_EXPECT_EQUAL( 7, data._mapStat[sw::string{ "b" }] );
+    SW_EXPECT_EQUAL( 1, data._mapStat[sw::string{ "a" }] );
+
+    set._path._listNode[0]._keyText = "missing";
+    SW_EXPECT_TRUE( set.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Unresolved );
+}
+
+/**
  * @brief [PropertyEditRequestTest] 활성 씬도 미리보기 씬도 아닌 매니저의 오브젝트는 씬 키가 없다(nullopt) — 키로 대상을 찾지 않는다.
  *        결함이면 "없음" 이 0 으로 와 활성 씬 키와 같아, 되돌리기가 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다
  */
@@ -143,7 +175,7 @@ SW_TEST_CASE( PropertyEditRequestTest, ObjectOutsideKnownScenesHasNoSceneKey )
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Loose" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    const sw::optional<uint32> sceneKey = sw::editor::PropertyEditTarget::findSceneKey( *pObject );
+    const sw::optional<sw::SceneKey> sceneKey = sw::editor::PropertyEditTarget::findSceneKey( *pObject );
     SW_EXPECT_FALSE( sceneKey.has_value() );
     const sw::editor::PropertyEditTarget target = sw::editor::PropertyEditTarget::make( *pObject, nullptr );
     SW_EXPECT_TRUE( target.findObject( sceneKey ) == nullptr );
