@@ -1263,8 +1263,12 @@ namespace sw::editor
                 }
                 case PropertyRowChild::MapEntry:
                 {
-                    node._step    = PropertyPathStep::MapValue;
-                    node._ordinal = pBinding->_ordinal;
+                    // 그린 순번은 이 프레임에서만 뜻이 있다 — 맵 행(부모)의 컨테이너에서 키 글로 바꿔 담는다.
+                    const RowBinding* pMapBinding = findValueBinding( pBinding->_parentRowID );
+                    if ( pMapBinding == nullptr ||
+                         PropertyEditRequest::tryFindMapKeyText( *pMapBinding->_pProp, pMapBinding->_pProp->getRawPointer( pMapBinding->_instance.get() ), pBinding->_ordinal, node._keyText ) == false )
+                        return false;
+                    node._step = PropertyPathStep::MapValue;
                     outPath._listNode.push_back( node );
                     break;
                 }
