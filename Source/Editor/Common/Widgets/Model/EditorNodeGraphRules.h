@@ -118,6 +118,35 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
+     * @class EditorGraphNodeIDTable
+     * @brief 노드 번호(데이터 순서)와 캔버스 노드 id 의 대응입니다. id 는 노드가 있는 동안 바뀌지 않고 지운 id 는 다시 쓰지 않습니다(언리얼 `UEdGraphNode::NodeGuid` 자리).
+     * @details 배열 번호로 id 를 지으면 앞 노드를 지울 때 뒤 노드 id 가 밀려 캔버스 위치 · 고름 · 캔버스 저장이 다른 노드로 간다. 그래프 모델은 노드 목록을 바꿀 때마다
+     *          `rebuild` 에 이름 목록을 넘기고, 같은 이름의 노드가 옛 id 를 이어 받는다. 머티리얼 · 소리 그래프 모델이 함께 쓴다.
+     */
+    class SW_EDITOR_API EditorGraphNodeIDTable
+    {
+    public:
+        /** @brief 새 문서입니다. 비우고 다음 id 를 1 로 돌린다(캔버스 저장 파일의 노드 상태가 파일 순서의 같은 노드에 붙는다). */
+        void reset();
+        /** @brief 노드 번호 순의 이름 @p listName 에 id 를 다시 맞춥니다. 같은 이름은 옛 id 를 받고(둘이면 하나만), 나머지는 새 id 를 받는다. */
+        void rebuild( const vector<string_view>& listName );
+        /** @brief 이름이 @p oldName 에서 @p newName 으로 바뀐 노드가 id 를 지키게 합니다(속성 그리드의 이름 고치기). */
+        void rename( string_view oldName, string_view newName );
+        /** @brief 노드 @p nodeIndex 의 id 입니다. 0 은 쓰지 않는다. */
+        [[nodiscard]] uint32 getID( uint32 nodeIndex ) const;
+        /** @brief id @p nodeID 의 노드 번호입니다. 지금 표에 없으면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findIndex( uint32 nodeID ) const;
+
+    private:
+        vector<string> _listName{}; ///< 노드 번호 순의 이름(다음 `rebuild` 가 옛 id 를 찾는 열쇠)
+        vector<uint32> _listID{};   ///< 노드 번호 순의 id
+        uint32         _nextID{ 1 };
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
      * @struct EditorNodeGraphRules
      * @brief 언리얼 SGraphEditor 와 유니티 GraphView 의 공통 판단입니다. 노드 검색, 핀 연결 허용 여부(방향과 타입), 도달하지 못하는 노드, 복사 · 붙여 넣기 · 복제의 차례를 다룹니다.
      * @details 복사 · 붙여 넣기 · 복제는 모든 그래프 패널이 `copyNodes` · `pasteNodes` · `duplicateNodes` 한 벌을 쓴다(언리얼 `FEdGraphUtilities::ExportNodesToText` ·
@@ -180,7 +209,7 @@ namespace sw::editor
         static void filterNodeKinds( const vector<EditorGraphNodeKind>& listKind, string_view filter, vector<uint32>& outListIndex );
         /**
          * @brief 두 핀을 연결해도 되는지 확인합니다. 되면 true 이고 @p outFromPin 과 @p outToPin 에 나가는 쪽과 들어오는 쪽을 순서대로 담습니다.
-         * @param outReason 안 되면 그 이유입니다. 영어 한 줄이며 캔버스 툴팁에 그대로 보입니다.
+         * @param outReason 안 되면 그 이유입니다. 지금 언어의 한 줄이며(`SW_LOCKEY`) 캔버스 툴팁에 그대로 보입니다.
          */
         static bool canConnect( uint32 pinA, const EditorGraphPinInfo& infoA, uint32 pinB, const EditorGraphPinInfo& infoB, uint32& outFromPin, uint32& outToPin,
                                 const utf8*& outReason );

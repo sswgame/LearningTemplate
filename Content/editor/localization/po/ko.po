@@ -923,6 +923,26 @@ msgctxt "EdCommon.GraphFitTip"
 msgid "Fit every node in view; with nodes selected, go to them (F)"
 msgstr "모든 노드가 보이게 맞춥니다. 고른 노드가 있으면 그 노드로 갑니다(F)"
 
+#: Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp
+msgctxt "EdCommon.GraphLinkBothInputs"
+msgid "Both pins are inputs"
+msgstr "두 핀이 모두 입력입니다"
+
+#: Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp
+msgctxt "EdCommon.GraphLinkBothOutputs"
+msgid "Both pins are outputs"
+msgstr "두 핀이 모두 출력입니다"
+
+#: Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp
+msgctxt "EdCommon.GraphLinkSelf"
+msgid "Cannot link a pin to itself"
+msgstr "핀을 자기 자신에 이을 수 없습니다"
+
+#: Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp
+msgctxt "EdCommon.GraphLinkTypeMismatch"
+msgid "Pin types differ"
+msgstr "핀 형식이 다릅니다"
+
 #: Source/Editor/Common/Widgets/EditorNodeGraph.cpp
 msgctxt "EdCommon.GraphMinimap"
 msgid "Minimap"
@@ -947,6 +967,11 @@ msgstr "노드를 셋 이상 고르세요"
 msgctxt "EdCommon.GraphNeedTwoNodes"
 msgid "Select two or more nodes"
 msgstr "노드를 둘 이상 고르세요"
+
+#: Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp
+msgctxt "EdCommon.GraphNodeUnreachable"
+msgid "No path from a start node reaches this node - it never runs"
+msgstr "시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.GridSnap"
@@ -6659,14 +6684,14 @@ msgid "Save the scene: changes to instance members are written to the anchor as 
 msgstr "씬을 저장합니다. 인스턴스 멤버의 변경은 앵커에 차이로 적히고, 넣은 씬 파일은 그대로입니다"
 
 #: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
-msgctxt "EditorInspector.ApplyToPrefab"
-msgid "Save this object's changes to the source prefab file"
-msgstr "현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
-
-#: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
 msgctxt "EditorInspector.ApplyToOuterPrefab"
 msgid "Save this part's changes to the outer prefab file"
 msgstr "이 부품의 변경사항을 바깥 프리팹 원본 파일에 저장합니다"
+
+#: Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp
+msgctxt "EditorInspector.ApplyToPrefab"
+msgid "Save this object's changes to the source prefab file"
+msgstr "현재 오브젝트의 변경사항을 프리팹 원본 파일에 저장합니다"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.CallFailedArgumentMismatch"

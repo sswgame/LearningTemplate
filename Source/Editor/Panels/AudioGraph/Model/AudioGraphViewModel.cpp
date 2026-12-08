@@ -21,6 +21,7 @@ namespace sw::editor
 {
     AudioGraphViewModel::AudioGraphViewModel()
         : _editGraph{}
+        , _nodeIDs{}
         , _listOrder{}
         , _previewID{ 0 }
         , _pendingEdit{}
@@ -37,6 +38,16 @@ namespace sw::editor
         _placingNode       = constant::invalid_index::kInt32;
     }
 
+    void AudioGraphViewModel::rebuildNodeIDs()
+    {
+        vector<string_view> listName;
+        for ( const AudioGraphNodeDef& node : _editGraph._listNode )
+        {
+            listName.push_back( node._name.view() );
+        }
+        _nodeIDs.rebuild( listName );
+    }
+
     ToolAssetLoadResult AudioGraphViewModel::readDocument( string_view path, AudioGraphDef& outStaged, string& /*outStatus*/ ) const
     {
         if ( outStaged.loadFromAsset( AssetID{ path } ) == false )
@@ -51,6 +62,8 @@ namespace sw::editor
         _editGraph = std::move( staged );
         clearNodeRefs();
         _pendingEdit = AudioGraphEdit{};
+        _nodeIDs.reset();
+        rebuildNodeIDs();
     }
 
     void AudioGraphViewModel::restore( string_view xmlText )
@@ -61,6 +74,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "AudioGraphViewModel.AudioGraphUndoSnapshot", "Audio graph undo snapshot could not be read - the graph is cleared" );
         restored._baseID = _editGraph._baseID; // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
         _editGraph       = std::move( restored );
+        rebuildNodeIDs(); // 되돌린 뒤에도 남은 노드는 이름으로 옛 id 를 이어 받는다
     }
 
     bool AudioGraphViewModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath ) const
@@ -116,7 +130,7 @@ namespace sw::editor
     bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& outbInput ) const
     {
         uint32 nodeIndex = 0;
-        return AudioGraphViewModel::tryDecodePinID( _editGraph, pinID, nodeIndex, outbInput );
+        return tryDecodePinID( pinID, nodeIndex, outbInput );
     }
 
     bool AudioGraphViewModel::connectPins( uint32 fromPin, uint32 toPin )
@@ -124,7 +138,7 @@ namespace sw::editor
         uint32     fromIndex = 0;
         uint32     toIndex   = 0;
         bool       bInput    = false;
-        const bool bDecoded  = AudioGraphViewModel::tryDecodePinID( _editGraph, fromPin, fromIndex, bInput ) && AudioGraphViewModel::tryDecodePinID( _editGraph, toPin, toIndex, bInput );
+        const bool bDecoded  = tryDecodePinID( fromPin, fromIndex, bInput ) && tryDecodePinID( toPin, toIndex, bInput );
         if ( bDecoded == false || AudioGraphViewModel::connect( _editGraph, fromIndex, toIndex ) == false )
             return false;
         recordEdit( "Connect Audio Graph Nodes" );
@@ -136,6 +150,7 @@ namespace sw::editor
         uint32 newIndex{ 0 };
         if ( AudioGraphViewModel::addNode( _editGraph, type, canvasPosition, newIndex ) == false )
             return false;
+        rebuildNodeIDs();
         _pendingPlacedNode = static_cast<int32>( newIndex );
         _selectedNode.select( static_cast<int32>( newIndex ) );
         recordEdit( "Add Audio Graph Node" );
@@ -147,6 +162,7 @@ namespace sw::editor
         const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodes( _editGraph, listName, offset );
         if ( listNew.empty() )
             return 0;
+        rebuildNodeIDs();
         // 방금 붙인 사본이라 늘 있다.
         _selectedNode.select( static_cast<int32>( _editGraph.findNodeIndex( listNew.back() ).value() ) );
         _pendingPlacedNode = static_cast<int32>( _editGraph.findNodeIndex( listNew.front() ).value() ); // 사본은 뒤에 붙는다 — 다음 캔버스 프레임이 첫 사본부터 데이터 자리에 놓는다
@@ -159,34 +175,43 @@ namespace sw::editor
         outListName.clear();
         for ( const uint32 nodeID : listNodeID )
         {
-            uint32 nodeIndex = 0;
-            if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) )
-                outListName.push_back( _editGraph._listNode[nodeIndex]._name );
+            const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
+            if ( nodeIndex.has_value() )
+                outListName.push_back( _editGraph._listNode[*nodeIndex]._name );
         }
     }
 
     void AudioGraphViewModel::applyDeletions( vector<uint32>& inoutListLinkID, vector<uint32>& inoutListNodeID )
     {
-        // 번호가 밀리지 않게 큰 id 부터 지운다(같은 노드의 입력 자리도 뒤 자리가 큰 id 다). 링크를 먼저 지운 뒤 노드를 지운다.
+        // 링크 id 는 받는 노드 id 와 입력 자리라, 큰 id 부터 지우면 같은 노드의 입력 자리가 뒤 자리부터 빠진다. 링크를 먼저 지운 뒤 노드를 지운다.
         VectorUtil::sort( inoutListLinkID, std::greater<uint32>{} );
         for ( const uint32 linkID : inoutListLinkID )
         {
             uint32 readerIndex = 0;
             uint32 inputSlot   = 0;
-            if ( AudioGraphViewModel::tryDecodeLinkID( _editGraph, linkID, readerIndex, inputSlot ) && AudioGraphViewModel::disconnect( _editGraph, readerIndex, inputSlot ) )
+            if ( tryDecodeLinkID( linkID, readerIndex, inputSlot ) && AudioGraphViewModel::disconnect( _editGraph, readerIndex, inputSlot ) )
                 recordEdit( "Delete Audio Graph Link" );
         }
-        VectorUtil::sort( inoutListNodeID, std::greater<uint32>{} );
+        // 노드 id 는 번호 순이 아니다. 모두 번호로 푼 뒤 뒤 번호부터 지워야 앞 번호가 밀리지 않는다.
+        vector<uint32> listNodeIndex;
         for ( const uint32 nodeID : inoutListNodeID )
         {
-            uint32 nodeIndex = 0;
-            if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) && AudioGraphViewModel::removeNode( _editGraph, nodeIndex ) )
-            {
-                // 노드를 지우면 뒤 번호가 당겨진다 — 번호로 든 고름 · 놓을 노드가 다른 노드를 가리키지 않게 푼다.
-                recordEdit( "Delete Audio Graph Node" );
-                clearNodeRefs();
-            }
+            const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
+            if ( nodeIndex.has_value() )
+                listNodeIndex.push_back( *nodeIndex );
         }
+        VectorUtil::sort( listNodeIndex, std::greater<uint32>{} );
+        bool bRemoved = false;
+        for ( const uint32 nodeIndex : listNodeIndex )
+        {
+            bRemoved = AudioGraphViewModel::removeNode( _editGraph, nodeIndex ) || bRemoved;
+        }
+        if ( bRemoved == false )
+            return;
+        // 노드를 지우면 뒤 번호가 당겨진다. 번호로 든 고름 · 놓을 노드가 다른 노드를 가리키지 않게 푼다.
+        recordEdit( "Delete Audio Graph Node" );
+        clearNodeRefs();
+        rebuildNodeIDs();
     }
 
     void AudioGraphViewModel::recordNodePosition( uint32 nodeIndex, const float2& position )
@@ -203,9 +228,9 @@ namespace sw::editor
 
     void AudioGraphViewModel::selectNodeByID( uint32 nodeID )
     {
-        uint32 nodeIndex = 0;
-        if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) )
-            _selectedNode.select( static_cast<int32>( nodeIndex ) );
+        const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
+        if ( nodeIndex.has_value() )
+            _selectedNode.select( static_cast<int32>( *nodeIndex ) );
     }
 
     AudioGraphNodeDef* AudioGraphViewModel::editSelectedNode()
@@ -228,6 +253,7 @@ namespace sw::editor
         if ( pNode == nullptr || pNode->_name.isEqual( previousName, TextCase::Exact ) )
             return;
         AudioGraphViewModel::replaceNodeReferences( _editGraph, previousName, pNode->_name );
+        _nodeIDs.rename( previousName.view(), pNode->_name.view() ); // 이름을 바꿔도 캔버스 id 는 그대로다
     }
 
     const DocumentEditRecorder& AudioGraphViewModel::getEditRecorder() const
@@ -242,32 +268,26 @@ namespace sw::editor
         recordEdit( kArrLabel[static_cast<uint32>( edit )] );
     }
 
-    bool AudioGraphViewModel::tryDecodeNodeID( const AudioGraphDef& def, uint32 nodeID, uint32& outNodeIndex )
+    bool AudioGraphViewModel::tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const
     {
-        const bool bInRange = 1 <= nodeID && nodeID <= static_cast<uint32>( def._listNode.size() );
-        if ( bInRange == false )
+        const uint32           slot      = pinID % kPinScale;
+        const optional<uint32> nodeIndex = slot <= 1 ? findNodeIndexByID( pinID / kPinScale ) : nullopt;
+        if ( nodeIndex.has_value() == false )
             return false;
-        outNodeIndex = static_cast<uint32>( nodeID - 1 );
-        return true;
-    }
-
-    bool AudioGraphViewModel::tryDecodePinID( const AudioGraphDef& def, uint32 pinID, uint32& outNodeIndex, bool& outbInput )
-    {
-        const uint32 slot       = pinID % kPinScale;
-        const bool   bKnownSlot = pinID > 0 && slot <= 1;
-        if ( bKnownSlot == false || tryDecodeNodeID( def, pinID / kPinScale, outNodeIndex ) == false )
-            return false;
-        outbInput = slot == 1;
+        outNodeIndex = *nodeIndex;
+        outbInput    = slot == 1;
         // 소스(오실레이터 · 잡음 · 그래뉼러)는 들어오는 핀을 그리지 않는다.
-        return outbInput == false || AudioGraphRegistry::getNodeType( def._listNode[outNodeIndex]._type )._bSource == false;
+        return outbInput == false || AudioGraphRegistry::getNodeType( _editGraph._listNode[outNodeIndex]._type )._bSource == false;
     }
 
-    bool AudioGraphViewModel::tryDecodeLinkID( const AudioGraphDef& def, uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot )
+    bool AudioGraphViewModel::tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot ) const
     {
-        if ( linkID <= 0 || tryDecodeNodeID( def, linkID / kLinkScale, outReaderIndex ) == false )
+        const optional<uint32> readerIndex = findNodeIndexByID( linkID / kLinkScale );
+        if ( readerIndex.has_value() == false )
             return false;
-        outInputSlot = static_cast<uint32>( linkID % kLinkScale );
-        return outInputSlot < def._listNode[outReaderIndex]._listInput.size();
+        outReaderIndex = *readerIndex;
+        outInputSlot   = linkID % kLinkScale;
+        return outInputSlot < _editGraph._listNode[outReaderIndex]._listInput.size();
     }
 
     bool AudioGraphViewModel::connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex )

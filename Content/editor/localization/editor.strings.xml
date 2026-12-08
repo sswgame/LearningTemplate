@@ -884,6 +884,26 @@
 				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.GraphLinkBothInputs" source="Both pins are inputs">
+			<origins>
+				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.GraphLinkBothOutputs" source="Both pins are outputs">
+			<origins>
+				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.GraphLinkSelf" source="Cannot link a pin to itself">
+			<origins>
+				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.GraphLinkTypeMismatch" source="Pin types differ">
+			<origins>
+				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.GraphMinimap" source="Minimap">
 			<origins>
 				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
@@ -907,6 +927,11 @@
 		<entry key="EdCommon.GraphNeedTwoNodes" source="Select two or more nodes">
 			<origins>
 				<item>Source/Editor/Common/Widgets/EditorNodeGraph.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.GraphNodeUnreachable" source="No path from a start node reaches this node - it never runs">
+			<origins>
+				<item>Source/Editor/Common/Widgets/Model/EditorNodeGraphRules.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GridSnap" source="Grid snap: moved objects jump in steps of the grid size on the right.">
@@ -6848,12 +6873,12 @@
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.ApplyToPrefab" source="Save this object's changes to the source prefab file">
+		<entry key="EditorInspector.ApplyToOuterPrefab" source="Save this part's changes to the outer prefab file">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.ApplyToOuterPrefab" source="Save this part's changes to the outer prefab file">
+		<entry key="EditorInspector.ApplyToPrefab" source="Save this object's changes to the source prefab file">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp</item>
 			</origins>

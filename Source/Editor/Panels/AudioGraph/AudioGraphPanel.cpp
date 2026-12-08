@@ -200,18 +200,18 @@ namespace sw::editor
         const AudioGraphDef&          graph    = _model.getGraph();
         const AudioGraphNodeDef&      node     = graph._listNode[nodeIndex];
         const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-        const uint32                  nodeID   = AudioGraphViewModel::makeNodeID( nodeIndex );
+        const uint32                  nodeID   = _model.makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );
         if ( typeInfo._bSource == false )
         {
-            _nodeGraph.beginPin( AudioGraphViewModel::makeInputPinID( nodeIndex ), EditorPinKind::Input );
+            _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, node._listInput.empty() == false );
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
-        _nodeGraph.beginPin( AudioGraphViewModel::makeOutputPinID( nodeIndex ), EditorPinKind::Output );
+        _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex ), EditorPinKind::Output );
         _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, true );
         _nodeGraph.endPin();
         _nodeGraph.endNode();
@@ -312,8 +312,8 @@ namespace sw::editor
                 const optional<uint32> fromIndex = graph.findNodeIndex( listInput[inputSlot] );
                 if ( fromIndex.has_value() == false )
                     continue; // 없는 노드를 가리키는 입력 — 검사가 저장을 막고 그리드에서 고친다
-                ed::Link( EditorNodeGraphID::toLinkID( AudioGraphViewModel::makeLinkID( readerIndex, inputSlot ) ), EditorNodeGraphID::toPinID( AudioGraphViewModel::makeOutputPinID( *fromIndex ) ),
-                          EditorNodeGraphID::toPinID( AudioGraphViewModel::makeInputPinID( readerIndex ) ) );
+                ed::Link( EditorNodeGraphID::toLinkID( _model.makeLinkID( readerIndex, inputSlot ) ), EditorNodeGraphID::toPinID( _model.makeOutputPinID( *fromIndex ) ),
+                          EditorNodeGraphID::toPinID( _model.makeInputPinID( readerIndex ) ) );
             }
         }
 
@@ -346,7 +346,7 @@ namespace sw::editor
             for ( uint32 nodeIndex = 0; nodeIndex < movedNodeCount; ++nodeIndex )
             {
                 float2 position{};
-                if ( _nodeGraph.findDrawnNodePosition( AudioGraphViewModel::makeNodeID( nodeIndex ), position ) )
+                if ( _nodeGraph.findDrawnNodePosition( _model.makeNodeID( nodeIndex ), position ) )
                     _model.recordNodePosition( nodeIndex, position );
             }
             if ( _nodeGraph.syncCommentLayout( _model.editGraph()._listComment ) )
