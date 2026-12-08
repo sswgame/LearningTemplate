@@ -6915,7 +6915,8 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.ClearMaterialRemapTooltip" source="Clear the remap and use the material the model makes again (the extracted file stays)">
+		<entry key="EditorInspector.ClearMaterialRemapTooltip"
+		       source="Clear the remap and use the material the model makes again (the extracted file stays)">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
@@ -6935,7 +6936,8 @@
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.ExtractMaterialsTooltip" source="Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it">
+		<entry key="EditorInspector.ExtractMaterialsTooltip"
+		       source="Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>

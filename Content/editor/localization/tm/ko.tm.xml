@@ -376,12 +376,15 @@
 		<entry source="Cinematic note" text="시네마틱 메모" />
 		<entry source="Clear" text="비우기" />
 		<entry source="Clear All" text="모두 지우기" />
+		<entry source="Clear All Remaps" text="리맵 모두 지우기" />
 		<entry source="Clear all console log output" text="콘솔 로그 출력을 모두 지웁니다" />
 		<entry source="Clear asset reference" text="이 에셋 참조를 비웁니다." />
 		<entry source="Clear on Play" text="플레이 때 지우기" />
 		<entry source="Clear the key from the other action's binding so this action keeps it."
 		       text="다른 액션의 바인딩에서 키를 지워 이 액션이 그 키를 갖게 합니다." />
 		<entry source="Clear the log when Play starts" text="Play 를 시작하면 로그를 지웁니다" />
+		<entry source="Clear the remap and use the material the model makes again (the extracted file stays)"
+		       text="리맵을 지우고 모델이 만드는 머티리얼을 다시 씁니다(꺼낸 파일은 남습니다)" />
 		<entry source="Clear the search text." text="검색어를 지웁니다." />
 		<entry source="Clear the whole undo history. This cannot be undone"
 		       text="실행 취소 기록을 모두 지웁니다. 되돌릴 수 없습니다" />
@@ -495,6 +498,8 @@
 		<entry source="Copy Relative Path" text="상대 경로 복사" />
 		<entry source="Copy Value" text="값 복사" />
 		<entry source="Copy Visible Lines" text="보이는 줄 복사" />
+		<entry source="Copy each slot that is not remapped to an editable material in the owner's materials folder and remap the slot to it"
+		       text="리맵하지 않은 슬롯마다 주인의 materials 폴더에 고칠 수 있는 머티리얼을 만들고 슬롯을 그 머티리얼로 리맵합니다" />
 		<entry source="Copy every filtered console log to the clipboard"
 		       text="필터링된 모든 콘솔 로그를 클립보드에 복사합니다" />
 		<entry source="Copy item" text="항목 복사" />
@@ -744,6 +749,7 @@
 		<entry source="Exposure" text="노출" />
 		<entry source="Expression the game evaluates when the conversation reaches this node; true follows the True link, false the False link."
 		       text="대화가 이 노드에 닿으면 게임이 평가하는 식입니다. 참이면 True 링크, 거짓이면 False 링크를 따라갑니다." />
+		<entry source="Extract Materials" text="머티리얼 꺼내기" />
 		<entry source="FOV (Deg)" text="시야각(도)" />
 		<entry source="Fade" text="페이드" />
 		<entry source="Failed to apply the preset to this component"
@@ -851,6 +857,7 @@
 		<entry source="Freeze" text="멈추기" />
 		<entry source="Freeze the graphs so you can read a past spike."
 		       text="그래프를 멈춰 지나간 튐을 읽을 수 있게 합니다." />
+		<entry source="From the model" text="모델이 만든 것" />
 		<entry source="FullStacks records the call stack of every allocation born after this point (slows allocation). The report lists blocks born in the window that are still alive."
 		       text="FullStacks 는 이 뒤에 생긴 모든 할당의 호출 스택을 기록합니다(할당이 느려집니다). 보고는 창 안에서 생겨 아직 살아 있는 블록을 보입니다." />
 		<entry source="Fuzzy-search assets, scenes and scripts"
@@ -1131,6 +1138,7 @@
 		<entry source="Mask" text="마스크" />
 		<entry source="Material" text="머티리얼" />
 		<entry source="Material Graph" text="머티리얼 그래프" />
+		<entry source="Materials" text="머티리얼" />
 		<entry source="Max" text="최대" />
 		<entry source="Max Size" text="최대 크기" />
 		<entry source="Max instances" text="최대 인스턴스" />
