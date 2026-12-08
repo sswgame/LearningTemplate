@@ -174,8 +174,6 @@ namespace sw
 
     void ObjectReadSession::applyPostReadHandler() const
     {
-        const SerializePostReadEntry* pEntry = SerializePostReadRegistry::find( _typeInfo._name.view() );
-        if ( pEntry != nullptr )
-            pEntry->_pPostRead( _instance.get() );
+        SerializePostReadEntry::apply( _typeInfo._fullyQualifiedName.view(), _instance.get() );
     }
 } // namespace sw

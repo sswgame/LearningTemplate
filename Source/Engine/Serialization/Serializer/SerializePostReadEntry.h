@@ -20,22 +20,38 @@ namespace sw
     {
         static constexpr const utf8* kEntryKind = "Serialize post-read handler";
 
-        const utf8*               _pName;     ///< 구조체 형식 이름(`TypeInfo::_name`)
+        const utf8*               _pName;     ///< 구조체 형식의 FQN(`TypeInfo::_fullyQualifiedName` · `typeFqn<T>()` · Layout 의존 이름과 같은 글)
         SerializePostReadFunction _pPostRead; ///< 읽은 뒤 처리기
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pPostRead != nullptr; }
         /** @brief 등록 목록입니다. 등록(모듈 로더 스레드)과 찾기(데이터를 읽는 워커)가 겹쳐 잠금 목록이다. */
         SW_API static LockedRegistrationList<const SerializePostReadEntry>& getEntries();
+
+        /**
+         * @brief FQN @p typeFqn 형식의 처리기가 있으면 칸을 다 채운 @p pObject 에 부릅니다. 반사 직렬화기 · Layout · 상태 바이트의 읽기 끝이 모두 이것을 부른다.
+         * @details 객체마다 잠금 목록을 이름으로 한 번 찾는다. 형식 키로 미리 풀어 둘 칸이 없다 — `TypeInfo` 는 Foundation 이고 이 목록은 Engine 이며, Layout 스키마는 이름을 들지 않는다.
+         */
+        static void apply( string_view typeFqn, void* pObject )
+        {
+            const SerializePostReadEntry* pEntry = getEntries().findByName( typeFqn );
+            if ( pEntry != nullptr )
+                pEntry->_pPostRead( pObject );
+        }
     };
 
-    /** @brief 형식 이름 → 읽은 뒤 처리기 표입니다. */
+    /** @brief 형식 FQN → 읽은 뒤 처리기 표입니다. */
     using SerializePostReadRegistry = NamedEntryRegistry<SerializePostReadEntry>;
 
     /** @brief `SW_SERIALIZE_POST_READ` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( SerializePostReadRegistrar, SerializePostReadEntry );
 } // namespace sw
 
-/** @brief 반사 구조체 @p Type 의 읽은 뒤 처리기 @p function(`SerializePostReadFunction`)을 등록합니다(그 형식의 .cpp, 파일 범위, `namespace sw` 안). */
-#define SW_SERIALIZE_POST_READ( Type, function ) \
-    SW_STATIC_REGISTRATION( serializePostRead, ::sw::SerializePostReadEntry, ::sw::SerializePostReadRegistrar, Type, #Type, function )
+/**
+ * @brief 반사 구조체의 읽은 뒤 처리기 @p function(`SerializePostReadFunction`)을 등록합니다(그 형식의 .cpp, 파일 범위, `namespace sw` 안).
+ * @param Type 앞 `::` 없이 이름공간까지 적은 이름(`sw::TagContainer`)입니다. 그 글이 곧 찾는 FQN 이라, 줄여 적으면 `::Type` 이 풀리지 않아 컴파일되지 않는다.
+ * @param id 정적 이름에 붙일 식별자입니다(`TagContainer`).
+ */
+#define SW_SERIALIZE_POST_READ( Type, id, function )                                                                  \
+    static_assert( std::is_class_v<::Type>, "SW_SERIALIZE_POST_READ needs the fully qualified type name (sw::Foo)" ); \
+    SW_STATIC_REGISTRATION( serializePostRead, ::sw::SerializePostReadEntry, ::sw::SerializePostReadRegistrar, id, #Type, function )

@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -336,7 +337,10 @@ namespace sw
         }
         reflectedProperties( type, pObject, true, 0 );
         if ( isOk() )
+        {
+            SerializePostReadEntry::apply( type._fullyQualifiedName.view(), pObject );
             check( PropertyConstraints::isEveryReadValueAccepted( type, ObjectAddress{ pObject } ) ); // 범위와 읽기 검사 — 손 io.check 처럼 로그 없이 거절한다
+        }
     }
 
     void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject )
@@ -410,6 +414,8 @@ namespace sw
                 case LeafKind::Struct:
                 {
                     reflectedProperties( *facts._pType, pValue, false, depth + 1 );
+                    if ( isReading() && isOk() )
+                        SerializePostReadEntry::apply( facts._pType->_fullyQualifiedName.view(), pValue ); // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)
                     return;
                 }
                 case LeafKind::Codec:
