@@ -461,11 +461,10 @@ namespace sw::editor
         if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##Anchor" ), anchor ) )
             _document.reportEdit( sockets.setAnchor( name, anchor ) );
 
-        fixed_string<constant::file::kMaxPathSize> previewMesh;
-        previewMesh = string_view( socket._previewMesh );
+        string previewMesh{ socket._previewMesh };
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "PreviewMesh" ) );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Previewmesh" ), previewMesh.data(), previewMesh.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
-            _document.reportEdit( sockets.setPreviewMesh( name, previewMesh.c_str() ) );
+        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Previewmesh" ), previewMesh, ImGuiInputTextFlags_EnterReturnsTrue ) )
+            _document.reportEdit( sockets.setPreviewMesh( name, previewMesh ) );
     }
 
     void CharacterEditorPanel::drawSkeletonTab()
@@ -1163,7 +1162,7 @@ namespace sw::editor
         CharacterEditorPaths& paths = _document.editPaths();
         (void)EditorWidgets::drawAssetPathField( "##ItemsPath", paths._itemsPath, "appearance items", nullptr, nullptr );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##AppearanceFolder" ), paths._appearanceFolder.data(), paths._appearanceFolder.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##AppearanceFolder" ), paths._appearanceFolder );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadData" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
             _document.loadAppearanceData();
@@ -1476,7 +1475,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ASceneSCharacterAppearanceComponentNamesThis" ) );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.editPaths();
-        EditorWidgets::inputText( SW_WIDGET_ID( "##ExportFolder" ), paths._exportFolder.data(), paths._exportFolder.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##ExportFolder" ), paths._exportFolder );
         EditorAutomationMarks::record( "charactereditor.exportFolder" );
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID.data(), paths._exportID.max_size() );

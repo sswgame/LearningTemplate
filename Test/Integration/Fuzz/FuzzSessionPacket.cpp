@@ -3,6 +3,7 @@
 // (체크섬이 다르면 첫 검사에서 버려 뒤를 보지 못한다). 거절은 정상이고, 크래시 · 새니타이저 보고만 결함이다.
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -36,9 +37,9 @@ namespace
                 if ( reader.skipBytes( packetSize ) == false )
                     return;
                 sw::SecretBuffer message;
-                for ( uint8 channel = 0; channel < static_cast<uint8>( sw::NetChannelKind::Count ); ++channel )
+                for ( const sw::NetChannelKind channel : sw::EnumRange<sw::NetChannelKind>{} )
                 {
-                    while ( connection.receiveMessage( static_cast<sw::NetChannelKind>( channel ), message ) )
+                    while ( connection.receiveMessage( channel, message ) )
                     {
                     }
                 }

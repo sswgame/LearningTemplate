@@ -1,7 +1,9 @@
 // EditorWidgetsStringInputTest — 있는 값을 고치는 글 칸은 `string&` 판이 있어 길이 상한 없이 편집한다(고정 버퍼에 복사해 되쓰면 긴 글이 조용히 잘린다, nogpu).
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/string.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
@@ -46,4 +48,6 @@ SW_TEST_CASE( EditorWidgetsStringInputTest, EditingEntriesTakeUnboundedStrings )
     SW_EXPECT_TRUE( CanInputText<sw::string&>::value );
     SW_EXPECT_TRUE( CanDrawHintField<sw::string&>::value );
     SW_EXPECT_TRUE( CanDrawAssetPathField<sw::string&>::value );
+    // 경로 칸은 고정 버퍼 판이 없다 — 잘리는 경로를 쓰는 칸이 새로 생기지 않는다.
+    SW_EXPECT_FALSE( CanDrawAssetPathField<sw::fixed_string<sw::constant::buffer::kMax256>&>::value );
 }

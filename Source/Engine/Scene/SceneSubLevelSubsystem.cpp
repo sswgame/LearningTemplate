@@ -514,7 +514,7 @@ namespace sw
             saved._bRead = read != 0;
             // NaN 자리는 앵커를 NaN 에 세워 멤버의 월드 자리 · 셀 판정 · 물리가 모두 뒤틀린다. 깨진 세이브로 보고 쓰지 않는다.
             if ( bSection == false || arch.isError() || saved._name.empty() || saved._placement.isFinite() == false ||
-                 SceneDocument::readSavedNodes( bytes.data(), bytes.size(), saved._listNode, "save game (sub-levels)" ) == false )
+                 SceneDocument::readSavedNodes( bytes.data(), bytes.size(), saved._listNode, "save game (sub-levels)", computeAnchorFileID( saved._name ) ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
                 outState = SaveState{};

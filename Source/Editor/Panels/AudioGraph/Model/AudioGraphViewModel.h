@@ -6,7 +6,7 @@
  *          그 목록을 그린 것뿐이다 — 링크 표를 따로 두면 두 표가 어긋난다. 노드마다 나가는 핀 하나와(소스가 아니면) 들어오는 핀 하나가 있고,
  *          들어오는 핀은 링크를 여럿 받는다(입력의 합). 정적 함수는 ImGui 에 의존하지 않아 EditorTest 가 테스트한다.
  *          패널(`AudioGraphPanel`)은 캔버스(imgui-node-editor) · 속성 그리드를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 계층 · 인스펙터 `Model/` 과 같은 선이다
- *          (언리얼 MetaSounds 의 문서 그래프와 Slate 그래프 패널이 나뉜 것과 같다). 연결 규칙 · id 짓기는 이 클래스의 정적 함수(4절)다.
+ *          (언리얼 MetaSounds 의 문서 그래프와 Slate 그래프 패널이 나뉜 것과 같다). 연결 규칙은 이 클래스의 정적 함수(4절)이고, 캔버스 id 는 머티리얼 그래프와 같은 발급 표(`EditorGraphNodeIDTable`)가 든다.
  *          연 문서의 경로 · dirty · 되돌리기는 패널의 문서 기반(`EditorDocumentPanel`)이 든다 — 모델은 고친 일을 `takeEdit` 으로 넘길 뿐이다.
  */
 #pragma once
@@ -112,7 +112,7 @@ namespace sw::editor
         uint32 duplicateNodes( const vector<hashed_string>& listName, const float2& offset );
         /** @brief 캔버스 노드 id 를 노드 이름으로 바꿉니다(복사 버퍼는 이름을 둔다 — 지우면 번호가 당겨진다). 모르는 id 는 건너뜁니다. */
         void collectNodeNames( const vector<uint32>& listNodeID, vector<hashed_string>& outListName ) const;
-        /** @brief 캔버스에서 지운 링크 · 노드를 지웁니다. 번호가 밀리지 않게 큰 id 부터, 링크 먼저 지운다. 지운 노드가 있으면 고름 · 놓을 노드를 푼다. */
+        /** @brief 캔버스에서 지운 링크 · 노드를 지웁니다. 링크 먼저, 번호가 밀리지 않게 뒤 자리부터 지운다. 지운 노드가 있으면 고름 · 놓을 노드를 푼다. */
         void applyDeletions( vector<uint32>& inoutListLinkID, vector<uint32>& inoutListNodeID );
         /** @brief 캔버스의 노드 위치 @p position 을 데이터에 싣습니다(놓는 중인 노드는 건너뛴다). */
         void recordNodePosition( uint32 nodeIndex, const float2& position );
@@ -135,14 +135,16 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 4) 캔버스 편집 판단 — 노드 · 핀 · 연결 id, 잇기 · 노드 넣기 · 복제(그래프 값만 고친다, 실패한 변경은 모델을 바꾸지 않는다)
         // ------------------------------------------------------------------------------
-        /** @brief 노드 번호(데이터 순서)의 캔버스 노드 id 입니다(0 은 쓰지 않는다). */
-        static uint32 makeNodeID( uint32 nodeIndex ) { return static_cast<uint32>( nodeIndex ) + 1; }
+        /** @brief 노드 @p nodeIndex 의 캔버스 id 입니다. 노드가 있는 동안 바뀌지 않는다(`EditorGraphNodeIDTable` — 머티리얼 그래프와 같은 표). */
+        [[nodiscard]] uint32 makeNodeID( uint32 nodeIndex ) const { return _nodeIDs.getID( nodeIndex ); }
         /** @brief 노드의 나가는 핀 id 입니다. */
-        static uint32 makeOutputPinID( uint32 nodeIndex ) { return makeNodeID( nodeIndex ) * kPinScale; }
+        [[nodiscard]] uint32 makeOutputPinID( uint32 nodeIndex ) const { return makeNodeID( nodeIndex ) * kPinScale; }
         /** @brief 노드의 들어오는 핀 id 입니다. */
-        static uint32 makeInputPinID( uint32 nodeIndex ) { return makeNodeID( nodeIndex ) * kPinScale + 1; }
+        [[nodiscard]] uint32 makeInputPinID( uint32 nodeIndex ) const { return makeNodeID( nodeIndex ) * kPinScale + 1; }
         /** @brief 받는 노드 @p readerIndex 의 입력 자리 @p inputSlot 을 그린 링크 id 입니다. */
-        static uint32 makeLinkID( uint32 readerIndex, uint32 inputSlot ) { return makeNodeID( readerIndex ) * kLinkScale + static_cast<uint32>( inputSlot ); }
+        [[nodiscard]] uint32 makeLinkID( uint32 readerIndex, uint32 inputSlot ) const { return makeNodeID( readerIndex ) * kLinkScale + inputSlot; }
+        /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const { return _nodeIDs.findIndex( nodeID ); }
 
         /**
          * @brief 노드 @p fromIndex 의 출력을 노드 @p toIndex 의 입력에 잇습니다(받는 쪽 `_listInput` 끝에 이름을 더한다).
@@ -177,6 +179,8 @@ namespace sw::editor
         void recordEdit( const utf8* pLabel ) { _pendingEdit = AudioGraphEdit{ pLabel }; }
         /** @brief 노드 번호로 든 고름 · 놓을 노드를 풉니다(그래프를 통째로 바꾸거나 노드를 지웠을 때). */
         void clearNodeRefs();
+        /** @brief 노드 목록이 바뀐 사본에 캔버스 id 를 다시 맞춥니다. 같은 이름의 노드는 옛 id 를 이어 받는다. 노드를 넣거나 지우거나 사본을 바꾼 뒤마다 부른다. */
+        void rebuildNodeIDs();
 
         // 캔버스 편집 판단에 쓰는 칸 수 · 배치 간격
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다(나가는 핀 0, 들어오는 핀 1). */
@@ -187,12 +191,10 @@ namespace sw::editor
         static constexpr float32 kLayoutColumnWidth = 240.0f;
         static constexpr float32 kLayoutRowHeight   = 130.0f;
 
-        /** @brief 캔버스 노드 id 의 노드 번호입니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool tryDecodeNodeID( const AudioGraphDef& def, uint32 nodeID, uint32& outNodeIndex );
         /** @brief 핀 id 의 노드 번호와 방향입니다. 모르는 핀이면 false 입니다(소스 노드의 들어오는 핀 포함). */
-        [[nodiscard]] static bool tryDecodePinID( const AudioGraphDef& def, uint32 pinID, uint32& outNodeIndex, bool& outbInput );
+        [[nodiscard]] bool tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const;
         /** @brief 링크 id 의 받는 노드와 입력 자리입니다. 지금 모델에 없는 링크면 false 입니다. */
-        [[nodiscard]] static bool tryDecodeLinkID( const AudioGraphDef& def, uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot );
+        [[nodiscard]] bool tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot ) const;
 
         /** @brief 받는 노드의 입력 자리 하나를 지웁니다. 자리가 없으면 false 입니다. */
         [[nodiscard]] static bool disconnect( AudioGraphDef& inoutDef, uint32 readerIndex, uint32 inputSlot );
@@ -204,6 +206,7 @@ namespace sw::editor
 
     private:
         AudioGraphDef               _editGraph;                ///< 고치는 중인 그래프 사본(파일에서 읽음)
+        EditorGraphNodeIDTable      _nodeIDs;                  ///< 노드 번호 → 캔버스 id(`rebuildNodeIDs` 가 맞춘다)
         vector<uint32>              _listOrder;                ///< 처리 순서 버퍼
         AudioPlayingID              _previewID;                ///< 미리 듣기의 재생 id 다(0 = 없음).
         AudioGraphEdit              _pendingEdit;              ///< 패널이 아직 가져가지 않은 편집

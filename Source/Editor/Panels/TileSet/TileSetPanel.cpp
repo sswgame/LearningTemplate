@@ -218,9 +218,8 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "SaveTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "tileSet", nullptr );
 
-        const TileSetContent&                   content = _model.getContent();
-        fixed_string<constant::buffer::kMax256> atlas;
-        atlas = string_view( content._atlasPath );
+        const TileSetContent& content = _model.getContent();
+        string                atlas{ string_view( content._atlasPath ) };
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Atlas" ) );
         if ( EditorWidgets::drawAssetPathField( "##TileSetAtlas", atlas, "atlas", nullptr, "tileSet.atlasPath" )._bDeactivatedAfterEdit )
             (void)_model.setAtlasPath( atlas.c_str() ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)

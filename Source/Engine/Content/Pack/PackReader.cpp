@@ -47,25 +47,6 @@ namespace sw
                     return nullopt;
                 return path.substr( 0, slash );
             }
-
-            /**
-             * @brief 헤더의 압축 방식 값이 열거자 가운데 하나인지 봅니다. 코덱이 등록됐는지는 읽을 때 본다(코덱 레지스트리 없이 여는 도구가 있다).
-             * @details switch 에 default 가 없어 열거자를 더하면 -Wswitch 가 이 자리를 가리킨다.
-             */
-            static bool isKnownCompression( uint8 value )
-            {
-                switch ( static_cast<CompressionCodecKind>( value ) )
-                {
-                    case CompressionCodecKind::None:
-                    case CompressionCodecKind::RLE:
-                    case CompressionCodecKind::LZ4:
-                    case CompressionCodecKind::Zstd:
-                    case CompressionCodecKind::Zlib:
-                    case CompressionCodecKind::Custom:
-                        return true;
-                }
-                return false;
-            }
         };
     } // namespace
 } // namespace sw
@@ -199,8 +180,9 @@ namespace sw
         }
 
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
+        PackEncryptionKind headerEncryption = PackEncryptionKind::None;
         if ( ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) != 0 ||
-             static_cast<PackEncryptionKind>( _header._encryptionType ) != PackEncryptionKind::None )
+             PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) == false || headerEncryption != PackEncryptionKind::None )
         {
             const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
             closeLocked();
@@ -208,8 +190,9 @@ namespace sw
             SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath.str() );
             return false;
         }
-        // 모르는 압축 방식인 팩을 열어 두면 항목마다 읽을 때 진다. 여는 자리에서 한 번 거절한다.
-        if ( PackReaderInternal::isKnownCompression( _header._compressionType ) == false )
+        // 모르는 압축 방식인 팩을 열어 두면 항목마다 읽을 때 진다. 여는 자리에서 한 번 거절한다(코덱이 등록됐는지는 읽을 때 본다 — 레지스트리 없이 여는 도구가 있다).
+        CompressionCodecKind headerCompression = CompressionCodecKind::None;
+        if ( CompressionCodecKindInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
         {
             const uint32 compressionType = static_cast<uint32>( _header._compressionType );
             closeLocked();
@@ -228,8 +211,8 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const CompressionCodecKind compression = static_cast<CompressionCodecKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
-        const PackEncryptionKind   encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
+        const CompressionCodecKind compression = headerCompression;
+        const PackEncryptionKind   encryption  = headerEncryption;
         const uint32               fileCount   = static_cast<uint32>( _header._fileCount );
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
@@ -423,8 +406,11 @@ namespace sw
         outPlan._sliceOffset      = static_cast<uint32>( offset - static_cast<uint64>( firstBlock ) * blockSize );
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
-        const bool bStored   = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        outPlan._compression = bStored ? CompressionCodecKind::None : static_cast<CompressionCodecKind>( _header._compressionType );
+        const bool           bStored           = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
+        CompressionCodecKind headerCompression = CompressionCodecKind::None;
+        if ( bStored == false && CompressionCodecKindInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
+            return ReadResult::Invalid; // 열 때 거른 바이트다 — 여기 닿으면 헤더 칸이 그 뒤에 바뀐 것이다
+        outPlan._compression = headerCompression;
         outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
         outPlan._pDigestSlot = _pDigestSlot;

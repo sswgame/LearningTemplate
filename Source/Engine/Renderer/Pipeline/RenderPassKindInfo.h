@@ -154,8 +154,8 @@ namespace sw
      */
     inline constexpr const utf8* kNoWaveOperationsDefine = "SW_NO_WAVE_OPS=1";
 
-    /** @brief `RenderPassKind` 열거자 수입니다. 마지막 열거자가 바뀌면 여기를 고칩니다(테스트가 리플렉션의 열거자 수와 대조합니다). */
-    inline constexpr uint32 kRenderPassKindCount = static_cast<uint32>( RenderPassKind::DisplayCompositeUI ) + 1;
+    /** @brief `RenderPassKind` 열거자 수입니다(끝 표식 `Count`, 테스트가 리플렉션의 열거자 수와 대조합니다). */
+    inline constexpr uint32 kRenderPassKindCount = static_cast<uint32>( RenderPassKind::Count );
 
     /** @brief 디퍼드 조명 타일 분류의 종류 수 · 타일 한 변(px)입니다 — 셰이더와 같은 표(deferred_tile_class.hlsli)의 값입니다. */
     inline constexpr uint32 kDeferredTileClassCount = SW_DEFERRED_TILE_CLASS_COUNT;

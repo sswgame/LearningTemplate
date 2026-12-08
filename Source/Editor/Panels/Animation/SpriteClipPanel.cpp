@@ -214,9 +214,8 @@ namespace sw::editor
 
     void SpriteClipPanel::drawFileBar()
     {
-        fixed_string<constant::buffer::kMax256>& atlasPath = _model.editAtlasPath();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Atlas" ) );
-        if ( EditorWidgets::drawAssetPathField( "##Atlas", atlasPath, "atlas", nullptr, nullptr )._bDeactivatedAfterEdit ) // 콘텐츠 브라우저에서 끌어 놓을 수 있다
+        if ( EditorWidgets::drawAssetPathField( "##Atlas", _model.editAtlasPath(), "atlas", nullptr, nullptr )._bDeactivatedAfterEdit ) // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             _model.commitAtlasPath();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasTip" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )

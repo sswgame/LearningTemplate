@@ -5,11 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
-#include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -61,8 +60,8 @@ namespace sw::editor
         void drawBusStrip( uint32 busIndex );
 
     private:
-        AudioMixerViewModel                     _model;
-        fixed_string<constant::buffer::kMax256> _clipPath;
+        AudioMixerViewModel _model;
+        string              _clipPath;
     };
 
     namespace

@@ -12,6 +12,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -713,9 +714,9 @@ namespace sw
                         appendMeshPassRequest( outListRequest, passInfo, drawVariant, drawVariant._listDefine );
                         if ( passInfo._bAppliesViewMode == false )
                             continue;
-                        for ( uint32 viewModeIndex = 0; viewModeIndex < static_cast<uint32>( RenderViewMode::Count ); ++viewModeIndex )
+                        for ( const RenderViewMode viewMode : EnumRange<RenderViewMode>{} )
                         {
-                            const utf8* pViewModeDefine = RenderViewModeInfo::find( static_cast<RenderViewMode>( viewModeIndex ) )._pShaderDefine;
+                            const utf8* pViewModeDefine = RenderViewModeInfo::find( viewMode )._pShaderDefine;
                             if ( pViewModeDefine == nullptr )
                                 continue;
                             appendMeshPassRequest( outListRequest, passInfo, drawVariant, mergeDefines( drawVariant._listDefine, { string( pViewModeDefine ) } ) );

@@ -4,7 +4,7 @@
 묶음 검증의 changed 단계(`verify-history changed`)는 시나리오 XML · 골든이 바뀐 것만 골라, 셰이더 · 머티리얼 · 게임 데이터 · 감시 값이 바뀌어 지는 시나리오는 gpu-release 끝에서야 졌다.
 
   에셋   시나리오 글(주석 밖)이 적은 Content 경로 · GUID 에서 시작해, 그 파일들이 적은 것을 끝까지 따라간다(씬 → 프리팹 → 머티리얼 → 셰이더 → `#include`).
-         임포트 산출물(`models/` · `textures/` …)은 커밋하지 않으므로 같은 상대 경로의 원본(`ImportedFolder.make_source_path`)으로 푼다(`Config/Dev/AssetIdentity.json`).
+         임포트 산출물(파생 뿌리 `imported/…`)은 커밋하지 않으므로 같은 콘텐츠 경로의 원본(`iterate_imported_sources`)으로 푼다(`Config/Dev/AssetIdentity.json`).
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
   소스   바뀐 .cpp 가 정의한 감시 값 · 단계 · 로그 id 를 시나리오가 `watch=` · `<단계` · `<ExpectLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
@@ -23,7 +23,8 @@ from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
 from common.paths import is_test_path  # noqa: E402
-from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, make_source_disk_path, parse_meta  # noqa: E402
+from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, find_imported_content_id, iterate_imported_sources, make_import_source_id,  # noqa: E402
+                               make_source_disk_path, parse_meta)
 
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
@@ -55,23 +56,26 @@ def strip_comments(text: str) -> str:
 
 
 def resolve_token(token: str, set_content: frozenset[str] | set[str], list_imported: Sequence[ImportedFolder]) -> str | None:
-    """글의 경로 낱말이 가리키는 커밋한 파일(Content 기준). 임포트 산출물이면 그 원본, 없으면 None."""
+    """글의 경로 낱말이 가리키는 커밋한 파일(에셋 id). 임포트 산출물(파생 뿌리 `imported/…`)이면 그 원본, 없으면 None."""
     path = token.lower().rstrip(".")
     if path in set_content:
         return path
-    parts = path.split("/")
-    for imported in list_imported:
-        if imported.folder not in parts[:-1]:
+    for source_id, _ in iterate_imported_sources(path, tuple(list_imported)):
+        if source_id in set_content:
+            return source_id
+    content_id = find_imported_content_id(path)
+    if "/" not in content_id:
+        return None
+    folder, file_name = content_id.rsplit("/", 1)
+    stem = file_name.split(".")[0]
+    # 같은 폴더의 산출물 이름이 원본 이름으로 시작하기도 한다(`tree.glb` → `tree_leaf.material`) — 가장 긴 이름이 그 원본이다.
+    for length in range(len(stem), 0, -1):
+        if length < len(stem) and stem[length] != "_":
             continue
-        index = parts.index(imported.folder)
-        source_folder = imported.make_source_path("/".join(parts[:index]), "/".join(parts[index + 1:-1]))
-        stem = parts[-1].split(".")[0]
-        # 산출물 이름은 원본 이름으로 시작한다(`tree.glb` → `tree.mesh` · `tree_leaf.material`) — 가장 긴 이름이 그 원본이다.
-        for length in range(len(stem), 0, -1):
-            if length < len(stem) and stem[length] != "_":
-                continue
+        for imported in list_imported:
             for extension in imported.list_source_extension:
-                candidate = f"{source_folder}/{stem[:length]}{extension}"
+                candidate = f"{folder}/{stem[:length]}{extension}"
+                candidate = candidate if imported.packed_source else make_import_source_id(candidate)
                 if candidate in set_content:
                     return candidate
     return None

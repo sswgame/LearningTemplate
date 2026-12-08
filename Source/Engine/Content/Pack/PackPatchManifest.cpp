@@ -328,9 +328,9 @@ namespace sw
         };
     } // namespace
 
-    PackPatchTrustResult PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex, PackPatchTrust& outTrust )
+    PackPatchTrustResult PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex, optional<PackPatchTrust>& outTrust )
     {
-        outTrust = PackPatchTrust{};
+        outTrust.reset();
         if ( publicKeyXHex.empty() && publicKeyYHex.empty() )
             return PackPatchTrustResult::NotConfigured;
         NetPublicKey publicKey;
@@ -348,8 +348,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatchTrust.PackPatchSignaturesRequired", "Pack patch signatures are required (the engine config holds a public key) but no INetSecurityProvider is published - the GameFramework module was not loaded before the packs were mounted" );
             return PackPatchTrustResult::Invalid;
         }
-        outTrust._pProvider = pProvider;
-        outTrust._publicKey = std::move( publicKey );
+        outTrust.emplace( *pProvider, std::move( publicKey ) );
         return PackPatchTrustResult::Ready;
     }
 } // namespace sw

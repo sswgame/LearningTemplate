@@ -741,14 +741,8 @@ namespace sw::editor
         /**
          * @brief 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어 놓는 경로 칸입니다(`drawHintField` + 끌어 놓기). @p pExpectedExt 에 맞는 애셋만 받습니다(`drawAssetSlot` 과 같은 거르개).
          * @details 끌어 놓기만 받는 `drawAssetSlot` 과 달리 글로 칠 수 있다 — 시나리오가 경로를 치는 칸(골격 · 미리보기 프리팹 · 클립)이 쓴다.
+         *          @p text 자체를 버퍼로 써서 길이 상한이 없다. 고정 버퍼 판은 두지 않는다(긴 경로 · 끌어 놓은 경로가 잘리거나 버려졌다).
          */
-        static HintFieldResult drawAssetPathField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark );
-        template <uint32 N>
-        static HintFieldResult drawAssetPathField( const utf8* pID, fixed_string<N>& str, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark )
-        {
-            return drawAssetPathField( pID, str.data(), str.capacity(), pHint, pExpectedExt, pMark );
-        }
-        /** @brief @p text 자체를 버퍼로 쓰는 판입니다(길이 상한이 없어 끌어 놓은 긴 경로도 받는다). */
         static HintFieldResult drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark );
         /**
          * @brief @p path 의 고치는 글 칸을 그립니다. 사용자가 칸을 떠나거나 Enter 를 눌러 글이 확정 경로로 바뀌었을 때만 true 입니다.

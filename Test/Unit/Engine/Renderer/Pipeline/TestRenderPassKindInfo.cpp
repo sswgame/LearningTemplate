@@ -1,5 +1,6 @@
 // RenderPassKindInfo — 패스 표의 PSO 기본 블렌드 · 입력 계약 · 셰이더 define 이 그 패스가 그리는 방식과 셰이더 철자에 맞는다(nogpu).
 #include "pch.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -191,9 +192,9 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
     SW_EXPECT_TRUE( passDefineCount > 20u ); // 표를 못 읽어 하나도 안 본 채 지나가지 않게
 
     uint32 viewModeDefineCount = 0;
-    for ( uint32 index = 0; index < static_cast<uint32>( RenderViewMode::Count ); ++index )
+    for ( const RenderViewMode renderViewMode : EnumRange<RenderViewMode>{} )
     {
-        const RenderViewModeInfo& info = RenderViewModeInfo::find( static_cast<RenderViewMode>( index ) );
+        const RenderViewModeInfo& info = RenderViewModeInfo::find( renderViewMode );
         if ( info._pShaderDefine == nullptr )
             continue;
         ++viewModeDefineCount;

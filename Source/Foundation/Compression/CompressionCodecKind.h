@@ -26,4 +26,33 @@ namespace sw
         Zlib   = 4,  ///< Deflate. 팩의 기본 코덱이다(`PackConfig`)
         Custom = 255 ///< 사용자 정의 코덱
     };
+
+    /**
+     * @brief 디스크 · 와이어 바이트와 `CompressionCodecKind` 를 오가는 정본입니다. 쓰는 쪽은 `toByte`, 읽는 쪽은 `tryFromByte` 하나로 판정한다.
+     * @details 읽은 바이트를 열거로 그냥 캐스팅하면 열거자 밖 값(5 · 254)이 코덱 조회까지 흘러간다. 판정을 한 곳에 두어 열거자를 더하면 -Wswitch 가 여기만 가리킨다.
+     */
+    struct CompressionCodecKindInfo
+    {
+        static constexpr uint8 toByte( CompressionCodecKind kind ) { return static_cast<uint8>( kind ); }
+
+        /** @brief @p value 가 열거자 하나면 @p outKind 에 담고 true, 아니면 false 입니다(코덱이 등록됐는지는 보지 않는다). */
+        [[nodiscard]] static constexpr bool tryFromByte( uint8 value, CompressionCodecKind& outKind )
+        {
+            const CompressionCodecKind kind = static_cast<CompressionCodecKind>( value );
+            switch ( kind )
+            {
+                case CompressionCodecKind::None:
+                case CompressionCodecKind::RLE:
+                case CompressionCodecKind::LZ4:
+                case CompressionCodecKind::Zstd:
+                case CompressionCodecKind::Zlib:
+                case CompressionCodecKind::Custom:
+                {
+                    outKind = kind;
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
 } // namespace sw

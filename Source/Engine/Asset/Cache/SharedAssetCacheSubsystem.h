@@ -36,6 +36,8 @@ namespace sw
         static_assert( kDef._loader._pLoadInto != nullptr, "a shared asset cache needs a loader in its asset type definition (AssetTypeLoader::of / with)" );
         // 캐시의 종류 이름(`SharedAssetCache::kAssetKindName`)은 헤더의 정의에서 나오므로 등록 줄이 이름을 따로 적으면 레지스트리 이름과 종류 표 이름이 갈린다.
         static_assert( kDef._name == AssetType::kAssetType._name, "register the asset header's kAssetType (AssetType::kAssetType.withLoader( ... ))" );
+        // 로더는 형식을 지운 함수라(`void*`) 등록 줄의 로더 형식이 캐시 형식과 다르면 `load` 가 다른 형식으로 던진다 — 이름 일치만으로는 막지 못한다.
+        static_assert( kDef._loader.canLoad<AssetType>(), "the loader reads another type than the cache (AssetTypeLoader::of<AssetType> / with<AssetType, ...>)" );
 
         static constexpr MemoryTag kMemoryTag = kDef._loader._memoryTag;
 

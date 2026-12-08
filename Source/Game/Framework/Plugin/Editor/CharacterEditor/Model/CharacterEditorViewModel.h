@@ -104,16 +104,16 @@ namespace sw::editor
      */
     struct CharacterEditorPaths
     {
-        fixed_string<constant::file::kMaxPathSize> _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
-        fixed_string<constant::file::kMaxPathSize> _skeletonPath;
-        fixed_string<constant::file::kMaxPathSize> _refPosePath;
-        fixed_string<constant::file::kMaxPathSize> _itemsPath;
-        fixed_string<constant::file::kMaxPathSize> _appearanceFolder;
-        fixed_string<constant::file::kMaxPathSize> _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
-        fixed_string<constant::file::kMaxPathSize> _rigPath;      ///< 미리보기 몸에 얹어 볼 제약 리그(팩 데이터의 선택 칸 `rig`, 비면 리그 단추가 없다)
-        fixed_string<constant::buffer::kMax128>    _presetName;
-        fixed_string<constant::file::kMaxPathSize> _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
-        fixed_string<constant::buffer::kMax128>    _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
+        string                                  _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
+        string                                  _skeletonPath;
+        string                                  _refPosePath;
+        string                                  _itemsPath;
+        string                                  _appearanceFolder;
+        string                                  _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
+        string                                  _rigPath;      ///< 미리보기 몸에 얹어 볼 제약 리그(팩 데이터의 선택 칸 `rig`, 비면 리그 단추가 없다)
+        fixed_string<constant::buffer::kMax128> _presetName;
+        string                                  _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
+        fixed_string<constant::buffer::kMax128> _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
     };
 } // namespace sw::editor
 

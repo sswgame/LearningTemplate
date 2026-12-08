@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    static_assert( TickRegistry::kGroupCount == static_cast<uint32>( TickGroup::PostUpdate ) + 1, "TickRegistry::kGroupCount must match TickGroup" );
+    static_assert( TickRegistry::kGroupCount == static_cast<uint32>( TickGroup::Count ), "TickRegistry::kGroupCount must match TickGroup" );
 
     namespace
     {

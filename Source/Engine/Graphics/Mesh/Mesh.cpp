@@ -942,10 +942,17 @@ namespace sw
     bool Mesh::setSections( vector<MeshSection> listSection )
     {
         const uint32 indexCount = getIndexCount();
-        if ( listSection.empty() == false && _listLOD.empty() == false )
+        if ( _listLOD.empty() == false )
         {
-            SW_LOG_ERROR_ID( "Mesh.MeshLODsSectionsNot", "Mesh has LODs - set the sections first, then the LODs with their section ranges (setLODs) - the mesh has no sections" );
+            // 단계의 구간 범위는 지금 구간 순서를 따른다(`setLODs`). 구간이 비면 범위도 함께 비워 `MeshLOD::findSectionRange` 가 "범위 없음" 을 낸다.
             _listSection.clear();
+            for ( MeshLOD& lod : _listLOD )
+            {
+                lod._listSectionRange.clear();
+            }
+            if ( listSection.empty() )
+                return true;
+            SW_LOG_ERROR_ID( "Mesh.MeshLODsSectionsNot", "Mesh has LODs - set the sections first, then the LODs with their section ranges (setLODs) - the mesh has no sections" );
             return false;
         }
         for ( size_t index = 0; index < listSection.size(); ++index )

@@ -107,6 +107,9 @@ namespace sw
         desc._codeDigest   = CookCodeDigest::find( cookerName );
         desc._target       = string( target );
         desc._settingsHash = settingsHash;
+        // 쿠커 이름이 표에 없으면(오타 · 표에 올리지 않음) 만드는 자리에서 멈춘다 — 키를 지을 때 멈추면 어느 쿠커인지 멀다.
+        if ( desc._codeDigest == 0 )
+            internal::reportContractViolation( "CookJobDesc::make got a cooker name that Config/Dev/CookCodeInputs.json does not list" );
         return desc;
     }
 
@@ -120,6 +123,9 @@ namespace sw
 
     CookJob::~CookJob()
     {
+        // 사슬이 죽은 작업을 가리키면 뒤의 읽기 기록이 해제된 메모리에 쓴다 — 모든 구성에서 멈춘다.
+        if ( CookJobInternal::_t_pCurrent != this )
+            reportFatalError( "CookJob destroyed out of order or on another thread - the thread's job chain would point at a dead job" );
         CookJobInternal::_t_pCurrent = _pOuter;
     }
 
@@ -128,26 +134,30 @@ namespace sw
         return CookJobInternal::_t_pCurrent;
     }
 
-    uint64 CookInput::computeCurrentHash() const
+    expected<uint64> CookInput::computeCurrentHash() const
     {
         switch ( _kind )
         {
             case CookInputKind::Asset:
             {
                 const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( _source ); // 읽기다 — 없는 입력은 해시 0
-                return absPath.has_value() ? ContentHash::computeFile( *absPath ) : 0;
+                if ( absPath.has_value() == false )
+                    return uint64{ 0 };
+                return ContentHash::computeFile( *absPath );
             }
             case CookInputKind::DiskFile:
             {
                 const AbsolutePath diskFile = FileUtil::toDiskPath( _source );
-                return FileUtil::isRegularFile( diskFile ) ? ContentHash::computeFile( diskFile ) : 0;
+                if ( FileUtil::isRegularFile( diskFile ) == false )
+                    return uint64{ 0 };
+                return ContentHash::computeFile( diskFile );
             }
             case CookInputKind::Listing:
             {
                 return CookJob::computeListingHash( FileUtil::toDiskPath( _source ), _extension );
             }
         }
-        return 0;
+        return uint64{ 0 };
     }
 
     bool CookJob::recordReadInput( const AssetID& id, const uint8* pData, size_t size )
@@ -203,7 +213,8 @@ namespace sw
     {
         outListFile.clear();
         // 폴더가 없으면 빈 목록이 맞다(목록 해시 0 으로 기록된다). 도중에 멈춘 부분 목록은 구울 것을 빠뜨리므로 실패다(`FileUtil::collectFiles` 가 경로를 알린다).
-        if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, extension, outListFile, ScanDepth::Recursive ) == false )
+        const bool bFolder = FileUtil::isFolder( folderPath );
+        if ( bFolder && FileUtil::collectFiles( folderPath, extension, outListFile, ScanDepth::Recursive ) == false )
             return false;
         VectorUtil::sort( outListFile );
         CookJob* pJob = CookJobInternal::_t_pCurrent;
@@ -217,7 +228,7 @@ namespace sw
             return false;
         input._source      = folder->str();
         input._extension   = string( extension );
-        input._contentHash = computeListingHash( folderPath, extension );
+        input._contentHash = bFolder ? computeListingHash( folderPath, outListFile ) : 0;
         pJob->recordInput( input );
         return true;
     }
@@ -230,6 +241,11 @@ namespace sw
         // 도중에 멈춘 목록의 해시는 믿을 수 없다 — "폴더 없음"(0)으로 돌려 기록과 어긋나게 해 다음 검사가 다시 굽게 한다(경로는 `FileUtil::collectFiles` 가 알린다).
         if ( FileUtil::collectFiles( folderPath, extension, listFile, ScanDepth::Recursive ) == false )
             return 0;
+        return computeListingHash( folderPath, listFile );
+    }
+
+    uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
+    {
         const string   root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folderPath.str() ) );
         vector<string> listRelative;
         listRelative.reserve( listFile.size() );
@@ -301,7 +317,9 @@ namespace sw
 
         // 사람이 읽을 수 있는 기준 글을 만들어 해시한다 — 칸 사이 구분자가 있어 이름 둘이 붙어 다른 이름이 되지 않는다.
         string canonical;
-        SW_ASSERT( desc._codeDigest != 0 && "CookJobDesc needs the cooker's code digest - is it listed in Config/Dev/CookCodeInputs.json?" );
+        // 지문 0 은 키에 코드 의존이 빠진 것이다 — 코드가 바뀌어도 옛 결과를 재사용하므로 모든 구성에서 멈춘다(키를 짓는 모든 길이 여기를 지난다).
+        if ( desc._codeDigest == 0 )
+            internal::reportContractViolation( "CookJobDesc has no code digest - list the cooker in Config/Dev/CookCodeInputs.json (CookCodeDigest::find)" );
         canonical.append( "format=" ).append( sw::to_string( kCookFormat._version ) ).append( "\n" );
         canonical.append( "cooker=" ).append( desc._cookerName ).append( "\ncode=" ).append( sw::to_string( desc._codeDigest ) );
         canonical.append( "\ntarget=" ).append( desc._target ).append( "\nsettings=" ).append( sw::to_string( desc._settingsHash ) ).append( "\n" );

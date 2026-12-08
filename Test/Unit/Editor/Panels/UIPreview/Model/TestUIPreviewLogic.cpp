@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+#include "Core/Container/EnumArray.h"
+
 using namespace sw;
 using namespace sw::editor;
 
@@ -247,11 +249,11 @@ SW_TEST_CASE( UIPreviewLogicTest, AnchorPresetKeepsTheWidgetInPlace )
     (void)UITestUtil::layout( tree, float2{ 200.0f, 100.0f } );
     const WidgetGeometry before = leaf.getGeometry();
 
-    for ( uint32 preset = 0; preset < static_cast<uint32>( UIPreviewAnchorPreset::Count ); ++preset )
+    for ( const UIPreviewAnchorPreset preset : EnumRange<UIPreviewAnchorPreset>{} )
     {
         WidgetLayoutSlot next  = leaf.getLayoutSlot();
         const UIRect     local = UIRect{ before._position._x, before._position._y, before._position._x + before._size._x, before._position._y + before._size._y };
-        (void)UIPreviewLogic::applyAnchorPreset( next, static_cast<UIPreviewAnchorPreset>( preset ), local, float2{ 200.0f, 100.0f } );
+        (void)UIPreviewLogic::applyAnchorPreset( next, preset, local, float2{ 200.0f, 100.0f } );
         leaf.setLayoutSlot( next );
         (void)UITestUtil::layout( tree, float2{ 200.0f, 100.0f } );
         UITestUtil::expectRect( leaf, before._position._x, before._position._y, before._size._x, before._size._y );

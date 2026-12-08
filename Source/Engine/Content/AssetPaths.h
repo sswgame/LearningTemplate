@@ -33,6 +33,17 @@ namespace sw
     using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;
 
     /**
+     * @brief 콘텐츠 뿌리의 종류입니다. 뿌리 셋(폴더 · 종류 · id 도메인)의 표는 `Config/Rules/Lint/ContentFolders.json` 의 `_roots` 하나다(생성 헤더 `ContentRoots.gen.h`, 파이썬 `asset_guid.py`).
+     * @details 파생인지는 폴더 이름이 아니라 id 도메인으로 가른다(`AssetPaths::findRootKind`). 유니티 Library · Godot `.godot/imported` 처럼 생성물은 사람 트리 밖 파생 뿌리에 둔다.
+     */
+    enum class ContentRootKind : uint8
+    {
+        Authored, ///< 사람이 적는 에셋(`Content/`, 도메인 없는 맨 id)
+        Source,   ///< 임포트 원본(`Content_Raw/`, `raw/` 도메인)
+        Derived,  ///< 임포트 산출물(`Derived/Imported/`, `imported/` 도메인). 커밋하지 않고 원본에서 다시 만든다
+    };
+
+    /**
      * @class AssetPaths
      * @brief 콘텐츠 도메인 루트와 검색 루트를 해석하고, 논리 경로와 절대 경로를 서로 바꾸며, 저장 경로를 정합니다.
      * @note 읽기는 AssetIO 가 맡습니다. 에셋 소유권은 AssetManager 에 있습니다. 상태는 객체마다 따로다(파일 머리말) — 읽는 함수는 const 이고 여러 스레드가 같이 부른다.
@@ -53,11 +64,21 @@ namespace sw
          */
         [[nodiscard]] static const AbsolutePath& getScratchFolderPath();
         /**
-         * @brief 임포트 원본 도메인입니다. 소스 트리에서 뜬 프로세스의 `initialize` 가 `ProcessRoots::_contentRaw` 를 이 이름으로 붙인다(`mountDiskDomain`).
-         * @details 원본 id 는 `raw/<산출물과 같은 상대 경로>` 다(`raw/engine/textures/a.png` → `engine/textures/a.dds`). 산출물 ↔ 원본 계산은 `AssetIdentityRules` 한 곳이다.
+         * @brief 임포트 원본 도메인(`ContentRootKind::Source`)입니다. 소스 트리에서 뜬 프로세스의 `initialize` 가 그 뿌리 폴더를 이 이름으로 붙인다(`mountDiskDomain`).
+         * @details 값은 뿌리 표(`_roots`)와 같아야 한다(.cpp 가 `static_assert` 로 묶는다). 원본 id 는 `raw/<콘텐츠 상대 경로>` 다. 원본 ↔ 산출물 계산은 `AssetIdentityRules` 한 곳이다.
          *          배포 패키지에는 원본 폴더가 없어 붙지 않는다. 언리얼 `AssetImportData` 의 원본 경로, Godot 의 `res://` 원본 자리와 같다.
          */
         static constexpr const utf8* kImportSourceDomain = "raw";
+        /**
+         * @brief 임포트 산출물 도메인(`ContentRootKind::Derived`)입니다. 산출물 id 는 `imported/<원본의 콘텐츠 상대 경로 줄기>…` 다(`raw/common/models/a.glb` → `imported/common/models/a.mesh`).
+         * @details 값은 뿌리 표(`_roots`)와 같아야 한다(.cpp 의 `static_assert`). 소스 트리 프로세스의 `initialize` 가 파생 뿌리 폴더를 만들고 이 이름으로 붙인다.
+         */
+        static constexpr const utf8* kImportedDomain = "imported";
+        /**
+         * @brief 에셋 id @p assetID 의 뿌리 종류입니다. 첫 마디가 뿌리 표의 도메인(`raw` · `imported`)이면 그 종류, 아니면 `Authored` 입니다(도메인 이름은 대소문자 무시).
+         * @details 작업 도메인 사본은 그 안에 같은 뿌리를 둔다(`scratch/raw/…` · `scratch/imported/…`). 표 조회이고 폴더 이름은 보지 않는다.
+         */
+        [[nodiscard]] static ContentRootKind findRootKind( string_view assetID );
 
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다 — 작업 도메인(`kScratchDomain`)은 뺀다.
@@ -79,13 +100,21 @@ namespace sw
         static bool isAssetIDChar( utf8 ch );
         /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`<도메인>/…`)면 true 입니다. 대소문자는 가리지 않고, 도메인 이름뿐인 글은 아래가 아니다. */
         static bool startsWithDomain( string_view path, const vector<string>& listDomain );
+        /** @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다. */
+        [[nodiscard]] static string_view findUnderDomain( string_view assetID, string_view domain );
         /**
          * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`kScratchDomain`)은 `getScratchFolderPath` 아래,
-         *        원본 도메인(`kImportSourceDomain`)은 @p contentRoot 의 이웃 `Content_Raw` 아래입니다(도메인 이름만이면 그 폴더 자신).
+         *        뿌리 표의 도메인(`raw` · `imported`)은 @p contentRoot 의 부모(프로젝트) 아래 그 뿌리 폴더(`Content_Raw` · `Derived/Imported`)입니다(도메인 이름만이면 그 폴더 자신).
          * @details 도메인 아래 부분은 원래 표기대로 잇는다. 접은 키로 자르면 Linux 에서 다른 파일이 된다. 그 밖의 붙인 디스크 도메인과 검색 순서는 보지 않으니 그런 id 는 `toDiskPath` 로 푼다.
          *          서비스를 찾지 않고 루트만 받은 쪽(에디터 에셋 색인의 작업 스레드)이 쓴다.
          */
         [[nodiscard]] static AbsolutePath joinContentPath( const AbsolutePath& contentRoot, string_view assetID );
+        /**
+         * @brief `joinContentPath` 의 짝입니다. 에셋 id @p assetID 의 디스크 자리 @p diskPath 에서 콘텐츠 루트를 되찾는다(글로만 — 디스크를 보지 않는다).
+         * @details 원본 · 파생 뿌리의 자리는 `<프로젝트>/<뿌리 폴더>/<도메인 아래 부분>` 이라 그 뿌리 폴더를 떼고 사람이 적는 뿌리 폴더를 잇는다. 작업 도메인 id 는 콘텐츠 루트와 상관없이
+         *          풀리므로(`getScratchFolderPath`) 자리에서 id 를 뗀 앞부분이다. 자리가 그 꼴로 끝나지 않을 만큼 짧으면 없음입니다.
+         */
+        [[nodiscard]] static optional<AbsolutePath> findContentRoot( const DiskPath& diskPath, string_view assetID );
 
         /**
          * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않고, 모르는 타깃 이름은 단언이다.
@@ -101,7 +130,8 @@ namespace sw
         AssetPaths& operator=( const AssetPaths& ) = delete;
 
         /**
-         * @brief 실행 파일 위치로 정한 루트(`ProcessRoots`)에서 도메인 루트와 검색 루트를 채웁니다. `Content/` 가 없으면(패키지) 느슨한 콘텐츠 루트는 빈다. 소스 트리에 `Content_Raw/` 가 있으면 원본 도메인(`kImportSourceDomain`)으로 붙입니다.
+         * @brief 실행 파일 위치로 정한 루트(`ProcessRoots`)에서 도메인 루트와 검색 루트를 채웁니다. `Content/` 가 없으면(패키지) 느슨한 콘텐츠 루트는 빈다.
+         *        소스 트리면 원본 뿌리(있을 때만)를 `kImportSourceDomain` 으로, 파생 뿌리(없으면 만든다 — 임포터가 처음 쓰는 자리다)를 `kImportedDomain` 으로 붙입니다.
          * @param listBasePriority 설정을 읽기 전의 검색 우선순위(구성 때 베이크한 `EngineConfig.json` 사본의 값). 소유자가 읽어 넘긴다. 이미 우선순위가 있으면 쓰지 않는다.
          * @return 실패는 우선순위가 빈 경우 하나이고 그 까닭(`AssetPaths.SearchPriorityMissing`)을 남긴 뒤 false 입니다. 이미 성공했으면 다시 채우지 않고 true 입니다.
          * @warning 소유자가 직렬 구간(기동)에서 한 번 부른다. 읽는 쪽과 겹치지 않는다.
@@ -138,13 +168,13 @@ namespace sw
          */
         [[nodiscard]] optional<DiskPath> toDiskPath( string_view assetID ) const;
         /**
-         * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 트리(`Content/`) · 원본 트리(`Content_Raw/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::registerCreateRule` — `initialize` 가 건다).
+         * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 뿌리 셋(`Content/` · `Content_Raw/` · `Derived/Imported/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::registerCreateRule` — `initialize` 가 건다).
          * @return 대문자가 있으면 그 상대 경로가 대상인 오류입니다. 콘텐츠 트리 밖은 늘 통과합니다.
          * @details 엔진 밖에서 넣은 파일은 만들기 규칙을 지나지 않는다 — 대소문자를 가리는 파일 시스템에서 원래 표기로만 찾은 파일(`findLooseFile`)도 이 규칙으로 거절한다.
          */
         [[nodiscard]] static expected<void> validateLowercaseAssetName( string_view diskPath );
         /**
-         * @brief @p diskPath 가 버전 관리 트리(`Content/` · `Content_Raw/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::registerCheckoutRule` — `initialize` 가 건다).
+         * @brief @p diskPath 가 버전 관리 트리(파생이 아닌 뿌리 — `Content/` · `Content_Raw/`, 작업 도메인 `scratch/` 는 뺀다)이면 true 입니다 — 그 자리의 읽기 전용은 체크아웃하지 않은 파일이다(`FileWritePolicy::registerCheckoutRule` — `initialize` 가 건다).
          * @details `scratch/` 는 추적하지 않는 작업 사본이다. 시나리오가 잠긴(읽기 전용) 원본을 복사하면 속성이 따라오는데, 그 사본의 정리를 막으면 안 된다.
          */
         [[nodiscard]] static bool isUnderSourceControl( string_view diskPath );

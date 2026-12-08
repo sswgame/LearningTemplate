@@ -86,8 +86,11 @@ namespace sw
                 outBytes.assign( pBody, pBody + bodySize );
                 if ( codec == 0 || bodySize == 0 )
                     return LocalStoreResult::Ok;
+                CompressionCodecKind codecKind = CompressionCodecKind::None;
+                if ( CompressionCodecKindInfo::tryFromByte( codec, codecKind ) == false )
+                    return LocalStoreResult::Invalid;
                 CompressionCodecRegistrySubsystem*  pRegistry = findRegistry( context );
-                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( codec ) ) : nullptr;
+                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( codecKind ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Invalid; // 등록되지 않은 코덱으로 쓰지 않는다(읽을 수 없는 슬롯이 된다)
                 vector<uint8> compressed( pCodec->compressBound( bodySize ) );
@@ -109,8 +112,11 @@ namespace sw
                     outBodyBytes.assign( pBody, pBody + bodySize );
                     return LocalStoreResult::Ok;
                 }
+                CompressionCodecKind codecKind = CompressionCodecKind::None;
+                if ( CompressionCodecKindInfo::tryFromByte( header._codec, codecKind ) == false )
+                    return LocalStoreResult::Corrupt;
                 CompressionCodecRegistrySubsystem*  pRegistry = findRegistry( context );
-                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( static_cast<CompressionCodecKind>( header._codec ) ) : nullptr;
+                const shared_ptr<ICompressionCodec> pCodec    = pRegistry != nullptr ? pRegistry->getCodec( codecKind ) : nullptr;
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Corrupt; // 이 구성에 없는 코덱 — 다른 코덱으로 바꾸지 않는다
                 if ( header._originalSize > pCodec->decompressBound( bodySize ) )

@@ -195,10 +195,9 @@ namespace sw
         const UIComputedStyle& newStyle = *pNew;
         uint32                 changed  = oldStyle._setMask ^ newStyle._setMask;
         const uint32           both     = oldStyle._setMask & newStyle._setMask;
-        for ( uint32 index = 0; index < static_cast<uint32>( UIStyleField::Count ); ++index )
+        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
         {
-            const UIStyleField field = static_cast<UIStyleField>( index );
-            const uint32       bit   = UIStyleFieldTable::makeBit( field );
+            const uint32 bit = UIStyleFieldTable::makeBit( field );
             if ( ( both & bit ) != 0 && WidgetStyleInternal::isSameValue( oldStyle._value, newStyle._value, field ) == false )
                 changed |= bit;
         }

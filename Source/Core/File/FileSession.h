@@ -14,6 +14,8 @@
 
 namespace sw
 {
+    struct ProcessRoots;
+
     /**
      * @class FileSession
      * @brief 세션 폴더 `<뿌리>/<세션 id>/` 와 그 안의 잠금 파일입니다. 잠금은 OS 배타 잠금이라 프로세스가 크래시 · 강제 종료로 끝나도 커널이 푼다.
@@ -30,6 +32,18 @@ namespace sw
     class SW_API FileSession final
     {
     public:
+        /**
+         * @brief 이 플랫폼이 OS 파일 잠금으로 세션 주인이 끝났는지 가리는가입니다.
+         * @details 웹은 탭 하나가 프로세스 하나라 잠글 상대가 없고 잠금이 늘 성공한다(`PlatformFileUtil::createExclusiveFile`). 그 위에서 회수하면 자기 세션을 끝난 세션으로 거둔다.
+         *          그래서 거짓이면 기록하지 않고(`get` 이 세션 폴더를 열지 않는다) 회수(`recoverAbandoned`)도 하지 않는다.
+         */
+#if defined( SW_PLATFORM_WEB )
+        static constexpr bool kHasProcessFileLock = false;
+#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        static constexpr bool kHasProcessFileLock = true;
+#else
+    #error "Unsupported platform"
+#endif
         /** @brief 세션 폴더 안의 잠금 파일입니다. 주인이 OS 배타 잠금으로 쥐고 자기 세션 id 를 적는다. */
         static constexpr const utf8* kLockFileName = "session.lock";
         /** @brief 세션 폴더 안의 원자적 쓰기 기록입니다. 줄마다 `+<임시 경로>` 이나 `-<임시 경로>` 다. */
@@ -43,11 +57,19 @@ namespace sw
 
         /**
          * @brief 이 프로세스의 세션입니다. 처음 부를 때 `getDefaultRoot` 아래에 열고, 주인이 끝난 세션의 남은 임시를 거둔다(엔진 기동 `Engine::initialize` 가 먼저 부른다).
-         * @details 열지 못하면 멈춘다(폴백 없음). 내리지 않는다 — 정적 소멸 중의 쓰기도 기록해야 하고, 잠금은 프로세스가 끝날 때 커널이 푼다. 남은 폴더는 다음 기동이 지운다.
+         * @details 소스 트리에서 열지 못하면 멈춘다. 배포본 · `kHasProcessFileLock` 가 거짓인 플랫폼은 열지 않은 세션으로 잇는다(`isOpen` 이 거짓, 임시 이름만 짓는다).
+         *          내리지 않는다. 정적 소멸 중의 쓰기도 기록해야 하고, 잠금은 프로세스가 끝날 때 커널이 푼다. 남은 폴더는 다음 기동이 지운다.
          */
         [[nodiscard]] static FileSession& get();
-        /** @brief 세션 폴더들의 뿌리 `<ProcessRoots::_derivedData>/Sessions` 입니다. 빌드 구성 · 실행 파일이 함께 쓰고, 콘텐츠와 같은 볼륨이다. */
+        /** @brief 이 프로세스의 세션 폴더 뿌리입니다(`makeRoot( ProcessRoots::get() )`). */
         [[nodiscard]] static AbsolutePath getDefaultRoot();
+        /**
+         * @brief @p roots 의 세션 폴더 뿌리입니다. 소스 트리(에디터 · 개발 실행)는 `<_derivedData>/Sessions` 라 빌드 구성 · 실행 파일이 함께 쓰고 콘텐츠와 같은 볼륨이다.
+         *        배포본은 프로젝트 폴더가 바이너리 폴더라 읽기 전용 설치(Program Files)에서 쓸 수 없다. 그래서 사용자 데이터 폴더(`UserDataPath`)의 게임 폴더들 옆 `Sessions` 다.
+         *        사용자 폴더를 모르면 빈 경로다(열기가 지고 `get` 이 기록 없이 잇는다).
+         * @details 언리얼 `FPaths::ProjectSavedDir` 이 설치판에서 사용자 폴더로 가는 것과 같다. 게임마다 가르지 않는다. 세션은 프로세스 것이고 기록은 절대 경로다.
+         */
+        [[nodiscard]] static AbsolutePath makeRoot( const ProcessRoots& roots );
 
         /**
          * @brief @p root 아래에 새 세션 폴더를 만들고 잠금을 쥡니다. 이미 열었으면 오류입니다.
@@ -58,7 +80,7 @@ namespace sw
         void close();
         /** @brief 열려 있으면 true 입니다. */
         [[nodiscard]] bool isOpen() const;
-        /** @brief 세션 id 입니다(16 진 16 자). 열기 전에는 빈 글입니다. */
+        /** @brief 세션 id 입니다(16 진 16 자). 만들 때 정하고 `open` 이 새로 정한다. 열지 않은 세션도 임시 이름에 쓴다. */
         [[nodiscard]] const string& getID() const { return _id; }
         /** @brief 세션 폴더입니다. 열기 전에는 빈 경로입니다. */
         [[nodiscard]] const AbsolutePath& getFolder() const { return _folder; }
@@ -67,7 +89,8 @@ namespace sw
          * @brief 원자적 쓰기의 새 임시 경로 `<대상>.<세션 id>_<번호>.tmp` 를 짓고, 기록에 덧붙인 뒤 돌려줍니다. 대상 옆이라 바꿔 끼우기가 같은 볼륨의 이름 바꾸기다.
          * @details 이름의 세션 id 는 겹치지 않게 하려는 것뿐이다. 다른 세션 · 사용자가 같은 경로를 만들 수 없어, 회수가 기록에 적힌 경로만 지우면 남의 파일에 닿지 않는다.
          *          끝은 `.tmp` 라 팩 제외 규칙 `*.tmp` 에 걸린다(Godot 의 곁 임시 파일과 같다).
-         * @return 기록하지 못했으면(줄 바꿈이 든 경로 포함) 오류입니다. 그때는 임시를 만들지 않는다.
+         *          열지 않은 세션은 기록 없이 이름만 짓는다. 그 임시는 쓰다 죽으면 남는다(회수할 기록이 없다).
+         * @return 열린 세션이 기록하지 못했으면(줄 바꿈이 든 경로는 늘) 오류입니다. 그때는 임시를 만들지 않는다.
          */
         [[nodiscard]] expected<AbsolutePath> beginTemp( const AbsolutePath& targetPath );
         /** @brief `beginTemp` 의 임시를 바꿔 끼웠거나 지웠습니다. 지움 표시를 덧붙이고, 진행 중인 임시가 없으면 기록을 비운다. 이 세션이 시작하지 않은 경로는 무시한다. */
@@ -83,6 +106,7 @@ namespace sw
          * @details 잠금은 @p recoverRecords 가 돌아올 때까지 쥔다 — 같은 끝난 세션을 두 회수자(동시에 기동한 두 에디터)가 함께 넘겨받거나 지우지 않고, 잡은 쪽만 거둔다.
          *          잡지 못한 세션(주인이 살아 있거나 다른 회수자가 쥐었다)은 건너뛴다. 주인이 살았는지 따로 묻는 입구는 두지 않는다 — 묻고 난 뒤 넘겨받으면 그 사이에 둘이 함께 넘겨받는다.
          *          임시는 기록에 `+` 로 적혔고 `-` 가 없으며 지금 있는 일반 파일일 때만 지운다. 덧붙이다 끊긴 마지막 줄(줄 바꿈 없음)은 그 임시를 아직 만들지 않은 줄이다.
+         *          `kHasProcessFileLock` 가 거짓이면 아무것도 하지 않는다.
          * @param recoverRecords `void( const AbsolutePath& sessionFolder )` 함수 · 함수 객체입니다. 그 세션의 기록(자동 저장 · 저널 · 장부 · 버릴 더미)을 거둔다.
          */
         template <typename Func>

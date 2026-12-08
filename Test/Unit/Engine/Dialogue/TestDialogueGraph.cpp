@@ -1,6 +1,7 @@
 // DialogueGraphAsset · DialogueCursor — 핀 번호 계약, 노드 종류 왕복, 필수 칸 · id 검사, 그래프 따라가기, 진행 규칙(커서). 러너(GameFramework)는 보지 않는다.
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Dialogue/DialogueCursor.h"
@@ -270,9 +271,8 @@ SW_TEST_CASE( DialogueGraphTest, PlainTextResolvesToItself )
  */
 SW_TEST_CASE( DialogueGraphTest, NodeInfoCoversEveryType )
 {
-    for ( uint32 typeIndex = 0; typeIndex < static_cast<uint32>( DialogueAssetNodeKind::Count ); ++typeIndex )
+    for ( const DialogueAssetNodeKind type : EnumRange<DialogueAssetNodeKind>{} )
     {
-        const DialogueAssetNodeKind type  = static_cast<DialogueAssetNodeKind>( typeIndex );
         const DialogueNodeInfo*     pInfo = DialogueGraphAsset::findNodeInfo( type );
         SW_REQUIRE_NOT_NULL( pInfo );
         SW_EXPECT_TRUE( pInfo->_type == type );
