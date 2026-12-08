@@ -32,8 +32,14 @@ namespace sw
         constexpr bool operator<( const DeclaredName& other ) const { return _id < other._id; }
 
         constexpr bool isValid() const { return _id != 0; }
+        /** @brief 빈 이름이면 true 입니다. id 칸의 형식이 이름 형식이든 글이든 같은 판정을 쓰는 쪽(`GameCatalog::tryAdd`)이 부른다. */
+        constexpr bool empty() const { return _id == 0; }
         /** @brief 이름 해시입니다(대소문자 무시, 빈 이름은 0). 해시 표의 키로 쓴다. */
         constexpr uint64 getID() const { return _id; }
+        /** @brief 해시 컨테이너의 키 해시입니다(`DefaultHash`). 이름 해시 그대로다. */
+        constexpr uint64 computeHash() const { return _id; }
+        /** @brief 오류 글에 싣는 철자입니다. 빈 이름이면 빈 글이다(`getString` 은 nullptr). */
+        constexpr const utf8* c_str() const { return _pString != nullptr ? _pString : ""; }
         /** @brief 표가 든 철자입니다. 빈 이름이면 nullptr 입니다. */
         constexpr const utf8* getString() const { return _pString; }
 
