@@ -18,6 +18,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
@@ -295,6 +296,74 @@ namespace sw::editor
             else
                 (void)importParams.setOverride( pendingKey, pendingValue );
         }
+        drawMaterialRemap();
+    }
+
+    void InspectorPanel::drawMaterialRemap()
+    {
+        InspectorImportEditModel&        importParams = _viewModel.editImportParams();
+        const vector<ModelMaterialSlot>& listSlot     = importParams.getMaterialSlots();
+        if ( listSlot.empty() )
+            return;
+        ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "MaterialRemap" ) );
+        EditorAutomationMarks::record( "inspector.materials" );
+        // 고치기는 행을 다 그린 뒤 한 번 — 쓰기가 서술을 다시 읽게 해 슬롯 표가 바뀐다. 지면 모델이 이유를 `getError` 에 둔다.
+        bool   bPendingExtract = false;
+        bool   bPendingClear   = false;
+        string pendingSlot; // 비면 모든 슬롯
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorInspector", "ExtractMaterials" ) } ) )
+            bPendingExtract = true;
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ExtractMaterialsTooltip" ) );
+        EditorAutomationMarks::record( "inspector.materials.extract" );
+        ImGui::SameLine();
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorInspector", "ClearMaterialRemaps" ) } ) )
+            bPendingClear = true;
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearMaterialRemapTooltip" ) );
+        EditorAutomationMarks::record( "inspector.materials.clearAll" );
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##materialRemap",
+                                                                       {
+                                                                           {    "Slot", ImGuiTableColumnFlags_WidthStretch},
+                                                                           {"Material", ImGuiTableColumnFlags_WidthStretch},
+                                                                           {   "Remap",   ImGuiTableColumnFlags_WidthFixed}
+        },
+                                                                       ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+        {
+            for ( const ModelMaterialSlot& slot : listSlot )
+            {
+                const EditorIDScope idScope( slot._slot.c_str() );
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted( slot._slot.c_str() );
+                ImGui::TableNextColumn();
+                if ( slot._material.empty() )
+                {
+                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "MaterialFromModel" ) );
+                }
+                else
+                {
+                    // 리맵은 GUID 참조다 — 풀린 경로를 보이고, 풀리지 않으면(지운 에셋) 참조 글 그대로 보인다.
+                    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( slot._material );
+                    ImGui::TextUnformatted( target.has_value() ? target->_path.c_str() : slot._material.c_str() );
+                }
+                EditorAutomationMarks::recordFormat( "inspector.materials.%#", slot._slot.c_str() );
+                ImGui::TableNextColumn();
+                if ( slot._material.empty() == false )
+                {
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
+                    {
+                        pendingSlot   = slot._slot;
+                        bPendingClear = true;
+                    }
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearMaterialRemapTooltip" ) );
+                    EditorAutomationMarks::recordFormat( "inspector.materials.clear.%#", slot._slot.c_str() );
+                }
+            }
+        }
+        if ( bPendingExtract )
+            (void)importParams.extractMaterials();
+        else if ( bPendingClear )
+            (void)importParams.clearMaterialRemap( pendingSlot );
     }
 
     void InspectorPanel::drawPreviewSelection()

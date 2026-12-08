@@ -90,6 +90,11 @@ namespace sw::editor
          * @details 표식 `inspector.import.<키>`(값 입력란) · `inspector.import.revert.<키>`. 글은 규칙 파일 JSON 값 꼴로 친다(`false` · `"raw"`).
          */
         void drawImportParams();
+        /**
+         * @brief 모델 원본의 머티리얼 리맵 절을 그립니다. 슬롯마다 쓰는 머티리얼(모델이 만든 것 · 꺼낸 손 머티리얼)과, Extract Materials · 리맵 지우기 단추입니다.
+         * @details 표식 `inspector.materials.extract` · `inspector.materials.clearAll` · `inspector.materials.<슬롯>` · `inspector.materials.clear.<슬롯>`. 슬롯이 없으면 그리지 않는다.
+         */
+        void drawMaterialRemap();
 
     private:
         /** @brief 리플렉션 프로퍼티, 메서드, 이벤트를 그립니다. 검색 입력란을 포함하며, 컴포넌트와 오브젝트마다 대상을 바꿔 호출합니다. */

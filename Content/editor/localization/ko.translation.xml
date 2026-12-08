@@ -2358,7 +2358,11 @@
 		<entry key="EditorInspector.ClearAssetReference"
 		       text="이 에셋 참조를 비웁니다."
 		       sourceHash="f17ea5903678d603" />
+		<entry key="EditorInspector.ClearMaterialRemapTooltip" text="리맵을 지우고 모델이 만드는 머티리얼을 다시 씁니다(꺼낸 파일은 남습니다)" />
+		<entry key="EditorInspector.ClearMaterialRemaps" text="리맵 모두 지우기" />
 		<entry key="EditorInspector.DiagnosticMethodTag" text="진단" sourceHash="ca9e13f23f0c433e" />
+		<entry key="EditorInspector.ExtractMaterials" text="머티리얼 꺼내기" />
+		<entry key="EditorInspector.ExtractMaterialsTooltip" text="리맵하지 않은 슬롯마다 주인의 materials 폴더에 고칠 수 있는 머티리얼을 만들고 슬롯을 그 머티리얼로 리맵합니다" />
 		<entry key="EditorInspector.FavoriteProperty" text="즐겨찾기한 프로퍼티" sourceHash="fb249f89853db486" />
 		<entry key="EditorInspector.FavoritesSection" text="즐겨찾기" sourceHash="20a500234e838dda" />
 		<entry key="EditorInspector.FollowingSelection"
@@ -2372,6 +2376,8 @@
 		<entry key="EditorInspector.LockedToObject"
 		       text="이 오브젝트에 고정되어 있습니다 - 클릭하면 선택을 따라갑니다"
 		       sourceHash="2949005a455de65b" />
+		<entry key="EditorInspector.MaterialFromModel" text="모델이 만든 것" />
+		<entry key="EditorInspector.MaterialRemap" text="머티리얼" />
 		<entry key="EditorInspector.MultiCallHint"
 		       text="선택한 오브젝트 모두에 부르고, 되돌리기는 한 단계입니다."
 		       sourceHash="943ed4b7ba22c399" />
