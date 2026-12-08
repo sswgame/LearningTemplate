@@ -414,7 +414,7 @@ namespace sw::editor
                     return false;
                 const auto abandon = [&transaction]()
                 {
-                    (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
+                    (void)transaction.finish( false ); // 되돌리지 못한 것은 finish 가 알리고 저널이 남아 다음 기동이 다시 한다
                     return false;
                 };
                 vector<AbsolutePath> listOld;
@@ -445,7 +445,7 @@ namespace sw::editor
                     if ( bWritten == false )
                         return abandon();
                 }
-                return transaction.commit();
+                return transaction.finish( true ) == EditorFileTransaction::Finish::Committed;
             }
 
             /** @brief DDC 에서 원본 하나의 결과를 찾아 씁니다. 미스 · 못 쓴 것은 false 라 부르는 쪽이 임포트한다. */

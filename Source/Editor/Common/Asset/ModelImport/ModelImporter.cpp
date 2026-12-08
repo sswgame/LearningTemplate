@@ -1220,10 +1220,9 @@ namespace sw::editor
         // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
         const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( outputPath );
         bSetAside                                = bSetAside && transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
-        if ( bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas ) )
-            return transaction.commit();
-        (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
-        return false;
+        const bool bWritten                      = bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas );
+        // 되돌리지 못한 것은 finish 가 알리고 저널이 남아 다음 기동이 다시 한다.
+        return transaction.finish( bWritten ) == EditorFileTransaction::Finish::Committed;
     }
 
     void ModelImporter::importChangedSources( AssetSourceBatch& batch )

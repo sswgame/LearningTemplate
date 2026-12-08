@@ -46,6 +46,13 @@ namespace sw::editor
             AbsolutePath   _backup;   ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)
             vector<string> _listKeep; ///< Fill 이 건드리지 않는 자취(확장자를 뗀 소문자 경로 — 그 이름의 파일과 그 이름의 폴더 아래)
         };
+        /** @brief 트랜잭션을 끝낸 결과입니다(`finish`). */
+        enum class Finish : uint8
+        {
+            Committed,  ///< 모든 단계가 디스크에 남았다
+            RolledBack, ///< 시작 전 상태로 다 되돌렸다
+            Incomplete, ///< 되돌리지 못한 파일이 남았다. 경로는 `EditorFileTransaction.RollbackIncomplete` 가 남겼고 저널이 남아 다음 기동이 다시 되돌린다
+        };
 
         /** @brief 파일 세션 폴더 안의 저널 폴더 이름입니다. */
         static constexpr const utf8* kJournalFolderName = "FileJournal";
@@ -81,7 +88,7 @@ namespace sw::editor
          *        `AssetWriteResult()` 함수 객체다(`writer.saveAsset` · `writer.writeText` 를 부른다). 여러 파일을 쓰는 명령(에셋 옮기기의 참조 글 · 현지화 표 · 번역 메모리)이 이 길로 쓴다.
          * @details 되돌리면 그 파일의 기준을 @p writer 에 디스크 내용으로 다시 적는다. 그래야 되돌린 글을 밖에서 바뀐 것으로 보고 다음 저장을 거절하지 않는다.
          *          그래서 @p writer 는 커밋이나 되돌리기가 끝날 때까지 살아 있어야 한다. 쓰기 실패(`Failed`)는 여기서 오류로 남긴다. 거절은 쓰기 문이 이미 알렸다.
-         * @return 썼으면 true 입니다. 아니면 부르는 쪽이 `rollback` 한다.
+         * @return 썼으면 true 입니다. 아니면 부르는 쪽이 `finish( false )` 로 되돌린다.
          */
         template <typename Func>
         [[nodiscard]] bool writeFile( AssetWriter& writer, const DiskPath& path, Func&& write )
@@ -101,11 +108,16 @@ namespace sw::editor
         [[nodiscard]] bool recordFill( const AbsolutePath& folder, vector<string> listKeep );
         /** @brief @p path 를 백업 자리로 옮겨 지웁니다. 없는 파일이면 할 일이 없고 true 입니다. */
         [[nodiscard]] bool remove( const AbsolutePath& path );
-        /** @brief 저널을 지워 커밋하고 백업을 지웁니다. 저널을 지우지 못하면 되돌리고 false 입니다. */
-        [[nodiscard]] bool commit();
         /**
-         * @brief 한 단계를 거꾸로 되돌리고 저널 · 백업을 지웁니다.
-         * @return 되돌리지 못한 경로입니다. 비면 다 되돌렸다. 남으면 저널을 남긴다(다음 기동이 다시 한다).
+         * @brief 트랜잭션을 끝냅니다. 단계를 모두 했으면(@p bAllDone) 저널을 지워 커밋하고, 아니면(또는 저널을 지우지 못하면) 되돌린다. 여러 파일을 쓰는 명령은 모두 이것으로 끝낸다.
+         * @details 되돌리지 못한 경로는 `rollback` 이 오류 로그 하나에 모아 남긴다. 부르는 쪽은 결과로 제 알림만 고른다.
+         */
+        [[nodiscard]] Finish finish( bool bAllDone );
+        /** @brief `finish( true )` 가 커밋했으면 true 입니다. */
+        [[nodiscard]] bool commit() { return finish( true ) == Finish::Committed; }
+        /**
+         * @brief 한 단계씩 거꾸로 되돌리고 저널 · 백업을 지웁니다. 되돌리지 못한 것이 있으면 그 경로를 오류 로그로 남기고 저널을 남긴다(다음 기동이 다시 한다).
+         * @return 되돌리지 못한 경로입니다. 비면 다 되돌렸다.
          */
         vector<string> rollback();
 

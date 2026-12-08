@@ -204,11 +204,16 @@ namespace sw::editor
                 outResult.record( result, returnValue );
             }
 
-            /** @brief 씬 대상의 이벤트 방송 하나를 게임 단계에 넘깁니다(기록하지 않는다 — 받는 쪽이 할 일이다). 이벤트는 이름으로 그때 다시 찾는다. */
+            /**
+             * @brief 씬 대상의 이벤트 방송 하나를 게임 단계에 넘깁니다(기록하지 않는다 — 받는 쪽이 할 일이다). 이벤트는 이름으로 그때 다시 찾는다.
+             * @details 받는 쪽이 씬을 바꿀 수 있으므로 길을 묻는다. 베이크 잠금(`Refused`)이면 방송하지 않는다.
+             */
             static void requestBroadcast( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const hashed_string& eventName )
             {
                 EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
                 {
+                    if ( EditorPlaySessionSubsystem::routeSceneEdit( "Broadcast event" ) == EditorSceneEditRoute::Refused )
+                        return;
                     SceneTarget target;
                     if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
                         return;

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Log/Logger.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -179,11 +180,9 @@ namespace sw::editor
     {
         if ( inoutListSpan.empty() )
             return;
-        if ( EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
-        {
-            inoutListSpan.clear();
-            return;
-        }
+        // 구간은 정지 상태에서만 열린다(`ensureEditSpan`). 끝에서 `Record` 가 아니면 끄는 중에 플레이가 시작됐거나 베이크가 잠근 것이다.
+        // 길은 바뀐 값이 있을 때만 묻는다. 잠금 거절 이유는 `routeSceneEdit` 가, 잃은 편집은 아래 오류가 남긴다(기즈모 · 모양 손잡이 끌기 끝과 같다).
+        optional<EditorSceneEditRoute> route;
         for ( const PropertyEditSpan& span : inoutListSpan )
         {
             vector<size_t> listChanged;
@@ -200,6 +199,16 @@ namespace sw::editor
                 listAfter.push_back( std::move( afterText ) );
                 afterText = string{};
                 VectorUtil::addUnique( listPath, span._listPath[index] );
+            }
+            if ( listChanged.empty() )
+                continue;
+            if ( route.has_value() == false )
+                route = EditorPlaySessionSubsystem::routeSceneEdit( span._label.c_str() );
+            if ( *route != EditorSceneEditRoute::Record )
+            {
+                SW_LOG_ERROR_ID( "PropertyGrid.EditNotRecorded", "'%#' changed %# value(s) but no undo step was recorded (%#)", span._label, listChanged.size(),
+                                 *route == EditorSceneEditRoute::PlayCopy ? "the play session started during the edit" : "scene edits were blocked during the edit" );
+                continue;
             }
             for ( const string& path : listPath )
             {

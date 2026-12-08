@@ -759,33 +759,20 @@ namespace sw::editor
             failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
             outPlan._failure = string( failureBuilder.view() );
         }
-        if ( bFailed == false && transaction.commit() == false )
-        {
-            bFailed          = true;
+        // 저널을 열지 못했으면 디스크는 그대로다. 되돌리지 못한 경로는 `finish` 가 오류로 남긴다(저널이 남아 다음 기동이 다시 되돌린다).
+        using Finish          = EditorFileTransaction::Finish;
+        const Finish finished = transaction.isOpen() ? transaction.finish( bFailed == false ) : Finish::RolledBack;
+        if ( bFailed == false && finished != Finish::Committed )
             outPlan._failure = "could not finish the file journal - the move was rolled back";
-        }
-
-        if ( bFailed )
+        if ( finished != Finish::Committed )
         {
-            // 되돌리지 못한 것은 이름을 남긴다 — 반쯤 고친 상태를 말없이 두지 않는다(저널이 남아 다음 기동이 다시 되돌린다).
-            const vector<string> listStuck = transaction.isOpen() ? transaction.rollback() : vector<string>{};
-            if ( listStuck.empty() )
-            {
+            if ( finished == Finish::RolledBack )
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
-            }
             else
-            {
-                StringBuilder<constant::buffer::kMax1024> stuckText;
-                for ( const string& stuck : listStuck )
-                {
-                    stuckText.appendFormat( "%#%#", stuckText.size() == 0 ? "" : ", ", stuck );
-                }
-                SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and %# file(s) could not be put back - fix by hand: %#", outPlan._failure, listStuck.size(),
-                                 stuckText.view() );
-            }
+                SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and some files could not be put back - see EditorFileTransaction.RollbackIncomplete", outPlan._failure );
             const bool bEditorActive = editor::isEditorShellActive();
             if ( bEditorActive )
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationKind::Warning : NotificationKind::Error } );
             vector<string> listChanged = outPlan._listOldID;
             listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
