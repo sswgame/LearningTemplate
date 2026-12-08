@@ -134,16 +134,14 @@ SW_TEST_CASE( ReflectionValidationTest, TypeValidatorRunsAndIsInherited )
     SW_EXPECT_TRUE( context.getIssues()[0]._propertyName.empty() );
 
     // 읽기 거절은 읽기 검사만 돌린다 — 프로퍼티 검증만 있는 타입(ValidatedSubject)은 돌 것이 없다
-    sw::ValidationContext readContext;
     SW_EXPECT_TRUE( sw::ReflectionValidation::hasReadValidator( *pType ) );
-    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateRead( *pType, &broken, readContext ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), sw::ReflectionValidation::validateRead( *pType, &broken ).getIssues().size() );
     const sw::TypeInfo* pEditorOnly = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pEditorOnly );
     SW_EXPECT_FALSE( sw::ReflectionValidation::hasReadValidator( *pEditorOnly ) );
     sw::ValidatedSubject brokenSubject;
     brokenSubject._name = "";
-    sw::ValidationContext editorOnlyContext;
-    SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenSubject, editorOnlyContext ) );
+    SW_EXPECT_TRUE( sw::ReflectionValidation::validateRead( *pEditorOnly, &brokenSubject ).getIssues().empty() );
 }
 
 /**

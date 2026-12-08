@@ -6,9 +6,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -378,14 +377,13 @@ namespace sw::editor
             Delegate<void()>                     _moveHistory; ///< `requestHistoryMove` 의 되돌리기 스택 움직임(거래 밖)
         };
 
-        vector<EditorCommandDesc>               _listCommand;
-        vector<EditorMenu>                      _listMenu;
-        vector<uint8>                           _listEnabledSnapshot;           ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
-        uint32                                  _commandRevision{ 0 };          ///< 등록부가 바뀔 때마다(`clear` · `registerCommand`) 오른다
-        uint32                                  _snapshotRevision{ 0 };         ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
-        mutex                                   _requestMutex;                  ///< 넘긴 명령 목록을 지킨다 — UI 가 넣고 게임 스레드가 꺼낸다
-        vector<RequestedCommand> _listRequested SW_GUARDED_BY( _requestMutex ); ///< `request` 가 넘긴 씬 편집 명령(요청 순서)
-        vector<RequestedCommand>                _listRunning;                   ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
+        vector<EditorCommandDesc>         _listCommand;
+        vector<EditorMenu>                _listMenu;
+        vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
+        uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommand`) 오른다
+        uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
+        LockedSwapQueue<RequestedCommand> _requestedQueue;        ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
+        vector<RequestedCommand>          _listRunning;           ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
     };
 } // namespace sw::editor
 

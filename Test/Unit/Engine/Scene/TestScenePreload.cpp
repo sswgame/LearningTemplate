@@ -6,6 +6,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScenePreloadList.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -59,6 +60,32 @@ SW_TEST_CASE( SceneManagerTest, AllScenesIncludePreviewScenes )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listScene.size() );
     SW_EXPECT_TRUE( listScene[0] == pActive );
     SW_EXPECT_TRUE( listScene[1] == pPreview );
+}
+
+/**
+ * @brief [SceneManagerTest] 씬 열쇠는 활성 씬 · 미리보기 씬과 "어느 씬에도 없음" 을 가르고, 열쇠로 그 씬을 다시 찾는다.
+ *        결함이면 씬 밖 매니저도 미리보기 키 0(활성 씬)으로 와 되돌리기가 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다
+ */
+SW_TEST_CASE( SceneManagerTest, SceneKeySeparatesActiveFromNone )
+{
+    SceneSubsystem sceneManager;
+    Scene* const   pActive  = sceneManager.createEmptyActiveScene( "Active" );
+    Scene* const   pPreview = sceneManager.createPreviewScene( "Preview", ScenePreviewPolicy{} );
+    SW_REQUIRE_TRUE( pActive != nullptr && pPreview != nullptr );
+
+    const optional<SceneKey> activeKey = sceneManager.findSceneKeyOf( pActive->getObjectManager() );
+    SW_REQUIRE_TRUE( activeKey.has_value() );
+    SW_EXPECT_TRUE( activeKey->isActive() );
+    SW_EXPECT_TRUE( sceneManager.findScene( *activeKey ) == pActive );
+
+    const optional<SceneKey> previewKey = sceneManager.findSceneKeyOf( pPreview->getObjectManager() );
+    SW_REQUIRE_TRUE( previewKey.has_value() );
+    SW_EXPECT_FALSE( previewKey->isActive() );
+    SW_EXPECT_TRUE( sceneManager.findScene( *previewKey ) == pPreview );
+
+    GameObjectManager loose;
+    SW_EXPECT_FALSE( sceneManager.findSceneKeyOf( &loose ).has_value() );
+    SW_EXPECT_FALSE( sceneManager.findSceneKeyOf( nullptr ).has_value() );
 }
 
 /** @brief [ScenePreloadTest] 목록이 있는 씬은 미리 읽기를 걸고(두 번 불러도 같다), 목록이 없거나 빈 씬은 걸지 않는다 */

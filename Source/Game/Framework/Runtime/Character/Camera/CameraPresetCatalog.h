@@ -22,6 +22,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Presentation/InstanceCameraFade.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
@@ -146,13 +147,17 @@ namespace sw
      *          초점 길이(`_focalLength`)를 적으면 시야각은 센서 높이에서 구하고(`computeFieldOfViewY`), 적지 않으면(0) `_fieldOfViewY` 를 그대로 쓴다.
      *          더치(`_dutch`)는 화면을 기울이는 롤이다. 초점 거리, 조리개, 센서 높이는 포즈에 실려 피사계 심도 패스가 읽고(조리개 0 = 피사계 심도 없음),
      *          렌즈 시프트는 카메라 컴포넌트의 투영 행렬을 비대칭으로 옮긴다(`CameraComponent::getProjectionMatrix`).
+     *          초점 길이로 구한 화각은 칸 범위로 막을 수 없어(센서 높이와 함께 정해진다) 읽기 검사(`validateRead`)가 카메라 범위(`CameraFieldOfView`) 밖을 거절한다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     struct SW_GAME_API CameraLensDef
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 5.7, Max = 179.9, Tooltip = "Vertical field of view" )
+        /** @brief 초점 길이 상한(mm)입니다. 언리얼 CineCamera 렌즈 설정의 기본 최대 초점 길이와 같다. 이 길이에서도 화각이 범위 안인지는 센서 높이에 달려 읽기 검사가 본다. */
+        static constexpr float64 kMaxFocalLength = 1000.0;
+
+        PROPERTY( Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees, Tooltip = "Vertical field of view" )
         Radians _fieldOfViewY{ Radians::fromRadians( 0.70f ) };
         PROPERTY( Min = 0.1, Tooltip = "Visible height of the orthographic view", Units = m )
         float32 _orthoHeight{ 10.0f };
@@ -162,7 +167,7 @@ namespace sw
         float32 _farPlane{ 100.0f };
         PROPERTY()
         bool _bOrthographic{ SW_FALSE };
-        PROPERTY( Min = 0.0, Tooltip = "Focal length; 0 uses the field of view instead", Units = mm )
+        PROPERTY( Min = 0.0, Max = kMaxFocalLength, Tooltip = "Focal length; 0 uses the field of view instead", Units = mm )
         float32 _focalLength{ 0.0f };
         PROPERTY( Tooltip = "Sensor (filmback) width and height; 36 x 24 is full frame", Units = mm )
         float2 _sensorSize{ 36.0f, 24.0f };
@@ -177,6 +182,8 @@ namespace sw
 
         /** @brief 초점 길이가 있으면 센서 높이로 구한 수직 시야각, 없으면 `_fieldOfViewY` 입니다. */
         float32 computeFieldOfViewY() const;
+        /** @brief 초점 길이로 구한 화각이 카메라 범위(`CameraFieldOfView`) 밖이면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). */
+        void validateRead( ValidationContext& context ) const;
     };
 } // namespace sw
 

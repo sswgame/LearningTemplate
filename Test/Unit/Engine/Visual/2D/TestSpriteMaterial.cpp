@@ -23,12 +23,8 @@ SW_TEST_CASE( SpriteMaterialTest, EmptyMaterialIsAReadError )
     const sw::TypeInfo& type = *sw::SpriteComponent::StaticType();
     SW_REQUIRE_TRUE( sw::ReflectionValidation::hasReadValidator( type ) );
 
-    sw::ValidationContext empty;
-    (void)sw::ReflectionValidation::validateRead( type, pSprite, empty );
-    SW_EXPECT_TRUE( empty.hasError() );
+    SW_EXPECT_TRUE( sw::ReflectionValidation::validateRead( type, pSprite ).hasError() );
 
     pSprite->setMaterialPath( "guid:2d6b17dccbd87a37e0f38e354af67a31" ); // sprite2d.material
-    sw::ValidationContext written;
-    (void)sw::ReflectionValidation::validateRead( type, pSprite, written );
-    SW_EXPECT_FALSE( written.hasError() );
+    SW_EXPECT_FALSE( sw::ReflectionValidation::validateRead( type, pSprite ).hasError() );
 }

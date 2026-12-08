@@ -266,12 +266,10 @@ namespace sw::editor
         return nullptr;
     }
 
-    Scene* findSceneByKey( uint32 sceneKey )
+    Scene* findSceneByKey( const SceneKey sceneKey )
     {
         const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
-        if ( pSceneManager == nullptr )
-            return nullptr;
-        return ( sceneKey != kInvalidSceneKey ) ? pSceneManager->findPreviewScene( sceneKey ) : pSceneManager->getActiveScene();
+        return pSceneManager != nullptr ? pSceneManager->findScene( sceneKey ) : nullptr;
     }
 
     GameObject* findObjectInScene( const Scene* pScene, uint64 objectID )

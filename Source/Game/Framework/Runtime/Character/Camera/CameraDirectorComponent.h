@@ -286,7 +286,7 @@ namespace sw
         UILayerMask _photoHiddenUILayers;
         PROPERTY( Category = "Camera", DisplayName = "Override Blend", Tooltip = "Blend into and out of a view override (ride camera)" )
         BlendCurveDef _overrideBlend{};
-        PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = 179.9,
+        PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = CameraFieldOfView::kMaxDegrees,
                   Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's" )
         Radians _fieldOfViewOverride{};
         PROPERTY( Category = "Sequencer", DisplayName = "Focus Distance Override", Min = 0.0,

@@ -337,9 +337,11 @@ namespace sw
         return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound() );
     }
 
-    uint32 ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance, ValidationContext& context )
+    ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance )
     {
-        return ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound() );
+        ValidationContext context;
+        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound() );
+        return context;
     }
 
     bool ReflectionValidation::hasValidator( const TypeInfo& type )

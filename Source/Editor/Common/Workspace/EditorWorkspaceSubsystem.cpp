@@ -66,12 +66,11 @@ namespace sw::editor
         , _selectedComponentKey{}
         , _focusedAssetPath{}
         , _assetsMoved{}
-        , _listOpenPanelRequest{}
-        , _listSceneFileRequest{}
+        , _openPanelRequestQueue{}
+        , _sceneFileRequestQueue{}
         , _pendingSceneActionPath{}
         , _copiedComponentXML{}
         , _copiedComponentTypeName{}
-        , _requestMutex{}
         , _sceneDocument{ undoLimit }
         , _arrCameraBookmark{}
         , _uniqueLockedObjectID{}
@@ -130,9 +129,8 @@ namespace sw::editor
         _uniqueLockedObjectID.clear();
         _gizmoOperation   = GizmoOperation::Translate;
         _bGizmoLocalSpace = SW_TRUE;
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listOpenPanelRequest.clear();
-        _listSceneFileRequest.clear();
+        _openPanelRequestQueue.clear();
+        _sceneFileRequestQueue.clear();
     }
 
     void EditorWorkspaceSubsystem::selectGameObject( GameObject* pSelected, SelectionMode mode )
@@ -253,58 +251,42 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::requestOpenPanelByID( string_view panelID )
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listOpenPanelRequest.push_back( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{} } );
+        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{} } );
     }
 
     void EditorWorkspaceSubsystem::requestFloatPanelByID( string_view panelID )
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listOpenPanelRequest.push_back( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{}, true } );
+        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{}, true } );
     }
 
     void EditorWorkspaceSubsystem::requestOpenDocumentPanel( const EditorAssetType& kind )
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listOpenPanelRequest.push_back( EditorPanelOpenRequest{ string{}, kind } );
+        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, kind } );
     }
 
     bool EditorWorkspaceSubsystem::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
     {
-        outListRequest.clear();
-        ScopedLock<mutex> lock{ _requestMutex };
-        if ( _listOpenPanelRequest.empty() )
-            return false;
-        outListRequest.swap( _listOpenPanelRequest );
-        return true;
+        return _openPanelRequestQueue.takeAll( outListRequest );
     }
 
     void EditorWorkspaceSubsystem::requestLoadScene( string_view path )
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listSceneFileRequest.push_back( EditorSceneFileRequest{ EditorSceneFileRequestKind::Open, string{ path } } );
+        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::Open, string{ path } } );
     }
 
     void EditorWorkspaceSubsystem::requestSaveSceneAs( string_view absPath )
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listSceneFileRequest.push_back( EditorSceneFileRequest{ EditorSceneFileRequestKind::SaveAs, string{ absPath } } );
+        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::SaveAs, string{ absPath } } );
     }
 
     void EditorWorkspaceSubsystem::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        ScopedLock<mutex> lock{ _requestMutex };
-        _listSceneFileRequest.push_back( EditorSceneFileRequest{ EditorSceneFileRequestKind::UnsavedChoice, string{}, choice } );
+        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::UnsavedChoice, string{}, choice } );
     }
 
     bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest )
     {
-        outListRequest.clear();
-        ScopedLock<mutex> lock{ _requestMutex };
-        if ( _listSceneFileRequest.empty() )
-            return false;
-        outListRequest.swap( _listSceneFileRequest );
-        return true;
+        return _sceneFileRequestQueue.takeAll( outListRequest );
     }
 
     void EditorWorkspaceSubsystem::setPendingSceneAction( EditorPendingSceneAction action, string_view loadPath )

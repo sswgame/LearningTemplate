@@ -110,7 +110,7 @@ namespace sw::editor
              *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
              *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditSpan::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
              */
-            static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, const vector<PropertyEditTarget>& listOther,
+            static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, const vector<PropertyEditTarget>& listOther,
                                         const PropertyEditRequest& request )
             {
                 if ( EditorPlaySessionSubsystem::routeSceneEdit( "Edit property" ) == EditorSceneEditRoute::Refused )
@@ -155,7 +155,7 @@ namespace sw::editor
             }
 
             /** @brief 씬 대상 편집 하나를 게임 단계에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`) — 람다는 범위 · id · 요청 값만 붙잡는다. */
-            static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, vector<PropertyEditTarget>&& listOther,
+            static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, vector<PropertyEditTarget>&& listOther,
                                           PropertyEditRequest&& request )
             {
                 EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
@@ -167,7 +167,7 @@ namespace sw::editor
              *        `PropertyGridObjectEdit::applyObjectEdit`). 선언으로 고르지 않는다 — 모든 호출이 기록 대상이라 "선언을 빠뜨린 변경 호출" 이 없다(언리얼 CallInEditor 의
              *        `FScopedTransaction` 과 같다). 결과는 @p pResult 칸(그리드가 가진 결과 칸 — 다음 UI 프레임이 읽는다)에 둔다. 람다는 id · 이름 · 인자 값만 붙잡는다.
              */
-            static void requestInvoke( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, vector<PropertyEditTarget>&& listOther,
+            static void requestInvoke( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, vector<PropertyEditTarget>&& listOther,
                                        const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArgument,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
@@ -1271,8 +1271,12 @@ namespace sw::editor
                 }
                 case PropertyRowChild::MapEntry:
                 {
-                    node._step    = PropertyPathStep::MapValue;
-                    node._ordinal = pBinding->_ordinal;
+                    // 그린 순번은 이 프레임에서만 뜻이 있다 — 맵 행(부모)의 컨테이너에서 키 글로 바꿔 담는다.
+                    const RowBinding* pMapBinding = findValueBinding( pBinding->_parentRowID );
+                    if ( pMapBinding == nullptr ||
+                         PropertyEditRequest::tryFindMapKeyText( *pMapBinding->_pProp, pMapBinding->_pProp->getRawPointer( pMapBinding->_instance.get() ), pBinding->_ordinal, node._keyText ) == false )
+                        return false;
+                    node._step = PropertyPathStep::MapValue;
                     outPath._listNode.push_back( node );
                     break;
                 }
@@ -1307,12 +1311,12 @@ namespace sw::editor
         // 씬 대상: UI 프레임은 씬 메모리에 쓰지 않는다. 편집 구간은 지금 연다(쓰기 전 값. 앞 요청은 지난 게임 단계가 이미 적용했다).
         ensureEditSpan( *pBinding, undoLabel );
         vector<PropertyEditTarget> listOther;
-        optional<uint32>           sceneKey{};
+        optional<SceneKey>         sceneKey{};
         collectOtherEditTargets( listOther, sceneKey );
         PropertyGridViewModelInternal::requestSceneEdit( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), std::move( request ) );
     }
 
-    void PropertyGridViewModel::collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<uint32>& outSceneKey ) const
+    void PropertyGridViewModel::collectOtherEditTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const
     {
         if ( _pObject == nullptr || _collectEditTargets.isBound() == false )
             return;
@@ -1404,7 +1408,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Call %#", method._name.c_str() );
         vector<PropertyEditTarget> listOther;
-        optional<uint32>           sceneKey{};
+        optional<SceneKey>         sceneKey{};
         collectOtherEditTargets( listOther, sceneKey );
         PropertyGridViewModelInternal::requestInvoke( _targetScope, _targetObjectID, _targetComponentID, sceneKey, std::move( listOther ), method._hashName,
                                                       string{ textBuilder.view() }, listArgument, _pLastInvokeResult );

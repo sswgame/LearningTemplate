@@ -295,15 +295,8 @@ namespace sw
     {
         struct PropertyConstraintsReadInternal
         {
-            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. 검사가 없는 타입은 판정 비트로 바로 지나간다. */
-            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
-            {
-                if ( ReflectionValidation::hasReadValidator( typeInfo ) == false )
-                    return true;
-                ValidationContext context;
-                (void)ReflectionValidation::validateRead( typeInfo, instance.get(), context ); // 결과는 context 의 오류로 본다
-                return context.hasError() == false;
-            }
+            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
         };
     } // namespace
 
