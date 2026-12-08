@@ -807,7 +807,7 @@ namespace sw
         array<ScenePendingJob, 1 + kMaxPreviewSceneView> arrPending{};
         uint32                                           pendingCount = 0;
         if ( bMainDrew )
-            arrPending[pendingCount++] = ScenePendingJob{ 0, _pFrameRenderer->getLastPendingPSOBatchCount() };
+            arrPending[pendingCount++] = ScenePendingJob{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount() };
         // 볼륨 안개의 상태는 주 화면의 것만 올린다(미리보기 렌더러는 쓰지 않는다 — 에디터 창이 보이는 이유가 주 화면의 이유다).
         if ( bMainDrew )
         {
@@ -827,7 +827,7 @@ namespace sw
                 // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일로 세지 않는다
                 arrPending[pendingCount++] = ScenePendingJob{ preview._sceneKey, pRenderer != nullptr ? pRenderer->getLastPendingPSOBatchCount() : 0u };
             }
-            for ( const uint32 sceneKey : _pendingDeltas._listRetiredSceneKey )
+            for ( const SceneKey sceneKey : _pendingDeltas._listRetiredSceneKey )
             {
                 _pOffscreenRenderers->retire( sceneKey );
             }
@@ -838,7 +838,7 @@ namespace sw
         _scenePendingCount = pendingCount;
     }
 
-    bool RenderThread::findPendingMaterialPSOBatchCount( uint32 sceneKey, uint32& outCount ) const
+    bool RenderThread::findPendingMaterialPSOBatchCount( SceneKey sceneKey, uint32& outCount ) const
     {
         ScopedLock<mutex> lock{ _scenePendingMutex };
         for ( uint32 index = 0; index < _scenePendingCount; ++index )

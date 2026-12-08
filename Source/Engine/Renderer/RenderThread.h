@@ -138,10 +138,10 @@ namespace sw
         /** @brief 화면 밖 씬 렌더러입니다(없으면 nullptr 이고 미리보기를 그리지 않는다). 소유는 `FrameRendererSubsystem`. 렌더 스레드 객체라 `executeAndWait` 의 명령 안에서만 만진다. */
         OffscreenSceneRenderers* getOffscreenRenderers() const { return _pOffscreenRenderers; }
         /**
-         * @brief 지난 프레임에 씬 키 @p sceneKey(0 = 주 화면, 미리보기 씬 키)를 그린 렌더러가 머티리얼 PSO 를 아직 만드는 중이라 빠뜨린 배치 묶음 수를 @p outCount 에 담습니다.
+         * @brief 지난 프레임에 씬 키 @p sceneKey(활성 씬 = 주 화면, 미리보기 씬)를 그린 렌더러가 머티리얼 PSO 를 아직 만드는 중이라 빠뜨린 배치 묶음 수를 @p outCount 에 담습니다.
          * @details 지난 프레임에 그 씬을 그리지 않았으면 false 입니다. 어느 스레드에서 불러도 됩니다(캡처 준비 판정 `CaptureReadiness`).
          */
-        [[nodiscard]] bool findPendingMaterialPSOBatchCount( uint32 sceneKey, uint32& outCount ) const;
+        [[nodiscard]] bool findPendingMaterialPSOBatchCount( SceneKey sceneKey, uint32& outCount ) const;
 
         /** @brief 자동화 시나리오 동안 Present 캡처를 켜 둡니다(`<Screenshot>` 이 화면에 나간 이미지를 캡처합니다). 게임 스레드에서 부릅니다. */
         void setScenarioCaptureEnabled( bool bEnabled ) { _bScenarioCaptureEnabled.store( bEnabled, std::memory_order_release ); }
@@ -196,7 +196,7 @@ namespace sw
         void runQueuedCommands() SW_REQUIRES_LOCK( _packetThread );
         /**
          * @brief 에디터 미리보기 씬마다 자기 타깃을 열고 그린 뒤 읽기 상태로 둡니다. 렌더러가 준비 전이거나 프레임 스트림이 없으면 건너뜁니다.
-         * @details 그린 뒤 씬마다(주 화면 = 키 0, @p bMainDrew 면) 빠뜨린 배치 수를 표에 다시 쓴다(`findPendingMaterialPSOBatchCount`).
+         * @details 그린 뒤 씬마다(주 화면 = 활성 씬 키, @p bMainDrew 면) 빠뜨린 배치 수를 표에 다시 쓴다(`findPendingMaterialPSOBatchCount`).
          */
         void drawScenePreviews( RenderFramePacket& packet, IRHICommandContext* pFrameStream, bool bMainDrew );
         /**
@@ -243,8 +243,8 @@ namespace sw
         /** @brief 지난 프레임에 그린 씬 하나의 빠뜨린 배치 수입니다(`findPendingMaterialPSOBatchCount`). */
         struct ScenePendingJob
         {
-            uint32 _sceneKey{ 0 };
-            uint32 _pendingBatchCount{ 0 };
+            SceneKey _sceneKey{};
+            uint32   _pendingBatchCount{ 0 };
         };
         mutable mutex                                    _scenePendingMutex;                  ///< 아래 표를 지킨다(렌더 스레드가 프레임마다 쓰고 게임 스레드가 읽는다)
         array<ScenePendingJob, 1 + kMaxPreviewSceneView> _arrScenePending;                    ///< 지난 프레임에 그린 씬(주 화면 + 미리보기)마다의 값

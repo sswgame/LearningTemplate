@@ -37,7 +37,7 @@ namespace sw
         , _outputTarget{ nullptr }
         , _scene{}
         , _job{}
-        , _sceneKey{ 0 }
+        , _sceneKey{}
     {
     }
 

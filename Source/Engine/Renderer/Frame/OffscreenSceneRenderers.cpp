@@ -17,12 +17,12 @@ namespace sw
     {
     }
 
-    uint32 OffscreenSceneRenderers::allocateCaptureSceneKey()
+    SceneKey OffscreenSceneRenderers::allocateCaptureSceneKey()
     {
         // 번호가 표시 비트에 닿으면 미리보기 키 공간과 겹치거나 앞 캡처 키로 감긴다. 잘라 내지 않고 단언한다.
         const uint32 id = _captureKeyIDs.allocate();
         SW_ASSERT( ( id & kCaptureSceneKeyBit ) == 0 );
-        return kCaptureSceneKeyBit | id;
+        return SceneKey::makePreview( kCaptureSceneKeyBit | id );
     }
 
     OffscreenSceneRenderers::~OffscreenSceneRenderers()
@@ -33,7 +33,7 @@ namespace sw
     FrameRenderer* OffscreenSceneRenderers::execute( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, const RenderPipelineRequest* pPipeline )
     {
         const bool          bCanRender       = mainRenderer.isReady() && pDevice != nullptr && packet._bValid == SW_TRUE;
-        const bool          bIsOffscreenView = packet._sceneKey != 0 && packet._outputRenderTarget != nullptr;
+        const bool          bIsOffscreenView = packet._sceneKey.isActive() == false && packet._outputRenderTarget != nullptr;
         IRHICommandContext* pFrameStream     = pDevice != nullptr ? pDevice->getFrameStreamContext() : nullptr;
         if ( bCanRender == false || bIsOffscreenView == false || pFrameStream == nullptr )
             return nullptr;
@@ -47,7 +47,7 @@ namespace sw
         return bDrew ? pRenderer : nullptr;
     }
 
-    FrameRenderer* OffscreenSceneRenderers::getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, uint32 sceneKey, const RenderPipelineRequest* pPipeline )
+    FrameRenderer* OffscreenSceneRenderers::getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, SceneKey sceneKey, const RenderPipelineRequest* pPipeline )
     {
         // 렌더러가 든 판으로 찾는다(`RenderPipelineRequest::isSameAs`). 경로만 보면 다시 읽은 캡처 파이프라인에도 옛 판의 렌더러를 돌려준다.
         const RenderPipelineRequest& wanted        = ( pPipeline == nullptr || pPipeline->_path.empty() ) ? mainRenderer.getPipeline() : *pPipeline;
@@ -64,11 +64,11 @@ namespace sw
         const bool bStarted = created._renderer->initializeOffscreen( pDevice, mainRenderer, bMainPipeline ? RenderPipelineRequest{} : wanted );
         if ( bStarted )
         {
-            SW_LOG_INFO_ID( "Renderer.OffscreenStarted", "Offscreen renderer started for scene key %# ('%#')", sceneKey, created._renderer->getPipelinePath().c_str() );
+            SW_LOG_INFO_ID( "Renderer.OffscreenStarted", "Offscreen renderer started for scene key %# ('%#')", sceneKey.getPreviewKey(), created._renderer->getPipelinePath().c_str() );
         }
         else
         {
-            SW_LOG_ERROR_ID( "FrameRenderer.OffscreenRendererSceneKey", "Offscreen renderer for scene key %# ('%#') could not start: %#", sceneKey,
+            SW_LOG_ERROR_ID( "FrameRenderer.OffscreenRendererSceneKey", "Offscreen renderer for scene key %# ('%#') could not start: %#", sceneKey.getPreviewKey(),
                              created._renderer->getPipelinePath().c_str(), created._renderer->getStatusMessage() );
         }
         FrameRenderer* const pRenderer = created._renderer.get();
@@ -77,7 +77,7 @@ namespace sw
         return bStarted ? pRenderer : nullptr;
     }
 
-    void OffscreenSceneRenderers::retire( uint32 sceneKey )
+    void OffscreenSceneRenderers::retire( SceneKey sceneKey )
     {
         for ( size_t index = _listEntry.size(); index > 0; --index )
         {
