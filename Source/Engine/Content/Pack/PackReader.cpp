@@ -180,8 +180,9 @@ namespace sw
         }
 
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
+        PackEncryptionKind headerEncryption = PackEncryptionKind::None;
         if ( ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) != 0 ||
-             static_cast<PackEncryptionKind>( _header._encryptionType ) != PackEncryptionKind::None )
+             PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) == false || headerEncryption != PackEncryptionKind::None )
         {
             const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
             closeLocked();
@@ -211,7 +212,7 @@ namespace sw
 
 #if defined( SW_DO_CHECKS )
         const CompressionCodecKind compression = headerCompression;
-        const PackEncryptionKind   encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
+        const PackEncryptionKind   encryption  = headerEncryption;
         const uint32               fileCount   = static_cast<uint32>( _header._fileCount );
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
@@ -405,8 +406,11 @@ namespace sw
         outPlan._sliceOffset      = static_cast<uint32>( offset - static_cast<uint64>( firstBlock ) * blockSize );
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
-        const bool bStored   = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        outPlan._compression = bStored ? CompressionCodecKind::None : static_cast<CompressionCodecKind>( _header._compressionType );
+        const bool           bStored           = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
+        CompressionCodecKind headerCompression = CompressionCodecKind::None;
+        if ( bStored == false && CompressionCodecKindInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
+            return ReadResult::Invalid; // 열 때 거른 바이트다 — 여기 닿으면 헤더 칸이 그 뒤에 바뀐 것이다
+        outPlan._compression = headerCompression;
         outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
         outPlan._pDigestSlot = _pDigestSlot;
