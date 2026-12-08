@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/FlagRegistry.h"
@@ -30,10 +31,9 @@ namespace sw
 
     void GameFlags::setFlag( const FlagName& flag, int32 value )
     {
-        const hashed_string name = flag.getName();
-        if ( name.empty() )
+        if ( flag.isValid() == false )
             return;
-        const auto mapIter = _mapFlag.find( name );
+        const auto mapIter = _mapFlag.find( flag );
         if ( value == 0 )
         {
             if ( mapIter == _mapFlag.end() )
@@ -50,7 +50,7 @@ namespace sw
         }
         else
         {
-            _mapFlag[name] = value;
+            _mapFlag[flag] = value;
         }
         ++_revision;
     }
@@ -66,13 +66,13 @@ namespace sw
 
     int32 GameFlags::getFlag( const FlagName& flag ) const
     {
-        const auto mapIter = _mapFlag.find( flag.getName() );
+        const auto mapIter = _mapFlag.find( flag );
         return mapIter != _mapFlag.end() ? mapIter->second : 0;
     }
 
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
-        return _mapFlag.find( flag.getName() ) != _mapFlag.end();
+        return _mapFlag.find( flag ) != _mapFlag.end();
     }
 
     bool GameFlags::clearFlag( const FlagName& flag )
@@ -101,14 +101,13 @@ namespace sw
     {
         outListEntry.clear();
         outListEntry.reserve( _mapFlag.size() );
-        for ( const auto& [name, value] : _mapFlag )
+        for ( const auto& [flag, value] : _mapFlag )
         {
-            outListEntry.push_back( GameFlagEntry{ name, value } );
+            outListEntry.push_back( GameFlagEntry{ flag, value } );
         }
-        const HashedStringLexicalLess lexicalLess;
-        VectorUtil::sort( outListEntry, [&]( const GameFlagEntry& lhs, const GameFlagEntry& rhs )
+        VectorUtil::sort( outListEntry, []( const GameFlagEntry& lhs, const GameFlagEntry& rhs )
         {
-            return lexicalLess( lhs._name, rhs._name );
+            return StringUtil::compare( lhs._name.getString(), rhs._name.getString(), TextCase::IgnoreCase ) < 0;
         } );
     }
 
@@ -117,7 +116,7 @@ namespace sw
         _mapFlag.clear();
         for ( const GameFlagEntry& entry : listEntry )
         {
-            if ( entry._name.empty() == false && entry._value != 0 )
+            if ( entry._name.isValid() && entry._value != 0 )
                 _mapFlag[entry._name] = entry._value;
         }
         ++_revision;
@@ -127,7 +126,7 @@ namespace sw
     {
         vector<GameFlagEntry> listEntry;
         fillEntries( listEntry );
-        // 칸마다 이름 길이(4) + 값(4) 이상
+        // 칸마다 이름 길이(4) + 값(4) 이상. 이름은 표 철자로 싣고 표에 없는 이름은 읽기를 거절한다(`StateIO::declaredName`).
         io.list( listEntry, 8, [&]( GameFlagEntry& entry )
         {
             io.value( entry._name );

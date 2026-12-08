@@ -55,8 +55,8 @@ namespace sw
         PROPERTY( Min = -1 )
         int32 _max{ kUnlimitedAlive }; ///< 동시에 살아 있는 상한(`kUnlimitedAlive` 이면 없음)
 
-        /** @brief @p listTagName(태그 등록 표의 철자) 가운데 하나를 가지면 true 입니다. */
-        bool hasAnyTag( const vector<hashed_string>& listTagName ) const;
+        /** @brief @p listTag 가운데 하나를 가지면 true 입니다(같은 태그만, 하위 태그는 보지 않는다). */
+        bool hasAnyTag( const vector<TagID>& listTag ) const;
         /** @brief 살아 있는 수 @p aliveCount 에서 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
         bool canSpawnMore( int32 aliveCount ) const { return _max == kUnlimitedAlive || aliveCount < _max; }
     };
@@ -290,7 +290,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<int32> _listAliveCount{}; ///< 항목마다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listAllowedTagName{}; ///< 등록 표 철자. TagID 는 상태 직렬화 역할이 없어 상태 칸은 이름을 싣는다(setAllowedTags 가 TagID 로만 받는다)
+        vector<TagID> _listAllowedTag{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
         SW_TRANSIENT NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*                           _pTable;
         SW_CODEC_STATE GameRandom                   _random;

@@ -24,7 +24,7 @@ namespace sw
         };
     } // namespace
 
-    SW_SERIALIZE_POST_READ( TagContainer, &TagContainerInternal::normalizeRead );
+    SW_SERIALIZE_POST_READ( sw::TagContainer, TagContainer, &TagContainerInternal::normalizeRead );
 
     TagContainer::TagContainer( std::initializer_list<TagID> tags )
     {

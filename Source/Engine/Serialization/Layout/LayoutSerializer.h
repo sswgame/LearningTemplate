@@ -430,13 +430,14 @@ namespace sw
         {
             const LayoutSchema&    schema    = requireSchema<T>();
             T                      temporary = inoutObject;
-            const LayoutReadResult result    = readBodyWithSchema( schema, reader, &temporary );
+            const LayoutReadResult result    = readBodyWithSchema( schema, typeFqn<T>(), reader, &temporary );
             if ( result == LayoutReadResult::Ok )
                 inoutObject = std::move( temporary );
             return result;
         }
-        [[nodiscard]] static bool             writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
-        [[nodiscard]] static LayoutReadResult readBodyWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject );
+        [[nodiscard]] static bool writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
+        /** @brief 필드를 읽고 남은 비트를 거절한 뒤, @p typeFqn 형식의 읽은 뒤 처리기(`SerializePostReadEntry`)를 부릅니다. */
+        [[nodiscard]] static LayoutReadResult readBodyWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject );
         /** @brief 필드만 읽고 남은 비트는 보지 않습니다 — 복제 상태 뒤에 다른 값이 이어지는 메시지(`ReplicatedLayout::readFull`)가 씁니다. */
         [[nodiscard]] static LayoutReadResult readPropertiesWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject );
         /** @brief 최상위 필드 @p fieldIndex 하나를 비교합니다(바뀐 칸 비트). */

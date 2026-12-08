@@ -1262,10 +1262,7 @@ namespace sw
                 interruptionState._expireMinute = interruption._expireMinute;
                 npcState._listInterruption.push_back( interruptionState );
             }
-            for ( const TagID& tag : npc._tags.getTags() )
-            {
-                npcState._listTag.push_back( tag.getString() != nullptr ? string( tag.getString() ) : string() );
-            }
+            npcState._listTag = npc._tags.getTags();
             outState._listNPC.push_back( npcState );
         }
         const auto fillAppointments = [this]( const vector<int32>& listIndex, vector<string>& outListID )
@@ -1320,12 +1317,9 @@ namespace sw
             NPCState&   npc      = _listNPC[static_cast<size_t>( npcIndex )];
             npc._affinity        = npcState._affinity;
             npc._tags.clear();
-            for ( const string& tagName : npcState._listTag )
+            for ( const TagID tag : npcState._listTag )
             {
-                // 이 복원은 카탈로그에서 사라진 약속 · 끼어들기처럼 표에서 빠진 태그도 건너뛴다 — 까닭은 `TagRegistry.Undeclared` 로그가 남긴다.
-                const expected<TagID> tag = TagRegistry::resolve( tagName, "schedule save" );
-                if ( tag.has_value() )
-                    npc._tags.addTag( *tag );
+                npc._tags.addTag( tag ); // 표에 없는 이름은 세이브 읽기가 이미 로드 오류로 거절했다(TagID 처리기)
             }
             for ( const ScheduleInterruptionSaveState& interruptionState : npcState._listInterruption )
             {

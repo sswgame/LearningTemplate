@@ -23,6 +23,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 #include "Unit/Engine/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
@@ -328,6 +329,13 @@ namespace
                 case ReflectBuiltinIndex::kDuration:
                 {
                     *static_cast<Duration*>( pValue ) += Duration::fromNanoseconds( 1 );
+                    return true;
+                }
+                case ReflectBuiltinIndex::kTagID:
+                {
+                    TagID&     tag   = *static_cast<TagID*>( pValue );
+                    const bool bTest = tag == test::declareTestTag( "Test.StateHash.First" );
+                    tag              = test::declareTestTag( bTest ? "Test.StateHash.Second" : "Test.StateHash.First" );
                     return true;
                 }
                 default:

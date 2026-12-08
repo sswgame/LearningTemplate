@@ -27,10 +27,12 @@ namespace sw
     using Countdown = CountdownT<GameClockTag>;
     struct DeterministicRandom32;
     struct FixedStepTimer;
+    class FlagName;
     struct FormatDesc;
     struct int2;
     struct Radians;
     struct RateAccumulator;
+    struct TagID;
     struct TypeInfo;
 
     class Component;
@@ -82,7 +84,7 @@ namespace sw
             }
             else
             {
-                return HasSerializeState<T>::value || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
+                return HasSerializeState<T>::value || std::is_same_v<T, FlagName> || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
                        std::is_base_of_v<DeterministicRandom32, T>;
             }
         }
@@ -168,6 +170,35 @@ namespace sw
         }
         /** @brief 이름입니다. 길이가 붙은 글자로 놓입니다. */
         void value( hashed_string& inoutName );
+        /** @brief 태그입니다(`declaredName`). */
+        void value( TagID& inoutTag );
+        /** @brief 게임 플래그입니다(`declaredName`). 상태 칸의 값 형식 코덱도 이것이다(`findStateValue`). */
+        void value( FlagName& inoutFlag );
+        /**
+         * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
+         * @details 언리얼 `FGameplayTag` 의 SaveGame 직렬화처럼 이름으로 싣는다(해시로 실으면 표가 바뀐 뒤 다른 이름으로 읽힌다). 없는 이름을 빈 이름으로 바꿔 읽지 않는다 —
+         *          빠진 태그 · 플래그가 조용히 "없음" 으로 읽히면 저장한 진행이 말없이 사라진다. 형식의 표(`TName::Registry`)는 부르는 TU 가 include 한다.
+         */
+        template <typename TName>
+        void declaredName( TName& inoutName )
+        {
+            hashed_string name = inoutName.isValid() ? hashed_string( inoutName.getString() ) : hashed_string{};
+            value( name );
+            if ( isReading() == false || isOk() == false )
+                return;
+            if ( name.empty() )
+            {
+                inoutName = TName{};
+                return;
+            }
+            const auto found = TName::Registry::find( name.view() );
+            if ( found.has_value() == false )
+            {
+                rejectUndeclaredName( name );
+                return;
+            }
+            inoutName = *found;
+        }
         /** @brief 글자입니다. 길이가 붙은 글자로 놓입니다. */
         void value( string& inoutText );
         void value( int2& inoutValue );
@@ -380,6 +411,8 @@ namespace sw
         void end() { check( _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */
         void fail() { _pArchive->setError(); }
+        /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
+        void rejectUndeclaredName( const hashed_string& name );
 
         /** @brief 개수 하나입니다. 읽을 때 원소마다 적어도 @p minBytesPerElement 바이트라 남은 바이트로 담을 수 없는 개수를 거절합니다. @p inoutCount 는 쓸 값을 넣어 부릅니다. */
         void count( uint32 minBytesPerElement, uint32& inoutCount );
@@ -413,7 +446,7 @@ namespace sw
         template <typename T>
         void list( vector<T>& inoutList )
         {
-            constexpr bool bLengthPrefixed = std::is_same_v<T, hashed_string> || std::is_same_v<T, string>;
+            constexpr bool bLengthPrefixed = std::is_same_v<T, hashed_string> || std::is_same_v<T, string> || std::is_same_v<T, TagID> || std::is_same_v<T, FlagName>;
             list( inoutList, bLengthPrefixed ? uint32( sizeof( uint32 ) ) : uint32( sizeof( T ) ), [this]( T& entry )
             { value( entry ); } );
         }

@@ -74,7 +74,7 @@ namespace sw
         static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex )
         {
             return builtinIndex == ReflectBuiltinIndex::kbool || builtinIndex == ReflectBuiltinIndex::kstring || builtinIndex == ReflectBuiltinIndex::khashed_string ||
-                   builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration;
+                   builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
         }
 
         /** @brief State 줄이 실릴 길이 있는지입니다 — num · f32 · i32 는 Layout 으로, none 은 손 처리기로. State 가 아닌 줄은 참이다. `ReflectedValue.cpp` 가 줄마다 `static_assert` 로 본다. */

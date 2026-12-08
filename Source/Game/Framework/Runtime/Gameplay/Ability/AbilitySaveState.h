@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -72,19 +73,19 @@ namespace sw
         PROPERTY()
         vector<SavedAttributeValue> _listSourceAttribute{};
         PROPERTY()
-        vector<string> _listDynamicGrantedTag{};
+        vector<TagID> _listDynamicGrantedTag{};
         PROPERTY()
         vector<EvaluatedModifier> _listModifier{}; ///< 적용 순간 계산해 둔 모디파이어(활성 이펙트가 든 값 그대로)
     };
 
-    /** @brief 이펙트 · 실행 중 어빌리티가 주지 않은 태그 하나와 그 개수입니다(어빌리티 세트의 태그, `State.Dead`, 치트). 태그는 글로 싣는다(`TagID` 의 직렬화 규칙). */
+    /** @brief 이펙트 · 실행 중 어빌리티가 주지 않은 태그 하나와 그 개수입니다(어빌리티 세트의 태그, `State.Dead`, 치트). 태그는 표 철자로 싣는다(`StateIO::declaredName`). */
     REFLECT()
     struct SW_GAME_API SavedAbilityTag
     {
         REFLECT_BODY();
 
         PROPERTY()
-        string _tag{};
+        TagID _tag{};
         PROPERTY( Min = 1 )
         int32 _count{ 0 };
     };
@@ -113,7 +114,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "ABIL" };
+        static constexpr FormatDesc kStateFormat{ "ABIL", 1 }; ///< 1: 태그 칸을 TagID(표 철자)로 싣는다. 옛 판은 읽지 않는다
 
         PROPERTY( RuntimeState )
         float32 _time{ 0.0f };

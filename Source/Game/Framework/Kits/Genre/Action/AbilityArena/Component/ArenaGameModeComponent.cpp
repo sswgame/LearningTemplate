@@ -34,7 +34,7 @@ namespace sw
     {
         struct ArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "ARNA" };
+            static constexpr FormatDesc kStateFormat{ "ARNA", 1 }; ///< 1: 이펙트의 동적 태그를 표 철자(`StateIO::declaredName`)로 싣는다. 옛 판은 읽지 않는다
             // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedSpawnRecord::makeOrderKey`).
             static constexpr uint32 kUnitSpawnKind       = 0; ///< 유닛 몸(아래는 유닛 번호)
             static constexpr uint32 kControllerSpawnKind = 1; ///< 적 AI 조종자(아래는 그 유닛 번호)
@@ -95,15 +95,12 @@ namespace sw
                 io.value( inoutEffect._context._sourceName );
                 vector<SavedAttributeValue> listSetByCaller;
                 vector<SavedAttributeValue> listSourceAttribute;
-                vector<string>              listDynamicTag;
+                vector<TagID>               listDynamicTag;
                 if ( io.isWriting() )
                 {
                     SavedAttributeValue::collectSorted( inoutEffect._mapSetByCaller, listSetByCaller );
                     SavedAttributeValue::collectSorted( inoutEffect._mapSourceAttribute, listSourceAttribute );
-                    for ( const TagID& tag : inoutEffect._dynamicGrantedTags.getTags() )
-                    {
-                        listDynamicTag.push_back( string( tag.getString() ) );
-                    }
+                    listDynamicTag = inoutEffect._dynamicGrantedTags.getTags();
                 }
                 serializeAttributeValues( io, listSetByCaller );
                 serializeAttributeValues( io, listSourceAttribute );
@@ -118,12 +115,9 @@ namespace sw
                 {
                     inoutEffect._mapSourceAttribute.insert_or_assign( entry._attribute, entry._value );
                 }
-                for ( const string& tagText : listDynamicTag )
+                for ( const TagID tag : listDynamicTag )
                 {
-                    const expected<TagID> tag = TagRegistry::resolve( tagText, "arena state" );
-                    if ( io.check( tag.has_value() ) == false )
-                        return;
-                    inoutEffect._dynamicGrantedTags.addTag( *tag );
+                    inoutEffect._dynamicGrantedTags.addTag( tag ); // 표에 없는 이름은 `io.list` 가 이미 거절했다
                 }
             }
 

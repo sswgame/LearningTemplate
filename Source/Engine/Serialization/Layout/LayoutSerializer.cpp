@@ -13,6 +13,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -780,7 +781,11 @@ namespace sw
                     }
                     case LayoutFieldKind::Dependency:
                     {
-                        return readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
+                        const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
+                        // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 두지 않는다.
+                        if ( result == LayoutReadResult::Ok && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
+                            SerializePostReadEntry::apply( schema._pDependency[desc._dependencyIndex]._fqn.view(), pValue );
+                        return result;
                     }
                 }
                 return LayoutReadResult::OutOfRange;
@@ -974,9 +979,12 @@ namespace sw
             const LayoutReadResult validated = LayoutInterpreter::validateObject( schema, pObject );
             if ( validated != LayoutReadResult::Ok )
                 return validated;
-            return LayoutInterpreter::requireBodyEnd( reader );
+            const LayoutReadResult bodyEnd = LayoutInterpreter::requireBodyEnd( reader );
+            if ( bodyEnd == LayoutReadResult::Ok )
+                SerializePostReadEntry::apply( typeFqn.view(), pObject );
+            return bodyEnd;
         }
-        return readBodyWithSchema( schema, reader, pObject );
+        return readBodyWithSchema( schema, typeFqn, reader, pObject );
     }
 
     SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion, true )
@@ -1023,12 +1031,15 @@ namespace sw
         return LayoutInterpreter::equalsChildren( schema, fieldIndex, 1, pA, pB );
     }
 
-    LayoutReadResult LayoutSerializer::readBodyWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject )
+    LayoutReadResult LayoutSerializer::readBodyWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject )
     {
         const LayoutReadResult result = readPropertiesWithSchema( schema, reader, pObject );
         if ( result != LayoutReadResult::Ok )
             return result;
-        return LayoutInterpreter::requireBodyEnd( reader );
+        const LayoutReadResult bodyEnd = LayoutInterpreter::requireBodyEnd( reader );
+        if ( bodyEnd == LayoutReadResult::Ok )
+            SerializePostReadEntry::apply( typeFqn.view(), pObject ); // 안쪽 의존 객체는 `readField` 가 이미 세웠다
+        return bodyEnd;
     }
 
     bool LayoutSerializer::equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB )

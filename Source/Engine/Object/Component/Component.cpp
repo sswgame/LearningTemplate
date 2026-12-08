@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Hash/Hash.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -150,6 +151,11 @@ namespace sw
                         case ReflectBuiltinIndex::kDuration:
                         {
                             inoutBuilder.add( static_cast<const Duration*>( pValue )->toNanoseconds() );
+                            return true;
+                        }
+                        case ReflectBuiltinIndex::kTagID:
+                        {
+                            inoutBuilder.add( static_cast<const TagID*>( pValue )->getID() ); // 이름 해시 — 실행이 달라도 같은 이름이면 같다
                             return true;
                         }
                         default:

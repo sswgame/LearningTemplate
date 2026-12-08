@@ -4,11 +4,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -44,6 +46,7 @@ namespace sw
                 String,
                 Name,
                 Duration, ///< 시간 길이 — int64 나노초
+                Tag,      ///< 태그 — 표 철자(`StateIO::declaredName`)
                 Enum,
                 Struct,
                 Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
@@ -109,6 +112,8 @@ namespace sw
                         return LeafKind::Name;
                     case ReflectBuiltinIndex::kDuration:
                         return LeafKind::Duration;
+                    case ReflectBuiltinIndex::kTagID:
+                        return LeafKind::Tag;
                     default:
                         return LeafKind::Unsupported;
                 }
@@ -336,7 +341,10 @@ namespace sw
         }
         reflectedProperties( type, pObject, true, 0 );
         if ( isOk() )
+        {
+            SerializePostReadEntry::apply( type._fullyQualifiedName.view(), pObject );
             check( PropertyConstraints::isEveryReadValueAccepted( type, ObjectAddress{ pObject } ) ); // 범위와 읽기 검사 — 손 io.check 처럼 로그 없이 거절한다
+        }
     }
 
     void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject )
@@ -402,6 +410,11 @@ namespace sw
                     value( *static_cast<Duration*>( pValue ) );
                     return;
                 }
+                case LeafKind::Tag:
+                {
+                    value( *static_cast<TagID*>( pValue ) );
+                    return;
+                }
                 case LeafKind::Enum:
                 {
                     Internal::valueEnum( *this, *facts._pEnum, pValue );
@@ -410,6 +423,8 @@ namespace sw
                 case LeafKind::Struct:
                 {
                     reflectedProperties( *facts._pType, pValue, false, depth + 1 );
+                    if ( isReading() && isOk() )
+                        SerializePostReadEntry::apply( facts._pType->_fullyQualifiedName.view(), pValue ); // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)
                     return;
                 }
                 case LeafKind::Codec:
