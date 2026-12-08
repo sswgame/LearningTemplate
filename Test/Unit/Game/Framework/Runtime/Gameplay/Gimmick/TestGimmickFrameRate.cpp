@@ -3,12 +3,15 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/AI/NoiseEmitterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
@@ -56,6 +59,11 @@ namespace
 SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
 {
     using Internal = TestGimmickFrameRateInternal;
+    // 틱 안에서 낸 소리 신호 이벤트는 큐에 쌓인다. 이 사례의 디스패처에 받아 사례와 함께 버린다(프로세스 디스패처에 남기지 않는다).
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
     for ( const int32 frameRate : Internal::kFrameRates )
     {
         GameObjectManager manager;
@@ -79,6 +87,10 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
 SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
 {
     using Internal = TestGimmickFrameRateInternal;
+    EventDispatcherSubsystem dispatcher; // 폭발 신호 이벤트도 틱 안에서 큐에 쌓인다(위 사례와 같다)
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
     for ( const int32 frameRate : Internal::kFrameRates )
     {
         GameObjectManager manager;

@@ -202,6 +202,7 @@ SW_TEST_CASE( XMLDocumentTest, DiskReadFailureClearsNotFound )
     sw::XMLDocument                     document;
     SW_REQUIRE_FALSE( document.loadAsset( sw::test::ScopedScratchDomain::makeID( "data/missing.xml" ) ) );
     SW_REQUIRE_TRUE( document.isLastErrorNotFound() );
+    SW_EXPECT_LOG( "File.NotFound" ); // 디스크 경로 읽기는 없는 파일도 읽기 오류로 남긴다
     SW_REQUIRE_FALSE( document.loadFromFile( domain.makeDiskPath( "data/missing.xml" ) ) );
     SW_EXPECT_TRUE( document.getLastError().find( "cannot read" ) != sw::string::npos );
     SW_EXPECT_FALSE( document.isLastErrorNotFound() );

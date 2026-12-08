@@ -263,8 +263,11 @@ namespace sw
          * @details 스트리밍 셀(`SceneStreamingSubsystem::writeSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::writeSaveState`)이 같은 형식을 쓴다.
          */
         SW_API static void writeSavedNodes( const vector<SceneObjectNode>& listNode, vector<uint8>& outBytes );
-        /** @brief `writeSavedNodes` 의 짝입니다. 잘렸거나 목적 수 · 값이 틀리면 오류를 남기고 false 입니다(@p sourcePath 는 로그용). */
-        [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath );
+        /**
+         * @brief `writeSavedNodes` 의 짝입니다. 잘렸거나 목적 수 · 값이 틀리면 오류를 남기고 false 입니다(@p sourcePath 는 로그용).
+         * @param wideFileID 파일 id 상한(`kMaxLocalFileID`)을 보지 않는 넓은 id 하나입니다 — 하위 레벨 세이브의 앵커(`SceneSubLevelSubsystem::computeAnchorFileID`). 0 이면 없다.
+         */
+        [[nodiscard]] SW_API static bool readSavedNodes( const uint8* pData, uint64 size, vector<SceneObjectNode>& outListNode, string_view sourcePath, uint64 wideFileID = 0 );
         /** @brief 씬 오브젝트 목록에서 인스턴스 멤버(넓은 평평한 id)를 뺀 가장 큰 파일 id 입니다(없으면 0). 셀 머리 값(`_maxCellFileID`)과 씬의 다음 파일 id 가 같은 규칙으로 센다. */
         [[nodiscard]] SW_API static uint64 computeMaxFileID( const vector<SceneObjectNode>& listNode );
         /** @brief 셀까지 메모리에 든 씬 오브젝트 수입니다(색인만 읽은 셀의 씬 오브젝트는 세지 않는다). */
