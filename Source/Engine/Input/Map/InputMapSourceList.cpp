@@ -13,6 +13,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -110,6 +111,12 @@ namespace sw
 
     bool InputMapSourceList::validatePack( string_view packRoot )
     {
-        return validateSettings( AssetID{ AssetPaths::makeAssetID( packRoot, constant::path::kGameSettingsFile ) } );
+        const expected<string> found = ContentPackManifest::resolveKind( packRoot, constant::path::kGameSettingsKind, {} );
+        if ( found.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "InputMapSourceList.SettingsNotDeclared", "Input map bundle: pack '%#' has no settings file in its manifest: %# (%#)", packRoot, found.error().message(), found.error().detail() );
+            return false;
+        }
+        return validateSettings( AssetID{ *found } );
     }
 } // namespace sw

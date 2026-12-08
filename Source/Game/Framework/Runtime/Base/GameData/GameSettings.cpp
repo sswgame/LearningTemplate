@@ -5,10 +5,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -158,21 +160,43 @@ namespace sw
         return true;
     }
 
-    string GamePack::resolve( string_view packRelative ) const
-    {
-        const string pack = PathText::trimTrailingSlashes( _packRoot.get() );
-        return PathText::joinPath( pack, PathText::normalizePath( packRelative ).str() );
-    }
-
     expected<void> GamePack::makeRequiredDataPath( string_view kindLabel, string& outPath ) const
     {
-        const auto    itShared = _data._mapRequiredDataPack.find( string( kindLabel ) );
-        const string& pack     = itShared != _data._mapRequiredDataPack.end() ? itShared->second : _packRoot.get();
-        return GamePackDataUtil::tryMakeKindPath( pack, kindLabel, outPath );
+        return makeOwnedDataPath( {}, kindLabel, outPath );
     }
 
-    bool GamePack::load( string_view gameSettingsFileName )
+    expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view kindLabel, string& outPath ) const
     {
-        return _data.loadFromAsset( AssetID{ resolve( gameSettingsFileName ) } );
+        const auto itShared = _data._mapRequiredDataPack.find( string( kindLabel ) );
+        if ( itShared == _data._mapRequiredDataPack.end() )
+            return GamePackDataUtil::tryMakeOwnedKindPath( _packRoot.get(), owner, kindLabel, outPath );
+        // 다른 팩의 데이터는 이 팩 매니페스트가 의존으로 적은 팩에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
+        const expected<ContentPackManifest> manifest = ContentPackManifest::load( _packRoot.get() );
+        if ( manifest.has_value() == false )
+            return unexpected( manifest.error() );
+        if ( manifest->hasDependency( itShared->second ) == false )
+        {
+            Error error{ ErrorKind::InvalidArgument, "<RequiredData pack> names a pack that the game pack manifest does not list in <Depends> (pack, kind)", itShared->second };
+            error.appendDetail( ", " ).appendDetail( kindLabel );
+            return unexpected( error );
+        }
+        return GamePackDataUtil::tryMakeKindPath( itShared->second, kindLabel, outPath );
+    }
+
+    expected<void> GamePack::makeSettingsPath( string& outPath ) const
+    {
+        return GamePackDataUtil::tryMakeKindPath( _packRoot.get(), constant::path::kGameSettingsKind, outPath );
+    }
+
+    bool GamePack::load()
+    {
+        string               path;
+        const expected<void> found = makeSettingsPath( path );
+        if ( found.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "GamePack.GameSettingsNotDeclared", "Game pack '%#' has no game settings: %# (%#)", _packRoot.c_str(), found.error().message(), found.error().detail() );
+            return false;
+        }
+        return _data.loadFromAsset( AssetID{ path } );
     }
 } // namespace sw

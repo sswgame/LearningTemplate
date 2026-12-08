@@ -1,0 +1,178 @@
+#include "pch.h"
+
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
+
+#include "Core/File/PathText.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct ContentPackManifestInternal
+        {
+            static constexpr const utf8* kRootName    = "ContentPack";
+            static constexpr const utf8* kDataName    = "Data";
+            static constexpr const utf8* kDependsName = "Depends";
+
+            static constexpr AssetSuffix kArrAssetSuffix[] = {
+                { ContentPackManifest::kFileSuffix, AssetSuffixRole::Plain },
+            };
+
+            /** @brief 팩 안 폴더 글입니다. 비었거나 절대 경로이거나 `..` 로 팩을 벗어나면 false 입니다. */
+            static bool isInPackFolder( string_view folder ) { return folder.empty() == false && PathText::isAbsolutePath( folder ) == false && PathText::hasParentComponent( folder ) == false; }
+        };
+    } // namespace
+
+    /** @brief 매니페스트도 에셋 종류다. 쿠킹하지 않고 팩에 그대로 담는다. */
+    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDef{ "contentpack", ContentPackManifestInternal::kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kArrAssetSuffix ) ), {}, 0, {} } );
+
+    string ContentPackManifest::makeAssetID( string_view packRoot )
+    {
+        const string                             root = PathText::trimTrailingSlashes( packRoot );
+        StringBuilder<constant::buffer::kMax512> path;
+        path.appendFormat( "%#/%#%#", root, PathText::getFileNamePart( root ), kFileSuffix );
+        return string( path.view() );
+    }
+
+    expected<ContentPackManifest> ContentPackManifest::parseText( string_view xmlText, string_view sourceName )
+    {
+        using Internal = ContentPackManifestInternal;
+        XMLDocument document;
+        if ( document.parse( xmlText, sourceName ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the pack manifest is not valid XML", sourceName } );
+        const XMLNode root = document.getRoot( Internal::kRootName );
+        if ( root.isValid() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the pack manifest has no <ContentPack> root", sourceName } );
+
+        ContentPackManifest manifest;
+        for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
+        {
+            if ( child.isElement() == false )
+                continue;
+            if ( child.isNamed( Internal::kDependsName ) )
+            {
+                auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDependsParams>( child, sourceName );
+                if ( bRead == false || line._pack.empty() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
+                if ( manifest.hasDependency( line._pack ) )
+                    return unexpected( Error{ ErrorKind::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
+                manifest._listDependency.push_back( std::move( line._pack ) );
+                continue;
+            }
+            if ( child.isNamed( Internal::kDataName ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the pack manifest has an element other than <Depends> and <Data>", child.getName() } );
+
+            auto [line, bRead] = XMLFields::readPropertiesAndReport<ContentPackDataParams>( child, sourceName );
+            if ( bRead == false || line._kind.empty() || line._asset.empty() == line._folder.empty() )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a <Data> line of the pack manifest needs kind=\"...\" and exactly one of asset=\"<guid>\" or folder=\"...\"", line._kind } );
+            if ( manifest.findEntry( line._kind, line._owner ) != nullptr )
+            {
+                Error error{ ErrorKind::AlreadyExists, "the pack manifest lists one kind twice for the same owner (kind, owner)", line._kind };
+                error.appendDetail( ", " ).appendDetail( line._owner );
+                return unexpected( error );
+            }
+            ContentPackEntry entry;
+            entry._kind  = std::move( line._kind );
+            entry._owner = std::move( line._owner );
+            if ( line._asset.empty() == false )
+            {
+                entry._guid = AssetGUID::tryParse( line._asset );
+                if ( entry._guid.has_value() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "an asset of the pack manifest is not a GUID (32 lowercase hex digits)", line._asset } );
+            }
+            else if ( Internal::isInPackFolder( line._folder ) == false )
+            {
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
+            }
+            entry._folder = PathText::trimTrailingSlashes( PathText::normalizePath( line._folder ).str() );
+            manifest._listEntry.push_back( std::move( entry ) );
+        }
+        return manifest;
+    }
+
+    expected<ContentPackManifest> ContentPackManifest::load( string_view packRoot )
+    {
+        const string assetID = makeAssetID( packRoot );
+        string       text;
+        if ( AssetIO::readTextAsset( AssetID{ assetID }, text ) == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", assetID } );
+        return parseText( text, assetID );
+    }
+
+    expected<string> ContentPackManifest::resolveKind( string_view packRoot, string_view kind, string_view owner )
+    {
+        const expected<ContentPackManifest> manifest = load( packRoot );
+        if ( manifest.has_value() == false )
+            return unexpected( manifest.error() );
+        const ContentPackEntry* const pShared = manifest->findEntry( kind, {} );
+        const ContentPackEntry* const pOwned  = owner.empty() ? nullptr : manifest->findEntry( kind, owner );
+        if ( pShared != nullptr && pOwned != nullptr )
+        {
+            Error error{ ErrorKind::InvalidArgument, "the pack manifest lists the kind both for the whole pack and for the owner - keep one (kind, owner)", kind };
+            error.appendDetail( ", " ).appendDetail( owner );
+            return unexpected( error );
+        }
+        const ContentPackEntry* const pEntry = pOwned != nullptr ? pOwned : pShared;
+        if ( pEntry == nullptr )
+        {
+            Error error{ ErrorKind::NotFound, "the pack manifest does not list the kind (pack, kind, owner)", packRoot };
+            error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( owner );
+            return unexpected( error );
+        }
+        return resolveEntry( packRoot, *pEntry, makeAssetID( packRoot ) );
+    }
+
+    expected<string> ContentPackManifest::resolveEntry( string_view packRoot, const ContentPackEntry& entry, string_view sourceName )
+    {
+        if ( entry._guid.has_value() == false )
+            return PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder );
+        optional<string> assetID = AssetIndex::resolve( *entry._guid );
+        if ( assetID.has_value() == false )
+        {
+            Error error{ ErrorKind::NotFound, "the asset of the pack manifest is not in the asset index (manifest, kind, guid)", sourceName };
+            error.appendDetail( ", " ).appendDetail( entry._kind ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
+            return unexpected( error );
+        }
+        return std::move( *assetID );
+    }
+
+    const ContentPackEntry* ContentPackManifest::findEntry( string_view kind, string_view owner ) const
+    {
+        for ( const ContentPackEntry& entry : _listEntry )
+        {
+            if ( entry._kind == kind && entry._owner == owner )
+                return &entry;
+        }
+        return nullptr;
+    }
+
+    bool ContentPackManifest::hasDependency( string_view packRoot ) const
+    {
+        const string root = PathText::trimTrailingSlashes( packRoot );
+        for ( const string& dependency : _listDependency )
+        {
+            if ( StringUtil::equals( PathText::trimTrailingSlashes( dependency ), root, TextCase::IgnoreCase ) )
+                return true;
+        }
+        return false;
+    }
+
+    void ContentPackManifest::collectOwners( string_view kind, vector<string>& outListOwner ) const
+    {
+        outListOwner.clear();
+        for ( const ContentPackEntry& entry : _listEntry )
+        {
+            if ( entry._kind == kind && entry._owner.empty() == false )
+                outListOwner.push_back( entry._owner );
+        }
+    }
+} // namespace sw

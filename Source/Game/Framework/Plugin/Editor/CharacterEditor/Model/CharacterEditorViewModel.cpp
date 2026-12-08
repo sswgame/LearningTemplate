@@ -127,6 +127,11 @@ namespace sw::editor
         _packRoot = packRoot;
         _packDataMessage.clear();
         const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, CharacterEditorPackData::kDataKind, _packDataPath );
+        if ( path.has_value() == false && path.error().kind() == ErrorKind::NotFound )
+        {
+            _packDataState = PackDataState::Missing; // 이 팩 매니페스트가 캐릭터 편집 데이터를 적지 않았다
+            return;
+        }
         if ( path.has_value() == false )
         {
             _packDataState = PackDataState::Invalid;

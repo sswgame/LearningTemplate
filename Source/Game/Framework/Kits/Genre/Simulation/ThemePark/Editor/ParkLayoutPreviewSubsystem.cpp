@@ -62,16 +62,13 @@ namespace sw::editor
         const Scene* const   pScene      = editor::getActiveScene();
         const string_view    ownerFolder = pScene != nullptr ? GamePackDataUtil::findOwnerFolder( packRoot, pScene->getSourcePath() ) : string_view{};
         string               coasterPath;
-        const expected<void> paths = GamePackDataUtil::tryMakeKindPath( packRoot, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
+        const expected<void> paths = GamePackDataUtil::tryMakeOwnedKindPath( packRoot, ownerFolder, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
+        { return GamePackDataUtil::tryMakeOwnedKindPath( packRoot, ownerFolder, CoasterLayoutCatalog::kDataKind, coasterPath ); } );
+        if ( paths.has_value() == false && paths.error().kind() == ErrorKind::NotFound )
         {
-            return GamePackDataUtil::tryMakeKindPath( packRoot, CoasterLayoutCatalog::kDataKind, coasterPath );
-        } ).and_then( [&]
-        {
-            return GamePackDataUtil::preferOwnedKindPath( packRoot, ownerFolder, ParkLayout::kDataKind, _layoutPath );
-        } ).and_then( [&]
-        {
-            return GamePackDataUtil::preferOwnedKindPath( packRoot, ownerFolder, CoasterLayoutCatalog::kDataKind, coasterPath );
-        } );
+            _model.setMissing(); // 이 팩(이 미니게임)의 매니페스트가 공원 배치를 적지 않았다 — 패널이 그 상태를 보인다
+            return false;
+        }
         if ( paths.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> error;

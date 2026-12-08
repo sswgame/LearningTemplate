@@ -61,10 +61,8 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
         static constexpr const utf8*              kSubsystemName   = "MinigameSubsystem";
-        /** @brief 미니게임 파일의 팩 안 폴더입니다(`<팩>/minigames/<이름>.minigame.xml`). */
-        static constexpr const utf8* kMinigameFolder = "minigames/";
-        /** @brief 미니게임 파일의 접미입니다. */
-        static constexpr const utf8* kMinigameSuffix = ".minigame.xml";
+        /** @brief 팩 매니페스트에서 미니게임 정의를 적는 종류 이름입니다(`<Data kind="minigame" owner="<이름>" asset="<guid>"/>`). */
+        static constexpr const utf8* kManifestKind = "minigame";
 
         /** @brief 플레이어가 그만두고 나온 결과의 이름입니다(`requestQuit`). */
         static constexpr const utf8* kQuitResult = "quit";
@@ -190,8 +188,8 @@ namespace sw
         /** @brief 마지막으로 넘긴 결과입니다. 없으면 빈 값입니다. 감시 값 `Minigame.LastResult` 이 읽는다. */
         const MinigameResult& getLastResult() const { return _lastResult; }
 
-        /** @brief 이름 @p name 의 미니게임 파일 에셋 id 입니다(`<팩>/minigames/<이름>.minigame.xml`). */
-        static string makeAssetPath( const GamePack& packConfig, string_view name );
+        /** @brief 이름 @p name 의 미니게임 정의 에셋 id 입니다(팩 매니페스트의 `kManifestKind` 줄). 매니페스트가 그 이름을 적지 않았으면 그 이유입니다. */
+        [[nodiscard]] static expected<string> makeAssetPath( const GamePack& packConfig, string_view name );
         /** @brief 팩 @p packConfig 의 미니게임 @p name 의 정의를 읽고 이름이 파일 이름과 같은지 봅니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
         [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition );
         /**
@@ -266,7 +264,7 @@ namespace sw
         void onWorldPlayChanged( bool bPlaying );
         /** @brief 활성 씬이 씬 전환 미니게임 하나의 맵이면 그 미니게임을 칸(돌아올 씬 없음)으로 켭니다. 여러 미니게임의 맵이면 경고하고 켜지 않습니다. */
         void enterMinigameOfActiveScene();
-        /** @brief 팩의 미니게임 이름을 모읍니다(파일 이름순). 폴더를 나열하지 못하면 까닭은 나열이 남기고 빈 목록입니다. */
+        /** @brief 팩 매니페스트가 적은 미니게임 이름을 적은 순서로 모읍니다. 매니페스트를 읽지 못하면 까닭을 남기고 빈 목록입니다. */
         void collectNames( vector<string>& outListName ) const;
         /** @brief 장치 밖 씬 이동: 기다리던 진입 · 나가기, 칸 스택, 켜진 미니게임을 모두 버린다(이동이 이미 들어왔으므로 맵은 바꾸지 않는다). */
         void clearForOutsideTravel( const string& scenePath );

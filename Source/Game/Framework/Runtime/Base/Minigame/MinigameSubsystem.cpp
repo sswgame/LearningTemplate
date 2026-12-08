@@ -28,6 +28,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
@@ -47,7 +48,7 @@
 namespace sw
 {
     /**
-     * @brief `"-gv_firstMinigame=<이름>"` 인자입니다. 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵) 대신 이 미니게임(`<팩>/minigames/<이름>.minigame.xml`)으로 들어갑니다.
+     * @brief `"-gv_firstMinigame=<이름>"` 인자입니다. 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵) 대신 이 미니게임(팩 매니페스트의 `minigame` 줄)으로 들어갑니다.
      * @details 언리얼 Lyra 의 URL 옵션 `?Experience=` 자리다. 전역 변수라 시나리오 `<Launch>` 가 그대로 쓰고 체인 단계마다 되돌려진다(따로 둔 실행 인자는 단계마다 바꿀 길이 없었다).
      *          `gv_firstScene` 처럼 배포에도 있다 — 배포본의 시나리오 · 전용 서버도 미니게임으로 바로 들어간다. 돌아올 씬이 없으므로 나가면 입구 씬으로 간다.
      */
@@ -146,24 +147,21 @@ namespace sw
         return true;
     }
 
-    string MinigameSubsystem::makeAssetPath( const GamePack& packConfig, string_view name )
+    expected<string> MinigameSubsystem::makeAssetPath( const GamePack& packConfig, string_view name )
     {
-        StringBuilder<constant::buffer::kMax256> relativeBuilder;
-        relativeBuilder.appendFormat( "%#%#%#", kMinigameFolder, name, kMinigameSuffix );
-        return packConfig.resolve( relativeBuilder.view() );
+        return ContentPackManifest::resolveKind( packConfig._packRoot.get(), kManifestKind, name );
     }
 
     void MinigameSubsystem::collectNames( vector<string>& outListName ) const
     {
         outListName.clear();
-        vector<AssetID> listAsset;
-        if ( AssetIO::collectAssets( AssetID{ _gamePack.resolve( kMinigameFolder ) }, kMinigameSuffix, listAsset ) == AssetFolderListing::Failed )
-            return; // 까닭은 나열이 남겼다. 폴더가 없는 팩은 미니게임이 없다
-        for ( const AssetID& assetID : listAsset )
+        const expected<ContentPackManifest> manifest = ContentPackManifest::load( _gamePack._packRoot.get() );
+        if ( manifest.has_value() == false )
         {
-            const string_view fileName = PathText::getFileNamePart( assetID.view() );
-            outListName.push_back( string( fileName.substr( 0, fileName.size() - string_view( kMinigameSuffix ).size() ) ) );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), manifest.error().message(), manifest.error().detail() );
+            return;
         }
+        manifest->collectOwners( kManifestKind, outListName );
     }
 
     void MinigameSubsystem::collectPortals( vector<MinigameDefinition>& outListPortal ) const
@@ -211,7 +209,13 @@ namespace sw
 
     bool MinigameSubsystem::loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition )
     {
-        const string assetPath = makeAssetPath( packConfig, name );
+        const expected<string> found = makeAssetPath( packConfig, name );
+        if ( found.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "MinigameSubsystem.NotDeclared", "Minigame '%#' is not in the pack manifest: %# (%#)", name, found.error().message(), found.error().detail() );
+            return false;
+        }
+        const string& assetPath = *found;
         if ( MinigameDefinition::loadFromAsset( AssetID{ assetPath }, outDefinition ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotLoaded", "Minigame '%#' (%#) could not be read (see the messages above)", name, assetPath.c_str() );
@@ -219,7 +223,7 @@ namespace sw
         }
         if ( outDefinition._name != hashed_string( name ) )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.NameMismatch", "%#: name=\"%#\" differs from the file name '%#'", assetPath.c_str(), outDefinition._name.c_str(), name );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.NameMismatch", "%#: name=\"%#\" differs from its pack manifest owner '%#'", assetPath.c_str(), outDefinition._name.c_str(), name );
             return false;
         }
         return true;
@@ -229,7 +233,7 @@ namespace sw
     {
         if ( loadDefinitionFile( _gamePack, name, outDefinition ) == false )
             return false;
-        const string assetPath = makeAssetPath( _gamePack, name );
+        const string assetPath = *makeAssetPath( _gamePack, name ); // 바로 위 읽기가 같은 줄을 풀었다
         // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
         if ( outDefinition.validate( game::getSubsystem<GameFeatureSubsystem>(), assetPath ) == false )
             return false;
@@ -864,8 +868,9 @@ namespace sw
         collectNames( listName );
         for ( const string& name : listName )
         {
-            MinigameDefinition definition;
-            const bool         bSameMap = MinigameDefinition::loadFromAsset( AssetID{ makeAssetPath( _gamePack, name ) }, definition ) && definition._entry == MinigameEntry::SceneSwitch &&
+            MinigameDefinition     definition;
+            const expected<string> assetPath = makeAssetPath( _gamePack, name ); // 이름은 매니페스트에서 모았다
+            const bool             bSameMap  = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._entry == MinigameEntry::SceneSwitch &&
                                   definition.isMatch() == false && definition._map.isSet() && definition._map.get() == sceneID; // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
             if ( bSameMap == false )
                 continue;

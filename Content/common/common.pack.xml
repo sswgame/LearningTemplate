@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="e997e6a8d72c4b15be153262dd9899de"?>
+<!-- 공용 팩의 데이터 선언(ContentPackManifest). 여러 게임이 Depends 로 읽는 종류(아이템 · 외형)를 적는다. -->
+<ContentPack>
+  <Data kind="items" asset="4badc0e51625bfd6a27973c9146fa095"/>
+  <Data kind="appearance" folder="data/appearance"/>
+</ContentPack>
