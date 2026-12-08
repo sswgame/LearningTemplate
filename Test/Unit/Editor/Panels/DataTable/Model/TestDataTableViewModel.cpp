@@ -446,7 +446,7 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     const FileWritePolicy::RuleSubscription filter = FileWritePolicy::registerWriteFilter( &DataTableRefusedWrite::refuse );
     SW_EXPECT_LOG( "File.WriteRefused" );
     SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
-    SW_EXPECT_LOG( "EditorDataTableCommands.TableCouldNotWrite" );
+    SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );
     SW_EXPECT_LOG( "EditorDataTableCommands.SaveRolledBack" );
     SW_EXPECT_FALSE( EditorDataTableCommands::saveLocalizationProject( writer, sheet ) );
     SW_EXPECT_TRUE( sheet._listRecord[0]._bModified ); // 다시 저장할 수 있게 고친 표시가 남는다

@@ -718,6 +718,7 @@ namespace sw::editor
 
         // 파일 옮기기(①)와 참조 글 쓰기(②)를 디스크 저널 하나로 묶는다. 도중에 지면 여기서, 에디터가 죽으면 다음 기동이 저널을 거꾸로 되돌린다
         // (`EditorFileTransaction` — 복사와 지우기 사이에 멈춰 같은 GUID 를 든 두 벌이 남거나 옮긴 파일의 참조 글이 옛 경로로 남지 않는다).
+        AssetWriter           writer; // 트랜잭션보다 먼저 만든다 — 되돌리기가 이 쓰기 문의 기준을 다시 적는다(`writeFile`)
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "move assets" };
         bool                  bFailed = transaction.begin() == false;
         if ( bFailed )
@@ -736,11 +737,11 @@ namespace sw::editor
         }
 
         // ② 참조 파일을 쓴다.
-        AssetWriter writer;
         for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
             const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
-            if ( transaction.prepareOverwrite( EditorAssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
+            if ( transaction.writeFile( writer, rewrite._referrerAbs, [&]()
+            { return writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ); } ) )
                 continue;
             bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder;

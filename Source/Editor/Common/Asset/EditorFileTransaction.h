@@ -1,6 +1,6 @@
 /**
  * @file EditorFileTransaction.h
- * @brief 여러 파일을 바꾸는 에디터 연산(에셋 옮기기 · 임포트 산출물 교체)을 디스크 저널로 묶어, 도중에 지거나 프로세스가 죽어도 시작 전 상태로 되돌립니다.
+ * @brief 여러 파일을 바꾸는 에디터 연산(에셋 옮기기 · 임포트 산출물 교체 · 현지화 표 저장)을 디스크 저널로 묶어, 도중에 지거나 프로세스가 죽어도 시작 전 상태로 되돌립니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -13,6 +13,9 @@
 
 namespace sw::editor
 {
+    class AssetWriter;
+    enum class AssetWriteResult : uint8; // AssetWriter.h — 값으로만 넘겨 헤더를 끌어오지 않는다
+
     /**
      * @class EditorFileTransaction
      * @brief 되돌리기 기록(undo log)을 먼저 적고 파일을 바꾸는 트랜잭션입니다. 끝나지 않은 저널은 다음 기동이 되돌립니다(`recoverAbandoned`).
@@ -71,8 +74,20 @@ namespace sw::editor
         [[nodiscard]] bool begin();
         /** @brief @p from 을 @p to(없는 자리)로 옮깁니다. 같은 볼륨이면 이름 바꾸기, 아니면 복사 뒤 원본 지우기다. 지면 false 이고 디스크는 그대로다. */
         [[nodiscard]] bool move( const AbsolutePath& from, const AbsolutePath& to );
-        /** @brief 곧 @p path 를 덮어쓰거나 만든다고 적고, 있던 파일이면 백업합니다. 쓰기는 부르는 쪽이 한다(쓰기 문 `AssetWriter` · 임포터). */
+        /** @brief 곧 @p path 를 덮어쓰거나 만든다고 적고, 있던 파일이면 백업합니다. 쓰기는 부르는 쪽(임포터)이 한다. 쓰기 문 `AssetWriter` 로 쓰는 파일은 `writeFile` 을 쓴다. */
         [[nodiscard]] bool prepareOverwrite( const AbsolutePath& path );
+        /**
+         * @brief 쓰기 문 @p writer 로 @p path 를 쓰는 단계 하나입니다. 쓰기 문이 열 경로를 백업한 뒤(`prepareOverwrite`) @p write 가 쓴다. @p write 는
+         *        `AssetWriteResult()` 함수 객체다(`writer.saveAsset` · `writer.writeText` 를 부른다). 여러 파일을 쓰는 명령(에셋 옮기기의 참조 글 · 현지화 표 · 번역 메모리)이 이 길로 쓴다.
+         * @details 되돌리면 그 파일의 기준을 @p writer 에 디스크 내용으로 다시 적는다. 그래야 되돌린 글을 밖에서 바뀐 것으로 보고 다음 저장을 거절하지 않는다.
+         *          그래서 @p writer 는 커밋이나 되돌리기가 끝날 때까지 살아 있어야 한다. 쓰기 실패(`Failed`)는 여기서 오류로 남긴다. 거절은 쓰기 문이 이미 알렸다.
+         * @return 썼으면 true 입니다. 아니면 부르는 쪽이 `rollback` 한다.
+         */
+        template <typename Func>
+        [[nodiscard]] bool writeFile( AssetWriter& writer, const DiskPath& path, Func&& write )
+        {
+            return prepareWrite( writer, path ) && finishWrite( path, write() );
+        }
         /**
          * @brief 부르는 쪽이 @p path 를 처음부터 새로 쓴다고 적습니다. 있던 파일은 복사하지 않고 백업 자리로 옮긴다(큰 산출물 · 임포트 결과). 없던 자리면 만든다고 적는다.
          * @details 쓰기 문이 있던 파일을 보는 자리(`AssetWriter` 의 읽기 전용 · 바뀜 확인)에는 `prepareOverwrite` 를 쓴다 — 여기서는 쓰기 전까지 파일이 없다.
@@ -106,14 +121,26 @@ namespace sw::editor
         [[nodiscard]] bool record( const Step& step );
         /** @brief 다음 백업 자리입니다(`<저널 이름>/<번호>`). */
         AbsolutePath makeBackupPath() const;
+        /** @brief `writeFile` 의 앞 절반입니다. 쓰기 문이 열 경로를 백업하고, 되돌릴 때 기준을 다시 적을 파일로 @p writer 와 함께 기억한다. */
+        [[nodiscard]] bool prepareWrite( AssetWriter& writer, const DiskPath& path );
+        /** @brief `writeFile` 의 뒤 절반입니다. 쓰기 실패면 오류를 남긴다. 썼으면 true 입니다. */
+        [[nodiscard]] static bool finishWrite( const DiskPath& path, AssetWriteResult written );
 
     private:
+        /** @brief 쓰기 문으로 쓴 파일 하나입니다. 되돌릴 때 그 쓰기 문의 기준을 다시 적는다. */
+        struct WrittenFile
+        {
+            AssetWriter* _pWriter{ nullptr };
+            DiskPath     _path;
+        };
+
         AbsolutePath           _journalRoot;
         AbsolutePath           _journalPath;
         AbsolutePath           _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
         string                 _label;
         vector<Step>           _listStep;
         vector<string>         _listTouched;  ///< 덮어쓸 자리(같은 자리를 두 번 백업하지 않는다)
+        vector<WrittenFile>    _listWritten;  ///< `writeFile` 로 쓴 파일
         uint8                  _bOpen    : 1; ///< 저널을 열었고 아직 끝내지 않았다
         [[maybe_unused]] uint8 _reserved : 7;
     };
