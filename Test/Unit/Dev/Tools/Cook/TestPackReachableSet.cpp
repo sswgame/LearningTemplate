@@ -14,6 +14,7 @@
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackConfig.h"
+#include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
@@ -35,6 +36,7 @@ namespace
         {
         public:
             unordered_map<string, string>         _mapText;
+            unordered_map<string, string>         _mapGUID;      ///< GUID 글 → 에셋 id(팩 매니페스트의 줄)
             mutable unordered_map<string, uint32> _mapReadCount; ///< 글마다 읽은 횟수
 
             bool readText( const string& assetID, string& outText ) const override
@@ -44,6 +46,15 @@ namespace
                 if ( itText == _mapText.end() )
                     return false;
                 outText = itText->second;
+                return true;
+            }
+
+            bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const override
+            {
+                const auto itID = _mapGUID.find( guid.toString() );
+                if ( itID == _mapGUID.end() )
+                    return false;
+                outAssetID = itID->second;
                 return true;
             }
         };
@@ -58,20 +69,13 @@ namespace
             return PackReachableSet::collect( graph, {}, outResult );
         }
 
-        /** @brief 맵 폴더를 항상 담고, 필수 데이터로 외형 폴더 · 아이템 파일을 아는 규칙입니다. */
+        /** @brief 맵 폴더를 항상 담는 규칙입니다. 필수 데이터의 자리는 팩 매니페스트(`addGame`)가 안다. */
         static PackCookRules makeRules()
         {
             PackCookRules       rules;
             PackAlwaysCookRule& maps = rules._listAlwaysCook.emplace_back();
             maps._name               = "Maps";
             maps._listPattern.push_back( "game/*/maps/**" );
-            rules._gameSettingsPath          = "data/gamesettings.xml";
-            PackRequiredDataPath& items      = rules._listRequiredData.emplace_back();
-            items._kind                      = "items";
-            items._path                      = "data/items.xml";
-            PackRequiredDataPath& appearance = rules._listRequiredData.emplace_back();
-            appearance._kind                 = "appearance";
-            appearance._path                 = "data/appearance";
             rules._listUnfollowedField.push_back( "assetRoots" );
             return rules;
         }
@@ -91,13 +95,27 @@ namespace
             ioFiles._setExisting.insert( assetID );
         }
 
-        /** @brief 게임 `game/x` 하나와 그 설정(필수 데이터 @p requiredData 줄)을 둡니다. */
+        static constexpr const utf8* kSettingsGUID = "000000000000000000000000000000a1";
+        static constexpr const utf8* kItemsGUID    = "000000000000000000000000000000b1";
+
+        /**
+         * @brief 게임 `game/x` 하나와 그 설정(필수 데이터 @p requiredData 줄), 두 팩 매니페스트를 둡니다.
+         * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/data/items.xml`)과 외형 폴더(`data/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
+         */
         static void addGame( PackReachFiles& ioFiles, MemorySource& ioSource, string_view requiredData )
         {
             ioFiles._listGameDomain.push_back( "game/x" );
             StringBuilder<constant::buffer::kMax512> text;
             text.appendFormat( "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap>%#</GameSettings>", requiredData );
             addText( ioFiles, ioSource, "game/x/data/gamesettings.xml", string( text.view() ) );
+            StringBuilder<constant::buffer::kMax512> gameManifest;
+            gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data kind="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
+            addText( ioFiles, ioSource, "game/x/x.pack.xml", string( gameManifest.view() ) );
+            StringBuilder<constant::buffer::kMax512> commonManifest;
+            commonManifest.appendFormat( R"(<ContentPack><Data kind="items" asset="%#"/><Data kind="appearance" folder="data/appearance"/></ContentPack>)", kItemsGUID );
+            addText( ioFiles, ioSource, "common/common.pack.xml", string( commonManifest.view() ) );
+            ioSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
+            ioSource._mapGUID.try_emplace( kItemsGUID, "common/data/items.xml" );
         }
     };
     using Util = PackReachabilityTestUtil;
@@ -181,7 +199,7 @@ SW_TEST_CASE( PackReachabilityTest, FollowsReferencesFromTheRoots )
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/a.fracture" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/textures/unused.dds" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/unused.mesh" ) ) );
-    SW_EXPECT_EQUAL( 1u, result._rootCount ); // 맵 하나 — 게임 설정은 필수 데이터의 출발점이라 담지만 뿌리 수는 그 줄(여기는 없다)로 센다
+    SW_EXPECT_EQUAL( 2u, result._rootCount ); // 맵 하나 + 게임 매니페스트의 줄 하나(게임 설정)
 }
 
 /** @brief [PackReachabilityTest] 그래프 하나로 고르기를 여러 번(전체 · 씬마다) 해도 글은 한 번만 읽히고, 씬마다의 닿음은 서로 섞이지 않는다 — 공용 카탈로그의 불린 항목도 씬마다 다르다 */
@@ -305,7 +323,7 @@ SW_TEST_CASE( PackReachabilityTest, RedirectTablesAreRootsAndNotFollowed )
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/redirects.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/redirects.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/redirects.xml" ) ) );
-    SW_EXPECT_EQUAL( 3u, result._rootCount ); // 맵 하나 + 표 둘
+    SW_EXPECT_EQUAL( 4u, result._rootCount ); // 맵 하나 + 표 둘 + 게임 매니페스트의 줄 하나
 }
 
 /** @brief [PackReachabilityTest] 제외 규칙이 뺀 원본(셰이더 원본 — 쿠킹본은 스테이징)을 가리키는 참조는 빠진 것이 아니고, 담지도 않는다 */
@@ -372,7 +390,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/items.xml" ) ) );
 }
 
-/** @brief [PackReachabilityTest] 표에 없는 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
+/** @brief [PackReachabilityTest] 의존 팩의 매니페스트가 적지 않은 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
 SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataKindIsAnError )
 {
     AssetReferenceFields params;
@@ -827,7 +845,7 @@ SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/layers/zones/engine/environment/default.surfacekinds.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/zones/ice.zone.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/zones/unused.zone.xml" ) ) );
-    SW_EXPECT_EQUAL( 2u, result._rootCount ); // 맵 하나 + 층 뿌리 하나
+    SW_EXPECT_EQUAL( 3u, result._rootCount ); // 맵 하나 + 층 뿌리 하나 + 게임 매니페스트의 줄 하나
 
     files._listGameLayerRoot.back().push_back( "game/x/layers/gone" );
     SW_EXPECT_LOG( "PackReachability.MissingReference" );

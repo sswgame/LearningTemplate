@@ -3,7 +3,8 @@
  * @brief 쓰는 것만 담는 쿠킹의 고르기입니다 — 뿌리에서 참조를 따라 닿는 파일을 모읍니다. 팩 쿠커(`PackCooker`)가 도메인 팩마다 이 집합의 파일만 담는다.
  * @details 언리얼 쿠커가 맵 · Primary Asset(규칙 `AlwaysCook`)에서 시작해 참조된 패키지만 쿠킹하는 것과 같다(기억에 의존한 비교 — Primary Asset Rules 의 `CookRule`).
  *          - 뿌리: 엔진 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`. 엔진 기본 에셋 표가 그 하나라 엔진 쪽은 그 칸들로 닿는다), 항상 담기 묶음(`PackCookRules::_listAlwaysCook`:
- *            게임 · 키트 코드가 이름으로 읽는 것, 게임 데이터 · 맵), 게임 설정(`_gameSettingsPath`)의 `<RequiredData kind pack>` 이 가리키는 다른 팩의 데이터(`_listRequiredData` 의 자리),
+ *            게임 · 키트 코드가 이름으로 읽는 것, 맵), 게임 팩 매니페스트(`ContentPackManifest`)가 적은 줄(카탈로그 · 미니게임 · 게임 설정),
+ *            게임 설정의 `<RequiredData kind pack>` 이 가리키는 의존 팩의 매니페스트 줄,
  *            도메인 뿌리의 리다이렉트 표(`AssetRedirect` — 런타임이 이름으로 읽고, 옛 id 를 적는 글이라 훑지 않는다), 도메인마다의 태그 · 플래그 선언 표(`DeclarationTableSubsystem::kArrTableFile`),
  *            배포 엔진 설정 층의 렌더 파이프라인 계열(`PackReachFiles::collectConfigRoots`).
  *          - 따라가기: 글 에셋의 참조 칸(`AssetReferenceFields` — 생성 표 + 손 표, `_base` 부모 포함)과 곁 파일(`AssetCompanionRule`). 임포트 산출물(머티리얼 · 셋)도 따라간다.
@@ -33,6 +34,7 @@ namespace sw
     struct PackEntryCatalog;
     struct PackEntryIDField;
 
+    class AssetGUID;
     class AssetReferenceFields;
     class DataCatalogReferenceRules;
     class XMLNode;
@@ -48,6 +50,8 @@ namespace sw
         virtual ~IPackReachSource() = default;
         /** @brief 에셋 id(정규화 — 소문자 · `/`) @p assetID 의 글을 읽습니다. 읽지 못하면 false 입니다. */
         [[nodiscard]] virtual bool readText( const string& assetID, string& outText ) const = 0;
+        /** @brief GUID @p guid 의 에셋 id(정규화)를 @p outAssetID 에 넣습니다. 팩 매니페스트(`ContentPackManifest`)의 줄을 풀 때 쓴다. 모르는 GUID 면 false 입니다. */
+        [[nodiscard]] virtual bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const = 0;
     };
 
     /** @struct PackReachFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathText::normalizePath`)다. */

@@ -3,8 +3,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/PackConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -93,20 +91,3 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
     SW_EXPECT_EQUAL( 0, bare._onlineLeaderboardTopCount );
 }
 
-/**
- * @brief [GameSettingsTest] 팩 쿠킹 규칙의 필수 데이터 자리(`PackConfig::_cookRules._listRequiredData`)는 종류 등록 줄의 규칙(`tryMakeKindPath`)과 같다
- * @details 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 등록 줄을 보지 못해 같은 자리를 데이터로 적는다. 둘이 어긋나면 배포 팩에 필수 데이터가 빠지거나 엉뚱한 것이 든다.
- */
-SW_TEST_CASE( GameSettingsTest, CookRequiredDataPathsMatchTheKindRegistry )
-{
-    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigSubsystem::readConfig( sw::PackConfig::kConfigFile );
-    SW_REQUIRE_TRUE( loadedConfig.has_value() );
-    const sw::PackConfig& config = *loadedConfig;
-    SW_REQUIRE_TRUE( config._cookRules._listRequiredData.empty() == false );
-    for ( const sw::PackRequiredDataPath& entry : config._cookRules._listRequiredData )
-    {
-        sw::string kindPath;
-        SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", entry._kind, kindPath ) );
-        SW_EXPECT_EQUAL( sw::PathText::joinPath( "common", entry._path ), kindPath );
-    }
-}

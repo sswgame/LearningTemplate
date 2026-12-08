@@ -30,6 +30,7 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
@@ -47,6 +48,7 @@
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
@@ -144,6 +146,16 @@ namespace sw
                     if ( AssetIO::readBinaryFile( itPath->second, bytes ) == false )
                         return false;
                     outText = string( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) );
+                    return true;
+                }
+
+                bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const override
+                {
+                    // 쿠커는 원본 콘텐츠를 굽는다 — 기동이 지은 원본 색인(`AssetManager::buildBaseIndexLayers`)이 GUID 의 자리다.
+                    optional<string> assetID = AssetIndex::resolve( guid );
+                    if ( assetID.has_value() == false )
+                        return false;
+                    outAssetID = PathText::normalizePath( *assetID ).str();
                     return true;
                 }
             };
@@ -268,7 +280,14 @@ namespace sw
                 {
                     if ( StringUtil::startsWith( domain, gamePrefix ) == false )
                         continue;
-                    const AssetID      settingsID{ PathText::joinPath( PathText::trimTrailingSlashes( domain ), PackEngineSettings::kPackRelativePath ) };
+                    const expected<string> settingsPath = ContentPackManifest::resolveKind( domain, constant::path::kGameSettingsKind, {} );
+                    if ( settingsPath.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %# (%#)", domain, settingsPath.error().message(),
+                                         settingsPath.error().detail() );
+                        return false;
+                    }
+                    const AssetID      settingsID{ *settingsPath };
                     string             text;
                     PackEngineSettings settings;
                     if ( AssetIO::readTextAsset( settingsID, text ) == false || settings.loadFromDetachedText( text, settingsID.view() ) == false )

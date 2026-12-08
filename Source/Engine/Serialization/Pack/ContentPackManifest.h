@@ -76,6 +76,13 @@ namespace sw
          */
         [[nodiscard]] static expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner );
 
+        /**
+         * @brief 종류 @p kind 의 줄을 고릅니다(`resolveKind` 와 같은 규칙 — 소유 줄이 먼저, 둘 다 있으면 모호). @p packRoot 는 오류 글에만 쓴다.
+         * @details GUID 를 다른 색인으로 푸는 쪽(쿠커는 쿠킹 입력에서 푼다)이 이 줄을 받아 `makeEntryID` 로 에셋 id 를 만든다.
+         */
+        [[nodiscard]] expected<const ContentPackEntry*> findKind( string_view packRoot, string_view kind, string_view owner ) const;
+        /** @brief 줄 @p entry 의 에셋 id 입니다. 폴더 줄은 팩 루트에 폴더를 붙이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 다(없으면 색인에 없다는 오류). */
+        [[nodiscard]] static expected<string> makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID );
         /** @brief (종류, 소유)가 정확히 같은 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const ContentPackEntry* findEntry( string_view kind, string_view owner ) const;
         /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */
@@ -85,10 +92,6 @@ namespace sw
 
         const vector<ContentPackEntry>& getEntries() const { return _listEntry; }
         const vector<string>&           getDependencies() const { return _listDependency; }
-
-    private:
-        /** @brief 줄 @p entry 를 팩 @p packRoot 기준으로 풉니다. */
-        [[nodiscard]] static expected<string> resolveEntry( string_view packRoot, const ContentPackEntry& entry, string_view sourceName );
 
     private:
         vector<string>           _listDependency;

@@ -113,12 +113,21 @@ namespace sw
         const expected<ContentPackManifest> manifest = load( packRoot );
         if ( manifest.has_value() == false )
             return unexpected( manifest.error() );
-        const ContentPackEntry* const pShared = manifest->findEntry( kind, {} );
-        const ContentPackEntry* const pOwned  = owner.empty() ? nullptr : manifest->findEntry( kind, owner );
+        const expected<const ContentPackEntry*> entry = manifest->findKind( packRoot, kind, owner );
+        if ( entry.has_value() == false )
+            return unexpected( entry.error() );
+        const ContentPackEntry& found = **entry;
+        return makeEntryID( packRoot, found, found._guid.has_value() ? AssetIndex::resolve( *found._guid ) : nullopt );
+    }
+
+    expected<const ContentPackEntry*> ContentPackManifest::findKind( string_view packRoot, string_view kind, string_view owner ) const
+    {
+        const ContentPackEntry* const pShared = findEntry( kind, {} );
+        const ContentPackEntry* const pOwned  = owner.empty() ? nullptr : findEntry( kind, owner );
         if ( pShared != nullptr && pOwned != nullptr )
         {
-            Error error{ ErrorKind::InvalidArgument, "the pack manifest lists the kind both for the whole pack and for the owner - keep one (kind, owner)", kind };
-            error.appendDetail( ", " ).appendDetail( owner );
+            Error error{ ErrorKind::InvalidArgument, "the pack manifest lists the kind both for the whole pack and for the owner - keep one (pack, kind, owner)", packRoot };
+            error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( owner );
             return unexpected( error );
         }
         const ContentPackEntry* const pEntry = pOwned != nullptr ? pOwned : pShared;
@@ -128,21 +137,20 @@ namespace sw
             error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( owner );
             return unexpected( error );
         }
-        return resolveEntry( packRoot, *pEntry, makeAssetID( packRoot ) );
+        return pEntry;
     }
 
-    expected<string> ContentPackManifest::resolveEntry( string_view packRoot, const ContentPackEntry& entry, string_view sourceName )
+    expected<string> ContentPackManifest::makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID )
     {
         if ( entry._guid.has_value() == false )
             return PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder );
-        optional<string> assetID = AssetIndex::resolve( *entry._guid );
-        if ( assetID.has_value() == false )
+        if ( guidAssetID.has_value() == false )
         {
-            Error error{ ErrorKind::NotFound, "the asset of the pack manifest is not in the asset index (manifest, kind, guid)", sourceName };
+            Error error{ ErrorKind::NotFound, "the asset of the pack manifest is not in the asset index (pack, kind, guid)", packRoot };
             error.appendDetail( ", " ).appendDetail( entry._kind ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
             return unexpected( error );
         }
-        return std::move( *assetID );
+        return std::move( *guidAssetID );
     }
 
     const ContentPackEntry* ContentPackManifest::findEntry( string_view kind, string_view owner ) const
