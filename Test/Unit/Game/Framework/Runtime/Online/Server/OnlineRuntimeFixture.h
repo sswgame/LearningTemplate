@@ -10,6 +10,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
 
@@ -29,6 +31,7 @@ namespace sw::test
 
         LoopbackStreamNetwork        _network{ 5u };
         SystemMonotonicClock         _clock{};
+        MetricRegistry               _metricRegistry{}; ///< 조립의 지표(키트가 센다). 조립보다 오래 산다
         unique_ptr<IStreamTransport> _serverTransport{ _network.createTransport() };
         OnlineServerRuntime          _runtime{};
         OnlineTestClients            _clients{ _network };

@@ -115,7 +115,7 @@ namespace sw
                 dependencies._serverID   = context._serverID;
                 if ( _service.initialize( dependencies, _settings ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the chat service refused its dependencies" } );
-                _server.initialize( &_service, context._pMetricRegistry );
+                _server.initialize( &_service, context._metricRegistry );
                 _groupChannels.setService( &_service );
                 return {};
             }

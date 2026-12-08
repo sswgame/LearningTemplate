@@ -93,8 +93,8 @@ namespace sw
     class SW_GAME_API RemoteConfigExperimentMetrics
     {
     public:
-        /** @brief @p pRegistry 가 없으면 세지 않습니다(빌려 쓴다). */
-        explicit RemoteConfigExperimentMetrics( MetricRegistry* pRegistry );
+        /** @brief @p registry 는 빌려 씁니다. */
+        explicit RemoteConfigExperimentMetrics( MetricRegistry& registry );
 
         /** @brief @p accountID 가 실험 @p experiment 의 변형을 겪었습니다. 실험이 없으면 false 이고 세지 않습니다. */
         [[nodiscard]] bool recordExposure( const RemoteConfig& config, string_view experiment, uint64 accountID );
@@ -105,7 +105,7 @@ namespace sw
         [[nodiscard]] bool add( const RemoteConfig& config, string_view experiment, uint64 accountID, string_view eventName );
 
     private:
-        MetricRegistry* _pRegistry;
+        MetricRegistry& _registry;
     };
 } // namespace sw
 

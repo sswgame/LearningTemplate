@@ -18,8 +18,8 @@ namespace sw
 {
     bool TickBatchRegistrySubsystem::registerEntry( Entry& entry )
     {
-        // 타입 · 함수가 둘 다 빈 줄은 `makeDeclaredTickEntry` 가 틱을 물려받은 형식에 내는 줄이다. 그 형식은 조상의 모드로 돌므로 올릴 것이 없다(결함이 아니라 로그하지 않는다).
-        if ( entry._pStaticType == nullptr && entry._pFunction == nullptr )
+        // 물려받은 형식은 조상의 모드로 돌므로 올릴 것이 없다(결함이 아니라 로그하지 않는다). 타입 · 함수가 빈 다른 줄은 아래 검사가 결함으로 알린다.
+        if ( entry._bInheritsTick )
             return false;
         const auto isComplete = []( const Entry& candidate )
         { return candidate._pStaticType != nullptr && ( candidate._mode != TickMode::Batch || candidate._pFunction != nullptr ); };

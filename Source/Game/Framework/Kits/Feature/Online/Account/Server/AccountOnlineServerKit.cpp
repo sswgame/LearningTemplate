@@ -163,8 +163,7 @@ namespace sw
                 _loginLogic.setRemoteConfig( context._pRemoteConfig );
                 AccountServiceDesc serverSettings;
                 static_cast<AccountServicePolicy&>( serverSettings ) = kitConfig._server;
-                serverSettings._pMetricRegistry                      = context._pMetricRegistry;
-                _accountService.initialize( &_loginLogic, serverSettings );
+                _accountService.initialize( &_loginLogic, serverSettings, context._metricRegistry );
                 return registerServerService( context, entry, &_accountService )
                     .and_then( [&]
                 { return exposeInterface<IAccountDirectory>( context, entry, _loginLogic ); } )

@@ -45,6 +45,7 @@ namespace sw
         , _listDeferredLookup{}
         , _settings{}
         , _pHost{ nullptr }
+        , _pRelayLog{ nullptr }
         , _serverID{ 0 }
         , _lookupIDAllocator{}
         , _nextRefresh{ 0 }
@@ -53,12 +54,13 @@ namespace sw
 
     CacheAccountPresence::~CacheAccountPresence() = default;
 
-    void CacheAccountPresence::attach( OnlineServiceHost* pHost )
+    void CacheAccountPresence::attach( OnlineServiceHost* pHost, const OnlinePushRelayLog& relayLog )
     {
         const bool bCannotAttachPresence = pHost == nullptr || pHost->getCacheRouter() == nullptr || pHost->getServerBus() == nullptr;
         if ( bCannotAttachPresence )
             return; // 서버가 한 대이므로 이 프로세스의 계정 디렉터리로 충분하다
         _pHost      = pHost;
+        _pRelayLog  = &relayLog;
         _replyOwner = pHost->getCacheRouter()->openReplyOwner();
         _serverID   = pHost->getServerBus()->getServerID();
         for ( const auto& [accountID, identity] : _mapAccountToIdentity )
@@ -128,12 +130,12 @@ namespace sw
         }
     }
 
-    bool CacheAccountPresence::handlePushMessage( const ServerBusMessage& message )
+    bool CacheAccountPresence::handlePushMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         if ( _pHost == nullptr || message.getTopic() != makePushTopic( _serverID ) )
             return false;
         OnlinePushRelay relay;
-        if ( CacheAccountPresenceBus::kPushTopic.read( message, relay ) == ServerBusReadResult::Read )
+        if ( CacheAccountPresenceBus::kPushTopic.read( bus, message, relay ) == ServerBusReadResult::Read )
             deliverRelay( relay ); // 못 읽으면 읽기가 로그와 카운터를 남겼다
         return true;
     }
@@ -211,7 +213,7 @@ namespace sw
     {
         uint16    kind = 0;
         BitWriter body;
-        if ( relay.convert( kind, body ) )
+        if ( relay.convert( kind, body, *_pRelayLog ) )             // 중계는 붙은 뒤(`attach`)에만 온다
             (void)_pHost->sendPush( relay._accountID, kind, body ); // 그사이 떠났으면 버린다. 배달은 최대 한 번이다
     }
 

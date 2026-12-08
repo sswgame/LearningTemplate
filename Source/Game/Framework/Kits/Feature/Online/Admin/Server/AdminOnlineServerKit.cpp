@@ -101,12 +101,11 @@ namespace sw
                 settings._pSessionControl      = interfaces.find<IAccountSessionControl>();
                 settings._pBus                 = context._pBus;
                 settings._pBalanceNotification = interfaces.find<IBalanceChangedListener>(); // 경제 키트(지급 · 회수 뒤 잔액 변경 알림)
-                settings._pMetricRegistry      = context._pMetricRegistry;
                 settings._pDirectoryControl    = interfaces.find<IServerDirectoryControl>();
                 settings._pNameIndex           = interfaces.find<const IAccountNameIndex>(); // 접속하지 않은 계정도 이름으로 찾는다
                 settings._pLiveEventControl    = interfaces.find<ILiveEventControl>();
                 settings._sanctionLimit        = _sanctionLimit;
-                if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings ) == false )
+                if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings, context._metricRegistry ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs the per-role sanction limits" } );
                 for ( const AdminSeedEntry& seed : _listSeed )
                 {

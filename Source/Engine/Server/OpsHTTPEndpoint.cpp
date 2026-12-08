@@ -73,7 +73,7 @@ namespace sw
     }
 
     bool OpsHTTPEndpoint::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const OpsHTTPEndpointDesc& settings,
-                                      const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry )
+                                      const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry )
     {
         if ( transport == nullptr )
             return false;
@@ -83,7 +83,7 @@ namespace sw
             return false;
         }
         _settings.set( settings );
-        _pMetricRegistry.set( pMetricRegistry );
+        _pMetricRegistry.set( &metricRegistry );
         _pHealthRegistry.set( pHealthRegistry );
         if ( _server.initialize( std::move( transport ), transportSettings, OpsHTTPEndpointInternal::makeServerConfig( settings ),
                                  SW_DELEGATE_METHOD( HTTPRequestFunction, &OpsHTTPEndpoint::onRequest, this ) ) == false )
@@ -112,7 +112,7 @@ namespace sw
         return _server.getListenPort();
     }
 
-    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
+    void OpsHTTPEndpoint::answer( const HTTPServerRequest& request, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                   const SecretText& bearerToken, HTTPServerResponse& outResponse )
     {
         using Internal = OpsHTTPEndpointInternal;
@@ -124,10 +124,10 @@ namespace sw
 
         if ( bAuthorized == false && target != "/healthz" && target != "/readyz" )
             return Internal::writeText( HTTPConstant::kStatusUnauthorized, Internal::kTextContentType, "unauthorized\n", outResponse );
-        if ( target == "/metrics" && pMetricRegistry != nullptr )
+        if ( target == "/metrics" )
         {
             string body;
-            pMetricRegistry->writePrometheusText( body );
+            metricRegistry.writePrometheusText( body );
             return Internal::writeText( HTTPConstant::kStatusOk, Internal::kMetricContentType, body, outResponse );
         }
         if ( target == "/healthz" && pHealthRegistry != nullptr )
@@ -149,7 +149,7 @@ namespace sw
         Internal::writeText( HTTPConstant::kStatusNotFound, Internal::kTextContentType, "not found\n", outResponse );
     }
 
-    int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
+    int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                          const SecretText& bearerToken, string& outResponse )
     {
         const HTTPServerDesc serverSettings = OpsHTTPEndpointInternal::makeServerConfig( OpsHTTPEndpointDesc{} );
@@ -164,7 +164,7 @@ namespace sw
         else if ( state != StreamParseResult::Complete || parser.takeRequest( request ) == false )
             response._statusCode = HTTPConstant::kStatusBadRequest;
         else
-            answer( request, pMetricRegistry, pHealthRegistry, now, bearerToken, response );
+            answer( request, metricRegistry, pHealthRegistry, now, bearerToken, response );
         vector<uint8> bytes;
         if ( HTTPServerResponse::write( response, bytes ) == false )
         {
@@ -178,6 +178,7 @@ namespace sw
 
     void OpsHTTPEndpoint::onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
     {
-        answer( request, _pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
+        // 처리기는 `initialize` 가 레지스트리를 받은 뒤에만 불린다.
+        answer( request, *_pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
     }
 } // namespace sw

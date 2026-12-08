@@ -908,14 +908,14 @@ namespace sw
         (void)MatchQueueBus::kCancelTopic.publish( *_dependencies._pBus, modeID, MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 낸 서버의 확인 시한이 끝낸다
     }
 
-    void MatchQueueLogic::handleBusMessage( const ServerBusMessage& message, UnixMilliseconds now )
+    void MatchQueueLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now )
     {
         (void)now;
         if ( MatchQueueBus::kQueueTopic.matches( message ) )
         {
             MatchTicket ticket;
             ModeState*  pState        = findModeState( MatchQueueBus::kQueueTopic.findSuffix( message ) );
-            const bool  bAcceptTicket = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kQueueTopic.read( message, ticket ) == ServerBusReadResult::Read;
+            const bool  bAcceptTicket = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kQueueTopic.read( bus, message, ticket ) == ServerBusReadResult::Read;
             if ( bAcceptTicket )
                 (void)pState->_maker.addTicket( ticket );
             return;
@@ -924,7 +924,7 @@ namespace sw
         {
             MatchTicketCancel cancel;
             ModeState*        pState        = findModeState( MatchQueueBus::kCancelTopic.findSuffix( message ) );
-            const bool        bAcceptCancel = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kCancelTopic.read( message, cancel ) == ServerBusReadResult::Read;
+            const bool        bAcceptCancel = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read;
             if ( bAcceptCancel )
                 confirmCancel( *pState, cancel._ticketID );
             return;
@@ -932,7 +932,7 @@ namespace sw
         if ( MatchQueueBus::kBackfillTopic.matches( message ) )
         {
             MatchBackfillRequest request;
-            const bool           bAccept = MatchQueueBus::kBackfillTopic.read( message, request ) == ServerBusReadResult::Read && isAuthority( request._modeID );
+            const bool           bAccept = MatchQueueBus::kBackfillTopic.read( bus, message, request ) == ServerBusReadResult::Read && isAuthority( request._modeID );
             if ( bAccept )
                 (void)submitBackfill( request ); // 거절은 로그에 남겼다. 권한을 잃은 사이에 왔으면 다시 보내지 않고 게임 서버의 재요청을 기다린다
             return;
@@ -940,14 +940,14 @@ namespace sw
         if ( message.getTopic() == makeOriginCancelTopic( _dependencies._serverID ) )
         {
             MatchTicketCancel cancel;
-            if ( MatchQueueBus::kOriginCancelTopic.read( message, cancel ) == ServerBusReadResult::Read )
+            if ( MatchQueueBus::kOriginCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read )
                 (void)cancelOwnTicket( cancel._ticketID ); // 이미 끝난 티켓이면 할 일이 없다
             return;
         }
         if ( message.getTopic() == makeResultTopic( _dependencies._serverID ) )
         {
             MatchAssignment assignment;
-            if ( MatchQueueBus::kResultTopic.read( message, assignment ) == ServerBusReadResult::Read )
+            if ( MatchQueueBus::kResultTopic.read( bus, message, assignment ) == ServerBusReadResult::Read )
                 notifyLocalTicket( assignment._ticketID, assignment );
         }
     }

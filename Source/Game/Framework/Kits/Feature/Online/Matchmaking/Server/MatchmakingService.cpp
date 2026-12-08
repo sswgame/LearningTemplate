@@ -49,13 +49,13 @@ namespace sw
         setReady( false );
     }
 
-    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry* pMetricRegistry )
+    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerAgent* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )
     {
         _pPartyLobby = pPartyLobby;
         _pQueue      = pQueue;
         _pAgent      = pAgent;
         _presenceFinds.link( pPresence );
-        initializeCalls( pMetricRegistry, "matchmaking" );
+        initializeCalls( metricRegistry, "matchmaking" );
         setReady( pPartyLobby != nullptr && pQueue != nullptr );
     }
 
@@ -369,16 +369,16 @@ namespace sw
             _pGroupChannels->removeGroupMember( GroupChannelKind::Party, party._partyID, recipientID );
     }
 
-    void MatchmakingService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void MatchmakingService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
         (void)host;
         if ( _pAgent != nullptr && message.getTopic() == _pAgent->getAssignTopic() )
         {
-            (void)_pAgent->handleAssign( message, _now ); // 읽지 못한 배정은 읽기가 로그와 카운터를 남겼다
+            (void)_pAgent->handleAssign( bus, message, _now ); // 읽지 못한 배정은 읽기가 로그와 카운터를 남겼다
             return;
         }
         if ( _pQueue != nullptr )
-            _pQueue->handleBusMessage( message, _now );
+            _pQueue->handleBusMessage( bus, message, _now );
     }
 
     void MatchmakingService::attachHost( OnlineServiceHost& host )

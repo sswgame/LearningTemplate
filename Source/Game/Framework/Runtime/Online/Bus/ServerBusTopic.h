@@ -4,7 +4,7 @@
  * @details - `ServerBusTopic<T>` 는 고정 이름 주제, `ServerBusTopicFamily<T>` 는 접미사가 붙는 주제(`chat.channel.<채널>`)입니다. `static constexpr` 객체로 선언합니다.
  *          - 본문은 `T::kBusVersion`(타입 안의 `static constexpr uint32`, 의미 버전) 머리 + A 입니다(`MixedBuildCodec`). 없으면 컴파일이 멈춥니다.
  *            필드 이름 짝짓기로 감당할 수 없는 변경(뜻이 바뀜, 기본값을 처리할 수 없는 새 필드)에서만 버전을 올립니다. 다르면 섞인 동안 거절합니다(이관 없음).
- *          - 읽기 실패는 (타입, 결과, 받은 버전)마다 한 번 오류 로그를 남기고 `ServerBusReadLog::getRejectedCount` 를 올립니다. 부르는 쪽은 결과만 보고 버립니다.
+ *          - 읽기는 받은 버스 앞(`ServerBus`)을 함께 받는다. 실패는 그 앞의 읽기 기록(`ServerBusReadLog`)이 매번 세고 (타입, 결과, 받은 버전)마다 한 번 오류 로그를 남긴다. 부르는 쪽은 결과만 보고 버립니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -32,19 +32,37 @@ namespace sw
         Unreadable,      ///< 아는 필드를 읽지 못했거나(모르는 열거자, 바뀐 타입) 바이트가 깨졌습니다
         OutOfRange       ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
     };
+
+    class MetricCounter;
+    class MetricRegistry;
 } // namespace sw
 
 namespace sw
 {
-    /** @struct ServerBusReadLog @brief 버스 읽기 거절의 로그와 카운터입니다. 프로세스 하나에 하나입니다. */
-    struct SW_GAME_API ServerBusReadLog
+    /**
+     * @class ServerBusReadLog
+     * @brief 버스 읽기 거절의 로그와 지표 `server_bus_rejected_total` 입니다. 서버 조립이 하나 들고 버스 앞(`ServerBus`)들이 나눠 받습니다.
+     * @details 지표는 조립의 레지스트리에 올린 카운터로 센다(언리얼 서버 · Prometheus 클라이언트처럼 주인이 등록한 카운터). "한 번만" 로그 상태(`LogOnce`)는 로그 백엔드의 것이라 지표로 쓰지 않는다.
+     */
+    class SW_GAME_API ServerBusReadLog
     {
+    public:
+        /** @brief @p registry 에 카운터를 올립니다. 레지스트리는 이 객체보다 오래 살아야 합니다. */
+        explicit ServerBusReadLog( MetricRegistry& registry );
+
+        ServerBusReadLog( const ServerBusReadLog& )            = delete;
+        ServerBusReadLog& operator=( const ServerBusReadLog& ) = delete;
+
         /** @brief 거절을 셉니다. 로그는 (타입, 결과, 받은 버전)마다 한 번입니다. 배포 중 채팅 중계에서 메시지마다 로그를 쓰지 않으려는 것입니다. */
-        static void recordRejected( const hashed_string& typeFqn, string_view topic, ServerBusReadResult result, uint32 readVersion );
-        /** @brief 크기 상한을 넘어 발행하지 않은 메시지를 알립니다(매번). */
+        void recordRejected( const hashed_string& typeFqn, string_view topic, ServerBusReadResult result, uint32 readVersion ) const;
+        /** @brief 이 기록이 센 거절 수입니다(진단, 테스트). */
+        uint64 getRejectedCount() const;
+
+        /** @brief 크기 상한을 넘어 발행하지 않은 메시지를 알립니다(매번). 고칠 곳은 값을 만든 코드라 지표로 세지 않습니다. */
         static void recordTooLarge( const hashed_string& typeFqn, string_view topic, int32 byteCount );
-        /** @brief 이 프로세스가 지금까지 거절한 버스 메시지 수입니다(진단, 테스트). */
-        static uint64 getRejectedCount();
+
+    private:
+        MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다
     };
 } // namespace sw
 
@@ -94,12 +112,12 @@ namespace sw
             return true;
         }
 
-        /** @brief 이 주제의 메시지이면 @p outMessage 로 읽습니다. `Read` 일 때만 @p outMessage 를 바꿉니다. */
-        ServerBusReadResult read( const ServerBusMessage& message, T& outMessage ) const
+        /** @brief 이 주제의 메시지이면 @p outMessage 로 읽습니다. `Read` 일 때만 @p outMessage 를 바꿉니다. 거절은 @p bus 의 읽기 기록이 셉니다. */
+        ServerBusReadResult read( const ServerBus& bus, const ServerBusMessage& message, T& outMessage ) const
         {
             if ( matches( message ) == false )
                 return ServerBusReadResult::OtherTopic;
-            return ServerBusTopic<T>::decode( message, outMessage );
+            return ServerBusTopic<T>::decode( bus, message, outMessage );
         }
 
     private:
@@ -107,13 +125,13 @@ namespace sw
         friend class ServerBusTopicFamily;
 
         /** @brief 주제를 이미 확인한 메시지를 읽고, 실패를 알립니다. 두 주제 정의가 함께 씁니다. */
-        static ServerBusReadResult decode( const ServerBusMessage& message, T& outMessage )
+        static ServerBusReadResult decode( const ServerBus& bus, const ServerBusMessage& message, T& outMessage )
         {
             const MixedBuildRead read = MixedBuildCodec::decode( message._bytes.data(), message._bytes.size(), T::kBusVersion, outMessage );
             if ( read._result == MixedBuildReadResult::Read )
                 return ServerBusReadResult::Read;
             const ServerBusReadResult busResult = toBusResult( read._result );
-            ServerBusReadLog::recordRejected( T::StaticType()->_fullyQualifiedName, message._topic, busResult, read._readVersion );
+            bus._readLog.recordRejected( T::StaticType()->_fullyQualifiedName, message._topic, busResult, read._readVersion );
             return busResult;
         }
 
@@ -186,12 +204,12 @@ namespace sw
             return true;
         }
 
-        /** @brief 이 가족의 메시지이면 @p outMessage 로 읽습니다. `Read` 일 때만 @p outMessage 를 바꿉니다. */
-        ServerBusReadResult read( const ServerBusMessage& message, T& outMessage ) const
+        /** @brief 이 가족의 메시지이면 @p outMessage 로 읽습니다. `Read` 일 때만 @p outMessage 를 바꿉니다. 거절은 @p bus 의 읽기 기록이 셉니다. */
+        ServerBusReadResult read( const ServerBus& bus, const ServerBusMessage& message, T& outMessage ) const
         {
             if ( matches( message ) == false )
                 return ServerBusReadResult::OtherTopic;
-            return ServerBusTopic<T>::decode( message, outMessage );
+            return ServerBusTopic<T>::decode( bus, message, outMessage );
         }
 
     private:

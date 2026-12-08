@@ -34,6 +34,8 @@ namespace
         LocalServerBusHub      _hub{};
         test::OnlineTestServer _serverA{ _network, &_database, &_cacheDatabase, &_hub, kServer };
         test::OnlineTestServer _serverB{ _network, &_database, &_cacheDatabase, &_hub, kOther };
+        OnlinePushRelayLog     _relayLogA{ _serverA._metricRegistry };
+        OnlinePushRelayLog     _relayLogB{ _serverB._metricRegistry };
         CacheAccountPresence   _presenceA{};
         CacheAccountPresence   _presenceB{};
         FoundSink              _sink{};
@@ -43,8 +45,8 @@ namespace
         {
             _serverA.start();
             _serverB.start();
-            _presenceA.attach( &_serverA._host );
-            _presenceB.attach( &_serverB._host );
+            _presenceA.attach( &_serverA._host, _relayLogA );
+            _presenceB.attach( &_serverB._host, _relayLogB );
             _ownerB = _presenceB.openFindOwner();
         }
 
@@ -170,8 +172,10 @@ SW_TEST_CASE( CacheAccountPresenceTest, RenameMovesTheNameRecord )
 /** @brief [CacheAccountPresenceTest] 캐시 · 버스가 없는(붙지 않은) 접속 상태의 찾기는 맡긴 함수 안이 아니라 다음 틱에 "없음" 으로 한 번 끝난다 */
 SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsNotFoundOnTheNextTick )
 {
+    MetricRegistry       metricRegistry;
+    OnlinePushRelayLog   relayLog( metricRegistry );
     CacheAccountPresence presence;
-    presence.attach( nullptr );
+    presence.attach( nullptr, relayLog );
     SW_EXPECT_FALSE( presence.isEnabled() );
     Subscription owner = presence.openFindOwner();
     FoundSink    sink;

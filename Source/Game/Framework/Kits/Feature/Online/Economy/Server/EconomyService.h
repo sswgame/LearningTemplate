@@ -67,7 +67,6 @@ namespace sw
         const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
         SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
         ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
-        MetricRegistry*              _pMetricRegistry{ nullptr };  ///< 없으면 지표를 세지 않는다
         ServiceScheduler*            _pScheduler{ nullptr };       ///< 원장 보존 검사를 예약한다. 없으면 검사하지 않는다(테스트는 `requestLedgerAudit`)
         AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
@@ -182,7 +181,7 @@ namespace sw
         EconomyService& operator=( const EconomyService& ) = delete;
 
         /** @brief 카탈로그나 저장소가 없거나 Shipping 에 개발 전용 영수증 제공자가 있으면 false 를 반환합니다. 호스트에 등록하는 일은 호출하는 쪽이 합니다(`host.registerServerService( &service )`). */
-        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings, MetricRegistry& metricRegistry );
         void               shutdown();
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
@@ -293,7 +292,7 @@ namespace sw
         unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
         BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceNotification`)
         OnlineServiceHost*                        _pHost;                     ///< `onServiceTick` 이 붙잡는다. 알림을 이 서버에 붙은 계정에 바로 보낸다
-        MetricRegistry*                           _pMetricRegistry;           ///< 환불 결과 지표를 센다(설정에서 복사)
+        MetricRegistry*                           _pMetricRegistry;           ///< 환불 결과 지표를 센다(`initialize` 가 받은 레지스트리. 그 전에는 비어 있다)
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetryMs` 뒤에 다시 읽는다
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanIntervalMs` 마다

@@ -60,15 +60,15 @@ namespace sw
             void onModuleUnloading( string_view moduleName );
 
         private:
-            SystemMonotonicClock   _clock; ///< 런타임이 빌린다(메모리 캐시 만료 · 외부 HTTP 시한). 런타임보다 먼저 선언한다
-            OnlineServerRuntime    _runtime;
-            ServerServiceContext   _context;                 ///< 서버가 시작할 때 넘긴 문맥(리로드 뒤 다시 세울 때 쓴다)
-            Subscription           _moduleUnloading;         ///< 서버가 시작한 뒤부터 멈출 때까지 건다
-            ServerKitDirectory*    _pKitDirectory;           ///< 공개한 호스트 창구(호스트 소유). 공개하지 않았으면 nullptr
-            uint8                  _bStarted            : 1; ///< 서버가 시작했고 아직 멈추지 않았다(`startService` ~ `stopService`)
-            uint8                  _bRunning            : 1; ///< 런타임이 서 있다(설정상 할 일이 없어도 선 것으로 친다)
-            uint8                  _bRestartAfterReload : 1; ///< 모듈 리로드로 내렸다. 다음 `update` 에서 다시 세운다
-            [[maybe_unused]] uint8 _reserved            : 5;
+            SystemMonotonicClock           _clock; ///< 런타임이 빌린다(메모리 캐시 만료 · 외부 HTTP 시한). 런타임보다 먼저 선언한다
+            OnlineServerRuntime            _runtime;
+            optional<ServerServiceContext> _context;                 ///< 서버가 시작할 때 넘긴 문맥(리로드 뒤 다시 세울 때 쓴다). 시작 전 · 멈춘 뒤에는 없다
+            Subscription                   _moduleUnloading;         ///< 서버가 시작한 뒤부터 멈출 때까지 건다
+            ServerKitDirectory*            _pKitDirectory;           ///< 공개한 호스트 창구(호스트 소유). 공개하지 않았으면 nullptr
+            uint8                          _bStarted            : 1; ///< 서버가 시작했고 아직 멈추지 않았다(`startService` ~ `stopService`)
+            uint8                          _bRunning            : 1; ///< 런타임이 서 있다(설정상 할 일이 없어도 선 것으로 친다)
+            uint8                          _bRestartAfterReload : 1; ///< 모듈 리로드로 내렸다. 다음 `update` 에서 다시 세운다
+            [[maybe_unused]] uint8         _reserved            : 5;
         };
 
         /**
@@ -115,7 +115,7 @@ namespace sw
     {
         if ( _bStarted == SW_TRUE )
             return {};
-        _context                = context;
+        _context.emplace( context );
         expected<void> launched = launchRuntime();
         if ( launched.has_value() == false )
         {
@@ -133,14 +133,13 @@ namespace sw
         _moduleUnloading     = Subscription{};
         _bStarted            = SW_FALSE;
         _bRestartAfterReload = SW_FALSE;
-        _context             = ServerServiceContext{};
-        _context._serverConfigPath.shrink_to_fit(); // 이동 대입은 libstdc++ 에서 버퍼를 남긴다(짧은 글). 엔진 종료의 누수 보고 전에 놓는다
+        _context.reset(); // 문맥의 글 버퍼를 엔진 종료의 누수 보고 전에 놓는다
     }
 
     expected<void> OnlineServerService::launchRuntime()
     {
-        _bRunning              = SW_TRUE; // 지면 `stopRuntime` 이 세운 것까지 정리한다
-        expected<void> started = startRuntime( _context );
+        _bRunning              = SW_TRUE;                   // 지면 `stopRuntime` 이 세운 것까지 정리한다
+        expected<void> started = startRuntime( *_context ); // 시작(`startService`)이나 리로드 뒤에만 부른다 — 문맥이 있다
         if ( started.has_value() == false )
             stopRuntime();
         return started;
@@ -215,7 +214,7 @@ namespace sw
 
         OnlineServerRuntimeDesc settings;
         settings._config          = std::move( onlineConfig );
-        settings._pMetricRegistry = context._pMetricRegistry;
+        settings._pMetricRegistry = &context._metricRegistry;
         settings._pHealthRegistry = context._pHealthRegistry;
         settings._pClock          = &_clock;
         settings._gamePort        = static_cast<uint16>( serverConfig._gamePort );

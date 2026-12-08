@@ -18,10 +18,10 @@ namespace sw
         setReady( false );
     }
 
-    void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry* pMetricRegistry )
+    void ServerDirectoryService::initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( pMetricRegistry, "server_directory" );
+        initializeCalls( metricRegistry, "server_directory" );
         setReady( pService != nullptr );
     }
 
@@ -73,15 +73,15 @@ namespace sw
             (void)host.sendPushToAll( ServerDirectoryMethod::Status::kKind, body );
     }
 
-    void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
-        const ServerBus* pBus = host.getServerBus();
+        (void)host;
         if ( _pService == nullptr || ServerDirectoryBus::kChangedTopic.matches( message ) == false )
             return;
-        if ( pBus != nullptr && message.getOriginServerID() == pBus->getServerID() )
+        if ( message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 낸 것이다. 쓰기 완료 때 이미 다시 읽기를 걸었다
         ServerDirectoryChanged changed;
-        if ( ServerDirectoryBus::kChangedTopic.read( message, changed ) == ServerBusReadResult::Read )
+        if ( ServerDirectoryBus::kChangedTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
             _pService->notifyChanged(); // 못 읽으면(의미 버전이 다름) 주기 다시 읽기를 기다린다
     }
 

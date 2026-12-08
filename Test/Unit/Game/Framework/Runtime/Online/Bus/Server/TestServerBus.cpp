@@ -2,6 +2,8 @@
 
 #include "Core/Time/IClock.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/CacheServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
@@ -143,9 +145,11 @@ SW_TEST_CASE( ServerBusTest, LocalBusDropsInvalidPublishAndSubscription )
  */
 SW_TEST_CASE( ServerBusTest, TopicPublishReadRoundTripsAndIgnoresOtherTopic )
 {
+    sw::MetricRegistry    registry;
+    sw::ServerBusReadLog  readLog( registry );
     sw::LocalServerBusHub hub;
     sw::LocalServerBus    transport( &hub, kServerA );
-    sw::ServerBus         bus( transport );
+    sw::ServerBus         bus( transport, readLog );
     SW_EXPECT_EQUAL( kServerA, bus.getServerID() );
     transport.subscribe( kTestTopic.getName() );
     transport.subscribe( kOtherTopic.getName() );
@@ -157,40 +161,46 @@ SW_TEST_CASE( ServerBusTest, TopicPublishReadRoundTripsAndIgnoresOtherTopic )
 
     SW_EXPECT_TRUE( kTestTopic.matches( listMessage[0] ) );
     sw::ServiceSanctionChanged read = makeChanged( 0 );
-    SW_REQUIRE_TRUE( kTestTopic.read( listMessage[0], read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( kTestTopic.read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 4242 ), read._accountID );
 
-    const uint64 rejectedBefore = sw::ServerBusReadLog::getRejectedCount();
     SW_EXPECT_FALSE( kTestTopic.matches( listMessage[1] ) );
-    SW_EXPECT_TRUE( kTestTopic.read( listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
+    SW_EXPECT_TRUE( kTestTopic.read( bus, listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
     SW_EXPECT_EQUAL( uint64( 4242 ), read._accountID );
-    SW_EXPECT_EQUAL( rejectedBefore, sw::ServerBusReadLog::getRejectedCount() ); // 다른 주제는 거절이 아니다
+    SW_EXPECT_EQUAL( uint64( 0 ), readLog.getRejectedCount() ); // 다른 주제는 거절이 아니다
 }
 
 /**
- * @brief [ServerBusTest] 의미 버전이 다르거나 바이트가 깨진 메시지는 거절하고(값 그대로) 거절 수를 올리며 오류를 남긴다
+ * @brief [ServerBusTest] 의미 버전이 다르거나 바이트가 깨진 메시지는 거절하고(값 그대로) 조립 레지스트리의 거절 지표를 올리며 오류를 남긴다
  */
 SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
 {
     SW_EXPECT_LOG( "ServerBus.MessageRejected" );
-    sw::vector<uint8> listNewerBytes;
+    sw::MetricRegistry    registry;
+    sw::ServerBusReadLog  readLog( registry );
+    sw::LocalServerBusHub hub;
+    sw::LocalServerBus    transport( &hub, kServerA );
+    sw::ServerBus         bus( transport, readLog );
+    sw::vector<uint8>     listNewerBytes;
     SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion + 1, makeChanged( 99 ), listNewerBytes ) );
     const sw::ServerBusMessage newer( listNewerBytes, kTestTopic.getName(), kServerB, 1 );
     const sw::ServerBusMessage broken( { 1, 0 }, kTestTopic.getName(), kServerB, 2 ); // 버전 머리(4 B)도 다 없다
 
-    const uint64               rejectedBefore = sw::ServerBusReadLog::getRejectedCount();
-    sw::ServiceSanctionChanged read           = makeChanged( 5 );
-    SW_EXPECT_TRUE( kTestTopic.read( newer, read ) == sw::ServerBusReadResult::VersionMismatch );
-    SW_EXPECT_TRUE( kTestTopic.read( newer, read ) == sw::ServerBusReadResult::VersionMismatch ); // 로그는 한 번, 셈은 매번
-    SW_EXPECT_TRUE( kTestTopic.read( broken, read ) == sw::ServerBusReadResult::Unreadable );
+    sw::ServiceSanctionChanged read = makeChanged( 5 );
+    SW_EXPECT_TRUE( kTestTopic.read( bus, newer, read ) == sw::ServerBusReadResult::VersionMismatch );
+    SW_EXPECT_TRUE( kTestTopic.read( bus, newer, read ) == sw::ServerBusReadResult::VersionMismatch ); // 로그는 한 번, 셈은 매번
+    SW_EXPECT_TRUE( kTestTopic.read( bus, broken, read ) == sw::ServerBusReadResult::Unreadable );
     SW_EXPECT_EQUAL( uint64( 5 ), read._accountID );
-    SW_EXPECT_EQUAL( rejectedBefore + 3, sw::ServerBusReadLog::getRejectedCount() );
+    SW_EXPECT_EQUAL( uint64( 3 ), readLog.getRejectedCount() );
+    const sw::MetricCounter* pCounter = registry.registerCounter( "server_bus_rejected_total", "Server bus messages this process could not read (semantic version, unknown field, range)" );
+    SW_REQUIRE_TRUE( pCounter != nullptr );
+    SW_EXPECT_EQUAL( uint64( 3 ), pCounter->getValue() ); // 로그 백엔드와 상관없이 레지스트리의 카운터가 센다
 
     // 같은 바이트를 맞는 버전으로 쓰면 읽힌다 — 거절은 버전 머리 때문이다
     sw::vector<uint8> listCurrentBytes;
     SW_REQUIRE_TRUE( sw::MixedBuildCodec::encode( sw::ServiceSanctionChanged::kBusVersion, makeChanged( 99 ), listCurrentBytes ) );
     const sw::ServerBusMessage current( listCurrentBytes, kTestTopic.getName(), kServerB, 3 );
-    SW_REQUIRE_TRUE( kTestTopic.read( current, read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( kTestTopic.read( bus, current, read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 99 ), read._accountID );
 }
 
@@ -205,9 +215,11 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )
     SW_EXPECT_FALSE( kTestFamily.matchesTopic( "test.familyx" ) );
     SW_EXPECT_FALSE( kTestFamily.matchesTopic( "test.bus.sanction" ) );
 
+    sw::MetricRegistry    registry;
+    sw::ServerBusReadLog  readLog( registry );
     sw::LocalServerBusHub hub;
     sw::LocalServerBus    transport( &hub, kServerA );
-    sw::ServerBus         bus( transport );
+    sw::ServerBus         bus( transport, readLog );
     transport.subscribe( kTestFamily.makeTopic( "room1" ) );
     transport.subscribe( kTestTopic.getName() );
     SW_REQUIRE_TRUE( kTestFamily.publish( bus, "room1", makeChanged( 31 ) ) );
@@ -219,9 +231,9 @@ SW_TEST_CASE( ServerBusTest, TopicFamilyMatchesPrefixWithNonEmptySuffix )
     SW_EXPECT_TRUE( kTestFamily.findSuffix( listMessage[1] ).empty() );
 
     sw::ServiceSanctionChanged read = makeChanged( 0 );
-    SW_REQUIRE_TRUE( kTestFamily.read( listMessage[0], read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( kTestFamily.read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 31 ), read._accountID );
-    SW_EXPECT_TRUE( kTestFamily.read( listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
+    SW_EXPECT_TRUE( kTestFamily.read( bus, listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
     SW_EXPECT_EQUAL( uint64( 31 ), read._accountID );
 }
 
@@ -242,7 +254,9 @@ SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )
     sw::CacheServerBus busB( &routerB, kServerB );
     busB.subscribe( "test.cache" );
 
-    sw::ServerBus bus( busA );
+    sw::MetricRegistry   registry;
+    sw::ServerBusReadLog readLog( registry );
+    sw::ServerBus        bus( busA, readLog );
     SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).publish( bus, makeChanged( 77 ) ) );
     (void)routerA.poll(); // 발행 답(받은 수)은 주인 없이 버린다
     SW_EXPECT_EQUAL( 0, routerA.getPendingCount() );
@@ -254,7 +268,7 @@ SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )
     SW_EXPECT_EQUAL( kServerA, listMessage[0].getOriginServerID() );
     SW_EXPECT_EQUAL( uint64( 1 ), listMessage[0].getSequence() );
     sw::ServiceSanctionChanged read = makeChanged( 0 );
-    SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).read( listMessage[0], read ) == sw::ServerBusReadResult::Read );
+    SW_REQUIRE_TRUE( sw::ServerBusTopic<sw::ServiceSanctionChanged>( "test.cache" ).read( bus, listMessage[0], read ) == sw::ServerBusReadResult::Read );
     SW_EXPECT_EQUAL( uint64( 77 ), read._accountID );
 
     // 같은 채널에 봉투가 아닌 바이트(짧다, 봉투 판이 다르다)가 오면 버린다

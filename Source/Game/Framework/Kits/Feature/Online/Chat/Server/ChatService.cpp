@@ -21,10 +21,10 @@ namespace sw
         setReady( false );
     }
 
-    void ChatService::initialize( ChatLogic* pService, MetricRegistry* pMetricRegistry )
+    void ChatService::initialize( ChatLogic* pService, MetricRegistry& metricRegistry )
     {
         _pService = pService;
-        initializeCalls( pMetricRegistry, "chat" );
+        initializeCalls( metricRegistry, "chat" );
         setReady( pService != nullptr );
     }
 
@@ -148,10 +148,10 @@ namespace sw
         flushServiceOutput( host );
     }
 
-    void ChatService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void ChatService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
         (void)host;
         if ( _pService != nullptr )
-            _pService->handleBusMessage( message );
+            _pService->handleBusMessage( bus, message );
     }
 } // namespace sw

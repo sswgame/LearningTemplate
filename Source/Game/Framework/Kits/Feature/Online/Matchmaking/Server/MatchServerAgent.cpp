@@ -71,10 +71,10 @@ namespace sw
         return MatchQueueLogic::makeAssignTopic( _serverID );
     }
 
-    bool MatchServerAgent::handleAssign( const ServerBusMessage& message, UnixMilliseconds now )
+    bool MatchServerAgent::handleAssign( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now )
     {
         MatchFormed match;
-        if ( MatchQueueBus::kAssignTopic.read( message, match ) != ServerBusReadResult::Read )
+        if ( MatchQueueBus::kAssignTopic.read( bus, message, match ) != ServerBusReadResult::Read )
             return false; // 읽기가 (타입, 결과, 버전)마다 한 번 오류 로그와 카운터를 남겼다
         acceptMatch( match, now + _policy._expectTTLMs );
         return true;

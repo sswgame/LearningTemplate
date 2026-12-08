@@ -648,17 +648,17 @@ namespace sw
         _mapAccountToLocal.erase( localIt );
     }
 
-    void SocialLogic::handleBusMessage( const ServerBusMessage& message )
+    void SocialLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         SocialLinkChanged changed;
-        if ( SocialBus::kLinksTopic.read( message, changed ) == ServerBusReadResult::Read )
+        if ( SocialBus::kLinksTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
         {
             reloadIfLocal( changed._firstID );
             reloadIfLocal( changed._secondID );
             return;
         }
         SocialPresence presence;
-        if ( SocialBus::kPresenceTopic.read( message, presence ) == ServerBusReadResult::Read )
+        if ( SocialBus::kPresenceTopic.read( bus, message, presence ) == ServerBusReadResult::Read )
             notifyFriendsOfPresence( presence );
     }
 

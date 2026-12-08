@@ -1,8 +1,8 @@
 /**
  * @file ServiceMetrics.h
  * @brief 서비스 하나의 표준 지표입니다. `service_requests_total{service,method,result}`, `service_request_seconds{service,method}`, `service_store_pending{service}` · `service_store_pending_peak{service}` 를 둡니다.
- * @details 메서드와 결과 이름은 서비스가 등록 때 넘기는 닫힌 집합이다(라벨에 계정 id 나 추적 id 를 넣지 않는다). 레지스트리(`Engine/Observability/MetricRegistry`)가
- *          null 이면 모든 호출이 아무것도 하지 않는다. 지연은 응답 시점에 측정한다 — 서버 호출 표(`OnlineServerCallTable`)가 받은 시각을 들고 응답할 때 `observeRequest` 를 부른다.
+ * @details 메서드와 결과 이름은 서비스가 등록 때 넘기는 닫힌 집합이다(라벨에 계정 id 나 추적 id 를 넣지 않는다). 레지스트리(`Engine/Observability/MetricRegistry`)는
+ *          서버 조립이 늘 넘긴다(없으면 세지 않는 길은 두지 않는다). 지연은 응답 시점에 측정한다 — 서버 호출 표(`OnlineServerCallTable`)가 받은 시각을 들고 응답할 때 `observeRequest` 를 부른다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -38,19 +38,19 @@ namespace sw
          * @details 시리즈 수는 메서드 × 결과 + 메서드 + 1 이라 서비스당 수십 개다.
          */
         template <typename TMethodName, typename TResult>
-        void initialize( MetricRegistry* pRegistry, const utf8* pServiceName )
+        void initialize( MetricRegistry& registry, const utf8* pServiceName )
         {
-            initializeWithNames( pRegistry, pServiceName, makeLabelNames<TMethodName>(), makeLabelNames<TResult>() );
+            initializeWithNames( registry, pServiceName, makeLabelNames<TMethodName>(), makeLabelNames<TResult>() );
         }
 
         /** @brief `initialize` 와 같고 결과 라벨 뒤에 공통 범주(`OnlineError`)를 더합니다. 프로토콜 표로 선 키트(`OnlineServerCallTable`)가 쓰며, 공통 범주는 `observeError` 로 셉니다. */
         template <typename TMethodName, typename TResult>
-        void initializeWithErrors( MetricRegistry* pRegistry, const utf8* pServiceName )
+        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName )
         {
             vector<string> listResultName = makeLabelNames<TResult>();
             const int32    errorBase      = static_cast<int32>( listResultName.size() );
             appendErrorLabelNames( listResultName );
-            initializeWithNames( pRegistry, pServiceName, makeLabelNames<TMethodName>(), listResultName );
+            initializeWithNames( registry, pServiceName, makeLabelNames<TMethodName>(), listResultName );
             _errorResultBase = errorBase;
         }
 
@@ -75,7 +75,7 @@ namespace sw
         }
 
         static void appendErrorLabelNames( vector<string>& inoutListName );
-        void        initializeWithNames( MetricRegistry* pRegistry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName );
+        void        initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName );
 
     private:
         vector<MetricCounter*>   _listRequestCounter; ///< 메서드 × 결과

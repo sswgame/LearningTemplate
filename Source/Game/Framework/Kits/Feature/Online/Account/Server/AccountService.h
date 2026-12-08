@@ -39,7 +39,6 @@ namespace sw
     /** @brief 계정 바인딩 설정입니다. */
     struct AccountServiceDesc : AccountServicePolicy
     {
-        MetricRegistry* _pMetricRegistry{ nullptr }; ///< 없으면 요청 지표를 세지 않는다
     };
 } // namespace sw
 
@@ -63,8 +62,8 @@ namespace sw
     public:
         AccountService();
 
-        /** @brief @p pLoginLogic 는 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
-        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings );
+        /** @brief @p pLoginLogic · @p metricRegistry 는 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
+        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings, MetricRegistry& metricRegistry );
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다. 응답은 계정을 연결에 묶은 뒤에 보낸다.
@@ -91,7 +90,7 @@ namespace sw
         void                  onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         /** @brief 로그인을 맡겨 둔 연결이 닫히면 그 로그인을 커밋하지 않게 한다(`LoginLogic::abandonRequest`). */
         void onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection ) override;
-        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
         /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
         void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );
@@ -161,6 +160,7 @@ namespace sw
         vector<LoginCompletion>                      _listCompletionScratch;
         vector<LoginEvent>                           _listEventScratch;
         vector<Subscription>                         _listBusSubscription; ///< 취소 주제와 이 서버의 알림 주제 구독(`attachHost`). 호스트가 내려가면 `onHostShutdown` 이 푼다
+        unique_ptr<OnlinePushRelayLog>               _pRelayLog;           ///< 다른 서버가 보낸 중계를 바꾸지 못한 일의 지표다(`initialize` 가 조립의 레지스트리로 만든다). 접속 상태보다 오래 산다
         CacheAccountPresence                         _presence;
         SessionControl                               _sessionControl; ///< 세션 끊기 창구(`getSessionControl`)
         AccountServiceDesc                           _settings;

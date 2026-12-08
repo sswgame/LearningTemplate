@@ -160,16 +160,15 @@ namespace sw
         return BitUtil::bitsToDouble( _sumBits.load( std::memory_order_relaxed ) );
     }
 
-    ScopedMetricTimer::ScopedMetricTimer( MetricHistogram* pHistogram )
-        : _start{ pHistogram != nullptr ? MonotonicClock::now() : MonotonicNanoseconds{} }
-        , _pHistogram{ pHistogram }
+    ScopedMetricTimer::ScopedMetricTimer( MetricHistogram& histogram )
+        : _start{ MonotonicClock::now() }
+        , _histogram{ histogram }
     {
     }
 
     ScopedMetricTimer::~ScopedMetricTimer()
     {
-        if ( _pHistogram != nullptr )
-            _pHistogram->observe( ( MonotonicClock::now() - _start ).toSeconds() );
+        _histogram.observe( ( MonotonicClock::now() - _start ).toSeconds() );
     }
 
     MetricRegistry::MetricRegistry()

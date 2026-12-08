@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/CacheServerBus.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
@@ -223,11 +224,13 @@ namespace sw
     {
         MemoryServiceDatabase _memoryDatabase{};
 
-        const IClock&                     _clock;                 ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
-        unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{}; ///< 캐시 드라이버가 메모리일 때만 있다
+        const IClock&                     _clock;                         ///< 설정이 준 단조 시계(메모리 캐시 · 키트의 HTTP 시한)
+        MetricRegistry&                   _metricRegistry;                ///< 설정이 준 지표 레지스트리(키트 문맥과 버스 읽기 기록이 나눠 쓴다)
+        ServerBusReadLog                  _busReadLog{ _metricRegistry }; ///< 버스 읽기 거절 지표다. 키트에 가는 앞과 호스트의 앞이 함께 받는다
+        unique_ptr<MemoryCacheDatabase>   _memoryCacheDatabase{};         ///< 캐시 드라이버가 메모리일 때만 있다
         OnlineServerConfig                _config{};
         SubsystemCollection               _kitScope{}; ///< 기반 노드와 키트 노드를 소유하고, 키트가 내놓은 인터페이스를 타입으로 찾게 한다
-        OnlineServerKitContext            _context{ _kitScope, _clock };
+        OnlineServerKitContext            _context{ _kitScope, _clock, _metricRegistry };
         unique_ptr<ServiceStore>          _store{};
         unique_ptr<ICacheStore>           _cache{};
         unique_ptr<IStreamTransport>      _ownedTransport{};
@@ -248,8 +251,9 @@ namespace sw
         optional<int32>                   _healthCheckIndex;      ///< 헬스 표에 올린 검사(표가 없으면 비어 있다)
         int32                             _reportedLoad{ 0 };     ///< 마지막으로 등록에 알린 부하 — 늘어난 만큼 서버 사이의 좌석 예약을 확정한다
         uint8                             _bRegistered{ SW_FALSE };
-        explicit Parts( const IClock& clock )
+        Parts( const IClock& clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
+            , _metricRegistry{ metricRegistry }
         {
         }
     };
@@ -363,7 +367,9 @@ namespace sw
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._pClock == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a monotonic clock (_pClock)" } );
-        _parts        = make_unique<Parts>( *settings._pClock );
+        if ( settings._pMetricRegistry == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a metric registry (_pMetricRegistry)" } );
+        _parts        = make_unique<Parts>( *settings._pClock, *settings._pMetricRegistry );
         _bInitialized = SW_TRUE; // 실패해도 `shutdown` 이 만든 것까지 정리한다
         Parts& parts  = *_parts;
 
@@ -504,7 +510,7 @@ namespace sw
 
         const uint64 serverID = static_cast<uint64>( parts._config._serverID );
         parts._bus            = make_unique<CacheServerBus>( nullptr, serverID ); // 라우터는 호스트가 연 뒤에 묶는다
-        parts._busFront       = make_unique<ServerBus>( *parts._bus );
+        parts._busFront       = make_unique<ServerBus>( *parts._bus, parts._busReadLog );
         parts._scheduler.initialize( *parts._store, serverID );
         parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
         parts._remoteConfig.requestReload( *parts._store );
@@ -520,7 +526,6 @@ namespace sw
         context._pBus                = parts._busFront.get();
         context._pScheduler          = &parts._scheduler;
         context._pRemoteConfig       = &parts._remoteConfig;
-        context._pMetricRegistry     = settings._pMetricRegistry;
         context._pHealthRegistry     = settings._pHealthRegistry;
         context._pConfig             = &parts._config;
         context._serverID            = serverID;
@@ -645,6 +650,7 @@ namespace sw
         hostSettings._pServiceStore                              = parts._store.get();
         hostSettings._pCacheStore                                = parts._cache.get();
         hostSettings._pServerBusTransport                        = parts._bus.get();
+        hostSettings._pServerBusReadLog                          = &parts._busReadLog;
         hostSettings._pRemoteConfig                              = &parts._remoteConfig;
         hostSettings._requestBurstPerRemote                      = parts._config._requestBurstPerRemote;
         hostSettings._maxPendingCallsPerService                  = parts._config._maxPendingCallsPerService;

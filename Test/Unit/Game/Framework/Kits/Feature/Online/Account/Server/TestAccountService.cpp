@@ -136,7 +136,7 @@ namespace
             _pRig = make_unique<test::OnlineTestFixture>( false );
             const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
             SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, arrMasterKey ).has_value() );
-            _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
+            _accountService.initialize( &_loginLogic, makeAccountServiceSettings(), _pRig->_server._metricRegistry );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
         }

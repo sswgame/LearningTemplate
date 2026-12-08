@@ -84,12 +84,12 @@ namespace sw
     class OnlineServerCallTable final : public OnlineServerCallTableBase
     {
     public:
-        /** @brief 지표를 등록합니다. 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. 레지스트리가 null 이면 세지 않습니다. */
+        /** @brief 지표를 등록합니다. 결과 라벨은 @p TResult 의 열거자와 공통 범주입니다. */
         template <typename TMethodName, typename TResult>
-        void initializeWithErrors( MetricRegistry* pRegistry, const utf8* pServiceName )
+        void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName )
         {
             _serviceName = pServiceName;
-            _metrics.initializeWithErrors<TMethodName, TResult>( pRegistry, pServiceName );
+            _metrics.initializeWithErrors<TMethodName, TResult>( registry, pServiceName );
         }
 
         uint64 open( OnlineServiceHost& host, const NetRequestToken& token, int32 methodIndex )
@@ -381,9 +381,9 @@ namespace sw
         OnlineServiceHost* getRequestHost() const { return _pRequestHost; }
 
         /** @brief 호출 표의 지표를 등록합니다. 파생의 `initialize` 가 부릅니다. */
-        void initializeCalls( MetricRegistry* pRegistry, const utf8* pServiceName )
+        void initializeCalls( MetricRegistry& registry, const utf8* pServiceName )
         {
-            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( pRegistry, pServiceName );
+            _calls.template initializeWithErrors<typename TProtocol::Table::MethodTable::MethodName, typename TProtocol::ResultName>( registry, pServiceName );
         }
 
     private:

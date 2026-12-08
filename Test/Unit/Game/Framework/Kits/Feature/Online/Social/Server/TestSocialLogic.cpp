@@ -55,6 +55,8 @@ namespace
     /** @brief 서버 하나입니다. 영속 · 캐시 데이터와 버스 허브는 빌립니다. */
     struct SocialFixture
     {
+        MetricRegistry             _metricRegistry;
+        ServerBusReadLog           _busReadLog{ _metricRegistry };
         MemoryServiceStore         _store;
         MemoryCacheStore           _cache;
         CacheStoreRouter           _router;
@@ -82,7 +84,7 @@ namespace
             if ( pHub != nullptr )
             {
                 _transport = make_unique<LocalServerBus>( pHub, serverID );
-                _bus       = make_unique<ServerBus>( *_transport );
+                _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
                 _transport->subscribe( SocialBus::kLinksTopic.getName() );
                 _transport->subscribe( SocialBus::kPresenceTopic.getName() );
                 dependencies._pBus = _bus.get();
@@ -105,7 +107,7 @@ namespace
             _transport->pollMessages( listMessage );
             for ( const ServerBusMessage& message : listMessage )
             {
-                _service.handleBusMessage( message );
+                _service.handleBusMessage( *_bus, message );
             }
         }
 

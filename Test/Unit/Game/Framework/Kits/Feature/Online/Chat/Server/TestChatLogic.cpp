@@ -6,11 +6,14 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Observability/MetricRegistry.h"
+
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
+#include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
@@ -132,6 +135,8 @@ namespace
     /** @brief 서버 하나입니다. 영속 데이터와 버스 허브는 빌립니다. */
     struct ChatFixture
     {
+        MetricRegistry             _metricRegistry;
+        ServerBusReadLog           _busReadLog{ _metricRegistry };
         MemoryServiceStore         _store;
         ServiceScheduler           _scheduler;
         FakeDirectory              _directory;
@@ -162,7 +167,7 @@ namespace
             if ( pHub != nullptr )
             {
                 _transport              = make_unique<LocalServerBus>( pHub, serverID );
-                _bus                    = make_unique<ServerBus>( *_transport );
+                _bus                    = make_unique<ServerBus>( *_transport, _busReadLog );
                 dependencies._pBus      = _bus.get();
                 dependencies._pPresence = &_presence;
             }
@@ -191,7 +196,7 @@ namespace
                     job += _transport->pollMessages( listMessage );
                     for ( const ServerBusMessage& message : listMessage )
                     {
-                        _service.handleBusMessage( message );
+                        _service.handleBusMessage( *_bus, message );
                     }
                 }
                 if ( job == 0 )
@@ -668,7 +673,7 @@ SW_TEST_CASE( ChatLogicTest, SanctionChangeOverBusRefreshes )
 
     ChatTestUtil::muteUntil( database, kAlice, kNow + Duration::fromMilliseconds( 5000 ) );
     LocalServerBus         gmTransport( &hub, kServerB );
-    ServerBus              gmBus( gmTransport );
+    ServerBus              gmBus( gmTransport, rig._busReadLog );
     ServiceSanctionChanged changed;
     changed._accountID = kAlice;
     SW_REQUIRE_TRUE( ServiceSanctionBus::kChangedTopic.publish( gmBus, changed ) );

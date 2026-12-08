@@ -31,7 +31,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool AdminService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings )
+    bool AdminService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings, MetricRegistry& metricRegistry )
     {
         if ( settings._sanctionLimit.isSet() == false )
         {
@@ -41,7 +41,7 @@ namespace sw
         _store.linkStore( &store );
         _settings      = settings;
         _pLedgerPolicy = &ledgerPolicy;
-        initializeCalls( settings._pMetricRegistry, "admin" );
+        initializeCalls( metricRegistry, "admin" );
         setReady( true );
         return true;
     }

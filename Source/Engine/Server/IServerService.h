@@ -35,9 +35,15 @@ namespace sw
     {
         string                 _serverConfigPath{};         ///< 서버 설정 파일 경로(서비스가 옆 파일을 찾을 때 쓴다)
         const ServerConfig*    _pServerConfig{ nullptr };   ///< 읽은 서버 설정(`Config/Server/<게임>.json`)
-        MetricRegistry*        _pMetricRegistry{ nullptr }; ///< `/metrics` 로 나가는 지표 레지스트리
+        MetricRegistry&        _metricRegistry;             ///< `/metrics` 로 나가는 지표 레지스트리
         ServiceHealthRegistry* _pHealthRegistry{ nullptr }; ///< `/healthz`, `/readyz` 가 읽는 상태 레지스트리
         ServerKitDirectory*    _pKitDirectory{ nullptr };   ///< 서비스가 세운 키트 범위를 게임 모듈에 공개하는 호스트 창구(호스트 소유라 리로드에 매달리지 않는다)
+
+        /** @brief @p metricRegistry 는 빌려 쓴다(서버 관측이 소유한다). 지표 없이 서는 서버 서비스는 없다. */
+        explicit ServerServiceContext( MetricRegistry& metricRegistry )
+            : _metricRegistry{ metricRegistry }
+        {
+        }
     };
 } // namespace sw
 

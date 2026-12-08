@@ -102,7 +102,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() );
     }
 
-    bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings )
+    bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings, MetricRegistry& metricRegistry )
     {
         if ( ConfigRangeUtil::acceptRanges( static_cast<const MailboxDeliveryPolicy&>( settings ), "MailboxService (mailbox kit _delivery)" ) == false )
             return false;
@@ -124,16 +124,13 @@ namespace sw
         _campaignJob.setPeriod( settings._campaignRefreshMs );
         _notificationJob.setPeriod( settings._notificationIntervalMs ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.link( settings._pPresence );
-        initializeCalls( settings._pMetricRegistry, "mailbox" );
-        if ( settings._pMetricRegistry != nullptr )
+        initializeCalls( metricRegistry, "mailbox" );
+        for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
-            for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
-            {
-                const vector<MetricLabel> listLabel{
-                    MetricLabel{ "action", MailboxServiceInternal::kArrExpiryAction[actionIndex] }
-                };
-                _arrExpiredCounter[actionIndex] = settings._pMetricRegistry->registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", listLabel );
-            }
+            const vector<MetricLabel> listLabel{
+                MetricLabel{ "action", MailboxServiceInternal::kArrExpiryAction[actionIndex] }
+            };
+            _arrExpiredCounter[actionIndex] = metricRegistry.registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", listLabel );
         }
         if ( settings._pScheduler != nullptr )
         {

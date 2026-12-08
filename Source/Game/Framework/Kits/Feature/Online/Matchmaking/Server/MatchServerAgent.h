@@ -66,6 +66,7 @@ namespace sw
     struct CacheReply;
 
     class CacheStoreRouter;
+    class ServerBus;
     class ServerBusMessage;
 
     /**
@@ -90,8 +91,8 @@ namespace sw
         /** @brief 기다리던 캐시 요청을 버립니다. 받은 명단은 남습니다. */
         void   shutdown();
         string getAssignTopic() const;
-        /** @brief 배정 주제(`MatchQueueBus::kAssignTopic`)의 메시지를 처리합니다. 읽지 못했으면(읽기가 로그와 카운터를 남겼다) false 를 반환합니다. */
-        [[nodiscard]] bool handleAssign( const ServerBusMessage& message, UnixMilliseconds now );
+        /** @brief @p bus 가 받은 배정 주제(`MatchQueueBus::kAssignTopic`)의 메시지를 처리합니다. 읽지 못했으면(@p bus 의 읽기 기록이 로그와 카운터를 남겼다) false 를 반환합니다. */
+        [[nodiscard]] bool handleAssign( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now );
         /** @brief 시한이 지난 접속 예정자를 지우고, 주기가 되면 명단 기록 목록을 읽습니다. */
         void update( UnixMilliseconds now );
 

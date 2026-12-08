@@ -32,7 +32,7 @@ namespace sw
         LiveOpsService();
 
         /** @brief 넘긴 객체는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. @p pDispatcher 가 없으면 기기 메서드는 kUnavailable 입니다. 발송기의 틱도 바인딩이 돌립니다. */
-        void initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher = nullptr, MetricRegistry* pMetricRegistry = nullptr );
+        void initialize( LiveOpsLogic* pService, PushNotificationDispatcher* pDispatcher, MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 
@@ -44,7 +44,7 @@ namespace sw
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
-        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
     private:
         void attachHost( OnlineServiceHost& host );

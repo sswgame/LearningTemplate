@@ -78,8 +78,11 @@ namespace sw
         ~CacheAccountPresence() override;
 
         void setSettings( const CacheAccountPresenceConfig& settings ) { _settings = settings; }
-        /** @brief 호스트의 캐시 라우터와 버스를 씁니다. 호스트 `initialize` 뒤에 부르며, 둘 다 있을 때만 켜집니다. 알림 주제 `makePushTopic` 은 호출하는 쪽이 구독합니다. 버스 소비자는 서비스입니다. */
-        void attach( OnlineServiceHost* pHost );
+        /**
+         * @brief 호스트의 캐시 라우터와 버스를 씁니다. 호스트 `initialize` 뒤에 부르며, 둘 다 있을 때만 켜집니다. 알림 주제 `makePushTopic` 은 호출하는 쪽이 구독합니다. 버스 소비자는 서비스입니다.
+         * @param relayLog 받은 중계를 바꾸지 못한 일을 세는 기록입니다(빌려 쓴다, 이 객체보다 오래 산다).
+         */
+        void attach( OnlineServiceHost* pHost, const OnlinePushRelayLog& relayLog );
         /** @brief 라우터에 맡긴 요청을 취소하고 종료합니다. 호스트가 살아 있을 때 부릅니다. */
         void shutdown();
         /** @brief 호스트가 종료될 때 부릅니다. 호스트를 기다리던 작업을 버립니다. 캐시 응답은 호스트가 이미 회수했습니다. 접속한 계정 목록은 남으며, 다시 `attach` 하면 다시 기록합니다. */
@@ -92,8 +95,8 @@ namespace sw
         void recordOffline( AccountID accountID );
         /** @brief 캐시에 다시 기록하는 주기를 처리합니다. */
         void update( UnixMilliseconds now );
-        /** @brief 이 서버의 알림 주제(`push.<서버>`) 메시지를 이 빌드의 알림으로 바꿔 접속해 있는 계정에게 넘깁니다. 이 주제가 아니면 false 를 반환합니다. */
-        bool handlePushMessage( const ServerBusMessage& message );
+        /** @brief @p bus 에 온 이 서버의 알림 주제(`push.<서버>`) 메시지를 이 빌드의 알림으로 바꿔 접속해 있는 계정에게 넘깁니다. 이 주제가 아니면 false 를 반환합니다. */
+        bool handlePushMessage( const ServerBus& bus, const ServerBusMessage& message );
 
         /** @brief 서버 @p serverID 의 알림 주제를 반환합니다. */
         static string makePushTopic( uint64 serverID );
@@ -128,6 +131,7 @@ namespace sw
         vector<uint64>                                     _listDeferredLookup;   ///< 캐시 없이 끝난 찾기이다. 맡긴 함수 안에서 부르지 않고 다음 `tick` 에 알린다
         CacheAccountPresenceConfig                         _settings;
         OnlineServiceHost*                                 _pHost;
+        const OnlinePushRelayLog*                          _pRelayLog;  ///< `attach` 가 받은 중계 거절 기록이다. 붙은 동안만 쓴다
         Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`attach` 가 열고 `detach` 가 놓는다)
         uint64                                             _serverID;
         IDAllocator<uint64>                                _lookupIDAllocator;

@@ -128,10 +128,7 @@ SW_TEST_CASE( MetricRegistryTest, ScopedTimerObservesOnce )
     MetricHistogram* pHistogram = registry.registerHistogram( "scope_seconds", "Scope", MetricRegistry::makeLatencyBounds() );
     SW_REQUIRE_TRUE( pHistogram != nullptr );
     {
-        ScopedMetricTimer timer( pHistogram );
-    }
-    {
-        ScopedMetricTimer nothing( nullptr ); // 레지스트리 없는 조립 — 아무것도 하지 않는다
+        ScopedMetricTimer timer( *pHistogram );
     }
     SW_EXPECT_EQUAL( pHistogram->getCount(), uint64( 1 ) );
     SW_EXPECT_TRUE( pHistogram->getSum() >= 0.0 );

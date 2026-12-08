@@ -134,7 +134,7 @@ namespace sw
         /** @brief 이 서버에 접속한 @p ownerID 가 @p otherID 를 막았는지입니다. 관계를 아직 읽지 않았으면 Unknown 입니다. */
         AccountBlockState queryBlockLocal( AccountID ownerID, AccountID otherID ) const;
         /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
-        void handleBusMessage( const ServerBusMessage& message );
+        void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
         void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }

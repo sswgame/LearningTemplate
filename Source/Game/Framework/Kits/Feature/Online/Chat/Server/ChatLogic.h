@@ -204,7 +204,7 @@ namespace sw
         void removeAccount( AccountID accountID );
 
         /** @brief 구독한 버스 메시지를 처리합니다. 바인딩이 넘기며, 자기 서버가 낸 채팅은 메시지의 서버 id 로 거릅니다. 제재 알림은 자기 서버가 낸 것도 처리합니다. */
-        void handleBusMessage( const ServerBusMessage& message );
+        void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
         void takeCompletions( vector<ChatCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
         void pollDeliveries( vector<ChatDelivery>& outListDelivery ) { _deliveryBuffer.moveAllTo( outListDelivery ); }

@@ -95,7 +95,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings )
+    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings, MetricRegistry& metricRegistry )
     {
         const bool bMissingDependencies = settings._pCurrencyCatalog == nullptr || settings._pOfferCatalog == nullptr;
         if ( bMissingDependencies )
@@ -128,7 +128,7 @@ namespace sw
         _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
         _presenceFinds.link( settings._pPresence );
-        _pMetricRegistry = settings._pMetricRegistry;
+        _pMetricRegistry = &metricRegistry;
         if ( settings._pScheduler != nullptr )
         {
             ScheduleDef schedule;
@@ -141,7 +141,7 @@ namespace sw
                 return false;
             }
         }
-        initializeCalls( settings._pMetricRegistry, "economy" );
+        initializeCalls( metricRegistry, "economy" );
         setReady( true );
         return true;
     }

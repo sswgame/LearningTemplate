@@ -29,6 +29,7 @@ namespace sw
 {
     class ServiceStore;
     class IStreamTransport;
+    class MetricRegistry;
     class OnlineServerRuntime;
     class OnlineServiceHost;
 
@@ -89,6 +90,7 @@ namespace sw
         static LoadBotServerStats makeServerStats( const ServiceStoreCommitStats& commitStats, const LedgerAuditReport& report );
 
     private:
+        unique_ptr<MetricRegistry>      _metricRegistry; ///< 봇 서버의 지표다(내보내지 않는다). 런타임보다 먼저 서고 늦게 진다
         unique_ptr<OnlineServerRuntime> _runtime;
     };
 } // namespace sw

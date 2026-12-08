@@ -56,9 +56,9 @@ namespace sw
         OpsHTTPEndpoint( const OpsHTTPEndpoint& )            = delete;
         OpsHTTPEndpoint& operator=( const OpsHTTPEndpoint& ) = delete;
 
-        /** @brief 전송(넘겨받는다) 위에 서버를 띄워 설정의 주소에서 받습니다. 레지스트리 둘은 빌려 쓴다(null 이면 그 경로는 404). */
+        /** @brief 전송(넘겨받는다) 위에 서버를 띄워 설정의 주소에서 받습니다. 레지스트리 둘은 빌려 쓴다(지표는 필수, 상태가 null 이면 탐침 경로는 404). */
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const OpsHTTPEndpointDesc& settings,
-                                       const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry );
+                                       const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry );
         /** @brief 서버와 전송을 내립니다. 두 번 불러도 됩니다. */
         void shutdown();
         /** @brief 마감이 지난 요청에 408 로 답하고 닫습니다. 서버 루프가 주기적으로 부른다(답은 I/O 스레드가 한다). */
@@ -71,13 +71,13 @@ namespace sw
          * @param bearerToken 비지 않으면 요청 머리의 `Authorization: Bearer` 가 같아야 한다(길이에만 시간이 드는 비교). 틀리거나 없으면 `/metrics` 는 401,
          *                    탐침 경로(`/healthz` · `/readyz`)는 상태 코드와 짧은 글만 준다(kubelet 탐침은 비밀 머리를 실을 수 없어 서비스별 보고는 숨긴다)
          */
-        static void answer( const HTTPServerRequest& request, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
+        static void answer( const HTTPServerRequest& request, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                             const SecretText& bearerToken, HTTPServerResponse& outResponse );
         /**
          * @brief 요청 머리(빈 줄 앞까지) 하나를 서버와 같은 파서 · 상한으로 읽어 응답 전체를 @p outResponse 에 씁니다. 전송 없이 테스트한다.
          * @return HTTP 상태 코드
          */
-        static int32 makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
+        static int32 makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
                                    const SecretText& bearerToken, string& outResponse );
         /** @brief 토큰 없이 열어도 되는 바인드(루프백 · 사설)면 true 입니다. 모든 인터페이스 · 공용 주소는 토큰이 있어야 한다. */
         [[nodiscard]] static bool isBindAllowedWithoutToken( const NetAddress& bindAddress ) { return bindAddress.isLoopbackOrPrivate(); }

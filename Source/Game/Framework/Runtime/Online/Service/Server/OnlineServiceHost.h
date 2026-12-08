@@ -147,10 +147,14 @@ namespace sw
             (void)host;
             (void)connection;
         }
-        /** @brief 이 서비스가 `subscribeServerBus` 한 주제의 메시지를 받습니다. 자기 서버가 낸 것도 오므로 `getOriginServerID` 로 거릅니다. 본문은 주제 정의(`ServerBusTopic::read`)로 읽습니다. */
-        virtual void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+        /**
+         * @brief 이 서비스가 `subscribeServerBus` 한 주제의 메시지를 받습니다. 자기 서버가 낸 것도 오므로 `getOriginServerID` 로 거릅니다.
+         * @param bus 메시지를 받은 호스트의 버스 앞입니다. 본문은 이 앞으로 주제 정의(`ServerBusTopic::read`)가 읽습니다 — 받는 쪽이 앞을 따로 찾지 않는다.
+         */
+        virtual void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
         {
             (void)host;
+            (void)bus;
             (void)message;
         }
         /**
@@ -180,6 +184,7 @@ namespace sw
         ServiceStore*        _pServiceStore{ nullptr };
         ICacheStore*         _pCacheStore{ nullptr };         ///< 없으면 서버 한 대(라우터 없음)
         IServerBusTransport* _pServerBusTransport{ nullptr }; ///< 없으면 서버 한 대. 키트에는 호스트가 만든 앞(`getServerBus`)만 간다
+        ServerBusReadLog*    _pServerBusReadLog{ nullptr };   ///< 전송이 있으면 필수(비면 `initialize` 가 거절한다). 호스트 앞의 읽기 거절을 센다 — 조립의 다른 앞과 같은 기록이다
         RemoteConfig*        _pRemoteConfig{ nullptr };
         int32                _requestBurstPerAccount{ 0 };                                          ///< 필수(온라인 서버 설정) — 0 이하면 `initialize` 가 거절한다
         Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
@@ -331,7 +336,7 @@ namespace sw
         }
         IOnlineServerService* findService( uint16 method ) const;
         bool                  sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
-        void                  dispatchServerBusMessage( const ServerBusMessage& message );
+        void                  dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message );
         void                  notifyAccountLeft( AccountID accountID );
 
     private:

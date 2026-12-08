@@ -70,7 +70,7 @@ namespace sw
                     _service.shutdown();
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );
                 }
-                _server.initialize( &_service, context._pMetricRegistry );
+                _server.initialize( &_service, context._metricRegistry );
                 return {};
             }
 

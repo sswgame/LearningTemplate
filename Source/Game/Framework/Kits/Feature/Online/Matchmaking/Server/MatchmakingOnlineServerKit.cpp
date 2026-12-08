@@ -106,8 +106,8 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the match queue refused its settings (it logged which one - lease times, cancel wait, seat reservation or a rated mode without the leaderboard kit)" } );
                 }
                 if ( _bGameServer == SW_TRUE )
-                    _agent.startReading( context._pRouter );                                                                                                            // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
-                _server.initialize( &_partyLobby, &_queue, _bGameServer == SW_TRUE ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._pMetricRegistry ); // 배정 구독 · 시한은 서버가 돈다
+                    _agent.startReading( context._pRouter );                                                                                                           // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
+                _server.initialize( &_partyLobby, &_queue, _bGameServer == SW_TRUE ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
                 _server.setReconnectGrace( _reconnectGrace );
                 _server.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
                 return {};

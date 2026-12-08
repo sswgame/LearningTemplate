@@ -79,6 +79,8 @@ namespace sw
             StaticTypeFunction _pStaticType; ///< 타입의 `StaticType`
             TickBatchFunction  _pFunction;   ///< 그 타입의 일괄 틱 함수(Batch 모드가 쓴다)
             TickMode           _mode;        ///< 그 타입이 선언한 모드
+            /** @brief 틱을 물려받은 형식의 줄(`makeDeclaredTickEntry`)이면 true 다. 올릴 것이 없어 레지스트리가 로그 없이 받지 않는다. 빈 포인터로 표시하면 덜 채운 줄과 구별되지 않는다. */
+            bool _bInheritsTick{ false };
         };
 
         // Subsystem — 세울 것이 없다(줄은 모듈을 올리는 길이 붙인다).
@@ -222,7 +224,7 @@ namespace sw
 
     /**
      * @brief `REFLECT( TickMode )` 를 적지 않은 컴포넌트의 등록 줄입니다 — 리플렉션 생성기가 추상이 아닌 컴포넌트마다 냅니다.
-     * @details 그 형식이 `onTick` · `onSubTick` 을 직접 선언했을 때만 Batch 줄이 된다(컴파일 판정, `ReflectAccess<TickAccessTag>::hasDeclaredTick`). 아니면 형식이 빈 줄이라
+     * @details 그 형식이 `onTick` · `onSubTick` 을 직접 선언했을 때만 Batch 줄이 된다(컴파일 판정, `ReflectAccess<TickAccessTag>::hasDeclaredTick`). 아니면 물려받은 줄(`_bInheritsTick`)이라
      *          레지스트리가 받지 않는다 — 물려받은 형식은 가까운 등록 조상의 모드를 따르고 가상 호출로 돈다(Main 기반의 파생이 Batch 로 새지 않게).
      *          판정을 생성기가 이름 · 인자 수로 내리던 것을 컴파일러에게 넘겼다. 직접 선언하지 않은 형식은 일괄 함수를 인스턴스화하지 않는다.
      */
@@ -232,7 +234,7 @@ namespace sw
         if constexpr ( ReflectAccess<TickAccessTag>::hasDeclaredTick<TComponent>() )
             return TickBatchRegistrySubsystem::Entry{ &TComponent::StaticType, &TickBatchOf<TComponent, TScopeName>::tickRange, TickMode::Batch };
         else
-            return TickBatchRegistrySubsystem::Entry{ nullptr, nullptr, TickMode::Batch };
+            return TickBatchRegistrySubsystem::Entry{ nullptr, nullptr, TickMode::Batch, true };
     }
 } // namespace sw
 

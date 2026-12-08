@@ -37,11 +37,10 @@ namespace sw
     /** @brief GM 서비스 설정입니다. 포인터는 빌려 씁니다. */
     struct AdminServiceDesc
     {
-        const IAccountDirectory* _pDirectory{ nullptr };      ///< 이 프로세스에 접속해 있는지에 쓴다
-        const IAccountNameIndex* _pNameIndex{ nullptr };      ///< 이름과 id 로 계정을 찾는다(저장소). 계정 키트가 없으면 null 이고 이름 조회는 UnknownAccount 이다
-        IAccountSessionControl*  _pSessionControl{ nullptr }; ///< 정지나 영구 정지 뒤에 세션을 끊는다. 계정 키트가 구현한다
-        ServerBus*               _pBus{ nullptr };            ///< 제재를 쓴 뒤 `ServiceSanctionBus::kChangedTopic` 을 낸다. 없으면 채팅은 캐시 시한이 지난 뒤에 제재를 본다
-        MetricRegistry*          _pMetricRegistry{ nullptr };
+        const IAccountDirectory* _pDirectory{ nullptr };           ///< 이 프로세스에 접속해 있는지에 쓴다
+        const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 이름과 id 로 계정을 찾는다(저장소). 계정 키트가 없으면 null 이고 이름 조회는 UnknownAccount 이다
+        IAccountSessionControl*  _pSessionControl{ nullptr };      ///< 정지나 영구 정지 뒤에 세션을 끊는다. 계정 키트가 구현한다
+        ServerBus*               _pBus{ nullptr };                 ///< 제재를 쓴 뒤 `ServiceSanctionBus::kChangedTopic` 을 낸다. 없으면 채팅은 캐시 시한이 지난 뒤에 제재를 본다
         IServerDirectoryControl* _pDirectoryControl{ nullptr };    ///< 점검과 공지 명령을 넘긴다. 서버 디렉터리 키트가 없으면 null 이고 그 명령은 Unavailable 이다
         IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 지급과 회수로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이고 알리지 않는다
         ILiveEventControl*       _pLiveEventControl{ nullptr };    ///< 라이브 이벤트 명령을 넘긴다. 라이브 운영 키트가 없으면 null 이고 그 명령은 Unavailable 이다
@@ -81,7 +80,7 @@ namespace sw
          * @brief 제재 상한이 없으면 false 를 반환합니다.
          * @param ledgerPolicy 지급이 볼 계정 상한이다(화폐 카탈로그, 빌려 쓴다). 참조로 받는다. 정책 없이 서면 GM 지급이 카탈로그 상한을 넘긴다.
          */
-        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings, MetricRegistry& metricRegistry );
         /** @brief 맡긴 작업이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 

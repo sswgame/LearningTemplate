@@ -64,7 +64,7 @@ namespace sw
         string                 _tlsPrivateKeyPassphrase{};  ///< 런타임이 쓰고 나면 비운다
         IStreamTransport*      _pTransport{ nullptr };      ///< 빌려 쓴다. null 이면 플랫폼 전송을 만든다
         IStreamTransport*      _pAdminTransport{ nullptr }; ///< `_bAdminListener` 일 때 GM 리슨의 전송. 빌려 쓴다. null 이면 플랫폼 전송을 만든다
-        MetricRegistry*        _pMetricRegistry{ nullptr };
+        MetricRegistry*        _pMetricRegistry{ nullptr }; ///< 필수. 비면 `initialize` 가 멈춘다(전용 서버는 관측 레지스트리, 테스트 · 봇은 자기 것을 넘긴다). 빌려 쓴다
         ServiceHealthRegistry* _pHealthRegistry{ nullptr };
         const IClock*          _pClock{ nullptr };                       ///< 필수. 메모리 캐시 만료 · 외부 HTTP 시한을 재는 단조 시계(운영 `SystemMonotonicClock`, 가짜 시각 테스트 · 봇 `ManualClock`). 빌려 쓴다
         uint16                 _gamePort{ 0 };                           ///< 디렉터리에 알릴 게임(UDP) 포트(샤드 여럿이면 첫 포트)

@@ -119,7 +119,7 @@ namespace sw
         transportSettings._idleTimeoutSeconds = config._ops._idleTimeoutSeconds;
         opsSettings._requestTimeoutMs         = config._ops._requestTimeoutMs;
         _opsEndpoint                          = make_unique<OpsHTTPEndpoint>( engine::getSubsystem<DeterministicRunSubsystem>().getClock() );
-        if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, _metricRegistry.get(), _healthRegistry.get() ) == false )
+        if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, *_metricRegistry, _healthRegistry.get() ) == false )
         {
             _opsEndpoint.reset();
             return false; // 운영자가 켠 엔드포인트를 열지 못하면 서버를 시작하지 않는다. 감시자가 볼 수 없는 서버이기 때문이다.
