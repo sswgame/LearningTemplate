@@ -11,35 +11,11 @@ out/
 generated/
 *.pack
 
-# 임포트 · 쿠킹 산출물 — 원본(`Content_Raw/` · 셰이더 소스)에서 App 이 만든다(`--import-textures` · `--import-models` · `--import-heightfields` ·
-# `--cook-shaders`). 65225afc1 이 저장소에서 걷었다. 아래 예외는 원본(`Content_Raw/`)도 만드는 스크립트도 없는 손으로 둔 콘텐츠다 — 지우면 되살릴 수 없다:
-# 엔진 기본 텍스처 둘(기동이 요구한다), 엔진 테스트 텍스처(`test/`), Playground 2D 스프라이트(`twod/`), 계곡 지형 레이어 가중치(만들던 MakeTerrainShowcase.py 는 3edb95697 에서 지웠다).
-# 예외를 더하면 Config/Dev/AssetIdentity.json 의 _listKeptDerived 에도 적는다 — 그 목록 밖의 추적 파일은 asset-ids 가 막는다(손으로 적은 글은 산출물 폴더 밖에 둔다).
-# 손으로 둔 예외는 정체성 서술(`<파일>.meta` — Config/Dev/AssetIdentity.json)도 함께 커밋한다(폴더째 예외인 test/ · twod/ 는 안의 .meta 도 든다).
-Content/**/textures/**
-!Content/engine/textures/missing.dds
-!Content/engine/textures/missing.dds.meta
-!Content/engine/textures/loading.dds
-!Content/engine/textures/loading.dds.meta
-!Content/engine/textures/test/
-!Content/engine/textures/test/**
-!Content/game/playground/textures/twod/
-!Content/game/playground/textures/twod/**
-Content/**/models/**
-# 임포트 폴더 옆에 손으로 쓰는 스켈레톤 곁 파일(본 LOD · 미러 표)은 추적한다 — 임포트가 다시 쓰지 않는다(Skeleton::makeSidePath).
-!Content/**/models/**/
-!Content/**/models/**/*.bonelod.xml
-!Content/**/models/**/*.mirrortable.xml
-Content/**/heightfields/**
-Content/**/outfitatlases/**
-!Content/game/playground/heightfields/valley.layerweights
-!Content/game/playground/heightfields/valley.layerweights.meta
-# 원본 트리의 임포트 스탬프 — 종류 폴더마다 하나(`Content_Raw/<도메인>/<종류>/import.stamp`)
-Content_Raw/**/import.stamp
-Content_Raw/**/import.*.stamp
-# 립싱크 임포트: 원본 폴더 `voice/` 의 소리는 런타임 에셋이라 커밋하고, 스탬프와 결과 `visemes/` 는 임포트가 만든다
-Content/**/voice/import.stamp
-Content/**/visemes/**
+# 임포트 산출물 — 원본(`Content_Raw/`)에서 App 이 파생 뿌리(`Derived/Imported/`, id `imported/`)에 만든다(`--import-textures` · `--import-models` ·
+# `--import-heightfields`). 커밋하지 않는다. 사람이 적는 뿌리(`Content/`)에는 산출물 무시 줄을 두지 않는다 — 옛 자리에 남은 산출물이 보여야
+# `py -3 -m Scripts migrate-imported-leftovers` 로 거둔다(무시하면 쿠커가 그것을 사람이 적는 파일로 모아 정체성 없음으로 진다).
+/Derived/
+
 # 셰이더 쿠킹본(shaders/bin)은 쿠킹 스테이징(build/<프리셋>/Cooked)에만 생긴다 — 소스 트리에 보이면 낡은 잔재라 무시하지 않는다(씬 · 프리팹 쿠킹본과 같다).
 
 # ==============================================================================

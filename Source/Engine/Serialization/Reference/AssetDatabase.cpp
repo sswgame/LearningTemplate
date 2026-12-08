@@ -348,17 +348,27 @@ namespace sw
         const size_t slash = stemID.rfind( '/' );
         if ( stemID.empty() || slash == string::npos )
             return; // 임포트하는 원본이 아니다
-        const string         folderID  = stemID.substr( 0, slash );
-        const string         stemName  = stemID.substr( slash + 1 );
-        const AbsolutePath   folderAbs = AssetPaths::joinContentPath( contentRoot, folderID );
+        const string       folderID  = stemID.substr( 0, slash );
+        const string       stemName  = stemID.substr( slash + 1 );
+        const AbsolutePath folderAbs = AssetPaths::joinContentPath( contentRoot, folderID );
+        if ( FileUtil::isFolder( folderAbs ) == false )
+            return; // 짝 폴더가 없으면 산출물도 없다(아직 임포트하지 않았다)
+        // 목록이 도중에 멈추면 보이는 산출물이 모자란다 — 알리고 모은 데까지 보인다(브라우저 표시용 목록이다).
+        const auto collectOrWarn = [&sourceID]( const AbsolutePath& folder, ScanDepth depth, vector<AbsolutePath>& inoutListFile )
+        {
+            if ( FileUtil::collectFiles( folder, {}, inoutListFile, depth ) == false )
+                SW_LOG_WARNING_ID( "AssetIdentity.ImportedOutputsUnlisted", "The imported outputs of '%#' under '%#' could not all be listed - the list may be short", sourceID, folder.str() );
+        };
         vector<AbsolutePath> listFile;
-        (void)FileUtil::collectFiles( folderAbs, {}, listFile, ScanDepth::TopOnly ); // 짝 폴더가 없으면 산출물도 없다
-        (void)VectorUtil::removeIf( listFile, [&stemName]( const AbsolutePath& file )
+        collectOrWarn( folderAbs, ScanDepth::TopOnly, listFile );
+        (void)VectorUtil::removeIf( listFile, [&stemName]( const AbsolutePath& file ) // 뺀 수는 쓰지 않는다
         {
             const string_view fileName = PathText::getFileNamePart( file.str() );
             return fileName.size() <= stemName.size() || fileName[stemName.size()] != '.' || StringUtil::startsWith( fileName, stemName, TextCase::IgnoreCase ) == false;
         } );
-        (void)FileUtil::collectFiles( folderAbs.join( stemName ), {}, listFile, ScanDepth::Recursive ); // 원본 줄기 폴더(`a.glb` 의 `a/`) 아래 전부
+        const AbsolutePath stemFolder = folderAbs.join( stemName ); // 원본 줄기 폴더(`a.glb` 의 `a/`) 아래 전부
+        if ( FileUtil::isFolder( stemFolder ) )
+            collectOrWarn( stemFolder, ScanDepth::Recursive, listFile );
         vector<string> listCandidateID;
         for ( const AbsolutePath& file : listFile )
         {

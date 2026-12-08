@@ -115,7 +115,7 @@
         "panels": "편집기 패널 배치"
     },
     "_importFolders": {
-        "models": "모델 임포트 산출물(커밋하는 곁 파일 .mirrortable.xml 은 AssetIdentity.json _listKeptDerived)",
+        "models": "모델 임포트 산출물은 파생 뿌리(`imported/`)에 있다. 이 폴더에는 손으로 쓰는 스켈레톤 곁 파일(.bonelod.xml · .mirrortable.xml)만 커밋한다",
         "textures": "텍스처 임포트 산출물",
         "outfitatlases": "의상 아틀라스 산출물",
         "visemes": "입모양 산출물"
@@ -131,7 +131,7 @@
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_exemptPaths": {
-        "engine/textures/test/": "텍스처 곁 시험 자료(AssetIdentity.json _listKeptDerived)"
+        "engine/textures/test/": "텍스처 곁 시험 자료(손으로 둔 콘텐츠 — 원본이 없어 커밋한다)"
     },
     "_packRoot": {
         "minigames/": "미니게임 레지스트리 — MinigameSubsystem::kMinigameFolder 가 팩 뿌리에서 이름으로 찾는다",
