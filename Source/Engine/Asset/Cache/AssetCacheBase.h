@@ -195,11 +195,6 @@ namespace sw
     protected:
         /** @brief 이 캐시의 계측 칸입니다. 조회가 적중이면 `recordHit`, 새로 읽거나 지으면 `recordMiss`, `clear` 에서 `recordClear` 를 부릅니다. 세지 않는 캐시는 빈 핸들이라 기록이 아무 일도 하지 않습니다. */
         const CacheStatsHandle& getCacheStats() const { return _stats; }
-        /** @brief @p assetID 가 도메인 @p domain 아래(`<domain>/…`)면 true 입니다(`evictDomain` 의 판정). 둘 다 정규화한 글이다. */
-        static bool isUnderDomain( string_view assetID, string_view domain )
-        {
-            return assetID.size() > domain.size() && assetID[domain.size()] == '/' && assetID.substr( 0, domain.size() ) == domain;
-        }
 
     private:
         CacheStatsHandle _stats;

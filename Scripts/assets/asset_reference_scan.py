@@ -9,7 +9,7 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
   ctest `ToolCheckAssetRefs`)와 에디터 이름 바꾸기 · 옮기기(`AssetReferenceFields`), `py -3 -m Scripts move-asset` 이 읽는다.
   글 모양을 짐작하는 정규식으로 찾지 않는다 — 칸 이름이 목록에 있는 속성 · 요소 글 · JSON 키의 값만, 그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다.
 - 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
-  임포트 산출물(파생 뿌리 `imported/…`)은 커밋하지 않으므로 같은 콘텐츠 경로의 원본(`iterate_imported_sources`)이 있으면 있다.
+  임포트 산출물(파생 뿌리 `imported/…`)은 커밋하지 않으므로 원본 `.meta` 의 산출물 표에 오른 이름만 있다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
 - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
   참조 파일마다 뽑은 경로는 블롭 id 키 색인(`index_cache`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
 """
@@ -23,8 +23,7 @@ from typing import Callable, Iterable
 
 from common.config_file import require_config, require_value
 from common.git import list_tracked_files, run_git_bytes
-from assets.asset_guid import (META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, find_asset_id, find_imported_content_id, iterate_imported_sources, load_rules, make_import_source_id,
-                               make_redirect_table_id)
+from assets.asset_guid import REDIRECT_FILE_NAME, ImportedFolder, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다
@@ -251,17 +250,15 @@ class AssetSet:
         return asset_id in self.set_file or asset_id in self.set_folder
 
 
-def is_imported_from_source(asset_id: str, assets: AssetSet, config: FieldConfig) -> bool:
-    """임포트 산출물 자리(`imported/<…>/a/b/c.mesh`)면 같은 콘텐츠 경로의 원본이 있는지 봅니다(`iterate_imported_sources`). 저장소 밖 원본은 서술만 있다(짝 잃은 서술은 `asset_guid` 가 잡는다)."""
-    if any(assets.contains(source_id) or assets.contains(source_id + META_EXTENSION) for source_id, _ in iterate_imported_sources(asset_id, config.list_imported)):
-        return True
-    # 파생 뿌리의 폴더(`imported/game/x/models`, 명령 줄의 폴더 인자)는 임포트가 짓는다 — 같은 콘텐츠 경로의 원본 폴더가 있으면 있다. C++ `isImportedFromSource` 와 같은 규칙이다.
-    content_id = find_imported_content_id(asset_id)
-    return bool(content_id) and (assets.contains(make_import_source_id(content_id)) or assets.contains(content_id.lower()))
+def resolves(asset_id: str, assets: AssetSet, config: FieldConfig) -> bool:   # noqa: ARG001 — 부르는 쪽 모양을 C++ `canResolve` 와 맞춘다
+    """있는 파일 · 폴더면 참입니다. 산출물은 `assets` 에 원본 `.meta` 산출물 표의 id 를 넣어 둔다(`make_asset_set`)."""
+    return assets.contains(asset_id)
 
 
-def resolves(asset_id: str, assets: AssetSet, config: FieldConfig) -> bool:
-    return assets.contains(asset_id) or is_imported_from_source(asset_id, assets, config)
+def make_asset_set(list_index: Iterable[str], list_output_id: Iterable[str]) -> AssetSet:
+    """인덱스 파일의 에셋 id 와 원본 `.meta` 산출물 표의 산출물 id(`open_index_outputs` 의 요약 열쇠)로 있음 집합을 짓습니다."""
+    list_id = [asset_id for path in list_index if (asset_id := find_asset_id(path)) is not None]
+    return AssetSet([*list_id, *list_output_id])
 
 
 def is_checked(reference: Reference, config: FieldConfig) -> bool:
@@ -335,7 +332,7 @@ def find_working_tree_reference_problems(project_root: Path) -> list[str]:
     """작업 트리 전체 검사(손으로 돌릴 때) — 인덱스의 파일 목록, 작업 트리의 내용."""
     config = load_config(project_root)
     list_index = [path for path in list_index_files(project_root) if (project_root / path).is_file()]
-    assets = AssetSet(asset_id for path in list_index if (asset_id := find_asset_id(path)) is not None)
+    assets = make_asset_set(list_index, open_index_outputs(project_root, load_rules(project_root)).summary)
     list_referrer = [path for path in list_index if is_referrer(path, config)]
     map_text = {path: (project_root / path).read_text(encoding="utf-8", errors="replace") for path in list_referrer}
     return collect_problems(list_referrer, map_text, assets, config)

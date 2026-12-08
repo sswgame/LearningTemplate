@@ -116,7 +116,7 @@ namespace sw
             [[nodiscard]] static bool ensureShaderIdentity( const optional<AbsolutePath>& shadersFolder, const optional<AbsolutePath>& diskPath, const MaterialGraphGeneratedPaths& paths,
                                                             string_view shaderPath )
             {
-                if ( PathText::normalizePath( shaderPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) || AssetIndex::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
+                if ( AssetPaths::isScratchAssetID( shaderPath ) || AssetIndex::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
                     return true; // 디스크 자리가 없으면 쓰기가 이미 오류를 남겼다
                 vector<AbsolutePath> listStale;
                 collectStaleShaders( shadersFolder, paths, shaderPath, listStale );

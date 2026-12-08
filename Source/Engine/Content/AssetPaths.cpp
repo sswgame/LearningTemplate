@@ -638,7 +638,68 @@ namespace sw
     bool AssetPaths::startsWithDomain( string_view path, const vector<string>& listDomain )
     {
         return std::any_of( listDomain.begin(), listDomain.end(), [path]( const string& domain )
-        { return path.size() > domain.size() && path[domain.size()] == '/' && StringUtil::startsWith( path, domain, TextCase::IgnoreCase ); } );
+        { return isUnderDomain( path, domain ); } );
+    }
+
+    bool AssetPaths::isScratchAssetID( string_view assetID )
+    {
+        return StringUtil::equals( assetID, kScratchDomain, TextCase::IgnoreCase ) || isUnderDomain( assetID, kScratchDomain );
+    }
+
+    string AssetPaths::toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath )
+    {
+        const auto makeDomainID = []( string_view domain, string_view under )
+        {
+            StringBuilder<constant::buffer::kMax512> idBuilder;
+            idBuilder.appendFormat( "%#/%#", domain, under );
+            return string( idBuilder.view() );
+        };
+        string              relative;
+        const AbsolutePath& scratchFolder = getScratchFolderPath();
+        if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), diskPath, relative ) )
+            return makeDomainID( kScratchDomain, relative );
+        if ( contentRoot.empty() )
+            return {};
+        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
+        {
+            if ( row._domain.empty() == false && PathText::tryMakePathUnderRoot( contentRoot.getParent().join( row._folder ).str(), diskPath, relative ) )
+                return makeDomainID( row._domain, relative );
+        }
+        // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다. 그 id 는 실행 뿌리의 사본을 가리킨다.
+        if ( PathText::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false || isScratchAssetID( relative ) )
+            return {};
+        return relative;
+    }
+
+    optional<AbsolutePath> AssetPaths::findContentRootOf( const DiskPath& diskPath )
+    {
+        using Internal                    = AssetPathsRootInternal;
+        const AbsolutePath& scratchFolder = getScratchFolderPath();
+        if ( diskPath.empty() )
+            return nullopt;
+        if ( scratchFolder.empty() == false && PathText::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
+            return scratchFolder.getParent();
+        const auto isSameFolder = []( const AbsolutePath& left, const AbsolutePath& right )
+        { return PathText::isPathUnderRoot( left.str(), right.str(), RootInclusion::IncludeRoot ) && PathText::isPathUnderRoot( right.str(), left.str(), RootInclusion::IncludeRoot ); };
+        // 가장 가까운 조상부터 본다. 뿌리 폴더가 두 마디(`Derived/Imported`)인 줄은 그만큼 올라간 자리를 프로젝트로 본다.
+        for ( AbsolutePath folder = FileUtil::toDiskPath( diskPath.str() ).getParent(); folder.empty() == false; )
+        {
+            for ( const Internal::Row& row : Internal::kArrRow )
+            {
+                AbsolutePath project = folder;
+                for ( size_t depth = 1 + static_cast<size_t>( std::count( row._folder.begin(), row._folder.end(), '/' ) ); depth > 0 && project.empty() == false; --depth )
+                {
+                    project = project.getParent();
+                }
+                if ( project.empty() == false && isSameFolder( Internal::makeRootFolder( project, row._kind ), folder ) )
+                    return Internal::makeRootFolder( project, ContentRootKind::Authored );
+            }
+            const AbsolutePath parent = folder.getParent();
+            if ( parent.str().size() >= folder.str().size() )
+                break;
+            folder = parent;
+        }
+        return nullopt;
     }
 
     string_view AssetPaths::findUnderDomain( string_view assetID, string_view domain )
@@ -663,15 +724,13 @@ namespace sw
 
     AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )
     {
-        string rest;
-        if ( assetID == kScratchDomain || PathText::tryMakePathUnderRoot( kScratchDomain, assetID, rest ) )
-            return getScratchFolderPath().join( rest );
+        if ( isScratchAssetID( assetID ) )
+            return getScratchFolderPath().join( findUnderDomain( assetID, kScratchDomain ) );
         // 원본 · 파생 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것들만 여기서 푼다.
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
-            string under;
-            if ( row._domain.empty() == false && ( assetID == row._domain || PathText::tryMakePathUnderRoot( row._domain, assetID, under ) ) )
-                return contentRoot.getParent().join( row._folder ).join( under );
+            if ( row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) ) )
+                return contentRoot.getParent().join( row._folder ).join( findUnderDomain( assetID, row._domain ) );
         }
         return contentRoot.join( assetID );
     }
@@ -727,10 +786,7 @@ namespace sw
             return true; // 원본 트리는 통째로 추적한다(작업 도메인 자리가 없다). 파생 뿌리는 추적하지 않아 아래 콘텐츠 판정에서 false 다
         if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
             return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
-        const string_view                      relativeView{ relative };
-        fixed_string<constant::buffer::kMax32> scratchPrefix;
-        scratchPrefix.assignFormatTruncated( "%#/", kScratchDomain );
-        return relativeView != kScratchDomain && StringUtil::startsWith( relativeView, scratchPrefix ) == false;
+        return isScratchAssetID( relative ) == false;
     }
 
     bool AssetPaths::initialize( const vector<string>& listBasePriority )
@@ -1077,7 +1133,7 @@ namespace sw
 
     const AbsolutePath& AssetPaths::getRootFolderPathFor( string_view assetID ) const
     {
-        return PathText::normalizePath( assetID ).isAtOrUnderComponent( kScratchDomain ) ? ProcessRoots::get()._run : getRootFolderPath();
+        return isScratchAssetID( assetID ) ? ProcessRoots::get()._run : getRootFolderPath();
     }
 
     bool AssetPaths::setSearchPriority( const vector<string>& listPriority, string_view activePack )
@@ -1197,11 +1253,11 @@ namespace sw
     {
         if ( FileUtil::collectFiles( contentRoot, extension, outListFile, ScanDepth::Recursive ) == false )
             return false;
-        StringBuilder<constant::buffer::kMax512> scratchPrefixBuilder;
-        scratchPrefixBuilder.appendFormat( "%#/%#/", PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) ), kScratchDomain );
-        const string_view scratchPrefix = scratchPrefixBuilder.view();
-        const auto        isScratch     = [scratchPrefix]( const AbsolutePath& path )
-        { return StringUtil::startsWith( path.str(), scratchPrefix, TextCase::IgnoreCase ); };
+        const auto isScratch = [&contentRoot]( const AbsolutePath& path )
+        {
+            string relative;
+            return PathText::tryMakePathUnderRoot( contentRoot.str(), path.str(), relative ) && isScratchAssetID( relative );
+        };
         outListFile.erase( std::remove_if( outListFile.begin(), outListFile.end(), isScratch ), outListFile.end() );
         return true;
     }

@@ -279,7 +279,7 @@ namespace sw
     {
         // 표가 세대를 올려, 떼기 전에 그 도메인을 읽기 시작한 로드도 결과를 넣지 못한다.
         return _pTable->eraseIf( [domain]( const string& key, const PrefabAsset& asset )
-        { return isUnderDomain( key, domain ) || PrefabCacheInternal::usesOtherPrefab( asset ); } );
+        { return AssetPaths::isUnderDomain( key, domain ) || PrefabCacheInternal::usesOtherPrefab( asset ); } );
     }
 
     PrefabCache::PrefabCache()

@@ -93,29 +93,25 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsJSONAndCMake )
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 임포트 산출물(파생 뿌리 `imported/…`)은 같은 콘텐츠 경로의 원본(`raw/…/<조상>.glb`)이 있으면 있고, 실행마다의 사본(`scratch/`)은 검사하지 않는지 검증
- * @details 옛 배치의 산출물 자리(`common/models/…`)는 폴더 이름과 상관없이 산출물이 아니다 — L7 이전 전까지 무엇이 바뀌는지를 고정한다.
+ * @brief [AssetReferenceFieldsTest] 임포트 산출물(파생 뿌리 `imported/…`)은 그 파일이 있어야 있고, 원본이 있다는 것만으로는 통과하지 않는지 검증. 실행마다의 사본(`scratch/`)은 검사하지 않는다
+ * @details 음성 대조: 원본으로 풀던 판은 원본(`knight.glb`)이 있으면 그 옆 폴더의 없는 이름(`knight/typo.material`)도 통과시켰다(감시자 6차).
  */
-SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveFromTheirSource )
+SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     AssetIDSet assets;
     assets.addFile( "raw/common/models/kaykit/knight.glb" );
-    assets.addFile( "raw/game/x/textures/wall.png" );
+    assets.addFile( "imported/common/models/kaykit/knight.mesh" );
+    assets.addFile( "imported/common/models/kaykit/knight/clips/idle.animclip" );
     SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight.mesh", assets ) );
     SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight/clips", assets ) ); // 옆 폴더
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight/knight.skeleton.xml", assets ) );
-    SW_EXPECT_TRUE( params.canResolve( "imported/game/x/textures/wall.dds", assets ) );
-    SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) );          // 폴더
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models", assets ) );     // 파생 뿌리의 폴더는 원본 폴더가 있으면 있다
+    SW_EXPECT_TRUE( params.canResolve( "imported/common/models", assets ) );                      // 파생 뿌리의 폴더
+    SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) );                           // 원본 폴더
+    SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight/typo.material", assets ) ); // 원본은 있지만 산출물이 없다
+    SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight/knight.skeleton.xml", assets ) );
     SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight.mesh", assets ) ); // 옛 배치의 산출물 자리
-    SW_EXPECT_FALSE( params.canResolve( "imported/game/x/models", assets ) );
     SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/rogue.mesh", assets ) );
-    SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight.facial.xml", assets ) ); // glb 에서 나오지 않는 종류(손으로 적은 글)
-    assets.addFile( "raw/game/x/models/avatar.vrm" );
-    SW_EXPECT_TRUE( params.canResolve( "imported/game/x/models/avatar/avatar.facial.xml", assets ) ); // vrm 에서는 나온다
-    SW_EXPECT_FALSE( params.canResolve( "imported/game/x/textures/floor.dds", assets ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
     SW_EXPECT_FALSE( params.isReferrer( "imported/common/models/kaykit/knight/materials/a.material" ) ); // 임포터가 쓴 산출물
     SW_EXPECT_TRUE( params.isReferrer( "common/models/kaykit/knight/materials/a.material" ) );           // 옛 산출물 폴더 이름은 사람이 적는 자리다

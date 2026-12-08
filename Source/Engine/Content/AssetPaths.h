@@ -58,6 +58,10 @@ namespace sw
          *          예전 자리(`Content/scratch/`, .gitignore)에 남은 것은 찌꺼기다 — 쿠킹 · 기동 색인 · 에디터 훑기가 그 폴더를 뺀다. 이름은 여기 하나다(`AutomationScratch` 가 이것을 가리킨다).
          */
         static constexpr const utf8* kScratchDomain = "scratch";
+        /** @brief 작업 도메인 id 의 앞머리(`scratch/`)입니다. 글로 잇는 쪽(사본 폴더 안내 · 오류 글)이 쓰고, 판정은 `isScratchAssetID` 하나다. */
+        static constexpr string_view kScratchPrefix = "scratch/";
+        /** @brief 에셋 id @p assetID 가 작업 도메인 자신이거나 그 아래(`scratch` · `scratch/…`, 대소문자 무시)면 true 입니다. */
+        [[nodiscard]] static bool isScratchAssetID( string_view assetID );
         /**
          * @brief 작업 도메인(`kScratchDomain`)의 디스크 폴더(`<실행 뿌리>/scratch` — `ProcessRoots::_run`)입니다. 프로세스 동안 바뀌지 않는다.
          * @details 폴더는 처음 쓸 때 생긴다(없어도 도메인이다 — 배포 실행이 기동마다 폴더를 만들지 않게).
@@ -98,10 +102,30 @@ namespace sw
          *          글에 적힌 참조는 대문자가 섞일 수 있어 대소문자를 접는다(id 는 `normalizeAssetID` 가 소문자로 맞춘다).
          */
         static bool isAssetIDChar( utf8 ch );
-        /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`<도메인>/…`)면 true 입니다. 대소문자는 가리지 않고, 도메인 이름뿐인 글은 아래가 아니다. */
+        /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`isUnderDomain`)면 true 입니다. */
         static bool startsWithDomain( string_view path, const vector<string>& listDomain );
-        /** @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다. */
+        /**
+         * @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다.
+         * @details 도메인 아래 판정은 이것 하나다(캐시 내리기 · 참조 검사 · 뿌리 종류 · 원본과 산출물 id). 도메인 이름뿐인 글은 아래가 아니다.
+         */
         [[nodiscard]] static string_view findUnderDomain( string_view assetID, string_view domain );
+        /** @brief 에셋 id @p assetID 가 도메인 @p domain 아래면 true 입니다(`findUnderDomain` 이 빈 글이 아님). */
+        [[nodiscard]] static bool isUnderDomain( string_view assetID, string_view domain ) { return findUnderDomain( assetID, domain ).empty() == false; }
+        /**
+         * @brief 디스크 경로 @p diskPath 의 에셋 id 입니다(`joinContentPath` 의 짝). 디스크 경로를 에셋 id 로 되돌리는 길은 이것과 `toAssetID` 둘이다.
+         *        작업 도메인 폴더 아래는 `scratch/…`, 콘텐츠 루트 @p contentRoot 의 이웃 뿌리(`Content_Raw` · `Derived/Imported`) 아래는 `raw/…` · `imported/…`,
+         *        콘텐츠 루트 아래는 그 상대 경로입니다. 모두 밖이거나 콘텐츠 루트 안 옛 `scratch/` 찌꺼기면 빈 글입니다.
+         * @details 서비스를 찾지 않고 루트만 받은 쪽(임포터 · 핫 리로드 · 색인 워커)이 쓴다. 아래 부분은 원래 표기를 둔다(구분자만 `/`). Linux 에서 다시 디스크로 이을 때 같은 파일이어야 한다.
+         *          붙인 디스크 도메인은 이 모양이 아니라 `toAssetID` 로 푼다.
+         */
+        [[nodiscard]] static string toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath );
+        /**
+         * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다. 가장 가까운 조상 가운데 뿌리 표의 폴더(`Content` · `Content_Raw` · `Derived/Imported`)를 찾아 그 이웃 `Content` 를 돌려준다.
+         *        작업 도메인 폴더 아래는 그 부모(실행 뿌리)입니다. 어느 뿌리 아래도 아니면 없음입니다.
+         * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과 글의 공유 저장소 참조 · 중첩 원본 자취)가 쓴다. 판정은 뿌리 표 조회이고 폴더 이름을 코드에 적지 않는다.
+         *          루트를 아는 쪽은 그 루트로 `toContentAssetID` 를 부른다.
+         */
+        [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const DiskPath& diskPath );
         /**
          * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`kScratchDomain`)은 `getScratchFolderPath` 아래,
          *        뿌리 표의 도메인(`raw` · `imported`)은 @p contentRoot 의 부모(프로젝트) 아래 그 뿌리 폴더(`Content_Raw` · `Derived/Imported`)입니다(도메인 이름만이면 그 폴더 자신).

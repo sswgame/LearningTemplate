@@ -624,6 +624,27 @@ def open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool 
                       contribute=lambda _, guid: [guid] if guid else [], want=list_carrier if every_fact else ())
 
 
+def read_output_ids(source_id: str, text: str | None, rules: Rules) -> list[str]:
+    """원본 `.meta` 글 @p text 의 산출물 표가 가리키는 산출물 id(`imported/…`)입니다. 읽지 못하거나 자리를 풀지 못하는 줄은 뺀다(그 결함은 `evaluate_identities` 가 낸다)."""
+    meta = parse_meta(text) if text else None
+    if meta is None:
+        return []
+    return [output_id for name, _ in meta[3] if (output_id := make_output_id(source_id, name, rules.list_imported)) is not None]
+
+
+def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
+    """
+    인덱스의 원본 `.meta` 마다 산출물 표가 가리키는 산출물 id 의 색인(`index_cache`). 요약의 열쇠가 표에 오른 산출물 id 다.
+    산출물은 커밋하지 않으므로 커밋 전 참조 검사는 이 표를 "있는 산출물" 로 친다. 원본이 있다는 것만으로 산출물을 치면 원본에서 나오지 않는 이름도 통과했다(감시자 6차).
+    """
+    map_key = get_index_keys(project_root)
+    list_meta = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+    return open_facts(project_root, "assets-outputs", [__file__, str(project_root / RULES_PATH)], list_meta,
+                      lambda path, text: read_output_ids((find_asset_id(path) or "")[:-len(META_EXTENSION)], text, rules), map_key=map_key,
+                      read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
+                      contribute=lambda _, list_output: list_output)
+
+
 def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str], rules: Rules) -> dict[str, list[str]]:
     """
     인덱스에서 GUID 들을 정체성으로 든 파일: GUID → 에셋 id 목록. @p set_own 은 이 커밋의 파일이 든 GUID 다(색인에 한 번씩 들어 있다).

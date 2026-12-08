@@ -3,8 +3,6 @@
 #include "Dev/Engine/Automation/AutomationScratch.h"
 
 #include "Core/File/PathText.h"
-#include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Content/AssetPaths.h"
 
@@ -14,8 +12,6 @@ namespace sw
 {
     void AutomationScratchFolder::validate( ValidationContext& context ) const
     {
-        fixed_string<constant::buffer::kMax64> scratchPrefix;
-        scratchPrefix.assignFormatTruncated( "%#/", AutomationScratch::kScratchDomain );
         if ( _sourceID.empty() || _scratchID.empty() )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"scratch/<name>\"" );
@@ -27,12 +23,12 @@ namespace sw
             context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );
             return;
         }
-        if ( StringUtil::startsWith( _scratchID, scratchPrefix ) == false )
+        if ( AssetPaths::isUnderDomain( _scratchID, AssetPaths::kScratchDomain ) == false )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch as> must sit under scratch/ (%#)", _scratchID );
             return;
         }
-        if ( StringUtil::startsWith( _sourceID, scratchPrefix ) )
+        if ( AssetPaths::isScratchAssetID( _sourceID ) )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch from> must be a tracked folder, not another scratch copy (%#)", _sourceID );
             return;

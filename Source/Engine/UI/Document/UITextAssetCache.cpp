@@ -6,6 +6,7 @@
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 
@@ -98,10 +99,10 @@ namespace sw
     {
         for ( auto it = _mapPathToMemoryText.begin(); it != _mapPathToMemoryText.end(); )
         {
-            it = isUnderDomain( it->first, domain ) ? _mapPathToMemoryText.erase( it ) : std::next( it );
+            it = AssetPaths::isUnderDomain( it->first, domain ) ? _mapPathToMemoryText.erase( it ) : std::next( it );
         }
         return _table.eraseIf( [domain]( const string& /*entryKey*/, const Entry& entry )
-        { return isUnderDomain( entry._path, domain ); } );
+        { return AssetPaths::isUnderDomain( entry._path, domain ); } );
     }
 
     bool UITextAssetCache::readText( const string& key, const AssetID& assetID, string& outText ) const

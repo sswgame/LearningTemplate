@@ -149,7 +149,10 @@ namespace sw
         /** @brief 파일 이름으로 문법을 고릅니다(`.json` → JSON, `CMakeLists.txt` · `.cmake` → CMake, 나머지 → XML). */
         static AssetReferenceSyntax getSyntaxOf( string_view path );
 
-        /** @brief @p assetID 가 있거나(파일 · 폴더) 임포트 산출물이고 같은 자리의 원본이 있으면 true 입니다. */
+        /**
+         * @brief @p assetID 가 @p assets 에 있으면(파일 · 폴더) true 입니다. 임포트 산출물(`imported/…`)도 그 파일이 있어야 한다.
+         * @details 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`imported/x/models/a/typo.material`)이 통과했다. 산출물은 파생 뿌리를 훑어 넣는다(`App --check-asset-refs` 는 임포트 뒤에 돈다).
+         */
         bool canResolve( string_view assetID, const AssetIDSet& assets ) const;
 
         /**
@@ -163,7 +166,6 @@ namespace sw
     private:
         /** @brief 생성 표(`kGeneratedFile`)의 칸 이름을 더합니다. 없거나 꼴이 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadGeneratedProperties( const AbsolutePath& projectRoot );
-        bool               isImportedFromSource( string_view assetID, const AssetIDSet& assets ) const;
         /** @brief `<tag attribute="…">` 의 값이 경로 칸이면 true 입니다(리플렉션 칸 `isField` 이거나 `_listTagAttribute` 의 `tag.attribute`). */
         bool isTagAttribute( string_view tag, string_view attribute ) const;
         /** @brief 값을 낱말로 갈라 참조를 더합니다. @p bFreeText 면(명령 글 · 전역 변수 값 — `_listTagAttribute`) 도메인 경로만 본다 — 그 안의 `guid:` 는 실행 중에 생기는 에셋일 수 있다(파이썬 도구와 같은 규칙). */
