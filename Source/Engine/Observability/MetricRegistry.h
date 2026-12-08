@@ -90,12 +90,12 @@ namespace sw
 {
     /**
      * @class ScopedMetricTimer
-     * @brief 만든 때부터 사라질 때까지의 초를 히스토그램에 넣습니다(null 이면 아무것도 하지 않는다). 동기 구간용 — 비동기 응답은 받은 시각을 들고 다니다 `observe` 한다.
+     * @brief 만든 때부터 사라질 때까지의 초를 히스토그램에 넣습니다. 동기 구간용 — 비동기 응답은 받은 시각을 들고 다니다 `observe` 한다.
      */
     class SW_API ScopedMetricTimer
     {
     public:
-        explicit ScopedMetricTimer( MetricHistogram* pHistogram );
+        explicit ScopedMetricTimer( MetricHistogram& histogram );
         ~ScopedMetricTimer();
 
         ScopedMetricTimer( const ScopedMetricTimer& )            = delete;
@@ -103,7 +103,7 @@ namespace sw
 
     private:
         MonotonicNanoseconds _start;
-        MetricHistogram*     _pHistogram;
+        MetricHistogram&     _histogram;
     };
 } // namespace sw
 

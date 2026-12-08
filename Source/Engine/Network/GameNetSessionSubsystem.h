@@ -377,10 +377,13 @@ namespace sw
         /** @brief 서버면 붙은 클라이언트 수(모든 샤드)를 반환하고, 클라이언트면 서버에 붙었을 때 1 을 반환합니다. */
         int32 getConnectedCount() const;
         /**
-         * @brief 서버 운영 지표 레지스트리를 겁니다(전용 서버 조립이 게임 인스턴스보다 먼저 걸고, 레지스트리를 지우기 전에 nullptr 로 푼다). nullptr 이면 세지 않는다.
+         * @brief 서버 운영 지표 레지스트리를 겁니다(전용 서버 조립이 게임 인스턴스보다 먼저 걸고, 레지스트리를 지우기 전에 `unlinkMetricRegistry` 로 푼다).
          * @details 서버 세션이 열려 있으면 곧바로, 아니면 다음 서버 `initialize` 가 샤드마다 시리즈를 올리고 `update` 가 채운다. 클라이언트 세션은 올리지 않는다.
+         *          걸리지 않은 동안은 지표가 없는 실행(클라이언트 · 리슨 호스트 · 테스트)이다 — 레지스트리가 없는 서버 조립은 없다.
          */
-        void linkMetricRegistry( MetricRegistry* pRegistry );
+        void linkMetricRegistry( MetricRegistry& registry );
+        /** @brief 건 레지스트리를 풉니다(레지스트리가 지워지기 전). 들고 있던 시리즈를 버립니다. */
+        void unlinkMetricRegistry();
         /** @brief 키트가 보내고 연결을 묻는 창구입니다(샤드 묶음 — 연결 ID 에 샤드 번호가 접혀 있다). 세션을 열지 않았으면 쓰면 안 됩니다(`isActive`). */
         INetPeers& getPeers() { return _peers; }
         /**
@@ -567,6 +570,8 @@ namespace sw
         void logEvents( EventPhase phase ) const;
         /** @brief 샤드 @p shardIndex 의 지표 시리즈를 레지스트리에 올립니다. 레지스트리가 없으면 빈 값입니다. */
         ShardMetrics registerShardMetrics( int32 shardIndex ) const;
+        /** @brief 열린 샤드마다 지표 시리즈를 지금 레지스트리로 다시 잡습니다(걸기 · 풀기). 셈의 기준은 그대로 둔다. */
+        void refreshShardMetrics();
         /** @brief `_listEventScratch` 의 끊김을 사유별로 세고, 샤드마다 엔드포인트 셈(`NetEndpoint::getCounters`)의 늘어난 만큼을 지표에 옮깁니다(서버만). */
         void recordMetrics();
 
@@ -596,7 +601,7 @@ namespace sw
         Subscription                      _worldTimeShare;          ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
         uint8                             _bTicketBound;            ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
         uint8                             _bConnectFailureReported; ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
-        MetricRegistry*                   _pMetricRegistry;         ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). nullptr 이면 세지 않는다
+        MetricRegistry*                   _pMetricRegistry;         ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). 걸리기 전 · 푼 뒤에만 비어 있다
         AssetDigestComparer               _digestComparer;          ///< 서버 — 클라이언트마다 받은 합성 줄과 자기 합성을 맞댄다
         uint64                            _digestSentRevision;      ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
         int32                             _digestServerConnection;  ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다

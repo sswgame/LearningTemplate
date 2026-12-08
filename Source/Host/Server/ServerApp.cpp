@@ -184,25 +184,25 @@ namespace sw
         ServerAdminChannel    _adminChannel;
         StandardInputCommands _console; ///< 표준 입력 명령 채널(설정 `_bConsoleInput` 이 켤 때만 시작한다)
         /** @brief 운영 관측(지표 · 상태 · 운영 HTTP · 프레임 이력 · 틱 사용률)입니다. 호스트 서비스 `Observability` 가 세우고 내린다. */
-        ServerObservability    _observability;
-        IServerService*        _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
-        string                 _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
-        ServerServiceContext   _serverServiceContext; ///< 서버 서비스가 `initialize` 로 받는 서버 문맥(게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
-        ServerKitDirectory     _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
-        ServerKitLocator       _kitLocator;           ///< `_kitFolder` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
-        const ServerConfig*    _pServerConfig;        // ConfigSubsystem 가 소유한다
-        MonotonicNanoseconds   _drainDeadline;        ///< 드레인 기한
-        uint64                 _tickCount;
-        MonotonicNanoseconds   _startTime;
-        int64                  _tickNanoseconds;          ///< 한 틱 주기
-        int64                  _statusTickSumNanoseconds; ///< 틱 본문 시간 합
-        int64                  _statusTickMaxNanoseconds; ///< 틱 본문 시간 최대
-        uint32                 _statusTickSampleCount;
-        uint32                 _droppedTickCount; ///< 밀려 버린 틱 수(누적)
-        WriteMode              _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
-        uint8                  _bReady    : 1;
-        uint8                  _bDraining : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
-        [[maybe_unused]] uint8 _reserved  : 6;
+        ServerObservability            _observability;
+        IServerService*                _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
+        string                         _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
+        optional<ServerServiceContext> _serverServiceContext; ///< 서버 서비스가 `startService` 로 받는 서버 문맥(관측이 선 뒤 서버 문맥 서브시스템이 만든다. 게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
+        ServerKitDirectory             _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
+        ServerKitLocator               _kitLocator;           ///< `_kitFolder` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
+        const ServerConfig*            _pServerConfig;        // ConfigSubsystem 가 소유한다
+        MonotonicNanoseconds           _drainDeadline;        ///< 드레인 기한
+        uint64                         _tickCount;
+        MonotonicNanoseconds           _startTime;
+        int64                          _tickNanoseconds;          ///< 한 틱 주기
+        int64                          _statusTickSumNanoseconds; ///< 틱 본문 시간 합
+        int64                          _statusTickMaxNanoseconds; ///< 틱 본문 시간 최대
+        uint32                         _statusTickSampleCount;
+        uint32                         _droppedTickCount; ///< 밀려 버린 틱 수(누적)
+        WriteMode                      _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
+        uint8                          _bReady    : 1;
+        uint8                          _bDraining : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
+        [[maybe_unused]] uint8         _reserved  : 6;
     };
 } // namespace sw
 
@@ -318,14 +318,15 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            ServerApp& server                              = _server;
-            server._serverServiceContext._serverConfigPath = server._serverConfigPath;
-            server._serverServiceContext._pServerConfig    = server._pServerConfig;
-            server._serverServiceContext._pMetricRegistry  = server._observability.getMetricRegistry();
-            server._serverServiceContext._pHealthRegistry  = server._observability.getHealthRegistry();
-            server._serverServiceContext._pKitDirectory    = &server._kitFolder;
+            ServerApp&            server         = _server;
+            MetricRegistry&       metricRegistry = *server._observability.getMetricRegistry(); // 이 서브시스템은 관측 뒤에 선다(의존 선언)
+            ServerServiceContext& context        = server._serverServiceContext.emplace( metricRegistry );
+            context._serverConfigPath            = server._serverConfigPath;
+            context._pServerConfig               = server._pServerConfig;
+            context._pHealthRegistry             = server._observability.getHealthRegistry();
+            context._pKitDirectory               = &server._kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
-            engine::getSubsystem<GameNetSessionSubsystem>().linkMetricRegistry( server._observability.getMetricRegistry() ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
+            engine::getSubsystem<GameNetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameModuleManager::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return ( server._launch.getHostScope().registerBorrowed( server._pServerConfig ) && server._launch.getHostScope().registerBorrowed<IServerKitLocator>( &server._kitLocator ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
@@ -335,7 +336,7 @@ namespace sw
             _server._launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤 — 레지스트리를 지우기 전
             _server._launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
             // 세션은 엔진 종료에 닫힌다(관측보다 늦다) — 지운 레지스트리에 쓰지 않게 여기서 푼다.
-            engine::getSubsystem<GameNetSessionSubsystem>().linkMetricRegistry( nullptr );
+            engine::getSubsystem<GameNetSessionSubsystem>().unlinkMetricRegistry();
         }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
@@ -628,7 +629,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Server.ServerServiceMissing", "Server config _bOnlineServices is on but this server has no server service (GameFramework's online server subsystem is not built in)" );
             return false;
         }
-        const expected<void> started = pService->startService( _serverServiceContext );
+        const expected<void> started = pService->startService( *_serverServiceContext ); // 서버 문맥 서브시스템이 서비스 시작 전에 만든다
         if ( started.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Server.ServerServiceFailedStart", "Server service failed to start: %# (%#)", started.error().message(), started.error().detail() );
@@ -853,8 +854,7 @@ namespace sw
         // 순서는 각 서비스 형식의 의존 선언이 정한다.
         _launch.stopHostSubsystems();
         // 호스트 서브시스템이 모두 내려갔다 — 기동 뒤에 잡은 호스트 값(설정 경로 · 서버 문맥)을 엔진 종료(누수 보고)보다 먼저 놓는다.
-        _serverServiceContext = ServerServiceContext{};
-        _serverServiceContext._serverConfigPath.shrink_to_fit(); // 이동 대입은 libstdc++ 에서 버퍼를 남긴다(짧은 글)
+        _serverServiceContext.reset();
         _serverConfigPath.clear();
         _serverConfigPath.shrink_to_fit();
         // 로거는 엔진 종료와 함께 종료된다. 마지막 줄은 그 앞에 남긴다(테스트와 운영 도구가 이 줄로 정상 종료를 확인한다).

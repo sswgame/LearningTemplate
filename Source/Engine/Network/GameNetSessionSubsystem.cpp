@@ -766,9 +766,20 @@ namespace sw
         }
     }
 
-    void GameNetSessionSubsystem::linkMetricRegistry( MetricRegistry* pRegistry )
+    void GameNetSessionSubsystem::linkMetricRegistry( MetricRegistry& registry )
     {
-        _pMetricRegistry   = pRegistry;
+        _pMetricRegistry = &registry;
+        refreshShardMetrics();
+    }
+
+    void GameNetSessionSubsystem::unlinkMetricRegistry()
+    {
+        _pMetricRegistry = nullptr;
+        refreshShardMetrics(); // 지울 레지스트리의 시리즈를 들고 있지 않게 비운다
+    }
+
+    void GameNetSessionSubsystem::refreshShardMetrics()
+    {
         const bool bServer = _role == GameNetRole::Server;
         // 셈의 기준(`_reported`)은 두고 시리즈만 바꾼다 — 같은 레지스트리를 다시 걸어도 같은 시리즈라 두 번 세지 않는다.
         for ( int32 shardIndex = 0; shardIndex < getShardCount(); ++shardIndex )
