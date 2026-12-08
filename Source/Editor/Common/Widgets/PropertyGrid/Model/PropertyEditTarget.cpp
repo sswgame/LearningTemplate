@@ -124,7 +124,7 @@ namespace sw::editor
                 }
                 if ( pRecordOwner == nullptr )
                     return; // 찾았으면 키가 있다
-                const uint32          sceneKey = *span._sceneKey;
+                const SceneKey        sceneKey = *span._sceneKey;
                 CommandStack::Command command{};
                 command._label = span._label;
                 command._undo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, listTarget, before._listText, before._listIndex );
@@ -265,7 +265,7 @@ namespace sw::editor
         return target;
     }
 
-    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, uint32 sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
+    void PropertyEditTarget::applyPropertyText( UndoStepContext& context, SceneKey sceneKey, const string& propertyPath, vector<PropertyEditTarget> listTarget, vector<string> listText,
                                                 vector<uint32> listTextIndex )
     {
         if ( listTarget.size() != listTextIndex.size() )
@@ -313,20 +313,15 @@ namespace sw::editor
         return true;
     }
 
-    optional<uint32> PropertyEditTarget::findSceneKey( const GameObject& object )
+    optional<SceneKey> PropertyEditTarget::findSceneKey( const GameObject& object )
     {
         const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return nullopt;
-        // 미리보기가 아니면 키는 활성 씬을 뜻한다. 그 키로 다시 찾은 씬이 이 오브젝트의 씬일 때만 키로 돌려준다(되돌리기가 다른 씬에서 같은 id 를 찾지 않게).
-        const uint32 key    = pSceneManager->getPreviewSceneKeyOf( object.getManager() );
-        const Scene* pScene = findSceneByKey( key );
-        if ( pScene == nullptr || pScene->getObjectManager() != object.getManager() )
-            return nullopt;
-        return key;
+        return pSceneManager->findSceneKeyOf( object.getManager() );
     }
 
-    GameObject* PropertyEditTarget::findObject( const optional<uint32>& sceneKey ) const
+    GameObject* PropertyEditTarget::findObject( const optional<SceneKey>& sceneKey ) const
     {
         return sceneKey.has_value() ? findObjectInScene( findSceneByKey( *sceneKey ), _objectID ) : nullptr;
     }

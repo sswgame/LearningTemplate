@@ -175,7 +175,7 @@ SW_TEST_CASE( PropertyEditRequestTest, ObjectOutsideKnownScenesHasNoSceneKey )
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Loose" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    const sw::optional<uint32> sceneKey = sw::editor::PropertyEditTarget::findSceneKey( *pObject );
+    const sw::optional<sw::SceneKey> sceneKey = sw::editor::PropertyEditTarget::findSceneKey( *pObject );
     SW_EXPECT_FALSE( sceneKey.has_value() );
     const sw::editor::PropertyEditTarget target = sw::editor::PropertyEditTarget::make( *pObject, nullptr );
     SW_EXPECT_TRUE( target.findObject( sceneKey ) == nullptr );
