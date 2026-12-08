@@ -30,7 +30,7 @@
 #include "Core/Container/array.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Log/Logger.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/StringUtil.h"
