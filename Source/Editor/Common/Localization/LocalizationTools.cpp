@@ -17,6 +17,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Config/EditorDefaultAssets.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Localization/PortableObjectFile.h"
@@ -288,12 +289,38 @@ namespace sw
                     inoutResult._bOutOfDate = true;
                     return;
                 }
-                const bool          bHasTranslations = translation.getEntries().empty() == false || FileUtil::exists( path );
-                editor::AssetWriter writer;
-                if ( bHasTranslations && writer.saveAsset( path, translation ) != editor::AssetWriteResult::Written )
-                    inoutResult._report._listIssue.push_back( { path.str(), "translation table could not be written", LogLevel::Error } );
-                if ( bMemoryChanged && writer.saveAsset( memoryPath, memory ) != editor::AssetWriteResult::Written )
-                    inoutResult._report._listIssue.push_back( { memoryPath.str(), "translation memory could not be written", LogLevel::Error } );
+                const bool               bHasTranslations = translation.getEntries().empty() == false || FileUtil::exists( path );
+                const optional<DiskPath> failedPath       = writeTranslation( path, translation, bHasTranslations, memoryPath, memory, bMemoryChanged );
+                if ( failedPath.has_value() )
+                    inoutResult._report._listIssue.push_back( { failedPath->str(), "translation table or memory could not be written - neither was changed", LogLevel::Error } );
+            }
+
+            /**
+             * @brief 번역 표 @p translation(@p bWriteTable 일 때)과 번역 메모리 @p memory(@p bWriteMemory 일 때)를 파일 저널 하나로 씁니다(`EditorFileTransaction::writeFile`).
+             * @details 둘 중 하나라도 지면 모두 되돌린다. 표와 메모리 가운데 한쪽만 새것으로 남지 않는다.
+             * @return 못 쓴 파일의 경로입니다(저널을 열거나 끝내지 못했으면 표 경로). 다 썼으면 빈 값입니다.
+             */
+            [[nodiscard]] static optional<DiskPath> writeTranslation( const DiskPath& path, const TranslationTable& translation, bool bWriteTable, const DiskPath& memoryPath,
+                                                                      const TranslationMemory& memory, bool bWriteMemory )
+            {
+                if ( bWriteTable == false && bWriteMemory == false )
+                    return nullopt;
+                editor::AssetWriter           writer;
+                editor::EditorFileTransaction transaction{ editor::EditorFileTransaction::getDefaultJournalRoot(), "write translation" };
+                if ( transaction.begin() == false )
+                    return path;
+                optional<DiskPath> failedPath;
+                if ( bWriteTable && transaction.writeFile( writer, path, [&]()
+                { return writer.saveAsset( path, translation ); } ) == false )
+                    failedPath = path;
+                if ( failedPath.has_value() == false && bWriteMemory && transaction.writeFile( writer, memoryPath, [&]()
+                { return writer.saveAsset( memoryPath, memory ); } ) == false )
+                    failedPath = memoryPath;
+                if ( failedPath.has_value() == false && transaction.commit() )
+                    return nullopt;
+                if ( transaction.isOpen() )
+                    (void)transaction.rollback(); // 되돌리지 못한 것은 rollback 이 알리고 저널이 남아 다음 기동이 다시 한다
+                return failedPath.has_value() ? failedPath : optional<DiskPath>{ path };
             }
 
             /** @brief PO 하나를 만듭니다. 원문 테이블의 모든 키를 사전 순으로 담습니다. */
@@ -945,13 +972,8 @@ namespace sw
             if ( bStale == false && poEntry._bFuzzy == false )
                 (void)memory.addPair( poEntry._source, poEntry._translation );
         }
-        editor::AssetWriter      writer;
-        editor::AssetWriteResult written = writer.saveAsset( translationPath, translation );
-        if ( written == editor::AssetWriteResult::Written )
-            written = writer.saveAsset( memoryPath, memory );
-        if ( written == editor::AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-            SW_LOG_ERROR_ID( "LocalizationTools.TranslationTableCouldNot", "[ImportPo] translation table '%#' could not be written", translationPath.c_str() );
-        return written == editor::AssetWriteResult::Written;
+        // 쓰지 못한 이유(거절 · 쓰기 실패)는 쓰기 문과 저널이 이미 알렸다.
+        return LocalizationToolsInternal::writeTranslation( translationPath, translation, true, memoryPath, memory, true ).has_value() == false;
     }
 
     bool LocalizationTools::runExportCommand( string_view projectArgument )

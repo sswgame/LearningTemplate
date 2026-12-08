@@ -9,6 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
 namespace sw::editor
@@ -360,6 +362,7 @@ namespace sw::editor
         , _label{ label }
         , _listStep{}
         , _listTouched{}
+        , _listWritten{}
         , _bOpen{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -477,6 +480,21 @@ namespace sw::editor
         return false;
     }
 
+    bool EditorFileTransaction::prepareWrite( AssetWriter& writer, const DiskPath& path )
+    {
+        if ( prepareOverwrite( EditorAssetWriteAccess::toWritablePath( path ) ) == false )
+            return false;
+        _listWritten.push_back( WrittenFile{ &writer, path } );
+        return true;
+    }
+
+    bool EditorFileTransaction::finishWrite( const DiskPath& path, AssetWriteResult written )
+    {
+        if ( written == AssetWriteResult::Failed ) // 거절은 쓰기 문이 이미 알렸다
+            SW_LOG_ERROR_ID( "EditorFileTransaction.WriteFailed", "'%#' could not be written", path.str() );
+        return written == AssetWriteResult::Written;
+    }
+
     bool EditorFileTransaction::remove( const AbsolutePath& path )
     {
         if ( FileUtil::exists( path ) == false )
@@ -525,6 +543,10 @@ namespace sw::editor
     {
         SW_ASSERT( _bOpen == SW_TRUE );
         vector<string> listStuck = EditorFileTransactionInternal::undoSteps( _listStep );
+        for ( const WrittenFile& written : _listWritten )
+        {
+            written._pWriter->capture( written._path );
+        }
         if ( listStuck.empty() && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {
             _bOpen = SW_FALSE;

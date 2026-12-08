@@ -846,18 +846,20 @@ namespace sw::editor
             _bChanged = 1;
     }
 
-    PropertyShapeDragEnd PropertyShapeHandleEdit::decideEnd( bool bCommit, bool bChanged, bool bSnapshot, bool bEditsAllowed, bool bObjectAlive )
+    PropertyShapeDragEnd PropertyShapeHandleEdit::decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive )
     {
         if ( bChanged == false || bObjectAlive == false )
             return PropertyShapeDragEnd::None;
-        return bCommit && bSnapshot && bEditsAllowed ? PropertyShapeDragEnd::Record : PropertyShapeDragEnd::Lost;
+        return bCommit && bSnapshot && route == EditorSceneEditRoute::Record ? PropertyShapeDragEnd::Record : PropertyShapeDragEnd::Lost;
     }
 
     void PropertyShapeHandleEdit::end( bool bCommit )
     {
-        GameObject* const          pObject = editor::findGameObject( _object );
-        const bool                 bEdits  = EditorPlaySessionSubsystem::allowsSceneEdits();
-        const PropertyShapeDragEnd action  = decideEnd( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->_xml.empty() == false, bEdits, pObject != nullptr );
+        GameObject* const pObject  = editor::findGameObject( _object );
+        const bool        bChanged = _bChanged != 0 && pObject != nullptr;
+        // 바뀐 끌기만 길을 묻는다. 거절 이유 로그(`Editor.SceneEditRefused`)는 잃을 편집이 있을 때만 남긴다.
+        const EditorSceneEditRoute route  = bChanged ? EditorPlaySessionSubsystem::routeSceneEdit( _undoLabel.c_str() ) : EditorSceneEditRoute::Refused;
+        const PropertyShapeDragEnd action = decideEnd( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->_xml.empty() == false, route, pObject != nullptr );
         if ( action == PropertyShapeDragEnd::Record )
         {
             EditorTransaction transaction;
@@ -868,7 +870,9 @@ namespace sw::editor
         {
             // 값은 `applyDrag` 로 이미 바뀌었다. 기록 없이 조용히 넘기면 Ctrl+Z 로 돌릴 수 없는 편집이 남는다.
             SW_LOG_ERROR_ID( "PropertyShape.DragNotRecorded", "'%#' was changed by a shape handle drag but no undo step was recorded (%#)", pObject->getName().c_str(),
-                             bEdits == false ? "scene edits were blocked during the drag" : ( bCommit ? "the snapshot before the drag is empty" : "the handle went away" ) );
+                             route == EditorSceneEditRoute::PlayCopy  ? "the play session started during the drag"
+                             : route == EditorSceneEditRoute::Refused ? "scene edits were blocked during the drag"
+                                                                      : ( bCommit ? "the snapshot before the drag is empty" : "the handle went away" ) );
         }
         _object = GameObjectHandle{};
         _pBefore.reset();

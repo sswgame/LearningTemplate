@@ -10,6 +10,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
@@ -134,6 +135,9 @@ namespace sw::editor
         const uint64                  componentID = target._componentID;
         EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
         {
+            // 기록은 인스펙터 틀의 확장 영역 구간이 `Record` 일 때만 남긴다 — 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
+            if ( EditorPlaySessionSubsystem::routeSceneEdit( "Edit component" ) == EditorSceneEditRoute::Refused )
+                return;
             GameObject* pObject    = PropertyGridViewModel::findSceneObject( scope, objectID );
             Component*  pComponent = ( pObject != nullptr && pObject->isPendingDestroy() == false ) ? pObject->findComponentByID( componentID ) : nullptr;
             if ( pComponent != nullptr ) // 그 사이 사라졌으면 아무것도 하지 않는다

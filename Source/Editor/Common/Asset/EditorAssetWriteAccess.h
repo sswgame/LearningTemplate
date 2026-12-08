@@ -10,6 +10,7 @@
 namespace sw::editor
 {
     class AssetWriter;
+    class EditorFileTransaction;
     struct EditorAssetFileCommands;
 } // namespace sw::editor
 
@@ -20,6 +21,7 @@ namespace sw
     {
     private:
         friend class editor::AssetWriter;
+        friend class editor::EditorFileTransaction; // `writeFile` 이 쓰기 문이 열 경로를 백업한다
         friend struct editor::EditorAssetFileCommands;
 
         [[nodiscard]] static AbsolutePath toWritablePath( const DiskPath& path ) { return issueKey().toWritablePath( path ); }

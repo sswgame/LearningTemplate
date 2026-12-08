@@ -108,10 +108,13 @@ namespace sw::editor
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
              * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
              *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
+             *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditSpan::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
              */
             static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<uint32>& sceneKey, const vector<PropertyEditTarget>& listOther,
                                         const PropertyEditRequest& request )
             {
+                if ( EditorPlaySessionSubsystem::routeSceneEdit( "Edit property" ) == EditorSceneEditRoute::Refused )
+                    return;
                 SceneTarget target;
                 if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
                     return;

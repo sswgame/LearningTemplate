@@ -64,6 +64,7 @@ namespace sw::editor
 {
     struct EditorViewportVisualizerArgs;
     struct EditorVisualizerDrawList;
+    enum class EditorSceneEditRoute : uint8; // EditorPlaySessionSubsystem.h — 값으로만 넘겨 헤더를 끌어오지 않는다
 
     /** @brief 값을 쓰는 쪽이 월드 배율을 먹이는 규칙입니다(`ShapeScale=`). 모양이 쓰는 쪽과 같은 규칙으로 그려야 보이는 모양이 곧 판정하는 모양이다. */
     enum class PropertyShapeScaleRule : uint8
@@ -136,7 +137,7 @@ namespace sw::editor
     {
         None,   ///< 값이 바뀌지 않았거나 대상이 사라졌다
         Record, ///< 되돌리기를 남긴다
-        Lost,   ///< 값은 바뀌었는데 기록할 수 없다(스냅샷이 비었거나, 끄는 중에 편집이 막혔거나, 손잡이가 사라졌다). 오류로 알린다
+        Lost,   ///< 값은 바뀌었는데 기록할 수 없다(스냅샷이 비었거나, 끄는 중에 플레이가 시작됐거나 편집이 잠겼거나, 손잡이가 사라졌다). 오류로 알린다
     };
 
     /**
@@ -169,9 +170,10 @@ namespace sw::editor
         static bool applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry );
         /**
          * @brief 끌기를 마칠 때 할 일을 고릅니다. @p bCommit 은 놓기 명령의 커밋, @p bChanged 는 잡은 뒤 값이 바뀌었는지, @p bSnapshot 은 시작 전 스냅샷이 있는지,
-         *        @p bEditsAllowed 는 지금 씬 편집이 허용되는지, @p bObjectAlive 는 대상이 살아 있는지다.
+         *        @p route 는 지금 씬 편집이 갈 길(`EditorPlaySessionSubsystem::routeSceneEdit`), @p bObjectAlive 는 대상이 살아 있는지다.
+         * @details 기록은 `Record` 길에서만 한다. 손잡이는 정지 상태에서만 나오므로(`gather`) 끝에서 `PlayCopy` 면 끄는 중에 플레이가 시작돼 편집 씬의 바뀐 값이 스냅샷에 들어갔다.
          */
-        static PropertyShapeDragEnd decideEnd( bool bCommit, bool bChanged, bool bSnapshot, bool bEditsAllowed, bool bObjectAlive );
+        static PropertyShapeDragEnd decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
         /** @brief 명령들을 차례로 적용합니다. */
         void apply( const vector<PropertyShapeHandleCommand>& listCommand );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */
