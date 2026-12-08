@@ -37,7 +37,7 @@ namespace sw
         _listEntry.clear();
     }
 
-    RenderPacketScenePreviews::ScenePreviewEntry& RenderPacketScenePreviews::getOrCreateEntry( uint32 sceneKey )
+    RenderPacketScenePreviews::ScenePreviewEntry& RenderPacketScenePreviews::getOrCreateEntry( SceneKey sceneKey )
     {
         for ( ScenePreviewEntry& entry : _listEntry )
         {
@@ -66,6 +66,7 @@ namespace sw
             Scene* const            pScene  = sceneManager.findPreviewScene( request._sceneKey );
             if ( pScene == nullptr || request._target.isValid() == false )
                 continue;
+            const SceneKey sceneKey = SceneKey::makePreview( request._sceneKey ); // 찾았으면 0 이 아닌 미리보기 키다
 
             // 저장소를 다시 쓴다 — 미리보기 패킷의 스냅샷 · 라이트 목록이 프레임마다 새로 할당되지 않게 한다.
             if ( packet._listScenePreview.size() <= packet._scenePreviewCount )
@@ -73,11 +74,11 @@ namespace sw
             RenderFramePacket& preview = *packet._listScenePreview[packet._scenePreviewCount];
             ++packet._scenePreviewCount;
             preview.resetForFrame();
-            preview._sceneKey   = request._sceneKey;
+            preview._sceneKey   = sceneKey;
             preview._frameIndex = packet._frameIndex;
             preview._settings   = packet._settings; // 같은 프레임의 설정 사본(주 패킷이 뜬 것)
 
-            ScenePreviewEntry&  entry = getOrCreateEntry( request._sceneKey );
+            ScenePreviewEntry&  entry = getOrCreateEntry( sceneKey );
             RenderSceneViewDesc view{};
             view._settings           = request._settings;
             view._viewProj           = request._viewProj;
@@ -92,7 +93,7 @@ namespace sw
         for ( size_t index = _listEntry.size(); index > 0; --index )
         {
             ScenePreviewEntry& entry = _listEntry[index - 1];
-            if ( sceneManager.findPreviewScene( entry._sceneKey ) != nullptr )
+            if ( sceneManager.findScene( entry._sceneKey ) != nullptr )
                 continue;
             packet._deltas._listRetiredSceneKey.push_back( entry._sceneKey );
             entry._collector->shutdown();

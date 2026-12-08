@@ -589,6 +589,25 @@ namespace sw
          *        읽기가 된다 — 원본의 읽기 전이를 빠진 패스의 선언이 아니라 읽는 패스가 낸다. 한 레벨에서 같은 자원을 다르게 읽게 되면 레벨을 둘로 가른다(서로 간선이 없어 어느 순서든 맞다).
          */
         void addPlan( const vector<uint8>& listPassState, const unordered_map<hashed_string, hashed_string>& mapForward );
+        /**
+         * @brief 고른 실행 계획(`selectPlan`)의 패스를 실행 차례로 @p visit( 노드, 이 계획의 접근 ) 에 넘깁니다. 컴파일 전이면 아무것도 넘기지 않습니다.
+         * @details 계획의 접근은 꺼진 효과의 읽기가 원본 이름으로 바뀐 것이다. 실행과 같은 입력으로 세려면(그래프 그림의 전이 수) 노드의 선언 접근 대신 이것을 본다.
+         */
+        template <typename TVisit>
+        void forEachActivePlanPass( TVisit&& visit ) const
+        {
+            if ( _listPlan.empty() )
+                return;
+            for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+            {
+                for ( const PlanPass& planPass : listLevelPass )
+                {
+                    visit( _listNode[planPass._nodeIndex], planPass._listAccess );
+                }
+            }
+        }
+        /** @brief 실행 시작에 문맥을 비우고 들인 버퍼의 처음 접근을 심습니다. 실행 밖에서 전이를 세는 쪽(`RenderGraphSnapshot`)도 같은 시작점을 쓴다. */
+        void beginExecution( RenderGraphExecutionContext& context ) const;
 
         /** @brief 컴파일된 위상 정렬 패스의 실행 순서를 반환합니다. */
         const vector<hashed_string>& getExecutionOrder() const { return _listCompiledExecutionOrder; }
@@ -635,8 +654,6 @@ namespace sw
         void clear();
 
     private:
-        friend struct RenderGraphSnapshot; ///< 고른 실행 계획(`_listPlan`)의 패스 · 접근으로 전이를 센다(실행과 같은 입력)
-
         /** @brief 병렬 기록이 프레임마다 다시 쓰는 데이터입니다(패스 엔트리 목록과 노드별 커맨드 리스트). 완전한 타입은 cpp 에만 있습니다. */
         struct ParallelScratch;
         /** @brief 일시 버퍼의 선언과 실제 버퍼 칸입니다. 완전한 타입은 cpp 에만 있습니다. */
@@ -663,8 +680,6 @@ namespace sw
         void appendPassBarriers( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess );
         /** @brief 자원 하나를 접근 @p access 로 요구합니다. 같은 자원을 여러 패스가 요구해도 레벨의 배리어는 한 번만 냅니다(읽기와 쓰기가 겹치면 쓰기를 남깁니다). */
         void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access, RHIQueueKind queue );
-        /** @brief 실행 시작에 문맥을 비우고 들인 버퍼의 처음 접근을 심습니다. */
-        void beginExecution( RenderGraphExecutionContext& context ) const;
         /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 기록(병렬이면 합류) 뒤 한 스레드에서 부릅니다. */
         static void applyExitAccesses( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess );
         /** @brief 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 `_listLevelBarrier` 에 모읍니다(마지막 패스 뒤). */

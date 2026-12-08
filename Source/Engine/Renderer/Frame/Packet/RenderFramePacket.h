@@ -3,6 +3,7 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
+#include "Engine/Base/SceneKey.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
@@ -41,7 +42,7 @@ namespace sw
          * @brief 지난 패킷 뒤에 사라진 미리보기 씬의 키입니다. 렌더 스레드가 그 씬의 렌더러를 내린다(`OffscreenSceneRenderers::retire`).
          * @details 렌더러의 수명은 씬의 수명이다 — 창을 가리거나 닫아 이번 프레임에 그리지 않을 뿐인 씬의 렌더러(파이프라인 · 그래프 · 트랜지언트)는 남긴다(언리얼 `FScene`).
          */
-        vector<uint32> _listRetiredSceneKey;
+        vector<SceneKey> _listRetiredSceneKey;
 
         /** @brief @p inoutSource 의 칸을 모두 뒤에 이어 붙이고 @p inoutSource 를 비웁니다(저장소는 남긴다). */
         void appendFrom( RenderFramePacketDeltas& inoutSource )
@@ -62,7 +63,7 @@ namespace sw
         }
     };
     // 칸을 더하면 이 합도 바꾼다 — 그 전에 `appendFrom` · `clear` 에 그 칸을 더했는지 본다(빠뜨리면 그리지 않은 패킷에서 차분이 사라진다).
-    static_assert( sizeof( RenderFramePacketDeltas ) == sizeof( vector<GlyphAtlasUpload> ) + sizeof( GlyphAtlas* ) + sizeof( vector<uint32> ),
+    static_assert( sizeof( RenderFramePacketDeltas ) == sizeof( vector<GlyphAtlasUpload> ) + sizeof( GlyphAtlas* ) + sizeof( vector<SceneKey> ),
                    "RenderFramePacketDeltas 에 칸을 더했으면 appendFrom · clear 에도 더한다" );
 
     /// @brief 게임 스레드 → 렌더 스레드로 넘기는 한 프레임 스냅샷입니다.
@@ -143,8 +144,8 @@ namespace sw
         uint32                                _scenePreviewCount;
         /** @brief 일회성 차분 · 알림입니다. 렌더 스레드가 받는 즉시 통째로 옮긴다(`RenderFramePacketDeltas`). 미리보기 패킷의 것은 늘 비어 있다. */
         RenderFramePacketDeltas _deltas;
-        /** @brief 이 패킷이 그리는 씬의 키입니다. 0(`kInvalidSceneKey`)이면 활성 씬(주 패킷), 아니면 미리보기 씬입니다. */
-        uint32           _sceneKey;
+        /** @brief 이 패킷을 그리는 렌더러를 고르는 씬 키입니다. 활성 씬(주 패킷), 미리보기 씬, 화면 밖 캡처(`OffscreenSceneRenderers::allocateCaptureSceneKey`) 가운데 하나입니다. */
+        SceneKey         _sceneKey;
         RHITextureHandle _outputRenderTarget; ///< 주 출력의 오프스크린 RT(에디터 게임 뷰, 씬 뷰만 보일 때는 씬 뷰). 0 = 백버퍼 경로
         /// @brief 그래프가 끝난 뒤 읽을 주 시점 첨부입니다(장면 캡처의 `readbackTransient`). 그 첨부의 마지막 쓰기를 버리지 않는다(언리얼 RDG `QueueTextureExtraction`). 비면 없다.
         hashed_string _extractedAttachment;
@@ -198,7 +199,7 @@ namespace sw
             , _listScenePreview{}
             , _scenePreviewCount{ 0 }
             , _deltas{}
-            , _sceneKey{ 0 }
+            , _sceneKey{}
             , _outputRenderTarget{ 0 }
             , _extractedAttachment{}
             , _viewportWidth{ 0 }
@@ -263,7 +264,7 @@ namespace sw
             _screenshot        = PacketScreenshotClaim{}; // 지난 프레임에 쓰지 못한 사진이 남았으면 여기서 알린다(장치 없는 제출 · 렌더 스레드 없음)
             _scenePreviewCount = 0;
             _deltas.clear();
-            _sceneKey             = 0;
+            _sceneKey             = SceneKey::makeActive();
             _outputRenderTarget   = nullptr;
             _extractedAttachment  = hashed_string{};
             _viewportWidth        = 0;

@@ -43,8 +43,6 @@ namespace sw
             static constexpr Duration kPoll = Duration::fromMilliseconds( 10 );
             /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프한 크기를 잡는다. 모자라면 `format` 이 0 을 내고 보고를 쓰지 않는다. */
             static constexpr uint32 kReportCapacity = 8192;
-            /** @brief 스냅샷이 게임 스레드의 갱신과 겹칠 때 다시 읽는 횟수입니다. 다 겹치면 빈 값으로 보고한다. */
-            static constexpr uint32 kMaxSnapshotReadAttempts = 64;
 
             /** @brief `reason` 글의 버퍼 크기(바이트)입니다. 고정 문구(200 자 안팎)와 숫자 둘에 마지막 단계(`kLastStepBytes`)를 더해도 넉넉하다. */
             static constexpr uint32 kReasonCapacity = AutomationHangPayload::kLastStepBytes + 512;
@@ -216,13 +214,9 @@ namespace sw
     {
         using Internal = AutomationHangWatchInternal;
         AutomationHangPayload payload;
-        bool                  bRead = false;
-        for ( uint32 attempt = 0; attempt < Internal::kMaxSnapshotReadAttempts && bRead == false; ++attempt )
-        {
-            bRead = _snapshot.tryRead( payload ); // 게임 스레드의 갱신과 겹치면 몇 번만 다시 읽는다(기다리지 않는다)
-        }
-        if ( bRead == false )
-            payload = AutomationHangPayload{}; // 한 번도 쓰지 못했거나 갱신 도중에 멈췄다 — 빈 값으로 쓴다
+        // 게임 스레드의 갱신과 겹치면 몇 번만 다시 읽는다. 한 번도 쓰지 못했거나 갱신 도중에 멈췄으면 빈 값으로 쓴다.
+        if ( _snapshot.readRetrying( payload ) == false )
+            payload = AutomationHangPayload{};
         utf8         arrReport[Internal::kReportCapacity]{};
         const uint32 length = AutomationHangPayload::format( payload, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )

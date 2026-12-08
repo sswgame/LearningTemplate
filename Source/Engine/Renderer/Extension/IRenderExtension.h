@@ -118,11 +118,11 @@ namespace sw
      */
     struct ExtensionPassRead
     {
-        string            _attachment;
+        hashed_string     _attachment;
         EngineTextureRole _role;
 
-        ExtensionPassRead( string attachment, EngineTextureRole role )
-            : _attachment{ std::move( attachment ) }
+        ExtensionPassRead( const hashed_string& attachment, EngineTextureRole role )
+            : _attachment{ attachment }
             , _role{ role }
         {
         }
@@ -133,24 +133,25 @@ namespace sw
      * @brief 패스 하나의 선언입니다. 읽기 · 쓰기가 그래프의 의존성이고, 배리어는 이 선언만 보고 추론됩니다.
      * @details 이름은 첨부 이름입니다 — 파이프라인 XML 의 첨부, 또는 `ExtensionPassBuilder::createTexture` 가 돌려준 이름입니다. 스왑체인은 쓸 수 없습니다.
      *          첫 쓰기 첨부가 그리는 컬러 타깃이고, 깊이 첨부(`_depthAttachment`)는 쓰기에 자동으로 더해집니다.
+     *          첨부 이름은 파이프라인 첨부처럼 `hashed_string` 이라 대소문자를 무시해 같다. 검사 · 그래프가 글자를 다시 비교하지 않는다.
      */
     struct ExtensionPassParams
     {
         string                    _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Module.<이름>").
         ExtensionHookStage        _stage{ ExtensionHookStage::PrePostProcess };
         vector<ExtensionPassRead> _listRead{};
-        vector<string>            _listWrite{};
-        string                    _depthAttachment{};
+        vector<hashed_string>     _listWrite{};
+        hashed_string             _depthAttachment{};
         ExtensionProgramDesc      _program{};
     };
 
     /** @brief 임시 텍스처 요청입니다. 크기는 뷰의 풀 크기를 `_resolutionDivisor` 로 나눈 값(올림)입니다. */
     struct ExtensionTextureDesc
     {
-        string    _name{}; ///< 요청 이름입니다. 첨부 이름은 "Module.<이름>" 입니다.
-        RHIFormat _format{ RHIFormat::R8G8B8A8_UNORM };
-        uint32    _resolutionDivisor{ 1 };
-        float4    _clearColor{};
+        hashed_string _name{}; ///< 요청 이름입니다. 첨부 이름은 "Module.<이름>" 입니다.
+        RHIFormat     _format{ RHIFormat::R8G8B8A8_UNORM };
+        uint32        _resolutionDivisor{ 1 };
+        float4        _clearColor{};
     };
 
     /** @brief 패스 실행 콜백입니다. 렌더 스레드(병렬 기록 워커)에서 불립니다. */
@@ -172,11 +173,12 @@ namespace sw
         };
 
         /** @brief 임시 텍스처를 요청하고 그 첨부 이름("Module.<이름>")을 돌려줍니다. 패스의 읽기 · 쓰기에 이 이름을 씁니다. 같은 이름을 다시 요청하면 앞 요청을 대체합니다. */
-        string createTexture( const ExtensionTextureDesc& desc )
+        hashed_string createTexture( const ExtensionTextureDesc& desc )
         {
+            string attachmentName = "Extension.";
+            attachmentName += desc._name.view();
             ExtensionTextureDesc stored = desc;
-            stored._name                = "Extension.";
-            stored._name += desc._name;
+            stored._name                = hashed_string( attachmentName.c_str() );
             storeTexture( stored );
             return stored._name;
         }

@@ -101,6 +101,6 @@ namespace sw
         unique_ptr<Texture2D>      _outputTarget; ///< 렌더 스레드 객체 — 출력(Present 결과)이 그려지는 곳
         RenderPacketSceneCollector _scene;        ///< 씬 → 패킷(게임 스레드). 캡처마다 스냅샷을 놓는다(`capture` 끝)
         RenderJob                  _job;
-        uint32                     _sceneKey; ///< 하위 렌더러를 고르는 씬 키(미리보기 씬 키와 겹치지 않는 공간)
+        SceneKey                   _sceneKey; ///< 하위 렌더러를 고르는 씬 키(`OffscreenSceneRenderers::allocateCaptureSceneKey`, 미리보기 씬 키와 겹치지 않는 공간)
     };
 } // namespace sw

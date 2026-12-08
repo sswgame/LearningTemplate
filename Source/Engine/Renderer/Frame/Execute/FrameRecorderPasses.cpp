@@ -1528,7 +1528,7 @@ namespace sw
         }
         for ( const ExtensionPassRead& read : pass._params._listRead )
         {
-            registerPassTexture( context, inputRoleName( read._role ), hashed_string( read._attachment.c_str() ) );
+            registerPassTexture( context, inputRoleName( read._role ), read._attachment );
         }
         ExtensionConstantScope<FramePassContext> constantScope( context, _frameArena );
         constantScope.apply( listConstant.data(), static_cast<uint32>( listConstant.size() ) );
@@ -1561,7 +1561,7 @@ namespace sw
             return true; // 그릴 것이 없으면 렌더 패스를 열지 않는다(열면 타깃의 첫 접근이 클리어로 소비된다)
         for ( const ExtensionPassRead& read : pass._params._listRead )
         {
-            registerPassTexture( context, inputRoleName( read._role ), hashed_string( read._attachment.c_str() ) );
+            registerPassTexture( context, inputRoleName( read._role ), read._attachment );
         }
         ExtensionConstantScope<FramePassContext> passScope( context, _frameArena );
         passScope.apply( listConstant.data(), static_cast<uint32>( listConstant.size() ) );

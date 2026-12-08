@@ -31,7 +31,6 @@ namespace sw
 
     void PassVisibilityReadback::poll()
     {
-        using Internal = PassVisibilityReadbackInternal;
         // 나눈 수는 읽는 쪽(렌더 디버거 · 감시 값)이 요청한 뒤 잠시만 센다 — 컬링의 원자 연산 비용을 평소에 내지 않는다.
         if ( _bCullReasonsRequested.exchange( 0 ) != 0 )
             _cullReasonFramesLeft = kCullReasonHoldFrames;
@@ -39,8 +38,13 @@ namespace sw
             --_cullReasonFramesLeft;
         vector<uint8> bytes;
         uint64        serial = 0;
-        if ( _readback.takeLatest( bytes, serial ) == false )
-            return;
+        if ( _readback.takeLatest( bytes, serial ) )
+            applyReadback( bytes, serial );
+    }
+
+    void PassVisibilityReadback::applyReadback( const vector<uint8>& bytes, uint64 serial )
+    {
+        using Internal            = PassVisibilityReadbackInternal;
         const ReadbackMeta* pMeta = findMeta( serial );
         if ( pMeta == nullptr || bytes.size() < static_cast<size_t>( pMeta->_batchCount ) * Internal::kArgsSize )
             return; // 고리를 다시 만든 사이의 늦은 값이다
@@ -103,8 +107,8 @@ namespace sw
 
     void PassVisibilityReadback::publishStats( const CullStats& stats )
     {
-        // 쓰기는 렌더 스레드 하나라 겹치지 않는다. 만든 스레드와 쓰는 스레드가 달라 여러 쓰기 칸으로 둔다.
-        [[maybe_unused]] const bool bWritten = _stats.tryWriteWithoutWaiting( stats );
+        // 만든 스레드와 쓰는 스레드(렌더 스레드)가 달라 여러 쓰기 칸으로 둔다. 마지막 통계가 남아야 해서 겹치면 기다려 쓴다.
+        _stats.writeRetrying( stats );
     }
 
     void PassVisibilityReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const GPUScene& gpuScene, bool bGPUCullingActive, uint64 frameNumber )
@@ -187,11 +191,10 @@ namespace sw
 
     PassVisibilityReadback::CullStats PassVisibilityReadback::getCullStats() const
     {
-        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받는다.
+        // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받고, 끝내 겹치면 빈 통계(`_bValid` 거짓)다.
         CullStats stats{};
-        while ( _stats.tryRead( stats ) == false )
-        {
-        }
+        if ( _stats.readRetrying( stats ) == false )
+            return CullStats{};
         return stats;
     }
 } // namespace sw

@@ -16,6 +16,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/SceneKey.h"
+
 namespace sw
 {
     class FrameRenderer;
@@ -50,10 +52,11 @@ namespace sw
         /**
          * @brief 씬 캡처 하나에 새 씬 키를 냅니다(하위 렌더러를 캡처끼리 나누지 않는다 — 씬이 다르다). 어느 스레드에서 불러도 된다.
          * @details 씬 키의 주인은 키로 렌더러를 드는 이 표다(프로세스 전역 발급기를 두지 않는다 — 사용자 지적 2026-11-08). 언리얼 씬 캡처도 자기 `FScene` 을 렌더러 모듈이 든다.
+         *          키는 미리보기 키 공간 위(`kCaptureSceneKeyBit`)의 미리보기 씬 키라 씬 매니저가 찾지 못한다(활성 씬 · 미리보기 씬과 겹치지 않는다).
          */
-        [[nodiscard]] uint32 allocateCaptureSceneKey();
+        [[nodiscard]] SceneKey allocateCaptureSceneKey();
         /** @brief 씬 @p sceneKey 의 렌더러를 모두 내립니다(그 씬이 사라졌다). 디바이스의 해제는 GPU 완료 뒤로 미뤄진다 — 이미 낸 프레임이 쓰는 자원을 지금 파괴하지 않는다. */
-        void retire( uint32 sceneKey );
+        void retire( SceneKey sceneKey );
         /** @brief 셰이더 핫 리로드를 렌더러마다 알립니다. 주 렌더러가 PSO 캐시를 다시 채운 뒤에 부른다(함께 쓰는 캐시의 새 PSO 를 집는다). */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /** @brief 렌더러마다 뷰 대상을 버립니다(`FrameRenderer::discardViewTargets`, 시나리오 시작 프레임). 렌더러 · 파이프라인은 그대로 둔다. */
@@ -70,10 +73,10 @@ namespace sw
         struct Entry
         {
             unique_ptr<FrameRenderer> _renderer; ///< 파이프라인 판은 렌더러가 든다(`FrameRenderer::getPipeline`)
-            uint32                    _sceneKey{ 0 };
+            SceneKey                  _sceneKey{};
         };
         /** @brief (씬 키, 파이프라인)의 렌더러를 찾고 없으면 만듭니다. 만들지 못했으면(이번이든 앞서든) nullptr 이고, 그 (씬, 판)은 지워질 때까지 다시 짓지 않는다. */
-        FrameRenderer* getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, uint32 sceneKey, const RenderPipelineRequest* pPipeline );
+        FrameRenderer* getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, SceneKey sceneKey, const RenderPipelineRequest* pPipeline );
         /** @brief 항목을 바꾼 뒤 산 수 · 실패 수를 다른 스레드에 공개합니다. */
         void publishCounts();
 

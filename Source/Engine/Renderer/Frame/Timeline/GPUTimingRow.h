@@ -1,6 +1,6 @@
 /**
  * @file GPUTimingRow.h
- * @brief 지난 프레임의 패스별 GPU 시간(프로파일러의 `ProfileStatGroup::kGPUPass` 구간)을 표 한 장으로 읽습니다. 개발 명령 `gpu.timings` 의 로그 줄과 감시 값 `GPU.PassMs` · `GPU.FrameMs` 가 쓴다.
+ * @brief 지난 프레임의 패스별 GPU 시간(프로파일러의 `ProfileStatGroup::kGPUPass` 구간)을 표 한 장으로 읽습니다. 개발 명령 `gpu.timings` 의 로그 줄, 렌더 디버거의 패스 시간, 감시 값 `GPU.FrameMs` 가 쓴다.
  * @details 시간을 쓰는 쪽은 `GPUPassTimeline`(타임스탬프 → 프로파일러)이고, 이 파일은 읽기만 한다. 언리얼 `stat gpu`(패스별 GPU ms 표)와 같은 자리다.
  *          통합이 측정할 때 같은 값을 로그 · 시나리오로 본다.
  */

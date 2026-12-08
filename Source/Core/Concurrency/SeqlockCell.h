@@ -73,7 +73,8 @@ namespace sw
         static constexpr uint32 kWordCount = static_cast<uint32>( ( sizeof( T ) + sizeof( uint64 ) - 1 ) / sizeof( uint64 ) );
 
     public:
-        static constexpr uint64 kWriting = ~0ull; ///< 쓰는 중인 칸의 순번
+        static constexpr uint64 kWriting      = ~0ull; ///< 쓰는 중인 칸의 순번
+        static constexpr uint32 kReadAttempts = 64;    ///< `readRetrying` 이 읽어 보는 횟수(쓰기 하나는 낱말 몇 개를 담는 동안이라 넉넉하다)
 
         /** @brief (단일 쓰기) 앞 순번 + 1 을 번호로 @p value 를 씁니다. */
         void write( const T& value )
@@ -104,6 +105,16 @@ namespace sw
             writeWords( value, previous + 1 );
             return true;
         }
+        /**
+         * @brief (여러 쓰기) 다른 쓰기가 칸을 쥐었으면 놓을 때까지 다시 잡고 씁니다. 마지막에 부른 쓰기의 값이 남아야 하는 칸(프레임마다 올리는 통계 한 벌)이 쓴다.
+         * @details 버려도 되는 쓰기(캐시)는 `tryWriteWithoutWaiting` 을 쓴다. 쓰기가 쥐는 동안은 낱말 몇 개를 담는 동안뿐이라 기다림이 짧다.
+         */
+        void writeRetrying( const T& value )
+        {
+            while ( tryWriteWithoutWaiting( value ) == false )
+            {
+            }
+        }
         /** @brief (여러 쓰기) 부르는 쪽이 쥔 잠금(링의 `_writerLock`)이 쓰기를 한 줄로 세운 채 @p sequence 로 씁니다. */
         void writeSerialized( const T& value, uint64 sequence )
         {
@@ -116,6 +127,19 @@ namespace sw
         [[nodiscard]] bool tryRead( T& outValue ) const { return tryReadWords<false>( outValue, 0 ); }
         /** @brief 순번이 @p sequence 인 값만 읽습니다. 다른 번호이거나 쓰기와 겹쳤으면 false 입니다. */
         [[nodiscard]] bool tryRead( T& outValue, uint64 sequence ) const { return tryReadWords<true>( outValue, sequence ); }
+        /**
+         * @brief 쓰기와 겹쳐 실패하면 `kReadAttempts` 번까지 다시 읽습니다. 끝내 못 읽었으면(쓴 적 없음 · 쓰는 쪽이 쓰는 도중에 멈춤) false 이고 @p outValue 는 그대로입니다.
+         * @details 횟수에 끝이 있어 쓰는 스레드가 멈춘 채 행 감시 · 크래시 처리기가 불러도 돌아온다.
+         */
+        [[nodiscard]] bool readRetrying( T& outValue ) const
+        {
+            for ( uint32 attempt = 0; attempt < kReadAttempts; ++attempt )
+            {
+                if ( tryRead( outValue ) )
+                    return true;
+            }
+            return false;
+        }
 
         /** @brief 쓴 적 없는 칸으로 되돌립니다(다음 읽기는 false). 쓰기와 겹치면 그 쓰기가 남을 수 있습니다. */
         void reset() { _sequence.store( 0, std::memory_order_release ); }

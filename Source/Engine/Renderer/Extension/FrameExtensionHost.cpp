@@ -41,7 +41,7 @@ namespace sw
                        bSameProgram;
             }
 
-            /** @brief 두 임시 텍스처 요청 목록의 이름 · 포맷(검사와 이름 열쇠가 읽는 칸)이 같은지 봅니다. */
+            /** @brief 두 임시 텍스처 요청 목록의 이름 · 포맷(검사가 읽는 칸)이 같은지 봅니다. */
             static bool isSameTextureNames( const vector<ExtensionTextureDesc>& lhs, const vector<ExtensionTextureDesc>& rhs )
             {
                 return lhs.size() == rhs.size() && std::equal( lhs.begin(), lhs.end(), rhs.begin(), []( const ExtensionTextureDesc& a, const ExtensionTextureDesc& b )
@@ -209,11 +209,6 @@ namespace sw
         _listCheckedAttachment = desc._listAttachment;
         _listCheckedShader     = desc._listExtensionShader;
         _listCheckedTexture    = _listTexture;
-        _listTextureName.clear();
-        for ( const ExtensionTextureDesc& texture : _listTexture )
-        {
-            _listTextureName.push_back( hashed_string( texture._name.c_str() ) ); // 바뀐 프레임에만 intern 한다(`allocateTextures` 는 뷰마다 읽는다)
-        }
     }
 
     const FrameExtensionHost::PassDeclarationCheck& FrameExtensionHost::findPassCheck( size_t entryIndex, const ExtensionPassParams& params )
@@ -228,13 +223,14 @@ namespace sw
         return check;
     }
 
-    bool FrameExtensionHost::findAttachmentFormat( const string& name, RHIFormat& outFormat ) const
+    bool FrameExtensionHost::findAttachmentFormat( const hashed_string& name, RHIFormat& outFormat ) const
     {
-        // 첨부 이름의 포맷을 찾는다 — 파이프라인 XML 의 첨부, 아니면 이번 프레임의 임시 텍스처 요청. 첨부 이름은 로드 때 intern 되어 요청 글을 표에 넣지 않고 찾는다.
-        const hashed_string attachmentName = hashed_string::findInterned( name );
+        // 파이프라인 XML 의 첨부를 먼저 보고, 없으면 이번 프레임의 임시 텍스처 요청을 본다.
+        if ( name.empty() )
+            return false;
         for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
         {
-            if ( attachmentName.empty() == false && attachment._name == attachmentName )
+            if ( attachment._name == name )
             {
                 outFormat = attachment._format;
                 return true;
@@ -260,17 +256,17 @@ namespace sw
         graphName.appendFormat( "Extension.%#", params._name );
         check._graphName       = hashed_string( graphName.c_str() );
         check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._graphName.getHash(), static_cast<uint64>( params._stage ) );
-        // 글은 이름 표에 넣지 않고 해시만 섞는다. 프레임마다 서명을 만들 뿐이다(빈 글은 0).
+        // 이름 해시는 대소문자를 무시한다(빈 이름은 0).
         for ( const ExtensionPassRead& read : params._listRead )
         {
-            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( hashed_string::computeHash( read._attachment ) ) );
+            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( read._attachment.getHash() ) );
             check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( read._role ) );
         }
-        for ( const string& write : params._listWrite )
+        for ( const hashed_string& write : params._listWrite )
         {
-            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( hashed_string::computeHash( write ) ) );
+            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( write.getHash() ) );
         }
-        check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( hashed_string::computeHash( params._depthAttachment ) ) );
+        check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( params._depthAttachment.getHash() ) );
 
         if ( params._listWrite.empty() )
         {
@@ -297,7 +293,7 @@ namespace sw
             }
         }
         bool bHasColor{ false };
-        for ( const string& write : params._listWrite )
+        for ( const hashed_string& write : params._listWrite )
         {
             RHIFormat writeFormat{ RHIFormat::Unknown };
             if ( findAttachmentFormat( write, writeFormat ) == false )
@@ -309,7 +305,7 @@ namespace sw
             {
                 bHasColor          = true;
                 check._colorFormat = writeFormat;
-                check._colorTarget = hashed_string( write.c_str() );
+                check._colorTarget = write;
             }
         }
         if ( bHasColor == false )
@@ -325,7 +321,7 @@ namespace sw
                 check._pFailure = "pass depth attachment is unknown or not a depth format";
                 return check;
             }
-            check._depthTarget = hashed_string( params._depthAttachment.c_str() );
+            check._depthTarget = params._depthAttachment;
         }
         if ( params._program._shaderPath.empty() == false && VectorUtil::contains( _pipeline.getDesc()._listExtensionShader, params._program._shaderPath ) == false )
             check._pFailure = "pass program shader is not in the pipeline _listExtensionShader (it would not be cooked)";
@@ -345,12 +341,9 @@ namespace sw
     {
         if ( _pDevice == nullptr || view._transientPool.hasSize() == false )
             return;
-        // 모듈 구간 밖(`releaseFrame` 뒤)이면 요청이 비어 있고 열쇠는 다음 `refreshPassChecks` 가 맞춘다.
-        SW_ASSERT( _listTexture.empty() || _listTextureName.size() == _listTexture.size() );
-        for ( size_t textureIndex = 0; textureIndex < _listTexture.size(); ++textureIndex )
+        for ( const ExtensionTextureDesc& texture : _listTexture )
         {
-            const ExtensionTextureDesc& texture = _listTexture[textureIndex];
-            const hashed_string&        name    = _listTextureName[textureIndex]; // `refreshPassChecks` 가 요청이 바뀐 프레임에만 intern 했다
+            const hashed_string& name = texture._name;
             if ( view._transientPool.contains( name ) )
                 continue;
             // 확장 텍스처는 클리어 값 하나를 적는다 — 깊이 형식이면 그 첫 성분이 깊이다.

@@ -864,15 +864,15 @@ namespace sw
                 vector<RenderGraphResourceAccess> listExtensionAccess;
                 for ( const ExtensionPassRead& read : modulePass._params._listRead )
                 {
-                    addAttachmentAccess( listExtensionAccess, hashed_string( read._attachment.c_str() ), RenderGraphAccess::ShaderRead );
+                    addAttachmentAccess( listExtensionAccess, read._attachment, RenderGraphAccess::ShaderRead );
                 }
-                for ( const string& write : modulePass._params._listWrite )
+                for ( const hashed_string& write : modulePass._params._listWrite )
                 {
-                    addAttachmentAccess( listExtensionAccess, hashed_string( write.c_str() ), RenderGraphAccess::RenderTarget );
+                    addAttachmentAccess( listExtensionAccess, write, RenderGraphAccess::RenderTarget );
                 }
                 // 깊이 첨부도 쓰기 선언이다(XML 패스와 같은 규칙 — 레벨 프롤로그가 첨부 전이를 낸다).
                 if ( modulePass._params._depthAttachment.empty() == false )
-                    addAttachmentAccess( listExtensionAccess, hashed_string( modulePass._params._depthAttachment.c_str() ), RenderGraphAccess::DepthWrite );
+                    addAttachmentAccess( listExtensionAccess, modulePass._params._depthAttachment, RenderGraphAccess::DepthWrite );
                 _state._graph.addPass( modulePass._graphName, std::move( listExtensionAccess ),
                                        SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics, passCount + moduleIndex );
             }
@@ -1132,7 +1132,7 @@ namespace sw
         if ( passIndex >= listFramePass.size() || pCmd == nullptr )
             return;
         const RenderGraphPassDesc& passDesc = listFramePass[passIndex];
-        // 프레임 패스마다 GPU 시간(`GPU.<프레임 패스>` — gpu.timings · 감시 값 GPU.PassMs)을 고정 칸 쌍에 쓴다. 게이트는 뷰 패스와 같다(계측 스위치 · 칸 수).
+        // 프레임 패스마다 GPU 시간(`GPU.<프레임 패스>` — gpu.timings · 렌더 디버거가 읽는다)을 고정 칸 쌍에 쓴다. 게이트는 뷰 패스와 같다(계측 스위치 · 칸 수).
         // 비동기 컴퓨트 큐 리스트(pCmd != _pCmd)는 백엔드가 큐 사이의 리셋 · 해석 순서와 시계를 대조했을 때만 잰다(`IRHIDevice::isComputeQueueTimestampComparable`).
         uint32 timestampBeginSlot = GPUPassScope::kNoTimestamp;
 #if SW_PROFILE_COMPILED

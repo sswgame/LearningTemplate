@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/SceneKey.h"
 #include "Engine/Graphics/View/FrameViewports.h"
 #include "Engine/Renderer/Frame/Packet/RenderPacketSceneCollector.h"
 
@@ -54,10 +55,10 @@ namespace sw
         struct ScenePreviewEntry
         {
             unique_ptr<RenderPacketSceneCollector> _collector;
-            uint32                                 _sceneKey{ 0 };
+            SceneKey                               _sceneKey{};
         };
         /** @brief 씬 키의 항목을 찾고, 없으면 만듭니다. */
-        ScenePreviewEntry& getOrCreateEntry( uint32 sceneKey );
+        ScenePreviewEntry& getOrCreateEntry( SceneKey sceneKey );
 
     private:
         /** @brief 미리보기 씬마다의 채우기입니다. 요청이 끊긴 씬의 것은 해제합니다. */
