@@ -273,14 +273,14 @@ namespace sw
             _pLoginLogic->abandonRequest( loginIt->second ); // 완료는 그대로 와서 이 표를 비운다(`handleCompletion`)
     }
 
-    void AccountService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void AccountService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
+        (void)host;
         if ( AccountBus::kRevokeTopic.matches( message ) == false )
         {
-            (void)_presence.handlePushMessage( message );
+            (void)_presence.handlePushMessage( bus, message );
             return;
         }
-        const ServerBus& bus = *host.getServerBus(); // 버스 메시지는 호스트가 버스 전송에서 회수한 것이라 앞이 늘 있다
         if ( message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 보낸 알림이므로 이미 끊었다
         AccountRevoked notification;

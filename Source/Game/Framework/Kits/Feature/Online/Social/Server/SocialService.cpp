@@ -341,12 +341,12 @@ namespace sw
         sendNotifications( host ); // 이 서버의 친구들에게 오프라인을 바로 알린다
     }
 
-    void SocialService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void SocialService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
-        const ServerBus* pBus = host.getServerBus();
-        if ( _pSocialLogic == nullptr || ( pBus != nullptr && message.getOriginServerID() == pBus->getServerID() ) )
+        (void)host;
+        if ( _pSocialLogic == nullptr || message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 낸 메시지이다. 바꾼 시점에 이미 처리했다
-        _pSocialLogic->handleBusMessage( message );
+        _pSocialLogic->handleBusMessage( bus, message );
     }
 
     void SocialService::attachHost( OnlineServiceHost& host )

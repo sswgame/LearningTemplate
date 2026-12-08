@@ -843,9 +843,8 @@ namespace sw
         return _dependencies._pBlockList == nullptr || _dependencies._pBlockList->queryBlock( recipientID, senderID ) == AccountBlockState::NotBlocked;
     }
 
-    void ChatLogic::handleBusMessage( const ServerBusMessage& busMessage )
+    void ChatLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& busMessage )
     {
-        const ServerBus& bus = *_dependencies._pBus; // 버스 메시지는 버스가 있는 구성에서만 온다
         if ( ServiceSanctionBus::kChangedTopic.matches( busMessage ) )
         {
             ServiceSanctionChanged changed;

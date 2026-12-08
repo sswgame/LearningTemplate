@@ -908,10 +908,9 @@ namespace sw
         (void)MatchQueueBus::kCancelTopic.publish( *_dependencies._pBus, modeID, MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 낸 서버의 확인 시한이 끝낸다
     }
 
-    void MatchQueueLogic::handleBusMessage( const ServerBusMessage& message, UnixMilliseconds now )
+    void MatchQueueLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now )
     {
         (void)now;
-        const ServerBus& bus = *_dependencies._pBus; // 버스 메시지는 서버가 여럿인(버스가 있는) 구성에서만 온다
         if ( MatchQueueBus::kQueueTopic.matches( message ) )
         {
             MatchTicket ticket;

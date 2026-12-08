@@ -648,9 +648,8 @@ namespace sw
         _mapAccountToLocal.erase( localIt );
     }
 
-    void SocialLogic::handleBusMessage( const ServerBusMessage& message )
+    void SocialLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
-        const ServerBus&  bus = *_dependencies._pBus; // 버스 메시지는 버스가 있는 구성에서만 온다
         SocialLinkChanged changed;
         if ( SocialBus::kLinksTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
         {

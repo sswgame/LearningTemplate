@@ -148,10 +148,10 @@ namespace sw
         flushServiceOutput( host );
     }
 
-    void ChatService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void ChatService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
         (void)host;
         if ( _pService != nullptr )
-            _pService->handleBusMessage( message );
+            _pService->handleBusMessage( bus, message );
     }
 } // namespace sw

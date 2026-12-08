@@ -107,7 +107,7 @@ namespace
             _transport->pollMessages( listMessage );
             for ( const ServerBusMessage& message : listMessage )
             {
-                _service.handleBusMessage( message );
+                _service.handleBusMessage( *_bus, message );
             }
         }
 

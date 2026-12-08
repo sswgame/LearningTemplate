@@ -165,9 +165,10 @@ namespace
             _listLeftAccount.push_back( accountID );
         }
 
-        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override
         {
             (void)host;
+            (void)bus;
             _listBusMessage.push_back( message );
         }
 

@@ -72,7 +72,7 @@ namespace sw
         void onHostShutdown( OnlineServiceHost& host ) override;
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
-        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
         int32 getGraceCount() const { return static_cast<int32>( _mapAccountToGraceEnd.size() ); }
 

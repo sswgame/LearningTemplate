@@ -71,7 +71,7 @@ namespace sw
         void onHostShutdown( OnlineServiceHost& host ) override;
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
-        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
         // 완료에서 응답으로 — 응답 타입은 호출의 메서드가 고른다(`OnlineProtocolService::completeByMethod`). 완료 형식마다 답할 수 있는 응답 타입만 있다
         void fillReply( SocialResultReply& reply, SocialCompletion& completion );

@@ -90,7 +90,7 @@ namespace sw
         void                  onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         /** @brief 로그인을 맡겨 둔 연결이 닫히면 그 로그인을 커밋하지 않게 한다(`LoginLogic::abandonRequest`). */
         void onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection ) override;
-        void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
+        void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
         /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
         void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );

@@ -390,7 +390,7 @@ namespace sw
             (void)_settings._pServerBusTransport->pollMessages( _listBusScratch );
             for ( const ServerBusMessage& message : _listBusScratch )
             {
-                dispatchServerBusMessage( message );
+                dispatchServerBusMessage( *_pServerBus, message ); // 전송이 있으면 `initialize` 가 앞을 만들었다
             }
         }
         if ( _settings._pServiceStore != nullptr )
@@ -697,7 +697,7 @@ namespace sw
         return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
     }
 
-    void OnlineServiceHost::dispatchServerBusMessage( const ServerBusMessage& message )
+    void OnlineServiceHost::dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         // 서비스가 메시지를 받는 동안 구독을 바꿀 수 있다 — 대상 목록을 먼저 뽑는다.
         vector<IOnlineServerService*> listTarget;
@@ -708,7 +708,7 @@ namespace sw
         }
         for ( IOnlineServerService* pService : listTarget )
         {
-            pService->onServerBusMessage( *this, message );
+            pService->onServerBusMessage( *this, bus, message );
         }
     }
 

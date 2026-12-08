@@ -185,7 +185,7 @@ namespace
                     job += _transport->pollMessages( listMessage );
                     for ( const ServerBusMessage& message : listMessage )
                     {
-                        _queue.handleBusMessage( message, now );
+                        _queue.handleBusMessage( *_bus, message, now );
                     }
                 }
                 if ( job == 0 )
@@ -1194,7 +1194,7 @@ SW_TEST_CASE( MatchQueueLogicTest, CancelFromAnotherServerReachesAReservedTicket
             (void)serverB._transport->pollMessages( listMessage );
             for ( const ServerBusMessage& message : listMessage )
             {
-                serverB._queue.handleBusMessage( message, kNow );
+                serverB._queue.handleBusMessage( *serverB._bus, message, kNow );
             }
             SW_EXPECT_TRUE( serverB.takeCompletion()._result == MatchmakingResult::NotQueued );
         }

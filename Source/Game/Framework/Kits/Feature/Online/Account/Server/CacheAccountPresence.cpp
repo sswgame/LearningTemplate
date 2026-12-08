@@ -130,13 +130,13 @@ namespace sw
         }
     }
 
-    bool CacheAccountPresence::handlePushMessage( const ServerBusMessage& message )
+    bool CacheAccountPresence::handlePushMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         if ( _pHost == nullptr || message.getTopic() != makePushTopic( _serverID ) )
             return false;
         OnlinePushRelay relay;
-        if ( CacheAccountPresenceBus::kPushTopic.read( *_pHost->getServerBus(), message, relay ) == ServerBusReadResult::Read ) // 붙은 호스트는 버스 앞이 있다(`attach`)
-            deliverRelay( relay );                                                                                              // 못 읽으면 읽기가 로그와 카운터를 남겼다
+        if ( CacheAccountPresenceBus::kPushTopic.read( bus, message, relay ) == ServerBusReadResult::Read )
+            deliverRelay( relay ); // 못 읽으면 읽기가 로그와 카운터를 남겼다
         return true;
     }
 

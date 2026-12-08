@@ -95,8 +95,8 @@ namespace sw
         void recordOffline( AccountID accountID );
         /** @brief 캐시에 다시 기록하는 주기를 처리합니다. */
         void update( UnixMilliseconds now );
-        /** @brief 이 서버의 알림 주제(`push.<서버>`) 메시지를 이 빌드의 알림으로 바꿔 접속해 있는 계정에게 넘깁니다. 이 주제가 아니면 false 를 반환합니다. */
-        bool handlePushMessage( const ServerBusMessage& message );
+        /** @brief @p bus 에 온 이 서버의 알림 주제(`push.<서버>`) 메시지를 이 빌드의 알림으로 바꿔 접속해 있는 계정에게 넘깁니다. 이 주제가 아니면 false 를 반환합니다. */
+        bool handlePushMessage( const ServerBus& bus, const ServerBusMessage& message );
 
         /** @brief 서버 @p serverID 의 알림 주제를 반환합니다. */
         static string makePushTopic( uint64 serverID );

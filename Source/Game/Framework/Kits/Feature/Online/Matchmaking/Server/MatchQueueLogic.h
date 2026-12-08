@@ -157,8 +157,8 @@ namespace sw
         /** @brief 시작한 로비를 전용 서버에 배정합니다. */
         void placeLobby( const LobbySnapshot& lobby, UnixMilliseconds now );
 
-        /** @brief 바인딩이 구독한 주제로 온 버스 메시지를 처리합니다. */
-        void handleBusMessage( const ServerBusMessage& message, UnixMilliseconds now );
+        /** @brief 바인딩이 구독한 주제로 @p bus 에 온 메시지를 처리합니다. */
+        void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now );
         /**
          * @brief 경기 중 빈 슬롯을 맡깁니다. 이 서버가 그 모드의 권한이면 매처에 바로 넣고, 아니면 버스로 권한 서버에 보냅니다.
          * @details 모르는 모드는 UnknownMode, 모드의 모양(`MatchMaker::isBackfillShapeValid`)에 맞지 않으면 kInvalidRequest 이다 — 버스로 보내기 전에 확인해 권한 서버에서 조용히 버려지지 않는다.

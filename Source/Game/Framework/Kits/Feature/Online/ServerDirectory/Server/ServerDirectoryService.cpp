@@ -73,11 +73,11 @@ namespace sw
             (void)host.sendPushToAll( ServerDirectoryMethod::Status::kKind, body );
     }
 
-    void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message )
+    void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
     {
+        (void)host;
         if ( _pService == nullptr || ServerDirectoryBus::kChangedTopic.matches( message ) == false )
             return;
-        const ServerBus& bus = *host.getServerBus(); // 버스 메시지는 호스트가 버스 전송에서 회수한 것이라 앞이 늘 있다
         if ( message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 낸 것이다. 쓰기 완료 때 이미 다시 읽기를 걸었다
         ServerDirectoryChanged changed;
