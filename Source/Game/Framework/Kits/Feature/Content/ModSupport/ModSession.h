@@ -121,7 +121,8 @@ namespace sw
         vector<string>         _listOverridePath;      ///< 켠 모드가 덮어쓴 기본 에셋 id
         vector<string>         _listLayerPath;         ///< 켠 모드가 층을 얹은 기본 에셋 id
         vector<string>         _listPreviousLayerRoot; ///< 모드 층을 더하기 전의 엔진 층 목록(`AssetLayers` — 내릴 때 되돌린다)
-        DeclaredNameSet        _declaredNames;         ///< 켠 모드의 선언 표(`mods/<id>/data/tags.xml` · `flags.xml`)가 새로 더한 태그 · 플래그(내릴 때 뺀다)
+        vector<string>         _listKindPackRoot;      ///< 매니페스트 종류 칸(`IAssetKindSource`)에 더한 모드 팩 뿌리(`mods/<id>` — 내릴 때 뺀다)
+        DeclaredNameSet        _declaredNames;         ///< 켠 모드 매니페스트의 선언 표(tags · flags 줄)가 새로 더한 태그 · 플래그(내릴 때 뺀다)
         ModSetDigest           _digest;
         uint8                  _bApplied   : 1; ///< `apply` 를 불렀다(성공 여부와 상관없이 세션마다 한 번)
         uint8                  _bLayersSet : 1; ///< 이 세션이 엔진 층 목록에 모드 층을 더했다

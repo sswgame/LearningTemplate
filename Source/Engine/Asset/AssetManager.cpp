@@ -26,6 +26,7 @@
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetScanCache.h"
+#include "Engine/Content/IAssetKindSource.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -581,6 +582,9 @@ namespace sw
         }
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
         (void)AssetIndex::install( std::move( *registry ) );
+        // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
+        if ( IAssetKindSource* const pKinds = engine::findSubsystem<IAssetKindSource>() )
+            pKinds->invalidate();
         return true;
     }
 

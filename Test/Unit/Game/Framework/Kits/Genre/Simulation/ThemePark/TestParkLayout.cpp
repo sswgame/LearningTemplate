@@ -9,6 +9,7 @@
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/IAssetKindSource.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
@@ -81,6 +82,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
     const AssetIndex previous = AssetIndex::install( AssetIndex{} );
     AssetIndex::record( layoutGUID, layoutID );
     AssetIndex::record( coasterGUID, coasterID );
+    engine::getSubsystem<IAssetKindSource>().invalidate(); // 붙인 쪽이 매니페스트를 새로 썼다 — 종류 표를 다시 짓게 한다
 
     const shared_ptr<const ParkLayout> pHeld  = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();
     const shared_ptr<const ParkLayout> pAgain = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();

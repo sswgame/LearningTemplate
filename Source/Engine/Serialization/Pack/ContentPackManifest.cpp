@@ -2,6 +2,11 @@
 
 #include "Engine/Serialization/Pack/ContentPackManifest.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -16,6 +21,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/IAssetKindSource.h"
+#include "Engine/Content/IContentFolderWatch.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -213,37 +219,46 @@ namespace sw
     {
         /**
          * @class ContentPackKindSource
-         * @brief 콘텐츠 팩들의 매니페스트로 `IAssetKindSource` 를 답합니다. 묻을 때마다 매니페스트를 읽는다 — 에디터가 고친 매니페스트 · 붙인 디스크 도메인(테스트 · 도구)이 바로 보인다.
-         * @details 판정은 에디터의 카탈로그 검사 · 타입 있는 참조 대입처럼 드물게 부른다. 팩 몇 개의 작은 글이라 캐시를 두지 않는다(shortcut: 판정이 프레임마다 불리면 색인 세대로 캐시한다).
+         * @brief 콘텐츠 팩들의 매니페스트로 지은 표 하나(GUID → 종류 · 팩 · 소유, 폴더 줄)로 `IAssetKindSource` 를 답합니다.
+         * @details 표는 팩을 붙이고 뗄 때(`invalidate`) 더러워지고, 다음 판정이 한 번 다시 짓는다. 붙인 디스크 도메인(테스트 픽스처 · 도구)이 바뀌어도 다시 짓는다.
+         *          판정은 에셋 참조를 풀 때마다 불리고 작업 스레드에서도 불리므로 표는 잠금 아래 둔다. 매니페스트 감시는 게임 스레드의 `invalidate` 만 건다.
          */
         class ContentPackKindSource final : public IAssetKindSource
         {
         public:
+            ContentPackKindSource()
+                : _mutex{}
+                , _mapGUID{}
+                , _listFolder{}
+                , _listBuiltDiskDomain{}
+                , _listAddedPackRoot{}
+                , _bDirty{ SW_TRUE }
+                , _listWatch{}
+            {
+            }
+
             bool tryFindDeclaration( string_view assetID, AssetKindDeclaration& outDeclaration ) const override
             {
-                vector<string> listPackRoot;
-                if ( ContentPackManifest::collectContentPackRoots( listPackRoot ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ContentPackKindSource.PacksUnlisted", "The content packs could not be listed - '%#' has no declared kind", assetID );
-                    return false;
-                }
                 vector<string> listDiskDomain;
                 engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( listDiskDomain ); // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다
-                listPackRoot.insert( listPackRoot.end(), listDiskDomain.begin(), listDiskDomain.end() );
-                for ( const string& packRoot : listPackRoot )
+                const optional<AssetGUID> guid = AssetIndex::resolveGUID( assetID );
+                ScopedLock<mutex>         lock{ _mutex };
+                if ( _bDirty || listDiskDomain != _listBuiltDiskDomain )
+                    rebuildLocked( std::move( listDiskDomain ) );
+                if ( guid.has_value() )
                 {
-                    const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
-                    if ( manifest.has_value() == false )
+                    const auto found = _mapGUID.find( *guid );
+                    if ( found != _mapGUID.end() )
                     {
-                        if ( manifest.error().kind() != ErrorKind::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(엔진 · 원본 도메인)
-                            SW_LOG_ERROR_ID( "ContentPackKindSource.ManifestInvalid", "%# '%#'", manifest.error().message(), manifest.error().detail() );
-                        continue;
+                        outDeclaration = found->second;
+                        return true;
                     }
-                    for ( const ContentPackEntry& entry : manifest->getEntries() )
+                }
+                for ( const std::pair<string, AssetKindDeclaration>& folder : _listFolder )
+                {
+                    if ( PathText::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
                     {
-                        if ( isDeclaring( packRoot, entry, assetID ) == false )
-                            continue;
-                        outDeclaration = AssetKindDeclaration{ packRoot, entry._owner, entry._kind };
+                        outDeclaration = folder.second;
                         return true;
                     }
                 }
@@ -252,15 +267,95 @@ namespace sw
 
             expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner ) const override { return ContentPackManifest::resolveKind( packRoot, kind, owner ); }
 
-        private:
-            /** @brief 줄 @p entry 가 에셋 @p assetID 를 적었으면(GUID 가 그 자리이거나, 적은 폴더 아래 파일이면) true 입니다. */
-            static bool isDeclaring( string_view packRoot, const ContentPackEntry& entry, string_view assetID )
+            void invalidate() override
             {
-                if ( entry._guid.has_value() == false )
-                    return PathText::isPathUnderRoot( PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder ), assetID, RootInclusion::ExcludeRoot );
-                const optional<string> declaredID = AssetIndex::resolve( *entry._guid );
-                return declaredID.has_value() && StringUtil::equals( *declaredID, assetID, TextCase::IgnoreCase );
+                vector<string> listPackRoot;
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    _bDirty      = SW_TRUE;
+                    listPackRoot = _listAddedPackRoot;
+                }
+                // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
+                _listWatch.clear();
+                IContentFolderWatch* const pWatch = engine::findSubsystem<IContentFolderWatch>();
+                vector<string>             listContentPack;
+                if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( listContentPack ) == false )
+                    return;
+                listPackRoot.insert( listPackRoot.end(), listContentPack.begin(), listContentPack.end() );
+                for ( const string& packRoot : listPackRoot )
+                {
+                    Subscription watch = pWatch->watchAssetFolder( packRoot, { string( ContentPackManifest::kFileSuffix ) }, SW_DELEGATE_METHOD( IContentFolderWatch::ChangedDelegate, &ContentPackKindSource::markDirty, this ) );
+                    if ( watch.isActive() )
+                        _listWatch.push_back( std::move( watch ) );
+                }
             }
+
+            void addPackRoot( string_view packRoot ) override
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                if ( VectorUtil::contains( _listAddedPackRoot, string( packRoot ) ) == false )
+                    _listAddedPackRoot.push_back( string( packRoot ) );
+                _bDirty = SW_TRUE;
+            }
+
+            void removePackRoot( string_view packRoot ) override
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                (void)VectorUtil::removeIf( _listAddedPackRoot, [packRoot]( const string& added )
+                { return added == packRoot; } );
+                _bDirty = SW_TRUE;
+            }
+
+        private:
+            void markDirty()
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                _bDirty = SW_TRUE;
+            }
+
+            /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
+            void rebuildLocked( vector<string> listDiskDomain ) const
+            {
+                _mapGUID.clear();
+                _listFolder.clear();
+                vector<string> listPackRoot;
+                if ( ContentPackManifest::collectContentPackRoots( listPackRoot ) == false )
+                    SW_LOG_ERROR_ID( "ContentPackKindSource.PacksUnlisted", "The content packs could not all be listed - their declared kinds are unknown" );
+                listPackRoot.insert( listPackRoot.end(), listDiskDomain.begin(), listDiskDomain.end() );
+                listPackRoot.insert( listPackRoot.end(), _listAddedPackRoot.begin(), _listAddedPackRoot.end() );
+                for ( const string& packRoot : listPackRoot )
+                {
+                    const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
+                    if ( manifest.has_value() == false )
+                    {
+                        if ( manifest.error().kind() != ErrorKind::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(원본 도메인)
+                            SW_LOG_ERROR_ID( "ContentPackKindSource.ManifestInvalid", "%# '%#'", manifest.error().message(), manifest.error().detail() );
+                        continue;
+                    }
+                    for ( const ContentPackEntry& entry : manifest->getEntries() )
+                    {
+                        AssetKindDeclaration declaration{ packRoot, entry._owner, entry._kind };
+                        if ( entry._guid.has_value() == false )
+                        {
+                            _listFolder.emplace_back( PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            continue;
+                        }
+                        if ( _mapGUID.emplace( *entry._guid, std::move( declaration ) ).second == false )
+                            SW_LOG_ERROR_ID( "ContentPackKindSource.GUIDDeclaredTwice", "Pack '%#' declares asset %# that another pack already declares - the first stays", packRoot, entry._guid->toString() );
+                    }
+                }
+                _listBuiltDiskDomain = std::move( listDiskDomain );
+                _bDirty              = SW_FALSE;
+            }
+
+        private:
+            mutable mutex                                                       _mutex;
+            mutable unordered_map<AssetGUID, AssetKindDeclaration> _mapGUID     SW_GUARDED_BY( _mutex );
+            mutable vector<std::pair<string, AssetKindDeclaration>> _listFolder SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
+            mutable vector<string> _listBuiltDiskDomain                         SW_GUARDED_BY( _mutex );
+            vector<string> _listAddedPackRoot                                   SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
+            mutable uint8 _bDirty                                               SW_GUARDED_BY( _mutex );
+            vector<Subscription>                                                _listWatch; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
         };
 
         /**
@@ -272,9 +367,13 @@ namespace sw
         public:
             static constexpr const utf8* kSubsystemName = "ContentPackKindSource";
 
-            SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-            void                shutdownSubsystem() override {}
-            const utf8*         getSubsystemName() const override { return kSubsystemName; }
+            SubsystemInitResult initializeSubsystem() override
+            {
+                _kindSource.invalidate(); // 감시 창구가 먼저 섰으면 여기서 매니페스트 감시를 건다(색인을 다시 지을 때도 다시 건다)
+                return SubsystemInitResult::Succeeded;
+            }
+            void        shutdownSubsystem() override {}
+            const utf8* getSubsystemName() const override { return kSubsystemName; }
 
             IAssetKindSource& getKindSource() { return _kindSource; }
 
