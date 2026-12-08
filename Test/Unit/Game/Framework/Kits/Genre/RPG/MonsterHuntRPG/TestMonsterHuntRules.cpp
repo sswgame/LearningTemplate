@@ -1279,10 +1279,27 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
   <Skill id="tooHigh" requires="early:3"/>
   <Skill id="afterRing" requires="ringA,early"/>
 </Tree></SkillTreeCatalog>)";
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kXML, "MonsterHuntTest" ) );
-    const sw::SkillTreeDef* pTree = catalog.find( "t" );
-    SW_REQUIRE_TRUE( pTree != nullptr );
-    const sw::vector<sw::hashed_string> listUnlearnable = pTree->collectUnlearnableSkills();
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kXML, "MonsterHuntTest" ) ); // 못 배우는 스킬은 문맥 오류라 파일째 거절한다(전부 아니면 없음)
+    SW_EXPECT_TRUE( catalog.find( "t" ) == nullptr );
+
+    // 판정 자체는 같은 트리를 코드로 지어 본다
+    sw::SkillTreeDef tree;
+    const auto       addSkill = [&tree]( const utf8* pID, int32 maxRank, std::initializer_list<sw::SkillRequirement> listRequirement )
+    {
+        sw::SkillDef skill;
+        skill._id              = sw::hashed_string( pID );
+        skill._maxRank         = maxRank;
+        skill._listRequirement = listRequirement;
+        tree._listSkill.push_back( skill );
+    };
+    addSkill( "late", 1, { { sw::hashed_string( "early" ), 2 } } );
+    addSkill( "early", 2, {} );
+    addSkill( "ringA", 1, { { sw::hashed_string( "ringB" ), 1 } } );
+    addSkill( "ringB", 1, { { sw::hashed_string( "ringA" ), 1 } } );
+    addSkill( "self", 1, { { sw::hashed_string( "self" ), 1 } } );
+    addSkill( "tooHigh", 1, { { sw::hashed_string( "early" ), 3 } } );
+    addSkill( "afterRing", 1, { { sw::hashed_string( "ringA" ), 1 }, { sw::hashed_string( "early" ), 1 } } );
+    const sw::vector<sw::hashed_string> listUnlearnable = tree.collectUnlearnableSkills();
     SW_EXPECT_EQUAL( size_t( 5 ), listUnlearnable.size() );
     for ( const utf8* pLearnable : { "late", "early" } )
     {

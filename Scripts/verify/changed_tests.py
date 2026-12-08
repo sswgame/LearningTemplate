@@ -46,7 +46,7 @@ from common.automation_report_keys import ReportKey, ReportKind, read_test_repor
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
-from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER
+from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, make_source_disk_path
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining, make_one_line
 from common.cpp_text import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
@@ -689,7 +689,8 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         print(f"[Changed] {line}")
     map_changed_file = {changed.path: changed for changed in list_changed}
     for scenario, list_path in map_reached.items():
-        map_scenario[scenario] = [map_changed_file.get(path) or map_changed_file[f"Content/{path}"] for path in list_path]
+        # 닿음은 에셋 id 로 온다 — 원본 도메인(`raw/…`)은 Content_Raw 에 있다(정본 `make_source_disk_path`)
+        map_scenario[scenario] = [map_changed_file.get(path) or map_changed_file[make_source_disk_path(path)] for path in list_path]
     list_editor_file = select_editor_files(list_changed, lambda path: (project_root / path).read_text(encoding="utf-8", errors="replace"))
     print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 기능 폴더 {len(map_folder)} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · 에디터 파일 {len(list_editor_file)}")
     if not map_folder and not map_scenario and not list_editor_file:
