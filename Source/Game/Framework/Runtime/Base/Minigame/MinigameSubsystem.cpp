@@ -152,6 +152,28 @@ namespace sw
         return ContentPackManifest::resolveKind( packConfig._packRoot.get(), kManifestKind, name );
     }
 
+    string MinigameSubsystem::findMinigameOfMap( string_view packRoot, string_view sceneID )
+    {
+        const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
+        if ( manifest.has_value() == false || sceneID.empty() )
+            return {};
+        vector<string> listName;
+        manifest->collectOwners( kManifestKind, listName );
+        string found;
+        for ( const string& name : listName )
+        {
+            const expected<string> assetPath = ContentPackManifest::resolveKind( packRoot, kManifestKind, name );
+            MinigameDefinition     definition;
+            const bool             bMap = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._map.isSet() && definition._map.get() == sceneID;
+            if ( bMap == false )
+                continue;
+            if ( found.empty() == false )
+                return {}; // 두 미니게임이 같은 맵을 쓴다 — 어느 쪽 전용 데이터인지 정할 수 없다
+            found = name;
+        }
+        return found;
+    }
+
     void MinigameSubsystem::collectNames( vector<string>& outListName ) const
     {
         outListName.clear();

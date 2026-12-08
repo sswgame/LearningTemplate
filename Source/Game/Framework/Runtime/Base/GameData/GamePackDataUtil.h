@@ -34,7 +34,5 @@ namespace sw
          * @return 어느 매니페스트도 @p assetID 를 @p fromKind 로 선언하지 않았거나, 그 팩이 @p toKind 를 적지 않았으면 그 이유입니다.
          */
         [[nodiscard]] static expected<void> tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath );
-        /** @brief 팩 @p packRoot 안의 에셋 @p assetID 가 든 팩 바로 아래 폴더 이름입니다(`game/playground/themepark/maps/park.scene.xml` → `themepark`). 팩 밖이거나 팩 바로 아래 파일이면 빈 글입니다. */
-        [[nodiscard]] static string_view findOwnerFolder( string_view packRoot, string_view assetID );
     };
 } // namespace sw

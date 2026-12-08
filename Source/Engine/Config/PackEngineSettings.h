@@ -59,9 +59,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr const utf8* kPackRelativePath = "data/gamesettings.xml"; ///< 팩 루트 기준 설정 파일(쿠커 · 프로젝트 설정 창이 아직 경로로 찾는다. 런타임은 매니페스트의 `constant::path::kGameSettingsKind` 줄)
-        static constexpr const utf8* kRootElementName  = "GameSettings";          ///< 설정 파일의 루트 요소
-        static constexpr const utf8* kElementName      = "Engine";                ///< 이 구조체가 읽는 요소 — `GameSettings` 는 건너뛴다
+        static constexpr const utf8* kRootElementName = "GameSettings"; ///< 설정 파일의 루트 요소
+        static constexpr const utf8* kElementName     = "Engine";       ///< 이 구조체가 읽는 요소 — `GameSettings` 는 건너뛴다
 
         PROPERTY( Required )
         string _windowTitle{}; ///< 주 창 제목(언리얼 ProjectName · 유니티 productName 자리). 창은 이 설정을 읽은 뒤에 만들어진다(`RHISubsystem`)

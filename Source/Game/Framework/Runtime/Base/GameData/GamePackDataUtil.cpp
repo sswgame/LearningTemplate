@@ -33,16 +33,6 @@ namespace sw
         return {};
     }
 
-    string_view GamePackDataUtil::findOwnerFolder( string_view packRoot, string_view assetID )
-    {
-        const string root{ PathText::trimTrailingSlashes( packRoot ) };
-        if ( root.empty() || assetID.size() <= root.size() + 1 || StringUtil::startsWith( assetID, root ) == false || assetID[root.size()] != '/' )
-            return {};
-        const string_view rest  = assetID.substr( root.size() + 1 );
-        const size_t      slash = rest.find( '/' );
-        return slash == string_view::npos ? string_view{} : rest.substr( 0, slash );
-    }
-
     expected<void> GamePackDataUtil::tryMakeSiblingKindPath( string_view assetID, string_view fromKind, string_view toKind, string& outPath )
     {
         outPath.clear();

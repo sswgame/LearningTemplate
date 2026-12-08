@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
@@ -41,16 +42,19 @@ namespace
 } // namespace
 
 /**
- * @brief [ParkLayoutTest] 에디터 미리보기가 배치를 찾는 소유 폴더는 열린 씬이 든 팩 바로 아래 폴더다 — 팩 밖 · 팩 바로 아래 파일 · 접두만 같은 형제 팩은 소유 폴더가 없다
- * @details 미니게임 하나만 쓰는 배치(`themepark/data/rides.xml`)를 에디터가 팩 공용 자리에서만 찾아 공원 배치 창이 비었다(시나리오 themepark_parklayout).
+ * @brief [ParkLayoutTest] 에디터 미리보기가 배치를 찾는 소유는 열린 씬을 맵으로 적은 미니게임이다 — 그 씬을 맵으로 적은 미니게임이 없거나 팩 밖 씬이면 소유가 없다
+ * @details 미니게임 하나만 쓰는 배치(`themepark` 전용 줄)를 에디터가 팩 공용 자리에서만 찾아 공원 배치 창이 비었다(시나리오 themepark_parklayout).
+ *          씬이 든 폴더 이름으로 소유를 짐작하지 않는다 — 플레이그라운드의 themepark 미니게임 정의가 적은 맵으로 본다.
  */
-SW_TEST_CASE( ParkLayoutTest, OwnerFolderIsThePackChildHoldingTheScene )
+SW_TEST_CASE( ParkLayoutTest, OwnerIsTheMinigameWhoseMapIsTheScene )
 {
-    SW_EXPECT_EQUAL( string_view{ "themepark" }, GamePackDataUtil::findOwnerFolder( "game/playground", "game/playground/themepark/maps/park.scene.xml" ) );
-    SW_EXPECT_EQUAL( string_view{ "themepark" }, GamePackDataUtil::findOwnerFolder( "game/playground/", "game/playground/themepark/maps/park.scene.xml" ) );
-    SW_EXPECT_TRUE( GamePackDataUtil::findOwnerFolder( "game/playground", "game/playground/start.scene.xml" ).empty() );
-    SW_EXPECT_TRUE( GamePackDataUtil::findOwnerFolder( "game/playground", "game/playground2/themepark/a.scene.xml" ).empty() );
-    SW_EXPECT_TRUE( GamePackDataUtil::findOwnerFolder( "game/playground", "common/maps/a.scene.xml" ).empty() );
+    const optional<AssetGUID> mapGUID = AssetGUID::tryParse( "d23c8112e4cd8e4e73bdbb3575df4281" ); // themepark.minigame.xml 의 map
+    SW_REQUIRE_TRUE( mapGUID.has_value() );
+    const optional<string> mapID = AssetIndex::resolve( *mapGUID );
+    SW_REQUIRE_TRUE( mapID.has_value() );
+    SW_EXPECT_EQUAL( string{ "themepark" }, MinigameSubsystem::findMinigameOfMap( "game/playground", *mapID ) );
+    SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game/playground", "common/maps/none.scene.xml" ).empty() );
+    SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game/playground", "" ).empty() );
 }
 
 /**

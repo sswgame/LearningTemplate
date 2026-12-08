@@ -193,6 +193,11 @@ namespace sw
         /** @brief 팩 @p packConfig 의 미니게임 @p name 의 정의를 읽고 이름이 파일 이름과 같은지 봅니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
         [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition );
         /**
+         * @brief 팩 @p packRoot 의 매니페스트가 적은 미니게임 가운데 맵(`_map`)이 씬 @p sceneID 인 것의 이름입니다. 미니게임 전용 데이터(매니페스트의 `owner`)를 고를 때 쓴다(에디터 미리보기).
+         * @details 씬이 든 폴더 이름으로 소유를 짐작하지 않는다. 그 씬을 맵으로 적은 미니게임이 없거나 둘 이상이면 빈 글이다(팩 공용 데이터를 본다).
+         */
+        [[nodiscard]] static string findMinigameOfMap( string_view packRoot, string_view sceneID );
+        /**
          * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outListPortal 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
          * @details 파일마다 들어갈 때와 같은 읽기 · 검사를 한다. 못 읽은 정의와 자리가 겹친 뒤의 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다.
          */
