@@ -178,6 +178,7 @@ namespace sw
 
     void OpsHTTPEndpoint::onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
     {
-        answer( request, *_pMetricRegistry.get(), _pHealthRegistry.get(), // 처리기는 `initialize` 가 레지스트리를 받은 뒤에만 불린다 MonotonicClock::now(), _settings->_bearerToken, outResponse );
+        // 처리기는 `initialize` 가 레지스트리를 받은 뒤에만 불린다.
+        answer( request, *_pMetricRegistry.get(), _pHealthRegistry.get(), MonotonicClock::now(), _settings->_bearerToken, outResponse );
     }
 } // namespace sw
