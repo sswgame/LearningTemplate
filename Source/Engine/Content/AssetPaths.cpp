@@ -1130,6 +1130,13 @@ namespace sw
 
     bool AssetPaths::isMountedDiskDomainID( string_view assetID ) const
     {
+        // 원본 · 파생 뿌리(`raw` · `imported`)도 붙여 두지만 콘텐츠라 낱개 파일 정책을 따르고 팩 · 에셋 색인에 든다. 디스크만 보는 도메인으로 치면
+        // 소스 트리에서 띄운 배포본이 팩의 펼친 한 벌 대신 `Derived/Imported` 의 `_base` 가 남은 산출물을 읽었다(DataInheritance.NotFlattened).
+        for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
+        {
+            if ( row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) ) )
+                return false;
+        }
         return assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false &&
                AssetPathsInternal::findMountedDiskDomain( *_pState, PathText::normalizePath( assetID ).str() ).has_value();
     }

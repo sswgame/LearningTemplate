@@ -149,6 +149,45 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
 }
 
 /**
+ * @brief [MountedDiskDomainTest] 원본 · 파생 뿌리(`raw` · `imported`)는 붙인 도메인이어도 낱개 파일 정책을 따른다. 팩만 읽는 정책에서는 디스크의 산출물을 읽지 않는다
+ * @details 디스크만 보는 도메인으로 치면 소스 트리에서 띄운 배포본(shipping-check)이 팩에 든 펼친 한 벌 대신 `Derived/Imported` 의 `_base` 가 남은
+ *          머티리얼 · 스켈레톤 변형을 읽어 `DataInheritance.NotFlattened` 로 진다. 음성 대조: 파생 뿌리를 디스크 전용으로 두면 쿠킹본 정책의 읽기가 참이 된다.
+ */
+SW_TEST_CASE( MountedDiskDomainTest, ContentSiblingRootsFollowTheLooseFilePolicy )
+{
+    PackManager* pPacks = engine::findSubsystem<PackManager>();
+    SW_REQUIRE_NOT_NULL( pPacks );
+    const ScopedContentSource contentSource{ *pPacks };
+    AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
+    vector<string>            listDomain;
+    paths.collectMountedDiskDomains( listDomain );
+    bool bDerivedMounted = false;
+    for ( const string& domain : listDomain )
+    {
+        bDerivedMounted = bDerivedMounted || string_view( domain ) == AssetPaths::kImportedDomain;
+    }
+    SW_REQUIRE_TRUE( bDerivedMounted ); // 소스 트리의 테스트 호스트는 파생 뿌리를 붙인다(`AssetPaths::initialize`)
+
+    const AssetID      probeID{ "imported/unittest_loosepolicy/probe.txt" };
+    const AbsolutePath probeDisk = AssetPaths::joinContentPath( paths.getRootFolderPath(), probeID.view() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( probeDisk.getParent() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( probeDisk, "DERIVED" ).has_value() );
+    SW_EXPECT_FALSE( paths.isMountedDiskDomainID( probeID.view() ) );
+    SW_EXPECT_FALSE( paths.isMountedDiskDomainID( "raw/common/models/probe.gltf" ) );
+
+    string content;
+    contentSource._packs.setContentSource( ContentSource::Source );
+    SW_EXPECT_TRUE( AssetIO::readTextAsset( probeID, content ) );
+    SW_EXPECT_EQUAL( string( "DERIVED" ), content );
+    contentSource._packs.setContentSource( ContentSource::Cooked );
+    SW_EXPECT_FALSE( AssetIO::readTextAsset( probeID, content ) );
+    SW_EXPECT_FALSE( AssetIO::hasAsset( probeID ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFile( probeDisk ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( probeDisk.getParent() ).has_value() );
+}
+
+/**
  * @brief [MountedDiskDomainTest] 뗀 도메인의 id 는 더 풀리지 않고, 같은 이름을 다른 폴더에 다시 붙일 수 있다 — 붙지 않은 이름을 떼면 오류다
  * @details 떼기가 없으면 케이스마다 다른 폴더를 같은 이름으로 붙일 수 없어(겹침 거절) 테스트가 프로세스 폴더 하나를 떼지 않고 나눠 썼다.
  */

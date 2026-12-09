@@ -269,7 +269,10 @@ namespace sw
          * @details 언리얼도 `FPackageName::UnRegisterMountPoint` 가 `OnContentPathDismounted` 를 알리고, 에셋 레지스트리가 받아 그 경로 아래 것을 버린다.
          */
         [[nodiscard]] DiskDomainUnmountedEvent& onDiskDomainUnmounted();
-        /** @brief @p assetID 가 `mountDiskDomain` 으로 붙인 도메인 아래면 true 입니다. 그 id 는 팩을 보지 않고 디스크에서만 읽습니다. */
+        /**
+         * @brief @p assetID 가 `mountDiskDomain` 으로 붙인 도메인 아래면 true 입니다. 그 id 는 팩을 보지 않고 디스크에서만 읽습니다.
+         * @details 원본 · 파생 뿌리(`raw` · `imported`)는 붙였어도 false 다. 콘텐츠라 낱개 파일 정책(`AssetIO`)을 따르고 팩에 굽힌다.
+         */
         bool isMountedDiskDomainID( string_view assetID ) const;
         /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */
         void collectMountedDiskDomains( vector<string>& outListDomain ) const;
