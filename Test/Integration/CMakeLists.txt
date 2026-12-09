@@ -96,7 +96,7 @@ endif()
 sw_add_app_test(Tool.WriteReflectionDocs LABEL nogpu TIMEOUT 300 ARGS --write-reflection-docs=${CMAKE_BINARY_DIR}/Testing/ReflectionDocs)
 # 리타깃 베이크: 커밋된 프로필로 임포트한 기사 클립 하나를 굽는다(`Tool/RunBakeRetarget.cmake`).
 sw_add_test(Tool.BakeRetarget LABEL nogpu TIMEOUT 300
-	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DCONTENT_DIR=${CMAKE_SOURCE_DIR}/Content" "-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/Retarget"
+	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDERIVED_DIR=${CMAKE_SOURCE_DIR}/Derived/Imported" "-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/Retarget"
 		"-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs" -P "${CMAKE_CURRENT_SOURCE_DIR}/Tool/RunBakeRetarget.cmake")
 # 패치 만들기: 기준 빌드 → 새 빌드 → 서명한 패치 → 런타임 적용 결과 비교(`Pack/RunMakePatch.cmake`, 언리얼 `-generatepatch` 자리).
 sw_add_test(Pack.MakePatch LABEL nogpu TIMEOUT 300

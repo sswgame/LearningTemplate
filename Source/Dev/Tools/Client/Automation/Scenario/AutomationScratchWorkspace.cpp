@@ -91,7 +91,7 @@ namespace sw
                 }
             }
 
-            /** @brief `FileWritePolicy::RuleSignature` — 콘텐츠 루트 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) 쓰기를 거절합니다. 그 밖(Saved · 임시 폴더)은 시나리오의 몫이라 막지 않는다. */
+            /** @brief `FileWritePolicy::RuleSignature` — 콘텐츠 루트 · 원본 뿌리 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) 쓰기를 거절합니다. 그 밖(Saved · 임시 폴더)은 시나리오의 몫이라 막지 않는다. */
             static expected<void> allowWrite( string_view path )
             {
                 // 지킬 원본(`Content`)이 없는 구성(패키지 - 팩만)에는 막을 것이 없다.
@@ -123,7 +123,10 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
                 }
 
-                if ( PathText::isPathUnderRoot( rootPath.str(), path, RootInclusion::ExcludeRoot ) == false )
+                // 추적하는 원본은 사람이 적는 뿌리와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다. 파생 뿌리(`Derived/Imported/`)는 커밋하지 않는 산출물이라 임포트가 쓴다.
+                const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::kImportSourceDomain );
+                if ( PathText::isPathUnderRoot( rootPath.str(), path, RootInclusion::ExcludeRoot ) == false &&
+                     PathText::isPathUnderRoot( sourceRoot.str(), path, RootInclusion::ExcludeRoot ) == false )
                     return {};
                 const string target = PathText::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
                 // 골든 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)만 시나리오 옆 `golden/`(자동화 폴더 아래 어느 깊이든 — `engine/automation/editor/golden/`)에 쓴다.

@@ -75,32 +75,36 @@ namespace sw
              */
             [[nodiscard]] static expected<vector<MaterialTagEntry>> buildDomainFromSource( const string& domain )
             {
-                vector<DiskPath> listDomainFolder;
-                engine::getSubsystem<AssetPaths>().collectLooseFolders( domain, listDomainFolder ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)
-                if ( listDomainFolder.empty() )
-                    return vector<MaterialTagEntry>{};
-                const DiskPath   domainFolder = listDomainFolder.front();
-                vector<DiskPath> listMaterialFile;
-                if ( FileUtil::collectFiles( domainFolder, Material::kExtension, listMaterialFile, ScanDepth::Recursive ) == false )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "the materials of a domain could not be listed", domain } );
-                VectorUtil::sort( listMaterialFile, []( const DiskPath& left, const DiskPath& right )
-                { return left.str() < right.str(); } );
+                // 도메인의 팩은 사람이 적는 뿌리와 그 도메인의 파생 뿌리 산출물(`imported/<도메인>/…`, 모델 머티리얼)을 함께 담는다(`AssetPaths::makePathInPack`).
+                // 소스 실행도 같은 둘을 읽어야 쿠킹본 색인과 같은 줄이 나온다 — 사람이 적는 뿌리만 보면 산출물 머티리얼이 소스 실행에서만 빠진다.
                 const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
                 vector<MaterialTagEntry>  listEntry;
-                listEntry.reserve( listMaterialFile.size() );
-                for ( const DiskPath& materialFile : listMaterialFile )
+                for ( const string& folderID : { domain, AssetPaths::makeAssetID( AssetPaths::kImportedDomain, domain ) } )
                 {
-                    string relative;
-                    if ( FileUtil::makeRelativePath( domainFolder, materialFile, relative ) == false )
-                        return unexpected( Error{ ErrorKind::ExternalFailure, "a listed material is not under its domain folder", materialFile.str() } );
-                    const AssetID    materialID{ AssetPaths::makeAssetID( domain, relative ) };
-                    expected<string> reference = rules.makeIdentityReference( materialID.view(), rules.readIdentity( materialFile, materialID.view() ) );
-                    if ( reference.has_value() == false )
-                        return unexpected( reference.error() );
-                    const shared_ptr<Material> material = Material::create();
-                    if ( material->loadFromAsset( materialID ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a material could not be read for the tag index", materialID.view() } );
-                    listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
+                    vector<DiskPath> listDomainFolder;
+                    engine::getSubsystem<AssetPaths>().collectLooseFolders( folderID, listDomainFolder ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록 — 아직 임포트 전)
+                    if ( listDomainFolder.empty() )
+                        continue;
+                    const DiskPath   domainFolder = listDomainFolder.front();
+                    vector<DiskPath> listMaterialFile;
+                    if ( FileUtil::collectFiles( domainFolder, Material::kExtension, listMaterialFile, ScanDepth::Recursive ) == false )
+                        return unexpected( Error{ ErrorKind::ExternalFailure, "the materials of a domain could not be listed", folderID } );
+                    VectorUtil::sort( listMaterialFile, []( const DiskPath& left, const DiskPath& right )
+                    { return left.str() < right.str(); } );
+                    for ( const DiskPath& materialFile : listMaterialFile )
+                    {
+                        string relative;
+                        if ( FileUtil::makeRelativePath( domainFolder, materialFile, relative ) == false )
+                            return unexpected( Error{ ErrorKind::ExternalFailure, "a listed material is not under its domain folder", materialFile.str() } );
+                        const AssetID    materialID{ AssetPaths::makeAssetID( folderID, relative ) };
+                        expected<string> reference = rules.makeIdentityReference( materialID.view(), rules.readIdentity( materialFile, materialID.view() ) );
+                        if ( reference.has_value() == false )
+                            return unexpected( reference.error() );
+                        const shared_ptr<Material> material = Material::create();
+                        if ( material->loadFromAsset( materialID ) == false )
+                            return unexpected( Error{ ErrorKind::InvalidArgument, "a material could not be read for the tag index", materialID.view() } );
+                        listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
+                    }
                 }
                 return listEntry;
             }
