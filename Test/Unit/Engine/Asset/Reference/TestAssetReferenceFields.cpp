@@ -306,3 +306,59 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
         }
     }
 }
+
+/**
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 고쳐 쓰기 사례(`_listPatternRewriteCase`)마다 파이썬 `rewrite_config_patterns` 와 같은 글 · 수를 낸다
+ * @details 에디터 옮기기(`EditorAssetFileCommands` 의 `prepareConfigRewrites`)가 이 함수로 설정 패턴을 고친다. 뿌리(`_packRoot`) 밖으로 옮기면 글을 그대로 두고 남긴다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonTool )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listPatternRewriteCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue                   testCase    = listCase.at( caseIndex );
+        const JSONValue                   listRuleRow = testCase.get( "_listRule" );
+        vector<AssetReferenceRewriteRule> listRule;
+        for ( size_t index = 0; index < listRuleRow.size(); ++index )
+        {
+            const JSONValue row = listRuleRow.at( index );
+            listRule.push_back( AssetReferenceRewriteRule{ row.at( 0 ).asString(), row.at( 1 ).asString(), row.at( 2 ).read<bool>().value_or( false ) } );
+        }
+        string                    text   = testCase.get( "_text" ).asString();
+        const AssetPatternRewrite result = params.rewriteConfigPatterns( testCase.get( "_path" ).asString(), text, listRule );
+        SW_EXPECT_EQUAL( text, testCase.get( "_expectedText" ).asString() );
+        SW_EXPECT_EQUAL( result._rewriteCount, testCase.get( "_rewriteCount" ).read<uint32>().value_or( 0 ) );
+        SW_EXPECT_EQUAL( result._listUnfixed.size(), static_cast<size_t>( testCase.get( "_unfixedCount" ).read<uint32>().value_or( 0 ) ) );
+    }
+}
+
+/**
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 선언 밖 칸 사례(`_listUndeclaredCase`)마다 파이썬 `find_undeclared_path_values` 와 같은 칸을 낸다
+ * @details 값이 도메인 경로이거나 `*` 가 든 글인데 리플렉션 경로 칸도 `_listConfigPattern` 도 아닌 칸만 걸린다(칸 이름으로 짐작하지 않는다).
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listUndeclaredCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue                    testCase  = listCase.at( caseIndex );
+        const vector<AssetUndeclaredValue> listValue = params.findUndeclaredPathValues( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString() );
+        const JSONValue                    expected  = testCase.get( "_listValue" );
+        SW_REQUIRE_EQUAL( listValue.size(), expected.size() );
+        for ( size_t index = 0; index < listValue.size(); ++index )
+        {
+            SW_EXPECT_EQUAL( listValue[index]._keyPath, expected.at( index ).get( "_keyPath" ).asString() );
+            SW_EXPECT_EQUAL( listValue[index]._value, expected.at( index ).get( "_value" ).asString() );
+        }
+    }
+}

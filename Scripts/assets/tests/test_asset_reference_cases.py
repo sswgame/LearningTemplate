@@ -15,7 +15,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
-from assets.asset_reference_scan import AssetSet, extract_references, find_unmatched_patterns, is_referrer, load_config  # noqa: E402
+from assets.asset_reference_scan import (AssetSet, extract_references, find_undeclared_path_values, find_unmatched_patterns, is_referrer, load_config,  # noqa: E402
+                                         rewrite_config_patterns)
 
 CASES_PATH = Path("Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json")
 
@@ -46,6 +47,28 @@ class AssetReferenceCasesTest(unittest.TestCase):
         self.assertTrue(is_referrer("Config/Engine/EngineConfig.json", config))
         self.assertTrue(is_referrer("Config/Game/Playground.json", config))
         self.assertFalse(is_referrer("Config/Dev/AssetReferenceFields.json", config))
+
+    def test_moves_rewrite_config_patterns(self) -> None:
+        """옮기기(move-asset)가 설정의 에셋 id 패턴을 고쳐 쓰고, 뿌리 밖으로 나가면 남긴다(C++ `SharedPatternRewriteCasesMatchThePythonTool` 과 같은 사례)."""
+        root = get_project_root()
+        config = load_config(root)
+        document = json.loads((root / CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listPatternRewriteCase"])
+        for case in document["_listPatternRewriteCase"]:
+            with self.subTest(comment=case["_comment"]):
+                text, count, list_unfixed = rewrite_config_patterns(case["_path"], case["_text"], [tuple(rule) for rule in case["_listRule"]], config)
+                self.assertEqual((text, count, len(list_unfixed)), (case["_expectedText"], case["_rewriteCount"], case["_unfixedCount"]))
+
+    def test_undeclared_path_shaped_config_values_are_reported(self) -> None:
+        """선언 밖 칸에 에셋 경로 · 패턴 모양 값이 생기면 걸린다(C++ `SharedUndeclaredCasesMatchThePythonTool` 과 같은 사례)."""
+        root = get_project_root()
+        config = load_config(root)
+        document = json.loads((root / CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listUndeclaredCase"])
+        for case in document["_listUndeclaredCase"]:
+            with self.subTest(path=case["_path"]):
+                actual = find_undeclared_path_values(case["_path"], case["_text"], config)
+                self.assertEqual(actual, [(value["_keyPath"], value["_value"]) for value in case["_listValue"]])
 
 
 if __name__ == "__main__":

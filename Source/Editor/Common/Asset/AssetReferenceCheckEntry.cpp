@@ -26,8 +26,6 @@
 
 #include "Host/ModuleAPI/ABI/EditorAPI.h"
 
-#include "sw/config/ConfigConstants.h"
-
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -73,34 +71,30 @@ namespace sw::editor
             }
 
             /**
-             * @brief 설정 폴더(`config::kDirConfig`)의 JSON 가운데 경로 칸을 훑는 파일(`isConfigReferrer`)과 패턴 칸을 선언한 파일(`hasConfigPatterns`)을 봅니다.
+             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸 · 선언 밖 경로 모양 칸 · 패턴 칸을 봅니다.
              * @param inoutScannedCount 훑은 파일 수에 더한다
              * @return 문제 수. 폴더를 훑지 못했거나 파일 · JSON 을 읽지 못하면 비어 있습니다(이유는 남겼다).
              */
             [[nodiscard]] static optional<uint32> validateConfigFiles( const AssetReferenceFields& params, const AssetIDSet& assets, const AbsolutePath& projectRoot, uint32& inoutScannedCount )
             {
-                vector<string> listConfigFile; // 프로젝트 루트 기준
-                const size_t   prefixLength = projectRoot.str().size() + 1;
-                const bool     bListed      = FileUtil::forEachFolderEntry( projectRoot.join( config::kDirConfig ), ScanDepth::Recursive, [&listConfigFile, &params, prefixLength]( const FolderEntry& entry )
-                         {
-                    const string_view relativePath = entry._path.size() > prefixLength ? entry._path.substr( prefixLength ) : string_view{};
-                    if ( entry._bFolder == false && ( params.isConfigReferrer( relativePath ) || params.hasConfigPatterns( relativePath ) ) )
-                        listConfigFile.emplace_back( relativePath );
-                    return true;
-                } );
-                if ( bListed == false )
-                {
-                    SW_LOG_ERROR_ID( "AssetReferenceCheck.ConfigUnlisted", "Asset reference check: the files under %# could not be listed", config::kDirConfig );
-                    return nullopt;
-                }
+                const optional<vector<string>> listConfigFile = params.collectConfigFiles( projectRoot );
+                if ( listConfigFile.has_value() == false )
+                    return nullopt; // 이유는 collectConfigFiles 가 남겼다
                 uint32 problemCount{ 0 };
-                for ( const string& configFile : listConfigFile )
+                for ( const string& configFile : *listConfigFile )
                 {
                     string text;
                     if ( FileUtil::readTextFile( projectRoot.join( configFile ), text ).has_value() == false )
                         return nullopt; // 이유는 FileUtil 이 남겼다
                     if ( params.isConfigReferrer( configFile ) )
                         problemCount += validateFile( params, assets, configFile, text, AssetReferenceSyntax::JSON );
+                    for ( const AssetUndeclaredValue& value : params.findUndeclaredPathValues( configFile, text ) )
+                    {
+                        SW_LOG_ERROR_ID( "AssetReferenceCheck.UndeclaredPathValue",
+                                         "%#: %# = '%#' looks like an asset path or pattern but the field is not declared - make it a reflected path field (AssetRef, DataPath) or add it to _listConfigPattern in %#",
+                                         configFile, value._keyPath, value._value, AssetReferenceFields::kConfigFile );
+                        ++problemCount;
+                    }
                     const optional<vector<AssetPatternMiss>> listMiss = params.findUnmatchedPatterns( configFile, text, assets );
                     if ( listMiss.has_value() == false )
                         return nullopt; // 이유는 findUnmatchedPatterns 가 남겼다

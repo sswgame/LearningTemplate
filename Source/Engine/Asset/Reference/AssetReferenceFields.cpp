@@ -23,6 +23,8 @@
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
+#include "sw/config/ConfigConstants.h"
+
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -182,6 +184,108 @@ namespace sw
                     append( value );
                 }
                 return listText;
+            }
+
+            /** @brief 뿌리를 붙인 글 @p path 입니다. 뿌리가 비면 그대로다. */
+            static string makeRooted( string_view root, string_view path )
+            {
+                if ( root.empty() )
+                    return string( path );
+                StringBuilder<constant::buffer::kMax256> builder;
+                builder.appendFormat( "%#/%#", root, path );
+                return string( builder.view() );
+            }
+
+            /**
+             * @brief 패턴 앞에 붙일 뿌리(@p entry 의 `_rootKey` 칸 글, 끝 `/` 없이)입니다. 칸을 적지 않았으면 빈 글이다.
+             * @return 적었는데 없거나 비었으면 오류를 남기고 비어 있습니다.
+             */
+            static optional<string> readPatternRoot( const JSONDocument& document, const AssetReferenceConfigPattern& entry, string_view projectRelativePath )
+            {
+                if ( entry._rootKey.empty() )
+                    return string{};
+                const JSONValue rootValue = document.getRoot().get( entry._rootKey );
+                string          root      = rootValue.isString() ? PathText::trimTrailingSlashes( rootValue.asString() ) : string{};
+                if ( root.empty() )
+                {
+                    SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigPatternNoRoot", "Config %#: the pattern root '%#' (%# of %#) is missing or empty", projectRelativePath, entry._rootKey,
+                                     entry._keyPath, AssetReferenceFields::kConfigFile );
+                    return nullopt;
+                }
+                return root;
+            }
+
+            /** @brief 도메인(`engine` · 두 마디 `game/<팩>`) 뒤 경로입니다. 도메인뿐이면 빈 글이다(파이썬 `_strip_domain`). */
+            static string_view stripDomain( string_view assetID, const vector<string>& listPackDomain )
+            {
+                const size_t firstSlash = assetID.find( '/' );
+                if ( firstSlash == string_view::npos )
+                    return {};
+                if ( VectorUtil::contains( listPackDomain, string( assetID.substr( 0, firstSlash ) ) ) == false )
+                    return assetID.substr( firstSlash + 1 );
+                const size_t secondSlash = assetID.find( '/', firstSlash + 1 );
+                return secondSlash == string_view::npos ? string_view{} : assetID.substr( secondSlash + 1 );
+            }
+
+            /**
+             * @brief JSON 글의 문자열 값마다 @p callback( 점으로 이은 키 길, 내용 시작, 내용 끝 ) 을 부릅니다. 배열은 키 길에 들지 않고 키 글은 값이 아니다.
+             * @details 글 자리가 있어야 그 자리만 고쳐 쓸 수 있다(문서 읽기 `JSONDocument` 는 자리를 주지 않고, 다시 쓰면 설정 파일의 꼴이 바뀐다). 파이썬 `iterate_json_strings` 와 같은 규칙이다.
+             */
+            template <typename Callback>
+            static void forEachJSONString( string_view text, Callback&& callback )
+            {
+                struct Frame
+                {
+                    bool   _bObject{ false };
+                    size_t _pathLength{ 0 }; ///< 열 때의 키 길 길이
+                };
+                vector<Frame> listFrame;
+                string        keyPath;
+                bool          bExpectKey = false;
+                for ( size_t cursor = 0; cursor < text.size(); ++cursor )
+                {
+                    const utf8 character = text[cursor];
+                    if ( character == '{' || character == '[' )
+                    {
+                        listFrame.push_back( Frame{ character == '{', keyPath.size() } );
+                        bExpectKey = character == '{';
+                    }
+                    else if ( character == '}' || character == ']' )
+                    {
+                        if ( listFrame.empty() == false )
+                        {
+                            keyPath.resize( listFrame.back()._pathLength );
+                            listFrame.pop_back();
+                        }
+                        bExpectKey = false;
+                    }
+                    else if ( character == ',' )
+                    {
+                        bExpectKey = listFrame.empty() == false && listFrame.back()._bObject;
+                    }
+                    else if ( character == '"' )
+                    {
+                        size_t contentEnd = cursor + 1;
+                        while ( contentEnd < text.size() && text[contentEnd] != '"' )
+                        {
+                            contentEnd += text[contentEnd] == '\\' ? 2 : 1;
+                        }
+                        contentEnd = std::min( contentEnd, text.size() );
+                        if ( bExpectKey && listFrame.empty() == false )
+                        {
+                            keyPath.resize( listFrame.back()._pathLength );
+                            if ( keyPath.empty() == false )
+                                keyPath.push_back( '.' );
+                            keyPath.append( text.data() + cursor + 1, contentEnd - cursor - 1 );
+                            bExpectKey = false;
+                        }
+                        else
+                        {
+                            callback( string_view{ keyPath }, cursor + 1, contentEnd );
+                        }
+                        cursor = contentEnd;
+                    }
+                }
             }
         };
     } // namespace
@@ -373,7 +477,7 @@ namespace sw
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
         {
-            if ( entry._bMayMatchNothing == false && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+            if ( entry._bMayMatchNothing == false && entry._kind != AssetConfigPatternKind::FileName && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listEntry.push_back( &entry );
         }
         if ( listEntry.empty() )
@@ -392,21 +496,24 @@ namespace sw
             string contentID = AssetIdentityRules::findImportedContentID( assetID );
             listOwnerID.push_back( contentID.empty() ? assetID : std::move( contentID ) );
         }
+        vector<string> listDomainRelative; // 도메인 기준 패턴(팩 청크)이 맞출 글 — 처음 쓸 때 짓는다
         for ( const AssetReferenceConfigPattern* pEntry : listEntry )
         {
-            string root;
-            if ( pEntry->_rootKey.empty() == false )
+            const optional<string> root = AssetReferenceFieldsInternal::readPatternRoot( document, *pEntry, projectRelativePath );
+            if ( root.has_value() == false )
+                return nullopt;
+            const bool bDomainRelative = pEntry->_kind == AssetConfigPatternKind::DomainRelative;
+            if ( bDomainRelative && listDomainRelative.empty() )
             {
-                const JSONValue rootValue = document.getRoot().get( pEntry->_rootKey );
-                root                      = rootValue.isString() ? PathText::trimTrailingSlashes( rootValue.asString() ) : string{};
-                if ( root.empty() )
+                for ( const string& ownerID : listOwnerID )
                 {
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigPatternNoRoot", "Config %#: the pattern root '%#' (%# of %#) is missing or empty", projectRelativePath, pEntry->_rootKey,
-                                     pEntry->_keyPath, kConfigFile );
-                    return nullopt;
+                    const string_view relative = AssetReferenceFieldsInternal::stripDomain( ownerID, _identityRules._listPackDomain );
+                    if ( relative.empty() == false )
+                        listDomainRelative.emplace_back( relative );
                 }
             }
-            vector<string_view> listKey = StringUtil::split( pEntry->_keyPath, ".", StringUtil::kSplitDropEmpty );
+            const vector<string>& listCandidate = bDomainRelative ? listDomainRelative : listOwnerID;
+            vector<string_view>   listKey       = StringUtil::split( pEntry->_keyPath, ".", StringUtil::kSplitDropEmpty );
             if ( listKey.empty() )
                 continue; // 빈 키 길은 읽기 검사(`AssetReferenceFieldsConfig::validate`)가 거절했다
             const string_view key = listKey.back();
@@ -415,18 +522,134 @@ namespace sw
             AssetReferenceFieldsInternal::collectObjects( document.getRoot(), listKey, 0, listObject );
             for ( const JSONValue& object : listObject )
             {
-                const bool           bWithin    = pEntry->_withinKey.empty() == false;
-                const vector<string> listWithin = bWithin ? AssetReferenceFieldsInternal::readRootedTexts( object.get( pEntry->_withinKey ), root ) : vector<string>{};
-                for ( const string& pattern : AssetReferenceFieldsInternal::readRootedTexts( object.get( key ), root ) )
+                // 담기 패턴이 비면(임포트 규칙 필터는 포함 목록이 비면 모두 포함) 뺄 패턴을 그 안으로 좁히지 않는다.
+                const vector<string> listWithin =
+                    pEntry->_withinKey.empty() ? vector<string>{} : AssetReferenceFieldsInternal::readRootedTexts( object.get( pEntry->_withinKey ), *root );
+                for ( const string& pattern : AssetReferenceFieldsInternal::readRootedTexts( object.get( key ), *root ) )
                 {
-                    const bool bMatched = std::any_of( listOwnerID.begin(), listOwnerID.end(), [&pattern, &listWithin, bWithin]( const string& ownerID )
-                    { return StringUtil::matchesPathPattern( pattern, ownerID ) && ( bWithin == false || StringUtil::matchesAnyPathPattern( listWithin, ownerID ) ); } );
+                    const bool bMatched = std::any_of( listCandidate.begin(), listCandidate.end(), [&pattern, &listWithin]( const string& candidate )
+                    { return StringUtil::matchesPathPattern( pattern, candidate ) && ( listWithin.empty() || StringUtil::matchesAnyPathPattern( listWithin, candidate ) ); } );
                     if ( bMatched == false )
                         listMiss.push_back( AssetPatternMiss{ pEntry->_keyPath, StringUtil::toLower( pattern ) } );
                 }
             }
         }
         return listMiss;
+    }
+
+    optional<vector<string>> AssetReferenceFields::collectConfigFiles( const AbsolutePath& projectRoot ) const
+    {
+        vector<string> listConfigFile;
+        const size_t   prefixLength = projectRoot.str().size() + 1;
+        const bool     bListed      = FileUtil::forEachFolderEntry( projectRoot.join( config::kDirConfig ), ScanDepth::Recursive, [this, &listConfigFile, prefixLength]( const FolderEntry& entry )
+                 {
+            const string_view relativePath = entry._path.size() > prefixLength ? entry._path.substr( prefixLength ) : string_view{};
+            if ( entry._bFolder == false && ( isConfigReferrer( relativePath ) || hasConfigPatterns( relativePath ) ) )
+                listConfigFile.emplace_back( relativePath );
+            return true;
+        } );
+        if ( bListed == false )
+        {
+            SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigUnlisted", "Asset reference rules: the files under %# could not be listed", config::kDirConfig );
+            return nullopt;
+        }
+        return listConfigFile;
+    }
+
+    vector<AssetUndeclaredValue> AssetReferenceFields::findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const
+    {
+        vector<AssetUndeclaredValue> listValue;
+        if ( isConfigReferrer( projectRelativePath ) == false )
+            return listValue;
+        vector<string_view> listDeclared;
+        for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
+        {
+            if ( StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+                listDeclared.push_back( entry._keyPath );
+        }
+        AssetReferenceFieldsInternal::forEachJSONString( text, [this, text, &listDeclared, &listValue]( string_view keyPath, size_t start, size_t end )
+        {
+            const string_view value = text.substr( start, end - start );
+            // 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
+            if ( std::any_of( value.begin(), value.end(), []( utf8 character )
+            { return CharUtil::isSpace( character ); } ) )
+                return;
+            const bool        bPathShape = value.find( '*' ) != string_view::npos || AssetPaths::startsWithDomain( PathText::normalizePath( value ).str(), _listDomain );
+            const size_t      lastDot    = keyPath.rfind( '.' );
+            const string_view field      = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
+            if ( bPathShape && isField( field ) == false && VectorUtil::contains( listDeclared, keyPath ) == false )
+                listValue.push_back( AssetUndeclaredValue{ string( keyPath ), string( value ) } );
+        } );
+        return listValue;
+    }
+
+    AssetPatternRewrite AssetReferenceFields::rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const
+    {
+        AssetPatternRewrite                        result;
+        vector<const AssetReferenceConfigPattern*> listEntry;
+        for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
+        {
+            if ( entry._kind == AssetConfigPatternKind::AssetID && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+                listEntry.push_back( &entry );
+        }
+        JSONDocument document;
+        if ( listEntry.empty() || document.parse( inoutText ) == false )
+            return result;
+        struct Edit
+        {
+            size_t _start{ 0 };
+            size_t _end{ 0 };
+            string _text;
+        };
+        vector<Edit> listEdit;
+        bool         bRootMissing = false;
+        AssetReferenceFieldsInternal::forEachJSONString( inoutText, [&]( string_view keyPath, size_t start, size_t end )
+        {
+            const auto itEntry = std::find_if( listEntry.begin(), listEntry.end(), [keyPath]( const AssetReferenceConfigPattern* pEntry )
+            { return pEntry->_keyPath == keyPath; } );
+            if ( itEntry == listEntry.end() || bRootMissing )
+                return;
+            const optional<string> root = AssetReferenceFieldsInternal::readPatternRoot( document, **itEntry, projectRelativePath );
+            if ( root.has_value() == false )
+            {
+                bRootMissing = true;
+                return;
+            }
+            const string_view written = string_view{ inoutText }.substr( start, end - start );
+            const string      rooted  = AssetReferenceFieldsInternal::makeRooted( *root, written );
+            const string      lowered = StringUtil::toLower( rooted );
+            // 와일드카드 앞의 글자 그대로인 앞머리만 맞춘다 — 옛 자리는 와일드카드를 담지 않으므로 같은 글이면 그 부분이 글자 그대로다(`rewrite` 와 같은 `/` · `.` 경계).
+            const auto itRule = std::find_if( listRule.begin(), listRule.end(), [&lowered]( const AssetReferenceRewriteRule& rule )
+            {
+                const bool bBoundary = lowered.size() > rule._oldPath.size() && ( lowered[rule._oldPath.size()] == '/' || lowered[rule._oldPath.size()] == '.' );
+                return lowered == rule._oldPath || ( rule._bPrefix && bBoundary && StringUtil::startsWith( lowered, rule._oldPath ) );
+            } );
+            if ( itRule == listRule.end() )
+                return;
+            string rewritten = itRule->_newPath;
+            rewritten += string_view{ rooted }.substr( itRule->_oldPath.size() );
+            if ( root->empty() == false )
+            {
+                const bool bUnderRoot = rewritten.size() > root->size() && rewritten[root->size()] == '/' && StringUtil::startsWith( rewritten, *root, TextCase::IgnoreCase );
+                if ( bUnderRoot == false )
+                {
+                    StringBuilder<constant::buffer::kMax512> builder;
+                    builder.appendFormat( "%#: %# = '%#' would move outside its root '%#' (%#)", projectRelativePath, keyPath, written, *root, rewritten );
+                    result._listUnfixed.push_back( string( builder.view() ) );
+                    return;
+                }
+                rewritten.erase( 0, root->size() + 1 );
+            }
+            listEdit.push_back( Edit{ start, end, std::move( rewritten ) } );
+        } );
+        if ( bRootMissing )
+            return AssetPatternRewrite{}; // 이유는 readPatternRoot 가 남겼다 — 고치지 않는다
+        for ( auto itEdit = listEdit.rbegin(); itEdit != listEdit.rend(); ++itEdit )
+        {
+            inoutText.replace( itEdit->_start, itEdit->_end - itEdit->_start, itEdit->_text );
+        }
+        result._rewriteCount = static_cast<uint32>( listEdit.size() );
+        return result;
     }
 
     AssetReferenceSyntax AssetReferenceFields::getSyntaxOf( string_view path )

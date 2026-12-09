@@ -793,10 +793,11 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 }
 
 /**
- * @brief [PackReachabilityTest] 게임 규칙의 뺄 패턴도 그 팩 루트 기준이다. 임포트 공유 저장소(`_store/`)를 빼면 아무도 가리키지 않는 공유 머티리얼은
- *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다)
+ * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/_store/`)는 담기 패턴(`<소유자>/models/**`) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
+ *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다).
+ *        게임 규칙의 뺄 패턴도 그 팩 루트 기준이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
  */
-SW_TEST_CASE( PackReachabilityTest, GameExcludePatternKeepsUnreachedSharedImportsOut )
+SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
@@ -804,27 +805,30 @@ SW_TEST_CASE( PackReachabilityTest, GameExcludePatternKeepsUnreachedSharedImport
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addBinary( files, "imported/game/x/models/unit.mesh" );
-    Util::addText( files, source, "imported/game/x/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="imported/game/x/_store/materials/aaaa.material"/>)" );
-    Util::addText( files, source, "imported/game/x/_store/materials/aaaa.material",
-                   R"(<MaterialDef><_properties><item assetPath="imported/game/x/textures/_shared/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
-    Util::addBinary( files, "imported/game/x/textures/_shared/rule/1111.dds" );
-    Util::addText( files, source, "imported/game/x/_store/materials/bbbb.material",
-                   R"(<MaterialDef><_properties><item assetPath="imported/game/x/textures/_shared/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "imported/game/x/unit/models/unit.mesh" );
+    Util::addBinary( files, "imported/game/x/unit/models/wip/draft.mesh" );
+    Util::addText( files, source, "imported/game/x/unit/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="imported/game/x/unit/_store/materials/aaaa.material"/>)" );
+    Util::addText( files, source, "imported/game/x/unit/_store/materials/aaaa.material",
+                   R"(<MaterialDef><_properties><item assetPath="imported/game/x/unit/_store/textures/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "imported/game/x/unit/_store/textures/rule/1111.dds" );
+    Util::addText( files, source, "imported/game/x/unit/_store/materials/bbbb.material",
+                   R"(<MaterialDef><_properties><item assetPath="imported/game/x/unit/_store/textures/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
 
     PackCookRules       rules = Util::makeRules();
     GameCookRules       gameX;
     PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
     models._name               = "UnitModels_JoinedFromName";
-    models._listPattern.push_back( "models/**" );
-    models._listExcludePattern.push_back( "_store/**" );
+    models._listPattern.push_back( "unit/models/**" );
+    models._listExcludePattern.push_back( "unit/models/wip/**" ); // 담기 패턴 안에서 뺀다(팩 루트 기준)
     SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/_store/materials/aaaa.material" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/textures/_shared/rule/1111.dds" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/_store/materials/bbbb.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/models/unit.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/models/wip/draft.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/_store/materials/aaaa.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/_store/textures/rule/1111.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/_store/materials/bbbb.material" ) ) );
 }
 
 /**

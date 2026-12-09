@@ -22,8 +22,9 @@ from assets.asset_guid import (
     read_output_ids, read_worktree_texts, write_header,
 )
 from common.project_constants import DIR_CONFIG
-from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, extract_config_patterns,
-                                         extract_references, is_checked_path, is_referrer, list_pattern_files, load_config, make_asset_set, read_index_blobs, resolves)
+from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
+                                         extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, is_referrer,
+                                         list_pattern_files, load_config, make_asset_set, read_index_blobs, resolves)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
@@ -199,12 +200,14 @@ class ReferencePart(RulePart):
                              map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path),
                              contribute=lambda _, list_row: [row[4] for row in list_row if row[1] not in config.list_write_target_field], **options)
 
-        # 설정 파일의 패턴 칸 — 뽑은 패턴은 색인에 두고, 판정은 지금 있는 에셋으로 늘 다시 낸다(에셋이 바뀌어도 걸린다).
-        list_pattern_file = list_pattern_files(list_index, config)
-        map_row = open_facts(self.root, "assets-config-patterns", [__file__, str(self.root / CONFIG_PATH), extract_config_patterns.__code__.co_filename], list_pattern_file,
-                             lambda path, text: extract_config_patterns(path, text, config), map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path),
-                             want=list_pattern_file, shard_of=lambda _: "config-patterns").map_fact   # 늘 함께 묻는 몇 파일이라 한 조각
-        list_problem = collect_pattern_problems(map_row, assets)
+        # 설정 파일 — 뽑은 패턴과 선언 밖 경로 모양 칸은 색인에 두고, 패턴 판정은 지금 있는 에셋으로 늘 다시 낸다(에셋이 바뀌어도 걸린다).
+        list_config_file = sorted(set(list_pattern_files(list_index, config)) | {path for path in list_referrer if is_config_referrer(path, config)})
+        map_config = open_facts(self.root, "assets-config", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), extract_config_patterns.__code__.co_filename],
+                                list_config_file, lambda path, text: [extract_config_patterns(path, text, config), find_undeclared_path_values(path, text, config)],
+                                map_key=map_key, read_texts=lambda list_path: read_index_blobs(self.root, list_path),
+                                want=list_config_file, shard_of=lambda _: "config").map_fact   # 늘 함께 묻는 몇십 파일이라 한 조각
+        list_problem = (collect_pattern_problems({path: fact[0] for path, fact in map_config.items()}, assets, config)
+                        + collect_undeclared_problems({path: fact[1] for path, fact in map_config.items()}))
         # 판정은 참조한 경로만으로 난다(없는 경로) — 요약(경로마다 참조 수)으로 거르고, 걸린 것이 있을 때만 사실 전체를 읽어 줄 번호를 낸다.
         list_failing = [path for path in open_references().summary if is_checked_path(path, config) and not resolves(path, assets, config)]
         if not list_failing:
