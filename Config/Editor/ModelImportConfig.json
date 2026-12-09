@@ -2,11 +2,11 @@
   "rules": [
     {
       "name": "StarSkirmish_KayKitSpaceBase",
-      "filter": { "includePatterns": ["raw/*/playground/starskirmish/models/kaykit_space/**"] }
+      "filter": { "includePatterns": ["raw/game/starskirmish/models/kaykit_space/**"] }
     },
     {
       "name": "StarSkirmish_KitLayoutOffset",
-      "filter": { "includePatterns": ["raw/*/playground/starskirmish/models/**"], "excludePatterns": ["raw/*/playground/starskirmish/models/kaykit_space/**"] },
+      "filter": { "includePatterns": ["raw/common/models/*.glb"] },
       "translation": [-2.0, 0.0, -1.5]
     },
     {
