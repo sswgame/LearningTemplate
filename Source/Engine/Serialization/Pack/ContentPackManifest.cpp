@@ -127,7 +127,7 @@ namespace sw
 
     expected<string> ContentPackManifest::resolveKind( string_view packRoot, string_view kind, string_view owner )
     {
-        const expected<ContentPackList> list = ContentPackList::load( packRoot );
+        const expected<ContentPackList> list = ContentPackList::loadCached( packRoot );
         if ( list.has_value() == false )
             return unexpected( list.error() );
         return list->resolveKind( kind, owner );
@@ -346,9 +346,40 @@ namespace sw
                 , _listFolder{}
                 , _builtDiskDomainGeneration{ 0 }
                 , _listAddedPackRoot{}
+                , _mapPackList{}
+                , _packListEpoch{ 0 }
+                , _packListDiskDomainGeneration{ 0 }
                 , _bDirty{ SW_TRUE }
                 , _listWatch{}
             {
+            }
+
+            /**
+             * @brief 게임 팩 @p gamePackRoot 의 팩 목록입니다. 처음 물을 때 읽어 들고 있다가, 종류 표와 같은 때(팩을 붙이고 뗄 때 · 매니페스트를 고칠 때 · 디스크 도메인이 바뀔 때) 버린다.
+             * @details 미니게임 정의 · 종류를 풀 때마다 매니페스트 수십 개를 다시 읽지 않는다. 읽기는 잠금 밖에서 하고, 그 사이 버려졌으면 담지 않는다(낡은 목록을 남기지 않는다).
+             */
+            expected<ContentPackList> findPackList( string_view gamePackRoot ) const
+            {
+                const uint64 generation = engine::getSubsystem<AssetPaths>().getDiskDomainGeneration();
+                const string key        = StringUtil::toLower( PathText::trimTrailingSlashes( gamePackRoot ).c_str() );
+                uint64       epoch      = 0;
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    if ( generation != _packListDiskDomainGeneration )
+                        clearPackListsLocked( generation );
+                    const auto found = _mapPackList.find( key );
+                    if ( found != _mapPackList.end() )
+                        return found->second;
+                    epoch = _packListEpoch;
+                }
+                expected<ContentPackList> list = ContentPackList::load( gamePackRoot );
+                if ( list.has_value() )
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    if ( epoch == _packListEpoch )
+                        _mapPackList.insert_or_assign( key, *list );
+                }
+                return list;
             }
 
             bool tryFindDeclaration( string_view assetID, AssetKindDeclaration& outDeclaration ) const override
@@ -393,6 +424,7 @@ namespace sw
                     ScopedLock<mutex> lock{ _mutex };
                     _bDirty      = SW_TRUE;
                     listPackRoot = _listAddedPackRoot;
+                    clearPackListsLocked( _packListDiskDomainGeneration );
                 }
                 // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
                 _listWatch.clear();
@@ -415,6 +447,7 @@ namespace sw
                 if ( VectorUtil::contains( _listAddedPackRoot, string( packRoot ) ) == false )
                     _listAddedPackRoot.push_back( string( packRoot ) );
                 _bDirty = SW_TRUE;
+                clearPackListsLocked( _packListDiskDomainGeneration );
             }
 
             void removePackRoot( string_view packRoot ) override
@@ -423,6 +456,7 @@ namespace sw
                 (void)VectorUtil::removeIf( _listAddedPackRoot, [packRoot]( const string& added )
                 { return added == packRoot; } );
                 _bDirty = SW_TRUE;
+                clearPackListsLocked( _packListDiskDomainGeneration );
             }
 
         private:
@@ -430,6 +464,15 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _mutex };
                 _bDirty = SW_TRUE;
+                clearPackListsLocked( _packListDiskDomainGeneration );
+            }
+
+            /** @brief 들고 있던 팩 목록을 버리고 세대를 올립니다(잠금 안). @p diskDomainGeneration 은 그 뒤 목록이 기대는 디스크 도메인 세대다. */
+            void clearPackListsLocked( uint64 diskDomainGeneration ) const
+            {
+                _mapPackList.clear();
+                ++_packListEpoch;
+                _packListDiskDomainGeneration = diskDomainGeneration;
             }
 
             /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
@@ -473,6 +516,9 @@ namespace sw
             mutable vector<std::pair<string, AssetKindDeclaration>> _listFolder SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                           SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
             vector<string> _listAddedPackRoot                                   SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
+            mutable unordered_map<string, ContentPackList> _mapPackList         SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
+            mutable uint64 _packListEpoch                                       SW_GUARDED_BY( _mutex ); ///< 목록을 버릴 때마다 오른다 — 읽는 사이 버려진 목록을 담지 않는다
+            mutable uint64 _packListDiskDomainGeneration                        SW_GUARDED_BY( _mutex ); ///< 목록이 기대는 `AssetPaths::getDiskDomainGeneration`
             mutable uint8 _bDirty                                               SW_GUARDED_BY( _mutex );
             vector<Subscription>                                                _listWatch; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
         };
@@ -494,7 +540,8 @@ namespace sw
             void        shutdownSubsystem() override {}
             const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-            IAssetKindSource& getKindSource() { return _kindSource; }
+            IAssetKindSource&            getKindSource() { return _kindSource; }
+            const ContentPackKindSource& getPackKindSource() const { return _kindSource; }
 
         private:
             ContentPackKindSource _kindSource;
@@ -502,6 +549,15 @@ namespace sw
             SW_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem, Required );
         };
     } // namespace
+
+    expected<ContentPackList> ContentPackList::loadCached( string_view gamePackRoot )
+    {
+        // 칸이 서기 전(기동 앞 단계) · 칸이 없는 실행은 들고 있는 목록이 없다 — 그때는 바로 읽는다. 결과는 같고 읽는 횟수만 다르다.
+        const ContentPackKindSourceSubsystem* const pSource = engine::findSubsystem<ContentPackKindSourceSubsystem>();
+        if ( pSource == nullptr )
+            return load( gamePackRoot );
+        return pSource->getPackKindSource().findPackList( gamePackRoot );
+    }
 
     // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( ContentPackKindSourceSubsystem, HostOnly, Process, Shared, (), []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )

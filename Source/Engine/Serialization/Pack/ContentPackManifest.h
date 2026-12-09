@@ -149,6 +149,11 @@ namespace sw
         /** @brief 게임 팩 @p gamePackRoot 의 목록을 콘텐츠 입구(`ContentPackManifest::load`)로 읽습니다. */
         [[nodiscard]] static expected<ContentPackList> load( string_view gamePackRoot );
         /**
+         * @brief `load` 와 같은 목록을 엔진 서비스(팩 매니페스트 종류 칸)가 들고 있는 것에서 줍니다. 처음 물을 때 읽고, 종류 표와 같은 때(팩을 붙이고 뗄 때 · 매니페스트를 고칠 때) 다시 읽는다.
+         * @details 게임 실행 중 자주 묻는 쪽(미니게임 정의 · 종류 풀기)이 쓴다. 기동 앞 단계(선언 표 · 마운트 검사)와 쿠커는 `load` · `loadWith` 로 그때 읽는다.
+         */
+        [[nodiscard]] static expected<ContentPackList> loadCached( string_view gamePackRoot );
+        /**
          * @brief `load` 와 같은 규칙으로 읽되 매니페스트는 @p loadManifest( string_view 팩 루트 ) → `expected<ContentPackManifest>` 로 읽습니다.
          * @details 쿠커(쿠킹 입력에서 읽는다) · 테스트(글에서 읽는다)가 쓴다.
          */

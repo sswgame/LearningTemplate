@@ -154,7 +154,7 @@ namespace sw
 
     string MinigameSubsystem::findMinigameOfMap( string_view packRoot, string_view sceneID )
     {
-        const expected<ContentPackList> packs = ContentPackList::load( packRoot );
+        const expected<ContentPackList> packs = ContentPackList::loadCached( packRoot );
         if ( packs.has_value() == false || sceneID.empty() )
             return {};
         vector<string> listName;
@@ -177,7 +177,7 @@ namespace sw
     void MinigameSubsystem::collectNames( vector<string>& outListName ) const
     {
         outListName.clear();
-        const expected<ContentPackList> packs = ContentPackList::load( _gamePack._packRoot.get() );
+        const expected<ContentPackList> packs = ContentPackList::loadCached( _gamePack._packRoot.get() );
         if ( packs.has_value() == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), packs.error().message(), packs.error().detail() );
@@ -885,7 +885,7 @@ namespace sw
         if ( pScene == nullptr || pScene->getSourcePath().empty() || _stack.isEmpty() == false || isEntering() || isLeaving() )
             return;
         const string                    sceneID = pScene->getSourcePath();
-        const expected<ContentPackList> packs   = ContentPackList::load( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
+        const expected<ContentPackList> packs   = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
         if ( packs.has_value() == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %# (%#)", _gamePack._packRoot.c_str(), packs.error().message(), packs.error().detail() );
