@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="30a5696be4f7895032fc4a7d2d9934de"?>
 <!-- 게임 팩 kitdemos 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="minigame" owner="kitdemo_actioncombat" asset="51353f719c94494d8f847854d6bd6b5a"/>
+  <Data kind="minigame" owner="kitdemo_actionplatformer" asset="6df081e8b0d94aa09569a06750e2477a"/>
+  <Data kind="minigame" owner="kitdemo_respawn" asset="9ce338fb7f0b48db99f31d0f16b6431a"/>
+  <Data kind="minigame" owner="kitdemo_tactics" asset="1d265fa1386949848034b8a14484af53"/>
+</ContentPack>

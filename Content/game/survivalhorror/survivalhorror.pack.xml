@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="618133d259fa72f249e20af5847d8ddd"?>
 <!-- 게임 팩 survivalhorror 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="SurvivalHorrorCatalog" owner="survivalhorror" asset="5f686ca24dc648d59771a5d1c1bf01ac"/>
+  <Data kind="minigame" owner="survivalhorror" asset="b2ad1b3876e9482d91d5d67c0ed3de7a"/>
+</ContentPack>

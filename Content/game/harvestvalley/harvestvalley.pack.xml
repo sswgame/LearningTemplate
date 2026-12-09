@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="4d607c722551b166a93a23cc9e8072c4"?>
 <!-- 게임 팩 harvestvalley 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="crops" owner="harvestvalley" asset="9c2564bf5a22995137a67e7208dcda89"/>
+  <Data kind="minigame" owner="harvestvalley" asset="59863fdef4924e9db8e584591409f9d0"/>
+</ContentPack>

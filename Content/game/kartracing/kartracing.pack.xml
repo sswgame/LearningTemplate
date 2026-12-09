@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="523ec0db0556f4d260c83345ab0c9676"?>
 <!-- 게임 팩 kartracing 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="KartTrackCatalog" owner="kartracing" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
+  <Data kind="minigame" owner="kartracing" asset="b93160e205ee61841ee5cba45696c9bb"/>
+</ContentPack>

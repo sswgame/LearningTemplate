@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="5d53dc14f0ac4e5bc15d861bda742b7a"?>
 <!-- 게임 팩 restaurantsim 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="RestaurantCatalog" owner="restaurantsim" asset="b440c4aa457f4ee4a6c684b36d341994"/>
+  <Data kind="friendship" owner="restaurantsim" asset="e52df26b4b94461e80012d3386f74c4e"/>
+  <Data kind="minigame" owner="restaurantsim" asset="ecae4f66396c4aceab548d94a5ef47b8"/>
+</ContentPack>

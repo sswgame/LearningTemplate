@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="9ac80e83f31b0ff20859dc0ed3541838"?>
 <!-- 게임 팩 rhythm 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="minigame" owner="rhythm" asset="5c4cfbd120034e8d4da53b8b973f0117"/>
+</ContentPack>

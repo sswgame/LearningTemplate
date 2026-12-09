@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="6eb227b9cf0022cfcf0e16d02175e8ff"?>
 <!-- 게임 팩 abilityarena 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="minigame" owner="abilityarena" asset="6dabb0809e4d40539a82207002a3b3e1"/>
+</ContentPack>

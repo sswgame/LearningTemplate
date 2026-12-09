@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="87e5b00ca7a7263b92fa0a7245580187"?>
 <!-- 게임 팩 ghosthunt 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="GhostCatalog" owner="ghosthunt" asset="4a25d6ca496e4a39bfbc4c15f0586d03"/>
+  <Data kind="minigame" owner="ghosthunt" asset="e017c695bbdd4c43a6e2a615423271bf"/>
+</ContentPack>

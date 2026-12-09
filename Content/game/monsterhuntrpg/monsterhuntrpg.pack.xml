@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="453f99fff44a6dd65ef2caa2370c50b8"?>
 <!-- 게임 팩 monsterhuntrpg 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="MonsterHuntCatalog" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
+  <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>
+  <Data kind="minigame" owner="monsterhuntrpg" asset="9fe5ec5d7d16416781f6452d1fb33714"/>
+</ContentPack>

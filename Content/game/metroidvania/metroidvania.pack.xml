@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="1f4ed090fcb245c3e685d59583676cce"?>
 <!-- 게임 팩 metroidvania 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="MetroidvaniaCatalog" owner="metroidvania" asset="c830a74ff6714a32a3696db5c2f5b1b8"/>
+  <Data kind="minigame" owner="metroidvania" asset="43004fd106f34c54aad0badee421d7c0"/>
+</ContentPack>

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="e53543442e52e2501fabac43af573ae3"?>
 <!-- 게임 팩 battleroyale 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="BattleRoyaleCatalog" owner="battleroyale" asset="2639d4b48c3d4d25ae4e56a73e252aa3"/>
+  <Data kind="minigame" owner="battleroyale" asset="bebb9510766746959dd21c1709bb0ab7"/>
+</ContentPack>

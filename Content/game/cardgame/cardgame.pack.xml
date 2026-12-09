@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="f72a8b1c2384193af38bf639f6447053"?>
 <!-- 게임 팩 cardgame 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="CardBattleCatalog" owner="cardgame" asset="5b83b21f36c24d7c96479f77ad65412c"/>
+  <Data kind="minigame" owner="cardgame" asset="ea9cd30bea1ebd7a760a96c2def2b857"/>
+</ContentPack>

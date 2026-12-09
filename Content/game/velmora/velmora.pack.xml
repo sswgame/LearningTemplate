@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="d084e9f0ba6a117ad671896291a19356"?>
 <!-- 게임 팩 velmora 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="minigame" owner="velmora" asset="f85f9ae486412b408ca264fd51f3f773"/>
+</ContentPack>

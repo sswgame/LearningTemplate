@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="b6910a21d7c326a093da9157f054a8d3"?>
 <!-- 게임 팩 pixeltown 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="minigame" owner="pixeltown" asset="4cd8fd015eb4467d92b5519712d5c771"/>
+</ContentPack>

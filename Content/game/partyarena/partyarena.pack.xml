@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="7dc74174b8a146c13806e47145c69e4d"?>
 <!-- 게임 팩 partyarena 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="PartyRoundSeries" owner="partyarena" asset="c1eebaa22bb841eb95ee9c60e152992a"/>
+  <Data kind="minigame" owner="partyarena" asset="dd176a43dca33e53931fd10ad9070184"/>
+</ContentPack>

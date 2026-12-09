@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="0b1410af563032bcc86c4e5efdb2f16c"?>
 <!-- 게임 팩 shooter3d 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
-<ContentPack/>
+<ContentPack>
+  <Data kind="minigame" owner="shooter3d" asset="9628cfd433854b41afc5177d6a7e4457"/>
+  <Data kind="minigame" owner="shooter3d_floormatch" asset="fe94a59815d14de1bd3e305bbc017a94"/>
+  <Data kind="minigame" owner="shooter3d_footplacement" asset="0db17e55920a4917961e6f513b1334b5"/>
+  <Data kind="minigame" owner="shooter3d_match" asset="23a23ebe5c6c4538977eda7abb71111e"/>
+  <Data kind="minigame" owner="shooter3d_movingfloor" asset="37e1661f5a2349f28473bb0c69f9a73a"/>
+  <Data kind="minigame" owner="shooter3d_rainyard" asset="b46a73a464de4574908a24e79ee79182"/>
+</ContentPack>
