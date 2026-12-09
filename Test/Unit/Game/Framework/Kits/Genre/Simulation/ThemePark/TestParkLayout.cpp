@@ -53,9 +53,9 @@ SW_TEST_CASE( ParkLayoutTest, OwnerIsTheMinigameWhoseMapIsTheScene )
     SW_REQUIRE_TRUE( mapGUID.has_value() );
     const optional<string> mapID = AssetIndex::resolve( *mapGUID );
     SW_REQUIRE_TRUE( mapID.has_value() );
-    SW_EXPECT_EQUAL( string{ "themepark" }, MinigameSubsystem::findMinigameOfMap( "game/playground", *mapID ) );
-    SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game/playground", "common/maps/none.scene.xml" ).empty() );
-    SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game/playground", "" ).empty() );
+    SW_EXPECT_EQUAL( string{ "themepark" }, MinigameSubsystem::findMinigameOfMap( "game/hub", *mapID ) );
+    SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game/hub", "common/maps/none.scene.xml" ).empty() );
+    SW_EXPECT_TRUE( MinigameSubsystem::findMinigameOfMap( "game/hub", "" ).empty() );
 }
 
 /**

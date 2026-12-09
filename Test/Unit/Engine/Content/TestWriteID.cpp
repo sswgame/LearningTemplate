@@ -20,9 +20,9 @@ SW_TEST_CASE( WriteIDTest, AssetIDCharAndDomainFoldCase )
 {
     SW_EXPECT_TRUE( AssetPaths::isAssetIDChar( 'A' ) && AssetPaths::isAssetIDChar( '/' ) && AssetPaths::isAssetIDChar( '-' ) );
     SW_EXPECT_FALSE( AssetPaths::isAssetIDChar( ':' ) || AssetPaths::isAssetIDChar( '#' ) || AssetPaths::isAssetIDChar( ' ' ) );
-    const vector<string> listDomain{ "engine", "game/playground" };
+    const vector<string> listDomain{ "engine", "game/hub" };
     SW_EXPECT_TRUE( AssetPaths::startsWithDomain( "Engine/shaders/lit.hlsl", listDomain ) );
-    SW_EXPECT_TRUE( AssetPaths::startsWithDomain( "game/playground/maps/a.scene.xml", listDomain ) );
+    SW_EXPECT_TRUE( AssetPaths::startsWithDomain( "game/hub/maps/a.scene.xml", listDomain ) );
     SW_EXPECT_FALSE( AssetPaths::startsWithDomain( "engine", listDomain ) );
     SW_EXPECT_FALSE( AssetPaths::startsWithDomain( "engines/x", listDomain ) );
 }

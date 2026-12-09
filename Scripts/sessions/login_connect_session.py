@@ -10,7 +10,7 @@
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
 계정 시드는 서버 명령줄 인자가 아니라 온라인 설정의 옵션이다(설정이 정본 — 인자를 하나 더 두면 같은 값이 둘이 된다). Shipping 은 그 옵션을 거절하므로 시드 시설은 Dev 에만 있다.
 
-판정: 값은 클라이언트 시나리오(`game/playground/automation/netpair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
+판정: 값은 클라이언트 시나리오(`game/testbed/automation/netpair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
 여기는 종료 코드, 서버 사건의 수(로그 id), 서버 로그에 Error · Warning 이 없는지(종료 코드 0 이어도 경고는 실패)를 본다. 클라이언트 로그는 시나리오가 판정한다.
 """
 
@@ -35,7 +35,7 @@ from sessions.ctest_items import CtestItem
 
 _TICKET_KEY_ENVIRONMENT = "SW_NETPAIR_TICKET_KEY"
 _TICKET_KEY = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"  # 시나리오 전용 임시 키(32 B) — 개발용 키 경고를 피한다
-_FOLDER = "game/playground/automation/netpair"
+_FOLDER = "game/testbed/automation/netpair"
 _TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 사건을 기다리는 최대 초
 _SCENARIO_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
 _FLOOR_TOLERANCE = 0.3  # 바닥 위에 선 자리(m) - 절대 자리로 보내면 보간 지연만큼 어긋난다
@@ -429,7 +429,7 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
     store = {"_driver": "sqlite", "_connection": (group.out_dir / "match.sqlite").as_posix()}
     cache = {"_driver": "resp", "_endpoint": f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
-    content = "game/playground/data/playground"
+    content = "game/hub/data/playground"
     directory = {"_name": "directory", "_settings": {"_refresh": {"_reloadPeriodMs": 30000, "_registryRefreshPeriodMs": 2000, "_staleMs": 15000}, "_endedAnnouncementTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500}}}
     leaderboard = {"_name": "leaderboard", "_settings": {
         "_pastScoreTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},

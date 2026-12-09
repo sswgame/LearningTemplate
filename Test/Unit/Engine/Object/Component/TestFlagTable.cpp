@@ -41,7 +41,7 @@ SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
     SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string{} ).has_value() );
 }
 
-/** @brief [FlagTableTest] 기동은 게임 팩의 플래그 표를 읽는다(game/playground/data/flags.xml). 확장 팩(모드)의 깃발은 기본 팩이 선언하지 않는다 */
+/** @brief [FlagTableTest] 기동은 게임 팩의 플래그 표를 읽는다(game/hub/data/flags.xml). 확장 팩(모드)의 깃발은 기본 팩이 선언하지 않는다 */
 SW_TEST_CASE( FlagTableTest, PackTableIsDeclaredAtStartup )
 {
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "alarm" ) );

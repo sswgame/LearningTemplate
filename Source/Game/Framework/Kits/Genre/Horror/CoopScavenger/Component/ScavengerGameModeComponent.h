@@ -7,7 +7,7 @@
  *          한 판의 지갑 · 깃발 · 우주선 창고는 디렉터가 가지며 바탕 판에는 번 돈만 결과로 나간다. 자리는 모두 절대 자리다.
  *          시계 · 날씨는 같은 오브젝트의 월드 상태(`GameStateComponent`, 맨 앞)의 것이다 — 하루 길이는 카탈로그를 따르고 내려 있는 동안만 흐르며, 날씨는 해 · 하늘(`<SceneBinding>`)과 고철 값 · 위협에 걸린다.
  *          터미널에서 산 물건은 우주선 창고에 들어 판이 끝날 때까지 승무원 모두가 쓴다: 자물쇠 따개(`_unlockItem`)는 잠긴 문을 열게 하고, 장화(`_speedItem`)는 걸음을 줄인다.
- *          시나리오: `game/playground/automation/coopscavenger_slice.scenario.xml`.
+ *          시나리오: `game/testbed/automation/coopscavenger_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

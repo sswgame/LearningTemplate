@@ -223,7 +223,7 @@ namespace sw
         [[nodiscard]] static bool isUnderSourceControl( string_view diskPath );
 
         /**
-         * @brief 디스크 경로를 에셋 id(전역 id. 예: `game/playground/maps/x.scene.xml`, 소문자와 `/`)로 바꿉니다.
+         * @brief 디스크 경로를 에셋 id(전역 id. 예: `game/hub/maps/x.scene.xml`, 소문자와 `/`)로 바꿉니다.
          * @param diskPath 디스크 경로입니다.
          * @return 에셋 id 입니다. 붙인 디스크 도메인(`mountDiskDomain`) 폴더 아래면 `<도메인>/…`, 콘텐츠 루트 아래면 루트 기준입니다. 그 밖이면 빈 문자열입니다.
          * @details 예전에는 한 함수가 디스크 경로 · 프로젝트 기준 경로(`Content/…`) · 에셋 id 를 모두 받고 상대 글이 무엇인지 추측했다 — 작업 폴더 기준 디스크
@@ -237,7 +237,7 @@ namespace sw
          */
         static string normalizeAssetID( string_view id );
         /**
-         * @brief 도메인(`game/playground`)과 도메인 기준 경로(`maps/a.scene.xml`)를 이어 맞춘 에셋 id 입니다(`normalizeAssetID`).
+         * @brief 도메인(`game/hub`)과 도메인 기준 경로(`maps/a.scene.xml`)를 이어 맞춘 에셋 id 입니다(`normalizeAssetID`).
          * @details 팩 쿠커 · 팩 고르기가 이것으로 id 를 짓고, 콘텐츠 훑기(`AssetCookPath::collectFilesToCook`)도 같은 `normalizeAssetID` 를 지나 두 길의 id 가 같다.
          */
         static string makeAssetID( string_view domain, string_view domainRelativePath );
@@ -297,7 +297,7 @@ namespace sw
         /**
          * @brief 에셋 검색 루트 우선순위를 설정합니다(예: EngineConfig._listAssetSearchPriority).
          * @param listPriority 우선순위 토큰 목록(예: "game", "common", "engine", "editor", "dlc/expansion1")
-         * @param activePack 활성 게임 팩(`GameConfig::_packRoot`, 예: `game/playground`). "game" 토큰 자리에서 다른 게임 팩보다 먼저 찾는다. 비면 game/ 아래 팩만 든다.
+         * @param activePack 활성 게임 팩(`GameConfig::_packRoot`, 예: `game/hub`). "game" 토큰 자리에서 다른 게임 팩보다 먼저 찾는다. 비면 game/ 아래 팩만 든다.
          * @return 우선순위를 다시 설정했으면 true 입니다.
          * @note 기존 경로 해석 캐시는 저절로 비워집니다.
          * @warning 검색 목록 · 루트 · 호스트 제외 그룹은 불변 표로 들고 락 없이 읽는다(쓰기는 새 표로 갈아 끼운다). 쓰는 API(`setSearchPriority` · `setHostTarget`)는

@@ -5,7 +5,7 @@
  *          (`GF_Client_Fighting` 의 `FightingViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          캐릭터 수치는 카탈로그(`FighterCatalog`), 대전 규칙 · 컴퓨터 상대의 손놀림은 씬 데이터다. 대전이 끝나면 `_resultHoldSeconds` 뒤 미니게임을 끝낸다(디렉터 계약 ③) —
  *          이기면 결과 값 `money`(`_victoryMoney`)를 내보낸다. 자동 플레이면 플레이어 쪽도 컴퓨터가 쥔다.
- *          장르 완결 루프 시나리오: `game/playground/automation/fighting_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `game/hub/automation/fighting_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

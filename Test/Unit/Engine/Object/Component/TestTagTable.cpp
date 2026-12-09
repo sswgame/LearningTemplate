@@ -100,7 +100,7 @@ SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
 SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
 {
-    const optional<TagID> rifle = TagRegistry::find( "Ammo.Rifle" ); // game/playground/data/tags.xml
+    const optional<TagID> rifle = TagRegistry::find( "Ammo.Rifle" ); // game/hub/data/tags.xml
     const optional<TagID> ammo  = TagRegistry::find( "Ammo" );
     SW_REQUIRE_TRUE( rifle.has_value() && ammo.has_value() );
     SW_EXPECT_TRUE( rifle->isSubtagOf( *ammo ) );

@@ -68,7 +68,7 @@ namespace sw
          * @return 목록을 끝까지 내지 못하면 false 입니다.
          */
         [[nodiscard]] static bool collectContentPackRoots( vector<string>& outListPackRoot );
-        /** @brief 팩 @p packRoot(`game/playground`)의 매니페스트 에셋 id(`game/playground/playground.pack.xml`)입니다. */
+        /** @brief 팩 @p packRoot(`game/hub`)의 매니페스트 에셋 id(`game/hub/hub.pack.xml`)입니다. */
         [[nodiscard]] static string makeAssetID( string_view packRoot );
         /** @brief 매니페스트 글을 읽습니다. 모르는 원소 · 속성, `asset` 과 `folder` 를 둘 다 적거나 하나도 적지 않은 줄, 같은 (종류, 소유) 두 줄, 같은 의존 두 줄은 오류입니다. */
         [[nodiscard]] static expected<ContentPackManifest> parseText( string_view xmlText, string_view sourceName );

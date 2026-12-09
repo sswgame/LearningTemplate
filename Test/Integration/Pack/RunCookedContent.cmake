@@ -18,4 +18,4 @@ function(sw_run_cooked_content_step step_name)
 endfunction()
 
 sw_run_cooked_content_step(cook --cook-all --cooked-dir=../Cooked --pack-dir=Packs -dx12)
-sw_run_cooked_content_step(run -scenario=game/playground/automation/load/streamingcells.scenario.xml -cooked-content -dx12)
+sw_run_cooked_content_step(run -scenario=game/testbed/automation/load/streamingcells.scenario.xml -cooked-content -dx12)

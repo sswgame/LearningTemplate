@@ -8,7 +8,7 @@
  *     <MaterialGraphNodeLibraryDef formatVersion="0">
  *         <_listKind>
  *             <MaterialGraphNodeDecl _name="HeightTint" _category="Playground" _inputs="Color:float3!|Height:float=0.5"
- *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="game/playground/shaders/custom/wave_bands.hlsli" />
+ *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="game/hub/shaders/custom/wave_bands.hlsli" />
  *         </_listKind>
  *     </MaterialGraphNodeLibraryDef>
  * @endcode

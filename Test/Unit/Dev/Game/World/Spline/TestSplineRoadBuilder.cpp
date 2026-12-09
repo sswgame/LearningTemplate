@@ -417,7 +417,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 {
     const test::ScopedScratchDomain domain;
     SceneDocument                   doc{};
-    SW_REQUIRE_TRUE( doc.load( AssetID{ "game/playground/kartracing/maps/circuit.scene.xml" }, SerializeFormat::XML ) );
+    SW_REQUIRE_TRUE( doc.load( AssetID{ "game/kartracing/maps/circuit.scene.xml" }, SerializeFormat::XML ) );
     Scene built{ "CircuitCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     GameObject* const pDirector = built.getObjectManager()->findGameObjectByName( hashed_string( "Director" ) );

@@ -35,7 +35,7 @@ namespace
 </MechCatalog>)";
 
     // 적은 무기가 없고 제자리(가까이 붙지 않는 거리)라 한 발에 격추된다 — 게이지 100 이 코스트 100 에 바닥난다.
-    constexpr const utf8* kMechDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/playground/mecharena/data/mecharena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _victoryMoney="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
+    constexpr const utf8* kMechDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/mecharena/data/mecharena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _victoryMoney="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
   <_arrEventSound>
     <entry key="Fired"></entry>
     <entry key="Hit">MechArenaHit</entry>
@@ -58,7 +58,7 @@ namespace
 </MechArenaGameModeComponent>)";
 
     // 적이 닿는 거리 안에 서 있어 한 번 베면 격추된다. 기술의 소리는 게임의 기술 표다.
-    constexpr const utf8* kMechMeleeDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/playground/mecharena/data/mecharena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _victoryMoney="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
+    constexpr const utf8* kMechMeleeDirectorXML = R"(<MechArenaGameModeComponent _moveDataPath="game/mecharena/data/mecharena.moves.xml" _playerSpawn="0,0,0" _botDashChance="0" _victoryMoney="50" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
   <_arrEventSound>
     <entry key="Fired"></entry>
     <entry key="Hit">MechArenaHit</entry>
@@ -137,7 +137,7 @@ SW_TEST_CASE( MechArenaGameModeTest, UnknownMechDoesNotOpen )
 {
     SW_EXPECT_LOG( "MechArena.PilotRefused" );
     MechDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<MechArenaGameModeComponent _moveDataPath="game/playground/mecharena/data/mecharena.moves.xml" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
+    SW_REQUIRE_TRUE( test.open( R"(<MechArenaGameModeComponent _moveDataPath="game/mecharena/data/mecharena.moves.xml" _wonSound="MechArenaWon" _lostSound="MechArenaLost">
   <_arrEventSound>
     <entry key="Fired"></entry>
     <entry key="Hit">MechArenaHit</entry>

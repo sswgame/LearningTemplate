@@ -77,7 +77,7 @@ namespace
 </BattleRoyaleGameModeComponent>)";
 
     // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
-    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/playground/battleroyale/data/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/battleroyale/data/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
   <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>

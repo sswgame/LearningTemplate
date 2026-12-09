@@ -968,14 +968,14 @@ SW_TEST_CASE( FightingTest, CatalogFailsWhenTheMovesFileLacksAMove )
     MoveCatalog moves;
     SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingMoveXML, "FightingTest" ) );
     FighterCatalog clean;
-    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<FighterCatalog moves="game/playground/fighting/data/ring.moves.xml">
+    SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<FighterCatalog moves="game/fighting/data/ring.moves.xml">
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/><Move id="lowAgain" frames="low" command="2"/></Fighter>
 </FighterCatalog>)",
                                                 moves, "FightingTest" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     FighterCatalog broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<FighterCatalog moves="game/playground/fighting/data/ring.moves.xml">
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<FighterCatalog moves="game/fighting/data/ring.moves.xml">
   <Fighter id="kaz" name="Kaz" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/><Move id="jabby" frames="jab2" command="2"/></Fighter>
 </FighterCatalog>)",
                                                   moves, "FightingTest" ) );

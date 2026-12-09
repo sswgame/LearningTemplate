@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_PartyArena` 의 `PartyArenaViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 사람도 봇이 움직인다.
  *          무대 좌표는 절대 자리(가운데가 원점)다. 먼저 우승 점수에 닿거나 라운드 상한까지 하면 끝난다 — 상한에서는 총점이 가장 높은 한 명이 이기고 같으면 무승부다.
- *          우승하면 `win`(상금), 아니면 `lose` 로 미니게임을 끝낸다. 시나리오: `game/playground/automation/partyarena.scenario.xml`.
+ *          우승하면 `win`(상금), 아니면 `lose` 로 미니게임을 끝낸다. 시나리오: `game/hub/automation/partyarena.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

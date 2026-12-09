@@ -67,8 +67,8 @@ namespace
 SW_TEST_CASE( PackCookerTest, PackFileNameFlattensTheDomain )
 {
     SW_EXPECT_EQUAL( string( "engine.pack" ), PackCooker::makePackFileName( "engine" ) );
-    SW_EXPECT_EQUAL( string( "game_playground.pack" ), PackCooker::makePackFileName( "game/playground" ) );
-    SW_EXPECT_EQUAL( string( "game_playground.pack" ), PackCooker::makePackFileName( "Game\\Playground/" ) );
+    SW_EXPECT_EQUAL( string( "game_hub.pack" ), PackCooker::makePackFileName( "game/hub" ) );
+    SW_EXPECT_EQUAL( string( "game_hub.pack" ), PackCooker::makePackFileName( "Game\\Hub/" ) );
 }
 
 /**
@@ -95,7 +95,7 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     // 바이너리 표는 요청의 묶음을 같이 든다(`ShaderCookRequest::OriginAssets`). 같은 묶음을 두 바이너리가 들어도 판정은 바이너리마다 따로다.
     const auto makeGroup = []( vector<string> listAsset )
     { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
-    const ShaderCookRequest::OriginAssets                                pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/playground/materials/rock.material" } );
+    const ShaderCookRequest::OriginAssets                                pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" } );
     const ShaderCookRequest::OriginAssets                                pEmptyGroup  = makeGroup( {} );
     const unordered_map<string, vector<ShaderCookRequest::OriginAssets>> mapRequested = {
         {  "engine/shaders/bin/dx12/gtao_ps.dxil", { makeGroup( { "engine/pipeline/deferredpipeline_gi.xml" } ) }},
@@ -108,7 +108,7 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_ps.dxil" ) );     // 머티리얼이 닿지 않았다
     SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) );   // 늘 필요하다
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) ); // 요청 밖
-    const unordered_set<string> setBoth = { "engine/pipeline/forward.xml", "game/playground/materials/rock.material" };
+    const unordered_set<string> setBoth = { "engine/pipeline/forward.xml", "game/hub/materials/rock.material" };
     SW_EXPECT_TRUE( PackCooker::isRequestedByReachedOrigin( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
 
     // 스트리핑: 요청에 든 변형만, 출처 묶음이 하나도 다 닿지 않았을 때 뺀다. 요청 밖 바이너리는 원본 규칙에 맡긴다.
@@ -269,9 +269,9 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     badName._listChunkRule.front()._name = "music.hd";
     SW_EXPECT_FALSE( PackCooker::splitIntoParts( listEntry, badName, {} ).has_value() );
 
-    SW_EXPECT_EQUAL( string( "game_playground.pack" ), PackCooker::makePackFileName( "game/playground" ) );
-    SW_EXPECT_EQUAL( string( "game_playground.2.pack" ), PackCooker::makePackFileName( "game/playground", "", 2 ) );
-    SW_EXPECT_EQUAL( string( "game_playground.music.0.pack" ), PackCooker::makePackFileName( "game/playground", "music", 0 ) );
+    SW_EXPECT_EQUAL( string( "game_hub.pack" ), PackCooker::makePackFileName( "game/hub" ) );
+    SW_EXPECT_EQUAL( string( "game_hub.2.pack" ), PackCooker::makePackFileName( "game/hub", "", 2 ) );
+    SW_EXPECT_EQUAL( string( "game_hub.music.0.pack" ), PackCooker::makePackFileName( "game/hub", "music", 0 ) );
 }
 
 /**
@@ -308,19 +308,19 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     const AbsolutePath root       = test::makeScratchPath( "PackOrphanDomains" );
     const AbsolutePath content    = root.join( "Content" );
     const AbsolutePath packFolder = root.join( "Packs" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.join( "game/playground" ) ).has_value() && FileUtil::ensureFolderExists( packFolder ).has_value() );
-    for ( const utf8* pName : { "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.join( "game/hub" ) ).has_value() && FileUtil::ensureFolderExists( packFolder ).has_value() );
+    for ( const utf8* pName : { "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
-    unordered_set<string> setLedger{ "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack" };
+    unordered_set<string> setLedger{ "engine.pack", "game_hub.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack" };
     SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( content, packFolder, setLedger ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, setLedger.size() );
-    SW_EXPECT_TRUE( ContainerUtil::contains( setLedger, "engine.pack" ) && ContainerUtil::contains( setLedger, "game_playground.pack" ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( setLedger, "engine.pack" ) && ContainerUtil::contains( setLedger, "game_hub.pack" ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "game_empty.scene_empty_a.0.pack" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_empty.xml" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_playground.pack" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_hub.pack" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "handmade.pack" ) ) ); // 쿠커가 쓰지 않은 파일
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

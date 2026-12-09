@@ -475,7 +475,7 @@ def run_chains(run, names, record):
 
 def run_stage_set(names, env, log_name, record=False, extra=(), report=None):
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
-    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: game/playground/automation/gpumessages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
+    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: game/testbed/automation/gpumessages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
     stage_paths = [n if '/' in n else f'engine/automation/editor/{n}.scenario.xml' for n in names]
     editor = [app_arguments.flag('EnableEditor')] if all('/' not in n for n in names) else []
     command = app_arguments.make_stage_run_command(['./App', *editor, app_arguments.flag('unattended')], stage_paths, 'vk', report=report, log_file=f'{log_name}.log')

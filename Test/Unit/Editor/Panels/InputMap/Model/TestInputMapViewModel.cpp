@@ -25,7 +25,7 @@ namespace
     struct InputMapViewModelTestUtil
     {
         /** @brief 묶음 픽스처입니다(공통 맵 · 게임 차이). 어느 팩 매니페스트도 게임 설정으로 적지 않아 테스트가 임시 도메인에서 선언한다(`declareSourceList`). */
-        static constexpr const utf8* kSourceListPath = "game/playground/input/bundletest/data/gamesettings.xml";
+        static constexpr const utf8* kSourceListPath = "game/hub/input/bundletest/data/gamesettings.xml";
 
         /**
          * @brief 임시 도메인 @p domain 의 매니페스트에 묶음 픽스처를 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
@@ -85,8 +85,8 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
     SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
-    SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
-    SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
+    SW_EXPECT_EQUAL( string( "game/hub/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "game/hub/input/bundletest/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
     SW_EXPECT_TRUE( document.describeActionSource( hashed_string( "Missing" ) ).empty() );
 }
 
@@ -460,7 +460,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
     SW_REQUIRE_TRUE( document.applyText( path, before ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() );
-    SW_EXPECT_EQUAL( string( "game/playground/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "game/hub/input/bundletest/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_TRUE( document.captureText( path ) == before );
 }
 

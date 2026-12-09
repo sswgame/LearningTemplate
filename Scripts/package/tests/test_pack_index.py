@@ -46,15 +46,15 @@ class PackIndexTest(unittest.TestCase):
 
     def test_finds_redirect_tables_missing_from_the_shipped_packs(self) -> None:
         content = self.root / "Content"
-        for folder in ("engine", "game/playground", "game/other"):
+        for folder in ("engine", "game/hub", "game/other"):
             (content / folder).mkdir(parents=True)
             (content / folder / "redirects.xml").write_text("<Redirects/>", encoding="utf-8")
         write_pack(self.root / "engine.pack", ["engine", "redirects.xml"])
         write_pack(self.root / "common.pack", ["common"])
-        write_pack(self.root / "game_playground.pack", ["game/playground"])
-        list_name = ["engine.pack", "common.pack", "game_playground.pack"]
-        self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, ["game/playground/redirects.xml (game_playground.pack)"]))
-        write_pack(self.root / "game_playground.1.pack", ["game/playground", "redirects.xml"])   # 나눈 팩에 있어도 된다
+        write_pack(self.root / "game_hub.pack", ["game/hub"])
+        list_name = ["engine.pack", "common.pack", "game_hub.pack"]
+        self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, ["game/hub/redirects.xml (game_hub.pack)"]))
+        write_pack(self.root / "game_hub.1.pack", ["game/hub", "redirects.xml"])   # 나눈 팩에 있어도 된다
         self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, []))
 
 

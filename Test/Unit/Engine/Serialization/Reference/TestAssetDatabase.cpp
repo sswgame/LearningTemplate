@@ -86,7 +86,7 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "engine/materials/grass.material" ) == AssetIdentityKind::Header );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg" ) == AssetIdentityKind::Source );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
-    SW_EXPECT_TRUE( rules.classify( "game/playground/automation/golden/a.dx11.ppm" ) == AssetIdentityKind::Skipped );
+    SW_EXPECT_TRUE( rules.classify( "game/hub/automation/golden/a.dx11.ppm" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "imported/common/models/bow.prefab.xml" ) == AssetIdentityKind::Derived ); // 파생 뿌리는 접미사와 상관없이 산출물이다
     SW_EXPECT_TRUE( rules.classify( "scratch/imported/x/models/a.mesh" ) == AssetIdentityKind::Derived );

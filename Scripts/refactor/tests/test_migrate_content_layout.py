@@ -73,7 +73,8 @@ class AssignTest(unittest.TestCase):
 class RewriteTest(unittest.TestCase):
     MAPS = PathMaps.make(
         {f"{P}/testbed/maps/fog.scene.xml": "game/testbed/maps/fog.scene.xml", f"{P}/testbed/maps/boat.scene.xml": "game/testbed/maps/boat.scene.xml",
-         f"{P}/materials/a.material": "common/materials/a.material", f"{P}/materials/b.material": "game/hub/materials/b.material"},
+         f"{P}/materials/a.material": "common/materials/a.material", f"{P}/materials/b.material": "game/hub/materials/b.material",
+         f"{P}/shooter3d/maps/range.scene.xml": "game/shooter3d/maps/range.scene.xml"},
         {f"{P}/starskirmish/models/crater.glb": "common/models/crater.glb"})
 
     def test_files_folders_raw_imported(self) -> None:
@@ -85,9 +86,9 @@ class RewriteTest(unittest.TestCase):
         self.assertEqual(result.estimated, [])
 
     def test_split_folder_and_missing_file_are_estimated(self) -> None:
-        result = rewrite_text(f"{P}/materials/c.material {P}/shooter3d/maps/missing.scene.xml {P}/*/data/**", self.MAPS)
-        self.assertEqual(result.text, "game/hub/materials/c.material game/shooter3d/maps/missing.scene.xml game/*/data/**")
-        self.assertEqual(len(result.estimated), 2)
+        result = rewrite_text(f"{P}/materials/c.material {P}/shooter3d/data/missing.xml {P}/*/data/** {P}/maps/x.scene.xml {P}/redirects.xml", self.MAPS)
+        self.assertEqual(result.text, "game/hub/materials/c.material game/shooter3d/data/missing.xml game/*/data/** game/hub/maps/x.scene.xml game/hub/redirects.xml")
+        self.assertEqual(len(result.estimated), 3)   # shooter3d/ 는 폴더 표로 풀린다
 
     def test_hub_manifest_depends(self) -> None:
         text = '<ContentPack>\r\n  <Depends pack="common"/>\r\n  <Data kind="tags" asset="x"/>\r\n</ContentPack>\r\n'

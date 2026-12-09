@@ -16,7 +16,7 @@ namespace sw
     /** @brief 에셋 하나를 선언한 팩 매니페스트의 줄입니다. */
     struct AssetKindDeclaration
     {
-        string _packRoot; ///< 선언한 팩 루트(`game/playground`)
+        string _packRoot; ///< 선언한 팩 루트(`game/hub`)
         string _owner;    ///< 묶음 전용 줄이면 그 소유(미니게임), 팩 공용이면 빈 글
         string _kind;     ///< 종류 이름(`SW_ASSET_TYPE` 의 이름)
     };

@@ -30,8 +30,8 @@ SW_TEST_CASE( ShaderBinaryLocationTest, BinFolderSitsUnderTheFirstShadersCompone
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
     SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/sub/x.hlsl" ), string( expected.view() ) );
     expected.clear();
-    expected.appendFormat( "game/playground/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinFolder( "game/playground/shaders/x.hlsl" ), string( expected.view() ) );
+    expected.appendFormat( "game/hub/shaders/bin/%#", rhi );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "game/hub/shaders/x.hlsl" ), string( expected.view() ) );
     expected.clear();
     expected.appendFormat( "mounted/myshaders/shaders/bin/%#", rhi );
     SW_EXPECT_EQUAL( makeDX12BinFolder( "mounted/myshaders/shaders/x.hlsl" ), string( expected.view() ) ); // `myshaders` 는 shaders 칸이 아니다
@@ -48,8 +48,8 @@ SW_TEST_CASE( ShaderBinaryLocationTest, IDWithoutADomainShadersFolderHasNoLocati
 SW_TEST_CASE( ShaderBinaryLocationTest, DomainFolderMatchesTheSourceRule )
 {
     // 쿠킹 판정(도메인마다)과 쿠커 출력(소스마다)이 같은 자리를 본다.
-    const ShaderBinaryLocation domain = ShaderBinaryLocation::makeForDomain( "game/playground", RHIBackend::DirectX12 );
-    SW_EXPECT_EQUAL( domain._binFolder, makeDX12BinFolder( "game/playground/shaders/x.hlsl" ) );
+    const ShaderBinaryLocation domain = ShaderBinaryLocation::makeForDomain( "game/hub", RHIBackend::DirectX12 );
+    SW_EXPECT_EQUAL( domain._binFolder, makeDX12BinFolder( "game/hub/shaders/x.hlsl" ) );
 }
 
 /**
@@ -68,7 +68,7 @@ SW_TEST_CASE( ShaderBinaryLocationTest, SubfolderNameMapsBackToItsFormat )
 /** @brief [ShaderBinaryLocationTest] 바이너리 자리에서 형식을 되찾는다 — 만든 자리는 왕복하고, 도메인을 뗀 팩 안 경로도 받으며, 자리 규칙 밖은 바이너리가 아니다 */
 SW_TEST_CASE( ShaderBinaryLocationTest, BinaryPathMapsBackToItsFormat )
 {
-    const ShaderBinaryLocation location = ShaderBinaryLocation::makeForDomain( "game/playground", RHIBackend::DirectX12 );
+    const ShaderBinaryLocation location = ShaderBinaryLocation::makeForDomain( "game/hub", RHIBackend::DirectX12 );
     const optional<RHIBackend> made = ShaderBinaryLocation::findBinaryFormat( location.makeFileID( "lit_ps.dxil" ).view() );
     SW_EXPECT_TRUE( made.has_value() && *made == RHIBackend::DirectX12 );
     StringBuilder<constant::buffer::kMax128> inPack;

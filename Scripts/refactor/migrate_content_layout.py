@@ -274,16 +274,19 @@ def make_folder_map(file_map: dict[str, str]) -> dict[str, str | None]:
     return folder_map
 
 
-def estimate_new_rel(rel: str) -> str:
-    """파일이 없는 경로(테스트의 가짜 경로 · 지운 파일 · glob)는 첫 마디로 짐작한다: 소유 폴더면 그 팩, 형식 폴더면 허브."""
+def estimate_new_rel(rel: str, owners: frozenset[str]) -> str:
+    """파일이 없는 경로(테스트의 가짜 경로 · 지운 파일 · glob)는 첫 마디로 짐작한다: 있는 소유 폴더(@p owners)면 그 팩, 아니면 허브의 형식 폴더."""
     parts = split_sub(rel)
     if parts[0] == OLD_MANIFEST:
         return f"game/{HUB}/{HUB}{MANIFEST_SUFFIX}"
-    if is_owner_head(parts[0], len(parts) == 1):
-        return make_new_rel(rel, owner_pack(parts[0]))
-    if len(parts) == 1 and parts[0] not in ROOT_TYPE_FOLDERS:
-        return f"game/{owner_pack(parts[0])}"
-    return make_new_rel(rel, HUB)
+    if parts[0] in owners or parts[0].startswith(KIT_DEMO_PREFIX) or parts[0] in TEST_BED_OWNERS:
+        return make_new_rel(rel, owner_pack(parts[0])) if len(parts) > 1 else f"game/{owner_pack(parts[0])}"
+    return "/".join([f"game/{HUB}", *parts])
+
+
+def collect_owner_heads(folders: dict[str, str | None]) -> frozenset[str]:
+    """폴더 표에서 팩 바로 아래 소유 폴더 이름들(형식 폴더는 뺀다)."""
+    return frozenset(folder.split("/")[2] for folder in folders if folder.count("/") == 2) - ROOT_TYPE_FOLDERS
 
 
 @dataclass
@@ -293,12 +296,14 @@ class PathMaps:
     authored_folders: dict[str, str | None]
     raw_folders: dict[str, str | None]
     raw_stems: list[tuple[str, str]]   # (옛 원본 줄기, 새 줄기) — 긴 것부터. 산출물 id 는 `imported/<원본 줄기>[.…|/…]` 다
+    owners: frozenset[str]             # 옛 팩의 소유 폴더 이름(짐작이 형식 폴더와 가른다)
 
     @staticmethod
     def make(authored: dict[str, str], raw: dict[str, str]) -> PathMaps:
         stems = sorted(((old.rsplit(".", 1)[0], new.rsplit(".", 1)[0]) for old, new in raw.items() if not old.endswith(META_EXTENSION) and "." in old.rsplit("/", 1)[-1]),
                        key=lambda pair: len(pair[0]), reverse=True)
-        return PathMaps(authored, raw, make_folder_map(authored), make_folder_map(raw), stems)
+        authored_folders, raw_folders = make_folder_map(authored), make_folder_map(raw)
+        return PathMaps(authored, raw, authored_folders, raw_folders, stems, collect_owner_heads(authored_folders) | collect_owner_heads(raw_folders))
 
 
 @dataclass
@@ -308,7 +313,7 @@ class RewriteResult:
     estimated: list[str] = field(default_factory=list)
 
 
-def map_path(rel: str, files: dict[str, str], folders: dict[str, str | None], result: RewriteResult) -> str:
+def map_path(rel: str, files: dict[str, str], folders: dict[str, str | None], owners: frozenset[str], result: RewriteResult) -> str:
     if rel == OLD_PACK:
         return f"game/{HUB}"
     if rel in files:
@@ -330,14 +335,14 @@ def map_path(rel: str, files: dict[str, str], folders: dict[str, str | None], re
             break
         probe = probe.rsplit("/", 1)[0]
     result.estimated.append(rel)
-    return estimate_new_rel(head) + tail if head != OLD_PACK else f"game/{HUB}" + tail
+    return estimate_new_rel(head, owners) + tail if head != OLD_PACK else f"game/{HUB}" + tail
 
 
 def map_imported(rel: str, maps: PathMaps, result: RewriteResult) -> str:
     for old_stem, new_stem in maps.raw_stems:
         if rel == old_stem or rel.startswith(old_stem + ".") or rel.startswith(old_stem + "/"):
             return new_stem + rel[len(old_stem):]
-    return map_path(rel, maps.raw, maps.raw_folders, result)
+    return map_path(rel, maps.raw, maps.raw_folders, maps.owners, result)
 
 
 def rewrite_text(text: str, maps: PathMaps) -> RewriteResult:
@@ -348,11 +353,11 @@ def rewrite_text(text: str, maps: PathMaps) -> RewriteResult:
         lead = match.group("lead") or ""
         rel = OLD_PACK + match.group("rest")
         if lead in RAW_PREFIXES:
-            new = map_path(rel, maps.raw, maps.raw_folders, result)
+            new = map_path(rel, maps.raw, maps.raw_folders, maps.owners, result)
         elif lead in IMPORTED_PREFIXES:
             new = map_imported(rel, maps, result)
         else:
-            new = map_path(rel, maps.authored, maps.authored_folders, result)
+            new = map_path(rel, maps.authored, maps.authored_folders, maps.owners, result)
         result.count += 1
         return lead + new + match.group("slash")
 

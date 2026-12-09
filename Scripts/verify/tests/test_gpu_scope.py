@@ -18,7 +18,7 @@ from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, ChangedRun, Cte
 from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, read_changed_passed  # noqa: E402
 
 SHA = "a" * 40
-GAME = "game/playground"
+GAME = "game/hub"
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.playground", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))

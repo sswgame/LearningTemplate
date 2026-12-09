@@ -5,7 +5,7 @@
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 낼 수 있는 앞 패부터 내고 턴을 마친다.
  *          둘이 하는 판(허브의 카드 탁자)은 서버가 행동을 중계 · 판정하는 셰딩 카드 판이라 디렉터가 다르다 — 여기는 서버 없이 한 프로세스에서 끝나는 판이다.
  *          덱 · 상대는 카탈로그(`CardBattleCatalog` 의 `<Deck>` · `<Enemy>`)다. 이기면 `win`(상금), 쓰러지면 `lose` 로 미니게임을 끝낸다.
- *          시나리오: `game/playground/automation/cardgame.scenario.xml`.
+ *          시나리오: `game/hub/automation/cardgame.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

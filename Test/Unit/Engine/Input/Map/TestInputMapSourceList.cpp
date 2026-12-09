@@ -29,7 +29,7 @@ namespace
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 fileName.assignFormatTruncated( "%#.input.xml", pName );
-                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "game/playground/input/bundletest", fileName ) } );
+                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "game/hub/input/bundletest", fileName ) } );
             }
             return listAsset;
         }
@@ -51,7 +51,7 @@ namespace
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "game/playground/input/bundletest/data/gamesettings.xml" } ) );
+    SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "game/hub/input/bundletest/data/gamesettings.xml" } ) );
 
     SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
@@ -68,8 +68,8 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
  */
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 {
-    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/playground/data/gamesettings.xml" ) );
-    SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/playground/shooter3d/input/shooter.input.xml" ) );
+    SW_EXPECT_TRUE( InputMapSourceList::isSettingsFile( "game/hub/data/gamesettings.xml" ) );
+    SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "game/shooter3d/input/shooter.input.xml" ) );
     SW_EXPECT_FALSE( InputMapSourceList::isSettingsFile( "gamesettings.xml" ) );
 }
 

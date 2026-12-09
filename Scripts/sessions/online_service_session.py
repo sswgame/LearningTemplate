@@ -32,7 +32,7 @@ from common.http_server import free_port
 from sessions.ctest_items import CtestItem
 
 _DEFAULT_CONFIG = "Config/Server/Online/Playground.json"
-_FOLDER = "game/playground/automation/netpair"
+_FOLDER = "game/testbed/automation/netpair"
 _RUN_SCENARIO = f"{_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{_FOLDER}/people_first.scenario.xml", f"{_FOLDER}/people_second.scenario.xml")
 _MATCH_MINIGAME = "shooter3d_match"  # 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임

@@ -23,7 +23,7 @@ namespace
         static sw::editor::EditorDocumentAutosaveEntry makeEntry( sw::string_view projectRoot )
         {
             sw::editor::EditorDocumentAutosaveEntry entry{};
-            entry._documentPath      = "game/playground/materials/probe.material";
+            entry._documentPath      = "game/hub/materials/probe.material";
             entry._text              = "<Material roughness=\"0.7\"/>";
             entry._projectRoot       = sw::string{ projectRoot };
             entry._sourceContentHash = kSourceHash;
@@ -107,7 +107,7 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     const sw::AbsolutePath             projectRoot   = sw::test::makeScratchPath( "Project" );
     const sw::vector<sw::AbsolutePath> listSession{ sessionFolder };
     const auto                         entry   = Internal::makeEntry( projectRoot.str() );
-    const sw::string                   newPath = "game/playground/materials/moved/probe.material";
+    const sw::string                   newPath = "game/hub/materials/moved/probe.material";
     sw::vector<sw::AssetIndexLayer>    listLayer;
     listLayer.push_back( sw::AssetIndexLayer{ "test", { sw::AssetIndexEntry{ sw::AssetGUID::create(), entry._documentPath } } } );
     sw::AssetIndex previous = sw::AssetIndex::install( std::move( *sw::AssetIndex::merge( listLayer ) ) );

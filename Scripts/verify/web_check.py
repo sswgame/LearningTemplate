@@ -21,7 +21,7 @@
 사용법:
     py -3 -m Scripts web-check
     py -3 -m Scripts web-check --skip-package --headed
-    py -3 -m Scripts web-check --scenario game/playground/automation/web/dominput.scenario.xml
+    py -3 -m Scripts web-check --scenario game/testbed/automation/web/dominput.scenario.xml
 """
 
 from __future__ import annotations

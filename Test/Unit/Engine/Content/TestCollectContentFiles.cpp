@@ -14,15 +14,15 @@ using namespace sw;
 SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
 {
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/playground/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/hub/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( AssetPaths::kScratchDomain ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/playground/maps/a.scene.xml" ), "<Scene/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/hub/maps/a.scene.xml" ), "<Scene/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetPaths::kScratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFile.size() );
-    SW_EXPECT_TRUE( StringUtil::endsWith( PathText::normalizeSeparators( listFile[0].str() ), "game/playground/maps/a.scene.xml" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( PathText::normalizeSeparators( listFile[0].str() ), "game/hub/maps/a.scene.xml" ) );
 }
 
 /**
