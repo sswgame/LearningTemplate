@@ -133,3 +133,31 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
     }
     SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
 }
+
+/**
+ * @brief [ShaderCookCoverageTest] 파생 뿌리의 임포트 산출물 머티리얼(`imported/…`)도 훑어, 그 변형이 산출물 id 를 출처로 요청에 든다.
+ * @details 팩은 산출물을 `imported/…` id 로 담고 닿은 출처의 변형만 굽는다. 콘텐츠 트리만 훑으면 모델 머티리얼의 변형이 빠져 배포에서만 "Precompiled shader binary not found" 로 배치가 사라진다.
+ *          변이: 쿠커의 `findImportedMirror` 훑기를 빼거나 출처 id 를 콘텐츠 루트 기준으로만 지으면 진다.
+ */
+SW_TEST_CASE( ShaderCookCoverageTest, ImportedMaterialVariantsAreRequested )
+{
+    const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const string        folderID    = "common/tests/shadercookimported"; // 콘텐츠 트리에는 없는 자리다 — 파생 뿌리의 같은 자리만 훑힌다
+    const AbsolutePath  importedDir = AssetPaths::joinContentPath( contentRoot, AssetPaths::makeAssetID( AssetPaths::kImportedDomain, folderID ) );
+    (void)FileUtil::removeFolder( importedDir ); // 지난 실행이 남긴 것
+    SW_REQUIRE_TRUE( FileUtil::writeFile( importedDir.join( "a.material" ), R"(<MaterialDef formatVersion="0" name="a" _base="engine/materials/pbrmaterial.material" />)" ).has_value() );
+
+    vector<ShaderCookRequest> listRequest;
+    const bool                bCollected = ShaderCookRequestCollector::collectAllRequests( contentRoot.join( folderID ), listRequest );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( importedDir ).has_value() );
+    SW_REQUIRE_TRUE( bCollected );
+    const vector<string> listOrigin{ AssetPaths::makeAssetID( AssetPaths::kImportedDomain, "common/tests/shadercookimported/a.material" ) };
+    uint32               vertexCount = 0;
+    for ( const ShaderCookRequest& request : listRequest )
+    {
+        const bool bFromImported = VectorUtil::containsIf( request._listOrigin, [&listOrigin]( const ShaderCookRequest::OriginAssets& pOrigin ) { return *pOrigin == listOrigin; } );
+        if ( bFromImported && request._stage == ShaderStage::Vertex )
+            ++vertexCount;
+    }
+    SW_EXPECT_TRUE( vertexCount > 0u );
+}
