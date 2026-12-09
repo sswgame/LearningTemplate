@@ -38,6 +38,8 @@ namespace sw::editor
         static AbsolutePath getPresetFolderPath();
         /** @brief 컴포넌트 프리셋 폴더 절대 경로를 반환합니다. 새 프리셋을 저장하는 자리라 게임 팩(팩 목록의 맨 앞) 하나다 — 언리얼도 새 에셋은 프로젝트 Content 에 저장한다. */
         static DiskPath getComponentPresetFolderPath();
+        /** @brief 컴포넌트 프리셋을 고르는 목록이 훑는 폴더 — 게임이 싣는 팩마다의 `data/presets` 입니다(`EditorPaths::collectGamePackFolders`). 폴더가 없는 팩은 빠진다. */
+        static vector<DiskPath> collectComponentPresetFolderPaths();
         /** @brief 에디터 세션 프리셋 파일 절대 경로를 반환합니다. */
         static AbsolutePath getSessionPresetPath();
         /** @brief 에디터 세션 프리셋 글입니다 — `saveSessionPreset` 가 쓸 글입니다. */
