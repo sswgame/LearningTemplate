@@ -34,7 +34,7 @@ preflight 는 끝날 때까지 메인 폴더의 HEAD 와 추적 파일을 묶는
 
 메인 폴더에서 일하고 갈래를 직접 합치지 않는다.
 
-1. "w-integ <sha> 준비" 를 받으면 메인 폴더에서 `git merge --ff-only <sha>`(main 이 그 사이 바뀌었으면 일반 merge) → `py -3 -m Scripts merge-branch @since:<직전 push sha>` 로 Release 증분 빌드 · 바뀐 테스트. 준비 sha 가 여럿 쌓였으면 가장 최근 것 하나만 한다.
+1. "w-integ <sha> 준비" 를 받으면 메인 폴더에서 `git merge --ff-only <sha>`(main 이 그 사이 바뀌었으면 일반 merge) → `py -3 -m Scripts merge-branch @since:<직전 push sha>` 로 Release 증분 빌드 · 바뀐 테스트와 바뀐 소스를 포함하는 테스트(상한 60 묶음, 넘은 것은 preflight 가 돈다). 준비 sha 가 여럿 쌓였으면 가장 최근 것 하나만 한다.
 2. `bash Scripts/verify/preflight.sh --no-linux` 를 백그라운드로 한 번. 지면 진 것만 메인 폴더에서 고쳐 `--rerun-failed` · `--from` 으로 잇고, 같은 고침을 병합 담당에게 알린다.
    - preflight 를 기다리는 동안 직전에 검증한 sha 부터 이번 sha 까지의 diff 를 병합 커밋 단위로 읽는다(사용자 결정 2026-12-09: 감시자를 따로 두지 않고 검증 담당이 겸한다). 병합 담당이 제 결정에 갇혀 놓치는 것을 잡는 따로 읽는 눈이다.
    - 단일화: 같은 일의 형식 · 결과 형식 · 함수 · 상수 · 판정이 두 곳 이상인가, CommonStructures 정본 옆에 새로 만들었나, SOLID 위반(한 형식이 여러 일, 아래 층이 위 층을 앎, 두 기준이 섞인 열거 · switch), 이름 · 경로 글자로 동작을 정하는 새 코드.

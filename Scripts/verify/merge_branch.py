@@ -1,8 +1,9 @@
 """
 Scripts/verify/merge_branch.py
 
-통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → 그 갈래가 바꾼 테스트 묶음과 에디터 자체 테스트만 돈다.
-묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 테스트가 산다" 까지만 보고, 통과한 갈래의 워크트리와 브랜치를 지운다(Integration.md 병합 절).
+통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → 그 갈래가 바꾼 테스트 묶음, 바뀐 소스를 (헤더를 거쳐서라도) 포함하는 테스트 묶음,
+에디터 자체 테스트를 돈다. 묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 것에 닿는 테스트가 산다" 까지만 본다.
+통과한 갈래의 워크트리와 브랜치를 지운다(Integration.md 병합 절).
 
   py -3 -m Scripts merge-branch w-a w-b          # 차례로 합치고 멈춘 곳에서 끝난다
   py -3 -m Scripts merge-branch @last            # 이미 커밋한 병합(충돌을 손으로 푼 것)을 빌드 · 테스트만
@@ -13,13 +14,38 @@ from __future__ import annotations
 
 import argparse
 import re
+from collections.abc import Sequence
+from pathlib import Path
+
 from common.command import Command, ScriptContext
+from common.compile_database import IncludeIndex
 from common.exit_code import ExitCode
 from common.git import run_git, run_git_or_raise
 from common.run_process import run_process
+from verify.dependent_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, select_nearest
+from verify.syntax import make_include_index
 
 SUITE = re.compile(r"SW_TEST_CASE(?:_F)?\(\s*(\w+)\s*,")
 BUILD_INPUT_PREFIXES = ("Source/", "Test/", "cmake/", "CMakeLists")
+EDITOR_PREFIXES = ("Test/Unit/Editor/", "Source/Editor/")   # 에디터 케이스는 `--test` 에 없어 `--test-editor` 가 통째로 돈다
+
+
+def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: IncludeIndex, limit: int = DEPENDENT_TEST_LIMIT) -> tuple[DependentSelection, bool]:
+    """돌 테스트 묶음(묶음의 자리는 그 묶음을 정의한 TU 가운데 가장 가까운 것의 `Reach.rank`)과, 에디터 자체 테스트를 돌지. 에디터 케이스(`Test/Unit/Editor/`)는 묶음으로 세지 않고 에디터 실행 하나로 돈다."""
+    def read_suite_list(name: str) -> list[str]:
+        path = tree_root / name
+        if name.startswith(EDITOR_PREFIXES) or not path.is_file():
+            return []
+        return SUITE.findall(path.read_text(encoding="utf-8", errors="replace"))
+
+    map_reach = find_dependent_tests(list_changed, index, tree_root)
+    list_changed_suite = [suite for name in list_changed if name.startswith("Test/") and Path(name).suffix in (".cpp", ".h") for suite in read_suite_list(name)]
+    map_rank: dict[str, tuple[bool, int]] = {}
+    for unit, reach in map_reach.items():
+        for suite in read_suite_list(unit):
+            map_rank[suite] = min(map_rank.get(suite, reach.rank), reach.rank)
+    editor = any(name.startswith(EDITOR_PREFIXES) for name in [*list_changed, *map_reach])
+    return select_nearest(list_changed_suite, map_rank, limit), editor
 
 
 def read_result_line(stdout: str) -> str:
@@ -49,7 +75,8 @@ def remove_merged_worktree(root, branch: str) -> None:
 
 class MergeBranchCommand(Command):
     name = "merge-branch"
-    help = "작업자 갈래를 하나씩 합치고 Release 증분 빌드 뒤 그 갈래가 바꾼 테스트 묶음만 돈다(@last · @since:<커밋> 은 합치지 않고 빌드 · 테스트만) — 통합 담당용"
+    help = ("작업자 갈래를 하나씩 합치고 Release 증분 빌드 뒤 바뀐 테스트 묶음과 바뀐 소스를 포함하는 테스트 묶음을 돈다"
+            "(@last · @since:<커밋> 은 합치지 않고 빌드 · 테스트만) — 통합 담당용")
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("refs", nargs="+", help="합칠 갈래, 또는 @last · @since:<커밋>")
@@ -72,12 +99,8 @@ class MergeBranchCommand(Command):
                     print("\n".join(line for line in (merge.stdout + merge.stderr).splitlines() if "CONFLICT" in line or "error" in line.lower()))
                     return ExitCode.FAILURE
             list_changed = run_git_or_raise(["diff", "--name-only", before, "HEAD"], cwd=root).split()
-            suites: set[str] = set()
-            for name in list_changed:
-                path = root / name
-                if name.startswith("Test/") and path.suffix in (".cpp", ".h") and path.exists():
-                    suites.update(SUITE.findall(path.read_text(encoding="utf-8", errors="replace")))
-            print(f"[{ref}] 바뀐 파일 {len(list_changed)}, 테스트 묶음 {len(suites)}")
+            selection, editor = select_suite_list(list_changed, root, make_include_index(root))   # 병합마다 새로 짓는다(앞 병합이 포함을 바꿨다)
+            print(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}")
             if any(name.startswith(BUILD_INPUT_PREFIXES) or name.endswith("CMakeLists.txt") for name in list_changed):
                 build = run_process(["cmake", "--build", "--preset", "Ninja-Release", "-j", str(args.jobs)], cwd=root, capture=False, log=log_path)
                 if not build.succeeded:
@@ -85,14 +108,14 @@ class MergeBranchCommand(Command):
                     return ExitCode.FAILURE
                 print(f"[{ref}] 빌드 통과")
             failed = 0
-            for suite in sorted(suites):
+            for suite in selection.list_run():
                 run = run_process([app, "--test", f"--test-filter={suite}.*", "-unattended"], cwd=app.parent)
                 line = read_result_line(run.stdout)
                 if "PASSED" not in line and "NO_TESTS" not in line:
                     failed += 1
                     print(f"  {suite}: {line}")
                     report_failures(run.stdout)
-            if any(name.startswith(("Test/Unit/Editor/", "Source/Editor/")) for name in list_changed):
+            if editor:
                 run = run_process([app, "--test-editor", "-unattended"], cwd=app.parent)
                 line = read_result_line(run.stdout)
                 print(f"  editor: {line}")

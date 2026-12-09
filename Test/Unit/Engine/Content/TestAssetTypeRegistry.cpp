@@ -174,6 +174,47 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarThatLeftFirstIsNotPromoted
 }
 
 /**
+ * @brief [AssetTypeRegistryTest] 위 사례와 차례를 뒤집어 막은 쪽이 먼저 내려가도, 거절 등록이 하나씩 차례로 오르고 끝에 표에서 모두 빠지는지 검증
+ * @details 막은 쪽이 내려가면 먼저 거절된 등록이 오르고, 같은 접미사의 다음 등록은 다시 막힌다. 오른 쪽이 내려가면 남은 등록이 오른다.
+ *          음성 대조: 다시 올린 등록을 거절 목록에서 빼지 않으면 문제 보고가 하나 더 나오고, 사본 없이 훑으며 빼면 다음 등록을 건너뛴다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarsArePromotedInTurnWhenBlockerLeavesFirst )
+{
+    static constexpr AssetSuffix kArrSuffix[] = {
+        { ".turnsuffixtest.xml", AssetSuffixRole::CookSource }
+    };
+    AssetTypeDef owner{ "turnsuffixowner" };
+    owner._pSuffix     = kArrSuffix;
+    owner._suffixCount = 1;
+    AssetTypeDef first{ "turnsuffixfirst" };
+    first._pSuffix     = kArrSuffix;
+    first._suffixCount = 1;
+    AssetTypeDef second{ "turnsuffixsecond" };
+    second._pSuffix     = kArrSuffix;
+    second._suffixCount = 1;
+    {
+        unique_ptr<AssetTypeRegistrar> pOwnerRegistrar = make_unique<AssetTypeRegistrar>( owner );
+        unique_ptr<AssetTypeRegistrar> pFirstRegistrar = make_unique<AssetTypeRegistrar>( first );
+        const AssetTypeRegistrar       secondRegistrar{ second };
+
+        pOwnerRegistrar.reset();
+        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixfirst" ) != nullptr );
+        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) == nullptr );
+        vector<string> listProblem;
+        AssetTypeRegistry::collectProblems( listProblem );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listProblem.size() );
+        SW_EXPECT_TRUE( listProblem[0].find( "claimed by two types" ) != string::npos );
+
+        pFirstRegistrar.reset();
+        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) != nullptr );
+        listProblem.clear();
+        AssetTypeRegistry::collectProblems( listProblem );
+        SW_EXPECT_TRUE( listProblem.empty() );
+    }
+    SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) == nullptr );
+}
+
+/**
  * @brief [AssetTypeRegistryTest] 로더 없는 종류의 검사는 실패이고, 올라온 데이터 종류는 모두 로더가 있으며 대표 경로가 자기 한 종류에만 맞는지 검증(한 파일은 정확히 한 종류)
  */
 SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )

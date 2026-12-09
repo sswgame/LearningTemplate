@@ -3,9 +3,9 @@
 
 `changed`. push 는 검증한 커밋만 하므로 `origin/main` 에 있는 것은 돈 적이 있고, 그 뒤에 더해지거나 바뀐 것은 돈 적이 없다 — 상태 파일 없이
 `git diff --name-status <base>...HEAD` 로 가른다(이력 DB 는 기계마다 달라 쓰지 않는다). 묶음 검증이 build 와 cpu 사이에 부른다(`preflight.sh` 의 `changed` 단계).
-  (a) 바뀐 소스 · 테스트 파일의 기능 폴더(그 파일의 폴더, `Test/Unit/<경로>` 는 `Source/<경로>` 로 읽는다 — 테스트가 없으면 한 단계 위)를 그 폴더를 싣는 단위 항목
+  (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`dependent_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
-      에디터 쪽(`/Editor/` 소스 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
+      에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
   (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
       (Config/Dev/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
-from common.project_constants import CPP_TEXT_SUFFIXES
 from common.config_file import require_table
 from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, read_scenario_name_text
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
@@ -37,7 +36,7 @@ from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path, to_source_form
+from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.parallel import map_in_threads
@@ -46,6 +45,8 @@ from common.automation_report_keys import ReportKey, ReportKind, read_test_repor
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
+from verify.dependent_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
+from verify.syntax import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, make_source_disk_path
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining, make_one_line
 from common.cpp_text import is_reflection_input
@@ -139,32 +140,27 @@ def describe_change(list_file: Sequence[ChangedFile]) -> str:
     return "새것" if any(changed.status == "A" for changed in list_file) else "바뀐 것"
 
 
-def find_feature_folder(path: str, list_test_file: Sequence[str]) -> str | None:
-    """바뀐 파일의 기능 폴더(`/` 로 끝남) — 그 파일의 폴더. 그 아래 테스트가 없으면 한 단계 위, 그래도 없으면 없음.
-    `Test/Unit/<모듈 경로>` 의 테스트는 `Source/<모듈 경로>` 로 읽는다(`list_test_file` 도 같은 꼴, `to_source_form`)."""
-    parts = to_source_form(path).split("/")[:-1]
-    # 한 단계 위까지만, `Source/<층>/<기능>/` 보다 넓게는 올라가지 않는다(층 전체는 전체 실행과 같다) — 먼 테스트는 cpu · gpu-release 에서 처음 돈다(D4 남는 위험).
-    for depth in (len(parts), len(parts) - 1):
-        if depth < 3:
-            break
-        folder = "/".join(parts[:depth]) + "/"
-        if any(test.startswith(folder) for test in list_test_file):
-            return folder
-    return None
-
-
-def select_unit_folders(list_changed: Sequence[ChangedFile], list_test_file: Sequence[str]) -> dict[str, list[ChangedFile]]:
-    """기능 폴더 → 그 폴더를 고른 바뀐 파일. 에디터 폴더(`/Editor/`)는 뺀다 — 그 케이스는 `App --test` 에 등록되지 않고 `UnitTests.Editor` 가 돈다."""
-    map_folder: dict[str, list[ChangedFile]] = {}
+def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[str, Reach],
+                      limit: int = DEPENDENT_TEST_LIMIT) -> tuple[dict[str, list[ChangedFile]], DependentSelection]:
+    """
+    단위 실행의 `--test-source` 항목(모듈 폴더 꼴 `Source/…`, TestRunner 가 케이스 파일 경로에서 찾는 글) → 그 항목을 고른 바뀐 파일.
+    바뀐 테스트 TU 와 바뀐 스냅숏의 폴더(TestRunner 가 케이스 파일 옆 `Snapshots/` 에 둔다)는 그대로 돈다. 바뀐 소스에 닿는 테스트 TU(@p map_reach,
+    `dependent_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
+    """
+    map_changed_file = {changed.path: changed for changed in list_changed}
+    map_source: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if find_module_path(changed.path) is None or "/Editor/" in changed.path:   # 모듈 소스와 그 단위 테스트 짝(`Test/Unit/`)
+        if not changed.path.startswith(UNIT_TEST_ROOT) or "/Editor/" in changed.path:
             continue
-        if not (changed.path.endswith(CPP_TEXT_SUFFIXES) or "/Snapshots/" in changed.path):
-            continue
-        folder = find_feature_folder(changed.path, list_test_file)
-        if folder is not None:
-            map_folder.setdefault(folder, []).append(changed)
-    return map_folder
+        if "/Snapshots/" in changed.path:
+            map_source.setdefault(to_source_form(changed.path).split("/Snapshots/")[0] + "/", []).append(changed)
+        elif changed.path.endswith(".cpp"):
+            map_source.setdefault(to_source_form(changed.path), []).append(changed)
+    map_unit_reach = {to_source_form(unit): reach for unit, reach in map_reach.items() if "/Editor/" not in unit}
+    selection = select_nearest(list(map_source), {unit: reach.rank for unit, reach in map_unit_reach.items()}, limit)
+    for unit in selection.dependent[:selection.limit]:
+        map_source[unit] = [map_changed_file[map_unit_reach[unit].origin]]
+    return map_source, selection
 
 
 def read_scenario_names(project_root: Path, list_scenario_file: Sequence[str]) -> dict[str, str]:
@@ -224,7 +220,7 @@ def parse_ctest_items(json_text: str) -> list[CtestItem]:
 
 def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[ChangedFile]], output: Path) -> list[ChangedRun]:
     """
-    기능 폴더를 그 폴더를 싣는 단위 항목에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
+    `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
     (엔진 · 활성 게임)이 돈다. 거르개 항목(`UnitTests.OtherWorkingFolder`)은 뺀다. 몫으로 나눈 항목(`UnitTests.<i>`)은 첫 몫 하나에서 몫 인자를 빼고 돈다.
     """
     list_unit: list[CtestItem] = []
@@ -676,11 +672,10 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         return ExitCode.USAGE_ERROR
     sha = read_head_commit(project_root)
     list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "--no-renames", f"{base}...HEAD"], cwd=project_root))
-    list_test_file = [to_source_form(path) for path in [*list_tracked_files(project_root, "Source"), *list_tracked_files(project_root, UNIT_TEST_ROOT.rstrip("/"))]
-                      if is_test_path(path) and path.endswith(".cpp")]
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
-    map_folder = select_unit_folders(list_changed, list_test_file)
+    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
+    map_folder, unit_selection = select_unit_tests(list_changed, map_test_reach)
     map_scenario = select_scenarios(list_changed, list_scenario_file, read_scenario_names(project_root, list_scenario_file))
     # 시나리오 · 골든이 그대로여도 그 시나리오가 여는 에셋 · 쓰는 감시 값이 바뀌었으면 돈다(affected_scenarios).
     map_reached, list_reach_line = select_reached(read_reach(project_root, [changed.path for changed in list_changed], list_content_file), set(map_scenario),
@@ -692,7 +687,11 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         # 닿음은 에셋 id 로 온다 — 원본 도메인(`raw/…`)은 Content_Raw 에 있다(정본 `make_source_disk_path`)
         map_scenario[scenario] = [map_changed_file.get(path) or map_changed_file[make_source_disk_path(path)] for path in list_path]
     list_editor_file = select_editor_files(list_changed, lambda path: (project_root / path).read_text(encoding="utf-8", errors="replace"))
-    print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 기능 폴더 {len(map_folder)} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · 에디터 파일 {len(list_editor_file)}")
+    # 바뀐 소스가 에디터 테스트 TU 에 닿아도 에디터 단위 테스트를 돈다(그 케이스는 `App --test` 에 없다)
+    list_editor_file += [changed for changed in dict.fromkeys(map_changed_file[reach.origin] for unit, reach in map_test_reach.items() if "/Editor/" in unit)
+                         if changed not in list_editor_file]
+    print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 단위: {unit_selection.describe()} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · "
+          f"에디터 파일 {len(list_editor_file)}")
     if not map_folder and not map_scenario and not list_editor_file:
         print(f"CHANGED_OK={sha}")
         return ExitCode.PASSED

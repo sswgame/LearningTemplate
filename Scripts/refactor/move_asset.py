@@ -39,7 +39,8 @@ from common.git import move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, IMPORTED_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, find_imported_content_id, make_import_source_id,
                                make_imported_id, make_meta_text, make_source_disk_path, parse_meta)
-from assets.asset_reference_scan import FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config, make_redirect_table_id
+from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config,
+                                         make_redirect_table_id, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
 # 옮긴 뒤 옛 경로가 칸 밖에 남았는지 훑는 글 파일 — 경로 칸의 글 에셋 · 문서 · 출처 표 · 테스트 CMake.
@@ -435,6 +436,11 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
         if is_field_file:
             rewritten, edit_count = rewrite_references(relative_path, text, list_rule, config)
+            # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로 — 뿌리 밖으로 나가 적을 수 없는 패턴은 남은 목록에 알린다.
+            rewritten, pattern_count, list_unfixed = rewrite_config_patterns(relative_path, rewritten, list_rule, config)
+            edit_count += pattern_count
+            for unfixed in list_unfixed:
+                print(f"  [고치지 못한 패턴] {unfixed}")
         else:
             rewritten, edit_count = rewrite_code_literals(relative_path, text, list_rule) if is_code_file else (text, 0)
         if is_string_file and absorb is not None:
