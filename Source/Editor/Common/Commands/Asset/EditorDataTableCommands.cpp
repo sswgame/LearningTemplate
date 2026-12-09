@@ -14,7 +14,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -190,9 +189,9 @@ namespace sw::editor
         return false;
     }
 
-    DiskPath EditorDataTableCommands::getGameDataFolderPath()
+    vector<DiskPath> EditorDataTableCommands::collectGameDataFolderPaths()
     {
-        return EditorPaths::findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ) );
+        return EditorPaths::collectGamePackFolders( constant::path::kDataFolder );
     }
 
     bool EditorDataTableCommands::loadLocalizationProject( string_view projectPathView, LocalizationSheet& outSheet )

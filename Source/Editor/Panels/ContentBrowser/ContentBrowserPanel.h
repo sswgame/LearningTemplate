@@ -78,7 +78,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1-2) 게임 팩 루트와 참조 찾기. 우클릭 Find References, Show Dependencies 가 부르는 함수와 같다
         // ------------------------------------------------------------------------------
-        /** @brief `game/` 아래 루트의 수를 반환합니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
+        /** @brief `game/` 아래 루트의 수를 반환합니다. 활성 게임이 있으면 그 게임이 싣는 팩(`ContentPackList`) 가운데 공용 팩 밖의 수입니다. */
         uint32 getGameRootCount() const { return _model.getGameRootCount(); }
         /** @brief 루트 목록에 그 표시 이름(`game/hub`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const { return _model.hasRoot( displayName ); }

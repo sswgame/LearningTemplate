@@ -13,7 +13,7 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/GameConfig.h"
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
@@ -27,20 +27,20 @@ namespace sw::editor
             /** @brief 검사 출처 번호의 표시 비트입니다(오브젝트 id 는 이 비트를 쓰지 않는다). */
             static constexpr uint64 kCheckSourceBit = 1ull << 63u;
 
-            /** @brief 활성 팩의 데이터 XML 을 에셋 id 로 모읍니다. 팩이 없으면 비어 있습니다. */
+            /** @brief 활성 게임이 싣는 팩(`EditorPaths::collectGamePackFolders`)의 데이터 XML 을 에셋 id 로 모읍니다. 활성 게임이 없으면 비어 있습니다. */
             static void collectPackAssets( vector<string>& outListAsset )
             {
-                const DataPath& packRoot = editor::getSubsystem<const GameConfig>()._packRoot;
-                const DiskPath  folder   = packRoot.isSet() ? EditorPaths::findContentFolder( packRoot.get() ) : DiskPath{};
-                if ( folder.empty() )
-                    return;
                 vector<DiskPath> listFile;
-                (void)EditorContentScan::collectFiles( folder.join( "data" ), ".xml", listFile, ScanDepth::Recursive ); // 데이터 폴더가 없는 팩이면 검사할 것도 없다
-                for ( const DiskPath& file : listFile )
+                for ( const DiskPath& dataFolder : EditorPaths::collectGamePackFolders( constant::path::kDataFolder ) ) // 데이터 폴더가 없는 팩은 검사할 것도 없다
                 {
-                    string assetID = editor::getSubsystem<AssetPaths>().toAssetID( file );
-                    if ( assetID.empty() == false )
-                        outListAsset.push_back( std::move( assetID ) );
+                    listFile.clear();
+                    (void)EditorContentScan::collectFiles( dataFolder, ".xml", listFile, ScanDepth::Recursive );
+                    for ( const DiskPath& file : listFile )
+                    {
+                        string assetID = editor::getSubsystem<AssetPaths>().toAssetID( file );
+                        if ( assetID.empty() == false )
+                            outListAsset.push_back( std::move( assetID ) );
+                    }
                 }
             }
         };

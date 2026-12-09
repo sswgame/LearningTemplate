@@ -32,8 +32,8 @@ namespace sw::editor
         PROPERTY( Tooltip = "Pack the folder is in" )
         ContentBrowserFavoritePack _pack{ ContentBrowserFavoritePack::Game };
 
-        /** @brief 폴더의 디스크 자리입니다. 그 팩에 폴더가 없으면 빈 경로다. */
-        AbsolutePath findFolder() const;
+        /** @brief 폴더의 디스크 자리입니다. 게임 폴더는 @p listGamePackRoot(게임이 싣는 팩, `ContentBrowserViewModel::getGamePackRoots`) 차례로 처음 있는 자리이고, 어느 팩에도 없으면 빈 경로다. */
+        AbsolutePath findFolder( const vector<string>& listGamePackRoot ) const;
         /** @brief 표를 보이는 순서로 돌려줍니다. `_label` 은 지금 언어로 푼 글이고 언어가 바뀌면 다시 푼다. 표를 읽지 못하면 오류를 남기고 빈 목록이다. */
         static const vector<ContentBrowserFavorite>& getFavorites();
     };

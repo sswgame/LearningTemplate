@@ -6,12 +6,14 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -56,6 +58,37 @@ namespace sw::editor
     string EditorPaths::getSceneDialogFolderPath()
     {
         return findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
+    }
+
+    vector<string> EditorPaths::collectGamePackRoots()
+    {
+        vector<string>  listPackRoot;
+        const DataPath& gamePackRoot = editor::getSubsystem<const GameConfig>()._packRoot;
+        if ( gamePackRoot.isSet() == false )
+            return listPackRoot;
+        const expected<ContentPackList> packs = ContentPackList::load( gamePackRoot.get() );
+        if ( packs.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "EditorPaths.PackListUnreadable", "The packs of game '%#' could not be listed - %# (%#)", gamePackRoot.c_str(), packs.error().message(), packs.error().detail() );
+            return listPackRoot;
+        }
+        for ( const ContentPackListEntry& pack : packs->getPacks() )
+        {
+            listPackRoot.push_back( pack._packRoot );
+        }
+        return listPackRoot;
+    }
+
+    vector<DiskPath> EditorPaths::collectGamePackFolders( string_view folder )
+    {
+        vector<DiskPath> listFolder;
+        for ( const string& packRoot : collectGamePackRoots() )
+        {
+            DiskPath found = findContentFolder( PathText::joinPath( packRoot, folder ) );
+            if ( found.empty() == false )
+                listFolder.push_back( std::move( found ) );
+        }
+        return listFolder;
     }
 
     AbsolutePath EditorPaths::getEditorStateFolder()

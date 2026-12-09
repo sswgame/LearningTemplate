@@ -34,10 +34,10 @@ namespace sw::editor
         [[nodiscard]] static bool saveLocalizationProject( AssetWriter& writer, LocalizationSheet& inoutSheet );
         /** @brief `saveLocalizationProject` 가 쓸 수 있는 파일(원문 테이블 · 문화권마다 번역 테이블, 디스크 경로)을 @p outListPath 에 더합니다. 쓰기 전 읽기 전용 확인이 본다. */
         static void collectLocalizationFiles( const LocalizationSheet& sheet, vector<DiskPath>& outListPath );
-        /** @brief @p dataFolder(`getGameDataFolderPath`)의 XML 파일 목록을 채웁니다. 에디터 상태를 읽지 않아 워커에서 불러도 된다. 폴더가 없거나 목록이 도중에 멈췄으면 false 입니다(`FileUtil::collectFiles` 와 같다). */
+        /** @brief @p dataFolder(`collectGameDataFolderPaths` 의 하나)의 XML 파일 목록을 채웁니다. 에디터 상태를 읽지 않아 워커에서 불러도 된다. 폴더가 없거나 목록이 도중에 멈췄으면 false 입니다(`FileUtil::collectFiles` 와 같다). */
         [[nodiscard]] static bool collectGameDataFiles( const DiskPath& dataFolder, vector<GameDataFileEntry>& outList );
 
-        /** @brief Content/.../data 폴더 절대 경로를 반환합니다. */
-        static DiskPath getGameDataFolderPath();
+        /** @brief 활성 게임이 싣는 팩마다의 `data` 폴더 디스크 경로입니다(`EditorPaths::collectGamePackFolders`). 폴더가 없는 팩은 빠진다. */
+        static vector<DiskPath> collectGameDataFolderPaths();
     };
 } // namespace sw::editor

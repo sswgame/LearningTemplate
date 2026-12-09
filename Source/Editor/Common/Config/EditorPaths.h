@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -51,8 +52,15 @@ namespace sw::editor
          * @details 패널 View 가 서비스 창구(`EditorService.h`)를 보지 않고 경로를 풀게 여기를 지난다(`docs/agents/EditorUI.md` MVVM 계약). 경로 해석은 읽기만 한다.
          */
         static const AssetPaths& getAssetPaths();
-        /** @brief 씬 파일 대화상자가 처음 여는 폴더(활성 게임 팩의 `maps`)입니다. 없으면 빈 문자열이고 대화상자가 정한다. */
+        /** @brief 씬 파일 대화상자가 처음 여는 폴더(활성 게임 팩의 `maps`)입니다. 없으면 빈 문자열이고 대화상자가 정한다. 새 씬을 저장할 자리라 게임 팩 하나다. */
         static string getSceneDialogFolderPath();
+        /**
+         * @brief 활성 게임이 싣는 팩 루트(`ContentPackList`, 게임 팩이 먼저)입니다. 활성 게임이 없으면 비어 있다.
+         * @details 게임의 콘텐츠를 훑는 편집기 자리(콘텐츠 브라우저 루트 · 데이터 표 · 맵 검사 · 현지화 수집)가 이것으로 게임의 팩을 본다. 목록을 읽지 못하면 이유를 남기고 비어 있다.
+         */
+        [[nodiscard]] static vector<string> collectGamePackRoots();
+        /** @brief 활성 게임이 싣는 팩마다 팩 안 폴더 @p folder(`data`)의 디스크 자리입니다. 그 폴더가 없는 팩은 건너뛴다. */
+        [[nodiscard]] static vector<DiskPath> collectGamePackFolders( string_view folder );
 
         /**
          * @brief 에디터가 쓰는 상태 폴더 <Project>/Saved/Editor 를 반환합니다. 없으면 만듭니다. `-gv_editorStateDir=<폴더>` 를 주면 그 폴더를 씁니다.

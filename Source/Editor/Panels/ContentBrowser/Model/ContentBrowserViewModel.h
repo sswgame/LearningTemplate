@@ -179,8 +179,6 @@ namespace sw::editor
         [[nodiscard]] static EditorSourceControlSubsystem& getSourceControl();
         /** @brief 메인 씬 선택이 가리키는 에셋의 에셋 id 입니다(선택 동기화 — 미리보기 창의 선택은 따르지 않는다). 없으면 빈 글입니다. */
         [[nodiscard]] static string findMainSelectionAssetID();
-        /** @brief 게임 팩 루트(`GameConfig::_packRoot`)입니다(즐겨찾기 폴더). */
-        [[nodiscard]] static string getGamePackRoot();
         /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outCurrent 가 true 입니다. 에디터 범위가 없으면 false 를 돌려줍니다(감시 값). */
         [[nodiscard]] static bool readReferenceIndexCurrent( bool& outCurrent );
         /** @brief 에셋 명령의 요청을 쌓고 창 열기를 요청합니다(창이 닫혀 있으면 다음 프레임에 열려 꺼낸다 — 언리얼 Sync to Content Browser). */
@@ -231,8 +229,10 @@ namespace sw::editor
         void navigateBack();
         void navigateForward();
 
-        /** @brief 게임 팩 루트의 수입니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
+        /** @brief 게임 팩 루트의 수입니다. 활성 게임이 있으면 그 게임이 싣는 팩 가운데 공용 팩 밖의 수입니다. */
         uint32 getGameRootCount() const { return _gameRootCount; }
+        /** @brief 활성 게임이 싣는 팩 루트(`EditorPaths::collectGamePackRoots`, 게임 팩이 먼저)입니다. 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
+        const vector<string>& getGamePackRoots() const { return _listGamePackRoot; }
         /** @brief 그 표시 이름(`game/hub`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
 
@@ -382,6 +382,7 @@ namespace sw::editor
         ContentBrowserFolderCache        _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                           _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         vector<string>                   _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
+        vector<string>                   _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
         uint32                           _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                            _bRootsDirty         : 1;
         uint8                            _bFolderDirty        : 1;
