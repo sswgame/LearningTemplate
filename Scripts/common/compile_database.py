@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
+import heapq
 import os
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from common.config_file import read_json
@@ -173,6 +174,26 @@ class IncludeIndex:
                 for included in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
                     self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(path)
         return self._map_includer.get(include_key.lower(), [])
+
+    def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path) -> dict[str, tuple[int, str]]:
+        """@p map_start(헤더 `Source/…` · `Test/…` → (거리, 출발 꼬리표))를 다른 헤더를 거쳐서라도 포함하는 .cpp(@p tree_root 기준 경로) → 가장 가까운 (거리, 꼬리표).
+        포함 하나를 건널 때마다 거리가 1 늘고, 거리 차례로 훑어 처음 닿은 것이 가장 가깝다. 이 표는 @p tree_root 아래 뿌리로 지은 것이어야 한다."""
+        list_heap = [(distance, path, tag) for path, (distance, tag) in map_start.items()]
+        heapq.heapify(list_heap)
+        set_visited: set[str] = set()
+        map_unit: dict[str, tuple[int, str]] = {}
+        while list_heap:
+            distance, current, tag = heapq.heappop(list_heap)
+            if current.lower() in set_visited:
+                continue
+            set_visited.add(current.lower())
+            for includer in self.get_including_files(current.split("/", 1)[1]):
+                relative = includer.relative_to(tree_root).as_posix()
+                if includer.suffix.lower() in SOURCE_EXTENSIONS:
+                    map_unit.setdefault(relative, (distance + 1, tag))
+                else:
+                    heapq.heappush(list_heap, (distance + 1, relative, tag))
+        return map_unit
 
 
 def lower_priority(idle: bool = False) -> None:
