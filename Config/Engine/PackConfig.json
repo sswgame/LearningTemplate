@@ -12,7 +12,7 @@
   "_split": {
     "_maxPackBytes": 4294967040,
     "_listChunkRule": [],
-    "_listScenePattern": [ "game/*/maps/*.scene.xml", "game/*/*/maps/*.scene.xml" ]
+    "_listScenePattern": [ "game/*/*/maps/*.scene.xml" ]
   },
   "_bExcludeRawShaderSource": true,
   "_listGlobalExcludeFolder": [
@@ -51,9 +51,9 @@
       { "_name": "EngineLocalizationTables_NamedRelativeToTheProject", "_listPattern": [ "engine/localization/*" ], "_bAutomationOnly": false },
       { "_name": "KitLocalizationTables_MountedByKitModules", "_listPattern": [ "engine/localization/kits/**" ], "_bAutomationOnly": false },
       { "_name": "GameData_FoundByKindPathRule", "_listPattern": [ "game/*/data/**", "game/*/*/data/**" ], "_bAutomationOnly": false },
-      { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/*/maps/**", "game/*/*/maps/**" ], "_bAutomationOnly": false },
+      { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/*/*/maps/**" ], "_bAutomationOnly": false },
       { "_name": "Scenarios_RunByName", "_listPattern": [ "game/*/automation/**", "engine/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "game/*/automation/editor/**", "game/*/automation/desktop/editor/**", "engine/automation/editor/**" ] },
-      { "_name": "InputUIPipelineDialogue_ReadByName", "_listPattern": [ "game/*/input/**", "game/*/ui/**", "game/*/pipeline/**", "game/*/dialogue/**", "game/*/*/input/**", "game/*/*/ui/**", "game/*/*/pipeline/**", "game/*/*/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
+      { "_name": "InputUIPipelineDialogue_ReadByName", "_listPattern": [ "game/*/input/**", "game/*/pipeline/**", "game/*/*/input/**", "game/*/*/ui/**", "game/*/*/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
       { "_name": "CommonSql_ReadByLiteralPath", "_listPattern": [ "common/sql/**" ], "_bAutomationOnly": false }
     ],
     "_listUnfollowedField": [ "assetRoots" ],

@@ -113,5 +113,17 @@
                 }
             ]
         }
+    ],
+    "_listPatternCase": [
+        {
+            "_comment": "음성 대조 - 공유 저장소를 models/_shared 에서 _store 로 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물(imported/)로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
+            "_path": "Config/Game/x.json",
+            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"unit/models/_shared/**\", \"unit/_store/**\", \"unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_listAsset": [ "imported/game/x/unit/models/a.mesh", "imported/game/x/unit/models/b/c.mesh", "imported/game/x/unit/_store/materials/m.material", "raw/game/x/unit/models/a.glb" ],
+            "_listMiss": [
+                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/models/_shared/**" },
+                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/_store/**" }
+            ]
+        }
     ]
 }

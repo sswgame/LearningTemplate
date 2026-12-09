@@ -1,6 +1,6 @@
 /**
  * @file AssetReferenceFields.h
- * @brief 에셋 참조 규칙(`Config/Dev/AssetReferenceFields.json`: 도메인 · 글 확장자 · CMake)과 칸 목록입니다. 글 에셋에서 경로를 뽑고, 없는지 가리고, 옮긴 경로로 고칩니다.
+ * @brief 에셋 참조 규칙(`Config/Dev/AssetReferenceFields.json`: 도메인 · 글 확장자 · CMake · 설정 파일의 경로 · 패턴 칸)과 칸 목록입니다. 글 에셋에서 경로를 뽑고, 없는지 가리고, 옮긴 경로로 고칩니다.
  * @details 칸 이름은 파서가 낸 표(`kGeneratedFile`) 하나다 — 경로 칸은 모두 리플렉션 선언(`AssetRef<T>` · `DataPath`)이고 손으로 적는 이름 표는 없다
  *          (손으로 읽던 XML 칸은 `XMLFields` 로 읽는 스키마 구조체로 옮겼다 — 언리얼이 `FSoftObjectPath` 칸만 참조로 보는 것과 같다).
  *          참조 글은 GUID(`guid:<32자>`)이거나 경로다(정체성이 없는 폴더 · 작업 사본 · 임포트 산출물끼리 · 코드 · CMake). 둘 다 끊어지면 여기서 잡고, 같은 데이터 파일을
@@ -69,10 +69,44 @@ namespace sw
         void addFile( string_view assetID );
         /** @brief 파일이거나 파일을 가진 폴더면 true 입니다. */
         bool contains( string_view assetID ) const;
+        /** @brief 넣은 파일 에셋 id(소문자)입니다. 설정 파일의 glob 패턴이 맞는 에셋이 있는지 훑는다(`AssetReferenceFields::findUnmatchedPatterns`). */
+        const unordered_set<string>& getFiles() const { return _setFile; }
 
     private:
         unordered_set<string> _setFile;
         unordered_set<string> _setFolder;
+    };
+
+    /**
+     * @brief 설정 파일의 에셋 id glob 패턴 칸 하나입니다(`AssetReferenceFieldsConfig::_listConfigPattern` 의 원소, 파이썬 `ConfigPattern` 과 같은 칸).
+     * @details 패턴 칸은 글(`string`)이라 리플렉션이 경로 칸으로 보지 않는다. 그래서 어느 파일의 어느 키 길이 패턴인지를 여기에 적는다(칸 이름 글자로 짐작하지 않는다).
+     */
+    REFLECT()
+    struct SW_API AssetReferenceConfigPattern
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _filePattern; ///< 저장소 기준 설정 파일 패턴(`Config/Game/*.json`, `StringUtil::matchesPathPattern`)
+
+        PROPERTY( Required )
+        string _keyPath; ///< 점으로 이은 키(`_cookRules._listAlwaysCook._listPattern`). 가는 길의 배열은 원소마다 내려간다
+
+        PROPERTY( Required )
+        string _rootKey; ///< 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 설정의 팩 루트 `_packRoot`, `PackCookRules::mergeGameRules` 와 같다)
+
+        PROPERTY( Required )
+        string _withinKey; ///< 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다
+
+        PROPERTY( Required )
+        bool _bMayMatchNothing{ SW_FALSE }; ///< 참이면 지금 맞는 에셋이 없어도 된다
+    };
+
+    /** @brief 맞는 에셋이 없는 패턴 하나입니다(`AssetReferenceFields::findUnmatchedPatterns`). */
+    struct AssetPatternMiss
+    {
+        string _keyPath; ///< 선언의 키 길
+        string _pattern; ///< 뿌리를 붙인 패턴(소문자)
     };
 
     /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
@@ -94,6 +128,14 @@ namespace sw
         /** @brief `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value` — 값이 전역 변수라 형식이 없다)입니다. */
         PROPERTY( Required )
         vector<string> _listTagAttribute;
+        /** @brief 경로 칸(리플렉션 표)을 훑는 설정 JSON 의 저장소 기준 패턴(`Config/Engine/*.json`)입니다. 설정의 경로가 옛 자리를 가리키면 콘텐츠와 같은 판정으로 잡는다. */
+        PROPERTY( Required )
+        vector<string> _listConfigFile;
+        PROPERTY( Required )
+        vector<AssetReferenceConfigPattern> _listConfigPattern;
+        /** @brief 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 경로 칸입니다. 옮기기는 고치지만 있는지는 보지 않는다(언리얼 `FDirectoryPath` 출력 폴더가 참조가 아닌 것과 같다). */
+        PROPERTY( Required )
+        vector<string> _listWriteTargetField;
 
         /** @brief 빈 글을 거절합니다 — 빈 글은 모든 경로의 앞머리가 되어 규칙을 망가뜨린다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
@@ -143,6 +185,18 @@ namespace sw
         bool isChecked( string_view path ) const;
         /** @brief 참조를 훑는 CMake 파일(프로젝트 루트 기준)입니다. */
         const vector<string>& getCMakeFiles() const { return _listCMakeFile; }
+        /** @brief @p projectRelativePath(프로젝트 루트 기준, `/`)가 경로 칸을 훑는 설정 파일(`_listConfigFile`)이면 true 입니다. */
+        bool isConfigReferrer( string_view projectRelativePath ) const;
+        /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)이면 true 입니다. */
+        bool hasConfigPatterns( string_view projectRelativePath ) const;
+        /** @brief @p field 가 쓰는 자리 칸(`_listWriteTargetField`)이면 true 입니다. 있는지 보지 않는다. */
+        bool isWriteTarget( string_view field ) const;
+        /**
+         * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).
+         * @details 산출물(`imported/<도메인>/…`)은 원본이 속한 팩 자리로 맞춘다(쿠커 `PackReachableSet` 의 항상 담기와 같다). 파이썬 `find_unmatched_patterns` 와 같은 규칙이다.
+         * @return 글이 JSON 이 아니거나 뿌리 칸이 비었으면 오류를 남기고 비어 있습니다.
+         */
+        [[nodiscard]] optional<vector<AssetPatternMiss>> findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const;
 
         /** @brief @p text 에서 참조를 뽑아 @p outListReference 끝에 더합니다. 글 순서다. */
         void extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outListReference ) const;
@@ -176,13 +230,16 @@ namespace sw
         void extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const;
 
     private:
-        vector<string>        _listDomain;
-        vector<string>        _listUncheckedDomain;
-        vector<string>        _listTextExtension;
-        unordered_set<string> _setField;
-        AssetIdentityRules    _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
-        vector<string>        _listCMakeFile;
-        vector<string>        _listCMakeArgument;
-        vector<string>        _listTagAttribute;
+        vector<string>                      _listDomain;
+        vector<string>                      _listUncheckedDomain;
+        vector<string>                      _listTextExtension;
+        unordered_set<string>               _setField;
+        AssetIdentityRules                  _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
+        vector<string>                      _listCMakeFile;
+        vector<string>                      _listCMakeArgument;
+        vector<string>                      _listTagAttribute;
+        vector<string>                      _listConfigFile;
+        vector<AssetReferenceConfigPattern> _listConfigPattern;
+        vector<string>                      _listWriteTargetField;
     };
 } // namespace sw

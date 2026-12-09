@@ -271,3 +271,38 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
         SW_EXPECT_TRUE_MSG( listActual == listExpected, syntax );
     }
 }
+
+/**
+ * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 패턴 사례(`_listPatternCase`)마다 파이썬 `find_unmatched_patterns` 와 같은 패턴을 "맞는 에셋 없음" 으로 낸다
+ * @details 음성 대조: 옛 공유 저장소 자리(`models/_shared`)를 가리키는 뺄 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸린다. 설정 파일도 경로 칸을 훑는 파일이다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    SW_EXPECT_TRUE( params.isConfigReferrer( "Config/Engine/EngineConfig.json" ) );
+    SW_EXPECT_FALSE( params.isConfigReferrer( "Config/Dev/AssetReferenceFields.json" ) );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listPatternCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue testCase  = listCase.at( caseIndex );
+        const JSONValue listAsset = testCase.get( "_listAsset" );
+        AssetIDSet      assets;
+        for ( size_t index = 0; index < listAsset.size(); ++index )
+        {
+            assets.addFile( listAsset.at( index ).asString() );
+        }
+        const optional<vector<AssetPatternMiss>> listMiss = params.findUnmatchedPatterns( testCase.get( "_path" ).asString(), testCase.get( "_text" ).asString(), assets );
+        SW_REQUIRE_TRUE( listMiss.has_value() );
+        const JSONValue expected = testCase.get( "_listMiss" );
+        SW_REQUIRE_EQUAL( listMiss->size(), expected.size() );
+        for ( size_t index = 0; index < listMiss->size(); ++index )
+        {
+            SW_EXPECT_EQUAL( ( *listMiss )[index]._keyPath, expected.at( index ).get( "_keyPath" ).asString() );
+            SW_EXPECT_EQUAL( ( *listMiss )[index]._pattern, expected.at( index ).get( "_pattern" ).asString() );
+        }
+    }
+}
