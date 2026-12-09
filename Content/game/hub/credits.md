@@ -35,7 +35,7 @@
   땅 · 목장 · 기수는 아직 엔진 기본 도형과 색만 바꾼 머티리얼이다. 말 클립 이름에는 임포트가 `armature_` 접두어를 붙인다.
 - 액션 어드벤처 미니게임(`velmora/`)과 그 확장 팩(`Test/Mods/velmora_tidecaves`)은 바깥 에셋을 쓰지 않는다 — 땅은 엔진 기본 도형에 색만 바꾼 머티리얼이고 나머지는 디버그 그리기다.
 - 허브 농장의 Nature Kit 모델(`raw/game/harvestvalley/models/`)은 내려받은 그대로다 — UniGLTF 출력이라 씬 루트로 자식 노드를 적어 glTF 2.0 을 어기지만 임포터가 맨 위 조상(`tmpParent`)으로 바꿔 읽고 경고한다. 텍스처가 없고 색은 임포터가 정점 색으로 굽는다.
-- RTS 매치의 Kenney Space Kit 원본 glb(`raw/game/starskirmish/models/`)는 내려받은 그대로다(UniGLTF 출력 — 위 농장 모델과 같은 경고). 모델 노드마다 키트 배치용 오프셋 (2, 0, 1.5) 이 들어 있어, 임포트 규칙
+- RTS 매치의 Kenney Space Kit 원본 glb(`raw/common/models/` — 유닛 · 건물 16 개)는 내려받은 그대로다(UniGLTF 출력 — 위 농장 모델과 같은 경고). 모델 노드마다 키트 배치용 오프셋 (2, 0, 1.5) 이 들어 있어, 임포트 규칙
   (`Config/Editor/ModelImportConfig.json` 의 `StarSkirmish_KitLayoutOffset`, `translation: [-2, 0, -1.5]`)이 그것을 지워 모델 원점(바닥 가운데)이 엔진 원점에 온다. 경계 상자 중심(`recenter: xz`)은 발전기 · 결정 · 포탑처럼
   모양이 치우친 모델을 최대 6 cm 옮기므로 쓰지 않는다. 텍스처가 없고 색은 키트 머티리얼 색을 정점 색으로 굽는다(게임은 주인 색을 곱한다).
 - KayKit Space Base(`raw/game/starskirmish/models/kaykit_space/`)는 `.gltf` + `.bin` 이고 색은 아틀라스(`raw/game/starskirmish/textures/kaykit_space.png`, 원본 `spacebits_texture.png` 바이트 그대로)에서 읽는다. 파일 이름을 소문자로 바꾸느라
@@ -45,8 +45,8 @@
   밭 · 조각상은 아직 색 상자로 그린다. 건물 표(`CityBuildingViewComponent::hasModel`)에 이 메시를 이어야 쓰인다.
 - 사격장의 스프라이트 원본: <https://github.com/KenneyNL/Starter-Kit-FPS> (커밋 `185fd2326d74a5cf858cffc616f87cf9696f9cc0`). 에셋(2D 스프라이트 · 3D 모델 · 소리)은
   [CC0](https://creativecommons.org/publicdomain/zero/1.0/), 코드는 MIT 입니다. 우리는 스프라이트 둘만 옮겼고 코드는 쓰지 않았습니다.
-- 원본은 `raw/game/shooter3d/models/` · `raw/game/shooter3d/textures/` 에 두고, 엔진이 읽는 `models/*.mesh` · `textures/*.dds` 는 `App --import-models` ·
-  `App --import-textures` 가 만든다(스탬프는 각 폴더의 `import.stamp`). 파일 이름은 원본의 camelCase · `-` 를 소문자 `_` 로 바꾼 것이다.
+- 원본은 `raw/game/shooter3d/models/` · `raw/game/shooter3d/textures/` 에 두고, 엔진이 읽는 `imported/game/shooter3d/models/*.mesh` · `imported/game/shooter3d/textures/*.dds` 는 `App --import-models` ·
+  `App --import-textures` 가 파생 뿌리(`Derived/Imported/`)에 만든다. 파일 이름은 원본의 camelCase · `-` 를 소문자 `_` 로 바꾼 것이다.
 - KayKit Dungeon 모델은 `models/kaykit_dungeon/<이름>.mesh` 로 임포트된다(원본의 `.gltf.glb` 를 `.glb` 로 줄인 이름). 색은 `textures/kaykit_dungeon.dds` 에서
   읽는다. 맵(`shooter3d/maps/arena.scene.xml`)은 이 메시를 경기장 밖 전시 줄(`Cc0.*`)에만 둔다.
 - 사격장 아레나의 바닥 · 벽 · 엄폐물(블로커 크기 큐브)은 Poly Haven 스캔 텍스처(`materials/floor` · `wall` · `cover.material` — 월드 좌표 타일링), 소품(`Ph.*`)은
