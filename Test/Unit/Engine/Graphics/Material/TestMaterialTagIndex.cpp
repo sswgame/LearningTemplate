@@ -86,7 +86,7 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
 }
 
 /**
- * @brief [MaterialTagIndexTest] 정체성(GUID)이 없는 임포트 산출물 머티리얼(`models/_shared/materials` 폴더의 `.material`)은 팩과 같은 키인 경로 글로 색인에 들고, 산출물이 아닌데 정체성이 없으면 오류다
+ * @brief [MaterialTagIndexTest] 정체성(GUID)이 없는 임포트 산출물 머티리얼(`imported/<도메인>/_store/materials` 의 `.material`)은 팩과 같은 키인 경로 글로 색인에 들고, 산출물이 아닌데 정체성이 없으면 오류다
  * @details 팩 색인(`AssetPackIndex`)은 원본 없는 산출물에 GUID 줄을 두지 않고 경로로 싣는다 — 색인이 GUID 만 받으면 쿠킹이 진다(PackCookMaterialIndexInvalid).
  *          음성 대조: `makeIdentityReference` 가 산출물 폴더를 보지 않으면 첫 단언이, 정체성 없는 손 글도 경로로 받으면 마지막 단언이 진다. 글 읽기가 경로 글을 거절하면 다시 읽은 색인의 단언이 진다.
  */
@@ -94,7 +94,7 @@ SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
 {
     AssetIdentityRules rules;
     rules._listImportedFolder.push_back( AssetImportedFolder{ "models", { ".glb" }, { ".material" }, true } );
-    const string sharedID = "common/models/_shared/materials/1764b6b037118896.material";
+    const string sharedID = "imported/common/_store/materials/1764b6b037118896.material"; // 산출물은 파생 뿌리(`imported/` 도메인)에 있다
 
     const expected<string> sharedReference = rules.makeIdentityReference( sharedID, nullopt );
     SW_REQUIRE_TRUE( sharedReference.has_value() );
