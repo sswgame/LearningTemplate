@@ -143,8 +143,12 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/flags.xml" ), R"(<Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/tags.xml" ), R"(<Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
+    // 선언 표는 팩 매니페스트(`mods/<id>/<id>.pack.xml`)가 GUID 로 적은 것만 읽힌다(`DeclarationTableSubsystem::declarePack`) — 표 머리와 매니페스트를 함께 쓴다
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/flags.xml" ),
+                                          R"(<?asset guid="3d222b2018984a0da9b8133581c56c1f"?><Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/tags.xml" ), R"(<?asset guid="40f758a563414b3a84b901ae4e14d56b"?><Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/lantern.pack.xml" ),
+                                          R"(<ContentPack><Data kind="tags" asset="40f758a563414b3a84b901ae4e14d56b"/><Data kind="flags" asset="3d222b2018984a0da9b8133581c56c1f"/></ContentPack>)" ) );
     (void)test::declareTestFlag( "modSessionTest.shared" ); // 기본 팩이 선언한 이름의 자리
 
     {
