@@ -245,18 +245,36 @@ namespace sw
                 vector<string> _listOrigin; ///< 머티리얼 에셋 id 하나(`ShaderCookRequest::_listOrigin` 의 한 묶음)
             };
 
-            /** @brief 훑은 파일 @p absPath 의 에셋 id(콘텐츠 루트 `Content/` 기준 정규화 경로 — 팩 고르기의 id 와 같은 규칙)입니다. 훑는 루트가 도메인 하나여도 같다. 출처 칸에 든다. */
+            /**
+             * @brief 훑은 파일 @p absPath 의 에셋 id(팩 고르기의 id 와 같은 규칙의 정규화 경로)입니다. 훑는 루트가 도메인 하나여도 같다. 출처 칸에 든다.
+             * @details 파생 뿌리의 산출물은 `imported/…` 다(`AssetPaths::toContentAssetID`). 팩이 담는 산출물 id 와 맞아야 닿은 출처로 센다.
+             */
             static string makeOriginID( const string& absPath )
             {
-                const string contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().str();
-                string       relativePath;
-                if ( PathText::tryMakePathUnderRoot( contentRoot, absPath, relativePath ) == false )
+                const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                const string        assetID     = AssetPaths::toContentAssetID( contentRoot, absPath );
+                if ( assetID.empty() )
                 {
-                    // 훑기(`collectContentFiles`)가 콘텐츠 루트 아래에서 낸 파일이라 오지 않는 자리다 — 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
-                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot );
+                    // 훑기가 콘텐츠 뿌리 셋 아래에서 낸 파일이라 오지 않는 자리다. 경로 그대로면 어떤 닿은 id 와도 맞지 않아 경고가 빠질 뿐이다.
+                    SW_LOG_ERROR_ID( "ShaderCooker.OriginOutsideRoot", "Shader cook: '%#' is not under the content root '%#' - its requests have no asset origin", absPath, contentRoot.str() );
                     return PathText::normalizePath( absPath ).str();
                 }
-                return PathText::normalizePath( relativePath ).str();
+                return PathText::normalizePath( assetID ).str();
+            }
+
+            /**
+             * @brief 훑는 콘텐츠 하위 트리 @p rootDir 와 같은 자리의 파생 뿌리 폴더(`imported/<콘텐츠 상대 경로>`)입니다. @p rootDir 가 콘텐츠 루트 밖이면 빈 경로입니다.
+             * @details 임포트 산출물(모델이 만든 머티리얼)은 파생 뿌리에 있어 콘텐츠 트리만 훑으면 그 변형을 굽지 않는다. 그러면 배포에서만 바이너리가 없어 배치가 빠진다.
+             *          언리얼 쿠커가 쿠킹하는 모든 패키지의 머티리얼 셰이더 맵을 모으는 것과 같은 범위다.
+             */
+            static AbsolutePath findImportedMirror( const AbsolutePath& rootDir )
+            {
+                const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                if ( contentRoot.empty() || PathText::isPathUnderRoot( contentRoot.str(), rootDir.str(), RootInclusion::IncludeRoot ) == false )
+                    return {};
+                string relative; // 콘텐츠 루트 자신이면 빈 글이다
+                (void)PathText::tryMakePathUnderRoot( contentRoot.str(), rootDir.str(), relative );
+                return AssetPaths::joinContentPath( contentRoot, relative.empty() ? string( AssetPaths::kImportedDomain ) : AssetPaths::makeAssetID( AssetPaths::kImportedDomain, relative ) );
             }
 
             /** @brief 두 define 목록을 합칩니다 — 같은 이름은 오른쪽 값으로 바꾼다(런타임 PSO 변형과 같은 함수 `MaterialPermutation::mergeDefine`). */
@@ -513,6 +531,9 @@ namespace sw
                 vector<AbsolutePath> listMaterialFile;
                 // 폴더가 없으면 요청이 없다. 도중에 멈춘 목록은 머티리얼 변형을 빠뜨린 채 쿠킹하므로 실패다(경로는 collectContentFiles 가 알린다 — 작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
                 if ( FileUtil::isFolder( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".material", listMaterialFile ) == false )
+                    return false;
+                const AbsolutePath importedDir = findImportedMirror( rootDir ); // 아직 임포트하지 않은 자리면 폴더가 없다
+                if ( importedDir.empty() == false && FileUtil::isFolder( importedDir ) && AssetPaths::collectContentFiles( importedDir, ".material", listMaterialFile ) == false )
                     return false;
                 bool bAllRead = true;
                 for ( const AbsolutePath& matPath : listMaterialFile )
