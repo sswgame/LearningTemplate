@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="854660f23a1e9aa057af1146fd721168"?>
+<!--
+  먼 숲의 팔면체 임포스터(maps/impostorforest) — 같은 규칙 · 시드의 숲 둘(ForestMesh: 임포스터 끔, ForestImpostor: 60 m 밖 셀을 임포스터로)을 오브젝트 켜기로 바꿔 견준다.
+  카메라는 숲 가장자리에서 70 m 넘게 떨어져 있어 임포스터 숲은 모든 셀이 임포스터다(Foliage.ImpostorBatches). 볼 값: 보이는 삼각형(Foliage.VisibleTriangles)이 크게 줄고,
+  두 사진의 차이는 작다(세 프레임 섞기 · 아틀라스 밉이라 잎 실루엣과 음영이 조금 다르다). 문턱은 넉넉히 잡았다: 메시 숲은 나무 수백 그루 × 나무마다 수백 삼각형, 임포스터 숲은 나무마다 둘이다.
+  실행: App -scenario=game/testbed/automation/impostorforest.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+-->
+<Scenario name="game.playground.impostorforest" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/impostorforest.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+
+	<!-- ① 메시 숲 -->
+	<WaitUntil watch="Foliage.VisibleTriangles" atLeast="50000" timeoutFrames="30"/>
+	<Expect watch="Foliage.ImpostorBatches" equals="0"/>
+	<Screenshot file="impostorforest_mesh.ppm"/>
+
+	<!-- ② 임포스터 숲 — 같은 자리 · 같은 나무 -->
+	<DevCommand line="object.active ForestMesh 0"/>
+	<DevCommand line="object.active ForestImpostor 1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Foliage.ImpostorBatches" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Foliage.VisibleTriangles" atMost="5000"/>
+	<Screenshot file="impostorforest_impostor.ppm"/>
+	<ExpectImagesDiffer first="impostorforest_mesh.ppm" second="impostorforest_impostor.ppm" region="0,0.3,1,1" minDiffering="0" maxDiffering="0.1"/>
+	<Pass/>
+</Scenario>

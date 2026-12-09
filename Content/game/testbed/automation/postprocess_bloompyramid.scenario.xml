@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6aa365875280be090e69b9ebcae7a86a"?>
+<!--
+  블룸 피라미드(post_bloom.hlsli 의 computePyramidDown · computePyramidUp, forwardpipeline.xml 의 BloomDown2..6 · BloomUp5..1) — 강한 점광(레이어 BloomLamp)을 켜고 끈 두 그림을 견준다.
+  피라미드는 1/64 단계까지 번져 점광에서 먼 픽셀도 밝힌다. 켠 그림이 끈 그림과 넓게 달라야 한다(피라미드가 돌지 않으면 반해상도 한 장만큼만 다르다).
+  골든은 통합 때 뜬다. 모바일 단계 수(넷)는 forwardmobile 시나리오의 골든이 본다.
+  실행: ctest -R Scenario.game.playground.postprocess_bloompyramid
+-->
+<Scenario name="game.playground.postprocess_bloompyramid" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<DevCommand line="camera.cut"/> <!-- 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
+	<Screenshot file="ppbloompyramid_off.ppm"/>
+
+	<DevCommand line="scene.layer BloomLamp on"/>
+	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 -->
+	<Screenshot file="ppbloompyramid_on.ppm"/>
+	<DevCommand line="scene.layer BloomLamp off"/>
+
+	<ExpectImagesDiffer first="ppbloompyramid_off.ppm" second="ppbloompyramid_on.ppm" region="0,0,1,1" minDiffering="0.1"/>
+	<ExpectImage file="ppbloompyramid_on.ppm" golden="ppbloompyramid_on"/>
+	<Pass/>
+</Scenario>

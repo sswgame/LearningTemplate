@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6361cfe016174278834eabce02d491c2"?>
+<!-- Playground 팩의 데이터 선언(ContentPackManifest). 종류(kind)마다 에셋 GUID 를 적고, 런타임은 경로를 짓지 않고 이 표로 찾는다. owner 는 그 미니게임 하나만 쓰는 데이터다. 다른 팩의 데이터는 Depends 에 적은 팩만 읽는다. -->
+<ContentPack>
+  <Depends pack="common"/>
+  <Depends pack="game/abilityarena"/>
+  <Depends pack="game/asymmetrichorror"/>
+  <Depends pack="game/battleroyale"/>
+  <Depends pack="game/cardgame"/>
+  <Depends pack="game/classicjrpg"/>
+  <Depends pack="game/coopscavenger"/>
+  <Depends pack="game/fighting"/>
+  <Depends pack="game/frontiertown"/>
+  <Depends pack="game/ghosthunt"/>
+  <Depends pack="game/harvestvalley"/>
+  <Depends pack="game/kartracing"/>
+  <Depends pack="game/kitdemos"/>
+  <Depends pack="game/meadowvillage"/>
+  <Depends pack="game/mecharena"/>
+  <Depends pack="game/metroidvania"/>
+  <Depends pack="game/monstercollector"/>
+  <Depends pack="game/monsterhuntrpg"/>
+  <Depends pack="game/nilecity"/>
+  <Depends pack="game/partyarena"/>
+  <Depends pack="game/pixeltown"/>
+  <Depends pack="game/restaurantsim"/>
+  <Depends pack="game/rhythm"/>
+  <Depends pack="game/shooter3d"/>
+  <Depends pack="game/sidescrollconquest"/>
+  <Depends pack="game/starskirmish"/>
+  <Depends pack="game/survivalhorror"/>
+  <Depends pack="game/testbed"/>
+  <Depends pack="game/themepark"/>
+  <Depends pack="game/velmora"/>
+  <Depends pack="game/voxelcraft"/>
+  <Depends pack="game/wildwest"/>
+  <Data kind="modsupport" asset="205728bad12492b7b88bc963c143754e"/>
+  <Data kind="housingparts" asset="a1b28f5ae79867cc319e8dc9d5fc7f2d"/>
+  <Data kind="housingparts" owner="meadowvillage" asset="3a76103b058845fba223c0152243544f"/>
+  <Data kind="voxelblocks" owner="voxelcraft" asset="307cdc82cf7c6e90fa03cff885fc5e9b"/>
+  <Data kind="adventureregions" asset="8059e7a6ebaa444e5fba17a13f2ee967"/>
+  <Data kind="MonsterCatalog" asset="c9af8efa8d9ae611e85c423caa3f34e1"/>
+  <Data kind="ActionPlatformerCatalog" asset="21fb73da8f7ef2799860863c50eee37b"/>
+  <Data kind="BattleRoyaleCatalog" owner="battleroyale" asset="2639d4b48c3d4d25ae4e56a73e252aa3"/>
+  <Data kind="FighterCatalog" owner="fighting" asset="a125daf825f240b6a835de0e448f71b4"/>
+  <Data kind="MechCatalog" owner="mecharena" asset="f813057bdc3a4c8c8920a208c511e7e1"/>
+  <Data kind="MetroidvaniaCatalog" owner="metroidvania" asset="c830a74ff6714a32a3696db5c2f5b1b8"/>
+  <Data kind="CardBattleCatalog" owner="cardgame" asset="5b83b21f36c24d7c96479f77ad65412c"/>
+  <Data kind="KartTrackCatalog" owner="kartracing" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
+  <Data kind="PartyRoundSeries" owner="partyarena" asset="c1eebaa22bb841eb95ee9c60e152992a"/>
+  <Data kind="AsymmetricHorrorRulesCatalog" owner="asymmetrichorror" asset="ea5780d3c44840f7861fa902cde7ca21"/>
+  <Data kind="ScavengerCatalog" owner="coopscavenger" asset="eac9fde6ab3d48da96484a047b0fa5ed"/>
+  <Data kind="GhostCatalog" owner="ghosthunt" asset="4a25d6ca496e4a39bfbc4c15f0586d03"/>
+  <Data kind="SurvivalHorrorCatalog" owner="survivalhorror" asset="5f686ca24dc648d59771a5d1c1bf01ac"/>
+  <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
+  <Data kind="MonsterCollectorCatalog" owner="monstercollector" asset="0d1484824d7f473c91cb747fad2e976c"/>
+  <Data kind="MonsterHuntCatalog" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
+  <Data kind="western" owner="wildwest" asset="7339dc8b0e2e455adadbf6caa677bfb2"/>
+  <Data kind="creatures" owner="meadowvillage" asset="d2b7d1327fdd49fcf0b2b71c9ee267e2"/>
+  <Data kind="crops" owner="harvestvalley" asset="9c2564bf5a22995137a67e7208dcda89"/>
+  <Data kind="crops" owner="meadowvillage" asset="5efbe5ce055cfd4987645616fe67011c"/>
+  <Data kind="RestaurantCatalog" owner="restaurantsim" asset="b440c4aa457f4ee4a6c684b36d341994"/>
+  <Data kind="coasters" owner="themepark" asset="5461238328984f5063e5d2d61e423748"/>
+  <Data kind="parklayout" owner="themepark" asset="8bb1bf80a75061ae63c2edc0278ca335"/>
+  <Data kind="city" owner="frontiertown" asset="78f5b7d531117fa25596b595bcd1ae3d"/>
+  <Data kind="city" owner="nilecity" asset="b9b78a37f924b6b00dd1d7c53dc18678"/>
+  <Data kind="rtsunits" owner="frontiertown" asset="76d4b3db0b1f18238f653be840042028"/>
+  <Data kind="rtsunits" owner="starskirmish" asset="7fc7857ebaa1d14af919f348c2c71d2d"/>
+  <Data kind="ConquestCatalog" owner="sidescrollconquest" asset="8b513f2b5f93488993f7c3e1924d7948"/>
+  <Data kind="SRPGCatalog" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
+  <Data kind="charactereditor" asset="d714be6b65a0b7d586f56b69c465ea52"/>
+  <Data kind="gamesettings" asset="b9afa91390ec667bb009d86bc1e26c97"/>
+  <Data kind="autosave" asset="70b60a0f20789631bcbc0f534d22af0f"/>
+  <Data kind="projectiles" asset="205bc24e5aeb8cf8106f6a9acc69929a"/>
+  <Data kind="weapons" asset="72f8317370557bb03bf4e6c52e0590c3"/>
+  <Data kind="abilities" asset="d1495cf4de26154a73324b6311e51dd0"/>
+  <Data kind="RecipeCatalog" asset="b7999fb75704436296adea6b0e37587d"/>
+  <Data kind="friendship" owner="meadowvillage" asset="9c5f88908651f224eeaf6e17c5d0cc8e"/>
+  <Data kind="friendship" owner="restaurantsim" asset="e52df26b4b94461e80012d3386f74c4e"/>
+  <Data kind="quests" asset="303ab1f11945fa0218a42f1f1f910801"/>
+  <Data kind="quests" owner="meadowvillage" asset="cbb1257bfaa9e0989b4266fd483082de"/>
+  <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>
+  <Data kind="benchscene" asset="03d0a103fa865b8bd811cda6faeb90de"/>
+  <Data kind="nileautoplan" owner="nilecity" asset="32449a3941f2568d5a842067fcba3de2"/>
+  <Data kind="minigame" owner="abilityarena" asset="6dabb0809e4d40539a82207002a3b3e1"/>
+  <Data kind="minigame" owner="asymmetrichorror" asset="b99cbb139c1d4f1f9f91b7a2500729ed"/>
+  <Data kind="minigame" owner="battleroyale" asset="bebb9510766746959dd21c1709bb0ab7"/>
+  <Data kind="minigame" owner="cardgame" asset="ea9cd30bea1ebd7a760a96c2def2b857"/>
+  <Data kind="minigame" owner="cardtable" asset="8a4d650cc32c4ea58d520cfe08f6e2fd"/>
+  <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
+  <Data kind="minigame" owner="coopscavenger" asset="bd16db3ade924659a3d3f3889e107330"/>
+  <Data kind="minigame" owner="fighting" asset="fe751b952dd04a80bea0a42147c22792"/>
+  <Data kind="minigame" owner="frontiertown" asset="975c843e1f67481382ea18fc192bcf28"/>
+  <Data kind="minigame" owner="ghosthunt" asset="e017c695bbdd4c43a6e2a615423271bf"/>
+  <Data kind="minigame" owner="harvestvalley" asset="59863fdef4924e9db8e584591409f9d0"/>
+  <Data kind="minigame" owner="kartracing" asset="b93160e205ee61841ee5cba45696c9bb"/>
+  <Data kind="minigame" owner="kitdemo_actioncombat" asset="51353f719c94494d8f847854d6bd6b5a"/>
+  <Data kind="minigame" owner="kitdemo_actionplatformer" asset="6df081e8b0d94aa09569a06750e2477a"/>
+  <Data kind="minigame" owner="kitdemo_respawn" asset="9ce338fb7f0b48db99f31d0f16b6431a"/>
+  <Data kind="minigame" owner="kitdemo_tactics" asset="1d265fa1386949848034b8a14484af53"/>
+  <Data kind="minigame" owner="localplayers" asset="d2cb7256838c434c99c48b5d3cf8c48b"/>
+  <Data kind="minigame" owner="meadowvillage" asset="3b39bc3e0aa04168b030773bca6eb749"/>
+  <Data kind="minigame" owner="mecharena" asset="0174890bb42547acaa3dcfdfc30445eb"/>
+  <Data kind="minigame" owner="metroidvania" asset="43004fd106f34c54aad0badee421d7c0"/>
+  <Data kind="minigame" owner="monstercollector" asset="6054e9c4b6b6448da5cae6f059681a04"/>
+  <Data kind="minigame" owner="monsterhuntrpg" asset="9fe5ec5d7d16416781f6452d1fb33714"/>
+  <Data kind="minigame" owner="nilecity" asset="96d9f1fb19074e8094fe8675916f173d"/>
+  <Data kind="minigame" owner="partyarena" asset="dd176a43dca33e53931fd10ad9070184"/>
+  <Data kind="minigame" owner="pixeltown" asset="4cd8fd015eb4467d92b5519712d5c771"/>
+  <Data kind="minigame" owner="restaurantsim" asset="ecae4f66396c4aceab548d94a5ef47b8"/>
+  <Data kind="minigame" owner="rhythm" asset="5c4cfbd120034e8d4da53b8b973f0117"/>
+  <Data kind="minigame" owner="shooter3d" asset="9628cfd433854b41afc5177d6a7e4457"/>
+  <Data kind="minigame" owner="shooter3d_floormatch" asset="fe94a59815d14de1bd3e305bbc017a94"/>
+  <Data kind="minigame" owner="shooter3d_footplacement" asset="0db17e55920a4917961e6f513b1334b5"/>
+  <Data kind="minigame" owner="shooter3d_match" asset="23a23ebe5c6c4538977eda7abb71111e"/>
+  <Data kind="minigame" owner="shooter3d_movingfloor" asset="37e1661f5a2349f28473bb0c69f9a73a"/>
+  <Data kind="minigame" owner="shooter3d_rainyard" asset="b46a73a464de4574908a24e79ee79182"/>
+  <Data kind="minigame" owner="sidescrollconquest" asset="59d3f8610949ce4ff1ed688278d3f283"/>
+  <Data kind="minigame" owner="smoketest" asset="5a4b3be3349d402183e9caa88ca1af86"/>
+  <Data kind="minigame" owner="starskirmish" asset="e1bc8ef1daa8bee8c0310c1f3c62b87f"/>
+  <Data kind="minigame" owner="survivalhorror" asset="b2ad1b3876e9482d91d5d67c0ed3de7a"/>
+  <Data kind="minigame" owner="themepark" asset="7468961ecaa3205a573fac8d95855349"/>
+  <Data kind="minigame" owner="velmora" asset="f85f9ae486412b408ca264fd51f3f773"/>
+  <Data kind="minigame" owner="voxelcraft" asset="8940306b8dba02947f6cc74cb4814af6"/>
+  <Data kind="tags" asset="093bb3b5b72b41de950d6b4143b5043a"/>
+  <Data kind="flags" asset="0388ffff2afc42a7b9df81404fccef6d"/>
+</ContentPack>

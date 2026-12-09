@@ -4,7 +4,7 @@
      블래스터 셋은 플레이어 무기(weapons.xml 의 rifle · shotgun · pistol)의 외형이다 — weapons.xml 의 item 이 이 id 를 가리키고, 무기를 바꾸면 MainHand 칸의 아이템이 바뀐다.
      무기의 표시 이름은 여기 name 이 유일한 원본이다(HUD 의 WeaponName · ItemName 두 줄이 모두 이것을 읽는다).
      _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md). 다른 게임 팩은 _base="common/data/items.xml#helmet_knight" 로 물려받는다.
-     배틀로얄 미니게임(game/playground data/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
+     배틀로얄 미니게임(game/hub data/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
 
 <ItemCatalog>
   <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>
@@ -28,52 +28,52 @@
   <Item id="heels_high" name="High Heels" category="Armor" slot="Feet" visual="heels_high" tags="Cloth"/>
   <Item id="boots_low" name="Low Boots" category="Armor" slot="Feet" visual="boots_low" tags="Cloth"/>
   <Item id="helmet_knight_tinted" _base="helmet_knight" name="Knight Helmet (Tintable)" visual="helmet_knight_tinted"/>
-  <!-- 겹치는 소모품 — 인벤토리 · 상점 시연(game/playground maps/inventorydemo)의 겹치기 · 나누기 · 사용. 외형이 없다(장비가 아니다). -->
+  <!-- 겹치는 소모품 — 인벤토리 · 상점 시연(game/hub maps/inventorydemo)의 겹치기 · 나누기 · 사용. 외형이 없다(장비가 아니다). -->
   <Item id="potion_health" name="Health Potion" description="Restores a little health." category="Consumable" maxStack="10" weight="0.5" value="20" useEffect="Heal"/>
   <!-- 탄 — 무기 표(weapons.xml)의 ammo 가 가리킨다(배틀로얄 미니게임의 바닥 · 보급 상자). 외형이 없다. -->
   <Item id="ammo_light" name="Light Ammo" category="Ammo" maxStack="60" weight="0.1"/>
   <Item id="ammo_shell" name="Shotgun Shells" category="Ammo" maxStack="30" weight="0.2"/>
   <Item id="ammo_rifle" name="Rifle Ammo" category="Ammo" maxStack="90" weight="0.1"/>
-  <!-- 잠긴 문을 여는 도구(game/playground minigames/coopscavenger 의 터미널). 외형이 없다. -->
+  <!-- 잠긴 문을 여는 도구(game/hub minigames/coopscavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
-  <!-- 채집 · 낚시가 주는 재료(game/playground maps/outdoors). 외형이 없다. -->
+  <!-- 채집 · 낚시가 주는 재료(game/hub maps/outdoors). 외형이 없다. -->
   <Item id="wood_log" name="Wood Log" category="Material" maxStack="20" weight="2"/>
   <Item id="herb_wild" name="Wild Herb" category="Material" maxStack="20" weight="0.1"/>
   <Item id="fish_trout" name="Trout" category="Material" maxStack="10" weight="1"/>
-  <!-- 등불 길 미니게임(game/playground classicjrpg)의 장비(JRPG 파티의 attack · defense)와 전직에 쓰는 책. 외형이 없다. -->
+  <!-- 등불 길 미니게임(game/hub classicjrpg)의 장비(JRPG 파티의 attack · defense)와 전직에 쓰는 책. 외형이 없다. -->
   <Item id="blade_lantern" name="Lantern Blade" category="Weapon" slot="Weapon" value="30"><Stats attack="20"/></Item>
   <Item id="robe_wick" name="Wick Robe" category="Armor" slot="Armor" value="20"><Stats defense="12"/></Item>
   <Item id="tome_ember" name="Ember Tome" category="Quest"/>
-  <!-- 항구 식당 미니게임(game/playground restaurantsim)의 재료와 요리(장 · 레시피가 이 id 를 가리킨다). 요리의 메뉴 값 · 분류는 그 식당의 data/restaurant.xml <Dish> 다. 외형이 없다. -->
+  <!-- 항구 식당 미니게임(game/hub restaurantsim)의 재료와 요리(장 · 레시피가 이 id 를 가리킨다). 요리의 메뉴 값 · 분류는 그 식당의 data/restaurant.xml <Dish> 다. 외형이 없다. -->
   <Item id="broth_noodle" name="Broth Noodles" category="Food" maxStack="20"><RestaurantIngredient shelfLife="3"/></Item>
   <Item id="harbor_fish" name="Harbor Fish" category="Food" maxStack="20"><RestaurantIngredient shelfLife="1"/></Item>
   <Item id="broth_bowl" name="Broth Bowl" category="Food"/>
   <Item id="char_fish" name="Charred Fish" category="Food"/>
-  <!-- 늪지 사냥 미니게임(game/playground monsterhuntrpg)의 오일 재료와 오일 · 물약. 오일 · 물약의 쓰임은 <MonsterHuntAlchemy> 조각이다(data/monsterhunt.xml 의 약점이 가리킨다). 외형이 없다. -->
+  <!-- 늪지 사냥 미니게임(game/hub monsterhuntrpg)의 오일 재료와 오일 · 물약. 오일 · 물약의 쓰임은 <MonsterHuntAlchemy> 조각이다(data/monsterhunt.xml 의 약점이 가리킨다). 외형이 없다. -->
   <Item id="mire_fat" name="Mire Fat" category="Material" maxStack="10"/>
   <Item id="howler_oil" name="Howler Oil" category="Consumable"><MonsterHuntAlchemy kind="Oil" element="HowlerOil" hits="6" charges="1"/></Item>
   <Item id="amber_tonic" name="Amber Tonic" category="Consumable"><MonsterHuntAlchemy kind="Potion" toxicity="25" durationSeconds="10" charges="2"/></Item>
-  <!-- 생존 공포 미니게임(game/playground data/horror.xml)의 열쇠 · 약초 · 잉크 리본 · 탄. 쓰임은 <SurvivalHorrorItem> 조각, 격자 칸은 <GridShape>(없으면 1x1)다. 외형이 없다. -->
+  <!-- 생존 공포 미니게임(game/hub data/horror.xml)의 열쇠 · 약초 · 잉크 리본 · 탄. 쓰임은 <SurvivalHorrorItem> 조각, 격자 칸은 <GridShape>(없으면 1x1)다. 외형이 없다. -->
   <Item id="keyRed" name="Red Key" category="Key"><SurvivalHorrorItem kind="Key"/></Item>
   <Item id="herbGreen" name="Green Herb" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
   <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
   <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
   <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
-  <!-- 서부 평원 미니게임(game/playground wildwest/data/western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
+  <!-- 서부 평원 미니게임(game/hub wildwest/data/western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
   <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
   <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
-  <!-- 카트 경기 미니게임(game/playground kartracing/data/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 data/projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
+  <!-- 카트 경기 미니게임(game/hub kartracing/data/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 data/projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
   <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spinSeconds="1" hitSpeedScale="0.5"/></Item>
   <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spinSeconds="1"/></Item>
   <Item id="red" name="Red Shell" category="KartItem"><KartItem kind="RedShell" projectile="kart_red" spinSeconds="1.2"/></Item>
   <Item id="booster" name="Booster" category="KartItem"><KartItem kind="Booster" boostSeconds="1.5"/></Item>
   <Item id="shield" name="Shield" category="KartItem"><KartItem kind="Shield" shieldSeconds="6"/></Item>
-  <!-- 파티 아레나 미니게임(game/playground partyarena/data/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
+  <!-- 파티 아레나 미니게임(game/hub partyarena/data/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
   <Item id="spring" name="Spring" category="PartyItem"><PartyItem effect="SuperBounce"/></Item>
   <Item id="anvil" name="Anvil" category="PartyItem"><Stats duration="6" knockbackTaken="0.5" knockbackDealt="1.5"/><PartyItem effect="Heavy"/></Item>
   <Item id="bubble" name="Bubble" category="PartyItem"><PartyItem effect="Shield"/></Item>
-  <!-- 메트로배니아 미니게임(game/playground data/metroidvania.xml 의 <Pickup charm>)의 부적. 슬롯 비용은 <MetroidvaniaTrinket> 조각, 끼고 있는 동안 더하는 값은 <Stats> 다. 외형이 없다. -->
+  <!-- 메트로배니아 미니게임(game/hub data/metroidvania.xml 의 <Pickup charm>)의 부적. 슬롯 비용은 <MetroidvaniaTrinket> 조각, 끼고 있는 동안 더하는 값은 <Stats> 다. 외형이 없다. -->
   <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
 </ItemCatalog>

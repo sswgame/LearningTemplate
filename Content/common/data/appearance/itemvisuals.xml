@@ -15,7 +15,7 @@
     <Part name="Body" kind="Skinned" mesh="guid:280e04fea2b71b78b96d6d5cfc90a04c" skeleton="guid:da44ca46ec3e5fa38917b725d5eb227d"
           material="guid:eab2332dcf9f011cb2733c761c7a0cc5" sockets="guid:65901d6696c541a34bd64e5757c69d66"/>
   </ItemVisual>
-  <!-- 사격장 적 생물(Quaternius Sci-Fi Essentials, CC0) — 자기 스켈레톤 · 클립 · 맞음 상자를 가진 몸이라 프리팹이 종류마다 따로다(game/playground/shooter3d/prefabs/). -->
+  <!-- 사격장 적 생물(Quaternius Sci-Fi Essentials, CC0) — 자기 스켈레톤 · 클립 · 맞음 상자를 가진 몸이라 프리팹이 종류마다 따로다(game/shooter3d/prefabs/). -->
   <ItemVisual id="body_quadshell">
     <Part name="Body" kind="Skinned" mesh="guid:bad1c6ff17aa64d3fb7e312980333ba3" skeleton="guid:ec39c97e9a8959def26b9b64f43a2bba"
           material="guid:7faeeb1c61b3e8ab295021e7a9f66b42" sockets="guid:bd5f4a3c59696eb0db82050f5d18a545"/>
@@ -55,7 +55,7 @@
   <!-- 염색하는 투구 — 아이템 인스턴스마다 색(스키마 ArmorDye)이 다르다. 메시 · 머티리얼은 helmet_knight 그대로다. -->
   <ItemVisual id="helmet_knight_tinted" _base="helmet_knight" customization="ArmorDye"/>
   <!-- 굽 신발 — 메시 없이 몸 채널 층만 올린다(Heel.Height, 섞기 Max — 여러 층 중 가장 높은 굽). 체형 축 데이터가 발목을 굽히고 발 디딤 IK 가 골반을 든다(footLiftAxis).
-       시나리오 game/playground/automation/customizeheels. -->
+       시나리오 game/testbed/automation/customizeheels. -->
   <ItemVisual id="heels_high"><BodyChannel name="Heel.Height" value="0.1" blend="Max"/></ItemVisual>
   <ItemVisual id="boots_low"><BodyChannel name="Heel.Height" value="0.03" blend="Max"/></ItemVisual>
   <ItemVisual id="helmet_skeleton" _base="helmet_knight">

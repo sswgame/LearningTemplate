@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="1854dfc1f71be60e2d4c1e11a25f9dda"?>
+<!-- 손으로 쓴 HLSL 견본 — CustomFunction(shaders/custom/wave_bands.hlsli 의 computeWaveBands)이 띠를 내고, Custom 본문이 두 색을 섞고, 팩 노드 HeightTint(playground.matnodes.xml)가 밝기를 더한다. 띠 수는 칸 _frequency 라 자식 머티리얼이 값만 바꾼다. 생성물: custom_nodes.gen.material · shaders/matgraph/matgraph_custom_nodes_<해시>.hlsl. -->
+<MaterialGraphDef formatVersion="0">
+	<_listNode>
+		<MaterialGraphNodeDef _name="Frequency" _kind="ScalarParameter" _position="0,0">
+			<_listValue>
+				<MaterialGraphValue _name="Parameter" _value="_frequency" />
+				<MaterialGraphValue _name="Default" _value="6" />
+				<MaterialGraphValue _name="Min" _value="1" />
+				<MaterialGraphValue _name="Max" _value="20" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Bands" _kind="CustomFunction" _position="280,0">
+			<_listLink>
+				<MaterialGraphLink _pin="Frequency" _fromNode="Frequency" _fromPin="Out" />
+			</_listLink>
+			<_listValue>
+				<MaterialGraphValue _name="File" _value="game/hub/shaders/custom/wave_bands.hlsli" />
+				<MaterialGraphValue _name="Function" _value="computeWaveBands" />
+				<MaterialGraphValue _name="Inputs" _value="UV:float2=context._uv|Frequency:float=6" />
+				<MaterialGraphValue _name="Output" _value="float" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Stripe" _kind="Custom" _position="560,0">
+			<_listLink>
+				<MaterialGraphLink _pin="Mask" _fromNode="Bands" _fromPin="Out" />
+			</_listLink>
+			<_listValue>
+				<MaterialGraphValue _name="Inputs" _value="Mask:float!|Warm:float3=1 0.55 0.2|Cold:float3=0.1 0.3 0.9" />
+				<MaterialGraphValue _name="Output" _value="float3" />
+				<MaterialGraphValue _name="Body" _value="return lerp( Cold, Warm, Mask );" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Tint" _kind="HeightTint" _position="840,0">
+			<_listLink>
+				<MaterialGraphLink _pin="Color" _fromNode="Stripe" _fromPin="Out" />
+				<MaterialGraphLink _pin="Height" _fromNode="Bands" _fromPin="Out" />
+			</_listLink>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Out" _kind="Output" _position="1120,0">
+			<_listLink>
+				<MaterialGraphLink _pin="BaseColor" _fromNode="Tint" _fromPin="Out" />
+			</_listLink>
+			<_listValue>
+				<MaterialGraphValue _name="Roughness" _value="0.6" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+	</_listNode>
+</MaterialGraphDef>

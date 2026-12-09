@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="92ba9c3c87ce4174a153180fd6680e66"?>
-<!-- 입자 모듈 시나리오(game/playground/automation/vfxmodules)의 GPU 방출기. 구 껍질(_shape Sphere, 두께 0.3)에서 태어나 바깥으로 밀리고(_outwardSpeed),
+<!-- 입자 모듈 시나리오(game/testbed/automation/vfxmodules)의 GPU 방출기. 구 껍질(_shape Sphere, 두께 0.3)에서 태어나 바깥으로 밀리고(_outwardSpeed),
      빌보드가 제각각 돌며(_rotation) 항력으로 느려지고 컬 노이즈 난류(_force)에 휘어진다. CPU 판(vfxmodules_cpu)과 모듈 값이 같다. -->
 <VFXEffectDef>
 	<_listEmitter>

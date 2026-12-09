@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="9348c3aa207a463ebc4d7ac290eb8c3e"?>
-<!-- 입자 정렬 시나리오(game/playground/automation/vfxsort)의 GPU 방출기 — vfxsort_cpu 와 같은 퍼프이고 CPU 전용 모듈이 없어 GPU 에서 돈다(정렬은 vfx_particle_sort.hlsl). -->
+<!-- 입자 정렬 시나리오(game/testbed/automation/vfxsort)의 GPU 방출기 — vfxsort_cpu 와 같은 퍼프이고 CPU 전용 모듈이 없어 GPU 에서 돈다(정렬은 vfx_particle_sort.hlsl). -->
 <VFXEffectDef>
 	<_listEmitter>
 		<VFXEmitterDef _name="Puffs" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _loopMode="Loop"

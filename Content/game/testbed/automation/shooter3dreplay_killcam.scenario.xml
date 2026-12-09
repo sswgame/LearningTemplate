@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="8ade2349ef6946f183439ef097ac7053"?>
+<!--
+  사격장 리플레이 킬캠 복귀(P9) — 기록하는 동안 킬캠을 틀고 게임 카메라로 돌아온 뒤에도 기록을 잇는다. 킬캠은 판정을 다시 하지 않는 연출이라
+  복귀 뒤의 전체 상태 해시가 기록과 같아야 한다. 재생을 끝까지 돌리고, 복귀 뒤 자리로 탐색(키 되돌리기 → 앞으로 돌기)해 키 복원 길도 밟는다.
+  기다림은 모두 조건이다(처치 · 킬캠 끝 · 재생 끝 · 탐색 끝).
+  실행: App -scenario=game/testbed/automation/shooter3dreplay_killcam.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
+-->
+<Scenario name="game.playground.shooter3dreplay_killcam" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<ReplayStartRecording keyIntervalTicks="60"/>
+	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeoutSeconds="30"/>
+	<DevCommand line="killcam.play"/>
+	<WaitUntil watch="Killcam.Playing" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Killcam.Playing" equals="0" timeoutSeconds="5"/>
+	<WaitUntil watch="Killcam.ShotCount" atLeast="2" timeoutSeconds="30"/> <!-- 복귀 뒤에도 사격이 이어져 기록에 든다 -->
+	<ReplayStopRecording file="killcam.swreplay"/>
+
+	<ReplayStartPlayback file="killcam.swreplay"/>
+	<ExpectReplayFinished timeoutFrames="3600"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
+
+	<ReplayStartPlayback file="killcam.swreplay" seekSeconds="5"/>
+	<WaitUntil watch="Replay.Seeking" equals="0" timeoutSeconds="30"/>
+	<ExpectReplayFinished timeoutFrames="3600"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<ExpectLog id="ReplayPlayer.KeyNotRestored" count="0"/>
+	<Pass/>
+</Scenario>

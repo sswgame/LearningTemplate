@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="49d09359280c47419509ea31ceb158e4"?>
 <!--
-  확장 팩 Tidecaves 의 플래그 표 — 층으로 더한 지역 tidecaves 의 깃발(layer/game/playground/data/regions.xml 의 visitedFlag · clearedFlag)이다.
+  확장 팩 Tidecaves 의 플래그 표 — 층으로 더한 지역 tidecaves 의 깃발(layer/game/hub/data/regions.xml 의 visitedFlag · clearedFlag)이다.
   모드 세션(ModSession)이 팩을 올릴 때 이 팩 매니페스트(velmora_tidecaves.pack.xml)의 flags 줄이 가리키는 이 표를 선언 표에 올리고, 내릴 때 이 표가 더한 이름을 뺀다.
 -->
 <Flags>
