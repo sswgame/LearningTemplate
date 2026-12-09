@@ -27,8 +27,8 @@ namespace
         static string writeBaseSet( const test::ScopedScratchDomain& domain, const utf8* pFileName )
         {
             AnimationSet animationSet;
-            animationSet.setClip( "Idle", "imported/common/models/_shared/clips/aaaa.animclip" );
-            animationSet.setClip( "walk", "imported/common/models/_shared/clips/bbbb.animclip" );
+            animationSet.setClip( "Idle", "imported/common/_store/clips/aaaa.animclip" );
+            animationSet.setClip( "walk", "imported/common/_store/clips/bbbb.animclip" );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), animationSet.saveToString() ).has_value() );
             return test::ScopedScratchDomain::makeID( pFileName ).str();
         }
@@ -41,15 +41,15 @@ namespace
 SW_TEST_CASE( AnimationSetTest, RoundTripsAndIgnoresNameCase )
 {
     AnimationSet written;
-    written.setClip( "Walk", "imported/common/models/_shared/clips/bbbb.animclip" );
-    written.setClip( "idle", "imported/common/models/_shared/clips/aaaa.animclip" );
+    written.setClip( "Walk", "imported/common/_store/clips/bbbb.animclip" );
+    written.setClip( "idle", "imported/common/_store/clips/aaaa.animclip" );
     const string text = written.saveToString();
 
     AnimationSet read;
     SW_REQUIRE_TRUE( read.loadFromDetachedText( text, "<test>" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, read.getEntries().size() );
     SW_EXPECT_EQUAL( string( "idle" ), read.getEntries()[0]._name ); // 이름순
-    SW_EXPECT_EQUAL( string( "imported/common/models/_shared/clips/bbbb.animclip" ), AnimationSetTestUtil::findPath( read, "WALK" ) );
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/bbbb.animclip" ), AnimationSetTestUtil::findPath( read, "WALK" ) );
     SW_EXPECT_TRUE( read.findClipPath( hashed_string( "run" ) ) == nullptr );
     SW_EXPECT_EQUAL( text, read.saveToString() ); // 같은 표는 같은 바이트(스탬프의 결과 해시)
 }
@@ -62,22 +62,22 @@ SW_TEST_CASE( AnimationSetTest, BaseAndBorrowedClipsFlattenIntoOneTable )
     const test::ScopedScratchDomain domain;
     const string                    base = AnimationSetTestUtil::writeBaseSet( domain, "base.animset.xml" );
     AnimationSet                    other;
-    other.setClip( "farm_harvest", "imported/common/models/_shared/clips/cccc.animclip" );
+    other.setClip( "farm_harvest", "imported/common/_store/clips/cccc.animclip" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "other.animset.xml" ), other.saveToString() ).has_value() );
     const string otherID = test::ScopedScratchDomain::makeID( "other.animset.xml" ).str();
 
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<AnimationSet formatVersion=\"0\" _base=\"%#\">"                              //
-                       "<clip name=\"walk\" path=\"imported/common/models/_shared/clips/dddd.animclip\" />"    // 차이
+                       "<clip name=\"walk\" path=\"imported/common/_store/clips/dddd.animclip\" />"    // 차이
                        "<clip name=\"farm_harvest\" set=\"%#\" />"                                    // 같은 이름을 빌린다
                        "<clip name=\"harvest\" set=\"%#\" source=\"farm_harvest\" /></AnimationSet>", // 다른 이름으로 빌린다
                        base, otherID, otherID );
     AnimationSet animationSet;
     SW_REQUIRE_TRUE( animationSet.loadFromDetachedText( text.view(), "<test>" ) );
-    SW_EXPECT_EQUAL( string( "imported/common/models/_shared/clips/aaaa.animclip" ), AnimationSetTestUtil::findPath( animationSet, "idle" ) ); // 바탕 그대로
-    SW_EXPECT_EQUAL( string( "imported/common/models/_shared/clips/dddd.animclip" ), AnimationSetTestUtil::findPath( animationSet, "walk" ) );
-    SW_EXPECT_EQUAL( string( "imported/common/models/_shared/clips/cccc.animclip" ), AnimationSetTestUtil::findPath( animationSet, "farm_harvest" ) );
-    SW_EXPECT_EQUAL( string( "imported/common/models/_shared/clips/cccc.animclip" ), AnimationSetTestUtil::findPath( animationSet, "harvest" ) );
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/aaaa.animclip" ), AnimationSetTestUtil::findPath( animationSet, "idle" ) ); // 바탕 그대로
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/dddd.animclip" ), AnimationSetTestUtil::findPath( animationSet, "walk" ) );
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/cccc.animclip" ), AnimationSetTestUtil::findPath( animationSet, "farm_harvest" ) );
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/cccc.animclip" ), AnimationSetTestUtil::findPath( animationSet, "harvest" ) );
 }
 
 /**
@@ -116,7 +116,7 @@ SW_TEST_CASE( AnimationSetTest, ChildRemovesAndReplacesBaseLines )
     const test::ScopedScratchDomain domain;
     const string                    base = AnimationSetTestUtil::writeBaseSet( domain, "base.animset.xml" );
     AnimationSet                    other;
-    other.setClip( "sprint", "imported/common/models/_shared/clips/cccc.animclip" );
+    other.setClip( "sprint", "imported/common/_store/clips/cccc.animclip" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "other.animset.xml" ), other.saveToString() ).has_value() );
     const string otherID = test::ScopedScratchDomain::makeID( "other.animset.xml" ).str();
 
@@ -126,7 +126,7 @@ SW_TEST_CASE( AnimationSetTest, ChildRemovesAndReplacesBaseLines )
     AnimationSet animationSet;
     SW_REQUIRE_TRUE( animationSet.loadFromDetachedText( text.view(), "<test>" ) );
     SW_EXPECT_TRUE( animationSet.findClipPath( hashed_string( "idle" ) ) == nullptr );
-    SW_EXPECT_EQUAL( string( "imported/common/models/_shared/clips/cccc.animclip" ), AnimationSetTestUtil::findPath( animationSet, "walk" ) );
+    SW_EXPECT_EQUAL( string( "imported/common/_store/clips/cccc.animclip" ), AnimationSetTestUtil::findPath( animationSet, "walk" ) );
 
     SW_EXPECT_LOG( "AnimationSet.ClipNeedsOneSource" );
     StringBuilder<constant::buffer::kMax256> xml;
@@ -170,7 +170,7 @@ SW_TEST_CASE( AnimationSetTest, WideSetChainReadsEachFileOnce )
     {
         StringBuilder<constant::buffer::kMax64> clipName;
         clipName.appendFormat( "c%#", line );
-        leaf.setClip( clipName.view(), "imported/common/models/_shared/clips/aaaa.animclip" );
+        leaf.setClip( clipName.view(), "imported/common/_store/clips/aaaa.animclip" );
     }
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( leafName.c_str() ), leaf.saveToString() ).has_value() );
     for ( uint32 layer = kLayerCount; layer-- > 0; )
@@ -208,7 +208,7 @@ SW_TEST_CASE( AnimationSetTest, TooManyChainedSetsStopWithAnError )
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "part%#.animset.xml", index );
         AnimationSet part;
-        part.setClip( "a", "imported/common/models/_shared/clips/aaaa.animclip" );
+        part.setClip( "a", "imported/common/_store/clips/aaaa.animclip" );
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( name.c_str() ), part.saveToString() ).has_value() );
         xml.appendFormat( "<clip name=\"c%#\" set=\"%#\" source=\"a\"/>", index, test::ScopedScratchDomain::makeID( name.c_str() ).str() );
     }
