@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -22,6 +23,37 @@ SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFile.size() );
     SW_EXPECT_TRUE( StringUtil::endsWith( PathText::normalizeSeparators( listFile[0].str() ), "game/playground/maps/a.scene.xml" ) );
+}
+
+/**
+ * @brief [CollectContentFilesTest] 결함: 쿠커 · 상속 자식 찾기가 콘텐츠 루트만 훑어 파생 뿌리의 임포트 산출물(모델 머티리얼 · 프리팹)을 굽지 · 찾지 않았다
+ *        — 콘텐츠와 파생 뿌리를 함께 모으고 원본 뿌리는 뺀다. 산출물의 id 는 `imported/…` 다
+ */
+SW_TEST_CASE( CollectContentFilesTest, AuthoredAndDerivedRootsAreListedButNotTheSourceRoot )
+{
+    const AbsolutePath root = test::makeScratchPath( "Content" );
+    vector<AbsolutePath> listSiblingRoot;
+    AssetPaths::collectSiblingRoots( root, listSiblingRoot ); // 원본 · 파생 뿌리(뿌리 표 차례)
+    SW_REQUIRE_EQUAL( size_t( 2 ), listSiblingRoot.size() );
+    for ( const AbsolutePath& folder : { root.join( "common/materials" ), listSiblingRoot[0].join( "common/models" ), listSiblingRoot[1].join( "common/models/rock" ) } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    }
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "common/materials/a.material" ), "<Material/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( listSiblingRoot[0].join( "common/models/raw.material" ), "<Material/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( listSiblingRoot[1].join( "common/models/rock/stone.material" ), "<Material/>" ).has_value() );
+
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( AssetPaths::collectAuthoredAndDerivedFiles( root, ".material", listFile ) );
+    vector<string> listID;
+    for ( const AbsolutePath& file : listFile )
+    {
+        listID.push_back( AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( root, file.str() ) ) );
+    }
+    VectorUtil::sort( listID );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listID.size() );
+    SW_EXPECT_EQUAL( string( "common/materials/a.material" ), listID[0] );
+    SW_EXPECT_EQUAL( string( "imported/common/models/rock/stone.material" ), listID[1] );
 }
 
 SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )

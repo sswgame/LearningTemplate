@@ -90,6 +90,12 @@ namespace sw
          */
         [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
         /**
+         * @brief 콘텐츠 루트 @p contentRoot 와 그 파생 뿌리(`imported/…`, 임포트 산출물)에서 확장자 @p extension 의 파일을 모읍니다(@p outListFile 뒤에 더함). 원본 뿌리(`raw/…`)는 뺀다.
+         * @details 콘텐츠 전체를 훑어 쿠킹 · 상속 대상을 찾는 쪽(쿠커 · 상속 자식 찾기)이 쓴다 — 산출물(모델 머티리얼 · 프리팹)도 런타임이 읽는 콘텐츠다. 파생 뿌리가 없으면(아직 임포트 전)
+         *          콘텐츠 루트만이다. 파일의 에셋 id 는 `toContentAssetID` 로 짓는다(콘텐츠 루트 상대 경로로 자르면 산출물 id 가 틀린다).
+         */
+        [[nodiscard]] static bool collectAuthoredAndDerivedFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
+        /**
          * @brief 콘텐츠 뿌리 @p contentRoot 아래 게임 팩의 도메인 id(`game/<팩>`, 이름 순)를 @p outListDomain 에 더합니다. `game/` 이 없으면 더할 것이 없고 true 입니다.
          * @details 게임 도메인은 이름을 코드가 알지 않고 폴더를 훑어 찾는다 - 쿠커 · 셰이더 스탬프 · 에셋 DB · 검색 순서 · 에디터가 함께 쓰는 나열 하나다.
          *          목록을 끝까지 읽지 못하면(빠진 팩을 모른 채 넘어간다) 이유를 남기고 false 입니다.

@@ -84,7 +84,7 @@ namespace sw
             extension = getLastExtension( suffix ) == extension ? extension : string_view{};
         }
         vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
+        if ( AssetPaths::collectAuthoredAndDerivedFiles( contentRoot, extension, listFile ) == false ) // 파생 뿌리 산출물(모델 프리팹 · 머티리얼)도 굽는다
             return false;
         VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
 
@@ -98,17 +98,17 @@ namespace sw
             }
             if ( bSuffix == false )
                 continue;
-            // 루트 밖 파일(링크를 따라간 자리)을 루트 길이로 잘라 id 를 지으면 다른 에셋의 id 가 쿠킹 입력이 된다.
-            string underRoot;
-            string assetID = PathText::tryMakePathUnderRoot( contentRoot.str(), filePath.str(), underRoot ) ? AssetPaths::normalizeAssetID( underRoot ) : string{}; // 팩 쿠커의 id(`AssetPaths::makeAssetID`)와 같은 정규화
+            // 루트 밖 파일(링크를 따라간 자리)을 루트 길이로 잘라 id 를 지으면 다른 에셋의 id 가 쿠킹 입력이 된다. 파생 뿌리 파일은 `imported/…` id 다.
+            string assetID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, filePath.str() ) ); // 팩 쿠커의 id(`AssetPaths::makeAssetID`)와 같은 정규화
             if ( assetID.empty() )
             {
                 SW_LOG_ERROR_ID( "AssetCookPath.ScannedFileNotAssetID", "Cook scan listed '%#', which is not an asset id under the content root '%#'", filePath.str(), contentRoot.str() );
                 return false;
             }
-            // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다.
-            const PathKey key           = PathText::normalizePath( assetID );
-            const bool    bInactivePack = activeKey.str().empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) && key.isAtOrUnderComponent( activeKey.str() ) == false;
+            // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다. 산출물은 원본이 속한 팩을 따른다(`imported/` 를 뗀 자리로 견준다).
+            const string_view underImported = AssetPaths::findUnderDomain( assetID, AssetPaths::kImportedDomain );
+            const PathKey     key           = PathText::normalizePath( underImported.empty() ? string_view{ assetID } : underImported );
+            const bool        bInactivePack = activeKey.str().empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) && key.isAtOrUnderComponent( activeKey.str() ) == false;
             if ( bInactivePack )
                 continue;
             outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );

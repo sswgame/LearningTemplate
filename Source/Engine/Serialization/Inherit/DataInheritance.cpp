@@ -1014,7 +1014,7 @@ namespace sw
         for ( const string& extension : listExtension )
         {
             vector<AbsolutePath> listFile;
-            if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
+            if ( AssetPaths::collectAuthoredAndDerivedFiles( contentRoot, extension, listFile ) == false ) // 파생 뿌리 산출물(모델 머티리얼)도 자식일 수 있다
                 return false;
             for ( const AbsolutePath& filePath : listFile )
             {
@@ -1022,9 +1022,11 @@ namespace sw
                 if ( AssetIO::readTextFile( filePath, text ) == false )
                     return false;
                 const string basePath = findBasePath( text );
-                string       relativePath;
-                if ( basePath.empty() == false && PathText::normalizePath( basePath ).str() == normalizedBase && PathText::tryMakePathUnderRoot( contentRoot.str(), filePath.str(), relativePath ) )
-                    outListChildID.push_back( PathText::normalizePath( relativePath ).str() );
+                if ( basePath.empty() || PathText::normalizePath( basePath ).str() != normalizedBase )
+                    continue;
+                string childID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, filePath.str() ) ); // 산출물은 `imported/…` id 다
+                if ( childID.empty() == false )
+                    outListChildID.push_back( std::move( childID ) );
             }
         }
         VectorUtil::sort( outListChildID );

@@ -1298,4 +1298,16 @@ namespace sw
         outListFile.erase( std::remove_if( outListFile.begin(), outListFile.end(), isScratch ), outListFile.end() );
         return true;
     }
+
+    bool AssetPaths::collectAuthoredAndDerivedFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile )
+    {
+        vector<AbsolutePath> listFile;
+        if ( collectContentFiles( contentRoot, extension, listFile ) == false )
+            return false;
+        const AbsolutePath derivedRoot = AssetPathsRootInternal::makeRootFolder( contentRoot.getParent(), ContentRootKind::Derived );
+        if ( FileUtil::isFolder( derivedRoot ) && FileUtil::collectFiles( derivedRoot, extension, listFile, ScanDepth::Recursive ) == false )
+            return false;
+        outListFile.insert( outListFile.end(), listFile.begin(), listFile.end() );
+        return true;
+    }
 } // namespace sw
