@@ -95,24 +95,18 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
 
 
 def find_including_unit(header: Path, entry_by_file: dict[str, dict], index: IncludeIndex, source_root: Path) -> dict | None:
-    """@p header 를 (헤더를 거쳐서라도) 포함하는 첫 TU 의 컴파일 DB 항목 — 가까운 것부터 넓게 찾는다. 없으면 None."""
-    visited: set[str] = set()
-    list_pending = [header]
-    while list_pending:
-        current = list_pending.pop(0)
-        try:
-            key = current.resolve().relative_to(source_root.resolve()).as_posix()
-        except ValueError:
-            continue
-        if key.lower() in visited:
-            continue
-        visited.add(key.lower())
-        for includer in index.get_including_files(key):
-            hit = entry_by_file.get(includer.resolve().as_posix().lower())
-            if hit is not None:
-                return hit
-            if includer.suffix.lower() in HEADER_EXTENSIONS:
-                list_pending.append(includer)
+    """@p header 를 (헤더를 거쳐서라도) 포함하는 TU 가운데 컴파일 DB 에 있는 가장 가까운 것의 항목. 없으면 None.
+    역 포함 표 훑기는 정본 `IncludeIndex.find_including_units` 하나다(구문 확인 · 닿는 테스트 고르기와 같은 거리)."""
+    tree_root = source_root.resolve().parent
+    try:
+        start = header.resolve().relative_to(tree_root).as_posix()
+    except ValueError:
+        return None
+    map_unit = index.find_including_units({start: (0, start)}, tree_root)
+    for relative, _ in sorted(map_unit.items(), key=lambda item: (item[1][0], item[0])):
+        hit = entry_by_file.get((tree_root / relative).resolve().as_posix().lower())
+        if hit is not None:
+            return hit
     return None
 
 
