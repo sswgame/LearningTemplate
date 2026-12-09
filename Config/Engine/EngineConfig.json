@@ -8,7 +8,7 @@
     "_fixedDeltaTime": 0.016666668,
     "_maxFixedStepPerFrame": 6,
     "_listAssetSearchPriority": [ "game", "common", "engine", "editor" ],
-    "_splashImage": "editor/textures/splash.dds",
+    "_splashImage": "imported/editor/textures/splash.dds",
     "_retargetedClipFolder": "common/models/_retargeted",
     "_dataInheritanceMaxDepth": 8,
     "_patchSignaturePolicy": "Unsigned",

@@ -176,7 +176,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             { makeID( "imported/", ".mesh" ), {} },
             { makeID( "imported/", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
             { makeID( "", "/mirrors.xml" ), AssetDatabaseTestUtil::makeHeaderText( mirror ) },
-            { "imported/common/models/_shared/materials/00ff.material", "<MaterialDef/>" },
+            { "imported/common/_store/materials/00ff.material", "<MaterialDef/>" },
         };
         return AssetDatabase::build( listFile, rules, outListIssue );
     };
@@ -190,7 +190,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
     SW_EXPECT_EQUAL( string( "imported/common/models/people/hero.mesh" ), moved.findPath( mesh ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findPath( AssetGUID::fromName( source, ".mesh" ) ).has_value() ); // 이름에서 짐작하지 않는다
     SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
-    SW_EXPECT_FALSE( database.findGUID( "imported/common/models/_shared/materials/00ff.material" ).has_value() );
+    SW_EXPECT_FALSE( database.findGUID( "imported/common/_store/materials/00ff.material" ).has_value() );
 }
 
 /**
