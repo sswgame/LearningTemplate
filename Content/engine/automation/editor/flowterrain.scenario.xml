@@ -18,7 +18,7 @@
 	<DevCommand line="panel.resetOptional"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open game/playground/testbed/maps/envshowcase.scene.xml"/>
+	<DevCommand line="scene.open game/testbed/maps/envshowcase.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<!-- 배치를 안정시키는 첫 교체 -->

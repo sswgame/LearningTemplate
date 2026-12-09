@@ -244,8 +244,8 @@
     ],
     "_listRedirectTableCase": [
         {
-            "_assetID": "game/playground/prefabs/a.prefab.xml",
-            "_tableID": "game/playground/redirects.xml"
+            "_assetID": "game/hub/prefabs/a.prefab.xml",
+            "_tableID": "game/hub/redirects.xml"
         },
         {
             "_assetID": "dlc/pack1/models/b.mesh",
@@ -260,8 +260,8 @@
             "_tableID": "engine/redirects.xml"
         },
         {
-            "_assetID": "game/playground/redirects.xml",
-            "_tableID": "game/playground/redirects.xml"
+            "_assetID": "game/hub/redirects.xml",
+            "_tableID": "game/hub/redirects.xml"
         },
         {
             "_assetID": "game",

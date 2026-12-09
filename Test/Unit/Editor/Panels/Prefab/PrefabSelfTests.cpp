@@ -21,7 +21,7 @@ namespace sw::editor
             static test::TestStep runPrefabIgnoresOtherFocusedAssets( test::TestStepContext& context )
             {
                 constexpr const utf8* kFocusedMaterialPath = "engine/materials/defaultmaterial.material";
-                constexpr const utf8* kFocusedPrefabPath   = "game/playground/prefabs/testprop.prefab.xml";
+                constexpr const utf8* kFocusedPrefabPath   = "game/testbed/prefabs/testprop.prefab.xml";
 
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )

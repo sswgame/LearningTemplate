@@ -2,7 +2,7 @@
  * @file GuardDemoComponent.h
  * @brief AI 감각(`AIPerception`)과 록온(`LockOnSelector`)의 시연입니다 — 경비 하나가 자극 원천을 보고 듣고 기억하며, 보이는 것 가운데 하나를 쥡니다.
  * @details 자극은 씬의 공간 색인(`AIStimulusSourceComponent`)에서 직접 받고, 시야는 격자(`NavGrid`)의 벽이 가린다. 록온 후보는 지금 기억하는 대상이다 — 보이지 않게 되면 유예 뒤에,
- *          잊거나 멀어지면 바로 풀린다. 시나리오: `game/playground/automation/perception.scenario.xml` · `lockon.scenario.xml`(무대 maps/guarddemo).
+ *          잊거나 멀어지면 바로 풀린다. 시나리오: `game/testbed/automation/perception.scenario.xml` · `lockon.scenario.xml`(무대 maps/guarddemo).
  */
 #pragma once
 #include "Core/Base/Duration.h"

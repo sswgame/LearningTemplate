@@ -25,7 +25,7 @@ namespace
     {
         static constexpr const utf8* kFolder   = "tests_domain_roundtrip";
         static constexpr const utf8* kRelative = "tests_domain_roundtrip/shared.txt";
-        static constexpr const utf8* kGamePack = "game/playground"; ///< 테스트 호스트의 활성 팩(`AssetEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
+        static constexpr const utf8* kGamePack = "game/hub"; ///< 테스트 호스트의 활성 팩(`AssetEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
 
         static AbsolutePath makeDomainFolder( const string& domain ) { return ProcessRoots::get()._content.join( domain ).join( kFolder ); }
         static string       makeID( const string& domain )

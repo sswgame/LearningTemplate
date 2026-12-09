@@ -93,7 +93,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentNam
 
     // 커밋한 원본 하나의 바이트가 제 파일 이름을 다시 낸다
     vector<uint8> committed;
-    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/game/playground/textures/_shared/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
+    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/game/hub/textures/_shared/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
     SW_EXPECT_EQUAL( string( "14e2857fcdbad500" ), ImportedAssetStore::makeKey( committed.data(), committed.size(), string_view{} ) );
 }
 
@@ -138,9 +138,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, DomainFolderIsBeforeRawFolder )
 {
     const AbsolutePath contentRoot = test::makeScratchPath( "ImportedAssetStoreDomain" ).join( constant::path::kContentFolder );
     const AbsolutePath sourceRoot  = AssetIdentityRules::makeImportSourceRoot( contentRoot );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/playground/models/a/b.glb" ) ) == AssetPaths::joinContentPath( contentRoot, "imported/game/playground" ) );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/playground/other/b.glb" ) ).empty() );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, contentRoot.join( "game/playground/models/a/b.glb" ) ).empty() ); // 사람이 적는 트리는 원본 자리가 아니다
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/hub/models/a/b.glb" ) ) == AssetPaths::joinContentPath( contentRoot, "imported/game/hub" ) );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/hub/other/b.glb" ) ).empty() );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, contentRoot.join( "game/hub/models/a/b.glb" ) ).empty() ); // 사람이 적는 트리는 원본 자리가 아니다
     // 저장소 판정은 파생 뿌리의 저장소 폴더다 — 꺼낸 이미지의 산출물(`textures/_shared`)은 저장소가 아니다
     SW_EXPECT_TRUE( ImportedAssetStore::isStoreID( "imported/game/x/_store/clips/a.animclip" ) );
     SW_EXPECT_FALSE( ImportedAssetStore::isStoreID( "imported/game/x/textures/_shared/rule/a.dds" ) );

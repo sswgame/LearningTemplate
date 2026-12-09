@@ -40,7 +40,7 @@ namespace sw::editor
     /** @brief 참조 하나입니다(질의 결과). @p _referrerPath 의 텍스트 안에 @p _targetPath 가 적혀 있습니다 — 경로로든 GUID 로든. */
     struct EditorAssetReference
     {
-        string _referrerPath;      ///< 에셋 id(`game/playground/testbed/maps/destructionshowcase.scene.xml`, 소문자)
+        string _referrerPath;      ///< 에셋 id(`game/testbed/maps/destructionshowcase.scene.xml`, 소문자)
         string _targetPath;        ///< 에셋 id(소문자). GUID 참조는 지금 경로로 푼 것
         uint32 _line{ 0 };         ///< 1 부터 시작하는 줄 번호
         bool   _bInlined{ false }; ///< `_base="…"` 칸이다 — 참조자가 로드할 때 대상을 펼쳐 넣으므로 대상이 바뀌면 다시 읽는다(`AssetReloadCascade`). 경로만 적은 칸은 아니다.

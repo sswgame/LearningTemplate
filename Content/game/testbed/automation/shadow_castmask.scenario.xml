@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="4ea2f9f16d394d9998443b82909cdabb"?>
+<!--
+  인스턴스 패스 · 레이어 마스크 — 같은 무대(maps/shadowtest)를 그대로 찍고, 기둥을 그림자만 드리우게(_renderFlags _bRenderInMainPass false) · 상자를 카메라가 보지 않는 레이어에
+  둔 무대(maps/shadowtest_castmask)를 찍는다. GPU 컬링(gpu_cull.hlsl)이 행의 패스 비트 · 레이어 비트로 거른다. 기둥은 몸이 없고 그림자만 남는다.
+  상자는 카메라 레이어 밖이라 몸이 없고, 그림자 슬롯은 상자의 조명 채널을 빛의 채널(기본 채널 0)과 견주므로 채널 1 의 상자는 그림자도 없다.
+  두 장이 달라야 하고(판정이 돌지 않으면 같은 그림이다) 둘을 골든으로 지킨다. 골든은 통합 때 뜬다.
+  실행: ctest -R Scenario.game.playground.shadow_castmask
+-->
+<Scenario name="game.playground.shadow_castmask" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/shadowtest.scene.xml"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_shadowMapResolution" value="2048"/>
+	<Launch variable="gv_shadowFilter" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Screenshot file="castmask_off.ppm"/>
+	<LoadScene path="guid:409e9285ca164d6f90ee8a553ef29b88" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<Screenshot file="castmask_on.ppm"/>
+	<ExpectImagesDiffer first="castmask_off.ppm" second="castmask_on.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.01"/>
+	<ExpectImage file="castmask_off.ppm" golden="castmask_off"/>
+	<ExpectImage file="castmask_on.ppm" golden="castmask_on"/>
+	<Pass/>
+</Scenario>

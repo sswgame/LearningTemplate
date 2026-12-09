@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="d7681d30c7c7c150d7af846a6c9ce42a"?>
+<!--
+  Present 캡처를 켜 두지 않는 실행(루트 presentCapture="false" — 사진 모드처럼 시나리오 깃발 없이 패킷 사진을 맡기는 길)에서도 <Screenshot> 이 그 프레임의 그림을 찍는다.
+  캡처를 켤지는 렌더 스레드의 판정 하나가 시나리오 깃발 · 실행 중 요청 · 패킷이 실은 사진을 모두 본다(RenderThread::executeFrameBody). 패킷 사진을 빼면 캡처 텍스처가 없어
+  "this frame has no Present capture" 오류로 사진이 빠진다.
+  전제는 감시 값 Render.ScenarioPresentCapture 0 으로 확인한다. 두 장(큐브 켬 · 끔)이 다른지로 각 사진이 제 프레임을 찍었는지(지난 캡처를 다시 쓰지 않았는지) 본다. 골든은 두지 않는다.
+  실행: ctest -R Scenario.game.playground.presentcapture_onshot
+-->
+<Scenario name="game.playground.presentcapture_onshot" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" presentCapture="false">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/defaultmaterialcube.scene.xml"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Expect watch="Render.ScenarioPresentCapture" equals="0"/>
+	<Screenshot file="onshot_cube.ppm"/>
+	<DevCommand line="object.active Cube 0"/>
+	<Screenshot file="onshot_empty.ppm"/>
+	<ExpectImagesDiffer first="onshot_cube.ppm" second="onshot_empty.ppm" region="0.25,0.2,0.75,0.9" minDiffering="0.02"/>
+	<Pass/>
+</Scenario>

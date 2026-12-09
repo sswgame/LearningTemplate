@@ -68,7 +68,7 @@ namespace sw
         /** @brief 도메인 하나의 표 줄입니다. */
         struct Entry
         {
-            string _name;     ///< 소문자 이름(`common` · `game/playground` · `dlc/winter`)
+            string _name;     ///< 소문자 이름(`common` · `game/hub` · `dlc/winter`)
             int32  _priority; ///< 작을수록 먼저 찾는다
             bool   _bCooked;  ///< 쿠킹 대상이면 true(scratch · 임시는 false)
         };

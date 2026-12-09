@@ -196,7 +196,7 @@ class ToolPolicyTest(unittest.TestCase):
         refused = {
             "no-git-stash": [("Bash", {"command": "git stash"}), ("Bash", {"command": "cd x && git -C D:/P stash pop"}), ("PowerShell", {"command": "git stash push -m a"})],
             "move-with-tools": [("Bash", {"command": "git mv Source/Engine/A.h Source/Engine/B/A.h"}), ("Bash", {"command": "git mv Content/game/a.png Content/game/b.png"})],
-            "no-hand-edit-generated": [("Edit", {"file_path": "D:/P/Content/game/playground/materials/matgraph/layered_stone.gen.material"}),
+            "no-hand-edit-generated": [("Edit", {"file_path": "D:/P/Content/game/testbed/materials/matgraph/layered_stone.gen.material"}),
                                        ("Write", {"file_path": "D:/P/Content/shaders/matgraph/x_1a2b.hlsl"}),
                                        ("Edit", {"file_path": r"D:\P\Config\Dev\AssetReferenceFields.generated.json"})],
             "no-hand-edit-lint-baseline": [("Edit", {"file_path": "D:/P/Config/Rules/Lint/MagicLiteralsBaseline.json"}),
@@ -211,7 +211,7 @@ class ToolPolicyTest(unittest.TestCase):
                 self.assertIn(name, self.pre(tool, tool_input)["hookSpecificOutput"]["permissionDecisionReason"], (tool, tool_input))
         self.post("Skill", {"skill": "security-and-hardening"})   # 온라인 키트 경로의 다른 규칙을 채운다
         for tool, tool_input in (("Bash", {"command": "git log --grep stash"}), ("Bash", {"command": "git mv docs/a.md docs/b.md"}),
-                                 ("Edit", {"file_path": "D:/P/Content/game/playground/materials/matgraph/layered_stone.matgraph.xml"}),
+                                 ("Edit", {"file_path": "D:/P/Content/game/testbed/materials/matgraph/layered_stone.matgraph.xml"}),
                                  ("Edit", {"file_path": "D:/P/Config/Dev/AssetReferenceFields.json"}),
                                  ("Write", {"file_path": "D:/P/Source/Core/Base/Constants.h"}),
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"}),

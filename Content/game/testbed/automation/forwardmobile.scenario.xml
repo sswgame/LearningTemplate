@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="10a970804441edbee18c22eecb6504f6"?>
+<!--
+  모바일 포워드 파이프라인(engine/pipeline/forwardmobilepipeline.xml, Android 기본)을 데스크톱에서 띄운다. 무대는 outdoors(하늘 · 물 · 미니맵 캡처 뷰).
+  사본 · 왜곡 · 볼륨 효과 · 화면 속도를 뺀 파이프라인이 읽기 검증을 지나고, 오류 · 경고 줄 없이(UnhandledLog 가 실패로 센다) 그림을 내는지 본다. 블룸은 1/4 밝은 부분을 Present 가 업샘플한다.
+  파이프라인은 기동 때만 고를 수 있어 같은 실행의 대조 사진이 없다. 골든 forwardmobile 은 통합에서 기록한다.
+  실행: ctest -R Scenario.game.playground.forwardmobile
+-->
+<Scenario name="game.playground.forwardmobile" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/outdoors.scene.xml"/>
+	<Launch variable="gv_renderPipeline" value="engine/pipeline/forwardmobilepipeline.xml"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Screenshot file="forwardmobile.ppm"/> <!-- 렌더 정착이 미니맵 캡처(초당 열 번)가 기록을 버린 뒤 다시 그려지기를 기다린다(RenderExtraViewDraw) -->
+	<ExpectImage file="forwardmobile.ppm" golden="forwardmobile"/>
+	<Pass/>
+</Scenario>

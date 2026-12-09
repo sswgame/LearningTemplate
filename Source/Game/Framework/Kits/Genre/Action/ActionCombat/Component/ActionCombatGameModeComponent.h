@@ -7,7 +7,7 @@
  *          적 배치는 씬 데이터(PROPERTY), 적 수치는 게임 서비스 `MonsterCatalog`(Playground 의 `data/monsters.xml`)이다.
  *          판이 끝나면(승리 · 패배) `_resultHoldSeconds` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 승리는 결과 값 `heal`(`_victoryHeal`)만 내보내고 허브 캐릭터를 직접 고치지 않는다
  *          (허브의 `MinigameRewardComponent` 가 표대로 이펙트로 건다).
- *          장르 완결 루프 시나리오: `game/playground/automation/kitdemo_actioncombat.scenario.xml`.
+ *          장르 완결 루프 시나리오: `game/testbed/automation/kitdemo_actioncombat.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

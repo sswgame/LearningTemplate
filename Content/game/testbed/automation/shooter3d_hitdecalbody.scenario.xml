@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="3ada6d58c19a4c6cb25ff90d25957d3b"?>
+<!--
+  사격장 몸 맞음 데칼 — 적의 몸(표면 종류 Flesh 의 ProjectileHit 줄 _decal = prefabs/blood_decal)을 맞히면 피가 움직이는 몸이 아니라
+  탄 방향 뒤, 없으면 아래의 움직이지 않는 면(벽 · 바닥)에 튄다(ShooterPlayerComponent _bodyDecalReach, HitDecalComponent::findSurface 와 같은 면 찾기).
+  자동 플레이를 끄고 피해 면역(cheat.shooter.god)을 켠 채 적이 6 m 안에 오기를 기다려(Shooter.NearestEnemyDistance) 가장 가까운 적의 가슴을 한 발 쏜다.
+  ① 맞음 하나(Shooter.EnemyHitCount 1)가 데칼 하나(Decal.HitSpawned 1)를 세우고, 데칼 위 축과 그 자리 면 법선(물리 광선을 다시 쏜 값) 사이 Decal.HitAngleError ≤ 1 도.
+     몸 위에 데칼을 세우면 광선이 몸(움직이는 바디)이나 허공을 맞혀 값이 없거나 오차가 난다.
+  ② 다른 곳(Cover_10)을 보고 다시 적 쪽을 봐도 데칼이 살아 있다(Decal.HitActive 1). 적이 움직여 쏘기 전 · 뒤 사진의 차이는 데칼만의 차이가 아니므로
+     차이 단언은 두지 않고, 결정적 시뮬레이션의 맞힌 뒤 사진을 골든과 견준다(골든은 통합 때 기록한다 — -scenario-record-missing-golden).
+  실행: App -scenario=game/testbed/automation/shooter3d_hitdecalbody.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+-->
+<Scenario name="game.playground.shooter3d_hitdecalbody" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 사격장 골든의 시야각 -->
+	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="6" timeoutSeconds="30"/>
+	<Expect watch="Shooter.EnemyHitCount" equals="0"/>
+	<Expect watch="Decal.HitSpawned" equals="0"/>
+
+	<!-- ① 몸 맞음 -->
+	<DevCommand line="cheat.shooter.aim enemy"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Shooter.EnemyHitCount" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Decal.HitSpawned" equals="1" timeoutFrames="10"/>
+	<Expect watch="Decal.HitAngleError" atMost="1"/>
+	<WaitUntil watch="Shooter.EffectsShowing" equals="0" timeoutFrames="60"/>
+	<Screenshot file="body_after.ppm"/>
+
+	<!-- ② 돌아섰다 돌아온다 -->
+	<DevCommand line="cheat.shooter.aim Cover_10"/>
+	<Expect watch="Decal.HitActive" equals="1"/>
+	<DevCommand line="cheat.shooter.aim enemy"/>
+	<Expect watch="Decal.HitActive" equals="1"/>
+	<Expect watch="Decal.HitAngleError" atMost="1"/>
+	<Expect watch="Shooter.PlayerAlive" equals="1"/>
+
+	<ExpectImage file="body_after.ppm" golden="body_after"/>
+	<Pass/>
+</Scenario>

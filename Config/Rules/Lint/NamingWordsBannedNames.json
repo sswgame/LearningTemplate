@@ -3168,7 +3168,7 @@
     "SkirmishDragComponent": "RTSDragBoxComponent — 끌어 고르기 상자는 키트 클라이언트(GF_Client_RealTimeStrategy)의 것이다 — 게임 접두를 뗀다",
     "StarSkirmishGame": "PlaygroundGame — 게임 StarSkirmish 를 Playground 미니게임 starskirmish 로 흡수했다(NEXT 7 절 13 단계)",
     "gv_skirmishAutoPlay": "gv_playgroundAutoPlay — 게임 StarSkirmish 를 Playground 미니게임 starskirmish 로 흡수했다(NEXT 7 절 13 단계)",
-    "NileCityGame": "PlaygroundGame — 게임 NileCity(Source/Game/Samples/NileCity · Config/Game/NileCity.json · game/nilecity)를 Playground 미니게임 nilecity(Game/Samples/Playground/NileCity · game/playground/nilecity)로 흡수했다(NEXT 7 절 허브 흡수)",
+    "NileCityGame": "PlaygroundGame — 게임 NileCity(Source/Game/Samples/NileCity · Config/Game/NileCity.json · game/nilecity)를 Playground 미니게임 nilecity(Game/Samples/Playground/NileCity · game/nilecity)로 흡수했다(NEXT 7 절 허브 흡수)",
     "gv_nileAutoPlay": "gv_playgroundAutoPlay — 게임 NileCity 를 Playground 미니게임 nilecity 로 흡수했다(NEXT 7 절 허브 흡수)",
     "SW_GAMES": "지움 — 게임은 Playground 하나라 함께 짓는 게임 팩(Bin/Games)이 없다. 구성 검사는 GenerateConfigConstants.cmake",
     "sw_select_game_packs": "지움 — 함께 짓는 게임 팩(SW_GAMES)이 없다",

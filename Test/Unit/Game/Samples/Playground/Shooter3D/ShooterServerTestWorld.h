@@ -140,7 +140,7 @@ namespace sw
             // 필수 칸(자동 플레이 조종자) — 자동 플레이를 켜지 않아 읽지 않지만, 빈 필수 칸으로 시작하면 오류다.
             const PropertyInfo* pAutoPlay = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_autoPlayPrefab" ) );
             SW_REQUIRE_TRUE( pAutoPlay != nullptr );
-            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pAutoPlay, MutableObjectAddress{ &gameMode }, "game/playground/shooter3d/prefabs/autoplay_ai.prefab.xml", SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pAutoPlay, MutableObjectAddress{ &gameMode }, "game/shooter3d/prefabs/autoplay_ai.prefab.xml", SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
             // 필수 칸(적 쓰러짐 소리) — 씬과 같은 이벤트 이름이다.
             const PropertyInfo* pEnemyDown = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_enemyDownSound" ) );
             SW_REQUIRE_TRUE( pEnemyDown != nullptr );

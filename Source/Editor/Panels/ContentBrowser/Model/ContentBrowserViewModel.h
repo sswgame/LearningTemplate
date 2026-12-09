@@ -233,7 +233,7 @@ namespace sw::editor
 
         /** @brief 게임 팩 루트의 수입니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
         uint32 getGameRootCount() const { return _gameRootCount; }
-        /** @brief 그 표시 이름(`game/playground`, `engine`)을 가진 루트가 있으면 true 입니다. */
+        /** @brief 그 표시 이름(`game/hub`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
 
         // ------------------------------------------------------------------------------

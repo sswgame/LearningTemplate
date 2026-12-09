@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="94a87d3b8021489a80e5a9920cbde382"?>
+<!--
+  사격장 리플레이 자유 시점(P9) — 같은 기록을 두 번 튼다. 처음은 게임 카메라로, 다음은 자유 시점을 켠 채로. 자유 시점은 해시에서 뺀 카메라라 두 재생 모두 기록의 해시와 같아야 한다.
+  자유 시점은 지금 사진 모드(`photo.on`)로 켠다. ReplayBar 의 재생 카메라(P5)가 서면 그 명령으로 바꾼다.
+  둘 다 끝까지 돌아 `ReplaySubsystem.PlaybackFinished` 가 두 번, `Replay.Diverged` 는 0 번이다.
+  실행: App -scenario=game/testbed/automation/shooter3dreplay_freecamera.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
+-->
+<Scenario name="game.playground.shooter3dreplay_freecamera" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<ReplayStartRecording keyIntervalTicks="60"/>
+	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeoutSeconds="30"/>
+	<ReplayStopRecording file="freecamera.swreplay"/>
+
+	<ReplayStartPlayback file="freecamera.swreplay"/>
+	<ExpectReplayFinished timeoutFrames="3600"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
+
+	<ReplayStartPlayback file="freecamera.swreplay"/>
+	<DevCommand line="photo.on"/>
+	<ExpectReplayFinished timeoutFrames="3600"/>
+	<DevCommand line="photo.off"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="2"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<Pass/>
+</Scenario>

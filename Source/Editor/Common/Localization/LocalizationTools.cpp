@@ -54,7 +54,7 @@ namespace sw
             /**
              * @brief 에셋 id(파일 · 폴더) 또는 절대 경로를 디스크의 절대 경로로 바꿉니다. 둘 중 무엇인지는 글의 모양이 정한다(엄격한 절대 경로인지). 못 풀면 빈 글이다.
              * @details 예전에는 작업 폴더에 그 이름이 있는지 먼저 보고, 에셋으로 찾아보고, 그래도 없으면 받은 글을 그대로 돌려줬다(작업 폴더 상대 경로로 읽혔다).
-             *          전역 id(`game/playground/…`)는 활성 게임과 상관없이 그 위치다. 도구는 모든 팩을 다룬다 — 붙인 도메인도 같은 입구로 푼다.
+             *          전역 id(`game/hub/…`)는 활성 게임과 상관없이 그 위치다. 도구는 모든 팩을 다룬다 — 붙인 도메인도 같은 입구로 푼다.
              */
             static DiskPath resolveAbsolutePath( string_view path )
             {
@@ -578,7 +578,7 @@ namespace sw
         else
             SW_LOG_ERROR_ID( "LocalizationTools.EditorDefaultAssetsNot", "Editor default assets are not loaded - the editor localization project is left out" );
 
-        const string     localizationFolder = PathText::joinPath( constant::path::kDataFolder, constant::path::kLocalizationFolder );
+        const string     localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
         vector<DiskPath> listGameFolder;
         if ( bAllGames )
         {

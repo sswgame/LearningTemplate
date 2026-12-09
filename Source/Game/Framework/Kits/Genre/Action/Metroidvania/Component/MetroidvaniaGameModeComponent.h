@@ -6,7 +6,7 @@
  *          지형은 씬 데이터(칸 글자 줄 — `PlatformTileMap` 과 같은 글자)이고, 방은 방 그래프의 사각형(x · y · w · h, 칸 좌표)으로 알며, 적 · 줍는 것 · 지점은 카탈로그 id 에 씬의 자리를 맞춘 것이다.
  *          죽으면 가진 통화가 그 자리의 시체가 되고 마지막으로 쉰 곳에서 되살아난다. 시체 곁에 서면 되찾는다. 목표 플래그(`_goalFlag` — 보스 플래그)가 켜지면 이기고 `_resultHoldSeconds` 뒤
  *          미니게임을 끝낸다(디렉터 계약 ③) — 가진 통화를 결과 값 `money` 로 내보낸다. 도중에 나가도 가진 통화는 나간다.
- *          장르 완결 루프 시나리오: `game/playground/automation/metroidvania_slice.scenario.xml`.
+ *          장르 완결 루프 시나리오: `game/hub/automation/metroidvania_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

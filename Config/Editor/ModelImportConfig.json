@@ -11,7 +11,7 @@
     },
     {
       "name": "Shooter_KayKitDungeon",
-      "filter": { "includePatterns": ["raw/game/playground/shooter3d/models/kaykit_dungeon/**"] },
+      "filter": { "includePatterns": ["raw/game/shooter3d/models/kaykit_dungeon/**"] },
       "importMaterials": false
     },
     {

@@ -30,7 +30,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
     using Util = BuiltinAssetTypesTestUtil;
     SW_EXPECT_EQUAL( string( "Material" ), Util::findID( "game/a/rock.material" ) );
     SW_EXPECT_EQUAL( string( "Prefab" ), Util::findID( "common/prefabs/props/bow.prefab.xml" ) );
-    SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/playground/hub/maps/hub.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/hub/maps/hub.scene.xml" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/pbr_lit.hlsl" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/common.hlsli" ) );
     SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "common/sounds/hit.ogg" ) );
@@ -77,7 +77,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
         SW_REQUIRE_NOT_NULL( pActions );
         SW_EXPECT_TRUE( pActions->canPlaceInViewport() );
     }
-    for ( const string_view path : { string_view{ "game/playground/hub/maps/hub.scene.xml" }, string_view{ "game/a/rock.material" } } )
+    for ( const string_view path : { string_view{ "game/hub/maps/hub.scene.xml" }, string_view{ "game/a/rock.material" } } )
     {
         const IEditorAssetTypeActions* pActions = EditorAssetTypeRegistry::findActionsForPath( path );
         SW_REQUIRE_NOT_NULL( pActions );
@@ -147,7 +147,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirKind )
         SW_REQUIRE_NOT_NULL( pTemplate );
         SW_EXPECT_TRUE( ( pTemplate->_pText != nullptr ) != ( pTemplate->_pfnSourcePath != nullptr ) );
         StringBuilder<constant::buffer::kMax256> path;
-        path.appendFormat( "game/playground/new/%#%#", pTemplate->_pStem, pTemplate->_pSuffix );
+        path.appendFormat( "game/hub/new/%#%#", pTemplate->_pStem, pTemplate->_pSuffix );
         const EditorAssetTypeRegistration* pKind = EditorAssetTypeRegistry::findKindInfoForPath( path.view() );
         SW_REQUIRE_NOT_NULL( pKind );
         SW_EXPECT_TRUE( pKind->_pNewAssetTemplate == pTemplate );

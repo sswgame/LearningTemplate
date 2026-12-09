@@ -1,11 +1,11 @@
 {
-    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/[<소유자>/]<형식 폴더>/… 이고 소유자는 _ownerDomains 에서만 둔다. _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. _packRoot: 게임 팩 뿌리에 소유자 없이 두는 것(팩 기준 경로 · 폴더는 / 로 끝) — 나머지는 소유자 폴더(<미니게임> · hub · testbed) 아래다. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인) — 파생인지는 폴더 이름이 아니라 id 도메인으로 가르고, C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generate/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다.",
+    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/<형식 폴더>/… 이고, _packDomains(game · dlc) 아래는 팩 하나가 도메인이다(Content/game/<게임>/<형식 폴더>/… — 게임마다 팩이라 소유자 층이 없다). _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인) — 파생인지는 폴더 이름이 아니라 id 도메인으로 가르고, C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generate/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다.",
     "_roots": [
         { "_folder": "Content", "_kind": "authored", "_domain": "" },
         { "_folder": "Content_Raw", "_kind": "source", "_domain": "raw" },
         { "_folder": "Derived/Imported", "_kind": "derived", "_domain": "imported" }
     ],
-    "_ownerDomains": [ "game", "dlc" ],
+    "_packDomains": [ "game", "dlc" ],
     "_formatFolders": {
         ".input.xml": "input",
         ".haptic.xml": "input",
@@ -127,38 +127,10 @@
         "outfitatlases": "의상 아틀라스 임포트 원본"
     },
     "_exemptFolders": {
-        "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹 · 골든을 곁에 둔다(쿠킹 규칙 · CTest 체인 · 골든이 game.<팩>.<이름> 에 묶여 있다)",
+        "automation": "시험 묶음 — 시나리오가 쓰는 씬 · 프리팹 · 골든을 곁에 둔다(쿠킹 규칙 · CTest 체인이 팩마다 automation/ 을 고르고, 골든은 시나리오 이름에 묶여 있다)",
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_exemptPaths": {
         "engine/textures/test/": "텍스처 곁 시험 자료(손으로 둔 콘텐츠 — 원본이 없어 커밋한다)"
-    },
-    "_packRoot": {
-        "minigames/": "미니게임 레지스트리 — MinigameSubsystem::kMinigameFolder 가 팩 뿌리에서 이름으로 찾는다",
-        "automation/": "시험 묶음 — 시나리오 이름 · 체인 · 골든이 game.<팩>.<이름> 이다",
-        "audio/": "팩 전체 소리 표 — gamesettings.xml · playground.strings.xml 이 참조한다",
-        "layers/": "겹침 층 — gamesettings 가 layers/<이름> 으로 건다",
-        "data/gamesettings.xml": "게임 설정 — 팩 매니페스트(<팩>.pack.xml)의 gamesettings 줄이 가리킨다",
-        "data/abilities.xml": "게임 범위 카탈로그 — gameFeatures 가 종류 경로(<팩>/data/<이름>.xml)로 읽는다",
-        "data/actionplatformer.xml": "게임 범위 카탈로그 — ActionPlatformerCatalog 의 경로 규칙(AssetPathRule::game( \"/data/actionplatformer.xml\" ))으로 읽는다",
-        "data/housingparts.xml": "게임 범위 카탈로그 — HousingPartCatalog 의 경로 규칙(/data/housingparts.xml)으로 읽는다",
-        "data/srpg.xml": "게임 범위 카탈로그 — SRPGCatalog 의 경로 규칙(/data/srpg.xml)으로 읽는다",
-        "data/autosave.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
-        "data/charactereditor.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
-        "data/modsupport.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
-        "data/monsters.xml": "kitdemo_actioncombat · velmora 가 함께 읽는다(Declared 카탈로그가 팩 뿌리에서 풀린다)",
-        "data/projectiles.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
-        "data/quests.xml": "velmora 가 읽는 팩 범위 카탈로그 — 종류 경로로 읽는다",
-        "data/recipes.xml": "monsterhuntrpg · restaurantsim 이 함께 읽는다(Declared 카탈로그가 팩 뿌리에서 풀린다)",
-        "data/weapons.xml": "게임 범위 카탈로그 — 종류 경로로 읽는다",
-        "data/tags.xml": "팩의 태그 선언 표 — DeclarationTableSubsystem 이 기동 때 활성 게임 팩 뿌리(<팩>/data/tags.xml)에서 읽는다",
-        "data/flags.xml": "팩의 게임 플래그 선언 표 — DeclarationTableSubsystem 이 기동 때 활성 게임 팩 뿌리(<팩>/data/flags.xml)에서 읽는다",
-        "data/playground.currencies.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
-        "data/playground.leaderboards.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
-        "data/playground.matchmodes.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
-        "data/playground.offers.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
-        "data/playground.stats.xml": "게임 범위 온라인 표 — 종류 경로로 읽는다",
-        "data/playground.settings.xml": "게임 범위 설정 — 종류 경로(/data/…)로 읽어 settings 폴더 줄보다 앞선다",
-        "data/playground.telemetry.xml": "게임 범위 원격 측정 표 — 종류 경로(/data/…)로 읽어 telemetry 폴더 줄보다 앞선다"
     }
 }

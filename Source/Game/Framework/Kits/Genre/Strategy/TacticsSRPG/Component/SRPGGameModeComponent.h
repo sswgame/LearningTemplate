@@ -5,7 +5,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 커서 · 모습은 클라이언트 모듈
  *          (`GF_Client_TacticsSRPG` 의 `SRPGCursorComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          적이 모두 쓰러지면 승리, 아군이 모두 쓰러지면 패배다. 전장 크기 · 지형 · 유닛 배치는 씬 데이터, 수치는 카탈로그다.
- *          장르 완결 루프 시나리오: `game/playground/automation/kitdemo_tactics.scenario.xml`.
+ *          장르 완결 루프 시나리오: `game/testbed/automation/kitdemo_tactics.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Constants.h"

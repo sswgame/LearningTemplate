@@ -164,11 +164,11 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
     PackManager    packs;
     PackFolderScan folder;
     SW_REQUIRE_TRUE( PackManifestXML::readFolder( root, folder ) );
-    folder._listRequiredDomain = { "engine", "game/playground" };
+    folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );
     SW_REQUIRE_FALSE( result.has_value() );
-    SW_EXPECT_TRUE( result.error().detail() == "game/playground" );
+    SW_EXPECT_TRUE( result.error().detail() == "game/hub" );
     SW_EXPECT_EQUAL( size_t{ 0 }, packs.getMountedPackCount() );
     SW_EXPECT_TRUE( packs.getPacksFolder().empty() );
 }
@@ -199,7 +199,7 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( mod, {
     },
-                                          { { "mods/lantern/data/lantern.xml", "lamp" }, { "game/playground/data/welcome.xml", "modded" } } ) );
+                                          { { "mods/lantern/data/lantern.xml", "lamp" }, { "game/hub/data/welcome.xml", "modded" } } ) );
 
     PackManager packs;
     SW_EXPECT_FALSE( packs.hasPatchPacks() );
@@ -208,8 +208,8 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     SW_EXPECT_TRUE( packs.hasPatchPacks() );
     SW_EXPECT_EQUAL( 3000, packs.getTopPriority() );
     SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( packs, "mods/lantern/data/lantern.xml" ) );
-    SW_EXPECT_EQUAL( string( "modded" ), Internal::read( packs, "game/playground/data/welcome.xml" ) );
-    SW_EXPECT_TRUE( packs.hasPatchFile( "game/playground/data/welcome.xml" ) );
+    SW_EXPECT_EQUAL( string( "modded" ), Internal::read( packs, "game/hub/data/welcome.xml" ) );
+    SW_EXPECT_TRUE( packs.hasPatchFile( "game/hub/data/welcome.xml" ) );
     SW_EXPECT_FALSE( packs.hasPatchFile( "data/welcome.xml" ) ); // 패치 질의는 전체 경로만 본다
     vector<string> listEntry;
     packs.collectFolderEntries( "mods/lantern/data", listEntry );

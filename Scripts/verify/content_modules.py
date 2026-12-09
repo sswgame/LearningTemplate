@@ -13,7 +13,7 @@ Scripts/verify/content_modules.py
   - 형식 → 모듈: 리플렉션 대상마다 파서가 쓴 `ReflectedTypes.list`(`<FQN>\t<모듈>`)와 CMake 가 적은 그 대상의 주인(`--inputs` 파일의
     `<주인>\t<목록>` 줄, 주인이 비면 엔진 · 실행 파일이라 늘 있다)만 본다. 헤더를 글자로 훑지 않는다(예전 정규식은 주석 · 템플릿의 REFLECT 도 셌다).
     이름이 여러 모듈에 있으면 그 가운데 하나라도 게임이 가지면 된다.
-  - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로). 없으면 멈춘다.
+  - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)와 그 팩 매니페스트가 `<Depends>` 로 적은 게임 팩(게임마다 팩 — 허브가 싣는 미니게임 팩). 없으면 멈춘다.
   - 게임이 가진 모듈: 자기 폴더, `_listDependency` 를 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
   - 타입 목록이 바뀔 때(또는 다시 구성할 때) 돈다 — 씬마다 의존을 걸면 저장할 때마다 돈다.
 
@@ -32,6 +32,7 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.module_manifest import ModuleManifest, read_module_manifest, read_module_manifests, read_module_words, collect_dependency_closure  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
+from package.pack_files import read_pack_dependencies  # noqa: E402
 
 TAG = "ContentModules"
 CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
@@ -138,8 +139,13 @@ def require_content_modules(project_root: Path, inputs_path: Path) -> int:
         set_module = collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
-        list_problem += find_problems(pack_root, pack_folder, set_module, map_owner,
-                                    f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
+        manifest_path = pack_folder / f"{pack_folder.name}.pack.xml"
+        if not manifest_path.is_file():
+            raise GeneratorError(manifest_path, "게임 팩 매니페스트가 없다 — 그 게임이 싣는 팩을 모른다")
+        list_pack_root = [pack_root] + [pack for pack in read_pack_dependencies(manifest_path) if pack.startswith("game/")]
+        for game_pack_root in list_pack_root:
+            list_problem += find_problems(game_pack_root, content_root / game_pack_root, set_module, map_owner,
+                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
     list_problem += find_problems("common", content_root / "common", set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
     list_problem += find_problems("editor", content_root / "editor", {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")

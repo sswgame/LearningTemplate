@@ -20,17 +20,17 @@
 	<Scratch from="engine/automation/editor/sequencerkeys" as="scratch/undocoveragesequencer"/>
 	<Scratch from="engine/automation/editor/spriteclipregion" as="scratch/undocoveragespriteclip"/>
 	<Scratch from="engine/automation/editor/audiograph" as="scratch/undocoverageaudiograph"/>
-	<Scratch from="game/playground/data/sharedconditions" as="scratch/undocoveragebehaviortree"/>
-	<Scratch from="game/playground/audio" as="scratch/undocoverageaudioevents"/>
+	<Scratch from="game/testbed/automation/sharedconditions" as="scratch/undocoveragebehaviortree"/>
+	<Scratch from="game/hub/audio" as="scratch/undocoverageaudioevents"/>
 	<Scratch from="engine/input" as="scratch/undocoverageinputmap"/>
 	<Scratch from="engine/environment" as="scratch/undocoveragedatatable"/>
 	<Scratch from="engine/physics" as="scratch/undocoveragephysics"/>
 	<Scratch from="engine/physics/samples" as="scratch/undocoveragephysicsasset"/>
 	<Scratch from="engine/automation/editor/tilesetedit" as="scratch/tilesetedit"/>
-	<Scratch from="game/playground/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
+	<Scratch from="game/testbed/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
 	<Scratch from="common/rigs" as="scratch/undocoverageretarget"/>
 	<Scratch from="engine/automation/editor/vfxautoreload" as="scratch/undocoveragevfx"/>
-	<DevCommand line="scene.open game/playground/testbed/maps/editortest.scene.xml"/>
+	<DevCommand line="scene.open game/testbed/maps/editortest.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<EditorWaitStable/>

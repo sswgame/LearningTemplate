@@ -5,7 +5,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_AsymmetricHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          생존자 0 은 늘 사람이고, 나머지는 그 생존자의 입력이 처음 온 때부터 사람이 잡는다(한 화면 협동의 중간 참가) — 그 전에는 봇이다. 자동 플레이면 모두 봇이다.
  *          판이 끝나면 결과를 잠시 보이고 미니게임을 `win` · `draw` · `lose` 로 끝낸다. 자리는 모두 절대 자리다.
- *          시나리오: `game/playground/automation/asymmetrichorror_slice.scenario.xml`.
+ *          시나리오: `game/testbed/automation/asymmetrichorror_slice.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

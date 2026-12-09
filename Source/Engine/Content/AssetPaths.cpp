@@ -437,7 +437,7 @@ namespace sw
             {
                 if ( root.empty() )
                     return {};
-                // 빈 키는 도메인 루트 자신이다(`game/playground` 처럼 팩 폴더를 가리키는 id — `mapGlobalIDToRoot` 가 빈 키로 돌려준다).
+                // 빈 키는 도메인 루트 자신이다(`game/hub` 처럼 팩 폴더를 가리키는 id — `mapGlobalIDToRoot` 가 빈 키로 돌려준다).
                 AbsolutePath absolutePath = root.join( relFile );
                 return FileUtil::exists( absolutePath ) ? absolutePath : AbsolutePath{};
             }

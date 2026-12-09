@@ -28,17 +28,32 @@ LIST_SHARED_PACK_NAME: tuple[str, ...] = ("engine.pack", "common.pack")
 
 
 def list_pack_name_of_game(project_root: Path, game: str) -> list[str]:
-    """그 게임의 배포 패키지가 담는 팩 파일 이름들입니다 — 공용 팩과 그 게임의 팩 하나.
+    """그 게임의 배포 패키지가 담는 팩 파일 이름들입니다 — 공용 팩, 그 게임의 팩, 그 팩 매니페스트가 의존으로 적은 게임 팩들(허브가 싣는 미니게임 팩).
 
     팩 폴더는 게임 프리셋(`Config/Game/<게임>.json`)의 `_packRoot`(`game/<폴더>`)에서 읽는다 — 게임 이름과 폴더 이름이 다를 수 있다.
-    프리셋이나 키가 없으면 ConfigError 로 멈춘다.
+    게임마다 팩이라(언리얼 GameFeature 플러그인마다 Content 뿌리) 허브 팩의 `<Depends pack="game/<팩>"/>` 가 함께 담을 팩을 정한다.
+    프리셋 · 키 · 매니페스트가 없으면 ConfigError 로 멈춘다.
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
     pack_root = require_value(require_config(preset_path), "_packRoot", str, preset_path)
     folder_name = pack_root.removeprefix("game/")
     if not pack_root.startswith("game/") or not folder_name or "/" in folder_name:
         raise ConfigError(preset_path, f"`_packRoot` 는 `game/<폴더>` 다(`{pack_root}`)")
-    return [*LIST_SHARED_PACK_NAME, f"game_{folder_name.lower()}.pack"]
+    manifest_path = project_root / "Content" / pack_root / f"{folder_name}.pack.xml"
+    if not manifest_path.is_file():
+        raise ConfigError(manifest_path, "게임 팩 매니페스트가 없다 — 함께 담을 팩을 정하지 못한다")
+    list_folder = [folder_name] + [pack.removeprefix("game/") for pack in read_pack_dependencies(manifest_path) if pack.startswith("game/")]
+    return [*LIST_SHARED_PACK_NAME, *(f"game_{name.lower()}.pack" for name in list_folder)]
+
+
+def read_pack_dependencies(manifest_path: Path) -> list[str]:
+    """팩 매니페스트(C++ `ContentPackManifest`)의 `<Depends pack>` 값들을 적은 순서로 돌려준다."""
+    import xml.etree.ElementTree as ElementTree   # 쓸 때만 — 패키지 명령 밖에서 이 모듈을 부르는 검사가 많다
+    try:
+        root = ElementTree.parse(manifest_path).getroot()
+    except ElementTree.ParseError as error:
+        raise ConfigError(manifest_path, f"팩 매니페스트를 읽지 못했다: {error}") from error
+    return [pack for line in root.iter("Depends") if (pack := line.get("pack", ""))]
 
 
 class PackageError(Exception):

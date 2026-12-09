@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="985ffae3588b4a6c541fcaf736c01c9b"?>
+<!--
+  장벽 누락 찾기 스위치(-gv_serializePasses, 언리얼 r.RDG.ImmediateMode 자리). 켜면 렌더 그래프가 패스마다 앞에 전역 장벽(IRHICommandList::fullBarrier)을 넣어
+  GPU 가 패스를 하나씩 끝낸다. 그래프가 추론한 장벽이 모두 맞으면 켠 그림과 끈 그림이 같다. 다르면 장벽이 빠진 패스가 있다(켠 쪽이 맞는 그림이다).
+  무대: 디퍼드 반투명(deferredtransparent.scene.xml) — 프레임 그래프(컬링 · 라이트 그리드)와 뷰 그래프(G버퍼 · 조명 · 사본 · 반투명 · 후처리)를 모두 지난다.
+  비동기 컴퓨트 큐는 이 장벽이 묶지 않아 그래픽스 큐로 몬다(gv_asyncCompute=0).
+  실행: ctest -R Scenario.game.playground.serializepasses
+-->
+<Scenario name="game.playground.serializepasses" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/maps/deferredtransparent.scene.xml"/>
+	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_environmentAnimate" value="0"/>
+	<Launch variable="gv_asyncCompute" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<DevCommand line="camera.cut"/> <!-- 두 사진이 같은 누적 출발점에서 찍힌다 -->
+	<Screenshot file="serializepasses_off.ppm"/>
+
+	<Variable name="gv_serializePasses" value="1"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="serializepasses_on.ppm"/>
+	<Variable name="gv_serializePasses" value="0"/>
+	<ExpectImagesDiffer first="serializepasses_off.ppm" second="serializepasses_on.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.001"/>
+	<Pass/>
+</Scenario>

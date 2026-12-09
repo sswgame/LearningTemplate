@@ -2,7 +2,7 @@
  * @file SmartObjectDemoComponent.h
  * @brief 스마트 오브젝트의 시연입니다 — NPC 의 하루 일정(`ScheduleSimulation`)이 씬의 벤치(`SmartObjectComponent`) 슬롯을 시간 창으로 예약하고, 활동을 시작할 때 점유하고 끝낼 때 비웁니다.
  * @details 플레이어는 같은 슬롯을 같은 함수로 차지한다(개발 명령 `smartobject.claim`). NPC 의 몸은 일정 NPC id 와 이름이 같은 씬 오브젝트이고, 시각은 개발 명령 `schedule.advance` 로만 흐른다(결정적).
- *          시나리오: `game/playground/automation/smartobject.scenario.xml`(무대 maps/smartobject).
+ *          시나리오: `game/testbed/automation/smartobject.scenario.xml`(무대 maps/smartobject).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

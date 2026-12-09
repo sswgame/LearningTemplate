@@ -5,8 +5,8 @@
  *          그 게임 기능 등록만 켜고 끈다(런타임 모듈 로드 기각, `docs/agents/Gameplay.md` "게임 기능 · 미니게임"). 판을 돌리는 컴포넌트(`GameModeComponent` 파생)는 맵에 둔다 —
  *          정의에 게임 모드 칸을 두지 않는다(어디에도 적용되지 않던 `<GameMode>` 원소를 지웠다). 읽기는 루트 속성을 리플렉션 스키마로(`XMLFields::readProperties`), 자식 원소는 없다.
  * @code
- *     <Minigame name="kitdemo_actionplatformer" map="game/playground/maps/kitdemo_actionplatformer.scene.xml" entry="SceneSwitch" portalSlot="3"
- *               features="ActionPlatformer" inputContexts="platformer" ui="game/playground/ui/platformer_hud.ui.xml" catalogs="ActionPlatformerCatalog"/>
+ *     <Minigame name="kitdemo_actionplatformer" map="game/hub/maps/kitdemo_actionplatformer.scene.xml" entry="SceneSwitch" portalSlot="3"
+ *               features="ActionPlatformer" inputContexts="platformer" ui="game/hub/ui/platformer_hud.ui.xml" catalogs="ActionPlatformerCatalog"/>
  * @endcode
  */
 #pragma once

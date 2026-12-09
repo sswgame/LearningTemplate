@@ -1,7 +1,7 @@
 /**
  * @file TurnOrderDemoComponent.h
  * @brief 턴 순서(`TurnOrder`)의 시연입니다 — 행위자 속도 목록으로 라운드제나 타임라인제 차례를 세우고, 개발 명령이 차례를 넘기고 늦추고 뺍니다.
- * @details 앞으로의 차례는 상태 칸 `_orderText`(행위자 번호를 쉼표로 이은 글)로 보인다. 시나리오: `game/playground/automation/turnorder.scenario.xml`(무대 maps/turnorder).
+ * @details 앞으로의 차례는 상태 칸 `_orderText`(행위자 번호를 쉼표로 이은 글)로 보인다. 시나리오: `game/testbed/automation/turnorder.scenario.xml`(무대 maps/turnorder).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

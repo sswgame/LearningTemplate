@@ -7,7 +7,7 @@
 	깊이 프리패스는 없다(Adreno LRZ · Mali FPK · PowerVR HSR 이 가린 조각을 하드웨어로 버린다). 블룸의 밝은 부분은 1/4 해상도(BloomDownsample)에 구하고 Present 가 업샘플해 더한다.
 	Present 와 Canvas 는 같은 출력(Swapchain)을 잇달아 쓰고 사이에 다른 패스를 끼우지 않는다. 렌더 패스 하나로 묶을 수 있는 모양이다.
 	쿠킹은 배포 계열 파일마다 모든 머티리얼의 기능 패스가 있는지 본다(RenderPipelineAsset::findMissingMaterialPass). 여기서 패스를 빼면 그 기능을 쓰는 머티리얼이 쿠킹 오류가 된다.
-	고르는 법: `-gv_renderPipeline=engine/pipeline/forwardmobilepipeline.xml`. 시나리오: game/playground/automation/forwardmobile.
+	고르는 법: `-gv_renderPipeline=engine/pipeline/forwardmobilepipeline.xml`. 시나리오: game/testbed/automation/forwardmobile.
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardMobilePipeline">
 	<_listUnsupportedFeature>

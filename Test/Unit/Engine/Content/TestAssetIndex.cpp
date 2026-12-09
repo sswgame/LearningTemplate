@@ -148,23 +148,23 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
 
     const expected<AssetReferenceTarget> byGUID    = AssetIndex::readReferenceText( " guid:0000000000000000000000000000f00d " );
     const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/toon.hlsl" );
-    const expected<AssetReferenceTarget> unindexed = AssetIndex::readReferenceText( "game/playground" );
+    const expected<AssetReferenceTarget> unindexed = AssetIndex::readReferenceText( "game/hub" );
     const expected<AssetReferenceTarget> empty     = AssetIndex::readReferenceText( "" );
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:NOPE" ).error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:0000000000000000000000000000dead" ).error().kind() == ErrorKind::NotFound );
     const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/toon.hlsl" );
-    const string unindexedText = AssetIndex::makeIndexedReferenceText( "game/playground" );
+    const string unindexedText = AssetIndex::makeIndexedReferenceText( "game/hub" );
     (void)AssetIndex::install( std::move( previous ) );
 
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), indexedText );
-    SW_EXPECT_EQUAL( string( "game/playground" ), unindexedText );
+    SW_EXPECT_EQUAL( string( "game/hub" ), unindexedText );
     SW_REQUIRE_TRUE( byGUID.has_value() && byPath.has_value() && unindexed.has_value() && empty.has_value() );
     SW_EXPECT_EQUAL( string( "engine/shaders/toon.hlsl" ), byGUID->_path );
     SW_EXPECT_TRUE( byPath->_guid == guid );
     SW_EXPECT_FALSE( unindexed->_guid.has_value() );
     SW_EXPECT_TRUE( empty->_path.empty() && empty->_guid.has_value() == false );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), AssetIndex::makeReferenceText( byPath->_path, byPath->_guid ) );
-    SW_EXPECT_EQUAL( string( "game/playground" ), AssetIndex::makeReferenceText( unindexed->_path, unindexed->_guid ) );
+    SW_EXPECT_EQUAL( string( "game/hub" ), AssetIndex::makeReferenceText( unindexed->_path, unindexed->_guid ) );
 }
 
 /**
