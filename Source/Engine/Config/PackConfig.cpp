@@ -15,27 +15,32 @@ namespace sw
         struct PackConfigInternal
         {
             /**
-             * @brief 게임 @p root 의 규칙 하나(@p gameRule)를 @p inoutList 에 합칩니다. 이름(@p getName)이 같은 엔진 규칙은 지우지 않고 그 게임 팩을 빼고,
-             *        게임 규칙은 그 게임 팩에만 닿게 덧붙인다. 같은 게임이 같은 이름을 이미 합쳤으면 그것을 덮는다.
+             * @brief 게임 몫의 팩 @p listRoot 의 규칙 하나(@p gameRule)를 @p inoutList 에 합칩니다. 이름(@p getName)이 같은 엔진 규칙은 지우지 않고 그 팩들을 빼고,
+             *        게임 규칙은 그 팩들에만 닿게 덧붙인다. 같은 게임이 같은 이름을 이미 합쳤으면 그것을 덮는다.
              */
             template <typename RuleType, typename NameGetter>
-            static void mergeScoped( vector<RuleType>& inoutList, RuleType gameRule, const string& root, NameGetter&& getName )
+            static void mergeScoped( vector<RuleType>& inoutList, RuleType gameRule, const vector<string>& listRoot, NameGetter&& getName )
             {
                 for ( RuleType& existing : inoutList )
                 {
                     if ( getName( existing ) != getName( gameRule ) )
                         continue;
-                    if ( existing._scope._packRoot == root )
+                    if ( existing._scope._listPackRoot == listRoot )
                     {
-                        gameRule._scope._packRoot = root;
-                        existing                  = std::move( gameRule ); // 같은 게임이 다시 합친다
+                        gameRule._scope._listPackRoot = listRoot;
+                        existing                      = std::move( gameRule ); // 같은 게임이 다시 합친다
                         return;
                     }
-                    // 엔진 규칙은 이 게임 팩에서만 물러난다. 같은 게임을 다시 합치면 이미 물러나 있다
-                    if ( existing._scope._packRoot.empty() && VectorUtil::contains( existing._scope._listExcludedPackRoot, root ) == false )
-                        existing._scope._listExcludedPackRoot.push_back( root );
+                    // 엔진 규칙은 이 게임 몫의 팩에서만 물러난다. 같은 게임을 다시 합치면 이미 물러나 있다
+                    if ( existing._scope._listPackRoot.empty() == false )
+                        continue;
+                    for ( const string& root : listRoot )
+                    {
+                        if ( VectorUtil::contains( existing._scope._listExcludedPackRoot, root ) == false )
+                            existing._scope._listExcludedPackRoot.push_back( root );
+                    }
                 }
-                gameRule._scope._packRoot = root;
+                gameRule._scope._listPackRoot = listRoot;
                 inoutList.push_back( std::move( gameRule ) );
             }
         };
@@ -44,33 +49,41 @@ namespace sw
 
 namespace sw
 {
-    bool PackCookRules::mergeGameRules( string_view gamePackRoot, const GameCookRules& gameRules )
+    bool PackCookRules::mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules )
     {
-        const string root = PathText::trimTrailingSlashes( gamePackRoot );
-        if ( root.empty() )
+        vector<string> listRoot;
+        for ( const string& gamePackRoot : listGamePackRoot )
         {
-            SW_LOG_ERROR_ID( "PackCookRules.EmptyGamePackRoot", "Game cook rules need the game pack root (got '%#') - the rules are not merged", gamePackRoot );
+            listRoot.push_back( PathText::trimTrailingSlashes( gamePackRoot ) );
+        }
+        if ( listRoot.empty() || VectorUtil::contains( listRoot, string{} ) )
+        {
+            SW_LOG_ERROR_ID( "PackCookRules.EmptyGamePackRoot", "Game cook rules need the game's packs and none of them may be empty (%# given) - the rules are not merged", listGamePackRoot.size() );
             return false;
+        }
+        // 게임 규칙의 패턴은 엔진 규칙과 같은 에셋 id 이고, 그 게임 몫의 팩 안이어야 한다 — 밖을 가리키면 다른 게임 팩에 새거나 아무것도 고르지 않는다.
+        for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
+        {
+            for ( const vector<string>* pListPattern : { &gameRule._listPattern, &gameRule._listExcludePattern } )
+            {
+                for ( const string& pattern : *pListPattern )
+                {
+                    if ( PackRuleScope::isUnderAny( pattern, listRoot ) )
+                        continue;
+                    SW_LOG_ERROR_ID( "PackCookRules.PatternOutsideGamePacks", "Game cook rule '%#' pattern '%#' is not inside the game's packs (game pack and its <Depends>) - the rules are not merged",
+                                     gameRule._name, pattern );
+                    return false;
+                }
+            }
         }
         for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
         {
-            // 게임 규칙의 패턴은 담을 것 · 뺄 것 모두 그 게임 팩 루트 기준이다 — 루트를 붙인다(닿는 범위는 `_scope` 가 따로 막는다).
-            PackAlwaysCookRule scoped = gameRule;
-            for ( vector<string>* pListPattern : { &scoped._listPattern, &scoped._listExcludePattern } )
-            {
-                for ( string& pattern : *pListPattern )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "%#/%#", root, pattern );
-                    pattern = string( builder.view() );
-                }
-            }
-            PackConfigInternal::mergeScoped( _listAlwaysCook, std::move( scoped ), root, []( const PackAlwaysCookRule& rule ) -> const string&
+            PackConfigInternal::mergeScoped( _listAlwaysCook, gameRule, listRoot, []( const PackAlwaysCookRule& rule ) -> const string&
             { return rule._name; } );
         }
         for ( const PackEntryIDField& gameField : gameRules._listEntryIDField )
         {
-            PackConfigInternal::mergeScoped( _listEntryIDField, gameField, root, []( const PackEntryIDField& field ) -> const string&
+            PackConfigInternal::mergeScoped( _listEntryIDField, gameField, listRoot, []( const PackEntryIDField& field ) -> const string&
             { return field._field; } );
         }
         return true;

@@ -226,6 +226,28 @@ namespace sw
         return {};
     }
 
+    vector<string> ContentPackList::collectGameOwnedPackRoots() const
+    {
+        vector<string> listPackRoot;
+        for ( const ContentPackListEntry& pack : _listPack )
+        {
+            if ( isSharedPack( pack._packRoot ) == false )
+                listPackRoot.push_back( pack._packRoot );
+        }
+        return listPackRoot;
+    }
+
+    bool ContentPackList::isSharedPack( string_view packRoot )
+    {
+        const string root = PathText::trimTrailingSlashes( packRoot );
+        for ( const utf8* pShared : constant::path::kArrSharedPack )
+        {
+            if ( StringUtil::equals( root, pShared, TextCase::IgnoreCase ) )
+                return true;
+        }
+        return false;
+    }
+
     bool ContentPackList::contains( string_view packRoot ) const
     {
         const string root = PathText::trimTrailingSlashes( packRoot );

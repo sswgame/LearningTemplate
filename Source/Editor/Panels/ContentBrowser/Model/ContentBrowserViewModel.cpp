@@ -27,6 +27,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 // ContentBrowserImportQueue
@@ -306,8 +307,7 @@ namespace sw::editor
         for ( const string& packDomain : listPackDomain )
         {
             const string packName = PathText::normalizePath( packDomain ).str();
-            const bool   bShared  = std::find( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ), string_view( packName ) ) != std::end( constant::path::kArrSharedPack );
-            if ( bShared == false )
+            if ( ContentPackList::isSharedPack( packName ) == false )
                 addGameRoot( packName, findAssetFile( packDomain ) );
         }
         (void)addRoot( constant::path::kEnginePack, findAssetFile( constant::path::kEnginePack ) );

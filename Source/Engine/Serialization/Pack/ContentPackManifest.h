@@ -167,6 +167,13 @@ namespace sw
         void collectOwners( string_view kind, vector<string>& outListOwner ) const;
         /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */
         [[nodiscard]] bool contains( string_view packRoot ) const;
+        /**
+         * @brief 목록 가운데 이 게임 몫의 팩(공용 팩 `isSharedPack` 밖)을 목록 차례로 돌려줍니다.
+         * @details 공용 팩은 모든 게임이 싣는다 — 게임 하나의 쿠킹 규칙 · 루트를 거기에 걸면 다른 게임에 샌다.
+         */
+        [[nodiscard]] vector<string> collectGameOwnedPackRoots() const;
+        /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kArrSharedPack`)이면 true 입니다. */
+        [[nodiscard]] static bool isSharedPack( string_view packRoot );
 
         /** @brief 게임 팩(목록의 맨 앞)입니다. */
         const string&                       getGamePackRoot() const { return _listPack.front()._packRoot; }

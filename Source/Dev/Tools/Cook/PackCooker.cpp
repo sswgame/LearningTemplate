@@ -810,7 +810,8 @@ namespace sw
 
             /**
              * @brief 굽는 게임 팩마다 그 게임 프리셋(`Config/Game/<게임>.json`)의 쿠킹 규칙(`GameConfig::_cookRules`)을 @p inoutRules 뒤에 합칩니다(`PackCookRules::mergeGameRules`).
-             * @details 굽지 않는 게임의 규칙은 합치지 않는다. 게임 규칙의 항상 담기 패턴은 그 게임 팩 루트 아래로 묶여 다른 게임 팩에 새지 않는다. 프리셋을 읽지 못하면 오류입니다.
+             * @details 굽지 않는 게임의 규칙은 합치지 않는다. 게임 규칙은 그 게임 몫의 팩(게임 팩 + 의존 팩, 공용 팩 밖 — `ContentPackList::collectGameOwnedPackRoots`)에 묶여
+             *          다른 게임 팩에 새지 않는다. 프리셋 · 팩 목록을 읽지 못하면 오류입니다.
              *          파일 이름 순으로 합친다(결과가 디렉터리 순서에 기대지 않게). 합친 규칙은 설정 해시에 들어가 게임 규칙이 바뀌면 다시 굽는다.
              */
             [[nodiscard]] static bool mergeGameCookRules( const PackCookParams& params, const vector<string>& listDomain, PackCookRules& inoutRules )
@@ -821,11 +822,19 @@ namespace sw
                 for ( const GameConfig& gameConfig : listGameConfig )
                 {
                     const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
-                    for ( const string& domain : listDomain )
+                    const bool    bCooked  = VectorUtil::containsIf( listDomain, [&packRoot]( const string& domain )
+                        { return PathText::normalizePath( domain ) == packRoot; } );
+                    if ( bCooked == false )
+                        continue;
+                    const expected<ContentPackList> packs = ContentPackList::load( packRoot.str() );
+                    if ( packs.has_value() == false )
                     {
-                        if ( PathText::normalizePath( domain ) == packRoot && inoutRules.mergeGameRules( packRoot.str(), gameConfig._cookRules ) == false )
-                            return false;
+                        SW_LOG_ERROR_ID( "PackCooker.GamePackListUnreadable", "Pack cook: the packs of game '%#' could not be listed - %# (%#)", packRoot.str(), packs.error().message(),
+                                         packs.error().detail() );
+                        return false;
                     }
+                    if ( inoutRules.mergeGameRules( packs->collectGameOwnedPackRoots(), gameConfig._cookRules ) == false )
+                        return false;
                 }
                 return true;
             }

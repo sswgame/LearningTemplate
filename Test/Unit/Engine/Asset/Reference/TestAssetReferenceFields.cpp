@@ -309,7 +309,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
 
 /**
  * @brief [AssetReferenceFieldsTest] 공통 사례 파일의 고쳐 쓰기 사례(`_listPatternRewriteCase`)마다 파이썬 `rewrite_config_patterns` 와 같은 글 · 수를 낸다
- * @details 에디터 옮기기(`EditorAssetFileCommands` 의 `prepareConfigRewrites`)가 이 함수로 설정 패턴을 고친다. 뿌리(`_packRoot`) 밖으로 옮기면 글을 그대로 두고 남긴다.
+ * @details 에디터 옮기기(`EditorAssetFileCommands` 의 `prepareConfigRewrites`)가 이 함수로 설정 패턴을 고친다. 게임 설정 패턴은 에셋 id 라 다른 팩으로 옮겨도 고쳐 쓴다.
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonTool )
 {

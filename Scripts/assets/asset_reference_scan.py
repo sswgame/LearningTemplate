@@ -49,7 +49,7 @@ class ConfigPattern:
     file_pattern: str        # 저장소 기준 설정 파일 패턴(`Config/Game/*.json`)
     key_path: str            # 점으로 이은 키. 가는 길의 배열은 원소마다 내려간다
     kind: str                # PATTERN_KINDS 가운데 하나
-    root_key: str            # 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 팩 루트 `_packRoot`)
+    root_key: str            # 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 쿠킹 규칙 패턴이 에셋 id 가 된 뒤로 쓰는 줄은 없다)
     within_key: str          # 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다(뺄 패턴 → 담기 패턴 `_listPattern`)
     may_match_nothing: bool  # 참이면 지금 맞는 에셋이 없어도 된다
 

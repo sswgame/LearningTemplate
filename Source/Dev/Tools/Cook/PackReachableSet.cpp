@@ -490,7 +490,7 @@ namespace sw
                 /**
                  * @brief 굽는 게임마다 그 게임이 싣는 팩(`ContentPackList`)의 매니페스트 줄(카탈로그 · 미니게임 · 게임 설정)을 뿌리로 담고, 게임 설정의 `<RequiredData kind pack>` 이 가리키는 팩의 줄을 담습니다. 뿌리 수를 돌려준다.
                  * @details 런타임이 같은 목록으로 찾으므로(`GamePackDataUtil`) 목록의 매니페스트에 적은 것이 곧 런타임이 이름 없이 읽는 것이다. 다른 팩 데이터는 이름이 불린 항목만 쓰인다(`PackCatalogReach::Named`).
-                 *          공용 팩(`constant::path::kArrSharedPack`)은 게임과 상관없이 늘 굽는 팩이라 그 줄은 여기서 담지 않는다 — 선언 표는 `addDeclarationTableRoots`, 데이터는 `<RequiredData>` 가 이름 불린 항목만 담는다.
+                 *          공용 팩(`ContentPackList::isSharedPack`)은 게임과 상관없이 늘 굽는 팩이라 그 줄은 여기서 담지 않는다 — 선언 표는 `addDeclarationTableRoots`, 데이터는 `<RequiredData>` 가 이름 불린 항목만 담는다.
                  *          자동화 전용 팩은 자동화를 담는 쿠킹만 담는다(`isCookedPack`).
                  */
                 uint32 addRequiredDataRoots()
@@ -506,9 +506,7 @@ namespace sw
                         }
                         for ( const ContentPackListEntry& pack : packs->getPacks() )
                         {
-                            const bool bShared = std::find_if( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ), [&pack]( const utf8* pShared )
-                            { return StringUtil::equals( pack._packRoot, pShared, TextCase::IgnoreCase ); } ) != std::end( constant::path::kArrSharedPack );
-                            if ( bShared || isCookedPack( pack ) == false || includeManifest( makeManifestID( pack._packRoot ) ) == false )
+                            if ( ContentPackList::isSharedPack( pack._packRoot ) || isCookedPack( pack ) == false || includeManifest( makeManifestID( pack._packRoot ) ) == false )
                                 continue;
                             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
                             {

@@ -13,6 +13,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -198,7 +199,9 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     {
         GameConfig gameConfig;
         SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( gameConfig, gameConfigPath ) == ReadResult::Read );
-        SW_REQUIRE_TRUE( config._cookRules.mergeGameRules( gameConfig._packRoot.get(), gameConfig._cookRules ) );
+        const expected<ContentPackList> packs = ContentPackList::load( gameConfig._packRoot.get() );
+        SW_REQUIRE_TRUE( packs.has_value() );
+        SW_REQUIRE_TRUE( config._cookRules.mergeGameRules( packs->collectGameOwnedPackRoots(), gameConfig._cookRules ) );
     }
     const PackCookRules& rules = config._cookRules;
 

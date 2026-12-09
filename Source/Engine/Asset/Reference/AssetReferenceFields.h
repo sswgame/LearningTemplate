@@ -109,7 +109,7 @@ namespace sw
         AssetConfigPatternKind _kind{ AssetConfigPatternKind::AssetID };
 
         PROPERTY( Required )
-        string _rootKey; ///< 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 설정의 팩 루트 `_packRoot`, `PackCookRules::mergeGameRules` 와 같다)
+        string _rootKey; ///< 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 쿠킹 규칙의 패턴이 에셋 id 가 된 뒤로 이것을 쓰는 줄은 없다)
 
         PROPERTY( Required )
         string _withinKey; ///< 비지 않으면 같은 객체의 이 칸 패턴(비었으면 조건 없음)에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다
