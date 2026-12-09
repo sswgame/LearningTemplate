@@ -101,14 +101,17 @@ def read_deferred_pack_names(list_manifest: list[Path]) -> set[str]:
     return set_name
 
 
-def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path, project_root: Path) -> Path:
-    """`outDir` 에 브라우저 폴더를 만든다. 산출물이 없으면 멈춘다(빠진 것을 둔 폴더는 기동하지 못한다)."""
+def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path, project_root: Path, *, include_automation: bool) -> Path:
+    """`outDir` 에 브라우저 폴더를 만든다. 산출물이 없으면 멈춘다(빠진 것을 둔 폴더는 기동하지 못한다).
+
+    @p include_automation 은 자동화 전용 팩(testbed)을 담을지다 — 배포 묶기는 거짓, 시나리오를 돌리는 개발 빌드 묶기(`web-check --scenario`)는 참.
+    """
     list_app_file = [build_dir / "Bin" / name for name in LIST_APP_FILE_NAME]
     list_missing = [str(path) for path in list_app_file if path.is_file() is False]
     if list_missing:
         raise WebPackageError(f"{', '.join(list_missing)} not found - build the {PRESET_NAME} preset first")
     try:
-        list_pack = select_staged_packs(project_root, packs_dir, game)
+        list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=include_automation)
     except PackageError as error:
         raise WebPackageError(str(error)) from error
     file_packager = project_root / FILE_PACKAGER_PATH

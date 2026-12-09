@@ -456,7 +456,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
     for preset in SHIPPING_PRESETS:
         pack_dir = get_bin_dir(preset, project_root) / PACK_FOLDER_NAME
         try:
-            list_pack_name = list_pack_name_of_game(project_root, GAME_NAME)
+            list_pack_name = list_pack_name_of_game(project_root, GAME_NAME, include_automation=False)
             count, list_missing = find_missing_redirect_tables(project_root / "Content", pack_dir, list_pack_name)
             table_count += count
             list_problem += [f"{preset}: {missing}" for missing in list_missing]

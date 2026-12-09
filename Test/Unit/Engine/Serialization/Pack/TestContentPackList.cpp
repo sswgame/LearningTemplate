@@ -1,0 +1,112 @@
+// ContentPackList — 게임이 싣는 팩 목록(게임 팩 + <Depends> 로 닿는 팩)과 목록 전체의 종류 찾기.
+// 같은 규칙의 파이썬 쪽(Scripts/package/pack_files.py 의 read_pack_list)이 같은 사례 파일에서 같은 목록을 내야 한다 — 둘을 고치면 사례 파일로 함께 본다.
+#include "pch.h"
+
+#include "Core/File/ProcessRoots.h"
+
+#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
+    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<std::pair<string, string>>& listManifest )
+    {
+        return ContentPackList::loadWith( gamePackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
+        {
+            for ( const auto& [pack, text] : listManifest )
+            {
+                if ( pack == packRoot )
+                    return ContentPackManifest::parseText( text, pack );
+            }
+            return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", packRoot } );
+        } );
+    }
+} // namespace
+
+/**
+ * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Scripts/package/tests/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
+ * @details 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
+ */
+SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json" ) ) );
+    const JSONValue listCase = document.getRoot().get( "_listCase" );
+    SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
+    for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
+    {
+        const JSONValue                   testCase = listCase.at( caseIndex );
+        const string                      name     = testCase.get( "_name" ).asString();
+        const JSONValue                   manifests = testCase.get( "_listManifest" );
+        vector<std::pair<string, string>> listManifest;
+        for ( size_t index = 0; index < manifests.size(); ++index )
+        {
+            listManifest.emplace_back( manifests.at( index ).get( "_pack" ).asString(), manifests.at( index ).get( "_text" ).asString() );
+        }
+        const expected<ContentPackList> list = loadFromTexts( testCase.get( "_game" ).asString(), listManifest );
+        if ( testCase.get( "_bError" ).read<bool>() == true )
+        {
+            SW_EXPECT_FALSE_MSG( list.has_value(), name.c_str() );
+            continue;
+        }
+        SW_REQUIRE_TRUE_MSG( list.has_value(), name.c_str() );
+        vector<string> listActual;
+        vector<string> listActualAutomation;
+        for ( const ContentPackListEntry& pack : list->getPacks() )
+        {
+            listActual.push_back( pack._packRoot );
+            if ( pack._manifest.isAutomationOnly() )
+                listActualAutomation.push_back( pack._packRoot );
+        }
+        vector<string>  listExpected;
+        vector<string>  listExpectedAutomation;
+        const JSONValue expectedPacks      = testCase.get( "_listPack" );
+        const JSONValue expectedAutomation = testCase.get( "_listAutomationOnly" );
+        for ( size_t index = 0; index < expectedPacks.size(); ++index )
+        {
+            listExpected.push_back( expectedPacks.at( index ).asString() );
+        }
+        for ( size_t index = 0; index < expectedAutomation.size(); ++index )
+        {
+            listExpectedAutomation.push_back( expectedAutomation.at( index ).asString() );
+        }
+        SW_EXPECT_TRUE_MSG( listActual == listExpected, name.c_str() );
+        SW_EXPECT_TRUE_MSG( listActualAutomation == listExpectedAutomation, name.c_str() );
+        SW_EXPECT_EQUAL( listExpected.front(), list->getGamePackRoot() );
+    }
+}
+
+/** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류, 미니게임 이름은 목록 차례 */
+SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
+{
+    vector<std::pair<string, string>> listManifest;
+    listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="items" asset="0000000000000000000000000000a001"/></ContentPack>)" );
+    listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="minigame" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
+                                         R"(<Data kind="items" owner="a" asset="0000000000000000000000000000a003"/></ContentPack>)" );
+    listManifest.emplace_back( "game/b", R"(<ContentPack><Data kind="minigame" owner="b" asset="0000000000000000000000000000a004"/><Data kind="crops" owner="a" asset="0000000000000000000000000000a005"/></ContentPack>)" );
+    const expected<ContentPackList> list = loadFromTexts( "game/hub", listManifest );
+    SW_REQUIRE_TRUE( list.has_value() );
+
+    const expected<ContentPackKindMatch> shared = list->findKind( "items", {} );
+    SW_REQUIRE_TRUE( shared.has_value() );
+    SW_EXPECT_EQUAL( string{ "game/hub" }, *shared->_pPackRoot );
+
+    SW_EXPECT_TRUE( list->findKind( "items", "a" ).error().kind() == ErrorKind::InvalidArgument ); // 공용과 소유 둘 다
+    SW_EXPECT_TRUE( list->findKind( "crops", "a" ).error().kind() == ErrorKind::AlreadyExists );   // 두 팩이 같은 (종류, 소유)
+    SW_EXPECT_TRUE( list->findKind( "quests", {} ).error().kind() == ErrorKind::NotFound );
+
+    const expected<ContentPackKindMatch> owned = list->findKind( "minigame", "b" );
+    SW_REQUIRE_TRUE( owned.has_value() );
+    SW_EXPECT_EQUAL( string{ "game/b" }, *owned->_pPackRoot );
+
+    vector<string> listOwner;
+    list->collectOwners( "minigame", listOwner );
+    SW_EXPECT_TRUE( ( listOwner == vector<string>{ "a", "b" } ) );
+    SW_EXPECT_TRUE( list->contains( "GAME/B/" ) );
+    SW_EXPECT_FALSE( list->contains( "common" ) );
+}

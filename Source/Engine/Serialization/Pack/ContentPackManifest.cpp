@@ -66,7 +66,11 @@ namespace sw
         if ( root.isValid() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the pack manifest has no <ContentPack> root", sourceName } );
 
+        auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
+        if ( bHeadRead == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\"", sourceName } );
         ContentPackManifest manifest;
+        manifest._bAutomationOnly = head._bAutomationOnly;
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( child.isElement() == false )
@@ -78,7 +82,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
                 if ( manifest.hasDependency( line._pack ) )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
-                manifest._listDependency.push_back( std::move( line._pack ) );
+                manifest._listDependency.push_back( ContentPackDependency{ std::move( line._pack ), line._bAutomationOnly } );
                 continue;
             }
             if ( child.isNamed( Internal::kDataName ) == false )
@@ -123,34 +127,10 @@ namespace sw
 
     expected<string> ContentPackManifest::resolveKind( string_view packRoot, string_view kind, string_view owner )
     {
-        const expected<ContentPackManifest> manifest = load( packRoot );
-        if ( manifest.has_value() == false )
-            return unexpected( manifest.error() );
-        const expected<const ContentPackEntry*> entry = manifest->findKind( packRoot, kind, owner );
-        if ( entry.has_value() == false )
-            return unexpected( entry.error() );
-        const ContentPackEntry& found = **entry;
-        return makeEntryID( packRoot, found, found._guid.has_value() ? AssetIndex::resolve( *found._guid ) : nullopt );
-    }
-
-    expected<const ContentPackEntry*> ContentPackManifest::findKind( string_view packRoot, string_view kind, string_view owner ) const
-    {
-        const ContentPackEntry* const pShared = findEntry( kind, {} );
-        const ContentPackEntry* const pOwned  = owner.empty() ? nullptr : findEntry( kind, owner );
-        if ( pShared != nullptr && pOwned != nullptr )
-        {
-            Error error{ ErrorKind::InvalidArgument, "the pack manifest lists the kind both for the whole pack and for the owner - keep one (pack, kind, owner)", packRoot };
-            error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( owner );
-            return unexpected( error );
-        }
-        const ContentPackEntry* const pEntry = pOwned != nullptr ? pOwned : pShared;
-        if ( pEntry == nullptr )
-        {
-            Error error{ ErrorKind::NotFound, "the pack manifest does not list the kind (pack, kind, owner)", packRoot };
-            error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( owner );
-            return unexpected( error );
-        }
-        return pEntry;
+        const expected<ContentPackList> list = ContentPackList::load( packRoot );
+        if ( list.has_value() == false )
+            return unexpected( list.error() );
+        return list->resolveKind( kind, owner );
     }
 
     expected<string> ContentPackManifest::makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID )
@@ -179,21 +159,133 @@ namespace sw
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
     {
         const string root = PathText::trimTrailingSlashes( packRoot );
-        for ( const string& dependency : _listDependency )
+        for ( const ContentPackDependency& dependency : _listDependency )
         {
-            if ( StringUtil::equals( PathText::trimTrailingSlashes( dependency ), root, TextCase::IgnoreCase ) )
+            if ( StringUtil::equals( PathText::trimTrailingSlashes( dependency._pack ), root, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;
     }
 
-    void ContentPackManifest::collectOwners( string_view kind, vector<string>& outListOwner ) const
+} // namespace sw
+
+namespace sw
+{
+    expected<ContentPackList> ContentPackList::load( string_view gamePackRoot )
+    {
+        return loadWith( gamePackRoot, []( string_view packRoot )
+        { return ContentPackManifest::load( packRoot ); } );
+    }
+
+    bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly )
+    {
+        const string root = PathText::trimTrailingSlashes( packRoot );
+        if ( root.empty() || contains( root ) )
+            return false;
+        ContentPackListEntry& entry = _listPack.emplace_back();
+        entry._packRoot             = root;
+        _listAutomationOnly.push_back( bAutomationOnly ? uint8{ 1 } : uint8{ 0 } );
+        _listMissing.push_back( 0 );
+        return true;
+    }
+
+    expected<void> ContentPackList::finishLoad()
+    {
+        for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
+        {
+            if ( _listMissing[packIndex] != 0 )
+                continue;
+            for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
+            {
+                const string root = PathText::trimTrailingSlashes( dependency._pack );
+                for ( size_t targetIndex = 0; targetIndex < _listPack.size(); ++targetIndex )
+                {
+                    if ( StringUtil::equals( _listPack[targetIndex]._packRoot, root, TextCase::IgnoreCase ) == false )
+                        continue;
+                    if ( _listMissing[targetIndex] != 0 && dependency._bAutomationOnly == false )
+                        return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", root } ); // 다른 줄이 자동화 전용으로 적었어도 이 줄은 그 팩이 꼭 있어야 한다
+                    const bool bTargetAutomationOnly = _listMissing[targetIndex] != 0 || _listPack[targetIndex]._manifest.isAutomationOnly();
+                    if ( bTargetAutomationOnly != dependency._bAutomationOnly )
+                    {
+                        Error error{ ErrorKind::InvalidArgument, "a <Depends automationOnly> line must match the automationOnly of that pack's manifest (pack, dependency)", _listPack[packIndex]._packRoot };
+                        error.appendDetail( ", " ).appendDetail( root );
+                        return unexpected( error );
+                    }
+                }
+            }
+        }
+        vector<ContentPackListEntry> listKept;
+        for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
+        {
+            if ( _listMissing[packIndex] == 0 )
+                listKept.push_back( std::move( _listPack[packIndex] ) );
+        }
+        _listPack = std::move( listKept );
+        _listAutomationOnly.clear();
+        _listMissing.clear();
+        return {};
+    }
+
+    bool ContentPackList::contains( string_view packRoot ) const
+    {
+        const string root = PathText::trimTrailingSlashes( packRoot );
+        for ( const ContentPackListEntry& pack : _listPack )
+        {
+            if ( StringUtil::equals( pack._packRoot, root, TextCase::IgnoreCase ) )
+                return true;
+        }
+        return false;
+    }
+
+    expected<ContentPackKindMatch> ContentPackList::findKind( string_view kind, string_view owner ) const
+    {
+        const auto makeError = [&]( ErrorKind errorKind, const utf8* pMessage )
+        {
+            Error error{ errorKind, pMessage, getGamePackRoot() };
+            error.appendDetail( ", " ).appendDetail( kind ).appendDetail( ", " ).appendDetail( owner );
+            return unexpected( error );
+        };
+        optional<ContentPackKindMatch> shared;
+        optional<ContentPackKindMatch> owned;
+        for ( const ContentPackListEntry& pack : _listPack )
+        {
+            const ContentPackEntry* const pShared = pack._manifest.findEntry( kind, {} );
+            const ContentPackEntry* const pOwned  = owner.empty() ? nullptr : pack._manifest.findEntry( kind, owner );
+            if ( ( pShared != nullptr && shared.has_value() ) || ( pOwned != nullptr && owned.has_value() ) )
+                return makeError( ErrorKind::AlreadyExists, "two packs of the game list the same kind for the same owner - keep one (game pack, kind, owner)" );
+            if ( pShared != nullptr )
+                (void)shared.emplace( ContentPackKindMatch{ &pack._packRoot, pShared } );
+            if ( pOwned != nullptr )
+                (void)owned.emplace( ContentPackKindMatch{ &pack._packRoot, pOwned } );
+        }
+        if ( shared.has_value() && owned.has_value() )
+            return makeError( ErrorKind::InvalidArgument, "the game's packs list the kind both for the whole pack and for the owner - keep one (game pack, kind, owner)" );
+        if ( owned.has_value() )
+            return *owned;
+        if ( shared.has_value() )
+            return *shared;
+        return makeError( ErrorKind::NotFound, "no pack manifest of the game lists the kind (game pack, kind, owner)" );
+    }
+
+    expected<string> ContentPackList::resolveKind( string_view kind, string_view owner ) const
+    {
+        const expected<ContentPackKindMatch> match = findKind( kind, owner );
+        if ( match.has_value() == false )
+            return unexpected( match.error() );
+        const ContentPackEntry& entry = *match->_pEntry;
+        return ContentPackManifest::makeEntryID( *match->_pPackRoot, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
+    }
+
+    void ContentPackList::collectOwners( string_view kind, vector<string>& outListOwner ) const
     {
         outListOwner.clear();
-        for ( const ContentPackEntry& entry : _listEntry )
+        for ( const ContentPackListEntry& pack : _listPack )
         {
-            if ( entry._kind == kind && entry._owner.empty() == false )
-                outListOwner.push_back( entry._owner );
+            for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
+            {
+                if ( entry._kind == kind && entry._owner.empty() == false )
+                    outListOwner.push_back( entry._owner );
+            }
         }
     }
 } // namespace sw

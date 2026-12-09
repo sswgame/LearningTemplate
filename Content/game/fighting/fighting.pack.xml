@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="e297813230435d05af56db1b661b516f"?>
+<!-- 게임 팩 fighting 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack/>

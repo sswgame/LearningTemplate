@@ -2,6 +2,7 @@
 
 #include "Engine/Object/Component/DeclarationTableSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -26,14 +27,28 @@ namespace sw
     {
         struct DeclarationTableInternal
         {
-            /** @brief 표를 읽는 팩 차례입니다. 아래 층(엔진)이 먼저 선언해 위 층이 같은 뿌리를 다시 적어도 철자를 대조할 수 있다. */
-            static vector<string> collectPacks()
+            /**
+             * @brief 표를 읽는 팩 차례를 @p outListPack 에 채웁니다. 아래 층(엔진)이 먼저 선언해 위 층이 같은 뿌리를 다시 적어도 철자를 대조할 수 있다.
+             * @details 게임 팩은 게임이 싣는 팩 목록(`ContentPackList`) 차례다. 목록을 읽지 못하면 false 입니다(게임 팩 하나만 읽고 넘어가면 미니게임 팩의 이름이 선언되지 않는다).
+             */
+            [[nodiscard]] static bool collectPacks( vector<string>& outListPack )
             {
-                vector<string>          listPack{ string( constant::path::kEnginePack ), string( constant::path::kEditorPack ), string( constant::path::kCommonPack ) };
+                outListPack                         = { string( constant::path::kEnginePack ), string( constant::path::kEditorPack ), string( constant::path::kCommonPack ) };
                 const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
-                if ( pGameConfig != nullptr && pGameConfig->_packRoot.get().empty() == false )
-                    listPack.push_back( pGameConfig->_packRoot.get() );
-                return listPack;
+                if ( pGameConfig == nullptr || pGameConfig->_packRoot.get().empty() )
+                    return true;
+                const expected<ContentPackList> packs = ContentPackList::load( pGameConfig->_packRoot.get() );
+                if ( packs.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "DeclarationTable.PackListUnreadable", "the packs of game '%#' could not be listed: %# (%#)", pGameConfig->_packRoot.c_str(), packs.error().message(), packs.error().detail() );
+                    return false;
+                }
+                for ( const ContentPackListEntry& pack : packs->getPacks() )
+                {
+                    if ( VectorUtil::contains( outListPack, pack._packRoot ) == false )
+                        outListPack.push_back( pack._packRoot );
+                }
+                return true;
             }
 
             /** @brief 팩 매니페스트(@p pManifest — 없는 팩은 nullptr)가 적은 표 @p file 을 읽어 올립니다. 엔진 팩의 필수 표가 없으면 오류다. */
@@ -105,7 +120,10 @@ namespace sw
     SubsystemInitResult DeclarationTableSubsystem::initializeSubsystem()
     {
         using Internal = DeclarationTableInternal;
-        for ( const string& pack : Internal::collectPacks() )
+        vector<string> listPack;
+        if ( Internal::collectPacks( listPack ) == false )
+            return SubsystemInitResult::Failed;
+        for ( const string& pack : listPack )
         {
             if ( Internal::declarePack( pack, nullptr ) == false )
             {

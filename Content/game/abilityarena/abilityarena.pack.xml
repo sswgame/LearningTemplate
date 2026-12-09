@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6eb227b9cf0022cfcf0e16d02175e8ff"?>
+<!-- 게임 팩 abilityarena 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack/>

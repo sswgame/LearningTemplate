@@ -404,6 +404,44 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/items.xml" ) ) );
 }
 
+/** @brief [PackReachabilityTest] 게임이 싣는 팩(의존을 따라 닿는 팩)의 매니페스트 줄도 뿌리이고, 자동화 전용 팩(`automationOnly`)의 줄은 자동화를 담는 쿠킹만 담는다 */
+SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPacksNeedAutomation )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    for ( const bool bIncludeAutomation : { false, true } )
+    {
+        PackReachFiles     files;
+        Util::MemorySource source;
+        files._listGameDomain.push_back( "game/x" );
+        files._bIncludeAutomation = bIncludeAutomation;
+        Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap></GameSettings>" );
+        Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
+        Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data kind="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
+        Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data kind="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "game/m/data/crops.xml", "<Crops/>" );
+        const string automationPackManifest = R"(<ContentPack automationOnly="true"><Data kind="benchscene" asset="000000000000000000000000000000d1"/></ContentPack>)";
+        if ( bIncludeAutomation )
+        {
+            Util::addText( files, source, "game/t/t.pack.xml", automationPackManifest );
+            Util::addText( files, source, "game/t/data/bench.xml", "<Bench/>" );
+        }
+        else
+        {
+            source._mapText.try_emplace( "game/t/t.pack.xml", automationPackManifest ); // 자동화를 담지 않는 쿠킹은 그 도메인을 굽지 않는다 — 읽을 수만 있고 담을 수 없다
+        }
+        source._mapGUID.try_emplace( "000000000000000000000000000000a1", "game/x/data/gamesettings.xml" );
+        source._mapGUID.try_emplace( "000000000000000000000000000000c1", "game/m/data/crops.xml" );
+        source._mapGUID.try_emplace( "000000000000000000000000000000d1", "game/t/data/bench.xml" );
+
+        PackReachableSet result;
+        SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/m/data/crops.xml" ) ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/m/m.pack.xml" ) ) );
+        SW_EXPECT_EQUAL( bIncludeAutomation, ContainerUtil::contains( result._setIncluded, string( "game/t/data/bench.xml" ) ) );
+    }
+}
+
 /** @brief [PackReachabilityTest] 의존 팩의 매니페스트가 적지 않은 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
 SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataKindIsAnError )
 {

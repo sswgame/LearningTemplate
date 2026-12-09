@@ -412,35 +412,67 @@ namespace sw
                     Optional,
                 };
 
-                /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽어 담습니다. 틀렸거나, 꼭 있어야 하는데 없으면 오류를 남기고 없음이다. */
-                optional<ContentPackManifest> loadManifest( string_view packRoot, ManifestNeed need = ManifestNeed::Required )
+                /** @brief 팩 @p packRoot 의 매니페스트 에셋 id 입니다(쿠킹 입력의 정규화한 id). */
+                static string makeManifestID( string_view packRoot ) { return PathText::normalizePath( ContentPackManifest::makeAssetID( packRoot ) ).str(); }
+
+                /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽기만 합니다(담지 않는다). 팩 목록(`ContentPackList::loadWith`)이 쓴다. */
+                expected<ContentPackManifest> readManifest( string_view packRoot ) const
                 {
-                    const string manifestID = PathText::normalizePath( ContentPackManifest::makeAssetID( packRoot ) ).str();
+                    const string manifestID = makeManifestID( packRoot );
                     string       text;
-                    if ( need == ManifestNeed::Optional && ContainerUtil::contains( _graph.getFiles()._setExisting, manifestID ) == false )
-                        return nullopt;
                     if ( _graph.getSource().readText( manifestID, text ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackReachability.ManifestMissing", "Pack cook: pack %# has no readable manifest '%#' - its data cannot be found", packRoot, manifestID );
-                        _bFailed = true;
-                        return nullopt;
-                    }
-                    expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestID );
-                    if ( manifest.has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackReachability.ManifestInvalid", "Pack cook: %# - %# '%#'", manifestID, manifest.error().message(), manifest.error().detail() );
-                        _bFailed = true;
-                        return nullopt;
-                    }
+                        return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest - its data cannot be found", manifestID } );
+                    return ContentPackManifest::parseText( text, manifestID );
+                }
+
+                /** @brief 매니페스트 @p manifestID 를 담습니다. 담는 규칙이 빼면 오류를 남기고 false 다(배포본이 그 팩의 데이터를 찾지 못한다). */
+                bool includeManifest( const string& manifestID )
+                {
                     if ( ContainerUtil::contains( _graph.getFiles()._setPackable, manifestID ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.ManifestExcluded", "Pack cook: the pack manifest '%#' is excluded by the pack rules - a shipped build could not find its data (keep it in the pack)", manifestID );
                         _bFailed = true;
-                        return nullopt;
+                        return false;
                     }
                     include( manifestID, PackCatalogReach::Whole );
+                    return true;
+                }
+
+                /** @brief 팩 @p packRoot 의 매니페스트를 쿠킹 입력에서 읽어 담습니다. 틀렸거나, 꼭 있어야 하는데 없으면 오류를 남기고 없음이다. */
+                optional<ContentPackManifest> loadManifest( string_view packRoot, ManifestNeed need = ManifestNeed::Required )
+                {
+                    const string manifestID = makeManifestID( packRoot );
+                    if ( need == ManifestNeed::Optional && ContainerUtil::contains( _graph.getFiles()._setExisting, manifestID ) == false )
+                        return nullopt;
+                    expected<ContentPackManifest> manifest = readManifest( packRoot );
+                    if ( manifest.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackReachability.ManifestInvalid", "Pack cook: pack %# - %# '%#'", packRoot, manifest.error().message(), manifest.error().detail() );
+                        _bFailed = true;
+                        return nullopt;
+                    }
+                    if ( includeManifest( manifestID ) == false )
+                        return nullopt;
                     return std::move( *manifest );
                 }
+
+                /**
+                 * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList`, 런타임 `ContentPackManifest::resolveKind` 와 같은 규칙)을 쿠킹 입력에서 읽습니다. 못 읽으면 오류를 남기고 없음이다.
+                 * @details 매니페스트는 여기서 담지 않는다 — 자동화 전용 팩(`automationOnly`)은 자동화를 담지 않는 쿠킹에서 도메인부터 빠져 담을 수 없다. 담는 쪽이 팩마다 `includeManifest` 로 고른다.
+                 *          부르는 쪽이 없음을 받으면 실패로 둔다(`_bFailed`).
+                 */
+                optional<ContentPackList> loadPackList( string_view packRoot ) const
+                {
+                    expected<ContentPackList> list = ContentPackList::loadWith( packRoot, [this]( string_view listedRoot )
+                    { return readManifest( listedRoot ); } );
+                    if ( list.has_value() )
+                        return std::move( *list );
+                    SW_LOG_ERROR_ID( "PackReachability.PackListUnreadable", "Pack cook: the packs of %# could not be listed - %# '%#'", packRoot, list.error().message(), list.error().detail() );
+                    return nullopt;
+                }
+
+                /** @brief 목록의 팩 @p pack 이 이 쿠킹이 담는 팩이면 true 입니다. 자동화 전용 팩은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 담는다. */
+                bool isCookedPack( const ContentPackListEntry& pack ) const { return pack._manifest.isAutomationOnly() == false || _graph.getFiles()._bIncludeAutomation; }
 
                 /** @brief 매니페스트 줄 @p entry 의 에셋 id 입니다. GUID 는 쿠킹 입력(`IPackReachSource::tryFindAssetID`)에서 푼다. 못 풀면 오류를 남기고 빈 글이다. */
                 string makeEntryID( string_view packRoot, const ContentPackEntry& entry )
@@ -456,33 +488,45 @@ namespace sw
                 }
 
                 /**
-                 * @brief 굽는 게임마다 게임 팩 매니페스트의 줄(카탈로그 · 미니게임 · 게임 설정)을 뿌리로 담고, 게임 설정의 `<RequiredData kind pack>` 이 가리키는 의존 팩의 줄을 담습니다. 뿌리 수를 돌려준다.
-                 * @details 런타임이 같은 매니페스트로 찾으므로(`GamePackDataUtil`) 매니페스트에 적은 것이 곧 런타임이 이름 없이 읽는 것이다. 다른 팩 데이터는 이름이 불린 항목만 쓰인다(`PackCatalogReach::Named`).
+                 * @brief 굽는 게임마다 그 게임이 싣는 팩(`ContentPackList`)의 매니페스트 줄(카탈로그 · 미니게임 · 게임 설정)을 뿌리로 담고, 게임 설정의 `<RequiredData kind pack>` 이 가리키는 팩의 줄을 담습니다. 뿌리 수를 돌려준다.
+                 * @details 런타임이 같은 목록으로 찾으므로(`GamePackDataUtil`) 목록의 매니페스트에 적은 것이 곧 런타임이 이름 없이 읽는 것이다. 다른 팩 데이터는 이름이 불린 항목만 쓰인다(`PackCatalogReach::Named`).
+                 *          공용 팩(`constant::path::kArrSharedPack`)은 게임과 상관없이 늘 굽는 팩이라 그 줄은 여기서 담지 않는다 — 선언 표는 `addDeclarationTableRoots`, 데이터는 `<RequiredData>` 가 이름 불린 항목만 담는다.
+                 *          자동화 전용 팩은 자동화를 담는 쿠킹만 담는다(`isCookedPack`).
                  */
                 uint32 addRequiredDataRoots()
                 {
                     uint32 rootCount = 0;
                     for ( const string& gameDomain : _graph.getFiles()._listGameDomain )
                     {
-                        const optional<ContentPackManifest> manifest = loadManifest( gameDomain );
-                        if ( manifest.has_value() == false )
-                            continue;
-                        for ( const ContentPackEntry& entry : manifest->getEntries() )
+                        const optional<ContentPackList> packs = loadPackList( gameDomain );
+                        if ( packs.has_value() == false )
                         {
-                            const string entryID = makeEntryID( gameDomain, entry );
-                            if ( entryID.empty() || isAutomationOnlyLeftOut( entryID ) )
-                                continue;
-                            resolve( entryID, ContentPackManifest::makeAssetID( gameDomain ), entry._kind, PackCatalogReach::Whole );
-                            ++rootCount;
+                            _bFailed = true;
+                            continue;
                         }
-                        const expected<const ContentPackEntry*> settingsEntry = manifest->findKind( gameDomain, constant::path::kGameSettingsKind, {} );
+                        for ( const ContentPackListEntry& pack : packs->getPacks() )
+                        {
+                            const bool bShared = std::find_if( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ), [&pack]( const utf8* pShared )
+                            { return StringUtil::equals( pack._packRoot, pShared, TextCase::IgnoreCase ); } ) != std::end( constant::path::kArrSharedPack );
+                            if ( bShared || isCookedPack( pack ) == false || includeManifest( makeManifestID( pack._packRoot ) ) == false )
+                                continue;
+                            for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
+                            {
+                                const string entryID = makeEntryID( pack._packRoot, entry );
+                                if ( entryID.empty() || isAutomationOnlyLeftOut( entryID ) )
+                                    continue;
+                                resolve( entryID, ContentPackManifest::makeAssetID( pack._packRoot ), entry._kind, PackCatalogReach::Whole );
+                                ++rootCount;
+                            }
+                        }
+                        const expected<ContentPackKindMatch> settingsEntry = packs->findKind( constant::path::kGameSettingsKind, {} );
                         if ( settingsEntry.has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings - %# '%#'", gameDomain, settingsEntry.error().message(), settingsEntry.error().detail() );
                             _bFailed = true;
                             continue;
                         }
-                        const string settingsID = makeEntryID( gameDomain, **settingsEntry );
+                        const string settingsID = makeEntryID( *settingsEntry->_pPackRoot, *settingsEntry->_pEntry );
                         if ( settingsID.empty() )
                             continue;
                         string text;
@@ -501,14 +545,14 @@ namespace sw
                         }
                         for ( XMLNode line = document.getRoot().findChild( kRequiredDataElement ); line.isValid(); line = line.findNextSibling( kRequiredDataElement ) )
                         {
-                            rootCount += addRequiredData( *manifest, settingsID, line.getAttributeText( kRequiredDataKind ), line.getAttributeText( kRequiredDataPack ) );
+                            rootCount += addRequiredData( *packs, settingsID, line.getAttributeText( kRequiredDataKind ), line.getAttributeText( kRequiredDataPack ) );
                         }
                     }
                     return rootCount;
                 }
 
-                /** @brief 필수 데이터 한 줄을 의존 팩 @p pack 의 매니페스트로 풉니다. 게임 매니페스트 @p gameManifest 가 그 팩을 의존으로 적지 않았거나 그 팩이 종류를 적지 않았으면 오류다. */
-                uint32 addRequiredData( const ContentPackManifest& gameManifest, const string& settingsID, string_view kind, string_view pack )
+                /** @brief 필수 데이터 한 줄을 팩 @p pack 이 싣는 팩 목록으로 풉니다(런타임 `GamePack::makeRequiredDataPath` 와 같다). 그 팩이 게임의 팩 목록 @p gamePacks 에 없거나 종류를 적지 않았으면 오류다. */
+                uint32 addRequiredData( const ContentPackList& gamePacks, const string& settingsID, string_view kind, string_view pack )
                 {
                     if ( kind.empty() || pack.empty() )
                     {
@@ -516,23 +560,28 @@ namespace sw
                         _bFailed = true;
                         return 0;
                     }
-                    if ( gameManifest.hasDependency( pack ) == false )
+                    if ( gamePacks.contains( pack ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataPackNotDependency", "Pack cook: %#: <RequiredData pack=\"%#\"> is not a <Depends> of the game pack manifest", settingsID, pack );
+                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataPackNotDependency", "Pack cook: %#: <RequiredData pack=\"%#\"> is not in the game's pack list (game pack and its <Depends>)", settingsID, pack );
                         _bFailed = true;
                         return 0;
                     }
-                    const optional<ContentPackManifest> manifest = loadManifest( pack );
-                    if ( manifest.has_value() == false )
+                    const optional<ContentPackList> packs = loadPackList( pack );
+                    if ( packs.has_value() == false )
+                    {
+                        _bFailed = true;
                         return 0;
-                    const expected<const ContentPackEntry*> entry = manifest->findKind( pack, kind, {} );
+                    }
+                    const expected<ContentPackKindMatch> entry = packs->findKind( kind, {} );
                     if ( entry.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.RequiredDataKindUnknown", "Pack cook: %#: <RequiredData kind=\"%#\"> - %# '%#'", settingsID, kind, entry.error().message(), entry.error().detail() );
                         _bFailed = true;
                         return 0;
                     }
-                    const string path = makeEntryID( pack, **entry );
+                    if ( includeManifest( makeManifestID( *entry->_pPackRoot ) ) == false )
+                        return 0;
+                    const string path = makeEntryID( *entry->_pPackRoot, *entry->_pEntry );
                     if ( path.empty() )
                         return 0;
                     resolve( path, settingsID, kRequiredDataElement, PackCatalogReach::Named ); // 데이터를 읽는다는 뜻일 뿐이다 - 어느 항목을 쓰는지는 id 칸이 말한다

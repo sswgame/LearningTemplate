@@ -32,7 +32,7 @@ namespace sw
 
         /** @brief 에셋 @p assetID 를 선언한 줄을 @p outDeclaration 에 넣습니다. 어느 매니페스트도 적지 않았으면 false 입니다. */
         [[nodiscard]] virtual bool tryFindDeclaration( string_view assetID, AssetKindDeclaration& outDeclaration ) const = 0;
-        /** @brief 팩 @p packRoot 의 종류 @p kind(소유 @p owner 줄이 먼저)를 에셋 id 로 풉니다. 줄이 없거나 모호하면 그 이유입니다. */
+        /** @brief 팩 @p packRoot 가 싣는 팩 목록(그 팩 + `<Depends>` 로 닿는 팩)의 종류 @p kind(소유 @p owner 줄이 먼저)를 에셋 id 로 풉니다. 줄이 없거나 모호하면 그 이유입니다. */
         [[nodiscard]] virtual expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner ) const = 0;
         /**
          * @brief 표를 다시 짓게 합니다. 팩을 붙이거나 떼고 색인을 다시 지은 뒤(`AssetManager::installAssetIndex`) 부른다. 다음 판정이 매니페스트를 한 번 다시 읽는다.

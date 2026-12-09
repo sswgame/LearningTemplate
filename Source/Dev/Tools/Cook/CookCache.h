@@ -147,7 +147,7 @@ namespace sw
         }
 
         /**
-         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`, 활성 게임 팩만) 소스마다 @p cookSource 를 부릅니다.
+         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`, 활성 게임이 싣는 팩만 — `collectActivePackRoots`) 소스마다 @p cookSource 를 부릅니다.
          * @param cookSource `( const CookSourceFile& source, CookPassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
          * @return 돌지 못했으면(`CookPassStatus`) 실패 하나를 센 결과입니다. 로그는 쿠커가 남긴다(돌지 못한 까닭 · 요약).
          * @details 언리얼 `UCookCommandlet` 이 패키지 루프 하나에 종류별 쿠킹을 맡기는 것과 같다. 쿠커는 무엇을 굽는지만 쓴다.
@@ -181,6 +181,12 @@ namespace sw
          *          모든 쿠커를 돌린 뒤, 실패가 없을 때만 부른다 — 돌지 않은 쿠커의 출력도 요청에 없는 것으로 보인다. 기록은 남긴다(소스가 돌아오면 DDC 로 다시 쓴다).
          */
         [[nodiscard]] uint32 removeUnrequestedOutputs( const AbsolutePath& cookedDir, uint32& outFailedCount ) const;
+
+        /**
+         * @brief 쿠커가 구울 게임 팩(활성 게임이 싣는 팩 목록 `ContentPackList`)을 @p outListPackRoot 에 채웁니다. 활성 게임이 없으면 비어 있다(모든 게임 팩을 굽는다).
+         * @return 목록을 읽지 못하면 오류를 남기고 false 입니다(게임 팩 하나만 굽고 넘어가면 미니게임 팩의 씬이 빠진다).
+         */
+        [[nodiscard]] static bool collectActivePackRoots( vector<string>& outListPackRoot );
 
         /** @brief 출력 @p outputID 의 기록 파일 경로입니다. */
         AbsolutePath            makeRecordPath( string_view outputID ) const;

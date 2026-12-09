@@ -273,13 +273,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief 굽는 게임마다 팩 설정의 덮어쓰기 층 뿌리를 읽습니다 — 런타임이 기동 때 읽는 그 값(`PackEngineSettings`)이다. */
-            [[nodiscard]] static bool collectLayerRoots( const vector<string>& listDomain, string_view gamePrefix, vector<vector<string>>& outListGameLayerRoot )
+            /** @brief 굽는 게임(@p listGameDomain — 게임 프리셋의 팩 루트)마다 팩 설정의 덮어쓰기 층 뿌리를 읽습니다 — 런타임이 기동 때 읽는 그 값(`PackEngineSettings`)이다. */
+            [[nodiscard]] static bool collectLayerRoots( const vector<string>& listGameDomain, vector<vector<string>>& outListGameLayerRoot )
             {
-                for ( const string& domain : listDomain )
+                for ( const string& domain : listGameDomain )
                 {
-                    if ( StringUtil::startsWith( domain, gamePrefix ) == false )
-                        continue;
                     const expected<string> settingsPath = ContentPackManifest::resolveKind( domain, constant::path::kGameSettingsKind, {} );
                     if ( settingsPath.has_value() == false )
                     {
@@ -512,8 +510,10 @@ namespace sw
                 if ( outInputs._catalogKeys.loadFromAsset() == false )
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
-                StringBuilder<constant::buffer::kMax64> gamePrefix;
-                gamePrefix.appendFormat( "%#/", constant::path::kGamePack );
+                // 게임은 게임 프리셋의 팩 루트다. `game/` 아래 다른 팩(미니게임 · 키트 데모 · testbed)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
+                vector<GameConfig> listGameConfig;
+                if ( readGameConfigs( params, listGameConfig ) == false )
+                    return false;
                 for ( const string& domain : listDomain )
                 {
                     vector<PackSourceFile> listSource;
@@ -531,15 +531,29 @@ namespace sw
                         outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._absPath );
                         candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
-                    outInputs._files._listDomain.push_back( PathText::normalizePath( domain ).str() );
-                    if ( StringUtil::startsWith( domain, gamePrefix.view() ) )
-                        outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
+                    const PathKey normalized = PathText::normalizePath( domain );
+                    outInputs._files._listDomain.push_back( normalized.str() );
+                    const bool bGame = VectorUtil::containsIf( listGameConfig, [&normalized]( const GameConfig& gameConfig )
+                    { return PathText::normalizePath( gameConfig._packRoot.get() ) == normalized; } );
+                    if ( bGame )
+                        outInputs._files._listGameDomain.push_back( normalized.str() );
+                }
+                // 굽지 않는 게임 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
+                vector<string> listContentDomain;
+                if ( AssetPaths::collectGamePackDomains( params._contentRoot, listContentDomain ) == false )
+                    return false;
+                for ( const string& domain : listContentDomain )
+                {
+                    const string       manifestID   = ContentPackManifest::makeAssetID( domain );
+                    const AbsolutePath manifestPath = params._contentRoot.join( manifestID );
+                    if ( FileUtil::isRegularFile( manifestPath ) )
+                        (void)outInputs._source._mapAbsolutePath.try_emplace( PathText::normalizePath( manifestID ).str(), manifestPath );
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 if ( outInputs._files.collectConfigRoots() == false )
                     return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._bIncludeAutomation = params._bIncludeAutomation;
-                return collectLayerRoots( listDomain, gamePrefix.view(), outInputs._files._listGameLayerRoot );
+                return collectLayerRoots( outInputs._files._listGameDomain, outInputs._files._listGameLayerRoot );
             }
 
             /**
@@ -718,7 +732,11 @@ namespace sw
                 return false;
             }
 
-            /** @brief 굽을 도메인(`engine` · `common` · `game/<팩>`)을 모읍니다. 게임 팩 목록을 읽지 못하면 false 입니다. */
+            /**
+             * @brief 굽을 도메인(`engine` · `common` · `game/<팩>`)을 모읍니다. 게임 팩 목록을 읽지 못하거나 게임 팩 매니페스트가 틀렸으면 false 입니다.
+             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `game_testbed.pack` 이 생기지 않는다.
+             *          언리얼이 `NeverCook` 디렉터리 · 에디터 전용 플러그인을 배포 쿠킹에서 빼는 자리다(기억에 의존).
+             */
             [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain )
             {
                 outListDomain.clear();
@@ -728,16 +746,42 @@ namespace sw
                         outListDomain.emplace_back( pShared );
                 }
                 // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
-                return AssetPaths::collectGamePackDomains( params._contentRoot, outListDomain );
+                vector<string> listGameDomain;
+                if ( AssetPaths::collectGamePackDomains( params._contentRoot, listGameDomain ) == false )
+                    return false;
+                for ( string& domain : listGameDomain )
+                {
+                    const AbsolutePath manifestPath = params._contentRoot.join( ContentPackManifest::makeAssetID( domain ) );
+                    string             text;
+                    const ReadResult   read = FileUtil::readOptionalTextFile( manifestPath, text );
+                    if ( read == ReadResult::Invalid )
+                    {
+                        SW_LOG_ERROR_ID( "PackCooker.PackManifestUnreadable", "Pack cook: the pack manifest %# could not be read", manifestPath.str() );
+                        return false;
+                    }
+                    if ( read == ReadResult::Read )
+                    {
+                        const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
+                        if ( manifest.has_value() == false )
+                        {
+                            SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %# '%#'", manifestPath.str(), manifest.error().message(), manifest.error().detail() );
+                            return false;
+                        }
+                        if ( manifest->isAutomationOnly() && params._bIncludeAutomation == false )
+                        {
+                            SW_LOG_INFO_ID( "PackCooker.AutomationPackSkipped", "Pack cook: %# is for automation and the editor only - this cook has no automation runner, so it is not cooked", domain );
+                            continue;
+                        }
+                    }
+                    outListDomain.push_back( std::move( domain ) );
+                }
+                return true;
             }
 
-            /**
-             * @brief 굽는 게임 팩마다 그 게임 프리셋(`Config/Game/<게임>.json`)의 쿠킹 규칙(`GameConfig::_cookRules`)을 @p inoutRules 뒤에 합칩니다(`PackCookRules::mergeGameRules`).
-             * @details 굽지 않는 게임의 규칙은 합치지 않는다. 게임 규칙의 항상 담기 패턴은 그 게임 팩 루트 아래로 묶여 다른 게임 팩에 새지 않는다. 프리셋을 읽지 못하면 오류입니다.
-             *          파일 이름 순으로 합친다(결과가 디렉터리 순서에 기대지 않게). 합친 규칙은 설정 해시에 들어가 게임 규칙이 바뀌면 다시 굽는다.
-             */
-            [[nodiscard]] static bool mergeGameCookRules( const PackCookParams& params, const vector<string>& listDomain, PackCookRules& inoutRules )
+            /** @brief 게임 프리셋(`Config/Game/*.json`)을 파일 이름 차례로 읽어 @p outListGameConfig 에 채웁니다. 폴더를 나열하지 못하거나 프리셋을 읽지 못하면 오류입니다. */
+            [[nodiscard]] static bool readGameConfigs( const PackCookParams& params, vector<GameConfig>& outListGameConfig )
             {
+                outListGameConfig.clear();
                 const AbsolutePath   folder = params._projectRoot.join( sw::config::kDirRuntimeGamePreset );
                 vector<AbsolutePath> listConfigPath;
                 const bool           bListed = FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listConfigPath]( const FolderEntry& entry )
@@ -754,12 +798,28 @@ namespace sw
                 VectorUtil::sort( listConfigPath );
                 for ( const AbsolutePath& configPath : listConfigPath )
                 {
-                    GameConfig gameConfig;
+                    GameConfig& gameConfig = outListGameConfig.emplace_back();
                     if ( ConfigSubsystem::readConfigFile( gameConfig, configPath ) != ReadResult::Read )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.GameConfigUnreadable", "Pack cook: the game preset %# could not be read (reasons above)", configPath.str() );
                         return false;
                     }
+                }
+                return true;
+            }
+
+            /**
+             * @brief 굽는 게임 팩마다 그 게임 프리셋(`Config/Game/<게임>.json`)의 쿠킹 규칙(`GameConfig::_cookRules`)을 @p inoutRules 뒤에 합칩니다(`PackCookRules::mergeGameRules`).
+             * @details 굽지 않는 게임의 규칙은 합치지 않는다. 게임 규칙의 항상 담기 패턴은 그 게임 팩 루트 아래로 묶여 다른 게임 팩에 새지 않는다. 프리셋을 읽지 못하면 오류입니다.
+             *          파일 이름 순으로 합친다(결과가 디렉터리 순서에 기대지 않게). 합친 규칙은 설정 해시에 들어가 게임 규칙이 바뀌면 다시 굽는다.
+             */
+            [[nodiscard]] static bool mergeGameCookRules( const PackCookParams& params, const vector<string>& listDomain, PackCookRules& inoutRules )
+            {
+                vector<GameConfig> listGameConfig;
+                if ( readGameConfigs( params, listGameConfig ) == false )
+                    return false;
+                for ( const GameConfig& gameConfig : listGameConfig )
+                {
                     const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
                     for ( const string& domain : listDomain )
                     {

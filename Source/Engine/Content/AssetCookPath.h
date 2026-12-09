@@ -77,11 +77,12 @@ namespace sw
         /**
          * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outListSource 에 담습니다. 이름이 @p listSuffix 가운데 하나로 끝나는 파일만 담는다(대소문자 무시).
          * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)는 소스를 이것으로만 훑고, 빼는 규칙은 모두 여기 있다. 작업 도메인(`collectContentFiles`)과
-         *          활성 게임(@p activePackRoot, `game/<팩>`. 비면 모든 게임)이 아닌 게임 팩을 뺀다. 배포본은 활성 게임의 팩만 열고, 다른 게임의 팩은 이 빌드에 없는
-         *          그 게임 모듈의 컴포넌트를 쓴다. 언리얼 쿡 커맨드렛도 대상 프로젝트의 콘텐츠만 모은다(`CollectFilesToCook`).
+         *          활성 게임이 싣는 팩(@p listActivePackRoot — 게임 팩과 그 의존 팩 `ContentPackList`, 비면 모든 게임) 밖의 `game/` 팩을 뺀다. 배포본은 활성 게임의 팩만 열고,
+         *          다른 게임의 팩은 이 빌드에 없는 그 게임 모듈의 컴포넌트를 쓴다. 언리얼 쿡 커맨드렛도 대상 프로젝트의 콘텐츠만 모은다(`CollectFilesToCook`).
+         *          목록은 부르는 쪽(쿠커)이 짓는다 — 이 층은 팩 매니페스트를 읽지 않는다(`IAssetKindSource` 와 같은 층 나눔).
          * @return 폴더를 훑지 못했거나, 훑은 파일이 콘텐츠 루트 아래 에셋 id 가 아니면(링크로 루트 밖에 닿았다) 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, const vector<string_view>& listSuffix,
+        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, const vector<string>& listActivePackRoot, const vector<string_view>& listSuffix,
                                                       vector<CookSourceFile>& outListSource );
     };
 } // namespace sw

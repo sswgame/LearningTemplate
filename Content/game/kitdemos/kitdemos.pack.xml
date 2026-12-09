@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="30a5696be4f7895032fc4a7d2d9934de"?>
+<!-- 게임 팩 kitdemos 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack/>

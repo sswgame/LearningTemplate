@@ -19,7 +19,6 @@
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetIO.h"
@@ -678,10 +677,13 @@ namespace sw
             return true;
         bool                          bValid = true;
         vector<RenderPipelineFeature> listFeature;
+        vector<string>                listActivePackRoot;
+        if ( CookCache::collectActivePackRoots( listActivePackRoot ) == false )
+            return false;
         for ( const RenderFeatureSource* pSource : RenderFeatureSource::getEntries().getItems() )
         {
             vector<CookSourceFile> listSource;
-            if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { string_view( pSource->_pExtension ) }, listSource ) == false )
+            if ( AssetCookPath::collectFilesToCook( contentRoot, listActivePackRoot, { string_view( pSource->_pExtension ) }, listSource ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceNotListed", "Cook: render feature source '%#' could not list '%#'", pSource->_pName, contentRoot.str() );
                 return false;

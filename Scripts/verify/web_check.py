@@ -304,7 +304,8 @@ class WebCheckCommand(Command):
         build_dir = get_build_dir(SCENARIO_PRESET_NAME if args.scenario else PRESET_NAME, project_root).resolve()
         folder = build_dir / "Web" / GAME_NAME
         if args.skip_package is False:
-            make_web_package(GAME_NAME, build_dir, build_dir / "Bin" / PACK_FOLDER_NAME, folder, project_root)
+            # 시나리오는 개발 빌드(자동화 실행기가 있다)로 돌린다 — 자동화 전용 팩(testbed)의 시나리오 · 맵을 함께 담는다.
+            make_web_package(GAME_NAME, build_dir, build_dir / "Bin" / PACK_FOLDER_NAME, folder, project_root, include_automation=bool(args.scenario))
         elif (folder / "App.wasm").is_file() is False:
             print(f"[web-check] FAILED {folder} has no package - run without --skip-package")
             return ExitCode.USAGE_ERROR

@@ -282,7 +282,7 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     if not library.is_file():
         raise ApkError(f"{library} not found - build the {preset_name} preset first")
     try:
-        list_pack = select_staged_packs(project_root, packs_dir, game)
+        list_pack = select_staged_packs(project_root, packs_dir, game, include_automation=False)   # 배포 패키지(`package`)만 APK 를 묶는다 — 자동화 실행기가 없다
     except PackageError as error:
         raise ApkError(str(error)) from error
 
