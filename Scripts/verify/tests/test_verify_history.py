@@ -20,7 +20,8 @@ from common.app_arguments import read_dash, read_value, replace_value  # noqa: E
 from common.app_exit_codes import AppExitCode  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
+from verify.dependent_tests import Reach  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, read_parent_report, read_reports, record_stage  # noqa: E402
 
 
@@ -38,14 +39,17 @@ class VerifyHistoryTest(unittest.TestCase):
                                          "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/engine/automation/rhiswap/x.scenario.xml\nA\tContent/game/g/automation/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
-        list_test_file = ["Source/Engine/Foo/TestFoo.cpp", "Source/Engine/Bar/TestBar.cpp", "Source/Editor/Panel/TestPanel.cpp",
-                          "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"]
-        assert find_feature_folder("Source/Engine/Foo/Foo.cpp", list_test_file) == "Source/Engine/Foo/"
-        assert find_feature_folder("Source/Engine/Bar/Deep/Bar.cpp", list_test_file) == "Source/Engine/Bar/", "테스트 없는 폴더는 한 단계 위"
-        assert find_feature_folder("Source/Engine/NoTests/X.cpp", list_test_file) is None
-        map_folder = select_unit_folders(list_changed, list_test_file)
-        assert sorted(map_folder) == ["Source/Engine/Bar/", "Source/Engine/Foo/", "Source/Game/Framework/Kits/Feature/Inv/"], map_folder   # 에디터 · 테스트 없는 폴더는 빠진다
-        assert len(map_folder["Source/Engine/Foo/"]) == 3, "케이스 · 소스 · 스냅숏이 한 폴더로 모인다"
+        # 닿음(`dependent_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
+        map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
+                     "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
+        map_folder, unit_selection = select_unit_tests(list_changed, map_reach)
+        assert sorted(map_folder) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp",
+                                      "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], map_folder   # 에디터 케이스는 빠진다
+        assert unit_selection.dependent == ["Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Bar/TestBar.cpp"], "가까운 차례"
+        assert [changed.path for changed in map_folder["Source/Engine/Bar/TestBar.cpp"]] == ["Source/Engine/Bar/Deep/Bar.cpp"], "닿게 한 바뀐 파일"
+        assert map_folder["Source/Engine/Foo/"][0].path.endswith(".txt"), "스냅숏은 케이스 파일 옆 폴더"
+        _, limited = select_unit_tests(list_changed, map_reach, limit=1)
+        assert limited.count_dropped() == 1 and limited.list_run()[-1] == "Source/Engine/Baz/TestBaz.cpp", limited
 
         list_scenario_file = ["Content/game/g/automation/new.scenario.xml", "Content/game/g/automation/old.scenario.xml",
                               "Content/game/g/automation/old.view.scenario.xml", "Content/engine/automation/rhiswap/x.scenario.xml",
@@ -94,8 +98,9 @@ class VerifyHistoryTest(unittest.TestCase):
         assert list_item[0].timeout_seconds == 600 and list_item[1].timeout_seconds == CTEST_DEFAULT_TIMEOUT_SECONDS, "시한은 ctest TIMEOUT, 없으면 ctest 기본"
         by_item = {run.item: run for run in make_unit_runs(list_item, map_folder, Path("O"))}
         assert sorted(by_item) == ["UnitTests", "UnitTests.Rpg"], by_item   # 거르개 항목은 빠지고, 온라인 키트는 바뀐 폴더가 없다
-        assert sorted(read_value(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/", "Source/Engine/Foo/"]
-        assert read_value(by_item["UnitTests.Rpg"].command, "test-source") == "Source/Game/Framework/Kits/Feature/Inv/", "게임 항목은 제 폴더 아래 것만"
+        assert sorted(read_value(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp",
+                                                                                              "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp"]
+        assert read_value(by_item["UnitTests.Rpg"].command, "test-source") == "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp", "게임 항목은 제 폴더 아래 것만"
         unit_command = by_item["UnitTests"].command
         assert "--record-missing-snapshots" in unit_command and f"--test-report={Path('O') / 'UnitTests.json'}" in unit_command
         assert f"-log-file={Path('O') / 'UnitTests.log'}" in unit_command and "-log-file=L/UnitTests.log" not in unit_command

@@ -442,19 +442,8 @@ def make_include_index(tree_root: Path) -> IncludeIndex:
 
 
 def find_including_sources(header: str, index: IncludeIndex, tree_root: Path) -> list[str]:
-    """@p header(`Source/…` · `Test/…`)를 다른 헤더를 거쳐서라도 포함하는 .cpp(이 트리 기준 경로, 찾은 차례). include 글은 맨 앞 폴더 아래 경로다."""
-    list_source: list[str] = []
-    visited: set[str] = set()
-    list_pending = [header]
-    while list_pending:
-        current = list_pending.pop()
-        if current.lower() in visited:
-            continue
-        visited.add(current.lower())
-        for includer in index.get_including_files(current.split("/", 1)[1]):
-            relative = includer.resolve().relative_to(tree_root.resolve()).as_posix()
-            (list_source if includer.suffix.lower() in SOURCE_EXTENSIONS else list_pending).append(relative)
-    return list(dict.fromkeys(list_source))
+    """@p header(`Source/…` · `Test/…`)를 다른 헤더를 거쳐서라도 포함하는 .cpp(이 트리 기준 경로, 가까운 차례). include 글은 맨 앞 폴더 아래 경로다."""
+    return list(index.find_including_units({header: (0, header)}, tree_root))
 
 
 def strip_header_arguments(arguments: str, tree_root: Path) -> str:
