@@ -115,10 +115,11 @@ namespace sw::editor
             /** @brief 참조 파일 하나에 쓸 글입니다. 적용 전에 모두 만들고, 쓰기가 하나라도 지면 `_originalText` 로 되돌린다. */
             struct PreparedRewrite
             {
-                string   _referrerID;  ///< 옮긴 뒤의 에셋 id(참조자도 함께 옮기면 새 id)
+                string   _referrerID;  ///< 옮긴 뒤의 에셋 id(참조자도 함께 옮기면 새 id). 설정 파일이면 프로젝트 루트 기준 경로
                 DiskPath _referrerAbs; ///< 옮긴 뒤의 디스크 경로
                 string   _originalText;
                 string   _rewrittenText;
+                bool     _bConfig{ false }; ///< 설정 파일(`Config/…`)이다 — 에셋 색인 · 열린 문서의 줄이 아니다
             };
 
             /** @brief 에셋 id 의 도메인입니다(`game/<팩>` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
@@ -202,6 +203,48 @@ namespace sw::editor
                         continue;
                     }
                     inoutPlan._listReferrerID.push_back( referrerID );
+                    outListRewrite.push_back( std::move( rewrite ) );
+                }
+                return prepareConfigRewrites( params, listRule, inoutPlan, outListRewrite );
+            }
+
+            /**
+             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸과 에셋 id glob 패턴 칸을 같은 규칙으로 고칠 글을 @p outListRewrite 끝에 더합니다.
+             * @details 에셋 색인(역참조)은 Content 만 보므로 여기서 훑는다 — 산출물 자리를 옮긴 뒤 팩 패턴이 옛 자리를 가리킨 일이 있었다. 뿌리 밖으로 옮겨져 적을 수 없는 패턴은
+             *          고치지 못한 참조로 남겨 옮기지 않는다(`py -3 -m Scripts move-asset` 의 `rewrite_config_patterns` 와 같은 규칙).
+             * @return 설정 폴더 · 파일을 읽지 못하면 false 입니다(`_failure` 에 이유).
+             */
+            [[nodiscard]] static bool prepareConfigRewrites( const AssetReferenceFields& params, const vector<AssetReferenceRewriteRule>& listRule, EditorAssetMovePlan& inoutPlan,
+                                                             vector<PreparedRewrite>& outListRewrite )
+            {
+                const AbsolutePath&            projectRoot    = ProcessRoots::get()._project;
+                const optional<vector<string>> listConfigFile = params.collectConfigFiles( projectRoot );
+                if ( listConfigFile.has_value() == false )
+                {
+                    inoutPlan._failure = "could not list the config files";
+                    return false;
+                }
+                for ( const string& configFile : *listConfigFile )
+                {
+                    PreparedRewrite rewrite{};
+                    rewrite._referrerID  = configFile;
+                    rewrite._referrerAbs = projectRoot.join( configFile );
+                    rewrite._bConfig     = true;
+                    if ( FileUtil::readTextFile( rewrite._referrerAbs, rewrite._originalText ).has_value() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax256> failureBuilder;
+                        failureBuilder.appendFormat( "could not read the config file '%#'", configFile );
+                        inoutPlan._failure = string( failureBuilder.view() );
+                        return false;
+                    }
+                    rewrite._rewrittenText             = rewrite._originalText;
+                    uint32                    count    = params.isConfigReferrer( configFile ) ? params.rewrite( rewrite._rewrittenText, AssetReferenceSyntax::JSON, listRule ) : 0u;
+                    const AssetPatternRewrite patterns = params.rewriteConfigPatterns( configFile, rewrite._rewrittenText, listRule );
+                    count += patterns._rewriteCount;
+                    inoutPlan._listUnfixedReferrer.insert( inoutPlan._listUnfixedReferrer.end(), patterns._listUnfixed.begin(), patterns._listUnfixed.end() );
+                    if ( count == 0 )
+                        continue;
+                    inoutPlan._listReferrerID.push_back( configFile );
                     outListRewrite.push_back( std::move( rewrite ) );
                 }
                 return true;
@@ -775,7 +818,8 @@ namespace sw::editor
         listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
         for ( const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite : listRewrite )
         {
-            listChanged.push_back( rewrite._referrerID );
+            if ( rewrite._bConfig == false ) // 설정 파일은 에셋 색인의 줄이 아니다(설정 감시가 다시 읽는다)
+                listChanged.push_back( rewrite._referrerID );
         }
         inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
@@ -792,7 +836,8 @@ namespace sw::editor
             event._listRewrittenID.reserve( referrerRewriteCount );
             for ( size_t index = 0; index < referrerRewriteCount; ++index )
             {
-                event._listRewrittenID.push_back( listRewrite[index]._referrerID );
+                if ( listRewrite[index]._bConfig == false )
+                    event._listRewrittenID.push_back( listRewrite[index]._referrerID );
             }
             pWorkspace->notifyAssetsMoved( event );
         }

@@ -2,7 +2,8 @@
  * @file AssetReferenceCheckEntry.cpp
  * @brief 에디터 모듈의 헤드리스 에셋 참조 검사 진입점(`EditorAPI::validateAssetReferences`)입니다. `App --check-asset-refs`(ctest `ToolCheckAssetRefs`)가 부릅니다.
  * @details 두 가지를 본다. 1) 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록(`Config/Dev/AssetReferenceFields.generated.json`)에 있는지 — 새 경로 칸이 목록을 비켜 가면
- *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋과 테스트 CMake 의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물도 파생 뿌리에 그 파일이 있어야 한다).
+ *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋, 테스트 CMake, 설정 파일의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물도 파생 뿌리에 그 파일이 있어야 한다)와
+ *          설정 파일에 선언한 glob 패턴 칸(팩 쿠킹의 항상 담기 · 뺄 패턴)에 맞는 에셋이 있는지.
  *          커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 칸 목록 · 같은 규칙이다 — 그쪽은 스테이지만, 이쪽은 디스크의 트리(임포트 산출물 포함)를 본다.
  *          개발 도구라 에디터 모듈에 둔다(배포 엔진에는 검증 코드가 없다 — 언리얼 Data Validation 이 에디터 모듈인 것과 같다).
  * @note 모듈 전용입니다. `EditorTest` 는 이 파일을 넣지 않는다.
@@ -61,10 +62,49 @@ namespace sw::editor
                 uint32 problemCount{ 0 };
                 for ( const AssetReference& reference : listReference )
                 {
-                    if ( params.isChecked( reference._path ) == false || params.canResolve( reference._path, assets ) )
+                    if ( params.isChecked( reference._path ) == false || params.isWriteTarget( reference._field ) || params.canResolve( reference._path, assets ) )
                         continue;
                     SW_LOG_ERROR_ID( "AssetReferenceCheck.Missing", "%#:%#: %# = '%#' does not exist", label, reference._line, reference._field, reference._path );
                     ++problemCount;
+                }
+                return problemCount;
+            }
+
+            /**
+             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸 · 선언 밖 경로 모양 칸 · 패턴 칸을 봅니다.
+             * @param inoutScannedCount 훑은 파일 수에 더한다
+             * @return 문제 수. 폴더를 훑지 못했거나 파일 · JSON 을 읽지 못하면 비어 있습니다(이유는 남겼다).
+             */
+            [[nodiscard]] static optional<uint32> validateConfigFiles( const AssetReferenceFields& params, const AssetIDSet& assets, const AbsolutePath& projectRoot, uint32& inoutScannedCount )
+            {
+                const optional<vector<string>> listConfigFile = params.collectConfigFiles( projectRoot );
+                if ( listConfigFile.has_value() == false )
+                    return nullopt; // 이유는 collectConfigFiles 가 남겼다
+                uint32 problemCount{ 0 };
+                for ( const string& configFile : *listConfigFile )
+                {
+                    string text;
+                    if ( FileUtil::readTextFile( projectRoot.join( configFile ), text ).has_value() == false )
+                        return nullopt; // 이유는 FileUtil 이 남겼다
+                    if ( params.isConfigReferrer( configFile ) )
+                        problemCount += validateFile( params, assets, configFile, text, AssetReferenceSyntax::JSON );
+                    for ( const AssetUndeclaredValue& value : params.findUndeclaredPathValues( configFile, text ) )
+                    {
+                        SW_LOG_ERROR_ID( "AssetReferenceCheck.UndeclaredPathValue",
+                                         "%#: %# = '%#' looks like an asset path or pattern but the field is not declared - make it a reflected path field (AssetRef, DataPath) or add it to _listConfigPattern in %#",
+                                         configFile, value._keyPath, value._value, AssetReferenceFields::kConfigFile );
+                        ++problemCount;
+                    }
+                    const optional<vector<AssetPatternMiss>> listMiss = params.findUnmatchedPatterns( configFile, text, assets );
+                    if ( listMiss.has_value() == false )
+                        return nullopt; // 이유는 findUnmatchedPatterns 가 남겼다
+                    for ( const AssetPatternMiss& miss : *listMiss )
+                    {
+                        SW_LOG_ERROR_ID( "AssetReferenceCheck.PatternUnmatched", "%#: %# = '%#' matches no asset (an exclude pattern must match inside its include patterns; set _bMayMatchNothing in %# if empty is normal)",
+                                         configFile, miss._keyPath, miss._pattern, AssetReferenceFields::kConfigFile );
+                        ++problemCount;
+                    }
+                    ++inoutScannedCount;
                 }
                 return problemCount;
             }
@@ -120,6 +160,11 @@ namespace sw::editor
                     problemCount += validateFile( params, assets, cmakeFile, text, AssetReferenceSyntax::CMake );
                     ++scannedCount;
                 }
+                // 설정 파일: 경로 칸은 글 에셋과 같은 판정, 선언한 glob 패턴 칸은 맞는 에셋이 있어야 한다(산출물 자리를 옮긴 뒤 팩 패턴 · 스플래시 경로가 옛 자리를 가리켰다).
+                const optional<uint32> configProblemCount = validateConfigFiles( params, assets, projectRoot, scannedCount );
+                if ( configProblemCount.has_value() == false )
+                    return nullopt;
+                problemCount += *configProblemCount;
                 SW_LOG_INFO_ID( "AssetReferenceCheck.Summary", "Asset reference check: %# files, %# problems (fields: %#)", scannedCount, problemCount, AssetReferenceFields::kGeneratedFile );
                 return problemCount;
             }

@@ -4,5 +4,19 @@
     "_listTextExtension": [ ".xml", ".json", ".material" ],
     "_listCMakeFile": [ "Test/Integration/CMakeLists.txt", "Test/Integration/Scenario/CMakeLists.txt" ],
     "_listCMakeArgument": [ "--render-portraits", "-scenario", "-gv_firstScene" ],
-    "_listTagAttribute": [ "Launch.value", "DevCommand.line", "ExpectLog.contains", "ZoneParamDef._value", "ZoneCaseDef._do" ]
+    "_listTagAttribute": [ "Launch.value", "DevCommand.line", "ExpectLog.contains", "ZoneParamDef._value", "ZoneCaseDef._do" ],
+    "_listConfigFile": [ "Config/Engine/*.json", "Config/Game/*.json", "Config/Platform/**/*.json", "Config/Editor/*.json", "Config/Server/**/*.json" ],
+    "_listConfigPattern": [
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_cookRules._listAlwaysCook._listPattern", "_kind": "AssetID", "_rootKey": "", "_withinKey": "", "_bMayMatchNothing": false },
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_kind": "AssetID", "_rootKey": "", "_withinKey": "_listPattern", "_bMayMatchNothing": false },
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_split._listScenePattern", "_kind": "AssetID", "_rootKey": "", "_withinKey": "", "_bMayMatchNothing": false },
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_split._listChunkRule._listPattern", "_kind": "DomainRelative", "_rootKey": "", "_withinKey": "", "_bMayMatchNothing": false },
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_listGlobalExcludePattern", "_kind": "FileName", "_rootKey": "", "_withinKey": "", "_bMayMatchNothing": true },
+        { "_filePattern": "Config/Engine/PackConfig.json", "_keyPath": "_listRule._listExcludePattern", "_kind": "FileName", "_rootKey": "", "_withinKey": "", "_bMayMatchNothing": true },
+        { "_filePattern": "Config/Game/*.json", "_keyPath": "_cookRules._listAlwaysCook._listPattern", "_kind": "AssetID", "_rootKey": "_packRoot", "_withinKey": "", "_bMayMatchNothing": false },
+        { "_filePattern": "Config/Game/*.json", "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_kind": "AssetID", "_rootKey": "_packRoot", "_withinKey": "_listPattern", "_bMayMatchNothing": false },
+        { "_filePattern": "Config/Editor/*ImportConfig.json", "_keyPath": "rules.filter.includePatterns", "_kind": "AssetID", "_rootKey": "", "_withinKey": "", "_bMayMatchNothing": true },
+        { "_filePattern": "Config/Editor/*ImportConfig.json", "_keyPath": "rules.filter.excludePatterns", "_kind": "AssetID", "_rootKey": "", "_withinKey": "includePatterns", "_bMayMatchNothing": true }
+    ],
+    "_listWriteTargetField": [ "_retargetedClipFolder", "_inputReplayFile" ]
 }
