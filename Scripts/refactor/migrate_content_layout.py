@@ -315,6 +315,9 @@ def map_path(rel: str, files: dict[str, str], folders: dict[str, str | None], re
         return files[rel]
     if rel.startswith(OLD_PACK + "/*"):
         return "game" + rel[len(OLD_PACK):]   # 소유 폴더마다 고르던 glob 은 이제 게임 팩마다 고른다
+    stem = rel.rstrip(".")
+    if stem + SCENARIO_SUFFIX in files:   # 글 속 시나리오는 파일 줄기(`…/automation/fog`)로 적는다
+        return files[stem + SCENARIO_SUFFIX][:-len(SCENARIO_SUFFIX)] + rel[len(stem):]
     star = rel.find("*")
     head = rel if star < 0 else rel[:star].rsplit("/", 1)[0]
     tail = "" if star < 0 else rel[len(head):]
@@ -573,7 +576,7 @@ def measure_after(root: Path, plan: Plan) -> dict[str, tuple[str, str]]:
         blobs = [path.read_bytes()]
         if item.has_meta:
             blobs.append((root / item.root / (new_rel + META_EXTENSION)).read_bytes())
-        if item.text is not None and HEADER.search(blobs[0][:512].decode("utf-8", "replace")) is None:
+        if not item.has_meta and HEADER.search(blobs[0][:512].decode("utf-8", "replace")) is None:
             continue   # 머리를 잃었다 — 아래 비교가 빠진 GUID 로 잡는다
         for guid in item.guids:
             measured[guid] = (pack_of(new_rel), hash_bytes(*blobs))
