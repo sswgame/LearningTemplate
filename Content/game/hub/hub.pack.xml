@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="6361cfe016174278834eabce02d491c2"?>
-<!-- Playground 팩의 데이터 선언(ContentPackManifest). 종류(kind)마다 에셋 GUID 를 적고, 런타임은 경로를 짓지 않고 이 표로 찾는다. owner 는 그 미니게임 하나만 쓰는 데이터다. 다른 팩의 데이터는 Depends 에 적은 팩만 읽는다. -->
+<!-- 허브 팩(게임 Playground 의 팩 루트)의 데이터 선언(ContentPackManifest). 종류(kind)마다 에셋 GUID 를 적고, 런타임은 경로를 짓지 않고 이 표로 찾는다. owner 는 그 미니게임 하나만 쓰는 데이터다. 게임마다 팩이라 미니게임 팩들을 Depends 로 적는다 — 런타임이 게임 프리셋의 팩 루트 하나만 읽으므로 미니게임 팩에 있는 데이터의 줄도 여기 둔다(GUID 는 어느 팩에 있든 에셋 색인이 푼다). -->
 <ContentPack>
   <Depends pack="common"/>
   <Depends pack="game/abilityarena"/>
