@@ -18,18 +18,29 @@ namespace sw
         {
             using TypeList = RegistrationList<const AssetTypeDef>;
 
-            /**
-             * @brief 올린 종류 목록입니다(이름 · 대소문자 무시, 함수 정적 — 정적 초기화 순서와 무관하게 처음 쓸 때 선다). 자기 잠금을 든 목록이라 `withLock` 안에서만 만진다.
-             * @details 공용 `RegistrationList` 라 핫 리로드가 올리는 교체 이미지의 같은 이름을 대체하고 옛 이미지가 내려가면 그대로 남는다. 접미사 찾기는 이 목록을 그대로 훑는다
-             *          (예전에는 파생 접미사 표를 따로 들고 등록마다 다시 지었다 — 종류는 백 개 안팎이라 훑기로 충분하다).
-             */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getTypes, const AssetTypeDef, "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
+            /** @brief 받지 못한 등록입니다(`getTypes` 의 잠금 안에서만 만진다. 겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는 접미사). 까닭은 `collectProblems` 가 목록과 견줘 다시 낸다. 문장을 들고 있지 않는다. */
+            static SW_DEFINE_REGISTRATION_LIST( getRejected, const AssetTypeDef, "AssetTypeRejected" )
 
-                /** @brief 받지 못한 등록입니다(`getTypes` 의 잠금 안에서만 만진다. 겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는 접미사). 까닭은 `collectProblems` 가 목록과 견줘 다시 낸다. 문장을 들고 있지 않는다. */
-                static SW_DEFINE_REGISTRATION_LIST( getRejected, const AssetTypeDef, "AssetTypeRejected" )
+                /**
+                 * @brief 올린 종류 목록의 저장소입니다(이름 · 대소문자 무시). `getTypes` 로만 연다.
+                 * @details 공용 `RegistrationList` 라 핫 리로드가 올리는 교체 이미지가 같은 이름을 대체하고, 옛 이미지가 내려가면 옛 등록이 돌아온다. 접미사 찾기는 이 목록을 그대로
+                 *          훑는다(종류는 백 개 안팎이라 따로 색인을 두지 않는다).
+                 */
+                static SW_DEFINE_LOCKED_REGISTRATION_LIST( getTypeStorage, const AssetTypeDef, "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
 
-                /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
-                static const AssetSuffix* findDisallowedSuffix( const AssetTypeDef& def )
+                /**
+                 * @brief 올린 종류 목록입니다. 자기 잠금을 든 목록이라 `withLock` 안에서만 만진다.
+                 * @details 거절 목록을 이 목록보다 먼저 세운다. 정적 소멸은 선 순서의 반대라, 거절 목록이 첫 거절이나 `collectProblems` 때 늦게 서면 그보다 먼저 선 등록자보다
+                 *          먼저 죽고, 그 등록자의 `unregisterType` 이 죽은 목록을 훑는다(ASan heap-use-after-free, 단위 테스트 프로세스 끝).
+                 */
+                static LockedRegistrationList<const AssetTypeDef>& getTypes()
+            {
+                (void)getRejected();
+                return getTypeStorage();
+            }
+
+            /** @brief @p def 의 접미사 중 점으로 시작하지 않거나 그대로 읽는데 JSON 인 것입니다. 없으면 nullptr 입니다. */
+            static const AssetSuffix* findDisallowedSuffix( const AssetTypeDef& def )
             {
                 for ( uint32 index = 0; index < def._suffixCount; ++index )
                 {

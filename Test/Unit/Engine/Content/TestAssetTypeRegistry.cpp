@@ -136,6 +136,44 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedTypeIsPromotedWhenItsBlockerLeaves 
 }
 
 /**
+ * @brief [AssetTypeRegistryTest] 거절된 등록자가 먼저 사라진 뒤 막은 쪽이 내려가면, 남은 거절 등록만 오르고 사라진 등록은 다시 오르지 않는지 검증
+ * @details 프로세스 끝의 정적 소멸처럼 거절된 쪽이 먼저 죽는 순서다. 음성 대조: 먼저 죽은 등록을 거절 목록에 두면 막은 쪽이 내려갈 때 그 죽은 정의가 먼저 올라
+ *          `findType( "gonesuffixwaiter" )` 가 보이고, 같은 접미사에 막힌 남은 등록은 표에 오르지 못한다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, RejectedRegistrarThatLeftFirstIsNotPromoted )
+{
+    static constexpr AssetSuffix kArrSuffix[] = {
+        { ".gonesuffixtest.xml", AssetSuffixRole::CookSource }
+    };
+    AssetTypeDef owner{ "gonesuffixowner" };
+    owner._pSuffix     = kArrSuffix;
+    owner._suffixCount = 1;
+    AssetTypeDef gone{ "gonesuffixwaiter" };
+    gone._pSuffix     = kArrSuffix;
+    gone._suffixCount = 1;
+    AssetTypeDef stay{ "staysuffixwaiter" };
+    stay._pSuffix     = kArrSuffix;
+    stay._suffixCount = 1;
+    {
+        unique_ptr<AssetTypeRegistrar> pOwnerRegistrar = make_unique<AssetTypeRegistrar>( owner );
+        unique_ptr<AssetTypeRegistrar> pGoneRegistrar  = make_unique<AssetTypeRegistrar>( gone );
+        const AssetTypeRegistrar       stayRegistrar{ stay };
+        vector<string>                 listProblem;
+        AssetTypeRegistry::collectProblems( listProblem );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listProblem.size() );
+
+        pGoneRegistrar.reset();
+        pOwnerRegistrar.reset();
+        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "gonesuffixwaiter" ) == nullptr );
+        SW_EXPECT_TRUE( AssetTypeRegistry::findType( "staysuffixwaiter" ) != nullptr );
+        listProblem.clear();
+        AssetTypeRegistry::collectProblems( listProblem );
+        SW_EXPECT_TRUE( listProblem.empty() );
+    }
+    SW_EXPECT_TRUE( AssetTypeRegistry::findType( "staysuffixwaiter" ) == nullptr );
+}
+
+/**
  * @brief [AssetTypeRegistryTest] 로더 없는 종류의 검사는 실패이고, 올라온 데이터 종류는 모두 로더가 있으며 대표 경로가 자기 한 종류에만 맞는지 검증(한 파일은 정확히 한 종류)
  */
 SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )
