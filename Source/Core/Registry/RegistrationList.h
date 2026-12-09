@@ -1015,6 +1015,61 @@ namespace sw
         mutable mutex                         _mutex;
         RegistrationList<T, kDuplicatePolicy> _list;
     };
+
+    /**
+     * @class LockedRegistrationListWithRejected
+     * @brief 본 목록과, 본 목록이 받지 못한 항목을 담는 거절 목록을 한 잠금 · 한 객체에 든 정적 등록 표입니다(`AssetTypeRegistry`).
+     * @details 등록자를 내리면 거절 목록의 항목을 본 목록에 다시 올리므로 두 목록의 수명이 엮인다. 두 목록을 따로 함수 정적으로 두면 먼저 선 쪽이 늦게 죽어서,
+     *          거절 목록이 나중에 서면 프로세스 끝에 등록자가 죽은 거절 목록을 훑는다(ASan heap-use-after-free). 한 객체의 멤버로 두면 함께 서고 함께 죽는다.
+     *          두 목록은 `withLock` 안에서만 만진다.
+     */
+    template <typename T>
+    class LockedRegistrationListWithRejected final
+    {
+    public:
+        /**
+         * @param pRejectedListName 거절 목록이 전역 열거에 나오는 이름입니다. 문자열 리터럴이어야 합니다.
+         * @param args 본 목록의 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자)입니다.
+         */
+        template <typename... TArgs>
+        explicit LockedRegistrationListWithRejected( const utf8* pRejectedListName, TArgs&&... args )
+            : _mutex{}
+            , _list{ std::forward<TArgs>( args )... }
+            , _listRejected{ pRejectedListName }
+        {
+        }
+
+        LockedRegistrationListWithRejected( const LockedRegistrationListWithRejected& )            = delete;
+        LockedRegistrationListWithRejected& operator=( const LockedRegistrationListWithRejected& ) = delete;
+
+        /** @brief 잠금을 잡고 @p function( 본 목록, 거절 목록 ) 을 부릅니다. 그 반환값을 돌려줍니다. */
+        template <typename TFunction>
+        decltype( auto ) withLock( TFunction&& function )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return function( _list, _listRejected );
+        }
+
+        /** @brief 잠금을 잡고 @p function( const 본 목록, const 거절 목록 ) 을 부릅니다. */
+        template <typename TFunction>
+        decltype( auto ) withLock( TFunction&& function ) const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return function( static_cast<const RegistrationList<T>&>( _list ), static_cast<const RegistrationList<T>&>( _listRejected ) );
+        }
+
+        /** @brief 잠금을 잡고 본 목록에서 `RegistrationList::findByName` 합니다. */
+        T* findByName( string_view name ) const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return _list.findByName( name );
+        }
+
+    private:
+        mutable mutex       _mutex;
+        RegistrationList<T> _list;
+        RegistrationList<T> _listRejected;
+    };
 } // namespace sw
 
 namespace sw
@@ -1140,6 +1195,17 @@ namespace sw
     {                                                                 \
         static ::sw::LockedRegistrationList<T> s_list{ __VA_ARGS__ }; \
         return s_list;                                                \
+    }
+
+/**
+ * @brief 본 목록과 거절 목록을 한 객체에 든 정적 표(`LockedRegistrationListWithRejected`)를 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서).
+ * @details 나머지 인자는 거절 목록 이름, 그 뒤로 본 목록의 생성자 인자입니다.
+ */
+#define SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED( getName, T, ... )       \
+    ::sw::LockedRegistrationListWithRejected<T>& getName()                        \
+    {                                                                             \
+        static ::sw::LockedRegistrationListWithRejected<T> s_list{ __VA_ARGS__ }; \
+        return s_list;                                                            \
     }
 
 /**
