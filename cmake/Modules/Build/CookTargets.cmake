@@ -41,7 +41,8 @@ if(SW_SHIPPING_BUILD)
 	list(APPEND cook_args --pack-for-shipping)
 endif()
 # 정적 모듈 구성은 CookAssets 가 기본 빌드에 든다(ExecutableTargets.cmake) — 쿠킹 명령을 입력 지문 도구로 감싸 바뀐 것이 없으면 건너뛴다.
-# 입력: 콘텐츠 · 설정 폴더, 쿠커가 든 실행 파일 폴더와 그 Modules(바로 아래 파일만 — 교차 빌드는 호스트 빌드의 것). 출력(스테이징 · 팩 폴더)을 지우거나 고쳐도 다시 돈다.
+# 입력: 콘텐츠 · 파생 뿌리(임포트 산출물 `Derived/Imported/` — 팩에 담긴다) · 설정 폴더, 쿠커가 든 실행 파일 폴더와 그 Modules(바로 아래 파일만 — 교차 빌드는 호스트 빌드의 것).
+# 출력(스테이징 · 팩 폴더)을 지우거나 고쳐도 다시 돈다. 파생 뿌리를 빼면 다시 임포트한 산출물만 바뀐 쿠킹을 건너뛰어 낡은 팩이 남는다.
 # 지문 파일은 출력 폴더 밖에 둔다(안에 두면 쓴 파일이 다음 지문을 바꾼다). 동적 Dev 는 손으로 부르는 타깃이라 늘 돈다.
 # 꾸미기 대조와 호스트 빌드는 감싸지 않는다 — 앞은 싸고, 뒤는 쿠커 실행 파일을 지문 전에 새로 지어야 한다.
 function(sw_cook_command_prefix COOKER_DIR OUT_VAR)
@@ -51,7 +52,7 @@ function(sw_cook_command_prefix COOKER_DIR OUT_VAR)
 	endif()
 	set(${OUT_VAR} "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-if-inputs-changed
 		--stamp "${CMAKE_BINARY_DIR}/CookAssets.inputs"
-		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Config"
+		--input "${CMAKE_SOURCE_DIR}/Content" --input "${CMAKE_SOURCE_DIR}/Derived" --input "${CMAKE_SOURCE_DIR}/Config"
 		--binaries "${COOKER_DIR}" --binaries "${COOKER_DIR}/Modules"
 		--output "${CMAKE_BINARY_DIR}/Cooked" --output "${pack_output_dir}"
 		-- PARENT_SCOPE)
