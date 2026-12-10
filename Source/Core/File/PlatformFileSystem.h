@@ -55,8 +55,14 @@ namespace sw
         [[nodiscard]] static bool createFolder( string_view path );
         /** @brief 파일 · 링크 · 빈 폴더 하나를 지웁니다(POSIX 의 `remove` 의미). Windows 도 읽기 전용 속성을 무시하고 지웁니다. */
         [[nodiscard]] static bool removeEntry( string_view path );
-        /** @brief 파일을 복사합니다. 대상이 있으면 덮어씁니다. */
-        [[nodiscard]] static bool copyFileOverwrite( string_view source, string_view destination );
+        /** @brief `copyFile` 이 대상 자리에 이미 있는 파일을 다루는 법입니다. */
+        enum class CopyMode : uint8
+        {
+            Overwrite,    ///< 있으면 덮어쓴다
+            FailIfExists, ///< 있으면 진다. 있는지 확인과 만들기가 OS 호출 하나라 그 사이에 생긴 파일도 덮지 않는다
+        };
+        /** @brief 파일을 복사합니다. 대상이 이미 있을 때는 @p mode 를 따른다. */
+        [[nodiscard]] static bool copyFile( string_view source, string_view destination, CopyMode mode );
         /** @brief 쓰기 권한을 켜거나 끕니다(Windows 읽기 전용 속성, POSIX 쓰기 비트 셋). */
         [[nodiscard]] static bool setWritable( string_view path, bool bWritable );
         /** @brief 파일 수정 시각을 1601 기원 100 ns 눈금으로 정합니다(링크는 따라가 대상의 시각을 바꾼다). */

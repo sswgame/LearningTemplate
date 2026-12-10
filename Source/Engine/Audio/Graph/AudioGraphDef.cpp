@@ -88,6 +88,11 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadParams{ &_baseID, nullptr } );
     }
 
+    bool AudioGraphDef::restoreFromSnapshotText( string_view xmlText, string_view sourceName )
+    {
+        return ReflectedXMLFile::restoreAssetFromSnapshotText( xmlText, sourceName, *this, ReflectedXMLReadParams{ &_baseID, nullptr } );
+    }
+
     void AudioGraphDef::validate( ValidationContext& context ) const
     {
         if ( _listNode.empty() || _listNode.size() > kMaxNodeCount )

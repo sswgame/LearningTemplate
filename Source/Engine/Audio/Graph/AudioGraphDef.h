@@ -151,6 +151,8 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief XML 문자열을 읽고 검사합니다(테스트용). */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" );
+        /** @brief 에디터 되돌리기 스냅샷을 검사 없이 읽습니다(`ReflectedXMLFile::restoreAssetFromSnapshotText`). 실패하면 값은 그대로다. */
+        [[nodiscard]] bool restoreFromSnapshotText( string_view xmlText, string_view sourceName );
 
         /** @brief 파일 안에서만 정해지는 규칙을 검사합니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;

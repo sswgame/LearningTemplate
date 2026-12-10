@@ -98,11 +98,8 @@ namespace sw::editor
     void MaterialGraphViewModel::restore( string_view xmlText )
     {
         resetCanvasState();
-        if ( _graph.loadFromDetachedText( xmlText, "<undo>" ) == false )
-        {
-            SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - showing an empty graph" );
-            _graph = MaterialGraphDef{};
-        }
+        if ( _graph.restoreFromSnapshotText( xmlText, "<undo>" ) == false ) // 실패하면 사본은 그대로다
+            SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - the graph is kept as it was" );
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
         rebuildPins();

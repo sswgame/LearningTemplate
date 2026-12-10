@@ -141,6 +141,23 @@ namespace sw
             { return finishAsset( parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedParams ), sourceName, staged ); } );
         }
 
+        /**
+         * @brief 에디터가 떠 둔 되돌리기 스냅샷 글을 읽습니다. 검사(`validate`)는 돌리지 않고 읽은 뒤 단계(`postLoad`)만 돌린다.
+         * @details 스냅샷은 편집 중 상태라 저장 검사를 아직 통과하지 못할 수 있다(입력을 잇기 전의 노드). 검사에 지면 되돌리기가 문서를 잃는다.
+         *          언리얼 트랜잭션도 되돌리기에서 에셋 검사를 돌리지 않는다. 저장은 따로 검사한다. 실패하면 @p outAsset 은 부르기 전 값 그대로다.
+         */
+        template <typename TAsset>
+        [[nodiscard]] static bool restoreAssetFromSnapshotText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadParams& params = {} )
+        {
+            return readStaged( outAsset, params, [text, sourceName]( TAsset& staged, const ReflectedXMLReadParams& stagedParams )
+            {
+                const bool bRead = parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedParams );
+                if constexpr ( ReflectedXMLFileInternal::HasPostLoad<TAsset>::value )
+                    return bRead && staged.postLoad( sourceName );
+                return bRead;
+            } );
+        }
+
         /** @brief `loadAsset` 의 디스크 파일 판입니다(`loadDescFromDiskFile` 과 같은 자리 — 쿠커 · 도구 · 테스트). */
         template <typename TAsset>
         [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset, const ReflectedXMLReadParams& params = {} )
@@ -250,6 +267,11 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" )
         {
             return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, static_cast<TAsset&>( *this ) );
+        }
+        /** @brief 되돌리기 스냅샷 글에서 읽습니다(`ReflectedXMLFile::restoreAssetFromSnapshotText` — 검사 없음). 실패하면 값은 그대로다. */
+        [[nodiscard]] bool restoreFromSnapshotText( string_view xmlText, string_view sourceName )
+        {
+            return ReflectedXMLFile::restoreAssetFromSnapshotText( xmlText, sourceName, static_cast<TAsset&>( *this ) );
         }
     };
 } // namespace sw
