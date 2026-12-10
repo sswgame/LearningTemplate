@@ -551,40 +551,6 @@ namespace sw
         return {};
     }
 
-    expected<void> FileUtil::readStreamTextFile( const DiskPath& fileName, string& outText, const uint64 maxBytes )
-    {
-        outText.clear();
-        FileUtilInternal::requireDiskIOAllowed( fileName.str() );
-        FILE* pFile = PlatformFileUtil::openFile( fileName, "rb" );
-        if ( pFile == nullptr )
-        {
-            SW_LOG_ERROR_ID( "File.NotFound", "File not found: %#", fileName.str() );
-            return FileUtilInternal::failIO( "readStreamTextFile", fileName.str() );
-        }
-        // 크기를 재지 않고 끝(EOF)까지 덩이로 읽는다 — 의사 파일은 크기를 0 으로 알린다.
-        utf8 arrChunk[constant::buffer::kMax4096];
-        bool bWithinLimit = true;
-        while ( bWithinLimit )
-        {
-            const size_t readBytes = std::fread( arrChunk, 1, sizeof( arrChunk ), pFile );
-            if ( readBytes == 0 )
-                break;
-            bWithinLimit = outText.size() + readBytes <= maxBytes;
-            if ( bWithinLimit )
-                outText.append( arrChunk, readBytes );
-        }
-        const bool bReadError = std::ferror( pFile ) != 0;
-        (void)std::fclose( pFile );
-        if ( bReadError || bWithinLimit == false )
-        {
-            outText.clear();
-            SW_LOG_ERROR_ID( "FileUtil.FailedReadEnd", "Failed to read %# to the end (%#)", fileName.str(), bReadError ? "read error" : "larger than the limit" );
-            return FileUtilInternal::failIO( "readStreamTextFile", fileName.str() );
-        }
-        PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() );
-        return {};
-    }
-
     expected<void> FileUtil::readTextFile( const DiskPath& fileName, string& outText )
     {
         return FileUtilInternal::toIOResult( FileUtilInternal::readText( fileName, outText, true ) == ReadResult::Read, "readTextFile", fileName.str() );

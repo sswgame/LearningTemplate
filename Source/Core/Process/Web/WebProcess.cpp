@@ -10,6 +10,7 @@
 #include "Core/Process/Process.h"
 
 #if defined( SW_PLATFORM_WEB )
+    #include <thread>
     #include <unistd.h>
 
 // 브라우저 쪽 본문은 WebProcess.js(Emscripten JS 라이브러리)다.
@@ -123,6 +124,12 @@ namespace sw
         const string host  = pHost != nullptr ? string( pHost ) : string();
         free( pHost );
         return host;
+    }
+
+    uint32 Process::getUsableProcessorCount()
+    {
+        const uint32 count = std::thread::hardware_concurrency(); // navigator.hardwareConcurrency — 브라우저에는 친화도 마스크가 없다
+        return count == 0 ? 1 : count;
     }
 
     #if !defined( SW_SHIPPING )

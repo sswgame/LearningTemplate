@@ -303,7 +303,7 @@ namespace sw
         if ( threadCount == 0 )
         {
             // 친화도 · Job Object 로 줄인 코어 수를 본다(부하 검증의 하드웨어 흉내가 워커 수까지 줄이는 곳이다). 코어가 상한보다 많으면 상한에서 자른다.
-            threadCount = thread::getUsableProcessorCount();
+            threadCount = Process::getUsableProcessorCount();
             if ( threadCount > kReservedThreadCount + 1 )
                 threadCount -= kReservedThreadCount;
             else

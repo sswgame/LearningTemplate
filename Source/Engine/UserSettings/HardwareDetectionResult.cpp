@@ -4,21 +4,15 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
+#include "Core/Process/ControlGroup.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/UserSettings/ControlGroupMemoryLimit.h"
-
-#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-    #include <cerrno>
-    #include <fcntl.h>
-    #include <unistd.h>
-#endif
 
 namespace sw
 {
@@ -26,60 +20,16 @@ namespace sw
     {
         struct HardwareDetectionInternal
         {
-#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-            /** @brief 커널 의사 파일 하나의 상한입니다. 컨트롤 그룹 · sysfs 값 파일은 수십 바이트이고, 넘으면 읽지 않는다. */
-            static constexpr size_t kMaxKernelFileBytes = constant::memory::kBytesPerMegabyte;
-
-            /**
-             * @brief 커널 의사 파일(procfs · sysfs) 하나를 끝까지 읽습니다. 없거나 권한이 없으면 false 이고 로그를 남기지 않는다.
-             * @details `FileUtil` 을 쓰지 않는 까닭: 크기를 stat 으로 재는 읽기는 procfs(0 으로 알린다)에서 빈 글, sysfs(4096 으로 알린다)에서 짧은 읽기 오류가 되고,
-             *          끝까지 읽는 `readStreamTextFile` 은 없는 그룹 폴더 · SELinux 거절(Android)처럼 흔한 결과를 오류 로그로 남긴다.
-             */
-            static bool readKernelFile( string_view path, string& outText )
-            {
-                const string pathText( path );
-                int32        file = ::open( pathText.c_str(), O_RDONLY | O_CLOEXEC );
-                while ( file < 0 && errno == EINTR )
-                {
-                    file = ::open( pathText.c_str(), O_RDONLY | O_CLOEXEC );
-                }
-                if ( file < 0 )
-                    return false;
-                outText.clear();
-                utf8 arrChunk[constant::buffer::kMax4096];
-                bool bFailed = false;
-                for ( ;; )
-                {
-                    const ssize_t readSize = ::read( file, arrChunk, sizeof( arrChunk ) );
-                    if ( readSize < 0 && errno == EINTR )
-                        continue;
-                    bFailed = readSize < 0 || ( readSize > 0 && outText.size() + static_cast<size_t>( readSize ) > kMaxKernelFileBytes );
-                    if ( readSize <= 0 || bFailed )
-                        break;
-                    outText.append( arrChunk, static_cast<size_t>( readSize ) );
-                }
-                ::close( file );
-                return bFailed == false;
-            }
-
-            /** @brief 컨트롤 그룹 메모리 한도(도커 `--memory`)가 있으면 그것이 이 프로세스의 메모리다 — Windows 의 Job Object 한도와 같은 자리. */
+            /** @brief 컨트롤 그룹 메모리 한도(도커 `--memory`)가 있으면 그것이 이 프로세스의 메모리다(Windows 의 Job Object 한도와 같은 자리, 컨트롤 그룹이 없는 플랫폼은 그대로). */
             static void applyControlGroupLimit( HardwareDetectionResult& result )
             {
-                string procSelfText;
-                if ( readKernelFile( "/proc/self/cgroup", procSelfText ) == false )
-                    return;
-                const optional<uint64> limitBytes = ControlGroupMemoryLimit::findSmallestLimit( procSelfText, &readKernelFile );
+                const optional<uint64> limitBytes = ControlGroup::readMemoryLimit();
                 if ( limitBytes.has_value() == false )
                     return;
                 // v1 의 "한도 없음" 은 아주 큰 수라 물리 메모리와 작은 쪽을 고른다
                 const uint32 limitMb   = static_cast<uint32>( MathUtil::min( *limitBytes / constant::memory::kBytesPerMegabyte, static_cast<uint64>( std::numeric_limits<uint32>::max() ) ) );
                 result._systemMemoryMb = result._systemMemoryMb == 0 ? limitMb : MathUtil::min( result._systemMemoryMb, limitMb );
             }
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_WEB )
-            static void applyControlGroupLimit( HardwareDetectionResult& /*result*/ ) {} // 컨트롤 그룹이 없다(Windows 는 probe 가 Job Object 한도를 읽는다)
-#else
-    #error "Unsupported platform"
-#endif
 
 #if defined( SW_PLATFORM_WINDOWS )
             using PfnCreateDXGIFactory1 = HRESULT( WINAPI* )( REFIID, void** );
@@ -120,7 +70,7 @@ namespace sw
                     // 잘린 경로는 다른 파일이다
                     if ( formatInto( arrPath, constant::buffer::kMax128, "/sys/class/drm/card%#/device/mem_info_vram_total", cardIndex ).isTruncated() )
                         continue;
-                    if ( readKernelFile( arrPath, text ) == false ) // 없는 카드는 오류가 아니라 건너뜀
+                    if ( Process::readKernelFile( arrPath, text ) != ReadResult::Read ) // 없는 카드는 오류가 아니라 건너뜀
                         continue;
                     int64 bytes{ 0 };
                     if ( StringUtil::parseInt64( StringUtil::trim( text ), bytes ) && bytes > 0 )
@@ -143,7 +93,7 @@ namespace sw
     HardwareDetectionResult HardwareDetectionResult::probe()
     {
         HardwareDetectionResult result;
-        result._logicalCoreCount = thread::getUsableProcessorCount();
+        result._logicalCoreCount = Process::getUsableProcessorCount();
 
 #if defined( SW_PLATFORM_WINDOWS )
         MEMORYSTATUSEX memoryStatus{};
