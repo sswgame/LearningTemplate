@@ -69,3 +69,26 @@ SW_TEST_CASE( FileTest, RemovingASymlinkKeepsTheTarget )
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( moved, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "keep" ), text );
 }
+
+/**
+ * @brief [FileTest] 폴더 안 심볼릭 링크가 밖을 가리키면 그 아래 아직 없는 경로도 폴더 밖이다. 끊어진 링크 아래 경로는 풀 수 없어 어느 폴더 안으로도 보지 않는다.
+ * @details 변이: `resolveRealPath` 가 있는 조상을 풀지 않고 없는 꼬리를 글로만 판정하면 링크 아래 새 파일이 폴더 안으로 판정돼 진다.
+ */
+SW_TEST_CASE( FileTest, MissingPathUnderASymlinkToOutsideIsNotInside )
+{
+    const sw::AbsolutePath root    = sw::test::makeScratchPath( "symlinkoutside" );
+    const sw::AbsolutePath folder  = root.join( "allowed" );
+    const sw::AbsolutePath outside = root.join( "outside" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outside ).has_value() );
+    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( folder.join( "link" ), outside ) );
+
+    const sw::AbsolutePath throughLink = folder.join( "link/new/file.txt" );
+    SW_EXPECT_FALSE( sw::FileUtil::isPathUnderFolder( folder, throughLink ) );
+    SW_EXPECT_TRUE( sw::FileUtil::isPathOrTargetUnderFolder( outside, throughLink, sw::RootInclusion::IncludeRoot ) );
+    SW_EXPECT_TRUE( sw::FileUtil::isPathUnderFolder( folder, folder.join( "new/file.txt" ) ) );
+
+    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( folder.join( "broken" ), root.join( "gone" ) ) );
+    SW_EXPECT_FALSE( sw::FileUtil::resolveRealPath( folder.join( "broken/file.txt" ) ).has_value() );
+    SW_EXPECT_FALSE( sw::FileUtil::isPathUnderFolder( folder, folder.join( "broken/file.txt" ) ) );
+}

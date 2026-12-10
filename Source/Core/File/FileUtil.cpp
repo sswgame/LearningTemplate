@@ -809,13 +809,52 @@ namespace sw
         return PlatformFileSystem::makeCanonical( path.str(), canonical ) ? AbsolutePath::tryMake( canonical ) : nullopt;
     }
 
+    optional<AbsolutePath> FileUtil::resolveRealPath( const AbsolutePath& path )
+    {
+        vector<string> listMissing; // 디스크에 없는 마디, 끝에서부터
+        AbsolutePath   existing = path;
+        while ( existing.empty() == false )
+        {
+            optional<AbsolutePath> realPath = makeCanonicalPath( existing );
+            if ( realPath.has_value() )
+            {
+                for ( auto iter = listMissing.rbegin(); iter != listMissing.rend(); ++iter )
+                {
+                    realPath = realPath->join( *iter );
+                }
+                return realPath->empty() ? nullopt : realPath;
+            }
+            // 있는데 풀지 못했거나 끊어진 링크다 — 그 자리에 만들면 링크가 가리키는 쪽에 생기니 길이 없다고 본다.
+            PlatformFileSystem::FileStatus status{};
+            if ( PlatformFileSystem::queryStatus( existing.str(), status ) || status._bLink )
+                return nullopt;
+            listMissing.emplace_back( PathText::getFileNamePart( existing.str() ) );
+            existing = existing.getParent();
+        }
+        return nullopt;
+    }
+
     bool FileUtil::isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path )
     {
         if ( folder.empty() || path.empty() || PathText::isPathUnderRoot( folder.str(), path.str(), RootInclusion::ExcludeRoot ) == false )
             return false;
-        const optional<AbsolutePath> realFolder = makeCanonicalPath( folder );
-        const optional<AbsolutePath> realPath   = makeCanonicalPath( path );
-        return realFolder.has_value() == false || realPath.has_value() == false || PathText::isPathUnderRoot( realFolder->str(), realPath->str(), RootInclusion::ExcludeRoot );
+        // 글 판정과 링크를 푼 판정이 모두 참이어야 한다. 풀 수 없으면 거절한다(허용 판정이라 닫힌 쪽으로 진다).
+        const optional<AbsolutePath> realFolder = resolveRealPath( folder );
+        const optional<AbsolutePath> realPath   = resolveRealPath( path );
+        return realFolder.has_value() && realPath.has_value() && PathText::isPathUnderRoot( realFolder->str(), realPath->str(), RootInclusion::ExcludeRoot );
+    }
+
+    bool FileUtil::isPathOrTargetUnderFolder( const AbsolutePath& folder, const AbsolutePath& path, RootInclusion inclusion )
+    {
+        if ( PathText::isPathUnderRoot( folder.str(), path.str(), inclusion ) )
+            return true;
+        const optional<AbsolutePath> realPath = resolveRealPath( path );
+        if ( realPath.has_value() == false )
+            return true; // 어디에 닿을지 모른다 — 막는 판정이라 막는 쪽으로 본다
+        if ( PathText::isPathUnderRoot( folder.str(), realPath->str(), inclusion ) )
+            return true;
+        const optional<AbsolutePath> realFolder = resolveRealPath( folder );
+        return realFolder.has_value() && PathText::isPathUnderRoot( realFolder->str(), realPath->str(), inclusion );
     }
 
     expected<void> FileUtil::ensureFolderExists( const AbsolutePath& folderPath )
