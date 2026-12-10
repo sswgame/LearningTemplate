@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
@@ -316,6 +317,23 @@ namespace sw
          * @details 프로세스마다 남긴 파일(트레이스 등)이 같은 기계에서 나왔는지 가를 때 씁니다 — 같은 기계면 단조 시계를 나눠 쓴다.
          */
         static string getHostName();
+
+        /**
+         * @brief 이 프로세스가 쓸 수 있는 논리 프로세서 수입니다(최소 1). 워커 풀 크기와 사양 조사는 이 값을 씁니다.
+         * @details `std::thread::hardware_concurrency` 는 기계 전체를 세어 친화도 · Job Object(부하 검증의 하드웨어 흉내 `py -3 -m Scripts load`) ·
+         *          컨테이너 CPU 몫을 보지 못한다. Windows 는 프로세스 친화도 마스크, 리눅스 · Android 는 `sched_getaffinity` 의 비트 수를 컨트롤 그룹 CPU 몫
+         *          (`ControlGroup::readProcessorLimit`)으로 자른 값이고, 못 읽으면 기계 전체 값이다. 몫을 읽으려고 스레드 형식(Core 층 1)이 아니라 여기 둔다.
+         */
+        static uint32 getUsableProcessorCount();
+
+#if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        /**
+         * @brief 커널 의사 파일(`/proc` · `/sys`) 하나를 끝까지 읽습니다. 열지 못하면(없음 · 권한 · SELinux 거절) `Missing`, 읽기 오류나 1 MB 를 넘으면 `Invalid` 입니다.
+         * @details 로그를 남기지 않고 파일 읽기 관찰자에도 알리지 않는다. 디스크 파일이 아니라 디스크 흉내 · 읽기 기록에 들 까닭이 없고, 없는 그룹 폴더처럼 흔한
+         *          결과는 부르는 쪽이 건너뛴다. 크기를 stat 으로 재는 `FileUtil` 읽기는 procfs(크기 0)에서 빈 글, sysfs(크기 4096)에서 짧은 읽기 오류가 된다.
+         */
+        [[nodiscard]] static ReadResult readKernelFile( string_view path, string& outText );
+#endif
 
 #if !defined( SW_SHIPPING )
         // 개발 전용이다. 부르는 곳은 넷 디버거 대기(`NetEndpoint` 의 개발 갈래)와 테스트 실행기뿐이다.

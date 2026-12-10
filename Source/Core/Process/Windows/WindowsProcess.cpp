@@ -16,6 +16,7 @@
     #include <cstdlib>
     #include <shellapi.h>
     #include <shlobj.h>
+    #include <thread>
 
 namespace sw
 {
@@ -610,6 +611,23 @@ namespace sw
         if ( GetComputerNameW( arrBuffer, &length ) == FALSE )
             return {};
         return StringUtil::utf16ToUTF8( arrBuffer );
+    }
+
+    uint32 Process::getUsableProcessorCount()
+    {
+        uint32    count       = 0;
+        DWORD_PTR processMask = 0;
+        DWORD_PTR systemMask  = 0;
+        if ( GetProcessAffinityMask( GetCurrentProcess(), &processMask, &systemMask ) != FALSE )
+        {
+            for ( uint64 mask = static_cast<uint64>( processMask ); mask != 0; mask &= mask - 1 )
+            {
+                ++count;
+            }
+        }
+        if ( count == 0 )
+            count = std::thread::hardware_concurrency();
+        return count == 0 ? 1 : count;
     }
 
     #if !defined( SW_SHIPPING )

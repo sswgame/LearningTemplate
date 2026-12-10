@@ -89,34 +89,6 @@ namespace sw
         ThreadInternal::notifyReleased( pKey );
     }
 
-    uint32 thread::getUsableProcessorCount()
-    {
-        uint32 count = 0;
-#if defined( SW_PLATFORM_WINDOWS )
-        DWORD_PTR processMask = 0;
-        DWORD_PTR systemMask  = 0;
-        if ( GetProcessAffinityMask( GetCurrentProcess(), &processMask, &systemMask ) != FALSE )
-        {
-            for ( uint64 mask = static_cast<uint64>( processMask ); mask != 0; mask &= mask - 1 )
-            {
-                ++count;
-            }
-        }
-#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-        cpu_set_t set;
-        CPU_ZERO( &set );
-        if ( sched_getaffinity( 0, sizeof( set ), &set ) == 0 )
-            count = static_cast<uint32>( CPU_COUNT( &set ) );
-#elif defined( SW_PLATFORM_WEB )
-        count = std::thread::hardware_concurrency(); // navigator.hardwareConcurrency — 브라우저에는 친화도 마스크가 없다
-#else
-    #error "Unsupported platform"
-#endif
-        if ( count == 0 )
-            count = std::thread::hardware_concurrency();
-        return count == 0 ? 1 : count;
-    }
-
     void ThreadUtil::setCurrentThreadTimeCritical()
     {
 #if defined( SW_PLATFORM_WINDOWS )

@@ -109,13 +109,7 @@ namespace sw
         void request_stop() noexcept { _stopSource.requestStop(); }
         /** @brief 이 스레드의 정지 토큰입니다. 스레드가 없으면 묶이지 않은 토큰입니다. */
         StopToken get_stop_token() const noexcept { return _stopSource.getToken(); }
-
-        /**
-         * @brief 이 프로세스가 쓸 수 있는 논리 프로세서 수입니다(최소 1). 워커 풀 크기와 사양 조사는 이 값을 씁니다.
-         * @details `std::thread::hardware_concurrency` 는 기계 전체를 세어 친화도 · Job Object(부하 검증의 하드웨어 흉내 `py -3 -m Scripts load`) ·
-         *          컨테이너 CPU 제한을 보지 못한다. Windows 는 프로세스 친화도 마스크, 리눅스는 `sched_getaffinity` 의 비트 수이고, 못 읽으면 기계 전체 값이다.
-         */
-        static uint32 getUsableProcessorCount();
+        // 쓸 수 있는 프로세서 수는 `Process::getUsableProcessorCount` 다(컨트롤 그룹 CPU 몫을 읽어 이 층 위에 있다).
 
     private:
         /** @brief 스레드를 띄웁니다. 함수가 정지 토큰을 첫 인자로(아니면 마지막 인자로) 받을 수 있으면 그 자리에 토큰을 넣습니다. */

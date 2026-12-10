@@ -336,11 +336,7 @@ namespace sw
          *          파일이 @p maxBytes 보다 크면 할당하지 않고 `Invalid` 다.
          */
         [[nodiscard]] static ReadResult readOptionalTextFile( const DiskPath& fileName, string& outText, uint64 maxBytes = kNoReadLimit );
-        /**
-         * @brief 크기를 알리지 않는 파일(리눅스 `/proc` · `/sys` 의 의사 파일)을 끝까지 읽습니다. @p maxBytes 를 넘으면 false 입니다.
-         * @details `readTextFile` 은 먼저 잰 크기만큼 읽으므로 크기를 0 으로 알리는 의사 파일은 빈 글이 됩니다. 의사 파일은 이것으로 읽고 `fopen` 을 직접 부르지 않습니다.
-         */
-        [[nodiscard]] static expected<void> readStreamTextFile( const DiskPath& fileName, string& outText, uint64 maxBytes );
+        // 리눅스 `/proc` · `/sys` 의 의사 파일은 크기를 알리지 않아 여기 읽기로는 빈 글 · 짧은 읽기가 된다. `Process::readKernelFile` 로 읽는다.
         /**
          * @brief 크래시 보고 파일(@p pPath)을 통째로 씁니다. 할당 · 로그 · stdio · 쓰기 문이 없습니다 - 힙이 깨진 크래시 지점(시그널 처리기 포함)에서도 부를 수 있다.
          * @details 원자적이지 않다(임시 파일이 없다). 크래시 경로 밖에서는 `writeFile` 을 쓴다.

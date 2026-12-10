@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
+#include "Core/Process/ControlGroup.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
 #if defined( SW_PLATFORM_POSIX )
@@ -25,8 +26,10 @@
         #include <cstring>
         #include <ctime>
         #include <fcntl.h>
+        #include <sched.h>
         #include <sys/prctl.h>
         #include <sys/syscall.h>
+        #include <thread>
     #endif
 
     #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
@@ -808,19 +811,61 @@ namespace sw
         return string( arrBuffer );
     }
 
+    uint32 Process::getUsableProcessorCount()
+    {
+        uint32    count = 0;
+        cpu_set_t set;
+        CPU_ZERO( &set );
+        if ( sched_getaffinity( 0, sizeof( set ), &set ) == 0 )
+            count = static_cast<uint32>( CPU_COUNT( &set ) );
+        if ( count == 0 )
+            count = std::thread::hardware_concurrency();
+        // 도커 `--cpus` 의 몫은 친화도 마스크에 보이지 않는다. .NET `Environment.ProcessorCount` 처럼 몫을 올림해 친화도 수로 자른다(내림하면 1.5 CPU 몫의 반을 놀린다).
+        // 언리얼 `FPlatformMisc::NumberOfCores` 는 문서상 하드웨어 코어 수라 이 몫을 보지 않는다.
+        const optional<uint32> processorLimit = ControlGroup::readProcessorLimit();
+        if ( processorLimit.has_value() && *processorLimit < count )
+            count = *processorLimit;
+        return count == 0 ? 1 : count;
+    }
+
+    ReadResult Process::readKernelFile( string_view path, string& outText )
+    {
+        constexpr size_t kMaxKernelFileBytes = constant::memory::kBytesPerMegabyte; // 값 파일은 수십 바이트, /proc/self/status 도 몇 KB 다
+        outText.clear();
+        const string pathText( path );
+        int32        descriptor = constant::invalid_index::kInt32;
+        do
+        {
+            descriptor = ::open( pathText.c_str(), O_RDONLY | O_CLOEXEC );
+        } while ( descriptor < 0 && errno == EINTR );
+        if ( descriptor < 0 )
+            return ReadResult::Missing;
+        utf8 arrChunk[constant::buffer::kMax4096];
+        bool bFailed = false;
+        for ( ;; )
+        {
+            const ssize_t readSize = ::read( descriptor, arrChunk, sizeof( arrChunk ) );
+            if ( readSize < 0 && errno == EINTR )
+                continue;
+            bFailed = readSize < 0 || ( readSize > 0 && outText.size() + static_cast<size_t>( readSize ) > kMaxKernelFileBytes );
+            if ( readSize <= 0 || bFailed )
+                break;
+            outText.append( arrChunk, static_cast<size_t>( readSize ) );
+        }
+        ::close( descriptor );
+        if ( bFailed )
+            outText.clear();
+        return bFailed ? ReadResult::Invalid : ReadResult::Read;
+    }
+
         #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {
         // ptrace 로 붙은 디버거(gdb · lldb)는 /proc/self/status 의 TracerPid 에 pid 를 남긴다. 0 이면 아무도 붙지 않았다.
-        const int32 descriptor = ::open( "/proc/self/status", O_RDONLY | O_CLOEXEC );
-        if ( descriptor < 0 )
+        string statusText;
+        if ( readKernelFile( "/proc/self/status", statusText ) != ReadResult::Read )
             return false;
-        utf8          arrText[constant::buffer::kMax4096]{};
-        const ssize_t readSize = ::read( descriptor, arrText, sizeof( arrText ) );
-        ::close( descriptor );
-        if ( readSize <= 0 )
-            return false;
-        const string_view text( arrText, static_cast<size_t>( readSize ) );
+        const string_view text( statusText );
         const string_view kField = "TracerPid:";
         size_t            cursor = text.find( kField );
         if ( cursor == string_view::npos )
