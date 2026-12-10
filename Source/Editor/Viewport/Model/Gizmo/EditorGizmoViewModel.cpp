@@ -18,8 +18,8 @@ namespace sw::editor
     /** @brief 드래그 하나의 시작 전 스냅샷(`_listObject` 와 같은 순서)과 드래그 동안 연 상호작용입니다. */
     struct EditorGizmoViewModelUndo
     {
-        vector<ObjectSnapshot>       _listBefore{};
-        CommandStackInteractionScope _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
+        vector<expected<ObjectSnapshot>> _listBefore{};
+        CommandStackInteractionScope     _interaction{}; ///< `endDrag` 가 닫고, 객체가 끌기 도중 사라져도 이 핸들이 닫는다
     };
 
     EditorGizmoViewModel::EditorGizmoViewModel()
@@ -147,7 +147,7 @@ namespace sw::editor
                 GameObject* pObject = _pTarget->findObject( _listObject[objectIndex] );
                 if ( pObject == nullptr )
                     continue; // 끄는 중에 지워졌다
-                const ObjectSnapshot& before = _pUndo->_listBefore[objectIndex];
+                const expected<ObjectSnapshot>& before = _pUndo->_listBefore[objectIndex];
                 if ( _pTarget->isPreviewScope() )
                     transaction.recordModify( pObject, before, EditorTransaction::captureSnapshot( pObject ), "Gizmo Transform" ); // 거래가 오브젝트의 씬으로 창의 스택을 고른다
                 else

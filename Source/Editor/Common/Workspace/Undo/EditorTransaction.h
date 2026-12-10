@@ -57,12 +57,12 @@ namespace sw::editor
         static void cancelTransaction();
 
         /**
-         * @brief 오브젝트 하나의 수정 전후 상태를 Undo/Redo 에 기록합니다. 전후 XML 이 같으면 기록하지 않습니다. 한쪽이라도 찍지 못했으면(`ObjectSnapshot::isCaptured`)
+         * @brief 오브젝트 하나의 수정 전후 상태를 Undo/Redo 에 기록합니다. 전후 XML 이 같으면 기록하지 않습니다. 한쪽이라도 찍지 못했으면(`ObjectSnapshot::captureSnapshot` 의 오류)
          *        기록하지 않고 메인 씬을 미저장으로 표시합니다.
          * @details 실행 중에 세운 파생 오브젝트(`GameObject::isTransient` — 미리보기 기즈모 대리 · 외형 부품)는 기록하지 않는다. 세운 쪽이 자기 데이터에서 다시 놓으므로
          *          그 데이터의 편집이 되돌리기 단계다(언리얼 `RF_Transient` 오브젝트가 트랜잭션에 들지 않는 것과 같다).
          */
-        void recordModify( GameObject* pObject, const ObjectSnapshot& before, const ObjectSnapshot& after,
+        void recordModify( GameObject* pObject, const expected<ObjectSnapshot>& before, const expected<ObjectSnapshot>& after,
                            string_view label = "Modify GameObject" );
 
         /** @brief 오브젝트 하나의 형제 순서 키 바꿈(@p beforeKey → @p afterKey)을 Undo/Redo 에 기록합니다. 같으면 기록하지 않습니다. 길은 `recordModify` 와 같다(미리보기 씬이면 그 창의 스택). */
@@ -80,10 +80,10 @@ namespace sw::editor
         /** @brief 게임오브젝트 삭제를 Undo/Redo에 등록합니다 (삭제 전 스냅샷 보존). */
         void recordDestruction( GameObject* pObject, string_view label = "Delete GameObject" );
 
-        /** @brief 현재 게임오브젝트의 전체 상태를 XML 스냅샷으로 캡처합니다(런타임 id 포함). nullptr 이면 빈 스냅샷입니다. */
-        static ObjectSnapshot captureSnapshot( const GameObject* pObject );
+        /** @brief 현재 게임오브젝트의 전체 상태를 XML 스냅샷으로 캡처합니다(런타임 id 포함). nullptr 이거나 저장에 실패하면 오류입니다. */
+        [[nodiscard]] static expected<ObjectSnapshot> captureSnapshot( const GameObject* pObject );
 
-        /** @brief 생성·삭제를 한 절차로 기록합니다. 두 절차를 만들고 @p edit 이 순서를 정합니다. */
+        /** @brief 생성·삭제를 한 절차로 기록합니다. 두 절차를 만들고 @p edit 이 순서를 정합니다. 상태를 찍지 못해 단계가 없으면 메인 씬을 미저장으로 표시합니다. */
         void recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit );
 
         /**

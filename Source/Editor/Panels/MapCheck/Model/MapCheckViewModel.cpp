@@ -344,7 +344,7 @@ namespace sw::editor
             GameObject* pObject = pManager->findGameObjectByID( issue._sourceID );
             if ( pObject == nullptr )
                 continue; // 지운 오브젝트의 결과다 — 표가 곧 비운다
-            const ObjectSnapshot before = EditorTransaction::captureSnapshot( pObject );
+            const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pObject );
             if ( MapCheckFixCommandsInternal::applyOne( *pObject, issue ) == false )
                 continue;
             EditorSceneCommands::commitModify( transaction, pObject, before, pUndoLabel );

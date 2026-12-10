@@ -15,7 +15,6 @@
 
 namespace sw
 {
-    struct ObjectSnapshot;
     struct ScenePlaySnapshot;
 
     class CommandStack;
@@ -35,7 +34,7 @@ namespace sw::editor
      *          - 내용을 그릴 때 먼저 `beginPreviewFrame()` 을 부른다. 처음 부를 때 씬을 만들고(`getPreviewPolicy`, `getPreviewEnvironment`)
      *            `populatePreviewScene` 을 한 번 부른다. 포커스가 바뀌면 초점 씬을 등록하거나 해제한다(Undo 스택은 문서 패널 기반의 것을 패널 관리자가 건다).
      *          - 뷰포트 위치에서 `drawPreviewViewport( size )` 를 부른다. 이 함수를 부른 프레임만 그리므로, 가려진 탭은 그리지 않는다.
-     *          - 미리보기 씬의 오브젝트 편집은 `recordPreviewModify` 와 `getPreviewCommandStack` 으로 창의 스택(문서의 스택)에 남긴다. 창이 포커스일 때
+     *          - 미리보기 씬의 오브젝트 편집은 거래(`EditorTransaction::recordModify` — 오브젝트의 씬으로 스택을 고른다)와 `getPreviewCommandStack` 으로 창의 스택(문서의 스택)에 남긴다. 창이 포커스일 때
      *            Ctrl+Z 는 이 스택만 되돌리고(`editor::getFocusedCommandStack`), 메인 씬 기록은 그대로 둔다. 창을 닫으면 스택도 사라진다
      *            (되돌리기 어려운 결정 4). 문서 텍스트 편집(`DocumentEditRecorder`)도 이 스택에 남는다(`getDocumentCommandStack`, 감사 P0-2) —
      *            창에 포커스를 둔 Ctrl+Z 가 그 편집을 되돌리고, 창을 닫으면(`releasePreview`) 씬 편집과 함께 버린다.
@@ -70,12 +69,6 @@ namespace sw::editor
         /** @brief 미리보기 씬과 창의 스택에 묶인 창 범위 선택입니다. 씬을 만들기 전에는 묶이지 않은 빈 선택입니다. */
         EditorSelectionSubsystem&       getPreviewSelection() { return *_pSelection; }
         const EditorSelectionSubsystem& getPreviewSelection() const { return *_pSelection; }
-
-        /**
-         * @brief 미리보기 씬 오브젝트 @p object 의 수정 전후 상태를 창의 스택에 남깁니다. 명령은 그 씬의 키를 기억하므로 활성 씬이 바뀌어도 이 씬에서 되돌린다.
-         * @return 남겼으면 true 입니다(씬 매니저가 없으면 false).
-         */
-        bool recordPreviewModify( GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after, string_view label );
 
         /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
         bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }

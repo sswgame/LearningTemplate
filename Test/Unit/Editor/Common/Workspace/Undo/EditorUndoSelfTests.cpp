@@ -39,7 +39,7 @@ namespace sw::editor
                 {
                     // 기록은 거래가 닫힐 때 스택에 오른다 — 스택을 쓰기 전에 닫는다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다).
                     EditorTransaction    transaction;
-                    const ObjectSnapshot before = EditorTransaction::captureSnapshot( pObject );
+                    const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pObject );
                     pObject->setName( hashed_string( "UndoHandoffProbeRenamed" ) );
                     transaction.recordModify( pObject, before, EditorTransaction::captureSnapshot( pObject ), "Rename Probe" );
                 }
@@ -65,8 +65,8 @@ namespace sw::editor
             }
 
             /**
-             * @brief 찍지 못한 스냅샷(빈 글)으로 기록하면 단계는 없지만 씬은 미저장이 되는지 봅니다.
-             * @details 결함이면 전후 두 빈 글을 "바뀐 것 없음" 으로 보아 되돌리기도 미저장도 남지 않았다 — 저장하지 않고 닫으면 편집이 사라진다.
+             * @brief 찍지 못한 스냅샷(오류)으로 기록하면 단계는 없지만 씬은 미저장이 되는지 봅니다.
+             * @details 결함이면 되돌리기도 미저장도 남지 않는다. 저장하지 않고 닫으면 편집이 사라진다.
              */
             static test::TestStep runUncapturedSnapshotMarksUnsaved( test::TestStepContext& context )
             {
@@ -77,8 +77,8 @@ namespace sw::editor
                 GameObject* const  pObject = manager.createGameObject( hashed_string( "UndoUncapturedProbe" ) );
                 if ( context.expect( pObject != nullptr, "the probe object could not be created" ) == false )
                     return test::TestStep::Done;
-                (void)context.expect( EditorTransaction::captureSnapshot( pObject ).isCaptured(), "a live object did not capture a snapshot" );
-                (void)context.expect( EditorTransaction::captureSnapshot( nullptr ).isCaptured() == false, "a missing object captured a snapshot" );
+                (void)context.expect( EditorTransaction::captureSnapshot( pObject ).has_value(), "a live object did not capture a snapshot" );
+                (void)context.expect( EditorTransaction::captureSnapshot( nullptr ).has_value() == false, "a missing object captured a snapshot" );
 
                 EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
                 CommandStack&             stack     = editor::getSubsystem<CommandStack>();
@@ -86,8 +86,9 @@ namespace sw::editor
                 workspace.markSceneSaved();
                 const size_t commandCount = stack.getCommandCount();
                 {
-                    EditorTransaction transaction;
-                    transaction.recordModify( pObject, ObjectSnapshot{}, ObjectSnapshot{}, "Uncaptured Probe" );
+                    EditorTransaction              transaction;
+                    const expected<ObjectSnapshot> uncaptured = unexpected( Error{ ErrorKind::InvalidArgument, "uncaptured probe" } );
+                    transaction.recordModify( pObject, uncaptured, uncaptured, "Uncaptured Probe" );
                 }
                 (void)context.expect( stack.getCommandCount() == commandCount, "an uncaptured snapshot pushed an undo step" );
                 (void)context.expect( workspace.isSceneUnsaved(), "an edit with an uncaptured snapshot left the scene saved" );

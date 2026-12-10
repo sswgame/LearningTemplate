@@ -264,9 +264,9 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesDoes", "Keep Simulation Changes: '%#' does not exist after Stop (created during play?)", kept._name.c_str() );
                         continue;
                     }
-                    const ObjectSnapshot before = EditorTransaction::captureSnapshot( pSceneObject );
-                    ObjectStateBatch     batch( ObjectIDSpace::Live );
-                    ObjectLoadContext    context{ SerializePurpose::Authoring };
+                    const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pSceneObject );
+                    ObjectStateBatch               batch( ObjectIDSpace::Live );
+                    ObjectLoadContext              context{ SerializePurpose::Authoring };
                     context._pIdentity = &kept._identity;
                     context._pBatch    = &batch;
                     if ( ObjectStateSerializer::load( pSceneObject, kept._bytes.data(), kept._bytes.size(), context ) == 0 )

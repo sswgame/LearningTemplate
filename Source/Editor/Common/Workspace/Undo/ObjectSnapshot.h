@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -31,10 +32,11 @@ namespace sw
         ObjectIdentity _identity;
 
         // 오브젝트 편집을 `CommandStack` 의 데이터 명령으로 만듭니다(UE `FTransaction` 의 오브젝트 레코드 자리).
-        /** @brief 지금 상태(런타임 id 포함)를 찍습니다. nullptr 이거나 저장에 실패하면 빈 스냅샷입니다(`isCaptured` 가 false). */
-        static ObjectSnapshot captureSnapshot( const GameObject* pObject );
-        /** @brief 상태를 찍었으면 true 입니다. 오브젝트의 XML 은 비지 않으므로 빈 글이 곧 찍지 못한 스냅샷이다(두 빈 스냅샷을 "같다" 로 비교하지 않게 묻는다). */
-        [[nodiscard]] bool isCaptured() const { return _xml.empty() == false; }
+        /**
+         * @brief 지금 상태(런타임 id 포함)를 찍습니다. nullptr 이거나 저장에 실패하면 오류입니다(저장 실패는 까닭을 로그에 남긴다).
+         * @details 실패를 빈 스냅샷으로 돌려주면 받는 쪽이 빈 글을 상태로 쓴다(빈 두 글을 "바뀐 것 없음" 으로 보거나, 빈 글로 되살리는 단계를 올린다). 형식으로 확인을 강제한다.
+         */
+        [[nodiscard]] static expected<ObjectSnapshot> captureSnapshot( const GameObject* pObject );
 
         /** @brief 오브젝트 @p object 의 수정 전후 상태를 오가는 명령을 만듭니다. undo 는 @p before, redo 는 @p after 를 다시 읽습니다. */
         static CommandStack::Command makeModify( SceneSubsystem& sceneManager, const GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after,

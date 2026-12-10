@@ -271,12 +271,6 @@ namespace sw::editor
         (void)pSceneManager->setPreviewPolicy( pScene, policy ); // 이 창이 만든 미리보기 씬이라 늘 성공한다
     }
 
-    bool EditorPreviewPanel::recordPreviewModify( GameObject& modifiedObject, const ObjectSnapshot& before, const ObjectSnapshot& after, string_view label )
-    {
-        getDocumentCommandStack().push( ObjectSnapshot::makeModify( editor::getSubsystem<SceneSubsystem>(), modifiedObject, before, after, label ) ); // 인스펙터 편집은 선택의 `recordModify` 로 같은 스택
-        return true;
-    }
-
     bool EditorPreviewPanel::readDocumentIsWatchAsset( float64& outValue ) const
     {
         const GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_editorWatchAsset" );

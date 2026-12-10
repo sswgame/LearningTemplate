@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -112,8 +113,8 @@ namespace sw::editor
         static void applyWorldTransform( GameObject* pObject, const float4x4& worldMatrix );
         /** @brief 아래에 있는 콜라이더나 메시의 윗면에 월드 Y 를 맞춥니다. @p translation 은 월드 위치, @p scaleY 는 월드 Y 스케일입니다. */
         static void snapTranslationToSurface( GameObject* pObject, float3& translation );
-        /** @brief @p before 와 현재 상태로 Undo 를 기록합니다. */
-        static void commitModify( EditorTransaction& transaction, GameObject* pObject, const ObjectSnapshot& before, string_view undoLabel );
+        /** @brief @p before 와 현재 상태로 Undo 를 기록합니다. 어느 쪽이든 찍지 못했으면 기록 없이 미저장으로 표시한다(`EditorTransaction::recordModify`). */
+        static void commitModify( EditorTransaction& transaction, GameObject* pObject, const expected<ObjectSnapshot>& before, string_view undoLabel );
 
         /** @brief 씬 통계의 한 행입니다. 컴포넌트 타입 이름과 그 인스턴스 수를 담습니다. */
         struct ComponentDistributionRow

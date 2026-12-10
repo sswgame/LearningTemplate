@@ -224,11 +224,15 @@ namespace sw::editor
                 const EditorSceneEditRoute route = EditorPlaySessionSubsystem::routeSceneEdit( "Move component" );
                 if ( route == EditorSceneEditRoute::Refused )
                     return;
-                const bool           bRecord        = route == EditorSceneEditRoute::Record;
-                const ObjectSnapshot beforeSnapshot = bRecord ? EditorTransaction::captureSnapshot( pOwner ) : ObjectSnapshot{};
-                (void)pOwner->moveComponent( pComponent, direction ); // 끝 · 주 씬 컴포넌트면 그대로 — 켜짐 조건이 이미 막는다
-                if ( bRecord )
-                    EditorSceneCommands::commitModify( transaction, pOwner, beforeSnapshot, direction < 0 ? "Move Component Up" : "Move Component Down" );
+                // 끝 · 주 씬 컴포넌트면 그대로 — 켜짐 조건이 이미 막는다
+                if ( route == EditorSceneEditRoute::PlayCopy )
+                {
+                    (void)pOwner->moveComponent( pComponent, direction );
+                    return;
+                }
+                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pOwner );
+                (void)pOwner->moveComponent( pComponent, direction );
+                EditorSceneCommands::commitModify( transaction, pOwner, beforeSnapshot, direction < 0 ? "Move Component Up" : "Move Component Down" );
             }
 
             static bool canMoveComponentUp( const EditorCommandTarget& target ) { return canMoveComponent( target, -1 ); }
