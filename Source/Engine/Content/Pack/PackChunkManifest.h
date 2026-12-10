@@ -59,6 +59,12 @@ namespace sw
         /** @brief 목록 파일 이름의 앞뒤입니다(`packchunks.<도메인 줄기>.xml`). */
         static constexpr string_view kFilePrefix = "packchunks.";
         static constexpr string_view kFileSuffix = ".xml";
+        /**
+         * @brief 목록 옆에 두는 분리 서명 파일의 꼬리입니다(`packchunks.<줄기>.xml.sig`, 목록 파일 바이트 그대로의 ES256 서명을 소문자 16 진으로 담는다).
+         * @details 목록 안에 서명을 넣으면 서명할 바이트를 다시 정해야 한다. 파일 바이트 그대로에 거는 분리 서명은 쓴 바이트와 확인하는 바이트가 같다(언리얼 pak 의 `.sig` 자리).
+         *          신뢰 키가 설정된 채널에서는 서명이 없거나 틀린 목록을 거절한다(`PackManifestXML::readFolder`).
+         */
+        static constexpr string_view kSignatureSuffix = ".sig";
 
         /**
          * @brief 청크 하나를 이름순 자리에 넣습니다.

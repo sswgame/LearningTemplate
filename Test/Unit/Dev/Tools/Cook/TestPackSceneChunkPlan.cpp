@@ -290,12 +290,12 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
         "game/a/maps/one.scene.xml",
         { "common.shared", "game_a.scene_a_one" }
     }, "test" ) );
-    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/a" }, cookA ) );
+    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/a" }, cookA, nullptr ) );
 
     PackChunkManifest cookB;
     SW_REQUIRE_TRUE( cookB.addChunk( PackChunkFiles{ "game_b.scene_b_two", { { "game_b.scene_b_two.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( cookB.addScene( PackSceneEntry{ "game/b/maps/two.scene.xml", { "game_b.scene_b_two" } }, "test" ) );
-    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/b" }, cookB ) );
+    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/b" }, cookB, nullptr ) );
 
     // A 의 목록은 그대로다. 공용 · 엔진은 마지막 쿠킹(B)의 것이다(팩 파일과 같은 단위).
     string textA;

@@ -15,6 +15,8 @@ PACK_FOLDER_NAME = "Packs"
 #: 런타임은 폴더의 목록을 모두 합쳐 목록에 든 팩을 기동 때 올리지 않고 씬을 열 때 올린다.
 CHUNK_MANIFEST_PREFIX = "packchunks."
 CHUNK_MANIFEST_SUFFIX = ".xml"
+#: 청크 목록 옆의 분리 서명(`PackChunkManifest::kSignatureSuffix`). 서명한 쿠킹(`-patch-sign-key`)만 쓴다. 신뢰 키를 둔 채널은 이 파일이 없으면 목록을 거절한다.
+CHUNK_SIGNATURE_SUFFIX = ".sig"
 
 
 def is_chunk_manifest(path: Path) -> bool:
@@ -83,4 +85,7 @@ def select_staged_packs(project_root: Path, pack_dir: Path, game: str) -> list[P
         manifest = pack_dir / f"{CHUNK_MANIFEST_PREFIX}{Path(name).stem}{CHUNK_MANIFEST_SUFFIX}"
         if manifest.is_file():
             list_pack.append(manifest)
+            signature = manifest.with_name(manifest.name + CHUNK_SIGNATURE_SUFFIX)
+            if signature.is_file():
+                list_pack.append(signature)
     return list_pack

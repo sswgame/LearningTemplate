@@ -34,6 +34,7 @@ namespace sw
 {
     struct PackChunkManifest;
     struct PackConfig;
+    struct PackPatchSigner;
     struct PackSplitSettings;
 
     class CookCache;
@@ -63,6 +64,8 @@ namespace sw
         bool           _bIncludeAutomation{ false }; ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
         /** @brief 청크 목록에 적을 팩 SHA-256 을 세는 제공자입니다. 미루는 청크가 있는데 비어 있으면 목록을 쓰지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). */
         INetSecurityProvider* _pDigestProvider{ nullptr };
+        /** @brief 선택. 있으면 청크 목록마다 분리 서명(`PackChunkManifest::kSignatureSuffix`)을 쓴다. 패치 목록과 같은 서명자다(`-patch-sign-key`). 부르는 쪽이 쿠킹이 끝날 때까지 든다. */
+        const PackPatchSigner* _pSigner{ nullptr };
         /**
          * @brief 셰이더 쿠킹 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화) → 출처 묶음입니다 — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
          *        셰이더가 없는 구성(전용 서버)은 비어 있다.
@@ -136,8 +139,9 @@ namespace sw
         /**
          * @brief 미룬 청크의 합친 목록 @p manifest 를 도메인마다 나눠 굽은 도메인 @p listDomain 의 파일(`PackChunkManifest::makeFileName`)만 씁니다 — 다른 도메인의 파일은 건드리지 않는다.
          * @details 청크는 이름의 도메인 줄기(`<줄기>.<청크>`), 씬은 id 의 도메인으로 가른다. 미룬 청크가 없는 도메인도 빈 목록을 쓴다(지난 쿠킹의 목록이 지운 팩을 가리키지 않게).
+         *          @p pSigner 가 있으면 쓸 바이트에 서명해 `<목록>.sig` 를 함께 쓰고, 없으면 지난 쿠킹의 서명 파일을 지운다(새 목록에 옛 서명이 붙어 거절되지 않게).
          */
-        [[nodiscard]] static bool writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest );
+        [[nodiscard]] static bool writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest, const PackPatchSigner* pSigner );
         /**
          * @brief 팩 하나의 쿠킹 기록 id(`packs/<타깃>/<스테이징 해시>/<팩 이름>`)입니다.
          * @details 기록 자리(`<프로젝트>/Saved/CookRecord`)는 프리셋이 함께 쓰는데 팩의 입력인 스테이징(`--cooked-dir`)은 프리셋마다 다르다 — 스테이징마다 기록을 따로 둔다.

@@ -3,9 +3,11 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 
+#include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
@@ -27,6 +29,7 @@ namespace
         static constexpr string_view kOldFolder          = "old";
         static constexpr string_view kNewFolder          = "new";
         static constexpr string_view kOutFolder          = "out";
+        static constexpr string_view kChunkFolder        = "chunks"; ///< 서명한 청크 목록을 읽어 보는 팩 폴더
         static constexpr string_view kKeyFileName        = "signing.pem";
         static constexpr string_view kPublicKeyXFileName = "signing.x";
         static constexpr string_view kPublicKeyYFileName = "signing.y";
@@ -109,7 +112,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     PackManager    packs;
     PackFolderScan folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( PackManifestXML::readFolder( oldFolder, folder ) && packs.mountPackFolder( folder ) );
+    SW_REQUIRE_TRUE( PackManifestXML::readFolder( oldFolder, &trust, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );
@@ -123,4 +126,32 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_REQUIRE_TRUE( PackManifestXML::parse( recordText, "record", record ) );
     SW_EXPECT_EQUAL( string( Util::kNewBuild ), record._build );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
+
+    // 청크 목록도 같은 키로 서명한다. 서명 채널의 폴더 읽기는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
+    PackPatchSigner signer;
+    string          keyPem;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPem ).has_value() );
+    signer._pProvider              = pProvider;
+    signer._privateKeyPem          = SecretText( keyPem );
+    const AbsolutePath chunkFolder = root.join( Util::kChunkFolder );
+    const AbsolutePath chunkPath   = chunkFolder.join( PackChunkManifest::makeFileName( "game" ) );
+    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( chunkFolder, { "game" }, PackChunkManifest{}, &signer ) );
+    PackFolderScan chunkScan;
+    SW_EXPECT_TRUE( PackManifestXML::readFolder( chunkFolder, &trust, chunkScan ) );
+
+    string chunkText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( chunkPath, chunkText ).has_value() );
+    chunkText.append( "<!-- changed -->" ); // XML 은 그대로 맞다 — 서명만 어긋난다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( chunkPath, chunkText ).has_value() );
+    SW_EXPECT_LOG( "PackManager.ChunkManifestSignature" );
+    SW_EXPECT_LOG( "PackManager.ChunkManifestUnreadable" );
+    SW_EXPECT_FALSE( PackManifestXML::readFolder( chunkFolder, &trust, chunkScan ) );
+    SW_EXPECT_TRUE( PackManifestXML::readFolder( chunkFolder, nullptr, chunkScan ) ); // 스토어 채널은 서명을 보지 않는다
+
+    // 서명하지 않는 쿠킹은 지난 서명을 지운다. 서명 채널은 서명 없는 목록을 거절한다.
+    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( chunkFolder, { "game" }, PackChunkManifest{}, nullptr ) );
+    SW_EXPECT_FALSE( FileUtil::exists( chunkPath.appendSuffix( PackChunkManifest::kSignatureSuffix ) ) );
+    SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
+    SW_EXPECT_LOG( "PackManager.ChunkManifestUnreadable" );
+    SW_EXPECT_FALSE( PackManifestXML::readFolder( chunkFolder, &trust, chunkScan ) );
 }

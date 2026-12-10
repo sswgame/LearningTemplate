@@ -16,6 +16,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
+#include "Dev/Tools/Cook/PackPatchBuilder.h"
 #include "Dev/Tools/Cook/PackReachableSet.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
@@ -1221,7 +1222,7 @@ namespace sw
                     if ( manifest.addChunk( std::move( files ), "cook" ) == false )
                         return false;
                 }
-                return PackCooker::writeChunkManifests( packOutputDir, listDomain, manifest );
+                return PackCooker::writeChunkManifests( packOutputDir, listDomain, manifest, params._pSigner );
             }
 
             /** @brief 장부를 이름 순으로 씁니다. */
@@ -1405,6 +1406,8 @@ namespace sw
             inoutSetLedger.erase( name );
             const AbsolutePath manifestPath = packOutputDir.join( PackChunkManifest::makeFileName( string_view( name ).substr( 0, name.find( '.' ) ) ) );
             if ( FileUtil::exists( manifestPath ) && FileUtil::removeFile( manifestPath ).has_value() == false )
+                bAllGone = false;
+            if ( FileUtil::tryRemoveFile( manifestPath.appendSuffix( PackChunkManifest::kSignatureSuffix ) ) == false )
                 bAllGone = false;
             SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - its domain is no longer in the content", packPath.str() );
         }
@@ -1604,8 +1607,13 @@ namespace sw
         return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
     }
 
-    bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest )
+    bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest, const PackPatchSigner* pSigner )
     {
+        if ( pSigner != nullptr && pSigner->_pProvider == nullptr )
+        {
+            SW_LOG_ERROR_ID( "PackCooker.ChunkSignerProviderMissing", "Pack cook: a chunk manifest signing key was given but no INetSecurityProvider is published - the manifests are not written" );
+            return false;
+        }
         if ( FileUtil::ensureFolderExists( packOutputDir ).has_value() == false )
             return false;
         for ( const string& domain : listDomain )
@@ -1627,10 +1635,26 @@ namespace sw
                     (void)domainManifest.addScene( entry, "cook" );
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
-            const AbsolutePath path = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
-            if ( FileUtil::writeFile( path, PackManifestXML::makeText( domainManifest ) ).has_value() == false )
+            const AbsolutePath path          = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
+            const AbsolutePath signaturePath = path.appendSuffix( PackChunkManifest::kSignatureSuffix );
+            const string       text          = PackManifestXML::makeText( domainManifest );
+            // 서명은 쓰기 전에 끝낸다. 서명이 지면 목록도 쓰지 않아 서명 없는 새 목록이 옛 서명 옆에 남지 않는다.
+            string signatureHex;
+            if ( pSigner != nullptr && PackSignature::trySign( *pSigner->_pProvider, pSigner->_privateKeyPem.reveal(), text, signatureHex ) == false )
+            {
+                SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: the chunk manifest %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", path.str() );
+                return false;
+            }
+            if ( FileUtil::writeFile( path, text ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
+                return false;
+            }
+            // 서명하지 않는 쿠킹은 지난 서명을 지운다. 남기면 새 목록과 맞지 않는 서명이 붙어 서명 채널이 이유를 잘못 짚는다.
+            const bool bSignatureWritten = pSigner != nullptr ? FileUtil::writeFile( signaturePath, signatureHex ).has_value() : FileUtil::tryRemoveFile( signaturePath );
+            if ( bSignatureWritten == false )
+            {
+                SW_LOG_ERROR_ID( "PackCooker.ChunkSignatureUnwritable", "Pack cook: the chunk manifest signature %# could not be written or removed", signaturePath.str() );
                 return false;
             }
         }
