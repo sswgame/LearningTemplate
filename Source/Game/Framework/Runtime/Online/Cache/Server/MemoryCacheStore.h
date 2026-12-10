@@ -54,7 +54,7 @@ namespace sw
     private:
         struct ValueEntry
         {
-            vector<uint8>         _bytes{};
+            SecretBytes           _bytes{};     ///< `CacheValue::_bytes` 와 같다 — 세션 자료가 실려 덮이거나 지워질 때 지운다
             MonotonicMilliseconds _expiresAt{}; ///< 기준점(0) = 만료 없음
         };
 

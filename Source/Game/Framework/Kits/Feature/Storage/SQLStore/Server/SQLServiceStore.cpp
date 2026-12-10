@@ -51,7 +51,7 @@ namespace sw
 
             static SQLValue makeTableValue( const hashed_string& table ) { return SQLValue::makeText( string_view( table.c_str(), table.size() ) ); }
 
-            static SQLValue makeBytesValue( const vector<uint8>& bytes ) { return SQLValue::makeBlob( bytes.data(), static_cast<int32>( bytes.size() ) ); }
+            static SQLValue makeBytesValue( const SecretBytes& bytes ) { return SQLValue::makeBlob( bytes.reveal().data(), static_cast<int32>( bytes.size() ) ); }
 
             /** @brief 연결이 일 하나 동안 무엇을 하는지입니다(`ServiceStoreJob::isSnapshotRead`). */
             enum class ConnectionMode : uint8

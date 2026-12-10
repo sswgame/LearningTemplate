@@ -73,7 +73,7 @@ SW_TEST_CASE( SQLiteDriverTest, ValuesRoundTripWithTheirKinds )
     SW_EXPECT_TRUE( row[0]._type == SQLValueType::Int64 && row[0]._integer == std::numeric_limits<int64>::min() );
     SW_EXPECT_TRUE( row[1]._type == SQLValueType::Int64 && row[1]._integer == std::numeric_limits<int64>::max() );
     SW_EXPECT_TRUE( row[2]._type == SQLValueType::Text && row[2].getText() == "한글 text" );
-    SW_EXPECT_TRUE( row[3]._type == SQLValueType::Blob && row[3]._bytes == vector<uint8>( arrByte, arrByte + 4 ) ); // 중간의 0 이 글 끝이 아니다
+    SW_EXPECT_TRUE( row[3]._type == SQLValueType::Blob && row[3]._bytes.reveal() == vector<uint8>( arrByte, arrByte + 4 ) ); // 중간의 0 이 글 끝이 아니다
     SW_EXPECT_TRUE( row[4]._type == SQLValueType::Null );
 }
 

@@ -249,7 +249,7 @@ namespace sw
             {
                 if ( pSealedSecret == nullptr || pSealedSecret->empty() )
                     return;
-                inoutTransaction.put( getAccountSecretTable(), LoginAccountSecretKey{ accountID, provider }.view(), *pSealedSecret );
+                inoutTransaction.put( getAccountSecretTable(), LoginAccountSecretKey{ accountID, provider }.view(), SecretBytes( pSealedSecret->data(), pSealedSecret->size() ) );
             }
 
             /** @brief 계정의 연동 비밀이 있으면 칸에서 지우고 철회 대기열로 옮기는 쓰기를 붙입니다(탈퇴 · 연동 해제). 비밀이 없으면 아무것도 붙이지 않습니다. */
@@ -1353,7 +1353,7 @@ namespace sw
             entry._key                  = record._key;
             entry._provider             = record._key.substr( 0, slash );
             entry._accountID            = accountID;
-            entry._sealedSecret         = ServiceOpaqueTable::takeBytes( record );
+            entry._sealedSecret         = ServiceOpaqueTable::takeBytes( record ).reveal(); // 봉인된 암호문이라 평문 사본이 아니다. 임시 그릇은 사라지며 지운다
         }
         return ServiceStoreResult::Ok;
     }

@@ -202,14 +202,14 @@ namespace sw
                         }
                         case SQLValueType::Text:
                         {
-                            const utf8* pText = value._bytes.empty() ? "" : reinterpret_cast<const utf8*>( value._bytes.data() );
+                            const utf8* pText = value._bytes.empty() ? "" : value._bytes.revealText().data();
                             return sqlite3_bind_text( pStatement, position, pText, static_cast<int32>( value._bytes.size() ), SQLITE_TRANSIENT );
                         }
                         case SQLValueType::Blob:
                         {
                             if ( value._bytes.empty() )
                                 return sqlite3_bind_zeroblob( pStatement, position, 0 );
-                            return sqlite3_bind_blob( pStatement, position, value._bytes.data(), static_cast<int32>( value._bytes.size() ), SQLITE_TRANSIENT );
+                            return sqlite3_bind_blob( pStatement, position, value._bytes.reveal().data(), static_cast<int32>( value._bytes.size() ), SQLITE_TRANSIENT );
                         }
                     }
                     return SQLITE_MISUSE;
@@ -238,7 +238,7 @@ namespace sw
                                 const uint8* pData = static_cast<const uint8*>( sqlite3_column_blob( pStatement, columnIndex ) );
                                 const int32  size  = sqlite3_column_bytes( pStatement, columnIndex );
                                 if ( pData != nullptr && size > 0 )
-                                    value._bytes.assign( pData, pData + size );
+                                    value._bytes = SecretBytes( pData, static_cast<size_t>( size ) );
                                 break;
                             }
                             case SQLITE_FLOAT:

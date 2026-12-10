@@ -9,7 +9,7 @@ namespace sw
 {
     bool ServiceLinkTable::decode( string_view key, const ServiceRecord& record, uint64& outID ) const
     {
-        BitReader    reader{ record._bytes.data(), static_cast<int32>( record._bytes.size() ) };
+        BitReader    reader{ record._bytes.reveal().data(), static_cast<int32>( record._bytes.size() ) };
         const uint64 id = reader.readVarUint();
         if ( reader.hasFailed() || id == 0 )
         {
@@ -32,17 +32,17 @@ namespace sw
         return decode( key, record, outID ) ? ServiceStoreResult::Ok : ServiceStoreResult::Corrupt;
     }
 
-    bool ServiceLinkTable::encode( string_view key, uint64 id, vector<uint8>& outBytes ) const
+    bool ServiceLinkTable::encode( string_view key, uint64 id, SecretBytes& outBytes ) const
     {
-        outBytes.clear();
+        outBytes.secureZero();
         if ( id == 0 )
         {
             SW_LOG_ERROR_ID( "ServiceLinkTable.LinkToNoID", "The link record '%#' of table %# was given id 0 - the transaction is refused", key, _name.c_str() );
             return false;
         }
-        BitWriter writer;
+        BitWriter writer; // id 는 비밀이 아니다 — 레코드 그릇이 하나라 같은 형식에 담을 뿐이다
         writer.writeVarUint( id );
-        outBytes = writer.releaseBytes();
+        outBytes = SecretBytes( writer.getBytes().data(), writer.getBytes().size() );
         return true;
     }
 } // namespace sw

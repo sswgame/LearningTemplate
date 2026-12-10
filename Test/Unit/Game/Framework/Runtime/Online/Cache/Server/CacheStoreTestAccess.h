@@ -14,8 +14,8 @@ namespace sw
 {
     struct CacheStoreTestAccess
     {
-        static CacheValue   makeValue( vector<uint8> bytes ) { return CacheValue{ std::move( bytes ) }; }
-        static CacheValue   makeTextValue( string_view text ) { return CacheValue{ vector<uint8>( text.begin(), text.end() ) }; }
+        static CacheValue   makeValue( const vector<uint8>& bytes ) { return CacheValue{ SecretBytes( bytes.data(), bytes.size() ) }; }
+        static CacheValue   makeTextValue( string_view text ) { return CacheValue{ SecretBytes( text.data(), text.size() ) }; }
         static CacheRequest makePublish( string_view channel, vector<uint8> bytes ) { return CacheRequest::makePublish( channel, std::move( bytes ) ); }
         /** @brief 바이트가 든 Get 답입니다(옛 빌드 · 깨진 값을 값 형식에 읽힌다). */
         static CacheReply makeReply( const vector<uint8>& bytes )
@@ -41,6 +41,6 @@ namespace sw
         static vector<uint8>        getBytes( const CacheMessage& message ) { return vector<uint8>( message._bytes.data(), message._bytes.data() + message._bytes.size() ); }
         static string_view          getText( const CacheReply& reply ) { return reply._value.view(); }
         static string_view          getText( const CacheMessage& message ) { return message._bytes.view(); }
-        static const vector<uint8>& getBytes( const CacheValue& value ) { return value._bytes; }
+        static const vector<uint8>& getBytes( const CacheValue& value ) { return value._bytes.reveal(); }
     };
 } // namespace sw

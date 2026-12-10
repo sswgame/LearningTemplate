@@ -17,6 +17,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 
 namespace sw
@@ -45,17 +47,21 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 매개변수나 열의 값 하나입니다. 문자열과 바이트는 `_bytes` 에 담깁니다. */
+    /**
+     * @brief 매개변수나 열의 값 하나입니다. 문자열과 바이트는 `_bytes` 에 담깁니다.
+     * @details 바이트 칸은 저장소 레코드(비밀번호 해시 · 세션 토큰 요약)를 드라이버와 주고받으므로 지우는 형식(`SecretBytes`)이다. 행 목록이 비거나 사라질 때 지운다.
+     *          드라이버 라이브러리(libpq · SQLite)가 안에서 쥔 사본은 그 라이브러리의 몫이다.
+     */
     struct SW_GAME_API SQLValue
     {
-        vector<uint8> _bytes{};
-        int64         _integer{ 0 };
-        SQLValueType  _type{ SQLValueType::Null };
+        SecretBytes  _bytes{};
+        int64        _integer{ 0 };
+        SQLValueType _type{ SQLValueType::Null };
 
         static SQLValue makeInt64( int64 value );
         static SQLValue makeText( string_view text );
         static SQLValue makeBlob( const uint8* pData, int32 size );
-        string_view     getText() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
+        string_view     getText() const { return _bytes.revealText(); }
     };
 } // namespace sw
 

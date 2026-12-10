@@ -112,7 +112,7 @@ namespace sw
                 }
                 case SQLValueType::Blob:
                 {
-                    outParameters._listValue[index]  = value._bytes.empty() ? "" : reinterpret_cast<const utf8*>( value._bytes.data() ); // 빈 바이트도 NULL 이 아니다
+                    outParameters._listValue[index]  = value._bytes.empty() ? "" : value._bytes.revealText().data(); // 빈 바이트도 NULL 이 아니다
                     outParameters._listLength[index] = static_cast<int32>( value._bytes.size() );
                     outParameters._listFormat[index] = kFormatBinary;
                     break;
@@ -160,7 +160,7 @@ namespace sw
         }
         outValue._type = bText ? SQLValueType::Text : SQLValueType::Blob;
         if ( size > 0 )
-            outValue._bytes.assign( pData, pData + size );
+            outValue._bytes = SecretBytes( pData, static_cast<size_t>( size ) );
         return {};
     }
 

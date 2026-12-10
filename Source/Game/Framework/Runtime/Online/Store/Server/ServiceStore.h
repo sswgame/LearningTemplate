@@ -28,6 +28,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
@@ -76,7 +78,7 @@ namespace sw
         friend class IServiceStoreConnection;
         friend struct ServiceStoreTestAccess;
 
-        vector<uint8> _bytes{};
+        SecretBytes _bytes{}; ///< 계정 레코드의 비밀번호 해시 · 세션 토큰 요약이 실린다. 복사본도 사라질 때 지운다
     };
 } // namespace sw
 
@@ -122,7 +124,7 @@ namespace sw
         friend class IServiceStoreConnection;
         friend struct ServiceStoreTestAccess;
 
-        vector<uint8> _bytes{};
+        SecretBytes _bytes{}; ///< `ServiceRecord::_bytes` 와 같다
     };
 } // namespace sw
 
@@ -155,7 +157,7 @@ namespace sw
         /** @brief 다른 레코드의 id 하나를 가리키는 연결을 씁니다. id 0 은 쓰지 않는다(오류 로그 · `Invalid`). */
         void put( const ServiceLinkTable& table, string_view key, uint64 linkedID, uint64 expectedVersion = ServiceRecord::kAnyVersion );
         /** @brief 이 서버가 뜻을 읽지 않는 바이트(봉인된 비밀 · 저장해 둔 응답)를 씁니다. */
-        void put( const ServiceOpaqueTable& table, string_view key, vector<uint8> bytes, uint64 expectedVersion = ServiceRecord::kAnyVersion );
+        void put( const ServiceOpaqueTable& table, string_view key, SecretBytes bytes, uint64 expectedVersion = ServiceRecord::kAnyVersion );
         void erase( const hashed_string& table, string_view key, uint64 expectedVersion = ServiceRecord::kAnyVersion );
         void requireVersion( const hashed_string& table, string_view key, uint64 expectedVersion );
         /**
@@ -195,7 +197,7 @@ namespace sw
     private:
         friend struct ServiceStoreTestAccess;
 
-        void putBytes( const hashed_string& table, string_view key, vector<uint8> bytes, uint64 expectedVersion );
+        void putBytes( const hashed_string& table, string_view key, SecretBytes bytes, uint64 expectedVersion );
 
     private:
         vector<ServiceWrite> _listWrite;
@@ -244,7 +246,7 @@ namespace sw
         /** @brief 연결 하나를 읽습니다. 있으면 Ok 와 id, 없으면 NotFound, 깨졌으면 Corrupt 입니다. */
         [[nodiscard]] ServiceStoreResult read( IServiceStoreConnection& connection, string_view key, uint64& outID, uint64* pOutVersion = nullptr ) const;
         /** @brief id 를 바이트로 씁니다(`ServiceTransaction::put` 이 부른다). 0 이면 오류 로그와 false 입니다. */
-        [[nodiscard]] bool encode( string_view key, uint64 id, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool encode( string_view key, uint64 id, SecretBytes& outBytes ) const;
 
     private:
         hashed_string _name;
@@ -263,9 +265,9 @@ namespace sw
         operator const hashed_string&() const { return _name; }
 
         /** @brief 받은 레코드의 바이트입니다. */
-        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return record._bytes; }
-        /** @brief 받은 레코드의 바이트를 옮겨 갑니다. */
-        static vector<uint8> takeBytes( ServiceRecord& record ) { return std::move( record._bytes ); }
+        static const SecretBytes& getBytes( const ServiceRecord& record ) { return record._bytes; }
+        /** @brief 받은 레코드의 바이트를 옮겨 갑니다(레코드는 빈다). */
+        static SecretBytes takeBytes( ServiceRecord& record ) { return std::move( record._bytes ); }
 
     private:
         hashed_string _name;
@@ -306,9 +308,9 @@ namespace sw
 
     protected:
         // 레코드 값 바이트는 저장소 구현(이 형식의 파생)만 옮긴다 — 서비스 코드는 표 형식으로만 읽고 쓴다
-        static vector<uint8>&       accessBytes( ServiceRecord& record ) { return record._bytes; }
-        static const vector<uint8>& accessBytes( const ServiceRecord& record ) { return record._bytes; }
-        static const vector<uint8>& accessBytes( const ServiceWrite& write ) { return write._bytes; }
+        static SecretBytes&       accessBytes( ServiceRecord& record ) { return record._bytes; }
+        static const SecretBytes& accessBytes( const ServiceRecord& record ) { return record._bytes; }
+        static const SecretBytes& accessBytes( const ServiceWrite& write ) { return write._bytes; }
 
         // 커밋은 `ServiceCommitRunner` 만 부른다 — 서비스가 손 루프로 충돌을 다시 하면 상한 · 다 썼을 때의 답 · 로그가 자리마다 달라진다(`ServiceCommitRunner.h`).
         friend struct ServiceCommitRunner;
@@ -352,7 +354,7 @@ namespace sw
         operator const hashed_string&() const { return _name; }
 
         /** @brief 목록 읽기 등으로 받은 레코드의 값을 읽습니다. 못 읽으면 오류 로그를 남기고 false 이며 @p outRecord 는 그대로입니다. */
-        [[nodiscard]] bool decode( string_view key, const ServiceRecord& record, TRecord& outRecord ) const { return ServiceRecordCodec<TRecord>::decode( key, record._bytes, outRecord ); }
+        [[nodiscard]] bool decode( string_view key, const ServiceRecord& record, TRecord& outRecord ) const { return ServiceRecordCodec<TRecord>::decode( key, record._bytes.reveal(), outRecord ); }
         /** @brief 목록 읽기로 받은 레코드(키가 채워져 있다)의 값을 읽습니다. */
         [[nodiscard]] bool decode( const ServiceRecord& record, TRecord& outRecord ) const { return decode( record._key, record, outRecord ); }
 
@@ -372,7 +374,7 @@ namespace sw
         }
 
         /** @brief 값을 바이트로 씁니다(`ServiceTransaction::put` 이 부른다). 못 쓰면 오류 로그를 남기고 false 입니다. */
-        [[nodiscard]] bool encode( const TRecord& record, vector<uint8>& outBytes ) const { return ServiceRecordCodec<TRecord>::encode( record, outBytes ); }
+        [[nodiscard]] bool encode( const TRecord& record, SecretBytes& outBytes ) const { return ServiceRecordCodec<TRecord>::encode( record, outBytes ); }
 
     private:
         hashed_string _name;
@@ -381,7 +383,7 @@ namespace sw
     template <typename TRecord>
     void ServiceTransaction::put( const ServiceRecordTable<TRecord>& table, string_view key, const typename ServiceRecordTable<TRecord>::Record& record, uint64 expectedVersion )
     {
-        vector<uint8> bytes;
+        SecretBytes bytes;
         if ( table.encode( record, bytes ) == false )
             _bMalformed = SW_TRUE; // 쓰지 못한 값을 빈 값으로 싣지 않는다 — 커밋이 Invalid 다
         putBytes( table.getName(), key, std::move( bytes ), expectedVersion );
@@ -390,7 +392,7 @@ namespace sw
     template <typename TRecord>
     bool ServiceTransaction::tryPut( const ServiceRecordTable<TRecord>& table, string_view key, const typename ServiceRecordTable<TRecord>::Record& record, uint64 expectedVersion )
     {
-        vector<uint8> bytes;
+        SecretBytes bytes;
         if ( table.encode( record, bytes ) == false )
             return false;
         putBytes( table.getName(), key, std::move( bytes ), expectedVersion );

@@ -115,7 +115,11 @@ namespace sw
 
     bool HubProfileStore::encodeRecord( const HubProfile& profile, vector<uint8>& outBytes )
     {
-        return getTable().encode( profile, outBytes );
+        // 진행(레벨 · 코인)은 비밀이 아니다. 견주기 · 대기열이 쓰는 평범한 바이트로 옮긴다
+        SecretBytes bytes;
+        const bool  bEncoded = getTable().encode( profile, bytes );
+        outBytes             = bytes.reveal();
+        return bEncoded;
     }
 
     ServiceStore* HubProfileStore::findStore( const utf8* pPurpose, uint64 accountID ) const

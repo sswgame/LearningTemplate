@@ -37,13 +37,11 @@ namespace sw
                 return true;
             }
 
-            static vector<uint8> makeIntegerText( int64 value )
+            static SecretBytes makeIntegerText( int64 value )
             {
                 utf8                       arrBuffer[constant::buffer::kMax32];
                 const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-                vector<uint8>              bytes;
-                bytes.assign( reinterpret_cast<const uint8*>( arrBuffer ), reinterpret_cast<const uint8*>( result.ptr ) );
-                return bytes;
+                return SecretBytes( arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) );
             }
 
             /** @brief 넘침 없이 더할 수 있으면 true 입니다. */
@@ -222,7 +220,7 @@ namespace sw
                     outReply._result = ServiceStoreResult::NotFound;
                     break;
                 }
-                outReply._value.assign( pValue->_bytes.data(), pValue->_bytes.size() );
+                outReply._value.assign( pValue->_bytes.reveal().data(), pValue->_bytes.size() );
                 break;
             }
             case CacheOperation::Set:
@@ -252,7 +250,7 @@ namespace sw
             }
             case CacheOperation::CompareAndSet:
             {
-                if ( pValue == nullptr || pValue->_bytes != request._expected )
+                if ( pValue == nullptr || pValue->_bytes.isEqual( request._expected ) == false )
                 {
                     outReply._result = ServiceStoreResult::Conflict;
                     break;
@@ -263,7 +261,7 @@ namespace sw
             }
             case CacheOperation::CompareAndErase:
             {
-                if ( pValue == nullptr || pValue->_bytes != request._expected )
+                if ( pValue == nullptr || pValue->_bytes.isEqual( request._expected ) == false )
                 {
                     outReply._result = ServiceStoreResult::Conflict;
                     break;
@@ -279,7 +277,7 @@ namespace sw
                     break;
                 }
                 int64 current = 0;
-                if ( pValue != nullptr && MemoryCacheStoreInternal::parseInteger( pValue->_bytes, current ) == false )
+                if ( pValue != nullptr && MemoryCacheStoreInternal::parseInteger( pValue->_bytes.reveal(), current ) == false )
                 {
                     outReply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값(RESP `ERR value is not an integer` 와 같다)
                     break;
@@ -415,7 +413,7 @@ namespace sw
             if ( VectorUtil::contains( inbox._listChannel, request._key ) == false )
                 continue;
             CacheMessage& message = inbox._listMessage.emplace_back();
-            message._bytes.assign( request._value.data(), request._value.size() );
+            message._bytes.assign( request._value.reveal().data(), request._value.size() );
             message._channel = request._key;
             ++receiverCount;
         }

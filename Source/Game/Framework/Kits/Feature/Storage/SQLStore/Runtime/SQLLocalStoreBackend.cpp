@@ -67,7 +67,7 @@ namespace sw
             return LocalStoreResult::IOError;
         if ( rowSet._listRow.empty() )
             return LocalStoreResult::NotFound;
-        outEnvelopeBytes = std::move( rowSet._listRow[0][0]._bytes );
+        outEnvelopeBytes = rowSet._listRow[0][0]._bytes.reveal(); // 세이브 봉투는 평범한 바이트로 넘긴다. 행의 그릇은 사라지며 지운다
         return LocalStoreResult::Ok;
     }
 

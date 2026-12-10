@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPCacheStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Time/IClock.h"
 
@@ -317,7 +318,7 @@ namespace sw
             case CacheOperation::Set:
             {
                 RESPCommand command{ "SET" };
-                command.addText( key ).addBytes( accessValue( request ) );
+                command.addText( key ).addBytes( accessValue( request ).reveal() );
                 if ( request._ttl > Duration::zero() )
                     command.addText( "PX" ).addInteger( request._ttl.toMilliseconds() ); // RESP `PX` · `PEXPIRE` 는 정수 밀리초다
                 if ( request._condition == CacheCondition::IfAbsent )
@@ -397,7 +398,7 @@ namespace sw
             }
             case CacheOperation::Publish:
             {
-                sendCommand( operation, RESPCommand{ "PUBLISH" }.addText( key ).addBytes( accessValue( request ) ), RESPCacheStoreInternal::kStepFirst );
+                sendCommand( operation, RESPCommand{ "PUBLISH" }.addText( key ).addBytes( accessValue( request ).reveal() ), RESPCacheStoreInternal::kStepFirst );
                 break;
             }
         }
@@ -579,8 +580,8 @@ namespace sw
         }
         if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
         {
-            const vector<uint8>& expectedBytes = accessExpected( operation._request );
-            const bool           bMatches      = value._type == ResponseType::BulkString && value._bytes.view() == string_view( reinterpret_cast<const utf8*>( expectedBytes.data() ), expectedBytes.size() );
+            const SecretBytes& expectedBytes = accessExpected( operation._request );
+            const bool         bMatches      = value._type == ResponseType::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
             if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
                 reply._result = ServiceStoreResult::Conflict;
             if ( reply._result != ServiceStoreResult::Ok )
@@ -594,7 +595,7 @@ namespace sw
                 if ( operation._request._operation == CacheOperation::CompareAndSet )
                 {
                     RESPCommand command{ "SET" };
-                    command.addText( key ).addBytes( accessValue( operation._request ) );
+                    command.addText( key ).addBytes( accessValue( operation._request ).reveal() );
                     if ( operation._request._ttl > Duration::zero() )
                         command.addText( "PX" ).addInteger( operation._request._ttl.toMilliseconds() );
                     sendCommand( operation, command, RESPCacheStoreInternal::kStepCompareWrite );

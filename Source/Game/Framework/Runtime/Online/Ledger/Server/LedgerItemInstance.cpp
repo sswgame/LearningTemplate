@@ -69,7 +69,7 @@ namespace sw
             return LedgerResult::Invalid; // 같은 id 의 아이템이 이미 있다. 동시에 만들면 상태 레코드의 "없어야 함" 이 하나만 통과시킨다
         if ( existingRead != ServiceStoreResult::NotFound )
             return LedgerResult::Unavailable;
-        vector<uint8> probe; // 원장 이동을 붙이기 전에 상태를 표 형식으로 쓸 수 있는지 본다
+        SecretBytes probe; // 원장 이동을 붙이기 전에 상태를 표 형식으로 쓸 수 있는지 본다
         if ( getStateTable().encode( state, probe ) == false )
             return LedgerResult::Invalid;
         const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( LedgerHolder::makeMint(), ownerHolder, state._assetID, journalKey, reason, now );

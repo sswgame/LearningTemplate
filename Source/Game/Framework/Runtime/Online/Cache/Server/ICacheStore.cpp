@@ -37,8 +37,7 @@ namespace sw
 
     CacheValue CacheValue::of( const CacheReply& reply )
     {
-        // shortcut: 요청 쪽 값(`CacheValue` · `CacheRequest`)은 아직 평문 vector 다. 요청이 옮기기 전용이 되면 SecretBuffer 로 바꾼다
-        return CacheValue{ vector<uint8>( reply._value.data(), reply._value.data() + reply._value.size() ) };
+        return CacheValue{ SecretBytes( reply._value.data(), reply._value.size() ) };
     }
 
     CacheValue CacheValue::makeID( uint64 id )
@@ -46,7 +45,8 @@ namespace sw
         SW_ASSERT( id != 0 && "a cached id is never 0 - 0 reads as absent" );
         BitWriter writer;
         writer.writeVarUint( id );
-        return CacheValue{ writer.releaseBytes() };
+        const vector<uint8>& bytes = writer.getBytes();
+        return CacheValue{ SecretBytes( bytes.data(), bytes.size() ) };
     }
 
     bool CacheValue::readID( const CacheReply& reply, uint64& outID )
@@ -63,7 +63,8 @@ namespace sw
 
     CacheValue CacheValue::makeMarker()
     {
-        return CacheValue{ vector<uint8>{ 1 } };
+        const uint8 marker = 1;
+        return CacheValue{ SecretBytes( &marker, sizeof( marker ) ) };
     }
 
     bool CacheValue::readCounter( const CacheReply& reply, int64& outValue )
@@ -159,7 +160,7 @@ namespace sw
     CacheRequest CacheRequest::makePublish( string_view channel, vector<uint8> messageBytes )
     {
         CacheRequest request = CacheStoreInternal::makeKeyed( CacheOperation::Publish, channel );
-        request._value       = std::move( messageBytes );
+        request._value       = SecretBytes( messageBytes.data(), messageBytes.size() );
         return request;
     }
 

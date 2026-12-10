@@ -51,10 +51,10 @@ SW_TEST_CASE( ServiceRecordUtilTest, VersionComesFromTheRecordType )
 
     sw::ServiceRecordTestRecord record;
     record._health = 4.5f;
-    sw::vector<uint8> bytes;
+    sw::SecretBytes bytes;
     SW_REQUIRE_TRUE( sw::ServiceRecordUtil::encode( record, bytes ) );
     sw::ServiceRecordTestRecord restored;
-    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/current", bytes, restored ) );
+    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/current", bytes.reveal(), restored ) );
     SW_EXPECT_NEAR( 4.5f, restored._health, 1.0e-6f );
 }
 
@@ -82,20 +82,41 @@ SW_TEST_CASE( ServiceRecordUtilTest, ReadValidateRefusesDurableBytes )
 {
     sw::ServiceRecordTestChecked even;
     even._count = 4;
-    sw::vector<uint8> evenBytes;
+    sw::SecretBytes evenBytes;
     SW_REQUIRE_TRUE( sw::ServiceRecordUtil::encode( even, evenBytes ) );
     sw::ServiceRecordTestChecked restored;
-    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/even", evenBytes, restored ) );
+    SW_REQUIRE_TRUE( sw::ServiceRecordUtil::readDurable( "test/even", evenBytes.reveal(), restored ) );
     SW_EXPECT_EQUAL( 4, restored._count );
 
     // 쓰기도 같은 검사로 거절한다 — 틀린 바이트는 이진 직렬화기로 바로 만든다
     sw::ServiceRecordTestChecked odd;
     odd._count = 3;
-    sw::vector<uint8> oddBytes;
+    sw::SecretBytes oddEncoded;
     SW_EXPECT_LOG( "ServiceRecordUtil.RecordVersionNotWritten" );
-    SW_EXPECT_FALSE( sw::ServiceRecordUtil::encode( odd, oddBytes ) );
+    SW_EXPECT_FALSE( sw::ServiceRecordUtil::encode( odd, oddEncoded ) );
+    SW_EXPECT_TRUE( oddEncoded.empty() );
+    sw::vector<uint8> oddBytes;
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._listField ) ) );
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/odd", oddBytes, restored ) );
     SW_EXPECT_EQUAL( 4, restored._count );
+}
+
+/**
+ * @brief [ServiceRecordUtilTest] 비밀 쓰기(`BinarySerializer::serializeSecret`)는 상한을 넘는 객체를 거절하고 받을 바이트를 비워 둔다. 상한 안이면 일반 쓰기와 같은 바이트다
+ */
+SW_TEST_CASE( ServiceRecordUtilTest, SecretWriteRefusesObjectOverLimit )
+{
+    sw::ServiceRecordTestRecord record;
+    record._health = 3.0f;
+    sw::vector<uint8> plain;
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &record, *sw::ServiceRecordTestRecord::StaticType(), plain ) );
+    sw::SecretBytes fitted;
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serializeSecret( &record, *sw::ServiceRecordTestRecord::StaticType(), plain.size(), fitted ) );
+    SW_EXPECT_TRUE( fitted.reveal() == plain );
+
+    sw::SecretBytes refused;
+    SW_EXPECT_LOG( "BinarySerializer.SecretObjectOverLimit" );
+    SW_EXPECT_FALSE( sw::BinarySerializer::serializeSecret( &record, *sw::ServiceRecordTestRecord::StaticType(), plain.size() - 1, refused ) );
+    SW_EXPECT_TRUE( refused.empty() );
 }

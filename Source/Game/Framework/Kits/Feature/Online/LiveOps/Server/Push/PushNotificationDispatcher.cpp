@@ -478,7 +478,7 @@ namespace sw
                 _completionBuffer.push( PushDeviceCompletion{ requestTag, bValid ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } );
             return;
         }
-        vector<uint8> probe; // 쓰기 전에 표 형식(선언 범위)으로 쓸 수 있는지 본다 — 못 쓰는 등록을 저장 일까지 보내지 않는다
+        SecretBytes probe; // 쓰기 전에 표 형식(선언 범위)으로 쓸 수 있는지 본다 — 못 쓰는 등록을 저장 일까지 보내지 않는다
         if ( PushNotificationDispatcher::getDeviceTable().encode( registration, probe ) == false )
         {
             if ( requestTag != 0 )

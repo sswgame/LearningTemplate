@@ -25,7 +25,8 @@ namespace sw
         /** @brief 레코드를 값으로 짓습니다. 쓰지 못하면(선언 범위 밖) 오류 로그를 남기고 false 입니다 — 그 쓰기는 맡기지 않는다. */
         [[nodiscard]] bool makeValue( const TRecord& record, CacheValue& outValue ) const
         {
-            vector<uint8> bytes;
+            static_assert( ServiceRecordUtil::kMaxEncodedSize == static_cast<size_t>( ICacheStore::kMaxValueSize ), "a record the encoder accepts must fit a cache value" );
+            SecretBytes bytes;
             if ( ServiceRecordUtil::encode( record, bytes ) == false )
                 return false;
             outValue = CacheValue{ std::move( bytes ) };
@@ -39,7 +40,7 @@ namespace sw
         /** @brief 앞서 읽은 값(`CacheValue::of`)을 읽습니다 — 읽고 고쳐 쓰는 갱신(`CacheRecordUpdater`)이 쓴다. */
         [[nodiscard]] bool decode( const CacheValue& value, TRecord& outRecord ) const
         {
-            return value.empty() == false && ServiceRecordUtil::readCache( value._bytes.data(), value._bytes.size(), outRecord );
+            return value.empty() == false && ServiceRecordUtil::readCache( value._bytes.reveal().data(), value._bytes.size(), outRecord );
         }
     };
 } // namespace sw
