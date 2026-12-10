@@ -133,8 +133,8 @@ namespace sw
         if ( _bInitialized )
             return true;
 
-        // 다시 열기 간격은 설정 파일이 정한다(엔진 설정 바탕 층 — 코드 기본값으로 대신하지 않는다).
-        if ( config._reopenFirstDelayMs <= Duration::zero() || config._reopenMaxDelayMs < config._reopenFirstDelayMs )
+        // 다시 열기 간격은 설정 파일이 정한다(엔진 설정 바탕 층 — 코드 기본값으로 대신하지 않는다). 판정은 설정 읽기와 같은 `isReopenDelayValid` 다.
+        if ( config.isReopenDelayValid() == false )
         {
             SW_LOG_ERROR_ID( "AudioSubsystem.InvalidReopenDelay", "EngineConfig _audio: reopen delays must be first > 0 and max >= first (first %# ms, max %# ms)", config._reopenFirstDelayMs.toMilliseconds(),
                              config._reopenMaxDelayMs.toMilliseconds() );

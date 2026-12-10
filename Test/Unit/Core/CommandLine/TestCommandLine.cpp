@@ -87,6 +87,33 @@ SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
     SW_EXPECT_EQUAL( int16{ -1 }, height );
 }
 
+/** @brief 범위 표(`SW_ARGUMENT_RANGE`) 밖의 값은 `parse` 가 거절하고 양 끝 값은 받는다. `-workers` 는 1 ~ 64 다. */
+SW_TEST_CASE( CommandLineTest, RangeRowRefusesValueOutsideMinMax )
+{
+    const sw::CommandLineArgumentRange range = sw::CommandLine::getArgumentRange( sw::CommandLineArgument::WORKERS );
+    SW_REQUIRE_EQUAL( 1, range._minValue );
+    SW_REQUIRE_EQUAL( 64, range._maxValue );
+
+    for ( const utf8* pRefused : { "-workers=0", "-workers=65" } )
+    {
+        sw::CommandLine commandManager;
+        commandManager.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( pRefused ) };
+        commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+        SW_EXPECT_EQUAL( size_t( 1 ), commandManager.getParseErrors().size() );
+        SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::WORKERS ) );
+    }
+
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-workers=64" ) };
+    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
+    int32 workerCount{ 0 };
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::WORKERS, workerCount ) );
+    SW_EXPECT_EQUAL( 64, workerCount );
+}
+
 /**
  * @brief 열거자 이름은 명령줄 키가 아니다 — 인자마다 철자는 표에 적은 하나다
  * @details 열거자 이름까지 키로 받으면 같은 인자에 철자가 둘씩 생긴다(`-WIDTH` · `-W`, `-LANGUAGE` · `-lang`). 문서 · 스크립트가

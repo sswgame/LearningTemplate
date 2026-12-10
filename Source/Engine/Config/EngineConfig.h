@@ -136,11 +136,19 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1024 )
         uint32 _occlusionChecksPerFrame{};
 
-        /** @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 백오프 상한이 첫 간격보다 작으면 다시 열기 간격이 줄어드는 백오프가 된다. */
+        /**
+         * @brief 다시 열기 간격이 맞으면 true 입니다(첫 간격 > 0, 상한 >= 첫 간격). 상한이 첫 간격보다 작으면 간격이 줄어드는 백오프가 된다.
+         * @details 설정 읽기(`validate`)와 설정을 직접 받는 `AudioSubsystem::initialize`(테스트가 부른다)가 이 판정 하나를 쓴다.
+         */
+        [[nodiscard]] bool isReopenDelayValid() const { return Duration::zero() < _reopenFirstDelayMs && ( _reopenMaxDelayMs < _reopenFirstDelayMs ) == false; }
+
+        /** @brief 칸 사이 규칙을 봅니다(`EngineConfig::validate` 가 부른다). 첫 간격이 0 이하인 것은 `PROPERTY( Min = 1 )` 도 따로 알린다. */
         void validate( ValidationContext& context ) const
         {
-            if ( _reopenMaxDelayMs < _reopenFirstDelayMs )
-                context.addError( "AudioSettings.ReopenMaxBelowFirst", "_audio reopen max %# ms is below first %# ms", _reopenMaxDelayMs.toMilliseconds(), _reopenFirstDelayMs.toMilliseconds() );
+            if ( isReopenDelayValid() )
+                return;
+            context.addError( "AudioSettings.ReopenMaxBelowFirst", "_audio reopen delays must be first > 0 and max >= first (first %# ms, max %# ms)", _reopenFirstDelayMs.toMilliseconds(),
+                              _reopenMaxDelayMs.toMilliseconds() );
         }
     };
 } // namespace sw

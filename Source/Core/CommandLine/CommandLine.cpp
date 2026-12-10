@@ -53,6 +53,15 @@ namespace sw
 #include "Core/Predefined/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
+
+        for ( const CommandLineArgumentRange& range : kArrCommandLineArgumentRange )
+        {
+            ArgumentInfo& argument = _listArgument[static_cast<size_t>( range._argument )];
+            SW_LOG_ASSERT( std::holds_alternative<int32>( argument._valueSample ) && range._minValue <= range._maxValue, "A range row needs an int32 argument and Min <= Max: %#",
+                           getArgumentSpelling( range._argument ) );
+            argument._minValue = range._minValue;
+            argument._maxValue = range._maxValue;
+        }
     }
 
     void CommandLine::assertRegistrationOrder( const CommandLineArgument expected, const utf8* pName ) const
@@ -431,6 +440,12 @@ namespace sw
             int32 parsedValue{ 0 };
             if ( StringUtil::parseInt( newValue, parsedValue ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "not an integer", newValue } );
+            if ( parsedValue < argument._minValue || parsedValue > argument._maxValue )
+            {
+                StringBuilder<constant::buffer::kMax128> rangeText;
+                rangeText.appendFormat( "%# is not in %# to %#", parsedValue, argument._minValue, argument._maxValue );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "out of range", rangeText.view() } );
+            }
             argument._value = parsedValue;
             return {};
         }
