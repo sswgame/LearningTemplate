@@ -85,7 +85,7 @@ namespace sw::editor
     private:
         DataTableViewModel                      _model;
         fixed_string<constant::buffer::kMax128> _localizationFilter;
-        fixed_string<constant::buffer::kMax128> _newKeyBuffer;
+        string                                  _newKeyBuffer; ///< 새 현지화 키 칸의 글(길이 상한 없음 — 잘린 키가 그대로 더해지지 않게)
         /** @brief 이번 프레임에 보일 행의 인덱스입니다. 프레임마다 지우고 다시 채우는 재사용 버퍼입니다. */
         vector<size_t>     _listVisibleLocalizationIndex;
         CatalogTableEditor _gameDataTable;

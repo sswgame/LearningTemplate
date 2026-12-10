@@ -3,11 +3,9 @@
  * @brief 프로젝트 설정 창의 표 페이지(반사 형식 없는 설정 JSON)를 그립니다. 키 열 + 값 칸은 프로퍼티 그리드와 같은 모양이고, 배열은 `+ Add` · `x`, 객체는 키 칸에 치고 Enter 로 더합니다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/String/fixed_string.h"
 
 namespace sw::editor
 {
@@ -46,15 +44,15 @@ namespace sw::editor
         bool applyPendingEdit( ProjectSettingsJSONDocument& document );
 
     private:
-        string                                                         _draftText;     ///< 고치는 중인 수 칸의 글
-        string                                                         _pendingKey;    ///< 더할 객체 멤버 키
-        string                                                         _status;        ///< 이번 그리기의 상태 글(넣지 못한 수)
-        uint32                                                         _draftNode;     ///< 초안이 가리키는 수 노드(없으면 `kNoNode`)
-        uint32                                                         _pendingNode;   ///< 더하기 · 빼기의 대상 컨테이너
-        size_t                                                         _pendingIndex;  ///< 뺄 자식 번호
-        unordered_map<uint32, fixed_string<constant::buffer::kMax256>> _mapNewKeyText; ///< 객체마다 "새 키" 칸의 글(키는 객체 노드 번호 — 칸마다 따로다)
-        PendingEdit                                                    _pendingEdit;
-        uint8                                                          _bEdited : 1; ///< 이번 그리기에 글 · 불을 바꿨다
+        string                        _draftText;     ///< 고치는 중인 수 칸의 글
+        string                        _pendingKey;    ///< 더할 객체 멤버 키
+        string                        _status;        ///< 이번 그리기의 상태 글(넣지 못한 수)
+        uint32                        _draftNode;     ///< 초안이 가리키는 수 노드(없으면 `kNoNode`)
+        uint32                        _pendingNode;   ///< 더하기 · 빼기의 대상 컨테이너
+        size_t                        _pendingIndex;  ///< 뺄 자식 번호
+        unordered_map<uint32, string> _mapNewKeyText; ///< 객체마다 "새 키" 칸의 글(길이 상한 없음, 키는 객체 노드 번호 — 칸마다 따로다)
+        PendingEdit                   _pendingEdit;
+        uint8                         _bEdited : 1; ///< 이번 그리기에 글 · 불을 바꿨다
 
         static constexpr uint32 kNoNode = ~0u;
     };
