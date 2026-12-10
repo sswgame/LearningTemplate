@@ -75,8 +75,9 @@ namespace sw
         uint64 unpackedBytes = 0;
         for ( const AbsolutePath& filePath : listFilePath )
         {
+            // 묶은 팩은 남에게 건네지므로 링크를 푼 자리로 가둔다. 폴더 안의 파일 링크가 밖(사용자 폴더의 비밀)을 가리키면 글 판정만으로는 팩에 든다.
             string relativePath;
-            if ( FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false )
+            if ( FileUtil::isPathUnderFolder( contentFolder, filePath ) == false || FileUtil::makeRelativePath( contentFolder, filePath, relativePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.OutsideFolder", "Mod source file '%#' is not under '%#'", filePath.str(), contentFolder.str() );
                 return false;
