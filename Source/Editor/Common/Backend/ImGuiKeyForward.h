@@ -29,10 +29,7 @@ namespace sw::editor
         [[nodiscard]] static bool isKeyDown( Key key );
         /** @brief 이번 프레임에 새로 눌린 키(자동 반복 제외) 하나를 돌려줍니다. 없으면 `Key::Unknown` 입니다. */
         [[nodiscard]] static Key findPressedKey();
-        /**
-         * @brief 이번 프레임에 눌리거나(자동 반복 포함) 떼어진 키를 @p outListEvent 에 덧붙입니다. 사건마다 지금 누른 수정 키(Ctrl · Shift · Alt · Super)가 붙습니다.
-         * @details 누름 사건의 반복 표시(`_bRepeat`)는 자동 반복이면 켭니다.
-         */
+        /** @brief 이번 프레임에 눌리거나(자동 반복 포함) 떼어진 키를 @p outListEvent 에 덧붙입니다. 반복 표시(`_bRepeat`)는 입력 관리자가 적용할 때 채운다. */
         static void appendKeyChanges( vector<RawInputEvent>& outListEvent );
         /** @brief 이번 프레임에 ImGui 가 받은 글자 입력(`io.InputQueueCharacters`)을 글자마다 `TextInput` 사건으로 @p outListEvent 에 덧붙입니다. */
         static void appendTextInput( vector<RawInputEvent>& outListEvent );

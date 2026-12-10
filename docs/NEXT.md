@@ -89,7 +89,6 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- Wayland 키 반복(repeat_info 를 버림)을 만들고, 키 반복 판정을 `InputSubsystem` 한 곳으로 모은다. Win32 만 채우는 `RawInputEvent::_modifierMask` 는 지운다.
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
 - 크래시 · 텔레메트리: `TelemetrySubsystem::initializeSubsystem` 이 크래시 보고 시동(묶기 · 동의 연결 · 보고 프로세스)을 함께 해 텔레메트리가 서지 않으면 크래시도 묶이지 않는다. 시동을 크래시 쪽 엔진 서브시스템으로, 스풀 워커 · 파일 칸을 스풀 형식 하나로 떼어 낸다(T10). 서버(`ServerApp`)는 따로 시동한다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes` · `ServiceWrite._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. `SecretBuffer` 로 옮기면 닿는 곳: `IServiceStoreConnection::accessBytes`(메모리 · SQL 저장소 10 곳), `ServiceOpaqueTable::getBytes` · `takeBytes`(LoginStoreLogic · ServiceIdempotency), `readDurable` 의 `const vector<uint8>&` 인자, `CacheValue`. `BinarySerializer::serialize` 가 평문 vector 를 늘리며 쓰므로 비밀 쓰개로 쓰는 길(`ByteWriter` 늘리기를 `SecretBuffer::grow` 로)이 먼저다. 개발 명령 인자는 콘솔이 나눈 낱말 사본만 지운다. 낱말을 나누며 vector 가 늘 때 옮긴 짧은 글 사본과 시나리오 `<DevCommand>` 길은 남았다.
@@ -101,11 +100,10 @@
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
 - 폴더 가두기 남은 몫: `FileUtil::isPathUnderFolder` 는 아직 없는 경로를 글 판정만으로 통과시켜, 링크인 부모 아래에 새로 쓰는 길을 막지 못한다(있는 가장 깊은 조상을 풀어 견준다). 거꾸로 막는 목록(`AutomationScratchWorkspace` 쓰기 필터 · `AutomationUserDataRoot::validateStatePath`)은 글로만 견줘, 밖의 링크가 막을 폴더 안을 가리키면 지난다.
 - RHI 남은 몫: `_pCommandList` · `_pActiveFrameList` 가 없으면 기록을 조용히 버리는 DX12 입구 18 곳과 GL `_bInitialized` 입구 20 곳. 장치 손실 뒤 기록 흐름을 정하고, 리스트를 열 때 한 번 거른 뒤 입구는 단언으로 바꾼다.
-- 입력: 콜백 안에서 액션을 만들면 `_listActionEntry` 재할당으로 방송 중 델리게이트가 옮겨진다(주소 고정 액션 저장소). `rebindWithResolution` · `hasBindingConflict` 가 해시 순서로 훑는다.
-- 수학 · 전역 변수: `MathUtil::abs` 가 부호 있는 최솟값에서 UB 다. bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일). `GridTopology::toCell` · `getNeighbor` 단언 뒤 배포 UB, `toIndex` 격자 밖 좌표.
+- 전역 변수: bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일).
 - 내비: `NavMeshGeometry::add*` 7 개(`addTriangles` · `addTriangleList` · `addBox` · `addPhysicsShape` · `addHeightfield` · `addOffMeshLink` 등)가 void 라 넣지 않은 입력을 부르는 쪽이 모른다. `[[nodiscard]] bool` 로 바꾸고 호출을 고친다.
 - 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다.
-- 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다. X11 `discardQueuedPropertyEvents` 가 다른 속성 알림도 버린다. UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
+- 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다(본문이 `X11SplashWindow` · `WaylandSplashWindow` 의 `this` 를 잡아 떼어 놓으려면 상태를 스레드와 함께 살려야 한다). UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
 - 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - 서버 기동 · 명령줄: `-workers` 범위를 명령줄 인자 표(Min · Max 칸)가 보게 한다. `AudioSubsystem::initialize` 의 다시 열기 간격 검사가 `AudioSettings::validate` 와 따로 있다. `PackPatchTrust::resolve` 의 NotConfigured 갈래는 부르는 곳이 없다.

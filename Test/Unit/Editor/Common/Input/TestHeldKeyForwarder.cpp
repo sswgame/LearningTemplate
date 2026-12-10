@@ -21,7 +21,7 @@ SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
         return true;
     };
 
-    forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::A ), RawInputEvent::makeKeyDown( Key::A, 0, true ), RawInputEvent::makeKeyDown( Key::B ) }, post );
+    forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::A ), RawInputEvent::makeKeyDown( Key::A ), RawInputEvent::makeKeyDown( Key::B ) }, post );
     SW_EXPECT_EQUAL( size_t{ 2 }, forwarder.getHeldKeys().size() );
     forwarder.forward( true, { RawInputEvent::makeKeyUp( Key::A ) }, post );
     SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );

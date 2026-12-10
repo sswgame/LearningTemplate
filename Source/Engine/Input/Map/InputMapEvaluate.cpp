@@ -259,9 +259,12 @@ namespace sw
     {
         outListState.clear();
         outListState.reserve( _def._mapAction.size() );
-        for ( const auto& [actName, actIndex] : _def._mapAction )
+        for ( const hashed_string& actName : _def._listActionName ) // 디버그 표가 프레임마다 같은 순서로 보이게 저장 순서로
         {
-            const ActionEntry& entry = _def._listActionEntry[actIndex];
+            const ActionEntry* pEntry = findAction( actName );
+            if ( pEntry == nullptr )
+                continue;
+            const ActionEntry& entry = *pEntry;
             DebugActionState   state{};
             state._action      = actName;
             state._layer       = entry._definition._listBinding.empty() ? hashed_string{} : entry._definition._listBinding[0]._layer;

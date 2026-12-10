@@ -231,7 +231,7 @@ namespace sw
                 const Key key = Internal::mapKey( input );
                 if ( key == Key::Unknown )
                     break;
-                postRawEvent( input._kind == PlatformInputKind::KeyDown ? RawInputEvent::makeKeyDown( key, 0, input._bRepeat != 0 ) : RawInputEvent::makeKeyUp( key ) );
+                postRawEvent( input._kind == PlatformInputKind::KeyDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key ) );
                 break;
             }
             case PlatformInputKind::PointerMove:

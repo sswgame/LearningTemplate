@@ -534,16 +534,17 @@ namespace sw
         hashed_string    conflictingAction{};
         uint32           conflictingBindIndex = 0;
         optional<uint32> conflictingSlot{};
-        for ( auto& [actName, actIndex] : _def._mapAction )
+        // 겹치는 상대가 여럿이면 어느 것을 바꿀지가 해시 순서에 따라 달라지지 않게 저장 순서(`_listActionName`)로 훑는다.
+        for ( const hashed_string& actName : _def._listActionName )
         {
-            if ( actName == action )
+            const ActionEntry* pOther = actName == action ? nullptr : findAction( actName );
+            if ( pOther == nullptr )
                 continue;
-            const ActionEntry& entry = _def._listActionEntry[actIndex];
-            for ( uint32 bIndex = 0; bIndex < entry._definition._listBinding.size(); ++bIndex )
+            for ( uint32 bIndex = 0; bIndex < pOther->_definition._listBinding.size(); ++bIndex )
             {
-                if ( entry._definition._listBinding[bIndex]._layer != targetLayer )
+                if ( pOther->_definition._listBinding[bIndex]._layer != targetLayer )
                     continue;
-                conflictingSlot = findConflictingSlot( entry._definition._listBinding[bIndex], newSlot );
+                conflictingSlot = findConflictingSlot( pOther->_definition._listBinding[bIndex], newSlot );
                 if ( conflictingSlot.has_value() )
                 {
                     conflictingAction    = actName;
@@ -626,10 +627,13 @@ namespace sw
 
     bool InputMap::hasBindingConflict( const InputSlot& slot, const hashed_string& layer, string& outConflictingAction ) const
     {
-        for ( const auto& [actionName, actIndex] : _def._mapAction )
+        // 저장 순서로 훑어 알리는 상대가 해시 순서에 따라 바뀌지 않게 한다(`rebindWithResolution` 과 같다).
+        for ( const hashed_string& actionName : _def._listActionName )
         {
-            const ActionEntry& entry = _def._listActionEntry[actIndex];
-            for ( const ActionBinding& binding : entry._definition._listBinding )
+            const ActionEntry* pEntry = findAction( actionName );
+            if ( pEntry == nullptr )
+                continue;
+            for ( const ActionBinding& binding : pEntry->_definition._listBinding )
             {
                 if ( canLayersFireTogether( binding._layer, layer ) == false )
                     continue;

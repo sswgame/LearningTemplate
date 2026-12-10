@@ -512,8 +512,12 @@ namespace sw
         //    적용하면서 누름마다 그 순간과 그 앞까지의 시선 누적을 적는다(`tryGetPressInstant`).
         _listFramePress.clear();
         _frameLookDelta = float2{};
-        for ( const RawInputEvent& rawEvent : _listPolledEvent )
+        for ( RawInputEvent& rawEvent : _listPolledEvent )
         {
+            // 키 반복은 여기 한 곳에서 가른다: 이미 눌린 키의 누름이 반복이다. 반복을 알리는 길이 플랫폼마다 달라(Win32 lParam 비트, X11 감지 가능한 자동 반복,
+            // Wayland 는 창이 만든다, ImGui 자동 반복) 이벤트가 들고 온 값을 믿지 않는다. 녹화(`getLastFrameEvents`)도 이 값을 본다.
+            if ( rawEvent._type == RawInputEventKind::KeyDown )
+                rawEvent._bRepeat = _pKeyboard != nullptr && _pKeyboard->isKeyDown( rawEvent._payload._keyData._key ) ? SW_TRUE : SW_FALSE;
             recordFramePress( rawEvent );
             dispatchRawEvent( rawEvent );
             if ( rawEvent._type == RawInputEventKind::MouseRawDelta )

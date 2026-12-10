@@ -83,9 +83,21 @@ namespace sw
         template <typename T>
         [[nodiscard]] static SW_INLINE constexpr T max( T a, T b ) noexcept { return ( a > b ) ? a : b; }
 
-        /** @brief 절댓값을 반환합니다. */
+        /**
+         * @brief 절댓값을 반환합니다.
+         * @details 부호 있는 정수의 최솟값은 같은 형식으로 나타낼 수 없다(`-INT32_MIN` 은 UB). 단언하고 배포에서는 최댓값으로 묶는다. 정확한 크기가 필요하면 `absAsUnsigned` 를 쓴다.
+         */
         template <typename T>
-        [[nodiscard]] static SW_INLINE constexpr T abs( T a ) noexcept { return ( a < T( 0 ) ) ? -a : a; }
+        [[nodiscard]] static SW_INLINE constexpr T abs( T a ) noexcept
+        {
+            if constexpr ( std::is_integral_v<T> && std::is_signed_v<T> )
+            {
+                SW_ASSERT( a != std::numeric_limits<T>::min() );
+                if ( a == std::numeric_limits<T>::min() )
+                    return std::numeric_limits<T>::max();
+            }
+            return ( a < T( 0 ) ) ? -a : a;
+        }
 
         /** @brief 부호 있는 정수의 절댓값을 같은 너비의 부호 없는 정수로 반환합니다. `abs` 의 `-a` 는 최솟값(`INT64_MIN`)에서 UB 라 정수 크기가 필요한 곳은 이것을 쓴다. */
         template <typename T>

@@ -40,20 +40,6 @@ namespace sw
             {      CursorShape::NotAllowed, 32648}, // IDC_NO
         } );
 
-        uint8 getWin32ModifierMaskInternal()
-        {
-            uint8 mask = ModifierKey::None;
-            if ( ( GetKeyState( VK_CONTROL ) & 0x8000 ) != 0 )
-                mask |= ModifierKey::Ctrl;
-            if ( ( GetKeyState( VK_SHIFT ) & 0x8000 ) != 0 )
-                mask |= ModifierKey::Shift;
-            if ( ( GetKeyState( VK_MENU ) & 0x8000 ) != 0 )
-                mask |= ModifierKey::Alt;
-            if ( ( ( GetKeyState( VK_LWIN ) & 0x8000 ) != 0 ) || ( ( GetKeyState( VK_RWIN ) & 0x8000 ) != 0 ) )
-                mask |= ModifierKey::Super;
-            return mask;
-        }
-
         /**
          * @brief 마우스 메시지의 lParam 에서 클라이언트 좌표를 꺼냅니다. 좌표는 부호 있는 16 비트입니다(창 밖 캡처 중에는 음수).
          * @details 장치에 직접 적지 않는다. 장치 상태는 `beginFrame` 이 큐를 재생할 때만 바뀐다. lParam 0 을 "좌표 없음" 으로 보지
@@ -215,22 +201,19 @@ namespace sw
             case WM_KEYDOWN:
             case WM_SYSKEYDOWN:
             {
-                const Key   key          = InputKeyTable::mapWin32VirtualKey( event._wParam, event._lParam );
-                const uint8 modifierMask = getWin32ModifierMaskInternal();
-                const bool  bRepeat      = ( event._lParam & 0x40000000 ) != 0;
+                const Key key = InputKeyTable::mapWin32VirtualKey( event._wParam, event._lParam );
                 if ( event._wParam == VK_MENU )
                     onPlatformAltChanged( true );
-                postRawEvent( RawInputEvent::makeKeyDown( key, static_cast<uint16>( event._wParam ), bRepeat, modifierMask ) );
+                postRawEvent( RawInputEvent::makeKeyDown( key, static_cast<uint16>( event._wParam ) ) ); // 반복(lParam 30 번 비트)은 `beginFrame` 이 키 상태로 가른다
                 break;
             }
             case WM_KEYUP:
             case WM_SYSKEYUP:
             {
-                const Key   key          = InputKeyTable::mapWin32VirtualKey( event._wParam, event._lParam );
-                const uint8 modifierMask = getWin32ModifierMaskInternal();
+                const Key key = InputKeyTable::mapWin32VirtualKey( event._wParam, event._lParam );
                 if ( event._wParam == VK_MENU )
                     onPlatformAltChanged( false );
-                postRawEvent( RawInputEvent::makeKeyUp( key, static_cast<uint16>( event._wParam ), modifierMask ) );
+                postRawEvent( RawInputEvent::makeKeyUp( key, static_cast<uint16>( event._wParam ) ) );
                 break;
             }
             case WM_INPUT:
@@ -270,11 +253,10 @@ namespace sw
                     int32 mouseX = 0;
                     int32 mouseY = 0;
                     readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
-                    const uint8 modifierMask = getWin32ModifierMaskInternal();
 
                     captureMouseOnActiveWindowInternal();
 
-                    postRawEvent( RawInputEvent::makeMouseButtonDown( btn, mouseX, mouseY, modifierMask ) );
+                    postRawEvent( RawInputEvent::makeMouseButtonDown( btn, mouseX, mouseY ) );
                 }
                 break;
             }
@@ -289,8 +271,7 @@ namespace sw
                     int32 mouseX = 0;
                     int32 mouseY = 0;
                     readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
-                    const uint8 modifierMask = getWin32ModifierMaskInternal();
-                    postRawEvent( RawInputEvent::makeMouseDoubleClick( btn, mouseX, mouseY, modifierMask ) );
+                    postRawEvent( RawInputEvent::makeMouseDoubleClick( btn, mouseX, mouseY ) );
                 }
                 break;
             }
@@ -305,7 +286,6 @@ namespace sw
                     int32 mouseX = 0;
                     int32 mouseY = 0;
                     readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
-                    const uint8 modifierMask = getWin32ModifierMaskInternal();
 
                     const bool bNoMouseButtonHeld = ( GetKeyState( VK_LBUTTON ) & 0x8000 ) == 0 && ( GetKeyState( VK_RBUTTON ) & 0x8000 ) == 0 && ( GetKeyState( VK_MBUTTON ) & 0x8000 ) == 0;
                     if ( bNoMouseButtonHeld )
@@ -314,7 +294,7 @@ namespace sw
                     if ( onPlatformPointerReleased( btn ) )
                         break; // 잠금을 건 누름의 짝이다. 누름을 삼켰으니 뗌도 게임에 전달하지 않는다
 
-                    postRawEvent( RawInputEvent::makeMouseButtonUp( btn, mouseX, mouseY, modifierMask ) );
+                    postRawEvent( RawInputEvent::makeMouseButtonUp( btn, mouseX, mouseY ) );
                 }
                 break;
             }
