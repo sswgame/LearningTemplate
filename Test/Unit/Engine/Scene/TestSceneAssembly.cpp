@@ -717,6 +717,61 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldLayerObjectKeepsItsOriginalAcrossLayer
     SW_EXPECT_TRUE( pBroken->_embeddedXML.find( "_retiredField" ) != string::npos );
 }
 
+/**
+ * @brief [SceneAssemblyTest] 상태를 얹지 못한 씬 오브젝트의 원문은 게임 세이브를 읽어 오브젝트를 다시 만들어도 남는다 — 늘 올라 있는 것과 레이어 묶음의 것 모두
+ * @details 세이브는 원문을 싣지 않는다. 다시 만든 오브젝트가 같은 파일 id 를 받으면 씬이 든 원문이 그대로 붙는다(`GameStateSnapshot` 의 복원 차례를 흉내 낸다).
+ */
+SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
+{
+    const test::ScopedScratchDomain domain;
+    const auto makeBroken = []( const utf8* pID, const utf8* pName, const utf8* pLayers )
+    {
+        StringBuilder<constant::buffer::kMax1024> builder;
+        builder.appendFormat( "<entity id=\"%#\" name=\"%#\"%#><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\" _retiredField=\"1\">", pID, pName, pLayers, pName );
+        builder.append( "<_listComponent><SceneComponent _localID=\"1\" _localPosition=\"3,0,0\" /></_listComponent></GameObject></entity>" );
+        return string( builder.view() );
+    };
+    Util::write( domain, "heldsave.scene.xml",
+                 Util::makeScene( "HeldSave", { makeBroken( "1", "BrokenAlways", "" ), makeBroken( "2", "BrokenLayer", " layers=\"Winter\"" ) },
+                                  "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "heldsave.scene.xml" ) ) );
+
+    SW_EXPECT_LOG( "Schema.OrphansRejected" );
+    SW_EXPECT_LOG( "Scene.EmbeddedStateApplyFailed" );
+    Scene scene{ "HeldSave" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, scene.getUnresolvedSceneObjectCount() );
+
+    vector<uint8> bytes;
+    layers.writeSaveState( bytes );
+    SceneDataLayerSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+
+    // 복원: 매니저를 비우고 씬 섹션의 오브젝트를 새 id 로 다시 만든 뒤 파일 id 를 다시 붙이고, 레이어 묶음은 세이브의 상태로 다시 짓는다.
+    objects.clear();
+    GameObject* pAlways = objects.createGameObject( hashed_string( "BrokenAlways" ) );
+    SW_REQUIRE_NOT_NULL( pAlways );
+    objects.mergePendingAdds();
+    scene.rebindRestoredFileIDs( { Scene::SavedFileID{ pAlways->getObjectID(), 1 } } );
+    layers.applySaveState( std::move( state ) );
+    layers.update( 0.0f );
+    SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "BrokenLayer" ) ) != nullptr );
+    SW_EXPECT_EQUAL( size_t{ 2 }, scene.getUnresolvedSceneObjectCount() );
+
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    for ( const char* name : { "BrokenAlways", "BrokenLayer" } )
+    {
+        const SceneDocument::SceneObjectNode* pNode = Util::findNode( written, name );
+        SW_REQUIRE_TRUE( pNode != nullptr );
+        SW_EXPECT_TRUE( pNode->_embeddedXML.find( "_retiredField" ) != string::npos );
+    }
+}
+
 /** @brief [SceneAssemblyTest] 에셋 리다이렉트가 짓지 않은 레이어 묶음의 씬 오브젝트도 고친다 — 저장이 그 묶음을 읽은 그대로 다시 쓴다 */
 SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsReachesUnbuiltLayerNodes )
 {
