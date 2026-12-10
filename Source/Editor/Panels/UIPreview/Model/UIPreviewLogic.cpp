@@ -405,8 +405,8 @@ namespace sw::editor
     Widget* UIPreviewLogic::insertWidget( WidgetTree& tree, const TypeInfo& type, uint32 parentOrdinal, uint32 index )
     {
         PanelWidget* pParent = findPanelByOrdinal( tree, parentOrdinal );
-        if ( pParent == nullptr )
-            return nullptr;
+        if ( pParent == nullptr || pParent->computeTreeDepth() >= Widget::kMaxTreeDepth )
+            return nullptr; // 깊이 상한에 닿은 패널 아래에 붙이면 트리에 붙이는 순간 멈춘다(`Widget::attachToTree`)
         unique_ptr<Widget> widget = UIDocumentAsset::createWidget( type );
         if ( widget == nullptr )
             return nullptr;

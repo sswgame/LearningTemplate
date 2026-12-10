@@ -85,7 +85,7 @@ namespace
             SW_EXPECT_TRUE( UIDocumentAsset::parse( makeDocument( body.c_str() ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
             UIDocumentCacheSubsystem cache;
             vector<UIBindingDef>     listBinding;
-            unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+            unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
             SW_EXPECT_NOT_NULL( root.get() );
             if ( root != nullptr )
                 _tree.setRoot( std::move( root ) );
@@ -179,7 +179,7 @@ SW_TEST_CASE( UIDocumentTest, WrittenValuesAreLimitedLikeTheSetters )
         SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( pWidget ), "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), outOfRange ).has_value() );
         UIDocumentCacheSubsystem cache;
         vector<UIBindingDef>     listBinding;
-        SW_EXPECT_TRUE( outOfRange.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr ) == nullptr );
+        SW_EXPECT_TRUE( outOfRange.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr ) == nullptr );
     }
 }
 
@@ -310,7 +310,7 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
     UIDocumentCacheSubsystem cache;
 
     vector<UIBindingDef> listBinding;
-    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
     SW_EXPECT_TRUE( root->getName() == hashed_string( "Root" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), root->getChildren().size() );
@@ -320,7 +320,7 @@ SW_TEST_CASE( UIDocumentTest, InstantiatesWidgets )
     SW_REQUIRE_EQUAL( size_t( 1 ), listBinding.size() );
     SW_EXPECT_TRUE( root->getChildren()[1]->getID() == listBinding[0]._widget );
 
-    unique_ptr<Widget> second = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+    unique_ptr<Widget> second = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( second != nullptr );
     SW_EXPECT_EQUAL( size_t( 2 ), listBinding.size() );
     SW_EXPECT_FALSE( listBinding[0]._widget == listBinding[1]._widget );
@@ -333,7 +333,7 @@ SW_TEST_CASE( UIDocumentTest, ImageTakesARenderTexture )
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<ImageWidget _name=\"Picture\" _imagePath=\"rendertarget/minimap\"/>" ), "engine/ui/picture.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
-    const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+    const unique_ptr<Widget> root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
     const ImageWidget* pImage = castTo<const ImageWidget>( root.get() );
     SW_REQUIRE_TRUE( pImage != nullptr );
@@ -349,7 +349,7 @@ SW_TEST_CASE( UIDocumentTest, BadValueFailsInstantiate )
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
     listBinding.push_back( UIBindingDef{} );
-    error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding ) );
+    error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "engine/ui/bad.ui.xml" ) != string::npos );
     SW_EXPECT_EQUAL( size_t( 1 ), listBinding.size() );
@@ -378,8 +378,8 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture() == engineTags );
 
     vector<UIBindingDef>     listBinding;
-    const unique_ptr<Widget> wide   = ( **engineDoc ).instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
-    const unique_ptr<Widget> narrow = ( **variantDoc ).instantiate( cache, tagOverride, listBinding ).value_or( nullptr );
+    const unique_ptr<Widget> wide   = ( **engineDoc ).instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
+    const unique_ptr<Widget> narrow = ( **variantDoc ).instantiate( cache, tagOverride, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( wide != nullptr && narrow != nullptr );
     SW_EXPECT_EQUAL( string( "Wide" ), castTo<const TextWidget>( wide.get() )->getText() );
     SW_EXPECT_EQUAL( string( "Narrow" ), castTo<const TextWidget>( narrow.get() )->getText() );
@@ -401,7 +401,7 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
     SW_REQUIRE_EQUAL( size_t( 1 ), asset._listFragment.size() );
 
     vector<UIBindingDef> listBinding;
-    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+    unique_ptr<Widget>   root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
     const Widget* pRow = root->getChildren()[0].get();
     SW_EXPECT_TRUE( pRow->getName() == hashed_string( "Row" ) );
@@ -412,15 +412,54 @@ SW_TEST_CASE( UIDocumentTest, FragmentsWrapNamesAndRefuseCycles )
 
     UIDocumentAsset selfAsset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ), "engine/ui/self.ui.xml", AssetComposeContext::forDocument(), selfAsset ).has_value() );
-    error = describeFailure( selfAsset.instantiate( cache, AssetTagSet{}, listBinding ) );
+    error = describeFailure( selfAsset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "includes itself" ) != string::npos );
 
     UIDocumentAsset missingAsset;
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeDocument( "<UserWidget _document=\"engine/ui/missing.ui.xml\"/>" ), "engine/ui/m.ui.xml", AssetComposeContext::forDocument(), missingAsset ).has_value() );
-    error = describeFailure( missingAsset.instantiate( cache, AssetTagSet{}, listBinding ) );
+    error = describeFailure( missingAsset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "not loaded" ) != string::npos );
+}
+
+/**
+ * @brief [UIDocumentTest] 만들기: 문서마다 깊이 상한 안이어도 조각을 이은 트리나 붙일 패널의 깊이까지 더한 트리가 `Widget::kMaxTreeDepth` 를 넘으면 거절한다.
+ *        트리 재귀(스타일 · 레이아웃 · 그리기 · 포커스 탐색)가 스택을 다 쓰지 않게 만들 때 막는다.
+ */
+SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
+{
+    const auto makeNested = []( uint32 depth, const utf8* pLeaf )
+    {
+        string xml = "<UIDocument _schemaVersion=\"0\">";
+        for ( uint32 index = 0; index < depth; ++index )
+        {
+            xml += "<BoxPanel>";
+        }
+        xml += pLeaf;
+        for ( uint32 index = 0; index < depth; ++index )
+        {
+            xml += "</BoxPanel>";
+        }
+        xml += "</UIDocument>";
+        return xml;
+    };
+    constexpr uint32 kHalf = Widget::kMaxTreeDepth / 2 + 1; // 둘을 이으면 상한을 넘고, 하나씩은 상한 안이다
+
+    UIDocumentCacheSubsystem cache;
+    cache.registerMemoryDocument( "engine/ui/deep.ui.xml", makeNested( kHalf, "" ) );
+    UIDocumentAsset asset;
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "<UserWidget _document=\"engine/ui/deep.ui.xml\"/>" ), "engine/ui/outer.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
+    vector<UIBindingDef> listBinding;
+    string               error = describeFailure( asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ) );
+    SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
+    SW_EXPECT_TRUE( listBinding.empty() );
+
+    UIDocumentAsset shallow;
+    SW_REQUIRE_TRUE( UIDocumentAsset::parse( makeNested( kHalf, "" ), "engine/ui/shallow.ui.xml", AssetComposeContext::forDocument(), shallow ).has_value() );
+    SW_EXPECT_TRUE( shallow.instantiate( cache, AssetTagSet{}, listBinding, 0 ).has_value() );
+    error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kMaxTreeDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
+    SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
 }
 
 /** @brief [UIDocumentTest] 쓰기: 다시 읽으면 같다. 기본값은 적지 않고, 바인딩 식은 그 자리에 식 그대로 돌아간다 */
@@ -431,7 +470,7 @@ SW_TEST_CASE( UIDocumentTest, WriteThenReadIsTheSame )
     SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
     UIDocumentCacheSubsystem cache;
     vector<UIBindingDef>     listBinding;
-    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding ).value_or( nullptr );
+    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( root != nullptr );
 
     const string text = UIDocumentWriter::write( asset._screenDesc, asset._listStyleSheet, *root, listBinding, asset._listAnimation, AssetFieldWrite::OmitDefaults );
@@ -449,7 +488,7 @@ SW_TEST_CASE( UIDocumentTest, WriteThenReadIsTheSame )
     SW_EXPECT_EQUAL( string( "{bind:_health}" ), reread._listNode[2]._listBinding[0]._expression );
 
     vector<UIBindingDef> listSecond;
-    unique_ptr<Widget>   secondRoot = reread.instantiate( cache, AssetTagSet{}, listSecond ).value_or( nullptr );
+    unique_ptr<Widget>   secondRoot = reread.instantiate( cache, AssetTagSet{}, listSecond, 0 ).value_or( nullptr );
     SW_REQUIRE_TRUE( secondRoot != nullptr );
     SW_EXPECT_EQUAL( string( text ), UIDocumentWriter::write( reread._screenDesc, reread._listStyleSheet, *secondRoot, listSecond, reread._listAnimation, AssetFieldWrite::OmitDefaults ) );
 }

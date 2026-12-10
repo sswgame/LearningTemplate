@@ -239,7 +239,7 @@ namespace sw::editor
          * @param outIndex 새 위젯이 들어갈 자식 번호입니다.
          */
         static PanelWidget* findDropContainer( WidgetTree& tree, Widget* pTarget, uint32& outIndex );
-        /** @brief @p type 의 위젯을 만들어 문서 순서 번호 @p parentOrdinal 인 패널의 @p index 번째에 끼웁니다. 못 끼우면 nullptr 입니다(패널이 아니거나 타입을 만들 수 없다). */
+        /** @brief @p type 의 위젯을 만들어 문서 순서 번호 @p parentOrdinal 인 패널의 @p index 번째에 끼웁니다. 못 끼우면 nullptr 입니다(패널이 아니거나, 패널이 깊이 상한 `Widget::kMaxTreeDepth` 에 닿았거나, 타입을 만들 수 없다). */
         static Widget* insertWidget( WidgetTree& tree, const TypeInfo& type, uint32 parentOrdinal, uint32 index );
         /** @brief 문서 순서 번호 @p parentOrdinal 인 패널의 @p index 번째 자식을 분리해 소유권을 돌려줍니다(지우거나 되돌릴 때 다시 끼운다). 없으면 빈 포인터입니다. */
         static unique_ptr<Widget> detachWidget( WidgetTree& tree, uint32 parentOrdinal, uint32 index );

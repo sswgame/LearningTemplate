@@ -503,7 +503,7 @@ namespace sw
             return root;
         }
         const shared_ptr<const UIDocumentAsset>& document = *loaded;
-        expected<unique_ptr<Widget>>             built    = ( *document ).instantiate( *_pDocumentCache, tagOverride, outListBinding );
+        expected<unique_ptr<Widget>>             built    = ( *document ).instantiate( *_pDocumentCache, tagOverride, outListBinding, 0 ); // 화면 트리의 루트가 된다
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UISubsystem.ScreenDocumentCannotBuilt", "[UI] Screen document cannot be built: %# (%#)", built.error().message(), built.error().detail() );

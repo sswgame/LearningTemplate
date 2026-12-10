@@ -19,7 +19,7 @@ namespace sw
     struct SW_API HardwareDetectionResult
     {
         uint32 _logicalCoreCount{ 0 }; ///< 논리 코어 수(하이퍼스레딩 포함)
-        uint32 _systemMemoryMb{ 0 };   ///< 물리 메모리(MB). 못 읽으면 0 입니다.
+        uint32 _systemMemoryMb{ 0 };   ///< 이 프로세스가 쓸 수 있는 메모리(MB) — 물리 메모리와 Job Object · 컨트롤 그룹 한도 가운데 작은 쪽. 못 읽으면 0 입니다.
         uint32 _gpuMemoryMb{ 0 };      ///< 기본 어댑터의 전용 비디오 메모리(MB). 못 읽거나 소프트웨어 어댑터면 0 입니다.
         string _gpuName{};             ///< 기본 어댑터 이름. 못 읽으면 비어 있습니다.
         string _platformName{};        ///< 이 빌드의 플랫폼(`build::kPlatformName` — Windows · Linux · Android · Web)

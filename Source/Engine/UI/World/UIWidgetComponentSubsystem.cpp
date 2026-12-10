@@ -87,7 +87,9 @@ namespace sw
         UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquire( documentPath );
         vector<UIBindingDef>                              listBinding;
-        expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding ) : unexpected( document.error() );
+        // 화면 공간 내용은 마커 화면의 루트 캔버스(깊이 1) 아래에 붙는다(`addScreenMarker`). 월드 공간은 자기 트리의 루트라 더 얕다.
+        constexpr uint32             kMarkerParentDepth = 1;
+        expected<unique_ptr<Widget>> built              = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, kMarkerParentDepth ) : unexpected( document.error() );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UIWidgetComponents.DocumentFailed", "[UI] Widget component document failed: %# (%#)", built.error().message(), built.error().detail() );

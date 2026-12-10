@@ -35,24 +35,30 @@ namespace sw
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
         if ( X11Window::initializeXlibThreads() == false )
             return false;
-        const string                  title = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        LinuxSplashFrame frame;
+        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        frame._listScaledPixel = _listScaledPixel;
+        frame._width           = _width;
+        frame._height          = _height;
         LinuxSplashThread::PaintState initialState;
         initialState._status   = _status;
         initialState._progress = _progress;
-        const bool bOpened     = _splashThread.start( [this, title]( LinuxSplashThread& splashThread )
-        { runEventLoop( splashThread, title ); }, initialState, kStartupTimeout );
+        const bool bOpened     = _splashThread.start( [frame]( LinuxSplashChannel& channel )
+        { runEventLoop( channel, frame ); }, initialState, kStartupTimeout );
         _bOpen                 = bOpened ? SW_TRUE : SW_FALSE;
         return bOpened;
     }
 
-    void X11SplashWindow::runEventLoop( LinuxSplashThread& splashThread, const string& title )
+    void X11SplashWindow::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
     {
         Display* pDisplay = XOpenDisplay( nullptr );
         if ( pDisplay == nullptr )
         {
-            splashThread.markFailed();
+            channel.markFailed();
             return;
         }
+        const uint32 width  = frame._width;
+        const uint32 height = frame._height;
 
         const int32 screen = DefaultScreen( pDisplay );
         Window      root   = RootWindow( pDisplay, screen );
@@ -67,8 +73,8 @@ namespace sw
                                                                                    int2{ 0, 0 },
                                                                                    int2{ DisplayWidth( pDisplay, screen ), DisplayHeight( pDisplay, screen ) }
         };
-        const int32                positionX = area._position._x + ( area._size._x - static_cast<int32>( _width ) ) / 2;
-        const int32                positionY = area._position._y + ( area._size._y - static_cast<int32>( _height ) ) / 2;
+        const int32                positionX = area._position._x + ( area._size._x - static_cast<int32>( width ) ) / 2;
+        const int32                positionY = area._position._y + ( area._size._y - static_cast<int32>( height ) ) / 2;
 
         // `override_redirect` 를 쓰지 않는다. 그 플래그는 "창 관리자는 이 창에 손대지 말라" 는
         // 뜻이고, 메뉴나 툴팁처럼 이미 떠 있는 창에 딸린 것을 위한 것이다. 스플래시는 그 앱의
@@ -83,11 +89,11 @@ namespace sw
 
         Window win = XCreateWindow(
             pDisplay, root,
-            positionX, positionY, _width, _height,
+            positionX, positionY, width, height,
             0, CopyFromParent, InputOutput, CopyFromParent,
             CWBackPixel, &attrs );
 
-        XStoreName( pDisplay, win, title.c_str() );
+        XStoreName( pDisplay, win, frame._title.c_str() );
 
         const Atom windowTypeAtom = XInternAtom( pDisplay, "_NET_WM_WINDOW_TYPE", 0 );
         const Atom splashTypeAtom = XInternAtom( pDisplay, "_NET_WM_WINDOW_TYPE_SPLASH", 0 );
@@ -105,12 +111,12 @@ namespace sw
         sizeHints.flags      = USPosition | USSize | PMinSize | PMaxSize;
         sizeHints.x          = positionX;
         sizeHints.y          = positionY;
-        sizeHints.width      = static_cast<int32>( _width );
-        sizeHints.height     = static_cast<int32>( _height );
-        sizeHints.min_width  = static_cast<int32>( _width );
-        sizeHints.min_height = static_cast<int32>( _height );
-        sizeHints.max_width  = static_cast<int32>( _width );
-        sizeHints.max_height = static_cast<int32>( _height );
+        sizeHints.width      = static_cast<int32>( width );
+        sizeHints.height     = static_cast<int32>( height );
+        sizeHints.min_width  = static_cast<int32>( width );
+        sizeHints.min_height = static_cast<int32>( height );
+        sizeHints.max_width  = static_cast<int32>( width );
+        sizeHints.max_height = static_cast<int32>( height );
         XSetWMNormalHints( pDisplay, win, &sizeHints );
 
         XSelectInput( pDisplay, win, ExposureMask | StructureNotifyMask );
@@ -122,7 +128,7 @@ namespace sw
         // `XFlush` 가 아니라 `XSync` 다. 매핑은 요청일 뿐이라, 서버가 처리하기 전에 그리면 그
         // 그리기는 버려진다. 한 번 왕복해 두면 이후의 그리기가 확실히 창에 닿는다.
         XSync( pDisplay, 0 ); // discard=0. Xlib 의 `False` 매크로는 이 저장소가 해제한다.
-        splashThread.markReady();
+        channel.markReady();
 
         // 이벤트는 비우기만 한다 — 노출 · 가림은 배경 픽스맵으로 서버가 다시 칠한다(`drawStatus`). 그리기는 기동 스레드가 상태를 적을 때다.
         uint64 pixmap = 0;
@@ -135,11 +141,11 @@ namespace sw
             }
             XFlush( pDisplay );
             LinuxSplashThread::PaintState state;
-            const uint8                   wakeMask = splashThread.waitForEvents( ConnectionNumber( pDisplay ), state );
+            const uint8                   wakeMask = channel.waitForEvents( ConnectionNumber( pDisplay ), state );
             if ( ( wakeMask & ( static_cast<uint8>( LinuxSplashWakeReason::Quit ) | static_cast<uint8>( LinuxSplashWakeReason::ConnectionLost ) ) ) != 0 )
                 break;
             if ( ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::Redraw ) ) != 0 )
-                drawStatus( pDisplay, static_cast<uint64>( win ), pixmap, state );
+                drawStatus( pDisplay, static_cast<uint64>( win ), pixmap, frame, state );
         }
 
         if ( pixmap != 0 )
@@ -149,8 +155,10 @@ namespace sw
         XCloseDisplay( pDisplay );
     }
 
-    void X11SplashWindow::drawStatus( void* pX11Display, uint64 x11Window, uint64& inoutX11Pixmap, const LinuxSplashThread::PaintState& state ) const
+    void X11SplashWindow::drawStatus( void* pX11Display, uint64 x11Window, uint64& inoutX11Pixmap, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& state )
     {
+        const uint32 width    = frame._width;
+        const uint32 height   = frame._height;
         Display*     pDisplay = static_cast<Display*>( pX11Display );
         const Window win      = static_cast<Window>( x11Window );
         const int32  screen   = DefaultScreen( pDisplay );
@@ -164,45 +172,45 @@ namespace sw
         Pixmap pixmap = static_cast<Pixmap>( inoutX11Pixmap );
         if ( pixmap == 0 )
         {
-            pixmap         = XCreatePixmap( pDisplay, win, _width, _height, static_cast<uint32>( DefaultDepth( pDisplay, screen ) ) );
+            pixmap         = XCreatePixmap( pDisplay, win, width, height, static_cast<uint32>( DefaultDepth( pDisplay, screen ) ) );
             inoutX11Pixmap = static_cast<uint64>( pixmap );
         }
         if ( pixmap == 0 )
             return;
 
         XSetForeground( pDisplay, gc, kBackgroundColor );
-        XFillRectangle( pDisplay, pixmap, gc, 0, 0, _width, _height );
+        XFillRectangle( pDisplay, pixmap, gc, 0, 0, width, height );
 
         // 창 크기로 줄여 둔 것을 찍는다. `XPutImage` 는 늘리거나 줄이지 못하므로 원본을 그대로
         // 넘기면 창보다 큰 이미지는 좌상단만 보인다(1376×768 원본, 480×280 창). 픽셀은 시작 전에 정해져 바뀌지 않는다.
-        if ( _listScaledPixel.empty() == false )
+        if ( frame._listScaledPixel.empty() == false )
         {
             XImage* pImage = XCreateImage(
                 pDisplay, DefaultVisual( pDisplay, screen ),
                 static_cast<uint32>( DefaultDepth( pDisplay, screen ) ), ZPixmap, 0,
-                const_cast<utf8*>( reinterpret_cast<const utf8*>( _listScaledPixel.data() ) ),
-                _width, _height, 32, 0 );
+                const_cast<utf8*>( reinterpret_cast<const utf8*>( frame._listScaledPixel.data() ) ),
+                width, height, 32, 0 );
             if ( pImage != nullptr )
             {
-                XPutImage( pDisplay, pixmap, gc, pImage, 0, 0, 0, 0, _width, _height );
+                XPutImage( pDisplay, pixmap, gc, pImage, 0, 0, 0, 0, width, height );
                 pImage->data = nullptr;
                 XDestroyImage( pImage );
             }
         }
 
         XSetForeground( pDisplay, gc, kTextColor );
-        XDrawString( pDisplay, pixmap, gc, 32, static_cast<int32>( _height ) - 50, state._status.c_str(), static_cast<int32>( state._status.length() ) );
+        XDrawString( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 50, state._status.c_str(), static_cast<int32>( state._status.length() ) );
 
-        const int32   totalBarWidth   = static_cast<int32>( _width ) - 64;
+        const int32   totalBarWidth   = static_cast<int32>( width ) - 64;
         const float32 clampedProgress = ( state._progress < 0.0f ) ? 0.0f : ( ( state._progress > 1.0f ) ? 1.0f : state._progress );
         const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
 
         XSetForeground( pDisplay, gc, kBarTrackColor );
-        XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( _height ) - 30, static_cast<uint32>( totalBarWidth ), 4 );
+        XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 30, static_cast<uint32>( totalBarWidth ), 4 );
         if ( fillWidth > 0 )
         {
             XSetForeground( pDisplay, gc, kBarFillColor );
-            XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( _height ) - 30, static_cast<uint32>( fillWidth ), 4 );
+            XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 30, static_cast<uint32>( fillWidth ), 4 );
         }
 
         // 배경으로 설정하고 창을 지우면 서버가 그 픽스맵으로 칠한다. 이후의 노출도 서버가 알아서 처리한다.
