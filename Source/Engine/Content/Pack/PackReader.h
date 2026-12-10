@@ -72,6 +72,12 @@ namespace sw
         [[nodiscard]] bool open( const DiskPath& packFilePath, const PackIndexTrust* pTrust = nullptr );
 
         /**
+         * @brief @p pData(@p size 바이트)의 SHA-256 을 @p outDigest 에 담습니다. 색인 요약 · 청크 목록의 팩 요약이 같은 셈을 쓴다.
+         * @return 제공자 한 번 부르기의 크기 상한(int32)을 넘거나 제공자가 지면 false 입니다. 잘라 세지 않는다.
+         */
+        [[nodiscard]] static bool tryComputeDigest( INetSecurityProvider& provider, const uint8* pData, uint64 size, PackDigest& outDigest );
+
+        /**
          * @brief 열려 있는 팩 파일을 닫고 인덱스 메모리를 해제합니다. 진행 중인 읽기는 제 파일 핸들 사본으로 끝까지 읽습니다.
          */
         void close();

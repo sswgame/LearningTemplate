@@ -37,6 +37,7 @@ namespace sw
     struct PackSplitSettings;
 
     class CookCache;
+    class INetSecurityProvider;
 
     /** @brief 팩 항목의 바이트를 어디서 얻는지입니다. 담을지 판정(`PackCooker::shouldIncludeFile`)도 이것으로 규칙을 고른다. */
     enum class PackItemSource : uint8
@@ -60,6 +61,8 @@ namespace sw
         string         _buildTarget;                 ///< 빌드 타깃(`Game` · `Client` · `Server`) — 그 타깃이 빼는 종류를 팩에 넣지 않는다
         vector<string> _listStoredExtension;         ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
         bool           _bIncludeAutomation{ false }; ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
+        /** @brief 청크 목록에 적을 팩 SHA-256 을 세는 제공자입니다. 미루는 청크가 있는데 비어 있으면 목록을 쓰지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). */
+        INetSecurityProvider* _pDigestProvider{ nullptr };
         /**
          * @brief 셰이더 쿠킹 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화) → 출처 묶음입니다 — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
          *        셰이더가 없는 구성(전용 서버)은 비어 있다.

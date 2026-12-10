@@ -162,6 +162,8 @@ namespace sw
                 const bool bShippingPack   = commandLine.isArgumentProvided( CommandLineArgument::PACK_FOR_SHIPPING );
                 const bool bHasAutomation  = engine::findSubsystem<IAutomationRuntime>() != nullptr;
                 params._bIncludeAutomation = bHasAutomation && bShippingPack == false;
+                // 청크 목록의 팩 SHA-256 은 GameFramework 가 공개한 제공자로 센다. 없으면 미루는 청크를 쓰는 쿠킹이 목록 단계에서 멈춘다(`PackCooker.ChunkDigestProviderMissing`).
+                params._pDigestProvider = engine::findSubsystem<INetSecurityProvider>();
                 return params;
             }
 

@@ -44,7 +44,7 @@ namespace sw
         virtual ~IPackChunkSource() = default;
         /**
          * @brief 팩 @p pack 을 받아 @p localPath 에 쓰고 @p onDone 을 부릅니다(받기 · 쓰기 실패면 이유를 남기고 false).
-         * @details 받은 바이트의 크기 · 내용 해시가 @p pack 과 다르면 쓰지 않고 false 다(`PackChunkPackFile::matchesBytes`).
+         * @details 받은 바이트의 크기 · SHA-256 이 @p pack 과 다르면 쓰지 않고 false 다(`PackChunkPackFile::matchesBytes`).
          */
         virtual void fetch( const PackChunkPackFile& pack, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) = 0;
         /** @brief 이 플랫폼의 받기입니다. 받을 곳이 없는 플랫폼(팩이 디스크에 있다)은 nullptr 입니다. */

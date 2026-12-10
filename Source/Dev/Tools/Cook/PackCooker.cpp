@@ -36,6 +36,7 @@
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackHeader.h"
+#include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
@@ -1166,9 +1167,15 @@ namespace sw
              *        빠지면 그 씬을 열 때 에셋을 찾지 못하므로 쿠킹 오류다(`PackSceneChunkPlan::findUncovered`).
              * @param mapPlacedChunk 담긴 에셋 id → 놓인 청크(기동 필수는 빈 글, 미룬 청크는 `<도메인 줄기>.<청크>`)
              */
-            [[nodiscard]] static bool writeChunkManifest( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackSelection& selection,
+            [[nodiscard]] static bool writeChunkManifest( const PackCookParams& params, const vector<string>& listDomain, const PackSelection& selection,
                                                           const unordered_map<string, string>& mapPlacedChunk, unordered_map<string, vector<string>>& mapChunkPack )
             {
+                const AbsolutePath& packOutputDir = params._packOutputDir;
+                if ( mapChunkPack.empty() == false && params._pDigestProvider == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "PackCooker.ChunkDigestProviderMissing", "Pack cook: deferred chunks need a SHA-256 provider for the chunk manifest but no INetSecurityProvider is published (GameFramework is not loaded)" );
+                    return false;
+                }
                 const unordered_set<string>  setStartupChunk{ string{} };
                 vector<PackSceneEntry>       listScene = PackSceneChunkPlan::makeSceneChunks( selection._listSceneReach, mapPlacedChunk, setStartupChunk );
                 const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( selection._listSceneReach, mapPlacedChunk, setStartupChunk, listScene );
@@ -1191,17 +1198,24 @@ namespace sw
                     PackChunkFiles files{ chunk, {} };
                     for ( const string& packName : listPackName )
                     {
-                        // 받는 쪽(웹)이 받은 바이트를 견줄 크기 · 내용 해시다. 캐시로 건너뛴 팩도 디스크의 파일로 센다.
-                        PackChunkPackFile      pack{ packName };
-                        const AbsolutePath     packPath = packOutputDir.join( packName );
-                        const expected<uint64> hash     = ContentHash::computeFileStream( packPath, &pack._sizeBytes );
-                        if ( hash.has_value() == false )
+                        // 받는 쪽(웹)이 받은 바이트를 견줄 크기 · SHA-256 이다. 캐시로 건너뛴 팩도 디스크의 파일로 센다.
+                        PackChunkPackFile    pack{ packName };
+                        const AbsolutePath   packPath = packOutputDir.join( packName );
+                        vector<uint8>        fileBytes;
+                        const expected<void> read = FileUtil::readFile( packPath, fileBytes );
+                        if ( read.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackUnreadable", "Pack cook: chunk pack %# could not be read for the chunk manifest - %# (%#)", packPath.str(), hash.error().message(),
-                                             hash.error().detail() );
+                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackUnreadable", "Pack cook: chunk pack %# could not be read for the chunk manifest - %# (%#)", packPath.str(), read.error().message(),
+                                             read.error().detail() );
                             return false;
                         }
-                        pack._contentHash = *hash;
+                        pack._sizeBytes = fileBytes.size();
+                        if ( PackReader::tryComputeDigest( *params._pDigestProvider, fileBytes.data(), pack._sizeBytes, pack._sha256 ) == false )
+                        {
+                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackDigestFailed", "Pack cook: the SHA-256 of chunk pack %# (%# bytes) could not be computed - a chunk pack must stay under 2 GiB", packPath.str(),
+                                             pack._sizeBytes );
+                            return false;
+                        }
                         files._listPack.push_back( std::move( pack ) );
                     }
                     if ( manifest.addChunk( std::move( files ), "cook" ) == false )
@@ -1819,7 +1833,7 @@ namespace sw
         }
         if ( removeOrphanDomainPacks( params._contentRoot, params._packOutputDir, setLedger ) == false )
             ++failedCount;
-        if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params._packOutputDir, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
+        if ( failedCount == 0 && PackCookerInternal::writeChunkManifest( params, listDomain, selection, mapPlacedChunk, mapChunkPack ) == false )
             ++failedCount;
         if ( PackCookerInternal::writeCookedPackLedger( params._packOutputDir, setLedger ) == false )
         {

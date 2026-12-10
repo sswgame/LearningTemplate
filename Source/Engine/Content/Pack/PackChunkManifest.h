@@ -15,20 +15,25 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Content/Pack/PackHeader.h"
+
 namespace sw
 {
+    class INetSecurityProvider;
+
     /**
-     * @brief 청크를 이루는 팩 파일 하나와 그 파일의 크기 · 내용 해시(`ContentHash`, 파일 전체)입니다.
-     * @details 받아 오는 청크(웹)는 받은 바이트를 이 두 값과 견준 뒤에만 쓴다. 팩 안 CRC 는 팩이 스스로 적은 값이라 바뀐 청크를 잡지 못한다(유니티 Addressables 카탈로그가 번들 CRC 를 드는 자리).
+     * @brief 청크를 이루는 팩 파일 하나와 그 파일의 크기 · SHA-256(파일 전체, `PackReader::tryComputeDigest`)입니다.
+     * @details 받아 오는 청크(웹)는 받은 바이트를 이 두 값과 견준 뒤에만 쓴다. 팩 안 CRC 는 팩이 스스로 적은 값이라 바뀐 청크를 잡지 못하고,
+     *          FNV 같은 비암호 해시는 같은 값의 다른 바이트를 만들 수 있다(유니티 Addressables 카탈로그가 번들 해시를 드는 자리).
      */
     struct SW_API PackChunkPackFile
     {
-        string _fileName;
-        uint64 _sizeBytes{ 0 };
-        uint64 _contentHash{ 0 };
+        string     _fileName;
+        uint64     _sizeBytes{ 0 };
+        PackDigest _sha256{};
 
-        /** @brief 받은 바이트가 이 팩인지(크기와 내용 해시가 같은지) 봅니다. 다르면 이유를 남기고 false 입니다(@p sourceName 은 로그에 적을 출처). */
-        [[nodiscard]] bool matchesBytes( const uint8* pData, uint64 size, string_view sourceName ) const;
+        /** @brief 받은 바이트가 이 팩인지(크기와 SHA-256 이 같은지) 봅니다. 다르거나 요약을 세지 못하면 이유를 남기고 false 입니다(@p sourceName 은 로그에 적을 출처). */
+        [[nodiscard]] bool matchesBytes( INetSecurityProvider& provider, const uint8* pData, uint64 size, string_view sourceName ) const;
     };
 
     /** @brief 청크 하나와 그 청크를 이루는 팩 파일(팩 폴더 안, 도메인마다 하나 이상)입니다. */

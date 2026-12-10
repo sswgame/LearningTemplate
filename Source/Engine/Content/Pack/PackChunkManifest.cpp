@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/ContentHash.h"
+#include "Engine/Content/Pack/PackReader.h"
 
 #include <algorithm>
 
@@ -118,18 +118,18 @@ namespace sw
         return true;
     }
 
-    bool PackChunkPackFile::matchesBytes( const uint8* pData, uint64 size, string_view sourceName ) const
+    bool PackChunkPackFile::matchesBytes( INetSecurityProvider& provider, const uint8* pData, uint64 size, string_view sourceName ) const
     {
-        // 크기를 먼저 본다. 잘린 받기는 해시를 셀 것 없이 거절한다.
+        // 크기를 먼저 본다. 잘린 받기는 요약을 셀 것 없이 거절한다.
         if ( size != _sizeBytes )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeMismatch", "Chunk pack '%#' from %# is %# bytes but the chunk manifest says %#", _fileName, sourceName, size, _sizeBytes );
             return false;
         }
-        const uint64 contentHash = ContentHash::computeBytes( pData, static_cast<size_t>( size ) );
-        if ( contentHash != _contentHash )
+        PackDigest digest;
+        if ( PackReader::tryComputeDigest( provider, pData, size, digest ) == false || digest != _sha256 )
         {
-            SW_LOG_ERROR_ID( "PackChunkManifest.PackHashMismatch", "Chunk pack '%#' from %# does not match the content hash in the chunk manifest", _fileName, sourceName );
+            SW_LOG_ERROR_ID( "PackChunkManifest.PackHashMismatch", "Chunk pack '%#' from %# does not match the SHA-256 in the chunk manifest", _fileName, sourceName );
             return false;
         }
         return true;

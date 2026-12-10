@@ -10,12 +10,13 @@
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Config/PackConfig.h"
-#include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
+#include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 using namespace sw;
 
@@ -180,8 +181,11 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 {
+    PackDigest digest;
+    digest._arrByte[0]                   = 0x12;
+    digest._arrByte[kPackDigestSize - 1] = 0xCD;
     PackChunkManifest gameManifest;
-    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_hub.scene_hub_alpha", { { "game_hub.scene_hub_alpha.0.pack", 4096, 0x1234ABCDull } } }, "test" ) );
+    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_hub.scene_hub_alpha", { { "game_hub.scene_hub_alpha.0.pack", 4096, digest } } }, "test" ) );
     SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
         "game/hub/maps/alpha.scene.xml",
         { "common.shared", "game_hub.scene_hub_alpha" }
@@ -195,7 +199,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_EQUAL( text, PackManifestXML::makeText( read ) );
     SW_REQUIRE_TRUE( read.getChunks().size() == 1 && read.getChunks()[0]._listPack.size() == 1 );
     SW_EXPECT_EQUAL( uint64{ 4096 }, read.getChunks()[0]._listPack[0]._sizeBytes );
-    SW_EXPECT_EQUAL( uint64{ 0x1234ABCDull }, read.getChunks()[0]._listPack[0]._contentHash );
+    SW_EXPECT_TRUE( read.getChunks()[0]._listPack[0]._sha256 == digest );
 
     SW_EXPECT_LOG( "PackChunkManifest.UnknownChunk" ); // 공용 목록을 합치기 전에는 `common.shared` 를 모른다
     vector<PackChunkPackFile> listPack;
@@ -226,26 +230,30 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 }
 
 /**
- * @brief [PackSceneChunkPlanTest] 청크 팩은 크기 · 내용 해시를 든다. 둘이 빠진 목록은 읽기 오류이고, 받은 바이트는 크기와 해시가 모두 맞아야 그 팩이다
- * @details 받아 오는 청크(웹)는 신뢰 없이 마운트하므로, 목록과 다른 바이트(잘린 받기 · 바뀐 청크)를 여기서 거절한다.
+ * @brief [PackSceneChunkPlanTest] 청크 팩은 크기 · SHA-256 을 든다. 둘이 빠지거나 옛 FNV `hash` 만 든 목록은 읽기 오류이고, 받은 바이트는 크기와 요약이 모두 맞아야 그 팩이다
+ * @details 받아 오는 청크(웹)는 목록과 다른 바이트(잘린 받기 · 바뀐 청크)를 여기서 거절한다. 요약은 가짜 제공자로 센다 — 규칙(무엇을 견주는가)이 대상이다.
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
 {
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
+    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     PackChunkManifest read;
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk></PackChunks>", "test", read ) );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" hash=\"zz\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" sha256=\"zz\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" hash=\"0000000000000001\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
 
-    const uint8             arrByte[] = { 1, 2, 3 };
-    const PackChunkPackFile pack{ "a.pack", sizeof( arrByte ), ContentHash::computeBytes( arrByte, sizeof( arrByte ) ) };
-    SW_EXPECT_TRUE( pack.matchesBytes( arrByte, sizeof( arrByte ), "test" ) );
+    test::FakeNetSecurityProvider provider;
+    const uint8                   arrByte[] = { 1, 2, 3 };
+    PackChunkPackFile             pack{ "a.pack", sizeof( arrByte ), {} };
+    SW_REQUIRE_TRUE( PackReader::tryComputeDigest( provider, arrByte, sizeof( arrByte ), pack._sha256 ) );
+    SW_EXPECT_TRUE( pack.matchesBytes( provider, arrByte, sizeof( arrByte ), "test" ) );
 
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeMismatch" );
-    SW_EXPECT_FALSE( pack.matchesBytes( arrByte, sizeof( arrByte ) - 1, "test" ) );
+    SW_EXPECT_FALSE( pack.matchesBytes( provider, arrByte, sizeof( arrByte ) - 1, "test" ) );
     SW_EXPECT_LOG( "PackChunkManifest.PackHashMismatch" );
     const uint8 arrChanged[] = { 1, 2, 4 };
-    SW_EXPECT_FALSE( pack.matchesBytes( arrChanged, sizeof( arrChanged ), "test" ) );
+    SW_EXPECT_FALSE( pack.matchesBytes( provider, arrChanged, sizeof( arrChanged ), "test" ) );
 }
 
 /**
@@ -255,8 +263,8 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
 {
     PackChunkManifest read;
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"1\" hash=\"0000000000000001\">a.pack</Pack></Chunk>"
-                                             "<Chunk name=\"x\"><Pack size=\"1\" hash=\"0000000000000002\">b.pack</Pack></Chunk></PackChunks>",
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\">a.pack</Pack></Chunk>"
+                                             "<Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000002\">b.pack</Pack></Chunk></PackChunks>",
                                              "test", read ) );
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"/><Scene id=\"Game/A.scene.xml\"/></PackChunks>", "test", read ) );
