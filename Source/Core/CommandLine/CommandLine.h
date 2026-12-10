@@ -119,6 +119,24 @@ namespace sw
 #undef SW_REGISTER_ARGUMENT
     };
 
+    /** @brief 정수 인자 하나가 받는 범위(양 끝 포함)입니다. */
+    struct CommandLineArgumentRange
+    {
+        CommandLineArgument _argument;
+        int32               _minValue;
+        int32               _maxValue;
+    };
+
+    /** @brief 정수 인자의 범위 표(`ArgumentList.xxx` 끝의 `SW_ARGUMENT_RANGE` 줄)입니다. 없는 인자는 int32 전체를 받는다. */
+    inline constexpr CommandLineArgumentRange kArrCommandLineArgumentRange[] = {
+#define SW_REGISTER_ARGUMENT( ... )
+#define SW_ARGUMENT_RANGE( name, minValue, maxValue ) CommandLineArgumentRange{ CommandLineArgument::name, minValue, maxValue },
+#include "Core/Predefined/ArgumentList.xxx"
+
+#undef SW_ARGUMENT_RANGE
+#undef SW_REGISTER_ARGUMENT
+    };
+
     /**
      * @enum CommandLineValueForm
      * @brief 값 인자의 값을 어디에 적는지입니다(clang 옵션 종류 Joined · JoinedOrSeparate 와 같은 이름).
@@ -148,6 +166,8 @@ namespace sw
 
             Value                  _value;
             Value                  _valueSample; ///< 저장 타입을 정하는 견본(표의 `valueSample`). 값은 읽지 않는다
+            int32                  _minValue;    ///< int32 인자가 받는 가장 작은 값(`kArrCommandLineArgumentRange`)
+            int32                  _maxValue;    ///< int32 인자가 받는 가장 큰 값
             uint8                  _bParsed        : 1;
             uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
             [[maybe_unused]] uint8 _reserved       : 6;
@@ -160,6 +180,8 @@ namespace sw
             ArgumentInfo()
                 : _value{}
                 , _valueSample{}
+                , _minValue{ std::numeric_limits<int32>::min() }
+                , _maxValue{ std::numeric_limits<int32>::max() }
                 , _bParsed{ SW_FALSE }
                 , _bSeparateValue{ SW_FALSE }
                 , _reserved{ 0 } {}
@@ -198,6 +220,17 @@ namespace sw
         [[nodiscard]] static constexpr const utf8* getArgumentSpelling( CommandLineArgument argument )
         {
             return kArrCommandLineArgumentSpelling[static_cast<size_t>( argument )];
+        }
+
+        /** @brief 정수 인자 @p argument 가 받는 범위입니다. 범위 표에 없으면 int32 전체입니다. */
+        [[nodiscard]] static constexpr CommandLineArgumentRange getArgumentRange( CommandLineArgument argument )
+        {
+            for ( const CommandLineArgumentRange& range : kArrCommandLineArgumentRange )
+            {
+                if ( range._argument == argument )
+                    return range;
+            }
+            return CommandLineArgumentRange{ argument, std::numeric_limits<int32>::min(), std::numeric_limits<int32>::max() };
         }
 
         /**

@@ -328,27 +328,23 @@ namespace sw
         };
     } // namespace
 
-    PackPatchTrustResult PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex, optional<PackPatchTrust>& outTrust )
+    optional<PackPatchTrust> PackPatchTrust::resolve( string_view publicKeyXHex, string_view publicKeyYHex )
     {
-        outTrust.reset();
-        if ( publicKeyXHex.empty() && publicKeyYHex.empty() )
-            return PackPatchTrustResult::NotConfigured;
         NetPublicKey publicKey;
         publicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
         if ( PackPatchTrustInternal::decodeCoordinate( publicKeyXHex, publicKey._x ) == false ||
              PackPatchTrustInternal::decodeCoordinate( publicKeyYHex, publicKey._y ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatchTrust.EngineConfigPatchTrustPublicKeyXHexPatchTrustPublicKeyYHex", "Engine config _patchTrustPublicKeyXHex / _patchTrustPublicKeyYHex must both be 64 hex digits (an ES256 P-256 public key) - the pack patch signature requirement is not usable" );
-            return PackPatchTrustResult::Invalid;
+            return nullopt;
         }
         // 제공자는 GameFramework 가 프로세스 범위에 공개한 모듈 서브시스템이다 — 범위를 올라가며 인터페이스 타입으로 찾는다.
         INetSecurityProvider* pProvider = engine::findSubsystem<INetSecurityProvider>();
         if ( pProvider == nullptr )
         {
             SW_LOG_ERROR_ID( "PackPatchTrust.PackPatchSignaturesRequired", "Pack patch signatures are required (the engine config holds a public key) but no INetSecurityProvider is published - the GameFramework module was not loaded before the packs were mounted" );
-            return PackPatchTrustResult::Invalid;
+            return nullopt;
         }
-        outTrust.emplace( *pProvider, std::move( publicKey ) );
-        return PackPatchTrustResult::Ready;
+        return PackPatchTrust{ *pProvider, std::move( publicKey ) };
     }
 } // namespace sw

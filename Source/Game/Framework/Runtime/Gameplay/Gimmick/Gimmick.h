@@ -280,8 +280,9 @@ namespace sw
         bool apply( const Gimmick& circuit, GameFlags& flags ) const;
         /**
          * @brief @p circuit 의 `Flag` 노드를 노드 순서로 모읍니다. 플래그 이름은 회로를 읽을 때 선언과 대조됐다.
-         * @return `Flag` 종류가 매개변수 `flag` 를 선언하지 않았으면(종류 등록의 잘못) 오류를 남기고 nullopt 입니다. 반만 묶인 목록은 내지 않으므로 받은 쪽은 그 회로를 돌리지 않는다.
+         * @return `Flag` 종류가 매개변수 `flag` 를 선언하지 않았으면(종류 등록의 잘못) 노드마다 @p context 에 오류를 적고 nullopt 입니다(출처 id 는 노드 id 의 해시, `populate` 와 같다).
+         *         반만 묶인 목록은 내지 않으므로 받은 쪽은 그 회로를 돌리지 않는다. 보고(`report`)는 받은 쪽이 한다.
          */
-        [[nodiscard]] static optional<vector<GimmickFlagBinding>> collect( const Gimmick& circuit );
+        [[nodiscard]] static optional<vector<GimmickFlagBinding>> collect( const Gimmick& circuit, ValidationContext& context );
     };
 } // namespace sw

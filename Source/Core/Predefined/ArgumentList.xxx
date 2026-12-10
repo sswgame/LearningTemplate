@@ -16,6 +16,8 @@
  *          줄 순서 = CommandLineArgument 열거값 = _listArgument 인덱스이고, 이 일치 덕분에 findArgument 가 이름 조회 없이
  *          O(1) 인덱싱으로 끝납니다. initialize() 가 줄마다 이 일치를 확인합니다.
  *
+ *          정수 인자의 범위는 파일 끝 `SW_ARGUMENT_RANGE( Name, Min, Max )` 표에 둔다(`kArrCommandLineArgumentRange` 가 읽고, 다른 include 는 건너뛴다).
+ *
  *          줄 바로 위 `//` 는 사용자 설명이고 빈 줄까지의 줄 모두에 붙습니다(생성 문서). 짝인 줄은 빈 줄 없이 붙여 씁니다.
  *
  *          주지 않은 인자는 getArgument 가 false 를 돌려준다 — 기본값은 표가 아니라 설정(EngineConfig)이 가진다. 예전의 "주지 않아도 기본값으로 true" 칸은
@@ -264,7 +266,7 @@ SW_REGISTER_ARGUMENT( DEADLOCK_DETECTION, Dev, false, "deadlock-detection" )
 // 프로파일(`-gv_profileFrames`)을 사람 없이 돌릴 때도 함께 준다(`CommandLine::isAutomatedRun`)
 SW_REGISTER_ARGUMENT( UNATTENDED, All, false, "unattended" )
 
-// 작업 풀의 워커 수(1 이상) — 없으면 쓸 수 있는 코어 수에서 정한다. 부하 시나리오(`load/*`)를 워커 1 · 2 · 4 · 8 로 재서 병렬 효율 기준선을 잡는다(언리얼 `-numberofworkerthreadstouse=`)
+// 작업 풀의 워커 수(범위는 파일 끝 범위 표) — 없으면 쓸 수 있는 코어 수에서 정한다. 부하 시나리오(`load/*`)를 워커 1 · 2 · 4 · 8 로 재서 병렬 효율 기준선을 잡는다(언리얼 `-numberofworkerthreadstouse=`)
 SW_REGISTER_ARGUMENT( WORKERS, All, 0, "workers" )
 
 // 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 다른 빌드가 기록했거나 잘린 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다(언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
@@ -275,3 +277,8 @@ SW_REGISTER_ARGUMENT( REPLAY_RECORD, All, CommandLineDiskPath{}, "replayRecord" 
 SW_REGISTER_ARGUMENT( REPLAY_RECORD_TICKS, All, 0, "replayRecordTicks" )
 // `-replay` 와 함께: 재생이 끝나면 종료한다 — 끝까지 같으면 0, 해시가 갈라지거나 씬이 바뀌면 10(`Failed`). `-replay` 없이 주면 기동을 멈춘다
 SW_REGISTER_ARGUMENT( REPLAY_EXIT, All, false, "replayExit" )
+
+// 정수 인자가 받는 범위(Min · Max, 양 끝 포함)의 표다. 밖의 값은 `parse` 가 거절해 기동이 멈춘다. 이 표를 읽는 쪽만 SW_ARGUMENT_RANGE 를 정의한다.
+#if defined( SW_ARGUMENT_RANGE )
+SW_ARGUMENT_RANGE( WORKERS, 1, 64 ) // 상한은 `TaskSubsystem::kMaxWorkerCount`(유휴 비트마스크 폭)이고 태스크 서브시스템 등록이 static_assert 로 맞춘다
+#endif

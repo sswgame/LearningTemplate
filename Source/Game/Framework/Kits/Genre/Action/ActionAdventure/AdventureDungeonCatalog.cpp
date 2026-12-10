@@ -150,11 +150,14 @@ namespace sw
                 (void)context.report();
                 continue;
             }
-            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit );
+            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit, context );
             if ( listFlag.has_value() )
+            {
                 runtime._listFlag = std::move( *listFlag );
-            else
-                runtime._circuit.clear(); // 까닭은 collect 가 남겼다. 쓰지 못하는 플래그를 반쯤 묶은 장치로 돌지 않는다(위 populate 실패와 같다)
+                continue;
+            }
+            (void)context.report();   // 까닭은 collect 가 노드마다 적었다
+            runtime._circuit.clear(); // 쓰지 못하는 플래그를 반쯤 묶은 장치로 돌지 않는다(위 populate 실패와 같다)
         }
     }
 

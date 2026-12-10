@@ -781,8 +781,10 @@ SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
     const FlagName             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
     GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
-    const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit );
+    ValidationContext                          context( "collect" );
+    const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );
     SW_REQUIRE_TRUE( collected.has_value() );
+    SW_EXPECT_TRUE( context.getIssues().empty() );
     const vector<GimmickFlagBinding>& listBinding = *collected;
     SW_REQUIRE_EQUAL( size_t{ 1 }, listBinding.size() );
     SW_EXPECT_TRUE( listBinding[0]._flag == opened );

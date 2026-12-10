@@ -85,6 +85,8 @@ namespace sw
 
     void SequencePlayerComponent::serializeState( StateIO& io )
     {
+        // 원격 구동 표지는 상태에 싣지 않는 클라이언트 쪽 표지다. 아래 끝내기가 풀므로 들고 있다가 복원한 재생이 이어지면 다시 세운다.
+        const uint8 bRemoteDriven = _bRemoteDriven;
         if ( io.isReading() )
         {
             // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 지우고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
@@ -113,6 +115,8 @@ namespace sw
             return;
         _state._listRestore      = std::move( listRead );
         _state._bRestoreCaptured = bRestoreCaptured;
+        if ( _player.isPlaying() )
+            _bRemoteDriven = bRemoteDriven;
     }
 
     void SequencePlayerComponent::onStateApplied( bool bRestored )
@@ -131,6 +135,7 @@ namespace sw
             _player.stop();
             _state._listRestore.clear();
             _state._bRestoreCaptured = SW_FALSE;
+            _bRemoteDriven           = SW_FALSE; // `serializeState` 가 다시 세운 표지다 — 잇지 못한 재생의 것이다
             return;
         }
         _player.setLoopMode( _loopMode );

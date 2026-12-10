@@ -191,8 +191,8 @@ namespace sw
         const EngineConfig* pEngineConfig = engine::findSubsystem<EngineConfig>();
         if ( pEngineConfig != nullptr && pEngineConfig->_patchSignaturePolicy == PatchSignaturePolicy::Signed )
         {
-            optional<PackPatchTrust> trust;
-            if ( PackPatchTrust::resolve( pEngineConfig->_patchTrustPublicKeyXHex, pEngineConfig->_patchTrustPublicKeyYHex, trust ) != PackPatchTrustResult::Ready )
+            const optional<PackPatchTrust> trust = PackPatchTrust::resolve( pEngineConfig->_patchTrustPublicKeyXHex, pEngineConfig->_patchTrustPublicKeyYHex );
+            if ( trust.has_value() == false )
                 return false;
             if ( _pPackManager->setPatchTrust( *trust ) == false )
                 return false;

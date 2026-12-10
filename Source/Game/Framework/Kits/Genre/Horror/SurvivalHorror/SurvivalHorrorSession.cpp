@@ -174,9 +174,12 @@ namespace sw
             }
             runtime._donePort                             = *donePort;
             runtime._stepPort                             = *stepPort;
-            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit );
+            optional<vector<GimmickFlagBinding>> listFlag = GimmickFlagBinding::collect( runtime._circuit, context );
             if ( listFlag.has_value() == false )
-                return false; // 까닭은 collect 가 남겼다
+            {
+                (void)context.report(); // 까닭은 collect 가 노드마다 적었다
+                return false;
+            }
             runtime._listFlag = std::move( *listFlag );
         }
         _pCatalog   = &catalog;

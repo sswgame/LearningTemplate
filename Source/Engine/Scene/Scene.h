@@ -175,7 +175,7 @@ namespace sw
          * @brief 오브젝트의 파일 id 를 반환합니다. 아직 없으면(새로 만든 오브젝트) 지금 줍니다 — `collectSavedIDMap` 과 같은 규칙(이 씬이 쓴 어느 id 보다 크다)입니다.
          * @details 파일을 넘는 참조(`SceneObjectReference`)가 대상을 적을 때 씁니다. 없는 오브젝트나, 인스턴스가 다시 스폰하는 중첩 프리팹 부품(씬이 씬 오브젝트로 저장하지 않는다)이면 0 입니다. 다음 저장이 그 id 를 그대로 씁니다.
          */
-        [[nodiscard]] uint64 getOrAssignFileID( uint64 objectID ) const;
+        [[nodiscard]] uint64 getOrAssignFileID( uint64 objectID );
         /** @brief 오브젝트에 이미 준 파일 id 입니다. 주지 않았으면 0 입니다(`getOrAssignFileID` 와 달리 새로 주지 않는다 — 참조가 있는지 묻는 쪽이 씁니다). */
         [[nodiscard]] uint64 findFileID( uint64 objectID ) const;
         /** @brief 세이브 복원이 다시 만든 오브젝트 하나의 파일 id 입니다(`rebindRestoredFileIDs`). */
