@@ -9,6 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -504,10 +505,7 @@ namespace sw
             return parseAndGenerate( listPending.front(), pPch ) ? 0 : 1;
 
         // 동시에 여는 TU 는 설정의 상한(`tuning.max_parallel_parses`)까지다 — TU 마다 공통 헤더 전체를 들어 하드웨어 스레드만큼 띄우면 메모리와 대역이 먼저 찬다.
-        uint32 workerCount = std::thread::hardware_concurrency();
-        if ( workerCount == 0 )
-            workerCount = 1;
-        workerCount = MathUtil::min( workerCount, _pSession->_config._maxParallelParses );
+        uint32 workerCount = MathUtil::min( Process::getUsableProcessorCount(), _pSession->_config._maxParallelParses ); // 친화도 · 컨테이너 CPU 몫으로 줄인 수(최소 1)
         if ( workerCount > listPending.size() )
             workerCount = static_cast<uint32>( listPending.size() );
         SW_LOG_INFO_ID( "ReflectionPipeline.ParallelFallback", "Parsing %# inputs one by one on %# workers (cap tuning.max_parallel_parses = %#)",
