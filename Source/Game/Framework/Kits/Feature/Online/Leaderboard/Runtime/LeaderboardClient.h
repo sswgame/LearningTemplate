@@ -39,7 +39,7 @@ namespace sw
         void onPush( LeaderboardMethod::Achievement, const AchievementState& body );
 
     private:
-        ConsumerLock                  _unlockConsumerLock;
-        EventBuffer<AchievementState> _unlockBuffer;
+        ConsumerLock                         _unlockConsumerLock;
+        NotificationBuffer<AchievementState> _unlockBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
     };
 } // namespace sw

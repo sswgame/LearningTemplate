@@ -42,7 +42,7 @@ namespace sw
         void onPush( ChatMethod::Message, const ChatMessage& body );
 
     private:
-        ConsumerLock             _messageConsumerLock;
-        EventBuffer<ChatMessage> _messageBuffer;
+        ConsumerLock                    _messageConsumerLock;
+        NotificationBuffer<ChatMessage> _messageBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
     };
 } // namespace sw

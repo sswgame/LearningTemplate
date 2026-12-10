@@ -92,7 +92,6 @@
 - Wayland 키 반복(repeat_info 를 버림)을 만들고, 키 반복 판정을 `InputSubsystem` 한 곳으로 모은다. Win32 만 채우는 `RawInputEvent::_modifierMask` 는 지운다.
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
 - 크래시 · 텔레메트리: `TelemetrySubsystem::initializeSubsystem` 이 크래시 보고 시동(묶기 · 동의 연결 · 보고 프로세스)을 함께 해 텔레메트리가 서지 않으면 크래시도 묶이지 않는다. 시동을 크래시 쪽 엔진 서브시스템으로, 스풀 워커 · 파일 칸을 스풀 형식 하나로 떼어 낸다(T10). 서버(`ServerApp`)는 따로 시동한다.
-- 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
@@ -116,7 +115,7 @@
 - 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
 - Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
-- 팩 청크 목록에 서명이 없고 내용 해시가 FNV-1a 다(w-d4-02). 암호 해시와 서명으로.
+- 팩 청크 목록(`packchunks.<줄기>.xml`)에 서명이 없고 `PackChunkPackFile::_contentHash` 가 64 비트 FNV-1a 라, 페이지 옆 `Packs/` 를 바꿀 수 있으면 목록과 팩을 함께 바꿔 웹이 신뢰 없이 마운트한다(w-d4-02). 순서: (1) `_contentHash` 를 `PackDigest`(SHA-256, `PackReader` 블록 요약과 같은 형식 · 같은 `INetSecurityProvider::computeSHA256`)로 바꾸고 쿠커 `writeChunkManifests` · `PackManifestXML` · `matchesBytes` 를 맞춘다. (2) 목록을 패치 매니페스트와 같은 서명자(`PackPatchBuilder` 의 참조 서명자 · `PackPatchTrust` 검증)로 서명하고, 서명이 없거나 틀린 목록은 `mountPackFolder` 가 거절한다. (3) 서명 채널이 서면 청크 팩도 신뢰를 받아 마운트해(`PackReader` 블록 요약 검사) 목록 해시는 받기 무결성 확인만 맡는다.
 - `Scene::getOrAssignFileID` 가 const 인데 씬을 바꾼다. `captureSnapshot` 을 expected 로(w-d4-13).
 - 셀 색인만 읽은 씬은 `SceneFileIDTable::isHeld` 가 상한 아래 파일 id 를 모두 보류로 답해 지운 오브젝트의 ObjectMissing 판정이 꺼진다. 쿠킹본 셀 색인에 파일 id 목록을 실어 `recordHeld` 로 올린다.
 - 서식 쓰기 남은 몫(w-format-overflow): 상수 포인터 · 열거 이름으로 만든 키 · 자동화 표지 · ImGui ID 는 길이를 형식으로 못 봐 자르는 이름으로 옮겼다(넘치면 찾기 실패, 사용자 이름 뒤 ID 는 잘림). 서식 글 자체의 길이는 C++17 형식으로 막지 못한다. 같은 일을 다른 표지로 하는 곳 셋(AutomationRunTitleInput::truncateUTF8 · DebugReplyLine · formatLowLevelMessage)을 하나로.

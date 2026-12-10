@@ -97,9 +97,9 @@ namespace sw
         void   observe( const TradeSnapshot& snapshot );
 
     private:
-        EventBuffer<TradeClientReply>  _replyBuffer;
-        EventBuffer<TradeClientUpdate> _updateBuffer;
-        TradeSnapshot                  _snapshot;
-        AccountID                      _accountID;
+        EventBuffer<TradeClientReply>         _replyBuffer;  ///< 보낸 요청의 응답이라 버리지 않는다
+        NotificationBuffer<TradeClientUpdate> _updateBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다(화면은 `_snapshot` 을 본다)
+        TradeSnapshot                         _snapshot;
+        AccountID                             _accountID;
     };
 } // namespace sw
