@@ -26,6 +26,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -47,6 +48,10 @@ namespace sw
     class BitWriter;
     class ItemCatalog;
     class KartTrack;
+
+    struct KartStepTag;
+    /** @brief 카트 경기의 고정 걸음 수입니다. 경기 시각 · 랩 · 첫 결승과 차마다의 이어진 시간(역주행 · 아이템 든 시간)을 센다. */
+    using KartStep = StepCount<KartStepTag>;
 
     /** @brief 한 걸음의 양자화한 입력입니다. */
     struct KartGhostFrame
@@ -220,18 +225,18 @@ namespace sw
         KartAIDriver             _ai{};
         KinematicVehicleSettings _baseSettings{};
         KartRacerInput           _input{};
-        vector<float32>          _listLapTime{};
-        hashed_string            _itemID{}; ///< 들고 있는 아이템이다(비어 있으면 없다)
+        vector<uint64>           _listLapStepCount{}; ///< 마친 바퀴마다 걸린 걸음 수(초는 `KartRace::toSeconds`)
+        hashed_string            _itemID{};           ///< 들고 있는 아이템이다(비어 있으면 없다)
         float3                   _previousPosition{};
         float32                  _distance{ 0.0f }; ///< 중심선 거리
         float32                  _progress{ 0.0f }; ///< 순위 진행값
-        float32                  _lapStartTime{ 0.0f };
-        float32                  _bestLapTime{ 0.0f }; ///< 0 이면 아직 없다
-        float32                  _finishTime{ 0.0f };  ///< 0 이면 결승 전이거나 들어오지 못한 것이다
-        Countdown                _spinTime{};          ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
+        KartStep                 _lapStartStep{};
+        optional<float32>        _bestLapTime{}; ///< 마친 바퀴가 없으면 비어 있다
+        optional<float32>        _finishTime{};  ///< 결승 전이거나 들어오지 못했으면(남은 차를 순위대로 끝냄) 비어 있다
+        Countdown                _spinTime{};    ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
         Countdown                _shieldTime{};
-        float32                  _wrongWayTime{ 0.0f };
-        float32                  _itemHeldTime{ 0.0f };
+        optional<KartStep>       _wrongWaySince{};     ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
+        optional<KartStep>       _itemTakenStep{};     ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
         float32                  _speedScale{ 1.0f };  ///< 러버밴딩 배율
         int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
         int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
@@ -356,10 +361,15 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         /** @brief 단계입니다. `Waiting` 은 차를 더하는 때, `Warmup` 은 카운트다운(차가 서 있다), `InProgress` 는 경기 중이고 `Ended` 는 끝입니다(장르 공통 `MatchPhase`). */
-        MatchPhase       getPhase() const { return _phase; }
-        float32          getRaceTime() const { return _raceTime; }
-        float32          getCountdown() const { return _countdown.getRemaining(); }
-        float32          getBestLapTime() const { return _bestLapTime; }
+        MatchPhase getPhase() const { return _phase; }
+        float32    getRaceTime() const { return toSeconds( _raceStep ); }
+        KartStep   getRaceStep() const { return _raceStep; }
+        float32    getCountdown() const { return _countdown.getRemaining(); }
+        /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
+        optional<float32> getBestLapTime() const { return _bestLapTime; }
+        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
+        float32          toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
+        float32          toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
         int32            getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
         const KartRacer* findRacer( int32 racer ) const;
         /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
@@ -412,14 +422,12 @@ namespace sw
         const KartItemCatalog*        _pRankTableCatalog;
         const ProjectileCatalog*      _pProjectileCatalog;
         KartGhost*                    _pGhost;
-        PROPERTY( RuntimeState, Min = 0 )
-        float32                  _raceTime{ 0.0f };
-        SW_CODEC_STATE Countdown _countdown;
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _bestLapTime{ 0.0f };
         PROPERTY( RuntimeState )
-        float32            _firstFinishTime{ -1.0f }; ///< 0 보다 작으면 아직 아무도 들어오지 않은 것이다
-        SW_TRANSIENT int32 _ghostRacer;
+        KartStep                 _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
+        SW_CODEC_STATE Countdown _countdown;
+        SW_CODEC_STATE optional<float32> _bestLapTime{};      ///< 아무도 바퀴를 마치지 않았으면 비어 있다
+        SW_CODEC_STATE optional<KartStep> _firstFinishStep{}; ///< 1 등이 들어온 걸음. 아직 아무도 들어오지 않았으면 비어 있다
+        SW_TRANSIENT int32                _ghostRacer;
         PROPERTY( RuntimeState, Min = 0 )
         int32                     _finishedCount{ 0 };
         SW_CODEC_STATE MatchPhase _phase;

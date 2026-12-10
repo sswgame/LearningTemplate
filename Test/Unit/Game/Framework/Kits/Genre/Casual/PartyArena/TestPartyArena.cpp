@@ -45,15 +45,17 @@ namespace
     constexpr const utf8* kPartyShieldXML = R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="shield"/></PartyItems>)";
 
     // `writePlayer` 의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다.
-    constexpr size_t kPartyFirstPlayer     = StateIO::kReflectedHeaderBytes + sizeof( float32 ) + sizeof( uint32 ); ///< 리플렉션 머리 · 경기 시각 · 사람 수 뒤
+    constexpr size_t kPartyFirstPlayer     = StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( uint32 ); ///< 리플렉션 머리 · 판 걸음 수 · 사람 수 뒤
     constexpr size_t kPartyFieldPosition   = 0;
     constexpr size_t kPartyFieldInputFlag  = 44;
-    constexpr size_t kPartyFieldTaken      = 83;
-    constexpr size_t kPartyFieldDealt      = 87;
-    constexpr size_t kPartyFieldCombo      = 91;
-    constexpr size_t kPartyFieldLastHitter = 95;
-    constexpr size_t kPartyFieldFlag       = 99;
-    constexpr size_t kPartyFieldState      = 103;
+    constexpr size_t kPartyFieldLandStep   = 47;
+    constexpr size_t kPartyFieldTaken      = 79;
+    constexpr size_t kPartyFieldDealt      = 83;
+    constexpr size_t kPartyFieldCombo      = 87;
+    constexpr size_t kPartyFieldLastHitter = 91;
+    constexpr size_t kPartyFieldFlag       = 95;
+    constexpr size_t kPartyFieldState      = 99;
+    constexpr size_t kPartyNoStepPlayer    = 102; ///< 누름 · 맞음 걸음이 없는 사람 하나의 크기(고정 칸 100 + 없음 깃발 둘)
 
     /** @brief 2 x 2 m 무대의 아레나입니다. 둘은 x = ±1 위 높이 3 에서 시작합니다. */
     struct PartyArenaRulesTest
@@ -525,9 +527,9 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
     SW_EXPECT_TRUE( _arena.getMatch().getWinningTeam() == 0 );
-    const float32 endTime = _arena.getTime();
+    const TrampolineStep endStep = _arena.getStepCount();
     step( 5 );
-    SW_EXPECT_NEAR( endTime, _arena.getTime(), 0.0f );
+    SW_EXPECT_TRUE( endStep == _arena.getStepCount() );
     SW_EXPECT_TRUE( readInFreshArena( writeBytes( _arena ) ) );
 
     SW_REQUIRE_TRUE( open( Duration::fromSeconds( 0.1 ), 0 ) );
@@ -540,7 +542,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items ) );
     waiting.step();
     SW_EXPECT_EQUAL( 1, waiting.update( GameSeconds{ kPartyStep } ) );
-    SW_EXPECT_NEAR( 0.0f, waiting.getTime(), 0.0f );
+    SW_EXPECT_EQUAL( uint64{ 0 }, waiting.getStepCount().getTicks() );
     SW_EXPECT_NEAR( 0.0f, waiting.findPlayer( 0 )->_position._y, 0.0f );
 }
 
@@ -706,11 +708,11 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 
     Archive cut( listSaved.data(), listSaved.size() / 2 );
     SW_EXPECT_FALSE( restored.readState( cut ) );
-    SW_EXPECT_NEAR( _arena.getTime(), restored.getTime(), 0.0f );
+    SW_EXPECT_TRUE( _arena.getStepCount() == restored.getStepCount() );
 }
 
 /**
- * @brief [PartyArenaRulesTest] 꾸민 바이트: 콤보 · 때린 사람 · 상태 · 깃발 · 배율 · 시각이 범위 밖이거나 NaN 이면 거절한다. 결함: 최대를 넘는 콤보 · 음수 배율 · 음수 시각을 받았다
+ * @brief [PartyArenaRulesTest] 꾸민 바이트: 콤보 · 때린 사람 · 상태 · 깃발 · 배율 · 걸음이 범위 밖이거나 NaN 이면 거절한다. 결함: 최대를 넘는 콤보 · 음수 배율 · 음수 시각을 받았다
  */
 SW_TEST_CASE_F( PartyArenaRulesTest, CraftedBytesAreRefused )
 {
@@ -728,7 +730,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, CraftedBytesAreRefused )
     SW_EXPECT_FALSE( readPatched<float32>( head + kPartyFieldTaken, -1.0f ) );
     SW_EXPECT_FALSE( readPatched<float32>( head + kPartyFieldDealt, -1.0f ) );
     SW_EXPECT_FALSE( readPatched<float32>( head + kPartyFieldPosition, std::numeric_limits<float32>::quiet_NaN() ) );
-    SW_EXPECT_FALSE( readPatched<float32>( StateIO::kReflectedHeaderBytes, -1.0f ) ); // 경기 시각(리플렉션 칸)
+    SW_EXPECT_FALSE( readPatched<uint64>( head + kPartyFieldLandStep, std::numeric_limits<uint64>::max() ) ); // 판 걸음보다 뒤에 닿은 걸음
 }
 
 /**
@@ -741,7 +743,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, CraftedRespawnStateMustMatchTheMatch )
 
     SW_REQUIRE_TRUE( dashIntoOther() );
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
-    const size_t second = kPartyFirstPlayer + 104;                                                                        // 사람 하나의 크기
+    const size_t second = kPartyFirstPlayer + kPartyNoStepPlayer;                                                         // 0 번은 누르지도 맞지도 않았다
     SW_EXPECT_FALSE( readPatched<uint8>( second + kPartyFieldState, static_cast<uint8>( TrampolinePlayerState::Air ) ) ); // 경기는 탈락인데 몸은 공중이다
 }
 
@@ -960,7 +962,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
   <Item id="spring" effect="SuperBounce"/>
   <Thing id="x"/>
 </PartyItems>)",
-                                                    "PartyArenaTest" ) );
+                                                   "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 7, spawner.getSettings()._maxActive );
     SW_EXPECT_EQUAL( size_t( 2 ), spawner.getEntries().size() );
     SW_EXPECT_TRUE( spawner.hasItem( hashed_string( "spring" ) ) );
