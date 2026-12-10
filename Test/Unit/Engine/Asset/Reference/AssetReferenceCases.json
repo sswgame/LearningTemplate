@@ -173,6 +173,21 @@
                     "_value": "engine/**/*.xml"
                 }
             ]
+        },
+        {
+            "_comment": "결함: 원본 뿌리 id(raw/…)는 참조 도메인 목록에 없어 경로로 보지 않았다 — 모델 임포트 규칙처럼 원본 경로를 든 새 칸이 선언을 비켜 갔다. 원본 · 파생 뿌리 id 도 경로 모양이다. 도메인 이름만 든 값(raw)은 형식 이름일 수 있어 경로로 보지 않는다.",
+            "_path": "Config/Engine/x.json",
+            "_text": "{\n    \"_sourceModel\": \"raw/game/x/models/a.glb\",\n    \"_importedMesh\": \"imported/game/x/models/a.mesh\",\n    \"_rawName\": \"rawhide\",\n    \"_format\": \"raw\"\n}\n",
+            "_listValue": [
+                {
+                    "_keyPath": "_sourceModel",
+                    "_value": "raw/game/x/models/a.glb"
+                },
+                {
+                    "_keyPath": "_importedMesh",
+                    "_value": "imported/game/x/models/a.mesh"
+                }
+            ]
         }
     ]
 }

@@ -25,7 +25,7 @@ from typing import Callable, Iterable, Iterator
 
 from common.config_file import require_config, require_value
 from common.git import list_tracked_files, run_git_bytes
-from assets.asset_guid import REDIRECT_FILE_NAME, ImportedFolder, find_asset_id, find_imported_content_id, load_rules, make_redirect_table_id, open_index_outputs
+from assets.asset_guid import CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, find_asset_id, find_imported_content_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다
@@ -489,7 +489,9 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
         value = text[start:end]
         lowered = value.replace("\\", "/").lower()
         # 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
-        is_path_shape = not any(character.isspace() for character in value) and (any(lowered.startswith(domain + "/") for domain in config.list_domain) or "*" in value)
+        # 원본 · 파생 뿌리의 id(`raw/…` · `imported/…`)도 경로다 — 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+        is_domain_path = any(lowered.startswith(domain + "/") for domain in config.list_domain) or any(lowered.startswith(root.domain + "/") for root in CONTENT_ROOTS if root.domain)
+        is_path_shape = not any(character.isspace() for character in value) and (is_domain_path or "*" in value)
         if is_path_shape and key_path.rsplit(".", 1)[-1] not in config.set_field and key_path not in set_declared:
             out.append((key_path, value))
     return out
