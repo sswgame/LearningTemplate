@@ -32,6 +32,8 @@ namespace sw
 
         /** @brief XZ 경계 상자(Y 는 부피의 높이)입니다. */
         AABB computeBounds() const;
+        /** @brief 점이 셋 이상이고 점 · 높이가 모두 유한하며 최소 Y 가 최대 Y 이하면 true 입니다. */
+        [[nodiscard]] bool isValid() const;
     };
 } // namespace sw
 

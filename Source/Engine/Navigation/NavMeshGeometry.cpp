@@ -82,6 +82,16 @@ namespace sw
         }
         return bounds;
     }
+
+    bool NavConvexVolume::isValid() const
+    {
+        bool bValid = _listPoint.size() >= 3 && MathUtil::isFinite( _minY ) && MathUtil::isFinite( _maxY ) && _minY <= _maxY;
+        for ( size_t index = 0; bValid && index < _listPoint.size(); ++index )
+        {
+            bValid = NavMeshGeometryInternal::isFinitePoint( _listPoint[index] );
+        }
+        return bValid;
+    }
 } // namespace sw
 
 namespace sw
