@@ -635,6 +635,31 @@ SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
 }
 
 /**
+ * @brief [FileTest] 덮지 않는 복사는 이미 있는 대상을 그대로 두고 지며, 없던 자리에는 복사한다
+ */
+SW_TEST_CASE( FileTest, CopyFileWithoutOverwriteKeepsExistingTarget )
+{
+    SW_EXPECT_LOG( "FileUtil.CopyFileFailed" );
+    const sw::AbsolutePath dir = sw::test::makeScratchPath( "SwCopyNoOverwriteTest" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( dir ).has_value() );
+    const sw::AbsolutePath source = dir.join( "source.txt" );
+    const sw::AbsolutePath target = dir.join( "target.txt" );
+    const sw::AbsolutePath fresh  = dir.join( "fresh.txt" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( source, "new" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target, "kept" ).has_value() );
+
+    SW_EXPECT_FALSE( sw::FileUtil::copyFileWithoutOverwrite( source, target ).has_value() );
+    sw::string text;
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( target, text ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "kept" ), text );
+
+    SW_EXPECT_TRUE( sw::FileUtil::copyFileWithoutOverwrite( source, fresh ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( fresh, text ).has_value() );
+    SW_EXPECT_EQUAL( sw::string( "new" ), text );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
+}
+
+/**
  * @brief [FileTest] 같은 파일로 복사하면 지고 원본은 그대로다 — POSIX 가 대상을 O_TRUNC 로 열면 원본이 0 바이트가 됐다(Windows `CopyFileW` 는 진다)
  */
 SW_TEST_CASE( FileTest, CopyFileOntoItselfFailsAndKeepsContent )

@@ -96,7 +96,6 @@
 - 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
 - `ModSession.cpp:312` 가 `mountPatchPack` 이 실패해도 계속 간다. 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
-- "확인한 뒤 실행" 경합: `Source/Editor/Common/Asset/EditorFileTransaction.cpp:85` 이 대상이 있는지 본 뒤 `copyFile` 을 불러 그 사이 생긴 파일을 덮는다(덮지 않는 복사 모드로).
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않고, 상품이 정의에 없는 자산(item. 등)을 발행하는지 카탈로그 사이 교차 검증이 없다. 파티 초대가 대상 계정이 있는지 보지 않는다.

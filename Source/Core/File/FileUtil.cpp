@@ -90,6 +90,22 @@ namespace sw
             /** @brief 파일 · 폴더를 지웠음을 세대에 올립니다. 이 파일의 입구만 부른다. */
             static void bumpRemovalEpoch() { s_writeCounters._removalEpoch.fetch_add( 1, std::memory_order_release ); }
 
+            /** @brief `FileUtil::copyFile` 두 판의 몸통입니다. 대상 자리의 파일은 @p mode 를 따른다. */
+            static expected<void> copyFile( const DiskPath& source, const AbsolutePath& destination, const PlatformFileSystem::CopyMode mode )
+            {
+                const expected<void> allowed = FileWritePolicy::validateWriteAllowed( destination );
+                if ( allowed.has_value() == false )
+                    return allowed;
+                if ( PlatformFileSystem::copyFile( source.str(), destination.str(), mode ) == false )
+                {
+                    SW_LOG_ERROR_ID( "FileUtil.CopyFileFailed", "copyFile '%#' -> '%#' failed: %#", source.str(), destination.str(), PlatformFileSystem::describeLastError().c_str() );
+                    return failIO( "copyFile", destination.str() );
+                }
+                bumpCreationEpoch();                                // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
+                PlatformFileUtil::recordFileWritten( destination ); // 복사는 원본의 쓰기 시각을 옮길 수 있다 — 도장만으로는 대상이 바뀐 것을 모른다
+                return {};
+            }
+
             /** @brief 실패한 쓰기의 임시 파일(`FileSession::beginTemp`)을 지우고 세션 기록에서 닫습니다. 지우지 못하면 경고하고 기록에 남긴다 — 이 프로세스가 끝난 뒤 회수가 지운다. */
             static void discardTempFile( const AbsolutePath& tempPath )
             {
@@ -950,17 +966,12 @@ namespace sw
 
     expected<void> FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )
     {
-        const expected<void> allowed = FileWritePolicy::validateWriteAllowed( destination );
-        if ( allowed.has_value() == false )
-            return allowed;
-        if ( PlatformFileSystem::copyFileOverwrite( source.str(), destination.str() ) == false )
-        {
-            SW_LOG_ERROR_ID( "FileUtil.CopyFileFailed", "copyFile '%#' -> '%#' failed: %#", source.str(), destination.str(), PlatformFileSystem::describeLastError().c_str() );
-            return FileUtilInternal::failIO( "copyFile", destination.str() );
-        }
-        FileUtilInternal::bumpCreationEpoch();              // 복사는 대상 파일을 만든다(없는 파일을 기억한 캐시가 버린다)
-        PlatformFileUtil::recordFileWritten( destination ); // 복사는 원본의 쓰기 시각을 옮길 수 있다 — 도장만으로는 대상이 바뀐 것을 모른다
-        return {};
+        return FileUtilInternal::copyFile( source, destination, PlatformFileSystem::CopyMode::Overwrite );
+    }
+
+    expected<void> FileUtil::copyFileWithoutOverwrite( const DiskPath& source, const AbsolutePath& destination )
+    {
+        return FileUtilInternal::copyFile( source, destination, PlatformFileSystem::CopyMode::FailIfExists );
     }
 
     expected<void> FileUtil::replaceFile( const AbsolutePath& tempPath, const AbsolutePath& targetPath )

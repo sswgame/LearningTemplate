@@ -203,11 +203,12 @@ namespace sw
         return bRemoved != FALSE;
     }
 
-    bool PlatformFileSystem::copyFileOverwrite( string_view source, string_view destination )
+    bool PlatformFileSystem::copyFile( string_view source, string_view destination, const CopyMode mode )
     {
         const wstring wideSource      = WindowsFileSystemInternal::toWide( source );
         const wstring wideDestination = WindowsFileSystemInternal::toWide( destination );
-        return wideSource.empty() == false && wideDestination.empty() == false && CopyFileW( wideSource.c_str(), wideDestination.c_str(), FALSE ) != FALSE;
+        const BOOL    bFailIfExists   = mode == CopyMode::FailIfExists ? TRUE : FALSE;
+        return wideSource.empty() == false && wideDestination.empty() == false && CopyFileW( wideSource.c_str(), wideDestination.c_str(), bFailIfExists ) != FALSE;
     }
 
     bool PlatformFileSystem::setWritable( string_view path, const bool bWritable )

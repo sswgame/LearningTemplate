@@ -83,7 +83,7 @@ namespace sw::editor
             {
                 if ( FileUtil::renamePath( from, to ).has_value() )
                     return true;
-                if ( FileUtil::exists( to ) || FileUtil::copyFile( from, to ).has_value() == false )
+                if ( FileUtil::copyFileWithoutOverwrite( from, to ).has_value() == false )
                     return false;
                 if ( FileUtil::removeFile( from ).has_value() )
                     return true;

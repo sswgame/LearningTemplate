@@ -107,7 +107,7 @@ namespace sw
         return remove( PosixFileSystemInternal::toNative( path ).c_str() ) == 0; // 파일 · 링크는 unlink, 폴더는 rmdir
     }
 
-    bool PlatformFileSystem::copyFileOverwrite( string_view source, string_view destination )
+    bool PlatformFileSystem::copyFile( string_view source, string_view destination, const CopyMode mode )
     {
         if ( source.empty() || destination.empty() )
             return false;
@@ -121,7 +121,8 @@ namespace sw
             return false;
         }
         // O_TRUNC 로 열지 않는다. 대상이 원본과 같은 파일(같은 경로 · 하드 링크)이면 여는 순간 원본이 0 바이트가 된다 — 연 뒤 dev · ino 를 견주고 비운다(Windows `CopyFileW` 도 같은 파일이면 진다).
-        const int   destinationFd = open( PosixFileSystemInternal::toNative( destination ).c_str(), O_WRONLY | O_CREAT | O_CLOEXEC, info.st_mode & 0777 );
+        const int   createFlags   = O_WRONLY | O_CREAT | O_CLOEXEC | ( mode == CopyMode::FailIfExists ? O_EXCL : 0 );
+        const int   destinationFd = open( PosixFileSystemInternal::toNative( destination ).c_str(), createFlags, info.st_mode & 0777 );
         struct stat destinationInfo;
         const bool  bOpened   = destinationFd >= 0 && fstat( destinationFd, &destinationInfo ) == 0;
         const bool  bSameFile = bOpened && destinationInfo.st_dev == info.st_dev && destinationInfo.st_ino == info.st_ino;

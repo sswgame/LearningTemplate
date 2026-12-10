@@ -265,6 +265,8 @@ namespace sw
         static void recordExternalChanges();
         /** @brief 파일을 복사합니다(대상이 있으면 덮어씁니다). 실패하면 로그를 남기고 false 입니다. */
         [[nodiscard]] static expected<void> copyFile( const DiskPath& source, const AbsolutePath& destination );
+        /** @brief 파일을 없던 자리에만 복사합니다. 대상이 있으면 덮지 않고 진다 — 있는지 확인과 만들기가 OS 호출 하나라 확인 뒤 생긴 파일도 덮지 않는다. */
+        [[nodiscard]] static expected<void> copyFileWithoutOverwrite( const DiskPath& source, const AbsolutePath& destination );
         /** @brief 파일을 삭제합니다. 없었거나 삭제했으면 true 이고, 지우지 못했으면 경로와 이유를 알리고 false 입니다. */
         [[nodiscard]] static expected<void> removeFile( const AbsolutePath& path );
         /**
