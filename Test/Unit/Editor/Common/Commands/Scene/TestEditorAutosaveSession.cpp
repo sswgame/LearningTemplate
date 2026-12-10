@@ -57,6 +57,33 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
 }
 
 /**
+ * @brief [EditorAutosaveSessionTest] 열기를 끝내지 못한 세션은 종료 때 넘겨받은 폴더를 지우지 않는다
+ * @details 열기가 끝난 세션의 폴더를 넘겨받아 주인을 고친 뒤 지면 복구 후보를 보이지 못한다. 그 폴더를 종료가 지우면 사용자가 보지 못한 사본이 사라진다.
+ */
+SW_TEST_CASE( EditorAutosaveSessionTest, UnopenedSessionKeepsAdoptedFolders )
+{
+    SW_EXPECT_LOG( "EditorAutosaveSession.KeptUnopened" );
+    using Session                       = sw::editor::EditorAutosaveSession;
+    const sw::AbsolutePath root         = sw::test::makeScratchPath( "Autosave" );
+    const sw::AbsolutePath sessionsRoot = sw::test::makeScratchPath( "Sessions" );
+    sw::FileSession        fileSession;
+    SW_REQUIRE_TRUE( fileSession.open( sessionsRoot ).has_value() );
+    const Session session{ fileSession.getID() };
+
+    // 넘겨받아 주인을 이 세션으로 고친 폴더(열기는 그 뒤에 졌다 — 자기 폴더의 주인 기록이 없다)
+    const sw::AbsolutePath recovered = root.join( "recovered" );
+    const sw::AbsolutePath copy      = recovered.join( "maps_test.scene.xml" ).join( "1.scene.xml" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( copy.getParent() ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( copy, "<Scene/>" ).has_value() );
+    sw::string ownerText = "session=";
+    ownerText.append( fileSession.getID() ).append( 1, '\n' );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( recovered.join( Session::kOwnerFileName ), ownerText ).has_value() );
+
+    session.removeOwned( root, sessionsRoot );
+    SW_EXPECT_TRUE( sw::FileUtil::exists( copy ) );
+}
+
+/**
  * @brief [EditorAutosaveSessionTest] 주인 파일 세션이 끝난 세션만 넘겨받는다 — 주인 기록을 새 세션으로 고쳐 쓰고, 새 세션이 끝날 때 함께 지운다
  */
 SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRecoveringSession )

@@ -732,8 +732,12 @@ namespace sw::editor
         outListRecoveredFolder.clear();
         StringBuilder<constant::buffer::kMax64> ownerBuilder;
         ownerBuilder.appendFormat( "session=%#\n", _sessionID );
-        const AbsolutePath   ownFolder = makeFolder( root );
-        const AbsolutePath   ownRecord = sessionsRoot.join( _sessionID ).join( kRecordFileName );
+        const AbsolutePath ownFolder = makeFolder( root );
+        const AbsolutePath ownRecord = sessionsRoot.join( _sessionID ).join( kRecordFileName );
+        // 앞선 인스턴스(모듈 리로드)가 남긴 주인 기록을 먼저 지운다 — 이번 열기가 지면 `removeOwned` 가 이번에 넘겨받은 폴더까지 지우지 않게
+        const AbsolutePath ownOwnerFile = ownFolder.join( kOwnerFileName );
+        if ( FileUtil::removeFile( ownOwnerFile ).has_value() == false )
+            return false;
         vector<AbsolutePath> listOwnedFolder{ ownFolder };
         // 앞서 이 세션이 넘겨받은 폴더(모듈 리로드 · 백엔드 교체 뒤) — 주인 기록이 이 세션이다. 다시 복구 후보로 보인다.
         vector<AbsolutePath> listSessionFolder;
@@ -785,11 +789,19 @@ namespace sw::editor
             const bool bUpdated  = listLeftFolder.empty() ? FileUtil::removeFile( endedRecord ).has_value() : Internal::writeSessionRecord( endedRecord, listLeftFolder );
             bEndedRecordsUpdated = bEndedRecordsUpdated && bUpdated;
         } );
-        return FileUtil::writeFile( ownFolder.join( kOwnerFileName ), ownerBuilder.view() ).has_value() && bEndedRecordsUpdated;
+        // 자기 폴더의 주인 기록은 모두 됐을 때만 마지막에 쓴다 — `removeOwned` 가 이 기록으로 열기가 끝났는지 본다
+        return bEndedRecordsUpdated && FileUtil::writeFile( ownOwnerFile, ownerBuilder.view() ).has_value();
     }
 
     void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const AbsolutePath& sessionsRoot ) const
     {
+        // 열기가 끝나지 않은 세션은 넘겨받은 폴더를 복구 후보로 보이지 못했다 — 지우지 않고 세션 기록과 함께 두어 다음 기동이 다시 넘겨받는다
+        string ownOwnerID;
+        if ( readOwner( makeFolder( root ), ownOwnerID ) == false || ownOwnerID != _sessionID )
+        {
+            SW_LOG_WARNING_ID( "EditorAutosaveSession.KeptUnopened", "Autosave: session '%#' did not finish opening - its folders under '%#' are kept for the next start", _sessionID, root.str() );
+            return;
+        }
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 지울 것도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
