@@ -34,6 +34,19 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
     SW_EXPECT_EQUAL( count, 1u );
 }
 
+/** @brief [AudioGraphViewModelTest] 검사를 아직 통과하지 못하는 편집 중 상태(입력 없는 처리 노드 · 출력 없음)도 되돌리면 그 노드들이 돌아온다 — 검사에 져서 그래프가 비면 안 된다 */
+SW_TEST_CASE( AudioGraphViewModelTest, RestoreKeepsUnfinishedGraph )
+{
+    AudioGraphViewModel model;
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
+    const string unfinishedText = model.captureText();
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
+
+    model.restore( unfinishedText );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
+}
+
 /** @brief [AudioGraphViewModelTest] 앞 노드를 지우거나 이름을 바꾸거나 다른 순서로 되돌려도 남은 노드의 캔버스 id 는 그대로이고, 지운 id 는 다른 노드에 가지 않는다 */
 SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
 {
@@ -41,7 +54,6 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
-    // 되돌리기 글은 검사를 지나야 다시 읽힌다(`restore` 가 데이터 에셋 읽기를 쓴다) — 잇고 출력을 골라 검사를 통과하는 그래프로 찍는다
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 0, 2 ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 1, 2 ) );
     model.editGraph()._output          = model.getGraph()._listNode[2]._name;
