@@ -54,6 +54,7 @@ namespace sw
 
     class CurrencyCatalog;
     class IAccountExternalLinks;
+    class ItemCatalog;
     class AccountPresence;
     class ServiceStore;
     class MetricRegistry;
@@ -66,6 +67,7 @@ namespace sw
     {
         const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
         SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
+        const ItemCatalog*           _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
         ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
         ServiceScheduler*            _pScheduler{ nullptr };       ///< 원장 보존 검사를 예약한다. 없으면 검사하지 않는다(테스트는 `requestLedgerAudit`)
         AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
@@ -283,8 +285,8 @@ namespace sw
         void updateDeliveries( UnixMilliseconds now );
         void startDelivery( const ReceiptDeliveryTask& task );
         /**
-         * @brief 화폐 검사를 지난 최신 상품 카탈로그 판입니다. 다시 읽힌 판이 화폐 카탈로그에 없는 화폐를 쓰면 오류를 한 번 남기고 앞서 검사를 지난 판을 계속 씁니다.
-         * @details 기동 검사(`OfferCatalog::findUndefinedCurrency`)만 두면 핫 리로드한 판이 그 검사를 건너뛰고 저장소 일감에 들어간다.
+         * @brief 자산 검사를 지난 최신 상품 카탈로그 판입니다. 다시 읽힌 판이 화폐 · 아이템 카탈로그에 없는 자산을 쓰면 오류를 한 번 남기고 앞서 검사를 지난 판을 계속 씁니다.
+         * @details 기동 검사(`OfferCatalog::findUndefinedAsset`)만 두면 핫 리로드한 판이 그 검사를 건너뛰고 저장소 일감에 들어간다.
          */
         [[nodiscard]] shared_ptr<const OfferCatalog> acquireCheckedOffers();
 
@@ -304,7 +306,7 @@ namespace sw
         uint8                                     _bLastAuditBalanced;
         uint8                                     _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
         UnixMilliseconds                          _now;
-        shared_ptr<const OfferCatalog>            _pCheckedOffers; ///< 화폐 검사를 지난 마지막 상품 카탈로그 판(`acquireCheckedOffers`)
+        shared_ptr<const OfferCatalog>            _pCheckedOffers; ///< 자산 검사를 지난 마지막 상품 카탈로그 판(`acquireCheckedOffers`)
         shared_ptr<const OfferCatalog>            _pRefusedOffers; ///< 검사에 진 마지막 판. 같은 판의 오류를 되풀이하지 않으려고 든다(쥐고 있어야 그 주소에 새 판이 오지 않는다)
     };
 } // namespace sw

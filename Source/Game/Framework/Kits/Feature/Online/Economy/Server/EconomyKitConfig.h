@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -65,6 +66,12 @@ namespace sw
         /** @brief 상품 카탈로그입니다(`<OfferCatalog>`). */
         PROPERTY( Required )
         AssetRef<OfferCatalog> _offerCatalog;
+        /**
+         * @brief 아이템 카탈로그입니다(팩의 `data/items.xml`). 상품이 주는 아이템(`item.`)을 여기서 대조합니다.
+         * @details 비워 두면 아이템을 주는 상품이 하나라도 있을 때 기동 실패다(`OfferCatalog::findUndefinedAsset`). 화폐만 파는 게임은 비워 둔다.
+         */
+        PROPERTY()
+        AssetRef<ItemCatalog> _itemCatalog;
         /** @brief 가짜 영수증 제공자("fake")를 등록합니다(DevOnline 단위만 — 확장점 `EconomyDevExtension`, 그 단위가 없는 구성은 기동 실패). */
         PROPERTY()
         bool _bFakeReceipts{ false };

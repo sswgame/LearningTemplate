@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -193,27 +194,36 @@ SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsAssetIDsOutsideTheLedgerRule )
 }
 
 /**
- * @brief [EconomyPurchaseTest] 상품이 화폐 카탈로그에 없는 화폐(`cur.`)를 지급하거나 값으로 받으면 기동 검사가 그 상품과 자산을 찾는다. 아이템(`item.`)은 화폐 카탈로그 몫이 아니다
- * @details 변이: 검사를 빼면 정의 없는 `cur.gem_paid` 가 상한 0 · 양도 가능 자산으로 발행된다.
+ * @brief [EconomyPurchaseTest] 상품이 카탈로그에 없는 화폐(`cur.`) · 아이템(`item.`)을 지급하거나 값으로 받으면 기동 검사가 그 상품과 자산을 찾는다. 아이템 카탈로그가 없으면 아이템을 주는 상품은 모두 걸린다
+ * @details 변이: 검사를 빼면 정의 없는 `cur.gem_paid` 가 상한 0 · 양도 가능 자산으로 발행되고, 정의 없는 `item.crown` 은 인벤토리에 비출 수 없는 잔액으로 남는다.
  */
-SW_TEST_CASE( EconomyPurchaseTest, OfferWithUndefinedCurrencyFailsTheStartupCheck )
+SW_TEST_CASE( EconomyPurchaseTest, OfferWithUndefinedAssetFailsTheStartupCheck )
 {
     CurrencyCatalog currencies;
     SW_REQUIRE_TRUE( currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)", "test" ) );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="hat"/></ItemCatalog>)", "test" ) );
     OfferCatalog defined;
     SW_REQUIRE_TRUE( defined.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
-    SW_EXPECT_FALSE( defined.findUndefinedCurrency( currencies ).has_value() );
+    SW_EXPECT_FALSE( defined.findUndefinedAsset( currencies, &items ).has_value() );
+    SW_EXPECT_TRUE( defined.findUndefinedAsset( currencies, nullptr ).has_value() ); // 아이템 카탈로그 없이는 대조할 수 없다
 
     OfferCatalog undefinedGrant;
     SW_REQUIRE_TRUE( undefinedGrant.loadFromDetachedText(
         R"(<OfferCatalog><Offer id="gems"><Product store="apple" id="com.x.gem"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
-    const optional<string> description = undefinedGrant.findUndefinedCurrency( currencies );
+    const optional<string> description = undefinedGrant.findUndefinedAsset( currencies, &items );
     SW_REQUIRE_TRUE( description.has_value() );
     SW_EXPECT_TRUE( description->find( "gems" ) != string::npos && description->find( "cur.gem_paid" ) != string::npos );
 
     OfferCatalog undefinedPrice;
     SW_REQUIRE_TRUE( undefinedPrice.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price currency="cur.gem" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
-    SW_EXPECT_TRUE( undefinedPrice.findUndefinedCurrency( currencies ).has_value() );
+    SW_EXPECT_TRUE( undefinedPrice.findUndefinedAsset( currencies, &items ).has_value() );
+
+    OfferCatalog undefinedItem;
+    SW_REQUIRE_TRUE( undefinedItem.loadFromDetachedText( R"(<OfferCatalog><Offer id="crown"><Price currency="cur.gold" amount="1"/><Grant asset="item.crown" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    const optional<string> itemDescription = undefinedItem.findUndefinedAsset( currencies, &items );
+    SW_REQUIRE_TRUE( itemDescription.has_value() );
+    SW_EXPECT_TRUE( itemDescription->find( "item.crown" ) != string::npos );
 }
 
 /**

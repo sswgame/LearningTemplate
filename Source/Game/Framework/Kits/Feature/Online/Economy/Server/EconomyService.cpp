@@ -673,12 +673,12 @@ namespace sw
         const OfferCatalog* const pLatest = _settings._pOfferCatalog.get();
         if ( pLatest == nullptr || pLatest == _pCheckedOffers.get() || pLatest == _pRefusedOffers.get() )
             return _pCheckedOffers;
-        shared_ptr<const OfferCatalog> pSnapshot         = _settings._pOfferCatalog.snapshot();
-        const optional<string>         undefinedCurrency = pSnapshot->findUndefinedCurrency( *_settings._pCurrencyCatalog );
-        if ( undefinedCurrency.has_value() )
+        shared_ptr<const OfferCatalog> pSnapshot      = _settings._pOfferCatalog.snapshot();
+        const optional<string>         undefinedAsset = pSnapshot->findUndefinedAsset( *_settings._pCurrencyCatalog, _settings._pItemCatalog );
+        if ( undefinedAsset.has_value() )
         {
             _pRefusedOffers = std::move( pSnapshot );
-            SW_LOG_ERROR_ID( "EconomyService.OfferCurrencyUndefined", "EconomyService refuses the offer catalog: %# that the currency catalog does not define - the previous catalog stays", *undefinedCurrency );
+            SW_LOG_ERROR_ID( "EconomyService.OfferAssetUndefined", "EconomyService refuses the offer catalog: %# that the currency or item catalog does not define - the previous catalog stays", *undefinedAsset );
             return _pCheckedOffers;
         }
         _pCheckedOffers = std::move( pSnapshot );

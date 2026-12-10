@@ -443,8 +443,8 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
 {
     // 우편함 키트는 경제 키트의 원장 정책을 필수로 받는다 — 화폐 · 상품 카탈로그를 임시 영역에 쓴다
     test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem"/></CurrencyCatalog>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price currency="cur.gold" amount="1"/><Grant asset="cur.gem" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
     StringBuilder<constant::buffer::kMax2048> kitJSON;
     kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalWindowMs": 604800000, "_refundCursorRetryMs": 30000, "_deliveryScanIntervalMs": 300000, "_deliveryAlarmMarginMs": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 } },
 "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } })",

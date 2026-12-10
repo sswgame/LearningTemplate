@@ -20,7 +20,7 @@
 
 #include "Foundation/Network/DevOnlineExtension.h"
 
-// 경제 키트의 서버 조립 — 화폐 · 상품 카탈로그를 읽어 경제 서비스를 만들고, 화폐 카탈로그를 원장 정책(계정 잔액 상한)으로 문맥에 내놓는다(우편함 · GM · 거래가 쓴다).
+// 경제 키트의 서버 조립 — 화폐 · 상품 · 아이템 카탈로그를 읽어 경제 서비스를 만들고, 화폐 카탈로그를 원장 정책(계정 잔액 상한)으로 문맥에 내놓는다(우편함 · GM · 거래가 쓴다).
 // 설정은 `EconomyKitConfig` 이다.
 
 namespace sw
@@ -37,6 +37,7 @@ namespace sw
             EconomyOnlineServerKit()
                 : _pCurrencyCatalog{}
                 , _pOfferCatalog{}
+                , _pItemCatalog{}
                 , _pFakeValidator{}
                 , _receiptProviders{}
                 , _receiptRegistry{}
@@ -64,9 +65,16 @@ namespace sw
                 _pOfferCatalog = SharedAssetCache<OfferCatalog>::acquire( offerPath );
                 if ( _pOfferCatalog == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", offerPath } );
-                const optional<string> undefinedCurrency = _pOfferCatalog.snapshot()->findUndefinedCurrency( *_pCurrencyCatalog );
-                if ( undefinedCurrency.has_value() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses a currency the currency catalog does not define", *undefinedCurrency } );
+                if ( kitConfig._itemCatalog.empty() == false )
+                {
+                    const string& itemPath = kitConfig._itemCatalog.path();
+                    _pItemCatalog          = SharedAssetCache<ItemCatalog>::acquire( itemPath ).snapshot();
+                    if ( _pItemCatalog == nullptr )
+                        return unexpected( Error{ ErrorKind::NotFound, "the item catalog could not be read", itemPath } );
+                }
+                const optional<string> undefinedAsset = _pOfferCatalog.snapshot()->findUndefinedAsset( *_pCurrencyCatalog, _pItemCatalog.get() );
+                if ( undefinedAsset.has_value() )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses an asset the currency or item catalog does not define (item grants need _itemCatalog)", *undefinedAsset } );
                 if ( kitConfig._bFakeReceipts )
                 {
                     expected<void> fake = registerFakeReceipts();
@@ -85,6 +93,7 @@ namespace sw
                 EconomyServiceDesc settings;
                 settings._pCurrencyCatalog              = _pCurrencyCatalog.get();
                 settings._pOfferCatalog                 = _pOfferCatalog;
+                settings._pItemCatalog                  = _pItemCatalog.get();
                 settings._pReceiptRegistry              = &_receiptRegistry;
                 settings._pScheduler                    = context._pScheduler;                            // 원장 보존 검사를 매일 서버 하나가 돌린다
                 settings._pPresence                     = interfaces.find<AccountPresence>();             // 계정 키트(다른 서버에 붙은 계정에 잔액 변경 알림을 중계). 선택 의존이라 먼저 섰다
@@ -177,6 +186,7 @@ namespace sw
         private:
             shared_ptr<const CurrencyCatalog>                                                                 _pCurrencyCatalog; ///< 공유 캐시의 한 벌
             SharedAssetRef<OfferCatalog>                                                                      _pOfferCatalog;    ///< 공유 캐시의 한 벌
+            shared_ptr<const ItemCatalog>                                                                     _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
             unique_ptr<IReceiptValidator>                                                                     _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
             OnlineProviderGroup<ReceiptProviderConfig>                                                        _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                                                          _receiptRegistry;
