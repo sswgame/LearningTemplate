@@ -23,6 +23,12 @@ namespace sw
         return *_pDevice;
     }
 
+    bool OpenGLRHICommandContext::hasNativeStream() const
+    {
+        // GL 의 스트림은 장치의 문맥 하나다. 문맥을 잡지 못한 리스트는 장치 손실로 남기고(`beginCommandList`) 기록은 그대로 받는다(호출은 무시된다).
+        return _pDevice != nullptr && _pDevice->_bInitialized != SW_FALSE;
+    }
+
     namespace
     {
         /** @brief PSO 의 렌더 상태를 GL 상태로 겁니다. GL 은 PSO 가 없어 상태를 모두 다시 건다 — 앞 PSO 의 값이 다음 드로우로 새지 않게 칸을 빠뜨리지 않는다. */
@@ -237,8 +243,6 @@ namespace sw
 
     void OpenGLRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         const bool bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
         const bool bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
         // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
@@ -281,9 +285,6 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 프레임버퍼 바인딩 · 드로우 버퍼 · 클리어 · 뷰포트의 순서가 곧 의미라 나누지 않는다.
     RHIRenderPassBeginResult OpenGLRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return RHIRenderPassBeginResult::Failed;
-
         // 백버퍼(컬러 `kRHIBackBufferTexture`)면 그 창에 컨텍스트를 건다 — 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다.
         const bool                bBackBufferTarget = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
         const OpenGLRHISwapChain* pSwapChain        = bBackBufferTarget ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
@@ -431,8 +432,6 @@ namespace sw
 
     void OpenGLRHICommandContext::endRenderPassNative()
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
         // 패스 밖에서는 GL 기본 상태로 되돌린다(기본 프레임버퍼 · 좌하단 원점 · 가위 없음). 오프스크린 패스가 걸어 둔 UPPER_LEFT 가 다음 패스 밖 일(블릿 · 되읽기)에 새지 않게 한다.
         glDisable( GL_SCISSOR_TEST );
@@ -468,8 +467,6 @@ namespace sw
     {
         // GL 에는 텍스처 단위 배리어가 없다 — 이미지 저장 뒤의 이미지 접근 · 텍스처 읽기를 기다린다.
         (void)texture;
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
     }
 
@@ -477,16 +474,12 @@ namespace sw
     void OpenGLRHICommandContext::fullBarrierNative()
     {
         // 특수값 GL_ALL_BARRIER_BITS 는 이 문맥이 지원하는 장벽을 모두 넣는다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glMemoryBarrier.xhtml).
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         glMemoryBarrier( GL_ALL_BARRIER_BITS );
     }
 #endif
 
     void OpenGLRHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         for ( uint32 index = 0; index < count; ++index )
         {
             const GLbitfield barrierBits = kArrBufferStateBarrier[pTransition[index]._state];
@@ -497,8 +490,6 @@ namespace sw
 
     void OpenGLRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
         const GLuint targetName = _pDevice->resolveGlBuffer( copy.getReadback() );
         if ( sourceName == 0 || targetName == 0 )
@@ -518,8 +509,6 @@ namespace sw
 
     void OpenGLRHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
         const GLuint targetName = _pDevice->resolveGlBuffer( copy.getDestination() );
         if ( sourceName == 0 || targetName == 0 )
@@ -751,7 +740,7 @@ namespace sw
 
     void OpenGLRHICommandContext::drawArrays( uint32 vertexCount, uint32 instanceCount, uint32 startVertex )
     {
-        const bool bNothingToDraw = _pDevice->_bInitialized == SW_FALSE || vertexCount == 0 || instanceCount == 0;
+        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
         if ( bNothingToDraw )
             return;
 
@@ -790,9 +779,6 @@ namespace sw
 
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
-
         // 컴퓨트는 컴퓨트 PSO 의 프로그램으로 디스패치해야 한다. 그래픽스 PSO(또는 디바이스 기본 프로그램)로
         // 디스패치하면 GL_INVALID_OPERATION("no active compute program") 이 나는데, 컬링 결과가 CPU 가 채운
         // 인자 그대로 남아 화면에는 드러나지 않는다.
@@ -805,8 +791,6 @@ namespace sw
 
     void OpenGLRHICommandContext::setViewportNative( const RHIViewport& viewport )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         // RHIViewport 는 왼쪽 위 원점이다(DX 규약). 기본 프레임버퍼는 glClipControl( GL_LOWER_LEFT )라 창 좌표가 아래 원점이므로 y 를 뒤집는다 —
         // 안 뒤집으면 화면 사각형 뷰(PiP · 분할 화면)가 위아래가 바뀐 자리에 그려진다. 오프스크린 FBO(GL_UPPER_LEFT)는 그대로다.
         const OpenGLRecordingState& state   = _pDevice->_recordingState;
@@ -821,8 +805,6 @@ namespace sw
 
     void OpenGLRHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         // 가위도 뷰포트와 같은 창 좌표다 — 기본 프레임버퍼(GL_LOWER_LEFT)는 y 를 아래 원점으로 뒤집고, 오프스크린 FBO(GL_UPPER_LEFT)는 그대로다.
         const OpenGLRecordingState& state   = _pDevice->_recordingState;
         const int64                 originY = ( state._bDefaultFramebuffer == SW_TRUE && state._renderTargetHeight > 0 )
@@ -835,8 +817,6 @@ namespace sw
 
     void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         const uint32          argumentBufferOffset = args.getArgumentOffset();
         const uint32          drawCount            = args.getCommandCount();
         const RHIBufferHandle countBuffer          = args.getCountBuffer();
@@ -916,7 +896,7 @@ namespace sw
     {
         // startInstance 는 drawInstanced 와 같이 무시한다(인스턴스 자리가 필요한 씬 드로우는 인스턴스 슬롯 스트림을 쓴다).
         (void)startInstance;
-        const bool bNothingToDraw = _pDevice->_bInitialized == SW_FALSE || indexCount == 0 || instanceCount == 0;
+        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
         GLenum     mode{ GL_TRIANGLES };
         GLenum     indexType{ GL_UNSIGNED_INT };
         if ( bNothingToDraw || bindIndexedMeshForDraw( mode, indexType ) == false )
@@ -933,7 +913,7 @@ namespace sw
         const uint32          drawCount            = args.getCommandCount();
         const RHIBufferHandle countBuffer          = args.getCountBuffer();
         const uint32          countBufferOffset    = args.getCountOffset();
-        const GLuint          argumentBuffer       = _pDevice->_bInitialized != SW_FALSE ? _pDevice->resolveGlBuffer( args.getArgumentBuffer() ) : 0u;
+        const GLuint          argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
         GLenum                mode{ GL_TRIANGLES };
         GLenum                indexType{ GL_UNSIGNED_INT };
         if ( argumentBuffer == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
@@ -966,9 +946,6 @@ namespace sw
     }
     void OpenGLRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
-
         const uint32 argumentBufferOffset = args.getArgumentOffset();
         const GLuint argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
         if ( argumentBuffer == 0 )
@@ -986,8 +963,6 @@ namespace sw
 
     void OpenGLRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
         for ( uint32 index = 0; index < count; ++index )
         {
             switch ( pTransition[index]._state )
@@ -1016,7 +991,7 @@ namespace sw
 
     void OpenGLRHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || pName == nullptr )
+        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;
         // OpenGL 4.3+ / 4.6 Core: KHR_debug
         glPushDebugGroup( GL_DEBUG_SOURCE_APPLICATION, 0, -1, pName );
@@ -1024,7 +999,7 @@ namespace sw
 
     void OpenGLRHICommandContext::endEventMarker()
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
+        if ( isRecordable( "endEventMarker" ) == false )
             return;
         glPopDebugGroup();
     }

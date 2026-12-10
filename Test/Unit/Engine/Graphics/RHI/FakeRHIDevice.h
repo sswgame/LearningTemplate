@@ -630,10 +630,13 @@ namespace sw::test
         RHIScissorRect           _scissor{};                    /**< 백엔드에 닿은 마지막 가위 */
         vector<RHITextureHandle> _listTransitionTexture;        /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
         uint32                   _insideSuspendedPassMask{ 0 }; /**< 열어 둔 패스 안에 기록할 수 있는 일(`1u << RHIOutOfPassCommand`). 0 이면 DX12 · Vulkan 처럼 모두 끊는다 */
+        uint32                   _markerNativeCount{ 0 };       /**< 공용 입구를 지나 백엔드에 닿은 표지 · 브레드크럼 수 */
+        uint8                    _bNativeStream : 1;            /**< `hasNativeStream` 이 답할 값(SW_FALSE 면 빌리지 못한 리스트 흉내) */
 
         /** @brief 진단을 낼 디바이스와 함께 만듭니다. */
         explicit FakeRHICommandContext( FakeRHIDevice& device )
-            : _pDevice{ &device }
+            : _bNativeStream{ SW_TRUE }
+            , _pDevice{ &device }
         {
         }
 
@@ -641,12 +644,25 @@ namespace sw::test
         /** @brief 공용 기반이 든 바인딩입니다(백엔드가 드로우 직전에 읽는 것). */
         RHIRecordingBindings& getBindings() { return _bindings; }
 
-        void beginEventMarker( const utf8* ) override {}
-        void endEventMarker() override {}
-        void writeBreadcrumb( uint32 ) override {}
+        void beginEventMarker( const utf8* ) override
+        {
+            if ( isRecordable( "beginEventMarker" ) )
+                ++_markerNativeCount;
+        }
+        void endEventMarker() override
+        {
+            if ( isRecordable( "endEventMarker" ) )
+                ++_markerNativeCount;
+        }
+        void writeBreadcrumb( uint32 ) override
+        {
+            if ( isRecordable( "writeBreadcrumb" ) )
+                ++_markerNativeCount;
+        }
 
     protected:
         IRHIDevice&              getContextDevice() const override { return *_pDevice; }
+        bool                     hasNativeStream() const override { return _bNativeStream != SW_FALSE; }
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo&, RHIPhysicalExtent& outTargetExtent ) override
         {
             ++_beginNativeCount;

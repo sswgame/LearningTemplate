@@ -599,7 +599,7 @@ SW_TEST_CASE( NetConnectionTest, ReliableUnorderedSkipsTheHeadOfLineButStaysReli
 }
 
 /**
- * @brief [NetConnectionTest] 비신뢰 메시지는 보낼 줄에서 나이 상한(기본 0.25 초)을 넘게 기다리면 싣지 않고 버린다 — 포화가 풀릴 때 옛 비신뢰가 몰려 나가지 않는다. 상한 0 이면 버리지 않는다
+ * @brief [NetConnectionTest] 비신뢰 메시지는 보낼 줄에서 나이 상한(기본 0.25 초)을 넘게 기다리면 싣지 않고 버린다 — 포화가 풀릴 때 옛 비신뢰가 몰려 나가지 않는다. 상한 0 도 "무제한" 이 아니다
  */
 SW_TEST_CASE( NetConnectionTest, UnreliableMessagesExpireAfterWaitingTooLong )
 {
@@ -633,14 +633,15 @@ SW_TEST_CASE( NetConnectionTest, UnreliableMessagesExpireAfterWaitingTooLong )
     SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 7, NetTestUtil::readMessageValue( buffer ) );
 
-    // 상한 0 — 오래 기다려도 버리지 않는다.
+    // 상한 0 — 처음 적힌 쓰기에만 실릴 수 있고, 그 뒤 쓰기에서는 버린다(줄이 자라지 않는다).
     SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::Unreliable, fresh.data(), 4 ) );
     BitWriter noRoom;
     sender.writePacket( kStart + Duration::fromSeconds( 1 ), noRoom, 0, NetConnection::kDefaultAckRequestInterval, Duration::zero() );
+    SW_EXPECT_EQUAL( 1, sender.getQueuedUnreliableCount() );
     BitWriter muchLater;
     sender.writePacket( kStart + Duration::fromSeconds( 5 ), muchLater, 1200, NetConnection::kDefaultAckRequestInterval, Duration::zero() );
     SW_EXPECT_EQUAL( 0, sender.getQueuedUnreliableCount() );
-    SW_EXPECT_EQUAL( uint64( 3 ), sender.getStats()._expiredUnreliableCount );
+    SW_EXPECT_EQUAL( uint64( 4 ), sender.getStats()._expiredUnreliableCount );
 }
 
 /**

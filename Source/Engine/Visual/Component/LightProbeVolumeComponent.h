@@ -112,12 +112,18 @@ namespace sw
         /** @brief 베이크 데이터를 바꿀 때마다 오르는 번호입니다. 컴포넌트 번호와 함께 SH9 내용을 가린다 — 같으면 프로브 버퍼 원소를 다시 펼치지 않는다(`LightProbeElementBuilder`). */
         uint32 getProbeDataRevision() const { return _probeDataRevision; }
 
-        /** @brief 씬 · 프리팹에서 읽은 뒤 베이크 데이터를 읽습니다. */
+        /** @brief 씬 · 프리팹에서 읽은 뒤 간격을 프로브 상한에 맞추고(`fitSpacingToProbeLimit`) 베이크 데이터를 읽습니다. */
         void onPostLoad() override;
-        /** @brief 경로가 바뀌면 베이크 데이터를 다시 읽습니다. */
+        /** @brief 크기 · 간격이 바뀌면 간격을 프로브 상한에 맞추고, 경로가 바뀌면 베이크 데이터를 다시 읽습니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
 
     private:
+        /**
+         * @brief 격자가 `LightProbeGridLayout::kMaxProbeCount` 를 넘으면 간격을 넘지 않는 가장 작은 값으로 올리고 경고를 남깁니다.
+         * @details 크기와 간격은 인스펙터에서 따로 편집하는 칸이라 편집 하나만 보고는 거절할 수 없다. 언리얼 `PostEditChangeProperty` 처럼 바뀐 뒤 고쳐 담는다.
+         *          고치지 않으면 상한을 넘은 볼륨은 프로브가 0 개가 되어 베이크 · 실시간 갱신 · 셰이더가 말없이 건너뛴다.
+         */
+        void fitSpacingToProbeLimit();
         /** @brief `_probeDataPath` 의 데이터를 읽습니다. 경로가 비면 데이터를 비웁니다. 읽지 못하면 오류를 남기고 비웁니다. */
         void reloadProbeData();
 

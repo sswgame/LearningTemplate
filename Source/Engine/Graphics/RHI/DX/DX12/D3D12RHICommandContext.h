@@ -70,7 +70,7 @@ namespace sw
         void rebindCommandList( ID3D12GraphicsCommandList* pCmdList ) { _pCommandList = pCmdList; }
         /**
          * @brief 명령을 기록할 네이티브 리스트를 반환합니다. 부르는 것 자체가 "이 리스트에 뭔가 적었다" 는 표시입니다.
-         * @details 모든 기록 호출이 이 함수를 지납니다(`_pCommandList->` 직접 접근은 널 검사와 루트 상태 바인딩뿐입니다). 프레임 스트림
+         * @details 모든 기록 호출이 이 함수를 지납니다(`_pCommandList` 직접 접근은 `hasNativeStream` · 루트 상태 바인딩 · PIX 표지뿐입니다). 프레임 스트림
          *          조각이 비어 있는지를 디바이스가 이 표시로 압니다. 빈 조각은 잘라 내보내지 않습니다(D3D12RecordingState).
          */
         ID3D12GraphicsCommandList* commandListForRecord();
@@ -95,6 +95,7 @@ namespace sw
         void                     writeBreadcrumb( uint32 markerID ) override;
         void                     endEventMarker() override;
         IRHIDevice&              getContextDevice() const override;
+        bool                     hasNativeStream() const override { return _pCommandList != nullptr; } ///< 빌리지 못한 리스트 · 떼어 낸 문맥은 리스트가 없다
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;

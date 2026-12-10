@@ -1583,6 +1583,11 @@ namespace sw
         }
         /** @brief `waitForGPU` 가 시한을 넘겼거나 장치를 잃었을 때의 진단 로그와 장치 소실 보고입니다. */
         void reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result );
+        /**
+         * @brief 닫은 리스트를 내지 못하고 버렸다고 알립니다(`RHI.CommandListDropped`, 한 번). 백엔드의 `executeCommandListInternal` 이 빈 값이 아닌 리스트를 버리는 모든 자리에서 부른다.
+         * @details 프레임 밖 제출(낼 프레임 조각이 없다), 네이티브 리스트가 없는 리스트가 여기 온다. 기록 쪽 거절(`IRHICommandContext::isRecordable`)과 짝이다.
+         */
+        void reportCommandListDropped( const utf8* pReason ) const;
 
     protected:
         /// @brief 프레임 시리얼 · 완료 워터마크 · 앞서가기 상한입니다. 백엔드가 프레임을 낼 때 올리고 끝난 것을 알린다 — 지연 해제의 키는 이 링의 기록 시리얼 하나다.

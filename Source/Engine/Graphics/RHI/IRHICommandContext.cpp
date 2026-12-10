@@ -265,11 +265,14 @@ namespace sw
 
     namespace
     {
-        /** @brief 이 패스가 거는 컬러 타깃 중 핸들 0 이 있으면 true 입니다. 컬러 수 0 에 컬러를 걸면 0 번 하나를 건다(백엔드 다섯이 같은 규칙). */
-        bool hasNullColorTarget( const RHIRenderPassInfo& beginInfo )
+        /**
+         * @brief 거는 컬러 타깃 중 핸들 0 이 있거나, 컬러도 깊이도 없으면 true 입니다. 컬러 수 0 에 컬러를 걸면 0 번 하나를 건다(백엔드 다섯이 같은 규칙).
+         * @details 타깃이 하나도 없는 패스(`depthOnly(0)`)는 DX12 · Vulkan 이 열지 않았고 DX11 · GL · WebGPU 는 타깃 없이 열어 드로우가 아무 데도 쓰지 않았다. 여기서 같이 거절한다.
+         */
+        bool hasMissingTarget( const RHIRenderPassInfo& beginInfo )
         {
             if ( beginInfo._bBindColor == SW_FALSE )
-                return false;
+                return beginInfo._depthTarget == nullptr;
             const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
@@ -352,9 +355,15 @@ namespace sw
             SW_PROFILE_COUNT( "RT.RHI.renderPassesResumed", 1 ); // 네이티브 끝 · 시작 없이 이은 패스 수 — 렌더 패스 병합의 지표
             return;
         }
+        if ( isRecordable( "beginRenderPass" ) == false )
+        {
+            _bRenderPassOpen         = SW_FALSE;
+            _bRenderPassNoBackBuffer = SW_FALSE;
+            return;
+        }
         endRenderPassBefore( "beginRenderPass", RHIOutOfPassCommand::NewRenderPass ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다(이을 수 없는 열어 둔 패스는 알리지 않고 닫는다)
-        // 컬러 타깃 0 은 무효다(백버퍼는 `kRHIBackBufferTexture`) — 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
-        if ( hasNullColorTarget( beginInfo ) )
+        // 컬러 타깃 0 · 타깃 없는 패스는 무효다(백버퍼는 `kRHIBackBufferTexture`). 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
+        if ( hasMissingTarget( beginInfo ) )
         {
             getContextDevice().getDrawDiagnostics().reportNullTexture( "beginRenderPass" );
             _bRenderPassOpen         = SW_FALSE;
@@ -463,11 +472,20 @@ namespace sw
         endRenderPass();
     }
 
-    bool IRHICommandContext::isDrawAllowed() const
+    bool IRHICommandContext::isRecordable( const utf8* pOperation ) const
+    {
+        if ( hasNativeStream() )
+            return true;
+        // 디바이스를 떼어 낸 문맥도 여기 온다 — 디바이스(백엔드 이름 · 드로우 진단)를 묻지 않고 알린다.
+        SW_LOG_ERROR_ONCE_ID( "RHI.RecordWithoutNativeStream", "%#: dropped - this command context has no native stream (command list not acquired, device detached or not initialized)", pOperation );
+        return false;
+    }
+
+    bool IRHICommandContext::isDrawAllowed( const utf8* pOperation ) const
     {
         if ( _bRenderPassOpen )
-            return true;
-        if ( _bRenderPassNoBackBuffer == false )
+            return true; // 패스는 isRecordable 을 지나야 열린다
+        if ( isRecordable( pOperation ) && _bRenderPassNoBackBuffer == false )
             getContextDevice().getDrawDiagnostics().reportDrawWithoutRenderPass();
         return false;
     }
@@ -502,7 +520,7 @@ namespace sw
 
     void IRHICommandContext::draw( uint32 vertexCount, uint32 startVertex )
     {
-        if ( isDrawAllowed() == false || isGeometryRangeInside( vertexCount, startVertex, false, "draw" ) == false )
+        if ( isDrawAllowed( "draw" ) == false || isGeometryRangeInside( vertexCount, startVertex, false, "draw" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "draw" );
         drawNative( vertexCount, startVertex );
@@ -510,7 +528,7 @@ namespace sw
 
     void IRHICommandContext::drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        if ( isDrawAllowed() == false || isGeometryRangeInside( vertexCount, startVertex, false, "drawInstanced" ) == false )
+        if ( isDrawAllowed( "drawInstanced" ) == false || isGeometryRangeInside( vertexCount, startVertex, false, "drawInstanced" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawInstanced" );
         drawInstancedNative( vertexCount, instanceCount, startVertex, startInstance );
@@ -518,7 +536,7 @@ namespace sw
 
     void IRHICommandContext::drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        if ( isDrawAllowed() == false || isGeometryRangeInside( indexCount, startIndex, true, "drawIndexedInstanced" ) == false )
+        if ( isDrawAllowed( "drawIndexedInstanced" ) == false || isGeometryRangeInside( indexCount, startIndex, true, "drawIndexedInstanced" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndexedInstanced" );
         drawIndexedInstancedNative( indexCount, instanceCount, startIndex, baseVertex, startInstance );
@@ -527,7 +545,7 @@ namespace sw
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
         using Internal = RHICommandContextInternal;
-        if ( isDrawAllowed() == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+        if ( isDrawAllowed( "drawIndirect" ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
         if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
@@ -543,7 +561,7 @@ namespace sw
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
         using Internal = RHICommandContextInternal;
-        if ( isDrawAllowed() == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+        if ( isDrawAllowed( "drawIndexedIndirect" ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
         if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
@@ -593,6 +611,8 @@ namespace sw
 
     void IRHICommandContext::dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
+        if ( isRecordable( "dispatchCompute" ) == false )
+            return;
         endRenderPassBefore( "dispatchCompute", RHIOutOfPassCommand::Dispatch );
         recordComputeBindings();
         validateRootConstants( RHIBindPoint::Compute, "dispatchCompute" );
@@ -603,7 +623,7 @@ namespace sw
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         // 거절할 호출이 열린 패스를 닫지 않게 검사를 먼저 한다.
-        if ( validateBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
+        if ( isRecordable( "dispatchIndirect" ) == false || validateBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
         const RHICheckedIndirectArgs args = validateIndirectArgs( argumentBuffer, argumentBufferOffset, 1, static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), nullptr, 0, "dispatchIndirect" );
         if ( args.isEmpty() )
@@ -645,7 +665,7 @@ namespace sw
 
     void IRHICommandContext::prepareTexture( RHITextureHandle texture, RHITextureState state, const utf8* pOperation )
     {
-        if ( isTextureHandleValid( texture, pOperation ) == false )
+        if ( isRecordable( pOperation ) == false || isTextureHandleValid( texture, pOperation ) == false )
             return;
         endRenderPassBefore( pOperation, RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
@@ -670,7 +690,7 @@ namespace sw
 
     void IRHICommandContext::transitionTextures( const RHITextureTransition* pTransition, uint32 count )
     {
-        if ( pTransition == nullptr || count == 0 )
+        if ( pTransition == nullptr || count == 0 || isRecordable( "transitionTextures" ) == false )
             return;
         endRenderPassBefore( "transitionTextures", RHIOutOfPassCommand::Transition );
         for ( uint32 index = 0; index < count; ++index )
@@ -693,7 +713,7 @@ namespace sw
 
     void IRHICommandContext::blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture )
     {
-        if ( isTextureHandleValid( sourceTexture, "blitTexture(src)" ) == false || isTextureHandleValid( destinationTexture, "blitTexture(dst)" ) == false )
+        if ( isRecordable( "blitTexture" ) == false || isTextureHandleValid( sourceTexture, "blitTexture(src)" ) == false || isTextureHandleValid( destinationTexture, "blitTexture(dst)" ) == false )
             return;
         // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식과 지금 쥔 스왑체인 이미지의 크기다.
         // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다. 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
@@ -741,6 +761,8 @@ namespace sw
 
     void IRHICommandContext::transitionBuffer( RHIBufferHandle buffer, RHIBufferState newState )
     {
+        if ( isRecordable( "transitionBuffer" ) == false )
+            return;
         endRenderPassBefore( "transitionBuffer", RHIOutOfPassCommand::Transition );
         recordBufferUse( buffer );
         const RHIBufferTransition transition{ buffer, newState };
@@ -749,7 +771,7 @@ namespace sw
 
     void IRHICommandContext::transitionBuffers( const RHIBufferTransition* pTransition, uint32 count )
     {
-        if ( pTransition == nullptr || count == 0 )
+        if ( pTransition == nullptr || count == 0 || isRecordable( "transitionBuffers" ) == false )
             return;
         endRenderPassBefore( "transitionBuffers", RHIOutOfPassCommand::Transition );
         for ( uint32 index = 0; index < count; ++index )
@@ -761,6 +783,8 @@ namespace sw
 
     void IRHICommandContext::copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )
     {
+        if ( isRecordable( "copyBufferToReadback" ) == false )
+            return;
         const RHICheckedBufferReadback copy =
             RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
         using Internal    = RHICommandContextInternal;
@@ -775,6 +799,8 @@ namespace sw
 
     void IRHICommandContext::copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
     {
+        if ( isRecordable( "copyBufferRegion" ) == false )
+            return;
         const RHICheckedBufferCopy copy =
             RHICheckedBufferCopy::check( destination, findBufferBytes( destination ), destinationOffset, source, findBufferBytes( source ), sourceOffset, sizeBytes, "copyBufferRegion" );
         using Internal = RHICommandContextInternal;
@@ -790,6 +816,8 @@ namespace sw
     void IRHICommandContext::uavBarrier( RHIBufferHandle buffer )
     {
         // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝).
+        if ( isRecordable( "uavBarrier" ) == false )
+            return;
         const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &getContextDevice(), buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
         if ( barrier.isEmpty() )
             return;
@@ -802,6 +830,8 @@ namespace sw
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void IRHICommandContext::fullBarrier()
     {
+        if ( isRecordable( "fullBarrier" ) == false )
+            return;
         endRenderPassBefore( "fullBarrier", RHIOutOfPassCommand::Transition );
         fullBarrierNative();
     }
@@ -809,7 +839,7 @@ namespace sw
 
     void IRHICommandContext::beginTextureAlias( RHITextureHandle texture )
     {
-        if ( isTextureHandleValid( texture, "beginTextureAlias" ) == false )
+        if ( isRecordable( "beginTextureAlias" ) == false || isTextureHandleValid( texture, "beginTextureAlias" ) == false )
             return;
         endRenderPassBefore( "beginTextureAlias", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
@@ -818,7 +848,7 @@ namespace sw
 
     void IRHICommandContext::uavBarrierTexture( RHITextureHandle texture )
     {
-        if ( isTextureHandleValid( texture, "uavBarrierTexture" ) == false )
+        if ( isRecordable( "uavBarrierTexture" ) == false || isTextureHandleValid( texture, "uavBarrierTexture" ) == false )
             return;
         endRenderPassBefore( "uavBarrierTexture", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );

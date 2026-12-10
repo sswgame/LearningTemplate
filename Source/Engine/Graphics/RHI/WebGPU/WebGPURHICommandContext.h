@@ -90,6 +90,7 @@ namespace sw
 
     protected:
         IRHIDevice&              getContextDevice() const override;
+        bool                     hasNativeStream() const override;
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;

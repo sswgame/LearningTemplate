@@ -161,8 +161,21 @@ namespace sw
         void updateConstantBufferSlice( const RHIBufferSlice& slice, const void* pData, uint32 size ) final;
 
     protected:
-        /** @brief 이 문맥을 만든 디바이스입니다. 드로우 진단(`IRHIDevice::getDrawDiagnostics`)을 거기서 받는다 — 진단 횟수는 디바이스 멤버다. */
+        /** @brief 이 문맥을 만든 디바이스입니다. 드로우 진단(`IRHIDevice::getDrawDiagnostics`)을 거기서 받는다 — 진단 횟수는 디바이스 멤버다. 기록 입구는 `isRecordable` 을 지난 뒤에 부른다(떼어 낸 문맥은 디바이스가 없다). */
         virtual IRHIDevice& getContextDevice() const = 0;
+        /**
+         * @brief 기록을 받을 네이티브 스트림(리스트 · 프레임 조각 · GL 문맥)이 있으면 true 입니다. 빌리지 못한 리스트, 디바이스를 떼어 낸 문맥, 초기화 전 장치는 false 다.
+         * @details 장치 손실은 여기서 거르지 않는다. 잃은 장치에도 기록 호출은 합법이고(Vulkan 명세 Lost Device "It is still legal to call any API command on the device and child objects",
+         *          https://docs.vulkan.org/spec/latest/chapters/devsandqueues.html#devsandqueues-lost-device), 거절은 제출 쪽(`IRHIDevice::isDeviceLost`)이 한다.
+         *          언리얼 RHI 도 기록 중에는 손실을 묻지 않고 제출 · 표시 결과로 알아챈다.
+         */
+        [[nodiscard]] virtual bool hasNativeStream() const = 0;
+        /**
+         * @brief 네이티브 스트림이 있으면 true 입니다. 없으면 @p pOperation 이름으로 한 번 알리고(`RHI.RecordWithoutNativeStream`) false 이며, 부르는 쪽은 그 기록을 버린다.
+         * @details 기록 입구는 모두 이 한 곳을 지난다. 표지 · 브레드크럼처럼 백엔드가 바로 받는 입구도 이것을 부른다. 입구마다 백엔드가 따로 보고 말없이 버리면
+         *          빌리지 못한 리스트에 기록한 패스가 통째로 사라져도 흔적이 남지 않는다.
+         */
+        [[nodiscard]] bool isRecordable( const utf8* pOperation ) const;
         /**
          * @brief 네이티브 패스를 엽니다. 열린 패스는 기반이 이미 닫았고 뷰포트 · 가위는 기반이 이어서 건다. 상태 전이는 여기서 패스를 열기 전에 끝낸다.
          * @param outTargetExtent 첫 첨부(그 밉)의 크기입니다. 패스 크기는 이것과 @p beginInfo 의 크기 중 작은 쪽이다(`computePassExtent`).
@@ -174,7 +187,7 @@ namespace sw
         virtual void setViewportNative( const RHIViewport& viewport ) = 0;
         /** @brief 열린 패스의 가위를 겁니다. 패스 크기 안으로 이미 잘랐습니다. */
         virtual void setScissorRectNative( const RHIScissorRect& rect ) = 0;
-        /** @brief 열린 네이티브 패스를 닫습니다. 기반이 열린 패스가 있을 때만 부른다. */
+        /** @brief 열린 네이티브 패스를 닫습니다. 기반이 열린 패스가 있을 때만 부른다. 패스는 `isRecordable` 을 지나야 열리므로 스트림이 있다(뷰포트 · 가위도 같다). */
         virtual void endRenderPassNative()                                                                                                            = 0;
         virtual void drawNative( uint32 vertexCount, uint32 startVertex )                                                                             = 0;
         virtual void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )                        = 0;
@@ -259,8 +272,8 @@ namespace sw
         void closeSuspendedRenderPass();
         /** @brief 열어 둔 패스를 @p command 때문에 닫을 때 그 까닭의 칸에 셉니다(`renderPassesResumed` 의 짝). 닫기는 부르는 쪽이 한다. */
         static void countBrokenResume( RHIOutOfPassCommand command );
-        /** @brief 드로우를 내도 되는지 봅니다. 패스가 없으면 백버퍼가 없던 패스면 조용히, 아니면 알리고 false 입니다. */
-        [[nodiscard]] bool isDrawAllowed() const;
+        /** @brief 드로우를 내도 되는지 봅니다. 패스가 없으면 false 이고, 백버퍼가 없던 패스면 조용히, 스트림이 없으면 `isRecordable` 이 @p pOperation 으로, 그 밖은 패스 없음으로 알린다. */
+        [[nodiscard]] bool isDrawAllowed( const utf8* pOperation ) const;
         /**
          * @brief 드로우가 읽는 기하 버퍼 범위가 버퍼 안인지 봅니다(`findBufferBytes`). 인덱스 드로우는 [시작, 시작 + 개수) 인덱스 전체를, 정점 드로우는 정점 슬롯마다 시작 정점을 본다.
          * @details 인스턴스 슬롯 스트림은 시작 정점과 무관해 보지 않는다. 범위 밖이면 @p pOperation 이름으로 알리고 false 입니다(부르는 쪽은 드로우를 버린다).

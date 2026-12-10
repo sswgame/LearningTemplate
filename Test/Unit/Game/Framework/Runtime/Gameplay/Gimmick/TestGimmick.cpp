@@ -521,6 +521,26 @@ SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
     SW_EXPECT_EQUAL( 1u, rig._circuit.getStepIndex() );
 }
 
+// Spawner 의 maxCount 는 1..256 이다. 0 을 "무제한" 으로 받으면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다. 변이: 초기화 검사를 빼면 0 · 257 이 만들어져 진다.
+SW_TEST_CASE( GimmickTest, SpawnerNeedsABoundedMaxCount )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    for ( const utf8* pMaxCount : { "0", "257" } )
+    {
+        GimmickDef def;
+        def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ).setParam( hashed_string( "maxCount" ), pMaxCount );
+        Gimmick           circuit;
+        ValidationContext issues;
+        SW_EXPECT_FALSE( circuit.populate( def, registry, issues ) );
+    }
+    GimmickDef def;
+    def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ).setParam( hashed_string( "maxCount" ), "3" );
+    Gimmick           circuit;
+    ValidationContext issues;
+    SW_EXPECT_TRUE( circuit.populate( def, registry, issues ) );
+}
+
 // 대기 노드(Timer · Pulse · Delay)의 남은 스텝은 노드 상태 칸에 있다. 노드는 상태 없는 함수라 다시 세울 객체가 없고, 칸을 옮기면 다음 스텝부터 같다.
 SW_TEST_CASE( GimmickTest, StateBytesContinueWaitingNodes )
 {

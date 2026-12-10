@@ -3190,14 +3190,20 @@ namespace sw
 
     void VulkanRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        VulkanRHICommandContext* pList                    = static_cast<VulkanRHICommandContext*>( pCmdList );
-        const bool               bCannotSubmitCommandList = pList == nullptr || _bFrameStarted == SW_FALSE || _activeFrameBuffer == VK_NULL_HANDLE;
-        if ( bCannotSubmitCommandList )
+        VulkanRHICommandContext* pList = static_cast<VulkanRHICommandContext*>( pCmdList );
+        if ( pList == nullptr )
             return;
-
+        if ( _bFrameStarted == SW_FALSE || _activeFrameBuffer == VK_NULL_HANDLE )
+        {
+            reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame or use executeCommandListImmediate" );
+            return;
+        }
         const VkCommandBuffer listBuffer = pList->nativeCommandBuffer();
         if ( listBuffer == VK_NULL_HANDLE )
+        {
+            reportCommandListDropped( "the list holds no native command buffer" );
             return;
+        }
 
         // 지금까지의 프레임 세그먼트를 닫아 제출 순서에 넣고, 그 뒤에 이 리스트의 버퍼를 잇는다.
         _frameStreamContext->endRenderPass(); // 공용 패스 상태와 함께 닫는다(IRHICommandContext)

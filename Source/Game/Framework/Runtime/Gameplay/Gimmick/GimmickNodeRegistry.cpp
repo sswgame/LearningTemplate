@@ -29,6 +29,8 @@ namespace sw
             static constexpr int32  kDelayCapacity    = 16;
             static constexpr int32  kDelayQueueStart  = 4;
             static constexpr int32  kMaxElevatorFloor = 8;
+            /// @brief Spawner 한 번(Reset 사이)에 낼 수 있는 수의 천장. 0 을 "무제한" 으로 두면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다.
+            static constexpr int32 kMaxSpawnerCount = 256;
 
             static GimmickParamInfo makeParam( const utf8* pName, const utf8* pDefault, GimmickParamKind type = GimmickParamKind::Number )
             {
@@ -535,18 +537,24 @@ namespace sw
                 context.setOutput( 2, angle == 0.0f );
             }
 
-            /** @brief Spawner 의 입력은 Spawn 과 Reset(오름)이고, 출력은 OnSpawn 과 Exhausted 이다. 매개변수는 maxCount(0 이면 무제한), prefab, offset 이다. 상태 int[0] 은 스폰한 수이다. */
+            [[nodiscard]] static bool initializeSpawner( GimmickNodeContext& context )
+            {
+                const int32 maxCount = static_cast<int32>( context.getNumber( 0 ) );
+                return isInRange( maxCount, 1, kMaxSpawnerCount ) || failParam( context, "maxCount must be 1..kMaxSpawnerCount (256)" );
+            }
+
+            /** @brief Spawner 의 입력은 Spawn 과 Reset(오름)이고, 출력은 OnSpawn 과 Exhausted 이다. 매개변수는 maxCount(1..kMaxSpawnerCount), prefab, offset 이다. 상태 int[0] 은 스폰한 수이다. */
             static void stepSpawner( GimmickNodeContext& context )
             {
                 if ( context.isRising( 1 ) )
                     context._pIntState[0] = 0;
                 const int32 maxCount   = static_cast<int32>( context.getNumber( 0 ) );
-                const bool  bExhausted = maxCount > 0 && context._pIntState[0] >= maxCount;
+                const bool  bExhausted = context._pIntState[0] >= maxCount;
                 const bool  bSpawn     = context.isRising( 0 ) && bExhausted == false;
                 if ( bSpawn )
                     ++context._pIntState[0];
                 context.setOutput( 0, bSpawn );
-                context.setOutput( 1, maxCount > 0 && context._pIntState[0] >= maxCount );
+                context.setOutput( 1, context._pIntState[0] >= maxCount );
             }
 
             [[nodiscard]] static bool initializeHazard( GimmickNodeContext& context )
@@ -871,8 +879,8 @@ namespace sw
                                           Internal::makeParam( "axis", "0 1 0", kV ) },
                                         1, 0, nullptr, &Internal::stepRotator ),
             Internal::makeKind( "Spawner", kA, { "Spawn", "Reset" }, { "OnSpawn", "Exhausted" },
-                                        { Internal::makeParam( "maxCount", "0" ), Internal::makeParam( "prefab", "", kT ), Internal::makeParam( "offset", "0 0 0", kV ) }, 0, 1,
-                                        nullptr, &Internal::stepSpawner ),
+                                        { Internal::makeParam( "maxCount", "1" ), Internal::makeParam( "prefab", "", kT ), Internal::makeParam( "offset", "0 0 0", kV ) }, 0, 1,
+                                        &Internal::initializeSpawner, &Internal::stepSpawner ),
             Internal::makeKind( "Hazard", kA, { "Enable" }, { "Active", "OnActivate", "OnDamageTick" },
                                         { Internal::makeParam( "onTime", "1" ), Internal::makeParam( "offTime", "0" ), Internal::makeParam( "phase", "0" ),
                                           Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "damage", "10" ), Internal::makeParam( "damageInterval", "0.5" ) },

@@ -61,8 +61,13 @@ namespace sw
         const string& getComposition() const { return _composition; }
         /** @brief 비어 있을 때 흐리게 보일 텍스트입니다. */
         void setHintText( string_view hintText );
-        /** @brief 최대 코드 포인트 수입니다(0 이면 제한 없음). 입력과 붙여넣기가 넘치는 만큼 버립니다. */
-        void          setMaxLength( uint32 maxLength ) { _maxLength = maxLength; }
+        /**
+         * @brief 한 줄 필드가 받는 코드 포인트 수의 천장입니다. `_maxLength` 는 1 부터 이 값까지다.
+         * @details 상한 없는 필드는 붙여넣기 한 번에 글이 끝없이 자라고 그리기마다 전체를 다시 배치한다. 그래서 0 을 "무제한" 으로 두지 않고 형식에 천장을 둔다.
+         */
+        static constexpr uint32 kMaxLengthLimit = 4096;
+        /** @brief 최대 코드 포인트 수를 [1, `kMaxLengthLimit`] 로 잘라 정합니다. 입력과 붙여넣기가 넘치는 만큼 버립니다. */
+        void          setMaxLength( uint32 maxLength );
         TextDelegate& getOnTextChanged() { return _onTextChanged; }
         TextDelegate& getOnCommitted() { return _onCommitted; }
 
@@ -121,8 +126,8 @@ namespace sw
         uint8  _bHintShown        : 1; ///< 지금 힌트를 보이고 있습니다(글과 조합이 비었다).
         PROPERTY( DisplayName = "Localized", Tooltip = "Resolve the hint as a localization key" )
         uint8 _bLocalized : 1;
-        PROPERTY( DisplayName = "Max Length", Tooltip = "Maximum code points; 0 = unlimited" )
-        uint32 _maxLength{ 0 };
+        PROPERTY( DisplayName = "Max Length", Min = 1, Max = 4096, Tooltip = "Maximum code points (1..4096)" )
+        uint32 _maxLength{ kMaxLengthLimit };
         PROPERTY( DisplayName = "Text Color" )
         float4 _textColor;
         PROPERTY( DisplayName = "Hint Color" )

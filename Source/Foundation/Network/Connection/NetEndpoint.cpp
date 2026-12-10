@@ -223,6 +223,11 @@ namespace sw
 
     bool NetEndpoint::initialize( INetTransport* pTransport, const NetEndpointDesc& settings )
     {
+        if ( settings._maxUnreliableAge <= Duration::zero() )
+        {
+            SW_LOG_ERROR_ID( "NetEndpoint.MaxUnreliableAgeInvalid", "NetEndpoint: _maxUnreliableAge must be positive - a saturated connection would queue unreliable messages without bound; the endpoint is not initialized" );
+            return false;
+        }
         if ( settings._sendThrottle.has_value() )
         {
             const expected<void> valid = NetSendThrottle::validate( *settings._sendThrottle, settings._maxBytesPerSecond );
