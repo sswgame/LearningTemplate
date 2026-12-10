@@ -159,6 +159,7 @@ class ScenarioRunsTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             choose_split_chain_stages(['a.xml'], ['a.xml', 'new.xml'], 'new', False, name_of)
         assert choose_split_chain_stages(['a.xml'], ['a.xml'], 'zzz', True, name_of) == (['a.xml'], ''), '어디에도 없으면 resolve_target 몫'
+        assert choose_split_chain_stages(['gone.xml', 'a.xml', 'b.xml'], ['a.xml', 'b.xml'], 'b', True, name_of) == (['a.xml', 'b.xml'], ''), '옛 로그의 없는 경로는 읽지 않는다'
         assert minimize_stages(stages, lambda prefix: 's0' in prefix and 's4' in prefix and 's7' in prefix) == ['s0', 's4', 's7']
         # Windows · Linux 공용 뒤쪽: 시작 단계 혼자로 지면 거기서 멈추고, 아니면 최소 묶음까지 간다. 재현 안 되면 1.
         with contextlib.redirect_stdout(io.StringIO()) as output:

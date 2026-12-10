@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -126,11 +127,20 @@ namespace sw
     {
         vector<GameFlagEntry> listEntry;
         fillEntries( listEntry );
-        // 칸마다 이름 길이(4) + 값(4) 이상. 이름은 표 철자로 싣고 표에 없는 이름은 읽기를 거절한다(`StateIO::declaredName`).
+        // 칸마다 이름 길이(4) + 값(4) 이상. 이름은 표 철자로 싣는다.
+        // 표에 없는 이름은 그 플래그만 경고하고 버린다 — 플래그는 서로 묶이지 않은 칸이라, 꺼진 모드가 선언한 플래그 하나 때문에 판 전체를 거절하면
+        // 모드를 끈 판 복구(`ModSetDigest.SaveModMissing` 은 "그 내용만 빠지고 이어 간다" 를 약속한다)가 막힌다. 베데스다 · 언리얼 세이브도 없는 콘텐츠의 칸만 버린다.
         io.list( listEntry, 8, [&]( GameFlagEntry& entry )
         {
-            io.value( entry._name );
+            hashed_string name = entry._name.getName();
+            io.value( name );
             io.value( entry._value );
+            if ( io.isReading() == false || io.isOk() == false )
+                return;
+            const optional<FlagName> found = FlagRegistry::find( name.view() );
+            if ( name.empty() == false && found.has_value() == false )
+                SW_LOG_WARNING_ID( "GameFlags.SavedFlagUndeclared", "the save sets flag '%#', which no flags table declares (its mod is off or the flag was removed) - the flag is dropped", name.c_str() );
+            entry._name = found.has_value() ? *found : FlagName{}; // 빈 이름 칸은 `restoreEntries` 가 넣지 않는다
         } );
         if ( io.isReading() && io.isOk() )
             restoreEntries( listEntry );

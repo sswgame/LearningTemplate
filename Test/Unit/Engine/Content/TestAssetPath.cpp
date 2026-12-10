@@ -30,7 +30,7 @@ SW_TEST_CASE( DomainTableTest, SplitUsesLongestRegisteredDomain )
     SW_REQUIRE_TRUE( table.add( "game", 5, true ) );
     SW_EXPECT_FALSE( table.add( "Engine", 9, true ) ); // 글자만 다른 같은 이름
 
-    const optional<AssetPath> deep = table.split( "Game/Playground/maps/a.scene" );
+    const optional<AssetPath> deep = table.split( "Game/Hub/maps/a.scene" );
     SW_REQUIRE_TRUE( deep.has_value() );
     SW_EXPECT_EQUAL( string( "game/hub" ), deep->domain() );
     SW_EXPECT_EQUAL( string( "maps/a.scene" ), deep->relative() );

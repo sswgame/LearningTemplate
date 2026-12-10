@@ -202,19 +202,22 @@ SW_TEST_CASE( GameFlagsTest, StateIsCanonical )
     SW_EXPECT_EQUAL( 7, restored.getFlag( kept ) );
 }
 
-/** @brief [GameFlagsTest] 상태는 표 철자로 싣는다 — 쓴 뒤 표에서 빠진 플래그는 빈 이름 · 0 으로 바꿔 읽지 않고 상태 읽기를 거절한다(`StateIO::declaredName`) */
-SW_TEST_CASE( GameFlagsTest, StateRefusesUndeclaredFlag )
+/** @brief [GameFlagsTest] 상태는 표 철자로 싣는다 — 쓴 뒤 표에서 빠진 플래그(꺼진 모드가 선언한 것)는 그 칸만 경고하고 버리고, 나머지 플래그는 읽는다 */
+SW_TEST_CASE( GameFlagsTest, StateDropsOnlyTheUndeclaredFlag )
 {
     const FlagName gone = test::declareTestFlag( "gameFlagsTest.gone" );
+    const FlagName kept = test::declareTestFlag( "gameFlagsTest.kept" );
     GameFlags      written;
     written.setFlag( gone, 3 );
+    written.setFlag( kept, 5 );
     Archive bytes;
     written.writeState( bytes );
     SW_REQUIRE_TRUE( FlagRegistry::remove( gone ).has_value() );
 
-    SW_EXPECT_LOG( "StateIO.UndeclaredName" );
+    SW_EXPECT_LOG( "GameFlags.SavedFlagUndeclared" );
     GameFlags restored;
     Archive   reading( bytes.getData(), bytes.getSize() );
-    SW_EXPECT_FALSE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), restored.getCount() );
+    SW_EXPECT_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
+    SW_EXPECT_EQUAL( 5, restored.getFlag( kept ) );
 }
