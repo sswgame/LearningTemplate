@@ -754,9 +754,7 @@ namespace sw
         ensureRecording();
 
         const bool bBindColor = beginInfo._bBindColor != SW_FALSE;
-        const bool bHasDepth  = beginInfo._depthTarget != nullptr;
-        if ( bBindColor == false && bHasDepth == false )
-            return RHIRenderPassBeginResult::Failed;
+        const bool bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)
 
         D3D12_RENDER_PASS_RENDER_TARGET_DESC arrColorDesc[kMaxColorAttachments]{};
         uint32                               rtCount{ 0 };

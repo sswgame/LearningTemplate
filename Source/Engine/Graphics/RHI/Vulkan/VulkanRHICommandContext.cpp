@@ -278,11 +278,7 @@ namespace sw
 
         const bool   bBindColor = beginInfo._bBindColor != SW_FALSE;
         const uint32 colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
-        const bool   bHasDepth  = beginInfo._depthTarget != nullptr;
-
-        // 깊이 타깃이 있으면 깊이 전용 패스도 합성 경로를 쓴다.
-        if ( bBindColor == 0 && bHasDepth == false )
-            return RHIRenderPassBeginResult::Failed;
+        const bool   bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)
 
         RHITextureHandle colorHandles[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )

@@ -265,11 +265,14 @@ namespace sw
 
     namespace
     {
-        /** @brief 이 패스가 거는 컬러 타깃 중 핸들 0 이 있으면 true 입니다. 컬러 수 0 에 컬러를 걸면 0 번 하나를 건다(백엔드 다섯이 같은 규칙). */
-        bool hasNullColorTarget( const RHIRenderPassInfo& beginInfo )
+        /**
+         * @brief 거는 컬러 타깃 중 핸들 0 이 있거나, 컬러도 깊이도 없으면 true 입니다. 컬러 수 0 에 컬러를 걸면 0 번 하나를 건다(백엔드 다섯이 같은 규칙).
+         * @details 타깃이 하나도 없는 패스(`depthOnly(0)`)는 DX12 · Vulkan 이 열지 않았고 DX11 · GL · WebGPU 는 타깃 없이 열어 드로우가 아무 데도 쓰지 않았다. 여기서 같이 거절한다.
+         */
+        bool hasMissingTarget( const RHIRenderPassInfo& beginInfo )
         {
             if ( beginInfo._bBindColor == SW_FALSE )
-                return false;
+                return beginInfo._depthTarget == nullptr;
             const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
@@ -359,8 +362,8 @@ namespace sw
             return;
         }
         endRenderPassBefore( "beginRenderPass", RHIOutOfPassCommand::NewRenderPass ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다(이을 수 없는 열어 둔 패스는 알리지 않고 닫는다)
-        // 컬러 타깃 0 은 무효다(백버퍼는 `kRHIBackBufferTexture`) — 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
-        if ( hasNullColorTarget( beginInfo ) )
+        // 컬러 타깃 0 · 타깃 없는 패스는 무효다(백버퍼는 `kRHIBackBufferTexture`). 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
+        if ( hasMissingTarget( beginInfo ) )
         {
             getContextDevice().getDrawDiagnostics().reportNullTexture( "beginRenderPass" );
             _bRenderPassOpen         = SW_FALSE;

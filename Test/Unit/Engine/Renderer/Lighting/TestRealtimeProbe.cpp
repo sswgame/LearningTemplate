@@ -1109,6 +1109,31 @@ SW_TEST_CASE( RealtimeProbeTest, GIExtrasDefaultToOff )
 }
 
 /**
+ * @brief [RealtimeProbeTest] 크기 · 간격 편집으로 격자가 프로브 상한을 넘으면 간격을 올려 담고 알린다. 상한 안의 편집은 간격을 그대로 둔다
+ * @details 변이: 보정을 빼면 격자의 프로브 수가 0 이 되어 진다. 상한 안에서도 고치면 첫 간격 비교에서 진다.
+ */
+SW_TEST_CASE( RealtimeProbeTest, OversizedGridRaisesSpacing )
+{
+    sw::Scene              scene( "RealtimeProbeSpacingLimit" );
+    sw::GameObjectManager* pObjects = scene.getObjectManager();
+    SW_REQUIRE_NOT_NULL( pObjects );
+    sw::GameObject* pVolumeObject = pObjects->createGameObject( sw::hashed_string( "Volume" ) );
+    SW_REQUIRE_NOT_NULL( pVolumeObject );
+    sw::LightProbeVolumeComponent* pVolume = pVolumeObject->addComponent<sw::LightProbeVolumeComponent>();
+    SW_REQUIRE_NOT_NULL( pVolume );
+    pVolume->setExtent( sw::float3{ 4.0f, 2.0f, 4.0f } );
+    pVolume->setSpacing( 0.5f );
+    SW_EXPECT_NEAR( 0.5f, pVolume->getSpacing(), 0.0f );
+
+    SW_EXPECT_LOG( "LightProbeVolume.SpacingRaised" );
+    pVolume->setExtent( sw::float3{ 1000.0f, 1000.0f, 1000.0f } ); // 간격 0.5 면 2001³ 개
+    const sw::uint32 probeCount = pVolume->computeLayout().getProbeCount();
+    SW_EXPECT_TRUE( probeCount > 0 );
+    SW_EXPECT_TRUE( probeCount <= sw::LightProbeGridLayout::kMaxProbeCount );
+    SW_EXPECT_TRUE( pVolume->getSpacing() > 0.5f );
+}
+
+/**
  * @brief [RealtimeProbeTest] 실시간 볼륨은 0 으로 채운 프로브 자리와 볼륨 원소 · 갱신 요청으로 모이고, 복셀 격자는 프리미티브 집합이 그대로면 캐시를 돌려준다
  * @details 요청 목록을 받지 않는 수집(미리보기 · 베이크)은 실시간 볼륨을 넣지 않는다 - 볼륨 원소가 빈 프로브 버퍼를 가리키지 않게.
  */

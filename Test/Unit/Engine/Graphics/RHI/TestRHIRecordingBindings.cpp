@@ -357,6 +357,26 @@ SW_TEST_CASE( RHIRecordingBindingsTest, UnboundTargetPassDropsDraws )
 }
 
 /**
+ * @brief [RHIRecordingBindingsTest] 컬러도 깊이도 없는 패스(`depthOnly(0)`)는 백엔드에 닿지 않고 알린다. 그 패스의 드로우도 버린다
+ * @details DX11 · GL · WebGPU 는 타깃 없이 열어 드로우가 아무 데도 쓰지 않았다. 변이: 공용 입구 검사를 빼면 `beginRenderPassNative` 수가 올라 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, PassWithoutAnyTargetIsNotOpened )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    SW_EXPECT_LOG( "RHI.NullTextureHandle" );
+    SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
+    context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( RHITextureHandle{ 0 }, RHIRenderPassLoadOp::Clear ) );
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
+    context.draw( 3, 0 );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Clear ) );
+    SW_EXPECT_EQUAL( 1u, context._beginNativeCount );
+}
+
+/**
  * @brief [RHIRecordingBindingsTest] 인덱스 범위 끝이나 시작 정점이 건 버퍼를 넘는 드로우는 백엔드에 닿지 않는다. 인스턴스 슬롯 스트림은 시작 정점으로 보지 않는다.
  * @details 가짜 문맥의 버퍼는 모두 256 바이트다. 변이: 입구 검사를 빼면 넘는 드로우가 백엔드에 닿아 진다. 인스턴스 슬롯을 함께 보면 마지막 드로우가 버려져 진다.
  */
