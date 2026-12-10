@@ -94,8 +94,9 @@ namespace sw::editor
                     reasonBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
                     return DevCommandFailure::make( reasonBuilder.view() );
                 }
-                const string& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath().str();
-                if ( contentRoot.empty() == false && PathText::isPathUnderRoot( contentRoot, absolutePath->str(), RootInclusion::IncludeRoot ) )
+                // 막는 판정도 링크를 푼 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
+                const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
+                if ( contentRoot.empty() == false && FileUtil::isPathOrTargetUnderFolder( contentRoot, *absolutePath, RootInclusion::IncludeRoot ) )
                 {
                     StringBuilder<constant::buffer::kMax256> reasonBuilder;
                     reasonBuilder.appendFormat( "temp assets must not be in the content tree: '%#'", absolutePath->str() );

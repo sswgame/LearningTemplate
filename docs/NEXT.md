@@ -88,12 +88,10 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes` · `ServiceWrite._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. `SecretBuffer` 로 옮기면 닿는 곳: `IServiceStoreConnection::accessBytes`(메모리 · SQL 저장소 10 곳), `ServiceOpaqueTable::getBytes` · `takeBytes`(LoginStoreLogic · ServiceIdempotency), `readDurable` 의 `const vector<uint8>&` 인자, `CacheValue`. `BinarySerializer::serialize` 가 평문 vector 를 늘리며 쓰므로 비밀 쓰개로 쓰는 길(`ByteWriter` 늘리기를 `SecretBuffer::grow` 로)이 먼저다. 개발 명령 인자는 콘솔이 나눈 낱말 사본만 지운다. 낱말을 나누며 vector 가 늘 때 옮긴 짧은 글 사본과 시나리오 `<DevCommand>` 길은 남았다.
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 상품이 정의에 없는 아이템(item.)을 발행하는지 아이템 카탈로그와 견주는 검사가 없다(경제 키트가 아이템 카탈로그를 받지 않는다).
 - Overworld 워프 · 조우 요청을 받을 쪽이 없어 요청 표지가 세이브에 실린다(맵 전환을 여는 경로가 생길 때 잇는다). 아직 올라오지 않은 복셀 청크도 빈 칸이라 그 위의 몸이 떨어진다.
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
-- 폴더 가두기 남은 몫: `FileUtil::isPathUnderFolder` 는 아직 없는 경로를 글 판정만으로 통과시켜, 링크인 부모 아래에 새로 쓰는 길을 막지 못한다(있는 가장 깊은 조상을 풀어 견준다). 거꾸로 막는 목록(`AutomationScratchWorkspace` 쓰기 필터 · `AutomationUserDataRoot::validateStatePath`)은 글로만 견줘, 밖의 링크가 막을 폴더 안을 가리키면 지난다.
 - 전역 변수: bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일).
 - 격자 위상: `GridTopology::toIndex` · `toCell` 이 배포에서 격자 밖 좌표 · 빈 격자를 가장자리 셀 · 원점으로 물러선다(폴백, `shortcut:` 주석). 부르는 곳(toIndex · toOffset 100 곳 남짓과 toCell)을 `isInside` 를 지난 셀 형식이나 optional 반환으로 옮긴 뒤 폴백을 지운다. 원시 입력 리플레이 덩이가 `RawInputEvent` 를 바이트로 쓰는데(`ReplayRawInputTrack`) 크기 · 칸 자리를 묶는 static_assert 가 없어 칸을 바꾸면 옛 녹화가 말없이 어긋난다(`_reservedLayout` 은 자리만 지킨다).
 - 키트 시계 남은 곳: `_time += dt` 꼴 Kits(트램펄린 · 카트를 뺀 나머지) · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.

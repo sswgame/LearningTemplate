@@ -114,7 +114,10 @@ namespace sw
         if ( Internal::hasParentSegment( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
-        if ( PathText::isPathUnderRoot( baseFolder, root, RootInclusion::ExcludeRoot ) == false )
+        // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 링크를 푼 자리로도 본다.
+        const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root );
+        const optional<AbsolutePath> basePath = AbsolutePath::tryMake( baseFolder );
+        if ( rootPath.has_value() == false || basePath.has_value() == false || FileUtil::isPathUnderFolder( *basePath, *rootPath ) == false )
             return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Saved/Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
@@ -134,9 +137,14 @@ namespace sw
 
     expected<void> AutomationUserDataRoot::validateStatePath( string_view name, string_view path, const vector<string>& listPersonFolder )
     {
+        // 막는 판정이라 글이나 링크를 푼 자리 어느 쪽이든 사람의 폴더면 거절한다. 디스크 경로 꼴이 아닌 글(다른 OS 의 경로)은 글로만 본다.
+        const optional<AbsolutePath> statePath = AbsolutePath::tryMake( path );
         for ( const string& folder : listPersonFolder )
         {
-            if ( PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot ) )
+            const optional<AbsolutePath> personPath = AbsolutePath::tryMake( folder );
+            const bool                   bPerson    = statePath.has_value() && personPath.has_value() ? FileUtil::isPathOrTargetUnderFolder( *personPath, *statePath, RootInclusion::IncludeRoot )
+                                                                                                      : PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
+            if ( bPerson )
             {
                 StringBuilder<constant::buffer::kMax1024> detail;
                 detail.appendFormat( "%#=%#", name, path );

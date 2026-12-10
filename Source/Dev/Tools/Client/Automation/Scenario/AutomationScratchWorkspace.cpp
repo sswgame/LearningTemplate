@@ -107,16 +107,26 @@ namespace sw
                 if ( wrapped.view().find( "/../" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
                 // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
+                // 글만 보면 사본 · Saved 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
+                const optional<AbsolutePath> targetPath = AbsolutePath::tryMake( path );
+                const optional<AbsolutePath> realTarget = targetPath.has_value() ? FileUtil::resolveRealPath( *targetPath ) : nullopt;
+                if ( realTarget.has_value() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the path's real location cannot be resolved (a dangling link on the way) - a scenario writes to a resolved path", path } );
+                const auto reachesFolder = [&targetPath]( const AbsolutePath& folder, RootInclusion inclusion )
+                { return FileUtil::isPathOrTargetUnderFolder( folder, *targetPath, inclusion ); };
                 const AbsolutePath projectRoot = ProcessRoots::get()._project;
 
-                // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다.
+                // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다(글과 푼 자리가 모두 그 안이어야 한다).
                 for ( const string_view folder : kTrackedFolders )
                 {
-                    if ( PathText::isPathUnderRoot( projectRoot.join( folder ).str(), path, RootInclusion::IncludeRoot ) == false )
+                    if ( reachesFolder( projectRoot.join( folder ), RootInclusion::IncludeRoot ) == false )
                         continue;
                     const bool bAllowed = std::any_of( std::begin( kAllowedConfigWrites ), std::end( kAllowedConfigWrites ), [&]( string_view allowed )
                     {
-                        return PathText::isPathUnderRoot( projectRoot.join( allowed ).str(), path, RootInclusion::IncludeRoot );
+                        const AbsolutePath allowedPath = projectRoot.join( allowed );
+                        const AbsolutePath realAllowed = FileUtil::resolveRealPath( allowedPath ).value_or( allowedPath );
+                        return PathText::isPathUnderRoot( allowedPath.str(), path, RootInclusion::IncludeRoot ) &&
+                               PathText::isPathUnderRoot( realAllowed.str(), realTarget->str(), RootInclusion::IncludeRoot );
                     } );
                     if ( bAllowed )
                         return {};
@@ -125,10 +135,11 @@ namespace sw
 
                 // 추적하는 원본은 사람이 적는 뿌리와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다. 파생 뿌리(`Derived/Imported/`)는 커밋하지 않는 산출물이라 임포트가 쓴다.
                 const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::kImportSourceDomain );
-                if ( PathText::isPathUnderRoot( rootPath.str(), path, RootInclusion::ExcludeRoot ) == false &&
-                     PathText::isPathUnderRoot( sourceRoot.str(), path, RootInclusion::ExcludeRoot ) == false )
+                if ( reachesFolder( rootPath, RootInclusion::ExcludeRoot ) == false && reachesFolder( sourceRoot, RootInclusion::ExcludeRoot ) == false )
                     return {};
-                const string target = PathText::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
+                // 폴더 이름 판정용 글(OS 규칙으로 접었다) — 글과 푼 자리가 모두 골든 폴더여야 한다(골든 폴더 안 링크로 다른 원본에 쓰지 않게).
+                const string target     = PathText::makeComparableDiskPath( path ).str();
+                const string realFolded = PathText::makeComparableDiskPath( realTarget->str() ).str();
                 // 골든 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)만 시나리오 옆 `golden/`(자동화 폴더 아래 어느 깊이든 — `engine/automation/editor/golden/`)에 쓴다.
                 // 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다. 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 폴더 이름은 판정이 쓰는 것과 같은 상수다.
                 bool bUpdateGolden        = false;
@@ -139,8 +150,9 @@ namespace sw
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
                 }
-                const bool bGoldenFolder = PathText::getFileNamePart( PathText::getFolderPart( target ) ) == kAutomationGoldenFolder;
-                if ( ( bUpdateGolden || bRecordMissingGolden ) && bGoldenFolder && target.find( "/automation/" ) != string::npos )
+                const auto isGoldenFile = []( string_view folded )
+                { return PathText::getFileNamePart( PathText::getFolderPart( folded ) ) == kAutomationGoldenFolder && folded.find( "/automation/" ) != string_view::npos; };
+                if ( ( bUpdateGolden || bRecordMissingGolden ) && isGoldenFile( target ) && isGoldenFile( realFolded ) )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AutomationScratch::kScratchDomain } );
             }

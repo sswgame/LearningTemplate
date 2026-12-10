@@ -168,11 +168,22 @@ namespace sw
         /** @brief 비교 · 맵 키가 아니라 실제 경로를 만듭니다(링크 · `.` · `..` · 8.3 짧은 이름을 풀어서). 경로가 없으면 false 입니다. 구분자는 `/` 입니다. */
         [[nodiscard]] static optional<AbsolutePath> makeCanonicalPath( const AbsolutePath& path );
         /**
-         * @brief @p path 가 폴더 @p folder 아래(폴더 자신은 아니다)면 true 입니다. 둘 다 디스크에 있으면 링크를 푼 실제 경로로도 다시 본다.
-         * @details 파일 · 설정이 적은 이름으로 지우거나 읽어 올리는 곳이 대상을 허용한 폴더 안으로 가둘 때 쓴다(폴더 안 링크가 밖을 가리키는 경우까지).
-         *          없는 대상은 글 판정만 한다(읽기 · 지우기가 어차피 실패한다).
+         * @brief 아직 없는 경로까지 링크를 푼 실제 경로입니다. 가장 깊이 있는 조상을 `makeCanonicalPath` 로 풀고 없는 꼬리 마디를 그 뒤에 잇는다.
+         * @details 꼬리에 끊어진 링크가 있거나 있는 조상을 풀지 못하면 빈 값입니다 — 거기에 만들면 링크가 가리키는 쪽에 생긴다. 판정과 쓰기 사이에 링크를 바꾸는
+         *          경합(TOCTOU)은 막지 않는다(그것은 `openat` · `O_NOFOLLOW` 로 여는 쪽의 몫이다).
+         */
+        [[nodiscard]] static optional<AbsolutePath> resolveRealPath( const AbsolutePath& path );
+        /**
+         * @brief @p path 가 폴더 @p folder 아래(폴더 자신은 아니다)면 true 입니다. 글 판정과, 둘을 `resolveRealPath` 로 푼 판정이 모두 참이어야 한다.
+         * @details 파일 · 설정이 적은 이름으로 지우거나 쓰거나 읽어 올리는 곳이 대상을 허용한 폴더 안으로 가둘 때 쓴다(폴더 안 링크가 밖을 가리키는 경우까지,
+         *          아직 없는 대상도 있는 조상의 링크를 푼다). 어느 쪽이든 풀 수 없으면 false 다.
          */
         [[nodiscard]] static bool isPathUnderFolder( const AbsolutePath& folder, const AbsolutePath& path );
+        /**
+         * @brief 막는 판정용입니다. @p path 의 글이나 링크를 푼 자리가 @p folder 의 글이나 링크를 푼 자리 아래면 true 입니다. @p path 를 풀 수 없으면 true(막는 쪽)다.
+         * @details `isPathUnderFolder` 의 거꾸로다 — 지킬 폴더(원본 · 사람의 폴더)로 가는 쓰기를 거절하는 곳이 쓴다. 지킬 폴더 자체가 정션이어도(개발 기계의 `Content/`) 잡는다.
+         */
+        [[nodiscard]] static bool isPathOrTargetUnderFolder( const AbsolutePath& folder, const AbsolutePath& path, RootInclusion inclusion );
 
         /**
          * @brief 문자열에서 디스크 경로(`AbsolutePath`)를 만드는 명시적 입구입니다 — 디스크 I/O(`exists` · `readTextFile` · `writeFile` …)는 이 형식만 받는다(R2).
