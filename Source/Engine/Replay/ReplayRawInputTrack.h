@@ -47,11 +47,13 @@ namespace sw
         ReplayRawInputTrack( ReplayRawInputTrack&& ) noexcept            = default;
         ReplayRawInputTrack& operator=( ReplayRawInputTrack&& ) noexcept = default;
 
+        /** @brief 녹화 한 번의 프레임 상한입니다(60 fps 로 1 시간). 녹화는 늘 상한이 있다(상한 없는 기록은 메모리를 끝없이 쓴다 — 유니티 `InputEventTrace` 도 고정 버퍼다). */
+        static constexpr uint32 kMaxFrameCount = 216000;
         /**
          * @brief 입력 녹화를 시작합니다. 있던 프레임은 지우며, 프레임은 `recordFrame` 을 부른 순서입니다.
-         * @param maxFrameCount 0 이 아니면 그 프레임 수를 채운 순간 녹화를 스스로 마칩니다(고정 용량 — 버그 리포트 입력 기록이 메모리를 끝없이 쓰지 않게).
+         * @param maxFrameCount 1 ~ `kMaxFrameCount`. 그 프레임 수를 채운 순간 녹화를 스스로 마칩니다. 범위 밖이면 오류를 남기고 녹화하지 않습니다(있던 프레임은 그대로).
          */
-        void startRecording( uint32 maxFrameCount = 0 );
+        void startRecording( uint32 maxFrameCount );
         /** @brief 이번 프레임에 장치에 적용된 원시 이벤트를 녹화합니다(`InputSubsystem::beginFrame` 뒤에 `getLastFrameEvents` 를 넘깁니다). 상한에 닿으면 녹화를 마칩니다. */
         void recordFrame( float32 deltaTime, const vector<RawInputEvent>& listEvent );
         /** @brief 입력 녹화를 마칩니다. */
@@ -97,7 +99,7 @@ namespace sw
     private:
         vector<ReplayRawInputFrame> _listFrame;
         uint32                      _startFrameIndex;
-        uint32                      _maxFrameCount; ///< 0 이면 상한 없음(`startRecording`)
+        uint32                      _maxFrameCount; ///< 녹화 중이면 1 ~ `kMaxFrameCount`(`startRecording`)
         uint8                       _bRecording : 1;
         [[maybe_unused]] uint8      _reserved   : 7;
     };

@@ -479,15 +479,19 @@ namespace sw
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return;
-        const ScopedLock<mutex>    lock{ _impl->_standInMutex };
-        const EngineDefaultAssets& defaults       = engine::getSubsystem<EngineDefaultAssets>();
-        const auto                 releaseStandIn = [this]( atomic<Texture2D*>& slot, const string& path )
+        const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+        // 자리를 먼저 비운다(참조가 0 이 되어 내린 텍스처를 가리키는 자리가 남지 않게). `release` 는 캐시 잠금을 잡으므로 잎 잠금(`_standInMutex`)을 놓은 뒤 부른다.
+        bool bLoadingHeld{ false };
+        bool bMissingHeld{ false };
         {
-            if ( slot.exchange( nullptr, std::memory_order_acq_rel ) != nullptr )
-                release( path ); // 자리를 먼저 비운다. 참조가 0 이 되어 내린 텍스처를 가리키는 자리가 남지 않게
-        };
-        releaseStandIn( _impl->_pLoadingStandIn, defaults._loadingTexture.get() );
-        releaseStandIn( _impl->_pMissingStandIn, defaults._missingTexture.get() );
+            const ScopedLock<mutex> lock{ _impl->_standInMutex };
+            bLoadingHeld = _impl->_pLoadingStandIn.exchange( nullptr, std::memory_order_acq_rel ) != nullptr;
+            bMissingHeld = _impl->_pMissingStandIn.exchange( nullptr, std::memory_order_acq_rel ) != nullptr;
+        }
+        if ( bLoadingHeld )
+            release( defaults._loadingTexture.get() );
+        if ( bMissingHeld )
+            release( defaults._missingTexture.get() );
     }
 
     void TextureCache::ensureStandInTextures()
@@ -498,14 +502,14 @@ namespace sw
         { return pTexture != nullptr && pTexture->isRHIValid(); };
         if ( isResident( _impl->_pLoadingStandIn.load( std::memory_order_acquire ) ) && isResident( _impl->_pMissingStandIn.load( std::memory_order_acquire ) ) )
             return;
-        // 처음이거나 디바이스 교체로 GPU 자원을 잃었다 — 동기로 (다시) 올린다. 캐시는 자리 텍스처마다 참조 하나만 쥔다(다시 올릴 때 받은 참조는 곧바로 놓는다).
+        // 처음이거나 디바이스 교체로 GPU 자원을 잃었다 — 동기로 (다시) 올린다. 캐시는 자리 텍스처마다 참조 하나만 쥔다(남는 참조는 곧바로 놓는다).
+        // `acquire` 는 로드를 기다리고 `acquire` · `release` 는 캐시 잠금을 잡는다. 둘 다 잎 잠금(`_standInMutex`) 밖에서 부르고, 잠금 안에서는 자리만 바꾼다.
+        // 두 스레드가 함께 올리면 늦은 쪽이 받은 참조를 놓는다.
         const ScopedDeferredLog    deferredLog;
-        const ScopedLock<mutex>    lock{ _impl->_standInMutex };
         const EngineDefaultAssets& defaults      = engine::getSubsystem<EngineDefaultAssets>();
         const auto                 ensureStandIn = [this, &isResident]( atomic<Texture2D*>& slot, const string& path )
         {
-            Texture2D* const pHeld = slot.load( std::memory_order_acquire );
-            if ( isResident( pHeld ) )
+            if ( isResident( slot.load( std::memory_order_acquire ) ) )
                 return;
             Texture2D* const pAcquired = acquire( path );
             if ( pAcquired == nullptr )
@@ -514,9 +518,22 @@ namespace sw
                 SW_LOG_ERROR_ID( "TextureCache.StandInTextureMissing", "TextureCache: the stand-in texture '%#' could not be loaded - bindless indices are not reserved for loading textures", path.c_str() );
                 return;
             }
-            if ( pHeld != nullptr )
+            bool bExtraReference{ false };
+            {
+                const ScopedLock<mutex> lock{ _impl->_standInMutex };
+                Texture2D* const        pHeld = slot.load( std::memory_order_acquire );
+                if ( isResident( pHeld ) )
+                {
+                    bExtraReference = true; // 다른 스레드가 먼저 올렸다
+                }
+                else
+                {
+                    bExtraReference = pHeld != nullptr; // GPU 자원을 잃은 옛 자리의 참조
+                    slot.store( pAcquired, std::memory_order_release );
+                }
+            }
+            if ( bExtraReference )
                 release( path );
-            slot.store( pAcquired, std::memory_order_release );
         };
         ensureStandIn( _impl->_pLoadingStandIn, defaults._loadingTexture.get() );
         ensureStandIn( _impl->_pMissingStandIn, defaults._missingTexture.get() );

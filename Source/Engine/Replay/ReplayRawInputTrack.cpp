@@ -36,6 +36,11 @@ namespace sw
 
     void ReplayRawInputTrack::startRecording( uint32 maxFrameCount )
     {
+        if ( maxFrameCount == 0 || maxFrameCount > kMaxFrameCount )
+        {
+            SW_LOG_ERROR_ID( "Replay.RawInputFrameLimit", "Raw input recording needs a frame limit of 1 .. %# (got %#) - not started", kMaxFrameCount, maxFrameCount );
+            return;
+        }
         _listFrame.clear();
         _startFrameIndex = 0;
         _maxFrameCount   = maxFrameCount;
@@ -56,7 +61,7 @@ namespace sw
             event._bSynthetic = SW_FALSE;
         }
         _listFrame.push_back( std::move( frame ) );
-        if ( _maxFrameCount != 0 && _listFrame.size() >= _maxFrameCount )
+        if ( _listFrame.size() >= _maxFrameCount )
             stopRecording();
     }
 

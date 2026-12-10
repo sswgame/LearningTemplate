@@ -28,7 +28,7 @@ namespace
     ReplayRawInputTrack makeThreeFrameTrack()
     {
         ReplayRawInputTrack track;
-        track.startRecording();
+        track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
         track.recordFrame( 0.016f, { RawInputEvent::makeKeyDown( Key::Space ), RawInputEvent::makeMouseMove( -7, 12 ) } );
         track.recordFrame( 0.033f, {} );
         track.recordFrame( 0.5f, { RawInputEvent::makeKeyDown( Key::A ) } );
@@ -61,7 +61,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, RecordsAndEmits )
     track.recordFrame( 0.5f, listEvent ); // 아직 녹화 전이다
     SW_EXPECT_EQUAL( uint32( 0 ), track.getFrameCount() );
 
-    track.startRecording();
+    track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     SW_EXPECT_TRUE( track.isRecording() );
     track.recordFrame( 0.25f, listEvent );
     track.recordFrame( 0.5f, {} );
@@ -76,7 +76,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, RecordsAndEmits )
     SW_EXPECT_FALSE( track.isFinished( 1 ) );
     SW_EXPECT_TRUE( track.isFinished( 2 ) );
 
-    track.startRecording(); // 있던 프레임을 지운다
+    track.startRecording( ReplayRawInputTrack::kMaxFrameCount ); // 있던 프레임을 지운다
     SW_EXPECT_EQUAL( uint32( 0 ), track.getFrameCount() );
 }
 
@@ -92,13 +92,28 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FrameLimitStopsRecording )
     track.recordFrame( 0.1f, {} ); // 상한 뒤다
     SW_EXPECT_EQUAL( uint32( 2 ), track.getFrameCount() );
 
-    track.startRecording();
+    track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
         track.recordFrame( 0.1f, {} );
     }
     SW_EXPECT_TRUE( track.isRecording() );
     SW_EXPECT_EQUAL( uint32( 5 ), track.getFrameCount() );
+}
+
+/**
+ * @brief [ReplayRawInputTrackTest] 상한 0 이나 `kMaxFrameCount` 를 넘는 상한은 녹화를 시작하지 않고 있던 프레임을 지우지 않는다
+ * @details 변이: 0 을 "상한 없음" 으로 받던 판으로 되돌리면 첫 시작이 녹화 중이 되어 진다.
+ */
+SW_TEST_CASE( ReplayRawInputTrackTest, MissingFrameLimitIsRejected )
+{
+    ReplayRawInputTrack track = makeThreeFrameTrack();
+    SW_EXPECT_LOG( "Replay.RawInputFrameLimit" );
+    track.startRecording( 0 );
+    SW_EXPECT_FALSE( track.isRecording() );
+    SW_EXPECT_EQUAL( uint32( 3 ), track.getFrameCount() );
+    track.startRecording( ReplayRawInputTrack::kMaxFrameCount + 1 );
+    SW_EXPECT_FALSE( track.isRecording() );
 }
 
 /** @brief [ReplayRawInputTrackTest] 프레임마다 `RawInput` 덩이 하나(틱 = 프레임 번호)이고, 덩이 왕복이 시간 · 이벤트를 그대로 돌려준다. 다른 트랙 덩이는 건너뛴다 */
@@ -205,7 +220,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     ReplayRawInputTrack track;
-    track.startRecording();
+    track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     track.recordFrame( 0.016f, { RawInputEvent::makeKeyDown( Key::A ) } );
     track.recordFrame( 0.016f, {} );
     track.stopRecording();

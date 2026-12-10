@@ -440,7 +440,7 @@ namespace sw
 
     void ScenarioRecorder::start()
     {
-        _replay.startRecording();
+        _replay.startRecording( ReplayRawInputTrack::kMaxFrameCount );
         _bHasLastBeginFrame = SW_FALSE;
     }
 

@@ -642,7 +642,7 @@ namespace sw::editor
 
     void InputMapViewModel::startRecording()
     {
-        _pReplay->startRecording();
+        _pReplay->startRecording( ReplayRawInputTrack::kMaxFrameCount );
         _recordedBeginFrameCount = getInputManager().getBeginFrameCount();
     }
 
