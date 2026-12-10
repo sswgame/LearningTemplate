@@ -99,7 +99,7 @@ SW_TEST_CASE( RecastNavMeshTest, RejectedTileKeepsTheOldTile )
         NavAgentTypeDef       agentType;
         const NavMeshSettings settings = Util::makeSettings( agentType, arrMode[caseIndex] );
         NavMeshGeometry       geometry;
-        geometry.addBox( float3{ 3.0f, 0.5f, 3.0f }, float4x4::makeTranslation( float3{ 3.0f, 0.0f, 3.0f } ), 0 );
+        SW_REQUIRE_TRUE( geometry.addBox( float3{ 3.0f, 0.5f, 3.0f }, float4x4::makeTranslation( float3{ 3.0f, 0.0f, 3.0f } ), 0 ) );
         unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
         SW_REQUIRE_NOT_NULL( pNavMesh );
         SW_REQUIRE_TRUE( pNavMesh->initialize( agentType, settings, NavMeshAsset::computeBakeBounds( geometry ) ) );

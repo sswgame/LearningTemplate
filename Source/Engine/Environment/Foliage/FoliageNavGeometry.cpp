@@ -35,7 +35,8 @@ namespace sw
                     const float32  centerHeight = instance._height + halfExtents._y * instance._scale;
                     const float3   center{ instance._planePosition._x, centerHeight, instance._planePosition._y };
                     const float4x4 world = float4x4::makeTrs( center, float3{ 0.0f, instance._yaw, 0.0f }, float3{ instance._scale, instance._scale, instance._scale } );
-                    outGeometry.addBox( halfExtents, world, NavigationConstant::kNotWalkableArea );
+                    if ( outGeometry.addBox( halfExtents, world, NavigationConstant::kNotWalkableArea ) == false )
+                        NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "foliage blocker" );
                 }
             }
         }

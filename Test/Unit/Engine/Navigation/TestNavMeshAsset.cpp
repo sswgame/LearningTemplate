@@ -287,7 +287,7 @@ SW_TEST_CASE( NavMeshAssetTest, BakeBoundsFollowTheGeometry )
     SW_EXPECT_NEAR( -1.0f, emptyBounds._min._x, 0.0f );
     SW_EXPECT_NEAR( 1.0f, emptyBounds._max._z, 0.0f );
 
-    geometry.addBox( float3{ 2.0f, 3.0f, 4.0f }, float4x4{}, 0 );
+    SW_REQUIRE_TRUE( geometry.addBox( float3{ 2.0f, 3.0f, 4.0f }, float4x4{}, 0 ) );
     const AABB bounds = NavMeshAsset::computeBakeBounds( geometry );
     SW_EXPECT_NEAR( -2.0f, bounds._min._x, 0.0001f );
     SW_EXPECT_NEAR( 3.0f, bounds._max._y, 0.0001f );
@@ -307,7 +307,7 @@ SW_TEST_CASE( NavMeshAssetTest, BakedTilesSurviveTheCookedFile )
     settings._defaultAgentType = agentType._name;
 
     NavMeshGeometry geometry;
-    geometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4{}, 0 );
+    SW_REQUIRE_TRUE( geometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4{}, 0 ) );
     const AABB bounds = NavMeshAsset::computeBakeBounds( geometry );
 
     unique_ptr<INavMesh> pBaked = NavMeshBackend::createNavMesh();
@@ -407,7 +407,7 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     SW_EXPECT_LOG( "NavMeshGeometry.NonFiniteInput" );
     SW_EXPECT_LOG( "NavMeshGeometry.IndexOutOfRange" );
     NavMeshGeometry geometry;
-    geometry.addBox( float3{ 1.0f, 1.0f, 1.0f }, float4x4{}, 0 );
+    SW_REQUIRE_TRUE( geometry.addBox( float3{ 1.0f, 1.0f, 1.0f }, float4x4{}, 0 ) );
     const AABB   before        = geometry.getBounds();
     const size_t vertexCount   = geometry.getVertices().size();
     const uint32 triangleCount = geometry.getTriangleCount();
@@ -415,12 +415,12 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     const float32 nan          = std::numeric_limits<float32>::quiet_NaN();
     const float3  arrPoint[3]  = { float3{ 0.0f, 0.0f, 0.0f }, float3{ nan, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
     const uint32  arrIndex[3]  = { 0, 1, 2 };
-    geometry.addTriangles( arrPoint, 3, arrIndex, 3, float4x4{}, 0 );
+    SW_EXPECT_FALSE( geometry.addTriangles( arrPoint, 3, arrIndex, 3, float4x4{}, 0 ) );
     const float3 arrFar[3]     = { float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0e6f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
     const uint32 arrBadIndex[3] = { 0, 1, 3 };
-    geometry.addTriangles( arrFar, 3, arrBadIndex, 3, float4x4{}, 0 );
+    SW_EXPECT_FALSE( geometry.addTriangles( arrFar, 3, arrBadIndex, 3, float4x4{}, 0 ) );
     const float32 arrHeight[4] = { 0.0f, std::numeric_limits<float32>::infinity(), 0.0f, 0.0f };
-    geometry.addHeightfield( arrHeight, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 );
+    SW_EXPECT_FALSE( geometry.addHeightfield( arrHeight, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 ) );
 
     SW_EXPECT_EQUAL( vertexCount, geometry.getVertices().size() );
     SW_EXPECT_EQUAL( triangleCount, geometry.getTriangleCount() );

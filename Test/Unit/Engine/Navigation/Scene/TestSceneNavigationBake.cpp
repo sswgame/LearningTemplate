@@ -40,7 +40,10 @@ namespace
 
         const GameObject* getNavGeometryOwner() const override { return _pOwner; }
         bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override { outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( _center ), area ); }
+        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
+        {
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( _center ), area ) );
+        }
 
     private:
         const GameObject* _pOwner;

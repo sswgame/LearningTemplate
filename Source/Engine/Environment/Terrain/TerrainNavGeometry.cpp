@@ -19,8 +19,10 @@ namespace sw
             if ( heightfield.isValid() == false )
                 return;
             const vector<uint8>& listHoleCell = heightfield.getHoleCells();
-            outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
-                                        listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
+            const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
+                                                            listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
+            if ( bAdded == false )
+                NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
         }
     } // namespace
 } // namespace sw

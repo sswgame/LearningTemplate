@@ -79,26 +79,32 @@ namespace sw
         /**
          * @brief 삼각형을 추가합니다. 점은 @p world(행 벡터, 로컬 × 월드)로 옮기고, 번호는 이 목록의 점 번호입니다.
          * @details 바깥 입력의 경계다. 번호가 점 수를 넘거나, 옮긴 점이 NaN · 무한이거나, 정점 번호가 uint32 를 넘으면 오류를 남기고 입력 전체를 넣지 않는다(목록 · 높이장 · 링크도 같다).
+         *          더하는 함수는 모두 넣었으면 true, 빈 입력(널 · 점 수 0)이나 위 거절로 아무것도 넣지 않았으면 false 를 돌려준다. 부르는 쪽은 어느 오브젝트의 입력이 빠졌는지 알린다.
          * @param area 영역 번호(테이블 순서) 또는 `kNotWalkableArea` 입니다(그 삼각형 위는 걷지 않지만 막기는 합니다. 지붕과 벽이 그렇습니다).
          */
-        void addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
+        [[nodiscard]] bool addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
         /** @brief 번호 없는 삼각형 목록(점 셋이 한 삼각형)을 더합니다. 정점 위치만 읽고 @p stride 바이트씩 건넙니다(메시 정점 구조체를 그대로). */
-        void addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area );
+        [[nodiscard]] bool addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area );
         /** @brief 축 상자(로컬 반 크기)를 @p world 로 옮겨 열두 삼각형으로 더합니다. */
-        void addBox( const float3& halfExtents, const float4x4& world, uint8 area );
+        [[nodiscard]] bool addBox( const float3& halfExtents, const float4x4& world, uint8 area );
         /**
          * @brief 물리 셰이프 하나를 추가합니다. 상자와 삼각 메시는 그대로 쓰고, 구, 캡슐, 볼록 껍질은 로컬 경계 상자로 근사합니다(복셀로 베이크하므로 발자국만 맞으면 됩니다).
          * @details 셰이프의 로컬 자세(`_localPosition`, `_localRotation`)를 @p bodyWorld 앞에 곱한다.
          */
-        void addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area );
+        [[nodiscard]] bool addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area );
         /**
          * @brief 높이장(지형)을 삼각형으로 더합니다. 샘플은 @p resolution × @p resolution(행 우선, 행이 z)이고 값은 월드 높이입니다.
          * @details 샘플 (x, z) 는 XZ ( @p origin.x + x × @p cellSize.x, @p origin.z + z × @p cellSize.y ) 다. 셀 하나는 대각선 (x, z)-(x+1, z+1) 로 나눈
          *          삼각형 둘이다(지형 렌더 메시와 같은 나눔). @p pHoleCell(없어도 된다)은 (N-1)² 셀 마스크이고 0 이 아닌 셀은 넣지 않는다(구멍).
          */
-        void addHeightfield( const float32* pHeight, uint32 resolution, const float3& origin, const float2& cellSize, const uint8* pHoleCell, uint8 area );
-        /** @brief 오프 메시 링크를 더합니다. */
-        void addOffMeshLink( const NavOffMeshLink& link );
+        [[nodiscard]] bool addHeightfield( const float32* pHeight, uint32 resolution, const float3& origin, const float2& cellSize, const uint8* pHoleCell, uint8 area );
+        /** @brief 오프 메시 링크를 더합니다. 반지름이 0 이하이거나 끝 · 반지름이 유한하지 않으면 넣지 않고 false 입니다. */
+        [[nodiscard]] bool addOffMeshLink( const NavOffMeshLink& link );
+        /**
+         * @brief 오브젝트 @p ownerName 의 입력(@p pWhat)이 베이크 입력에서 빠졌다고 오브젝트마다 한 번 알립니다. add 함수가 false 를 돌려준 자리에서 부릅니다.
+         * @details 무엇이 틀렸는지는 add 함수가 따로 남긴다. 여기는 어느 오브젝트인지만 붙인다. 재베이크마다 같은 줄을 되풀이하지 않는다.
+         */
+        static void reportLeftOut( string_view ownerName, const utf8* pWhat );
 
         /**
          * @brief 삼각형을 XZ 셀(@p cellSize 미터)에 나눠 둡니다. 다시 호출하면 다시 만듭니다. 베이크 전에 한 번 호출합니다.
