@@ -12,7 +12,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -126,7 +125,7 @@ namespace sw
                 {
                     // 캠페인은 시도마다 읽고 그 버전을 커밋 조건으로 건다 — 읽기와 커밋 사이에 운영자가 끝내거나 첨부를 바꾼 캠페인으로 지급하지 않는다.
                     ServiceRecord            campaignRecord;
-                    const ServiceStoreResult read = attempt.readRecord( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( campaignID ), campaignRecord );
+                    const ServiceStoreResult read = attempt.readRecord( ServiceMailCampaign::getCampaignTable(), ServiceMailCampaignKey{ campaignID }.view(), campaignRecord );
                     if ( read == ServiceStoreResult::NotFound )
                         return MailboxServiceResult::fail( OnlineError::kNotFound );
                     ServiceMailCampaign campaign;

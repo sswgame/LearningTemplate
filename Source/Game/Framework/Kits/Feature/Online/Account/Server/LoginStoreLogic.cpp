@@ -53,6 +53,18 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%t/%x";
         };
+        /** @brief 계정 단위 표(`login_account_id` · `login_account_session` · 탈퇴 뒤 대기열) 키 `<계정 16진>` 입니다. */
+        struct LoginAccountKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        /** @brief 세션(`login_session`) 키 `<세션 16진>` 입니다. 세션 TTL 색인 줄의 끝 칸이기도 하다. */
+        struct LoginSessionKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        using LoginAccountKey         = ServiceKey<LoginAccountKeyShape>;
+        using LoginSessionKey         = ServiceKey<LoginSessionKeyShape>;
         using LoginExternalKey        = ServiceKey<LoginExternalKeyShape>;
         using LoginAccountExternalKey = ServiceKey<LoginAccountExternalKeyShape>;
         using LoginAccountSecretKey   = ServiceKey<LoginAccountSecretKeyShape>;
@@ -326,7 +338,7 @@ namespace sw
             static ServiceStoreResult readProfile( IServiceStoreConnection& connection, uint64 accountID, ProfileRecord& outProfile )
             {
                 ServiceRecord            raw;
-                const ServiceStoreResult read = connection.readRecord( getAccountIDTable(), ServiceKeyUtil::makeHex64( accountID ), raw );
+                const ServiceStoreResult read = connection.readRecord( getAccountIDTable(), LoginAccountKey{ accountID }.view(), raw );
                 if ( read != ServiceStoreResult::Ok )
                     return read;
                 if ( decodeProfile( raw, raw._version, outProfile ) == false )
@@ -473,7 +485,7 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountTable(), nameKey, account, ServiceRecord::kAbsentVersion );
-            transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( account._accountID ), profile, ServiceRecord::kAbsentVersion );
+            transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ account._accountID }.view(), profile, ServiceRecord::kAbsentVersion );
             Ledger::requireNoTombstone( account._accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다 — 겹치면 아래 Conflict 로 새 id 를 뽑는다
             ServiceCommitInfo        info;
             const ServiceStoreResult result = attempt.commit( transaction, &info );
@@ -608,7 +620,7 @@ namespace sw
                 profile._guestDigestHex = digestHex;
                 profile._bGuest         = SW_TRUE;
                 transaction.put( Internal::getGuestTable(), digestHex, accountID, ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( accountID ), profile, ServiceRecord::kAbsentVersion );
+                transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ accountID }.view(), profile, ServiceRecord::kAbsentVersion );
                 Ledger::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
             }
             else
@@ -672,7 +684,7 @@ namespace sw
                 transaction.put( Internal::getExternalTable(), externalKey->view(), accountID, ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ accountID, provider }.view(), LoginExternalSubjectRecord{ digestHex, {} },
                                  ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( accountID ), profile, ServiceRecord::kAbsentVersion );
+                transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ accountID }.view(), profile, ServiceRecord::kAbsentVersion );
                 Ledger::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
             }
             else
@@ -708,7 +720,7 @@ namespace sw
     {
         using Internal          = LoginStoreLogicInternal;
         outGrant                = LoginGrant{};
-        const string sessionKey = ServiceKeyUtil::makeHex64( token._sessionID );
+        const string sessionKey = LoginSessionKey{ token._sessionID }.str();
         uint8        arrDigest[LoginConstant::kDigestSize];
         if ( Internal::computeTokenDigest( _crypto, token._secret.reveal(), arrDigest ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
@@ -770,7 +782,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         ServiceRecord            sessionRaw;
-        const ServiceStoreResult readResult = _connection.readRecord( Internal::getSessionTable(), ServiceKeyUtil::makeHex64( token._sessionID ), sessionRaw );
+        const ServiceStoreResult readResult = _connection.readRecord( Internal::getSessionTable(), LoginSessionKey{ token._sessionID }.view(), sessionRaw );
         if ( readResult == ServiceStoreResult::NotFound )
             return LoginResult::InvalidToken;
         if ( readResult != ServiceStoreResult::Ok )
@@ -798,12 +810,12 @@ namespace sw
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
-        const string             accountKey = ServiceKeyUtil::makeHex64( identity._accountID );
+        const string             accountKey = LoginAccountKey{ identity._accountID }.str();
         const LoginServiceResult erased     = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Logout", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
             {
             ServiceRecord      linkRaw;
             ServiceTransaction transaction;
-            transaction.erase( Internal::getSessionTable(), ServiceKeyUtil::makeHex64( token._sessionID ) );
+            transaction.erase( Internal::getSessionTable(), LoginSessionKey{ token._sessionID }.view() );
             const ServiceStoreResult readResult      = attempt.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
             uint64                   linkedSessionID = 0;
             if ( readResult == ServiceStoreResult::Ok && Internal::getAccountSessionTable().decode( accountKey, linkRaw, linkedSessionID ) == false )
@@ -827,7 +839,7 @@ namespace sw
     void LoginStoreLogic::markDisconnected( uint64 sessionID, UnixMilliseconds now )
     {
         using Internal          = LoginStoreLogicInternal;
-        const string sessionKey = ServiceKeyUtil::makeHex64( sessionID );
+        const string sessionKey = LoginSessionKey{ sessionID }.str();
         bool         bReported  = false;
         const auto   start      = [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
         {
@@ -924,7 +936,7 @@ namespace sw
                 transaction.erase( Internal::getGuestTable(), profile._guestDigestHex );
                 profile._guestDigestHex.clear();
             }
-            transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
+            transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.link.credential", now ), identity._accountID,
                                          profileVersion );
             ServiceCommitInfo        info;
@@ -990,7 +1002,7 @@ namespace sw
             transaction.put( Internal::getExternalTable(), externalKey->view(), identity._accountID, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ identity._accountID, provider }.view(),
                              LoginExternalSubjectRecord{ digestHex, {} }, ServiceRecord::kAbsentVersion );
-            transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
+            transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.link.platform", now );
             audit._after            = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, profileVersion );
@@ -1101,7 +1113,7 @@ namespace sw
             if ( profile._deletionDue == UnixMilliseconds{} )
                 profile._deletionDue = now + _settings._deletionGraceMs;
             ServiceTransaction transaction;
-            transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
+            transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             transaction.put( Internal::getDeletionTable(), LoginDeletionKey{ profile._deletionDue, identity._accountID }.view() );
             uint64                   sessionID = 0;
             const LoginServiceResult staged    = stageSessionRevoke( identity._accountID, LoginRevokeReason::AccountDeleted, now, transaction, sessionID );
@@ -1139,7 +1151,7 @@ namespace sw
             const UnixMilliseconds due            = profile._deletionDue;
             profile._deletionDue                  = UnixMilliseconds{};
             ServiceTransaction transaction;
-            transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
+            transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             transaction.erase( Internal::getDeletionTable(), LoginDeletionKey{ due, identity._accountID }.view() );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.delete.cancel", now ), identity._accountID, profileVersion );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -1228,7 +1240,7 @@ namespace sw
         for ( const ServiceRecord& queued : listQueued )
         {
             uint64 accountID = 0;
-            if ( ServiceKeyUtil::parseHex64( queued._key, accountID ) == false || accountID == 0 )
+            if ( LoginAccountKey::tryParse( queued._key, accountID ) == false || accountID == 0 )
             {
                 SW_LOG_WARNING_ID( "LoginStoreLogic.AfterDeleteKeyMalformed", "account after-delete key '%#' is malformed", queued._key.c_str() );
                 continue;
@@ -1269,7 +1281,7 @@ namespace sw
         if ( Internal::listAccountLinks( _connection, accountID, listLink ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
-        const string       accountKey = ServiceKeyUtil::makeHex64( accountID );
+        const string       accountKey = LoginAccountKey{ accountID }.str();
         ServiceTransaction transaction;
         transaction.erase( Internal::getAccountIDTable(), accountKey, profile._version );
         transaction.erase( Internal::getDeletionTable(), deletionKey );
@@ -1301,7 +1313,7 @@ namespace sw
             if ( Internal::getAccountSessionTable().decode( accountKey, linkRaw, sessionID ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 세션을 놓친 채 계정을 지우지 않는다
             transaction.erase( Internal::getAccountSessionTable(), accountKey );
-            transaction.erase( Internal::getSessionTable(), ServiceKeyUtil::makeHex64( sessionID ) );
+            transaction.erase( Internal::getSessionTable(), LoginSessionKey{ sessionID }.view() );
         }
         // 원장 묘비와 소각 대기를 계정 지우기와 한 트랜잭션에 넣는다 — 탈퇴가 그사이 취소돼 이 커밋이 지면 잔액도 그대로다(Nakama DeleteAccount 의 지갑 · user_tombstone)
         Ledger::stageAccountDeletion( accountID, now.count(), transaction );
@@ -1321,7 +1333,7 @@ namespace sw
         for ( const LoginSessionRef& online : listOnline )
         {
             ServiceRecord            sessionRaw;
-            const ServiceStoreResult readResult = _connection.readRecord( Internal::getSessionTable(), ServiceKeyUtil::makeHex64( online._sessionID ), sessionRaw );
+            const ServiceStoreResult readResult = _connection.readRecord( Internal::getSessionTable(), LoginSessionKey{ online._sessionID }.view(), sessionRaw );
             if ( readResult == ServiceStoreResult::Unavailable )
                 return; // 저장소에 문제가 있으면 아무도 끊지 않는다
             Internal::SessionRecord session;
@@ -1421,7 +1433,7 @@ namespace sw
     {
         using Internal                = LoginStoreLogicInternal;
         outReplacedSessionID          = 0;
-        const string       accountKey = ServiceKeyUtil::makeHex64( accountID );
+        const string       accountKey = LoginAccountKey{ accountID }.str();
         ServiceRecord      linkRaw;
         ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
         if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
@@ -1432,7 +1444,7 @@ namespace sw
         if ( oldSessionID != 0 )
         {
             ServiceRecord oldSessionRaw;
-            const string  oldSessionKey = ServiceKeyUtil::makeHex64( oldSessionID );
+            const string  oldSessionKey = LoginSessionKey{ oldSessionID }.str();
             readResult                  = _connection.readRecord( Internal::getSessionTable(), oldSessionKey, oldSessionRaw );
             if ( readResult != ServiceStoreResult::Ok && readResult != ServiceStoreResult::NotFound )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
@@ -1460,7 +1472,7 @@ namespace sw
         session._expiresAt = now + _settings._sessionLifetimeMs;
         if ( Internal::computeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        Internal::stageSession( inoutTransaction, ServiceKeyUtil::makeHex64( outToken._sessionID ), session, ServiceRecord::kAbsentVersion );
+        Internal::stageSession( inoutTransaction, LoginSessionKey{ outToken._sessionID }.view(), session, ServiceRecord::kAbsentVersion );
         inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkRaw._version );
         outExpiresAt = session._expiresAt;
         return LoginResult::Ok;
@@ -1478,7 +1490,7 @@ namespace sw
     {
         using Internal                = LoginStoreLogicInternal;
         outSessionID                  = 0;
-        const string       accountKey = ServiceKeyUtil::makeHex64( accountID );
+        const string       accountKey = LoginAccountKey{ accountID }.str();
         ServiceRecord      linkRaw;
         ServiceStoreResult readResult = _connection.readRecord( Internal::getAccountSessionTable(), accountKey, linkRaw );
         if ( readResult == ServiceStoreResult::NotFound )
@@ -1488,7 +1500,7 @@ namespace sw
         uint64 sessionID = 0;
         if ( Internal::getAccountSessionTable().decode( accountKey, linkRaw, sessionID ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable ); // 없는 세션을 지운 셈 치면 정지 · 강제 종료가 산 세션을 남긴다
-        const string  sessionKey = ServiceKeyUtil::makeHex64( sessionID );
+        const string  sessionKey = LoginSessionKey{ sessionID }.str();
         ServiceRecord sessionRaw;
         readResult = _connection.readRecord( Internal::getSessionTable(), sessionKey, sessionRaw );
         if ( readResult == ServiceStoreResult::NotFound )

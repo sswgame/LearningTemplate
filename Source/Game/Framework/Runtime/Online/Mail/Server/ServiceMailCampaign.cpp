@@ -7,7 +7,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
 {
@@ -118,13 +118,12 @@ namespace sw
             if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;
         }
-        const string campaignKey = ServiceKeyUtil::makeHex64( campaign._campaignID );
-        inoutTransaction.put( getCampaignTable(), campaignKey, campaign, ServiceRecord::kAbsentVersion );
+        const ServiceMailCampaignKey campaignKey{ campaign._campaignID };
+        inoutTransaction.put( getCampaignTable(), campaignKey.view(), campaign, ServiceRecord::kAbsentVersion );
         // 끝난 캠페인은 받을 수 없다 - 레코드와 계정마다의 수령 표식(접두어 `<id>/` 묶음)을 끝난 뒤 TTL 쓸기가 지운다. 표식이 수십만이어도 줄은 하나다
-        inoutTransaction.put( getCampaignExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._end, campaignKey ), ServiceRecord::kAnyVersion );
-        StringBuilder<constant::buffer::kMax128> claimPrefix;
-        claimPrefix.appendFormat( "%#/", campaignKey );
-        inoutTransaction.put( getClaimExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._end, claimPrefix.view() ), ServiceRecord::kAnyVersion );
+        inoutTransaction.put( getCampaignExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._end, campaignKey.view() ), ServiceRecord::kAnyVersion );
+        const string claimPrefix = ServiceMailCampaignClaimKey::makePrefix( campaign._campaignID );
+        inoutTransaction.put( getClaimExpiryTable(), ServiceTTLRule::makeTTLIndexKey( campaign._end, claimPrefix ), ServiceRecord::kAnyVersion );
         return true;
     }
 

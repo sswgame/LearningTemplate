@@ -58,6 +58,18 @@ namespace sw
         {
             static constexpr const utf8* kLayout = "%x/%x/%x/%s";
         };
+        /** @brief 길드(`social_guild`) 키 `<길드 16진>` 입니다. */
+        struct GuildKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        /** @brief 계정의 길드 링크(`social_account_guild`) 키 `<계정 16진>` 입니다. */
+        struct GuildAccountKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        using GuildKey                   = ServiceKey<GuildKeyShape>;
+        using GuildAccountKey            = ServiceKey<GuildAccountKeyShape>;
         using GuildMemberKey             = ServiceKey<GuildMemberKeyShape>;
         using GuildInviteKey             = ServiceKey<GuildInviteKeyShape>;
         using GuildApplicationKey        = ServiceKey<GuildApplicationKeyShape>;
@@ -305,10 +317,10 @@ namespace sw
             static ServiceStoreResult readAccountGuild( IServiceStoreConnection& connection, AccountID accountID, uint64& outGuildID, ServiceRecord& outRecord )
             {
                 outGuildID                    = 0;
-                const ServiceStoreResult read = connection.readRecord( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), outRecord );
+                const ServiceStoreResult read = connection.readRecord( GuildLogic::getAccountGuildTable(), GuildAccountKey{ accountID }.view(), outRecord );
                 if ( read != ServiceStoreResult::Ok )
                     return read == ServiceStoreResult::NotFound ? ServiceStoreResult::NotFound : ServiceStoreResult::Unavailable;
-                return GuildLogic::getAccountGuildTable().decode( ServiceKeyUtil::makeHex64( accountID ), outRecord, outGuildID ) ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+                return GuildLogic::getAccountGuildTable().decode( GuildAccountKey{ accountID }.view(), outRecord, outGuildID ) ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
             }
 
             ServiceStoreResult runOnce( ServiceCommitAttempt& connection )
@@ -377,10 +389,10 @@ namespace sw
                 info._memberCount = 1;
                 ServiceTransaction transaction;
                 transaction.put( GuildLogic::getSequenceTable(), Internal::kSequenceKey, nextID + 1, sequenceRecord._version );
-                transaction.put( GuildLogic::getGuildTable(), ServiceKeyUtil::makeHex64( nextID ), Internal::encodeGuild( info ), ServiceRecord::kAbsentVersion );
+                transaction.put( GuildLogic::getGuildTable(), GuildKey{ nextID }.view(), Internal::encodeGuild( info ), ServiceRecord::kAbsentVersion );
                 transaction.put( GuildLogic::getMemberTable(), GuildMemberKey{ nextID, _request._accountID }.view(), Internal::encodeMember( GuildRole::Master, _request._now ),
                                  ServiceRecord::kAbsentVersion );
-                transaction.put( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), nextID, ServiceRecord::kAbsentVersion );
+                transaction.put( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._accountID }.view(), nextID, ServiceRecord::kAbsentVersion );
                 transaction.put( GuildLogic::getNameTable(), nameKey, nextID, ServiceRecord::kAbsentVersion );
                 const ServiceStoreResult commitResult = connection.commit( transaction );
                 if ( commitResult == ServiceStoreResult::Ok )
@@ -398,7 +410,7 @@ namespace sw
                 using Internal = GuildLogicInternal;
                 ServiceRecord guildRecord;
                 GuildInfo     info;
-                const string  guildKey = ServiceKeyUtil::makeHex64( _request._guildID );
+                const string  guildKey = GuildKey{ _request._guildID }.str();
                 const bool    bGuildOk = connection.readRecord( GuildLogic::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
                 if ( bGuildOk == false )
@@ -457,7 +469,7 @@ namespace sw
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 ServiceRecord guildRecord;
                 GuildInfo     info;
-                const string  guildKey = ServiceKeyUtil::makeHex64( _request._guildID );
+                const string  guildKey = GuildKey{ _request._guildID }.str();
                 const bool    bGuildOk = connection.readRecord( GuildLogic::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
                 if ( bGuildOk == false )
@@ -483,7 +495,7 @@ namespace sw
                 UnixMilliseconds     expires;
                 GuildInfo            info;
                 const GuildInviteKey inviteKey{ _request._accountID, _request._guildID };
-                const string         guildKey = ServiceKeyUtil::makeHex64( _request._guildID );
+                const string         guildKey = GuildKey{ _request._guildID }.str();
                 const bool           bInvited = connection.readRecord( GuildLogic::getInviteTable(), inviteKey.view(), inviteRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeInviteExpiry( inviteRecord, expires );
                 if ( bInvited == false )
@@ -501,7 +513,7 @@ namespace sw
                 transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( info ), guildRecord._version );
                 transaction.put( GuildLogic::getMemberTable(), GuildMemberKey{ _request._guildID, _request._accountID }.view(),
                                  Internal::encodeMember( GuildRole::Member, _request._now ), ServiceRecord::kAbsentVersion );
-                transaction.put( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), _request._guildID,
+                transaction.put( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._accountID }.view(), _request._guildID,
                                  ServiceRecord::kAbsentVersion );
                 transaction.erase( GuildLogic::getInviteTable(), inviteKey.view(), inviteRecord._version );
                 const ServiceStoreResult commitResult = connection.commit( transaction );
@@ -521,7 +533,7 @@ namespace sw
                 ServiceRecord selfMemberRecord;
                 GuildInfo     info;
                 GuildMember   selfMember;
-                const string  guildKey = ServiceKeyUtil::makeHex64( guildID );
+                const string  guildKey = GuildKey{ guildID }.str();
                 const bool    bReadOk  = connection.readRecord( GuildLogic::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                      Internal::decodeGuild( guildRecord, guildID, info ) &&
                                      connection.readRecord( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, _request._accountID }.view(), selfMemberRecord ) ==
@@ -636,16 +648,16 @@ namespace sw
                 if ( staged != ServiceStoreResult::Ok )
                     return staged;
                 transaction.erase( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, _request._accountID }.view(), selfMemberRecord._version );
-                transaction.erase( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), selfGuildRecord._version );
+                transaction.erase( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._accountID }.view(), selfGuildRecord._version );
                 if ( selfMember._role == GuildRole::Master ) // 혼자 남은 길드장이면 길드를 해산한다
                 {
-                    transaction.erase( GuildLogic::getGuildTable(), ServiceKeyUtil::makeHex64( guildID ), guildRecord._version );
+                    transaction.erase( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), guildRecord._version );
                     transaction.erase( GuildLogic::getNameTable(), Internal::makeNameKey( inoutInfo._name ) );
                 }
                 else
                 {
                     --inoutInfo._memberCount;
-                    transaction.put( GuildLogic::getGuildTable(), ServiceKeyUtil::makeHex64( guildID ), Internal::encodeGuild( inoutInfo ), guildRecord._version );
+                    transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( inoutInfo ), guildRecord._version );
                 }
                 _serviceResult._leftID = _request._accountID;
                 return connection.commit( transaction ); // 몫을 돌려주는 이동이 그사이 바뀐 잔액과 부딪히면 Conflict 로 다시 읽는다
@@ -900,11 +912,11 @@ namespace sw
                 if ( inoutInfo._memberCount >= _policy._maxMember )
                     return fail( SocialResult::GuildFull );
                 ++inoutInfo._memberCount;
-                const string guildKey = ServiceKeyUtil::makeHex64( guildID );
+                const string guildKey = GuildKey{ guildID }.str();
                 transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
                 transaction.put( GuildLogic::getMemberTable(), GuildMemberKey{ guildID, _request._targetID }.view(), Internal::encodeMember( GuildRole::Member, _request._now ),
                                  ServiceRecord::kAbsentVersion );
-                transaction.put( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._targetID ), guildID, ServiceRecord::kAbsentVersion );
+                transaction.put( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._targetID }.view(), guildID, ServiceRecord::kAbsentVersion );
                 const ServiceStoreResult commitResult = connection.commit( transaction );
                 if ( commitResult == ServiceStoreResult::Ok )
                     _serviceResult._joinedID = _request._targetID;
@@ -919,7 +931,7 @@ namespace sw
                 ServiceRecord        targetMemberRecord;
                 GuildMember          targetMember;
                 const GuildMemberKey targetMemberKey{ guildID, _request._targetID };
-                const string         guildKey  = ServiceKeyUtil::makeHex64( guildID );
+                const string         guildKey  = GuildKey{ guildID }.str();
                 const bool           bTargetOk = _request._targetID != _request._accountID &&
                                        connection.readRecord( GuildLogic::getMemberTable(), targetMemberKey.view(), targetMemberRecord ) == ServiceStoreResult::Ok &&
                                        Internal::decodeMember( targetMemberRecord, targetMember );
@@ -940,7 +952,7 @@ namespace sw
                         return refunded;
                     --inoutInfo._memberCount;
                     transaction.erase( GuildLogic::getMemberTable(), targetMemberKey.view(), targetMemberRecord._version );
-                    transaction.erase( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._targetID ), targetGuildRecord._version );
+                    transaction.erase( GuildLogic::getAccountGuildTable(), GuildAccountKey{ _request._targetID }.view(), targetGuildRecord._version );
                     transaction.put( GuildLogic::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
                     _serviceResult._leftID = _request._targetID;
                     return connection.commit( transaction );
@@ -1023,7 +1035,7 @@ namespace sw
                 transfer._instigatorKind = LedgerInstigatorKind::Player;
 
                 if ( bDeposit ) // 길드 레코드 버전을 올려 해산의 "창고가 비었다" 확인과 겹치지 않게 한다. 맡기기끼리도 줄을 세워 몫의 자산 종류 상한을 지킨다
-                    transaction.put( GuildLogic::getGuildTable(), ServiceKeyUtil::makeHex64( guildID ), Internal::encodeGuild( info ), guildRecord._version );
+                    transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( info ), guildRecord._version );
                 LedgerTransferResult transferResult;
                 const LedgerResult   staged = Ledger::stageTransfer( connection, transfer, transaction, transferResult );
                 if ( staged != LedgerResult::Ok )
@@ -1357,7 +1369,7 @@ namespace sw
             static ServiceStoreResult removeMembership( IServiceStoreConnection& connection, uint64 guildID, AccountID accountID, const ServiceRecord& selfGuildRecord, UnixMilliseconds now )
             {
                 using Internal                       = GuildLogicInternal;
-                const string             guildKey    = ServiceKeyUtil::makeHex64( guildID );
+                const string             guildKey    = GuildKey{ guildID }.str();
                 const string             guildPrefix = GuildMemberKey::makePrefix( guildID ); // 멤버 · 맡긴 사람 표가 같은 `<길드>/` 앞을 쓴다
                 const GuildMemberKey     memberKey{ guildID, accountID };
                 ServiceRecord            guildRecord;
@@ -1377,7 +1389,7 @@ namespace sw
                 if ( share != ServiceStoreResult::Ok )
                     return share;
                 ServiceTransaction transaction;
-                transaction.erase( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
+                transaction.erase( GuildLogic::getAccountGuildTable(), GuildAccountKey{ accountID }.view(), selfGuildRecord._version );
                 if ( memberRead == ServiceStoreResult::Ok )
                     transaction.erase( GuildLogic::getMemberTable(), memberKey.view(), memberRecord._version );
                 if ( bGuildOk == false )
@@ -1487,15 +1499,15 @@ namespace sw
         }
         uint64                   guildID = 0;
         ServiceRecord            selfGuildRecord;
-        const ServiceStoreResult read = connection.readRecord( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord );
+        const ServiceStoreResult read = connection.readRecord( GuildLogic::getAccountGuildTable(), GuildAccountKey{ accountID }.view(), selfGuildRecord );
         if ( read == ServiceStoreResult::NotFound )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
             return read;
-        if ( GuildLogic::getAccountGuildTable().decode( ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord, guildID ) == false )
+        if ( GuildLogic::getAccountGuildTable().decode( GuildAccountKey{ accountID }.view(), selfGuildRecord, guildID ) == false )
         {
             ServiceTransaction broken; // 지운 계정의 깨진 줄이다 — 지우기만 한다
-            broken.erase( GuildLogic::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
+            broken.erase( GuildLogic::getAccountGuildTable(), GuildAccountKey{ accountID }.view(), selfGuildRecord._version );
             return ServiceCommitRunner::commitOnce( connection, broken );
         }
         return GuildDeleteAccountInternal::removeMembership( connection, guildID, accountID, selfGuildRecord, now );
