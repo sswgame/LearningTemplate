@@ -65,7 +65,7 @@ namespace
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
             if ( bSkin )
-                mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
+                SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
         }
@@ -201,7 +201,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     MeshMorphTarget        target;
     target._name = hashed_string( "smile" );
     target._listDelta.push_back( MeshMorphDelta{} );
-    mesh->setMorphTargets( { target } );
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( { target } ) );
     CharacterLODSettings settings;
     settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
     SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mesh, settings, {} ) );

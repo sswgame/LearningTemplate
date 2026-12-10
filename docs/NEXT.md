@@ -100,12 +100,11 @@
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
 - 폴더 가두기 남은 몫: `FileUtil::isPathUnderFolder` 는 아직 없는 경로를 글 판정만으로 통과시켜, 링크인 부모 아래에 새로 쓰는 길을 막지 못한다(있는 가장 깊은 조상을 풀어 견준다). 거꾸로 막는 목록(`AutomationScratchWorkspace` 쓰기 필터 · `AutomationUserDataRoot::validateStatePath`)은 글로만 견줘, 밖의 링크가 막을 폴더 안을 가리키면 지난다.
-- 메시 입구: `Mesh::setSkin` 이 불일치면 로그 없이 스킨을 지우고 LOD 0 관절 번호를 보지 않는다. `setMorphTargets` 는 범위 밖 차이를 버리고, `requireCPUVertices` 는 오류 로그 뒤 이어 간다(호출 24 곳). `reloadShared` 는 정점 애니메이션이 있는 메시에서 `setLODs` 에서 질 수 있다.
 - RHI 남은 몫: `_pCommandList` · `_pActiveFrameList` 가 없으면 기록을 조용히 버리는 DX12 입구 18 곳과 GL `_bInitialized` 입구 20 곳. 장치 손실 뒤 기록 흐름을 정하고, 리스트를 열 때 한 번 거른 뒤 입구는 단언으로 바꾼다.
 - 입력: 콜백 안에서 액션을 만들면 `_listActionEntry` 재할당으로 방송 중 델리게이트가 옮겨진다(주소 고정 액션 저장소). `rebindWithResolution` · `hasBindingConflict` 가 해시 순서로 훑는다.
 - 수학 · 전역 변수: `MathUtil::abs` 가 부호 있는 최솟값에서 UB 다. bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일). `GridTopology::toCell` · `getNeighbor` 단언 뒤 배포 UB, `toIndex` 격자 밖 좌표.
-- 물리 · 내비: Jolt 다시 짓기 안의 실패(`CreateBodyWithID` · `CreateConstraint`)를 되돌리지 못한다. `NavMeshGeometry::add*` 가 void, `NavConvexVolume` 점 유한성, `INavMesh::initialize` 의 areaTable 미사용(NV26).
-- 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다. `SceneSettings::validate` 가 레이어 이름의 쉼표만 막는다.
+- 내비: `NavMeshGeometry::add*` 7 개(`addTriangles` · `addTriangleList` · `addBox` · `addPhysicsShape` · `addHeightfield` · `addOffMeshLink` 등)가 void 라 넣지 않은 입력을 부르는 쪽이 모른다. `[[nodiscard]] bool` 로 바꾸고 호출을 고친다.
+- 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다.
 - 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다. X11 `discardQueuedPropertyEvents` 가 다른 속성 알림도 버린다. UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
 - 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.

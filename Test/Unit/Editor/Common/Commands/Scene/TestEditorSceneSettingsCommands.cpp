@@ -77,6 +77,16 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithout
     SW_EXPECT_TRUE( scene.getSceneSettings()._listDataLayer.empty() );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } );
 
+    // 앞뒤 공백 · 제어 문자도 `layers` 칸에서 같은 이름으로 남지 않아 거절한다.
+    for ( const char* pBadName : { " Winter", "Winter ", "Win\tter" } )
+    {
+        sw::SceneSettings badName{};
+        badName._listDataLayer.push_back( Internal::makeLayer( pBadName, true ) );
+        SW_EXPECT_LOG( "SceneSettings.DataLayerNameInvalid" );
+        SW_EXPECT_FALSE( Commands::apply( scene, badName, "Probe" ) );
+    }
+    SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } );
+
     // 같은 설정은 아무것도 하지 않는다
     SW_EXPECT_FALSE( Commands::apply( scene, scene.getSceneSettings(), "Probe" ) );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } );

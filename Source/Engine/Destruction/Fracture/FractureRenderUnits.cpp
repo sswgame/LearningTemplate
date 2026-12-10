@@ -175,8 +175,7 @@ namespace sw
         {
             skinBinding._listInverseBind.push_back( float4x4::makeTranslation( -asset._graph._listNode[piece]._centroid ) );
         }
-        mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) );
-        return mesh;
+        return mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) ? mesh : nullptr; // 지면 setSkin 이 까닭을 남겼다
     }
 
     shared_ptr<Mesh> FractureRenderUnits::createBakedMesh( const FractureAsset& asset, FractureSurfaceSlot slot, vector_reference<const BoneTransform> listPose )

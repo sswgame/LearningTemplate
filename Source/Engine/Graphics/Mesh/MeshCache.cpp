@@ -231,8 +231,13 @@ namespace sw
 
         // 읽기나 검사에 실패하면 이전 내용을 그대로 둔다. 저장 중이라 반쯤 쓰인 파일을 읽은 경우면 다음 감시 이벤트가 다시 읽는다.
         // 제자리 교체는 중간에 지면 반쯤 바뀐 메시가 남으므로, 사본으로 따로 지어 보아 통과한 내용만 바꾼다(메시 하나 크기의 사본이 핫 리로드에만 든다).
+        // 사본에는 정점 애니메이션이 없어 LOD 를 받는다. 산 메시에 정점 애니메이션이 있으면 제자리 `setLODs` 만 지므로 같은 판정을 여기서 한다.
         MeshAssetData data{};
-        if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) == false || Mesh::createFromAssetData( AssetID{ path }, MeshAssetData{ data }, MeshCPUAccess::Keep ) == nullptr )
+        const bool    bLoaded  = MeshAssetFormat::loadFromAsset( AssetID{ path }, data );
+        const bool    bLODsBad = bLoaded && live->findVertexAnimation() != nullptr && data._listLOD.empty() == false;
+        if ( bLODsBad )
+            SW_LOG_ERROR_ID( "MeshCache.HotReloadLODsVertexAnimation", "Mesh %# has vertex animation and the new file has LODs - LODs need a mesh without vertex animation", path );
+        if ( bLoaded == false || bLODsBad || Mesh::createFromAssetData( AssetID{ path }, MeshAssetData{ data }, MeshCPUAccess::Keep ) == nullptr )
         {
             SW_LOG_ERROR_ID( "MeshCache.HotReloadFailedMesh", "Hot-Reload failed for Mesh %#", path );
             return false;

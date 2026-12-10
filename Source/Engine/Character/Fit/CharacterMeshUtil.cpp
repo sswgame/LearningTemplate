@@ -458,11 +458,9 @@ namespace sw
         shared_ptr<Mesh> baked = Mesh::create( MeshCPUAccess::Keep );
         // 위치가 바뀌었으므로 탄젠트를 다시 구한다. 번호는 남은 정점 안이다(위에서 만들었다).
         (void)baked->setGeometry( std::move( listBaked ), std::move( listBakedIndex ) );
-        if ( source.hasSkin() )
-            baked->setSkin( std::move( listBakedSkin ), source.getSkinBinding() );
-        baked->setMorphTargets( std::move( listMorphTarget ) );
-        if ( baked->setSections( std::move( listSection ) ) == false )
-            return nullptr; // setSections 가 까닭을 남겼다
+        const bool bSkin = source.hasSkin() == false || baked->setSkin( std::move( listBakedSkin ), source.getSkinBinding() );
+        if ( bSkin == false || baked->setMorphTargets( std::move( listMorphTarget ) ) == false || baked->setSections( std::move( listSection ) ) == false )
+            return nullptr; // 메시가 까닭을 남겼다
         baked->setGPUMorphEnabled( source.isGPUMorphEnabled() );
         return baked;
     }
@@ -532,8 +530,9 @@ namespace sw
             }
             listTarget.push_back( std::move( target ) );
         }
-        inoutGarment.setSkin( std::move( listSkin ), body.getSkinBinding() );
-        inoutGarment.setMorphTargets( std::move( listTarget ) );
+        // 옷의 원래 뼈 번호가 몸 본 수 밖이면 스킨이 거절된다. 그때는 모든 정점을 묶지 못한 것으로 알린다(setSkin 이 까닭을 남겼다).
+        if ( inoutGarment.setSkin( std::move( listSkin ), body.getSkinBinding() ) == false || inoutGarment.setMorphTargets( std::move( listTarget ) ) == false )
+            return garmentVertexCount;
         return unboundCount;
     }
 
@@ -609,9 +608,10 @@ namespace sw
             (void)merged->setGeometry( std::move( listVertex ), std::move( listIndex ) ); // UV 를 옮겼을 수 있으므로 탄젠트를 다시 구한다
         else
             (void)merged->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
-        if ( bSkinned )
-            merged->setSkin( std::move( listSkin ), first.getSkinBinding() );
-        merged->setMorphTargets( std::move( listTarget ) );
+        if ( bSkinned && merged->setSkin( std::move( listSkin ), first.getSkinBinding() ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the merged skin was refused (see the log above)" } );
+        if ( merged->setMorphTargets( std::move( listTarget ) ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the merged morph targets were refused (see the log above)" } );
         if ( merged->setSections( std::move( listSection ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the merged sections were refused (see the log above)" } );
         merged->setGPUMorphEnabled( bAnyGPUMorph );

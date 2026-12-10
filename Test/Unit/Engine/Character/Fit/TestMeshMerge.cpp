@@ -51,7 +51,7 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
-            mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 4u ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 4u ) ) );
             if ( bSections )
                 SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
@@ -115,7 +115,7 @@ SW_TEST_CASE( MeshMergeTest, PartsWithAnotherBindPoseMoveToTheFirstPose )
     MeshSkinBinding        outfitBinding = MeshSkinBinding::makeIdentity( 4u );
     outfitBinding._listInverseBind[1].setTranslation( float3{ 0.0f, 0.0f, 5.0f } ); // 2 번째 정점(본 1)이 이 본을 쓴다
     vector<MeshSkinVertex> listOutfitSkin = outfit->getSkinVertices();
-    outfit->setSkin( std::move( listOutfitSkin ), outfitBinding );
+    SW_REQUIRE_TRUE( outfit->setSkin( std::move( listOutfitSkin ), outfitBinding ) );
 
     vector<MeshMergePart> listPart( 2 );
     listPart[0]._name  = hashed_string( "Body" );

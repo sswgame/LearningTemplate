@@ -119,8 +119,7 @@ namespace sw
                 MeshSkinBinding skinBinding{};
                 skeleton.computeReferenceInverseBinds( skinBinding._listInverseBind );
                 skinBinding._layoutHash = skeleton.getHierarchyHash( boneCount );
-                copy->setSkin( std::move( listSkin ), std::move( skinBinding ) );
-                return copy;
+                return copy->setSkin( std::move( listSkin ), std::move( skinBinding ) ) ? copy : nullptr; // 지면 setSkin 이 까닭을 남겼다
             }
 
             /** @brief 오브젝트에 유닛(스켈레탈 메시)을 붙이고 메시 id 와 머티리얼(KayKit 아틀라스)을 풉니다. */

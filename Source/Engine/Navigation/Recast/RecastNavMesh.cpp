@@ -211,9 +211,15 @@ namespace sw
                 }
                 for ( const NavConvexVolume* pVolume : listVolume )
                 {
-                    const NavConvexVolume& volume       = *pVolume;
-                    const AABB             volumeBounds = volume.computeBounds();
-                    const bool             bOverlaps    = volumeBounds._min._x <= config.bmax[0] && config.bmin[0] <= volumeBounds._max._x && volumeBounds._min._z <= config.bmax[2] &&
+                    const NavConvexVolume& volume = *pVolume;
+                    if ( volume.isValid() == false )
+                    {
+                        // NaN 점은 경계 비교를 모두 지나 Recast 칠하기에 들어간다. 덧칠 부피는 장애물 컴포넌트 같은 바깥에서 오므로 여기서 거른다.
+                        SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._listPoint.size() ) );
+                        continue;
+                    }
+                    const AABB volumeBounds = volume.computeBounds();
+                    const bool bOverlaps    = volumeBounds._min._x <= config.bmax[0] && config.bmin[0] <= volumeBounds._max._x && volumeBounds._min._z <= config.bmax[2] &&
                                            config.bmin[2] <= volumeBounds._max._z;
                     if ( bOverlaps == false )
                         continue;
@@ -397,8 +403,14 @@ namespace sw
     bool RecastNavMesh::initialize( const NavAgentTypeDef& agentType, const NavMeshSettings& areaTable, const AABB& bounds )
     {
         using Internal = RecastNavMeshInternal;
-        (void)areaTable;
         shutdown();
+        // 코드로 만든 표는 `NavMeshSettings::validate` 를 지나지 않았을 수 있다. 상한 밖 영역은 `toRecastArea` 가 걷지 못함으로 바꿔 길이 조용히 사라진다.
+        if ( areaTable._listArea.size() > NavigationConstant::kMaxAreaCount )
+        {
+            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshTooManyAreas", "Navmesh '%#' gets %# areas - at most %# fit in the polygon flags", agentType._name.c_str(), static_cast<uint32>( areaTable._listArea.size() ),
+                             static_cast<uint32>( NavigationConstant::kMaxAreaCount ) );
+            return false;
+        }
         _agentType               = agentType;
         const bool bFiniteBounds = MathUtil::isFinite( bounds._min._x ) && MathUtil::isFinite( bounds._min._y ) && MathUtil::isFinite( bounds._min._z ) &&
                                    MathUtil::isFinite( bounds._max._x ) && MathUtil::isFinite( bounds._max._y ) && MathUtil::isFinite( bounds._max._z );

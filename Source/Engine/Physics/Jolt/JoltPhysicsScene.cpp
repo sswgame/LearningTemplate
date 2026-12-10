@@ -2144,65 +2144,45 @@ namespace sw
             _system.RemoveConstraint( record._pConstraint.GetPtr() );
         }
         // 번호가 다른 바디와 옮길 바디는 모두 지운 뒤 다시 짓는다. 하나씩 바꾸면 아직 지우지 않은 바디가 저장된 번호를 쥐고 있을 수 있다.
+        // 지운 바디는 설정 · 상태를 떠 둔다. 다시 짓기가 중간에 지면 지은 것을 지우고 옛 번호에 그대로 되돌린다(`rollbackRebuild`, 언리얼 Chaos 되감기도 실패한 프레임을 버리고 앞 상태로 돌아간다).
+        struct RemovedBody
+        {
+            PhysicsBodyHandle _body{};
+            JPH::BodyID       _liveID{};
+            std::string       _state{}; // 자세 · 속도(지은 프레임에 받은 명령까지)
+            uint8             _bActive{ 0 };
+        };
         JPH::BodyInterface&                   bodyInterface = _system.GetBodyInterface();
-        JPH::Array<JPH::BodyCreationSettings> listSettings; // 16 바이트 정렬 칸(RVec3 · Quat)이라 Jolt 할당자의 배열에 둔다
-        JPH::Array<JPH::BodyCreationSettings> listMoveSettings;
-        vector<std::string>                   listMoveState; // 옮길 바디의 자세 · 속도(지은 프레임에 받은 명령까지)
-        vector<uint8>                         listMoveActive;
-        listSettings.reserve( listRebuild.size() );
-        listMoveSettings.reserve( listMove.size() );
+        JPH::Array<JPH::BodyCreationSettings> listRemovedSettings; // 16 바이트 정렬 칸(RVec3 · Quat)이라 Jolt 할당자의 배열에 둔다. `listRemoved` 와 같은 차례다
+        vector<RemovedBody>                   listRemoved;         // 다시 짓기 차례(`listRebuild`) 뒤에 옮기기 차례(`listMove`)
+        listRemovedSettings.reserve( listRebuild.size() + listMove.size() );
+        listRemoved.reserve( listRebuild.size() + listMove.size() );
         const auto removeBody = [this, &bodyInterface]( const JPH::BodyID& bodyID )
         {
             bodyInterface.RemoveBody( bodyID );
             bodyInterface.DestroyBody( bodyID );
             setHandle( bodyID, PhysicsBodyHandle{} );
         };
-        for ( const size_t index : listRebuild )
+        const auto takeBody = [this, &listRemovedSettings, &listRemoved, &removeBody]( const SimulationBody& live )
         {
-            const SimulationBody& live = listLive[listMatchedLive[index]];
-            {
-                const JPH::BodyLockRead lock( _system.GetBodyLockInterfaceNoLock(), live._bodyID );
-                listSettings.push_back( lock.GetBody().GetBodyCreationSettings() );
-            }
-            removeBody( live._bodyID );
-        }
-        for ( const size_t index : listMove )
-        {
-            const SimulationBody& live = listLive[index];
             {
                 const JPH::BodyLockRead lock( _system.GetBodyLockInterfaceNoLock(), live._bodyID );
                 JPH::StateRecorderImpl  recorder;
                 lock.GetBody().SaveState( recorder );
-                listMoveSettings.push_back( lock.GetBody().GetBodyCreationSettings() );
-                listMoveState.push_back( recorder.GetData() );
-                listMoveActive.push_back( lock.GetBody().IsActive() ? uint8{ 1 } : uint8{ 0 } );
+                listRemovedSettings.push_back( lock.GetBody().GetBodyCreationSettings() );
+                listRemoved.push_back( RemovedBody{ live._body, live._bodyID, recorder.GetData(), lock.GetBody().IsActive() ? uint8{ 1 } : uint8{ 0 } } );
             }
             removeBody( live._bodyID );
-        }
-        for ( size_t rebuildIndex = 0; rebuildIndex < listRebuild.size(); ++rebuildIndex )
+        };
+        for ( const size_t index : listRebuild )
         {
-            const size_t index = listRebuild[rebuildIndex];
-            if ( rebuildBodyWithID( listLive[listMatchedLive[index]]._body, listSettings[rebuildIndex], listSaved[index]._bodyID ) == false )
-                return false;
+            takeBody( listLive[listMatchedLive[index]] );
         }
-        for ( size_t moveIndex = 0; moveIndex < listMove.size(); ++moveIndex )
+        for ( const size_t index : listMove )
         {
-            const PhysicsBodyHandle body  = listLive[listMove[moveIndex]]._body;
-            JPH::Body* const        pBody = bodyInterface.CreateBody( listMoveSettings[moveIndex] );
-            const std::string&      state = listMoveState[moveIndex];
-            const bool              bRead = pBody != nullptr && JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( state.data() ), state.size() } );
-            if ( bRead == false )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateBodyNotMoved", "restoreSimulationState: a body built after the save could not be moved off a saved id" );
-                return false;
-            }
-            const JPH::BodyID bodyID = pBody->GetID();
-            pBody->SetUserData( body.packed() );
-            findBody( body )->_bodyID = bodyID;
-            setHandle( bodyID, body );
-            bodyInterface.AddBody( bodyID, listMoveActive[moveIndex] != 0 ? JPH::EActivation::Activate : JPH::EActivation::DontActivate );
+            takeBody( listLive[index] );
         }
-        for ( const MovedJoint& joint : listMovedJoint )
+        const auto rebuildJoint = [this, &bodyInterface]( const MovedJoint& joint )
         {
             JointRecord&                           record      = *_joints.get( joint._slot );
             const BodyRecord* const                pRecordA    = findBody( record._bodyA );
@@ -2211,12 +2191,85 @@ namespace sw
                                                                                                  pRecordA->_bodyID, pRecordB != nullptr ? pRecordB->_bodyID : JPH::BodyID{} );
             const span<const uint8>                state{ reinterpret_cast<const uint8*>( joint._state.data() ), joint._state.size() };
             if ( pConstraint == nullptr || JoltPhysicsSceneInternal::restoreRecorded( *pConstraint, state ) == false )
-            {
-                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateJointNotMoved", "restoreSimulationState: the joint of a body moved off a saved id could not be rebuilt" );
                 return false;
-            }
             record._pConstraint = pConstraint;
             _system.AddConstraint( pConstraint.GetPtr() );
+            return true;
+        };
+        vector<JPH::BodyID> listCreatedID;         // 다시 지어 시스템에 넣은 바디의 새 번호
+        size_t              rebuiltJointCount = 0; // 다시 지어 시스템에 넣은 관절 수(`listMovedJoint` 앞쪽)
+        const auto          rollbackRebuild   = [&]()
+        {
+            for ( size_t jointIndex = 0; jointIndex < rebuiltJointCount; ++jointIndex )
+            {
+                _system.RemoveConstraint( _joints.get( listMovedJoint[jointIndex]._slot )->_pConstraint.GetPtr() );
+            }
+            // 새 바디가 옛 번호를 쥐었을 수 있어 모두 지운 뒤에 되돌린다.
+            for ( const JPH::BodyID& bodyID : listCreatedID )
+            {
+                removeBody( bodyID );
+            }
+            for ( size_t removedIndex = 0; removedIndex < listRemoved.size(); ++removedIndex )
+            {
+                const RemovedBody& removed = listRemoved[removedIndex];
+                JPH::Body* const   pBody   = bodyInterface.CreateBodyWithID( removed._liveID, listRemovedSettings[removedIndex] );
+                if ( pBody == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackLost", "restoreSimulationState: body id %# could not be put back after a failed rebuild - the body is gone",
+                                     removed._liveID.GetIndexAndSequenceNumber() );
+                    continue;
+                }
+                (void)JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( removed._state.data() ), removed._state.size() } ); // 이 바디에서 방금 뜬 바이트다
+                pBody->SetUserData( removed._body.packed() );
+                findBody( removed._body )->_bodyID = removed._liveID;
+                setHandle( removed._liveID, removed._body );
+                bodyInterface.AddBody( removed._liveID, removed._bActive != 0 ? JPH::EActivation::Activate : JPH::EActivation::DontActivate );
+            }
+            for ( const MovedJoint& joint : listMovedJoint )
+            {
+                if ( rebuildJoint( joint ) == false )
+                    SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackJointLost", "restoreSimulationState: a joint could not be put back after a failed rebuild - the joint no longer acts" );
+            }
+        };
+        for ( size_t rebuildIndex = 0; rebuildIndex < listRebuild.size(); ++rebuildIndex )
+        {
+            const size_t index = listRebuild[rebuildIndex];
+            if ( rebuildBodyWithID( listLive[listMatchedLive[index]]._body, listRemovedSettings[rebuildIndex], listSaved[index]._bodyID ) == false )
+            {
+                rollbackRebuild();
+                return false;
+            }
+            listCreatedID.push_back( listSaved[index]._bodyID );
+        }
+        for ( size_t moveIndex = 0; moveIndex < listMove.size(); ++moveIndex )
+        {
+            const RemovedBody& removed = listRemoved[listRebuild.size() + moveIndex];
+            JPH::Body* const   pBody   = bodyInterface.CreateBody( listRemovedSettings[listRebuild.size() + moveIndex] );
+            const bool         bRead   = pBody != nullptr && JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( removed._state.data() ), removed._state.size() } );
+            if ( bRead == false )
+            {
+                if ( pBody != nullptr )
+                    bodyInterface.DestroyBody( pBody->GetID() ); // 아직 시스템에 넣지 않았다
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateBodyNotMoved", "restoreSimulationState: a body built after the save could not be moved off a saved id" );
+                rollbackRebuild();
+                return false;
+            }
+            const JPH::BodyID bodyID = pBody->GetID();
+            pBody->SetUserData( removed._body.packed() );
+            findBody( removed._body )->_bodyID = bodyID;
+            setHandle( bodyID, removed._body );
+            bodyInterface.AddBody( bodyID, removed._bActive != 0 ? JPH::EActivation::Activate : JPH::EActivation::DontActivate );
+            listCreatedID.push_back( bodyID );
+        }
+        for ( const MovedJoint& joint : listMovedJoint )
+        {
+            if ( rebuildJoint( joint ) == false )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateJointNotMoved", "restoreSimulationState: the joint of a body moved off a saved id could not be rebuilt" );
+                rollbackRebuild();
+                return false;
+            }
+            ++rebuiltJointCount;
         }
         // 아래 칸(Jolt · 구속 · 캐릭터 · 소프트 바디 바이트)이 깨졌는지는 되돌려 보아야 안다. 지금 상태를 떠 두고, 지면 그 상태로 되돌린 뒤 false 를 낸다.
         // 위에서 다시 지은 바디는 Jolt 번호만 바뀌었고 자세 · 속도 · 핸들은 그대로다.
