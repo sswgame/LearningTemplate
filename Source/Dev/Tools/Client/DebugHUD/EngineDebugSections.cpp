@@ -299,14 +299,14 @@ namespace sw
                 writer.addLine( "state", bRunning ? "running" : getEnumName( status._result ), bWarn ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 // 끝난 단계는 판정 값 한 줄(종류 · 까닭)을 낸다 — 끝 줄 · 보고와 같은 값이다.
                 if ( bRunning == false && status._resultLine.empty() == false )
-                    writer.addLine( "result", AutomationRunTitleInput::truncateUTF8( status._resultLine, kFailureLineBytes ), bGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
+                    writer.addLine( "result", FormatString::truncateWithEllipsis( status._resultLine, kFailureLineBytes ), bGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
                 if ( status._failureCount > 0 )
                 {
                     // 첫 실패 줄만 — HUD 한 줄 폭에 맞춰 자른다(전문은 로그 · 보고에 있다).
                     StringBuilder<constant::buffer::kMax256> failureBuilder;
                     failureBuilder.appendFormat( "%# - %#", status._failureCount, status._firstFailure.c_str() );
                     const string failure{ failureBuilder.view() };
-                    writer.addLine( "failures", AutomationRunTitleInput::truncateUTF8( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
+                    writer.addLine( "failures", FormatString::truncateWithEllipsis( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
                 }
                 // 진행 중에는 모은 Warning · Error 수(허용 판정 전 — 중립), 끝나면 로그 게이트가 처리하지 않은 줄 수(있으면 경고색).
                 const bool bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
@@ -320,7 +320,7 @@ namespace sw
                     if ( bPreviousGood == false && status._previousStageResultLine.empty() == false )
                         previousBuilder.appendFormat( ": %#", status._previousStageResultLine.c_str() );
                     const string previous{ previousBuilder.view() };
-                    writer.addLine( "previous", AutomationRunTitleInput::truncateUTF8( previous, kFailureLineBytes ), bPreviousGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
+                    writer.addLine( "previous", FormatString::truncateWithEllipsis( previous, kFailureLineBytes ), bPreviousGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
                 }
             }
 

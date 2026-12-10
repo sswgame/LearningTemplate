@@ -29,7 +29,7 @@ namespace sw
         uint32      _frame{ 0 };
 
         // 실행 정보 글 만들기입니다.
-        /** @brief 창 제목 글 길이의 위쪽 한계(바이트)입니다. 넘으면 `…` 로 줄입니다(`GenericWindow::kTitleCapacity` 보다 작다). */
+        /** @brief 창 제목 글 길이의 위쪽 한계(바이트)입니다. 넘으면 `FormatString::kEllipsis` 로 줄입니다(`GenericWindow::kTitleCapacity` 보다 작다). */
         static constexpr uint32 kMaxTitleBytes = 200;
         /** @brief 창 제목을 몇 프레임마다 다시 만들지 정합니다(단계가 바뀔 때는 바로 만든다). */
         static constexpr uint32 kTitleRefreshFrames = 30;
@@ -47,8 +47,6 @@ namespace sw
          * @details 공백이나 점이 든 인자는 큰따옴표로 감싼다(PowerShell 은 점이 든 인자를 쪼갠다).
          */
         [[nodiscard]] static string makeReproduceCommand( const AutomationReproduceInput& input );
-        /** @brief 글이 @p maxBytes 를 넘으면 UTF-8 글자 경계에서 자르고 `…` 를 붙입니다. */
-        [[nodiscard]] static string truncateUTF8( string_view text, uint32 maxBytes );
     };
 } // namespace sw
 

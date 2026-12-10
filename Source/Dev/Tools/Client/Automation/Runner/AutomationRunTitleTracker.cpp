@@ -43,7 +43,7 @@ namespace sw
         if ( input._baseTitle.empty() == false )
             title.appendFormat( "%# \xE2\x80\x94 ", input._baseTitle ); // " — "
         title.append( string_view{ makeSummary( input ) } );
-        return truncateUTF8( title.view(), kMaxTitleBytes );
+        return FormatString::truncateWithEllipsis( title.view(), kMaxTitleBytes );
     }
 
     string AutomationRunTitleInput::makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepKind, uint32 frame )
@@ -285,16 +285,5 @@ namespace sw
         _lastStepKind       = stepKind;
         _bRunShown          = SW_TRUE;
         pTitleTarget->applyWindowTitle( AutomationRunTitleInput::makeWindowTitle( input ).c_str() );
-    }
-
-    string AutomationRunTitleInput::truncateUTF8( string_view text, uint32 maxBytes )
-    {
-        constexpr uint32 kEllipsisBytes = 3; // "…" = E2 80 A6
-        if ( text.size() <= maxBytes )
-            return string{ text };
-        const size_t cut = StringUtil::floorToUTF8Boundary( text, maxBytes > kEllipsisBytes ? maxBytes - kEllipsisBytes : 0 );
-        string       result{ text.substr( 0, cut ) };
-        result += "\xE2\x80\xA6";
-        return result;
     }
 } // namespace sw

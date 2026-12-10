@@ -313,7 +313,7 @@ SW_TEST_CASE( LowLevelReportTest, UnhandledReportFallsBackToStderrOnce )
 }
 
 /**
- * @brief 버퍼를 넘친 글은 끝이 잘리고 `...[truncated]` 로 잘렸음을 드러내며, 딱 들어맞는 글은 그대로 둔다.
+ * @brief 버퍼를 넘친 글은 끝이 잘리고 고정 버퍼 서식과 같은 표지(`FormatString::kEllipsis`)로 잘렸음을 드러내며, 딱 들어맞는 글은 그대로 둔다.
  */
 SW_TEST_CASE( LowLevelReportTest, OverflowIsMarkedTruncated )
 {
@@ -329,7 +329,7 @@ SW_TEST_CASE( LowLevelReportTest, OverflowIsMarkedTruncated )
     SW_LOW_LEVEL_WARNING( "%s", overflowing.c_str() );
     const string& message = LowLevelReportTestInternal::_s_received._message;
     SW_EXPECT_EQUAL( fittingLength, message.size() );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::endsWith( message, "...[truncated]" ), message );
+    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::endsWith( message, "..." ), message );
     SW_EXPECT_TRUE( message.compare( 0, 8, "xxxxxxxx" ) == 0 );
 }
 

@@ -1485,6 +1485,16 @@ SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
     SW_EXPECT_TRUE( sw::StringUtil::endsWith( failure.view(), sw::FormatString::kEllipsis ) );
 }
 
+/** @brief [StringTest] 힙 글 자르기는 고정 버퍼와 같은 표지 · 글자 경계를 쓰고, 상한 안의 글과 표지보다 작은 상한은 표지 없이 둔다 */
+SW_TEST_CASE( StringTest, HeapTruncationUsesTheSameMarker )
+{
+    SW_EXPECT_EQUAL( sw::string( "abc" ), sw::FormatString::truncateWithEllipsis( "abc", 3 ) );
+    SW_EXPECT_EQUAL( sw::string( "ab..." ), sw::FormatString::truncateWithEllipsis( "abcdef", 5 ) );
+    SW_EXPECT_EQUAL( sw::string( "ab" ), sw::FormatString::truncateWithEllipsis( "abcdef", 2 ) );
+    const sw::string cut = sw::FormatString::truncateWithEllipsis( "a\xEA\xB0\x80\xEA\xB0\x80", 6 ); // "a가가" 에서 둘째 글자 중간
+    SW_EXPECT_EQUAL( sw::string( "a..." ), cut );
+}
+
 /**
  * @brief [StringTest] `contains` 는 `startsWith` · `endsWith` 와 같은 규칙을 따른다
  * @details 셋은 같은 질문의 세 자리다. 가운데가 빠지면 부르는 쪽이 `str.find( sub ) != npos` 로
