@@ -93,7 +93,7 @@
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
 - 크래시 · 텔레메트리: 로그 꼬리 읽기에 상한이 없다(`readTail` 입구, engine-22 T7). `TelemetrySubsystem` 에서 스풀 · 크래시 시동을 떼어 낸다(T10).
 - 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
-- 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
+- 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes` · `ServiceWrite._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. `SecretBuffer` 로 옮기면 닿는 곳: `IServiceStoreConnection::accessBytes`(메모리 · SQL 저장소 10 곳), `ServiceOpaqueTable::getBytes` · `takeBytes`(LoginStoreLogic · ServiceIdempotency), `readDurable` 의 `const vector<uint8>&` 인자, `CacheValue`. `BinarySerializer::serialize` 가 평문 vector 를 늘리며 쓰므로 비밀 쓰개로 쓰는 길(`ByteWriter` 늘리기를 `SecretBuffer::grow` 로)이 먼저다. 개발 명령 인자는 콘솔이 나눈 낱말 사본만 지운다. 낱말을 나누며 vector 가 늘 때 옮긴 짧은 글 사본과 시나리오 `<DevCommand>` 길은 남았다.
 - 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).

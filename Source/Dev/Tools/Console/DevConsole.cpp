@@ -20,6 +20,22 @@ namespace sw
         {
             static constexpr const utf8* kArrBuiltin[] = { "clear", "get", "help", "set" };
 
+            /**
+             * @brief 범위가 끝날 때 낱말 목록의 바이트를 지웁니다. 친 줄을 나눈 사본에는 비밀 인자(`net.ticketconnect` 의 비밀번호)가 들 수 있다.
+             * @details 명령이 비밀을 받는지 가려 지우면 빠뜨리는 길이 생기므로 줄마다 지운다. 콘솔 줄은 드물어 비용은 없는 셈이다.
+             */
+            struct ScopedTokenSecureZero
+            {
+                vector<string>& _listToken;
+                ~ScopedTokenSecureZero()
+                {
+                    for ( string& token : _listToken )
+                    {
+                        StringUtil::wipeSecret( token );
+                    }
+                }
+            };
+
             /** @brief 낱말 하나를 이어 붙입니다(공백이 있으면 큰따옴표로 감쌉니다). */
             static void appendToken( string& inoutText, string_view token )
             {
@@ -80,7 +96,8 @@ namespace sw
              */
             static string makeMaskedLine( GlobalVariableManager* pVariables, string_view line )
             {
-                const vector<string> listToken = StringUtil::splitQuotedTokens( line );
+                vector<string>              listToken = StringUtil::splitQuotedTokens( line );
+                const ScopedTokenSecureZero zeroToken{ listToken };
                 if ( listToken.empty() )
                     return string( line );
                 // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
@@ -169,6 +186,7 @@ namespace sw
     {
         vector<string> listToken;
         listToken = StringUtil::splitQuotedTokens( line );
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
         if ( listToken.empty() )
             return DevConsoleInternal::fail( DevConsoleResult::Empty, string{} );
 
@@ -193,8 +211,9 @@ namespace sw
 
         if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
         {
-            const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
-            DevCommandResult     result = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+            vector<string>                                  listArgument( listToken.begin() + 1, listToken.end() );
+            const DevConsoleInternal::ScopedTokenSecureZero zeroArgument{ listArgument };
+            DevCommandResult                                result = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
             if ( result.has_value() )
                 return string{ result->toString() };
             string reason = std::move( result.error()._reason );
