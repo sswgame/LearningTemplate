@@ -4,6 +4,7 @@
 #include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Network/IHTTPClient.h"
 #include "Engine/Network/SecureURL.h"
@@ -290,6 +291,24 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, LogFileOutsideTheCrashFolderIsNotBundl
     SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
     SW_EXPECT_FALSE( FileUtil::exists( makeReportFile( "old", "last.log" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.txt" ) ) );
+}
+
+// 세션 로그가 상한보다 크면 뒤 파일의 끝만 담고, 버린 바이트 수(앞 파일 전체 + 뒤 파일의 앞)를 머리에 적는다.
+SW_TEST_CASE_F( CrashReportSubsystemTest, SessionLogKeepsOnlyTheTailUnderTheCap )
+{
+    placeCrash( "old" ); // App_old.txt 는 "session log"(11 바이트)
+    string bigLog;
+    bigLog.append( static_cast<size_t>( CrashReportSubsystem::kMaxLogBytes ) + 2, 'x' );
+    bigLog += "END";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( _crashFolder.join( "Game_old.txt" ), bigLog ).has_value() );
+
+    SW_REQUIRE_EQUAL( _service.collectNewCrashes(), 1u );
+    string log;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeReportFile( "old", "last.log" ), log ).has_value() );
+    const string header( "[... 16 earlier bytes dropped ...]\n" );
+    SW_EXPECT_EQUAL( log.size(), header.size() + static_cast<size_t>( CrashReportSubsystem::kMaxLogBytes ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( log, header ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( log, "xxEND" ) );
 }
 
 // 묶음은 상한까지만 남는다.
