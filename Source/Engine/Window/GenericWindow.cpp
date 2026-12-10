@@ -214,6 +214,13 @@ namespace sw
         return true;
     }
 
+    // 바둑판 인자의 범위는 명령줄 범위 표가 parse 에서 거절한다. 표가 칸 상한과 어긋나지 않게 여기서 맞춘다.
+    static_assert( CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._minValue == 0 &&
+                       CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE )._maxValue == WindowTileSlot::kMaxIndex &&
+                       CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._minValue == 1 &&
+                       CommandLine::getArgumentRange( CommandLineArgument::WINDOW_TILE_COLUMNS )._maxValue == WindowTileSlot::kMaxColumnCount,
+                   "ArgumentList.xxx WINDOW_TILE / WINDOW_TILE_COLUMNS ranges must match WindowTileSlot" );
+
     unique_ptr<GenericWindow> GenericWindow::createMainWindow( const utf8* pTitle, uint32 width, uint32 height, const CommandLine& commandLine )
     {
         // 위치 인자는 둘 중 하나다 — 좌표(`-WinX` · `-WinY`, 둘 다)나 바둑판 칸(`-WinTile` · `-WinTileColumns`, 둘 다). 반쪽이나 둘을 함께 주면 플랫폼 값으로 채우지 않고 멈춘다.

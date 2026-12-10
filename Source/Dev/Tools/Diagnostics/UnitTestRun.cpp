@@ -57,7 +57,7 @@ namespace sw
             return false;
         }
         params._seed          = static_cast<uint32>( seed );
-        params._repeatCount   = repeatCount > 0 ? static_cast<uint32>( repeatCount ) : 1u;
+        params._repeatCount   = static_cast<uint32>( repeatCount ); // 1 미만은 명령줄 범위 표가 거절했다
         params._pCrashHandler = &engine::getSubsystem<CrashHandler>();
         TestCaseStateSnapshot stateProbe;
         params._onCaseBegin = SW_DELEGATE_METHOD( Delegate<void()>, &TestCaseStateSnapshot::beginCase, &stateProbe );
