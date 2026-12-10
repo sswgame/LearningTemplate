@@ -67,7 +67,7 @@
     },
     "_editorContentScan": {
         "Source/Editor/Common/Asset/EditorContentScan.cpp|folder": "입구 자신이다(훑은 뒤 남의 시나리오 사본을 뺀다)",
-        "Source/Editor/Common/Job/EditorFileCollectJob.cpp|input._folder": "프리셋 폴더 하나(인스펙터 · 전역 변수 프리셋, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",
+        "Source/Editor/Common/Job/EditorFileCollectJob.cpp|folder": "프리셋 폴더 몇 개(인스펙터는 게임이 싣는 팩마다의 data/presets, 전역 변수는 상태 폴더 하나, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",
         "Source/Editor/Common/Asset/EditorFileTransaction.cpp|journalRoot": "파일 세션 폴더의 저널 폴더(Saved/Sessions/<세션 id>/FileJournal) 한 층이다(재귀 아님) — 콘텐츠 트리 밖",
         "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp|EditorAutosaveCommandsInternal::getFolder()": "자동 저장 칸(Saved 아래)이다 — 콘텐츠 트리 밖",
         "Source/Editor/Common/Commands/Scene/EditorAutosaveCommands.cpp|root": "자동 저장 칸(Saved 아래)의 세션 폴더 목록이다 — 콘텐츠 트리 밖",

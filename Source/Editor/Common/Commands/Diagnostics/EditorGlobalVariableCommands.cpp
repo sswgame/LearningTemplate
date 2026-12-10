@@ -70,6 +70,11 @@ namespace sw::editor
         return EditorPaths::findContentFolder( PathText::joinPath( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDataFolder ), constant::path::kPresetsFolder ) );
     }
 
+    vector<DiskPath> EditorGlobalVariableCommands::collectComponentPresetFolderPaths()
+    {
+        return EditorPaths::collectGamePackFolders( PathText::joinPath( constant::path::kDataFolder, constant::path::kPresetsFolder ) );
+    }
+
     string EditorGlobalVariableCommands::makePresetText( string_view presetName )
     {
         GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="ae145a0e47cbc702d103324ada3500ea"?>
+<!-- 게임 팩 classicjrpg 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="JRPGCatalog" owner="classicjrpg" asset="88fd79e4364c4ce9bc3b60ba874b33da"/>
+  <Data kind="minigame" owner="classicjrpg" asset="00572bcfedee4f2eabd3c77f1b4c2542"/>
+</ContentPack>

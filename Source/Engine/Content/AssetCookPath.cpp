@@ -68,7 +68,7 @@ namespace sw
         }
     }
 
-    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, const vector<string_view>& listSuffix,
+    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, const vector<string>& listActivePackRoot, const vector<string_view>& listSuffix,
                                             vector<CookSourceFile>& outListSource )
     {
         outListSource.clear();
@@ -88,7 +88,11 @@ namespace sw
             return false;
         VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
 
-        const PathKey activeKey = PathText::normalizePath( PathText::trimTrailingSlashes( activePackRoot ) );
+        vector<PathKey> listActiveKey;
+        for ( const string& activePackRoot : listActivePackRoot )
+        {
+            listActiveKey.push_back( PathText::normalizePath( PathText::trimTrailingSlashes( activePackRoot ) ) );
+        }
         for ( AbsolutePath& filePath : listFile )
         {
             bool bSuffix = false;
@@ -108,7 +112,9 @@ namespace sw
             // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다. 산출물은 원본이 속한 팩을 따른다(`imported/` 를 뗀 자리로 견준다).
             const string_view underImported = AssetPaths::findUnderDomain( assetID, AssetPaths::kImportedDomain );
             const PathKey     key           = PathText::normalizePath( underImported.empty() ? string_view{ assetID } : underImported );
-            const bool        bInactivePack = activeKey.str().empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) && key.isAtOrUnderComponent( activeKey.str() ) == false;
+            const bool        bInactivePack = listActiveKey.empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) &&
+                                       VectorUtil::containsIf( listActiveKey, [&key]( const PathKey& activeKey )
+            { return key.isAtOrUnderComponent( activeKey.str() ); } ) == false;
             if ( bInactivePack )
                 continue;
             outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );

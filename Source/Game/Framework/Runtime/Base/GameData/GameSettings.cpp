@@ -170,13 +170,13 @@ namespace sw
         const auto itShared = _data._mapRequiredDataPack.find( string( kindLabel ) );
         if ( itShared == _data._mapRequiredDataPack.end() )
             return GamePackDataUtil::tryMakeOwnedKindPath( _packRoot.get(), owner, kindLabel, outPath );
-        // 다른 팩의 데이터는 이 팩 매니페스트가 의존으로 적은 팩에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
-        const expected<ContentPackManifest> manifest = ContentPackManifest::load( _packRoot.get() );
-        if ( manifest.has_value() == false )
-            return unexpected( manifest.error() );
-        if ( manifest->hasDependency( itShared->second ) == false )
+        // 다른 팩의 데이터는 이 게임이 싣는 팩(게임 팩 + 의존을 따라 닿는 팩)에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
+        const expected<ContentPackList> packs = ContentPackList::loadCached( _packRoot.get() );
+        if ( packs.has_value() == false )
+            return unexpected( packs.error() );
+        if ( packs->contains( itShared->second ) == false )
         {
-            Error error{ ErrorKind::InvalidArgument, "<RequiredData pack> names a pack that the game pack manifest does not list in <Depends> (pack, kind)", itShared->second };
+            Error error{ ErrorKind::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, kind)", itShared->second };
             error.appendDetail( ", " ).appendDetail( kindLabel );
             return unexpected( error );
         }

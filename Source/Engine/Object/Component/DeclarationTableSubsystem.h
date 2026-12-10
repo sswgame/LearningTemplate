@@ -1,7 +1,7 @@
 /**
  * @file Engine/Object/Component/DeclarationTableSubsystem.h
  * @brief 기동 순서의 선언 표 자리입니다 — 마운트된 팩마다 팩 매니페스트(`ContentPackManifest`)가 `tags` · `flags` 로 적은 표를 읽어 등록 표에 올립니다.
- * @details 읽는 팩은 엔진 · 에디터 · 공용(`common`) · 활성 게임 팩(`GameConfig::_packRoot`) 차례다. 엔진 태그 표만 반드시 있고, 나머지 팩은 표가 없으면 건너뛴다.
+ * @details 읽는 팩은 엔진 · 에디터 · 공용(`common`) · 활성 게임이 싣는 팩 목록(`ContentPackList`, 게임 팩이 먼저) 차례다. 엔진 태그 표만 반드시 있고, 나머지 팩은 표가 없으면 건너뛴다.
  *          팩마다 제 콘텐츠와 그 층 코드가 쓰는 이름만 적는다(언리얼 플러그인 `Config/Tags/*.ini` 와 같다). 같은 이름을 두 팩이 다른 철자로 선언하면 기동이 멈춘다.
  *          태그 · 플래그를 담은 데이터(씬 · 카탈로그 · 조건식)는 모두 기동 뒤에 읽으므로 이 단계가 먼저다. 팩 마운트(`AssetManager`)에 기대므로 그 뒤에 선다.
  *          세션 중에 붙는 팩(모드, `mods/<id>` — 그 팩의 매니페스트 `mods/<id>/<id>.pack.xml`)은 올리는 쪽이 `declarePack` 으로 같은 표를 올리고 내릴 때 `removeNames` 로 그 팩이 더한 이름을 뺀다.

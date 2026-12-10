@@ -26,7 +26,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
@@ -591,7 +590,7 @@ namespace sw
         }
         else
         {
-            listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), localizationFolder ) ) );
+            listGameFolder = editor::EditorPaths::collectGamePackFolders( localizationFolder ); // 활성 게임이 싣는 팩마다(게임 팩 + 의존 팩)
         }
 
         for ( const DiskPath& gameFolder : listGameFolder )

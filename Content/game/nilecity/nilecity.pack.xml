@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="28a44f21ebec48a89482d0b8ef084f15"?>
+<!-- 게임 팩 nilecity 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Depends pack="common"/>
+  <Data kind="city" owner="nilecity" asset="b9b78a37f924b6b00dd1d7c53dc18678"/>
+  <Data kind="nileautoplan" owner="nilecity" asset="32449a3941f2568d5a842067fcba3de2"/>
+  <Data kind="minigame" owner="nilecity" asset="96d9f1fb19074e8094fe8675916f173d"/>
+</ContentPack>

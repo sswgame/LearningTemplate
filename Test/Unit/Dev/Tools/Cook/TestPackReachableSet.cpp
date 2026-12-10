@@ -404,6 +404,44 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/items.xml" ) ) );
 }
 
+/** @brief [PackReachabilityTest] 게임이 싣는 팩(의존을 따라 닿는 팩)의 매니페스트 줄도 뿌리이고, 자동화 전용 팩(`automationOnly`)의 줄은 자동화를 담는 쿠킹만 담는다 */
+SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPacksNeedAutomation )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    for ( const bool bIncludeAutomation : { false, true } )
+    {
+        PackReachFiles     files;
+        Util::MemorySource source;
+        files._listGameDomain.push_back( "game/x" );
+        files._bIncludeAutomation = bIncludeAutomation;
+        Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap></GameSettings>" );
+        Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
+        Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data kind="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
+        Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data kind="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "game/m/data/crops.xml", "<Crops/>" );
+        const string automationPackManifest = R"(<ContentPack automationOnly="true"><Data kind="benchscene" asset="000000000000000000000000000000d1"/></ContentPack>)";
+        if ( bIncludeAutomation )
+        {
+            Util::addText( files, source, "game/t/t.pack.xml", automationPackManifest );
+            Util::addText( files, source, "game/t/data/bench.xml", "<Bench/>" );
+        }
+        else
+        {
+            source._mapText.try_emplace( "game/t/t.pack.xml", automationPackManifest ); // 자동화를 담지 않는 쿠킹은 그 도메인을 굽지 않는다 — 읽을 수만 있고 담을 수 없다
+        }
+        source._mapGUID.try_emplace( "000000000000000000000000000000a1", "game/x/data/gamesettings.xml" );
+        source._mapGUID.try_emplace( "000000000000000000000000000000c1", "game/m/data/crops.xml" );
+        source._mapGUID.try_emplace( "000000000000000000000000000000d1", "game/t/data/bench.xml" );
+
+        PackReachableSet result;
+        SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/m/data/crops.xml" ) ) );
+        SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/m/m.pack.xml" ) ) );
+        SW_EXPECT_EQUAL( bIncludeAutomation, ContainerUtil::contains( result._setIncluded, string( "game/t/data/bench.xml" ) ) );
+    }
+}
+
 /** @brief [PackReachabilityTest] 의존 팩의 매니페스트가 적지 않은 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
 SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataKindIsAnError )
 {
@@ -693,10 +731,10 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     GameCookRules       game;
     PackAlwaysCookRule& models = game._listAlwaysCook.emplace_back();
     models._name               = "UnitModels";
-    models._listPattern.push_back( "models/**" );
+    models._listPattern.push_back( "game/x/models/**" );
     PackAlwaysCookRule& maps = game._listAlwaysCook.emplace_back();
     maps._name               = "Maps"; // 엔진 규칙과 같은 이름 — 이 게임 팩에서는 게임 쪽이 이긴다
-    maps._listPattern.push_back( "levels/**" );
+    maps._listPattern.push_back( "game/x/levels/**" );
     PackEntryIDField& villagers = game._listEntryIDField.emplace_back();
     villagers._field            = "_listVillagerPreset";
     villagers._kind             = "preset";
@@ -704,7 +742,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     body._field                 = "body"; // 엔진 칸과 같은 이름
     body._kind                  = "preset";
 
-    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x/", game ) );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x/" }, game ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
     const PackAlwaysCookRule& engineMaps = rules._listAlwaysCook[0];
     SW_EXPECT_TRUE( engineMaps._scope.isApplicableTo( "game/y/maps/a.scene.xml" ) );
@@ -718,16 +756,46 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     SW_EXPECT_EQUAL( string( "_listVillagerPreset" ), rules._listEntryIDField[2]._field );
     SW_EXPECT_EQUAL( string( "preset" ), rules._listEntryIDField[3]._kind );
 
-    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", game ) ); // 같은 게임을 다시 합쳐도 늘지 않는다
+    SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, game ) ); // 같은 게임을 다시 합쳐도 늘지 않는다
     SW_EXPECT_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
     SW_EXPECT_EQUAL( size_t( 4 ), rules._listEntryIDField.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), rules._listAlwaysCook[0]._scope._listExcludedPackRoot.size() ); // 엔진 규칙이 물러날 팩도 한 번만 든다
     SW_EXPECT_EQUAL( size_t( 1 ), rules._listEntryIDField[1]._scope._listExcludedPackRoot.size() );
 
-    // 빈 루트는 패턴을 `/models/**` 로 만들고 엔진 규칙을 모든 팩에서 물린다 — 합치지 않고 거절한다.
+    // 빈 팩 목록 · 빈 루트는 엔진 규칙을 모든 팩에서 물릴 수 있다 — 합치지 않고 거절한다.
     SW_EXPECT_LOG( "PackCookRules.EmptyGamePackRoot" );
-    SW_EXPECT_FALSE( rules.mergeGameRules( "", game ) );
+    SW_EXPECT_FALSE( rules.mergeGameRules( vector<string>{}, game ) );
     SW_EXPECT_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
+}
+
+/**
+ * @brief [PackReachabilityTest] 게임 규칙은 그 게임 몫의 팩 모두(게임 팩 + 의존 팩)에 닿고, 패턴이 그 팩들 밖이면 합치지 않는다
+ * @details 예전에는 규칙이 게임 팩 하나(`game/hub`)에 묶여 미니게임 팩(`game/nilecity/models/**`)의 파일에 닿지 않았다.
+ */
+SW_TEST_CASE( PackReachabilityTest, GameCookRulesReachEveryPackOfTheGame )
+{
+    PackCookRules       rules = PackEntryCatalogTestUtil::makeRules();
+    GameCookRules       game;
+    PackAlwaysCookRule& models = game._listAlwaysCook.emplace_back();
+    models._name               = "UnitModels";
+    models._listPattern.push_back( "game/m/models/**" );
+    PackAlwaysCookRule& maps = game._listAlwaysCook.emplace_back();
+    maps._name               = "Maps";
+    maps._listPattern.push_back( "game/x/levels/**" );
+
+    SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x", "game/m" }, game ) );
+    const PackAlwaysCookRule& unitModels = rules._listAlwaysCook[1];
+    SW_EXPECT_TRUE( unitModels._scope.isApplicableTo( "game/m/models/unit.mesh" ) );
+    SW_EXPECT_FALSE( unitModels._scope.isApplicableTo( "game/y/models/unit.mesh" ) );
+    SW_EXPECT_FALSE( rules._listAlwaysCook[0]._scope.isApplicableTo( "game/m/maps/a.scene.xml" ) ); // 덮은 엔진 규칙은 그 게임의 모든 팩에서 물러난다
+    SW_EXPECT_TRUE( rules._listAlwaysCook[0]._scope.isApplicableTo( "game/y/maps/a.scene.xml" ) );
+
+    GameCookRules       outside;
+    PackAlwaysCookRule& leak = outside._listAlwaysCook.emplace_back();
+    leak._name               = "Leak";
+    leak._listPattern.push_back( "game/y/models/**" );
+    SW_EXPECT_LOG( "PackCookRules.PatternOutsideGamePacks" );
+    SW_EXPECT_FALSE( rules.mergeGameRules( vector<string>{ "game/x", "game/m" }, outside ) );
 }
 
 /**
@@ -752,8 +820,8 @@ SW_TEST_CASE( PackReachabilityTest, OverriddenEngineRuleStillAppliesToOtherPacks
     GameCookRules       gameX;
     PackAlwaysCookRule& levels = gameX._listAlwaysCook.emplace_back();
     levels._name               = "Maps";
-    levels._listPattern.push_back( "levels/**" );
-    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
+    levels._listPattern.push_back( "game/x/levels/**" );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
@@ -783,8 +851,8 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
     GameCookRules       gameX;
     PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
     models._name               = "UnitModels_JoinedFromName";
-    models._listPattern.push_back( "models/**" );
-    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
+    models._listPattern.push_back( "game/x/models/**" );
+    SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
@@ -795,7 +863,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 /**
  * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/_store/`)는 담기 패턴(`<소유자>/models/**`) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
  *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다).
- *        게임 규칙의 뺄 패턴도 그 팩 루트 기준이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
+ *        게임 규칙의 뺄 패턴도 에셋 id 이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
  */
 SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
 {
@@ -818,9 +886,9 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     GameCookRules       gameX;
     PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
     models._name               = "UnitModels_JoinedFromName";
-    models._listPattern.push_back( "unit/models/**" );
-    models._listExcludePattern.push_back( "unit/models/wip/**" ); // 담기 패턴 안에서 뺀다(팩 루트 기준)
-    SW_REQUIRE_TRUE( rules.mergeGameRules( "game/x", gameX ) );
+    models._listPattern.push_back( "game/x/unit/models/**" );
+    models._listExcludePattern.push_back( "game/x/unit/models/wip/**" ); // 담기 패턴 안에서 뺀다
+    SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, gameX ) );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );

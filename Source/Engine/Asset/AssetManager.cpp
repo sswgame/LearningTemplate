@@ -30,6 +30,7 @@
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Pack/PackManifestXML.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
@@ -201,13 +202,32 @@ namespace sw
         PackFolderScan packFolder;
         if ( PackManifestXML::readFolder( ProcessRoots::get()._packs, packFolder ) == false )
             return false;
-        // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다. 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
+        // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다(게임의 나머지 팩은 마운트 뒤에 본다). 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
         packFolder._listRequiredDomain.push_back( constant::path::kEnginePack );
         const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
         if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
             packFolder._listRequiredDomain.push_back( pGameConfig->_packRoot.get() );
         if ( _pPackManager->mountPackFolder( packFolder ).has_value() == false )
             return false;
+        // 게임이 싣는 팩(게임 팩 + 의존 팩)도 모두 붙어야 한다. 목록은 팩 안 매니페스트라 마운트 뒤에야 안다 — 붙은 팩에서 읽어 지으면 빠진 팩은 매니페스트를 읽지 못해
+        // 목록 짓기가 진다(자동화 전용 의존만 배포본에 없어도 된다). 언리얼도 필수 pak 이 빠지면 기동하지 않는다.
+        if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
+        {
+            const expected<ContentPackList> packs = ContentPackList::loadWith( pGameConfig->_packRoot.get(), [this]( string_view packRoot ) -> expected<ContentPackManifest>
+            {
+                const string manifestID = ContentPackManifest::makeAssetID( packRoot );
+                string       text;
+                if ( _pPackManager->readTextFile( manifestID, text ) == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "the pack is not mounted (its manifest is unreadable)", manifestID } );
+                return ContentPackManifest::parseText( text, manifestID );
+            } );
+            if ( packs.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "AssetManager.GamePackListNotMounted", "Cooked content: the packs of game '%#' are not all mounted - %# '%#'", pGameConfig->_packRoot.c_str(), packs.error().message(),
+                                 packs.error().detail() );
+                return false;
+            }
+        }
         _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), SystemMonotonicClock::get() );
         return true;
     }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="9390ed4c49e8275759cafa6cc7281dc8"?>
+<!-- 게임 팩 monstercollector 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="MonsterCollectorCatalog" owner="monstercollector" asset="0d1484824d7f473c91cb747fad2e976c"/>
+  <Data kind="minigame" owner="monstercollector" asset="6054e9c4b6b6448da5cae6f059681a04"/>
+</ContentPack>

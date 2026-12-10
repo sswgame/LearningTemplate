@@ -5,7 +5,8 @@
  *          언리얼 Game Feature 플러그인의 `.uplugin` 과 Primary Asset 규칙, 유니티 Addressables 그룹과 같은 자리다(기억에 의존한 비교). 선언이 없으면 오류이고 경로로 대신 찾지 않는다.
  *          - 항목 `<Data kind owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 한 묶음에서 같은 종류를 팩 공용과 묶음 전용 둘 다 적으면 어느 쪽인지 모호해 오류다.
  *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
- *          - 의존 `<Depends pack/>`: 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩을 의존으로 적어야 한다.
+ *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩이 목록에 있어야 한다.
+ *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,6 +20,16 @@
 
 namespace sw
 {
+    /** @brief 매니페스트 머리(`<ContentPack automationOnly/>`)입니다. */
+    REFLECT()
+    struct SW_API ContentPackParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        bool _bAutomationOnly{ SW_FALSE }; ///< 참이면 자동화 · 편집기 전용 팩이다(배포본에 싣지 않는다)
+    };
+
     /** @brief 매니페스트의 데이터 한 줄(`<Data kind owner asset folder/>`)입니다. `asset` 과 `folder` 가운데 하나만 적는다. */
     REFLECT()
     struct SW_API ContentPackDataParams
@@ -35,7 +46,7 @@ namespace sw
         string _folder{};
     };
 
-    /** @brief 매니페스트의 의존 한 줄(`<Depends pack/>`)입니다. */
+    /** @brief 매니페스트의 의존 한 줄(`<Depends pack automationOnly/>`)입니다. */
     REFLECT()
     struct SW_API ContentPackDependsParams
     {
@@ -43,6 +54,15 @@ namespace sw
 
         PROPERTY( Required )
         string _pack{};
+        PROPERTY()
+        bool _bAutomationOnly{ SW_FALSE }; ///< 자동화 전용 팩(머리 `automationOnly`)에 기대는 줄이다 — 그 팩을 싣지 않은 구성(배포)에는 없어도 된다
+    };
+
+    /** @brief 읽은 의존 한 줄입니다. */
+    struct ContentPackDependency
+    {
+        string _pack;
+        bool   _bAutomationOnly{ false }; ///< 자동화 전용 팩에 기대는 줄(`ContentPackDependsParams::_bAutomationOnly`)
     };
 
     /** @brief 읽은 데이터 한 줄입니다. GUID 와 폴더 가운데 하나만 있다. */
@@ -75,31 +95,137 @@ namespace sw
         /** @brief 팩 @p packRoot 의 매니페스트를 콘텐츠 입구(`AssetIO`)로 읽습니다. 없거나 틀리면 그 이유입니다. */
         [[nodiscard]] static expected<ContentPackManifest> load( string_view packRoot );
         /**
-         * @brief 팩 @p packRoot 의 종류 @p kind 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
-         * @details @p owner 가 비지 않았으면 그 묶음 전용 줄을 먼저 보고, 없으면 팩 공용 줄이다. 둘 다 있으면 모호해 오류다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다.
-         * @return 매니페스트가 없거나, 그 종류의 줄이 없거나, GUID 가 색인에 없으면 그 이유입니다.
+         * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList::load`)에서 종류 @p kind 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
+         * @details 규칙은 `ContentPackList::findKind` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveKind` 를 부른다.
+         * @return 목록의 매니페스트가 없거나, 그 종류의 줄이 없거나 모호하거나, GUID 가 색인에 없으면 그 이유입니다.
          */
         [[nodiscard]] static expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner );
 
-        /**
-         * @brief 종류 @p kind 의 줄을 고릅니다(`resolveKind` 와 같은 규칙 — 소유 줄이 먼저, 둘 다 있으면 모호). @p packRoot 는 오류 글에만 쓴다.
-         * @details GUID 를 다른 색인으로 푸는 쪽(쿠커는 쿠킹 입력에서 푼다)이 이 줄을 받아 `makeEntryID` 로 에셋 id 를 만든다.
-         */
-        [[nodiscard]] expected<const ContentPackEntry*> findKind( string_view packRoot, string_view kind, string_view owner ) const;
         /** @brief 줄 @p entry 의 에셋 id 입니다. 폴더 줄은 팩 루트에 폴더를 붙이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 다(없으면 색인에 없다는 오류). */
         [[nodiscard]] static expected<string> makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID );
         /** @brief (종류, 소유)가 정확히 같은 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const ContentPackEntry* findEntry( string_view kind, string_view owner ) const;
         /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */
         [[nodiscard]] bool hasDependency( string_view packRoot ) const;
-        /** @brief 종류 @p kind 의 묶음 전용 줄의 소유 이름을 적은 순서로 @p outListOwner 에 채웁니다(미니게임 목록). */
-        void collectOwners( string_view kind, vector<string>& outListOwner ) const;
+        /** @brief 머리에 `automationOnly="true"` 를 적었으면 true 입니다. */
+        [[nodiscard]] bool isAutomationOnly() const { return _bAutomationOnly; }
 
-        const vector<ContentPackEntry>& getEntries() const { return _listEntry; }
-        const vector<string>&           getDependencies() const { return _listDependency; }
+        const vector<ContentPackEntry>&      getEntries() const { return _listEntry; }
+        const vector<ContentPackDependency>& getDependencies() const { return _listDependency; }
 
     private:
-        vector<string>           _listDependency;
-        vector<ContentPackEntry> _listEntry;
+        vector<ContentPackDependency> _listDependency;
+        vector<ContentPackEntry>      _listEntry;
+        bool                          _bAutomationOnly{ SW_FALSE };
     };
+
+    /** @brief 팩 목록의 팩 하나입니다. */
+    struct ContentPackListEntry
+    {
+        string              _packRoot; ///< 팩 루트(끝의 `/` 를 뗀 글)
+        ContentPackManifest _manifest;
+    };
+
+    /** @brief 팩 목록에서 고른 줄 하나와 그 줄을 적은 팩입니다. 목록보다 오래 쓰지 않는다. */
+    struct ContentPackKindMatch
+    {
+        const string*           _pPackRoot;
+        const ContentPackEntry* _pEntry;
+    };
+
+    /**
+     * @class ContentPackList
+     * @brief 게임 하나가 싣는 팩 목록입니다. 게임 팩을 맨 앞에 두고, 매니페스트의 `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩 담는다.
+     * @details 런타임 · 편집기 · 쿠커가 "게임의 팩" 을 이 목록 하나로 본다. 같은 팩인지는 끝의 `/` 를 떼고 대소문자를 무시해 견준다(`ContentPackManifest::hasDependency` 와 같다).
+     *          목록의 팩마다 매니페스트가 있어야 한다. 하나라도 없거나 틀리면 오류이고, 그 팩을 빼고 목록을 만들지 않는다.
+     *          예외는 자동화 전용 의존(`<Depends automationOnly="true">`)뿐이다 — 그 팩을 굽지 않은 배포본에는 매니페스트가 없어 목록에서 빠진다(언리얼 `.uplugin` 의 `Optional` 의존 자리).
+     *          의존 줄의 `automationOnly` 는 그 팩 머리의 `automationOnly` 와 같아야 한다(다르면 오류) — 자동화 전용 팩을 배포 팩이 모르고 기대지 않게 한다.
+     *          파이썬 쪽 같은 규칙은 `Scripts/package/pack_files.py` 의 `read_pack_list` 이고, 두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
+     *          언리얼 Game Feature 플러그인이 `.uplugin` 의 `Plugins` 의존을 따라 함께 켜지는 것과 같은 자리다(기억에 의존한 비교).
+     */
+    class SW_API ContentPackList
+    {
+    public:
+        /** @brief 게임 팩 @p gamePackRoot 의 목록을 콘텐츠 입구(`ContentPackManifest::load`)로 읽습니다. */
+        [[nodiscard]] static expected<ContentPackList> load( string_view gamePackRoot );
+        /**
+         * @brief `load` 와 같은 목록을 엔진 서비스(팩 매니페스트 종류 칸)가 들고 있는 것에서 줍니다. 처음 물을 때 읽고, 종류 표와 같은 때(팩을 붙이고 뗄 때 · 매니페스트를 고칠 때) 다시 읽는다.
+         * @details 게임 실행 중 자주 묻는 쪽(미니게임 정의 · 종류 풀기)이 쓴다. 기동 앞 단계(선언 표 · 마운트 검사)와 쿠커는 `load` · `loadWith` 로 그때 읽는다.
+         */
+        [[nodiscard]] static expected<ContentPackList> loadCached( string_view gamePackRoot );
+        /**
+         * @brief `load` 와 같은 규칙으로 읽되 매니페스트는 @p loadManifest( string_view 팩 루트 ) → `expected<ContentPackManifest>` 로 읽습니다.
+         * @details 쿠커(쿠킹 입력에서 읽는다) · 테스트(글에서 읽는다)가 쓴다.
+         */
+        template <typename TLoadManifest>
+        [[nodiscard]] static expected<ContentPackList> loadWith( string_view gamePackRoot, TLoadManifest&& loadManifest );
+
+        /**
+         * @brief 목록 전체에서 종류 @p kind 의 줄을 고릅니다.
+         * @details @p owner 가 비지 않았으면 그 묶음 전용 줄을 먼저 보고, 없으면 팩 공용 줄이다. 공용 줄과 소유 줄이 둘 다 있으면 모호해 오류다.
+         *          같은 (종류, 소유) 줄을 두 팩이 적어도 오류다(어느 팩 것인지 정할 수 없다). GUID 를 다른 색인으로 푸는 쪽(쿠커)은 이 줄을 받아 `ContentPackManifest::makeEntryID` 를 부른다.
+         */
+        [[nodiscard]] expected<ContentPackKindMatch> findKind( string_view kind, string_view owner ) const;
+        /** @brief `findKind` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
+        [[nodiscard]] expected<string> resolveKind( string_view kind, string_view owner ) const;
+        /** @brief 종류 @p kind 의 묶음 전용 줄의 소유 이름을 목록 차례 · 적은 차례로 @p outListOwner 에 채웁니다(미니게임 목록). */
+        void collectOwners( string_view kind, vector<string>& outListOwner ) const;
+        /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */
+        [[nodiscard]] bool contains( string_view packRoot ) const;
+        /**
+         * @brief 목록 가운데 이 게임 몫의 팩(공용 팩 `isSharedPack` 밖)을 목록 차례로 돌려줍니다.
+         * @details 공용 팩은 모든 게임이 싣는다 — 게임 하나의 쿠킹 규칙 · 루트를 거기에 걸면 다른 게임에 샌다.
+         */
+        [[nodiscard]] vector<string> collectGameOwnedPackRoots() const;
+        /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kArrSharedPack`)이면 true 입니다. */
+        [[nodiscard]] static bool isSharedPack( string_view packRoot );
+
+        /** @brief 게임 팩(목록의 맨 앞)입니다. */
+        const string&                       getGamePackRoot() const { return _listPack.front()._packRoot; }
+        const vector<ContentPackListEntry>& getPacks() const { return _listPack; }
+
+    private:
+        /** @brief @p packRoot 가 비지 않았고 목록에 없으면 빈 매니페스트로 뒤에 더하고 true 입니다. @p bAutomationOnly 는 처음 적은 의존 줄의 `automationOnly` 다. */
+        bool appendUnlisted( string_view packRoot, bool bAutomationOnly );
+        /**
+         * @brief 읽기를 마칩니다 — 의존 줄마다 `automationOnly` 가 그 팩 머리와 같은지 보고, 매니페스트가 없어 건너뛴 자동화 전용 팩을 목록에서 뺍니다.
+         * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르면 그 이유입니다.
+         */
+        [[nodiscard]] expected<void> finishLoad();
+
+    private:
+        vector<ContentPackListEntry> _listPack;
+        vector<uint8>                _listAutomationOnly; ///< 읽는 동안만 — 팩마다 처음 적은 의존 줄의 `automationOnly`
+        vector<uint8>                _listMissing;        ///< 읽는 동안만 — 매니페스트가 없어 건너뛴 자동화 전용 팩
+    };
+
+    template <typename TLoadManifest>
+    expected<ContentPackList> ContentPackList::loadWith( string_view gamePackRoot, TLoadManifest&& loadManifest )
+    {
+        ContentPackList list;
+        if ( list.appendUnlisted( gamePackRoot, false ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
+        for ( size_t packIndex = 0; packIndex < list._listPack.size(); ++packIndex )
+        {
+            expected<ContentPackManifest> manifest = loadManifest( string_view( list._listPack[packIndex]._packRoot ) );
+            if ( manifest.has_value() == false )
+            {
+                // 자동화 전용 의존은 그 팩을 굽지 않은 구성(배포)에 매니페스트가 없다. 다른 까닭(틀린 글)이거나 자동화 전용이 아니면 오류다.
+                if ( list._listAutomationOnly[packIndex] == 0 || manifest.error().kind() != ErrorKind::NotFound )
+                    return unexpected( manifest.error() );
+                list._listMissing[packIndex] = 1;
+                continue;
+            }
+            const vector<ContentPackDependency> listDependency = manifest->getDependencies(); // 더하기가 목록을 옮길 수 있어 사본을 돈다
+            list._listPack[packIndex]._manifest                = std::move( *manifest );
+            for ( const ContentPackDependency& dependency : listDependency )
+            {
+                (void)list.appendUnlisted( dependency._pack, dependency._bAutomationOnly ); // 이미 있는 팩이면 더하지 않는다
+            }
+        }
+        const expected<void> finished = list.finishLoad();
+        if ( finished.has_value() == false )
+            return unexpected( finished.error() );
+        return list;
+    }
 } // namespace sw

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="5c2f7db32cf9c3c8bc1744f278b2057e"?>
+<!-- 게임 팩 asymmetrichorror 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="AsymmetricHorrorRulesCatalog" owner="asymmetrichorror" asset="ea5780d3c44840f7861fa902cde7ca21"/>
+  <Data kind="minigame" owner="asymmetrichorror" asset="b99cbb139c1d4f1f9f91b7a2500729ed"/>
+</ContentPack>

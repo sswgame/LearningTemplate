@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="7ae250e1cdb4848ce6887958c19e49a4"?>
+<!-- 게임 팩 themepark 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="coasters" owner="themepark" asset="5461238328984f5063e5d2d61e423748"/>
+  <Data kind="parklayout" owner="themepark" asset="8bb1bf80a75061ae63c2edc0278ca335"/>
+  <Data kind="minigame" owner="themepark" asset="7468961ecaa3205a573fac8d95855349"/>
+</ContentPack>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="28e3a6e15119a9d1c6bce8dbc08a945d"?>
+<!-- 게임 팩 voxelcraft 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="voxelblocks" owner="voxelcraft" asset="307cdc82cf7c6e90fa03cff885fc5e9b"/>
+  <Data kind="minigame" owner="voxelcraft" asset="8940306b8dba02947f6cc74cb4814af6"/>
+</ContentPack>

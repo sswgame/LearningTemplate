@@ -29,10 +29,18 @@ namespace sw::editor
         };
     } // namespace
 
-    AbsolutePath ContentBrowserFavorite::findFolder() const
+    AbsolutePath ContentBrowserFavorite::findFolder( const vector<string>& listGamePackRoot ) const
     {
-        const string packRoot = _pack == ContentBrowserFavoritePack::Engine ? string( constant::path::kEnginePack ) : ContentBrowserViewModel::getGamePackRoot();
-        return ContentBrowserViewModel::findAssetFile( PathText::joinPath( packRoot, _folder ) );
+        if ( _pack == ContentBrowserFavoritePack::Engine )
+            return ContentBrowserViewModel::findAssetFile( PathText::joinPath( constant::path::kEnginePack, _folder ) );
+        // 게임 폴더는 게임이 싣는 팩 차례로 처음 있는 자리다(게임 팩이 먼저 — 미니게임 팩에만 있는 폴더도 찾는다).
+        for ( const string& packRoot : listGamePackRoot )
+        {
+            AbsolutePath folder = ContentBrowserViewModel::findAssetFile( PathText::joinPath( packRoot, _folder ) );
+            if ( folder.empty() == false )
+                return folder;
+        }
+        return {};
     }
 
     const vector<ContentBrowserFavorite>& ContentBrowserFavorite::getFavorites()

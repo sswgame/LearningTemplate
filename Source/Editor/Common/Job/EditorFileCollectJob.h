@@ -20,12 +20,12 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 폴더, 확장자, 훑는 깊이로 파일을 모으는 잡의 입력입니다. */
+    /** @brief 폴더들, 확장자, 훑는 깊이로 파일을 모으는 잡의 입력입니다. */
     struct EditorFileCollectInput
     {
-        DiskPath  _folder;
-        string    _extension;
-        ScanDepth _depth{}; ///< 처음 값은 `ScanDepth::TopOnly`
+        vector<DiskPath> _listFolder; ///< 차례로 훑는다(게임이 싣는 팩마다의 폴더 — `EditorPaths::collectGamePackFolders`)
+        string           _extension;
+        ScanDepth        _depth{}; ///< 처음 값은 `ScanDepth::TopOnly`
     };
 } // namespace sw::editor
 
@@ -38,8 +38,8 @@ namespace sw::editor
     class EditorFileCollectJob final : public EditorBackgroundJob<EditorFileCollectInput, vector<DiskPath>>
     {
     public:
-        /** @brief 워커에 폴더 스캔을 요청합니다. 이미 대기 중이면 세대를 올립니다. */
-        void request( const DiskPath& folder, string_view extension, ScanDepth depth );
+        /** @brief 워커에 폴더들(@p listFolder 차례) 스캔을 요청합니다. 이미 대기 중이면 세대를 올립니다. */
+        void request( const vector<DiskPath>& listFolder, string_view extension, ScanDepth depth );
 
     private:
         static void runJob( const TaskArgs& args );

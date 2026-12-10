@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="957975e822edfed171d5b4724bbf96d8"?>
+<!-- 게임 팩 frontiertown 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="city" owner="frontiertown" asset="78f5b7d531117fa25596b595bcd1ae3d"/>
+  <Data kind="rtsunits" owner="frontiertown" asset="76d4b3db0b1f18238f653be840042028"/>
+  <Data kind="minigame" owner="frontiertown" asset="975c843e1f67481382ea18fc192bcf28"/>
+</ContentPack>

@@ -26,7 +26,7 @@ class WebPackageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             with self.assertRaises(WebPackageError) as context:
-                make_web_package("Playground", root / "build", root / "packs", root / "out", PROJECT_ROOT)
+                make_web_package("Playground", root / "build", root / "packs", root / "out", PROJECT_ROOT, include_automation=False)
             self.assertIn("App.js", str(context.exception))
             self.assertFalse((root / "out").exists())  # 멈춘 묶음은 폴더를 남기지 않는다
 

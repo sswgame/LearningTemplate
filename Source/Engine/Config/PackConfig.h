@@ -227,12 +227,13 @@ namespace sw
         /**
          * @brief 게임 하나의 쿠킹 규칙(`GameConfig::_cookRules`)을 이 규칙 뒤에 합칩니다 — 언리얼 `DefaultGame.ini` 의 쿠킹 설정이 엔진 기본을 덮는 모양이다.
          * @details 합치기 규칙은 여기 하나다. 합친 규칙은 팩 단위다(`PackRuleScope`) — 모든 게임을 한 번에 구워도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정한다.
-         *          - 항상 담기: 게임 규칙의 패턴은 그 게임 팩 루트(@p gamePackRoot, `game/nilecity`) 기준이라 앞에 루트를 붙이고, 그 게임 팩에만 닿는다.
-         *          - 엔진 규칙과 이름(항상 담기) · 칸 이름(id 칸)이 같으면 게임 쪽이 이긴다 — 엔진 규칙은 그 게임 팩에서만 물러나고 다른 팩에는 그대로 닿는다.
+         *          - 게임 몫의 팩 @p listGamePackRoot 는 그 게임이 싣는 팩 목록에서 공용 팩을 뺀 것이다(`ContentPackList::collectGameOwnedPackRoots`).
+         *          - 항상 담기: 게임 규칙의 패턴은 에셋 id 이고 그 팩들 가운데 한 팩 안이어야 한다. 규칙은 그 팩들에만 닿는다.
+         *          - 엔진 규칙과 이름(항상 담기) · 칸 이름(id 칸)이 같으면 게임 쪽이 이긴다 — 엔진 규칙은 그 팩들에서만 물러나고 다른 팩에는 그대로 닿는다.
          *          - 같은 게임을 다시 합쳐도 결과가 같다(엔진 규칙의 물러날 팩 목록에 같은 루트가 두 번 들지 않는다).
-         * @return @p gamePackRoot 가 (끝 `/` 를 뗀 뒤) 비면 오류를 남기고 false 이고 규칙은 그대로다. 빈 루트는 패턴을 `/패턴` 으로 만들고 엔진 규칙을 모든 팩에서 물린다.
+         * @return 팩 목록이 비었거나 빈 루트가 있거나, 패턴이 그 팩들 밖이면 오류를 남기고 false 이고 규칙은 그대로다.
          */
-        [[nodiscard]] bool mergeGameRules( string_view gamePackRoot, const GameCookRules& gameRules );
+        [[nodiscard]] bool mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules );
     };
 } // namespace sw
 

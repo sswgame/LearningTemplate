@@ -27,6 +27,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 // ContentBrowserImportQueue
@@ -233,6 +234,7 @@ namespace sw::editor
         , _folderCache{ &EditorFolderListing::collectChildFolders }
         , _seenContentChangeSerial{ 0 }
         , _listExpandedSourceID{}
+        , _listGamePackRoot{}
         , _gameRootCount{ 0 }
         , _bRootsDirty{ SW_TRUE }
         , _bFolderDirty{ SW_TRUE }
@@ -292,24 +294,21 @@ namespace sw::editor
                 ++_gameRootCount;
         };
 
-        // 게임 루트는 활성 게임 팩 하나다. 게임 팩이 하나뿐이라(BuildOptions.cmake 가 둘째 게임 폴더를 막는다) 다른 게임 팩을 켜는 스위치를 두지 않는다.
-        // 언리얼도 프로젝트 하나만 열고 켜고 끄는 것은 Show Engine Content · Show Plugin Content 뿐이며, 여기서는 engine · common · editor 가 늘 보인다.
+        // 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, `ContentPackList`)이다. 공용 팩은 아래에서 늘 보이는 루트라 게임 루트로 세지 않는다.
+        // 언리얼도 프로젝트 하나만 열고 켜고 끄는 것은 Show Engine Content · Show Plugin Content 뿐이며(게임 기능 플러그인은 플러그인 콘텐츠 루트로 보인다), 여기서는 engine · common · editor 가 늘 보인다.
         // 활성 팩이 없는 에디터만 game/ 의 팩을 모두 루트로 둔다.
-        const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
-        if ( packRoot.empty() == false )
-        {
-            addGameRoot( packRoot, findAssetFile( packRoot ) );
-        }
+        const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
+        _listGamePackRoot         = EditorPaths::collectGamePackRoots();
+        vector<string> listPackDomain;
+        if ( bHasActiveGame )
+            listPackDomain = _listGamePackRoot;
         else
-        {
-            vector<string> listPackDomain;
             (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // game/ 이 없으면 팩 루트가 없다
-            for ( const string& packDomain : listPackDomain )
-            {
-                const string packName = PathText::normalizePath( packDomain ).str();
-                if ( packName != PathText::normalizePath( packRoot ).str() )
-                    addGameRoot( packName, findAssetFile( packDomain ) );
-            }
+        for ( const string& packDomain : listPackDomain )
+        {
+            const string packName = PathText::normalizePath( packDomain ).str();
+            if ( ContentPackList::isSharedPack( packName ) == false )
+                addGameRoot( packName, findAssetFile( packDomain ) );
         }
         (void)addRoot( constant::path::kEnginePack, findAssetFile( constant::path::kEnginePack ) );
         (void)addRoot( constant::path::kCommonPack, findAssetFile( constant::path::kCommonPack ) );
@@ -832,11 +831,6 @@ namespace sw::editor
         const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
         const EditorSelectionSyncEntry*     pMain = pSync != nullptr ? pSync->findLatest( makeSelectionContextBit( EditorSelectionContext::MainScene ) ) : nullptr;
         return pMain != nullptr ? pMain->_assetPath : string{};
-    }
-
-    string ContentBrowserViewModel::getGamePackRoot()
-    {
-        return editor::getSubsystem<const GameConfig>()._packRoot.get();
     }
 
     bool ContentBrowserViewModel::readReferenceIndexCurrent( bool& outCurrent )

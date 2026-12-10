@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6c92c93c517f8a1ea7dd5b72308df285"?>
+<!-- 게임 팩 wildwest 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="western" owner="wildwest" asset="7339dc8b0e2e455adadbf6caa677bfb2"/>
+</ContentPack>

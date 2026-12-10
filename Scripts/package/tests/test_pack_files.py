@@ -1,11 +1,13 @@
 """
-배포 패키지가 담는 팩 이름 — 게임 프리셋의 팩과 그 팩 매니페스트가 의존으로 적은 게임 팩.
+배포 패키지가 담는 팩 이름과 게임이 싣는 팩 목록(`read_pack_list`).
 
+공통 사례(`Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json`)는 C++ `ContentPackListTest.SharedCasesMatchThePythonTool` 이 함께 읽는다.
 실행: python -X utf8 Scripts/package/tests/test_pack_files.py. 임시 폴더에 프리셋 · 매니페스트를 만든다.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -14,8 +16,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
+from common.paths import get_project_root  # noqa: E402
 from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
-from package.pack_files import list_pack_name_of_game  # noqa: E402
+from package.pack_files import list_pack_name_of_game, make_manifest_path, read_pack_list_manifests  # noqa: E402
+
+CASES_PATH = Path("Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json")
 
 
 class PackFilesTest(unittest.TestCase):
@@ -25,11 +30,34 @@ class PackFilesTest(unittest.TestCase):
             (root / DIR_RUNTIME_GAME_PRESET).mkdir(parents=True)
             (root / DIR_RUNTIME_GAME_PRESET / "Sample.json").write_text('{ "_packRoot": "game/hub" }', encoding="utf-8")
             with self.assertRaises(ConfigError):   # 매니페스트가 없으면 함께 담을 팩을 모른다
-                list_pack_name_of_game(root, "Sample")
-            (root / "Content/game/hub").mkdir(parents=True)
-            (root / "Content/game/hub/hub.pack.xml").write_text('<ContentPack><Depends pack="common"/><Depends pack="game/Arena"/><Depends pack="game/testbed"/></ContentPack>',
-                                                                encoding="utf-8")
-            self.assertEqual(list_pack_name_of_game(root, "Sample"), ["engine.pack", "common.pack", "game_hub.pack", "game_arena.pack", "game_testbed.pack"])
+                list_pack_name_of_game(root, "Sample", include_automation=False)
+            for pack, text in (("game/hub", '<ContentPack><Depends pack="common"/><Depends pack="game/arena"/><Depends pack="game/testbed" automationOnly="true"/></ContentPack>'),
+                               ("common", "<ContentPack/>"), ("game/arena", '<ContentPack><Depends pack="game/extra"/></ContentPack>'),
+                               ("game/extra", "<ContentPack/>"), ("game/testbed", '<ContentPack automationOnly="true"/>')):
+                make_manifest_path(root / "Content", pack).parent.mkdir(parents=True, exist_ok=True)
+                make_manifest_path(root / "Content", pack).write_text(text, encoding="utf-8")
+            # 배포 패키지는 자동화 전용 팩(testbed)을 빼고, 의존을 따라 닿는 팩(arena 가 적은 extra)도 담는다.
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=False), ["engine.pack", "common.pack", "game_hub.pack", "game_arena.pack", "game_extra.pack"])
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True),
+                             ["engine.pack", "common.pack", "game_hub.pack", "game_arena.pack", "game_testbed.pack", "game_extra.pack"])
+
+    def test_shared_cases_match_the_cpp_list(self) -> None:
+        document = json.loads((get_project_root() / CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listCase"])
+        for case in document["_listCase"]:
+            with self.subTest(case=case["_name"]), tempfile.TemporaryDirectory() as folder:
+                content_root = Path(folder)
+                for manifest in case["_listManifest"]:
+                    path = make_manifest_path(content_root, manifest["_pack"])
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(manifest["_text"], encoding="utf-8")
+                if case.get("_bError", False):
+                    with self.assertRaises(ConfigError):
+                        read_pack_list_manifests(content_root, case["_game"])
+                    continue
+                list_pack = read_pack_list_manifests(content_root, case["_game"])
+                self.assertEqual([pack for pack, _ in list_pack], case["_listPack"])
+                self.assertEqual([pack for pack, manifest in list_pack if manifest.automation_only], case["_listAutomationOnly"])
 
 
 if __name__ == "__main__":

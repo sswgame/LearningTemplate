@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="4bc8f22feda2f1755308a38194b03a03"?>
+<!-- 게임 팩 meadowvillage 의 데이터 선언(ContentPackManifest). 허브 팩이 Depends 로 싣는다. -->
+<ContentPack>
+  <Data kind="housingparts" owner="meadowvillage" asset="3a76103b058845fba223c0152243544f"/>
+  <Data kind="creatures" owner="meadowvillage" asset="d2b7d1327fdd49fcf0b2b71c9ee267e2"/>
+  <Data kind="crops" owner="meadowvillage" asset="5efbe5ce055cfd4987645616fe67011c"/>
+  <Data kind="friendship" owner="meadowvillage" asset="9c5f88908651f224eeaf6e17c5d0cc8e"/>
+  <Data kind="quests" owner="meadowvillage" asset="cbb1257bfaa9e0989b4266fd483082de"/>
+  <Data kind="minigame" owner="meadowvillage" asset="3b39bc3e0aa04168b030773bca6eb749"/>
+</ContentPack>

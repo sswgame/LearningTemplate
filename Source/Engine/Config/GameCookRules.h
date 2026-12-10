@@ -18,18 +18,19 @@ namespace sw
     /**
      * @struct PackRuleScope
      * @brief 합친 쿠킹 규칙 하나가 닿는 팩입니다(`PackCookRules::mergeGameRules` 만 채운다 — 설정 파일의 칸이 아니다).
-     * @details 모든 게임을 한 번에 굽는 쿠킹도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정하게 하는 형식이다. 게임 규칙은 그 게임 팩에만(`_packRoot`),
-     *          게임이 같은 이름으로 덮은 엔진 규칙은 그 게임 팩을 뺀 곳에만(`_listExcludedPackRoot`) 닿는다 — 덮기가 다른 팩에 새지 않는다.
+     * @details 모든 게임을 한 번에 굽는 쿠킹도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정하게 하는 형식이다. 게임 규칙은 그 게임 몫의 팩에만(`_listPackRoot` —
+     *          게임 팩과 의존을 따라 닿는 팩 `ContentPackList::collectGameOwnedPackRoots`), 게임이 같은 이름으로 덮은 엔진 규칙은 그 팩들을 뺀 곳에만(`_listExcludedPackRoot`)
+     *          닿는다 — 덮기가 다른 게임 팩에 새지 않는다.
      */
     struct PackRuleScope
     {
-        string         _packRoot{};             ///< 비면 모든 팩, 아니면 이 팩(`game/nilecity`) 아래 파일에만
+        vector<string> _listPackRoot{};         ///< 비면 모든 팩, 아니면 이 팩들(`game/hub` · `game/nilecity`) 아래 파일에만
         vector<string> _listExcludedPackRoot{}; ///< 이 팩들 아래 파일에는 닿지 않는다(그 게임이 같은 이름으로 덮었다)
 
         /** @brief 에셋 id @p assetID 의 파일에 이 규칙이 닿으면 true 입니다. */
         bool isApplicableTo( string_view assetID ) const
         {
-            if ( _packRoot.empty() == false && isUnder( assetID, _packRoot ) == false )
+            if ( _listPackRoot.empty() == false && isUnderAny( assetID, _listPackRoot ) == false )
                 return false;
             for ( const string& excluded : _listExcludedPackRoot )
             {
@@ -43,6 +44,17 @@ namespace sw
         static bool isUnder( string_view assetID, string_view packRoot )
         {
             return assetID.size() > packRoot.size() && assetID[packRoot.size()] == '/' && StringUtil::equals( assetID.substr( 0, packRoot.size() ), packRoot, TextCase::IgnoreCase );
+        }
+
+        /** @brief @p assetID 가 @p listPackRoot 가운데 한 팩 아래이면 true 입니다. */
+        static bool isUnderAny( string_view assetID, const vector<string>& listPackRoot )
+        {
+            for ( const string& packRoot : listPackRoot )
+            {
+                if ( isUnder( assetID, packRoot ) )
+                    return true;
+            }
+            return false;
         }
     };
 
@@ -96,8 +108,8 @@ namespace sw
     /**
      * @struct GameCookRules
      * @brief 게임 하나가 엔진 쿠킹 규칙(`PackConfig::_cookRules`) 뒤에 더하는 규칙입니다(`Config/Game/<게임>.json` 의 `_cookRules`).
-     * @details 게임 코드 · 데이터만 아는 값(이름으로 이어 붙이는 모델 경로, 그 게임의 프리셋 칸)을 엔진 공용 설정에 두지 않는다. 항상 담기 패턴은 그 게임 팩 루트 기준이다
-     *          (`models/` 아래 모두 — 합칠 때 `game/<팩>/` 를 붙인다). 칸이 없으면 더할 것이 없다.
+     * @details 게임 코드 · 데이터만 아는 값(이름으로 이어 붙이는 모델 경로, 그 게임의 프리셋 칸)을 엔진 공용 설정에 두지 않는다. 항상 담기 패턴은 엔진 규칙과 같은
+     *          에셋 id 패턴(`game/nilecity/models/**`)이고 그 게임 몫의 팩(게임 팩 + 의존 팩) 가운데 한 팩 안이어야 한다(밖이면 합치기 오류). 칸이 없으면 더할 것이 없다.
      */
     REFLECT()
     struct SW_API GameCookRules
@@ -105,7 +117,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<PackAlwaysCookRule> _listAlwaysCook; ///< 그 게임 팩 안에서 참조 없이 담는 묶음(패턴은 팩 루트 기준)
+        vector<PackAlwaysCookRule> _listAlwaysCook; ///< 그 게임 몫의 팩 안에서 참조 없이 담는 묶음(패턴은 에셋 id)
 
         PROPERTY()
         vector<PackEntryIDField> _listEntryIDField; ///< 그 게임만 쓰는 카탈로그 id 칸

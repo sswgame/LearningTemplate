@@ -54,8 +54,7 @@
       { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/*/maps/**" ], "_bAutomationOnly": false },
       { "_name": "Scenarios_RunByName", "_listPattern": [ "game/*/automation/**", "engine/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "game/*/automation/editor/**", "game/*/automation/desktop/editor/**", "engine/automation/editor/**" ] },
       { "_name": "InputUIPipelineDialogue_ReadByName", "_listPattern": [ "game/*/input/**", "game/*/pipeline/**", "game/*/ui/**", "game/*/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
-      { "_name": "CommonSql_ReadByLiteralPath", "_listPattern": [ "common/sql/**" ], "_bAutomationOnly": false },
-      { "_name": "UnitModels_JoinedFromName", "_listPattern": [ "game/starskirmish/models/**", "game/nilecity/models/**" ], "_bAutomationOnly": false }
+      { "_name": "CommonSql_ReadByLiteralPath", "_listPattern": [ "common/sql/**" ], "_bAutomationOnly": false }
     ],
     "_listUnfollowedField": [ "assetRoots" ],
     "_listEntryCatalog": [

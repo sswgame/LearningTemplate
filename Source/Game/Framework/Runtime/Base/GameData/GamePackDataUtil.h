@@ -19,8 +19,8 @@ namespace sw
     struct SW_GAME_API GamePackDataUtil
     {
         /**
-         * @brief 팩 @p packRoot 의 매니페스트가 적은 데이터 종류 @p kindLabel 의 에셋 id(폴더 종류면 폴더)를 @p outPath 에 넣습니다. 팩 공용 줄만 본다.
-         * @return 종류가 등록되지 않았거나, 매니페스트가 없거나, 그 종류를 적지 않았으면 그 이유입니다. 경로를 지어 대신 찾지 않는다.
+         * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList` — 그 팩과 `<Depends>` 로 닿는 팩)의 매니페스트가 적은 데이터 종류 @p kindLabel 의 에셋 id(폴더 종류면 폴더)를 @p outPath 에 넣습니다. 팩 공용 줄만 본다.
+         * @return 종류가 등록되지 않았거나, 목록의 매니페스트가 없거나, 그 종류를 적지 않았거나 두 팩이 적었으면 그 이유입니다. 경로를 지어 대신 찾지 않는다.
          */
         [[nodiscard]] static expected<void> tryMakeKindPath( string_view packRoot, string_view kindLabel, string& outPath );
         /**

@@ -207,7 +207,7 @@ def stage_platform_package(request: PackageRequest, project_root: Path, bin_dir:
     pack_dir = bin_dir / PACK_FOLDER_NAME
     try:
         if request.platform == WEB_PLATFORM:
-            make_web_package(GAME_NAME, build_dir, pack_dir, staging_dir, project_root)
+            make_web_package(GAME_NAME, build_dir, pack_dir, staging_dir, project_root, include_automation=False)
             return
         apk = make_apk(GAME_NAME, find_preset(request), build_dir, pack_dir, project_root)
     except (WebPackageError, ApkError) as error:
@@ -233,7 +233,7 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
     pack_dir = bin_dir / PACK_FOLDER_NAME
     if pack_dir.is_dir():
         (staging_dir / PACK_FOLDER_NAME).mkdir()
-        for pack in select_staged_packs(project_root, pack_dir, GAME_NAME):
+        for pack in select_staged_packs(project_root, pack_dir, GAME_NAME, include_automation=False):   # Shipping 이라 자동화 실행기가 없다
             destination = staging_dir / PACK_FOLDER_NAME / pack.name
             shutil.copy2(pack, destination)
             request.list_copied.append(destination)
