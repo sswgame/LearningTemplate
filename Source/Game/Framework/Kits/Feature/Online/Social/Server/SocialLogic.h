@@ -15,6 +15,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -112,9 +113,14 @@ namespace sw
         /**
          * @brief 탈퇴한 계정의 관계 레코드를 모두 지웁니다(친구 키트의 `IAfterDeleteAccount` 몫). 저장소 스레드에서 부릅니다.
          * @details 내 줄(`<나>/<상대>`)과 상대 쪽 짝 줄을 지우고 상대 개수를 고친다. 내 쪽 줄이 없는 "나를 막은 사람" 은 역색인(`social_blocked_by`, `<막힌 사람>/<막은 사람>`)으로 찾는다.
-         *          마지막으로 내 개수를 지운다. 짝마다 커밋하고 멱등이다.
+         *          마지막으로 내 개수를 지운다. 짝마다 커밋하고 멱등이다. 짝을 지운 상대는 @p pOutListCounterpart(null 이 아니면)에 더한다.
          */
-        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now, vector<AccountID>* pOutListCounterpart = nullptr );
+        /**
+         * @brief 탈퇴 정리가 관계를 지운 상대 @p listCounterpart 를 넘깁니다. 저장소 스레드에서 불러도 된다.
+         * @details 다음 `update` 가 상대마다 이 서버의 메모리를 다시 읽고 버스 `social.links` 로 다른 서버에 알린다. 접속해 있던 상대의 친구 목록 · 친구 역색인에서 지운 계정이 빠진다.
+         */
+        void queueDeletedLinks( AccountID deletedID, const vector<AccountID>& listCounterpart ) const;
 
         // 관계 함수들은 비동기이며 완료는 요청 태그로 받는다
         void changeLink( SocialLinkOperation operation, AccountID accountID, AccountID otherID, UnixMilliseconds now, uint64 requestTag );
@@ -188,6 +194,8 @@ namespace sw
         SocialLogicDependencies                            _dependencies;
         Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                                _queryIDAllocator;
-        ServiceStoreTracker                                _store; ///< 저장소에 맡긴 일의 앞이다
+        ServiceStoreTracker                                _store;            ///< 저장소에 맡긴 일의 앞이다
+        mutable mutex                                      _deletedLinkMutex; ///< 아래 목록을 저장소 스레드(`queueDeletedLinks`)와 서비스 스레드(`update`)가 함께 만진다
+        mutable vector<SocialLinkChanged>                  _listDeletedLink;  ///< 탈퇴 정리가 지운 관계(지운 계정, 상대)다. `update` 가 비운다
     };
 } // namespace sw

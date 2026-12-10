@@ -40,18 +40,29 @@ namespace sw
             const SocialLogic* _pService;
         };
 
-        /** @brief 친구 키트의 탈퇴 정리입니다 — 관계(`SocialLogic::deleteAccount`) 뒤 길드(`GuildLogic::deleteAccount`)를 지웁니다. */
+        /**
+         * @brief 친구 키트의 탈퇴 정리입니다 — 관계(`SocialLogic::deleteAccount`) 뒤 길드(`GuildLogic::deleteAccount`)를 지웁니다.
+         * @details 짝을 지운 상대는 다 못 끝낸 회차에서도 친구 로직에 넘긴다. 접속해 있는 상대의 메모리 관계 목록이 다음 틱에 다시 읽혀 지운 계정이 빠진다.
+         */
         class SocialAfterDeleteAccount final : public IAfterDeleteAccount
         {
         public:
-            SocialAfterDeleteAccount() = default;
+            explicit SocialAfterDeleteAccount( const SocialLogic* pSocialLogic )
+                : _pSocialLogic{ pSocialLogic }
+            {
+            }
 
             [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
             {
-                const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now );
+                vector<AccountID>        listCounterpart;
+                const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now, &listCounterpart );
+                _pSocialLogic->queueDeletedLinks( accountID, listCounterpart );
                 return links == ServiceStoreResult::Ok ? GuildLogic::deleteAccount( connection, accountID, now ) : links;
             }
             [[nodiscard]] uint32 getVersion() const override { return IAfterDeleteAccount::kFirstVersion; }
+
+        private:
+            const SocialLogic* _pSocialLogic; ///< 키트가 소유하며 탈퇴 정리보다 오래 산다
         };
 
         /**
@@ -67,7 +78,7 @@ namespace sw
                 , _guildLogic{}
                 , _socialService{}
                 , _blockList{ &_socialLogic }
-                , _afterDeleteAccount{}
+                , _afterDeleteAccount{ &_socialLogic }
                 , _linkPolicy{}
                 , _guildPolicy{}
                 , _pGroupChannels{ nullptr }
