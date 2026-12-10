@@ -23,7 +23,7 @@ namespace sw
     class RenderThread;
     class MaterialPSOBuilder;
     class ShaderCacheSubsystem;
-    class TelemetrySubsystem;
+    class TelemetrySpool;
 
     /** @struct EngineThreadAccess @brief 아래 엔진 주인에게만 스레드 열쇠를 냅니다. */
     struct EngineThreadAccess : private KeyIssuer<ThreadCreationKey>
@@ -38,7 +38,7 @@ namespace sw
         friend class RenderThread;         // 게임 스레드와 한 프레임 겹쳐 도는 고정 스레드(언리얼 RenderThread)
         friend class MaterialPSOBuilder;   // PSO 생성. 드라이버가 직렬이라 하나가 워커를 수 ms 막는다(DedicatedWorker)
         friend class ShaderCacheSubsystem; // 디스크를 읽지 않는 스레드(렌더 스레드)가 기다리는 셰이더 로드 · 컴파일(DedicatedWorker)
-        friend class TelemetrySubsystem;   // 텔레메트리 스풀 쓰기 · 올리기(DedicatedWorker)
+        friend class TelemetrySpool;       // 텔레메트리 스풀 쓰기 · 올리기(DedicatedWorker)
 
         static ThreadCreationKey getKey() { return issueKey(); }
     };

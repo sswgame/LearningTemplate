@@ -448,11 +448,8 @@ namespace sw
                 return 0;
         }
 
-        /**
-         * @brief 표시 · 로그 · 보고 글이 잘렸을 때 끝에 붙는 표지입니다.
-         * @details ASCII 세 점이다. U+2026(…)은 콘솔 코드 페이지 · ImGui 글꼴에 없으면 다른 글자로 보인다(ImGui `RenderTextEllipsis` 도 글꼴에 없으면 점 셋을 쓴다).
-         */
-        static constexpr string_view kEllipsis = "...";
+        /** @brief 표시 · 로그 · 보고 글이 잘렸을 때 끝에 붙는 표지입니다(`constant::log::kTruncatedMarker`). */
+        static constexpr string_view kEllipsis = constant::log::kTruncatedMarker;
 
         /**
          * @brief 잘린 글(@p pBuffer 의 앞 @p length 바이트, @p capacity 는 종료 문자를 넣은 칸 수)의 끝을 `kEllipsis` 로 바꾸고 새 길이를 돌려줍니다.
@@ -468,6 +465,18 @@ namespace sw
             std::memcpy( pBuffer + kept, kEllipsis.data(), kMarkerLength );
             pBuffer[kept + kMarkerLength] = '\0';
             return kept + kMarkerLength;
+        }
+
+        /** @brief 힙 글 판 `writeEllipsis` 입니다. @p text 가 @p maxBytes 를 넘으면 글자 경계에서 잘라 끝에 `kEllipsis` 를 붙이고, @p maxBytes 가 표지보다 작으면 자르기만 한다. */
+        [[nodiscard]] static string truncateWithEllipsis( const string_view text, const size_t maxBytes )
+        {
+            if ( text.size() <= maxBytes )
+                return string{ text };
+            const bool bMarker = maxBytes >= kEllipsis.size();
+            string     result{ text.substr( 0, StringUtil::floorToUTF8Boundary( text, bMarker ? maxBytes - kEllipsis.size() : maxBytes ) ) };
+            if ( bMarker )
+                result.append( kEllipsis.data(), kEllipsis.size() );
+            return result;
         }
 
     private:

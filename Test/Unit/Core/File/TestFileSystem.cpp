@@ -122,6 +122,20 @@ SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
     SW_EXPECT_EQUAL( string( "abc" ), text );
 }
 
+/** @brief [FileSystemTest] 상한을 준 읽기는 상한까지 읽고, 넘는 파일은 할당하지 않고 진다 */
+SW_TEST_CASE( FileSystemTest, CappedReadRefusesLargerFiles )
+{
+    const AbsolutePath file = test::makeScratchPath( "capped.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "abcd" ).has_value() );
+    string        text;
+    vector<uint8> bytes;
+    SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text, 4 ) == ReadResult::Read );
+    SW_EXPECT_TRUE( FileUtil::readFile( file, bytes, ByteRange::whole(), 4 ).has_value() );
+    SW_EXPECT_LOG( "File.ReadOverLimit" );
+    SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text, 3 ) == ReadResult::Invalid );
+    SW_EXPECT_FALSE( FileUtil::readFile( file, bytes, ByteRange::whole(), 3 ).has_value() );
+}
+
 SW_TEST_CASE( FileSystemTest, RelativePathsDoNotReachTheOS )
 {
     // R2 - 디스크 I/O 는 절대 경로만 받는다. 작업 폴더로 풀지 않고 오류로 알린다(입구가 받을 때 절대화했어야 한다).

@@ -11,6 +11,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ICrashReportUploader.h"
+#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -147,6 +148,31 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, CollectMovesCrashFilesAndSkipsTheCurre
     SW_EXPECT_EQUAL( _service.countPendingUploads(), 0u );
 
     SW_EXPECT_EQUAL( _service.collectNewCrashes(), 0u );
+}
+
+/**
+ * @brief [CrashReportSubsystemTest] 클라이언트 시동은 텔레메트리 없이 지난 크래시를 묶고 동의를 사용자 설정에서 읽는다 - 텔레메트리가 서지 못해도 크래시는 묶인다
+ * @details 음성 대조: 시동이 `TelemetrySubsystem::initializeSubsystem` 안에 있으면 텔레메트리 없이는 묶을 길이 없고, 의존 목록에 텔레메트리가 오른다.
+ */
+SW_TEST_CASE_F( CrashReportSubsystemTest, ClientStartupBundlesWithoutTelemetry )
+{
+    const CrashReportStartupSubsystem startup;
+    const span<const utf8* const>     listDependency = startup.getSubsystemDependencies();
+    SW_REQUIRE_TRUE( listDependency.size() == 1 );
+    SW_EXPECT_TRUE( StringUtil::equals( listDependency[0], UserSettingsSubsystem::kSubsystemName ) );
+
+    UserSettingsSubsystem settings;
+    SW_REQUIRE_TRUE( settings.loadSchemaFromDetachedText( "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"privacy\"/>"
+                                                          "<Setting id=\"telemetry.crashReports\" category=\"privacy\" type=\"Enum\" default=\"ask\">"
+                                                          "<Option value=\"local\"/><Option value=\"ask\"/><Option value=\"send\"/></Setting></UserSettingsSchema>",
+                                                          "test" ) );
+    placeCrash( "old" );
+    SW_EXPECT_EQUAL( CrashReportStartupSubsystem::start( _service, settings, AbsolutePath{}, AbsolutePath{} ), 0u ); // 크래시 파일을 쓰지 않는 실행은 할 일이 없다
+    SW_REQUIRE_EQUAL( CrashReportStartupSubsystem::start( _service, settings, _crashFolder, AbsolutePath{} ), 1u );
+    SW_EXPECT_TRUE( _service.getReportsFolder() == _crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName ).join( {} ) );
+    SW_EXPECT_TRUE( _service.getConsent() == CrashReportConsent::Ask );
+    SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::AwaitingDecision );
+    _service.shutdown();
 }
 
 // 물은 묶음에는 한 번만 답할 수 있다.

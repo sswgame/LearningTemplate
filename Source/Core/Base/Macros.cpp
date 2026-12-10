@@ -2,6 +2,7 @@
 
 #include "Core/Base/Macros.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/ObserverSlot.h"
 
 #include <array>
@@ -25,8 +26,6 @@ namespace sw::internal
 
         struct LowLevelReportInternal
         {
-            /** @brief 글이 버퍼를 넘쳤을 때 끝에 붙이는 표시입니다(널 포함 크기가 곧 차지하는 칸 수). */
-            static constexpr utf8 kTruncatedSuffix[] = "...[truncated]";
             /** @brief 단언 보고 글의 버퍼 크기입니다 — 식 · 메시지(`kLowLevelMessageCapacity`) · 파일 · 줄을 담는다. */
             static constexpr size_t kAssertTextCapacity = 1024;
 
@@ -40,6 +39,26 @@ namespace sw::internal
                     (void)std::fprintf( stderr, "[%s] %s:%d: %s\n", pLevel, pFile, line, pMessage );
                 (void)std::fflush( stderr );
             }
+
+            /**
+             * @brief 넘쳐 바이트로 잘린 글의 끝을 잘림 표지(`constant::log::kTruncatedMarker`)로 바꿉니다. 칸이 표지보다 작으면 그대로 둔다.
+             * @details `FormatString::writeEllipsis` 와 같은 규칙이다(표지 자리를 UTF-8 글자 경계까지 물린다). 이 층(Core 0)은 `formatString.h` 를 include 하지 못해 여기 둔다.
+             */
+            static void markTruncated( utf8* pBuffer, size_t capacity ) noexcept
+            {
+                const size_t markerLength = std::strlen( constant::log::kTruncatedMarker );
+                if ( capacity <= markerLength )
+                    return;
+                size_t kept = capacity - 1 - markerLength;
+                while ( kept > 0 && ( static_cast<uint8>( pBuffer[kept] ) & kUTF8LeadMask ) == kUTF8ContinuationBits )
+                {
+                    --kept; // 이어지는 바이트에서 자르면 글자가 반 토막 난다
+                }
+                std::memcpy( pBuffer + kept, constant::log::kTruncatedMarker, markerLength + 1 );
+            }
+
+            static constexpr uint8 kUTF8LeadMask         = 0xC0u;
+            static constexpr uint8 kUTF8ContinuationBits = 0x80u;
         };
     } // namespace
 
@@ -66,8 +85,8 @@ namespace sw::internal
             (void)std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
             return;
         }
-        if ( static_cast<size_t>( written ) >= capacity && capacity >= sizeof( LowLevelReportInternal::kTruncatedSuffix ) )
-            std::memcpy( pBuffer + capacity - sizeof( LowLevelReportInternal::kTruncatedSuffix ), LowLevelReportInternal::kTruncatedSuffix, sizeof( LowLevelReportInternal::kTruncatedSuffix ) );
+        if ( static_cast<size_t>( written ) >= capacity )
+            LowLevelReportInternal::markTruncated( pBuffer, capacity );
     }
 
     void reportLowLevel( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept

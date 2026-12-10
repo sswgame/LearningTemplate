@@ -283,7 +283,7 @@ namespace sw
              *          공유는 읽기 · 쓰기 · 지우기를 막지 않는다 - 읽는 동안에도 저장(`writeAtomically`)이 이 파일을 새 파일로 바꿔 끼울 수 있다.
              */
             template <typename BufferType>
-            [[nodiscard]] static ReadResult readRange( const DiskPath& fileName, ByteRange range, BufferType& outBuffer, bool bMissingIsError )
+            [[nodiscard]] static ReadResult readRange( const DiskPath& fileName, ByteRange range, BufferType& outBuffer, bool bMissingIsError, uint64 maxBytes )
             {
                 requireDiskIOAllowed( fileName.str() );
                 const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
@@ -311,6 +311,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "File.ReadPastEnd", "Read range [%#, +%#) exceeds size %# of: %#", range._offset, range._size, uFileSize, fileName.str() );
                     return ReadResult::Invalid;
                 }
+                // 상한은 연 핸들로 잰 크기에 건다. 미리 따로 재면 그 사이 파일이 자라도 통째로 할당한다.
+                if ( dataSize > maxBytes )
+                {
+                    PlatformFileUtil::closeNativeFile( handle );
+                    SW_LOG_ERROR_ID( "File.ReadOverLimit", "Read of %# bytes exceeds the limit %# for: %#", dataSize, maxBytes, fileName.str() );
+                    return ReadResult::Invalid;
+                }
 
                 outBuffer.resize( static_cast<size_t>( dataSize ) );
                 size_t     readBytes = 0;
@@ -328,9 +335,9 @@ namespace sw
             }
 
             /** @brief `readTextFile` · `readOptionalTextFile` 의 본체입니다 - 읽고, 연 횟수를 세고, UTF-8 BOM 을 뗀다. @p bMissingIsError 만 다르다. */
-            [[nodiscard]] static ReadResult readText( const DiskPath& fileName, string& outText, bool bMissingIsError )
+            [[nodiscard]] static ReadResult readText( const DiskPath& fileName, string& outText, bool bMissingIsError, uint64 maxBytes )
             {
-                const ReadResult result = readRange( fileName, ByteRange::whole(), outText, bMissingIsError );
+                const ReadResult result = readRange( fileName, ByteRange::whole(), outText, bMissingIsError, maxBytes );
                 if ( result != ReadResult::Read )
                     return result;
                 PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
@@ -543,9 +550,9 @@ namespace sw
                                                 "writeFile", fileName.str() );
     }
 
-    expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const ByteRange range )
+    expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const ByteRange range, const uint64 maxBytes )
     {
-        if ( FileUtilInternal::readRange( fileName, range, outBytes, true ) != ReadResult::Read )
+        if ( FileUtilInternal::readRange( fileName, range, outBytes, true, maxBytes ) != ReadResult::Read )
             return FileUtilInternal::failIO( "readFile", fileName.str() );
         PlatformFileUtil::recordFileOpenedForRead( fileName, outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
         return {};
@@ -587,12 +594,12 @@ namespace sw
 
     expected<void> FileUtil::readTextFile( const DiskPath& fileName, string& outText )
     {
-        return FileUtilInternal::toIOResult( FileUtilInternal::readText( fileName, outText, true ) == ReadResult::Read, "readTextFile", fileName.str() );
+        return FileUtilInternal::toIOResult( FileUtilInternal::readText( fileName, outText, true, kNoReadLimit ) == ReadResult::Read, "readTextFile", fileName.str() );
     }
 
-    ReadResult FileUtil::readOptionalTextFile( const DiskPath& fileName, string& outText )
+    ReadResult FileUtil::readOptionalTextFile( const DiskPath& fileName, string& outText, const uint64 maxBytes )
     {
-        return FileUtilInternal::readText( fileName, outText, false );
+        return FileUtilInternal::readText( fileName, outText, false, maxBytes );
     }
 
     bool FileUtil::writeCrashFile( const utf8* pPath, const void* pData, size_t size )

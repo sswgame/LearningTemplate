@@ -34,7 +34,7 @@
 - 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
 - 결함 물결 5D(25 갈래: Scene subsys · Dev · Game client · Samples · Online · Plugin · Runtime · Kits 9) · 6D(7 갈래).
 - 공용 형식 일괄 전환 남은 것: 개발 명령 응답(DevCommandReply) 호출부, 카탈로그 `required()` 전환.
-- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로(만드는 쪽을 "%p/%t/%x" 로), 검증된 순위표 보드 id 칸 형식(호출마다 optional 분기를 없앤다), 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, TaskNodePool Task 태그 범위 SW_CHECK_INDEX 크래시, 태그 선택기를 나무로.
+- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로(만드는 쪽을 "%p/%t/%x" 로), 검증된 순위표 보드 id 칸 형식(호출마다 optional 분기를 없앤다), 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, 태그 선택기를 나무로.
 - Linux 검증은 사용자가 요청할 때만.
 
 ## 0. 구조 개편(사용자 요청 2026-12-04)
@@ -88,7 +88,6 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- 크래시 · 텔레메트리: `TelemetrySubsystem::initializeSubsystem` 이 크래시 보고 시동(묶기 · 동의 연결 · 보고 프로세스)을 함께 해 텔레메트리가 서지 않으면 크래시도 묶이지 않는다. 시동을 크래시 쪽 엔진 서브시스템으로, 스풀 워커 · 파일 칸을 스풀 형식 하나로 떼어 낸다(T10). 서버(`ServerApp`)는 따로 시동한다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes` · `ServiceWrite._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. `SecretBuffer` 로 옮기면 닿는 곳: `IServiceStoreConnection::accessBytes`(메모리 · SQL 저장소 10 곳), `ServiceOpaqueTable::getBytes` · `takeBytes`(LoginStoreLogic · ServiceIdempotency), `readDurable` 의 `const vector<uint8>&` 인자, `CacheValue`. `BinarySerializer::serialize` 가 평문 vector 를 늘리며 쓰므로 비밀 쓰개로 쓰는 길(`ByteWriter` 늘리기를 `SecretBuffer::grow` 로)이 먼저다. 개발 명령 인자는 콘솔이 나눈 낱말 사본만 지운다. 낱말을 나누며 vector 가 늘 때 옮긴 짧은 글 사본과 시나리오 `<DevCommand>` 길은 남았다.
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 상품이 정의에 없는 아이템(item.)을 발행하는지 아이템 카탈로그와 견주는 검사가 없다(경제 키트가 아이템 카탈로그를 받지 않는다). 길드 초대(`GuildLogic::runInvite`)가 대상 계정이 있는지 보지 않는다(소셜 키트의 이름 색인을 길드 쪽에 잇는다).
@@ -100,13 +99,12 @@
 - 격자 위상: `GridTopology::toIndex` · `toCell` 이 배포에서 격자 밖 좌표 · 빈 격자를 가장자리 셀 · 원점으로 물러선다(폴백, `shortcut:` 주석). 부르는 곳(toIndex · toOffset 100 곳 남짓과 toCell)을 `isInside` 를 지난 셀 형식이나 optional 반환으로 옮긴 뒤 폴백을 지운다. 원시 입력 리플레이 덩이가 `RawInputEvent` 를 바이트로 쓰는데(`ReplayRawInputTrack`) 크기 · 칸 자리를 묶는 static_assert 가 없어 칸을 바꾸면 옛 녹화가 말없이 어긋난다(`_reservedLayout` 은 자리만 지킨다).
 - 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
-- Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다. 원인을 찾는다(테스트는 노드 수 단언으로 되돌려 두었다).
+- Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다(6f1ca6b516, 로그는 남지 않았다). 코드 읽기로 뺀 곳은 테스트의 목록 인덱스(256 칸 안), `ConcurrentQueue` · `InlineSuccessorList` · `MemoryProfiler` 태그 칸(C 배열 · 태그를 자른다)이다. Core 에서 "index N (size N)" 을 내는 해제 길 후보는 `DenseHashTable::eraseAt`(끝 · 낡은 반복자로 지우기)와 `vector::erase(position)` 다. 6f1ca6b516 의 태그 단언을 const `listShared` 로 되살린 실행에서 스택을 받아 고친다.
 - 저장 키를 `ServiceKeyUtil::makeHex64` 로 손 조립해 표에 쓰는 곳 33 곳(LoginStoreLogic 12 · GuildLogic 13 · TradeStoreLogic 6 · MailboxStoreLogic 1 · ServiceSanction 1)을 `ServiceKey` 모양으로 옮긴다.
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 - 팩 청크 목록(`packchunks.<줄기>.xml`)에 서명이 없고 `PackChunkPackFile::_contentHash` 가 64 비트 FNV-1a 라, 페이지 옆 `Packs/` 를 바꿀 수 있으면 목록과 팩을 함께 바꿔 웹이 신뢰 없이 마운트한다(w-d4-02). 순서: (1) `_contentHash` 를 `PackDigest`(SHA-256, `PackReader` 블록 요약과 같은 형식 · 같은 `INetSecurityProvider::computeSHA256`)로 바꾸고 쿠커 `writeChunkManifests` · `PackManifestXML` · `matchesBytes` 를 맞춘다. (2) 목록을 패치 매니페스트와 같은 서명자(`PackPatchBuilder` 의 참조 서명자 · `PackPatchTrust` 검증)로 서명하고, 서명이 없거나 틀린 목록은 `mountPackFolder` 가 거절한다. (3) 서명 채널이 서면 청크 팩도 신뢰를 받아 마운트해(`PackReader` 블록 요약 검사) 목록 해시는 받기 무결성 확인만 맡는다.
 - const 인데 파일 id 를 새로 주는 `Scene::captureCellNodes` · `collectSavedIDMap` 둘(`mutable _fileIDTable`)을 const 밖으로 옮긴다. 되돌리기 `ObjectSnapshot::captureSnapshot` 을 expected 로(실패하면 빈 스냅샷, 부르는 곳 26, w-d4-13).
 - 셀 색인만 읽은 씬은 `SceneFileIDTable::isHeld` 가 상한 아래 파일 id 를 모두 보류로 답해 지운 오브젝트의 ObjectMissing 판정이 꺼진다. 쿠킹본 셀 색인에 파일 id 목록을 실어 `recordHeld` 로 올린다.
-- 서식 쓰기 남은 몫(w-format-overflow): 상수 포인터 · 열거 이름으로 만든 키 · 자동화 표지 · ImGui ID 는 길이를 형식으로 못 봐 자르는 이름으로 옮겼다(넘치면 찾기 실패, 사용자 이름 뒤 ID 는 잘림). 서식 글 자체의 길이는 C++17 형식으로 막지 못한다. 같은 일을 다른 표지로 하는 곳 셋(AutomationRunTitleInput::truncateUTF8 · DebugReplyLine · formatLowLevelMessage)을 하나로.
 
 ## 3. 단일화
 

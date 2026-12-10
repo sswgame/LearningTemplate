@@ -326,7 +326,7 @@ namespace sw::internal
         Fatal, ///< `reportFatal` 만 쓴다 — Error 처럼 stderr 에 먼저 쓰고, 보고자(로그)는 줄을 남긴 뒤 백엔드를 비운다(곧 멈추므로).
     };
 
-    /** @brief 한 보고의 글 버퍼 크기(널 포함)입니다. 넘치면 끝이 잘리고 `...[truncated]` 가 붙습니다. */
+    /** @brief 한 보고의 글 버퍼 크기(널 포함)입니다. 넘치면 글자 경계에서 잘리고 `constant::log::kTruncatedMarker` 가 붙습니다. */
     static constexpr size_t kLowLevelMessageCapacity = 512;
 
     /**
@@ -336,7 +336,7 @@ namespace sw::internal
     using LowLevelReporterFunc = bool ( * )( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept;
 
     // 보고자를 거는 함수(`registerLowLevelReporter`, 등록 토큰)는 `Core/Base/ObserverSlot.h` 에 있다.
-    /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 끝을 `...[truncated]` 로 바꿔 잘렸음을 드러냅니다. */
+    /** @brief @p pFormat(`printf` 문법)을 @p pBuffer 에 씁니다. @p capacity 를 넘기면 고정 버퍼 서식(`FormatString::writeEllipsis`)과 같이 끝을 `constant::log::kTruncatedMarker` 로 바꿔 잘렸음을 드러냅니다. */
     SW_API void formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 3, 4 );
     /** @brief 한 줄을 보고합니다. `Error` 는 stderr 에 먼저 쓰고 보고자에게 넘기며, `Warning` 은 보고자가 받지 못할 때만 stderr 로 갑니다. @p pID 는 로그 id 입니다. */
     SW_API void reportLowLevel( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID = nullptr ) noexcept;

@@ -15,6 +15,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Telemetry/ConsentLink.h"
 
 namespace sw
@@ -68,7 +69,7 @@ namespace sw
 {
     /**
      * @class CrashReportSubsystem
-     * @brief 엔진 서비스입니다(`game::findSubsystem<CrashReportSubsystem>()`). 기동 단계 `Telemetry` 가 세우고 지난 크래시를 묶습니다.
+     * @brief 엔진 서비스입니다(`game::findSubsystem<CrashReportSubsystem>()`). 클라이언트는 `CrashReportStartupSubsystem`, 전용 서버는 `ServerApp` 이 세우고 지난 크래시를 묶습니다.
      * @details 묶음 `<보고 폴더>/crash_<세션>/`: `crash.dmp` · `crash.txt`(컨텍스트 — 사유 · 주소 · 백엔드 · GPU · 빌드 id) · `crash.stack.txt` ·
      *          `crash.breadcrumbs.txt`(최근 사건) · `last.log`(그 세션의 로그, 끝 `kMaxLogBytes`) · `manifest.json`(세션 · 상태 · 사유 · 빌드 id · 시스템 정보 · 파일 목록).
      *          원래 크래시 파일은 묶음으로 옮기고(다시 묶지 않는다), 로그는 복사합니다. 묶음은 `kMaxReports` 개까지 — 넘으면 오래된 것부터 지웁니다.
@@ -90,6 +91,7 @@ namespace sw
         static constexpr uint32      kMaxAttempts        = 3;              ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
         static constexpr uint32      kMaxReports         = 10;             ///< 남겨 두는 묶음 수
         static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
+        static constexpr uint64      kMaxTextFileBytes   = uint64{ 1024 } * 1024u; ///< 컨텍스트 · 빵부스러기 · 매니페스트 읽기 상한(지난 실행이 쓴 디스크 글이다)
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
@@ -153,5 +155,32 @@ namespace sw
         uint8                           _bInitialized;
 
         SW_SUBSYSTEM_SLOT( CrashReportSubsystem, Required );
+    };
+
+    /**
+     * @class CrashReportStartupSubsystem
+     * @brief 클라이언트 기동에서 지난 크래시를 묶는 기동 단계 엔진 서브시스템입니다. 묶음 폴더 · 동의 연결 · 보고 프로세스를 세우고, 종료 때 동의 구독을 뗍니다.
+     * @details 텔레메트리(`TelemetrySubsystem`)와 따로 선다. 한 서브시스템의 시동에 묶여 있으면 텔레메트리가 서지 못할 때 크래시도 묶이지 않는다.
+     *          의존은 동의 설정(`UserSettingsSubsystem`) 하나다. 크래시 서비스 · 크래시 핸들러는 서비스 범위라 먼저 서고 늦게 사라진다.
+     *          전용 서버는 운영 설정의 동의로 따로 세운다(`ServerApp::collectPreviousCrashes`). 언리얼도 크래시 보고 클라이언트를 분석(`FEngineAnalytics`)과 따로 띄운다.
+     */
+    class SW_API CrashReportStartupSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr const utf8* kSubsystemName = "CrashReportStartup";
+
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
+        const utf8*             getSubsystemName() const override { return kSubsystemName; }
+        span<const utf8* const> getSubsystemDependencies() const override;
+        /** @brief 동의가 플레이어 설정이라 클라이언트만 선다. */
+        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+
+        /**
+         * @brief 클라이언트 시동 본문입니다. @p crashFolder 옆 `CrashReportSubsystem::kReportsFolderName` 을 묶음 폴더로 세우고, 동의를 @p settings 에 묶고,
+         *        지난 크래시를 묶고, 보낼 것이 있으면 @p reporterExecutable 로 보고 프로세스를 띄웁니다(비면 띄우지 않는다).
+         * @return 새로 묶은 수입니다. @p crashFolder 가 비면(크래시 파일을 쓰지 않는 실행) 아무것도 하지 않고 0 이다.
+         */
+        static uint32 start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable );
     };
 } // namespace sw
