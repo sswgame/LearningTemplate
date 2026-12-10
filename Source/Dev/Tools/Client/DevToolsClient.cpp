@@ -486,7 +486,7 @@ namespace sw
                     return HostTaskResult::Failed;
                 }
                 const bool bBaked = PortraitStudio::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
-                                                                      static_cast<uint32>( portraitSize > 0 ? portraitSize : kDefaultPortraitSize ) );
+                                                                      static_cast<uint32>( portraitSize ) ); // 1 미만은 명령줄 범위 표가 거절했다
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }
 

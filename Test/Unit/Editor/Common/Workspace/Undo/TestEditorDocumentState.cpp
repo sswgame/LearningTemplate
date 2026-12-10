@@ -34,8 +34,11 @@ namespace
         {
             _state.bind( SW_DELEGATE_LAMBDA( Delegate<T()>, [this]()
             { return _current; } ),
-                         SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [this]( const T& snapshot )
-            { _current = snapshot; } ),
+                         SW_DELEGATE_LAMBDA( Delegate<bool( const T& )>, [this]( const T& snapshot )
+            {
+                _current = snapshot;
+                return true;
+            } ),
                          SW_DELEGATE_LAMBDA( InteractionDelegate, [this]()
             { return _interaction; } ) );
         }

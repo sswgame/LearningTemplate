@@ -105,10 +105,17 @@ namespace sw::editor
                 bytes += translation.size();
             }
         }
-        _pLocalizationHistory->pushStep( label, SW_DELEGATE_LAMBDA( Delegate<void()>, [this, key, pBefore, recordIndex]()
-        { applyRecord( key, pBefore, recordIndex ); } ),
-                                         SW_DELEGATE_LAMBDA( Delegate<void()>, [this, key, pAfter, recordIndex]()
-        { applyRecord( key, pAfter, recordIndex ); } ),
+        // 레코드는 값을 그대로 넣는 것이라 지지 않는다.
+        _pLocalizationHistory->pushStep( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, key, pBefore, recordIndex]()
+        {
+            applyRecord( key, pBefore, recordIndex );
+            return true;
+        } ),
+                                         SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, key, pAfter, recordIndex]()
+        {
+            applyRecord( key, pAfter, recordIndex );
+            return true;
+        } ),
                                          bytes );
     }
 
@@ -564,11 +571,12 @@ namespace sw::editor
         _pRecorder->notifyEdited( "Edit Game Data Table" );
     }
 
-    void DataTableViewModel::applyGameDataText( string_view text )
+    bool DataTableViewModel::applyGameDataText( string_view text )
     {
         _selectedGameDataRawText = text;
         _gameDataDocument.replaceText( _selectedGameDataRawText ); // 깨진 원문도 글 상자로 고치게 둔다
         _bGameDataDirty = _selectedGameDataRawText != _savedGameDataRawText ? SW_TRUE : SW_FALSE;
         ++_gameDataLoadCount;
+        return true; // 원문을 그대로 받으므로 지지 않는다
     }
 } // namespace sw::editor

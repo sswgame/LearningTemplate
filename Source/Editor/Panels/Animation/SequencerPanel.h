@@ -67,8 +67,8 @@ namespace sw::editor
         bool isRulerVisible() const { return _bRulerVisible != 0; }
 
     private:
-        string captureDocumentText() const override;
-        void   applyDocumentText( string_view text ) override;
+        string             captureDocumentText() const override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
         void                applyAsset( const SequenceAsset& asset );

@@ -825,13 +825,13 @@ namespace sw::editor
 
     bool EditorPropertyGrid::drawContainerAddRow( const utf8* pHint, string& outText )
     {
-        const ImGuiID                            rowID = ImGui::GetID( "##add" );
-        fixed_string<constant::buffer::kMax256>& text  = _mapContainerAddText[static_cast<uint32>( rowID )];
+        const ImGuiID rowID = ImGui::GetID( "##add" );
+        string&       text  = _mapContainerAddText[static_cast<uint32>( rowID )];
         ImGui::SetNextItemWidth( -FLT_MIN );
-        const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##add" ), pHint, text.data(), text.capacity(), ImGuiInputTextFlags_EnterReturnsTrue );
+        const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##add" ), pHint, text, ImGuiInputTextFlags_EnterReturnsTrue );
         if ( bEntered == false || text.empty() )
             return false;
-        outText = text.c_str();
+        outText = std::move( text );
         text.clear();
         return true;
     }

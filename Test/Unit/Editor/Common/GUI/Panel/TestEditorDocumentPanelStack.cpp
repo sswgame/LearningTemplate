@@ -33,6 +33,7 @@ namespace
         StackProbePanel()
             : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _bLossyApply{ SW_FALSE }
+            , _bRefuseApply{ SW_FALSE }
         {
         }
 
@@ -54,6 +55,8 @@ namespace
         const string& getText() const { return _text; }
         /** @brief 글을 적용할 때 끝 글자를 잃게 합니다 — 적용 → 직렬화가 같은 글이 아닌 패널(되돌리기가 문서를 다른 상태로 돌린다)을 흉내 낸다. */
         void makeApplyLossy() { _bLossyApply = SW_TRUE; }
+        /** @brief 글을 읽지 못하는 패널을 흉내 냅니다 — 적용이 문서를 그대로 두고 false 를 돌려준다. */
+        void refuseApply( bool bRefuse ) { _bRefuseApply = bRefuse ? SW_TRUE : SW_FALSE; }
 
     protected:
         void                drawDocumentContent() override {}
@@ -64,12 +67,19 @@ namespace
         }
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
         string             captureDocumentText() const override { return _text; }
-        void               applyDocumentText( string_view text ) override { _text = string{ _bLossyApply == SW_TRUE && text.empty() == false ? text.substr( 0, text.size() - 1 ) : text }; }
+        bool               applyDocumentText( string_view text ) override
+        {
+            if ( _bRefuseApply == SW_TRUE )
+                return false;
+            _text = string{ _bLossyApply == SW_TRUE && text.empty() == false ? text.substr( 0, text.size() - 1 ) : text };
+            return true;
+        }
 
     private:
         string _text{ "a" };
         string _diskText{ "a" };
         uint8  _bLossyApply : 1;
+        uint8  _bRefuseApply : 1;
     };
 } // namespace
 
@@ -124,6 +134,27 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, UndoRoundTripCatchesLossyApply )
     SW_EXPECT_FALSE( panel.validateUndoRoundTrip().has_value() );
 }
 
+/** @brief [EditorDocumentPanelStackTest] 글을 적용하지 못한 되돌리기는 스택 위치 · 글 · dirty 를 그대로 두고, 적용할 수 있게 되면 그 단계부터 다시 된다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, RefusedApplyKeepsTheStackPosition )
+{
+    StackProbePanel panel;
+    panel.syncDocumentUndoBaseline();
+    panel.edit( "ab" );
+    CommandStack& stack = panel.getDocumentCommandStack();
+
+    panel.refuseApply( true );
+    SW_EXPECT_LOG( "CommandStack.UndoNotApplied" );
+    SW_EXPECT_FALSE( stack.undo() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() ); // 옮기면 글은 "ab" 인데 스택은 저장한 판이라 깨끗하다고 보인다
+    SW_EXPECT_TRUE( panel.getText() == "ab" );
+    SW_EXPECT_TRUE( panel.isDocumentDirty() );
+
+    panel.refuseApply( false );
+    SW_EXPECT_TRUE( stack.undo() );
+    SW_EXPECT_TRUE( panel.getText() == "a" );
+    SW_EXPECT_FALSE( panel.isDocumentDirty() );
+}
+
 namespace
 {
     /** @brief 작업 공간 포커스로 문서를 바꾸는 시험용 패널입니다. 이름이 `broken` 으로 끝나는 문서는 읽지 못한다. */
@@ -155,7 +186,11 @@ namespace
         }
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
         string             captureDocumentText() const override { return _text; }
-        void               applyDocumentText( string_view text ) override { _text = string{ text }; }
+        bool               applyDocumentText( string_view text ) override
+        {
+            _text = string{ text };
+            return true;
+        }
 
     private:
         string _text;
@@ -299,7 +334,11 @@ namespace
             return _bFailsToWrite == SW_FALSE && listPath.empty() == false && writer.writeText( listPath.front(), _text ) == AssetWriteResult::Written;
         }
         string captureDocumentText() const override { return _text; }
-        void   applyDocumentText( string_view text ) override { _text = string{ text }; }
+        bool   applyDocumentText( string_view text ) override
+        {
+            _text = string{ text };
+            return true;
+        }
 
     private:
         string _openPath;

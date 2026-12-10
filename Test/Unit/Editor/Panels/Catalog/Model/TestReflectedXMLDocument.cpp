@@ -124,7 +124,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, DuplicateRemoveAndUndoText )
     SW_EXPECT_EQUAL( size_t{ 3 }, Internal::getEffect( document )._listEmitter.size() );
     SW_EXPECT_FALSE( document.removeItem( Internal::kList, 9 ) );
 
-    document.applyText( Internal::kEffect );
+    SW_REQUIRE_TRUE( document.applyText( Internal::kEffect ) );
     SW_EXPECT_TRUE( string_view{ document.getText() } == string_view{ Internal::kEffect } );
     SW_EXPECT_EQUAL( size_t{ 2 }, Internal::getEffect( document )._listEmitter.size() );
 }

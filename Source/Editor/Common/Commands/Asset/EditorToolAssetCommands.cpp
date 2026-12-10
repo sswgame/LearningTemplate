@@ -386,7 +386,7 @@ namespace sw::editor
         if ( pProp == nullptr )
             return false;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pInstance );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pInstance );
         // 값을 옮기지 못했으면 되돌렸다고 표시하지 않고 되돌리기 기록도 남기지 않는다.
         if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
         {
@@ -394,7 +394,7 @@ namespace sw::editor
             return false;
         }
         pInstanceComponent->onPropertyChanged( pProp->_name );
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pInstance );
+        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pInstance );
         transaction.recordModify( pInstance, beforeSnapshot, afterSnapshot, "Revert Prefab Override" );
         item._overriddenValue = item._defaultValue;
         item._bModified       = false;

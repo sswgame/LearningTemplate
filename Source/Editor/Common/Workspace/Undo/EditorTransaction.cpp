@@ -46,11 +46,12 @@ namespace sw::editor
 
             /**
              * @brief 기록을 스택에 넣고 활성 씬이 바뀌었다고 알립니다. 미저장은 스택의 판 번호가 정한다.
-             * @details 스택이 없어도 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneUnsaved`).
+             * @details 스택이 없거나 명령이 비어도(씬 밖 · 상태를 못 찍음 — 까닭은 만든 쪽이 남겼다) 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneUnsaved`).
+             *          빈 명령은 스택이 받지 않아 판 번호가 그대로라, 여기서 가르지 않으면 편집이 저장 확인 없이 사라진다(언리얼 `UObject::Modify` 는 트랜잭션이 없어도 패키지를 dirty 로 둔다).
              */
             static void pushCommand( CommandStack* pStack, CommandStack::Command&& cmd )
             {
-                if ( pStack == nullptr )
+                if ( pStack == nullptr || cmd._undo.isBound() == false )
                 {
                     EditorTransaction::markActiveSceneUnsaved();
                     return;
@@ -175,26 +176,26 @@ namespace sw::editor
         _listSubscription.push_back( stack.registerObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) ) );
     }
 
-    ObjectSnapshot EditorTransaction::captureSnapshot( const GameObject* pObject )
+    expected<ObjectSnapshot> EditorTransaction::captureSnapshot( const GameObject* pObject )
     {
         return ObjectSnapshot::captureSnapshot( pObject );
     }
 
-    void EditorTransaction::recordModify( GameObject* pObject, const ObjectSnapshot& before, const ObjectSnapshot& after,
+    void EditorTransaction::recordModify( GameObject* pObject, const expected<ObjectSnapshot>& before, const expected<ObjectSnapshot>& after,
                                           string_view label )
     {
         if ( pObject == nullptr || pObject->isTransient() )
             return;
         const EditorSelectionSubsystem* pPreviewScope = EditorTransactionInternal::findPreviewScopeOf( *pObject );
-        if ( before.isCaptured() == false || after.isCaptured() == false )
+        if ( before.has_value() == false || after.has_value() == false )
         {
-            // 찍기가 실패했다(`ObjectSnapshot::captureSnapshot` 이 까닭을 오류로 남겼다). 빈 두 글을 "바뀐 것 없음" 으로 보면 편집이 미저장에서도 빠진다.
+            // 찍기가 실패했다(`ObjectSnapshot::captureSnapshot` 이 까닭을 오류로 남겼다). 기록하지 않았다고 미저장에서도 빼면 편집이 저장 확인 없이 사라진다.
             // 되돌리기는 남기지 못해도 메인 씬 편집은 다음 저장까지 미저장이다. 미리보기 씬은 그 창이 문서를 든다.
             if ( pPreviewScope == nullptr )
                 EditorTransaction::markActiveSceneUnsaved();
             return;
         }
-        if ( before._xml == after._xml )
+        if ( before->_xml == after->_xml )
             return;
 
         if ( pPreviewScope != nullptr )
@@ -208,7 +209,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorTransaction.NoSceneManagerEditPreview", "No SceneSubsystem - the edit of '%#' in the preview scene is not recorded", pObject->getName().c_str() );
                 return;
             }
-            pPreviewStack->push( ObjectSnapshot::makeModify( *pPreviewSceneManager, *pObject, before, after, label ) );
+            pPreviewStack->push( ObjectSnapshot::makeModify( *pPreviewSceneManager, *pObject, *before, *after, label ) );
             return;
         }
 
@@ -220,7 +221,7 @@ namespace sw::editor
             EditorTransaction::markActiveSceneUnsaved();
             return;
         }
-        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeModify( *pSceneManager, *pObject, before, after, label ) );
+        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeModify( *pSceneManager, *pObject, *before, *after, label ) );
     }
 
     void EditorTransaction::recordSiblingOrder( GameObject* pObject, uint32 beforeKey, uint32 afterKey, string_view label )
@@ -284,6 +285,7 @@ namespace sw::editor
             EditorTransaction::markActiveSceneUnsaved();
             return;
         }
+        // 단계가 비면(상태를 못 찍었거나 씬 밖이다) 기록기가 미저장으로 표시한다 — 생성 · 삭제는 이미 일어났다.
         EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeLifetime( *pSceneManager, pObject, edit, label ) );
     }
 

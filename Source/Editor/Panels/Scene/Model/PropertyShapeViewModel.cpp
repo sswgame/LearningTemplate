@@ -832,7 +832,7 @@ namespace sw::editor
         const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findPropertyInHierarchy( command._handle._property ) : nullptr;
         const string        display    = pProp != nullptr ? pProp->_metadata->getEditor()._displayName : string{};
         _object                        = command._object;
-        _pBefore                       = pObject != nullptr ? make_unique<ObjectSnapshot>( EditorTransaction::captureSnapshot( pObject ) ) : unique_ptr<ObjectSnapshot>{};
+        _pBefore                       = pObject != nullptr ? make_unique<expected<ObjectSnapshot>>( EditorTransaction::captureSnapshot( pObject ) ) : unique_ptr<expected<ObjectSnapshot>>{};
         _undoLabel                     = "Edit ";
         _undoLabel += display.empty() ? string{ command._handle._property.view() } : display;
         _bChanged = 0;
@@ -859,7 +859,7 @@ namespace sw::editor
         const bool        bChanged = _bChanged != 0 && pObject != nullptr;
         // 바뀐 끌기만 길을 묻는다. 거절 이유 로그(`Editor.SceneEditRefused`)는 잃을 편집이 있을 때만 남긴다.
         const EditorSceneEditRoute route  = bChanged ? EditorPlaySessionSubsystem::routeSceneEdit( _undoLabel.c_str() ) : EditorSceneEditRoute::Refused;
-        const PropertyShapeDragEnd action = decideEnd( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->_xml.empty() == false, route, pObject != nullptr );
+        const PropertyShapeDragEnd action = decideEnd( bCommit, _bChanged != 0, _pBefore != nullptr && _pBefore->has_value(), route, pObject != nullptr );
         if ( action == PropertyShapeDragEnd::Record )
         {
             EditorTransaction transaction;

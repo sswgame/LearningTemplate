@@ -96,8 +96,8 @@ namespace sw::editor
         /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). 되돌리기 · 다시 하기는 이 스택에만 있다(패널은 `undoDocument`). */
         CommandStack& getUndoStack();
 
-        /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. */
-        void applyStackText( const string& text );
+        /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. 읽지 못하면 앞 스택 그대로이고 false 입니다. */
+        [[nodiscard]] bool applyStackText( const string& text );
         /** @brief 스택이 바뀌었다고 알립니다. 다음 `refreshPreview` 가 다시 겁니다. */
         void markDirty() { _bPreviewDirty = SW_TRUE; }
         /**

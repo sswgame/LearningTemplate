@@ -281,4 +281,13 @@ SW_REGISTER_ARGUMENT( REPLAY_EXIT, All, false, "replayExit" )
 // 정수 인자가 받는 범위(Min · Max, 양 끝 포함)의 표다. 밖의 값은 `parse` 가 거절해 기동이 멈춘다. 이 표를 읽는 쪽만 SW_ARGUMENT_RANGE 를 정의한다.
 #if defined( SW_ARGUMENT_RANGE )
 SW_ARGUMENT_RANGE( WORKERS, 1, 64 ) // 상한은 `TaskSubsystem::kMaxWorkerCount`(유휴 비트마스크 폭)이고 태스크 서브시스템 등록이 static_assert 로 맞춘다
+SW_ARGUMENT_RANGE( WIDTH, 1, 16384 )  // 상한은 D3D11 · D3D12 2D 텍스처 한 변 상한이다. 이보다 큰 스왑체인은 장치가 만들지 못한다
+SW_ARGUMENT_RANGE( HEIGHT, 1, 16384 )
+SW_ARGUMENT_RANGE( WINDOW_TILE, 0, 4095 )       // `WindowTileSlot::kMaxIndex` · `kMaxColumnCount` 이고 `createMainWindow` 가 static_assert 로 맞춘다
+SW_ARGUMENT_RANGE( WINDOW_TILE_COLUMNS, 1, 64 )
+SW_ARGUMENT_RANGE( PORTRAIT_SIZE, 1, 16384 )
+SW_ARGUMENT_RANGE( TEST_REPEAT, 1, std::numeric_limits<int32>::max() )
+SW_ARGUMENT_RANGE( SCENARIO_BACKEND_SPLIT_OFFSET, -1, std::numeric_limits<int32>::max() ) // -1 은 UTC 날짜로 고른다
+SW_ARGUMENT_RANGE( SCENARIO_BACKEND_SLOTS, 0, std::numeric_limits<int32>::max() )         // 0 은 모두 함께 띄운다
+SW_ARGUMENT_RANGE( REPLAY_RECORD_TICKS, 0, std::numeric_limits<int32>::max() )            // 0 은 게임이 끝날 때 쓴다
 #endif

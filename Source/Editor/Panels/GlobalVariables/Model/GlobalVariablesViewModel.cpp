@@ -248,11 +248,13 @@ namespace sw::editor
         EditorStateTextSource source;
         source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [listName]()
         { return EditorGlobalVariableCommands::captureValues( listName ); } );
-        source._restore = SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view text )
+        source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
         {
-            EditorGlobalVariableCommands::restoreValues( text );
+            if ( EditorGlobalVariableCommands::restoreValues( text ) == false )
+                return false;
             _editName.clear();
             _bUndoMoved = SW_TRUE;
+            return true;
         } );
         _history.selectSource( source );
         _editName.clear();

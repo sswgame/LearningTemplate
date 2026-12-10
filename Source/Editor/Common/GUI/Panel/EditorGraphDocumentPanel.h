@@ -189,13 +189,13 @@ namespace sw::editor
          *          `ensureDefaults()` 가 채운다. 레이아웃 동기화 플래그를 해제해 캔버스가 위치를 다시 맞추게 한다.
          *          읽지 못한 텍스트는 오류로 알리고 편집 중인 그래프를 그대로 둔다(기본 그래프로 갈면 편집이 사라지고 저장이 그것을 덮는다).
          */
-        void applyDocumentText( string_view text ) override
+        [[nodiscard]] bool applyDocumentText( string_view text ) override
         {
             AssetType restored;
             if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorGraphDocumentPanel.GraphUndoSnapshotUnreadable", "Graph undo snapshot could not be read - the graph was left as it is" );
-                return;
+                return false;
             }
 
             _graph = std::move( restored );
@@ -204,6 +204,7 @@ namespace sw::editor
 
             _bGraphLayoutReady = SW_FALSE;
             _nodeGraph.requestContentFit();
+            return true;
         }
 
         /**

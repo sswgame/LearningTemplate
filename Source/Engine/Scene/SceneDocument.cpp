@@ -53,13 +53,14 @@ namespace sw
             // 쿠킹본은 쿠커가 매번 다시 쿠킹하는 산출물이라 이 판만 읽는다 — 배치를 바꾸면 판을 올린다.
             // 셀 색인의 구간 뒤에 그 조각의 HLOD 대리 파일 id(`StreamingCell::_hlodFileID`, 0 이면 없음)가 온다.
             // 그 뒤에 조각 내용의 XZ 경계(`StreamingCell::_contentBounds`, 최소 x · z · 최대 x · z — 빈 경계면 최소가 최대보다 크다)가 온다.
-            static constexpr FormatDesc kBinFormat{ "SWSC" };
+            // 그 뒤에 조각 씬 오브젝트의 파일 id 목록(`StreamingCell::_listFileID`, 수 · id 마다 8바이트)이 온다.
+            static constexpr FormatDesc kBinFormat{ "SWSC", 1 }; // 1: 셀 색인에 파일 id 목록
             // 고정 머리: 매직 · 판 · 머리 길이 · 내용 길이.
             static constexpr uint64 kFixedHeadBytes = 2u * sizeof( uint32 ) + 2u * sizeof( uint64 );
             // 씬 오브젝트 하나는 길이 앞머리(4바이트)를 쓰는 필드 다섯, 목록 수 둘, 파일 id · id 범위 · 앵커 id(8바이트씩)다 — 파일이 말한 개수를 그대로 잡지 않는 데 쓴다.
             static constexpr uint32 kMinBytesPerSceneObject = 7u * sizeof( uint32 ) + 3u * sizeof( uint64 );
-            // 셀 색인 한 줄은 좌표 둘 · 레이어 수 · 내용 구간(시작 · 길이) · HLOD 대리 id · 경계 넷이다.
-            static constexpr uint32 kMinBytesPerCell = 2u * sizeof( int32 ) + sizeof( uint32 ) + 3u * sizeof( uint64 ) + 4u * sizeof( float32 );
+            // 셀 색인 한 줄은 좌표 둘 · 레이어 수 · 내용 구간(시작 · 길이) · HLOD 대리 id · 경계 넷 · 파일 id 수다.
+            static constexpr uint32 kMinBytesPerCell = 2u * sizeof( int32 ) + 2u * sizeof( uint32 ) + 3u * sizeof( uint64 ) + 4u * sizeof( float32 );
             /** @brief 인스턴스 멤버의 이름에서 앵커 이름과 내부 이름을 가르는 글자입니다. 네트워크 씬 번호가 이름의 해시라(`NetObjectTableSubsystem`) 멤버 이름은 인스턴스마다 달라야 한다. */
             static constexpr const utf8* kInstanceNameSeparator = "/";
 
@@ -96,6 +97,22 @@ namespace sw
                 for ( string& text : outListText )
                 {
                     arch >> text;
+                }
+                return arch.isError() == false;
+            }
+
+            /** @brief 셀 색인의 파일 id 목록을 읽습니다(수, id 마다 8바이트). 파일이 말한 개수가 남은 바이트에 들어가지 않거나 0 인 id 가 있으면 false 입니다. */
+            [[nodiscard]] static bool readFileIDList( Archive& arch, vector<uint64>& outListFileID )
+            {
+                const uint32 count = arch.readCount( sizeof( uint64 ) );
+                if ( arch.isError() )
+                    return false;
+                outListFileID.resize( count );
+                for ( uint64& fileID : outListFileID )
+                {
+                    arch >> fileID;
+                    if ( fileID == 0 )
+                        return false;
                 }
                 return arch.isError() == false;
             }
@@ -732,8 +749,9 @@ namespace sw
             const bool bLayersRead = SceneDocumentInternal::readTextList( arch, cell._listDataLayer );
             arch >> cell._contentOffset >> cell._contentSize >> cell._hlodFileID;
             arch >> cell._contentBounds._minX >> cell._contentBounds._minZ >> cell._contentBounds._maxX >> cell._contentBounds._maxZ;
+            const bool bFileIDsRead = SceneDocumentInternal::readFileIDList( arch, cell._listFileID );
             // NaN · 무한 경계(손댄 파일)는 `Archive` 의 실수 읽기가 오류로 막는다. 덮는 셀 수의 상한은 받는 쪽(`SceneStreamingSubsystem::beginWorld`)이 메모리 문서와 함께 본다.
-            if ( bLayersRead == false || arch.isError() )
+            if ( bLayersRead == false || bFileIDsRead == false || arch.isError() )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.BinarySceneStreamCorrupted", "Binary scene stream corrupted in %#", absPath );
                 return false;
@@ -808,6 +826,11 @@ namespace sw
             SceneDocumentInternal::writeTextList( arch, cell._listDataLayer );
             arch << contentOffset << static_cast<uint64>( content.getSize() - contentOffset ) << cell._hlodFileID;
             arch << cell._contentBounds._minX << cell._contentBounds._minZ << cell._contentBounds._maxX << cell._contentBounds._maxZ;
+            arch << static_cast<uint32>( cell._listSceneObjectNode.size() );
+            for ( const SceneObjectNode& node : cell._listSceneObjectNode )
+            {
+                arch << node._fileID;
+            }
         }
         // 셀 씬 오브젝트의 가장 큰 파일 id(판 10) — 런타임은 셀 내용을 읽지 않고도 새 파일 id 를 이 위에서 고른다.
         uint64 maxCellFileID = 0;

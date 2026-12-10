@@ -96,7 +96,7 @@ namespace sw::editor
         /** @brief 사본 라이브러리를 저장과 같은 XML 글로 씁니다(문서 되돌리기의 글). 고치는 중이 아니면 빈 글입니다. */
         string captureText() const;
         /** @brief 되돌리기가 준 글로 사본을 다시 읽습니다. 고치던 이벤트가 사라졌으면 첫 이벤트를 고릅니다. 고치는 중이 아니거나 읽지 못하면 false 입니다. */
-        bool applyText( string_view text );
+        [[nodiscard]] bool applyText( string_view text );
 
         // ------------------------------------------------------------------------------
         // 창이 그리는 행 만들기(엔진 상태 → 값)

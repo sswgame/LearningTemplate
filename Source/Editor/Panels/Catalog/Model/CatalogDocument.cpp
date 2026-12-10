@@ -87,10 +87,12 @@ namespace sw::editor
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
         {
+            // 깨진 원문도 문서 상태다(오류를 보이며 고친다) — 받은 글을 그대로 들었으면 적용한 것이다
             _text = snapshot;
             rebuildFromText();
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
+            return true;
         } ),
                      std::move( readInteraction ) );
     }

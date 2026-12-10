@@ -84,7 +84,7 @@ namespace sw::editor
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.getProfile().toXML(); }
-        void                applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
         /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
         bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override { return _preview.findFrameSphere( outCenter, outRadius ); }
 
@@ -298,18 +298,19 @@ namespace sw::editor
         return result;
     }
 
-    void RetargetPanel::applyDocumentText( string_view text )
+    bool RetargetPanel::applyDocumentText( string_view text )
     {
         // 모델은 문서를 통째로 바꾸는 `replace` 로만 받는다(편집 연산 밖에서 프로필을 고치는 길이 없다). 그래서 새 프로필에 읽어 넘긴다.
         RetargetProfile restored;
         if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
         {
             _status = "This undo step could not be read - see the log";
-            return;
+            return false;
         }
         restored.setBaseID( _model.getProfile().getBaseID() ); // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
         _model.replace( std::move( restored ) );
         syncFromProfile();
+        return true;
     }
 
     void RetargetPanel::syncFromProfile()

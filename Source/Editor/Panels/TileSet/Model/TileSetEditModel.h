@@ -43,8 +43,9 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief 되돌리기 기록용 글입니다(파일과 같은 글). */
         string captureText() const { return _content.saveToString(); }
-        /** @brief 되돌리기 기록 글로 돌립니다. 규칙 위반이 든 글도 받는다(편집 중의 상태) — 읽기 규칙을 건너뛰지 않으려 글을 형식만 읽고 위반은 목록으로 보인다. */
-        void applyText( string_view text );
+        /** @brief 되돌리기 기록 글로 돌립니다. 규칙 위반이 든 글도 받는다(편집 중의 상태) — 읽기 규칙을 건너뛰지 않으려 글을 형식만 읽고 위반은 목록으로 보인다.
+         *        읽지 못하면 타일셋을 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
 
         const TileSetContent& getContent() const { return _content; }
         /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */

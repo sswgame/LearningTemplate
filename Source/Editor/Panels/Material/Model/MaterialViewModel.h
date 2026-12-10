@@ -46,8 +46,8 @@ namespace sw::editor
         /** @brief 입력란을 사본에 옮겨 @p path 에 쓰고, 엔진 캐시를 다시 읽혀 바로 보이게 합니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         string             captureText() const;
-        /** @brief 되돌리기 기록 글로 사본을 되돌리고 @p path 의 캐시 사본에 보입니다. 읽지 못하면 사본을 그대로 둡니다. */
-        void applyText( string_view text, string_view path );
+        /** @brief 되돌리기 기록 글로 사본을 되돌리고 @p path 의 캐시 사본에 보입니다. 읽지 못하거나 글이 비면 사본을 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text, string_view path );
 
         // ------------------------------------------------------------------------------
         // 2) 편집

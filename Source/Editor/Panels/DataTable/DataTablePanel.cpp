@@ -145,9 +145,9 @@ namespace sw::editor
         return _model.captureGameDataText();
     }
 
-    void DataTablePanel::applyDocumentText( string_view text )
+    bool DataTablePanel::applyDocumentText( string_view text )
     {
-        _model.applyGameDataText( text );
+        return _model.applyGameDataText( text );
     }
 
     void DataTablePanel::syncDocumentDirty()
@@ -309,7 +309,7 @@ namespace sw::editor
 
             EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 21.0f ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(uiaudit 23)
             EditorChrome::setNextItemWidthColumns( 21.0f );
-            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer.data(), _newKeyBuffer.capacity() );
+            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer );
             EditorAutomationMarks::record( "dataTable.newKey" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "AddKey" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) && _model.addKey( _newKeyBuffer.c_str() ) )

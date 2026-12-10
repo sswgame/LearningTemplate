@@ -93,7 +93,7 @@ namespace sw::editor
     {
     public:
         using CaptureDelegate     = Delegate<TSnapshot()>;
-        using ApplyDelegate       = Delegate<void( const TSnapshot& )>;
+        using ApplyDelegate       = Delegate<bool( const TSnapshot& )>;
         using InteractionDelegate = UndoRecorder::InteractionDelegate;
         using MeasureDelegate     = Delegate<uint64( const TSnapshot& )>;
 
@@ -111,6 +111,7 @@ namespace sw::editor
 
         /**
          * @brief 지금 상태를 만드는 법(@p capture)과 되돌린 상태를 넣는 법(@p apply — 넣은 뒤 모델이 할 일까지)입니다. 모델의 생성자에서 한 번 겁니다.
+         * @details @p apply 는 넣었으면 true 다. 글 스냅샷을 읽지 못하면 상태를 그대로 두고 false 를 돌려준다 — 스택이 위치를 옮기지 않는다(`CommandStack::undo`).
          * @param readInteraction 편집 창구(`getEditRecorder`)가 끄는 구간을 쥘지 정할 때 읽습니다(`UndoRecorder::bindEdit`). 묶지 않으면 편집마다 한 단계다.
          */
         void bind( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction = {} )
@@ -171,18 +172,18 @@ namespace sw::editor
             SW_ASSERT( _capture.isBound() && _apply.isBound() );
             const shared_ptr<Step> pStep = make_shared<Step>( Step{ before, TSnapshot{}, false } );
             const uint64           bytes = measureBytes( before );
-            // 편집 단계 번호는 기록기가 넣기 앞에 옮긴다(`UndoRecorder::push`)
-            _recorder.push( label, SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pStep]()
+            // 편집 단계 번호는 기록기가 적용한 뒤에 옮긴다(`UndoRecorder::push`)
+            _recorder.push( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
             {
                 if ( pStep->_bHasAfter == false )
                 {
                     pStep->_after     = _capture(); // 처음 되돌릴 때의 상태가 편집 직후다(스택 차례)
                     pStep->_bHasAfter = true;
                 }
-                _apply( pStep->_before );
+                return _apply( pStep->_before );
             } ),
-                            SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pStep]()
-            { _apply( pStep->_after ); } ),
+                            SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
+            { return _apply( pStep->_after ); } ),
                             bytes * 2 );
         }
 

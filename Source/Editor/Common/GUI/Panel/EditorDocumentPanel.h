@@ -248,8 +248,12 @@ namespace sw::editor
         void syncDocumentUndoBaseline();
         /** @brief 현재 문서를 텍스트로 직렬화합니다. */
         virtual string captureDocumentText() const { return {}; }
-        /** @brief 텍스트 스냅샷을 문서에 적용합니다. */
-        virtual void applyDocumentText( string_view /*text*/ ) {}
+        /**
+         * @brief 텍스트 스냅샷을 문서에 적용합니다. 적용했으면 true 입니다.
+         * @details 적용하지 못하면 문서를 부르기 전 그대로 두고 false 를 돌려준다. 되돌리기 스택이 그 결과로 위치를 옮기지 않는다(`CommandStack::undo`).
+         *          글 되돌리기가 없는 패널(`captureDocumentText` 가 빈 글)은 기본대로 false 다.
+         */
+        [[nodiscard]] virtual bool applyDocumentText( string_view /*text*/ ) { return false; }
 
         template <typename TItem>
         static uint32 nextItemID( const vector<TItem>& list )
@@ -286,7 +290,8 @@ namespace sw::editor
         void collectOpenCandidates();
         /** @brief 문서 바꾸기를 취소했을 때 작업 공간의 포커스 에셋을 지금 문서로 되돌립니다. */
         void restoreFocusAfterCancel();
-        void restoreDocumentFromUndo( string_view text );
+        /** @brief 글 @p text 를 되돌리기와 같은 길로 적용하고 쥔 구간의 기준선을 맞춥니다. 적용하지 못했으면 false 이고 문서는 그대로입니다. */
+        [[nodiscard]] bool restoreDocumentFromUndo( string_view text );
         /** @brief 이 문서(이미 읽은 문서)의 자동 저장 복원 청이 있으면 사본 글을 되돌릴 수 있는 편집 한 단계로 적용합니다(`updateFocusedDocument` 가 그리기마다 부른다). */
         void applyPendingAutosaveRestore();
         /** @brief 글 기록의 대상(문서 글을 만들고 적용하는 법)을 겁니다. 만들 때와 다른 문서를 받아들일 때(`acceptFocusedDocument` — 앞 문서의 단계를 뺀 뒤) 부른다. */

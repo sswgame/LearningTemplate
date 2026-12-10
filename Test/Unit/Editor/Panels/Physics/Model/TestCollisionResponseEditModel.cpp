@@ -104,7 +104,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UndoTextRestoresTheTable )
     const string before = model.captureText();
     SW_REQUIRE_TRUE( model.setResponse( 1, 0, CollisionResponse::Ignore ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 0 ) == CollisionResponse::Ignore );
-    model.applyText( before );
+    SW_REQUIRE_TRUE( model.applyText( before ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 0 ) == CollisionResponse::Block );
     SW_EXPECT_EQUAL( before, model.captureText() );
 }
@@ -118,7 +118,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
     SW_EXPECT_LOG( "Xml.ParseError" );
     SW_EXPECT_LOG( "AssetCondition.NotXML" ); // `_when` 이 있는 깨진 XML 은 조건 단계가 먼저 읽다 진다
     SW_EXPECT_LOG( "CollisionResponseEditModel.UndoSnapshotUnreadable" );
-    model.applyText( "<PhysicsSettings><_when" );
+    SW_EXPECT_FALSE( model.applyText( "<PhysicsSettings><_when" ) );
     SW_EXPECT_EQUAL( before, model.captureText() );
     SW_EXPECT_EQUAL( size_t( 2 ), model.getPhysicsSettings()._listProfile.size() );
 }

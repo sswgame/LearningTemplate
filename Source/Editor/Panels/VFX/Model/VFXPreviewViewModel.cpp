@@ -94,11 +94,13 @@ namespace sw::editor
         return _pDocument->getText();
     }
 
-    void VFXPreviewViewModel::applyText( string_view text )
+    bool VFXPreviewViewModel::applyText( string_view text )
     {
-        _pDocument->applyText( text );
+        if ( _pDocument->applyText( text ) == false )
+            return false;
         _bPreviewStale = SW_TRUE;
         refreshEmitterRows();
+        return true;
     }
 
     bool VFXPreviewViewModel::saveDocument( AssetWriter& writer )

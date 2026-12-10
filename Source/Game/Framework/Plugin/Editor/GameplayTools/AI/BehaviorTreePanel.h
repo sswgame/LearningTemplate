@@ -59,7 +59,7 @@ namespace sw::editor
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override;
-        void                applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
 
     private:
         // 그리기

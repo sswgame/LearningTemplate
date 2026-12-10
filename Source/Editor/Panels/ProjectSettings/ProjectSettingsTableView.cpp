@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/ProjectSettings/ProjectSettingsTableView.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -128,13 +129,13 @@ namespace sw::editor
         else
         {
             // 맵 키는 칸에 치고 Enter 로 더한다(프로퍼티 그리드의 맵 더하기 행과 같다). 값은 빈 글이다 — 형식이 다르면 파일을 고친 뒤 되돌리기로 다시 읽는다.
-            fixed_string<constant::buffer::kMax256>& newKey = _mapNewKeyText[node];
+            string& newKey = _mapNewKeyText[node];
             EditorWidth::fill().applyToNextItem();
-            if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", newKey.data(), newKey.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) && newKey.empty() == false )
+            if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", newKey, ImGuiInputTextFlags_EnterReturnsTrue ) && newKey.empty() == false )
             {
                 _pendingEdit = PendingEdit::AddMember;
                 _pendingNode = node;
-                _pendingKey  = newKey.c_str();
+                _pendingKey  = std::move( newKey );
                 newKey.clear();
             }
             EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", path );

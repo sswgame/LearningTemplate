@@ -219,31 +219,31 @@ namespace sw::editor
             AddKeyedElement,
         };
 
-        fixed_string<constant::buffer::kMax64>                         _propertyFilter;           ///< 프로퍼티 검색 필터
-        unordered_map<string, vector<PropertyGridMethodArgumentSlot>>  _mapMethodArgumentSlot;    ///< FUNCTION() 인자 슬롯. 키는 타입과 메서드 이름 원문
-        unordered_map<uint32, fixed_string<constant::buffer::kMax256>> _mapContainerAddText;      ///< 컨테이너 "추가" 입력란의 텍스트. 키는 그 입력란의 ImGui id
-        vector<PropertyGridComponentChoice>                            _listMethodArgumentChoice; ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열린 프레임에만 채운다
-        DeclaredNameCombo<TagID>                                       _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
-        PropertyGridViewModel                                          _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
-        PropertyGridViewState                                          _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
-        vector<OpenRowScope>                                           _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
-        vector<EditorIDScope>                                          _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
-        vector<EditorChromeScope>                                      _listRowDisabledScope;     ///< 열린 행마다 연 막힘 구간(`_listOpenScope` 와 같은 순서)
-        string                                                         _pendingEditText;          ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
-        PendingRowEdit                                                 _pendingEdit;              ///< 미룬 편집
-        uint32                                                         _pendingEditRowID;         ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)
-        uint32                                                         _pendingEditIndex;         ///< 미룬 편집의 원소 · 항목 자리
-        uint32                                                         _measureRowID;             ///< 높이를 재는 중인 깊이 0 행. `constant::invalid_index::kUint32` 면 없다
-        float32                                                        _measureStartY;            ///< 그 행이 시작한 높이(칸 여백 안)
-        OpenAllRequest                                                 _openAllRequest;           ///< 이번 프레임의 모두 펼치기 · 접기 요청
-        uint8                                                          _bFavoritesOnly    : 1;    ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
-        uint8                                                          _bShowAllMethods   : 1;    ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
-        uint8                                                          _bShowModifiedOnly : 1;    ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties)
-        int32                                                          _countFrame;               ///< 아래 수를 센 ImGui 프레임 번호. 프레임이 바뀌면 처음 그릴 때 다시 센다
-        uint32                                                         _methodRowCount;           ///< 그 프레임에 그린 메서드 행 수
-        uint32                                                         _hiddenMethodCount;        ///< 그 프레임에 숨긴(`CallInEditor` 없는) 메서드 수
-        uint32                                                         _favoriteMethodRowCount;   ///< 그 프레임에 맨 위에 그린 액션 즐겨찾기 메서드 행 수
-        uint32                                                         _filledRowCount;           ///< 그 프레임에 값을 채운 행 수
-        uint32                                                         _skippedRowCount;          ///< 그 프레임에 화면 밖이라 높이만 둔 깊이 0 행 수
+        fixed_string<constant::buffer::kMax64>                        _propertyFilter;           ///< 프로퍼티 검색 필터
+        unordered_map<string, vector<PropertyGridMethodArgumentSlot>> _mapMethodArgumentSlot;    ///< FUNCTION() 인자 슬롯. 키는 타입과 메서드 이름 원문
+        unordered_map<uint32, string>                                 _mapContainerAddText;      ///< 컨테이너 "추가" 입력란의 텍스트(길이 상한 없음, 긴 키 · 경로 원소). 키는 그 입력란의 ImGui id
+        vector<PropertyGridComponentChoice>                           _listMethodArgumentChoice; ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열린 프레임에만 채운다
+        DeclaredNameCombo<TagID>                                      _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
+        PropertyGridViewModel                                         _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
+        PropertyGridViewState                                         _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
+        vector<OpenRowScope>                                          _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
+        vector<EditorIDScope>                                         _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
+        vector<EditorChromeScope>                                     _listRowDisabledScope;     ///< 열린 행마다 연 막힘 구간(`_listOpenScope` 와 같은 순서)
+        string                                                        _pendingEditText;          ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
+        PendingRowEdit                                                _pendingEdit;              ///< 미룬 편집
+        uint32                                                        _pendingEditRowID;         ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)
+        uint32                                                        _pendingEditIndex;         ///< 미룬 편집의 원소 · 항목 자리
+        uint32                                                        _measureRowID;             ///< 높이를 재는 중인 깊이 0 행. `constant::invalid_index::kUint32` 면 없다
+        float32                                                       _measureStartY;            ///< 그 행이 시작한 높이(칸 여백 안)
+        OpenAllRequest                                                _openAllRequest;           ///< 이번 프레임의 모두 펼치기 · 접기 요청
+        uint8                                                         _bFavoritesOnly    : 1;    ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
+        uint8                                                         _bShowAllMethods   : 1;    ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
+        uint8                                                         _bShowModifiedOnly : 1;    ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties)
+        int32                                                         _countFrame;               ///< 아래 수를 센 ImGui 프레임 번호. 프레임이 바뀌면 처음 그릴 때 다시 센다
+        uint32                                                        _methodRowCount;           ///< 그 프레임에 그린 메서드 행 수
+        uint32                                                        _hiddenMethodCount;        ///< 그 프레임에 숨긴(`CallInEditor` 없는) 메서드 수
+        uint32                                                        _favoriteMethodRowCount;   ///< 그 프레임에 맨 위에 그린 액션 즐겨찾기 메서드 행 수
+        uint32                                                        _filledRowCount;           ///< 그 프레임에 값을 채운 행 수
+        uint32                                                        _skippedRowCount;          ///< 그 프레임에 화면 밖이라 높이만 둔 깊이 0 행 수
     };
 } // namespace sw::editor

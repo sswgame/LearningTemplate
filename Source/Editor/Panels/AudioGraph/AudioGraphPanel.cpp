@@ -67,7 +67,7 @@ namespace sw::editor
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
-        void                applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
 
     private:
         /** @brief 저장 · 미리 듣기 · 멈춤 단추입니다. */
@@ -139,10 +139,12 @@ namespace sw::editor
         return result;
     }
 
-    void AudioGraphPanel::applyDocumentText( string_view text )
+    bool AudioGraphPanel::applyDocumentText( string_view text )
     {
-        _model.restore( text );
+        if ( _model.restore( text ) == false )
+            return false;
         _nodeGraph.requestContentFit(); // 되돌린 위치를 캔버스에 다시 넣는다
+        return true;
     }
 
     bool AudioGraphPanel::saveDocument( AssetWriter& writer )

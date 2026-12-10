@@ -32,8 +32,8 @@ namespace sw::editor
         static vector<string> collectPresetVariables( const DiskPath& filePath );
         /** @brief 이름 @p listName 의 지금 값을 프리셋과 같은 글로 담습니다(되돌리기 단계). 없는 이름은 뺍니다. */
         static string captureValues( const vector<string>& listName );
-        /** @brief `captureValues` 의 글을 적용합니다 — 글에 있는 변수만 바꾼다(그 사이 콘솔 · 다른 창이 고친 변수는 그대로다). */
-        static void restoreValues( string_view text );
+        /** @brief `captureValues` 의 글을 적용합니다 — 글에 있는 변수만 바꾼다(그 사이 콘솔 · 다른 창이 고친 변수는 그대로다). 글을 읽지 못하면 아무것도 바꾸지 않고 false 입니다. */
+        [[nodiscard]] static bool restoreValues( string_view text );
         /** @brief 프리셋 폴더 절대 경로를 반환합니다. 게임마다 나눈 상태 폴더라 게임 팩 이름(게임의 이름)으로 가른다 — 팩 목록과 상관없다. */
         static AbsolutePath getPresetFolderPath();
         /** @brief 컴포넌트 프리셋 폴더 절대 경로를 반환합니다. 새 프리셋을 저장하는 자리라 게임 팩(팩 목록의 맨 앞) 하나다 — 언리얼도 새 에셋은 프로젝트 Content 에 저장한다. */

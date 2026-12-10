@@ -108,12 +108,16 @@ namespace sw::editor
         return captureClipData().toXML();
     }
 
-    void SpriteClipViewModel::applyText( string_view text )
+    bool SpriteClipViewModel::applyText( string_view text )
     {
         SpriteClipAsset restored;
         if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
-            SW_LOG_WARNING_ID( "SpriteClip.SpriteClipUndoSnapshot", "Sprite clip undo snapshot could not be read - showing an empty clip" );
+        {
+            SW_LOG_WARNING_ID( "SpriteClip.SpriteClipUndoSnapshot", "Sprite clip undo snapshot could not be read - the clip is left as it was" );
+            return false;
+        }
         applyClip( std::move( restored ) );
+        return true;
     }
 
     SpriteClipFrame* SpriteClipViewModel::editSelectedFrame()

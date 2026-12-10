@@ -412,8 +412,8 @@ namespace sw
 
     /**
      * @class MMOSceneClientWorld
-     * @brief 씬 하나가 클라이언트 월드입니다 — 셀은 그 씬의 스트리밍(`SceneStreamingSubsystem::isCellStreamingCompleted`), 정적 복제 객체는 씬의 파일 id 짝(`Scene::collectSavedIDMap`).
-     * @details 파일 id → 오브젝트 표는 셀이 오르내릴 때만(`SceneStreamingSubsystem::getChangeSerial`) 다시 만든다. 씬을 바꾸면 새 월드를 `MMOClientView::setWorld` 로 다시 건다.
+     * @brief 씬 하나가 클라이언트 월드입니다 — 셀은 그 씬의 스트리밍(`SceneStreamingSubsystem::isCellStreamingCompleted`), 정적 복제 객체는 씬의 파일 id 표(`Scene::findObjectIDByFileID`).
+     * @details 씬을 바꾸면 새 월드를 `MMOClientView::setWorld` 로 다시 건다.
      */
     class SW_KIT_API MMOSceneClientWorld final : public INetClientWorld
     {
@@ -424,9 +424,7 @@ namespace sw
         uint64 findStaticObject( uint64 staticID ) const override;
 
     private:
-        const Scene&                          _scene;
-        mutable unordered_map<uint64, uint64> _mapFileIDToObjectID; ///< 파일 id → 런타임 id. `_cachedSerial` 때의 표
-        mutable uint64                        _cachedSerial;        ///< 표를 만든 때의 셀 번호. 처음에는 어떤 번호와도 다른 가장 큰 값
+        const Scene& _scene;
     };
 } // namespace sw
 

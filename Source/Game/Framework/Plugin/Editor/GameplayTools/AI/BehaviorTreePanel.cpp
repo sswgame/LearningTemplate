@@ -170,7 +170,7 @@ namespace sw::editor
         return _model.write();
     }
 
-    void BehaviorTreePanel::applyDocumentText( string_view text )
+    bool BehaviorTreePanel::applyDocumentText( string_view text )
     {
         const string         baseID = _model.getBaseID(); // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
         const expected<void> parsed = _model.parse( text );
@@ -178,12 +178,13 @@ namespace sw::editor
         {
             // 되돌리기 글은 이 창이 쓴 XML 이다. 읽지 못하면 결함이므로 알리고 지금 모델을 둔다.
             SW_LOG_WARNING_ID( "BehaviorTreePanel.BehaviorTreeUndoSnapshot", "Behavior tree undo snapshot could not be read: %# (%#)", parsed.error().message(), parsed.error().detail() );
-            return;
+            return false;
         }
         _model.setBaseID( baseID );
         _selectedID     = BehaviorTreeEditModel::kNoNode;
         _bLayoutPending = SW_TRUE;
         _nodeGraph.requestContentFit();
+        return true;
     }
 
     void BehaviorTreePanel::drawDocumentContent()

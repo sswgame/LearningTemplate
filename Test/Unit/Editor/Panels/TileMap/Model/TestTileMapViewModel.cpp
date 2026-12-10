@@ -241,7 +241,7 @@ SW_TEST_CASE( TileMapViewModelTest, RepaintingAWarpKeepsItsPairID )
     warp._targetMap = "maps/a.tilemap.xml";
     warp._pairID    = "door";
     data._listWarp.push_back( warp );
-    document.applyText( data.toXML() );
+    SW_REQUIRE_TRUE( document.applyText( data.toXML() ) );
 
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Warp );
     document.editWarpTarget() = "maps/b.tilemap.xml";
@@ -502,7 +502,7 @@ SW_TEST_CASE( TileMapViewModelTest, SnapshotRoundTripRestoresTheMap )
     (void)document.applyToolInput( release );
     (void)document.applyToolInput( Util::makeBrushInput( 2, 2 ) );
     document.editName() = "Other";
-    document.applyText( snapshot );
+    SW_REQUIRE_TRUE( document.applyText( snapshot ) );
     SW_EXPECT_FALSE( Util::isWalkable( document, 1, 1 ) );
     SW_EXPECT_TRUE( Util::isWalkable( document, 2, 2 ) );
     SW_EXPECT_TRUE( string_view( document.editName().c_str() ) == "Cave" );
@@ -516,7 +516,7 @@ SW_TEST_CASE( TileMapViewModelTest, SnapshotWithoutTheDataLayerGoesBackToFlags )
     document.registerDocumentEditRecorder( documentRecorder );
     const string before = document.captureText();
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
-    document.applyText( before );
+    SW_REQUIRE_TRUE( document.applyText( before ) );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
 }
 
@@ -606,7 +606,7 @@ SW_TEST_CASE( TileMapViewModelTest, SpawnInputRefusesCellsOutsideTheMap )
     TileMapXMLData readBack;
     SW_REQUIRE_TRUE( readBack.loadFromDetachedText( document.captureText() ) );
     SW_EXPECT_EQUAL( 7, readBack._spawnX );
-    document.applyText( document.captureText() );
+    SW_REQUIRE_TRUE( document.applyText( document.captureText() ) );
     SW_EXPECT_EQUAL( 7, document.editInputSpawnX() );
 }
 

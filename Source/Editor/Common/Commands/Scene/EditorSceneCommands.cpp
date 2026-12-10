@@ -190,12 +190,12 @@ namespace sw::editor
         if ( wouldCreateParentCycle( pChild, pNewParent ) )
             return false;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pChild );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pChild );
         // 끌어 놓은 위치에 그대로 있도록 월드 트랜스폼을 유지한다(유니티 계층 창, 언리얼 아웃라이너와 같다). 로컬을 유지하면 새 부모만큼 튄다.
         if ( pChild->attachToParent( pNewParent, AttachRule::KeepWorld ) == false )
             return false;
 
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pChild );
+        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pChild );
         transaction.recordModify( pChild, beforeSnapshot, afterSnapshot, undoLabel );
         select( pChild, SelectionMode::Replace );
         return true;
@@ -208,9 +208,9 @@ namespace sw::editor
         if ( pObject == nullptr || pObject->getParent() == nullptr )
             return false;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
         pObject->detachFromParent( AttachRule::KeepWorld );
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
         transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, undoLabel );
         select( pObject, SelectionMode::Replace );
         return true;
@@ -308,9 +308,9 @@ namespace sw::editor
         if ( pObject == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
         pObject->setName( hashed_string( pNewName ) );
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
         transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, "Rename GameObject" );
         return true;
     }
@@ -327,7 +327,7 @@ namespace sw::editor
             pObject->setActive( bActive ); // 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용)
             return;
         }
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
         pObject->setActive( bActive );
         commitModify( transaction, pObject, beforeSnapshot, bActive ? "Activate GameObject" : "Deactivate GameObject" );
     }
@@ -340,8 +340,8 @@ namespace sw::editor
         if ( bInvalidComponentTarget )
             return nullptr;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        Component*           pComp          = pObject->getMutableManager()->addComponentByName( pObject, typeName );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        Component*                     pComp          = pObject->getMutableManager()->addComponentByName( pObject, typeName );
         if ( pComp == nullptr )
             return nullptr;
         // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentTo`).
@@ -373,7 +373,7 @@ namespace sw::editor
 
         // 기록을 남긴다. 기록도 dirty 도 없으면 되돌릴 수 없고, 그대로 다른 씬을 열면 묻지도 않고 사라진다. 삭제 대기 컴포넌트는
         // 스냅샷에 들어가지 않으므로 지우기 전과 후의 스냅샷이 다르다. 그래서 되돌리면 그 컴포넌트가 원래 id 로 돌아온다.
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
         pManager->destroyComponent( pComp );
         commitModify( transaction, pObject, beforeSnapshot, "Remove Component" );
         return true;
@@ -527,14 +527,14 @@ namespace sw::editor
         translation._y = ( bHit ? hitY : 0.0f ) + bottomOffset;
     }
 
-    void EditorSceneCommands::commitModify( EditorTransaction& transaction, GameObject* pObject, const ObjectSnapshot& before, string_view undoLabel )
+    void EditorSceneCommands::commitModify( EditorTransaction& transaction, GameObject* pObject, const expected<ObjectSnapshot>& before, string_view undoLabel )
     {
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Commit modify" ) == false )
             return;
-        if ( pObject == nullptr || before._xml.empty() )
+        if ( pObject == nullptr )
             return;
 
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
         transaction.recordModify( pObject, before, afterSnapshot, undoLabel );
     }
 

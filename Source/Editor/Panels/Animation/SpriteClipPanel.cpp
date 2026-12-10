@@ -76,9 +76,9 @@ namespace sw::editor
         /** @brief 고른 프레임의 9-슬라이스 픽셀 테두리 칸입니다(유니티 Sprite Border). */
         void drawFrameBorderProperties( SpriteClipFrame& frame );
         /** @brief 고른 구간(없으면 프레임 전체)을 돌려 보는 미리보기입니다(Godot SpriteFrames 의 재생). */
-        void   drawPreviewSection();
-        string captureDocumentText() const override;
-        void   applyDocumentText( string_view text ) override;
+        void               drawPreviewSection();
+        string             captureDocumentText() const override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
         /** @brief 이름 붙은 애니메이션 구간 목록을 그립니다. */
         void drawAnimationSection();
         /**
@@ -588,8 +588,8 @@ namespace sw::editor
         return _model.captureText();
     }
 
-    void SpriteClipPanel::applyDocumentText( string_view text )
+    bool SpriteClipPanel::applyDocumentText( string_view text )
     {
-        _model.applyText( text );
+        return _model.applyText( text );
     }
 } // namespace sw::editor

@@ -185,11 +185,11 @@ namespace sw::editor
         void end( bool bCommit );
 
     private:
-        unique_ptr<ObjectSnapshot> _pBefore;     ///< 끌기 전 스냅샷 — 형식은 .cpp 만 본다
-        string                     _undoLabel;   ///< 되돌리기 이름("Edit Radius")
-        GameObjectHandle           _object;      ///< 스냅샷을 찍은 대상
-        uint32                     _commitCount; ///< 되돌리기를 남긴 끌기 수
-        uint8                      _bChanged;    ///< 잡은 뒤 값이 바뀌었다 — 바뀌지 않은 끌기는 기록하지 않는다
+        unique_ptr<expected<ObjectSnapshot>> _pBefore;     ///< 끌기 전 스냅샷 — 형식은 .cpp 만 본다
+        string                               _undoLabel;   ///< 되돌리기 이름("Edit Radius")
+        GameObjectHandle                     _object;      ///< 스냅샷을 찍은 대상
+        uint32                               _commitCount; ///< 되돌리기를 남긴 끌기 수
+        uint8                                _bChanged;    ///< 잡은 뒤 값이 바뀌었다 — 바뀌지 않은 끌기는 기록하지 않는다
     };
 
     /**

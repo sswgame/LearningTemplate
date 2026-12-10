@@ -84,13 +84,17 @@ namespace sw::editor
         return true;
     }
 
-    void TileSetEditModel::applyText( string_view text )
+    bool TileSetEditModel::applyText( string_view text )
     {
         TileSetContent restored;
         if ( text.empty() == false && TileSetAsset::parseContent( text, "(tile set undo)", restored ) == false )
-            SW_LOG_WARNING_ID( "TileSetEditModel.UndoSnapshot", "Tile set undo snapshot could not be read - showing an empty tile set" );
+        {
+            SW_LOG_WARNING_ID( "TileSetEditModel.UndoSnapshot", "Tile set undo snapshot could not be read - the tile set is left as it was" );
+            return false;
+        }
         _content = std::move( restored );
         clampSelection();
+        return true;
     }
 
     void TileSetEditModel::validate( ValidationContext& context ) const

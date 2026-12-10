@@ -95,14 +95,18 @@ namespace sw::editor
         _placingNode       = constant::invalid_index::kInt32;
     }
 
-    void MaterialGraphViewModel::restore( string_view xmlText )
+    bool MaterialGraphViewModel::restore( string_view xmlText )
     {
-        resetCanvasState();
         if ( _graph.restoreFromSnapshotText( xmlText, "<undo>" ) == false ) // 실패하면 사본은 그대로다
+        {
             SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - the graph is kept as it was" );
+            return false;
+        }
+        resetCanvasState();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
         rebuildPins();
+        return true;
     }
 
     bool MaterialGraphViewModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )

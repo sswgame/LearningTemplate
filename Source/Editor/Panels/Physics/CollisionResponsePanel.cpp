@@ -48,7 +48,7 @@ namespace sw::editor
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
-        void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
         /** @brief 프로필 × 채널 격자입니다. 칸을 누르면 다음 응답으로 돌린다. 채널 기본을 쓰는 칸은 흐리게 보인다. */
         void drawResponseGrid();

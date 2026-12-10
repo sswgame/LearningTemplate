@@ -84,9 +84,9 @@ namespace sw::editor
         /** @brief 사본 라이브러리의 저장 글입니다(문서 되돌리기 — 감사 E-13). */
         string captureDocumentText() const override;
         /** @brief 되돌리기가 준 글로 사본을 다시 읽습니다. */
-        void applyDocumentText( string_view text ) override;
-        void drawEventList();
-        void drawEventDetail();
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        void               drawEventList();
+        void               drawEventDetail();
         /**
          * @brief 고치는 라이브러리 사본을 그립니다 — 저장 · 그만두기, 고칠 이벤트 고르기 · 복제 · 지우기, 이벤트 속성 그리드, 라이브러리의 파라미터 · 감쇠 프리셋 그리드.
          * @details 고칠 이벤트(`AudioEventEditModel::getEventName`)는 사본에서 고른다. 복제 · 지운 이벤트는 저장 뒤 핫 리로드가 엔진 목록에 올리기 전까지 사본에만 있다.
@@ -191,9 +191,9 @@ namespace sw::editor
         return _edit.captureText();
     }
 
-    void AudioEventBrowserPanel::applyDocumentText( string_view text )
+    bool AudioEventBrowserPanel::applyDocumentText( string_view text )
     {
-        (void)_edit.applyText( text ); // 스스로 만든 글이다 — 읽지 못하면 사본은 그대로이고 읽기가 이유를 남겼다
+        return _edit.applyText( text ); // 스스로 만든 글이다 — 읽지 못하면 사본은 그대로이고 읽기가 이유를 남겼다
     }
 
     bool AudioEventBrowserPanel::canAcceptDocumentPath( string_view assetPath ) const

@@ -104,8 +104,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 되돌리기 기록용 맵 글(이름 칸 포함)입니다. */
         string captureText() const;
-        /** @brief 되돌리기 기록 글로 맵을 되돌립니다. 읽지 못하면 빈 맵을 보입니다. */
-        void applyText( string_view text );
+        /** @brief 되돌리기 기록 글로 맵을 되돌립니다. 읽지 못하면 맵을 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
 
         // ------------------------------------------------------------------------------
         // 2) 편집 명령 — 바꿨으면 true 이고 모델이 정한 되돌리기 이름으로 알린다(감사 E-16)

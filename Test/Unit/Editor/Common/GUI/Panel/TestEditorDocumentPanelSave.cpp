@@ -62,7 +62,11 @@ namespace
             EditorDocumentPanel::onDocumentSaved();
         }
         string captureDocumentText() const override { return _text; }
-        void   applyDocumentText( string_view text ) override { _text = string{ text }; }
+        bool   applyDocumentText( string_view text ) override
+        {
+            _text = string{ text };
+            return true;
+        }
 
     private:
         DiskPath _file;

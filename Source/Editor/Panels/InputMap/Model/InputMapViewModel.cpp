@@ -297,20 +297,20 @@ namespace sw::editor
 
     bool InputMapViewModel::applyText( string_view path, string_view text )
     {
-        bool bLoaded = false;
-        if ( isSourceListPath( path ) )
+        const auto load = [this, path]( string_view loadedText )
         {
+            if ( isSourceListPath( path ) == false )
+                return _pInputMap->loadFromDetachedText( loadedText, string{ path }.c_str() );
             vector<InputMapSourceText> listSource;
-            bLoaded = parseSourceListText( text, listSource ) && _pInputMap->loadSourceTexts( listSource );
-        }
-        else
+            return parseSourceListText( loadedText, listSource ) && _pInputMap->loadSourceTexts( listSource );
+        };
+        // 맵 읽기는 일부만 읽힌 채 질 수 있어 전 글을 잡아 둔다. 실패한 되돌리기는 문서를 그대로 둬야 스택이 위치를 지킨다(`CommandStack::undo`).
+        const string before = captureText( path );
+        if ( load( text ) == false )
         {
-            bLoaded = _pInputMap->loadFromDetachedText( text, string{ path }.c_str() );
-        }
-        if ( bLoaded == false )
-        {
-            // 스스로 만든 글이라 드물다 — 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다(편집은 잃는다, 이유는 읽기가 남겼다).
-            (void)loadDocument( path );
+            // 스스로 만든 글이라 드물다(이유는 읽기가 남겼다). 전 글도 읽지 못하면 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다.
+            if ( before.empty() || load( before ) == false )
+                (void)loadDocument( path );
             return false;
         }
         cancelKeyCapture();

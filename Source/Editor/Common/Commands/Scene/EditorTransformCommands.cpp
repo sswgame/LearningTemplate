@@ -80,12 +80,12 @@ namespace sw::editor
                 if ( pSc == nullptr )
                     return;
 
-                const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pGo );
-                float3               worldPosition  = pSc->getWorldPosition();
+                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pGo );
+                float3                         worldPosition  = pSc->getWorldPosition();
                 setAxisValue( worldPosition, axis, targetValue );
                 pSc->setWorldPosition( worldPosition );
 
-                const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pGo );
+                const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pGo );
                 transaction.recordModify( pGo, beforeSnapshot, afterSnapshot, actionName );
             }
 
@@ -100,9 +100,9 @@ namespace sw::editor
                 const bool        bNothingToApply = pComp == nullptr || pComp->getTypeInfo() == nullptr || xml.empty();
                 if ( bNothingToApply )
                     return false;
-                GameObject* const    pOwner         = pComp->getOwner();
-                const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pOwner );
-                const hashed_string  targetName     = pComp->getComponentName();
+                GameObject* const              pOwner         = pComp->getOwner();
+                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pOwner );
+                const hashed_string            targetName     = pComp->getComponentName();
                 if ( pOwner != nullptr )
                     ComponentStableKey::freezeLocalIDs( *pOwner ); // 대상의 지역 id 를 굳혀 둔다 — 베낀 글에는 원본의 id 가 있다
                 const uint64 targetLocalID = pComp->getStoredLocalID();
@@ -116,7 +116,7 @@ namespace sw::editor
                 pComp->notifyStateWritten();
                 if ( pOwner != nullptr )
                 {
-                    const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pOwner );
+                    const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pOwner );
                     transaction.recordModify( pOwner, beforeSnapshot, afterSnapshot, actionName );
                 }
                 return true;
@@ -147,7 +147,7 @@ namespace sw::editor
         if ( pManager == nullptr )
             return nullptr;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
+        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
 
         Component* pNewComp = pManager->addComponentByName( pTargetObject, hashed_string{ typeName } );
         if ( pNewComp != nullptr && pNewComp->getTypeInfo() != nullptr )
@@ -167,7 +167,7 @@ namespace sw::editor
                                    string{ typeName }.c_str() );
             }
 
-            const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
+            const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
             transaction.recordModify( pTargetObject, beforeSnapshot, afterSnapshot, "Paste Component as New" );
             return pNewComp;
         }
@@ -269,7 +269,7 @@ namespace sw::editor
             if ( pSc == nullptr )
                 continue;
 
-            const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pGo );
+            const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pGo );
 
             // 월드로 읽고 월드로 쓴다. 크기는 오브젝트의 월드 상자 하나로 측정한다(`GameObject::getWorldBox`). 종류마다 따로 계산하면("메시면 월드
             // 스케일 × 단위 상자") 단위 상자가 아닌 메시(구, 캡슐, 평면)와 키운 콜라이더가 떠 있거나 파묻힌다.
@@ -282,7 +282,7 @@ namespace sw::editor
             position._y = bottomOffset;
             pSc->setWorldPosition( position );
 
-            const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pGo );
+            const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pGo );
             transaction.recordModify( pGo, beforeSnapshot, afterSnapshot, "Snap to Ground" );
         }
 

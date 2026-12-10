@@ -177,18 +177,18 @@ namespace sw
 
 namespace sw
 {
-    ObjectSnapshot ObjectSnapshot::captureSnapshot( const GameObject* pObject )
+    expected<ObjectSnapshot> ObjectSnapshot::captureSnapshot( const GameObject* pObject )
     {
-        ObjectSnapshot snapshot;
         if ( pObject == nullptr )
-            return snapshot;
+            return unexpected( Error{ ErrorKind::InvalidArgument, "no object to snapshot" } );
         const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
         if ( state.has_value() == false )
         {
             // 되돌리기가 이 스냅샷으로 복원하면 읽기가 거절한다(빈 상태) — 왜 되돌릴 수 없는지 여기서 남긴다.
             SW_LOG_ERROR_ID( "ObjectSnapshot.StateNotSaved", "Undo snapshot of '%#' could not be saved: %# (%#)", pObject->getName().c_str(), state.error().message(), state.error().detail() );
-            return snapshot;
+            return unexpected( state.error() );
         }
+        ObjectSnapshot snapshot;
         snapshot._xml      = *state;
         snapshot._identity = ObjectStateSerializer::captureIdentity( pObject );
         return snapshot;
@@ -230,10 +230,14 @@ namespace sw
         const optional<SceneKey> foundSceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, *pObject );
         if ( foundSceneKey.has_value() == false )
             return cmd;
-        const SceneKey             sceneKey = *foundSceneKey;
-        const uint64               objectID = pObject->getObjectID();
-        const string               name{ pObject->getName().c_str() };
-        const ObjectSnapshot       snapshot = captureSnapshot( pObject );
+        const SceneKey sceneKey = *foundSceneKey;
+        const uint64   objectID = pObject->getObjectID();
+        const string   name{ pObject->getName().c_str() };
+        // 상태를 못 찍었으면 단계를 만들지 않는다(빈 글로 되살리는 단계는 읽기가 거절한다). 기록하는 쪽이 미저장으로 표시한다.
+        const expected<ObjectSnapshot> captured = captureSnapshot( pObject );
+        if ( captured.has_value() == false )
+            return cmd;
+        const ObjectSnapshot&      snapshot = *captured;
         const Scene*               pScene   = editor::findSceneByKey( sceneKey );
         const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getSceneObjectPrefabPath( objectID ) : string_view{} );
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.

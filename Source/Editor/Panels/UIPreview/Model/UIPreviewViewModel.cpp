@@ -522,13 +522,16 @@ namespace sw::editor
         if ( propertyName == "_slot" )
             ++_slotEditCount;
         const shared_ptr<EditSession> pSession = _pSession;
-        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, ordinal, propertyName, oldText]()
+        // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 세션이 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
+        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, ordinal, propertyName, oldText]()
         {
             pSession->apply( generation, ordinal, propertyName, oldText );
+            return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, ordinal, propertyName, newText]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, ordinal, propertyName, newText]()
         {
             pSession->apply( generation, ordinal, propertyName, newText );
+            return true;
         } ),
                               static_cast<uint64>( propertyName.size() * 2 + oldText.size() + newText.size() ) );
     }
@@ -576,13 +579,15 @@ namespace sw::editor
         afterStructureEdit( screen, UIPreviewLogic::findWidgetOrdinal( tree, pAdded->getID() ) );
         const uint32                  generation = _generation;
         const shared_ptr<EditSession> pSession   = _pSession;
-        _pUndoRecorder->push( "Add UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index]()
+        _pUndoRecorder->push( "Add UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, index]()
         {
             pSession->detach( generation, parentOrdinal, index, shared_ptr<RemovedWidget>{} );
+            return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, typeName, parentOrdinal, index]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, typeName, parentOrdinal, index]()
         {
             pSession->insert( generation, typeName, parentOrdinal, index );
+            return true;
         } ),
                               static_cast<uint64>( typeName.size() ) );
         return true;
@@ -619,13 +624,15 @@ namespace sw::editor
         const uint32                  generation = _generation;
         const shared_ptr<EditSession> pSession   = _pSession;
         const uint64                  heldBytes  = UIPreviewLogic::measureWidgetBytes( *pHolder->_pWidget ); // 두 단계가 한 트리를 함께 쥔다
-        _pUndoRecorder->push( "Delete UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index, pHolder]()
+        _pUndoRecorder->push( "Delete UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, index, pHolder]()
         {
             pSession->reattach( generation, parentOrdinal, index, pHolder );
+            return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index, pHolder]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, index, pHolder]()
         {
             pSession->detach( generation, parentOrdinal, index, pHolder );
+            return true;
         } ),
                               heldBytes );
         return true;
@@ -638,13 +645,15 @@ namespace sw::editor
         ++_slotEditCount;
         const uint32                  generation = _generation;
         const shared_ptr<EditSession> pSession   = _pSession;
-        _pUndoRecorder->push( "Reorder UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
+        _pUndoRecorder->push( "Reorder UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
         {
             pSession->move( generation, parentOrdinal, toIndex, fromIndex );
+            return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
         {
             pSession->move( generation, parentOrdinal, fromIndex, toIndex );
+            return true;
         } ),
                               0u );
     }

@@ -75,7 +75,7 @@ namespace sw::editor
         /** @brief 새 문서의 미리보기 · 레이어 고름 · 포즈 초안을 비웁니다. */
         void onGraphApplied( string_view path ) noexcept override;
         /** @brief 되돌리기 글은 펼친 그래프라 부모를 적지 않는다. 문서의 부모(`_baseID`)를 지켜 저장이 계속 차이만 쓰게 합니다. */
-        void applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
         /** @brief 그래프 데이터를 저장합니다. */
         /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */
         uint32 addNamedNode( const utf8* pName );

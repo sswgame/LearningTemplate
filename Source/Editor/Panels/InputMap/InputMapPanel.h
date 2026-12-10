@@ -112,7 +112,7 @@ namespace sw::editor
         /** @brief 편집하는 맵의 저장 글입니다(문서 되돌리기 — 감사 E-13). 묶음이면 파일마다 몫을 잇는다(`InputMapViewModel::captureText`). */
         string captureDocumentText() const override;
         /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. */
-        void applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
         InputMapViewModel            _document;    ///< 편집하는 InputMap · 리플레이와 명령

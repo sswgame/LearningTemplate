@@ -63,7 +63,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsAtlasSizeAndBorders )
     SpriteClipViewModel restored;
 
     restored.registerDocumentEditRecorder( restoredRecorder );
-    restored.applyText( model.captureText() );
+    SW_REQUIRE_TRUE( restored.applyText( model.captureText() ) );
     SW_EXPECT_NEAR( 128.0f, restored.editAtlasPixelSize()._y, 1e-3f );
     SW_EXPECT_NEAR( 4.0f, restored.getFrames()[0]._borderPixels._x, 1e-3f );
 }
@@ -86,7 +86,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsNotifies )
     SpriteClipViewModel model;
 
     model.registerDocumentEditRecorder( modelRecorder );
-    model.applyText( clip.toXML() );
+    SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getAnimations().size() );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getAnimations()[0]._listNotify.size() );
 }
@@ -101,9 +101,9 @@ SW_TEST_CASE( SpriteClipViewModelTest, ClipWithoutAtlasClearsTheField )
     const string withAtlas = model.captureText();
     model.editAtlasPath().clear();
     const string withoutAtlas = model.captureText();
-    model.applyText( withAtlas );
+    SW_REQUIRE_TRUE( model.applyText( withAtlas ) );
     SW_EXPECT_TRUE( model.hasAtlasPath() );
-    model.applyText( withoutAtlas );
+    SW_REQUIRE_TRUE( model.applyText( withoutAtlas ) );
     SW_EXPECT_FALSE( model.hasAtlasPath() );
 }
 
@@ -116,15 +116,15 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoKeepsTheSelectionInRange )
     Util::fillFrames( model, 3 );
     const string threeFrames = model.captureText();
     model.selectFrame( 2 );
-    model.applyText( threeFrames );
+    SW_REQUIRE_TRUE( model.applyText( threeFrames ) );
     SW_EXPECT_EQUAL( 2, model.getSelectedFrame() );
 
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
     const string oneFrame = model.captureText();
-    model.applyText( threeFrames );
+    SW_REQUIRE_TRUE( model.applyText( threeFrames ) );
     model.selectFrame( 2 );
-    model.applyText( oneFrame );
+    SW_REQUIRE_TRUE( model.applyText( oneFrame ) );
     SW_EXPECT_EQUAL( 0, model.getSelectedFrame() );
 }
 
@@ -210,7 +210,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameShiftsAnimationRanges )
     SpriteClipViewModel model;
 
     model.registerDocumentEditRecorder( modelRecorder );
-    model.applyText( clip.toXML() );
+    SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     model.selectFrame( 1 ); // 구간 single 의 하나뿐인 프레임이고 late 보다 앞이다
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getAnimations().size() ); // 읽기가 버릴 빈 구간을 남기지 않는다
@@ -248,7 +248,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameKeepsTheSelectedAnimation )
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     SpriteClipViewModel        model;
     model.registerDocumentEditRecorder( modelRecorder );
-    model.applyText( clip.toXML() );
+    SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     model.selectAnimation( 1 ); // late
     model.selectFrame( 1 );     // single 의 하나뿐인 프레임
     SW_REQUIRE_TRUE( model.removeSelectedFrame() );

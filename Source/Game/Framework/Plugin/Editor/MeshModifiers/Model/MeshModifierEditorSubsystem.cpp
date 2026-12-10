@@ -350,8 +350,8 @@ namespace sw::editor
     {
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
         { return _stack.makeJSONText( -1 ).value_or( string{} ); } ),
-                       SW_DELEGATE_LAMBDA( Delegate<void( const string& )>, [this]( const string& text )
-        { applyStackText( text ); } ),
+                       SW_DELEGATE_LAMBDA( Delegate<bool( const string& )>, [this]( const string& text )
+        { return applyStackText( text ); } ),
                        SW_DELEGATE_METHOD( EditSnapshotHistory<string>::InteractionDelegate, &MeshModifierEditorSubsystem::readEditInteraction, this ) );
     }
 
@@ -523,11 +523,13 @@ namespace sw::editor
         return _readWidgetInteraction.isBound() ? _readWidgetInteraction() : EditInteraction::Commit;
     }
 
-    void MeshModifierEditorSubsystem::applyStackText( const string& text )
+    bool MeshModifierEditorSubsystem::applyStackText( const string& text )
     {
-        (void)_stack.readJSONText( text ); // 스스로 만든 글이라 실패하지 않는다. 실패해도 앞 스택 그대로다
+        if ( _stack.readJSONText( text ) == false ) // 스스로 만든 글이라 드물다. 실패하면 앞 스택 그대로다
+            return false;
         _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
         markDirty();
+        return true;
     }
 
     void MeshModifierEditorSubsystem::refreshPreview()

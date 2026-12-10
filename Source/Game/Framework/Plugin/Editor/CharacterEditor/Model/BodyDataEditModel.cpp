@@ -23,7 +23,16 @@ namespace sw::editor
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
-        { _text = snapshot; (void)reparse( _text ); } ),
+        {
+            // 스스로 쓴 글이라 드물다. 읽지 못하면 지금 글로 다시 읽어 문서와 글을 맞추고 거절한다(이유는 `_error`).
+            if ( reparse( snapshot ) == false )
+            {
+                (void)reparse( _text );
+                return false;
+            }
+            _text = snapshot;
+            return true;
+        } ),
                      std::move( readInteraction ) );
     }
 

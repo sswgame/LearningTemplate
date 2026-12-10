@@ -63,8 +63,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief 되돌리기 기록용 클립 글입니다. */
         string captureText() const;
-        /** @brief 되돌리기 기록 글로 클립을 되돌립니다. 고른 항목은 범위 안에서 그대로입니다. 읽지 못하면 빈 클립을 보입니다. */
-        void applyText( string_view text );
+        /** @brief 되돌리기 기록 글로 클립을 되돌립니다. 고른 항목은 범위 안에서 그대로입니다. 읽지 못하면 클립을 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
 
         // ------------------------------------------------------------------------------
         // 2) 프레임 · 변형 키

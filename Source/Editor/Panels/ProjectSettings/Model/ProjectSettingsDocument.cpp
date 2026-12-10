@@ -215,9 +215,11 @@ namespace sw::editor
         { return captureText(); } ),
                      SW_DELEGATE_LAMBDA( EditorDocumentState<string>::ApplyDelegate, [this]( const string& text )
         {
-            (void)applyText( text ); // 이 문서가 잡은 글이다. 읽지 못하면 applyText 가 지금 값을 둔다
+            if ( applyText( text ) == false ) // 이 문서가 잡은 글이다. 읽지 못하면 applyText 가 지금 값을 둔다
+                return false;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
+            return true;
         } ),
                      std::move( readInteraction ) );
     }

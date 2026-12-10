@@ -72,24 +72,22 @@ namespace sw::editor
         _released.broadcast( _id ); // 이 주인의 코드 단계를 받은 스택들이 그 명령을 뺀다
     }
 
-    void UndoStep::execute( UndoStepContext& context ) const
+    bool UndoStep::execute( UndoStepContext& context ) const
     {
         if ( _transient.isBound() )
-        {
-            _transient();
-            return;
-        }
+            return _transient();
         if ( _functionHash == 0 )
-            return;
+            return true;
         const UndoStepInvoker invoker = UndoStepRegistry::find( _functionHash );
         if ( invoker == nullptr )
         {
             // 그 함수가 바뀌었거나 사라진 뒤의 기록이다(리로드 · 파일). 이 단계만 건너뛴다.
             SW_LOG_WARNING_ID( "UndoStep.UndoStepNoHandler", "Undo step %# has no handler in this build - skipped", _functionHash );
-            return;
+            return true;
         }
         Archive arguments( _arguments.data(), _arguments.size() );
         if ( invoker( arguments, context ) == false )
             SW_LOG_WARNING_ID( "UndoStep.UndoStepCouldNot", "Undo step %# could not read its arguments - skipped", _functionHash );
+        return true;
     }
 } // namespace sw::editor

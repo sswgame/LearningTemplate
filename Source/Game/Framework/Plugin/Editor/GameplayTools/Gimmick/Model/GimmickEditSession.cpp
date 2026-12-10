@@ -129,9 +129,9 @@ namespace sw::editor
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findHeldCircuit( _ownerHandle );
         if ( pCircuit == nullptr || pCircuit->getOwner() == nullptr )
             return false;
-        GameObject* const    pOwner = pCircuit->getOwner();
-        const ObjectSnapshot before = EditorTransaction::captureSnapshot( pOwner ); // 컴포넌트는 쓰기 전까지 그대로다
-        EditorTransaction    transaction;                                           // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        GameObject* const              pOwner = pCircuit->getOwner();
+        const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pOwner ); // 컴포넌트는 쓰기 전까지 그대로다
+        EditorTransaction              transaction;                                           // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( GimmickGraphBridge::apply( *pCircuit, model ) == false )
             return false;
         transaction.recordModify( pOwner, before, EditorTransaction::captureSnapshot( pOwner ), pLabel );

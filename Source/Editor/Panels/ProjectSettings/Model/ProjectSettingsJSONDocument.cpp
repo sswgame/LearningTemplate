@@ -175,6 +175,7 @@ namespace sw::editor
             _listNode = snapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
+            return true;
         } ),
                              SW_DELEGATE_LAMBDA( MeasureDelegate, []( const vector<ProjectSettingsJSONNode>& snapshot )
         {

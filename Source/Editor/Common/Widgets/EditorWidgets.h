@@ -648,6 +648,8 @@ namespace sw::editor
                                         void* pUserData = nullptr );
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                        void* pUserData = nullptr );
+        /** @brief @p text 자체를 버퍼로 쓰는 `inputTextWithHint` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
+        static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, string& text, int32 flags = 0 );
         static bool dragFloat( EditorWidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                int32 flags = 0 );
         /**

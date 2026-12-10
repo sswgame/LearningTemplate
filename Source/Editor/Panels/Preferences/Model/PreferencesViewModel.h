@@ -81,8 +81,8 @@ namespace sw::editor
         void requestSave();
         /** @brief 고른 섹션을 되돌리기 기록의 대상으로 둡니다. 섹션은 id 로 찾는다 — 모듈이 내려가 없어진 섹션의 단계는 아무것도 하지 않는다. */
         void syncHistorySource();
-        /** @brief 섹션 @p sectionID 의 값을 글 @p text 로 두고 변경 훅을 부르고 저장을 기다리게 합니다(되돌리기 단계). */
-        void restoreSection( const string& sectionID, string_view text );
+        /** @brief 섹션 @p sectionID 의 값을 글 @p text 로 두고 변경 훅을 부르고 저장을 기다리게 합니다(되돌리기 단계). 섹션이 없거나 글을 읽지 못하면 값을 두고 false 입니다. */
+        [[nodiscard]] bool restoreSection( const string& sectionID, string_view text );
 
     private:
         unique_ptr<CommandStack>                     _pStack;                ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다

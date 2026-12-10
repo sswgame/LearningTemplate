@@ -29,13 +29,17 @@ namespace
         {
             sw::editor::EditorStateTextSource source;
             source._capture = SW_DELEGATE_METHOD( sw::Delegate<sw::string()>, &DocumentCoalesceTestDocument::capture, this );
-            source._restore = SW_DELEGATE_METHOD( sw::Delegate<void( sw::string_view )>, &DocumentCoalesceTestDocument::restore, this );
+            source._restore = SW_DELEGATE_METHOD( sw::Delegate<bool( sw::string_view )>, &DocumentCoalesceTestDocument::restore, this );
             _history.selectSource( source );
             _captureCount = 0;
         }
 
         sw::editor::EditInteraction readInteraction() const { return _interaction; }
-        void                        restore( sw::string_view text ) { _text = sw::string{ text }; }
+        bool                        restore( sw::string_view text )
+        {
+            _text = sw::string{ text };
+            return true;
+        }
         sw::string                  capture()
         {
             ++_captureCount;

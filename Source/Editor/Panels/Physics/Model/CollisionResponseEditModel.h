@@ -44,8 +44,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& diskPath );
 
         string captureText() const { return _text; }
-        /** @brief 되돌리기 단계의 원문을 적용합니다. 읽히지 않으면 오류를 남기고 열린 원문 · 표를 그대로 둡니다. */
-        void applyText( string_view text );
+        /** @brief 되돌리기 단계의 원문을 적용합니다. 읽히지 않으면 오류를 남기고 열린 원문 · 표를 그대로 두며 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
 
         const PhysicsSettings& getPhysicsSettings() const { return _physicsSettings; }
         const string&          getText() const { return _text; }

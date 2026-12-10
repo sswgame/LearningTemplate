@@ -196,6 +196,9 @@ namespace sw
             uint64 _hlodFileID{ 0 };
             /// 이 조각 씬 오브젝트들의 경계(셀 사각형은 넣지 않은 값) — 쿠커가 나눌 때 잰다. 크기 있는 씬 오브젝트가 없으면 빈 경계이고, 스트리밍은 셀 사각형과 합쳐 쓴다
             StreamingCellBounds _contentBounds{};
+            /// 이 조각 씬 오브젝트의 파일 id(색인에 실린다). 내용을 읽지 않은 조각도 어느 id 가 내려가 있는지 알아, 지운 오브젝트를 내려간 것으로 잘못 답하지 않는다
+            /// (`Scene::recordHeldFileIDs`). 메모리에서 나눈 조각은 비어 있고 바이너리 `save` 가 내용에서 센다
+            vector<uint64> _listFileID;
 
             /** @brief 내용이 쿠킹본의 구간에 있으면(색인만 읽은 셀) true 입니다. */
             bool hasFileContent() const { return _contentSize != 0; }

@@ -142,8 +142,8 @@ namespace sw::editor
         void registerDocumentEditRecorder( const DocumentEditRecorder& recorder );
         /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
         string captureText() const;
-        /** @brief 되돌리기 단계의 원문을 적용합니다. */
-        void applyText( string_view text );
+        /** @brief 되돌리기 단계의 원문을 적용합니다. 읽지 못하면 문서를 그대로 두고 false 입니다(`ReflectedXMLDocument::applyText`). */
+        [[nodiscard]] bool applyText( string_view text );
         /** @brief 원문을 읽은 자리에 쓰고 다음 `syncBody` 가 몸을 다시 놓게 합니다. 쓰지 못하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 이 에셋을 고칠 수 있으면 true 입니다. 물려받은 에셋(`_base`)은 부모와 다른 칸만 쓴다. */
