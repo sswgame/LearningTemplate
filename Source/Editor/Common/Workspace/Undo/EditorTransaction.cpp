@@ -46,11 +46,12 @@ namespace sw::editor
 
             /**
              * @brief 기록을 스택에 넣고 활성 씬이 바뀌었다고 알립니다. 미저장은 스택의 판 번호가 정한다.
-             * @details 스택이 없어도 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneUnsaved`).
+             * @details 스택이 없거나 명령이 비어도(씬 밖 · 상태를 못 찍음 — 까닭은 만든 쪽이 남겼다) 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneUnsaved`).
+             *          빈 명령은 스택이 받지 않아 판 번호가 그대로라, 여기서 가르지 않으면 편집이 저장 확인 없이 사라진다(언리얼 `UObject::Modify` 는 트랜잭션이 없어도 패키지를 dirty 로 둔다).
              */
             static void pushCommand( CommandStack* pStack, CommandStack::Command&& cmd )
             {
-                if ( pStack == nullptr )
+                if ( pStack == nullptr || cmd._undo.isBound() == false )
                 {
                     EditorTransaction::markActiveSceneUnsaved();
                     return;
@@ -284,14 +285,8 @@ namespace sw::editor
             EditorTransaction::markActiveSceneUnsaved();
             return;
         }
-        CommandStack::Command command = ObjectSnapshot::makeLifetime( *pSceneManager, pObject, edit, label );
-        // 단계가 비었다(상태를 못 찍었거나 씬 밖이다 — 까닭은 로그에 있다). 생성 · 삭제는 이미 일어났으니 다음 저장까지 미저장이다(`recordModify` 와 같다).
-        if ( command._undo.isBound() == false )
-        {
-            EditorTransaction::markActiveSceneUnsaved();
-            return;
-        }
-        EditorTransactionInternal::pushCommand( pStack, std::move( command ) );
+        // 단계가 비면(상태를 못 찍었거나 씬 밖이다) 기록기가 미저장으로 표시한다 — 생성 · 삭제는 이미 일어났다.
+        EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeLifetime( *pSceneManager, pObject, edit, label ) );
     }
 
     void EditorTransaction::recordCreation( GameObject* pObject, string_view label )
