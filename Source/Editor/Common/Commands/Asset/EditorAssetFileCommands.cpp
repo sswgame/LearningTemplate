@@ -210,8 +210,8 @@ namespace sw::editor
 
             /**
              * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸과 에셋 id glob 패턴 칸을 같은 규칙으로 고칠 글을 @p outListRewrite 끝에 더합니다.
-             * @details 에셋 색인(역참조)은 Content 만 보므로 여기서 훑는다 — 산출물 자리를 옮긴 뒤 팩 패턴이 옛 자리를 가리킨 일이 있었다. 뿌리 밖으로 옮겨져 적을 수 없는 패턴은
-             *          고치지 못한 참조로 남겨 옮기지 않는다(`py -3 -m Scripts move-asset` 의 `rewrite_config_patterns` 와 같은 규칙).
+             * @details 에셋 색인(역참조)은 Content 만 보므로 여기서 훑는다 — 산출물 자리를 옮긴 뒤 팩 패턴이 옛 자리를 가리킨 일이 있었다.
+             *          `py -3 -m Scripts move-asset` 의 `rewrite_config_patterns` 와 같은 규칙이다.
              * @return 설정 폴더 · 파일을 읽지 못하면 false 입니다(`_failure` 에 이유).
              */
             [[nodiscard]] static bool prepareConfigRewrites( const AssetReferenceFields& params, const vector<AssetReferenceRewriteRule>& listRule, EditorAssetMovePlan& inoutPlan,
@@ -237,11 +237,9 @@ namespace sw::editor
                         inoutPlan._failure = string( failureBuilder.view() );
                         return false;
                     }
-                    rewrite._rewrittenText             = rewrite._originalText;
-                    uint32                    count    = params.isConfigReferrer( configFile ) ? params.rewrite( rewrite._rewrittenText, AssetReferenceSyntax::JSON, listRule ) : 0u;
-                    const AssetPatternRewrite patterns = params.rewriteConfigPatterns( configFile, rewrite._rewrittenText, listRule );
-                    count += patterns._rewriteCount;
-                    inoutPlan._listUnfixedReferrer.insert( inoutPlan._listUnfixedReferrer.end(), patterns._listUnfixed.begin(), patterns._listUnfixed.end() );
+                    rewrite._rewrittenText = rewrite._originalText;
+                    uint32 count           = params.isConfigReferrer( configFile ) ? params.rewrite( rewrite._rewrittenText, AssetReferenceSyntax::JSON, listRule ) : 0u;
+                    count += params.rewriteConfigPatterns( configFile, rewrite._rewrittenText, listRule );
                     if ( count == 0 )
                         continue;
                     inoutPlan._listReferrerID.push_back( configFile );

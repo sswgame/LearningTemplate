@@ -109,9 +109,6 @@ namespace sw
         AssetConfigPatternKind _kind{ AssetConfigPatternKind::AssetID };
 
         PROPERTY( Required )
-        string _rootKey; ///< 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 쿠킹 규칙의 패턴이 에셋 id 가 된 뒤로 이것을 쓰는 줄은 없다)
-
-        PROPERTY( Required )
         string _withinKey; ///< 비지 않으면 같은 객체의 이 칸 패턴(비었으면 조건 없음)에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다
 
         PROPERTY( Required )
@@ -122,7 +119,7 @@ namespace sw
     struct AssetPatternMiss
     {
         string _keyPath; ///< 선언의 키 길
-        string _pattern; ///< 뿌리를 붙인 패턴(소문자)
+        string _pattern; ///< 패턴(소문자)
     };
 
     /** @brief 선언 밖인데 값이 에셋 경로 · 패턴 모양인 설정 칸 하나입니다(`AssetReferenceFields::findUndeclaredPathValues`). */
@@ -130,13 +127,6 @@ namespace sw
     {
         string _keyPath; ///< 점으로 이은 키 길
         string _value;   ///< 칸의 글
-    };
-
-    /** @brief 설정 패턴 고쳐 쓰기의 결과입니다(`AssetReferenceFields::rewriteConfigPatterns`). */
-    struct AssetPatternRewrite
-    {
-        uint32         _rewriteCount{ 0 }; ///< 고친 패턴 수
-        vector<string> _listUnfixed;       ///< 뿌리 밖으로 옮겨져 적을 수 없는 패턴(`<파일>: <키 길> = '<패턴>'`)
     };
 
     /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
@@ -229,7 +219,7 @@ namespace sw
         /**
          * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).
          * @details 산출물(`imported/<도메인>/…`)은 원본이 속한 팩 자리로 맞춘다(쿠커 `PackReachableSet` 의 항상 담기와 같다). 파이썬 `find_unmatched_patterns` 와 같은 규칙이다.
-         * @return 글이 JSON 이 아니거나 뿌리 칸이 비었으면 오류를 남기고 비어 있습니다.
+         * @return 글이 JSON 이 아니면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] optional<vector<AssetPatternMiss>> findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const;
         /**
@@ -240,10 +230,10 @@ namespace sw
         vector<AssetUndeclaredValue> findUndeclaredPathValues( string_view projectRelativePath, string_view text ) const;
         /**
          * @brief 설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 @p listRule 의 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다(와일드카드 앞의 글자 그대로인 앞머리만 맞춘다).
-         * @details 뿌리 칸이 있는 패턴이 뿌리 밖으로 옮겨지면 적을 수 없어 고치지 않고 `_listUnfixed` 에 남긴다. 글이 JSON 이 아니면 고치지 않는다(경로 칸 `rewrite` 가 따로 본다).
-         *          파이썬 `rewrite_config_patterns` 와 같은 규칙이다.
+         * @details 글이 JSON 이 아니면 고치지 않는다(경로 칸 `rewrite` 가 따로 본다). 파이썬 `rewrite_config_patterns` 와 같은 규칙이다.
+         * @return 고친 패턴 수입니다.
          */
-        AssetPatternRewrite rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const;
+        [[nodiscard]] uint32 rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const;
 
         /** @brief @p text 에서 참조를 뽑아 @p outListReference 끝에 더합니다. 글 순서다. */
         void extract( string_view text, AssetReferenceSyntax syntax, vector<AssetReference>& outListReference ) const;

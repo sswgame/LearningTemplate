@@ -23,7 +23,7 @@ namespace
                 if ( pack == packRoot )
                     return ContentPackManifest::parseText( text, pack );
             }
-            return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", packRoot } );
+            return sw::unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest", packRoot } );
         } );
     }
 } // namespace
@@ -55,11 +55,10 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
             continue;
         }
         SW_REQUIRE_TRUE_MSG( list.has_value(), name.c_str() );
-        vector<string> listActual;
-        vector<string> listActualAutomation;
+        const vector<string> listActual = list->collectPackRoots();
+        vector<string>       listActualAutomation;
         for ( const ContentPackListEntry& pack : list->getPacks() )
         {
-            listActual.push_back( pack._packRoot );
             if ( pack._manifest.isAutomationOnly() )
                 listActualAutomation.push_back( pack._packRoot );
         }

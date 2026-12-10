@@ -155,22 +155,14 @@ namespace sw
                     collectObjects( child, listKey, keyIndex + 1, outListObject );
             }
 
-            /** @brief 칸 값의 글(글 하나 · 글 배열의 원소)에 뿌리 @p root 를 붙여 돌려줍니다. */
-            static vector<string> readRootedTexts( const JSONValue& value, string_view root )
+            /** @brief 칸 값의 글(글 하나 · 글 배열의 원소)을 돌려줍니다. */
+            static vector<string> readTexts( const JSONValue& value )
             {
                 vector<string> listText;
-                const auto     append = [&listText, root]( const JSONValue& element )
+                const auto     append = [&listText]( const JSONValue& element )
                 {
-                    if ( element.isString() == false )
-                        return;
-                    if ( root.empty() )
-                    {
+                    if ( element.isString() )
                         listText.push_back( element.asString() );
-                        return;
-                    }
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "%#/%#", root, element.asString() );
-                    listText.push_back( string( builder.view() ) );
                 };
                 if ( value.isArray() )
                 {
@@ -184,35 +176,6 @@ namespace sw
                     append( value );
                 }
                 return listText;
-            }
-
-            /** @brief 뿌리를 붙인 글 @p path 입니다. 뿌리가 비면 그대로다. */
-            static string makeRooted( string_view root, string_view path )
-            {
-                if ( root.empty() )
-                    return string( path );
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "%#/%#", root, path );
-                return string( builder.view() );
-            }
-
-            /**
-             * @brief 패턴 앞에 붙일 뿌리(@p entry 의 `_rootKey` 칸 글, 끝 `/` 없이)입니다. 칸을 적지 않았으면 빈 글이다.
-             * @return 적었는데 없거나 비었으면 오류를 남기고 비어 있습니다.
-             */
-            static optional<string> readPatternRoot( const JSONDocument& document, const AssetReferenceConfigPattern& entry, string_view projectRelativePath )
-            {
-                if ( entry._rootKey.empty() )
-                    return string{};
-                const JSONValue rootValue = document.getRoot().get( entry._rootKey );
-                string          root      = rootValue.isString() ? PathText::trimTrailingSlashes( rootValue.asString() ) : string{};
-                if ( root.empty() )
-                {
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigPatternNoRoot", "Config %#: the pattern root '%#' (%# of %#) is missing or empty", projectRelativePath, entry._rootKey,
-                                     entry._keyPath, AssetReferenceFields::kConfigFile );
-                    return nullopt;
-                }
-                return root;
             }
 
             /** @brief 도메인(`engine` · 두 마디 `game/<팩>`) 뒤 경로입니다. 도메인뿐이면 빈 글이다(파이썬 `_strip_domain`). */
@@ -499,9 +462,6 @@ namespace sw
         vector<string> listDomainRelative; // 도메인 기준 패턴(팩 청크)이 맞출 글 — 처음 쓸 때 짓는다
         for ( const AssetReferenceConfigPattern* pEntry : listEntry )
         {
-            const optional<string> root = AssetReferenceFieldsInternal::readPatternRoot( document, *pEntry, projectRelativePath );
-            if ( root.has_value() == false )
-                return nullopt;
             const bool bDomainRelative = pEntry->_kind == AssetConfigPatternKind::DomainRelative;
             if ( bDomainRelative && listDomainRelative.empty() )
             {
@@ -523,9 +483,8 @@ namespace sw
             for ( const JSONValue& object : listObject )
             {
                 // 담기 패턴이 비면(임포트 규칙 필터는 포함 목록이 비면 모두 포함) 뺄 패턴을 그 안으로 좁히지 않는다.
-                const vector<string> listWithin =
-                    pEntry->_withinKey.empty() ? vector<string>{} : AssetReferenceFieldsInternal::readRootedTexts( object.get( pEntry->_withinKey ), *root );
-                for ( const string& pattern : AssetReferenceFieldsInternal::readRootedTexts( object.get( key ), *root ) )
+                const vector<string> listWithin = pEntry->_withinKey.empty() ? vector<string>{} : AssetReferenceFieldsInternal::readTexts( object.get( pEntry->_withinKey ) );
+                for ( const string& pattern : AssetReferenceFieldsInternal::readTexts( object.get( key ) ) )
                 {
                     const bool bMatched = std::any_of( listCandidate.begin(), listCandidate.end(), [&pattern, &listWithin]( const string& candidate )
                     { return StringUtil::matchesPathPattern( pattern, candidate ) && ( listWithin.empty() || StringUtil::matchesAnyPathPattern( listWithin, candidate ) ); } );
@@ -587,9 +546,8 @@ namespace sw
         return listValue;
     }
 
-    AssetPatternRewrite AssetReferenceFields::rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const
+    uint32 AssetReferenceFields::rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const
     {
-        AssetPatternRewrite                        result;
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
         {
@@ -598,7 +556,7 @@ namespace sw
         }
         JSONDocument document;
         if ( listEntry.empty() || document.parse( inoutText ) == false )
-            return result;
+            return 0;
         struct Edit
         {
             size_t _start{ 0 };
@@ -606,22 +564,14 @@ namespace sw
             string _text;
         };
         vector<Edit> listEdit;
-        bool         bRootMissing = false;
         AssetReferenceFieldsInternal::forEachJSONString( inoutText, [&]( string_view keyPath, size_t start, size_t end )
         {
             const auto itEntry = std::find_if( listEntry.begin(), listEntry.end(), [keyPath]( const AssetReferenceConfigPattern* pEntry )
             { return pEntry->_keyPath == keyPath; } );
-            if ( itEntry == listEntry.end() || bRootMissing )
+            if ( itEntry == listEntry.end() )
                 return;
-            const optional<string> root = AssetReferenceFieldsInternal::readPatternRoot( document, **itEntry, projectRelativePath );
-            if ( root.has_value() == false )
-            {
-                bRootMissing = true;
-                return;
-            }
             const string_view written = string_view{ inoutText }.substr( start, end - start );
-            const string      rooted  = AssetReferenceFieldsInternal::makeRooted( *root, written );
-            const string      lowered = StringUtil::toLower( rooted );
+            const string      lowered = StringUtil::toLower( written );
             // 와일드카드 앞의 글자 그대로인 앞머리만 맞춘다 — 옛 자리는 와일드카드를 담지 않으므로 같은 글이면 그 부분이 글자 그대로다(`rewrite` 와 같은 `/` · `.` 경계).
             const auto itRule = std::find_if( listRule.begin(), listRule.end(), [&lowered]( const AssetReferenceRewriteRule& rule )
             {
@@ -631,29 +581,14 @@ namespace sw
             if ( itRule == listRule.end() )
                 return;
             string rewritten = itRule->_newPath;
-            rewritten += string_view{ rooted }.substr( itRule->_oldPath.size() );
-            if ( root->empty() == false )
-            {
-                const bool bUnderRoot = rewritten.size() > root->size() && rewritten[root->size()] == '/' && StringUtil::startsWith( rewritten, *root, TextCase::IgnoreCase );
-                if ( bUnderRoot == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> builder;
-                    builder.appendFormat( "%#: %# = '%#' would move outside its root '%#' (%#)", projectRelativePath, keyPath, written, *root, rewritten );
-                    result._listUnfixed.push_back( string( builder.view() ) );
-                    return;
-                }
-                rewritten.erase( 0, root->size() + 1 );
-            }
+            rewritten += written.substr( itRule->_oldPath.size() );
             listEdit.push_back( Edit{ start, end, std::move( rewritten ) } );
         } );
-        if ( bRootMissing )
-            return AssetPatternRewrite{}; // 이유는 readPatternRoot 가 남겼다 — 고치지 않는다
         for ( auto itEdit = listEdit.rbegin(); itEdit != listEdit.rend(); ++itEdit )
         {
             inoutText.replace( itEdit->_start, itEdit->_end - itEdit->_start, itEdit->_text );
         }
-        result._rewriteCount = static_cast<uint32>( listEdit.size() );
-        return result;
+        return static_cast<uint32>( listEdit.size() );
     }
 
     AssetReferenceSyntax AssetReferenceFields::getSyntaxOf( string_view path )

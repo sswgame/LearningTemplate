@@ -49,7 +49,6 @@ class ConfigPattern:
     file_pattern: str        # 저장소 기준 설정 파일 패턴(`Config/Game/*.json`)
     key_path: str            # 점으로 이은 키. 가는 길의 배열은 원소마다 내려간다
     kind: str                # PATTERN_KINDS 가운데 하나
-    root_key: str            # 비지 않으면 그 파일 맨 위 이 키의 글을 패턴 앞에 붙인다(게임 쿠킹 규칙 패턴이 에셋 id 가 된 뒤로 쓰는 줄은 없다)
     within_key: str          # 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다(뺄 패턴 → 담기 패턴 `_listPattern`)
     may_match_nothing: bool  # 참이면 지금 맞는 에셋이 없어도 된다
 
@@ -93,8 +92,7 @@ def load_config(project_root: Path) -> FieldConfig:
         set_field.update(require_value(owner, "listField", list, generated_path))
     rules = load_rules(project_root)
     list_config_pattern = tuple(ConfigPattern(require_value(entry, "_filePattern", str, config_path), require_value(entry, "_keyPath", str, config_path),
-                                              require_value(entry, "_kind", str, config_path), require_value(entry, "_rootKey", str, config_path),
-                                              require_value(entry, "_withinKey", str, config_path), require_value(entry, "_bMayMatchNothing", bool, config_path))
+                                              require_value(entry, "_kind", str, config_path), require_value(entry, "_withinKey", str, config_path), require_value(entry, "_bMayMatchNothing", bool, config_path))
                                 for entry in require_value(document, "_listConfigPattern", list, config_path))
     list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_KINDS]
     if list_bad_kind:
@@ -375,19 +373,9 @@ def _list_entries(relative_path: str, config: FieldConfig) -> list[ConfigPattern
     return [entry for entry in config.list_config_pattern if matches_path_pattern(entry.file_pattern, relative_path)]
 
 
-def _read_root(document: object, relative_path: str, entry: ConfigPattern) -> str:
-    """패턴 앞에 붙일 뿌리(`_rootKey` 칸의 글, 끝 `/` 없이). 칸이 없으면 빈 글이고, 적었는데 비었으면 예외다."""
-    if not entry.root_key:
-        return ""
-    root = document.get(entry.root_key, "") if isinstance(document, dict) else ""
-    if not isinstance(root, str) or not root.rstrip("/"):
-        raise ValueError(f"{relative_path}: 패턴 뿌리 칸 '{entry.root_key}' 가 비었거나 글이 아니다({CONFIG_PATH} 의 {entry.key_path})")
-    return root.rstrip("/")
-
-
 def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) -> list[list]:
     """
-    설정 파일 하나에서 검사할 패턴을 `[키 길, 뿌리를 붙인 패턴, 안이어야 하는 패턴 목록 또는 None, 도메인 기준인가]` 줄로 뽑습니다.
+    설정 파일 하나에서 검사할 패턴을 `[키 길, 패턴, 안이어야 하는 패턴 목록 또는 None, 도메인 기준인가]` 줄로 뽑습니다.
     `_bMayMatchNothing` 칸과 파일 이름 패턴(`FileName`)은 빼고, 줄은 JSON 으로 쓸 수 있는 값이라 린트 색인(`index_cache`)에 그대로 둔다. 판정은 `find_unmatched` 다.
     """
     list_entry = [entry for entry in _list_entries(relative_path, config) if not entry.may_match_nothing and entry.kind != PATTERN_FILE_NAME]
@@ -396,16 +384,13 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     document = json.loads(text)
     list_row: list[list] = []
     for entry in list_entry:
-        root = _read_root(document, relative_path, entry)
-        def rooted(written: str) -> str:
-            return f"{root}/{written}" if root else written
         *list_parent_key, key = entry.key_path.split(".")
         list_owner: list[dict] = []
         _collect_owners(document, list_parent_key, list_owner)
         for owner in list_owner:
             # 담기 패턴이 비면(임포트 규칙 필터는 포함 목록이 비면 모두 포함) 뺄 패턴을 그 안으로 좁히지 않는다.
-            list_within = [rooted(written) for written in _read_texts(owner.get(entry.within_key))] if entry.within_key else []
-            list_row += [[entry.key_path, rooted(written), list_within or None, entry.kind == PATTERN_DOMAIN_RELATIVE] for written in _read_texts(owner.get(key))]
+            list_within = _read_texts(owner.get(entry.within_key)) if entry.within_key else []
+            list_row += [[entry.key_path, written, list_within or None, entry.kind == PATTERN_DOMAIN_RELATIVE] for written in _read_texts(owner.get(key))]
     return list_row
 
 
@@ -508,34 +493,25 @@ def _rewrite_pattern_path(path: str, list_rule: list[tuple[str, str, bool]]) -> 
     return None
 
 
-def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int, list[str]]:
+def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:
     """
-    설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다. 반환은 (글, 고친 수, 고치지 못한 패턴).
-    뿌리 칸이 있는 패턴이 뿌리 밖으로 옮겨지면 적을 수 없어 고치지 못한 목록에 남긴다. 도메인 기준 패턴은 모든 도메인에 닿아 한 도메인의 옮기기로 고치지 않는다.
-    C++ `AssetReferenceFields::rewriteConfigPatterns` 와 같은 규칙이다.
+    설정 파일의 에셋 id 패턴 칸(`AssetID`) 가운데 옮기는 자리를 가리키는 것을 새 자리로 고쳐 씁니다. 반환은 (글, 고친 수).
+    도메인 기준 패턴은 모든 도메인에 닿아 한 도메인의 옮기기로 고치지 않는다. C++ `AssetReferenceFields::rewriteConfigPatterns` 와 같은 규칙이다.
     """
-    map_entry = {entry.key_path: entry for entry in _list_entries(relative_path, config) if entry.kind == PATTERN_ASSET_ID}
-    if not map_entry:
-        return text, 0, []
-    document = json.loads(text)
+    set_key_path = {entry.key_path for entry in _list_entries(relative_path, config) if entry.kind == PATTERN_ASSET_ID}
+    if not set_key_path:
+        return text, 0
+    json.loads(text)   # JSON 이 아니면 고치지 않는다(예외)
     list_edit: list[tuple[int, int, str]] = []
-    list_unfixed: list[str] = []
     for key_path, start, end in iterate_json_strings(text):
-        entry = map_entry.get(key_path)
-        if entry is None:
+        if key_path not in set_key_path:
             continue
-        root = _read_root(document, relative_path, entry)
-        written = text[start:end]
-        rewritten = _rewrite_pattern_path(f"{root}/{written}" if root else written, list_rule)
-        if rewritten is None:
-            continue
-        if root and not rewritten.lower().startswith(root.lower() + "/"):
-            list_unfixed.append(f"{relative_path}: {key_path} = '{written}' 는 뿌리 '{root}' 밖({rewritten})으로 옮겨져 고칠 수 없다")
-            continue
-        list_edit.append((start, end, rewritten[len(root) + 1:] if root else rewritten))
+        rewritten = _rewrite_pattern_path(text[start:end], list_rule)
+        if rewritten is not None:
+            list_edit.append((start, end, rewritten))
     for start, end, rewritten in sorted(list_edit, reverse=True):
         text = text[:start] + rewritten + text[end:]
-    return text, len(list_edit), list_unfixed
+    return text, len(list_edit)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------

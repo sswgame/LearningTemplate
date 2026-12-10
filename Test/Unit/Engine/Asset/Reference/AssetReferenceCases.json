@@ -139,8 +139,7 @@
                 ]
             ],
             "_expectedText": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/units/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/units/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_rewriteCount": 2,
-            "_unfixedCount": 0
+            "_rewriteCount": 2
         },
         {
             "_comment": "게임 설정의 패턴은 에셋 id 라(뿌리 칸이 없다) 다른 팩(game/y)으로 옮겨도 고쳐 쓴다. 그 팩이 게임 몫의 팩 밖이면 쿠킹의 규칙 합치기가 멈춘다(PackCookRules.PatternOutsideGamePacks).",
@@ -154,8 +153,7 @@
                 ]
             ],
             "_expectedText": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/y/unit/models/**\", \"game/x/other/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/y/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_rewriteCount": 2,
-            "_unfixedCount": 0
+            "_rewriteCount": 2
         }
     ],
     "_listUndeclaredCase": [

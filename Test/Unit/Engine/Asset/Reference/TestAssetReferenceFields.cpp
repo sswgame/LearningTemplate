@@ -329,11 +329,10 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonT
             const JSONValue row = listRuleRow.at( index );
             listRule.push_back( AssetReferenceRewriteRule{ row.at( 0 ).asString(), row.at( 1 ).asString(), row.at( 2 ).read<bool>().value_or( false ) } );
         }
-        string                    text   = testCase.get( "_text" ).asString();
-        const AssetPatternRewrite result = params.rewriteConfigPatterns( testCase.get( "_path" ).asString(), text, listRule );
+        string       text         = testCase.get( "_text" ).asString();
+        const uint32 rewriteCount = params.rewriteConfigPatterns( testCase.get( "_path" ).asString(), text, listRule );
         SW_EXPECT_EQUAL( text, testCase.get( "_expectedText" ).asString() );
-        SW_EXPECT_EQUAL( result._rewriteCount, testCase.get( "_rewriteCount" ).read<uint32>().value_or( 0 ) );
-        SW_EXPECT_EQUAL( result._listUnfixed.size(), static_cast<size_t>( testCase.get( "_unfixedCount" ).read<uint32>().value_or( 0 ) ) );
+        SW_EXPECT_EQUAL( rewriteCount, testCase.get( "_rewriteCount" ).read<uint32>().value_or( 0 ) );
     }
 }
 

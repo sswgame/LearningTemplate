@@ -172,6 +172,8 @@ namespace sw
         void collectOwners( string_view kind, vector<string>& outListOwner ) const;
         /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */
         [[nodiscard]] bool contains( string_view packRoot ) const;
+        /** @brief 목록의 팩 루트를 목록 차례(게임 팩이 먼저)로 돌려줍니다. */
+        [[nodiscard]] vector<string> collectPackRoots() const;
         /**
          * @brief 목록 가운데 이 게임 몫의 팩(공용 팩 `isSharedPack` 밖)을 목록 차례로 돌려줍니다.
          * @details 공용 팩은 모든 게임이 싣는다 — 게임 하나의 쿠킹 규칙 · 루트를 거기에 걸면 다른 게임에 샌다.

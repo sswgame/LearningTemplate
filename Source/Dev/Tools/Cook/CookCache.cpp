@@ -126,10 +126,7 @@ namespace sw
             SW_LOG_ERROR_ID( "CookCache.PackListUnreadable", "Cook: the packs of game '%#' could not be listed - %# (%#)", gamePackRoot.c_str(), packs.error().message(), packs.error().detail() );
             return false;
         }
-        for ( const ContentPackListEntry& pack : packs->getPacks() )
-        {
-            outListPackRoot.push_back( pack._packRoot );
-        }
+        outListPackRoot = packs->collectPackRoots();
         return true;
     }
 

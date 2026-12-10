@@ -226,6 +226,17 @@ namespace sw
         return {};
     }
 
+    vector<string> ContentPackList::collectPackRoots() const
+    {
+        vector<string> listPackRoot;
+        listPackRoot.reserve( _listPack.size() );
+        for ( const ContentPackListEntry& pack : _listPack )
+        {
+            listPackRoot.push_back( pack._packRoot );
+        }
+        return listPackRoot;
+    }
+
     vector<string> ContentPackList::collectGameOwnedPackRoots() const
     {
         vector<string> listPackRoot;

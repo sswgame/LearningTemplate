@@ -436,11 +436,9 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         text = (root / relative_path).read_bytes().decode("utf-8", "surrogateescape")
         if is_field_file:
             rewritten, edit_count = rewrite_references(relative_path, text, list_rule, config)
-            # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로 — 뿌리 밖으로 나가 적을 수 없는 패턴은 남은 목록에 알린다.
-            rewritten, pattern_count, list_unfixed = rewrite_config_patterns(relative_path, rewritten, list_rule, config)
+            # 설정의 에셋 id glob 패턴 칸(`_listConfigPattern`)도 옮긴 자리로.
+            rewritten, pattern_count = rewrite_config_patterns(relative_path, rewritten, list_rule, config)
             edit_count += pattern_count
-            for unfixed in list_unfixed:
-                print(f"  [고치지 못한 패턴] {unfixed}")
         else:
             rewritten, edit_count = rewrite_code_literals(relative_path, text, list_rule) if is_code_file else (text, 0)
         if is_string_file and absorb is not None:
