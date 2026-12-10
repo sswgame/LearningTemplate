@@ -13,6 +13,7 @@
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -619,6 +620,31 @@ namespace sw
         if ( params.hasVersionHeader() )
             return BinarySerializerInternal::readVersioned( pInstance, typeInfo, pData, dataSize, params, context );
         return { BinarySerializerInternal::readBody( pInstance, typeInfo, pData, dataSize, params.getStrictness(), params.getOrphanOutput(), context ), 0 };
+    }
+
+    bool BinarySerializer::serializeSecret( const void* pInstance, const TypeInfo& typeInfo, size_t maxSize, SecretBytes& outBytes, const SerializeWriteParams& params,
+                                            const SerializeContext& context )
+    {
+        // 머리 · 칸 수 자리(`serialize` 의 첫 reserve)까지 늘지 않게 상한 위로 조금 더 잡는다.
+        constexpr size_t kHeadroom = 4 * 1024;
+        outBytes.secureZero();
+        vector<uint8> scratch;
+        scratch.reserve( maxSize + kHeadroom );
+        const size_t reservedCapacity = scratch.capacity();
+        const bool   bWritten         = serialize( pInstance, typeInfo, scratch, params, context );
+        const size_t writtenSize      = scratch.size();
+        const bool   bFits            = scratch.capacity() == reservedCapacity && writtenSize <= maxSize; // 용량이 바뀌었으면 쓰는 동안 블록이 늘었다
+        if ( bWritten && bFits )
+            outBytes = SecretBytes( scratch.data(), writtenSize );
+        Memory::secureZero( scratch.data(), writtenSize );
+        if ( bWritten && bFits )
+            return true;
+        if ( bWritten )
+        {
+            SW_LOG_ERROR_ID( "BinarySerializer.SecretObjectOverLimit", "%#: the object takes %# bytes, over its limit of %# bytes - it is not written", typeInfo._name.c_str(),
+                             static_cast<uint64>( writtenSize ), static_cast<uint64>( maxSize ) );
+        }
+        return false;
     }
 
     bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params,
