@@ -41,7 +41,6 @@ namespace sw
     {
         PlatformInputKind _kind{ PlatformInputKind::PointerMove };
         uint8             _button{ 0 };
-        uint8             _bRepeat{ 0 };
         uint16            _pointerIndex{ 0 }; ///< 손가락 번호, 패드 종류에서는 패드 칸(0 ~ `kPlatformGamepadSlotCount` - 1)
         int32             _x{ 0 };
         int32             _y{ 0 };

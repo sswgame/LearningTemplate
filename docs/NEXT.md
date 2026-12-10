@@ -89,7 +89,6 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- Wayland 키 반복(repeat_info 를 버림)을 만들고, 키 반복 판정을 `InputSubsystem` 한 곳으로 모은다. Win32 만 채우는 `RawInputEvent::_modifierMask` 는 지운다.
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
 - 크래시 · 텔레메트리: 로그 꼬리 읽기에 상한이 없다(`readTail` 입구, engine-22 T7). `TelemetrySubsystem` 에서 스풀 · 크래시 시동을 떼어 낸다(T10).
 - 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
@@ -105,7 +104,6 @@
 - 메시 입구: `Mesh::setSkin` 이 불일치면 로그 없이 스킨을 지우고 LOD 0 관절 번호를 보지 않는다. `setMorphTargets` 는 범위 밖 차이를 버리고, `requireCPUVertices` 는 오류 로그 뒤 이어 간다(호출 24 곳). `reloadShared` 는 정점 애니메이션이 있는 메시에서 `setLODs` 에서 질 수 있다.
 - RHI 남은 몫: D9 회귀 테스트, D13(`RHIRenderPassBeginInfo::colors` 4 개 초과 · `initAllForDevice` void · DX11 `resizeSwapChainBuffers` (void)), D19(능력 · 뷰포트 · 스왑체인 서술의 허용 쪽 기본값), DX12 입구 18 곳 · GL `_bInitialized` 입구 20 곳이 기록을 조용히 버림, D3D11 `createStructuredBufferResource`(:160 · :296) · Vulkan `recordBufferCopies`(:244) uint32 합, `D3D11RHIDevice::destroyTextureNative` 의 take 앞 정리, 정점 · 인덱스 시작이 크기를 넘는 것을 공통 입구에서 거절, WebGPU 프레임 펜스 콜백의 CallbackCancelled.
 - 렌더러: `FrameRendererSubsystem::initializeSubsystem` 이 `findRHI()->getDevice()` 를 검사 없이 부른다. `TextureCache::ensureStandInTextures` 가 `_standInMutex` 를 쥔 채 `acquire` 를 부른다(잎 잠금 위반). 원시 입력 녹화 `maxFrameCount` 0 이면 상한 없음, `LightProbeVolumeComponent::computeLayout` 상한 넘는 격자가 조용히 프로브 0 개.
-- 입력: 콜백 안에서 액션을 만들면 `_listActionEntry` 재할당으로 방송 중 델리게이트가 옮겨진다(주소 고정 액션 저장소). `rebindWithResolution` · `hasBindingConflict` 가 해시 순서로 훑는다.
 - 수학 · 전역 변수: `MathUtil::abs` 가 부호 있는 최솟값에서 UB 다. bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일). `GridTopology::toCell` · `getNeighbor` 단언 뒤 배포 UB, `toIndex` 격자 밖 좌표.
 - 물리 · 내비: Jolt 다시 짓기 안의 실패(`CreateBodyWithID` · `CreateConstraint`)를 되돌리지 못한다. `NavMeshGeometry::add*` 가 void, `NavConvexVolume` 점 유한성, `INavMesh::initialize` 의 areaTable 미사용(NV26).
 - 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다. `SceneSettings::validate` 가 레이어 이름의 쉼표만 막는다.

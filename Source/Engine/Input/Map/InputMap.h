@@ -14,6 +14,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -853,15 +854,15 @@ namespace sw
          */
         struct MapDef
         {
-            unordered_map<hashed_string, uint32> _mapAction{};       /**< 액션 이름에서 `_listActionEntry` 인덱스를 찾는 맵입니다. */
-            unordered_map<hashed_string, uint32> _mapLayer{};        /**< 레이어 이름에서 `_listLayerEntry` 인덱스를 찾는 맵입니다. */
-            vector<ActionEntry>                  _listActionEntry{}; /**< 액션 슬롯을 소유하는 저장소입니다. 안정된 인덱스로만 접근하며 포인터를 보관하지 않으므로 재할당되어도 안전합니다. */
-            vector<LayerDef>                     _listLayerEntry{};  /**< 레이어를 소유하는 저장소입니다. 안정된 인덱스로만 접근하고, `ActionBinding::_cachedLayerIndex` 가 이 인덱스를 참조합니다. */
-            vector<hashed_string>                _listActionName{};
-            vector<hashed_string>                _listLayerName{};
-            vector<SourceRecord>                 _listSource{};                                     /**< 읽은 파일(묶음 순서). */
-            uint32                               _currentSourceIndex{ 0 };                          /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
-            InputMapVirtualCursor                _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
+            unordered_map<hashed_string, uint32>        _mapAction{};       /**< 액션 이름에서 `_listActionEntry` 인덱스를 찾는 맵입니다. */
+            unordered_map<hashed_string, uint32>        _mapLayer{};        /**< 레이어 이름에서 `_listLayerEntry` 인덱스를 찾는 맵입니다. */
+            PagedArray<ActionEntry, PagedArraySequence> _listActionEntry{}; /**< 액션 슬롯을 소유하는 저장소입니다. 방송 중인 콜백이 새 액션을 만들어도 그 액션의 델리게이트가 옮겨지지 않게 주소가 고정된 줄에 둔다(언리얼 `TChunkedArray`). */
+            vector<LayerDef>                            _listLayerEntry{};  /**< 레이어를 소유하는 저장소입니다. 안정된 인덱스로만 접근하고, `ActionBinding::_cachedLayerIndex` 가 이 인덱스를 참조합니다. */
+            vector<hashed_string>                       _listActionName{};
+            vector<hashed_string>                       _listLayerName{};
+            vector<SourceRecord>                        _listSource{};                                     /**< 읽은 파일(묶음 순서). */
+            uint32                                      _currentSourceIndex{ 0 };                          /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
+            InputMapVirtualCursor                       _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
         };
 
     private:

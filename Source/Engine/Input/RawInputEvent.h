@@ -66,11 +66,11 @@ namespace sw
         RawInputEventKind      _type{ RawInputEventKind::None };
         InputDeviceKind        _deviceKind{ InputDeviceKind::Keyboard };
         uint8                  _deviceIndex{ 0 };
-        uint8                  _modifierMask{ 0 }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
-        uint8                  _bRepeat        : 1;
-        uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
-        uint8                  _bEditorUI      : 1; /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActionSubsystem`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
-        uint8                  _bTextContinued : 1; /**< 조합 글(`TextComposition`)이 칸보다 길어 다음 이벤트로 이어진다 — 받는 쪽은 이어 붙여 마지막 조각에서 한 번 넘긴다. */
+        [[maybe_unused]] uint8 _reservedLayout{ 0 }; /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 `ReplayFile` 판을 올려야 한다. */
+        uint8                  _bRepeat        : 1;  /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
+        uint8                  _bSynthetic     : 1;  /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
+        uint8                  _bEditorUI      : 1;  /**< 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘긴 이벤트입니다(`EditorInputActionSubsystem`). 배타 가상 입력이 OS 이벤트를 버려도 이것은 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. */
+        uint8                  _bTextContinued : 1;  /**< 조합 글(`TextComposition`)이 칸보다 길어 다음 이벤트로 이어진다 — 받는 쪽은 이어 붙여 마지막 조각에서 한 번 넘긴다. */
         [[maybe_unused]] uint8 _reserved       : 4;
         /**
          * @brief 프레임 안의 자리입니다. 0 은 이 프레임 창의 시작(지난 `beginFrame`), 1 은 이번 `beginFrame` 입니다(서브틱 입력).
@@ -123,7 +123,7 @@ namespace sw
             : _type{ RawInputEventKind::None }
             , _deviceKind{ InputDeviceKind::Keyboard }
             , _deviceIndex{ 0 }
-            , _modifierMask{ 0 }
+            , _reservedLayout{ 0 }
             , _bRepeat{ SW_FALSE }
             , _bSynthetic{ SW_FALSE }
             , _bEditorUI{ SW_FALSE }
@@ -145,24 +145,21 @@ namespace sw
             return event;
         }
 
-        static RawInputEvent makeKeyDown( Key key, uint16 vk = 0, bool bRepeat = false, uint8 modifierMask = 0 )
+        static RawInputEvent makeKeyDown( Key key, uint16 vk = 0 )
         {
             RawInputEvent event{};
             event._type                               = RawInputEventKind::KeyDown;
             event._deviceKind                         = InputDeviceKind::Keyboard;
-            event._modifierMask                       = modifierMask;
-            event._bRepeat                            = bRepeat ? SW_TRUE : SW_FALSE;
             event._payload._keyData._key              = key;
             event._payload._keyData._nativeVirtualKey = vk;
             return event;
         }
 
-        static RawInputEvent makeKeyUp( Key key, uint16 vk = 0, uint8 modifierMask = 0 )
+        static RawInputEvent makeKeyUp( Key key, uint16 vk = 0 )
         {
             RawInputEvent event{};
             event._type                               = RawInputEventKind::KeyUp;
             event._deviceKind                         = InputDeviceKind::Keyboard;
-            event._modifierMask                       = modifierMask;
             event._payload._keyData._key              = key;
             event._payload._keyData._nativeVirtualKey = vk;
             return event;
@@ -179,36 +176,33 @@ namespace sw
             return event;
         }
 
-        static RawInputEvent makeMouseButtonDown( MouseButton btn, int32 x = 0, int32 y = 0, uint8 modifierMask = 0 )
+        static RawInputEvent makeMouseButtonDown( MouseButton btn, int32 x = 0, int32 y = 0 )
         {
             RawInputEvent event{};
             event._type                       = RawInputEventKind::MouseButtonDown;
             event._deviceKind                 = InputDeviceKind::Mouse;
-            event._modifierMask               = modifierMask;
             event._payload._mouseData._button = btn;
             event._payload._mouseData._x      = x;
             event._payload._mouseData._y      = y;
             return event;
         }
 
-        static RawInputEvent makeMouseButtonUp( MouseButton btn, int32 x = 0, int32 y = 0, uint8 modifierMask = 0 )
+        static RawInputEvent makeMouseButtonUp( MouseButton btn, int32 x = 0, int32 y = 0 )
         {
             RawInputEvent event{};
             event._type                       = RawInputEventKind::MouseButtonUp;
             event._deviceKind                 = InputDeviceKind::Mouse;
-            event._modifierMask               = modifierMask;
             event._payload._mouseData._button = btn;
             event._payload._mouseData._x      = x;
             event._payload._mouseData._y      = y;
             return event;
         }
 
-        static RawInputEvent makeMouseDoubleClick( MouseButton btn, int32 x = 0, int32 y = 0, uint8 modifierMask = 0 )
+        static RawInputEvent makeMouseDoubleClick( MouseButton btn, int32 x = 0, int32 y = 0 )
         {
             RawInputEvent event{};
             event._type                       = RawInputEventKind::MouseDoubleClick;
             event._deviceKind                 = InputDeviceKind::Mouse;
-            event._modifierMask               = modifierMask;
             event._payload._mouseData._button = btn;
             event._payload._mouseData._x      = x;
             event._payload._mouseData._y      = y;

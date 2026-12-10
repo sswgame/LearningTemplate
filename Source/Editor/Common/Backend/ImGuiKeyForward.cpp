@@ -186,19 +186,17 @@ namespace sw::editor
 
     void ImGuiKeyForward::appendKeyChanges( vector<RawInputEvent>& outListEvent )
     {
-        const uint8 modifierMask = ImGuiKeyForwardInternal::makeModifierMask();
         for ( int32 keyIndex = static_cast<int32>( Key::Unknown ) + 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
         {
             const Key      key      = static_cast<Key>( keyIndex );
             const ImGuiKey imguiKey = ImGuiKeyForwardInternal::toImGuiKey( key );
             if ( imguiKey == ImGuiKey_None )
                 continue;
-            if ( ImGui::IsKeyPressed( imguiKey, false ) )
-                outListEvent.push_back( RawInputEvent::makeKeyDown( key, 0, false, modifierMask ) );
-            else if ( ImGui::IsKeyPressed( imguiKey, true ) )
-                outListEvent.push_back( RawInputEvent::makeKeyDown( key, 0, true, modifierMask ) );
+            // 첫 누름과 ImGui 의 자동 반복을 같은 누름으로 넘긴다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`).
+            if ( ImGui::IsKeyPressed( imguiKey, true ) )
+                outListEvent.push_back( RawInputEvent::makeKeyDown( key ) );
             else if ( ImGui::IsKeyReleased( imguiKey ) )
-                outListEvent.push_back( RawInputEvent::makeKeyUp( key, 0, modifierMask ) );
+                outListEvent.push_back( RawInputEvent::makeKeyUp( key ) );
         }
     }
 

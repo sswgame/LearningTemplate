@@ -136,11 +136,50 @@ namespace sw
         uint32                     _pointerSerial{ 0 }; ///< 마지막 포인터 들어옴의 일련번호(커서를 바꿀 때 쓴다)
         bool                       _bCursorVisible{ true };
 
+        // 키 자동 반복. 컴포지터는 반복 누름을 보내지 않고 빠르기(`repeat_info`)만 알려, 창이 같은 키의 누름을 다시 만든다(SDL · GLFW 의 Wayland 백엔드와 같다).
+        static constexpr uint32 kMaxKeyRepeatsPerFrame = 4; ///< 프레임이 멎었다 오면 밀린 반복을 다 내지 않는다
+        xkb_keycode_t           _repeatKeyCode{ 0 };        ///< 반복 중인 키(0 은 없음)
+        int32                   _repeatRate{ 0 };           ///< 초당 반복 수(0 이면 반복하지 않는다 — 프로토콜)
+        int32                   _repeatDelayMs{ 0 };        ///< 누른 뒤 첫 반복까지
+        MonotonicNanoseconds    _nextRepeat{};              ///< 다음 반복 시각
+
         void pushInput( const WaylandInputEvent& event )
         {
             WaylandQueuedInput queued;
             queued._input = event;
             _listPendingInput.push_back( std::move( queued ) );
+        }
+
+        /** @brief 키 하나의 누름 · 뗌과 누름이 낸 글자를 줄 세웁니다. 리스너와 자동 반복(`pushDueKeyRepeats`)이 같이 쓴다. */
+        void pushKey( xkb_keycode_t keyCode, bool bDown )
+        {
+            WaylandInputEvent event;
+            event._kind    = bDown ? WaylandInputKind::KeyDown : WaylandInputKind::KeyUp;
+            event._keySym  = xkb_state_key_get_one_sym( _pXkbState, keyCode );
+            event._keyCode = keyCode;
+            pushInput( event );
+            if ( bDown == false )
+                return;
+            utf8        arrText[constant::buffer::kMax32]{};
+            const int32 byteCount  = xkb_state_key_get_utf8( _pXkbState, keyCode, arrText, constant::buffer::kMax32 );
+            const bool  bPrintable = byteCount > 0 && static_cast<uint8>( arrText[0] ) >= 0x20 && arrText[0] != 0x7F;
+            if ( bPrintable )
+                pushText( WindowTextInputKind::Commit, string_view( arrText, static_cast<size_t>( byteCount ) ) );
+        }
+
+        /** @brief 반복할 때가 된 키의 누름을 다시 줄 세웁니다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`). */
+        void pushDueKeyRepeats( MonotonicNanoseconds now )
+        {
+            if ( _repeatKeyCode == 0 || _repeatRate <= 0 || _pXkbState == nullptr )
+                return;
+            const Duration interval = Duration::fromSeconds( 1.0 / static_cast<float64>( _repeatRate ) );
+            for ( uint32 count = 0; count < kMaxKeyRepeatsPerFrame && now >= _nextRepeat; ++count )
+            {
+                pushKey( _repeatKeyCode, true );
+                _nextRepeat += interval;
+            }
+            if ( now >= _nextRepeat )
+                _nextRepeat = now + interval;
         }
 
         void pushText( WindowTextInputKind kind, string_view text )
@@ -239,7 +278,8 @@ namespace sw
             if ( _pKeyboard == nullptr )
                 return;
             wl_keyboard_destroy( _pKeyboard );
-            _pKeyboard = nullptr;
+            _pKeyboard     = nullptr;
+            _repeatKeyCode = 0;
             WaylandInputEvent event;
             event._kind = WaylandInputKind::FocusLost; // `leave` 도 오지 않는다 — 눌린 키가 남지 않게 여기서 놓는다
             pushInput( event );
@@ -767,9 +807,11 @@ namespace sw
                 (void)pKeyboard;
                 (void)serial;
                 (void)pSurface;
+                State& state         = *static_cast<State*>( pData );
+                state._repeatKeyCode = 0; // 뗌은 이 표면에 더 오지 않는다
                 WaylandInputEvent event;
                 event._kind = WaylandInputKind::FocusLost;
-                static_cast<State*>( pData )->pushInput( event );
+                state.pushInput( event );
             }
 
             static void onKeyboardKey( void* pData, wl_keyboard* pKeyboard, uint32 serial, uint32 time, uint32 key, uint32 keyState )
@@ -783,18 +825,17 @@ namespace sw
                 // evdev 키 번호 + 8 이 XKB 키 코드다(xkbcommon 규약).
                 const xkb_keycode_t keyCode = key + 8;
                 const bool          bDown   = keyState == WL_KEYBOARD_KEY_STATE_PRESSED;
-                WaylandInputEvent   event;
-                event._kind    = bDown ? WaylandInputKind::KeyDown : WaylandInputKind::KeyUp;
-                event._keySym  = xkb_state_key_get_one_sym( state._pXkbState, keyCode );
-                event._keyCode = keyCode;
-                state.pushInput( event );
-                if ( bDown == false )
-                    return;
-                utf8        arrText[constant::buffer::kMax32]{};
-                const int32 byteCount  = xkb_state_key_get_utf8( state._pXkbState, keyCode, arrText, constant::buffer::kMax32 );
-                const bool  bPrintable = byteCount > 0 && static_cast<uint8>( arrText[0] ) >= 0x20 && arrText[0] != 0x7F;
-                if ( bPrintable )
-                    state.pushText( WindowTextInputKind::Commit, string_view( arrText, static_cast<size_t>( byteCount ) ) );
+                state.pushKey( keyCode, bDown );
+                // 반복하지 않는 키(수식 키)를 누르는 동안에도 앞 키의 반복은 잇는다. 반복은 마지막에 누른 반복 키 하나다.
+                if ( bDown && state._repeatRate > 0 && xkb_keymap_key_repeats( state._pKeymap, keyCode ) != 0 )
+                {
+                    state._repeatKeyCode = keyCode;
+                    state._nextRepeat    = MonotonicClock::now() + Duration::fromMilliseconds( state._repeatDelayMs );
+                }
+                else if ( bDown == false && keyCode == state._repeatKeyCode )
+                {
+                    state._repeatKeyCode = 0;
+                }
             }
 
             static void onTextInputEnter( void* pData, zwp_text_input_v3* pTextInput, wl_surface* pSurface )
@@ -865,10 +906,12 @@ namespace sw
 
             static void onKeyboardRepeatInfo( void* pData, wl_keyboard* pKeyboard, int32 rate, int32 delay )
             {
-                (void)pData;
                 (void)pKeyboard;
-                (void)rate;
-                (void)delay; // 자동 반복은 엔진이 하지 않는다(X11 의 감지 가능한 자동 반복과 같다 — 누름은 한 번)
+                State& state         = *static_cast<State*>( pData );
+                state._repeatRate    = rate > 0 ? rate : 0; // 0 은 반복 끔
+                state._repeatDelayMs = delay > 0 ? delay : 0;
+                if ( state._repeatRate == 0 )
+                    state._repeatKeyCode = 0;
             }
 
             static void onPointerEnter( void* pData, wl_pointer* pPointer, uint32 serial, wl_surface* pSurface, wl_fixed_t x, wl_fixed_t y )
@@ -1345,6 +1388,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WaylandWindow.WaylandConnectionCompositorBroke", "Wayland: the connection to the compositor broke - closing the window" );
             return false;
         }
+        state.pushDueKeyRepeats( MonotonicClock::now() );
 
         if ( state._bOutputsChanged )
         {
