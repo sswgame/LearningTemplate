@@ -238,8 +238,12 @@ namespace sw::editor
         bool isPersistable() const { return _functionHash != 0; }
         /** @brief 단계가 쥔 바이트입니다. 데이터 단계는 인자 바이트, 코드 단계는 만들 때 적은 쥔 자료입니다(`CommandStack` 의 바이트 한도가 센다). */
         uint64 getHeldBytes() const { return static_cast<uint64>( _arguments.size() ) + _heldBytes; }
-        /** @brief @p context 의 스택에서 실행합니다. 데이터 단계의 처리기가 없거나 인자를 읽지 못하면 경고하고 아무것도 하지 않습니다. */
-        SW_EDITOR_API void execute( UndoStepContext& context ) const;
+        /**
+         * @brief @p context 의 스택에서 실행하고, 적용하지 못했으면 false 입니다(스택은 위치를 옮기지 않는다 — `CommandStack::undo`).
+         * @details 코드 단계는 자기 답을 돌려준다(글 단계는 글을 읽지 못하면 false). 데이터 단계는 처리기가 없거나 인자를 읽지 못하면 경고하고 건너뛰며 true 다.
+         *          데이터 단계는 오브젝트 상태 전체를 쥐어 하나를 건너뛰어도 다음 단계가 깨지지 않는데, 막으면 리로드로 처리기가 바뀐 옛 기록 아래를 영영 되돌릴 수 없다.
+         */
+        [[nodiscard]] SW_EDITOR_API bool execute( UndoStepContext& context ) const;
 
     private:
         friend class ::sw::CommandStack; // 주인 구독 · 주인별 빼기
@@ -250,7 +254,7 @@ namespace sw::editor
          * @param heldBytes 람다가 값으로 쥔 자료(글 · 스냅샷)의 바이트입니다. 필수다. 적지 않으면 되돌리기 바이트 한도(감사 E-13)가 그 단계를 0 으로 세어
          *        문서 글을 쥔 단계가 쌓여도 한도에 닿지 않는다. 다른 곳의 기록을 가리키기만 하면 0 이다.
          */
-        static UndoStep makeTransient( Delegate<void()> step, const UndoStepOwner& owner, uint64 heldBytes )
+        static UndoStep makeTransient( Delegate<bool()> step, const UndoStepOwner& owner, uint64 heldBytes )
         {
             UndoStep result;
             result._transient = std::move( step );
@@ -261,7 +265,7 @@ namespace sw::editor
         }
 
     private:
-        Delegate<void()>     _transient{};       ///< 주인에 묶인 코드 단계(맡기지 않는다)
+        Delegate<bool()>     _transient{};       ///< 주인에 묶인 코드 단계(맡기지 않는다). 적용했으면 true 를 돌려준다
         uint64               _ownerID{ 0 };      ///< 코드 단계의 주인(`UndoStepOwner::getID`)
         const UndoStepOwner* _pOwner{ nullptr }; ///< 코드 단계의 주인. 스택이 단계를 받을 때 사라짐 알림을 구독한다(그 뒤로는 쓰지 않는다)
         uint64               _heldBytes{ 0 };    ///< 코드 단계가 쥔 자료의 바이트(되돌리기 바이트 한도가 센다)

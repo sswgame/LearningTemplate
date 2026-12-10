@@ -150,13 +150,14 @@ namespace sw::editor
         return doc.saveToString();
     }
 
-    void EditorGlobalVariableCommands::restoreValues( string_view text )
+    bool EditorGlobalVariableCommands::restoreValues( string_view text )
     {
         XMLDocument doc;
         if ( doc.parse( text, "global variable undo" ) == false )
-            return;
+            return false;
         EditorGlobalVariableCommandsInternal::forEachVariable( doc, []( GlobalVariableInfo& info, const utf8* pValue )
         { info.setValueFromString( pValue ); } );
+        return true;
     }
 
     AbsolutePath EditorGlobalVariableCommands::getSessionPresetPath()

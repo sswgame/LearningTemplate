@@ -1014,9 +1014,9 @@ namespace sw::editor
         return _document.captureText( getLoadedAssetPath() );
     }
 
-    void InputMapPanel::applyDocumentText( string_view text )
+    bool InputMapPanel::applyDocumentText( string_view text )
     {
-        (void)_document.applyText( getLoadedAssetPath(), text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
+        return _document.applyText( getLoadedAssetPath(), text ); // 읽지 못하면 모델이 전 글로 돌려놓고 이유를 남겼다
     }
 
     bool InputMapPanel::saveDocument( AssetWriter& writer )

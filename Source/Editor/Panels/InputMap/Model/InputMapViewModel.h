@@ -181,8 +181,8 @@ namespace sw::editor
          * @details 묶음(게임 설정 파일)이면 파일마다 몫(`InputMap::writeSourceText`)을 에셋 id · 바이트 수와 함께 이어 쓴다 — 어느 파일이 액션을 정했는지까지 한 단계로 돌린다.
          */
         string captureText( string_view path ) const;
-        /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 false 입니다(그때는 파일 @p path 에서 다시 읽는다). */
-        bool applyText( string_view path, string_view text );
+        /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. 미저장 판정은 문서 패널이 글로 한다. 읽지 못하면 맵을 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view path, string_view text );
         /** @brief 묶음의 되돌리기 글(`captureText`)을 파일마다 나눕니다. 틀이 깨졌거나 비었으면 false 입니다. */
         [[nodiscard]] static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource );
 

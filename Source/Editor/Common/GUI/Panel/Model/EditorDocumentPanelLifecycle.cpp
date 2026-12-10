@@ -189,8 +189,8 @@ namespace sw::editor
             _lastCaptureMicroseconds = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() / constant::time::kNanosecondsPerMicrosecond );
             return text;
         } );
-        source._restore = SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view text )
-        { applyDocumentText( text ); } );
+        source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
+        { return applyDocumentText( text ); } );
         _pTextHistory->selectSource( source );
     }
 
@@ -253,10 +253,14 @@ namespace sw::editor
         _lastCopyTextHash = 0;
         string     restoredText;
         const bool bRestored = _loadedAssetPath.empty() == false && EditorAutosaveCommands::takePendingDocumentRestore( _loadedAssetPath, restoredText );
+        // 사본 · 옮기기 앞 편집을 적용하지 못하면 문서는 디스크 글 그대로다(적용 쪽이 이유를 남긴다). 그 아래 판정은 지금 글로 보므로 따로 가지 않는다.
+        bool bApplied = true;
         if ( bRestored )
-            restoreDocumentFromUndo( restoredText );
+            bApplied = restoreDocumentFromUndo( restoredText );
         else if ( bMovedUnsaved )
-            restoreDocumentFromUndo( movedText ); // 옮기기 앞의 미저장 편집
+            bApplied = restoreDocumentFromUndo( movedText ); // 옮기기 앞의 미저장 편집
+        if ( bApplied == false )
+            SW_LOG_WARNING_ID( "EditorDocumentPanel.PendingTextNotApplied", "%# could not apply the autosave copy or the unsaved edits of '%#' - showing the file on disk", getPanelTitle(), _loadedAssetPath );
         // 옮기기만 한 문서는 글이 그대로라 되돌리기 기록을 잇는다. 글이 달라졌으면(사본 · 옮기며 고친 참조) 쥔 단계는 앞 글의 구간이라 버린다.
         if ( movedText.empty() == false && ( bRestored || captureDocumentText() != movedText ) )
             resetDocumentHistory();
@@ -273,7 +277,11 @@ namespace sw::editor
              EditorAutosaveCommands::takePendingDocumentRestore( _loadedAssetPath, restoredText ) == false )
             return;
         const string before = captureDocumentText();
-        restoreDocumentFromUndo( restoredText );
+        if ( restoreDocumentFromUndo( restoredText ) == false )
+        {
+            SW_LOG_WARNING_ID( "EditorDocumentPanel.AutosaveCopyNotApplied", "%# could not apply the autosave copy of '%#' - the document is left as it was", getPanelTitle(), _loadedAssetPath );
+            return;
+        }
         _pTextHistory->recordEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) ); // 글이 같으면 올리지 않는다
     }
 
@@ -370,10 +378,11 @@ namespace sw::editor
         _pTextHistory->resetBaseline(); // 문서를 다시 읽었거나 저장했다 — 쥔 구간의 기준선이 없다
     }
 
-    void EditorDocumentPanel::restoreDocumentFromUndo( string_view text )
+    bool EditorDocumentPanel::restoreDocumentFromUndo( string_view text )
     {
-        applyDocumentText( text );
+        const bool bApplied = applyDocumentText( text );
         _pTextHistory->resetBaseline(); // 미저장은 스택의 판이 정한다 — 되돌리기로 저장한 판에 오면 깨끗하다
+        return bApplied;
     }
 
     expected<void> EditorDocumentPanel::validateUndoRoundTrip()
@@ -383,7 +392,8 @@ namespace sw::editor
         const string before = captureDocumentText();
         if ( before.empty() )
             return unexpected( Error{ ErrorKind::Unsupported, "the panel has no document text undo (captureDocumentText is empty)", getPanelTitle() } );
-        restoreDocumentFromUndo( before ); // 되돌리기 단계가 부르는 그 길이다
+        if ( restoreDocumentFromUndo( before ) == false ) // 되돌리기 단계가 부르는 그 길이다
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the panel could not apply its own document text - undo would fail", _loadedAssetPath } );
         if ( captureDocumentText() != before )
             return unexpected( Error{ ErrorKind::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
         return {};

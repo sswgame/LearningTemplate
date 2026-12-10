@@ -58,8 +58,8 @@ namespace sw::editor
         uint32 countModifiedProperties() const;
 
     private:
-        string captureDocumentText() const override;
-        void   applyDocumentText( string_view text ) override;
+        string             captureDocumentText() const override;
+        [[nodiscard]] bool applyDocumentText( string_view text ) override;
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
         ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 편집 사본을 선택 오브젝트와 캐시 사본에 바로 보입니다. */
@@ -516,8 +516,8 @@ namespace sw::editor
         return _model.captureText();
     }
 
-    void MaterialPanel::applyDocumentText( string_view text )
+    bool MaterialPanel::applyDocumentText( string_view text )
     {
-        _model.applyText( text, getLoadedAssetPath() );
+        return _model.applyText( text, getLoadedAssetPath() );
     }
 } // namespace sw::editor

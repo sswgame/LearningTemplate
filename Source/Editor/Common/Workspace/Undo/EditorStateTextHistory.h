@@ -20,11 +20,12 @@ namespace sw::editor
     /**
      * @struct EditorStateTextSource
      * @brief 되돌리기 대상 하나입니다. 지금 상태 글을 만드는 함수와 그 글을 적용하는 함수입니다. 단계가 값으로 쥐므로 대상(페이지)이 사라지면 기록을 비운다(`clear`).
+     * @details `_restore` 는 적용했으면 true 다. 읽지 못하면 대상을 그대로 두고 false 를 돌려준다 — 단계가 그 답을 스택에 넘겨 위치를 옮기지 않는다(`UndoRecorder::push`).
      */
     struct EditorStateTextSource
     {
         Delegate<string()>            _capture{};
-        Delegate<void( string_view )> _restore{};
+        Delegate<bool( string_view )> _restore{};
     };
 
     /** @class EditorStateTextHistory @brief 파일 머리말 참고. */
@@ -63,7 +64,7 @@ namespace sw::editor
          * @brief 글이 아닌 기록(표 문서의 노드 기록 · 현지화 레코드)을 움직이는 단계를 같은 스택에 올립니다. 편집한 차례대로 되돌아가게 한 스택을 쓴다.
          * @param heldBytes 두 단계가 함께 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다). 다른 곳의 기록을 가리키기만 하면 0 이다.
          */
-        void pushStep( string_view label, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes );
+        void pushStep( string_view label, const Delegate<bool()>& undo, const Delegate<bool()>& redo, uint64 heldBytes );
         /** @brief 이 기록이 올린 단계를 스택에서 모두 빼고 대상을 놓습니다(같은 스택의 다른 단계는 남는다). */
         void clear();
 

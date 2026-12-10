@@ -32,8 +32,8 @@ namespace sw::editor
         static vector<string> collectPresetVariables( const DiskPath& filePath );
         /** @brief 이름 @p listName 의 지금 값을 프리셋과 같은 글로 담습니다(되돌리기 단계). 없는 이름은 뺍니다. */
         static string captureValues( const vector<string>& listName );
-        /** @brief `captureValues` 의 글을 적용합니다 — 글에 있는 변수만 바꾼다(그 사이 콘솔 · 다른 창이 고친 변수는 그대로다). */
-        static void restoreValues( string_view text );
+        /** @brief `captureValues` 의 글을 적용합니다 — 글에 있는 변수만 바꾼다(그 사이 콘솔 · 다른 창이 고친 변수는 그대로다). 글을 읽지 못하면 아무것도 바꾸지 않고 false 입니다. */
+        [[nodiscard]] static bool restoreValues( string_view text );
         /** @brief 프리셋 폴더 절대 경로를 반환합니다. */
         static AbsolutePath getPresetFolderPath();
         /** @brief 컴포넌트 프리셋 폴더 절대 경로를 반환합니다. */

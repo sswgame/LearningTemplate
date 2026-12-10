@@ -46,7 +46,10 @@ namespace sw::editor
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _sockets; } ),
                              SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const SocketSet& snapshot )
-        { _sockets = snapshot; } ),
+        {
+            _sockets = snapshot;
+            return true;
+        } ),
                              SW_DELEGATE_LAMBDA( MeasureDelegate, []( const SocketSet& snapshot )
         { return static_cast<uint64>( snapshot.saveToString().size() ); } ),
                              std::move( readInteraction ) );

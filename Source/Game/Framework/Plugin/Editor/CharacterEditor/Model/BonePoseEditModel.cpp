@@ -40,7 +40,10 @@ namespace sw::editor
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _override; } ),
                              SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const ReferencePoseOverride& snapshot )
-        { _override = snapshot; } ),
+        {
+            _override = snapshot;
+            return true;
+        } ),
                              SW_DELEGATE_LAMBDA( MeasureDelegate, []( const ReferencePoseOverride& snapshot )
         { return static_cast<uint64>( snapshot.saveToString().size() ); } ),
                              std::move( readInteraction ) );

@@ -577,7 +577,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
 
-    model.applyGameDataText( before );
+    SW_REQUIRE_TRUE( model.applyGameDataText( before ) );
     SW_EXPECT_TRUE( model.captureGameDataText() == before );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( *model.getGameDataDocument().findCellValue( 0, "a" ) == "1" );

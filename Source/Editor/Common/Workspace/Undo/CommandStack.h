@@ -160,9 +160,14 @@ namespace sw
         bool canUndo() const;
         /** @brief 다시 실행 가능 여부를 반환합니다. 편집이 열려 있으면(`isEditOpen`) false 입니다. */
         bool canRedo() const;
-        /** @brief 이전 명령을 취소합니다. 할 것이 없거나 실행 중이거나 편집이 열려 있으면 거절하고 false 입니다. */
+        /**
+         * @brief 이전 명령을 취소합니다. 할 것이 없거나 실행 중이거나 편집이 열려 있으면 거절하고 false 입니다.
+         * @details 단계가 적용하지 못했다고 답하면(`UndoStep::execute`) 위치를 옮기지 않고 명령도 남긴 채 false 입니다. 글 단계는 지금 글에 차이를 얹으므로
+         *          적용하지 못한 단계를 지나치면 다음 단계가 다른 글에 얹혀 문서가 깨지고, 판 번호가 저장 지점에 닿아 바뀐 문서가 깨끗해 보인다.
+         *          언리얼 `UTransBuffer::Undo` 가 `CanUndo` 로 거절하면 위치가 그대로인 것과 같은 자리다(여기서는 적용 결과로 거절한다).
+         */
         bool undo();
-        /** @brief 취소한 명령을 다시 실행합니다. 할 것이 없거나 실행 중이거나 편집이 열려 있으면 거절하고 false 입니다. */
+        /** @brief 취소한 명령을 다시 실행합니다. 할 것이 없거나 실행 중이거나 편집이 열려 있으면 거절하고 false 입니다. 단계가 적용하지 못하면 `undo` 와 같이 위치를 두고 false 입니다. */
         bool redo();
         /** @brief 지금 위치 뒤의 명령(다시 하기)을 버립니다 — 편집을 거절해 되돌린 단계를 없던 일로 한다(`UndoRecorder::cancelLast`). 실행 중이면 아무것도 하지 않는다. */
         void discardRedo();
@@ -246,8 +251,11 @@ namespace sw
         void onOwnerReleased( uint64 ownerID );
 
     private:
-        /** @brief undo · redo 하나를 실행합니다. 트랜잭션 묶음이면 안쪽 명령을 차례로(undo 는 거꾸로) 실행합니다. */
-        void execute( const Command& cmd, bool bUndo );
+        /**
+         * @brief undo · redo 하나를 실행하고 모두 적용했으면 true 입니다. 트랜잭션 묶음이면 안쪽 명령을 차례로(undo 는 거꾸로) 실행합니다.
+         * @details 안쪽 명령 하나가 적용하지 못하면 거기서 멈추고 이미 적용한 안쪽 명령을 반대 방향으로 되돌려 묶음 전 상태로 둔다(위치를 옮기지 않는 `undo` · `redo` 와 맞춘다).
+         */
+        [[nodiscard]] bool execute( const Command& cmd, bool bUndo );
         /** @brief @p cmd(와 그 안쪽)가 모두 데이터 단계면 true 입니다(맡길 수 있다). */
         static bool isPersistable( const Command& cmd );
         /** @brief @p cmd(와 그 안쪽)에 주인이 @p ownerID 인 코드 단계가 있는지 확인합니다. */

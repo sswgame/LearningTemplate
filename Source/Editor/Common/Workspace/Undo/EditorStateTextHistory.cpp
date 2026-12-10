@@ -114,7 +114,7 @@ namespace sw::editor
         _recorder.setHolding( false );
     }
 
-    void EditorStateTextHistory::pushStep( string_view label, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes )
+    void EditorStateTextHistory::pushStep( string_view label, const Delegate<bool()>& undo, const Delegate<bool()>& redo, uint64 heldBytes )
     {
         _recorder.push( label, undo, redo, heldBytes );
     }
@@ -134,16 +134,18 @@ namespace sw::editor
         const StringChangeSpan              span    = StringChangeSpan::make( *edit._pBefore, *edit._pAfter );
         const uint64                        held    = static_cast<uint64>( span._removed.size() + span._added.size() ) * 2u; // 두 단계가 구간을 한 벌씩 쥔다
         const Delegate<string()>            capture = _source._capture;
-        const Delegate<void( string_view )> restore = _source._restore;
-        _recorder.push( edit._label, SW_DELEGATE_LAMBDA( Delegate<void()>, [this, capture, restore, span]()
+        const Delegate<bool( string_view )> restore = _source._restore;
+        _recorder.push( edit._label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, capture, restore, span]()
         {
-            restore( span.rebuild( capture(), span._removed ) );
+            const bool bApplied = restore( span.rebuild( capture(), span._removed ) );
             resetBaseline(); // 되돌린 뒤의 글이 다음 편집의 "전" 이다
+            return bApplied;
         } ),
-                        SW_DELEGATE_LAMBDA( Delegate<void()>, [this, capture, restore, span]()
+                        SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, capture, restore, span]()
         {
-            restore( span.rebuild( capture(), span._added ) );
+            const bool bApplied = restore( span.rebuild( capture(), span._added ) );
             resetBaseline();
+            return bApplied;
         } ),
                         held );
     }

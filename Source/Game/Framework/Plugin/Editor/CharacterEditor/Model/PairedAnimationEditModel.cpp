@@ -41,7 +41,10 @@ namespace sw::editor
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _content; } ),
                              SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const PairedAnimationContentDef& snapshot )
-        { _content = snapshot; } ),
+        {
+            _content = snapshot;
+            return true;
+        } ),
                              SW_DELEGATE_LAMBDA( MeasureDelegate, []( const PairedAnimationContentDef& snapshot )
         { return static_cast<uint64>( PairedAnimationDef::makeXMLText( snapshot, AssetFieldWrite::WriteAll ).size() ); } ),
                              std::move( readInteraction ) );

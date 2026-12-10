@@ -210,7 +210,7 @@ namespace sw::editor
         /** @brief 열린 게임 데이터 파일의 원문입니다(문서 되돌리기의 글). 열린 파일이 없으면 빈 글입니다. */
         string captureGameDataText() const { return _gameDataPath.empty() ? string{} : _selectedGameDataRawText; }
         /** @brief 되돌리기가 준 원문 @p text 로 문서를 맞춥니다. dirty 는 저장한 글과 다를 때만이고, 표 편집기 상태는 다시 잡는다(`getGameDataLoadCount` 가 는다). */
-        void applyGameDataText( string_view text );
+        [[nodiscard]] bool applyGameDataText( string_view text );
         /** @brief 게임 데이터 문서를 새로 읽은(또는 되돌린) 횟수입니다. 늘면 패널이 표 편집기 상태를 지운다. */
         uint32 getGameDataLoadCount() const { return _gameDataLoadCount; }
 

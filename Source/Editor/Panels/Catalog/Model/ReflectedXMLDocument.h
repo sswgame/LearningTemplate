@@ -52,8 +52,8 @@ namespace sw::editor
         /** @brief 편집할 인스턴스입니다(형식은 `load` 의 것). 고칠 수 없으면 nullptr 입니다. 원문을 다시 읽으면(`applyText` · 원소 더하기 · 빼기) 주소가 바뀐다. */
         void* getInstance() { return _instance.get(); }
 
-        /** @brief 되돌리기 단계의 원문을 적용합니다(인스턴스를 다시 읽는다). 읽지 못하면 원문만 들고 고칠 수 없는 상태가 된다. */
-        void applyText( string_view text );
+        /** @brief 되돌리기 단계의 원문을 적용합니다(인스턴스를 다시 읽는다). 읽지 못하면 원문 · 인스턴스를 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
         /**
          * @brief 목록 @p listName 의 @p index 번째 원소 @p pItem(형식 @p itemType)의 프로퍼티 @p property 를 원문에 씁니다. 그리드가 인스턴스를 고친 직후 부른다.
          * @return 원문이 바뀌었으면 true 이고 알립니다. 자리를 찾지 못했거나 같은 글이면 false 입니다.

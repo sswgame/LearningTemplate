@@ -41,9 +41,10 @@ namespace sw::editor
 
         /**
          * @brief 명령을 올리고 새 편집 단계로 갑니다(`getEditStep`). @p heldBytes 는 @p undo · @p redo 가 함께 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다, 다른 곳의 기록을 가리키기만 하면 0).
-         * @details 되돌리기 · 다시 하기는 @p undo · @p redo 를 부르기 앞에 편집 단계를 그 명령 앞 · 뒤 번호로 옮긴다. 넣기 콜백이 미저장을 물으면 넣은 상태의 답이다.
+         * @details @p undo · @p redo 는 적용했으면 true 를 돌려준다. 적용하지 못하면 대상을 그대로 두어야 한다 — 스택이 위치를 옮기지 않는다(`CommandStack::undo`).
+         *          적용한 뒤에만 편집 단계를 그 명령 앞 · 뒤 번호로 옮긴다. 콜백 안에서 미저장을 물으면 옮기기 전 상태의 답이다.
          */
-        void push( string_view label, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes );
+        void push( string_view label, const Delegate<bool()>& undo, const Delegate<bool()>& redo, uint64 heldBytes );
         /** @brief 방금 올린 명령이 맨 위면 되돌리고 다시 하기에서도 지웁니다. 편집을 거절해 없던 일로 할 때 씁니다. */
         void cancelLast();
         /** @brief 이 기록기가 올린 명령을 스택에서 모두 빼고 쥔 구간을 놓습니다(다른 기록기의 명령은 남는다). */

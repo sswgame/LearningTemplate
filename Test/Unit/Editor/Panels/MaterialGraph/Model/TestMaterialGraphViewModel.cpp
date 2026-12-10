@@ -94,7 +94,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
     SW_REQUIRE_TRUE( outputPinCount > 0 );
     const string snapshot = model.captureText();
     model.removeNodes( { model.makeNodeID( 2 ) } );
-    model.restore( snapshot );
+    SW_REQUIRE_TRUE( model.restore( snapshot ) );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
 }

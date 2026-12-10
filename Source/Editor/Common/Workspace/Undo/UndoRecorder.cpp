@@ -35,22 +35,26 @@ namespace sw::editor
         _pOwner.reset(); // 주인이 사라지며 스택이 이 기록기의 명령을 뺀다(명령이 쥔 `this` 를 부르지 않게 다른 멤버보다 먼저)
     }
 
-    void UndoRecorder::push( string_view label, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes )
+    void UndoRecorder::push( string_view label, const Delegate<bool()>& undo, const Delegate<bool()>& redo, uint64 heldBytes )
     {
         const uint64          stepBefore = _editStep;
         const uint64          stepAfter  = _nextEditStep++;
         CommandStack::Command command;
         command._label             = string{ label };
-        command._undo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, undo, stepBefore]()
+        command._undo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, undo, stepBefore]()
                      {
+            if ( undo() == false )
+                return false; // 문서는 그대로다 — 편집 단계도 그대로 둔다
             _editStep = stepBefore;
-            undo();
+            return true;
         } ),
                                                               *_pOwner, heldBytes ); // 명령이 쥔 바이트는 한 번만 센다
-        command._redo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, redo, stepAfter]()
+        command._redo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, redo, stepAfter]()
                      {
+            if ( redo() == false )
+                return false;
             _editStep = stepAfter;
-            redo();
+            return true;
         } ),
                                                               *_pOwner, 0u );
         const uint64 versionBefore = _stack.getVersion();

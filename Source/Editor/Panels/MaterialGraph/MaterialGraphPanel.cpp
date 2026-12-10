@@ -47,7 +47,7 @@ namespace sw::editor
     protected:
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
-        void                applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override;
         void                populatePreviewScene( Scene& scene ) override;
         bool                findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
@@ -159,10 +159,12 @@ namespace sw::editor
         return result;
     }
 
-    void MaterialGraphPanel::applyDocumentText( string_view text )
+    bool MaterialGraphPanel::applyDocumentText( string_view text )
     {
-        _model.restore( text );
+        if ( _model.restore( text ) == false )
+            return false;
         _nodeGraph.requestContentFit(); // 되돌린 위치를 캔버스에 다시 넣는다
+        return true;
     }
 
     bool MaterialGraphPanel::saveDocument( AssetWriter& writer )

@@ -145,9 +145,9 @@ namespace sw::editor
         return _model.captureGameDataText();
     }
 
-    void DataTablePanel::applyDocumentText( string_view text )
+    bool DataTablePanel::applyDocumentText( string_view text )
     {
-        _model.applyGameDataText( text );
+        return _model.applyGameDataText( text );
     }
 
     void DataTablePanel::syncDocumentDirty()

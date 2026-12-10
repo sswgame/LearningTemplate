@@ -43,7 +43,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, RestoreKeepsUnfinishedGraph )
     const string unfinishedText = model.captureText();
     SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
 
-    model.restore( unfinishedText );
+    SW_REQUIRE_TRUE( model.restore( unfinishedText ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
 }
 
@@ -81,7 +81,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
     SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 위치 · 고름을 붙인다
 
-    model.restore( firstText ); // 되돌리기: 지운 노드가 앞 번호로 돌아와 남은 노드의 번호가 밀린다
+    SW_REQUIRE_TRUE( model.restore( firstText ) ); // 되돌리기: 지운 노드가 앞 번호로 돌아와 남은 노드의 번호가 밀린다
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 1 ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), model.findNodeIndexByID( secondID ).value_or( 0 ) );

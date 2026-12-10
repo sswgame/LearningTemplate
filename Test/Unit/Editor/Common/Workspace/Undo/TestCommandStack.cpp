@@ -16,7 +16,7 @@ namespace
 {
     struct CommandStackTestInternal
     {
-        static void doNothing() {}
+        static bool applyAlways() { return true; }
         static void applyNothing( uint32 /*unused*/ ) {} ///< 데이터 단계의 처리기(인자 없는 단계는 쓰는 곳이 없어 인자 하나를 둔다)
 
         /** @brief 넉넉한 한도입니다 — 한도를 보지 않는 테스트가 쓴다. */
@@ -35,8 +35,21 @@ namespace
         /** @brief @p recorder 로 이름 @p pLabel 의 패널 명령을 올립니다. 두 단계가 함께 @p heldBytes 를 쥔다고 적는다. */
         static void pushRecorded( sw::editor::UndoRecorder& recorder, const char* pLabel, uint64 heldBytes = 0u )
         {
-            const sw::Delegate<void()> step = SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &CommandStackTestInternal::doNothing );
+            const sw::Delegate<bool()> step = SW_DELEGATE_FUNCTION( sw::Delegate<bool()>, &CommandStackTestInternal::applyAlways );
             recorder.push( pLabel, step, step, heldBytes );
+        }
+
+        /** @brief 적용 결과를 @p bApplies 가 정하는 패널 명령을 올립니다. 적용할 때마다 @p outApplyCount 를 올린다(되돌리기 · 다시 하기 모두). */
+        static void pushApplying( sw::editor::UndoRecorder& recorder, const char* pLabel, const bool& bApplies, uint32& outApplyCount )
+        {
+            const sw::Delegate<bool()> step = SW_DELEGATE_LAMBDA( sw::Delegate<bool()>, [&bApplies, &outApplyCount]()
+            {
+                if ( bApplies == false )
+                    return false;
+                ++outApplyCount;
+                return true;
+            } );
+            recorder.push( pLabel, step, step, 0u );
         }
 
         /** @brief 맡길 수 있는 데이터 명령입니다. 실행하지 않으므로 해시에 처리기가 없어도 된다(`save` 는 해시가 0 이 아닌지만 본다). */
@@ -346,6 +359,70 @@ SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
     }
     SW_EXPECT_FALSE( orphan.isOpen() );
     orphan.reset(); // 사라진 스택을 부르지 않는다 — 터지지 않으면 통과다
+}
+
+/** @brief [CommandStackTest] 적용하지 못한 단계는 되돌리기 · 다시 하기 · 건너뛰기가 위치와 판을 옮기지 않는다(언리얼 `UTransBuffer::Undo` 가 `CanUndo` 에서 거절하는 자리) */
+SW_TEST_CASE( CommandStackTest, FailedStepKeepsThePosition )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::CommandStack         stack{ Internal::kRoomyLimit };
+    sw::editor::UndoRecorder recorder{ stack };
+    bool                     bApplies   = true;
+    uint32                   applyCount = 0;
+    Internal::pushRecorded( recorder, "A" );
+    Internal::pushApplying( recorder, "B", bApplies, applyCount );
+    const uint64 versionAtB = stack.getVersion();
+
+    bApplies = false; // 문서 글을 읽지 못하는 단계
+    SW_EXPECT_LOG( "CommandStack.UndoNotApplied" );
+    SW_EXPECT_LOG( "CommandStack.RedoNotApplied" );
+    SW_EXPECT_FALSE( stack.undo() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() ); // 옮기면 다음 되돌리기가 B 를 건너뛴 문서에 A 를 붙인다
+    SW_EXPECT_EQUAL( versionAtB, stack.getVersion() );
+    SW_EXPECT_TRUE( stack.peekUndoLabel() == "B" );
+    stack.jumpTo( 0 );
+    SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() ); // 건너뛰기도 진 단계에서 멈춘다
+
+    bApplies = true;
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
+    bApplies = false;
+    SW_EXPECT_FALSE( stack.redo() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
+    SW_EXPECT_TRUE( stack.peekRedoLabel() == "B" ); // 진 명령은 버리지 않는다 — 고친 뒤 다시 할 수 있다
+    SW_EXPECT_EQUAL( 1u, applyCount );
+}
+
+/** @brief [CommandStackTest] 묶음 명령은 안쪽 단계가 지면 적용한 안쪽 단계를 반대로 되돌리고 위치를 옮기지 않는다 */
+SW_TEST_CASE( CommandStackTest, FailedChildRollsBackTheCompound )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::CommandStack         stack{ Internal::kRoomyLimit };
+    sw::editor::UndoRecorder recorder{ stack };
+    bool                     bFirstApplies  = true;
+    bool                     bSecondApplies = true;
+    uint32                   firstCount     = 0;
+    uint32                   secondCount    = 0;
+    stack.beginTransaction( "Both" );
+    Internal::pushApplying( recorder, "First", bFirstApplies, firstCount );
+    Internal::pushApplying( recorder, "Second", bSecondApplies, secondCount );
+    stack.endTransaction();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, stack.getCommandCount() );
+
+    bFirstApplies = false; // 되돌리기는 뒤에서 앞으로 — Second 를 되돌린 뒤 First 가 진다
+    SW_EXPECT_LOG( "CommandStack.UndoNotApplied" );
+    SW_EXPECT_FALSE( stack.undo() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
+    SW_EXPECT_EQUAL( 2u, secondCount ); // 되돌리고(1) 진 뒤 다시 했다(2)
+    SW_EXPECT_EQUAL( 0u, firstCount );
+
+    bFirstApplies = true;
+    SW_EXPECT_TRUE( stack.undo() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCurrentIndex() );
+    SW_EXPECT_EQUAL( 3u, secondCount );
+    SW_EXPECT_EQUAL( 1u, firstCount );
 }
 
 namespace

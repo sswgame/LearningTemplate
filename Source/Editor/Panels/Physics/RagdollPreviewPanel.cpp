@@ -73,7 +73,7 @@ namespace sw::editor
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
-        void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override { return _model.applyText( text ); }
         /** @brief 바디 편집 칸(고른 바디의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 에셋이면 까닭을 보인다. */
         void drawBodyEditor();
         void onBodyPropertyEdited( const PropertyInfo& property );

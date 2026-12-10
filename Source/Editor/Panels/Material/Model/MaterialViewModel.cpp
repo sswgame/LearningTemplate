@@ -76,14 +76,18 @@ namespace sw::editor
         return _material->saveToString();
     }
 
-    void MaterialViewModel::applyText( string_view text, string_view path )
+    bool MaterialViewModel::applyText( string_view text, string_view path )
     {
         if ( text.empty() )
-            return;
+            return false;
         if ( _material->loadFromDetachedText( text ) == false )
+        {
             SW_LOG_WARNING_ID( "MaterialPanel.MaterialUndoSnapshotCould", "Material undo snapshot could not be read - the material is left as it was" );
+            return false;
+        }
         syncNameBuffers();
         applyLivePreview( path );
+        return true;
     }
 
     void MaterialViewModel::commitName()

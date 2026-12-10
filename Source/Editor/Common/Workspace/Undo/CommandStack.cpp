@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -371,10 +372,15 @@ namespace sw
         // 열린 편집(거래 · 상호작용)이 있으면 거절한다 — 입구(Ctrl+Z · History · 시나리오)가 몇이든 스택 하나가 막는다(감사 E-2).
         if ( canUndo() == false || _bIsExecuting )
             return false;
+        _bIsExecuting       = SW_TRUE;
+        const bool bApplied = execute( _listCommand[_index - 1], true );
+        _bIsExecuting       = SW_FALSE;
+        if ( bApplied == false )
+        {
+            SW_LOG_ERROR_ID( "CommandStack.UndoNotApplied", "Undo of '%#' could not be applied - the history stays where it was", _listCommand[_index - 1]._label.c_str() );
+            return false;
+        }
         --_index;
-        _bIsExecuting = SW_TRUE;
-        execute( _listCommand[_index], true );
-        _bIsExecuting = SW_FALSE;
         return true;
     }
 
@@ -389,11 +395,15 @@ namespace sw
     {
         if ( canRedo() == false || _bIsExecuting )
             return false;
-        const size_t targetIndex = _index;
+        _bIsExecuting       = SW_TRUE;
+        const bool bApplied = execute( _listCommand[_index], false );
+        _bIsExecuting       = SW_FALSE;
+        if ( bApplied == false )
+        {
+            SW_LOG_ERROR_ID( "CommandStack.RedoNotApplied", "Redo of '%#' could not be applied - the history stays where it was", _listCommand[_index]._label.c_str() );
+            return false;
+        }
         ++_index;
-        _bIsExecuting = SW_TRUE;
-        execute( _listCommand[targetIndex], false );
-        _bIsExecuting = SW_FALSE;
         return true;
     }
 
@@ -452,30 +462,35 @@ namespace sw
         return droppedCount;
     }
 
-    void CommandStack::execute( const Command& cmd, bool bUndo )
+    bool CommandStack::execute( const Command& cmd, bool bUndo )
     {
         if ( cmd._listChild != nullptr )
         {
             const vector<Command>& listChild = *cmd._listChild;
-            if ( bUndo )
+            const size_t           count     = listChild.size();
+            // 차례: redo 는 앞에서 뒤로, undo 는 뒤에서 앞으로. step 번째 실행이 안쪽 명령 몇 번인지 푼다.
+            const auto childAt = [&listChild, count, bUndo]( size_t step ) -> const Command&
+            { return listChild[bUndo ? count - 1 - step : step]; };
+            for ( size_t step = 0; step < count; ++step )
             {
-                for ( size_t childIndex = listChild.size(); childIndex > 0; --childIndex )
+                if ( execute( childAt( step ), bUndo ) )
+                    continue;
+                // 적용한 안쪽 명령을 반대 방향으로 되돌린다. 되돌리기도 지면 묶음 상태를 알 수 없어 오류만 남긴다.
+                for ( size_t applied = step; applied > 0; --applied )
                 {
-                    execute( listChild[childIndex - 1], true );
+                    const Command& child = childAt( applied - 1 );
+                    if ( execute( child, bUndo == false ) )
+                        continue;
+                    SW_LOG_ERROR_ID( "CommandStack.RollbackFailed", "'%#' could not be rolled back after a step of '%#' failed - the document may differ from the history", child._label.c_str(),
+                                     cmd._label.c_str() );
                 }
+                return false;
             }
-            else
-            {
-                for ( const Command& child : listChild )
-                {
-                    execute( child, false );
-                }
-            }
-            return;
+            return true;
         }
 
         editor::UndoStepContext context{ *this }; // 처리기가 이 스택에 알린다(전역 실행 중 칸을 두지 않는다)
-        ( bUndo ? cmd._undo : cmd._redo ).execute( context );
+        return ( bUndo ? cmd._undo : cmd._redo ).execute( context );
     }
 
     bool CommandStack::isOwnedBy( const Command& cmd, uint64 ownerID )

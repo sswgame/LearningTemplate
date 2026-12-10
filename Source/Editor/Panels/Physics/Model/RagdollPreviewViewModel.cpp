@@ -104,10 +104,12 @@ namespace sw::editor
         return _pDocument->getText();
     }
 
-    void RagdollPreviewViewModel::applyText( string_view text )
+    bool RagdollPreviewViewModel::applyText( string_view text )
     {
-        _pDocument->applyText( text );
+        if ( _pDocument->applyText( text ) == false )
+            return false;
         refreshBodyRows();
+        return true;
     }
 
     bool RagdollPreviewViewModel::saveDocument( AssetWriter& writer )

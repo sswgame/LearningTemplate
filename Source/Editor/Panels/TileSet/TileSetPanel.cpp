@@ -54,7 +54,7 @@ namespace sw::editor
     private:
         ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
-        void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
+        [[nodiscard]] bool  applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
         /** @brief 저장 · 다시 읽기 단추와 아틀라스 경로 · 격자 · 타일 크기 칸입니다. */
         void drawAtlasRows();

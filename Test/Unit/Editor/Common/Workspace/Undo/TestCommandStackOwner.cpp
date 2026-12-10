@@ -11,13 +11,14 @@
 
 namespace
 {
-    void doNothing()
+    bool applyAlways()
     {
+        return true;
     }
 
     void pushOwnedCommand( sw::editor::UndoRecorder& recorder )
     {
-        const sw::Delegate<void()> step = SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &doNothing );
+        const sw::Delegate<bool()> step = SW_DELEGATE_FUNCTION( sw::Delegate<bool()>, &applyAlways );
         recorder.push( "owned", step, step, 0u );
     }
 } // namespace

@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -260,23 +261,32 @@ namespace sw::editor
         return fresh;
     }
 
-    void ReflectedXMLDocument::applyText( string_view text )
+    bool ReflectedXMLDocument::applyText( string_view text )
     {
         if ( _pType == nullptr )
-            return;
-        _text = string( text );
-        if ( _parsed.parse( _text ).has_value() == false )
+            return false;
+        // 다 읽은 뒤에만 바꾼다(`acceptText` 와 같다). 읽다 만 원문을 들면 되돌리기 위치와 문서가 어긋난다.
+        string         fresh{ text };
+        CatalogXMLText parsed;
+        string         flatText;
+        CatalogXMLText flatParsed;
+        if ( parsed.parse( fresh ).has_value() == false )
         {
-            _parsed = CatalogXMLText{};
-            _instance.reset();
-            return;
+            SW_LOG_ERROR_ID( "ReflectedXMLDocument.UndoTextUnreadable", "Undo text of '%#' could not be read - the document is left as it was", _sourceID.c_str() );
+            return false;
         }
-        _instance = readInstance( *_pType, isInherited(), _text, _sourceID, _flatText );
-        if ( isInherited() && _flatParsed.parse( _flatText ).has_value() == false )
+        ReflectedInstance instance = readInstance( *_pType, isInherited(), fresh, _sourceID, flatText );
+        if ( instance.isValid() == false || ( isInherited() && flatParsed.parse( flatText ).has_value() == false ) )
         {
-            _flatParsed = CatalogXMLText{};
-            _instance.reset();
+            SW_LOG_ERROR_ID( "ReflectedXMLDocument.UndoTextNotApplied", "Undo text of '%#' could not be applied - the document is left as it was", _sourceID.c_str() );
+            return false;
         }
+        _text       = std::move( fresh );
+        _parsed     = std::move( parsed );
+        _flatText   = std::move( flatText );
+        _flatParsed = std::move( flatParsed );
+        _instance   = std::move( instance );
+        return true;
     }
 
     bool ReflectedXMLDocument::acceptText( string text, bool bReload )

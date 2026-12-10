@@ -25,10 +25,12 @@ namespace
 
     struct TileSetEditModelTestUtil
     {
-        static void load( TileSetEditModel& model )
+        [[nodiscard]] static bool load( TileSetEditModel& model )
         {
-            model.applyText( kTileSetXML );
+            if ( model.applyText( kTileSetXML ) == false )
+                return false;
             model.selectBrush( 0 );
+            return true;
         }
 
         /** @brief 모델의 글을 런타임 읽기로 다시 읽습니다. 규칙 위반이 있으면 false 입니다. */
@@ -46,7 +48,7 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
     model.registerDocumentEditRecorder( modelRecorder );
-    Util::load( model );
+    SW_REQUIRE_TRUE( Util::load( model ) );
     SW_REQUIRE_TRUE( model.addRule() );
     SW_EXPECT_TRUE( model.getSelectedRule() == 1 );
     SW_REQUIRE_TRUE( model.pickCell( 9, false ) );
@@ -71,7 +73,7 @@ SW_TEST_CASE( TileSetEditModelTest, AppendedFramesStayLoadable )
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
     model.registerDocumentEditRecorder( modelRecorder );
-    Util::load( model );
+    SW_REQUIRE_TRUE( Util::load( model ) );
     SW_REQUIRE_TRUE( model.pickCell( 2, true ) );
     SW_REQUIRE_TRUE( model.pickCell( 3, true ) );
     const TileVisual* pVisual = model.findSelectedVisual();
@@ -93,7 +95,7 @@ SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
     model.registerDocumentEditRecorder( modelRecorder );
-    Util::load( model );
+    SW_REQUIRE_TRUE( Util::load( model ) );
     model.addBrush( false );
     model.addBrush( false );
     SW_EXPECT_TRUE( model.getContent()._listBrush[1]._name == hashed_string( "tile" ) );
@@ -112,7 +114,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
     model.registerDocumentEditRecorder( modelRecorder );
-    Util::load( model );
+    SW_REQUIRE_TRUE( Util::load( model ) );
     model.selectRule( 0 );
     SW_EXPECT_FALSE( model.removeSelectedRule() );
     SW_REQUIRE_TRUE( model.setAtlasGrid( 2, 2 ) ); // 셀 5 가 밖이다
@@ -124,7 +126,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           restored;
     restored.registerDocumentEditRecorder( restoredRecorder );
-    restored.applyText( model.captureText() );
+    SW_REQUIRE_TRUE( restored.applyText( model.captureText() ) );
     SW_EXPECT_EQUAL( 2, restored.getContent()._columnCount );
     AssetWriter writer;
     SW_EXPECT_FALSE( model.saveDocument( writer, "never/written.tileset.xml" ) );

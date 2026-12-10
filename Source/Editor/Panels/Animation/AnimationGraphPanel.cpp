@@ -446,12 +446,14 @@ namespace sw::editor
         _poseDraftNodeID = 0;
     }
 
-    void AnimationGraphPanel::applyDocumentText( string_view text )
+    bool AnimationGraphPanel::applyDocumentText( string_view text )
     {
         string baseID = _graph._baseID;
-        EditorGraphDocumentPanel<AnimationGraphAsset>::applyDocumentText( text );
+        if ( EditorGraphDocumentPanel<AnimationGraphAsset>::applyDocumentText( text ) == false )
+            return false;
         _graph._baseID   = std::move( baseID );
         _poseDraftNodeID = 0; // 초안은 되돌리기 앞 문서의 것이다
+        return true;
     }
 
     bool AnimationGraphPanel::saveDocument( AssetWriter& writer )

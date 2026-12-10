@@ -93,7 +93,11 @@ namespace sw::editor
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _selection; } ),
                              SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const AppearanceSelection& snapshot )
-        { _selection = snapshot; ++_revision; } ),
+        {
+            _selection = snapshot;
+            ++_revision;
+            return true;
+        } ),
                              SW_DELEGATE_LAMBDA( MeasureDelegate, []( const AppearanceSelection& snapshot )
         { return AppearanceEditModelInternal::measureSnapshot( snapshot ); } ),
                              std::move( readInteraction ) );

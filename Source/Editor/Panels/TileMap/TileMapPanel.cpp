@@ -80,8 +80,8 @@ namespace sw::editor
         using PaintLayer = TileMapViewModel::PaintLayer;
         using PaintTool  = TileMapViewModel::PaintTool;
 
-        string captureDocumentText() const override { return _document.captureText(); }
-        void   applyDocumentText( string_view text ) override { _document.applyText( text ); }
+        string             captureDocumentText() const override { return _document.captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _document.applyText( text ); }
         /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
         ToolAssetLoadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
         /** @brief 저장 자리는 모델의 경로 칸이다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
