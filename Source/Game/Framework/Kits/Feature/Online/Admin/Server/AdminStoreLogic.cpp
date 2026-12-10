@@ -22,6 +22,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <limits>
@@ -30,6 +31,13 @@ namespace sw
 {
     namespace
     {
+        /** @brief 운영자 등급(`admin_role`) 키 `<계정 16진>` 입니다. */
+        struct AdminRoleKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        using AdminRoleKey = ServiceKey<AdminRoleKeyShape>;
+
         struct AdminStoreLogicInternal
         {
             static constexpr const utf8* kGMSenderName = "mail.sender.gm";
@@ -205,15 +213,15 @@ namespace sw
                 uint64    version = 0;
                 if ( AdminStoreLogic::readRole( connection, request._accountID, current, version ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                const string key = ServiceKeyUtil::makeHex64( request._accountID );
+                const AdminRoleKey key{ request._accountID };
                 if ( request._role == AdminRole::None )
                 {
                     if ( version != 0 )
-                        inoutTransaction.erase( AdminStoreLogic::getRoleTable(), key, version );
+                        inoutTransaction.erase( AdminStoreLogic::getRoleTable(), key.view(), version );
                 }
                 else
                 {
-                    inoutTransaction.put( AdminStoreLogic::getRoleTable(), key, AdminRoleRecord{ request._role, {} }, version );
+                    inoutTransaction.put( AdminStoreLogic::getRoleTable(), key.view(), AdminRoleRecord{ request._role, {} }, version );
                 }
                 inoutAudit._action = "admin.role";
                 inoutAudit._before = toString( current );
@@ -483,7 +491,7 @@ namespace sw
     ServiceStoreResult AdminStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         ServiceTransaction transaction;
-        transaction.erase( getRoleTable(), ServiceKeyUtil::makeHex64( accountID ) );
+        transaction.erase( getRoleTable(), AdminRoleKey{ accountID }.view() );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 
@@ -532,7 +540,7 @@ namespace sw
         outRole    = AdminRole::None;
         outVersion = 0;
         AdminRoleRecord          record;
-        const ServiceStoreResult read = getRoleTable().read( connection, ServiceKeyUtil::makeHex64( accountID ), record, &outVersion );
+        const ServiceStoreResult read = getRoleTable().read( connection, AdminRoleKey{ accountID }.view(), record, &outVersion );
         if ( read == ServiceStoreResult::NotFound )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
@@ -628,7 +636,7 @@ namespace sw
         if ( version != 0 )
             return AdminResult::Ok; // 이미 있으므로 설정 파일이 운영 중에 바뀐 등급을 덮어쓰지 않는다
         ServiceTransaction transaction;
-        transaction.put( getRoleTable(), ServiceKeyUtil::makeHex64( accountID ), AdminRoleRecord{ role, {} }, ServiceRecord::kAbsentVersion );
+        transaction.put( getRoleTable(), AdminRoleKey{ accountID }.view(), AdminRoleRecord{ role, {} }, ServiceRecord::kAbsentVersion );
         ServiceAuditEntry audit;
         audit._instigator = "system.bootstrap";
         audit._action     = "admin.role";

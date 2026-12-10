@@ -110,7 +110,7 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<SRPGCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&SRPGCatalog::loadRules>( "Rules" ).required(),
+            Element::of<&SRPGCatalog::loadRules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다
             Element::of<&SRPGCatalog::_pilotCurve>( "PilotCurve" ).uncounted(),
             Element::of<&SRPGCatalog::_unitCurve>( "UnitCurve" ).uncounted(),
             Element::of<&SRPGCatalog::loadTerrain>( "Terrain" ),

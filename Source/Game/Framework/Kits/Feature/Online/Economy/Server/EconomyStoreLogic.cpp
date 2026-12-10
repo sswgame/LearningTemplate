@@ -17,7 +17,6 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -939,9 +938,7 @@ namespace sw
 
     ServiceStoreResult EconomyStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
-        StringBuilder<constant::buffer::kMax32> prefix;
-        prefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
-        return ServiceCommitRunner::erasePrefix( connection, getPurchaseCountTable(), prefix.view() );
+        return ServiceCommitRunner::erasePrefix( connection, getPurchaseCountTable(), EconomyPurchaseCountKey::makePrefix( accountID ) );
     }
 
     EconomyServiceResult EconomyStoreLogic::readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply )

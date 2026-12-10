@@ -86,6 +86,8 @@ namespace sw
         , _bLastAuditBalanced{ SW_FALSE }
         , _bRefundCursorsRestored{ SW_FALSE }
         , _now{ 0 }
+        , _pCheckedOffers{}
+        , _pRefusedOffers{}
     {
         setReady( false );
     }
@@ -124,7 +126,14 @@ namespace sw
             return false;
         }
         _store.linkStore( &store );
-        _settings = settings;
+        _settings       = settings;
+        _pCheckedOffers = nullptr;
+        _pRefusedOffers = nullptr;
+        if ( acquireCheckedOffers() == nullptr )
+        {
+            _store.linkStore( nullptr );
+            return false;
+        }
         _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
         _presenceFinds.link( settings._pPresence );
@@ -388,8 +397,8 @@ namespace sw
         }
         const AccountID                      accountID   = call._accountID;
         const UnixMilliseconds               now         = call._now;
-        const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;         // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
-        const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
+        const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog; // 저장소 스레드는 서비스 멤버를 만지지 않으므로 값을 잡는다
+        const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers();      // 저장소 일감이 끝날 때까지 그 판을 쥔다
         switch ( methodIndex )
         {
             case EconomyServiceInternal::kWalletIndex:
@@ -489,8 +498,8 @@ namespace sw
             redeem._now                                      = _now;
             redeem._bAcceptSandbox                           = _settings._bAcceptSandboxReceipts;
             const CurrencyCatalog*               pCurrencies = _settings._pCurrencyCatalog;
-            const shared_ptr<const OfferCatalog> pOffers     = _settings._pOfferCatalog.snapshot(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
-            ReceiptValidationResult              receipt     = redeem._receipt;                     // 지급이 커밋되면 완료가 스토어에 알린다
+            const shared_ptr<const OfferCatalog> pOffers     = acquireCheckedOffers(); // 저장소 일감이 끝날 때까지 그 판을 쥔다
+            ReceiptValidationResult              receipt     = redeem._receipt;        // 지급이 커밋되면 완료가 스토어에 알린다
             _store.submit( [pCurrencies, pOffers, redeem = std::move( redeem )]( IServiceStoreConnection& connection )
             {
                 ServiceStoreCallResult<EconomyServiceResult, EconomyRedeemReply> done;
@@ -657,6 +666,24 @@ namespace sw
         {
             _calls.warnUnknownCall( callID );
         }
+    }
+
+    shared_ptr<const OfferCatalog> EconomyService::acquireCheckedOffers()
+    {
+        const OfferCatalog* const pLatest = _settings._pOfferCatalog.get();
+        if ( pLatest == nullptr || pLatest == _pCheckedOffers.get() || pLatest == _pRefusedOffers.get() )
+            return _pCheckedOffers;
+        shared_ptr<const OfferCatalog> pSnapshot         = _settings._pOfferCatalog.snapshot();
+        const optional<string>         undefinedCurrency = pSnapshot->findUndefinedCurrency( *_settings._pCurrencyCatalog );
+        if ( undefinedCurrency.has_value() )
+        {
+            _pRefusedOffers = std::move( pSnapshot );
+            SW_LOG_ERROR_ID( "EconomyService.OfferCurrencyUndefined", "EconomyService refuses the offer catalog: %# that the currency catalog does not define - the previous catalog stays", *undefinedCurrency );
+            return _pCheckedOffers;
+        }
+        _pCheckedOffers = std::move( pSnapshot );
+        _pRefusedOffers = nullptr;
+        return _pCheckedOffers;
     }
 } // namespace sw
 
