@@ -94,7 +94,7 @@
 - 크래시 · 텔레메트리: 로그 꼬리 읽기에 상한이 없다(`readTail` 입구, engine-22 T7). `TelemetrySubsystem` 에서 스풀 · 크래시 시동을 떼어 낸다(T10).
 - 상한 없는 `EventBuffer` 41 곳 가운데 알림용 5 곳만 `NotificationBuffer` 로 옮겼다. 나머지 36 곳(`MatchQueueLogic` · `LiveOpsLogic` · `RESPConnection` 등)을 응답용인지 대조해 옮긴다. 작은 요청이 큰 신뢰 응답을 부르는 키트 메시지(하우징 `PlotSnapshot` 등)를 같은 눈으로 본다.
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
-- `ModSession.cpp:312` 가 `mountPatchPack` 이 실패해도 계속 간다. 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
+- 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
 - 세이브 값을 빼기 반복으로 감는 곳이 더 있다: `KinematicVehicleMotor.cpp:385` `_nitroGauge`, `WesternLawState` `_unseenTime`. `RateAccumulator` 로 옮긴다(걸음 거리 · Conquest 생산 주기는 옮겼다).
 - 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 핫 리로드한 상품 카탈로그가 기동 때의 화폐 검사를 거치지 않고, 상품이 정의에 없는 자산(item. 등)을 발행하는지 카탈로그 사이 교차 검증이 없다. 파티 초대가 대상 계정이 있는지 보지 않는다.
@@ -102,7 +102,6 @@
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
 - 지우기 · 읽어 올리기를 폴더에 가두는 곳이 글 판정(`PathText::isPathUnderRoot` 23 곳 · `FileUtil::makeRelativePath`)만 해 폴더 안 링크로 밖을 가리키면 지난다. 파괴 · 업로드 자리를 대조해 `FileUtil::isPathUnderFolder` 로 옮긴다.
-- 개발 명령 · 디버그 채널: `ServerDebugControl.cpp:158` 이 틀린 `step` 인자에 경고만 남기고 OK 로 답한다.
 - 메시 입구: `Mesh::setSkin` 이 불일치면 로그 없이 스킨을 지우고 LOD 0 관절 번호를 보지 않는다. `setMorphTargets` 는 범위 밖 차이를 버리고, `requireCPUVertices` 는 오류 로그 뒤 이어 간다(호출 24 곳). `reloadShared` 는 정점 애니메이션이 있는 메시에서 `setLODs` 에서 질 수 있다.
 - RHI 남은 몫: D9 회귀 테스트, D13(`RHIRenderPassBeginInfo::colors` 4 개 초과 · `initAllForDevice` void · DX11 `resizeSwapChainBuffers` (void)), D19(능력 · 뷰포트 · 스왑체인 서술의 허용 쪽 기본값), DX12 입구 18 곳 · GL `_bInitialized` 입구 20 곳이 기록을 조용히 버림, D3D11 `createStructuredBufferResource`(:160 · :296) · Vulkan `recordBufferCopies`(:244) uint32 합, `D3D11RHIDevice::destroyTextureNative` 의 take 앞 정리, 정점 · 인덱스 시작이 크기를 넘는 것을 공통 입구에서 거절, WebGPU 프레임 펜스 콜백의 CallbackCancelled.
 - 렌더러: `FrameRendererSubsystem::initializeSubsystem` 이 `findRHI()->getDevice()` 를 검사 없이 부른다. `TextureCache::ensureStandInTextures` 가 `_standInMutex` 를 쥔 채 `acquire` 를 부른다(잎 잠금 위반). 원시 입력 녹화 `maxFrameCount` 0 이면 상한 없음, `LightProbeVolumeComponent::computeLayout` 상한 넘는 격자가 조용히 프로브 0 개.

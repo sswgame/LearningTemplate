@@ -43,8 +43,15 @@ namespace sw
         void               onTickFinished() override;
 
     private:
-        /** @brief 일시정지 명령(`pause` · `resume` · `step [N]`)이면 처리하고 true 입니다. */
-        [[nodiscard]] bool executePauseCommand( string_view command );
+        /** @brief `executePauseCommand` 의 결과입니다. 틀린 인자를 처리한 것으로 답하지 않게 셋으로 가른다. */
+        enum class LoopCommandResult : uint8
+        {
+            NotLoopCommand, ///< 서버 루프 명령이 아니다(개발 콘솔로 넘긴다)
+            Applied,        ///< 처리했다
+            Rejected,       ///< 서버 루프 명령이지만 인자가 틀렸다(경고를 남겼다)
+        };
+        /** @brief 일시정지 명령(`pause` · `resume` · `step [N]`)이면 처리합니다. */
+        [[nodiscard]] LoopCommandResult executePauseCommand( string_view command );
         /** @brief 토큰(`gv_debugChannelToken`)이 있을 때 디버그 채널을 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool openChannel();
 
@@ -155,7 +162,10 @@ namespace sw
                                                                              SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
                           {
             // 일시정지 · 한 틱 진행은 개발 명령이 아니라 서버 루프의 명령이다 - 같은 길로 받는다. 답은 서버가 지금 어디인지다.
-            if ( executePauseCommand( line ) )
+            const LoopCommandResult loopResult = executePauseCommand( line );
+            if ( loopResult == LoopCommandResult::Rejected )
+                return unexpected<string>( string( "step takes a positive tick count" ) );
+            if ( loopResult == LoopCommandResult::Applied )
             {
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
@@ -207,8 +217,8 @@ namespace sw
 
     bool ServerDebugControl::executeCommand( string_view command )
     {
-        if ( executePauseCommand( command ) )
-            return true;
+        if ( executePauseCommand( command ) != LoopCommandResult::NotLoopCommand )
+            return true; // 받은 명령이다 — 틀린 인자는 경고로 알렸다
         // Dev 는 개발 콘솔과 같은 명령(개발 명령과 gv_* 전역 변수)을 받는다. Shipping 서버는 ServerApp 의 네 가지만 받는다.
         if ( _pDev != nullptr )
         {
@@ -227,38 +237,38 @@ namespace sw
             ShutdownSignal::request( ShutdownCause::TickLimit );
     }
 
-    bool ServerDebugControl::executePauseCommand( string_view command )
+    ServerDebugControl::LoopCommandResult ServerDebugControl::executePauseCommand( string_view command )
     {
         if ( command == "pause" )
         {
             _bPaused          = SW_TRUE;
             _pendingStepCount = 0;
             SW_LOG_INFO_ID( "Server.ServerPausedTick", "Server paused at tick %#", _tickCount() );
-            return true;
+            return LoopCommandResult::Applied;
         }
         if ( command == "resume" )
         {
             _bPaused          = SW_FALSE;
             _pendingStepCount = 0;
             SW_LOG_INFO_ID( "Server.ServerResumedTick", "Server resumed at tick %#", _tickCount() );
-            return true;
+            return LoopCommandResult::Applied;
         }
         const string_view kStep = "step";
         const bool        bStep = command.substr( 0, kStep.size() ) == kStep && ( command.size() == kStep.size() || command[kStep.size()] == ' ' );
         if ( bStep == false )
-            return false;
+            return LoopCommandResult::NotLoopCommand;
         int32             stepCount = 1;
         const string_view argument  = StringUtil::trim( command.substr( kStep.size() ) );
         if ( argument.empty() == false && ( StringUtil::parseInt( argument, stepCount ) == false || stepCount <= 0 ) )
         {
             SW_LOG_WARNING_ID( "Server.StepTakesPositiveTick", "step takes a positive tick count - got '%#'", string( argument ).c_str() );
-            return true;
+            return LoopCommandResult::Rejected;
         }
         if ( _bPaused == false )
             SW_LOG_INFO_ID( "Server.ServerPausedTick", "Server paused at tick %#", _tickCount() );
         _bPaused          = SW_TRUE; // 도는 중에 step 이면 멈추고 그만큼만 돈다.
         _pendingStepCount = static_cast<uint32>( stepCount );
-        return true;
+        return LoopCommandResult::Applied;
     }
 
     unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) // 선언은 HostDevLayer.cpp(IHostDevLayer::makeServerDebugControl)
