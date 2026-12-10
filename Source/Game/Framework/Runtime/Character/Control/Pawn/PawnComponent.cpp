@@ -60,8 +60,11 @@ namespace sw
         , _requestedPitchUnits{ 0 }
         , _bRotationRequested{ false }
         , _inputPeer{ 0 }
+        , _pendingControllerYaw{ 0.0f }
+        , _pendingControllerPitch{ 0.0f }
         , _bAutoPossessDone{ SW_FALSE }
         , _bLockMouse{ SW_FALSE }
+        , _bPendingControllerRotation{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -123,7 +126,8 @@ namespace sw
         _requestedYawUnits.store( 0, std::memory_order_relaxed );
         _requestedPitchUnits.store( 0, std::memory_order_relaxed );
         _bRotationRequested.store( false, std::memory_order_relaxed );
-        _bAutoPossessDone = SW_FALSE;
+        _bAutoPossessDone           = SW_FALSE;
+        _bPendingControllerRotation = SW_FALSE;
         return SpawnStateReset::Reset;
     }
 
@@ -182,8 +186,9 @@ namespace sw
         PawnControlState           state;
         state._controlYaw          = _intent._controlYaw;
         state._controlPitch        = _intent._controlPitch;
-        state._controllerYaw       = pController != nullptr ? pController->getControlYaw() : _intent._controlYaw;
-        state._controllerPitch     = pController != nullptr ? pController->getControlPitch() : _intent._controlPitch;
+        const bool bPending        = pController == nullptr && _bPendingControllerRotation == SW_TRUE;
+        state._controllerYaw       = pController != nullptr ? pController->getControlYaw() : ( bPending ? _pendingControllerYaw : _intent._controlYaw );
+        state._controllerPitch     = pController != nullptr ? pController->getControlPitch() : ( bPending ? _pendingControllerPitch : _intent._controlPitch );
         state._bRotationRequested  = _bRotationRequested.load( std::memory_order_acquire ) ? SW_TRUE : SW_FALSE;
         state._requestedYawUnits   = state._bRotationRequested == SW_TRUE ? _requestedYawUnits.load( std::memory_order_relaxed ) : 0;
         state._requestedPitchUnits = state._bRotationRequested == SW_TRUE ? _requestedPitchUnits.load( std::memory_order_relaxed ) : 0;
@@ -197,10 +202,14 @@ namespace sw
         _intent._controlYaw   = state._controlYaw;
         _intent._controlPitch = state._controlPitch;
         // 쥔 조종자는 뜬 회전을 지금 받는다. 다음 조종 프레임의 요청으로 넘기면 고정소수점으로 잘려 기록과 갈리고, 다시 뜬 상태도 입힌 바이트와 달라진다.
-        // 아직 쥐지 않은 폰은 빙의가 의도의 회전을 잇는다(`ControllerComponent::possess`).
+        // 아직 쥐지 않은 폰은 회전을 맡아 두고 다음 빙의가 받는다(`ControllerComponent::possess`). 자동 빙의 조종자는 `onBeginPlay` 에서야 서므로,
+        // 의도의 회전으로 대신하면 기록 때 조종자가 쥐던 회전과 갈려 시작 단계 뒤 상태가 입힌 바이트와 달라진다.
         ControllerComponent* pController = PawnComponentInternal::findController( *this );
         if ( pController != nullptr )
             pController->setControlRotation( state._controllerYaw, state._controllerPitch );
+        _pendingControllerYaw       = state._controllerYaw;
+        _pendingControllerPitch     = state._controllerPitch;
+        _bPendingControllerRotation = pController == nullptr ? SW_TRUE : SW_FALSE;
         // 뜬 때 남은 요청 · 오프셋이 그 위에 선다. 키 직전에 스폰해 아직 빙의 전인 적의 `launch` 요청이 여기 남는다 — 버리면 다음 틱의 조종 요가 기록과 갈린다.
         if ( state._bRotationRequested == SW_TRUE )
         {

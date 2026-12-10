@@ -21,6 +21,12 @@
 
 namespace sw
 {
+    /**
+     * @brief 바인드리스 잠금 대기 구간 이름입니다. 장치를 세울 때 먼저 등록한다(`IRHIDevice::initialize`).
+     * @details 대기가 처음 날 때만 등록하면 그 전까지 "등록되지 않은 이름" 이라, 측정 시나리오의 감시가 앞 단계가 경합을 냈는지에 따라 갈렸다.
+     */
+    inline constexpr const utf8* kBindlessLockWaitScope = "RT.Bindless.lockWait";
+
 #if defined( SW_SHIPPING )
     /** @brief 백엔드 `_bindlessMutex` 의 잠금 형식입니다. 배포는 `shared_mutex` 그대로이고 대기를 재지 않는다. */
     using RHIBindlessMutex = shared_mutex;
@@ -53,7 +59,7 @@ namespace sw
     {
         if ( _mutex.try_lock() )
             return;
-        SW_PROFILE_SCOPE( "RT.Bindless.lockWait" );
+        SW_PROFILE_SCOPE( kBindlessLockWaitScope );
         _mutex.lock();
     }
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool RHIBindlessMutex::try_lock()
@@ -68,7 +74,7 @@ namespace sw
     {
         if ( _mutex.try_lock_shared() )
             return;
-        SW_PROFILE_SCOPE( "RT.Bindless.lockWait" );
+        SW_PROFILE_SCOPE( kBindlessLockWaitScope );
         _mutex.lock_shared();
     }
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool RHIBindlessMutex::try_lock_shared()

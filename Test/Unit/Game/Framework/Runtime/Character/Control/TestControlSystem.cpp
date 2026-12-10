@@ -862,6 +862,39 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     SW_EXPECT_TRUE( bytesAgain.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
 }
 
+/**
+ * @brief [ControlSystemTest] 결함: 폰을 입힐 때는 자동 빙의 조종자가 아직 없어 조종자 회전을 버렸고, 시작에서 선 조종자가 의도의 회전을 받았다.
+ *        시작 단계 뒤 폰 상태가 입힌 바이트와 갈려 `DerivedStateOverwritten` 오류가 났다(shooter3d_slice). 맡아 둔 회전을 빙의가 받는다.
+ */
+SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerKeepsTheRestoredRotation )
+{
+    GameObjectManager manager;
+    PawnComponent*    pPawn = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pPawn->setAutoPossess( PawnAutoPossess::AI );
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+    AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pPawn->getController() ) );
+    SW_REQUIRE_NOT_NULL( pAI );
+    pAI->setControlRotation( 0.75f, -0.25f ); // 의도의 회전과 다르다(다음 조종 프레임 전)
+    vector<uint8> bytes;
+    ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
+    SW_REQUIRE_TRUE( bytes.empty() == false );
+
+    GameObjectManager restoredManager;
+    PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pRestored->setAutoPossess( PawnAutoPossess::AI );
+    ComponentStateCodec::restoreObject( *pRestored->getOwner(), bytes );
+    SW_EXPECT_NEAR( 0.75f, pRestored->captureControlState()._controllerYaw, 1.0e-6f ); // 조종자가 서기 전에도 맡아 둔 회전으로 뜬다
+    restoredManager.beginPlay();
+    const ControllerComponent* pRestoredAI = restoredManager.resolveComponent( pRestored->getController() );
+    SW_REQUIRE_NOT_NULL( pRestoredAI );
+    SW_EXPECT_NEAR( 0.75f, pRestoredAI->getControlYaw(), 1.0e-6f );
+    SW_EXPECT_NEAR( -0.25f, pRestoredAI->getControlPitch(), 1.0e-6f );
+    vector<uint8> bytesAgain;
+    ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
+    SW_EXPECT_TRUE( bytesAgain == bytes );
+}
+
 /** @brief [ControlSystemTest] 실린 조종자 상태가 없는 폰은 시작에서 조종자를 세우지 않고 첫 조종 프레임에 쥔다(새 판의 빙의 때는 그대로다) */
 SW_TEST_CASE( ControlSystemTest, FreshAIPawnPossessesOnTheFirstControlFrame )
 {

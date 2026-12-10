@@ -716,6 +716,8 @@ namespace sw
 
         // 정책 값은 EngineConfig 의 `_rhi` 하나다 — 장치를 만들 때 한 번 읽는 기동 값이라 실행 중에 바꾸는 개발 변수로 두지 않는다.
         const RHISettings& rhiConfig = engine::getSubsystem<EngineConfig>()._rhi;
+        // 대기가 한 번도 없던 프로세스에서도 감시가 0 을 읽게 잠금 대기 구간 이름을 먼저 둔다(같은 이름이면 같은 슬롯이다. 배포는 재지 않아 이름만 남는다).
+        engine::getSubsystem<FrameProfilerSubsystem>().registerScope( kBindlessLockWaitScope );
 
         // 요청 포맷은 모든 열거자를 나열한 switch 로 고른다. 범위 밖 값은 기본 포맷으로 대신하지 않고 멈춘다.
         RHIFormat requestedFormat = RHIFormat::Unknown;
