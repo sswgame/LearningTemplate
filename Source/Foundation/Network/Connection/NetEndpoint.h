@@ -177,7 +177,7 @@ namespace sw
         Duration _sendInterval{ Duration::fromSeconds( 1 ) / 30 };             ///< 연결마다 패킷을 보내는 최소 간격.
         Duration _keepAliveInterval{ Duration::fromMilliseconds( 250 ) };      ///< 보낼 것(메시지, 재전송, 확인)이 없으면 이 간격으로만 보낸다(연결 유지와 RTT 측정).
         Duration _debugHoldTimeout{ Duration::fromSeconds( 600 ) };            ///< 상대가 디버거 대기를 알린 연결의 타임아웃(개발 빌드만). 중단점에 오래 멈춰도 끊지 않는다.
-        Duration _maxUnreliableAge{ NetConnection::kDefaultMaxUnreliableAge }; ///< 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간. 넘으면 버린다(0 = 상한 없음).
+        Duration _maxUnreliableAge{ NetConnection::kDefaultMaxUnreliableAge }; ///< 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간. 넘으면 버린다. 0 이하는 `initialize` 가 거절한다(포화된 줄이 끝없이 자란다).
         int32    _maxConnections{ 16 };
         /**
          * @brief 한 주소(IPv4 는 호스트, IPv6 는 /64 — `NetAddress::makeLimitKey`)가 열 수 있는 연결 수입니다. 0 이면 상한이 없습니다.

@@ -1300,6 +1300,18 @@ SW_TEST_CASE( NetEndpointTest, ReplayedChallengeResponseNeitherKeepsNorReopensAS
     SW_EXPECT_EQUAL( 0, server.getConnectedCount() );
 }
 
+/** @brief [NetEndpointTest] 비신뢰 나이 상한이 0 이하인 설정은 거절한다 — 포화된 연결의 비신뢰 줄이 끝없이 자란다. 변이: 검사를 빼면 initialize 가 true 라 진다 */
+SW_TEST_CASE( NetEndpointTest, NonPositiveUnreliableAgeIsRefused )
+{
+    NetEndpoint     endpoint;
+    NetEndpointDesc desc;
+    desc._maxUnreliableAge = Duration::zero();
+    SW_EXPECT_LOG( "NetEndpoint.MaxUnreliableAgeInvalid" );
+    SW_EXPECT_FALSE( endpoint.initialize( nullptr, desc ) );
+    desc._maxUnreliableAge = NetConnection::kDefaultMaxUnreliableAge;
+    SW_EXPECT_TRUE( endpoint.initialize( nullptr, desc ) );
+}
+
 /** @brief [NetEndpointTest] 고정 챌린지 시드는 개발 정책이 허락할 때만 받는다 — 배포 구성에서 시드를 받으면 설정 한 칸으로 챌린지 값을 맞힌다 */
 SW_TEST_CASE( NetEndpointTest, FixedChallengeSeedNeedsTheDevelopmentPolicy )
 {

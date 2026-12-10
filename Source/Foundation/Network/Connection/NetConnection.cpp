@@ -428,7 +428,7 @@ namespace sw
         }
         while ( true )
         {
-            const bool bOldestUnreliableExpired = maxAge > Duration::zero() && _listOutgoingUnreliable.empty() == false && time - _listOutgoingUnreliable.front()._queuedTime > maxAge;
+            const bool bOldestUnreliableExpired = _listOutgoingUnreliable.empty() == false && time - _listOutgoingUnreliable.front()._queuedTime > maxAge;
             if ( bOldestUnreliableExpired == false )
                 break;
             QueuedUnreliable& expired = _listOutgoingUnreliable.front();

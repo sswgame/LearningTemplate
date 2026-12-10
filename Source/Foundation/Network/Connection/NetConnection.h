@@ -286,7 +286,7 @@ namespace sw
             [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const SecretBuffer& buffer, bool bMore );
         };
 
-        /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAge 를 넘게 기다린 것은 버립니다(0 = 상한 없음). */
+        /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAge 를 넘게 기다린 것은 버립니다. 상한 없는 값은 없다(엔드포인트가 0 이하를 거절한다). */
         void expireQueuedUnreliable( MonotonicNanoseconds time, Duration maxAge );
         /** @brief 처음 보내거나 재전송 시각이 된 신뢰 메시지(조각)를 오래된 것부터 싣습니다. */
         void writeReliableMessages( PacketBody& body );

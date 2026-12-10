@@ -230,17 +230,20 @@ namespace sw
         invalidate( WidgetDirty::kPaint ); // 커서 위치가 바뀐다
     }
 
+    void TextInputWidget::setMaxLength( uint32 maxLength )
+    {
+        _maxLength = MathUtil::clamp( maxLength, 1u, kMaxLengthLimit );
+    }
+
     bool TextInputWidget::replaceSelection( string_view insert )
     {
-        using Internal    = TextInputWidgetInternal;
-        const uint32 low  = MathUtil::min( _caretByte, _anchorByte );
-        const uint32 high = MathUtil::max( _caretByte, _anchorByte );
-        if ( _maxLength > 0 )
-        {
-            const uint32 keptCount = Internal::countCodepoints( string_view{ _text.data(), low } ) + Internal::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
-            const uint32 allowed   = _maxLength > keptCount ? _maxLength - keptCount : 0;
-            insert                 = insert.substr( 0, Internal::measureCodepointPrefix( insert, allowed ) );
-        }
+        using Internal         = TextInputWidgetInternal;
+        const uint32 low       = MathUtil::min( _caretByte, _anchorByte );
+        const uint32 high      = MathUtil::max( _caretByte, _anchorByte );
+        const uint32 maxLength = MathUtil::clamp( _maxLength, 1u, kMaxLengthLimit ); // 문서에서 읽은 값도 천장 안이다
+        const uint32 keptCount = Internal::countCodepoints( string_view{ _text.data(), low } ) + Internal::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
+        const uint32 allowed   = maxLength > keptCount ? maxLength - keptCount : 0;
+        insert                 = insert.substr( 0, Internal::measureCodepointPrefix( insert, allowed ) );
         if ( low == high && insert.empty() )
             return false;
         string next{};
