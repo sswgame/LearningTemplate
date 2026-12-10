@@ -144,6 +144,11 @@ namespace sw
          *          파생 몸의 상태는 주인 컴포넌트의 상태보다 먼저 매니저에 둔다(`GameObjectManager::restoreDerivedStates`). 주인이 상태를 받으며 바로 다시 세워도 짝지어진다.
          */
         static void restoreObject( GameObject& object, const vector<uint8>& bytes );
+        /**
+         * @brief `captureObject` 바이트 둘(@p before · @p after)에서 바이트가 다르거나 한쪽에만 있는 기록을 `형식(열쇠)` 로 쉼표로 이어 돌려줍니다. 같으면 빈 글입니다.
+         * @details 진단이다 — 오브젝트 하나의 상태가 바뀌었다는 것만으로는 어느 컴포넌트의 칸을 고칠지 모른다(`GameObjectManager.DerivedStateOverwritten`).
+         */
+        static string describeChangedEntries( const vector<uint8>& before, const vector<uint8>& after );
 
     private:
         template <typename TComponent>

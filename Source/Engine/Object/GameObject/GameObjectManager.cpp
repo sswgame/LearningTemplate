@@ -672,8 +672,8 @@ namespace sw
                 if ( bytesAfter == restored._state._bytes )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.DerivedStateOverwritten",
-                                 "Derived object '%#': its restored component state changed during its start (onBeginPlay) - carry the field in the state codec or set it before the state is applied",
-                                 pObject->getName().c_str() );
+                                 "Derived object '%#': its restored component state changed during its start (onBeginPlay) in %# - carry the field in the state codec or set it before the state is applied",
+                                 pObject->getName().c_str(), ComponentStateCodec::describeChangedEntries( restored._state._bytes, bytesAfter ).c_str() );
             }
         }
         return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다

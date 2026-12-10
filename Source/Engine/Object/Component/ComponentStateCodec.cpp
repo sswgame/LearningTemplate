@@ -116,6 +116,30 @@ namespace sw
                 return arch.getRemainingBytes() == 0;
             }
 
+            /** @brief `captureObject` 바이트의 기록 하나입니다(형식 이름 · 열쇠 · 상태 바이트). */
+            struct CapturedEntry
+            {
+                string        _typeName;
+                string        _stableKey;
+                vector<uint8> _stateBytes;
+            };
+
+            /** @brief `captureObject` 바이트를 기록마다 읽습니다. 깨진 뒤는 읽지 않는다(그때까지 읽은 것만). */
+            static vector<CapturedEntry> readCapturedEntries( const vector<uint8>& bytes )
+            {
+                vector<CapturedEntry> listEntry;
+                Archive               arch( bytes.data(), bytes.size() );
+                while ( arch.getRemainingBytes() > 0 )
+                {
+                    CapturedEntry entry;
+                    arch >> entry._typeName >> entry._stableKey >> entry._stateBytes;
+                    if ( arch.isError() )
+                        break;
+                    listEntry.push_back( std::move( entry ) );
+                }
+                return listEntry;
+            }
+
             /** @brief 기록 하나(@p stableKey 의 주인, @p stateBytes)의 몸 상태를 매니저에 둡니다. 주인이 없거나 바이트가 깨졌으면 경고하고 버린다(몸은 새 판의 값으로 선다). */
             static void restoreDerivedBodies( GameObject& object, const string& stableKey, const vector<uint8>& stateBytes )
             {
@@ -209,6 +233,44 @@ namespace sw
         }
         if ( count > 0 )
             outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+    }
+
+    string ComponentStateCodec::describeChangedEntries( const vector<uint8>& before, const vector<uint8>& after )
+    {
+        using CapturedEntry                    = ComponentStateCodecInternal::CapturedEntry;
+        const vector<CapturedEntry> listBefore = ComponentStateCodecInternal::readCapturedEntries( before );
+        const vector<CapturedEntry> listAfter  = ComponentStateCodecInternal::readCapturedEntries( after );
+        string                      text;
+        const auto                  appendEntry = [&text]( const CapturedEntry& entry )
+        {
+            if ( text.empty() == false )
+                text += ", ";
+            text += entry._typeName;
+            text += "(";
+            text += entry._stableKey;
+            text += ")";
+        };
+        const auto findSame = []( const vector<CapturedEntry>& listEntry, const CapturedEntry& wanted ) -> const CapturedEntry*
+        {
+            for ( const CapturedEntry& entry : listEntry )
+            {
+                if ( entry._typeName == wanted._typeName && entry._stableKey == wanted._stableKey )
+                    return &entry;
+            }
+            return nullptr;
+        };
+        for ( const CapturedEntry& entry : listBefore )
+        {
+            const CapturedEntry* const pAfter = findSame( listAfter, entry );
+            if ( pAfter == nullptr || pAfter->_stateBytes != entry._stateBytes )
+                appendEntry( entry );
+        }
+        for ( const CapturedEntry& entry : listAfter )
+        {
+            if ( findSame( listBefore, entry ) == nullptr )
+                appendEntry( entry );
+        }
+        return text;
     }
 
     void ComponentStateCodec::finishRestore( Component& component, bool bRestored )

@@ -72,8 +72,11 @@ namespace sw
         _pawn            = TComponentHandle<PawnComponent>{ &pawn };
         pawn._controller = TComponentHandle<ControllerComponent>{ this };
         pawn._inputPeer  = _inputPeer; // 폰의 연결은 빙의를 따라간다 — 탈것은 운전석 조종자의 연결
-        _controlYaw      = pawn.getIntent()._controlYaw;
-        _controlPitch    = pawn.getIntent()._controlPitch;
+        // 조종자 없이 되살린 폰이면 그때 맡아 둔 회전을, 아니면 의도의 회전을 잇는다.
+        const bool bPending              = pawn._bPendingControllerRotation == SW_TRUE;
+        _controlYaw                      = bPending ? pawn._pendingControllerYaw : pawn.getIntent()._controlYaw;
+        _controlPitch                    = bPending ? pawn._pendingControllerPitch : pawn.getIntent()._controlPitch;
+        pawn._bPendingControllerRotation = SW_FALSE;
         onPossessed( pawn );
     }
 

@@ -127,11 +127,17 @@ class ChangedRow:
 
 
 def parse_name_status(text: str) -> list[ChangedFile]:
-    """`git diff --name-status --no-renames` — 지운 것은 돌 것이 없어 뺀다. 형식만 바뀐 것(T)은 바뀐 것이다."""
+    """
+    `git diff --name-status -M` — 지운 것은 돌 것이 없어 뺀다. 형식만 바뀐 것(T)은 바뀐 것이다.
+    옮긴 것(`R<닮음>\t옛\t새`)과 복사한 것(`C…`)은 새 경로의 바뀐 것이다. 새것으로 보면 옮기기만 한 시나리오가 모두 새 시나리오의 결정성 실행에 든다
+    (L7 이전 때 옮긴 시나리오 600 개가 들어, 옮기기 전부터 있던 누수 10 건으로 졌다). 옮긴 자리에서 경로가 깨졌는지는 바뀐 것으로 한 번 도는 실행이 본다.
+    """
     list_file: list[ChangedFile] = []
     for line in text.splitlines():
-        status, _, path = line.partition("\t")
-        if status in ("A", "M", "T") and path:
+        fields = line.split("\t")
+        status = fields[0]
+        path = fields[-1] if len(fields) >= 2 else ""
+        if (status in ("A", "M", "T") or status[:1] in ("R", "C")) and path:
             list_file.append(ChangedFile("A" if status == "A" else "M", path.strip().replace("\\", "/")))
     return list_file
 
@@ -671,7 +677,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         print("CHANGED_FAILED")
         return ExitCode.USAGE_ERROR
     sha = read_head_commit(project_root)
-    list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "--no-renames", f"{base}...HEAD"], cwd=project_root))
+    list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "-M", f"{base}...HEAD"], cwd=project_root))
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)

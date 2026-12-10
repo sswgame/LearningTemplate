@@ -39,6 +39,12 @@ class VerifyHistoryTest(unittest.TestCase):
                                          "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/engine/automation/rhiswap/x.scenario.xml\nA\tContent/game/g/automation/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
+        # 옮기기(R100) · 옮기며 고치기(R087) · 복사(C100)는 새 경로의 바뀐 것이다 — 새것이면 새 시나리오의 결정성 실행에 든다
+        list_moved = parse_name_status("R100\tContent/game/old/automation/a.scenario.xml\tContent/game/new/automation/a.scenario.xml\n"
+                                       "R087\tContent/game/old/automation/b.scenario.xml\tContent/game/new/automation/b.scenario.xml\n"
+                                       "C100\tContent/game/old/automation/c.scenario.xml\tContent/game/new/automation/c.scenario.xml\n")
+        assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content/game/new/automation/a.scenario.xml"), ("M", "Content/game/new/automation/b.scenario.xml"),
+                                                                             ("M", "Content/game/new/automation/c.scenario.xml")], list_moved
         # 닿음(`dependent_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
         map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
                      "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
