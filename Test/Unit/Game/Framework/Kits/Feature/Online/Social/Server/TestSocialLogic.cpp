@@ -29,11 +29,12 @@ namespace
     constexpr AccountID        kAlice = 11;
     constexpr AccountID        kBob   = 12;
     constexpr AccountID        kCarol = 13;
+    constexpr AccountID        kGhost = 999999; ///< 이름 색인에 없는 계정(가입한 적 없거나 탈퇴했다)
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr uint64           kServerA = 1;
     constexpr uint64           kServerB = 2;
 
-    /** @brief "bob" 만 아는 이름 인덱스입니다. */
+    /** @brief 이름은 "alice" · "bob" 만 알고, id 는 `kGhost` 만 모르는 이름 인덱스입니다. */
     class FakeNameIndex final : public IAccountNameIndex
     {
     public:
@@ -49,7 +50,13 @@ namespace
                 return ServiceStoreResult::NotFound;
             return ServiceStoreResult::Ok;
         }
-        ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID /*accountID*/, AccountIdentity& /*outIdentity*/ ) const override { return ServiceStoreResult::NotFound; }
+        ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
+        {
+            if ( accountID == kGhost )
+                return ServiceStoreResult::NotFound;
+            outIdentity._accountID = accountID;
+            return ServiceStoreResult::Ok;
+        }
     };
 
     /** @brief 서버 하나입니다. 영속 · 캐시 데이터와 버스 허브는 빌립니다. */
@@ -251,6 +258,17 @@ SW_TEST_CASE( SocialLogicTest, RequestByName )
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
     rig._service.requestFriendByName( kAlice, "unavailable", kNow, 5 );
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
+}
+
+/** @brief [SocialLogicTest] 없는 계정: id 로 받은 신청 · 차단은 이름 색인에 없는 계정이면 kNotFound 이고 줄을 쓰지 않는다 */
+SW_TEST_CASE( SocialLogicTest, OpeningLinkToUnknownAccountIsRefused )
+{
+    SocialWorld    world;
+    SocialFixture& rig = world._rig;
+    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kGhost ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kGhost ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( rig.links( kAlice ).empty() );
+    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
 }
 
 /** @brief [SocialLogicTest] 차단 조회: 관계를 바꾸면 이 서버 메모리가 따라가고, 막은 쪽에서만 Blocked 다. 관계를 읽지 않은 계정은 Unknown 이다 */

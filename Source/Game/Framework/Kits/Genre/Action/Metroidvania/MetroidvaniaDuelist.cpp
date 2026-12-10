@@ -40,11 +40,10 @@ namespace sw
         RegenGauge         stamina;
         if ( healthMachine.initialize( catalog.getRules()._health ) == false || stamina.initialize( catalog.getRules()._stamina ) == false )
             return false;
-        _pCatalog         = &catalog;
-        _healthMachine    = healthMachine;
-        _stamina          = stamina;
-        _time             = 0.0f;
-        _parryPressTime   = kNeverPressed;
+        _pCatalog      = &catalog;
+        _healthMachine = healthMachine;
+        _stamina       = stamina;
+        _sinceParryPress.reset();
         _damageTakenScale = 1.0f;
         _bGuarding        = SW_FALSE;
         _riposteWindow.clear();
@@ -56,7 +55,12 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
             return;
-        _time += deltaTime;
+        if ( _sinceParryPress.has_value() && _pCatalog != nullptr )
+        {
+            *_sinceParryPress += deltaTime;
+            if ( *_sinceParryPress > _pCatalog->getRules()._parryJudge.getEarliestWidth() )
+                _sinceParryPress.reset(); // 이보다 늦게 닿는 공격은 이 누름으로 받아낼 수 없다
+        }
         _riposteWindow.update( frameTime );
         _healthMachine.update( frameTime );
         _stamina.update( frameTime );
@@ -74,7 +78,7 @@ namespace sw
 
     void MetroidvaniaDuelist::pressParry()
     {
-        _parryPressTime = _time;
+        _sinceParryPress = 0.0f;
     }
 
     MetroidvaniaDefenseOutcome MetroidvaniaDuelist::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID )
@@ -92,11 +96,11 @@ namespace sw
         damage      = damage > 0.0f ? damage : 0.0f;
         poiseDamage = poiseDamage > 0.0f ? poiseDamage : 0.0f;
 
-        // 패리다. 누른 시각이 공격이 닿는 순간의 창 안이면 피해 없이 반격 창을 연다. 누름은 한 번만 쓴다.
-        const TimingResult parry = rules._parryJudge.judge( _time, _parryPressTime );
+        // 패리다. 누른 때가 공격이 닿는 지금의 창 안이면 피해 없이 반격 창을 연다. 누름은 한 번만 쓴다. 누른 때는 지금보다 앞이라 차이가 음수다.
+        const TimingResult parry = _sinceParryPress.has_value() ? rules._parryJudge.judge( 0.0f, -*_sinceParryPress ) : TimingResult{};
         if ( parry.isHit() )
         {
-            _parryPressTime = kNeverPressed;
+            _sinceParryPress.reset();
             _riposteWindow.start( rules._riposteTimeSeconds );
             result._result     = MetroidvaniaDefenseResult::Parried;
             result._parryGrade = parry._pWindow->_grade;
@@ -144,8 +148,10 @@ namespace sw
 
     void MetroidvaniaDuelist::serializeState( StateIO& io )
     {
-        io.reflected( *this );      // 시각 · 패리 누른 시각 · 받는 피해 배율 · 막기 — 시각 바닥은 칸의 `PROPERTY( Min )`
-        io.value( _healthMachine ); // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 형식과 `Countdown`
+        io.reflected( *this ); // 받는 피해 배율 · 막기
+        io.value( _sinceParryPress );
+        io.check( _sinceParryPress.has_value() == false || 0.0f <= *_sinceParryPress ); // NaN 은 비교가 거짓이라 함께 걸린다
+        io.value( _healthMachine );                                                     // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 형식과 `Countdown`
         io.value( _stamina );
         io.value( _riposteWindow );
         io.check( 0.0f < _damageTakenScale ); // 0 을 뺀 바닥이라 Min(포함)으로는 못 적는다

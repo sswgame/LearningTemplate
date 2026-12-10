@@ -28,6 +28,20 @@ namespace sw
         };
         using TradeOwnerKey = ServiceKey<TradeOwnerKeyShape>;
 
+        /** @brief 거래(`trade_session`) 키 `<거래 16진>` 입니다. 닫힌 거래의 TTL 색인 줄 끝 칸이기도 하다. */
+        struct TradeSessionKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        using TradeSessionKey = ServiceKey<TradeSessionKeyShape>;
+
+        /** @brief 계정의 열린 거래 링크(`trade_active`) 키 `<계정 16진>` 입니다. */
+        struct TradeActiveKeyShape
+        {
+            static constexpr const utf8* kLayout = "%x";
+        };
+        using TradeActiveKey = ServiceKey<TradeActiveKeyShape>;
+
         struct TradeStoreLogicInternal
         {
             static constexpr uint64 kSettleAuditUnique = 0x5E771Eull; ///< 정산 감사 기록은 거래당 하나이다. 재시도가 둘을 만들지 않게 한다
@@ -42,12 +56,12 @@ namespace sw
             /** @brief 거래 레코드를 써 @p inoutTransaction 에 넣습니다. 못 쓰면 오류 로그를 남기고 false 이며 아무것도 넣지 않습니다. */
             [[nodiscard]] static bool stageSession( const TradeSnapshot& snapshot, uint64 ownerServerID, uint64 expectedVersion, ServiceTransaction& inoutTransaction )
             {
-                const string sessionKey = ServiceKeyUtil::makeHex64( snapshot._tradeID );
-                if ( inoutTransaction.tryPut( TradeStoreLogic::getSessionTable(), sessionKey, TradeSessionRecord{ snapshot, ownerServerID }, expectedVersion ) == false )
+                const TradeSessionKey sessionKey{ snapshot._tradeID };
+                if ( inoutTransaction.tryPut( TradeStoreLogic::getSessionTable(), sessionKey.view(), TradeSessionRecord{ snapshot, ownerServerID }, expectedVersion ) == false )
                     return false;
                 if ( snapshot.isClosed() ) // 닫는 모든 경로가 이 함수를 지나므로 색인 줄을 빠뜨리는 경로가 없다
                 {
-                    inoutTransaction.put( TradeStoreLogic::getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( snapshot._updated, sessionKey ),
+                    inoutTransaction.put( TradeStoreLogic::getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( snapshot._updated, sessionKey.view() ),
                                           ServiceRecord::kAnyVersion );
                 }
                 return true;
@@ -188,15 +202,16 @@ namespace sw
             uint64             closedTradeID     = 0;
             for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
             {
+                const TradeActiveKey     linkKey{ arrParty[sideIndex] };
                 ServiceRecord            linkRaw;
-                const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), ServiceKeyUtil::makeHex64( arrParty[sideIndex] ), linkRaw );
+                const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), linkKey.view(), linkRaw );
                 if ( linkRead == ServiceStoreResult::NotFound )
                     continue;
                 if ( linkRead != ServiceStoreResult::Ok )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 // 남은 링크가 있고 그 거래가 닫혔거나 시한이 지났으면 정리하고 이어 간다. 지연 만료이다.
                 uint64 linkedTradeID = 0;
-                if ( getActiveTable().decode( ServiceKeyUtil::makeHex64( arrParty[sideIndex] ), linkRaw, linkedTradeID ) == false )
+                if ( getActiveTable().decode( linkKey.view(), linkRaw, linkedTradeID ) == false )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 SessionRead              stale;
                 const TradeServiceResult staleRead = readSession( linkedTradeID, stale );
@@ -225,8 +240,8 @@ namespace sw
             trade._arrSide[0]._accountID = fromID;
             trade._arrSide[1]._accountID = toID;
             // 쓰기 번호 0과 1이 두 활성 링크이다. Conflict 번호로 누가 바쁜지 구분한다
-            transaction.put( getActiveTable(), ServiceKeyUtil::makeHex64( fromID ), tradeID, arrLinkVersion[0] );
-            transaction.put( getActiveTable(), ServiceKeyUtil::makeHex64( toID ), tradeID, arrLinkVersion[1] );
+            transaction.put( getActiveTable(), TradeActiveKey{ fromID }.view(), tradeID, arrLinkVersion[0] );
+            transaction.put( getActiveTable(), TradeActiveKey{ toID }.view(), tradeID, arrLinkVersion[1] );
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
@@ -350,14 +365,15 @@ namespace sw
     {
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.CloseForAccount", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
+            const TradeActiveKey     linkKey{ accountID };
             ServiceRecord            linkRaw;
-            const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), ServiceKeyUtil::makeHex64( accountID ), linkRaw );
+            const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), linkKey.view(), linkRaw );
             if ( linkRead == ServiceStoreResult::NotFound )
                 return TradeServiceResult::fail( OnlineError::kNotFound );
             if ( linkRead != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             uint64 linkedTradeID = 0;
-            if ( getActiveTable().decode( ServiceKeyUtil::makeHex64( accountID ), linkRaw, linkedTradeID ) == false )
+            if ( getActiveTable().decode( linkKey.view(), linkRaw, linkedTradeID ) == false )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             SessionRead              session;
             const TradeServiceResult read = readSession( linkedTradeID, session );
@@ -377,9 +393,8 @@ namespace sw
 
     TradeServiceResult TradeStoreLogic::recoverOwned( UnixMilliseconds now, vector<TradeSnapshot>& outListClosed )
     {
-        using Internal = TradeStoreLogicInternal;
-        string prefix  = ServiceKeyUtil::makeHex64( _serverID );
-        prefix.push_back( '/' );
+        using Internal      = TradeStoreLogicInternal;
+        const string prefix = TradeOwnerKey::makePrefix( _serverID );
         // 이 서버가 연 거래를 끝까지 닫는다 — 한 쪽만 닫으면 뒤의 거래는 주인 서버가 없는 채 열려 남는다(기동 때 한 번만 돈다)
         string cursorKey;
         while ( true )
@@ -432,7 +447,7 @@ namespace sw
     TradeServiceResult TradeStoreLogic::readSession( uint64 tradeID, SessionRead& outSession )
     {
         ServiceRecord            raw;
-        const ServiceStoreResult read = _connection.readRecord( getSessionTable(), ServiceKeyUtil::makeHex64( tradeID ), raw );
+        const ServiceStoreResult read = _connection.readRecord( getSessionTable(), TradeSessionKey{ tradeID }.view(), raw );
         if ( read == ServiceStoreResult::NotFound )
             return TradeServiceResult::fail( OnlineError::kNotFound );
         if ( read != ServiceStoreResult::Ok )
@@ -533,7 +548,7 @@ namespace sw
             return false;
         for ( const TradeSide& side : closed._arrSide )
         {
-            inoutTransaction.erase( getActiveTable(), ServiceKeyUtil::makeHex64( side._accountID ) );
+            inoutTransaction.erase( getActiveTable(), TradeActiveKey{ side._accountID }.view() );
         }
         inoutTransaction.erase( getOwnerTable(), TradeOwnerKey{ session._ownerServerID, closed._tradeID }.view() );
         return true;

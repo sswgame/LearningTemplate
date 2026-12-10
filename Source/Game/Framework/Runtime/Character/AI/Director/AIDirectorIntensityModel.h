@@ -44,8 +44,8 @@ namespace sw
         virtual void update( float32 deltaTime ) = 0;
         /** @brief 지금 긴장도입니다(0 이상). */
         virtual float32 getIntensity() const = 0;
-        /** @brief 마지막 싸움 신호 뒤 지난 시간(s)입니다. */
-        virtual float32 getCalmSeconds() const = 0;
+        /** @brief 마지막 싸움 신호 뒤 지난 시간(s)입니다. 한 번도 싸우지 않았으면 비어 있고, 어떤 "조용한 시간" 조건도 채운 것으로 본다. */
+        virtual optional<float32> getCalmSeconds() const = 0;
         /** @brief 신호 값을 반환합니다. 보상 풀의 "필요"가 읽으며, 모르는 신호면 0 입니다. */
         virtual float32 getSignal( const hashed_string& signalID ) const = 0;
     };
@@ -77,13 +77,13 @@ namespace sw
         /** @brief Rate 와 Level 신호의 지금 값을 정합니다. 모르는 신호이거나 Impulse 면 false 입니다. */
         bool setSignal( const hashed_string& signalID, float32 value );
 
-        void    update( float32 deltaTime ) override;
-        float32 getIntensity() const override;
-        float32 getCalmSeconds() const override { return _calmElapsed; }
-        float32 getSignal( const hashed_string& signalID ) const override;
-        float32 getStress() const { return _stress; }
+        void              update( float32 deltaTime ) override;
+        float32           getIntensity() const override;
+        optional<float32> getCalmSeconds() const override { return _calmElapsed; }
+        float32           getSignal( const hashed_string& signalID ) const override;
+        float32           getStress() const { return _stress; }
         /**
-         * @brief 스트레스, 싸움 뒤 시간, 신호 값을 씁니다(리플렉션 상태 칸 — 하한은 칸의 `PROPERTY( Min )`, 상한과 신호 수는 정의라 손으로 본다).
+         * @brief 스트레스, 신호 값(리플렉션 상태 칸 — 하한은 칸의 `PROPERTY( Min )`), 싸움 뒤 시간을 씁니다. 상한과 신호 수는 정의라 손으로 본다.
          *        `writeState` 의 바이트로 상태를 바꿉니다. 신호 수가 정의와 다르면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
@@ -99,9 +99,7 @@ namespace sw
         const AIDirectorIntensityDef* _pDef;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _stress{ 0.0f };
-        /** @brief 싸움을 한 번도 하지 않았을 때의 "싸움 뒤 지난 시간" 입니다. 처음부터 식은 상태로 시작한다. */
-        static constexpr float32 kNeverFought = 1.0e6f;
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _calmElapsed{ kNeverFought }; ///< 마지막 전투 뒤 흐른 시간(s) — 걸음마다 deltaTime 을 쌓는 누적이라 float 다
+        /// 마지막 전투 뒤 흐른 시간(s)입니다. 걸음마다 deltaTime 을 쌓는 누적이라 float 다. 싸운 적이 없으면 비어 있다(처음부터 식은 상태로 시작한다).
+        SW_CODEC_STATE optional<float32> _calmElapsed{};
     };
 } // namespace sw

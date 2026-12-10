@@ -8,6 +8,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Config/InputSettings.h"
@@ -24,7 +25,7 @@ namespace sw
     struct InputBindingState
     {
         float32                _heldSeconds;
-        float32                _timeSinceLastPress;
+        optional<float32>      _timeSinceLastPress; ///< 연타를 이을 수 있는 직전 누름 뒤 지난 시간입니다. 누른 적이 없거나 연타가 발화해 끊겼으면 비어 있습니다.
         float32                _pulseTimer;
         int2                   _lastPress; ///< 더블클릭 판정에 쓰는 직전 누름 위치입니다.
         uint8                  _tapStreak; ///< 간격 안에 이어진 누름 수입니다(DoubleTap · MultiTap 판정).
@@ -43,7 +44,7 @@ namespace sw
 
         InputBindingState()
             : _heldSeconds{ 0.0f }
-            , _timeSinceLastPress{ InputMapDefaults::kNeverPressedSentinel }
+            , _timeSinceLastPress{}
             , _pulseTimer{ 0.0f }
             , _lastPress{}
             , _tapStreak{ 0 }

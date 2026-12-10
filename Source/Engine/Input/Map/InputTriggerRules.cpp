@@ -32,8 +32,8 @@ namespace sw
         state._bDoubleClicked = SW_FALSE;
         state._bHoldThreshold = SW_FALSE;
 
-        if ( state._timeSinceLastPress < InputMapDefaults::kNeverPressedSentinel * 0.5f )
-            state._timeSinceLastPress += deltaSeconds;
+        if ( state._timeSinceLastPress.has_value() )
+            *state._timeSinceLastPress += deltaSeconds;
 
         if ( state._bDown == SW_TRUE )
         {
@@ -146,7 +146,7 @@ namespace sw
         const bool bIsMouseBinding  = isPointerBinding( binding );
         bool       bContinuesStreak = false;
 
-        if ( state._timeSinceLastPress <= doubleWindow )
+        if ( state._timeSinceLastPress.has_value() && *state._timeSinceLastPress <= doubleWindow )
         {
             if ( bIsMouseBinding )
             {
@@ -167,9 +167,9 @@ namespace sw
         state._tapStreak        = bContinuesStreak ? static_cast<uint8>( state._tapStreak + 1 ) : static_cast<uint8>( 1 );
         if ( state._tapStreak >= streakGoal )
         {
-            state._bDoubleClicked     = SW_TRUE;
-            state._timeSinceLastPress = InputMapDefaults::kNeverPressedSentinel;
-            state._tapStreak          = 0;
+            state._bDoubleClicked = SW_TRUE;
+            state._timeSinceLastPress.reset();
+            state._tapStreak = 0;
         }
         else
         {

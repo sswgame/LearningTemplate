@@ -113,7 +113,8 @@ SW_TEST_CASE( AIDirectorIntensityTest, ImpulseCapsAndDecaysAfterTheDelay )
     SW_EXPECT_NEAR( 0.2f, model.getIntensity(), 1.0e-4f ); // 2 x scale 0.1
     SW_REQUIRE_TRUE( model.addSignal( hashed_string( "hit" ), 100.0f ) );
     SW_EXPECT_NEAR( 0.7f, model.getIntensity(), 1.0e-4f ); // 한 번에 최대 0.5 만 더한다
-    SW_EXPECT_NEAR( 0.0f, model.getCalmSeconds(), 1.0e-4f );
+    SW_REQUIRE_TRUE( model.getCalmSeconds().has_value() );
+    SW_EXPECT_NEAR( 0.0f, *model.getCalmSeconds(), 1.0e-4f );
 
     model.update( 1.0f ); // 지연 안이라 식지 않는다
     SW_EXPECT_NEAR( 0.7f, model.getIntensity(), 1.0e-4f );

@@ -22,13 +22,19 @@ namespace sw
     {
         struct TrampolineArenaInternal
         {
-            static constexpr float32 kTiny        = 1.0e-5f;
-            static constexpr float32 kNoPressTime = -1000.0f;
-            static constexpr int32   kMinPlayers  = 2;
-            static constexpr int32   kMaxPlayers  = 4;
-            static constexpr uint32  kAxisSteps   = 255u;
+            static constexpr float32 kTiny       = 1.0e-5f;
+            static constexpr int32   kMinPlayers = 2;
+            static constexpr int32   kMaxPlayers = 4;
+            static constexpr uint32  kAxisSteps  = 255u;
 
             static float32 computeFlatLength( const float3& value ) { return MathUtil::sqrt( value._x * value._x + value._z * value._z ); }
+
+            /** @brief 닿은 걸음 @p land 를 목표로 누른 걸음 @p press 를 판정합니다. 미리 누른 입력은 닿기 전이라 판정기에 음수 차이로 넘긴다(`TimingResult::_offset` 과 같은 부호). */
+            static const TimingWindow* evaluateBounce( const TimingJudge& judge, TrampolineStep land, TrampolineStep press, StepSeconds step )
+            {
+                const float32 pressOffset = press >= land ? press.getElapsedSince( land, step ).count() : -land.getElapsedSince( press, step ).count();
+                return judge.judge( 0.0f, pressOffset )._pWindow;
+            }
 
             static uint32 encodeAxis( float32 value )
             {
@@ -79,7 +85,8 @@ namespace sw
                 return name;
             }
 
-            static void serializePlayer( StateIO& io, int32 playerCount, int32 maxCombo, TrampolinePlayer& body )
+            /** @brief 사람 한 명입니다. 있을 수도 없을 수도 있는 걸음(누름 · 맞음)은 길이가 달라 맨 끝에 둔다. 판 걸음 @p now 보다 뒤인 걸음은 거절한다(`getElapsedSince` 가 멈추는 값이다). */
+            static void serializePlayer( StateIO& io, int32 playerCount, int32 maxCombo, TrampolineStep now, TrampolinePlayer& body )
             {
                 io.value( body._position );
                 io.value( body._velocity );
@@ -89,14 +96,12 @@ namespace sw
                 io.flag( body._input._bJumpPressed );
                 io.flag( body._input._bAttackPressed );
                 io.flag( body._input._bPoundPressed );
-                io.value( body._landTime );
-                io.value( body._jumpPressTime );
+                io.value( body._landStep );
                 io.value( body._contactTimer );
                 io.value( body._attackTimer );
                 io.value( body._attackCooldown );
                 io.value( body._stunTimer );
                 io.value( body._invulnerableTimer );
-                io.value( body._lastHitTime );
                 io.value( body._heavyTimer );
                 io.value( body._knockbackTaken );
                 io.value( body._knockbackDealt );
@@ -107,7 +112,10 @@ namespace sw
                 io.flag( body._bShield );
                 io.flag( body._bHitThisDash );
                 io.enumValue( body._state, TrampolinePlayerState::Respawning );
+                io.value( body._jumpPressStep );
+                io.value( body._lastHitStep );
                 io.check( constant::invalid_index::kInt32 <= body._lastHitter && body._lastHitter < playerCount && 0 <= body._combo && body._combo <= maxCombo && body._knockbackTaken >= 0.0f && body._knockbackDealt >= 0.0f );
+                io.check( body._landStep <= now && ( body._jumpPressStep.has_value() == false || *body._jumpPressStep <= now ) && ( body._lastHitStep.has_value() == false || *body._lastHitStep <= now ) );
             }
         };
     } // namespace
@@ -193,8 +201,8 @@ namespace sw
         if ( _itemSpawner.initialize( item, seed ) == false )
             return false;
         _eventBuffer.clear();
-        _timer = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
-        _time  = 0.0f;
+        _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
+        _stepCount = TrampolineStep{};
         return true;
     }
 
@@ -237,8 +245,7 @@ namespace sw
         if ( _match.getPhase() != MatchPhase::InProgress )
             return;
         const StepSeconds step{ _settings._step };
-        const float32     deltaTime = step.count();
-        _time += deltaTime;
+        _stepCount.advance();
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
             updatePlayer( player, step );
@@ -311,14 +318,14 @@ namespace sw
 
     void TrampolineArena::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 경기 시각 — 바닥 · NaN 은 칸이 거절한다
+        io.reflected( *this ); // 판 걸음 수
         io.expect( static_cast<uint32>( _listPlayer.size() ) );
         if ( io.isOk() == false )
             return;
         const int32 peopleCount = static_cast<int32>( _listPlayer.size() );
         for ( TrampolinePlayer& body : _listPlayer )
         {
-            TrampolineArenaInternal::serializePlayer( io, peopleCount, _settings._maxCombo, body );
+            TrampolineArenaInternal::serializePlayer( io, peopleCount, _settings._maxCombo, _stepCount, body );
         }
         io.value( _itemSpawner );
         io.value( _match );
@@ -394,16 +401,19 @@ namespace sw
 
     void TrampolineArena::updateContact( int32 player, StepSeconds step )
     {
+        using Internal         = TrampolineArenaInternal;
         TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
         // 닿기 전 창 안에서 미리 누른 입력이 있으면 그것을, 없으면 닿은 뒤 처음 누른 입력을 쓴다(연타해도 늦어지지 않게 하려는 것이다).
-        const bool bNoPressYet = body._jumpPressTime < body._landTime - _judge.getEarliestWidth();
+        const bool bTooEarly = body._jumpPressStep.has_value() && *body._jumpPressStep < body._landStep &&
+                               body._landStep.getElapsedSince( *body._jumpPressStep, step ).count() > _judge.getEarliestWidth();
+        const bool bNoPressYet = body._jumpPressStep.has_value() == false || bTooEarly;
         if ( body._input._bJumpPressed == SW_TRUE && bNoPressYet )
-            body._jumpPressTime = _time;
+            body._jumpPressStep = _stepCount;
         body._contactTimer.update( step );
         if ( body._contactTimer.isActive() )
             return;
-        // 눌림이 끝났다. 닿은 순간을 목표로 점프 입력을 판정한다.
-        launch( player, _judge.judge( body._landTime, body._jumpPressTime )._pWindow );
+        // 눌림이 끝났다. 닿은 순간을 목표로 점프 입력을 판정한다. 누르지 않았으면 창 밖이다.
+        launch( player, body._jumpPressStep.has_value() ? Internal::evaluateBounce( _judge, body._landStep, *body._jumpPressStep, step ) : nullptr );
     }
 
     void TrampolineArena::updateAir( int32 player, StepSeconds step )
@@ -413,7 +423,7 @@ namespace sw
         TrampolinePlayer&      body  = _listPlayer[static_cast<size_t>( player )];
         const TrampolineInput& input = body._input;
         if ( input._bJumpPressed == SW_TRUE )
-            body._jumpPressTime = _time;
+            body._jumpPressStep = _stepCount;
         const bool bCanControl  = body._stunTimer.isActive() == false && body._bPounding == SW_FALSE;
         const bool bStartAttack = bCanControl && input._bAttackPressed == SW_TRUE && body._attackCooldown.isActive() == false;
         const bool bCanPound    = bCanControl && input._bPoundPressed == SW_TRUE && body._position._y >= _settings._poundMinHeight;
@@ -504,7 +514,7 @@ namespace sw
         body._velocity         = float3{};
         body._state            = TrampolinePlayerState::Contact;
         body._attackTimer.clear(); // 남겨 두면 튀어 오른 뒤 돌진이 이어져 중력 없이 떠올랐다
-        body._landTime = _time;
+        body._landStep = _stepCount;
         body._contactTimer.start( _settings._contactTimeSeconds );
         if ( body._bPounding == SW_FALSE )
             return;
@@ -530,8 +540,8 @@ namespace sw
         pushEvent( TrampolineEvent::Kind::GroundPound, player, nullopt, pushed );
         if ( body._combo > 0 )
             pushEvent( TrampolineEvent::Kind::ComboBroken, player, nullopt, body._combo );
-        body._combo         = 0;
-        body._jumpPressTime = Internal::kNoPressTime;
+        body._combo = 0;
+        body._jumpPressStep.reset();
     }
 
     void TrampolineArena::launch( int32 player, const TimingWindow* pWindow )
@@ -554,9 +564,9 @@ namespace sw
             height *= 2.0f;
             body._bSuperBounce = SW_FALSE;
         }
-        body._velocity._y   = MathUtil::sqrt( 2.0f * _settings._gravity * height );
-        body._state         = TrampolinePlayerState::Air;
-        body._jumpPressTime = TrampolineArenaInternal::kNoPressTime;
+        body._velocity._y = MathUtil::sqrt( 2.0f * _settings._gravity * height );
+        body._state       = TrampolinePlayerState::Air;
+        body._jumpPressStep.reset();
         TrampolineEvent event;
         event._kind   = TrampolineEvent::Kind::Bounced;
         event._player = player;
@@ -613,7 +623,7 @@ namespace sw
         target._attackTimer.clear();
         target._bPounding   = SW_FALSE;
         target._lastHitter  = attacker;
-        target._lastHitTime = _time;
+        target._lastHitStep = _stepCount;
         if ( target._state == TrampolinePlayerState::Contact )
             target._state = TrampolinePlayerState::Air; // 면에서 떠밀려 난다
         _match.reportDamage( attacker, victim, 1.0f );
@@ -622,9 +632,10 @@ namespace sw
 
     void TrampolineArena::ringOut( int32 player )
     {
-        TrampolinePlayer&     body    = _listPlayer[static_cast<size_t>( player )];
-        const bool            bCredit = body._lastHitter >= 0 && _time - body._lastHitTime <= _settings._creditWindowSeconds.toSecondsFloat32();
-        const optional<int32> credit  = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
+        TrampolinePlayer& body    = _listPlayer[static_cast<size_t>( player )];
+        const bool        bCredit = body._lastHitter >= 0 && body._lastHitStep.has_value() &&
+                             _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditWindowSeconds.toSecondsFloat32();
+        const optional<int32> credit = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
         _match.reportKill( player, credit );
         if ( credit.has_value() == false && _settings._selfOutPenalty > 0 )
             _match.addScore( player, -_settings._selfOutPenalty );

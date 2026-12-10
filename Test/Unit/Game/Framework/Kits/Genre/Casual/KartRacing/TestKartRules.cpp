@@ -599,7 +599,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
   <Track id="odd" name="Odd"><Point x="1" z="0"/><Point x="0" z="1"/><Point x="-1" z="0"/><Bridge/></Track>
   <Mystery/>
 </KartTrackCatalog>)";
-    sw::KartTrackCatalog broken;
+    sw::KartTrackCatalog  broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( kBrokenXML, "KartTest" ) );
     SW_EXPECT_TRUE( broken.isEmpty() );
 
@@ -612,7 +612,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
     <Surface from="0.6" to="0.65" scale="0.4"/>
   </Track>
 </KartTrackCatalog>)";
-    sw::KartTrackCatalog catalog;
+    sw::KartTrackCatalog  catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTrackXML, "KartTest" ) );
     const sw::KartTrackDef* pDef = catalog.find( "ring" );
     SW_REQUIRE_TRUE( pDef != nullptr );
@@ -1049,9 +1049,9 @@ SW_TEST_CASE_F( KartRaceTest, LapsRequireEveryCheckpointInOrder )
     SW_EXPECT_EQUAL( 2, racer( 0 )._lap );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::LapCompleted ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::FinalLap ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapTime.size() );
-    SW_EXPECT_TRUE( racer( 0 )._bestLapTime > 0.0f );
-    SW_EXPECT_TRUE( _race.getBestLapTime() > 0.0f );
+    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
+    SW_EXPECT_TRUE( racer( 0 )._bestLapTime.has_value() );
+    SW_EXPECT_TRUE( _race.getBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( driveGate( 0, 1, true ) );
     SW_REQUIRE_TRUE( driveGate( 0, 2, true ) );
@@ -1060,8 +1060,8 @@ SW_TEST_CASE_F( KartRaceTest, LapsRequireEveryCheckpointInOrder )
     SW_EXPECT_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
     SW_EXPECT_TRUE( racer( 0 )._bFinished == SW_TRUE );
     SW_EXPECT_EQUAL( 1, racer( 0 )._finishPlace );
-    SW_EXPECT_TRUE( racer( 0 )._finishTime > 0.0f );
-    SW_EXPECT_EQUAL( size_t( 2 ), racer( 0 )._listLapTime.size() );
+    SW_EXPECT_TRUE( racer( 0 )._finishTime.has_value() );
+    SW_EXPECT_EQUAL( size_t( 2 ), racer( 0 )._listLapStepCount.size() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::Finished ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::RaceEnded ) );
 }
@@ -1075,19 +1075,20 @@ SW_TEST_CASE_F( KartRaceTest, RevokedLapLeavesNoBestTime )
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) );
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) );
     SW_REQUIRE_EQUAL( 2, racer( 0 )._lap );
-    SW_EXPECT_TRUE( _race.getBestLapTime() > 0.0f );
+    SW_EXPECT_TRUE( _race.getBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_EXPECT_EQUAL( 1, racer( 0 )._lap );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::LapRevoked ) );
-    SW_EXPECT_TRUE( racer( 0 )._listLapTime.empty() );
-    SW_EXPECT_NEAR( 0.0f, racer( 0 )._bestLapTime, kKartTolerance );
-    SW_EXPECT_NEAR( 0.0f, _race.getBestLapTime(), kKartTolerance );
+    SW_EXPECT_TRUE( racer( 0 )._listLapStepCount.empty() );
+    SW_EXPECT_FALSE( racer( 0 )._bestLapTime.has_value() );
+    SW_EXPECT_FALSE( _race.getBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) ); // 다시 넘으면 그 바퀴의 시작부터 잰다
     SW_EXPECT_EQUAL( 2, racer( 0 )._lap );
-    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapTime.size() );
-    SW_EXPECT_NEAR( racer( 0 )._listLapTime[0], _race.getBestLapTime(), kKartTolerance );
+    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
+    SW_REQUIRE_TRUE( _race.getBestLapTime().has_value() );
+    SW_EXPECT_NEAR( _race.toSeconds( racer( 0 )._listLapStepCount[0] ), *_race.getBestLapTime(), kKartTolerance );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) ); // 1 바퀴를 지우고 출발선 전으로
@@ -1177,13 +1178,14 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
     SW_REQUIRE_TRUE( drive( 2, 0.0f, true ) ); // 1 바퀴째
     SW_REQUIRE_TRUE( drive( 2, 0.0f, true ) ); // 결승
     SW_EXPECT_EQUAL( 1, racer( 2 )._finishPlace );
-    SW_EXPECT_NEAR( _race.getRaceTime(), racer( 2 )._finishTime, 0.5f );
+    SW_REQUIRE_TRUE( racer( 2 )._finishTime.has_value() );
+    SW_EXPECT_NEAR( _race.getRaceTime(), *racer( 2 )._finishTime, 0.5f );
 
     stepTimes( 10 );
     SW_REQUIRE_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
     SW_EXPECT_EQUAL( 2, racer( 1 )._finishPlace ); // 더 앞에 있었다
     SW_EXPECT_EQUAL( 3, racer( 0 )._finishPlace );
-    SW_EXPECT_NEAR( 0.0f, racer( 1 )._finishTime, kKartTolerance ); // 기록 없음
+    SW_EXPECT_FALSE( racer( 1 )._finishTime.has_value() ); // 기록 없음
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::RaceEnded ) );
     const float32 endedAt = _race.getRaceTime();
     stepTimes( 5 );
@@ -1202,18 +1204,18 @@ SW_TEST_CASE_F( KartRaceTest, WrongWayTimerCountsOnlyUnbrokenReversing )
     input._vehicle._throttle = 1.0f;
     const float32 yaw        = KartTestUtil::computeTrackYaw( _track, 200.0f ) + sw::MathUtil::kPi;
     _race.placeRacer( 0, _track.sample( 200.0f )._position, yaw );
-    for ( int32 stepIndex = 0; stepIndex < 120 && racer( 0 )._wrongWayTime <= 0.0f; ++stepIndex )
+    for ( int32 stepIndex = 0; stepIndex < 120 && racer( 0 )._wrongWaySince.has_value() == false; ++stepIndex )
     {
         _race.setInput( 0, input );
         _race.step();
     }
-    SW_REQUIRE_TRUE( racer( 0 )._wrongWayTime > 0.0f );
+    SW_REQUIRE_TRUE( racer( 0 )._wrongWaySince.has_value() );
 
     // 멈추면(앞으로 달리지 않아도) 처음부터 다시 센다
     _race.placeRacer( 0, _track.sample( 200.0f )._position, yaw );
     _race.setInput( 0, sw::KartRacerInput{} );
     _race.step();
-    SW_EXPECT_NEAR( 0.0f, racer( 0 )._wrongWayTime, 1.0e-5f );
+    SW_EXPECT_FALSE( racer( 0 )._wrongWaySince.has_value() );
 }
 
 /**
@@ -1244,7 +1246,7 @@ SW_TEST_CASE_F( KartRaceTest, WrongWayDetection )
     }
     SW_EXPECT_TRUE( racer( 0 )._bWrongWay == SW_FALSE );
     SW_EXPECT_EQUAL( 2, countEvents( sw::KartRaceEvent::Kind::WrongWay ) );
-    SW_EXPECT_NEAR( 0.0f, racer( 0 )._wrongWayTime, kKartTolerance );
+    SW_EXPECT_FALSE( racer( 0 )._wrongWaySince.has_value() );
 }
 
 /**
@@ -1674,7 +1676,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesCheckpointOutsideTrack )
 }
 
 /**
- * @brief [KartRaceTest] 결함: NaN · 음수 경기 시간과 최고 기록, NaN 첫 결승 시각(시한이 영영 끝나지 않는다)을 받았다 — 거절한다. 꼬리의 값만 바꾼 바이트로 본다(바꾸지 않으면 읽힌다)
+ * @brief [KartRaceTest] 결함: NaN · 음수 최고 기록, 경기 걸음보다 뒤의 첫 결승 걸음(시한 셈이 멈춘다)을 받았다 — 거절한다. 비어 있던 칸에 값을 끼운 바이트로 본다(맞는 값이면 읽힌다)
  */
 SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
 {
@@ -1683,28 +1685,36 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     sw::Archive written;
     _race.writeState( written );
     const sw::vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    // 리플렉션 머리 뒤: 경기 시간(4) 최고 기록(4) 첫 결승(4) 들어온 수(4)
-    const size_t raceTimeAt    = sw::StateIO::kReflectedHeaderBytes;
-    const size_t bestLapAt     = raceTimeAt + 4;
-    const size_t firstFinishAt = bestLapAt + 4;
+    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수(4), 이어서 최고 기록 · 첫 결승의 있음 깃발(아직 둘 다 없음)
+    const size_t bestLapFlagAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( int32 );
+    const size_t firstFinishFlagAt = bestLapFlagAt + 1;
+    SW_REQUIRE_EQUAL( uint8{ 0 }, bytes[bestLapFlagAt] );
+    SW_REQUIRE_EQUAL( uint8{ 0 }, bytes[firstFinishFlagAt] );
 
-    const auto readPatched = [this, &bytes]( size_t offset, float32 value )
+    // 없음 깃발 한 바이트를 있음 깃발과 값으로 바꿔 끼운다.
+    const auto readInserted = [this, &bytes]( size_t flagAt, const void* pValue, size_t valueSize )
     {
-        sw::vector<uint8> patched = bytes;
-        std::memcpy( patched.data() + offset, &value, sizeof( value ) );
+        sw::vector<uint8> patched( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( flagAt ) );
+        patched.push_back( uint8{ 1 } );
+        const uint8* const pValueBytes = static_cast<const uint8*>( pValue );
+        patched.insert( patched.end(), pValueBytes, pValueBytes + valueSize );
+        patched.insert( patched.end(), bytes.begin() + static_cast<ptrdiff_t>( flagAt ) + 1, bytes.end() );
         sw::Archive reading( patched.data(), patched.size() );
         return _race.readState( reading );
     };
-    const float32 raceTime = _race.getRaceTime();
-    const float32 nan      = std::numeric_limits<float32>::quiet_NaN();
-    SW_EXPECT_TRUE( readPatched( raceTimeAt, raceTime ) ); // 같은 값이면 읽힌다
-    SW_EXPECT_NEAR( raceTime, _race.getRaceTime(), kKartTolerance );
+    const float32 raceTime  = _race.getRaceTime();
+    const uint64  raceTicks = _race.getRaceStep().getTicks();
+    const float32 nan       = std::numeric_limits<float32>::quiet_NaN();
+    const float32 goodLap   = 1.0f;
+    const float32 negative  = -1.0f;
+    SW_EXPECT_TRUE( readInserted( bestLapFlagAt, &goodLap, sizeof( goodLap ) ) ); // 맞는 기록이면 읽힌다
+    SW_EXPECT_FALSE( readInserted( bestLapFlagAt, &nan, sizeof( nan ) ) );
+    SW_EXPECT_FALSE( readInserted( bestLapFlagAt, &negative, sizeof( negative ) ) );
 
-    SW_EXPECT_FALSE( readPatched( raceTimeAt, nan ) );
-    SW_EXPECT_FALSE( readPatched( raceTimeAt, -1.0f ) );
-    SW_EXPECT_FALSE( readPatched( bestLapAt, nan ) );
-    SW_EXPECT_FALSE( readPatched( bestLapAt, -1.0f ) );
-    SW_EXPECT_FALSE( readPatched( firstFinishAt, nan ) );
+    const uint64 sameStep  = raceTicks;
+    const uint64 laterStep = raceTicks + 1;
+    SW_EXPECT_TRUE( readInserted( firstFinishFlagAt, &sameStep, sizeof( sameStep ) ) );
+    SW_EXPECT_FALSE( readInserted( firstFinishFlagAt, &laterStep, sizeof( laterStep ) ) );
     SW_EXPECT_NEAR( raceTime, _race.getRaceTime(), kKartTolerance );
 }
 
