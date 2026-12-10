@@ -1065,6 +1065,28 @@ SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesTheCachedRank )
 }
 
 /**
+ * @brief [LeaderboardLogicTest] 탈퇴한 계정은 끝났지만 보존 여유(하루) 안에 남은 어제 기간의 캐시 순위에서도 빠진다
+ * @details 변이: `eraseDeletedAccountsFromCache` 가 지금 기간만 지우면 어제 기간 Top 이 두 줄이다. 지난 점수 보존이 0 이라 영속 표의 어제 점수는 남으므로 캐시 순위만 이 차이를 낸다.
+ */
+SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesThePreviousPeriodCachedRank )
+{
+    LeaderboardWorld    world;
+    LeaderboardFixture& rig = world._rig;
+    rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
+    const UnixMilliseconds previousDay = kNow - kDay;
+    SW_REQUIRE_TRUE( rig.submit( "daily", 1, 10, previousDay )._result == LeaderboardResult::Ok );
+    SW_REQUIRE_TRUE( rig.submit( "daily", 2, 20, previousDay )._result == LeaderboardResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig.top( "daily", 0, 100, previousDay )._listEntry.size() ); // 어제 기간 순위가 캐시에 채워졌다
+
+    SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict );
+    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig.poll();
+    const LeaderboardCompletion top = rig.top( "daily", 0, 100, previousDay ); // 다른 서버의 늦은 시계나 경계 직후 읽기다
+    SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
+    SW_EXPECT_EQUAL( AccountID{ 2 }, top._listEntry[0]._accountID );
+}
+
+/**
  * @brief [LeaderboardLogicTest] 계정의 통계가 한 쪽(256)보다 많아도 업적 진행률은 키 뒤쪽 통계의 값을 읽는다 — 옛 구현은 한 쪽만 읽어 진행률을 0 으로 보였다
  */
 SW_TEST_CASE( LeaderboardLogicTest, ProgressReadsStatsPastOnePage )
