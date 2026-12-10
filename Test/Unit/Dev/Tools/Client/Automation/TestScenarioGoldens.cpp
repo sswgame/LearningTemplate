@@ -8,6 +8,7 @@
 
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetIO.h"
 
@@ -97,7 +98,7 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
     (void)Util::validateFolder( "engine/automation/rhiswap", listTag );
     (void)Util::validateFolder( "engine/automation/render", listTag );
     bool bGameScenario = false; // 팩마다 시나리오가 있지는 않지만 게임 팩 전체로는 하나 이상 있어야 한다
-    for ( const string& gameFolder : test::listGamePackFolders( "automation" ) )
+    for ( const string& gameFolder : test::listGamePackFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "automation" ) )
     {
         bGameScenario = Util::validateFolder( gameFolder, listTag ) || bGameScenario;
         for ( const string_view subFolder : { "desktop", "sequence", "showcase" } )

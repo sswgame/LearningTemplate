@@ -15,12 +15,13 @@ SW_TEST_CASE( EditorScenarioFilesTest, AllEditorScenariosParseResolveAndValidate
     SW_EXPECT_TRUE( test::validateScenarioFolder( "engine/automation/editor/statedir", pModuleLoader ) ); // 두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍
     // 게임 팩의 편집기 시나리오(편집기 체인이 함께 돈다)와 편집기를 켜고 혼자 도는 데스크톱 시나리오(플레이 중 리로드 — Test/Integration/Scenario 가 따로 등록한다).
     // 팩마다 있지는 않지만 게임 팩 전체로는 하나 이상 있어야 한다.
-    bool bGameScenario = false;
-    for ( const string& folder : test::listGamePackFolders( "automation/editor" ) )
+    const AbsolutePath& contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
+    bool                bGameScenario = false;
+    for ( const string& folder : test::listGamePackFolders( contentRoot, "automation/editor" ) )
     {
         bGameScenario = test::validateScenarioFolder( folder, pModuleLoader ) || bGameScenario;
     }
-    for ( const string& folder : test::listGamePackFolders( "automation/desktop/editor" ) )
+    for ( const string& folder : test::listGamePackFolders( contentRoot, "automation/desktop/editor" ) )
     {
         bGameScenario = test::validateScenarioFolder( folder, pModuleLoader ) || bGameScenario;
     }

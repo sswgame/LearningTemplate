@@ -25,7 +25,7 @@ SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
     (void)test::validateScenarioFolder( "engine/automation/render", pModuleLoader );
     (void)test::validateScenarioFolder( "engine/automation/load", pModuleLoader );
     bool bGameScenario = false; // 팩마다는 시나리오가 없어도 되지만 게임 전체에 하나도 없으면 폴더를 잘못 짚었다
-    for ( const string& gameFolder : test::listGamePackFolders( "automation" ) )
+    for ( const string& gameFolder : test::listGamePackFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "automation" ) )
     {
         bGameScenario = test::validateScenarioFolder( gameFolder, pModuleLoader ) || bGameScenario;
         // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, netpair: 여러 프로세스(Test/Integration/Net),
