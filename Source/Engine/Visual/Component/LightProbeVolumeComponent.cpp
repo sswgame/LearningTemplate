@@ -2,6 +2,7 @@
 
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -108,6 +109,12 @@ namespace sw
         Internal::computeAxis( _extent._y, _spacing, layout._countY, layout._spacing._y );
         Internal::computeAxis( _extent._z, _spacing, layout._countZ, layout._spacing._z );
         layout._origin = getWorldPosition() - _extent * 0.5f;
+        // 축마다 1 개 이상이라 0 은 상한을 넘은 격자다. 베이크 · 실시간 갱신 · 셰이더가 모두 이 볼륨을 건너뛰므로 까닭을 남긴다(수집이 프레임마다 불러 한 번만).
+        if ( layout.getProbeCount() == 0 )
+        {
+            SW_LOG_ERROR_ONCE_ID( "LightProbeVolume.TooManyProbes", "Light probe volume: %# x %# x %# probes is over the limit %# - the volume gives no probes. Raise the spacing or shrink the extent",
+                                  layout._countX, layout._countY, layout._countZ, LightProbeGridLayout::kMaxProbeCount );
+        }
         return layout;
     }
 

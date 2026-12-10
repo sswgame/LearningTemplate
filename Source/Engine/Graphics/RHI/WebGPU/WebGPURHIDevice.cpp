@@ -1487,7 +1487,8 @@ namespace sw
     {
         (void)pUserdata2;
         WebGPUFrameFence* const pFence = static_cast<WebGPUFrameFence*>( pUserdata1 );
-        if ( status != WGPUQueueWorkDoneStatus_Success )
+        // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`, 출처는 그 주석). 전송 표지(`onQueueWorkDone`)처럼 오류로 알리지 않는다.
+        if ( status != WGPUQueueWorkDoneStatus_Success && status != WGPUQueueWorkDoneStatus_CallbackCancelled )
             SW_LOG_ERROR_ONCE_ID( "WebGPU.FrameWorkFailed", "WebGPU: a submitted frame did not complete (status %#): %#", static_cast<uint32>( status ), WebGPURHIUtil::fromStringView( message ) );
         pFence->_bJobDone.store( SW_TRUE, std::memory_order_release );
     }

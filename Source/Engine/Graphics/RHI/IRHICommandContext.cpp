@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
@@ -13,6 +14,7 @@
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
@@ -470,9 +472,37 @@ namespace sw
         return false;
     }
 
+    bool IRHICommandContext::isGeometryRangeInside( uint32 count, uint32 start, bool bIndexed, const utf8* pOperation ) const
+    {
+        if ( count == 0 )
+            return true;
+        const auto isInside = [this, pOperation]( const RHIBufferBinding& binding, uint64 firstElement, uint64 elementCount )
+        {
+            if ( binding._buffer == nullptr || binding._stride == 0 )
+                return true;
+            const uint64 endBytes    = binding._offset + ( firstElement + elementCount ) * binding._stride;
+            const uint64 bufferBytes = findBufferBytes( binding._buffer );
+            // 0 은 부서진 핸들이다. 그 알림은 백엔드가 버퍼를 걸 때 낸다(`reportDestroyedIndexBuffer` · `reportDestroyedVertexBuffer`).
+            if ( bufferBytes == 0 || endBytes <= bufferBytes )
+                return true;
+            SW_LOG_ERROR_ONCE_ID( "RHI.DrawRangeOutsideBuffer", "%#: elements [%#, %#) at offset %# x %# bytes end at byte %# - buffer %# has %# bytes; the draw is dropped", pOperation, firstElement,
+                                  firstElement + elementCount, binding._offset, binding._stride, endBytes, binding._buffer.getPacked(), bufferBytes );
+            return false;
+        };
+        if ( bIndexed )
+            return isInside( _bindings._geometry._index, start, count );
+        // 정점 슬롯은 시작 정점 하나만 본다. 끝까지 읽는지는 셰이더가 읽는 속성에 달려 있다.
+        for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )
+        {
+            if ( slot != constant::render::kInstanceSlotStreamSlot && isInside( _bindings._geometry._arrVertexSlot[slot], start, 1 ) == false )
+                return false;
+        }
+        return true;
+    }
+
     void IRHICommandContext::draw( uint32 vertexCount, uint32 startVertex )
     {
-        if ( isDrawAllowed() == false )
+        if ( isDrawAllowed() == false || isGeometryRangeInside( vertexCount, startVertex, false, "draw" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "draw" );
         drawNative( vertexCount, startVertex );
@@ -480,7 +510,7 @@ namespace sw
 
     void IRHICommandContext::drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        if ( isDrawAllowed() == false )
+        if ( isDrawAllowed() == false || isGeometryRangeInside( vertexCount, startVertex, false, "drawInstanced" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawInstanced" );
         drawInstancedNative( vertexCount, instanceCount, startVertex, startInstance );
@@ -488,7 +518,7 @@ namespace sw
 
     void IRHICommandContext::drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        if ( isDrawAllowed() == false )
+        if ( isDrawAllowed() == false || isGeometryRangeInside( indexCount, startIndex, true, "drawIndexedInstanced" ) == false )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndexedInstanced" );
         drawIndexedInstancedNative( indexCount, instanceCount, startIndex, baseVertex, startInstance );
