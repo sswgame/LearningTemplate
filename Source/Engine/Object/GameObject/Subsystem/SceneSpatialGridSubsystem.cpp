@@ -3,6 +3,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -57,13 +58,31 @@ namespace sw
     {
         for ( uint32 layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
         {
-            if ( _listLayer[layerIndex]._pKey == &layer )
-                return layerIndex;
+            Layer& found = _listLayer[layerIndex];
+            if ( found._key != layer._key )
+                continue;
+            if ( found._plane != layer._plane || found._minUserCount != layer._minUserCount )
+            {
+                // 모듈을 다시 올리면 같은 이름의 서술자가 새 값으로 온다. 옛 사용자가 모두 떠난 층이면 새 값을 받고,
+                // 쓰는 중이면 두 서술자가 한 이름을 다른 값으로 쓰는 것이라 오류를 남기고 옛 값을 지킨다(평면을 바꾸면 올린 자리가 모두 틀린다).
+                if ( found._listEntryIndex.empty() && found._userCount == 0 )
+                {
+                    found._plane        = layer._plane;
+                    found._minUserCount = layer._minUserCount;
+                    refreshLayer( layerIndex ); // 부르는 쪽이 모두 넘긴 일을 먼저 기다린다
+                }
+                else
+                {
+                    SW_LOG_ERROR_ONCE_FOR_ID( "SceneSpatialGrid.LayerNameReusedWithOtherValues", string_view( layer._pName ),
+                                              "Spatial grid layer '%#' is in use with another plane or user count - the first values are kept", layer._pName );
+                }
+            }
+            return layerIndex;
         }
         // 새 층은 벡터를 키운다(재할당) — 넘긴 일이 층 배열을 쓰는 동안 키우지 않도록 먼저 기다린다. 층은 처음 쓰일 때 한 번 생겨 드물다.
         waitBackBufferRebuild();
         Layer added; // 기본 초기화 — `{}` 집합 초기화는 explicit 기본 생성자의 격자 칸을 복사 목록 초기화한다
-        added._pKey         = &layer;
+        added._key          = layer._key;
         added._plane        = layer._plane;
         added._minUserCount = layer._minUserCount;
         _listLayer.push_back( std::move( added ) );
@@ -74,7 +93,7 @@ namespace sw
     {
         for ( const Layer& candidate : _listLayer )
         {
-            if ( candidate._pKey == &layer )
+            if ( candidate._key == layer._key )
                 return &candidate;
         }
         return nullptr;
