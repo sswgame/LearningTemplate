@@ -99,6 +99,7 @@
 - 폴더 가두기 남은 몫: `FileUtil::isPathUnderFolder` 는 아직 없는 경로를 글 판정만으로 통과시켜, 링크인 부모 아래에 새로 쓰는 길을 막지 못한다(있는 가장 깊은 조상을 풀어 견준다). 거꾸로 막는 목록(`AutomationScratchWorkspace` 쓰기 필터 · `AutomationUserDataRoot::validateStatePath`)은 글로만 견줘, 밖의 링크가 막을 폴더 안을 가리키면 지난다.
 - RHI 남은 몫: `_pCommandList` · `_pActiveFrameList` 가 없으면 기록을 조용히 버리는 DX12 입구 18 곳과 GL `_bInitialized` 입구 20 곳. 장치 손실 뒤 기록 흐름을 정하고, 리스트를 열 때 한 번 거른 뒤 입구는 단언으로 바꾼다.
 - 전역 변수: bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일).
+- 격자 위상: `GridTopology::toIndex` · `toCell` 이 배포에서 격자 밖 좌표 · 빈 격자를 가장자리 셀 · 원점으로 물러선다(폴백, `shortcut:` 주석). 부르는 곳(toIndex · toOffset 100 곳 남짓과 toCell)을 `isInside` 를 지난 셀 형식이나 optional 반환으로 옮긴 뒤 폴백을 지운다. 원시 입력 리플레이 덩이가 `RawInputEvent` 를 바이트로 쓰는데(`ReplayRawInputTrack`) 크기 · 칸 자리를 묶는 static_assert 가 없어 칸을 바꾸면 옛 녹화가 말없이 어긋난다(`_reservedLayout` 은 자리만 지킨다).
 - 내비: `NavMeshGeometry::add*` 7 개(`addTriangles` · `addTriangleList` · `addBox` · `addPhysicsShape` · `addHeightfield` · `addOffMeshLink` 등)가 void 라 넣지 않은 입력을 부르는 쪽이 모른다. `[[nodiscard]] bool` 로 바꾸고 호출을 고친다.
 - 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다.
 - 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다(본문이 `X11SplashWindow` · `WaylandSplashWindow` 의 `this` 를 잡아 떼어 놓으려면 상태를 스레드와 함께 살려야 한다). UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
