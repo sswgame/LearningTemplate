@@ -606,8 +606,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     MMOSceneClientWorld::MMOSceneClientWorld( const Scene& scene )
         : _scene{ scene }
-        , _mapFileIDToObjectID{}
-        , _cachedSerial{ std::numeric_limits<uint64>::max() }
     {
     }
 
@@ -619,26 +617,13 @@ namespace sw
 
     uint64 MMOSceneClientWorld::findStaticObject( uint64 staticID ) const
     {
-        const GameObjectManager&       manager   = *_scene.getObjectManager();
-        const SceneStreamingSubsystem& streaming = manager.getSubsystem<SceneStreamingSubsystem>();
-        if ( streaming.getChangeSerial() != _cachedSerial )
-        {
-            // 셀이 오르내릴 때만 다시 만든다 — 보류한 복제 객체마다 씬 전체 표를 훑지 않게.
-            ObjectSavedIDMap mapSavedID;
-            _scene.collectSavedIDMap( mapSavedID );
-            _mapFileIDToObjectID.clear();
-            for ( const auto& [objectID, fileID] : mapSavedID )
-            {
-                _mapFileIDToObjectID[fileID] = objectID;
-            }
-            _cachedSerial = streaming.getChangeSerial();
-        }
-        const auto idIter = _mapFileIDToObjectID.find( staticID );
-        if ( idIter == _mapFileIDToObjectID.end() )
+        // 셀 오브젝트는 문서의 파일 id 를 이미 들고 있다 — 씬의 파일 id 표에서 바로 찾는다. 클라이언트가 제 스폰에 새 파일 id 를 주지 않게 표를 모으지 않는다.
+        const uint64 objectID = _scene.findObjectIDByFileID( staticID );
+        if ( objectID == 0 )
             return 0;
-        // 표를 만든 뒤 지워졌거나 아직 드러나지 않은(짓는 중인 셀) 오브젝트는 없는 것이다.
-        const GameObject* pObject = manager.findGameObjectByID( idIter->second );
-        return pObject != nullptr && pObject->isPendingDestroy() == false ? idIter->second : 0;
+        // 지워지는 중인 오브젝트는 없는 것이다.
+        const GameObject* pObject = _scene.getObjectManager()->findGameObjectByID( objectID );
+        return pObject != nullptr && pObject->isPendingDestroy() == false ? objectID : 0;
     }
 
     void MMOClientView::onWorldOpened( uint32 generation )

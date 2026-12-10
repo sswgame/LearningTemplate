@@ -710,7 +710,7 @@ namespace sw
         }
     }
 
-    void Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode ) const
+    void Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
     {
         outListNode.clear();
         if ( _objectManager == nullptr )
@@ -982,7 +982,7 @@ namespace sw
         return true;
     }
 
-    bool Scene::serializeToDocument( SceneDocument& outDoc ) const
+    bool Scene::serializeToDocument( SceneDocument& outDoc )
     {
         if ( _objectManager == nullptr )
             return false;
@@ -1095,7 +1095,7 @@ namespace sw
         { return pLhs->_fileID < pRhs->_fileID; } );
     }
 
-    void Scene::collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart ) const
+    void Scene::collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart )
     {
         outMapAnchorPart.clear();
         const auto addPart = [&outMapAnchorPart]( string_view partPath, const string& overrideXML )
@@ -1261,7 +1261,7 @@ namespace sw
         }
     }
 
-    void Scene::collectObjectsByFileID( unordered_map<uint64, GameObject*>& outMap ) const
+    void Scene::collectObjectsByFileID( unordered_map<uint64, GameObject*>& outMap )
     {
         outMap.clear();
         if ( _objectManager == nullptr )
@@ -1276,7 +1276,7 @@ namespace sw
         }
     }
 
-    void Scene::collectSavedIDMap( ObjectSavedIDMap& outMap ) const
+    void Scene::collectSavedIDMap( ObjectSavedIDMap& outMap )
     {
         outMap.clear();
         if ( _objectManager == nullptr )

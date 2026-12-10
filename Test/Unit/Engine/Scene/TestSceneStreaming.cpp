@@ -85,7 +85,7 @@ namespace
         }
 
         /** @brief 파일 id @p fileID 의 살아 있는 오브젝트입니다. 없으면 nullptr 입니다. */
-        static GameObject* findByFileID( const Scene& scene, uint64 fileID )
+        static GameObject* findByFileID( Scene& scene, uint64 fileID )
         {
             ObjectSavedIDMap mapSavedID;
             scene.collectSavedIDMap( mapSavedID );
@@ -98,7 +98,7 @@ namespace
             return nullptr;
         }
 
-        static float3 findPosition( const Scene& scene, uint64 fileID )
+        static float3 findPosition( Scene& scene, uint64 fileID )
         {
             const GameObject*     pObject = findByFileID( scene, fileID );
             const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;

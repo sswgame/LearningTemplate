@@ -65,7 +65,7 @@ namespace sw
         string makeOutputID( string_view cookedPath ) const;
 
         /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 씬 오브젝트(상태 글이 있는 씬 오브젝트)의 오브젝트를 파일 id 키로 모읍니다. */
-        static void collectSceneObjects( const Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject );
+        static void collectSceneObjects( Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject );
         /**
          * @brief 펼친 프리팹 @p asset 을 실행 때 스폰과 같은 길로 @p scene 에 통째로 짓고(루트 상태, 중첩 노드는 부모 부품의 붙는 자리에 스폰) 부품을 부품 번호 키로 모읍니다.
          * @details `collectSceneObjects` 의 짝이다. 변환(`applyToObjects`)과 곁 출력(`_pWrite`)은 씬과 프리팹이 같은 함수를 쓰고 모으기만 다르다.

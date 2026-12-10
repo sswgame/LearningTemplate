@@ -74,7 +74,7 @@ namespace sw
         return string( builder.view() );
     }
 
-    void SceneCookTransform::collectSceneObjects( const Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject )
+    void SceneCookTransform::collectSceneObjects( Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject )
     {
         outListObject.clear();
         unordered_map<uint64, GameObject*> mapObjectByFileID;

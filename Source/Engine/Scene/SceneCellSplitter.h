@@ -46,7 +46,7 @@ namespace sw
          * @return 셀을 넘는 참조 말고 다른 이유로 나누지 못했으면(스트리밍하지 않는 씬 · 문서로 쓰지 못함 · 격자 · 프리팹) false 이고 오류를 남긴다.
          *         셀을 넘는 참조가 있으면 true 이고 `_listViolation` 이 찬다(셀 목록은 비어 있다).
          */
-        [[nodiscard]] SW_API static bool build( const Scene& scene, StreamingCellPreview& outPreview );
+        [[nodiscard]] SW_API static bool build( Scene& scene, StreamingCellPreview& outPreview );
     };
 } // namespace sw
 

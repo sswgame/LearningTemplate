@@ -142,7 +142,7 @@ namespace sw
          *          (런타임 칸까지 — 씬 오브젝트의 `_statePurpose` 가 그 목적으로 읽게 한다). 파일 id · 레이어 · 인스턴스 앵커를 그대로 둔다(셀에 드는 런타임 스폰은 스트리밍이 먼저 파일 id 를 준다). 상태는 이미 평평한 파일 id 라
          *          id 범위는 0 이다. 플레이 중 지운 오브젝트는 적지 않아 다시 올려도 없다(언리얼 레벨 스트리밍의 상태 보존 · 세이브 델타와 같은 생각).
          */
-        void captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode ) const;
+        void captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
         /**
          * @brief 곧 내릴 오브젝트를 뜹니다 — 함께 내려가는 것마다 `GameObjectEvents::_unloading` 을 낸 뒤의 `captureCellNodes` 입니다. 내리는 쪽은 이것으로 뜨고 `unloadCell` 을 부릅니다.
          * @details 세이브에 싣는 뜨기(오브젝트가 남는다)만 `captureCellNodes` 를 바로 부른다.
@@ -163,14 +163,14 @@ namespace sw
          *          씬 인스턴스의 멤버는 씬 오브젝트로 적지 않고, 내부 씬과 다른 것을 맨 위 앵커의 `<Part path>` 로 적습니다(프리팹 부품과 같은 모델). 멤버를 지운 것은 남지 않습니다(프리팹 부품 · 유니티와 같다).
          *          짓지 않은 레이어 묶음의 씬 오브젝트는 문서 그대로 다시 적습니다.
          */
-        [[nodiscard]] bool serializeToDocument( SceneDocument& outDoc ) const;
+        [[nodiscard]] bool serializeToDocument( SceneDocument& outDoc );
         /**
          * @brief 살아 있는 오브젝트마다의 파일 id 표(런타임 id → 파일 id)를 채웁니다. id 가 없는 오브젝트(새로 만든 것)에는 여기서 줍니다.
          * @details 파일 id 는 한 번 정하면 그 오브젝트가 사라져도 다시 쓰지 않습니다 — 남은 참조가 새 오브젝트를 가리키지 않게. 쿠커 · 저장이 씁니다.
          */
-        void collectSavedIDMap( ObjectSavedIDMap& outMap ) const;
+        void collectSavedIDMap( ObjectSavedIDMap& outMap );
         /** @brief 파일 id → 살아 있는 오브젝트 표를 채웁니다(`collectSavedIDMap` 을 뒤집은 것). 셀 나누기 · 쿠커가 씁니다. */
-        void collectObjectsByFileID( unordered_map<uint64, GameObject*>& outMap ) const;
+        void collectObjectsByFileID( unordered_map<uint64, GameObject*>& outMap );
         /**
          * @brief 오브젝트의 파일 id 를 반환합니다. 아직 없으면(새로 만든 오브젝트) 지금 줍니다 — `collectSavedIDMap` 과 같은 규칙(이 씬이 쓴 어느 id 보다 크다)입니다.
          * @details 파일을 넘는 참조(`SceneObjectReference`)가 대상을 적을 때 씁니다. 없는 오브젝트나, 인스턴스가 다시 스폰하는 중첩 프리팹 부품(씬이 씬 오브젝트로 저장하지 않는다)이면 0 입니다. 다음 저장이 그 id 를 그대로 씁니다.
@@ -355,7 +355,7 @@ namespace sw
          *          올리지 않은 멤버(끈 레이어 · 프리팹을 못 찾음)는 읽은 값을 그대로 다시 적습니다.
          * @param mapNestedPart 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
          */
-        void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart ) const;
+        void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart );
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 오브젝트가 아직 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
         void collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */
@@ -410,9 +410,9 @@ namespace sw
         unordered_map<uint64, vector<string>> _mapObjectDataLayer; ///< 레이어가 붙은 오브젝트 id → 레이어(`SceneObjectNode::_listDataLayer`)
         /**
          * @brief 런타임 오브젝트 id → 파일 id 입니다. 읽을 때 씬 오브젝트의 id 로 채우고 저장 때 없는 것을 새로 줍니다(`collectSavedIDMap`).
-         * @details 저장이 const 라 mutable 입니다 — 새 오브젝트에 id 를 주는 것은 씬의 보이는 상태를 바꾸지 않습니다.
+         * @details 새 id 를 주는 함수(저장 · 셀 뜨기 · 참조 만들기)는 const 가 아니다 — 준 id 가 다음 저장 · 참조에 남는 씬 상태라서다.
          */
-        mutable SceneFileIDTable               _fileIDTable;
+        SceneFileIDTable                       _fileIDTable;
         vector<SceneDocument::SceneObjectNode> _listUnresolvedSceneObject; ///< 프리팹을 찾지 못한 씬 오브젝트(문서 그대로, 저장 때 다시 써 넣는다)
         /** @brief 상태 · 덮어쓰기를 얹지 못한 오브젝트 id → 읽은 씬 오브젝트입니다. 오브젝트는 남기되 저장은 오브젝트 대신 이 원문을 쓴다(일부 칸이 빠진 오브젝트를 쓰면 그 칸이 파일에서 사라진다). */
         unordered_map<uint64, SceneDocument::SceneObjectNode> _mapStateHeldNode;
