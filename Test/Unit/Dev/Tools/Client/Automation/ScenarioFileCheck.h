@@ -11,13 +11,32 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
+#include "Core/File/PathText.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw::test
 {
+    /**
+     * @brief 게임 팩마다(`game/<팩>`) 그 아래 @p subFolder 의 에셋 폴더 id 입니다. 게임마다 팩이라 활성 게임 이름으로 폴더 하나(`game/<게임>`)를 짓지 않는다.
+     * @details 이름으로 지은 폴더는 팩을 나눈 뒤 없는 자리를 가리켰고, 그 폴더를 `(void)` 로 본 검사는 아무것도 보지 않고 통과했다. 팩 목록을 못 읽으면 테스트 실패다.
+     */
+    inline vector<string> listGamePackFolders( string_view subFolder )
+    {
+        vector<string> listFolder;
+        SW_EXPECT_TRUE( AssetPaths::collectGamePackDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listFolder ) );
+        for ( string& folder : listFolder )
+        {
+            folder = PathText::joinPath( folder, subFolder );
+        }
+        return listFolder;
+    }
+
     /** @brief 통과면 빈 글, 아니면 `<앞머리>: <오류>` 입니다 — 실패 글에 어느 파일 · 단계인지 쓴다. */
     inline string makeScenarioFailureText( bool bPassed, string_view prefix, string_view error )
     {

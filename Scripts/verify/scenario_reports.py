@@ -49,6 +49,9 @@ def choose_split_chain_stages(backend_order: list[str], chain_paths: list[str], 
     대상이 로그에 없고 ctest 명령(@p chain_paths)에만 있으면 로그가 그 시나리오보다 오래됐거나 다른 백엔드 몫이다. 이웃 단계는 짐작하지 않으므로
     결정성 판정(@p determinism)은 대상 하나만 넘겨 혼자 · 두 번 이어만 돌고, 이분 탐색은 앞 단계를 몰라 멈춘다."""
     read_name = read_name or read_scenario_name
+    # 로그가 옛 Content 의 경로(옮기거나 지운 시나리오)를 적었으면 지금 단계 목록에 있는 것만 순서로 쓴다 — 없는 파일의 이름은 읽을 수 없다.
+    set_chain_path = set(chain_paths)
+    backend_order = [path for path in backend_order if path in set_chain_path]
     if match_target({index: read_name(path) for index, path in enumerate(backend_order)}, target):
         return backend_order, ''
     matches = match_target({index: read_name(path) for index, path in enumerate(chain_paths)}, target)

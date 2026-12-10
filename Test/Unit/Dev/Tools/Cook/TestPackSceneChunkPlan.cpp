@@ -205,7 +205,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_TRUE( read.isDeferredPack( "COMMON.SHARED.0.PACK" ) );
     SW_EXPECT_FALSE( read.isDeferredPack( "common.pack" ) );
     listPack.clear();
-    SW_EXPECT_TRUE( read.appendScenePackFiles( "Game/Playground/Maps/Alpha.scene.xml", listPack ) );
+    SW_EXPECT_TRUE( read.appendScenePackFiles( "Game/Hub/Maps/Alpha.scene.xml", listPack ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPack.size() );
     SW_EXPECT_EQUAL( string( "common.shared.0.pack" ), listPack[0]._fileName );
     SW_EXPECT_EQUAL( string( "game_hub.scene_hub_alpha.0.pack" ), listPack[1]._fileName );

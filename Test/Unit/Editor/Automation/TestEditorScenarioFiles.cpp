@@ -1,12 +1,6 @@
 #include "pch.h"
 
-#include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
-
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-
-#include "Engine/Config/GameSelection.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
@@ -19,12 +13,16 @@ SW_TEST_CASE( EditorScenarioFilesTest, AllEditorScenariosParseResolveAndValidate
     const ModuleLoaderSubsystem* const pModuleLoader = editor::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
     SW_EXPECT_TRUE( test::validateScenarioFolder( "engine/automation/editor", pModuleLoader ) );
     SW_EXPECT_TRUE( test::validateScenarioFolder( "engine/automation/editor/statedir", pModuleLoader ) ); // 두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍
-    // 활성 게임의 편집기 시나리오(편집기 체인이 함께 돈다) — 없는 게임도 있다
-    const string                            gameName = StringUtil::toLower( GameSelection::getName().c_str() );
-    fixed_string<constant::buffer::kMax256> folder;
-    folder.assignFormatTruncated( "game/%#/automation/editor", gameName );
-    (void)test::validateScenarioFolder( folder, pModuleLoader );
-    // 편집기를 켜고 혼자 도는 데스크톱 시나리오(플레이 중 리로드 — Test/Integration/Scenario 가 따로 등록한다)
-    folder.assignFormatTruncated( "game/%#/automation/desktop/editor", gameName );
-    (void)test::validateScenarioFolder( folder, pModuleLoader );
+    // 게임 팩의 편집기 시나리오(편집기 체인이 함께 돈다)와 편집기를 켜고 혼자 도는 데스크톱 시나리오(플레이 중 리로드 — Test/Integration/Scenario 가 따로 등록한다).
+    // 팩마다 있지는 않지만 게임 팩 전체로는 하나 이상 있어야 한다.
+    bool bGameScenario = false;
+    for ( const string& folder : test::listGamePackFolders( "automation/editor" ) )
+    {
+        bGameScenario = test::validateScenarioFolder( folder, pModuleLoader ) || bGameScenario;
+    }
+    for ( const string& folder : test::listGamePackFolders( "automation/desktop/editor" ) )
+    {
+        bGameScenario = test::validateScenarioFolder( folder, pModuleLoader ) || bGameScenario;
+    }
+    SW_EXPECT_TRUE( bGameScenario );
 }

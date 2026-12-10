@@ -2,12 +2,12 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
-#include "Engine/Config/GameSelection.h"
+#include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
+
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Content/AssetIO.h"
 
@@ -92,19 +92,20 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
 {
     const vector<string> listTag = Util::getWindowsChainTags();
     SW_REQUIRE_FALSE( listTag.empty() );
-    StringBuilder<constant::buffer::kMax256> gameFolder;
-    gameFolder.appendFormat( "game/%#/automation", StringUtil::toLower( GameSelection::getName().c_str() ) );
     SW_EXPECT_TRUE( Util::validateFolder( "engine/automation", listTag ) );
     (void)Util::validateFolder( "engine/automation/editor", listTag );
     (void)Util::validateFolder( "engine/automation/rhiswap", listTag );
     (void)Util::validateFolder( "engine/automation/render", listTag );
-    (void)Util::validateFolder( gameFolder.view(), listTag ); // 시나리오가 없는 게임도 있다
-    for ( const string_view subFolder : { "desktop", "sequence", "showcase" } )
+    bool bGameScenario = false; // 팩마다 시나리오가 있지는 않지만 게임 팩 전체로는 하나 이상 있어야 한다
+    for ( const string& gameFolder : test::listGamePackFolders( "automation" ) )
     {
-        StringBuilder<constant::buffer::kMax256> folder;
-        folder.appendFormat( "%#/%#", gameFolder.view(), subFolder );
-        (void)Util::validateFolder( folder.view(), listTag );
+        bGameScenario = Util::validateFolder( gameFolder, listTag ) || bGameScenario;
+        for ( const string_view subFolder : { "desktop", "sequence", "showcase" } )
+        {
+            bGameScenario = Util::validateFolder( PathText::joinPath( gameFolder, subFolder ), listTag ) || bGameScenario;
+        }
     }
+    SW_EXPECT_TRUE( bGameScenario );
 }
 
 // 골든 꼬리는 쿠킹 표의 명령줄 이름이다 — 판정기에 따로 적은 표가 WebGPU 를 빠뜨려 그 백엔드의 골든을 뜰 수 없었다.

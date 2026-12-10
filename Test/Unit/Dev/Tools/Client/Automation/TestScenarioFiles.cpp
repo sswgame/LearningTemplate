@@ -2,7 +2,6 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
@@ -10,7 +9,6 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/GameSelection.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -18,25 +16,28 @@
 
 using namespace sw;
 
-// 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 활성 게임의 자동화 폴더(하위 폴더 포함).
+// 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진과 게임 팩마다의 자동화 폴더(하위 폴더 포함).
 SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 {
-    const ModuleLoaderSubsystem* const       pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
-    StringBuilder<constant::buffer::kMax256> gameFolder;
-    gameFolder.appendFormat( "game/%#/automation", StringUtil::toLower( GameSelection::getName().c_str() ) );
+    const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
     SW_EXPECT_TRUE( test::validateScenarioFolder( "engine/automation", pModuleLoader ) );
     (void)test::validateScenarioFolder( "engine/automation/rhiswap", pModuleLoader ); // 조건이 붙은 시나리오(네 백엔드) — 없어도 된다
-    (void)test::validateScenarioFolder( gameFolder.view(), pModuleLoader );           // 시나리오가 없는 게임도 있다
     (void)test::validateScenarioFolder( "engine/automation/render", pModuleLoader );
     (void)test::validateScenarioFolder( "engine/automation/load", pModuleLoader );
-    // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, netpair: 여러 프로세스(Test/Integration/Net),
-    // debugger · web: 도구가 띄우는 것(Config/Rules/TestSelection/ManualScenarios.json) — 손으로만 도는 것일수록 여기서 이름(감시 값 · 명령)이 썩지 않는지 본다
-    for ( const string_view subFolder : { "desktop", "sequence", "showcase", "load", "netpair", "debugger", "web" } )
+    bool bGameScenario = false; // 팩마다는 시나리오가 없어도 되지만 게임 전체에 하나도 없으면 폴더를 잘못 짚었다
+    for ( const string& gameFolder : test::listGamePackFolders( "automation" ) )
     {
-        StringBuilder<constant::buffer::kMax256> folder;
-        folder.appendFormat( "%#/%#", gameFolder.view(), subFolder );
-        (void)test::validateScenarioFolder( folder.view(), pModuleLoader );
+        bGameScenario = test::validateScenarioFolder( gameFolder, pModuleLoader ) || bGameScenario;
+        // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, netpair: 여러 프로세스(Test/Integration/Net),
+        // debugger · web: 도구가 띄우는 것(Config/Rules/TestSelection/ManualScenarios.json) — 손으로만 도는 것일수록 여기서 이름(감시 값 · 명령)이 썩지 않는지 본다
+        for ( const string_view subFolder : { "desktop", "sequence", "showcase", "load", "netpair", "debugger", "web" } )
+        {
+            StringBuilder<constant::buffer::kMax256> folder;
+            folder.appendFormat( "%#/%#", gameFolder, subFolder );
+            (void)test::validateScenarioFolder( folder.view(), pModuleLoader );
+        }
     }
+    SW_EXPECT_TRUE( bGameScenario );
 }
 
 // 개발 명령 줄의 `{gv_…}` 은 그 전역 변수의 값이다 - 실행마다 다른 주소를 시나리오에 적지 않는다. 없는 변수 · 안 닫힌 자리는 오류다.
