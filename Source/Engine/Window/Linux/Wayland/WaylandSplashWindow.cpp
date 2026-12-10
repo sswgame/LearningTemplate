@@ -49,7 +49,6 @@ namespace sw
 
     WaylandSplashWindow::WaylandSplashWindow()
         : SplashWindow{}
-        , _pState{ make_unique<State>() }
         , _splashThread{}
     {
     }
@@ -66,26 +65,30 @@ namespace sw
         _height = height;
         createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
 
-        const string                  title = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        LinuxSplashFrame frame;
+        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        frame._listScaledPixel = _listScaledPixel;
+        frame._width           = _width;
+        frame._height          = _height;
         LinuxSplashThread::PaintState initialState;
         initialState._status   = _status;
         initialState._progress = _progress;
-        const bool bOpened     = _splashThread.start( [this, title]( LinuxSplashThread& splashThread )
-        { runEventLoop( splashThread, title ); }, initialState, kStartupTimeout );
+        const bool bOpened     = _splashThread.start( [frame]( LinuxSplashChannel& channel )
+        { runEventLoop( channel, frame ); }, initialState, kStartupTimeout );
         _bOpen                 = bOpened ? SW_TRUE : SW_FALSE;
         return bOpened;
     }
 
-    void WaylandSplashWindow::runEventLoop( LinuxSplashThread& splashThread, const string& title )
+    void WaylandSplashWindow::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
     {
         using Internal = WaylandSplashWindowInternal;
-        State& state   = *_pState;
+        State state; // 셸 리스너가 이 주소를 사용자 값으로 쥐므로 옮기지 않는다
 
         // 연결은 이 스레드에서 열고 닫는다 — 모든 객체가 기본 큐 하나에서 이 스레드에만 dispatch 된다(libwayland 는 한 연결을 여러 스레드가 쓸 수 있지만
         // 그때는 스레드마다 큐와 `wl_display_prepare_read` 를 지켜야 한다 — https://wayland.freedesktop.org/docs/html/apb.html#Client-classwl__display).
         if ( state.connect( nullptr, nullptr ) == false )
         {
-            splashThread.markFailed();
+            channel.markFailed();
             return;
         }
 
@@ -93,30 +96,30 @@ namespace sw
         if ( bMissingGlobals )
         {
             SW_LOG_ERROR_ID( "WaylandSplash.WaylandSplashCompositorLacks", "Wayland splash: the compositor lacks wl_compositor, wl_shm or xdg_wm_base - no splash window" );
-            releaseConnection();
-            splashThread.markFailed();
+            releaseConnection( state );
+            channel.markFailed();
             return;
         }
 
         state._pSurface = wl_compositor_create_surface( state._pCompositor );
         state.createToplevel( Internal::kAppID );
-        xdg_toplevel_set_title( state._pToplevel, title.c_str() );
+        xdg_toplevel_set_title( state._pToplevel, frame._title.c_str() );
         // 최소 · 최대 크기를 같게 두어 창 크기를 고정한다(Wayland 클라이언트는 자리를 정하지 못한다 — 컴포지터가 가운데쯤에 놓는다).
-        xdg_toplevel_set_min_size( state._pToplevel, static_cast<int32>( _width ), static_cast<int32>( _height ) );
-        xdg_toplevel_set_max_size( state._pToplevel, static_cast<int32>( _width ), static_cast<int32>( _height ) );
+        xdg_toplevel_set_min_size( state._pToplevel, static_cast<int32>( frame._width ), static_cast<int32>( frame._height ) );
+        xdg_toplevel_set_max_size( state._pToplevel, static_cast<int32>( frame._width ), static_cast<int32>( frame._height ) );
         wl_surface_commit( state._pSurface ); // 버퍼 없는 첫 commit 이 첫 configure 를 부른다
 
         if ( state.waitForFirstConfigure() == false )
         {
             SW_LOG_ERROR_ID( "WaylandSplash.WaylandSplashCompositorClosed", "Wayland splash: the compositor closed the connection or did not configure the window in time" );
-            releaseConnection();
-            splashThread.markFailed();
+            releaseConnection( state );
+            channel.markFailed();
             return;
         }
 
         state._pPool         = make_unique<WaylandShmBufferPool>();
         state._bPainterReady = state._painter.initialize( Internal::kTextPixelSize ); // 글꼴이 없으면 이유를 남기고 글 없이 그린다
-        splashThread.markReady();
+        channel.markReady();
 
         // 핑 응답 · 버퍼 반납을 늘 받는다 — 기동 스레드가 오래 막혀도 컴포지터가 창을 "응답 없음" 으로 보지 않는다.
         LinuxSplashThread::PaintState paintState;
@@ -136,7 +139,7 @@ namespace sw
                 break;
             (void)wl_display_flush( state._pDisplay );
             LinuxSplashThread::PaintState requested;
-            const uint8                   wakeMask = splashThread.waitForEvents( wl_display_get_fd( state._pDisplay ), requested );
+            const uint8                   wakeMask = channel.waitForEvents( wl_display_get_fd( state._pDisplay ), requested );
             if ( ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::ConnectionReadable ) ) != 0 )
                 (void)wl_display_read_events( state._pDisplay ); // 실패는 아래 dispatch 가 -1 로 알린다
             else
@@ -150,32 +153,32 @@ namespace sw
                 bPendingDraw = true;
             }
             if ( bPendingDraw )
-                bPendingDraw = drawStatus( paintState ) == false;
+                bPendingDraw = drawStatus( state, frame, paintState ) == false;
         }
-        releaseConnection();
+        releaseConnection( state );
     }
 
-    bool WaylandSplashWindow::drawStatus( const LinuxSplashThread::PaintState& paintState )
+    bool WaylandSplashWindow::drawStatus( State& state, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& paintState )
     {
-        using Internal          = WaylandSplashWindowInternal;
-        State&     state        = *_pState;
-        const bool bNotDrawable = state._pDisplay == nullptr || state._pSurface == nullptr || state._pPool == nullptr;
+        using Internal            = WaylandSplashWindowInternal;
+        const uint32 width        = frame._width;
+        const bool   bNotDrawable = state._pDisplay == nullptr || state._pSurface == nullptr || state._pPool == nullptr;
         if ( bNotDrawable )
             return true; // 그릴 곳이 없다 — 다시 해도 같다
 
-        WaylandShmBuffer* const pBuffer = state._pPool->acquire( state._pShm, _width, _height );
+        WaylandShmBuffer* const pBuffer = state._pPool->acquire( state._pShm, width, frame._height );
         if ( pBuffer == nullptr )
             return false; // 전부 컴포지터가 쥐고 있다 — 반납을 받은 뒤 다시 그린다
 
         uint32* const pPixels    = pBuffer->getPixels();
-        const size_t  pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
+        const size_t  pixelCount = static_cast<size_t>( width ) * static_cast<size_t>( frame._height );
         // 배경 → 이미지(창 크기로 줄여 둔 BGRA, 알파는 쓰지 않는다 — 시작 전에 정해져 바뀌지 않는다) → 상태 글 → 진행 막대
-        if ( _listScaledPixel.size() >= pixelCount * 4u )
+        if ( frame._listScaledPixel.size() >= pixelCount * 4u )
         {
             for ( size_t index = 0; index < pixelCount; ++index )
             {
                 uint32 pixel = 0;
-                std::memcpy( &pixel, _listScaledPixel.data() + index * 4u, sizeof( pixel ) );
+                std::memcpy( &pixel, frame._listScaledPixel.data() + index * 4u, sizeof( pixel ) );
                 pPixels[index] = pixel & 0x00FFFFFFu;
             }
         }
@@ -187,11 +190,11 @@ namespace sw
             }
         }
 
-        const int32 height = static_cast<int32>( _height );
+        const int32 height = static_cast<int32>( frame._height );
         if ( state._bPainterReady )
-            (void)state._painter.drawText( pPixels, _width, _height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, kTextColor );
+            (void)state._painter.drawText( pPixels, width, frame._height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, kTextColor );
 
-        const int32   totalBarWidth   = static_cast<int32>( _width ) - Internal::kMargin * 2;
+        const int32   totalBarWidth   = static_cast<int32>( width ) - Internal::kMargin * 2;
         const float32 clampedProgress = ( paintState._progress < 0.0f ) ? 0.0f : ( ( paintState._progress > 1.0f ) ? 1.0f : paintState._progress );
         const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
         const int32   barTop          = height - Internal::kBarBottomUp;
@@ -200,7 +203,7 @@ namespace sw
             const int32 targetY = barTop + row;
             if ( targetY < 0 || targetY >= height )
                 continue;
-            uint32* const pRow = pPixels + static_cast<size_t>( targetY ) * static_cast<size_t>( _width );
+            uint32* const pRow = pPixels + static_cast<size_t>( targetY ) * static_cast<size_t>( width );
             for ( int32 column = 0; column < totalBarWidth; ++column )
             {
                 pRow[Internal::kMargin + column] = column < fillWidth ? kBarFillColor : kBarTrackColor;
@@ -208,7 +211,7 @@ namespace sw
         }
 
         wl_surface_attach( state._pSurface, pBuffer->getBuffer(), 0, 0 );
-        wl_surface_damage( state._pSurface, 0, 0, static_cast<int32>( _width ), height );
+        wl_surface_damage( state._pSurface, 0, 0, static_cast<int32>( width ), height );
         pBuffer->markBusy();
         wl_surface_commit( state._pSurface );
         (void)wl_display_flush( state._pDisplay );
@@ -242,9 +245,8 @@ namespace sw
         _bOpen = SW_FALSE;
     }
 
-    void WaylandSplashWindow::releaseConnection()
+    void WaylandSplashWindow::releaseConnection( State& state )
     {
-        State& state = *_pState;
         // 버퍼를 먼저 지운다(`wl_buffer` 는 연결이 살아 있을 때만 지울 수 있다).
         state._pPool.reset();
         state.releaseShell();

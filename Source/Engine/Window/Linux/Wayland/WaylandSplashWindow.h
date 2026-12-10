@@ -7,8 +7,6 @@
  *          글꼴이 없으면 글 없이 그림과 진행 막대만 그린다. `SW_ENABLE_WAYLAND` 로 지은 리눅스 클라이언트에서만 실제로 돈다. 선택은 `SplashWindow::createPlatformSplash` 가 한다.
  */
 #pragma once
-#include "Core/Container/string.h"
-
 #include "Engine/Window/Linux/LinuxSplashThread.h"
 #include "Engine/Window/SplashWindow.h"
 
@@ -26,19 +24,18 @@ namespace sw
         void               setProgress( float32 progress ) override;
         void               dismiss() override;
 
-        /** @brief 라이브러리 객체 · 리스너가 쌓은 것입니다(.cpp 에만 정의가 있다). 리스너 묶음(.cpp 의 익명 구조체)이 이름을 쓰도록 공개 선언만 둔다. */
+        /** @brief 라이브러리 객체 · 리스너가 쌓은 것입니다(.cpp 에만 정의가 있다). 스플래시 스레드 본문의 지역 값이라 창 객체보다 오래 살 수 있다. */
         struct State;
 
     private:
-        /** @brief 스플래시 스레드 본문입니다 — 연결 · 창을 만들고, 끝내라고 할 때까지 연결 이벤트를 처리하며 상태가 오면 다시 그린다. */
-        void runEventLoop( LinuxSplashThread& splashThread, const string& title );
+        /** @brief 스플래시 스레드 본문입니다. 연결 · 창을 만들고, 끝내라고 할 때까지 연결 이벤트를 처리하며 상태가 오면 다시 그린다. 창 객체를 잡지 않는다(`LinuxSplashThread` 머리말). */
+        static void runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame );
         /** @brief 상태 · 진행률을 버퍼에 그려 붙입니다(스플래시 스레드). 버퍼가 모두 컴포지터에 있으면 false 입니다(반납 뒤 다시). */
-        [[nodiscard]] bool drawStatus( const LinuxSplashThread::PaintState& paintState );
+        [[nodiscard]] static bool drawStatus( State& state, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& paintState );
         /** @brief 버퍼 · 표면 · 전역 객체 · 연결을 만든 순서의 반대로 놓습니다(스플래시 스레드). */
-        void releaseConnection();
+        static void releaseConnection( State& state );
 
     private:
-        unique_ptr<State> _pState;       ///< 라이브러리 객체(.cpp 에만 있다). 스플래시 스레드만 만진다
-        LinuxSplashThread _splashThread; ///< `_pState` 뒤에 둔다 — 먼저 부서지며 스레드를 끝낸다
+        LinuxSplashThread _splashThread;
     };
 } // namespace sw

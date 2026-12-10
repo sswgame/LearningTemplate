@@ -4,6 +4,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Window/Linux/LinuxSplashThread.h"
 
@@ -59,7 +60,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
     LinuxSplashThread::PaintState initialState;
     initialState._status = "first";
     SW_REQUIRE_TRUE( splashThread.start(
-        [&]( LinuxSplashThread& self )
+        [&]( LinuxSplashChannel& self )
     {
         self.markReady();
         for ( ;; )
@@ -103,50 +104,64 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
 SW_TEST_CASE( LinuxSplashThreadTest, StartFailsWhenTheWindowCannotOpen )
 {
     LinuxSplashThread splashThread;
-    SW_EXPECT_FALSE( splashThread.start( []( LinuxSplashThread& self )
+    SW_EXPECT_FALSE( splashThread.start( []( LinuxSplashChannel& self )
     { self.markFailed(); }, LinuxSplashThread::PaintState{}, kReadyTimeout ) );
     splashThread.stop();
 
     LinuxSplashThread silentThread;
-    SW_EXPECT_FALSE( silentThread.start( []( LinuxSplashThread& /*self*/ ) {}, LinuxSplashThread::PaintState{}, kReadyTimeout ) );
+    SW_EXPECT_FALSE( silentThread.start( []( LinuxSplashChannel& /*self*/ ) {}, LinuxSplashThread::PaintState{}, kReadyTimeout ) );
     silentThread.stop();
 }
 
 /**
- * @brief [LinuxSplashThreadTest] 본문이 시한 안에 알리지 않으면(창 시스템이 멎었다) `start` 는 기다림을 끊고 false 다. 뒤늦은 `markReady` 는 결과를 바꾸지 않고, 본문은 `stop` 에 끝난다.
+ * @brief [LinuxSplashThreadTest] 본문이 시한 안에 알리지 않으면(창 시스템 연결 안에서 멎었다) `start` 는 기다림을 끊고 false 다. `stop` 은 멎은 본문을 기다리지 않는다.
+ *        본문이 뒤늦게 돌아오면 `markReady` 는 결과를 바꾸지 않고, 첫 `waitForEvents` 가 `Quit` 을 받아 혼자 끝난다.
  */
-SW_TEST_CASE( LinuxSplashThreadTest, StartGivesUpWhenTheWindowStalls )
+SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
 {
-    LinuxSplashThreadTestPipePair connection;
-    SW_REQUIRE_TRUE( connection.isOpened() );
+    // 본문은 떼어 놓여 케이스보다 오래 살 수 있다. 본문이 쓰는 것은 모두 공유 소유로 넘기고, 케이스는 본문이 끝났다는 알림을 받은 뒤 끝난다.
+    struct StallState
+    {
+        LinuxSplashThreadTestPipePair connection;
+        mutex                         stateMutex;
+        std::condition_variable_any   stateCondition;
+        bool                          bReleased{ false };  // NOLINT(sw-bool-flag): 테스트 지역 값이다
+        bool                          bFinished{ false };  // NOLINT(sw-bool-flag): 테스트 지역 값이다
+        bool                          bQuitSeen{ false };  // NOLINT(sw-bool-flag): 테스트 지역 값이다
+    };
+    const shared_ptr<StallState> pStall = make_shared<StallState>();
+    SW_REQUIRE_TRUE( pStall->connection.isOpened() );
 
-    mutex                       releaseMutex;
-    std::condition_variable_any releaseCondition;
-    bool                        bReleased    = false; // NOLINT(sw-bool-flag): 테스트 지역 값이다
-    const int32                 connectionFD = connection.getReadFD();
-    LinuxSplashThread           splashThread;
+    LinuxSplashThread splashThread;
     SW_EXPECT_FALSE( splashThread.start(
-        [&]( LinuxSplashThread& self )
+        [pStall]( LinuxSplashChannel& self )
     {
         {
-            UniqueLock<mutex> lock{ releaseMutex };
-            releaseCondition.wait( lock, [&]()
-            { return bReleased; } );
+            UniqueLock<mutex> lock{ pStall->stateMutex };
+            pStall->stateCondition.wait( lock, [&]()
+            { return pStall->bReleased; } );
         }
         self.markReady(); // 시한이 지난 뒤라 `start` 의 결과를 바꾸지 않는다
-        for ( ;; )
+        LinuxSplashThread::PaintState state;
+        const uint8                   wakeMask = self.waitForEvents( pStall->connection.getReadFD(), state );
         {
-            LinuxSplashThread::PaintState state;
-            if ( ( self.waitForEvents( connectionFD, state ) & static_cast<uint8>( LinuxSplashWakeReason::Quit ) ) != 0 )
-                return;
+            const ScopedLock<mutex> lock{ pStall->stateMutex };
+            pStall->bQuitSeen = ( wakeMask & static_cast<uint8>( LinuxSplashWakeReason::Quit ) ) != 0;
+            pStall->bFinished = true;
         }
+        pStall->stateCondition.notify_all();
     },
         LinuxSplashThread::PaintState{}, Duration::fromMilliseconds( 50 ) ) );
 
+    splashThread.stop(); // 본문은 아직 멎어 있다. 합류하면 여기서 영원히 기다린다
+
     {
-        const ScopedLock<mutex> lock{ releaseMutex };
-        bReleased = true;
+        const ScopedLock<mutex> lock{ pStall->stateMutex };
+        pStall->bReleased = true;
     }
-    releaseCondition.notify_all();
-    splashThread.stop();
+    pStall->stateCondition.notify_all();
+    UniqueLock<mutex> lock{ pStall->stateMutex };
+    pStall->stateCondition.wait( lock, [&]()
+    { return pStall->bFinished; } );
+    SW_EXPECT_TRUE( pStall->bQuitSeen );
 }
