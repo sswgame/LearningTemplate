@@ -1127,7 +1127,7 @@ SW_TEST_CASE( RealtimeProbeTest, OversizedGridRaisesSpacing )
 
     SW_EXPECT_LOG( "LightProbeVolume.SpacingRaised" );
     pVolume->setExtent( sw::float3{ 1000.0f, 1000.0f, 1000.0f } ); // 간격 0.5 면 2001³ 개
-    const sw::uint32 probeCount = pVolume->computeLayout().getProbeCount();
+    const uint32 probeCount = pVolume->computeLayout().getProbeCount();
     SW_EXPECT_TRUE( probeCount > 0 );
     SW_EXPECT_TRUE( probeCount <= sw::LightProbeGridLayout::kMaxProbeCount );
     SW_EXPECT_TRUE( pVolume->getSpacing() > 0.5f );
