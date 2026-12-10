@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="f3631da313e84d8fa221015c4839ce4b"?>
+<!-- 게임 팩 voxelcraft 의 데이터 선언(ContentPackManifest). 허브 팩(game/hub)이 Depends 로 싣는다. 런타임이 게임 프리셋의 팩 루트 하나만 읽는 동안 데이터 줄은 허브 매니페스트에 둔다. -->
+<ContentPack>
+  <Depends pack="common"/>
+</ContentPack>

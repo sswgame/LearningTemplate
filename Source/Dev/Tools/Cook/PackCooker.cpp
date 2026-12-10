@@ -273,13 +273,34 @@ namespace sw
                 return true;
             }
 
-            /** @brief 굽는 게임마다 팩 설정의 덮어쓰기 층 뿌리를 읽습니다 — 런타임이 기동 때 읽는 그 값(`PackEngineSettings`)이다. */
-            [[nodiscard]] static bool collectLayerRoots( const vector<string>& listDomain, string_view gamePrefix, vector<vector<string>>& outListGameLayerRoot )
+            /**
+             * @brief 굽는 도메인 가운데 게임 뿌리 팩(게임 프리셋이 가리키는 팩, 게임 설정을 가진다)을 @p outListRoot 에 채웁니다.
+             * @details `game/` 아래 팩 가운데 다른 게임 팩이 `<Depends>` 로 싣는 팩(허브가 싣는 미니게임 팩)은 뿌리가 아니다. 매니페스트가 없거나 틀린 팩은
+             *          의존을 모르는 채로 두고, 그 이유는 리치(`PackReachableSet`)가 매니페스트를 읽을 때 알린다.
+             */
+            static void collectGameRootDomains( const vector<string>& listDomain, string_view gamePrefix, vector<string>& outListRoot )
             {
+                vector<string> listDependency;
                 for ( const string& domain : listDomain )
                 {
                     if ( StringUtil::startsWith( domain, gamePrefix ) == false )
                         continue;
+                    const expected<ContentPackManifest> manifest = ContentPackManifest::load( domain );
+                    if ( manifest.has_value() )
+                        listDependency.insert( listDependency.end(), manifest->getDependencies().begin(), manifest->getDependencies().end() );
+                }
+                for ( const string& domain : listDomain )
+                {
+                    if ( StringUtil::startsWith( domain, gamePrefix ) && VectorUtil::contains( listDependency, domain ) == false )
+                        outListRoot.push_back( PathText::normalizePath( domain ).str() );
+                }
+            }
+
+            /** @brief 게임 뿌리 팩 @p listGameRoot 마다 팩 설정의 덮어쓰기 층 뿌리를 읽습니다 — 런타임이 기동 때 읽는 그 값(`PackEngineSettings`)이다. */
+            [[nodiscard]] static bool collectLayerRoots( const vector<string>& listGameRoot, vector<vector<string>>& outListGameLayerRoot )
+            {
+                for ( const string& domain : listGameRoot )
+                {
                     const expected<string> settingsPath = ContentPackManifest::resolveKind( domain, constant::path::kGameSettingsKind, {} );
                     if ( settingsPath.has_value() == false )
                     {
@@ -532,14 +553,13 @@ namespace sw
                         candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
                     outInputs._files._listDomain.push_back( PathText::normalizePath( domain ).str() );
-                    if ( StringUtil::startsWith( domain, gamePrefix.view() ) )
-                        outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
                 }
+                collectGameRootDomains( listDomain, gamePrefix.view(), outInputs._files._listGameDomain );
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 if ( outInputs._files.collectConfigRoots() == false )
                     return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._bIncludeAutomation = params._bIncludeAutomation;
-                return collectLayerRoots( listDomain, gamePrefix.view(), outInputs._files._listGameLayerRoot );
+                return collectLayerRoots( outInputs._files._listGameDomain, outInputs._files._listGameLayerRoot );
             }
 
             /**
