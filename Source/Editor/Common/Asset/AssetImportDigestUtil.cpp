@@ -992,6 +992,7 @@ namespace sw::editor
                 importer.collectImportedFiles( importedPath, listResult );
                 for ( const AbsolutePath& result : listResult )
                 {
+                    // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
                     if ( isSharedStorePath( contentRoot, result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
                         continue;

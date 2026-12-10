@@ -75,20 +75,28 @@ namespace sw
         const uint32 secretMask = command._secretArgumentMask & ~1u;
         if ( secretMask == 0 )
             return string( line );
-        const size_t         firstSecret = static_cast<size_t>( MathUtil::countTrailingZeros( secretMask ) );
-        const vector<string> listToken   = StringUtil::splitQuotedTokens( line );
-        if ( firstSecret >= listToken.size() )
-            return string( line );
-        const vector<string>                     listUsage = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
-        const bool                               bShifted  = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
-        StringBuilder<constant::buffer::kMax256> maskedLine;
-        for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
+        const size_t   firstSecret = static_cast<size_t>( MathUtil::countTrailingZeros( secretMask ) );
+        vector<string> listToken   = StringUtil::splitQuotedTokens( line );
+        string         masked{ line }; // 비밀 자리까지 낱말이 없으면 가릴 것이 없다
+        if ( firstSecret < listToken.size() )
         {
-            const bool bMarked = tokenIndex < static_cast<size_t>( std::numeric_limits<uint32>::digits ) && ( ( secretMask >> tokenIndex ) & 1u ) != 0;
-            const bool bSecret = tokenIndex >= firstSecret && ( bShifted || bMarked );
-            maskedLine.appendFormat( "%#%#", tokenIndex == 0 ? "" : " ", bSecret ? string_view{ "***" } : string_view{ listToken[tokenIndex] } );
+            const vector<string>                     listUsage = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
+            const bool                               bShifted  = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
+            StringBuilder<constant::buffer::kMax256> maskedLine;
+            for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
+            {
+                const bool bMarked = tokenIndex < static_cast<size_t>( std::numeric_limits<uint32>::digits ) && ( ( secretMask >> tokenIndex ) & 1u ) != 0;
+                const bool bSecret = tokenIndex >= firstSecret && ( bShifted || bMarked );
+                maskedLine.appendFormat( "%#%#", tokenIndex == 0 ? "" : " ", bSecret ? string_view{ "***" } : string_view{ listToken[tokenIndex] } );
+            }
+            masked = string( maskedLine.view() );
         }
-        return string( maskedLine.view() );
+        // 나눈 낱말 사본에 비밀 인자가 들었다. 가린 줄만 남기고 지운다.
+        for ( string& token : listToken )
+        {
+            StringUtil::wipeSecret( token );
+        }
+        return masked;
     }
 
     bool DevCommandRegistrySubsystem::registerEntry( const DevCommandRegistration* pRegistration )

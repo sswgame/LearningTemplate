@@ -87,8 +87,8 @@ namespace sw::editor
                 expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( path );
                 if ( absolutePath.has_value() == false )
                     return absolutePath;
-                const string automationFolder = makeAutomationOutputFolderPath().str();
-                if ( PathText::isPathUnderRoot( automationFolder, absolutePath->str(), RootInclusion::IncludeRoot ) == false )
+                // 이 경로의 옛 파일을 지우므로 링크를 푼 자리로 가둔다. 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다.
+                if ( FileUtil::isPathUnderFolder( makeAutomationOutputFolderPath(), *absolutePath ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reasonBuilder;
                     reasonBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
