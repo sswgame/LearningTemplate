@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -30,6 +31,7 @@ namespace
     constexpr AccountID        kOfficer = 2;
     constexpr AccountID        kMember  = 3;
     constexpr AccountID        kOutside = 4;
+    constexpr AccountID        kGhost   = 999999; ///< 이름 색인에 없는 계정(가입한 적 없거나 탈퇴했다)
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief "cur.gem" 만 이전 불가(유료 재화)인 정책입니다. */
@@ -64,6 +66,29 @@ namespace
         bool  isTransferable( string_view /*assetID*/ ) const override { return false; }
     };
 
+    /** @brief `kGhost` 만 없는 계정으로 답하는 이름 색인입니다(초대 대상 확인). */
+    class GuildTestNameIndex final : public IAccountNameIndex
+    {
+    public:
+        ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& /*connection*/, string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override
+        {
+            return ServiceStoreResult::NotFound;
+        }
+        ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
+        {
+            if ( accountID == kGhost )
+                return ServiceStoreResult::NotFound;
+            outIdentity._accountID = accountID;
+            return ServiceStoreResult::Ok;
+        }
+    };
+
+    const IAccountNameIndex& getGuildTestNameIndex()
+    {
+        static const GuildTestNameIndex s_nameIndex;
+        return s_nameIndex;
+    }
+
     const ILedgerPolicy& getAllTransferablePolicy()
     {
         static const AllTransferablePolicy s_policy;
@@ -95,7 +120,7 @@ namespace
             , _sink{}
             , _eventSubscription{}
         {
-            _service.initialize( &_store, test::SocialTestPolicy::makeGuild(), ledgerPolicy );
+            _service.initialize( &_store, test::SocialTestPolicy::makeGuild(), ledgerPolicy, &getGuildTestNameIndex() );
             _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
@@ -336,7 +361,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     SW_EXPECT_EQUAL( 0, rig._database.countRecords( reverseTable ) );
 }
 
-/** @brief [GuildLogicTest] 초대 · 수락: 임원 이상만 초대하고, 자신 · 다른 길드 사람은 초대할 수 없다. 초대 없는 수락 · 만료된 수락은 지고, 수락하면 알림 · 이벤트가 난다 */
+/** @brief [GuildLogicTest] 초대 · 수락: 임원 이상만 초대하고, 자신 · 다른 길드 사람 · 없는 계정은 초대할 수 없다. 초대 없는 수락 · 만료된 수락은 지고, 수락하면 알림 · 이벤트가 난다 */
 SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
 {
     GuildFixture rig;
@@ -347,6 +372,8 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kInvalidAccountID )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kMember )._result == SocialResult::AlreadyInGuild );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOutside, kMember )._result == SocialResult::NotInGuild );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kGhost )._result.hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result.hasError( OnlineError::kNotFound ) );
 
@@ -1023,7 +1050,7 @@ namespace
     {
         ConnectionServiceStore store( connection );
         GuildLogic             service;
-        service.initialize( &store, test::SocialTestPolicy::makeGuild(), ledgerPolicy );
+        service.initialize( &store, test::SocialTestPolicy::makeGuild(), ledgerPolicy, &getGuildTestNameIndex() );
         service.submit( request, 1 );
         while ( store.pollCompletions() > 0 )
         {

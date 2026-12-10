@@ -51,6 +51,7 @@
 
 namespace sw
 {
+    class IAccountNameIndex;
     class ILedgerPolicy;
     class ServiceStore;
     class ServiceIndexTable;
@@ -219,8 +220,9 @@ namespace sw
          * @param policy 운영 값(서버 설정에서 읽은 것 — 설정 읽기가 범위를 이미 봤다)
          * @param ledgerPolicy 창고가 이전 가능 여부와 꺼낼 때의 계정 상한을 볼 원장 정책(화폐 카탈로그)이다. 빌려 쓴다.
          *        참조로 받는다. 빈 정책을 허용하면 유료 재화까지 공용 창고에 들어가 다른 임원이 꺼내 갈 수 있다.
+         * @param pNameIndex 초대 대상이 있는 계정인지 볼 계정 이름 색인이다(빌려 쓴다). null 이면(계정 키트 없이 선 조립) 확인할 수 없어 초대가 NotFound 로 끝난다.
          */
-        void initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy );
+        void initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex );
         void shutdown();
 
         void submit( const GuildRequest& request, uint64 requestTag );
@@ -267,6 +269,7 @@ namespace sw
         DelegateSlot<GuildEventDelegate> _onEvent;
         ExperienceCurve                  _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
         const ILedgerPolicy*             _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
+        const IAccountNameIndex*         _pNameIndex;    ///< `initialize` 의 계정 이름 색인이다. 초대 대상 확인에 쓴다
         GuildPolicy                      _policy;        ///< 운영 값이다(`initialize`)
         ServiceStoreTracker              _store;         ///< 저장소에 맡긴 일의 앞이다
     };

@@ -10,6 +10,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
@@ -263,11 +264,12 @@ namespace sw
         class GuildStoreRun final
         {
         public:
-            GuildStoreRun( const GuildRequest& request, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy )
+            GuildStoreRun( const GuildRequest& request, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex )
                 : _request{ request }
                 , _serviceResult{}
                 , _policy{ policy }
                 , _ledgerPolicy{ ledgerPolicy }
+                , _pNameIndex{ pNameIndex }
             {
             }
 
@@ -619,6 +621,13 @@ namespace sw
                     return fail( SocialResult::NotAllowed );
                 if ( _request._targetID == kInvalidAccountID || _request._targetID == _request._accountID )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
+                // 없는 계정 앞으로 쓴 초대는 탈퇴 정리가 돌 계정이 없어 TTL 쓸기까지 남고, 임원이 아무 id 로나 줄을 쌓을 수 있다. 읽기는 시도의 커밋 조건이 된다.
+                AccountIdentity          target;
+                const ServiceStoreResult targetFound = _pNameIndex != nullptr ? _pNameIndex->readIdentity( connection, _request._targetID, target ) : ServiceStoreResult::NotFound;
+                if ( targetFound == ServiceStoreResult::NotFound )
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
+                if ( targetFound != ServiceStoreResult::Ok )
+                    return ServiceStoreResult::Unavailable;
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
                 const ServiceStoreResult targetRead = readAccountGuild( connection, _request._targetID, targetGuildID, targetRecord );
@@ -1196,10 +1205,11 @@ namespace sw
             }
 
         private:
-            GuildRequest         _request;
-            GuildResult          _serviceResult;
-            GuildPolicy          _policy;       ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
-            const ILedgerPolicy& _ledgerPolicy; ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
+            GuildRequest             _request;
+            GuildResult              _serviceResult;
+            GuildPolicy              _policy;       ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            const ILedgerPolicy&     _ledgerPolicy; ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
+            const IAccountNameIndex* _pNameIndex;   ///< 초대 대상 확인에 쓴다. 상태가 없어 저장소 스레드에서 불러도 된다
         };
     } // namespace
 } // namespace sw
@@ -1212,17 +1222,19 @@ namespace sw
         , _onEvent{}
         , _levelCurve{}
         , _pLedgerPolicy{ nullptr }
+        , _pNameIndex{ nullptr }
         , _policy{}
         , _store{}
     {
         _levelCurve.setTable( {} ); // 테이블을 받기 전에는 모든 길드가 레벨 1 이다
     }
 
-    void GuildLogic::initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy )
+    void GuildLogic::initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy, const IAccountNameIndex* pNameIndex )
     {
         SW_ASSERT( pStore != nullptr );
         _policy        = policy;
         _pLedgerPolicy = &ledgerPolicy;
+        _pNameIndex    = pNameIndex;
         _store.linkStore( pStore );
     }
 
@@ -1230,6 +1242,7 @@ namespace sw
     {
         _store.linkStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
         _pLedgerPolicy = nullptr;    // 이벤트 칸은 건 쪽이 구독을 놓아 비운다
+        _pNameIndex    = nullptr;
     }
 
     namespace
@@ -1559,9 +1572,9 @@ namespace sw
     void GuildLogic::submit( const GuildRequest& request, uint64 requestTag )
     {
         SW_ASSERT( _pLedgerPolicy != nullptr ); // `initialize` 앞 · `shutdown` 뒤의 요청이다
-        _store.submit( [request, policy = _policy, pLedgerPolicy = _pLedgerPolicy]( IServiceStoreConnection& connection )
+        _store.submit( [request, policy = _policy, pLedgerPolicy = _pLedgerPolicy, pNameIndex = _pNameIndex]( IServiceStoreConnection& connection )
         {
-            GuildStoreRun runner{ request, policy, *pLedgerPolicy };
+            GuildStoreRun runner{ request, policy, *pLedgerPolicy, pNameIndex };
             return runner.run( connection );
         }, [this, request, requestTag]( GuildResult& serviceResult )
         { applyServiceResult( request, requestTag, std::move( serviceResult ) ); } );

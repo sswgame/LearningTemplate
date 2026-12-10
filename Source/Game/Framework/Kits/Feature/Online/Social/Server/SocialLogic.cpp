@@ -234,6 +234,8 @@ namespace sw
             {
                 if ( _displayName.empty() == false && resolveName( connection ) == false )
                     return;
+                if ( _displayName.empty() && isOpeningOperation() && verifyTarget( connection ) == false )
+                    return;
                 // 두 링크 · 두 개수를 읽어 정한다 — 쓰지 않는 쪽(바뀌지 않은 상대 링크)도 판단의 근거라 시도의 읽기 집합이 모두 커밋 조건으로 건다.
                 const ServiceStoreResult result = ServiceCommitRunner::run<ServiceStoreResult>( connection, "Social.Link", [this]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
                 {
@@ -266,6 +268,23 @@ namespace sw
                     return false;
                 }
                 return true;
+            }
+
+            /** @brief 관계가 없던 상대에게 줄을 새로 만들 수 있는 바꾸기(신청 · 차단)이면 true 입니다. */
+            bool isOpeningOperation() const { return _operation == SocialLinkOperation::Request || _operation == SocialLinkOperation::Block; }
+
+            /**
+             * @brief 계정 id 로 받은 상대가 있는 계정인지 봅니다. 없으면 결과를 적고 false 를 반환합니다.
+             * @details 없는 id 에 쓴 관계 · 개수 줄은 탈퇴 정리가 돌 계정이 없어 영영 남는다. 이름 색인이 없으면(계정 키트 없이 선 조립) 확인할 수 없어 NotFound 다.
+             */
+            [[nodiscard]] bool verifyTarget( IServiceStoreConnection& connection )
+            {
+                AccountIdentity          identity;
+                const ServiceStoreResult found = _pNameIndex != nullptr ? _pNameIndex->readIdentity( connection, _otherID, identity ) : ServiceStoreResult::NotFound;
+                if ( found == ServiceStoreResult::Ok )
+                    return true;
+                _decision._result = SocialServiceResult::fail( found == ServiceStoreResult::NotFound ? OnlineError::kNotFound : OnlineError::kUnavailable );
+                return false;
             }
 
             /** @brief 읽고, 정하고, 커밋합니다. 쓸 것이 없으면 Ok 이며 결정의 결과가 응답입니다. */
