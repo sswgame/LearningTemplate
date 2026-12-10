@@ -6,12 +6,14 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/pair.h"
 #include "Core/Diagnostics/CrashContextTable.h"
+#include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
@@ -646,5 +648,38 @@ namespace sw
 
 namespace sw
 {
+    SubsystemInitResult CrashReportStartupSubsystem::initializeSubsystem()
+    {
+        // App 이 -crash-reporter 를 알아듣는다(App::initialize 헤드리스 분기). 모은 수는 쓰지 않는다 — 보고 프로세스가 폴더를 다시 본다.
+        (void)start( engine::getSubsystem<CrashReportSubsystem>(), engine::getSubsystem<UserSettingsSubsystem>(), engine::getSubsystem<CrashHandler>().getReportFolder(),
+                     FileUtil::getExecutablePath() );
+        return SubsystemInitResult::Succeeded;
+    }
+
+    void CrashReportStartupSubsystem::shutdownSubsystem()
+    {
+        engine::getSubsystem<CrashReportSubsystem>().shutdown(); // 동의 구독을 뗀다 — 사용자 설정이 이 뒤에 내려간다
+    }
+
+    span<const utf8* const> CrashReportStartupSubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { UserSettingsSubsystem::kSubsystemName };
+        return kArrDependency;
+    }
+
+    uint32 CrashReportStartupSubsystem::start( CrashReportSubsystem& crashReports, UserSettingsSubsystem& settings, const AbsolutePath& crashFolder, const AbsolutePath& reporterExecutable )
+    {
+        if ( crashFolder.empty() )
+            return 0;
+        // 묶음은 덤프 · 로그 폴더 옆(Saved/CrashReports)이다. 기본 동의(local)는 묶기만 하고, 보낼 것이 있을 때만 보고 프로세스를 띄운다.
+        crashReports.initialize( crashFolder, crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName ), Process::getSessionID() );
+        crashReports.linkConsentSetting( settings );
+        crashReports.setReporterExecutable( reporterExecutable );
+        const uint32 createdCount = crashReports.collectNewCrashes();
+        (void)crashReports.launchReporterProcess();
+        return createdCount;
+    }
+
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( CrashReportSubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( CrashReportSubsystem ) );
+    SW_ENGINE_SUBSYSTEM( CrashReportStartupSubsystem, Process, Startup, (), SW_ENGINE_DEFAULT_FACTORY( CrashReportStartupSubsystem ) );
 } // namespace sw

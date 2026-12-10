@@ -18,9 +18,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-#include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/Countdown.h"
-#include "Core/Time/ExponentialBackoff.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
@@ -28,43 +26,14 @@
 #include "Engine/Telemetry/ConsentLink.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"
+#include "Engine/Telemetry/TelemetrySpool.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <condition_variable>
 
 namespace sw
 {
     class TelemetryEvent;
     class UserSettingsSubsystem;
-
-    /** @brief 스풀 파일마다 첫 줄로 적는 이 실행의 문맥입니다. 빌드 id 는 모듈이 오르내릴 때 바뀌어 따로 든다(`TelemetrySubsystem::refreshBuildID`). */
-    struct TelemetryContext
-    {
-        string _sessionID{};   ///< 크래시 보고 · 로그 파일과 같은 세션 id
-        string _buildConfig{}; ///< Debug · Release · Shipping
-        string _platform{};
-        string _game{};
-    };
-
-    /** @brief 스풀 워커가 할 일의 종류입니다. */
-    enum class TelemetrySpoolJobKind : uint8
-    {
-        Write = 0, ///< 줄을 덧붙이고 상한을 지키고 닫힌 파일을 올린다
-        Close,     ///< Write 뒤 지금 파일을 닫아 올린다(종료 · 업로더 떼기)
-        RemoveAll  ///< 동의를 거뒀다 — 스풀 파일을 모두 지운다
-    };
-
-    /** @brief 게임 쪽이 잠금 아래에서 만들어 스풀 워커에 넘기는 일 하나입니다(워커는 게임 쪽 상태를 읽지 않는다 — 필요한 값을 담아 간다). */
-    struct TelemetrySpoolJob
-    {
-        vector<string>            _listLine{};
-        TelemetryPipelineSettings _settings{};
-        float64                   _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
-        uint64                    _jobID{ 0 };
-        int32                     _schemaVersion{ 0 };
-        TelemetrySpoolJobKind     _kind{ TelemetrySpoolJobKind::Write };
-    };
 } // namespace sw
 
 namespace sw
@@ -79,20 +48,6 @@ namespace sw
         NotInitialized, ///< 서비스가 서지 않았다
         UnknownEvent,   ///< 스키마에 없는 사건
         InvalidField    ///< 모르는 필드 · 타입이 다름 · 필수 필드 빠짐
-    };
-
-    /** @brief 파이프라인 계수입니다. */
-    struct TelemetryStats
-    {
-        uint32 _recorded{ 0 };
-        uint32 _blockedByConsent{ 0 };
-        uint32 _sampledOut{ 0 };
-        uint32 _rejected{ 0 };
-        uint32 _writtenEvents{ 0 };
-        uint32 _rotatedFiles{ 0 }; ///< 크기 상한으로 닫은 파일
-        uint32 _droppedFiles{ 0 }; ///< 수 · 전체 크기 상한으로 지운 파일(보내지 못한 채)
-        uint32 _uploadedFiles{ 0 };
-        uint32 _removedFiles{ 0 }; ///< 동의를 거둬 지운 파일
     };
 } // namespace sw
 
@@ -140,12 +95,10 @@ namespace sw
      *          장면 요약: `recordFrame` 이 장면별 프레임 시간을 모아, 장면이 바뀌거나 끝날 때 `perf.sceneSummary`(프레임 수 · 평균 · p50 · p99 · 최대)를 남깁니다.
      *          프레임 관찰자: 엔진 루프가 기동 뒤 서비스를 관찰자로 붙입니다(서브시스템이 섰을 때만). 씬 틱 뒤(`onAfterSceneTick`)에 활성 씬의 프레임 하나를
      *          기록하고 세션 시계를 흘립니다(`recordFrame` → `update`).
-     *          스레드: 게임 쪽 잠금(`_mutex`)은 메모리(묶음 · 빵부스러기 · 시계)만 지킨다. 스풀 쓰기 · 회전 · 상한 · 올리기는 전용 스레드 `TelemetrySpool`
-     *          (`DedicatedWorker`)가 받은 순서대로 하고, 그 상태는 스풀 잠금(`_spoolMutex`)이 지킨다. 네트워크 올리기는 어느 잠금도 쥐지 않는다 — 끝점이 느려도
-     *          프레임 · 다른 스레드의 `record` 가 기다리지 않는다(감사 N-6). 올리기가 `Failed` 면 지수 물러서기(`uploadRetrySeconds` ~ `uploadRetryMaxSeconds`,
-     *          지터)만큼 세션 시계가 흐를 때까지 다시 보내지 않는다. 언리얼 `FHttpModule`(비동기) + 분석 공급자의 배치 플러시와 같은 자리다.
-     *          서브시스템 `Telemetry`(Client 대상): 엔진 · 게임 스키마를 읽고 스풀 폴더(사용자 설정 파일 옆 `telemetry/`)로
-     *          서며 동의를 사용자 설정에 묶습니다. 같은 동의를 쓰는 크래시 보고(`CrashReportSubsystem`)의 지난 크래시 묶기도 이 단계가 세우고 내립니다.
+     *          스레드: 게임 쪽 잠금(`_mutex`)은 메모리(묶음 · 빵부스러기 · 시계)만 지킨다. 스풀 쓰기 · 회전 · 상한 · 올리기는 `TelemetrySpool` 이 맡는다
+     *          (전용 스레드, 네트워크 올리기는 어느 잠금도 쥐지 않는다 — 감사 N-6). 언리얼 `FHttpModule`(비동기) + 분석 공급자의 배치 플러시와 같은 자리다.
+     *          서브시스템 `Telemetry`(Client 대상): 엔진 · 게임 스키마를 읽고 스풀 폴더(사용자 설정 파일 옆 `telemetry/`)로 서며 동의를 사용자 설정에 묶습니다.
+     *          지난 크래시 묶기는 여기서 하지 않는다(`CrashReportStartupSubsystem`) — 텔레메트리가 서지 못해도 크래시는 묶인다.
      */
     class SW_API TelemetrySubsystem : public Subsystem
     {
@@ -154,8 +107,6 @@ namespace sw
         static constexpr const utf8* kSceneSummaryEvent = "perf.sceneSummary";
         static constexpr const utf8* kSessionStartEvent = "session.start";
         static constexpr const utf8* kSessionEndEvent   = "session.end";
-        static constexpr const utf8* kSpoolFilePrefix   = "telemetry_";
-        static constexpr const utf8* kSpoolExtension    = ".jsonl";
 
         // Subsystem — 기동 단계 `Telemetry`. 스키마가 틀려도 기동은 멈추지 않는다(스키마에 없는 사건은 기록되지 않을 뿐이다).
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
@@ -242,27 +193,11 @@ namespace sw
         /** @brief 묶음을 담은 일을 스풀 워커에 넘깁니다. 넘긴 일의 id 입니다. */
         uint64 submitSpoolJobLocked( TelemetrySpoolJobKind kind ) SW_REQUIRES_LOCK( _mutex );
         void   emitSceneSummaryLocked() SW_REQUIRES_LOCK( _mutex );
-        /**
-         * @brief 스풀 워커가 @p jobID 까지 마칠 때까지 기다립니다. @p pReleasedUploader 가 있으면 그것으로 보내는 중인 것도 끝나길 기다려, 같은 잠금 안에서
-         *        기본 업로더로 되돌립니다(다음 올리기는 기본 업로더를 본다).
-         */
-        void waitSpoolJob( uint64 jobID, const ITelemetryUploader* pReleasedUploader ) SW_EXCLUDES_LOCK( _mutex, _spoolMutex );
-
-        // 스풀 워커 스레드(`TelemetrySpool`)
-        void         processSpoolJob( TelemetrySpoolJob& job, bool bStopping );
-        void         writeLinesSpoolLocked( const TelemetrySpoolJob& job ) SW_REQUIRES_LOCK( _spoolMutex );
-        string       makeContextLineSpoolLocked( int32 schemaVersion ) const SW_REQUIRES_LOCK( _spoolMutex );
-        AbsolutePath makeFilePathSpoolLocked( uint32 fileIndex ) const SW_REQUIRES_LOCK( _spoolMutex );
-        void         closeCurrentFileSpoolLocked() SW_REQUIRES_LOCK( _spoolMutex );
-        void         enforceLimitsSpoolLocked( const TelemetryPipelineSettings& settings ) SW_REQUIRES_LOCK( _spoolMutex );
-        void         removeSpoolFilesLocked() SW_REQUIRES_LOCK( _spoolMutex );
-        /** @brief 닫힌 파일을 오래된 것부터 올립니다. 파일 읽기 · 보내기 동안은 스풀 잠금을 놓는다. */
-        void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _spoolMutex );
 
     private:
         mutable mutex                       _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
         TelemetrySchema                     _schema;
-        OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
+        OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
         TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded · blockedByConsent · sampledOut · rejected)
         TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
         ConsentLink<bool>                   _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
@@ -270,7 +205,7 @@ namespace sw
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
         vector<string> _listBreadcrumb      SW_GUARDED_BY( _mutex ); ///< 고리 — `_breadcrumbHead` 가 가장 오래된 자리
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
-        OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
+        OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
         string _currentScene                SW_GUARDED_BY( _mutex );
         float64 _sessionSeconds             SW_GUARDED_BY( _mutex ); ///< 실제 시간으로 센 세션 경과
         uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
@@ -280,25 +215,8 @@ namespace sw
         uint8                               _bInitialized    : 1 SW_GUARDED_BY( _mutex );
         uint8                               _bConsent        : 1 SW_GUARDED_BY( _mutex );
         uint8                               _bSessionSampled : 1 SW_GUARDED_BY( _mutex );
-
-        // 스풀 쪽 — 스풀 워커가 쓰고 조회가 읽는다. 잠금 순서는 `_mutex` → `_spoolMutex`(워커는 `_mutex` 를 잡지 않는다).
-        mutable mutex                        _spoolMutex;
-        std::condition_variable_any          _spoolProgress;               ///< 일 하나를 마치거나 올리기 하나가 끝날 때 깨운다(`waitSpoolJob`)
-        TelemetryStats _spoolStats           SW_GUARDED_BY( _spoolMutex ); ///< 스풀 쪽 계수(written · rotated · dropped · uploaded · removed)
-        vector<AbsolutePath> _listClosedFile SW_GUARDED_BY( _spoolMutex ); ///< 올릴 파일(오래된 것부터)
-        AbsolutePath _currentFile            SW_GUARDED_BY( _spoolMutex );
-        NullTelemetryUploader                _nullUploader;                ///< 기본 업로더(값) — 아무 데도 보내지 않는다
-        ITelemetryUploader* _pUploader       SW_GUARDED_BY( _spoolMutex ); ///< 빌린 업로더. 처음에는 `_nullUploader` 를 가리키고 비는 때가 없다
-        ITelemetryUploader* _pUploadingWith  SW_GUARDED_BY( _spoolMutex ); ///< 지금 잠금 밖에서 보내고 있는 업로더(없으면 nullptr)
-        ExponentialBackoff _uploadBackoff    SW_GUARDED_BY( _spoolMutex ); ///< 연속 실패의 물러서기 — 실패가 시작될 때 그 일의 설정 값으로 다시 만든다
-        float64 _uploadRetryAtSeconds        SW_GUARDED_BY( _spoolMutex ); ///< 이 세션 시각 전에는 올리지 않는다
-        uint64 _currentFileBytes             SW_GUARDED_BY( _spoolMutex );
-        uint64 _completedJob                 SW_GUARDED_BY( _spoolMutex ); ///< 스풀 워커가 마친 마지막 일의 id
-        uint32 _fileIndex                    SW_GUARDED_BY( _spoolMutex );
-        uint32 _currentFileEvents            SW_GUARDED_BY( _spoolMutex );
-        uint8 _bUploadConsent                SW_GUARDED_BY( _spoolMutex ); ///< `_bConsent` 의 스풀 쪽 사본. 워커가 보내기 직전에 본다(워커는 `_mutex` 를 잡지 않는다)
-        string _buildID                      SW_GUARDED_BY( _spoolMutex ); ///< 문맥 줄의 빌드 id(`refreshBuildID`). 게임 스레드가 쓰고 스풀 워커가 읽는다
-        DedicatedWorker<TelemetrySpoolJob>   _spoolWorker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
+        /** @brief 디스크 스풀과 그 스레드입니다. 잠금 순서는 `_mutex` → 스풀 잠금이다(스풀 스레드는 `_mutex` 를 잡지 않는다). 맨 뒤라 먼저 사라진다 — 소멸자가 넘긴 일을 모두 기다린 뒤다. */
+        TelemetrySpool _spool;
 
         SW_SUBSYSTEM_SLOT( TelemetrySubsystem, Required );
     };

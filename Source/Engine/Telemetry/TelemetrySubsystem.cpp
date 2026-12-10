@@ -3,10 +3,8 @@
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 
 #include "Core/Algorithm/SampleStatistics.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -18,13 +16,11 @@
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
@@ -46,30 +42,6 @@ namespace sw
             static float32 toUnit( uint64 hash ) { return static_cast<float32>( static_cast<uint32>( hash ^ ( hash >> 32 ) ) & kUnitMask ) / static_cast<float32>( kUnitMask ); }
 
             static bool isSampled( float32 rate, float32 unit ) { return rate >= 1.0f || unit < rate; }
-
-            static bool isSpoolFile( string_view path )
-            {
-                const string name{ PathText::getFileNamePart( path ) };
-                return StringUtil::startsWith( name, TelemetrySubsystem::kSpoolFilePrefix ) && StringUtil::endsWith( name, TelemetrySubsystem::kSpoolExtension );
-            }
-
-            /** @brief 지난 실행이 남긴 파일의 순서 — 시각(초), 같으면 이름. */
-            struct SpoolFileLess
-            {
-                bool operator()( const AbsolutePath& lhs, const AbsolutePath& rhs ) const
-                {
-                    // 그 사이 지워진 파일은 시각 0 으로 맨 앞에 선다 - 다음 정리가 목록에서 뺀다.
-                    FileStat lhsStat{};
-                    FileStat rhsStat{};
-                    (void)FileUtil::getFileStat( lhs, lhsStat, FileStatTarget::FileOrFolder );
-                    (void)FileUtil::getFileStat( rhs, rhsStat, FileStatTarget::FileOrFolder );
-                    const uint64 lhsTime = lhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ); // 초로 견준다(같은 초는 경로 순)
-                    const uint64 rhsTime = rhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
-                    if ( lhsTime != rhsTime )
-                        return lhsTime < rhsTime;
-                    return lhs < rhs;
-                }
-            };
 
             static void setValueJSON( const JSONValue& target, const TelemetryValue& value )
             {
@@ -198,32 +170,13 @@ namespace sw
         , _bInitialized{ SW_FALSE }
         , _bConsent{ SW_FALSE }
         , _bSessionSampled{ SW_TRUE }
-        , _spoolMutex{}
-        , _spoolProgress{}
-        , _spoolStats{}
-        , _listClosedFile{}
-        , _currentFile{}
-        , _nullUploader{}
-        , _pUploader{ &_nullUploader }
-        , _pUploadingWith{ nullptr }
-        , _uploadBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // 이 값은 쓰이지 않는다 — 실패가 시작될 때 그 일의 설정 값으로 다시 만든다
-        , _uploadRetryAtSeconds{ 0.0 }
-        , _currentFileBytes{ 0 }
-        , _completedJob{ 0 }
-        , _fileIndex{ 0 }
-        , _currentFileEvents{ 0 }
-        , _bUploadConsent{ SW_FALSE }
-        , _buildID{}
-        , _spoolWorker{}
+        , _spool{}
     {
-        // 스풀 쓰기 · 올리기는 디스크 · 망에서 막히므로 작업 풀이 아니라 전용 스레드다(docs/agents/CppStyle.md — 크래시 보고 올리기와 같은 자리).
-        _spoolWorker.start( EngineThreadAccess::getKey(), "TelemetrySpool", SW_DELEGATE_METHOD( DedicatedWorker<TelemetrySpoolJob>::ProcessDelegate, &TelemetrySubsystem::processSpoolJob, this ) );
     }
 
     TelemetrySubsystem::~TelemetrySubsystem()
     {
-        shutdown();
-        _spoolWorker.stop(); // shutdown 이 넘긴 일을 모두 기다렸다 — 남은 일이 없다
+        shutdown(); // 넘긴 일을 모두 기다린다 — 그 뒤 `_spool` 이 스레드를 멈춘다
     }
 
     void TelemetrySubsystem::initialize( const AbsolutePath& spoolFolder, const TelemetryContext& context )
@@ -231,19 +184,8 @@ namespace sw
         using Internal                = TelemetrySubsystemInternal;
         const AbsolutePath folderPath = spoolFolder.join( {} );
 
-        // 지난 실행이 닫지 못하고 남긴 파일까지 이어 받는다 — 동의가 켜지면 올리고, 동의가 꺼지면 `setConsent( false )` 가 지운다. 폴더 읽기는 잠금 밖이다.
-        vector<AbsolutePath> listLeftover;
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
-        {
-            for ( const AbsolutePath& path : listFile )
-            {
-                // 폴더 안 링크가 밖 파일을 가리키면 이어 받지 않는다 — 올리기는 이 목록의 파일을 읽어 보낸다.
-                if ( Internal::isSpoolFile( path.str() ) && FileUtil::isPathUnderFolder( folderPath, path ) )
-                    listLeftover.push_back( path );
-            }
-            VectorUtil::sort( listLeftover, Internal::SpoolFileLess{} );
-        }
+        // 스풀 스레드는 쉬고 있다 — 처음이거나, 앞 shutdown 이 넘긴 일을 모두 기다렸다. 지난 실행이 남긴 파일은 스풀이 이어 받는다.
+        _spool.begin( folderPath, context );
 
         ScopedLock<mutex> lock{ _mutex };
         _spoolFolder.set( folderPath );
@@ -261,18 +203,6 @@ namespace sw
         _bInitialized = SW_TRUE;
         _listEventOccurrence.assign( _schema.getEvents().size(), 0u );
         _bSessionSampled = Internal::isSampled( _schema.getSettings()._sessionSampleRate, Internal::toUnit( Hash::compute( _context->_sessionID, TextCase::IgnoreCase ) ) ) ? SW_TRUE : SW_FALSE;
-
-        // 스풀 워커는 쉬고 있다 — 처음이거나, 앞 shutdown 이 넘긴 일을 모두 기다렸다.
-        ScopedLock<mutex> spoolLock{ _spoolMutex };
-        _spoolStats = TelemetryStats{};
-        _listClosedFile.swap( listLeftover );
-        _currentFile       = {};
-        _currentFileBytes  = 0;
-        _currentFileEvents = 0;
-        _fileIndex         = 0;
-        _uploadBackoff.reset();
-        _uploadRetryAtSeconds = 0.0;
-        _bUploadConsent       = SW_FALSE;
     }
 
     void TelemetrySubsystem::shutdown()
@@ -299,7 +229,7 @@ namespace sw
             lastJob       = _lastSubmittedJob;
         }
         // 종료는 마지막 묶음이 디스크 · 끝점에 닿기를 기다린다(기다림은 HTTP 시한까지 — 물러서기 중이면 보내지 않고 다음 실행이 이어 받는다).
-        waitSpoolJob( lastJob, nullptr );
+        _spool.wait( lastJob, nullptr );
         ScopedLock<mutex> lock{ _mutex };
         if ( _bInitialized == SW_FALSE )
         {
@@ -310,9 +240,7 @@ namespace sw
 
     void TelemetrySubsystem::refreshBuildID()
     {
-        string            buildID = ModuleRegistrationHostSubsystem::findThisBuildIDText(); // 모듈 표를 걷는 일은 잠금 밖에서
-        ScopedLock<mutex> lock{ _spoolMutex };
-        _buildID = std::move( buildID );
+        _spool.setBuildID( ModuleRegistrationHostSubsystem::findThisBuildIDText() ); // 모듈 표를 걷는 일은 잠금 밖에서
     }
 
     span<const utf8* const> TelemetrySubsystem::getSubsystemDependencies() const
@@ -351,26 +279,12 @@ namespace sw
         // 동의는 플레이어 옵션(기본 꺼짐)이다. 꺼져 있으면 지난 실행이 남긴 스풀까지 지운다.
         linkConsentSetting( userSettings );
 
-        // 지난 실행의 크래시를 묶는다(덤프 · 로그 폴더 옆의 Saved/CrashReports). 기본 동의(local)는 묶기만 하고, 보낼 것이 있을 때만 보고 프로세스를 띄운다.
-        const AbsolutePath crashFolder = engine::getSubsystem<CrashHandler>().getReportFolder();
-        if ( crashFolder.empty() == false )
-        {
-            CrashReportSubsystem& crashReports = engine::getSubsystem<CrashReportSubsystem>();
-            const AbsolutePath    reportsFolder =
-                crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName );
-            crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
-            crashReports.linkConsentSetting( userSettings );
-            crashReports.setReporterExecutable( FileUtil::getExecutablePath() ); // App 이 -crash-reporter 를 알아듣는다(App::initialize 헤드리스 분기)
-            (void)crashReports.collectNewCrashes();                              // 모은 수는 쓰지 않는다 — 보고 프로세스가 폴더를 다시 본다
-            (void)crashReports.launchReporterProcess();
-        }
         return SubsystemInitResult::Succeeded;
     }
 
     void TelemetrySubsystem::shutdownSubsystem()
     {
         _moduleImagesSubscription = Subscription{};
-        engine::getSubsystem<CrashReportSubsystem>().shutdown();
         shutdown();
     }
 
@@ -398,11 +312,7 @@ namespace sw
         ScopedLock<mutex>       lock{ _mutex };
         const bool              bWasEnabled = _bConsent == SW_TRUE;
         _bConsent                           = bEnabled ? SW_TRUE : SW_FALSE;
-        {
-            // 앞서 넘긴 쓰기 일이 지우기보다 먼저 돌며 파일을 올리지 않게, 워커가 보는 사본을 일을 넘기기 전에 바꾼다.
-            ScopedLock<mutex> spoolLock{ _spoolMutex };
-            _bUploadConsent = _bConsent;
-        }
+        _spool.setUploadConsent( bEnabled ); // 앞서 넘긴 쓰기 일이 지우기보다 먼저 돌며 파일을 올리지 않게, 일을 넘기기 전에 바꾼다
         if ( _bInitialized == SW_FALSE )
             return;
         if ( bEnabled == false )
@@ -430,17 +340,13 @@ namespace sw
 
     void TelemetrySubsystem::setUploader( ITelemetryUploader& uploader )
     {
-        ScopedLock<mutex> spoolLock{ _spoolMutex };
-        _pUploader = &uploader;
+        _spool.setUploader( uploader );
     }
 
     void TelemetrySubsystem::releaseUploader( ITelemetryUploader& uploader )
     {
-        {
-            ScopedLock<mutex> spoolLock{ _spoolMutex };
-            if ( _pUploader != &uploader )
-                return;
-        }
+        if ( _spool.isUploader( uploader ) == false )
+            return;
         uint64 lastJob = 0;
         {
             const ScopedDeferredLog deferredLog;
@@ -449,19 +355,7 @@ namespace sw
                 (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Close );
             lastJob = _lastSubmittedJob;
         }
-        waitSpoolJob( lastJob, &uploader );
-    }
-
-    void TelemetrySubsystem::waitSpoolJob( uint64 jobID, const ITelemetryUploader* pReleasedUploader )
-    {
-        UniqueLock<mutex> spoolLock{ _spoolMutex };
-        while ( _completedJob < jobID || ( pReleasedUploader != nullptr && _pUploadingWith == pReleasedUploader ) )
-        {
-            _spoolProgress.wait( spoolLock );
-        }
-        // 기다림과 바꾸기를 한 잠금 안에서 — 그 사이 다른 일이 이 업로더로 보내기 시작할 수 없다.
-        if ( pReleasedUploader != nullptr && _pUploader == pReleasedUploader )
-            _pUploader = &_nullUploader;
+        _spool.wait( lastJob, &uploader );
     }
 
     TelemetryRecordResult TelemetrySubsystem::record( const TelemetryEvent& event )
@@ -589,10 +483,7 @@ namespace sw
 
     void TelemetrySubsystem::collectSpoolFiles( vector<AbsolutePath>& outListFilePath ) const
     {
-        ScopedLock<mutex> spoolLock{ _spoolMutex };
-        outListFilePath = _listClosedFile;
-        if ( _currentFile.empty() == false )
-            outListFilePath.push_back( _currentFile );
+        _spool.collectFiles( outListFilePath );
     }
 
     bool TelemetrySubsystem::isInitialized() const
@@ -614,12 +505,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             stats = _stats;
         }
-        ScopedLock<mutex> spoolLock{ _spoolMutex };
-        stats._writtenEvents = _spoolStats._writtenEvents;
-        stats._rotatedFiles  = _spoolStats._rotatedFiles;
-        stats._droppedFiles  = _spoolStats._droppedFiles;
-        stats._uploadedFiles = _spoolStats._uploadedFiles;
-        stats._removedFiles  = _spoolStats._removedFiles;
+        _spool.readStats( stats );
         return stats;
     }
 
@@ -687,7 +573,7 @@ namespace sw
                 (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write );
             lastJob = _lastSubmittedJob;
         }
-        waitSpoolJob( lastJob, nullptr );
+        _spool.wait( lastJob, nullptr );
     }
 
     uint64 TelemetrySubsystem::submitSpoolJobLocked( TelemetrySpoolJobKind kind )
@@ -701,7 +587,7 @@ namespace sw
         job._listLine.swap( _listPendingLine );
         const uint32 lineCount = static_cast<uint32>( job._listLine.size() );
         // 넘기기는 워커 큐의 잠금 한 번이다 — `_mutex` 를 쥔 채 넘겨 일 id 순서와 큐 순서가 같다.
-        if ( _spoolWorker.submit( job ) == false )
+        if ( _spool.submit( job ) == false )
         {
             // 워커는 생성자에서 소멸자까지 돈다 — 받지 않았다면 소멸 중의 호출이다(계약 위반).
             SW_LOG_ERROR_ID( "Telemetry.SpoolWorkerRefusedJob", "Telemetry spool worker is not running - %# events dropped", lineCount );
@@ -710,227 +596,6 @@ namespace sw
         _sequence += lineCount;
         _lastSubmittedJob += 1;
         return _lastSubmittedJob;
-    }
-
-    void TelemetrySubsystem::processSpoolJob( TelemetrySpoolJob& job, bool bStopping )
-    {
-        (void)bStopping; // 정지 중에 꺼낸 일도 끝까지 한다(받은 사건을 잃지 않는다) — 소멸자의 stop 앞에서 shutdown 이 이미 기다려 실제로는 남은 일이 없다
-        {
-            // 디스크 쓰기는 스풀 잠금 아래다 — 이 잠금은 워커와 조회만 잡고 게임 루프(`record` · `update`)는 잡지 않는다.
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       spoolLock{ _spoolMutex };
-            if ( job._kind == TelemetrySpoolJobKind::RemoveAll )
-            {
-                removeSpoolFilesLocked();
-            }
-            else
-            {
-                writeLinesSpoolLocked( job );
-                if ( job._kind == TelemetrySpoolJobKind::Close )
-                    closeCurrentFileSpoolLocked();
-                enforceLimitsSpoolLocked( job._settings );
-            }
-        }
-        if ( job._kind != TelemetrySpoolJobKind::RemoveAll )
-            uploadClosedFiles( job );
-        {
-            ScopedLock<mutex> spoolLock{ _spoolMutex };
-            _completedJob = job._jobID;
-        }
-        _spoolProgress.notify_all();
-    }
-
-    string TelemetrySubsystem::makeContextLineSpoolLocked( int32 schemaVersion ) const
-    {
-        JSONDocument    doc;
-        const JSONValue root = doc.makeObject();
-        root.set( "type" ).setString( "context" );
-        root.set( "schema" ).setInt( schemaVersion );
-        root.set( "session" ).setString( _context->_sessionID );
-        root.set( "build" ).setString( _context->_buildConfig );
-        root.set( "platform" ).setString( _context->_platform );
-        root.set( "buildID" ).setString( _buildID );
-        root.set( "game" ).setString( _context->_game );
-        root.set( "file" ).setUint( _fileIndex );
-        return root.describe(); // 이벤트 줄과 같은 규칙(U+FFFD)
-    }
-
-    AbsolutePath TelemetrySubsystem::makeFilePathSpoolLocked( uint32 fileIndex ) const
-    {
-        StringBuilder<constant::buffer::kMax256> name;
-        name.appendFormat( "%#%#_%#%#", kSpoolFilePrefix, _context->_sessionID.c_str(), Fmt( fileIndex, Format().width( 4 ).zeroPad() ), kSpoolExtension );
-        return _spoolFolder.get().join( name.view() );
-    }
-
-    void TelemetrySubsystem::writeLinesSpoolLocked( const TelemetrySpoolJob& job )
-    {
-        if ( job._listLine.empty() )
-            return;
-        if ( FileUtil::ensureFolderExists( _spoolFolder.get() ).has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFolderCannot", "Telemetry spool folder '%#' cannot be created - %# events dropped", _spoolFolder.get().c_str(), static_cast<uint32>( job._listLine.size() ) );
-            return;
-        }
-        const uint64 maxFileBytes = job._settings._maxFileBytes;
-        string       chunk;
-        // 덧붙이는 JSONL 이라 슬롯 단위 통째 쓰기(로컬 저장 슬롯, GameFramework)에 맞지 않고 Engine 이 볼 수도 없다.
-        const auto appendChunk = [this, &chunk]() SW_REQUIRES_LOCK( _spoolMutex )
-        {
-            if ( chunk.empty() )
-                return;
-            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWritePlacement::Append } ).has_value() )
-                _currentFileBytes += chunk.size();
-            else
-                SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
-            chunk.clear();
-        };
-        for ( const string& line : job._listLine )
-        {
-            const uint64 lineBytes = line.size() + 1;
-            const bool   bFull     = _currentFileEvents > 0 && _currentFileBytes + chunk.size() + lineBytes > maxFileBytes;
-            if ( bFull )
-            {
-                // 이 줄을 넣으면 상한을 넘는다 — 모은 것을 쓰고 파일을 닫은 뒤 새 파일로.
-                appendChunk();
-                closeCurrentFileSpoolLocked();
-                ++_spoolStats._rotatedFiles;
-            }
-            if ( _currentFile.empty() )
-            {
-                _currentFile       = makeFilePathSpoolLocked( _fileIndex );
-                _currentFileBytes  = 0;
-                _currentFileEvents = 0;
-                chunk += makeContextLineSpoolLocked( job._schemaVersion );
-                chunk += '\n';
-            }
-            chunk += line;
-            chunk += '\n';
-            ++_currentFileEvents;
-            ++_spoolStats._writtenEvents;
-        }
-        appendChunk();
-    }
-
-    void TelemetrySubsystem::closeCurrentFileSpoolLocked()
-    {
-        if ( _currentFile.empty() )
-            return;
-        _listClosedFile.push_back( _currentFile );
-        _currentFile       = {};
-        _currentFileBytes  = 0;
-        _currentFileEvents = 0;
-        ++_fileIndex;
-    }
-
-    void TelemetrySubsystem::enforceLimitsSpoolLocked( const TelemetryPipelineSettings& settings )
-    {
-        uint64 totalBytes = _currentFileBytes;
-        for ( const AbsolutePath& path : _listClosedFile )
-        {
-            uint64   byteCount = 0;
-            FileStat pathStat{};
-            if ( FileUtil::getFileStat( path, pathStat ) ) // 그 사이 지워진 파일은 차지하는 바이트가 없다
-                byteCount = pathStat._sizeBytes;
-            totalBytes += byteCount;
-        }
-        // 지금 파일은 지우지 않는다 — 상한을 넘는 만큼 가장 오래된 닫힌 파일부터(보내지 못한 채) 버린다.
-        while ( _listClosedFile.empty() == false )
-        {
-            const uint32 fileCount = static_cast<uint32>( _listClosedFile.size() ) + ( _currentFile.empty() ? 0u : 1u );
-            const bool   bOver     = fileCount > settings._maxFiles || totalBytes > settings._maxTotalBytes;
-            if ( bOver == false )
-                break;
-            const AbsolutePath oldest      = _listClosedFile.front();
-            uint64             oldestBytes = 0;
-            FileStat           oldestStat{};
-            if ( FileUtil::getFileStat( oldest, oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
-                oldestBytes = oldestStat._sizeBytes;
-            totalBytes -= MathUtil::min( totalBytes, oldestBytes );
-            (void)FileUtil::removeFile( oldest ); // 실패는 removeFile 이 경고로 남긴다
-            _listClosedFile.erase( _listClosedFile.begin() );
-            ++_spoolStats._droppedFiles;
-        }
-    }
-
-    void TelemetrySubsystem::uploadClosedFiles( const TelemetrySpoolJob& job )
-    {
-        for ( ;; )
-        {
-            TelemetryUploadBatch batch;
-            ITelemetryUploader*  pUploader = nullptr;
-            {
-                ScopedLock<mutex> spoolLock{ _spoolMutex };
-                if ( _listClosedFile.empty() || job._nowSeconds < _uploadRetryAtSeconds )
-                    return; // 보낼 것이 없거나 물러서는 중이다
-                batch._filePath = _listClosedFile.front();
-                pUploader       = _pUploader;
-                _pUploadingWith = pUploader; // `releaseUploader` 가 이 보내기가 끝나길 기다린다
-            }
-            // 잠금 밖 — 파일 읽기와 보내기. 끝점이 느려도 게임 스레드는 기다리지 않는다(목록을 바꾸는 것은 이 스레드뿐이라 맨 앞 파일은 그대로다).
-            batch._sessionID               = _context->_sessionID;
-            const bool            bRead    = FileUtil::readTextFile( batch._filePath, batch._content ).has_value();
-            TelemetryUploadResult result   = TelemetryUploadResult::Kept;
-            bool                  bConsent = false;
-            {
-                // 읽는 동안 동의를 거뒀을 수 있다 — 보내기 직전에 다시 본다. 거뒀으면 보내지 않고 두고(Kept), 뒤에 선 지우기 일이 지운다.
-                ScopedLock<mutex> spoolLock{ _spoolMutex };
-                bConsent = _bUploadConsent == SW_TRUE;
-            }
-            if ( bRead && bConsent )
-            {
-                const uint32 lineCount = StringUtil::countChar( batch._content, '\n' );
-                batch._eventCount      = lineCount > 0 ? lineCount - 1 : 0; // 첫 줄은 문맥
-                result                 = pUploader->upload( batch );
-            }
-            bool bNext = false;
-            {
-                const ScopedDeferredLog deferredLog;
-                ScopedLock<mutex>       spoolLock{ _spoolMutex };
-                _pUploadingWith = nullptr;
-                if ( bRead == false )
-                {
-                    _listClosedFile.erase( _listClosedFile.begin() ); // 지워진 파일 — 목록에서만 뺀다
-                    bNext = true;
-                }
-                else if ( result == TelemetryUploadResult::Sent )
-                {
-                    _uploadBackoff.reset();
-                    (void)FileUtil::removeFile( batch._filePath ); // 실패는 removeFile 이 경고로 남긴다
-                    _listClosedFile.erase( _listClosedFile.begin() );
-                    ++_spoolStats._uploadedFiles;
-                    bNext = true;
-                }
-                else if ( result == TelemetryUploadResult::Failed )
-                {
-                    // 실패가 이어지는 동안 두 배씩 물러선다(지터) — 끝점이 죽었을 때 flush 마다 시한만큼 매달리지 않고, 복구 직후 클라이언트가 한꺼번에 몰리지 않는다.
-                    if ( _uploadBackoff.getNextDelay() == Duration::zero() )
-                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( job._settings._uploadRetrySeconds );
-                    _uploadRetryAtSeconds = job._nowSeconds + _uploadBackoff.takeDelay( job._settings._uploadRetryMaxSeconds ).toSeconds();
-                }
-                // Kept(기본 업로더) — 보내지 않고 둔다. 순서를 지켜 다음 일에 이 파일부터.
-            }
-            _spoolProgress.notify_all();
-            if ( bNext == false )
-                return;
-        }
-    }
-
-    void TelemetrySubsystem::removeSpoolFilesLocked()
-    {
-        vector<AbsolutePath> listFile = _listClosedFile;
-        if ( _currentFile.empty() == false )
-            listFile.push_back( _currentFile );
-        for ( const AbsolutePath& path : listFile )
-        {
-            if ( FileUtil::exists( path ) && FileUtil::removeFile( path ).has_value() )
-                ++_spoolStats._removedFiles;
-        }
-        _listClosedFile.clear();
-        if ( _currentFile.empty() == false )
-            ++_fileIndex;
-        _currentFile       = {};
-        _currentFileBytes  = 0;
-        _currentFileEvents = 0;
     }
 } // namespace sw
 
