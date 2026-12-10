@@ -69,7 +69,8 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullColorTargetIsRejected )
 /** @brief [RHIRenderPassInterruptTest] 깊이만 거는 패스(컬러 걸기 끔)는 컬러 핸들을 보지 않는다 — 깊이 0 은 "깊이 없음" 이라 오류가 아니다. 변이: 컬러 걸기를 무시하고 검사하면 진다. */
 SW_TEST_CASE( RHIRenderPassInterruptTest, DepthOnlyPassIgnoresColorHandles )
 {
-    test::FakeRHIDevice         device;
+    test::FakeRHIDevice device;
+    device._listDepthTexture = { RHITextureHandle{ 7 } };
     test::FakeRHICommandContext context{ device };
 
     context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Clear ) );

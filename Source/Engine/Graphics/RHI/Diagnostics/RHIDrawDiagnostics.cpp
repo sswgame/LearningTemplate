@@ -85,6 +85,18 @@ namespace sw
                          getBackendName(), pOperation, CallStackCapture::symbolize( stack ).c_str() );
     }
 
+    void RHIDrawDiagnostics::reportUnusableRenderTarget( RHITextureHandle texture, const utf8* pReason ) const
+    {
+        const uint32 count = countReport();
+        if ( count >= kMaxReportedDraw )
+            return;
+        // 부른 자리를 함께 남긴다. 텍스처를 만든 서술이나 패스의 타깃을 고칠 곳이 그 호출자다.
+        CallStack stack{};
+        CallStackCapture::capture( stack, 2 );
+        SW_LOG_ERROR_ID( "RHI.RenderPassTargetUnusable", "%# beginRenderPass: texture %# %# - the pass was not opened and its draws are dropped\n%#", getBackendName(), texture.getPacked(),
+                         pReason, CallStackCapture::symbolize( stack ).c_str() );
+    }
+
     void RHIDrawDiagnostics::reportConstantBufferRewrite( RHIBufferHandle handle, uint32 offset ) const
     {
         const uint32 count = countReport();

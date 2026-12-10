@@ -53,6 +53,11 @@ namespace sw
          *          부른 자리를 함께 남긴다. 예전에는 같은 0 이 화면 그리기로 읽혔다.
          */
         void reportNullTexture( const utf8* pOperation ) const;
+        /**
+         * @brief 렌더 패스가 건 타깃 @p texture 를 그 자리에 쓸 수 없어(@p pReason — 용도 · 백버퍼 칸) 패스를 열지 않았음을 알립니다(`IRHICommandContext::beginRenderPass` 가 판정한다).
+         * @details 렌더 타깃 용도 없이 만든 텍스처를 컬러에 걸면 DX11 은 RTV, DX12 는 오프스크린 뷰를 찾지 못해 백엔드마다 다르게 끝났다. 공용 입구가 같은 서술(`RHITextureInfo`)로 거절한다.
+         */
+        void reportUnusableRenderTarget( RHITextureHandle texture, const utf8* pReason ) const;
         /** @brief 셰이더 슬롯을 범위([@p firstSlot, @p endSlot)) 밖에 걸어 그 바인딩을 버렸음을 알립니다(`IRHICommandContext` 가 판정한다 — 다섯 백엔드가 같다). */
         void reportShaderSlotOutOfRange( const utf8* pOperation, uint32 slot, uint32 firstSlot, uint32 endSlot ) const;
         /** @brief 루트 상수 쓰기가 블록(@p capacity 칸)을 넘어 통째로 버렸음을 알립니다(자르지 않는다). */

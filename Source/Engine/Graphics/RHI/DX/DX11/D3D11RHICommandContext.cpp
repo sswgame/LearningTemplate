@@ -224,6 +224,7 @@ namespace sw
                         outTargetExtent = pTexture->getMipExtent( beginInfo._arrColorTargetMip[attachmentIndex] );
                 }
                 // 타깃을 못 건 패스는 결과로 알린다. 빈 RTV 로 Begun 을 돌려주면 드로우가 아무 데도 쓰지 않고 지나간다(공용 계약: 못 걸면 알리고 버림).
+                // 렌더 타깃 용도가 없는 텍스처 · 1 번 칸 이후의 백버퍼는 공용 입구가 먼저 거절한다(`findUnusableTarget`). 여기 닿는 것은 서술이 없는 핸들(놓은 텍스처 · 백버퍼 없음)이다.
                 if ( pRTV == nullptr )
                     return colorHandle == kRHIBackBufferTexture && attachmentIndex == 0 ? RHIRenderPassBeginResult::NoBackBuffer : RHIRenderPassBeginResult::Failed;
                 arrRTV[rtCount++] = pRTV;
@@ -242,7 +243,7 @@ namespace sw
             if ( pDepthTexture != nullptr )
                 pDSV = pDepthTexture->findSliceDSV( beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
             if ( pDSV == nullptr )
-                return RHIRenderPassBeginResult::Failed;
+                return RHIRenderPassBeginResult::Failed; // 깊이 용도는 공용 입구가 봤다. 여기 닿는 것은 서술이 없는 핸들이다
             if ( beginInfo._bBindColor == SW_FALSE )
                 outTargetExtent = pDepthTexture->getMipExtent( beginInfo._depthTargetMip );
         }
