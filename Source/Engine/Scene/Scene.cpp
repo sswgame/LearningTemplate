@@ -1396,15 +1396,9 @@ namespace sw
             _uniqueHeldFileID.insert( fileID );
     }
 
-    void SceneFileIDTable::recordHeldUpTo( uint64 maxFileID )
-    {
-        if ( maxFileID > _maxUnreadFileID )
-            _maxUnreadFileID = maxFileID;
-    }
-
     bool SceneFileIDTable::isHeld( uint64 fileID ) const
     {
-        return fileID != 0 && ( fileID <= _maxUnreadFileID || _uniqueHeldFileID.find( fileID ) != _uniqueHeldFileID.end() );
+        return fileID != 0 && _uniqueHeldFileID.find( fileID ) != _uniqueHeldFileID.end();
     }
 
     void SceneFileIDTable::erase( uint64 objectID )
@@ -1424,8 +1418,7 @@ namespace sw
         _mapFileIDToObjectID.clear();
         _uniqueWideFileID.clear();
         _uniqueHeldFileID.clear();
-        _maxUsedFileID   = 0;
-        _maxUnreadFileID = 0;
+        _maxUsedFileID = 0;
     }
 
     uint64 SceneFileIDTable::findFileID( uint64 objectID ) const

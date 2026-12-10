@@ -552,7 +552,8 @@ SW_TEST_CASE( SceneStreamingTest, RuntimeSpawnJoinsTheCellOfItsPosition )
 }
 
 /**
- * @brief [SceneStreamingTest] 쿠킹본 머리는 셀 씬 오브젝트의 가장 큰 파일 id 를 싣고, 셀을 하나도 읽지 않은 씬이 새 오브젝트에 주는 파일 id 는 그 위다 — 내려간 셀의 씬 오브젝트와 겹치지 않는다
+ * @brief [SceneStreamingTest] 쿠킹본 머리는 셀 씬 오브젝트의 가장 큰 파일 id 를 싣고, 셀을 하나도 읽지 않은 씬이 새 오브젝트에 주는 파일 id 는 그 위다 — 내려간 셀의 씬 오브젝트와 겹치지 않는다.
+ *        셀 색인의 파일 id 만 내려가 있음으로 답한다(그 아래의 빈 id 는 모르는 것이다).
  */
 SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
 {
@@ -561,14 +562,22 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
-    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).save( *binPath, SerializeFormat::Binary ) );
+    SceneDocument source = Util::makeDocument( Util::kWholeBudgetMicroseconds );
+    source._listStreamingCell[1]._listSceneObjectNode.pop_back(); // 파일 id 4 를 지운 씬 — 상한(6) 아래의 빈 id 다
+    SW_REQUIRE_TRUE( source.save( *binPath, SerializeFormat::Binary ) );
 
     SceneDocument cooked{};
     SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
     SW_EXPECT_EQUAL( uint64{ Util::kCellCount } * Util::kSceneObjectsPerCell, cooked._maxCellFileID ); // 셀 셋 × 씬 오브젝트 둘 — 파일 id 1..6
+    SW_REQUIRE_EQUAL( size_t{ Util::kCellCount }, cooked._listStreamingCell.size() );
+    SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listFileID == vector<uint64>( { 1, 2 } ) ); // 색인이 셀마다 파일 id 를 싣는다
 
     Scene scene{ "MaxID" };
     SW_REQUIRE_TRUE( scene.instantiate( cooked ) ); // 원점이 없다 — 셀을 읽지 않는다
+    // 색인의 파일 id 만 내려가 있다 — 상한 아래라도 셀에 없는 id 는 씬이 모르는 것이다(지운 오브젝트를 내려간 것으로 답하지 않는다).
+    SW_EXPECT_TRUE( scene.isFileIDHeld( 1 ) );
+    SW_EXPECT_TRUE( scene.isFileIDHeld( 6 ) );
+    SW_EXPECT_FALSE( scene.isFileIDHeld( 4 ) );
     GameObject* pFresh = scene.getObjectManager()->createGameObject( hashed_string( "Fresh" ) );
     SW_REQUIRE_NOT_NULL( pFresh );
     scene.getObjectManager()->mergePendingAdds();

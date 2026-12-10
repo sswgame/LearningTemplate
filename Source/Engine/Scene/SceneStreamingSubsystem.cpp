@@ -147,11 +147,13 @@ namespace sw
         _contentPath                 = contentPath;
         _pScene                      = &scene;
         _cameraSource._loadingRadius = settings._cellGrid._loadingRadius;
-        // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
-        scene.recordHeldFileID( maxFileCellFileID );
+        // 내려간 셀의 씬 오브젝트는 오브젝트가 없다 — 색인만 읽은 셀은 색인의 파일 id 목록과 머리의 최대값, 메모리 문서의 셀은 내용의 파일 id 를 알린다.
         for ( const SceneDocument::StreamingCell& cell : listCell )
         {
-            scene.recordHeldFileIDs( cell._listSceneObjectNode );
+            if ( cell.hasFileContent() )
+                scene.recordHeldFileIDs( cell._listFileID, maxFileCellFileID );
+            else
+                scene.recordHeldFileIDs( cell._listSceneObjectNode );
         }
         resetCells();
         SW_LOG_INFO_ID( "SceneStreaming.SceneStreamsCellsCell", "Scene '%#' streams %# cells (cell %# m, radius %# m)", scene.getName(), static_cast<uint32>( _listCell.size() ),

@@ -47,12 +47,7 @@ namespace sw
         void recordWide( uint64 fileID );
         /** @brief 오브젝트 없이 든 씬 오브젝트의 파일 id 를 알립니다. 그 id 에 오브젝트를 걸면(`set`) 빠집니다. */
         void recordHeld( uint64 fileID );
-        /**
-         * @brief 내용을 읽지 않은 셀(색인만 읽음)의 파일 id 상한을 알립니다. 셀 내용을 읽기 전에는 어느 id 가 셀에 있는지 모른다.
-         * @details shortcut: 이 상한 아래의 지운 오브젝트도 내려가 있음으로 답한다. 쿠킹본 셀 색인에 파일 id 목록을 실으면 올린다.
-         */
-        void recordHeldUpTo( uint64 maxFileID );
-        /** @brief 파일 id 가 오브젝트 없이 들려 있으면 true 입니다(`recordHeld` · `recordHeldUpTo`). */
+        /** @brief 파일 id 가 오브젝트 없이 들려 있으면 true 입니다(`recordHeld`). */
         bool isHeld( uint64 fileID ) const;
         /** @brief 지금껏 쓴 가장 큰 파일 id 입니다(넓은 id 제외). 없으면 0 입니다. */
         uint64 getMaxUsedFileID() const { return _maxUsedFileID; }
@@ -71,7 +66,6 @@ namespace sw
         unordered_set<uint64> _uniqueWideFileID;
         unordered_set<uint64> _uniqueHeldFileID;
         uint64                _maxUsedFileID{ 0 };
-        uint64                _maxUnreadFileID{ 0 };
     };
 
     /**
@@ -200,11 +194,17 @@ namespace sw
          *          그 파일 id 들은 오브젝트가 다시 설 때까지 "내려가 있음" 으로 답한다(`isFileIDHeld`).
          */
         void recordHeldFileIDs( const vector<SceneDocument::SceneObjectNode>& listNode );
-        /** @brief 파일에 남은(색인만 읽은) 씬 오브젝트의 가장 큰 파일 id 를 알립니다(`SceneDocument::_maxCellFileID`). */
-        void recordHeldFileID( uint64 maxFileID )
+        /**
+         * @brief 파일에 남은(색인만 읽은) 셀 씬 오브젝트의 파일 id @p listFileID(`StreamingCell::_listFileID`)를 알립니다. 새 파일 id 는 @p maxFileID 보다 크다.
+         * @param maxFileID 셀 씬 오브젝트의 가장 큰 파일 id(`SceneDocument::_maxCellFileID`, 인스턴스 멤버의 넓은 id 는 세지 않은 값)
+         */
+        void recordHeldFileIDs( const vector<uint64>& listFileID, uint64 maxFileID )
         {
             _fileIDTable.recordUsed( maxFileID );
-            _fileIDTable.recordHeldUpTo( maxFileID );
+            for ( const uint64 fileID : listFileID )
+            {
+                _fileIDTable.recordHeld( fileID );
+            }
         }
         /** @brief 바깥이 정한 넓은 파일 id(하위 레벨 앵커)를 알립니다 — 새 파일 id 셈에서 뺀다. 그 id 로 짓거나 붙이기 앞에 부릅니다. */
         void recordWideFileID( uint64 fileID ) { _fileIDTable.recordWide( fileID ); }
