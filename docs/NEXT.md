@@ -106,7 +106,6 @@
 - 렌더러: `FrameRendererSubsystem::initializeSubsystem` 이 `findRHI()->getDevice()` 를 검사 없이 부른다. `TextureCache::ensureStandInTextures` 가 `_standInMutex` 를 쥔 채 `acquire` 를 부른다(잎 잠금 위반). 원시 입력 녹화 `maxFrameCount` 0 이면 상한 없음, `LightProbeVolumeComponent::computeLayout` 상한 넘는 격자가 조용히 프로브 0 개.
 - 입력: 콜백 안에서 액션을 만들면 `_listActionEntry` 재할당으로 방송 중 델리게이트가 옮겨진다(주소 고정 액션 저장소). `rebindWithResolution` · `hasBindingConflict` 가 해시 순서로 훑는다.
 - 수학 · 전역 변수: `MathUtil::abs` 가 부호 있는 최솟값에서 UB 다. bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일). `GridTopology::toCell` · `getNeighbor` 단언 뒤 배포 UB, `toIndex` 격자 밖 좌표.
-- 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다.
 - 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다. X11 `discardQueuedPropertyEvents` 가 다른 속성 알림도 버린다. UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
 - 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.

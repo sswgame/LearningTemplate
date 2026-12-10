@@ -678,6 +678,45 @@ SW_TEST_CASE( SceneAssemblyTest, StateThatFailsToApplyIsWrittenBackAsRead )
     SW_EXPECT_TRUE( pBroken->_embeddedXML.find( "_retiredField" ) != string::npos );
 }
 
+/** @brief [SceneAssemblyTest] 상태를 얹지 못한 레이어 씬 오브젝트는 레이어를 껐다 켜도 저장이 읽은 원문을 쓴다 — 떠 둔 스냅숏으로 다시 선 오브젝트가 빠진 칸을 지우지 않는다 */
+SW_TEST_CASE( SceneAssemblyTest, StateHeldLayerObjectKeepsItsOriginalAcrossLayerToggle )
+{
+    const test::ScopedScratchDomain domain;
+    const string broken = "<entity id=\"2\" name=\"Broken\" layers=\"Winter\"><GameObject _schemaVersion=\"0\" _name=\"Broken\" _bActive=\"true\" _retiredField=\"1\"><_listComponent><SceneComponent "
+                          "_localID=\"1\" _localPosition=\"3,0,0\" /></_listComponent></GameObject></entity>";
+    Util::write( domain, "heldlayer.scene.xml",
+                 Util::makeScene( "HeldLayer", { Util::makeSceneObject( "1", "Kept", "0,0,0" ), broken },
+                                  "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "heldlayer.scene.xml" ) ) );
+
+    SW_EXPECT_LOG( "Schema.OrphansRejected" );
+    SW_EXPECT_LOG( "Scene.EmbeddedStateApplyFailed" );
+    Scene scene{ "HeldLayer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+    SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "Broken" ) ) != nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, scene.getUnresolvedSceneObjectCount() );
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
+    layers.update( 0.0f );
+    objects.processDeferredDestruction();
+    SW_EXPECT_EQUAL( size_t{ 0 }, scene.getUnresolvedSceneObjectCount() ); // 원문은 묶음이 들고 있다 — 지운 오브젝트 몫이 씬 표에 남지 않는다
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
+    layers.update( 0.0f );
+    SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "Broken" ) ) != nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, scene.getUnresolvedSceneObjectCount() );
+
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    const SceneDocument::SceneObjectNode* pBroken = Util::findNode( written, "Broken" );
+    SW_REQUIRE_TRUE( pBroken != nullptr );
+    SW_EXPECT_EQUAL( uint64{ 2 }, pBroken->_fileID );
+    SW_EXPECT_TRUE( pBroken->_embeddedXML.find( "_retiredField" ) != string::npos );
+}
+
 /** @brief [SceneAssemblyTest] 에셋 리다이렉트가 짓지 않은 레이어 묶음의 씬 오브젝트도 고친다 — 저장이 그 묶음을 읽은 그대로 다시 쓴다 */
 SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsReachesUnbuiltLayerNodes )
 {
