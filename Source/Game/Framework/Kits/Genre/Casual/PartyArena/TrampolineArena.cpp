@@ -186,7 +186,7 @@ namespace sw
         match._respawnDelaySeconds = _settings._respawnDelaySeconds;
         match._assistWindowSeconds = _settings._creditWindowSeconds;
         match._scorePerKill        = _settings._ringOutScore;
-        _match.initialize( match );
+        _match.initialize( match, StepSeconds{ _settings._step } );
         _listPlayer.clear();
         _listPlayer.resize( static_cast<size_t>( playerCount ) );
         for ( int32 player = 0; player < playerCount; ++player )
@@ -254,7 +254,7 @@ namespace sw
         _itemSpawner.update( step );
         pickUpItems();
 
-        _match.update( step );
+        _match.update();
         for ( const MatchEvent& event : _match.takeEvents() )
         {
             if ( event._kind == MatchEvent::Kind::Respawned && event._participant.has_value() && isValidPlayer( *event._participant ) )

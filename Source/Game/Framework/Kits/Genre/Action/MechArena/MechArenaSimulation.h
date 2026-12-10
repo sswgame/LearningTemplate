@@ -320,7 +320,7 @@ namespace sw
         void stepMelee( int32 pilot, bool bPressedMelee );
         void stepSkills( int32 pilot, StepSeconds step );
         void stepProjectiles( float32 deltaTime );
-        void stepMatch( StepSeconds step );
+        void stepMatch();
         void fireShot( int32 pilot, int32 slotIndex, const MechWeaponSlotDef& slot, bool bPressed );
         void fireSpecial( int32 pilot, int32 slotIndex, const MechWeaponSlotDef& slot );
         /**

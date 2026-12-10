@@ -12,6 +12,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -30,6 +31,10 @@
 
 namespace sw
 {
+    struct BattleRoyaleStepTag;
+    /** @brief 배틀로얄 판의 고정 걸음 수입니다(`BattleRoyaleMatch::kFixedStep`). */
+    using BattleRoyaleStep = StepCount<BattleRoyaleStepTag>;
+
     class Archive;
     class BattleRoyaleCatalog;
     class ItemCatalog;
@@ -69,8 +74,6 @@ namespace sw
         vector<BattleRoyaleGroundItem> _listItem{};
         PROPERTY()
         float2 _position{};
-        PROPERTY( Min = 0 )
-        float32 _time{ 0.0f };
     };
 } // namespace sw
 
@@ -161,10 +164,12 @@ namespace sw
         BattleRoyaleZone&                     getZoneMutable() { return _zone; }
         const MatchState&                     getMatchState() const { return _matchState; }
         const vector<BattleRoyaleSupplyDrop>& getSupplyDrops() const { return _listSupplyDrop; }
-        float32                               getTime() const { return _time; }
+        /** @brief 시작한 뒤 진행 중에 지난 시간입니다(걸음 수 × `kFixedStep`). */
+        float32          getTime() const { return _stepCount.getElapsed( StepSeconds{ kFixedStep } ).count(); }
+        BattleRoyaleStep getStepCount() const { return _stepCount; }
 
         /**
-         * @brief 판(`MatchState`), 자기장(`BattleRoyaleZone`), 난수, 고정 걸음, 시간, 다음 보급 상자 인덱스를 씁니다. 사람마다 체력, 부활 진행(붙은 팀원과 진행량), 가방(`Inventory`),
+         * @brief 판(`MatchState`), 자기장(`BattleRoyaleZone`), 난수, 고정 걸음 타이머, 걸음 수, 다음 보급 상자 인덱스를 씁니다. 사람마다 체력, 부활 진행(붙은 팀원과 진행량), 가방(`Inventory`),
          *        장비, 위치, 팀, 처치, 기절시킨 수, 기절시킨 사람, 살리는 대상도 쓰고, 보급 상자도 씁니다. 카탈로그 세 개와 지형은 `initialize` 에서 받은 것이라 싣지 않고,
          *        알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 사람은 카탈로그 설정으로 다시 만든 뒤 값을 읽습니다(`initialize` 한 판에서 읽어야 합니다).
@@ -199,8 +204,8 @@ namespace sw
         const BattleRoyaleCatalog*                         _pCatalog;
         const ItemCatalog*                                 _pItemCatalog;
         const LootCatalog*                                 _pLootCatalog;
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _time{ 0.0f };
+        PROPERTY( RuntimeState )
+        BattleRoyaleStep _stepCount{}; ///< 진행 중에 돈 고정 걸음 수. 보급 상자 시각을 이것으로 잰다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _nextSupplyDrop{ 0 }; ///< 다음에 떨어질 보급 상자 시각의 인덱스
     };

@@ -90,7 +90,7 @@ namespace sw
         _listLocker.clear();
         _listLockerOccupant.clear();
         _eventBuffer.clear();
-        _match.initialize( MatchRules{} );
+        _match.initialize( MatchRules{}, StepSeconds{ _settings._fixedStep } );
         _timer = FixedStepTimer( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _collapseRemaining.clear();
         _completedGeneratorCount = 0;
@@ -227,7 +227,7 @@ namespace sw
         const bool bCannotStart = _bStarted == SW_TRUE || _pCatalog == nullptr || _killer._pDef == nullptr;
         if ( bCannotStart )
             return;
-        _match.initialize( makeMatchRules() );
+        _match.initialize( makeMatchRules(), StepSeconds{ _settings._fixedStep } );
         _survivorTeam = _match.addTeam( hashed_string( "Survivors" ) );
         _killerTeam   = _match.addTeam( hashed_string( "Killer" ) );
         for ( AsymmetricHorrorSurvivor& survivor : _listSurvivor )
@@ -1219,7 +1219,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-            _match.initialize( bStarted == SW_TRUE ? makeMatchRules() : MatchRules{} );
+            _match.initialize( bStarted == SW_TRUE ? makeMatchRules() : MatchRules{}, StepSeconds{ _settings._fixedStep } );
         io.value( _match );
         io.value( _collapseRemaining ); // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
         if ( io.isOk() == false )
@@ -1571,7 +1571,7 @@ namespace sw
             stepEndgame( step );
             resolveEnd();
         }
-        _match.update( step );
+        _match.update();
     }
 
     void AsymmetricHorrorMatch::stepKiller( StepSeconds step )
