@@ -33,17 +33,21 @@ namespace sw
 
             static expected<void> validateDevCommand( const AutomationStep& step )
             {
-                const expected<AutomationDevCommandParams> read = step.readProperties<AutomationDevCommandParams>();
+                expected<AutomationDevCommandParams> read = step.readProperties<AutomationDevCommandParams>();
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
 #if !defined( SW_SHIPPING )
-                vector<string> listToken;
-                listToken = StringUtil::splitQuotedTokens( read->_line );
-                if ( listToken.empty() )
+                // 인자에는 비밀이 들 수 있다 — 명령 이름(0 번)만 남기고 줄 사본과 낱말을 지운다.
+                vector<string> listToken   = StringUtil::splitQuotedTokens( read->_line );
+                const bool     bEmpty      = listToken.empty();
+                const string   commandName = bEmpty ? string{} : listToken[0];
+                StringUtil::wipeSecret( listToken );
+                StringUtil::wipeSecret( read->_line );
+                if ( bEmpty )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.
-                if ( engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] ) == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", listToken[0] } );
+                if ( engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName ) == nullptr )
+                    return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", commandName } );
                 return {};
 #else
                 return unexpected( Error{ ErrorKind::Unsupported, "dev commands are compiled out of Shipping" } );
@@ -54,22 +58,25 @@ namespace sw
             {
 #if !defined( SW_SHIPPING )
                 const AutomationDevCommandParams& params = step.readValidatedProperties<AutomationDevCommandParams>();
-                const expected<string>            line   = AutomationEnvironmentSteps::expandVariables( params._line );
+                expected<string>                  line   = AutomationEnvironmentSteps::expandVariables( params._line );
                 if ( line.has_value() == false )
                 {
                     runner.recordFailure( step, AutomationStep::describeReason( line.error() ) );
                     return true;
                 }
-                const vector<string>          listToken = StringUtil::splitQuotedTokens( *line );
-                const DevCommandRegistration* pCommand  = listToken.empty() ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
+                // 펼친 줄 · 낱말 · 인자 사본에는 비밀 인자가 들 수 있다 — 명령에 넘긴 뒤 모두 지운다.
+                vector<string> listToken = StringUtil::splitQuotedTokens( *line );
+                StringUtil::wipeSecret( *line );
+                const DevCommandRegistration* pCommand = listToken.empty() ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
                 if ( pCommand == nullptr )
                 {
+                    StringUtil::wipeSecret( listToken );
                     // 검사 뒤에 모듈이 언로드됐다(핫 리로드). 실패로 적고 이어 간다.
                     runner.recordFailure( step, "the dev command is no longer registered" );
                     return true;
                 }
-                const vector<string>   listArgument( listToken.begin() + 1, listToken.end() );
-                const DevCommandResult result   = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+                const DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken );
+                StringUtil::wipeSecret( listToken );
                 const optional<string> mismatch = AutomationEnvironmentSteps::findDevCommandMismatch( result, params._expect, pCommand->_pUsage );
                 if ( mismatch.has_value() )
                     runner.recordFailure( step, *mismatch );
@@ -124,20 +131,31 @@ namespace sw
     expected<string> AutomationEnvironmentSteps::expandVariables( string_view line )
     {
         static constexpr string_view kOpen = "{gv_";
-        string                       expanded;
-        size_t                       position = 0;
+        // 줄에는 비밀 인자가 들 수 있다 — 값을 먼저 모아 크기를 한 번에 잡는다(늘며 옮긴 앞 버퍼는 호출자가 지울 수 없다).
+        vector<string> listValue;
+        size_t         expandedSize = line.size();
+        size_t         position     = 0;
         for ( size_t open = line.find( kOpen ); open != string_view::npos; open = line.find( kOpen, position ) )
         {
             const size_t close = line.find( '}', open );
             if ( close == string_view::npos )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the {gv_...} token is not closed", line } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the {gv_...} token is not closed", line.substr( open, line.find( ' ', open ) - open ) } ); // 줄 전체는 비밀 인자를 실을 수 있어 그 자리 낱말만 적는다
             const string_view         name  = line.substr( open + 1, close - open - 1 );
             const GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( name );
             if ( pInfo == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "unknown global variable", name } );
-            expanded.append( line.substr( position, open - position ) );
-            expanded.append( pInfo->getValueAsString() );
+            listValue.push_back( pInfo->getValueAsString() );
+            expandedSize += listValue.back().size();
             position = close + 1;
+        }
+        string expanded;
+        expanded.reserve( expandedSize );
+        position = 0;
+        for ( const string& value : listValue )
+        {
+            const size_t open = line.find( kOpen, position );
+            expanded.append( line.substr( position, open - position ) ).append( value );
+            position = line.find( '}', open ) + 1;
         }
         expanded.append( line.substr( position ) );
         return expanded;

@@ -77,9 +77,11 @@ namespace sw
         static constexpr const utf8*  kWhiteSpace  = " \n\r\t\f\v";
         static constexpr const utf16* kWhiteSpaceW = L" \n\r\t\f\v";
 
-        /** @brief UTF-8 문자열이 nullptr 이거나 비어 있는지 확인합니다. */
         /** @brief 비밀(비밀번호 · 토큰)의 바이트를 0 으로 덮고 비웁니다. 드라이버에 넘긴 뒤의 임시 사본에 부릅니다. */
         static void wipeSecret( string& inoutSecret );
+        /** @brief 낱말마다 `wipeSecret` 을 부르고 목록을 비웁니다(비밀 인자가 들 수 있는 명령 줄을 나눈 사본). */
+        static void wipeSecret( vector<string>& inoutListSecret );
+        /** @brief UTF-8 문자열이 nullptr 이거나 비어 있는지 확인합니다. */
         static bool isNullOrEmpty( const utf8* pStr );
         /** @brief UTF-16 문자열이 nullptr 이거나 비어 있는지 확인합니다. */
         static bool isNullOrEmpty( const utf16* pStr );
