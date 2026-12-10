@@ -44,8 +44,9 @@ namespace sw
             /**
              * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
              * 파서 · 스타일 · 레이아웃 · 그리기가 중첩 깊이만큼 재귀하므로 모드 · 외부 팩 문서는 스택을 다 쓰기 전에 읽기 오류로 멈춘다.
+             * 조각을 이은 트리 전체의 깊이는 만들 때(`InstantiateContext`) 같은 수로 다시 본다.
              */
-            static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, 64 };
+            static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, Widget::kMaxTreeDepth };
 
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext
@@ -310,13 +311,23 @@ namespace sw
                     return {};
                 }
 
-                /** @brief 노드 @p nodeIndex 와 그 아래를 만듭니다. @p namePrefix 가 있으면(조각 안) 이름을 `접두.이름` 으로 감쌉니다. */
-                unique_ptr<Widget> instantiateNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix )
+                /**
+                 * @brief 노드 @p nodeIndex 와 그 아래를 만듭니다. @p namePrefix 가 있으면(조각 안) 이름을 `접두.이름` 으로 감쌉니다.
+                 * @param depth 만들 위젯의 트리 깊이입니다(붙일 패널 아래 첫 위젯이 패널 깊이 + 1). 문서마다 읽을 때 본 깊이를 조각이 이어 붙이므로 여기서 합친 깊이를 본다.
+                 */
+                unique_ptr<Widget> instantiateNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix, uint32 depth )
                 {
                     unique_ptr<Widget>    widget;
-                    const UIDocumentNode& node               = document._listNode[nodeIndex];
-                    const TypeInfo*       pType              = engine::getSubsystem<TypeRegistry>().findType( node._typeName );
-                    const bool            bNotWidgetTypeName = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
+                    const UIDocumentNode& node = document._listNode[nodeIndex];
+                    if ( depth > Widget::kMaxTreeDepth )
+                    {
+                        fixed_string<constant::buffer::kMax256> message;
+                        message.assignFormatTruncated( "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kMaxTreeDepth );
+                        widget = failInstantiate( document, node, message );
+                        return widget;
+                    }
+                    const TypeInfo* pType              = engine::getSubsystem<TypeRegistry>().findType( node._typeName );
+                    const bool      bNotWidgetTypeName = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
                     if ( bNotWidgetTypeName )
                     {
                         fixed_string<constant::buffer::kMax256> message;
@@ -405,7 +416,7 @@ namespace sw
                         if ( widget->getName().empty() == false )
                             childPrefix = widget->getName().c_str();
                         listStack.push_back( node._fragment );
-                        unique_ptr<Widget> child = instantiateNode( *fragment, 0, childPrefix );
+                        unique_ptr<Widget> child = instantiateNode( *fragment, 0, childPrefix, depth + 1 );
                         listStack.pop_back();
                         if ( child == nullptr )
                         {
@@ -418,7 +429,7 @@ namespace sw
 
                     for ( const uint32 childIndex : node._listChildIndex )
                     {
-                        unique_ptr<Widget> child = instantiateNode( document, childIndex, namePrefix );
+                        unique_ptr<Widget> child = instantiateNode( document, childIndex, namePrefix, depth + 1 );
                         if ( child == nullptr )
                         {
                             widget.reset();
@@ -593,14 +604,15 @@ namespace sw
         return unique_ptr<Widget>( static_cast<Widget*>( block.release() ) );
     }
 
-    expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding ) const
+    expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding,
+                                                               uint32 parentDepth ) const
     {
         if ( _listNode.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
         const size_t                                bindingStart = outListBinding.size();
         string                                      reason; // 위젯을 만드는 깊은 곳(조각 · 필드 읽기)이 `경로:줄: 까닭` 을 적는다
         UIDocumentAssetInternal::InstantiateContext context{ &cache, &tagOverride, vector<string>{ _path }, &outListBinding, &reason };
-        unique_ptr<Widget>                          root = context.instantiateNode( *this, 0, string{} );
+        unique_ptr<Widget>                          root = context.instantiateNode( *this, 0, string{}, parentDepth + 1 );
         if ( root == nullptr )
         {
             outListBinding.resize( bindingStart );

@@ -342,7 +342,7 @@ namespace sw
         UIDocumentCacheSubsystem&                         documents    = engine::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document     = documents.acquire( documentPath );
         vector<UIBindingDef>                              listBinding;
-        expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding ) : unexpected( document.error() );
+        expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, rows.computeTreeDepth() ) : unexpected( document.error() );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %# (%#)", setting._id.c_str(), built.error().message(), built.error().detail() );

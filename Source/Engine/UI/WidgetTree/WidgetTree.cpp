@@ -82,7 +82,7 @@ namespace sw
         if ( _root != nullptr )
         {
             SW_ASSERT( _root->getParent() == nullptr && _root->getTree() == nullptr );
-            _root->attachToTree( this, nullptr );
+            _root->attachToTree( this, nullptr, 1 );
         }
     }
 

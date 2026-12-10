@@ -2,6 +2,7 @@
 
 #include "Engine/UI/WidgetTree/Widget.h"
 
+#include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
@@ -381,8 +382,20 @@ namespace sw
             pScreen->onWidgetValueEdited( *this, propertyName );
     }
 
-    void Widget::attachToTree( WidgetTree* pTree, PanelWidget* pParent )
+    uint32 Widget::computeTreeDepth() const
     {
+        uint32 depth = 1;
+        for ( const PanelWidget* pAncestor = _pParent; pAncestor != nullptr; pAncestor = pAncestor->_pParent )
+        {
+            ++depth;
+        }
+        return depth;
+    }
+
+    void Widget::attachToTree( WidgetTree* pTree, PanelWidget* pParent, uint32 depth )
+    {
+        if ( depth > kMaxTreeDepth )
+            reportFatalError( "Widget::attachToTree: the widget tree is deeper than %# levels - the style, layout and paint recursion cannot hold it", kMaxTreeDepth );
         _pParent = pParent;
         _pTree   = pTree;
         if ( pTree == nullptr )
@@ -397,7 +410,7 @@ namespace sw
         PanelWidget* const pPanel = asPanel(); // 자식이 있으면 패널이다 — 자식의 부모로 넘긴다
         for ( const unique_ptr<Widget>& child : getChildren() )
         {
-            child->attachToTree( pTree, pPanel );
+            child->attachToTree( pTree, pPanel, depth + 1 );
         }
     }
 

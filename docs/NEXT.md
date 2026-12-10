@@ -35,7 +35,7 @@
 - 이름 판정 제거 물결 2 ~ 5(약 33 갈래): 2-1 Duration `PROPERTY(Units=)` 필수 · 2-2 머티리얼 텍스처 번호 · 채움 칸(셰이더 형식 아님 — 리플렉션이 typedef 를 버림, C++ 선언 표 + 매크로) · 2-3 텍스처 `.meta` kind(이름 제안 없음) · 2-4 `Bin/SourceTree.json` · 2-5 에셋 종류 판정 · 2-6 EnumInfo::tryParseText · 2-7 줄 키 표 · DevCommandReply 원격 트리 · 2-8 · 2-9 · 2-10 · 2-11 의도 트랙 kind(옛 기록은 끊고 다시 녹화) · 2-12 · 2-13 에디터 잠금 · 복구의 pid 이름(→ FileSession) · 3-1 자동화 단계 속성 · 3-2 동반 경로 · 3-3 쿠킹 범위 · 3-4 첨부 `_role` 필수 + 첨부 이름 형식(RenderPipelineAsset 대소문자 6 곳) · 3-5 ~ 3-10 · 3-11 `"_generated"` 표지(훅 정책 파일 바꿈 승인됨) · 4-1 AutomationTarget · 4-2 편집기 핸들 · 4-3 에셋 위치(Content 재설계와 합침) · 4-4 HandRead · 4-5 · 4-6 · 4-7 카탈로그 칸(`isGradientChannel` 포함) · 5-1 파서 계약 · 5-2 팩 priority/patchOf(낸 팩 없음, 호환 코드 없이). 계획 원문은 각 물결 착수 때 naming-rules 보고에서 다시 뽑는다.
 - 결함 물결 5D(25 갈래: Scene subsys · Dev · Game client · Samples · Online · Plugin · Runtime · Kits 9) · 6D(7 갈래).
 - 공용 형식 일괄 전환 남은 것: 개발 명령 응답(DevCommandReply) 호출부, 카탈로그 `required()` 전환.
-- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, UI 재귀 깊이(UIPaintContext · UINavigationSolver · collectRecursive), 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로(만드는 쪽을 "%p/%t/%x" 로), 검증된 순위표 보드 id 칸 형식(호출마다 optional 분기를 없앤다), 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, TaskNodePool Task 태그 범위 SW_CHECK_INDEX 크래시, 태그 선택기를 나무로.
+- 후속: EngineFrameContext 시계 나머지 호출자(입력 녹화 · 개발 세션 입력) GameSeconds/RealSeconds, 전역 변수 범위 선언(GV4 와 함께), 푸시 토픽 키 `readClaimWindowEndMs` ServiceKey 로(만드는 쪽을 "%p/%t/%x" 로), 검증된 순위표 보드 id 칸 형식(호출마다 optional 분기를 없앤다), 채팅 탈퇴 다시 돌기 비용(참여자 → 채널 색인), 머티리얼 그래프 생성물을 머리 없이 다시 쓰는 명령, TaskNodePool Task 태그 범위 SW_CHECK_INDEX 크래시, 태그 선택기를 나무로.
 - Linux 검증은 사용자가 요청할 때만.
 
 ## 0. 구조 개편(사용자 요청 2026-12-04)
@@ -107,7 +107,6 @@
 - 전역 변수: bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일).
 - 물리 · 내비: Jolt 다시 짓기 안의 실패(`CreateBodyWithID` · `CreateConstraint`)를 되돌리지 못한다. `NavMeshGeometry::add*` 가 void, `NavConvexVolume` 점 유한성, `INavMesh::initialize` 의 areaTable 미사용(NV26).
 - 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다. `SceneSettings::validate` 가 레이어 이름의 쉼표만 막는다.
-- 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다(본문이 `X11SplashWindow` · `WaylandSplashWindow` 의 `this` 를 잡아 떼어 놓으려면 상태를 스레드와 함께 살려야 한다). UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
 - 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - 서버 기동 · 명령줄: `-workers` 범위를 명령줄 인자 표(Min · Max 칸)가 보게 한다. `AudioSubsystem::initialize` 의 다시 열기 간격 검사가 `AudioSettings::validate` 와 따로 있다. `PackPatchTrust::resolve` 의 NotConfigured 갈래는 부르는 곳이 없다.

@@ -86,7 +86,7 @@ namespace sw
         _listChild.insert( _listChild.begin() + at, std::move( child ) );
         pChild->_pParent = this;
         if ( getTree() != nullptr )
-            pChild->attachToTree( getTree(), this );
+            pChild->attachToTree( getTree(), this, computeTreeDepth() + 1 );
         invalidate( WidgetDirty::kLayout );
         return pChild;
     }

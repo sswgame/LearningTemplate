@@ -65,12 +65,21 @@ namespace sw
         virtual const TypeInfo* getTypeInfo() const;
 
         // --- 트리 ---------------------------------------------------------------
+        /**
+         * @brief 위젯 트리 깊이 상한입니다(루트가 1). 스타일 · 레이아웃 · 그리기 · 포커스 탐색 · 수집이 모두 깊이만큼 재귀하므로 트리는 이보다 깊어질 수 없다.
+         * @details 문서는 읽을 때(요소 중첩)와 만들 때(조각을 이은 깊이, 붙일 패널의 깊이 포함) 거절한다. 코드가 붙인 위젯이 넘으면 `attachToTree` 가 멈춘다.
+         *          언리얼 Slate · Godot 은 상한 없이 재귀하지만 모드 · 외부 팩 문서가 스택을 다 쓰지 못하게 문서 상한과 같은 수로 묶는다.
+         */
+        static constexpr uint32 kMaxTreeDepth = 64;
+
         WidgetID             getID() const { return _id; }
         const hashed_string& getName() const { return _name; }
         /** @brief 이름을 바꿉니다. 트리에 붙어 있으면 트리의 이름 인덱스도 고칩니다. */
         void         setName( const hashed_string& name );
         PanelWidget* getParent() const { return _pParent; }
         WidgetTree*  getTree() const { return _pTree; }
+        /** @brief 부모를 따라 올라가 센 깊이입니다(부모가 없으면 1). 트리에 붙지 않은 위젯은 자기가 속한 덩어리의 뿌리에서 센다. */
+        uint32 computeTreeDepth() const;
         /** @brief 스타일 클래스(공백으로 구분한 이름들)입니다. 바뀌면 kStyle 로 무효화합니다. */
         const string& getStyleClass() const { return _styleClass; }
         void          setStyleClass( const string& styleClass );
@@ -300,8 +309,11 @@ namespace sw
         friend class UIStylePass;
         friend struct UIStyleTransitionState;
 
-        /** @brief 이 위젯과 자손을 @p pTree 에 붙입니다. 번호를 이름에 연결하고 밀려 있던 무효화를 트리에 넘깁니다. */
-        void attachToTree( WidgetTree* pTree, PanelWidget* pParent );
+        /**
+         * @brief 이 위젯과 자손을 @p pTree 에 붙입니다. 번호를 이름에 연결하고 밀려 있던 무효화를 트리에 넘깁니다. @p depth 는 이 위젯의 깊이(루트가 1)다.
+         * @details `kMaxTreeDepth` 를 넘으면 멈춘다. 문서는 만들 때 이미 거절하므로 여기에 닿는 것은 코드가 붙인 위젯이다.
+         */
+        void attachToTree( WidgetTree* pTree, PanelWidget* pParent, uint32 depth );
         /** @brief 이 위젯과 자손을 트리에서 뗍니다(자손 먼저). 부모 링크는 그대로 둡니다. */
         void detachFromTree();
 
