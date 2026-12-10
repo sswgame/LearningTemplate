@@ -261,6 +261,12 @@ namespace sw
         static void countBrokenResume( RHIOutOfPassCommand command );
         /** @brief 드로우를 내도 되는지 봅니다. 패스가 없으면 백버퍼가 없던 패스면 조용히, 아니면 알리고 false 입니다. */
         [[nodiscard]] bool isDrawAllowed() const;
+        /**
+         * @brief 드로우가 읽는 기하 버퍼 범위가 버퍼 안인지 봅니다(`findBufferBytes`). 인덱스 드로우는 [시작, 시작 + 개수) 인덱스 전체를, 정점 드로우는 정점 슬롯마다 시작 정점을 본다.
+         * @details 인스턴스 슬롯 스트림은 시작 정점과 무관해 보지 않는다. 범위 밖이면 @p pOperation 이름으로 알리고 false 입니다(부르는 쪽은 드로우를 버린다).
+         *          버퍼 밖 읽기는 D3D11 은 0, Vulkan 은 robustBufferAccess 없이는 정의되지 않은 동작이라 백엔드마다 그림이 갈린다.
+         */
+        [[nodiscard]] bool isGeometryRangeInside( uint32 count, uint32 start, bool bIndexed, const utf8* pOperation ) const;
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
         /** @brief `prepareTextureFor*` 셋의 몸통입니다. 핸들을 보고 패스를 닫은 뒤 원소 하나짜리 `transitionTexturesNative` 로 낸다. */

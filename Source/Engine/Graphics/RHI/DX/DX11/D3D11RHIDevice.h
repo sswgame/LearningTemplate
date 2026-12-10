@@ -586,12 +586,12 @@ namespace sw
     private:
         /** @brief 내용을 채워 바인드 용도 하나(정점 또는 인덱스)의 기본 버퍼를 만듭니다. 정점 버퍼와 인덱스 버퍼가 같은 경로를 씁니다. */
         RHIBufferHandle createFilledBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags );
-        // `createBufferNative` 의 종류별 몸이다.
+        // `createBufferNative` 의 종류별 몸이다. 바이트 수는 입구가 검사한 `_sizeBytes` 만 읽고 원소 곱을 다시 하지 않는다(uint32 곱이 감기면 작은 버퍼가 생긴다).
         RHIBufferHandle createConstantBufferResource( uint32 size );
         RHIBufferHandle createConstantBufferPageResource( uint32 size );
-        RHIBufferHandle createStructuredBufferResource( uint32 elementSize, uint32 elementCount );
+        RHIBufferHandle createStructuredBufferResource( const RHIBufferDesc& desc );
         RHIBufferHandle createRawBufferResource( const RHIBufferDesc& desc );
-        RHIBufferHandle createReadbackBufferResource( uint32 elementSize, uint32 elementCount );
+        RHIBufferHandle createReadbackBufferResource( const RHIBufferDesc& desc );
         /** @brief UAV 를 레지스트리에 넣고 인덱스를 반환합니다. 반납된 슬롯을 먼저 씁니다. 버퍼 UAV 와 텍스처 UAV 가 같은 경로를 씁니다. @p owner 는 원본 자원입니다(부술 때 이 번호를 놓는다). */
         RHIUnorderedAccessIndex registerUAVView( ID3D11UnorderedAccessView* pUAV, const RHIBindlessOwner& owner );
 

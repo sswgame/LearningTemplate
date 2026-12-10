@@ -41,7 +41,7 @@ namespace sw
                 // 디버그 레이어 없이는 흔적 없이 아무것도 그리지 않는다.
                 if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
                     return createRawBufferResource( desc );
-                return uploadInitialContent( createStructuredBufferResource( desc._elementSize, desc._elementCount ), desc );
+                return uploadInitialContent( createStructuredBufferResource( desc ), desc );
             }
             case RHIBufferKind::Vertex:
             {
@@ -61,7 +61,7 @@ namespace sw
             }
             case RHIBufferKind::Readback:
             {
-                return createReadbackBufferResource( desc._elementSize, desc._elementCount );
+                return createReadbackBufferResource( desc );
             }
         }
         return nullptr;
@@ -153,14 +153,14 @@ namespace sw
         }
     }
 
-    RHIBufferHandle D3D11RHIDevice::createStructuredBufferResource( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D11RHIDevice::createStructuredBufferResource( const RHIBufferDesc& desc )
     {
         D3D11_BUFFER_DESC bufferDesc{};
         bufferDesc.Usage               = D3D11_USAGE_DEFAULT;
-        bufferDesc.ByteWidth           = elementSize * elementCount; // 32비트에 담긴다(앞단이 봤다)
+        bufferDesc.ByteWidth           = desc._sizeBytes;
         bufferDesc.BindFlags           = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE;
         bufferDesc.MiscFlags           = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
-        bufferDesc.StructureByteStride = elementSize;
+        bufferDesc.StructureByteStride = desc._elementSize;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
@@ -171,7 +171,7 @@ namespace sw
         srvDesc.Format              = DXGI_FORMAT_UNKNOWN;
         srvDesc.ViewDimension       = D3D11_SRV_DIMENSION_BUFFER;
         srvDesc.Buffer.FirstElement = 0;
-        srvDesc.Buffer.NumElements  = elementCount;
+        srvDesc.Buffer.NumElements  = desc._elementCount;
         return storeBufferWithSRV( std::move( buffer ), srvDesc );
     }
 
@@ -288,16 +288,16 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle D3D11RHIDevice::createReadbackBufferResource( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D11RHIDevice::createReadbackBufferResource( const RHIBufferDesc& desc )
     {
         // 원본이 구조화 버퍼라 같은 모양(구조화 · 원소 크기)의 스테이징 버퍼여야 CopySubresourceRegion 이 받는다.
         D3D11_BUFFER_DESC bufferDesc{};
         bufferDesc.Usage               = D3D11_USAGE_STAGING;
-        bufferDesc.ByteWidth           = elementSize * elementCount;
+        bufferDesc.ByteWidth           = desc._sizeBytes;
         bufferDesc.BindFlags           = 0;
         bufferDesc.CPUAccessFlags      = D3D11_CPU_ACCESS_READ;
         bufferDesc.MiscFlags           = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
-        bufferDesc.StructureByteStride = elementSize;
+        bufferDesc.StructureByteStride = desc._elementSize;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
@@ -680,21 +680,18 @@ namespace sw
         if ( texture == nullptr )
             return false;
 
-        D3D11RHIDevice::TextureRecord* pSlot = resolveTexture( texture );
-        if ( pSlot == nullptr )
+        // 레코드를 먼저 가져간다. 번호를 먼저 놓고 take 가 지면 텍스처는 살아 있는데 bindless 번호만 사라진다(destroyBufferNative 와 같은 순서).
+        D3D11RHIDevice::TextureRecord owned;
+        if ( _gpuTextures.take( texture, owned ) == false )
             return false;
 
         {
             UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
-            // 텍스처 UAV 번호도 함께 놓는다 — 예전 술어는 SRV 표만 봐서 텍스처 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남았다.
+            // 텍스처 UAV 번호도 함께 놓는다. SRV 표만 놓으면 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남는다.
             const auto ignore = []( RHIDescriptorIndex ) {};
             _textureRegistry.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
             _uavRegistry.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
         }
-
-        D3D11RHIDevice::TextureRecord owned;
-        if ( _gpuTextures.take( texture, owned ) == false )
-            return false;
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;

@@ -625,6 +625,7 @@ namespace sw::test
         uint32                   _uavBarrierNativeCount{ 0 };   /**< 백엔드에 닿은 버퍼 UAV 배리어 수 */
         uint64                   _bufferBytes{ 256 };           /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
         RHIPhysicalExtent        _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
+        RHIRenderPassBeginResult _beginResult{ RHIRenderPassBeginResult::Begun }; /**< `beginRenderPassNative` 가 답할 결과(타깃을 못 건 백엔드 흉내) */
         RHIViewport              _viewport{ 0.0f, 0.0f };       /**< 백엔드에 닿은 마지막 뷰포트(닿기 전에는 크기 0) */
         RHIScissorRect           _scissor{};                    /**< 백엔드에 닿은 마지막 가위 */
         vector<RHITextureHandle> _listTransitionTexture;        /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
@@ -650,7 +651,7 @@ namespace sw::test
         {
             ++_beginNativeCount;
             outTargetExtent = _targetExtent;
-            return RHIRenderPassBeginResult::Begun;
+            return _beginResult;
         }
         void   setViewportNative( const RHIViewport& viewport ) override { _viewport = viewport; }
         void   setScissorRectNative( const RHIScissorRect& rect ) override { _scissor = rect; }

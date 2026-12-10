@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
@@ -324,6 +325,63 @@ SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset 
     context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
     context.drawIndexedIndirect( RHIBufferHandle{ 5 }, 0, 1, nullptr, 0 );
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+}
+
+/**
+ * @brief [RHIRecordingBindingsTest] 백엔드가 타깃을 못 걸어 Failed · NoBackBuffer 로 답한 패스의 드로우는 백엔드에 닿지 않는다(D9: DX11 이 늘 Begun 이던 결함)
+ * @details Failed 는 알리고 버리고, NoBackBuffer(최소화 · 백버퍼 RTV 없음)는 조용히 버린다. DX11 이 RTV · DSV 를 못 풀면 그 둘을 돌려주는 대응은 장치가 있어야 보여
+ *          렌더 시나리오가 본다. 변이: 기반이 Begun 이 아닌 결과를 열린 패스로 다루면 드로우 수가 오른다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, UnboundTargetPassDropsDraws )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context._beginResult = RHIRenderPassBeginResult::Failed;
+    context.beginRenderPass( makeBackBufferPass() );
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
+    context.draw( 3, 0 );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+    context.endRenderPass();
+    SW_EXPECT_EQUAL( 0u, context._endNativeCount );
+
+    context._beginResult = RHIRenderPassBeginResult::NoBackBuffer;
+    context.beginRenderPass( makeBackBufferPass() );
+    context.draw( 3, 0 );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+
+    context._beginResult = RHIRenderPassBeginResult::Begun;
+    context.beginRenderPass( makeBackBufferPass() );
+    context.draw( 3, 0 );
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+}
+
+/**
+ * @brief [RHIRecordingBindingsTest] 인덱스 범위 끝이나 시작 정점이 건 버퍼를 넘는 드로우는 백엔드에 닿지 않는다. 인스턴스 슬롯 스트림은 시작 정점으로 보지 않는다.
+ * @details 가짜 문맥의 버퍼는 모두 256 바이트다. 변이: 입구 검사를 빼면 넘는 드로우가 백엔드에 닿아 진다. 인스턴스 슬롯을 함께 보면 마지막 드로우가 버려져 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, DrawRangePastTheBufferIsDropped )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context.beginRenderPass( makeBackBufferPass() );
+    context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
+    SW_EXPECT_LOG( "RHI.DrawRangeOutsideBuffer" );
+    context.drawIndexedInstanced( 60, 1, 4, 0, 0 ); // 바이트 [16, 256) 끝까지
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+    context.drawIndexedInstanced( 60, 1, 5, 0, 0 ); // 260 바이트에서 끝난다
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+
+    context.setVertexBuffer( 0, RHIBufferHandle{ 4 }, 16, 0 );
+    context.draw( 3, 15 ); // 마지막 정점 [240, 256)
+    SW_EXPECT_EQUAL( 2u, context._drawNativeCount );
+    context.draw( 3, 16 );
+    SW_EXPECT_EQUAL( 2u, context._drawNativeCount );
+
+    context.setVertexBuffer( 0, nullptr, 0, 0 );
+    context.setVertexBuffer( constant::render::kInstanceSlotStreamSlot, RHIBufferHandle{ 6 }, 16, 0 );
+    context.drawInstanced( 3, 1, 100, 0 );
+    SW_EXPECT_EQUAL( 3u, context._drawNativeCount );
 }
 
 /**
