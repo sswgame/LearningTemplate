@@ -140,12 +140,12 @@ namespace
             return count;
         }
 
-        bool readFixtureRecords( float32 unseenTime, int32 bounty, int32 wantedLevel, bool bTwice )
+        bool readFixtureRecords( float32 unseenCycle, int32 bounty, int32 wantedLevel, bool bTwice )
         {
             // 리플렉션 상태 칸(기록, 다음 사건, 변장)은 법 상태 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
             sw::WesternLawState::RegionRecord record;
             record._regionID    = _region;
-            record._unseenTime  = unseenTime;
+            record._unseenCycle._fraction = unseenCycle;
             record._bounty      = bounty;
             record._wantedLevel = wantedLevel;
             sw::WesternLawState                            reflected;
@@ -512,19 +512,20 @@ SW_TEST_CASE_F( WesternLawTest, UnknownRegionDoesNotPoisonState )
 }
 
 /**
- * @brief [WesternLawTest] 결함: NaN · 음수 안 보인 시간(수배가 영영 안 식는다), 같은 지역의 두 기록, 다음 사건 번호 밖의 신고 대기(새 사건과 한 사건이 된다)를 그대로 받았다 — 거절하고 상태를 둔다
+ * @brief [WesternLawTest] 결함: NaN · 음수 · 한 주기 넘는 안 보인 몫(수배가 영영 안 식거나 고리가 끝나지 않는다), 같은 지역의 두 기록, 다음 사건 번호 밖의 신고 대기(새 사건과 한 사건이 된다)를 그대로 받았다 — 거절하고 상태를 둔다
  */
 SW_TEST_CASE_F( WesternLawTest, ReadStateRefusesBrokenRecords )
 {
-    SW_REQUIRE_TRUE( readFixtureRecords( 1.0f, 8, 2, false ) ); // 형식은 맞다
+    SW_REQUIRE_TRUE( readFixtureRecords( 0.5f, 8, 2, false ) ); // 형식은 맞다
     SW_EXPECT_EQUAL( 8, _law.getBounty( _region ) );
 
     SW_EXPECT_FALSE( readFixtureRecords( std::numeric_limits<float32>::quiet_NaN(), 9, 2, false ) );
     SW_EXPECT_FALSE( readFixtureRecords( -1.0f, 9, 2, false ) );
-    SW_EXPECT_FALSE( readFixtureRecords( 1.0f, -9, 2, false ) );
-    SW_EXPECT_FALSE( readFixtureRecords( 1.0f, 9, -2, false ) );
-    SW_EXPECT_FALSE( readFixtureRecords( 1.0f, 9, 4, false ) ); // 지역의 최대 수배(3)를 넘는다
-    SW_EXPECT_FALSE( readFixtureRecords( 1.0f, 9, 2, true ) );
+    SW_EXPECT_FALSE( readFixtureRecords( 1.0e9f, 9, 2, false ) ); // 빼기 고리가 끝나지 않던 큰 몫(1e9 - 1 == 1e9)
+    SW_EXPECT_FALSE( readFixtureRecords( 0.5f, -9, 2, false ) );
+    SW_EXPECT_FALSE( readFixtureRecords( 0.5f, 9, -2, false ) );
+    SW_EXPECT_FALSE( readFixtureRecords( 0.5f, 9, 4, false ) ); // 지역의 최대 수배(3)를 넘는다
+    SW_EXPECT_FALSE( readFixtureRecords( 0.5f, 9, 2, true ) );
     SW_EXPECT_EQUAL( 8, _law.getBounty( _region ) );
 
     SW_EXPECT_TRUE( readFixturePending( 4, 5 ) );

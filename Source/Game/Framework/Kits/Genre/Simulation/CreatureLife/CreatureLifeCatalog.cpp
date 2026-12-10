@@ -183,7 +183,7 @@ namespace sw
         // 종은 능력 · 서식지를 가리키므로 표의 순서대로 읽고, 가리키는 id 는 모두 읽은 뒤 확인한다.
         using Element                          = XMLCatalogElement<CreatureLifeCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&CreatureLifeCatalog::loadRules>( "Rules" ).required(),
+            Element::of<&CreatureLifeCatalog::loadRules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 서식지 · 종이 없어 읽기 실패다
             Element::of<&CreatureLifeCatalog::loadHabitat>( "Habitat" ),
             Element::of<&CreatureLifeCatalog::loadAbility>( "Ability" ),
             Element::of<&CreatureLifeCatalog::loadSpecies>( "Species" ),

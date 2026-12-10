@@ -282,6 +282,11 @@ namespace sw
         /** @brief 끝난 지급 알림의 레코드를 지우고, 때가 되면 남은 레코드를 읽어 다시 보냅니다. */
         void updateDeliveries( UnixMilliseconds now );
         void startDelivery( const ReceiptDeliveryTask& task );
+        /**
+         * @brief 화폐 검사를 지난 최신 상품 카탈로그 판입니다. 다시 읽힌 판이 화폐 카탈로그에 없는 화폐를 쓰면 오류를 한 번 남기고 앞서 검사를 지난 판을 계속 씁니다.
+         * @details 기동 검사(`OfferCatalog::findUndefinedCurrency`)만 두면 핫 리로드한 판이 그 검사를 건너뛰고 저장소 일감에 들어간다.
+         */
+        [[nodiscard]] shared_ptr<const OfferCatalog> acquireCheckedOffers();
 
     private:
         LocalCallTable                            _localCalls;
@@ -299,5 +304,7 @@ namespace sw
         uint8                                     _bLastAuditBalanced;
         uint8                                     _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
         UnixMilliseconds                          _now;
+        shared_ptr<const OfferCatalog>            _pCheckedOffers; ///< 화폐 검사를 지난 마지막 상품 카탈로그 판(`acquireCheckedOffers`)
+        shared_ptr<const OfferCatalog>            _pRefusedOffers; ///< 검사에 진 마지막 판. 같은 판의 오류를 되풀이하지 않으려고 든다(쥐고 있어야 그 주소에 새 판이 오지 않는다)
     };
 } // namespace sw

@@ -114,7 +114,7 @@ namespace sw
         RegionRecord& record = acquireRecord( regionID );
         record._bSeenByLaw   = bSeen ? SW_TRUE : SW_FALSE;
         if ( bSeen )
-            record._unseenTime = 0.0f;
+            record._unseenCycle.reset();
     }
 
     void WesternLawState::update( GameSeconds frameTime )
@@ -151,17 +151,16 @@ namespace sw
             const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion == nullptr )
                 continue;
-            const float32 scale    = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
-            const float32 cooldown = pRegion->_wantedCooldownSeconds.toSecondsFloat32(); // 누적기 _unseenTime 이 float 라 이 한 자리에서만 되돌린다
-            record._unseenTime += deltaTime * scale;
-            while ( record._wantedLevel > 0 && record._unseenTime >= cooldown )
+            const float32 scale = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
+            // 식는 시간은 카탈로그가 0.1 초 이상으로 지킨다(`PROPERTY( Min = 0.1 )`)
+            record._unseenCycle.add( deltaTime * scale / pRegion->_wantedCooldownSeconds.toSecondsFloat32() );
+            while ( record._wantedLevel > 0 && record._unseenCycle.takeOne() )
             {
-                record._unseenTime -= cooldown;
                 setWantedLevel( record, record._wantedLevel - 1 );
                 pushEvent( WesternLawEvent::Kind::WantedLowered, record._regionID, record._wantedLevel );
             }
             if ( record._wantedLevel == 0 )
-                record._unseenTime = 0.0f;
+                record._unseenCycle.reset();
         }
     }
 
@@ -285,8 +284,8 @@ namespace sw
         RegionRecord& record = acquireRecord( report._regionID );
         const float32 scale  = report._bMasked != SW_FALSE ? pRegion->_maskedBountyScale : 1.0f;
         record._bounty += MathUtil::roundToInt<int32>( static_cast<float32>( pCrime->_bounty ) * scale );
-        record._unseenTime = 0.0f;
-        _bDisguised        = SW_FALSE; // 새로 신고된 모습이므로 갈아입은 옷도 이제 알려졌다
+        record._unseenCycle.reset();
+        _bDisguised = SW_FALSE; // 새로 신고된 모습이므로 갈아입은 옷도 이제 알려졌다
         pushEvent( WesternLawEvent::Kind::Reported, report._regionID, record._bounty, report._incidentID, report._crimeID, report._witnessID );
         const int32 raisedLevel = MathUtil::min( pRegion->_maxWanted, record._wantedLevel + pCrime->_wanted );
         if ( raisedLevel > record._wantedLevel ) // 상한에서는 오르지 않는다 — 오른 것처럼 알리지 않는다

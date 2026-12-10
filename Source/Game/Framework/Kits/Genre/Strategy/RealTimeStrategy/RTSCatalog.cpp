@@ -38,7 +38,7 @@ namespace sw
             _supplyMax = rootDef._supplyMax;
         using Element                          = XMLCatalogElement<RTSCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&RTSCatalog::loadRules>( "Rules" ).required(),
+            Element::of<&RTSCatalog::loadRules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 유닛이 없어 읽기 실패다
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );

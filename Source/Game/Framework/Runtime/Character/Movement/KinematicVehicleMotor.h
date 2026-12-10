@@ -335,19 +335,20 @@ namespace sw
         /** @brief 지금 위치 · 방향의 오르막 사인입니다(+ 오르막). 땅의 앞뒤 높이 차로 잽니다. */
         float32 computeSlopeSin() const;
 
-        const float3&                   getPosition() const { return _position; }
-        const float3&                   getVelocity() const { return _velocity; }
-        float32                         getYaw() const { return _yaw; }
-        float32                         getForwardSpeed() const;
-        float32                         getLateralSpeed() const;
-        bool                            isDrifting() const { return _driftDirection != 0; }
-        int32                           getDriftDirection() const { return _driftDirection; }
-        float32                         getDriftCharge() const { return _driftCharge; }
-        int32                           getDriftTier() const;
-        float32                         getBoostTime() const { return _boost.getRemaining(); }
-        bool                            isBoosting() const { return _boost.isActive(); }
-        bool                            isAirborne() const { return _bAirborne != SW_FALSE; }
-        float32                         getNitroGauge() const { return _nitroGauge; }
+        const float3& getPosition() const { return _position; }
+        const float3& getVelocity() const { return _velocity; }
+        float32       getYaw() const { return _yaw; }
+        float32       getForwardSpeed() const;
+        float32       getLateralSpeed() const;
+        bool          isDrifting() const { return _driftDirection != 0; }
+        int32         getDriftDirection() const { return _driftDirection; }
+        float32       getDriftCharge() const { return _driftCharge; }
+        int32         getDriftTier() const;
+        float32       getBoostTime() const { return _boost.getRemaining(); }
+        bool          isBoosting() const { return _boost.isActive(); }
+        bool          isAirborne() const { return _bAirborne != SW_FALSE; }
+        /** @brief 다음 니트로까지 찬 몫(0..1)입니다. 니트로가 가득이면 1 입니다. */
+        float32                         getNitroGauge() const;
         int32                           getNitroCount() const { return _nitroCount; }
         float32                         getRailDistance() const { return _railDistance; }
         const KinematicVehicleSettings& getSettings() const { return _settings; }
@@ -386,7 +387,7 @@ namespace sw
         float32                  _driftCharge{ 0.0f }; ///< 이번 드리프트의 시간
         SW_CODEC_STATE Countdown _boost;
         PROPERTY( RuntimeState )
-        float32 _nitroGauge{ 0.0f }; ///< 0..1
+        RateAccumulator _nitroGauge{}; ///< 다음 니트로까지 찬 몫(니트로 단위, 0 이상 1 미만이고 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )
         float32 _railDistance{ 0.0f }; ///< 레일 위 거리(레일 모듈)
         PROPERTY( RuntimeState, Min = 0 )
