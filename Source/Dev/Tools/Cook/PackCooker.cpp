@@ -1132,15 +1132,22 @@ namespace sw
                 }
             }
 
-            /** @brief 팩 몫 작업의 설정 해시입니다 — 도메인의 고르기 해시에 청크 · 번호 · 담을 경로 해시를 섞는다(경계가 옮겨지면 다시 굽는다). */
-            static uint64 computePartHash( uint64 selectionHash, const PackPart& part )
+            /**
+             * @brief 팩 몫 작업의 설정 해시입니다 — 도메인의 고르기 해시에 청크 · 번호 · 담을 경로 해시를 섞는다(경계가 옮겨지면 다시 굽는다).
+             * @details 블록 해시 표를 쓰는 몫(미루는 청크 — @p pBlockDigestProvider 가 있다)은 표식을 더 섞는다. 표 없이 구운 지난 기록 · DDC 의 팩을 되살리면
+             *          서명 채널이 그 청크를 열지 못한다. 기동 필수 몫의 해시는 그대로라 다시 굽지 않는다.
+             */
+            static uint64 computePartHash( uint64 selectionHash, const PackPart& part, const INetSecurityProvider* pBlockDigestProvider )
             {
-                Hasher hasher;
+                constexpr uint64 kBlockHashTableSalt = 0x53574B4248415348ull; // "SWKBHASH" — 값은 뜻이 없고 표가 있는 몫을 가르기만 한다
+                Hasher           hasher;
                 hasher.add( selectionHash ).add( part._chunk, TextCase::Exact ).add( part._number );
                 for ( const uint64 pathHash : part._listPathHash )
                 {
                     hasher.add( pathHash );
                 }
+                if ( pBlockDigestProvider != nullptr )
+                    hasher.add( kBlockHashTableSalt );
                 return hasher.finish();
             }
 
@@ -1217,6 +1224,13 @@ namespace sw
                                              pack._sizeBytes );
                             return false;
                         }
+                        // 서명 채널이 이 청크를 열 색인 요약이다. 같은 버퍼에서 세어 파일 요약과 다른 판을 보지 않는다.
+                        if ( PackReader::tryComputeIndexDigest( *params._pDigestProvider, fileBytes.data(), pack._sizeBytes, pack._indexSHA256 ) == false )
+                        {
+                            SW_LOG_ERROR_ID( "PackCooker.ChunkPackIndexDigestFailed", "Pack cook: chunk pack %# has no block hash table or a broken header - its index digest could not be computed (cook it again)",
+                                             packPath.str() );
+                            return false;
+                        }
                         files._listPack.push_back( std::move( pack ) );
                     }
                     if ( manifest.addChunk( std::move( files ), "cook" ) == false )
@@ -1286,9 +1300,10 @@ namespace sw
              * @brief 도메인의 팩 몫 하나(@p part)를 @p outputPath 에 씁니다. 작업 범위 안에서 부른다. 단계별 시간은 @p ioTiming 에 더한다.
              * @details 목록(@p listing)은 나누기가 한 번 고른 것을 받아 이 몫의 경로 해시만 담는다 — 목록이 바뀌면 몫의 경로 해시가 설정 해시에 들어 있어 다시 굽는다.
              *          첫 팩(기본 청크 0 번)은 도메인 전체의 정체성 색인을 함께 담는다.
+             *          @p pBlockDigestProvider 가 있으면(미루는 청크) 블록 해시 표를 쓴다. 청크 목록이 색인 요약을 들어 서명 채널이 이 팩을 신뢰로 연다(`PackManager::mountChunkPack`).
              */
             static CookStreamedStep cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const string& domain, const AbsolutePath& outputPath, const DomainListing& listing,
-                                                    const PackPart& part, PackCookTiming& ioTiming )
+                                                    const PackPart& part, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
             {
                 constexpr CookStreamedStep kFailed{ CookOutputResult::Failed, 0 };
 
@@ -1301,6 +1316,7 @@ namespace sw
                 writerDesc._mountDomain      = domain;     // 형제 팩도 같은 도메인을 적는다 — 리더는 그대로 붙이고 마운트가 겹침을 거절한다
                 writerDesc._blockSize        = config._compression._blockSize;
                 writerDesc._writeWindowBytes = config._compression._writeWindowBytes;
+                writerDesc._pDigestProvider  = pBlockDigestProvider;
 
                 // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(에셋 읽기). 못 읽으면 검사 없이 굽지 않는다.
                 DataCatalogReferenceRules references;
@@ -1826,8 +1842,10 @@ namespace sw
             }
             for ( const PackPart& part : *split )
             {
-                const string packName = makePackFileName( domain, part._chunk, part._number );
-                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
+                const string          packName             = makePackFileName( domain, part._chunk, part._number );
+                const bool            bDeferred            = ContainerUtil::contains( setStartupChunk, part._chunk ) == false;
+                INetSecurityProvider* pBlockDigestProvider = bDeferred ? params._pDigestProvider : nullptr; // 미루는 청크만 블록 해시 표를 쓴다(기동 필수 팩은 서명 채널도 신뢰 없이 연다)
+                if ( bDeferred )
                 {
                     chunkKey.clear();
                     chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
@@ -1838,9 +1856,9 @@ namespace sw
                 // 기록은 타깃 · 백엔드마다 따로 둔다 — 같은 팩 이름을 다른 설정으로 번갈아 베이크해도 서로의 기록을 덮지 않는다.
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;
-                partDesc._settingsHash  = PackCookerInternal::computePartHash( PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection ), part );
+                partDesc._settingsHash  = PackCookerInternal::computePartHash( PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection ), part, pBlockDigestProvider );
                 const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
-                { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, listing, part, timing ); } );
+                { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, listing, part, pBlockDigestProvider, timing ); } );
                 if ( result == CookResult::Failed )
                 {
                     ++failedCount;

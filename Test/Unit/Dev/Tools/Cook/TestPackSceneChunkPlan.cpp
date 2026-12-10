@@ -184,8 +184,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackDigest digest;
     digest._arrByte[0]                   = 0x12;
     digest._arrByte[kPackDigestSize - 1] = 0xCD;
+    PackDigest indexDigest;
+    indexDigest._arrByte[1] = 0x34;
     PackChunkManifest gameManifest;
-    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_hub.scene_hub_alpha", { { "game_hub.scene_hub_alpha.0.pack", 4096, digest } } }, "test" ) );
+    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_hub.scene_hub_alpha", { { "game_hub.scene_hub_alpha.0.pack", 4096, digest, indexDigest } } }, "test" ) );
     SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
         "game/hub/maps/alpha.scene.xml",
         { "common.shared", "game_hub.scene_hub_alpha" }
@@ -200,6 +202,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_REQUIRE_TRUE( read.getChunks().size() == 1 && read.getChunks()[0]._listPack.size() == 1 );
     SW_EXPECT_EQUAL( uint64{ 4096 }, read.getChunks()[0]._listPack[0]._sizeBytes );
     SW_EXPECT_TRUE( read.getChunks()[0]._listPack[0]._sha256 == digest );
+    SW_EXPECT_TRUE( read.getChunks()[0]._listPack[0]._indexSHA256 == indexDigest );
 
     SW_EXPECT_LOG( "PackChunkManifest.UnknownChunk" ); // 공용 목록을 합치기 전에는 `common.shared` 를 모른다
     vector<PackChunkPackFile> listPack;
@@ -238,10 +241,14 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
+    SW_EXPECT_LOG( "PackChunkManifest.PackSizeHash" );
     PackChunkManifest read;
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack>a.pack</Pack></Chunk></PackChunks>", "test", read ) );
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" sha256=\"zz\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" hash=\"0000000000000001\">a.pack</Pack></Chunk></PackChunks>", "test", read ) );
+    // 색인 요약이 없으면 서명 채널이 그 청크를 열 수 없다 — 파일 요약만 든 목록도 읽기 오류다.
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"3\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\">a.pack</Pack></Chunk></PackChunks>",
+                                             "test", read ) );
 
     test::FakeNetSecurityProvider provider;
     const uint8                   arrByte[] = { 1, 2, 3 };
@@ -263,8 +270,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
 {
     PackChunkManifest read;
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
-    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\">a.pack</Pack></Chunk>"
-                                             "<Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000002\">b.pack</Pack></Chunk></PackChunks>",
+    SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000001\""
+                                             " index=\"0000000000000000000000000000000000000000000000000000000000000003\">a.pack</Pack></Chunk>"
+                                             "<Chunk name=\"x\"><Pack size=\"1\" sha256=\"0000000000000000000000000000000000000000000000000000000000000002\""
+                                             " index=\"0000000000000000000000000000000000000000000000000000000000000004\">b.pack</Pack></Chunk></PackChunks>",
                                              "test", read ) );
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
     SW_EXPECT_FALSE( PackManifestXML::parse( "<PackChunks><Scene id=\"game/a.scene.xml\"/><Scene id=\"Game/A.scene.xml\"/></PackChunks>", "test", read ) );

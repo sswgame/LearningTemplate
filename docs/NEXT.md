@@ -114,7 +114,6 @@
 - 카탈로그 `<Rules>` 가 RTS · SRPG · CreatureLife 에서 세는 줄로 남아 규칙만 적은 파일이 로드에 성공한다.
 - Economy · Admin 의 deleteAccount 가 저장 키를 손으로 조립한다(`ServiceKey` 로).
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
-- 팩 청크 목록(`packchunks.<줄기>.xml`)에 서명이 없고 `PackChunkPackFile::_contentHash` 가 64 비트 FNV-1a 라, 페이지 옆 `Packs/` 를 바꿀 수 있으면 목록과 팩을 함께 바꿔 웹이 신뢰 없이 마운트한다(w-d4-02). 순서: (1) `_contentHash` 를 `PackDigest`(SHA-256, `PackReader` 블록 요약과 같은 형식 · 같은 `INetSecurityProvider::computeSHA256`)로 바꾸고 쿠커 `writeChunkManifests` · `PackManifestXML` · `matchesBytes` 를 맞춘다. (2) 목록을 패치 매니페스트와 같은 서명자(`PackPatchBuilder` 의 참조 서명자 · `PackPatchTrust` 검증)로 서명하고, 서명이 없거나 틀린 목록은 `mountPackFolder` 가 거절한다. (3) 서명 채널이 서면 청크 팩도 신뢰를 받아 마운트해(`PackReader` 블록 요약 검사) 목록 해시는 받기 무결성 확인만 맡는다.
 - `Scene::getOrAssignFileID` 가 const 인데 씬을 바꾼다. `captureSnapshot` 을 expected 로(w-d4-13).
 - 셀 색인만 읽은 씬은 `SceneFileIDTable::isHeld` 가 상한 아래 파일 id 를 모두 보류로 답해 지운 오브젝트의 ObjectMissing 판정이 꺼진다. 쿠킹본 셀 색인에 파일 id 목록을 실어 `recordHeld` 로 올린다.
 

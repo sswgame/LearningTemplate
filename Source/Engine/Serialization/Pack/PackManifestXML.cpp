@@ -32,6 +32,7 @@ namespace sw
             static constexpr const utf8* kIDAttribute     = "id";
             static constexpr const utf8* kSizeAttribute   = "size";
             static constexpr const utf8* kSHA256Attribute = "sha256";
+            static constexpr const utf8* kIndexAttribute  = "index";
             static constexpr const utf8* kPatchRoot       = "PackPatch";
             static constexpr const utf8* kRemovedName     = "Removed";
             static constexpr const utf8* kRecordRoot      = "PackBuild";
@@ -113,14 +114,15 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackName", "Pack chunk manifest %#: chunk '%#' names pack '%#' - it must be a plain file name in the pack folder", sourceName, files._name, packName );
                     return false;
                 }
-                // 크기 · SHA-256 은 받은 청크를 견줄 값이라 필수다. 없는 목록(옛 FNV `hash` 목록 포함)을 "견주지 않음" 으로 받지 않는다.
+                // 크기 · SHA-256 은 받은 청크를 견줄 값이고 색인 요약은 서명 채널이 청크를 열 값이라 모두 필수다. 없는 목록(옛 FNV `hash` 목록 포함)을 "견주지 않음" 으로 받지 않는다.
                 PackChunkPackFile packFile;
                 packFile._fileName = string( packName );
                 if ( StringUtil::parseDecimalDigits( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) == false ||
-                     Internal::tryParseDigest( pack.getAttributeText( Internal::kSHA256Attribute ), packFile._sha256 ) == false )
+                     Internal::tryParseDigest( pack.getAttributeText( Internal::kSHA256Attribute ), packFile._sha256 ) == false ||
+                     Internal::tryParseDigest( pack.getAttributeText( Internal::kIndexAttribute ), packFile._indexSHA256 ) == false )
                 {
-                    SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and a %#-digit hex sha256 - cook it again", sourceName, packName,
-                                     kPackDigestSize * 2 );
+                    SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and %#-digit hex sha256 and index digests - cook it again", sourceName,
+                                     packName, kPackDigestSize * 2 );
                     return false;
                 }
                 files._listPack.push_back( std::move( packFile ) );
@@ -163,6 +165,7 @@ namespace sw
                 StringUtil::appendNumber( sizeText, pack._sizeBytes );
                 packNode.appendAttribute( Internal::kSizeAttribute, string_view( sizeText ) );
                 packNode.appendAttribute( Internal::kSHA256Attribute, string_view( HexUtil::encodeBytes( pack._sha256._arrByte, kPackDigestSize ) ) );
+                packNode.appendAttribute( Internal::kIndexAttribute, string_view( HexUtil::encodeBytes( pack._indexSHA256._arrByte, kPackDigestSize ) ) );
             }
         }
         for ( const PackSceneEntry& entry : manifest.getScenes() )

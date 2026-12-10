@@ -135,18 +135,18 @@ namespace sw
         return true;
     }
 
-    bool PackChunkManifest::isDeferredPack( string_view packFileName ) const
+    const PackChunkPackFile* PackChunkManifest::findPackFile( string_view packFileName ) const
     {
-        // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에 한 번 묻는다.
+        // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에, 청크를 마운트할 때 팩 하나에 한 번 묻는다.
         for ( const PackChunkFiles& files : _listChunk )
         {
             for ( const PackChunkPackFile& pack : files._listPack )
             {
                 if ( StringUtil::equals( pack._fileName, packFileName, TextCase::IgnoreCase ) )
-                    return true;
+                    return &pack;
             }
         }
-        return false;
+        return nullptr;
     }
 
     bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const

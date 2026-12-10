@@ -240,6 +240,18 @@ namespace sw
         return provider.computeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
     }
 
+    bool PackReader::tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, const uint64 fileSize, PackDigest& outDigest )
+    {
+        if ( pFileData == nullptr || fileSize < sizeof( PackHeader ) )
+            return false;
+        PackHeader header;
+        Memory::copy( &header, pFileData + ( fileSize - sizeof( PackHeader ) ), sizeof( PackHeader ) );
+        const bool bHasBlockHash = ( header._flags & static_cast<uint16>( PackFlag::HasBlockHash ) ) != 0;
+        if ( kPackFormat.check( header._magic, header._formatVersion ).has_value() == false || bHasBlockHash == false || header._indexOffset > fileSize - sizeof( PackHeader ) )
+            return false;
+        return tryComputeDigest( provider, pFileData + header._indexOffset, fileSize - header._indexOffset, outDigest );
+    }
+
     void PackReader::close()
     {
         // 읽기 함수들은 `_fileMutex` 를 쥐고 상태를 읽는다 — 닫기도 같은 잠금 아래에서 지운다(관리자의 내리기는 다른 스레드의 읽기와 겹친다).

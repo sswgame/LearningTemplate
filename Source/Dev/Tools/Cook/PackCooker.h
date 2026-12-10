@@ -62,7 +62,10 @@ namespace sw
         string         _buildTarget;                 ///< 빌드 타깃(`Game` · `Client` · `Server`) — 그 타깃이 빼는 종류를 팩에 넣지 않는다
         vector<string> _listStoredExtension;         ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
         bool           _bIncludeAutomation{ false }; ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
-        /** @brief 청크 목록에 적을 팩 SHA-256 을 세는 제공자입니다. 미루는 청크가 있는데 비어 있으면 목록을 쓰지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). */
+        /**
+         * @brief 청크 목록에 적을 팩 SHA-256 · 색인 요약을 세고, 미루는 청크 팩의 블록 해시 표를 쓰는 제공자입니다.
+         * @details 미루는 청크가 있는데 비어 있으면 목록을 쓰지 않고 쿠킹 오류다(요약 없는 목록으로 대신하지 않는다). 기동 필수 팩은 표를 쓰지 않는다.
+         */
         INetSecurityProvider* _pDigestProvider{ nullptr };
         /** @brief 선택. 있으면 청크 목록마다 분리 서명(`PackChunkManifest::kSignatureSuffix`)을 쓴다. 패치 목록과 같은 서명자다(`-patch-sign-key`). 부르는 쪽이 쿠킹이 끝날 때까지 든다. */
         const PackPatchSigner* _pSigner{ nullptr };
