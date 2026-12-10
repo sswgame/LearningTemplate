@@ -57,9 +57,9 @@ namespace sw
         [[nodiscard]] optional<int32> findMailIndex( const string& mailKey ) const;
 
     private:
-        vector<MailView>            _listMail;
-        ConsumerLock                _newMailConsumerLock;
-        EventBuffer<MailboxNewMail> _newMailBuffer;
-        uint32                      _revision;
+        vector<MailView>                   _listMail;
+        ConsumerLock                       _newMailConsumerLock;
+        NotificationBuffer<MailboxNewMail> _newMailBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
+        uint32                             _revision;
     };
 } // namespace sw

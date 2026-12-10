@@ -429,6 +429,24 @@ SW_TEST_CASE( PackReaderTest, BlocksMustMatchTheEntry )
     SW_EXPECT_FALSE( file.open( oddBlockSize, reader ) );
 }
 
+// 선언한 원본 크기가 블록 수를 바꾸지 않을 만큼만 틀리면 열기는 지나므로, 읽기가 블록마다 실제로 나온 크기와 견줘 거절해야 한다.
+// 모드 팩 검사(`ModSession::validatePack`)가 이 선언 크기의 합으로 상한을 본다.
+SW_TEST_CASE( PackReaderTest, DeclaredSizeMustMatchTheUnpackedBytes )
+{
+    SW_EXPECT_LOG( "PackReader.OriginalSizeEntryExceeds" );
+    const PackTestFile file;
+    for ( const int32 delta : { 1, -1 } )
+    {
+        PackReader reader;
+        PackImage  image = Util::makeValidImage();
+        image._listEntry[0]._uncompressedSize += static_cast<uint32>( delta );
+        SW_REQUIRE_TRUE( file.open( image, reader ) );
+        vector<uint8> bytes;
+        SW_EXPECT_FALSE( reader.readFile( image.getPath( 0 ), ByteRange::whole(), bytes ) );
+        SW_EXPECT_TRUE( bytes.empty() );
+    }
+}
+
 SW_TEST_CASE( PackReaderTest, EntryPathMustLieInThePoolAndMatchItsHash )
 {
     SW_EXPECT_LOG( "PackReader.PackEntryPathLies" );

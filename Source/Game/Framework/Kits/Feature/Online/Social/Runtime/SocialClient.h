@@ -43,7 +43,7 @@ namespace sw
         void onPush( SocialMethod::Notification, const SocialNotification& body );
 
     private:
-        ConsumerLock                    _notificationConsumerLock;
-        EventBuffer<SocialNotification> _notificationBuffer;
+        ConsumerLock                           _notificationConsumerLock;
+        NotificationBuffer<SocialNotification> _notificationBuffer; ///< 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다
     };
 } // namespace sw

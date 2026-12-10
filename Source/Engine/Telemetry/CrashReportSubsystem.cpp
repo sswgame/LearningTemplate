@@ -164,34 +164,61 @@ namespace sw
             }
 
             /**
+             * @brief @p path 의 끝 @p maxBytes 바이트를 @p outText 앞에 붙입니다. 파일 전체 크기를 돌려주고, 없거나 못 읽었으면 0 입니다.
+             * @details 잰 크기의 끝만 읽어 할당이 @p maxBytes 를 넘지 않는다. 죽은 세션의 로그라 그 사이 자라지 않는다.
+             */
+            static uint64 prependTail( const AbsolutePath& path, uint64 maxBytes, string& outText )
+            {
+                FileStat stat{};
+                if ( FileUtil::getFileStat( path, stat ) == false )
+                    return 0;
+                const uint64  keepBytes = std::min( stat._sizeBytes, maxBytes );
+                vector<uint8> bytes;
+                if ( keepBytes != 0 && FileUtil::readFile( path, bytes, ByteRange{ stat._sizeBytes - keepBytes, keepBytes } ).has_value() == false )
+                    return 0;
+                outText.insert( 0, reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                return stat._sizeBytes;
+            }
+
+            /**
              * @brief 세션의 로그 — 고정 이름(@p fixedLogPath, 크래시 컨텍스트의 `LogFile`)이면 그 파일, 아니면 크래시 폴더의 `*_<세션>.txt` 를 이름 순으로 이어 끝 @p maxBytes 만 남긴다.
-             * @details 폴더 안 링크가 밖 파일을 가리키면 읽지 않는다(읽은 로그는 끝점으로 올라간다).
+             * @details 폴더 안 링크가 밖 파일을 가리키면 읽지 않는다(읽은 로그는 끝점으로 올라간다). 뒤 파일부터 남은 몫만 끝에서 읽어, 로그가 커도 통째로 메모리에 올리지 않는다.
              */
             static string collectSessionLog( const AbsolutePath& crashFolder, string_view sessionID, const AbsolutePath& fixedLogPath, uint64 maxBytes )
             {
-                vector<AbsolutePath> listFile;
-                string               log;
+                vector<AbsolutePath> listLog;
                 if ( fixedLogPath.empty() == false )
-                    log = readText( fixedLogPath );
-                else if ( FileUtil::collectFiles( crashFolder, "", listFile, ScanDepth::TopOnly ) == false )
-                    return log;
-                VectorUtil::sort( listFile );
-                string suffix( "_" );
-                suffix += sessionID;
-                suffix += ".txt";
-                for ( const AbsolutePath& path : listFile )
                 {
-                    const string name{ PathText::getFileNamePart( path.str() ) };
-                    if ( StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) || StringUtil::endsWith( name, suffix ) == false ||
-                         FileUtil::isPathUnderFolder( crashFolder, path ) == false )
-                        continue;
-                    log += readText( path );
+                    listLog.push_back( fixedLogPath );
                 }
-                if ( log.size() > maxBytes )
+                else
+                {
+                    vector<AbsolutePath> listFile;
+                    if ( FileUtil::collectFiles( crashFolder, "", listFile, ScanDepth::TopOnly ) == false )
+                        return {};
+                    VectorUtil::sort( listFile );
+                    string suffix( "_" );
+                    suffix += sessionID;
+                    suffix += ".txt";
+                    for ( const AbsolutePath& path : listFile )
+                    {
+                        const string name{ PathText::getFileNamePart( path.str() ) };
+                        if ( StringUtil::startsWith( name, CrashReportSubsystem::kReportFolderPrefix ) || StringUtil::endsWith( name, suffix ) == false ||
+                             FileUtil::isPathUnderFolder( crashFolder, path ) == false )
+                            continue;
+                        listLog.push_back( path );
+                    }
+                }
+                string log;
+                uint64 totalBytes = 0;
+                for ( size_t index = listLog.size(); index-- > 0; )
+                {
+                    totalBytes += prependTail( listLog[index], maxBytes - log.size(), log );
+                }
+                if ( totalBytes > log.size() )
                 {
                     StringBuilder<constant::buffer::kMax128> header;
-                    header.appendFormat( "[... %# earlier bytes dropped ...]\n", static_cast<uint64>( log.size() - maxBytes ) );
-                    log.erase( 0, log.size() - static_cast<size_t>( maxBytes ) );
+                    header.appendFormat( "[... %# earlier bytes dropped ...]\n", totalBytes - static_cast<uint64>( log.size() ) );
                     log.insert( 0, header.c_str(), header.size() );
                 }
                 return log;

@@ -71,11 +71,12 @@ namespace sw
         }
 
     private:
-        ConsumerLock                 _notificationConsumerLock;
-        EventBuffer<PartySnapshot>   _partyBuffer;
-        EventBuffer<PartyInvite>     _inviteBuffer;
-        EventBuffer<LobbySnapshot>   _lobbyBuffer;
-        EventBuffer<MatchAssignment> _matchBuffer;
-        PartySnapshot                _party;
+        // 넷 다 서버 푸시라 게임이 꺼내지 않으면 최근 것만 남긴다(내 파티는 `_party` 가 따로 든다).
+        ConsumerLock                        _notificationConsumerLock;
+        NotificationBuffer<PartySnapshot>   _partyBuffer;
+        NotificationBuffer<PartyInvite>     _inviteBuffer;
+        NotificationBuffer<LobbySnapshot>   _lobbyBuffer;
+        NotificationBuffer<MatchAssignment> _matchBuffer;
+        PartySnapshot                       _party;
     };
 } // namespace sw
