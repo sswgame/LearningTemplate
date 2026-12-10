@@ -77,7 +77,7 @@ namespace sw
         _yaw         = yaw;
         _driftCharge = 0.0f;
         _boost.clear();
-        _nitroGauge     = 0.0f;
+        _nitroGauge.reset();
         _railDistance   = _pRail != nullptr && _pRail->isValid() ? _pRail->findClosest( position )._distance : 0.0f;
         _nitroCount     = 0;
         _driftDirection = 0;
@@ -381,18 +381,19 @@ namespace sw
         if ( tier > previousTier )
             pushEvent( KinematicVehicleEvent::Kind::DriftTierReached, tier );
 
-        _nitroGauge += drift._nitroFillPerSecond * deltaTime;
-        while ( _nitroGauge >= 1.0f )
+        _nitroGauge.add( drift._nitroFillPerSecond * deltaTime );
+        while ( _nitroCount < drift._maxNitroCount && _nitroGauge.takeOne() )
         {
-            if ( _nitroCount >= drift._maxNitroCount )
-            {
-                _nitroGauge = 1.0f; // 가득 — 쓸 때까지 더 차지 않는다
-                break;
-            }
-            _nitroGauge -= 1.0f;
             ++_nitroCount;
             pushEvent( KinematicVehicleEvent::Kind::NitroCharged, _nitroCount );
         }
+        if ( _nitroCount >= drift._maxNitroCount )
+            _nitroGauge.reset(); // 가득이면 쓸 때까지 더 차지 않는다. 눈금은 `getNitroGauge` 가 1 로 보인다
+    }
+
+    float32 KinematicVehicleMotor::getNitroGauge() const
+    {
+        return _nitroCount >= _settings._drift._maxNitroCount ? 1.0f : _nitroGauge.getFraction();
     }
 
     void KinematicVehicleMotor::endDrift( bool bReward )
