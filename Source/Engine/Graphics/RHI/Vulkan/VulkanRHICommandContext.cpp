@@ -163,6 +163,12 @@ namespace sw
         requireVk( vkEndCommandBuffer( _entry._buffer ), "vkEndCommandBuffer (command list)" );
     }
 
+    bool VulkanRHICommandContext::hasNativeStream() const
+    {
+        // 프레임 스트림은 프레임 밖(beginFrame 앞 · endFrame 뒤)이면 버퍼가 없다. 그 기록은 버려지므로 공용 입구가 알린다(DX12 프레임 스트림은 조각을 다시 연다).
+        return commandBuffer() != VK_NULL_HANDLE;
+    }
+
     VkCommandBuffer VulkanRHICommandContext::commandBuffer() const
     {
         if ( _targetBuffer != nullptr )
@@ -172,9 +178,7 @@ namespace sw
 
     void VulkanRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
-            return;
+        VkCommandBuffer                       cmd              = commandBuffer();
         const bool                            bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
         const bool                            bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
         VulkanRHIDevice::VulkanTextureRecord* pSourceRecord    = bSourceBack ? nullptr : _pDevice->resolveTexture( blit.getSource() );
@@ -236,9 +240,7 @@ namespace sw
 
     void VulkanRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
-        VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
-            return;
+        VkCommandBuffer                      cmd           = commandBuffer();
         constexpr uint32                     kRequestChunk = 32;
         VulkanRHIDevice::VulkanLayoutRequest arrRequest[kRequestChunk]{};
         uint32                               requestCount = 0;
@@ -273,8 +275,6 @@ namespace sw
     RHIRenderPassBeginResult VulkanRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
-            return RHIRenderPassBeginResult::Failed;
 
         const bool   bBindColor = beginInfo._bBindColor != SW_FALSE;
         const uint32 colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
@@ -419,7 +419,7 @@ namespace sw
     void VulkanRHICommandContext::beginTextureAliasNative( RHITextureHandle texture )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || texture == nullptr )
+        if ( texture == nullptr )
             return;
         VulkanRHIDevice::VulkanTextureRecord* pResolved = _pDevice->resolveTexture( texture );
         if ( pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_heapMemory == nullptr )
@@ -432,7 +432,7 @@ namespace sw
     {
         VkCommandBuffer                      cmd                  = commandBuffer();
         VulkanRHIDevice::VulkanBufferRecord* pRecord              = _pDevice->resolveAllocatedBuffer( checked.getBuffer() );
-        const bool                           bInvalidBufferRecord = cmd == VK_NULL_HANDLE || pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE;
+        const bool                           bInvalidBufferRecord = pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE;
         if ( bInvalidBufferRecord )
             return;
 
@@ -447,8 +447,6 @@ namespace sw
     void VulkanRHICommandContext::fullBarrierNative()
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
-            return;
         // 렌더 패스 밖의 전역 메모리 장벽 — 앞 범위는 제출 순서로 앞선 모든 명령, 뒤 범위는 뒤의 모든 명령이다
         // (https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPipelineBarrier.html). 레이아웃은 바꾸지 않는다.
         VkMemoryBarrier barrier{};
@@ -463,7 +461,7 @@ namespace sw
     {
         VkCommandBuffer                             cmd       = commandBuffer();
         const VulkanRHIDevice::VulkanTextureRecord* pResolved = _pDevice->resolveTexture( texture );
-        if ( cmd == VK_NULL_HANDLE || pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_bDepthStencil != SW_FALSE )
+        if ( pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_bDepthStencil != SW_FALSE )
             return;
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
         constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnorderedAccess, VulkanRHIBarrier::kUnorderedAccess );
@@ -475,8 +473,6 @@ namespace sw
     void VulkanRHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
-            return;
         // 앞 · 뒤 단계 쌍이 같은 전이끼리 vkCmdPipelineBarrier 한 번에 낸다. 단계 마스크는 그 호출의 모든 배리어에 걸리므로 쌍이 다른 전이는 따로 낸다(`VulkanRHIBarrier`).
         auto batch = VulkanRHIBarrier::makeBatch<VkBufferMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkBufferMemoryBarrier* pBarrier, uint32 barrierCount )
         {
@@ -504,7 +500,7 @@ namespace sw
         VkCommandBuffer                      cmd            = commandBuffer();
         VulkanRHIDevice::VulkanBufferRecord* pSource        = _pDevice->resolveAllocatedBuffer( copy.getSource() );
         VulkanRHIDevice::VulkanBufferRecord* pTarget        = _pDevice->resolveAllocatedBuffer( copy.getReadback() );
-        const bool                           bNothingToCopy = cmd == VK_NULL_HANDLE || pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE;
+        const bool                           bNothingToCopy = pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE;
         if ( bNothingToCopy )
             return;
         const uint32 sizeBytes = copy.getCopyBytes();
@@ -526,7 +522,7 @@ namespace sw
         VkCommandBuffer                      cmd     = commandBuffer();
         VulkanRHIDevice::VulkanBufferRecord* pSource = _pDevice->resolveAllocatedBuffer( copy.getSource() );
         VulkanRHIDevice::VulkanBufferRecord* pTarget = _pDevice->resolveAllocatedBuffer( copy.getDestination() );
-        if ( cmd == VK_NULL_HANDLE || pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE )
+        if ( pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE )
             return;
         // 원본 TRANSFER_READ · 도착 TRANSFER_WRITE 배리어는 부르는 쪽의 전이(CopySource · CopyDestination)가 걸었다.
         VkBufferCopy region{};
@@ -603,7 +599,7 @@ namespace sw
     {
         const bool      bCompute = point == RHIBindPoint::Compute;
         VkCommandBuffer cmd      = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || _pDevice->_pipelineLayout == VK_NULL_HANDLE )
+        if ( _pDevice->_pipelineLayout == VK_NULL_HANDLE )
             return false;
 
         namespace vk       = shaderslot::vk;
@@ -745,7 +741,7 @@ namespace sw
     bool VulkanRHICommandContext::prepareDraw( bool bIndexed )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || _pDevice->_pipelineLayout == VK_NULL_HANDLE )
+        if ( _pDevice->_pipelineLayout == VK_NULL_HANDLE )
             return false;
         // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 파이프라인으로 대신 그리지 않는다 — PSO 가 0 이면
         // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
@@ -810,7 +806,7 @@ namespace sw
     void VulkanRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || prepareDispatch() == false )
+        if ( prepareDispatch() == false )
             return;
         vkCmdDispatch( cmd, threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
@@ -901,16 +897,16 @@ namespace sw
     {
         VkCommandBuffer                            cmd     = commandBuffer();
         const VulkanRHIDevice::VulkanBufferRecord* pRecord = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
-        if ( cmd == VK_NULL_HANDLE || pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || prepareDispatch() == false )
+        if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE || prepareDispatch() == false )
             return;
         vkCmdDispatchIndirect( cmd, pRecord->_buffer, args.getArgumentOffset() );
     }
 
     void VulkanRHICommandContext::writeBreadcrumb( uint32 markerID )
     {
-        VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE )
+        if ( isRecordable( "writeBreadcrumb" ) == false )
             return;
+        VkCommandBuffer cmd = commandBuffer();
         switch ( _pDevice->_breadcrumbMode )
         {
             case VulkanBreadcrumbMode::None:
@@ -942,7 +938,7 @@ namespace sw
         if ( pName != nullptr )
             _lastEventMarker = pName;
         VkCommandBuffer cmd               = commandBuffer();
-        const bool      bCannotBeginLabel = cmd == VK_NULL_HANDLE || pName == nullptr || _pDevice->_instance == VK_NULL_HANDLE;
+        const bool      bCannotBeginLabel = pName == nullptr || isRecordable( "beginEventMarker" ) == false || _pDevice->_instance == VK_NULL_HANDLE;
         if ( bCannotBeginLabel )
             return;
 
@@ -960,7 +956,7 @@ namespace sw
     void VulkanRHICommandContext::endEventMarker()
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || _pDevice->_instance == VK_NULL_HANDLE )
+        if ( isRecordable( "endEventMarker" ) == false || _pDevice->_instance == VK_NULL_HANDLE )
             return;
 
         PFN_vkCmdEndDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(

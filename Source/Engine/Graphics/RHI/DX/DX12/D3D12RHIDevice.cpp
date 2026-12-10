@@ -1599,14 +1599,20 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandContext* pNative                  = static_cast<D3D12RHICommandContext*>( pCmdList );
-        const bool              bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
-        if ( bCannotSubmitCommandList )
+        D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
+        if ( pNative == nullptr )
             return;
-
+        if ( _commandQueue == nullptr || _pActiveFrameList == nullptr )
+        {
+            reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame or use executeCommandListImmediate" );
+            return;
+        }
         ID3D12GraphicsCommandList* pList = pNative->getNativeCommandList();
         if ( pList == nullptr )
+        {
+            reportCommandListDropped( "the list holds no native command list" );
             return;
+        }
 
         // 프레임 스트림을 이 지점에서 자르고 [지금까지의 조각][이 리스트] 순서로 모아 endFrame 에서 한 번에
         // 제출한다(Vulkan 과 같다). 같은 큐의 제출 순서가 곧 실행 순서다. 주의: 여기서 곧바로 ExecuteCommandLists 를

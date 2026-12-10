@@ -19,6 +19,14 @@ namespace sw
         return *_pDevice;
     }
 
+    bool WebGPURHICommandContext::hasNativeStream() const
+    {
+        // `getEncoder` 는 프레임 인코더를 쓴 것으로 표시하므로 부르지 않는다. 프레임 인코더는 프레임 밖이면 없다.
+        if ( _pDevice == nullptr )
+            return false;
+        return _bOwnEncoder != SW_FALSE ? _ownEncoder != nullptr : _pDevice->getFrameEncoder() != nullptr;
+    }
+
     namespace
     {
         struct WebGPURHICommandContextInternal
@@ -175,8 +183,6 @@ namespace sw
     {
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder == nullptr || _pDevice == nullptr )
-            return RHIRenderPassBeginResult::Failed;
 
         WGPURenderPassColorAttachment arrColor[kMaxColorAttachments]{};
         uint32                        colorCount = 0;
@@ -591,8 +597,6 @@ namespace sw
     {
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder == nullptr )
-            return;
         // `kRHIBackBufferTexture` 는 백버퍼다. 표면 텍스처는 CopySrc | CopyDst 로 구성한다(`WebGPURHISwapChain::configure`).
         const auto resolve = [this]( RHITextureHandle handle ) -> WGPUTexture
         {
@@ -676,7 +680,7 @@ namespace sw
         const WGPUCommandEncoder  encoder        = getEncoder();
         const WebGPUBufferRecord* pSource        = _pDevice->findBuffer( copy.getSource() );
         WebGPUBufferRecord*       pTarget        = _pDevice->findBuffer( readback );
-        const bool                bNothingToCopy = encoder == nullptr || pSource == nullptr || pTarget == nullptr;
+        const bool                bNothingToCopy = pSource == nullptr || pTarget == nullptr;
         if ( bNothingToCopy )
             return;
         // 원본 · 도착의 종류(CopySrc · MapRead 읽기 버퍼)는 입구가 봤다(`IRHICommandContext::copyBufferToReadback`). 매핑된 채로는 복사 도착지가 될 수 없다 — 지난 읽기를 놓는다(그 결과는 이미 `readReadbackBuffer` 가 읽었다).
@@ -706,7 +710,7 @@ namespace sw
         const WGPUCommandEncoder  encoder = getEncoder();
         const WebGPUBufferRecord* pSource = _pDevice->findBuffer( copy.getSource() );
         const WebGPUBufferRecord* pTarget = _pDevice->findBuffer( copy.getDestination() );
-        if ( encoder == nullptr || pSource == nullptr || pTarget == nullptr )
+        if ( pSource == nullptr || pTarget == nullptr )
             return;
         // 명세의 4 바이트 정렬(오프셋 · 크기)은 RHICheckedBufferCopy 가 다섯 백엔드에 같이 걸렀다.
         wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, copy.getSourceOffset(), pTarget->_buffer, copy.getDestinationOffset(), copy.getSizeBytes() );
@@ -730,10 +734,10 @@ namespace sw
             _listDebugGroupTarget.push_back( DebugGroupTarget::RenderPass );
             return;
         }
+        if ( isRecordable( "beginEventMarker" ) == false )
+            return;
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder == nullptr )
-            return;
         wgpuCommandEncoderPushDebugGroup( encoder, WebGPURHIUtil::toStringView( pName ) );
         _listDebugGroupTarget.push_back( DebugGroupTarget::CommandEncoder );
     }

@@ -1305,6 +1305,8 @@ namespace sw
         const WGPUCommandBuffer commands = pList->takeFinishedCommandBuffer();
         if ( commands != nullptr )
             _listPendingCommandBuffer.push_back( commands );
+        else
+            reportCommandListDropped( "the list holds no finished command buffer" );
         if ( _bImmediateSubmit != SW_FALSE )
             submitPending();
         openFrameEncoder();

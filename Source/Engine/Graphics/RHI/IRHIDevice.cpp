@@ -461,6 +461,11 @@ namespace sw
         reportDeviceLost( pWaitName );
     }
 
+    void IRHIDevice::reportCommandListDropped( const utf8* pReason ) const
+    {
+        SW_LOG_ERROR_ONCE_ID( "RHI.CommandListDropped", "%#: a closed command list was dropped without submitting (%#)", getBackendName(), pReason );
+    }
+
     bool IRHIDevice::queryNativeHandles( RHIBackend expectedBackend, RHINativeHandles& inoutHandles ) const
     {
         // 핸들의 뜻은 백엔드마다 다르다 — 호출처가 캐스트할 백엔드가 아니면 한 칸도 쓰지 않는다.

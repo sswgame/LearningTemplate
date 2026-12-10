@@ -277,7 +277,7 @@ namespace sw
 
     bool D3D12RHICommandContext::flushBindings( RHIBindPoint point )
     {
-        if ( _pCommandList == nullptr || _pDevice->_rootSignature == nullptr )
+        if ( _pDevice->_rootSignature == nullptr )
             return false;
         const bool                bCompute    = point == RHIBindPoint::Compute;
         RHIShaderSlots&           slots       = _bindings.getSlots( point );
@@ -534,8 +534,6 @@ namespace sw
 
     void D3D12RHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
-        if ( _pCommandList == nullptr )
-            return;
         // 배열 하나로 낸다 — ResourceBarrier 는 배열을 원소마다 부른 것처럼 차례대로 처리하고, 묶어 내는 것이 문서의 권장이다
         // (https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resourcebarrier "Transitions should be batched together").
         bool bReported = false;
@@ -564,8 +562,6 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 같은 포맷 복사와 셰이더 블릿의 상태 전이 순서가 곧 의미라 나누지 않는다.
     void D3D12RHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pCommandList == nullptr )
-            return;
         const RHITextureHandle source           = blit.getSource();
         const RHITextureHandle destination      = blit.getDestination();
         const bool             bSourceBack      = source == kRHIBackBufferTexture;
@@ -617,7 +613,7 @@ namespace sw
 
     void D3D12RHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _pCommandList == nullptr || vertexCount == 0 || instanceCount == 0;
+        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
         if ( bNothingToDraw || prepareDraw( false ) == false )
             return;
         commandListForRecord()->DrawInstanced( vertexCount, instanceCount, startVertex, startInstance );
@@ -631,8 +627,6 @@ namespace sw
 
     void D3D12RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
-        if ( _pCommandList == nullptr )
-            return;
         if ( prepareDispatch() == false )
             return;
         commandListForRecord()->Dispatch( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
@@ -659,7 +653,7 @@ namespace sw
 
     void D3D12RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pCommandList == nullptr || _pDevice->_drawCommandSignature == nullptr )
+        if ( _pDevice->_drawCommandSignature == nullptr )
             return;
 
         ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
@@ -677,7 +671,7 @@ namespace sw
 
     void D3D12RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _pCommandList == nullptr || indexCount == 0 || instanceCount == 0;
+        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
         if ( bNothingToDraw || prepareDraw( true ) == false )
             return;
         commandListForRecord()->DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance );
@@ -685,7 +679,7 @@ namespace sw
 
     void D3D12RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pCommandList == nullptr || _pDevice->_drawIndexedCommandSignature == nullptr )
+        if ( _pDevice->_drawIndexedCommandSignature == nullptr )
             return;
 
         ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
@@ -702,7 +696,7 @@ namespace sw
 
     void D3D12RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pCommandList == nullptr || _pDevice->_dispatchCommandSignature == nullptr )
+        if ( _pDevice->_dispatchCommandSignature == nullptr )
             return;
 
         ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
@@ -713,8 +707,10 @@ namespace sw
 
     void D3D12RHICommandContext::writeBreadcrumb( uint32 markerID )
     {
+        if ( isRecordable( "writeBreadcrumb" ) == false )
+            return;
         const D3D12_GPU_VIRTUAL_ADDRESS address = _pDevice->getBreadcrumbAddress( _bComputeQueueList != SW_FALSE ); // 큐마다 제 버퍼 — 큐 사이 경합이 없다
-        if ( _pCommandList == nullptr || address == 0 )
+        if ( address == 0 )
             return;
         // WriteBufferImmediate 는 ID3D12GraphicsCommandList2 다 - 없는 런타임은 표지를 쓰지 않는다.
         Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList2> list2;
@@ -731,7 +727,7 @@ namespace sw
 
     void D3D12RHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( _pCommandList == nullptr || pName == nullptr )
+        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;
     #if defined( SW_HAS_PIX )
         PIXBeginEvent( _pCommandList, 0, "%s", pName );
@@ -742,7 +738,7 @@ namespace sw
 
     void D3D12RHICommandContext::endEventMarker()
     {
-        if ( _pCommandList == nullptr )
+        if ( isRecordable( "endEventMarker" ) == false )
             return;
     #if defined( SW_HAS_PIX )
         PIXEndEvent( _pCommandList );
@@ -756,8 +752,6 @@ namespace sw
         // 시작 접근(CLEAR)으로 넘긴다 — 패스 안에서는 배리어 · 복사 · Clear 호출을 할 수 없다(디버그 레이어가 잡는다). 예전에는 OMSetRenderTargets + Clear*View 로
         // 흉내 내 패스 안의 배리어 · 업로드가 DX12 에서만 그냥 지나갔고, load op 의 Load · DontCare 는 뜻이 사라졌다.
         ensureRecording();
-        if ( _pCommandList == nullptr )
-            return RHIRenderPassBeginResult::Failed;
 
         const bool bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool bHasDepth  = beginInfo._depthTarget != nullptr;
@@ -885,8 +879,6 @@ namespace sw
 
     void D3D12RHICommandContext::beginTextureAliasNative( RHITextureHandle texture )
     {
-        if ( _pCommandList == nullptr )
-            return;
         ID3D12Resource* pResource = _pDevice->resolveTexture( texture );
         if ( pResource == nullptr )
             return;
@@ -900,8 +892,6 @@ namespace sw
 
     void D3D12RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& checked )
     {
-        if ( _pCommandList == nullptr )
-            return;
         ID3D12Resource* pResource = _pDevice->resolveBuffer( checked.getBuffer() );
         if ( pResource == nullptr )
             return;
@@ -914,8 +904,6 @@ namespace sw
 
     void D3D12RHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
     {
-        if ( _pCommandList == nullptr )
-            return;
         ID3D12Resource* pResource = _pDevice->resolveTexture( texture );
         if ( pResource == nullptr )
             return;
@@ -928,8 +916,6 @@ namespace sw
     #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void D3D12RHICommandContext::fullBarrierNative()
     {
-        if ( _pCommandList == nullptr )
-            return;
         // 레거시 배리어에는 전역 장벽이 없다. 리소스 없는 UAV 배리어("any UAV access could require the barrier")와 리소스 없는 앨리어싱 배리어("any tiled resource could
         // cause aliasing")를 함께 내 드라이버가 앞선 일을 끝내고 캐시를 비우게 한다.
         // https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12
@@ -945,8 +931,6 @@ namespace sw
 
     void D3D12RHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
-        if ( _pCommandList == nullptr )
-            return;
         // 모은 전이를 ResourceBarrier 한 번에 낸다 — 배리어마다 부르면 드라이버가 그때마다 캐시 플러시 · 대기를 따로 푼다.
         // https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12 (배리어는 묶어 내라)
         constexpr uint32       kMaxBarrierPerCall = 16;
@@ -988,8 +972,6 @@ namespace sw
 
     void D3D12RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
     {
-        if ( _pCommandList == nullptr )
-            return;
         ID3D12Resource* pSource = _pDevice->resolveBuffer( copy.getSource() );
         ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getReadback() );
         if ( pSource == nullptr || pTarget == nullptr )
@@ -1006,8 +988,6 @@ namespace sw
 
     void D3D12RHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
-        if ( _pCommandList == nullptr )
-            return;
         ID3D12Resource* pSource = _pDevice->resolveBuffer( copy.getSource() );
         ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getDestination() );
         if ( pSource == nullptr || pTarget == nullptr )

@@ -24,6 +24,12 @@ namespace sw
         return *_pDevice;
     }
 
+    bool D3D11RHICommandContext::hasNativeStream() const
+    {
+        // 떼어 낸 리스트(`detachFromDevice`)는 Deferred Context 를 쥔 채 디바이스만 놓는다 — 둘 다 있어야 기록한다.
+        return _pContext != nullptr && _pDevice != nullptr;
+    }
+
     D3D11RHICommandContext::D3D11RHICommandContext( D3D11RHIDevice* pDevice, ID3D11DeviceContext* pContext )
         : _pDevice{ pDevice }
         , _pContext{ pContext }
@@ -130,8 +136,6 @@ namespace sw
 
     void D3D11RHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )
     {
-        if ( _pContext == nullptr )
-            return;
         const auto resolve = [this]( RHITextureHandle texture ) -> Microsoft::WRL::ComPtr<ID3D11Texture2D>
         {
             if ( texture == kRHIBackBufferTexture )
@@ -195,9 +199,6 @@ namespace sw
 
     RHIRenderPassBeginResult D3D11RHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
-        if ( _pContext == nullptr )
-            return RHIRenderPassBeginResult::Failed;
-
         ID3D11RenderTargetView* arrRTV[kMaxColorAttachments]{};
         uint32                  rtCount{ 0 };
         const bool              bBackBuffer = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
@@ -359,7 +360,7 @@ namespace sw
     {
         ID3D11Buffer* pSource        = _pDevice->resolveBuffer( copy.getSource() );
         ID3D11Buffer* pTarget        = _pDevice->resolveBuffer( copy.getReadback() );
-        const bool    bNothingToCopy = _pContext == nullptr || pSource == nullptr || pTarget == nullptr;
+        const bool    bNothingToCopy = pSource == nullptr || pTarget == nullptr;
         if ( bNothingToCopy )
             return;
         const D3D11_BOX region{ 0, 0, 0, copy.getCopyBytes(), 1, 1 };
@@ -380,7 +381,7 @@ namespace sw
     {
         ID3D11Buffer* pSource = _pDevice->resolveBuffer( copy.getSource() );
         ID3D11Buffer* pTarget = _pDevice->resolveBuffer( copy.getDestination() );
-        if ( _pContext == nullptr || pSource == nullptr || pTarget == nullptr )
+        if ( pSource == nullptr || pTarget == nullptr )
             return;
         // DX11 은 상태가 없다 — 즉시 컨텍스트가 순서를 지킨다. 박스는 원본 바이트 구간이다(버퍼는 1 차원).
         const uint64    sourceOffset = copy.getSourceOffset();
@@ -597,7 +598,7 @@ namespace sw
 
     void D3D11RHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
     {
-        if ( _pContext == nullptr || vertexCount == 0 )
+        if ( vertexCount == 0 )
             return;
         drawWith<false>( [&]( ID3D11DeviceContext& context )
         { context.Draw( vertexCount, startVertex ); } );
@@ -605,7 +606,7 @@ namespace sw
 
     void D3D11RHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _pContext == nullptr || vertexCount == 0 || instanceCount == 0;
+        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
         if ( bNothingToDraw )
             return;
 
@@ -735,8 +736,6 @@ namespace sw
 
     void D3D11RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
-        if ( _pContext == nullptr )
-            return;
         bindComputePipelineForDispatch();
         _pContext->Dispatch( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
@@ -796,8 +795,6 @@ namespace sw
     {
         // D3D11 에는 멀티 드로우도 countBuffer 도 없다. 커맨드마다 한 번씩 부른다.
         // (countBuffer 는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 커맨드 수를 상한으로 그대로 쓴다.)
-        if ( _pDevice == nullptr || _pContext == nullptr )
-            return;
 
         ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgumentBuffer == nullptr )
@@ -826,7 +823,7 @@ namespace sw
 
     void D3D11RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _pContext == nullptr || indexCount == 0 || instanceCount == 0;
+        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
         if ( bNothingToDraw )
             return;
         drawWith<true>( [&]( ID3D11DeviceContext& context )
@@ -836,8 +833,6 @@ namespace sw
     void D3D11RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
         // D3D11 에는 멀티 드로우도 개수 버퍼도 없다. 커맨드마다 한 번씩 부른다(`drawIndirect` 와 같다).
-        if ( _pContext == nullptr )
-            return;
 
         ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgumentBuffer == nullptr )
@@ -854,8 +849,6 @@ namespace sw
 
     void D3D11RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pContext == nullptr )
-            return;
         ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgumentBuffer == nullptr )
             return;

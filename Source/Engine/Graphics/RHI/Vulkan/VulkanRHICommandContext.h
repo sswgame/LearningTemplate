@@ -71,6 +71,7 @@ namespace sw
         void                     writeBreadcrumb( uint32 markerID ) override;
         void                     endEventMarker() override;
         IRHIDevice&              getContextDevice() const override;
+        bool                     hasNativeStream() const override;
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;

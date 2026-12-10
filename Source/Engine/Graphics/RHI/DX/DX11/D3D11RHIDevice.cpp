@@ -1274,12 +1274,15 @@ namespace sw
 
     void D3D11RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        if ( pCmdList == nullptr || _immediateContext.isValid() == false )
+        if ( pCmdList == nullptr )
             return;
         D3D11RHICommandContext* pNative = static_cast<D3D11RHICommandContext*>( pCmdList );
         ID3D11CommandList*      pList   = pNative->getNativeCommandList();
-        if ( pList == nullptr )
+        if ( _immediateContext.isValid() == false || pList == nullptr )
+        {
+            reportCommandListDropped( _immediateContext.isValid() ? "the list holds no finished native command list" : "the device has no immediate context" );
             return;
+        }
         // DX11 은 스트림을 자를 필요가 없다. 기록 대상(Deferred Context)과 제출 대상(Immediate
         // Context)이 처음부터 분리돼 있어서, 이 호출은 Immediate Context 스트림의 '지금 이 지점'에
         // 그대로 끼워진다. DX12/Vulkan 이 세그먼트를 잘라 얻는 순서 보장을 공짜로 갖는다.

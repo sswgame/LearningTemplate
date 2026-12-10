@@ -385,6 +385,41 @@ SW_TEST_CASE( RHIRecordingBindingsTest, DrawRangePastTheBufferIsDropped )
 }
 
 /**
+ * @brief [RHIRecordingBindingsTest] 네이티브 스트림이 없는 문맥(빌리지 못한 리스트 · 떼어 낸 문맥)의 기록은 공용 입구가 한 번 알리고 버린다. 백엔드에는 닿지 않는다
+ * @details 변이: 입구 하나라도 `isRecordable` 을 빼면 그 일의 네이티브 수가 올라 진다. 패스를 열린 것으로 남기면 isRenderPassOpen 에서 진다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, RecordingWithoutNativeStreamIsDropped )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context._bNativeStream = SW_FALSE;
+    SW_EXPECT_LOG( "RHI.RecordWithoutNativeStream" );
+    context.beginRenderPass( makeBackBufferPass() );
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
+    context.draw( 3, 0 );
+    const RHITextureTransition transition{ RHITextureHandle{ 3 }, RHITextureState::ShaderResource };
+    context.transitionTextures( &transition, 1 );
+    context.copyBufferRegion( RHIBufferHandle{ 2 }, 0, RHIBufferHandle{ 1 }, 0, 64 );
+    context.dispatchCompute( 1, 1, 1 );
+    context.beginEventMarker( "Gate" );
+    context.endEventMarker();
+    context.writeBreadcrumb( 1 );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+    SW_EXPECT_TRUE( context._listTransitionTexture.empty() );
+    SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
+    SW_EXPECT_EQUAL( 0u, context._dispatchNativeCount );
+    SW_EXPECT_EQUAL( 0u, context._markerNativeCount );
+
+    context._bNativeStream = SW_TRUE;
+    context.beginRenderPass( makeBackBufferPass() );
+    context.draw( 3, 0 );
+    context.beginEventMarker( "Gate" );
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+    SW_EXPECT_EQUAL( 1u, context._markerNativeCount );
+}
+
+/**
  * @brief [RHIRecordingBindingsTest] 인덱스 폭이 2 · 4 가 아니면 4 로 바꿔 걸지 않고 인덱스 버퍼를 비운다(앞에 건 버퍼도 남기지 않는다)
  * @details 변이: 폭을 4 로 바꿔 걸면 버퍼가 남아 진다.
  */
