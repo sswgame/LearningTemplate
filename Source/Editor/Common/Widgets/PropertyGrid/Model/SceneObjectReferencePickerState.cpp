@@ -47,7 +47,7 @@ namespace sw::editor
             static bool canReferenceInto( const Scene& scene ) { return scene.getObjectManager() != nullptr && scene.getSourcePath().empty() == false; }
 
             /** @brief 오브젝트 @p objectID 가 사는, 참조를 만들 수 있는 올라온 씬입니다. 없으면 nullptr 입니다. */
-            static const Scene* findObjectScene( uint64 objectID )
+            static Scene* findObjectScene( uint64 objectID )
             {
                 for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
                 {
@@ -166,7 +166,7 @@ namespace sw::editor
         using Internal = SceneObjectReferencePickerStateInternal;
         MutableObjectAddress instance{ nullptr };
         const PropertyInfo*  pProp  = nullptr;
-        const Scene*         pScene = Internal::findObjectScene( objectID );
+        Scene*               pScene = Internal::findObjectScene( objectID ); // 참조를 만들면 파일 id 를 새로 줄 수 있다
         SceneObjectReference candidate{};
         if ( pScene == nullptr || model.findRowValue( rowID, instance, pProp ) == false || SceneObjectReference::makeReference( *pScene, objectID, candidate ) == false )
             return false;

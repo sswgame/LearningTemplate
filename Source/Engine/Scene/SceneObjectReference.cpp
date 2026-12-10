@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    bool SceneObjectReference::makeReference( const Scene& scene, uint64 objectID, SceneObjectReference& outReference )
+    bool SceneObjectReference::makeReference( Scene& scene, uint64 objectID, SceneObjectReference& outReference )
     {
         outReference = SceneObjectReference{};
         if ( scene.getSourcePath().empty() )

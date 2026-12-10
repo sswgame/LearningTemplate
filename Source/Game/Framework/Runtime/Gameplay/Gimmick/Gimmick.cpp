@@ -792,7 +792,7 @@ namespace sw
         return true;
     }
 
-    optional<vector<GimmickFlagBinding>> GimmickFlagBinding::collect( const Gimmick& circuit )
+    optional<vector<GimmickFlagBinding>> GimmickFlagBinding::collect( const Gimmick& circuit, ValidationContext& context )
     {
         vector<GimmickFlagBinding> listBinding;
         const hashed_string        flagKind( "Flag" );
@@ -805,14 +805,19 @@ namespace sw
             const optional<GimmickParamSlot> flag = circuit.resolveParam( node, flagParam );
             if ( flag.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "Gimmick.FlagParamUndeclared", "Logic circuit node '%#': the Flag kind does not declare parameter 'flag'", circuit.getNodeID( node ).c_str() );
+                StringBuilder<constant::buffer::kMax256> message;
+                message.appendFormat( "Logic circuit node '%#': the Flag kind does not declare parameter 'flag'", circuit.getNodeID( node ).c_str() );
+                GimmickInternal::addError( context, circuit.getNodeID( node ), message.view() );
                 bAllBound = false;
                 continue;
             }
             listBinding.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamKind::Flag`)
         }
         if ( bAllBound == false )
-            return nullopt; // 끝까지 돈 것은 노드마다 오류를 남기려고다
+        {
+            context.setSource( 0, context.getSourceLabel() ); // 뒤에 적는 문제가 마지막 노드에 붙지 않게
+            return nullopt;                                   // 끝까지 돈 것은 노드마다 오류를 남기려고다
+        }
         return listBinding;
     }
 } // namespace sw

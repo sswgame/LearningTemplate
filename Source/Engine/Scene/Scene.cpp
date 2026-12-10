@@ -1306,7 +1306,7 @@ namespace sw
         }
     }
 
-    uint64 Scene::getOrAssignFileID( uint64 objectID ) const
+    uint64 Scene::getOrAssignFileID( uint64 objectID )
     {
         const GameObject* pObject = _objectManager != nullptr ? _objectManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject == nullptr )

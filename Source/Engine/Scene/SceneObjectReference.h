@@ -65,7 +65,7 @@ namespace sw
          * @brief @p scene 의 오브젝트 @p objectID 를 가리키는 참조를 만듭니다. 오브젝트에 파일 id 가 없으면 지금 줍니다(다음 저장이 그 id 를 씁니다).
          * @return 씬에 원본 경로가 없거나(저장한 적 없는 씬) 오브젝트가 없으면 false 이고 @p outReference 는 비웁니다.
          */
-        [[nodiscard]] static bool makeReference( const Scene& scene, uint64 objectID, SceneObjectReference& outReference );
+        [[nodiscard]] static bool makeReference( Scene& scene, uint64 objectID, SceneObjectReference& outReference );
         /**
          * @brief 올라와 있는 모든 씬(로드된 씬 + 미리보기 씬, `SceneSubsystem::collectAllScenes`)의 컴포넌트 중에 @p targetScene 의 오브젝트 @p objectID 를 가리키는 `SceneObjectReference` 칸(`vector<SceneObjectReference>` 같은 컨테이너 칸과 리플렉션 구조체 안의 칸 포함)이 있는지 봅니다. 있으면 첫 하나를 @p outHolder 에 적습니다("씬/오브젝트.컴포넌트.프로퍼티").
          * @details 오브젝트를 씬 파일 밖으로 옮기기(다시 스폰되는 쪽으로 넘기기) 전에 부른다 — 옮기면 그 파일 id 가 다음 로드에 사라져 참조가 끊긴다.
