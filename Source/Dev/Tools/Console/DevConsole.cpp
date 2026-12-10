@@ -27,13 +27,7 @@ namespace sw
             struct ScopedTokenSecureZero
             {
                 vector<string>& _listToken;
-                ~ScopedTokenSecureZero()
-                {
-                    for ( string& token : _listToken )
-                    {
-                        StringUtil::wipeSecret( token );
-                    }
-                }
+                ~ScopedTokenSecureZero() { StringUtil::wipeSecret( _listToken ); }
             };
 
             /** @brief 낱말 하나를 이어 붙입니다(공백이 있으면 큰따옴표로 감쌉니다). */
@@ -49,10 +43,16 @@ namespace sw
                     inoutText += '"';
             }
 
-            /** @brief @p first 부터 끝까지의 낱말을 공백으로 잇습니다(전역 변수에 쓸 값). */
+            /** @brief @p first 부터 끝까지의 낱말을 공백으로 잇습니다(전역 변수에 쓸 값). 비밀 값 변수의 값이 지나가므로 늘며 옮긴 사본이 남지 않게 크기를 먼저 잡는다. */
             static string joinFrom( const vector<string>& listToken, size_t first )
             {
+                size_t joinedSize = 0;
+                for ( size_t index = first; index < listToken.size(); ++index )
+                {
+                    joinedSize += listToken[index].size() + 1;
+                }
                 string joined;
+                joined.reserve( joinedSize );
                 for ( size_t index = first; index < listToken.size(); ++index )
                 {
                     if ( joined.empty() == false )
@@ -149,6 +149,15 @@ namespace sw
                 return string( reply.view() );
             }
 
+            /** @brief @p first 부터의 낱말을 이은 값을 변수에 쓰고, 이은 사본을 지웁니다(비밀 값 변수에 쓰는 줄). */
+            static DevConsoleReply writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
+            {
+                string          value = joinFrom( listToken, first );
+                DevConsoleReply reply = writeVariable( pVariables, name, value );
+                StringUtil::wipeSecret( value );
+                return reply;
+            }
+
             static string makeHelp( string_view prefix )
             {
                 string         help = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
@@ -206,14 +215,12 @@ namespace sw
         {
             if ( listToken.size() < 3 )
                 return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: set <variable> <value>" );
-            return DevConsoleInternal::writeVariable( getVariables(), listToken[1], DevConsoleInternal::joinFrom( listToken, 2 ) );
+            return DevConsoleInternal::writeJoinedVariable( getVariables(), listToken[1], listToken, 2 );
         }
 
         if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
         {
-            vector<string>                                  listArgument( listToken.begin() + 1, listToken.end() );
-            const DevConsoleInternal::ScopedTokenSecureZero zeroArgument{ listArgument };
-            DevCommandResult                                result = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+            DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken );
             if ( result.has_value() )
                 return string{ result->toString() };
             string reason = std::move( result.error()._reason );
@@ -229,7 +236,7 @@ namespace sw
         {
             if ( listToken.size() == 1 )
                 return DevConsoleInternal::readVariable( pVariables, head );
-            return DevConsoleInternal::writeVariable( pVariables, head, DevConsoleInternal::joinFrom( listToken, 1 ) );
+            return DevConsoleInternal::writeJoinedVariable( pVariables, head, listToken, 1 );
         }
 
         StringBuilder<constant::buffer::kMax256> reply;
@@ -306,15 +313,14 @@ namespace sw
     void DevConsole::collectCompletions( string_view line, vector<string>& outListCandidate ) const
     {
         outListCandidate.clear();
-        vector<string> listToken;
-        listToken            = StringUtil::splitQuotedTokens( line );
-        const bool bNewToken = line.empty() == false && ( line.back() == ' ' || line.back() == '\t' );
-        if ( bNewToken )
-            listToken.emplace_back();
-        if ( listToken.empty() )
-            listToken.emplace_back();
+        // 친 줄에는 비밀 인자가 들 수 있다 — 낱말 사본을 지우고, 빈 낱말을 덧붙여 목록을 늘리지 않는다(늘며 옮긴 짧은 글 사본은 지울 수 없다).
+        vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        const bool                                      bNewToken  = line.empty() == false && ( line.back() == ' ' || line.back() == '\t' );
+        const bool                                      bAppend    = bNewToken || listToken.empty();
+        const size_t                                    tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
 
-        const string&          partial      = listToken.back();
+        const string_view      partial      = bAppend ? string_view{} : string_view{ listToken.back() };
         GlobalVariableManager* pVariables   = getVariables();
         const auto             addVariables = [pVariables, &partial, &outListCandidate]()
         {
@@ -329,7 +335,7 @@ namespace sw
             }
         };
 
-        if ( listToken.size() == 1 )
+        if ( tokenCount == 1 )
         {
             for ( const utf8* pBuiltin : DevConsoleInternal::kArrBuiltin )
             {
@@ -341,11 +347,11 @@ namespace sw
             outListCandidate.insert( outListCandidate.end(), listCommand.begin(), listCommand.end() );
             addVariables();
         }
-        else if ( listToken.size() == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) ) )
+        else if ( tokenCount == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) ) )
         {
             addVariables();
         }
-        else if ( listToken.size() == 2 && StringUtil::equals( listToken[0], "help", TextCase::IgnoreCase ) )
+        else if ( tokenCount == 2 && StringUtil::equals( listToken[0], "help", TextCase::IgnoreCase ) )
         {
             engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outListCandidate );
         }
@@ -358,26 +364,26 @@ namespace sw
         if ( outListCandidate.empty() )
             return false;
 
-        vector<string> listToken;
-        listToken            = StringUtil::splitQuotedTokens( inoutLine );
-        const bool bNewToken = inoutLine.empty() == false && ( inoutLine.back() == ' ' || inoutLine.back() == '\t' );
-        if ( bNewToken || listToken.empty() )
-            listToken.emplace_back();
+        vector<string>                                  listToken = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCompletions` 와 같다)
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        const bool                                      bNewToken = inoutLine.empty() == false && ( inoutLine.back() == ' ' || inoutLine.back() == '\t' );
+        const bool                                      bAppend   = bNewToken || listToken.empty();
+        const size_t                                    keptCount = bAppend ? listToken.size() : listToken.size() - 1;
 
         string replacement;
         if ( outListCandidate.size() == 1 )
             replacement = outListCandidate[0];
         else
             replacement = outListCandidate[0].substr( 0, DevConsoleInternal::computeCommonPrefixLength( outListCandidate ) );
-        if ( replacement.size() < listToken.back().size() )
+        if ( bAppend == false && replacement.size() < listToken.back().size() )
             return false;
-        listToken.back() = replacement;
 
         string rebuilt;
-        for ( const string& token : listToken )
+        for ( size_t tokenIndex = 0; tokenIndex < keptCount; ++tokenIndex )
         {
-            DevConsoleInternal::appendToken( rebuilt, token );
+            DevConsoleInternal::appendToken( rebuilt, listToken[tokenIndex] );
         }
+        DevConsoleInternal::appendToken( rebuilt, replacement );
         if ( outListCandidate.size() == 1 )
             rebuilt += ' ';
         const bool bChanged = rebuilt != inoutLine;

@@ -24,23 +24,23 @@ namespace sw
 
     void ServiceTransaction::put( const ServiceIndexTable& table, string_view key, uint64 expectedVersion )
     {
-        putBytes( table.getName(), key, vector<uint8>{}, expectedVersion );
+        putBytes( table.getName(), key, SecretBytes{}, expectedVersion );
     }
 
     void ServiceTransaction::put( const ServiceLinkTable& table, string_view key, uint64 linkedID, uint64 expectedVersion )
     {
-        vector<uint8> bytes;
+        SecretBytes bytes;
         if ( table.encode( key, linkedID, bytes ) == false )
             _bMalformed = SW_TRUE;
         putBytes( table.getName(), key, std::move( bytes ), expectedVersion );
     }
 
-    void ServiceTransaction::put( const ServiceOpaqueTable& table, string_view key, vector<uint8> bytes, uint64 expectedVersion )
+    void ServiceTransaction::put( const ServiceOpaqueTable& table, string_view key, SecretBytes bytes, uint64 expectedVersion )
     {
         putBytes( table.getName(), key, std::move( bytes ), expectedVersion );
     }
 
-    void ServiceTransaction::putBytes( const hashed_string& table, string_view key, vector<uint8> bytes, uint64 expectedVersion )
+    void ServiceTransaction::putBytes( const hashed_string& table, string_view key, SecretBytes bytes, uint64 expectedVersion )
     {
         ServiceWrite& write    = _listWrite.emplace_back();
         write._bytes           = std::move( bytes );

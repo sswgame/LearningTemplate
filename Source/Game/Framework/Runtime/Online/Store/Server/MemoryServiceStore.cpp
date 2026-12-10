@@ -66,7 +66,7 @@ namespace sw
 
     ServiceStoreResult MemoryServiceDatabase::readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord )
     {
-        accessBytes( outRecord ).clear();
+        accessBytes( outRecord ).secureZero();
         outRecord._key.clear();
         outRecord._version = ServiceRecord::kAbsentVersion;
         if ( table.empty() || ServiceTransaction::isValidKey( key ) == false )
@@ -229,7 +229,7 @@ namespace sw
             {
                 hasher.add( key, TextCase::Exact );
                 hasher.add( static_cast<uint64>( entry._bytes.size() ) );
-                hasher.add( entry._bytes.data(), entry._bytes.size() );
+                hasher.add( entry._bytes.reveal().data(), entry._bytes.size() );
             }
         }
         return hasher.finish();

@@ -101,8 +101,9 @@ namespace sw
     };
 
     /**
-     * @brief 바이트 비밀(외부 로그인 티켓 — ID · 액세스 토큰)입니다. 프로토콜 구조체의 칸으로 바이너리에 실리고 글에는 가린 글만 나갑니다.
+     * @brief 바이트 비밀(외부 로그인 티켓 — ID · 액세스 토큰, 저장소 레코드 · 캐시 값 바이트)입니다. 프로토콜 구조체의 칸으로 바이너리에 실리고 글에는 가린 글만 나갑니다.
      * @details `SecretText` 의 상한(128)에 들지 않는 토큰을 담는다. 상한은 `kMaxWireSize` 이고 받는 쪽 규칙(로그인의 티켓 상한)이 더 좁힐 수 있다. 사라지거나 덮일 때 지운다.
+     *          칸이 아닌 그릇(저장소 레코드 `ServiceRecord` · 캐시 값 `CacheValue`)으로 쓰면 상한은 그 계약이 정한다. 그 그릇들은 복사되므로 복사가 막힌 `SecretBuffer` 대신 이것을 든다.
      */
     REFLECT()
     class SW_API SecretBytes
@@ -118,11 +119,16 @@ namespace sw
         SecretBytes( const void* pData, size_t size );
         ~SecretBytes();
 
-        SecretBytes( const SecretBytes& ) = default; // 옮기기는 두지 않는다 — 복사하고 원본이 사라질 때 지운다(SecretText 와 같다)
+        SecretBytes( const SecretBytes& ) = default;
+        // 옮기기는 블록째 넘겨 원본에 바이트가 남지 않는다. `SecretText` 가 옮기기를 두지 않은 까닭은 짧은 글 버퍼인데 vector 에는 그것이 없다
+        SecretBytes( SecretBytes&& other ) noexcept;
         SecretBytes& operator=( const SecretBytes& other );
+        SecretBytes& operator=( SecretBytes&& other ) noexcept;
 
-        /** @brief 값을 꺼냅니다(제공자 확인에 넘길 때만). */
+        /** @brief 값을 꺼냅니다(제공자 확인 · 저장소 드라이버 · 레코드 코덱에 넘길 때만). */
         const vector<uint8>& reveal() const { return _bytes; }
+        /** @brief @p other 와 같은 바이트인지 봅니다. 앞부분이 맞는 길이가 시간으로 드러나지 않게 비교한다(캐시 비교 후 쓰기의 기대 값). */
+        [[nodiscard]] bool isEqual( const SecretBytes& other ) const;
         /** @brief 값을 글로 봅니다(토큰 글을 읽는 제공자). 사본을 만들지 않는다. */
         string_view revealText() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
         bool        empty() const { return _bytes.empty(); }

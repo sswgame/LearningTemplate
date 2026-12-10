@@ -30,6 +30,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
@@ -57,6 +58,9 @@ namespace sw
     /** @brief 저장소 레코드 값의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 를 가진 타입이고 판은 그 타입의 `REFLECT( Version )` 입니다. */
     struct ServiceRecordUtil
     {
+        /** @brief 쓴 값 하나의 상한입니다. 받는 그릇의 상한과 같다(`IServiceStoreConnection::kMaxRecordSize` · `ICacheStore::kMaxValueSize` — 쓰는 곳이 static_assert 로 맞춘다). */
+        static constexpr size_t kMaxEncodedSize = 64 * 1024;
+
         /** @brief @p T 의 레코드 판입니다(`REFLECT( Version = N )`, 없으면 0). */
         template <typename T>
         [[nodiscard]] static uint32 getVersion()
@@ -66,29 +70,35 @@ namespace sw
 
         /**
          * @brief 판 머리와 @p record 를 @p outBytes 에 씁니다. 못 쓰면 오류 로그를 남기고 false 이며 @p outBytes 는 비어 있습니다.
-         * @details 읽기(`readDurable`)가 거절할 레코드는 쓰지 않습니다. 실을 수 없는 필드가 있거나, 코덱이 있는 타입인데 선언된 범위를 벗어나거나, 읽기 검사가 오류를 적으면 실패입니다.
-         *          쓰고 나서 읽지 못하는 영속 레코드는 손상과 구별되지 않기 때문입니다. false 를 받은 호출부는 저장소 작업을 하지 않고 요청을 실패로 돌려줍니다.
+         * @details 읽기(`readDurable`)가 거절할 레코드는 쓰지 않습니다. 실을 수 없는 필드가 있거나, 코덱이 있는 타입인데 선언된 범위를 벗어나거나, 읽기 검사가 오류를 적거나,
+         *          `kMaxEncodedSize` 를 넘으면 실패입니다. 쓰고 나서 읽지 못하는 영속 레코드는 손상과 구별되지 않기 때문입니다. false 를 받은 호출부는 저장소 작업을 하지 않고 요청을 실패로 돌려줍니다.
+         *          계정 레코드의 비밀번호 해시 · 세션 토큰 요약(`Secret32`)이 지나가므로 쓰는 길은 지우는 블록(`BinarySerializer::serializeSecret`)이다.
          */
         template <typename T>
-        [[nodiscard]] static bool encode( const T& record, vector<uint8>& outBytes )
+        [[nodiscard]] static bool encode( const T& record, SecretBytes& outBytes )
         {
             const uint32 version = getVersion<T>();
-            outBytes.clear();
-            BitWriter  scratch  = BitWriter::makeSecret(); // 계정 레코드의 비밀번호 해시 · 세션 토큰 요약(`Secret32`)이 지나간다
+            outBytes.secureZero();
+            BitWriter  scratch  = BitWriter::makeSecret();
             const bool bInRange = LayoutSerializer::findSchema<T>().has_value() == false || LayoutSerializer::write( record, scratch );
             const bool bValid   = PropertyConstraints::isEveryReadValueAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
             bool       bWritten = false;
             // 모르는 칸을 드는 레코드는 읽을 때 담은 칸을 받은 그대로 뒤에 싣는다(옛 빌드가 고쳐 써도 새 빌드의 값이 남는다).
             if constexpr ( ServiceRecordKeepsUnknown<T>::value )
-                bWritten = bInRange && bValid && BinarySerializer::serialize( &record, *T::StaticType(), outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listField ) );
+            {
+                bWritten = bInRange && bValid &&
+                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxEncodedSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listField ) );
+            }
             else
-                bWritten = bInRange && bValid && BinarySerializer::serialize( &record, *T::StaticType(), outBytes, SerializeWriteParams::versioned( version ) );
+            {
+                bWritten = bInRange && bValid && BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxEncodedSize, outBytes, SerializeWriteParams::versioned( version ) );
+            }
             if ( bWritten )
                 return true;
-            outBytes.clear();
+            outBytes.secureZero();
             SW_LOG_ERROR_ID( "ServiceRecordUtil.RecordVersionNotWritten", "record %# (version %#) is not written: %#", T::StaticType()->_fullyQualifiedName.c_str(), version,
                              bInRange == false ? "a value is out of its declared range" : bValid == false ? "its ReadValidate check reports an error"
-                                                                                                          : "a field has no binary handler" );
+                                                                                                          : "the binary writer refused it (logged above)" );
             return false;
         }
 
@@ -105,11 +115,11 @@ namespace sw
             static_assert( ServiceRecordKeepsUnknown<T>::value,
                            "a durable record keeps the fields this build does not know - add `ServiceRecordUnknownFields _unknownProperties{};` (not a PROPERTY) to the record type" );
             const uint32         version = getVersion<T>();
-            vector<uint8>        upgraded;
+            SecretBytes          upgraded; // 올린 사본도 원본과 같은 비밀을 싣는다
             const vector<uint8>* pBytes      = &bytes;
             uint32               readVersion = 0;
             if ( readVersionHeader( bytes, readVersion ) && readVersion != version && upgradeRecord( *T::StaticType(), bytes, readVersion, version, upgraded ) )
-                pBytes = &upgraded;
+                pBytes = &upgraded.reveal();
             T decoded;
             if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._listField ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
             {
@@ -146,10 +156,10 @@ namespace sw
             TNew newRecord{};
             if ( Convert( oldRecord, newRecord ) == false )
                 return false;
-            vector<uint8> newBody;
-            if ( BinarySerializer::serialize( &newRecord, *TNew::StaticType(), newBody ) == false )
+            SecretBytes newBody;
+            if ( BinarySerializer::serializeSecret( &newRecord, *TNew::StaticType(), kMaxEncodedSize, newBody ) == false )
                 return false;
-            outNewBody.writeBytes( newBody.data(), newBody.size() );
+            outNewBody.writeBytes( newBody.reveal().data(), newBody.size() );
             return true;
         }
 
@@ -173,18 +183,24 @@ namespace sw
         /**
          * @brief 판 @p fromVersion 레코드 @p bytes 를 타입 @p type 의 패치 사슬로 판 @p toVersion 까지 올려 @p outBytes(머리 포함)에 담습니다.
          * @return 단계가 빠졌거나 실패했거나 새 판이면(사슬이 오류를 남긴다) false 입니다.
+         * @details 본문 사본 · 머리를 붙인 사본은 다 쓴 뒤 지운다. 사슬 단계가 본문을 늘리며 놓은 블록은 사슬의 몫이다(판이 모두 0 이라 지금은 이 길을 지나지 않는다).
          */
-        static bool upgradeRecord( const TypeInfo& type, const vector<uint8>& bytes, const uint32 fromVersion, const uint32 toVersion, vector<uint8>& outBytes )
+        static bool upgradeRecord( const TypeInfo& type, const vector<uint8>& bytes, const uint32 fromVersion, const uint32 toVersion, SecretBytes& outBytes )
         {
             vector<uint8>        body( bytes.begin() + sizeof( uint32 ), bytes.end() );
-            FormatUpgradePayload payload = FormatUpgradePayload::forReflectedType( body );
-            if ( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), fromVersion, toVersion, payload ) == false )
-                return false;
-            outBytes.resize( sizeof( uint32 ) + body.size() );
-            Memory::copy( outBytes.data(), &toVersion, sizeof( uint32 ) );
-            if ( body.empty() == false )
-                Memory::copy( outBytes.data() + sizeof( uint32 ), body.data(), body.size() );
-            return true;
+            FormatUpgradePayload payload   = FormatUpgradePayload::forReflectedType( body );
+            const bool           bUpgraded = FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), fromVersion, toVersion, payload );
+            if ( bUpgraded )
+            {
+                vector<uint8> recordBytes( sizeof( uint32 ) + body.size() );
+                Memory::copy( recordBytes.data(), &toVersion, sizeof( uint32 ) );
+                if ( body.empty() == false )
+                    Memory::copy( recordBytes.data() + sizeof( uint32 ), body.data(), body.size() );
+                outBytes = SecretBytes( recordBytes.data(), recordBytes.size() );
+                Memory::secureZero( recordBytes.data(), recordBytes.size() );
+            }
+            Memory::secureZero( body.data(), body.size() );
+            return bUpgraded;
         }
 
         /** @brief 버전 머리가 @p version 과 같고, 아는 칸을 모두 읽었고, 선언된 범위 안이면 true 입니다. 모르는 칸(이름이 빈 orphan)은 @p outListUnknown 에 담습니다. */

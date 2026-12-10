@@ -113,7 +113,7 @@ SW_TEST_CASE( PostgresCodecTest, ParametersKeepTheirFormats )
     SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._listFormat[1] );
     SW_EXPECT_EQUAL( string( "key'; DROP TABLE t; --" ), string( parameters._listValue[2] ) ); // 값 칸으로 간다 — SQL 문에 이어 붙이지 않는다
     SW_EXPECT_EQUAL( PostgresCodec::kFormatText, parameters._listFormat[2] );
-    SW_EXPECT_TRUE( parameters._listValue[3] == reinterpret_cast<const utf8*>( arrParam[3]._bytes.data() ) );
+    SW_EXPECT_TRUE( parameters._listValue[3] == arrParam[3]._bytes.revealText().data() );
     SW_EXPECT_EQUAL( 2, parameters._listLength[3] );
     SW_EXPECT_EQUAL( PostgresCodec::kFormatBinary, parameters._listFormat[3] );
     SW_EXPECT_NOT_NULL( parameters._listValue[4] ); // 빈 바이트는 NULL 이 아니다(NOT NULL 칸에 들어간다)
@@ -206,7 +206,7 @@ SW_TEST_CASE( PostgresCodecTest, TextAndBytesKeepTheirKinds )
     SW_EXPECT_TRUE( varchar._type == SQLValueType::Text && varchar.getText() == "a" );
     SQLValue bytes;
     SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBytea, arrByte, 3, bytes ) );
-    SW_EXPECT_TRUE( bytes._type == SQLValueType::Blob && bytes._bytes == vector<uint8>( arrByte, arrByte + 3 ) );
+    SW_EXPECT_TRUE( bytes._type == SQLValueType::Blob && bytes._bytes.reveal() == vector<uint8>( arrByte, arrByte + 3 ) );
     SQLValue empty;
     SW_REQUIRE_TRUE( PostgresCodec::decodeColumn( kOidBytea, arrByte, 0, empty ) );
     SW_EXPECT_TRUE( empty._type == SQLValueType::Blob && empty._bytes.empty() );

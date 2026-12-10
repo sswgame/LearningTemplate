@@ -57,8 +57,8 @@ namespace sw
 
         struct Entry
         {
-            vector<uint8> _bytes{};
-            uint64        _version{ 0 };
+            SecretBytes _bytes{}; ///< 레코드 바이트(`ServiceRecord::_bytes`)와 같은 형식 — 덮이거나 지워질 때 지운다
+            uint64      _version{ 0 };
         };
         using Table = map<string, Entry>;
 

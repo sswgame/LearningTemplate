@@ -32,8 +32,9 @@ namespace sw
         const ServiceStoreResult result = connection.readRecord( getTable(), ServiceIdempotencyKey{ scope, keyHigh, keyLow }.view(), record );
         if ( result != ServiceStoreResult::Ok )
             return result;
-        vector<uint8> storedBytes = ServiceOpaqueTable::takeBytes( record );
-        uint64        storedHash  = 0;
+        const SecretBytes    stored      = ServiceOpaqueTable::takeBytes( record );
+        const vector<uint8>& storedBytes = stored.reveal();
+        uint64               storedHash  = 0;
         if ( storedBytes.size() < sizeof( storedHash ) )
             return ServiceStoreResult::Invalid; // 지문 없는 기록은 어느 요청의 것인지 모른다
         std::memcpy( &storedHash, storedBytes.data(), sizeof( storedHash ) );
@@ -49,7 +50,8 @@ namespace sw
         vector<uint8> storedBytes( sizeof( requestHash ) );
         std::memcpy( storedBytes.data(), &requestHash, sizeof( requestHash ) );
         storedBytes.insert( storedBytes.end(), replyBytes.begin(), replyBytes.end() );
-        inoutTransaction.put( getTable(), ServiceIdempotencyKey{ scope, keyHigh, keyLow }.view(), std::move( storedBytes ), ServiceRecord::kAbsentVersion );
+        inoutTransaction.put( getTable(), ServiceIdempotencyKey{ scope, keyHigh, keyLow }.view(), SecretBytes( storedBytes.data(), storedBytes.size() ),
+                              ServiceRecord::kAbsentVersion );
         const ServiceStoreResult committed = attempt.commit( inoutTransaction );
         if ( committed != ServiceStoreResult::Unavailable )
             return committed;

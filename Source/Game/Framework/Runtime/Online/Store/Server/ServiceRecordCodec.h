@@ -39,8 +39,9 @@ namespace sw
             (void)s_recordType;
             return ServiceRecordUtil::readDurable( key, bytes, outRecord );
         }
-        [[nodiscard]] static bool encode( const TRecord& record, vector<uint8>& outBytes )
+        [[nodiscard]] static bool encode( const TRecord& record, SecretBytes& outBytes )
         {
+            static_assert( ServiceRecordUtil::kMaxEncodedSize == static_cast<size_t>( IServiceStoreConnection::kMaxRecordSize ), "the record writer limit must be the store record limit" );
             (void)s_recordType;
             return ServiceRecordUtil::encode( record, outBytes );
         }

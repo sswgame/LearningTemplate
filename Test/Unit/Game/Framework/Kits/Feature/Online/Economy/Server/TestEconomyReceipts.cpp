@@ -671,9 +671,9 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     line._quantity           = 1;
     line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
     line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
-    vector<uint8> expected;
+    SecretBytes expected;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
-    SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected );
+    SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected.reveal() );
     SW_EXPECT_TRUE( rig.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
 
     // 지운 계정의 환불: 거둘 이가 없어 회수하지 않고 영수증만 환불로 바꾼다 — 지운 계정에 빚 레코드가 생기지 않는다

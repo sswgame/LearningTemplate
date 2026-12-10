@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
-#include "Core/String/StringUtil.h"
-
 namespace sw
 {
     SQLValue SQLValue::makeInt64( int64 value )
@@ -17,8 +15,8 @@ namespace sw
     SQLValue SQLValue::makeText( string_view text )
     {
         SQLValue sqlValue;
-        StringUtil::assignBytes( sqlValue._bytes, text );
-        sqlValue._type = SQLValueType::Text;
+        sqlValue._bytes = SecretBytes( text.data(), text.size() );
+        sqlValue._type  = SQLValueType::Text;
         return sqlValue;
     }
 
@@ -26,7 +24,7 @@ namespace sw
     {
         SQLValue sqlValue;
         if ( pData != nullptr && size > 0 )
-            sqlValue._bytes.assign( pData, pData + size );
+            sqlValue._bytes = SecretBytes( pData, static_cast<size_t>( size ) );
         sqlValue._type = SQLValueType::Blob;
         return sqlValue;
     }

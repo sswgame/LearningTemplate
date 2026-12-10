@@ -77,8 +77,12 @@ namespace sw
             return string( line );
         const size_t   firstSecret = static_cast<size_t>( MathUtil::countTrailingZeros( secretMask ) );
         vector<string> listToken   = StringUtil::splitQuotedTokens( line );
-        string         masked{ line }; // 비밀 자리까지 낱말이 없으면 가릴 것이 없다
-        if ( firstSecret < listToken.size() )
+        string         masked; // 원래 줄로 먼저 채운 뒤 덮으면 비밀이 든 옛 블록이 지워지지 않은 채 풀린다
+        if ( firstSecret >= listToken.size() )
+        {
+            masked = string( line ); // 비밀 자리까지 낱말이 없으면 가릴 것이 없다
+        }
+        else
         {
             const vector<string>                     listUsage = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
             const bool                               bShifted  = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
@@ -91,12 +95,16 @@ namespace sw
             }
             masked = string( maskedLine.view() );
         }
-        // 나눈 낱말 사본에 비밀 인자가 들었다. 가린 줄만 남기고 지운다.
-        for ( string& token : listToken )
-        {
-            StringUtil::wipeSecret( token );
-        }
+        StringUtil::wipeSecret( listToken ); // 나눈 낱말 사본에 비밀 인자가 들었다. 가린 줄만 남긴다
         return masked;
+    }
+
+    DevCommandResult DevCommandRegistrySubsystem::runTokens( const DevCommandRegistration& command, const vector<string>& listToken )
+    {
+        vector<string>         listArgument( listToken.empty() ? listToken.end() : listToken.begin() + 1, listToken.end() );
+        const DevCommandResult result = run( command, listArgument );
+        StringUtil::wipeSecret( listArgument );
+        return result;
     }
 
     bool DevCommandRegistrySubsystem::registerEntry( const DevCommandRegistration* pRegistration )

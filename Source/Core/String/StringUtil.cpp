@@ -477,6 +477,15 @@ namespace sw
         inoutSecret.clear();
     }
 
+    void StringUtil::wipeSecret( vector<string>& inoutListSecret )
+    {
+        for ( string& secret : inoutListSecret )
+        {
+            wipeSecret( secret );
+        }
+        inoutListSecret.clear();
+    }
+
     bool StringUtil::isNullOrEmpty( const utf8* pStr )
     {
         return ( pStr == nullptr || *pStr == '\0' );
@@ -1098,10 +1107,14 @@ namespace sw
 
     vector<string> StringUtil::splitQuotedTokens( string_view line )
     {
-        vector<string> listToken;
-        for ( const string_view token : split( line, " \t\r\n", { ._bDropEmpty = true, ._quote = '"' } ) )
+        // 줄에는 비밀 인자(개발 명령의 비밀번호)가 들 수 있다. 목록 · 낱말이 늘며 옮긴 사본은 지울 수 없으므로 크기를 먼저 잡아 늘지 않게 한다.
+        const vector<string_view> listView = split( line, " \t\r\n", { ._bDropEmpty = true, ._quote = '"' } );
+        vector<string>            listToken;
+        listToken.reserve( listView.size() );
+        for ( const string_view token : listView )
         {
             string& word = listToken.emplace_back(); // `""` 는 따옴표를 빼면 빈 낱말 하나다
+            word.reserve( token.size() );
             for ( const utf8 character : token )
             {
                 if ( character != '"' )

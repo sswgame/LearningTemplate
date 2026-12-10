@@ -16,6 +16,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -126,6 +127,7 @@ namespace sw
                 UniqueLock<shared_mutex> lock{ _mutex };
                 _value.swap( newValue );
             }
+            Memory::secureZero( newValue.data(), newValue.size() ); // 옛 값이 비밀(`GlobalSecret`)일 수 있다 — 버퍼를 놓기 전에 지운다
         }
 
     private:

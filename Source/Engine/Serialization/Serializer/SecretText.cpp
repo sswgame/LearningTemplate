@@ -49,6 +49,12 @@ namespace sw
         secureZero();
     }
 
+    SecretBytes::SecretBytes( SecretBytes&& other ) noexcept
+        : _bytes{ std::move( other._bytes ) }
+    {
+        other._bytes.clear();
+    }
+
     SecretBytes& SecretBytes::operator=( const SecretBytes& other )
     {
         if ( this != &other )
@@ -57,6 +63,22 @@ namespace sw
             _bytes = other._bytes;
         }
         return *this;
+    }
+
+    SecretBytes& SecretBytes::operator=( SecretBytes&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            secureZero(); // 받는 쪽의 옛 블록은 옮겨 받으며 놓인다
+            _bytes = std::move( other._bytes );
+            other._bytes.clear();
+        }
+        return *this;
+    }
+
+    bool SecretBytes::isEqual( const SecretBytes& other ) const
+    {
+        return SecureUtil::equalsConstantTime( revealText(), other.revealText() );
     }
 
     void SecretBytes::secureZero()

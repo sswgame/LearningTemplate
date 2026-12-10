@@ -61,10 +61,10 @@ namespace sw
         static void putBytes( ServiceTransaction& inoutTransaction, const hashed_string& table, string_view key, vector<uint8> bytes,
                               uint64 expectedVersion = ServiceRecord::kAnyVersion )
         {
-            inoutTransaction.putBytes( table, key, std::move( bytes ), expectedVersion );
+            inoutTransaction.putBytes( table, key, SecretBytes( bytes.data(), bytes.size() ), expectedVersion );
         }
-        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return record._bytes; }
-        static const vector<uint8>& getBytes( const ServiceWrite& write ) { return write._bytes; }
+        static const vector<uint8>& getBytes( const ServiceRecord& record ) { return record._bytes.reveal(); }
+        static const vector<uint8>& getBytes( const ServiceWrite& write ) { return write._bytes.reveal(); }
     };
 
     /** @brief 함수 하나를 저장 일로 감쌉니다. 완료는 쓰지 않습니다. */

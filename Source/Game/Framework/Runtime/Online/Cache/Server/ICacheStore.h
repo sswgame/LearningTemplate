@@ -21,6 +21,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -59,11 +61,11 @@ namespace sw
         [[nodiscard]] static bool readCounter( const CacheReply& reply, int64& outValue );
 
         bool empty() const { return _bytes.empty(); }
-        bool operator==( const CacheValue& other ) const { return _bytes == other._bytes; }
-        bool operator!=( const CacheValue& other ) const { return _bytes != other._bytes; }
+        bool operator==( const CacheValue& other ) const { return _bytes.isEqual( other._bytes ); }
+        bool operator!=( const CacheValue& other ) const { return _bytes.isEqual( other._bytes ) == false; }
 
     private:
-        explicit CacheValue( vector<uint8> bytes )
+        explicit CacheValue( SecretBytes bytes )
             : _bytes{ std::move( bytes ) }
         {
         }
@@ -74,7 +76,7 @@ namespace sw
         friend class CacheRecordTable;
         friend struct CacheStoreTestAccess;
 
-        vector<uint8> _bytes{};
+        SecretBytes _bytes{}; ///< 세션 자료가 실린다. 값은 복사되므로 복사본도 사라질 때 지운다
     };
 
     // 휘발성 저장 호출의 결과는 영속 저장소와 같은 `ServiceStoreResult` 다. 뜻도 같다(NotFound = 키 · 멤버 없음, Conflict = 조건 어긋남, Invalid = 키 규칙 · 상한 · 점수 범위 위반).
@@ -154,8 +156,8 @@ namespace sw
 
         static CacheRequest makePublish( string_view channel, vector<uint8> messageBytes );
 
-        vector<uint8> _value{};
-        vector<uint8> _expected{};
+        SecretBytes _value{}; ///< `CacheValue::_bytes` 와 같다
+        SecretBytes _expected{};
     };
 } // namespace sw
 
@@ -255,9 +257,9 @@ namespace sw
 
     protected:
         // 값 바이트는 저장소 구현(이 형식의 파생)만 옮긴다 — 서비스 코드는 값 형식으로만 짓고 읽는다
-        static const vector<uint8>& accessValue( const CacheRequest& request ) { return request._value; }
-        static const vector<uint8>& accessExpected( const CacheRequest& request ) { return request._expected; }
-        static SecretBuffer&        accessValue( CacheReply& reply ) { return reply._value; }
-        static SecretBuffer&        accessBytes( CacheMessage& message ) { return message._bytes; }
+        static const SecretBytes& accessValue( const CacheRequest& request ) { return request._value; }
+        static const SecretBytes& accessExpected( const CacheRequest& request ) { return request._expected; }
+        static SecretBuffer&      accessValue( CacheReply& reply ) { return reply._value; }
+        static SecretBuffer&      accessBytes( CacheMessage& message ) { return message._bytes; }
     };
 } // namespace sw
