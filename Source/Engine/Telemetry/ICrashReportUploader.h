@@ -49,8 +49,11 @@ namespace sw
     {
     public:
         static constexpr const utf8* kBoundary = "----SwCrashReportBoundary7d1f3a";
-        /** @brief 묶음 파일 하나의 읽기 상한입니다. 넘으면 못 읽은 파일과 같이 `Failed` 다(시도 수가 `kMaxAttempts` 에 닿으면 더 올리지 않는다). */
-        static constexpr uint64 kMaxFileBytes = uint64{ 64 } * 1024u * 1024u;
+        /**
+         * @brief 묶음 파일 하나의 읽기 상한입니다. 넘으면 못 읽은 파일과 같이 `Failed` 다(시도 수가 `kMaxAttempts` 에 닿으면 더 올리지 않는다).
+         * @details 덤프가 가장 크다. Windows 덤프는 `MiniDumpWithDataSegs | MiniDumpWithIndirectlyReferencedMemory` 라 모듈 데이터 구간을 다 담아 수십 MB 가 되므로 넉넉히 잡는다(전체 메모리 덤프는 쓰지 않는다).
+         */
+        static constexpr uint64 kMaxFileBytes = uint64{ 256 } * 1024u * 1024u;
 
         /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
         HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint );
