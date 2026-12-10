@@ -44,7 +44,8 @@ namespace sw
         static constexpr int2 getNeighbor( const int2& cell, int32 direction )
         {
             SW_CHECK_INDEX( direction, kNeighborCount );
-            return int2{ cell._x + kArrOffsetX[direction], cell._y + kArrOffsetY[direction] };
+            const uint32 safeDirection = static_cast<uint32>( direction ) % kNeighborCount; // 배포에서 단언이 사라져도 표 밖을 읽지 않는다
+            return int2{ cell._x + kArrOffsetX[safeDirection], cell._y + kArrOffsetY[safeDirection] };
         }
 
         constexpr bool isInside( int32 x, int32 y ) const { return 0 <= x && x < _width && 0 <= y && y < _height; }
@@ -58,15 +59,20 @@ namespace sw
         int32 toIndex( int32 x, int32 y ) const
         {
             SW_ASSERT( isInside( x, y ) );
-            return y * _width + x;
+            // 배포에서 단언이 사라져도 셀 배열 밖(또는 다음 행)을 가리키지 않게 격자 안으로 묶는다.
+            const int32 clampedX = MathUtil::clamp( x, 0, MathUtil::max( _width - 1, 0 ) );
+            const int32 clampedY = MathUtil::clamp( y, 0, MathUtil::max( _height - 1, 0 ) );
+            return clampedY * _width + clampedX;
         }
         int32 toIndex( const int2& cell ) const { return toIndex( cell._x, cell._y ); }
         /** @brief `toIndex` 를 배열 첨자로 반환합니다. */
         size_t toOffset( int32 x, int32 y ) const { return static_cast<size_t>( toIndex( x, y ) ); }
-        /** @brief 셀 번호 @p index 의 좌표입니다. 빈 격자(너비 0)에서는 0 나눗셈이라 단언한다. */
+        /** @brief 셀 번호 @p index 의 좌표입니다. 격자 밖 번호와 빈 격자(너비 0, 0 나눗셈)는 단언한다. */
         constexpr int2 toCell( int32 index ) const
         {
-            SW_ASSERT( _width > 0 );
+            SW_ASSERT( _width > 0 && 0 <= index && index < getCellCount() );
+            if ( _width <= 0 )
+                return int2{}; // 배포에서 0 나눗셈(UB) 대신 원점
             return int2{ index % _width, index / _width };
         }
         constexpr int32 getCellCount() const { return _width * _height; }

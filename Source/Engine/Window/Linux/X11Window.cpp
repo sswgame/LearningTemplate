@@ -116,14 +116,17 @@ namespace sw
             }
 
             /**
-             * @brief 창 @p win 의 큐에 이미 든 PropertyNotify 를 모두 버립니다.
+             * @brief 창 @p win 의 큐에 이미 든 속성 @p property 의 PropertyNotify 를 모두 버립니다. 다른 속성의 알림(창 상태 `_NET_WM_STATE` 등)은 큐에 남아 `processMessages` 가 받는다.
              * @details 주인이 INCR 표지를 쓰면 PropertyNotify(새 값)가 `SelectionNotify` 보다 먼저 온다. 버리지 않으면 표지를 지운 뒤 첫 조각을 기다리는 루프가 이 낡은 알림을 첫 조각으로 받아
              *          아직 없는 속성을 길이 0 조각(끝 신호)으로 읽고 빈 글로 끝낸다. 낡은 알림은 모두 `SelectionNotify` 앞에 있어, 그것을 받은 뒤 표지를 지우기 전에 버리면 첫 조각의 알림은 남는다.
              */
-            static void discardQueuedPropertyEvents( Display* pDisplay, Window win )
+            static void discardQueuedPropertyEvents( Display* pDisplay, Window win, Atom property )
             {
-                XEvent stale{};
-                while ( XCheckTypedWindowEvent( pDisplay, win, PropertyNotify, &stale ) != 0 )
+                auto isSameProperty = [property]( const XEvent& event )
+                { return event.xproperty.atom == property; };
+                EventMatch<decltype( isSameProperty )> match{ win, PropertyNotify, &isSameProperty };
+                XEvent                                 stale{};
+                while ( XCheckIfEvent( pDisplay, &stale, &EventMatch<decltype( isSameProperty )>::matches, reinterpret_cast<XPointer>( &match ) ) != 0 )
                 {
                 }
             }
@@ -936,7 +939,7 @@ namespace sw
         if ( reply.xselection.property == 0 )
             return false; // 주인이 UTF-8 글을 주지 않았다(이미지 등)
 
-        X11ClipboardWait::discardQueuedPropertyEvents( pDisplay, win ); // INCR 표지를 쓴 낡은 알림을 첫 조각으로 오인하지 않는다
+        X11ClipboardWait::discardQueuedPropertyEvents( pDisplay, win, property ); // INCR 표지를 쓴 낡은 알림을 첫 조각으로 오인하지 않는다
         string bytes;
         Atom   type = 0;
         if ( X11ClipboardWait::takeProperty( pDisplay, win, property, type, bytes ) == false )

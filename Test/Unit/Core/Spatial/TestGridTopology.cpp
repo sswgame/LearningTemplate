@@ -50,8 +50,10 @@ SW_TEST_CASE( GridTopologyTest, AssertsOnCellOutsideGrid )
 {
     const GridTopology              grid( 4, 3 );
     const test::ScopedAssertCapture capture;
-    (void)grid.toIndex( 4, 0 );
+    SW_EXPECT_EQUAL( 3, grid.toIndex( 4, 0 ) ); // 단언이 사라지는 배포에서도 격자 안 셀이다
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
+    SW_EXPECT_EQUAL( 3, grid.toCell( 12 )._y ); // 격자 밖 번호도 단언한다
+    SW_EXPECT_EQUAL( 2u, capture.getCount() );
 }
 
 /**
