@@ -178,6 +178,8 @@ namespace sw
          * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
          * @details 언리얼 `FGameplayTag` 의 SaveGame 직렬화처럼 이름으로 싣는다(해시로 실으면 표가 바뀐 뒤 다른 이름으로 읽힌다). 없는 이름을 빈 이름으로 바꿔 읽지 않는다 —
          *          빠진 태그 · 플래그가 조용히 "없음" 으로 읽히면 저장한 진행이 말없이 사라진다. 형식의 표(`TName::Registry`)는 부르는 TU 가 include 한다.
+         *          칸 하나만 경고하고 버리는 곳은 `GameFlags::serializeState` 의 플래그 칸뿐이다. 플래그 칸은 이름 · 값 쌍이 서로 묶이지 않고 빠진 플래그는 기본값 0 과 같다.
+         *          조건 인자 · 진영 같은 단일 칸은 비우면 뜻이 바뀌고, 태그 집합은 능력 효과 · 태그 개수와 묶여 있어 한 칸만 빼면 서로 어긋난다. 그래서 그 둘은 거절한다.
          */
         template <typename TName>
         void declaredName( TName& inoutName )
