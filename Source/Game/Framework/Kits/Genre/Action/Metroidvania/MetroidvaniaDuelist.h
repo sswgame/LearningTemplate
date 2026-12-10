@@ -92,14 +92,13 @@ namespace sw
 
         bool                      isRiposteReady() const { return _riposteWindow.isActive(); }
         bool                      isGuarding() const { return _bGuarding == SW_TRUE; }
-        float32                   getTime() const { return _time; }
         const HealthStateMachine& getHealthMachine() const { return _healthMachine; }
         HealthStateMachine&       getHealthMachine() { return _healthMachine; }
         const RegenGauge&         getStamina() const { return _stamina; }
         RegenGauge&               getStamina() { return _stamina; }
 
         /**
-         * @brief 체력(`HealthStateMachine`), 지구력(`RegenGauge`), 시각, 패리를 누른 시각, 반격 창, 받는 피해 배율, 막기를 씁니다. 카탈로그 규칙은 `initialize` 에서 받은 것이라 싣지 않습니다.
+         * @brief 체력(`HealthStateMachine`), 지구력(`RegenGauge`), 패리를 누른 뒤 지난 시간, 반격 창, 받는 피해 배율, 막기를 씁니다. 카탈로그 규칙은 `initialize` 에서 받은 것이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -108,12 +107,10 @@ namespace sw
         const MetroidvaniaCatalog*        _pCatalog;
         SW_CODEC_STATE HealthStateMachine _healthMachine;
         SW_CODEC_STATE RegenGauge         _stamina;
-        PROPERTY( RuntimeState, Min = 0 )
-        float32                  _time{ 0.0f };
-        static constexpr float32 kNeverPressed = -1.0e9f; ///< 패리를 누른 적이 없을 때의 값(어느 창에도 닿지 않는 먼 과거)
-        PROPERTY( RuntimeState )
-        float32                  _parryPressTime{ kNeverPressed }; ///< 마지막으로 패리를 누른 시각(쓰고 나면 아주 먼 과거로 돌린다)
-        SW_CODEC_STATE Countdown _riposteWindow;
+        /// 패리를 누른 뒤 지난 시간(초)입니다. 누르지 않았거나, 썼거나, 가장 넓은 창의 이른 폭을 넘겨 더는 어느 공격에도 닿지 않으면 비어 있다.
+        /// 판 시각을 쌓지 않고 창 폭 안에서만 자라게 해서 긴 판에서도 float 해상도를 잃지 않는다.
+        SW_CODEC_STATE optional<float32> _sinceParryPress{};
+        SW_CODEC_STATE Countdown         _riposteWindow;
         PROPERTY( RuntimeState )
         float32 _damageTakenScale{ 1.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

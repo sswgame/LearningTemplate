@@ -39,8 +39,8 @@ namespace sw
     void AIDirectorIntensityModel::reset()
     {
         _listSignalValue.assign( _pDef != nullptr ? _pDef->_listSignal.size() : 0, 0.0f );
-        _stress      = 0.0f;
-        _calmElapsed = kNeverFought;
+        _stress = 0.0f;
+        _calmElapsed.reset();
     }
 
     optional<int32> AIDirectorIntensityModel::findSignalIndex( const hashed_string& signalID ) const
@@ -99,11 +99,15 @@ namespace sw
             _stress += perSecond * deltaTime;
             bCombatNow = bCombatNow || signal._bCombat;
         }
-        _calmElapsed = bCombatNow ? 0.0f : _calmElapsed + deltaTime;
-        if ( _calmElapsed > _pDef->_decayDelaySeconds.toSecondsFloat32() )
+        if ( bCombatNow )
+            _calmElapsed = 0.0f;
+        else if ( _calmElapsed.has_value() )
+            *_calmElapsed += deltaTime;
+        const float32 decayDelay = _pDef->_decayDelaySeconds.toSecondsFloat32();
+        if ( _calmElapsed.has_value() == false || *_calmElapsed > decayDelay )
         {
-            // 식기는 지연이 끝난 순간부터 센다 — 이번 프레임에 지연을 넘었으면 넘은 만큼만 식는다.
-            const float32 decayTime = MathUtil::min( deltaTime, _calmElapsed - _pDef->_decayDelaySeconds.toSecondsFloat32() );
+            // 식기는 지연이 끝난 순간부터 센다 — 이번 프레임에 지연을 넘었으면 넘은 만큼만 식는다. 싸운 적이 없으면 이번 프레임 내내 식는다.
+            const float32 decayTime = _calmElapsed.has_value() ? MathUtil::min( deltaTime, *_calmElapsed - decayDelay ) : deltaTime;
             _stress -= _pDef->_decayPerSecond * decayTime;
         }
         _stress = MathUtil::clamp( _stress, 0.0f, _pDef->_max );
@@ -138,9 +142,10 @@ namespace sw
     {
         const size_t signalCount = _listSignalValue.size(); // 신호 수는 정의가 정한다 — 읽은 목록이 지금 수와 다르면 거절한다
         io.reflected( *this );
-        // 칸 사이 검사 — 스트레스 상한은 정의의 `max` 다(하한 · 평온 시간은 칸의 `PROPERTY( Min )`).
+        io.value( _calmElapsed );
+        // 칸 사이 검사 — 스트레스 상한은 정의의 `max` 다(하한은 칸의 `PROPERTY( Min )`). 평온 시간의 NaN 은 비교가 거짓이라 함께 걸린다.
         const float32 maxStress = _pDef != nullptr ? _pDef->_max : 0.0f;
-        io.check( _listSignalValue.size() == signalCount && _stress <= maxStress );
+        io.check( _listSignalValue.size() == signalCount && _stress <= maxStress && ( _calmElapsed.has_value() == false || 0.0f <= *_calmElapsed ) );
     }
 
 } // namespace sw

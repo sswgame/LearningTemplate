@@ -595,7 +595,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
 }
 
 /**
- * @brief [MetroidvaniaDuelistTest] 쓰고 읽으면 체력 · 스태미나 · 패리 누름 · 반격 창이 이어진다. 결함: NaN 패리 시각 · 무한 배율을 받았다. 범위 밖 시간 · 표시 · 잘린 바이트까지 거절하고 그대로 둔다
+ * @brief [MetroidvaniaDuelistTest] 쓰고 읽으면 체력 · 스태미나 · 패리 누름 · 반격 창이 이어진다. 결함: NaN 패리 시각 · 무한 배율을 받았다. 음수 · NaN 누른 뒤 시간 · 표시 · 잘린 바이트까지 거절하고 그대로 둔다
  */
 SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 {
@@ -613,9 +613,10 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 시각(4) 패리 시각(4) 배율(4) 막기(1), 손 본문의 체력 · 지구력 다음 맨 끝이 반격 창(4)이다.
-    const size_t            size   = static_cast<size_t>( written.getSize() );
-    const size_t            timeAt = sw::StateIO::kReflectedHeaderBytes;
+    // 리플렉션 머리 뒤 배율(4) 막기(1), 패리를 누른 뒤 시간(있음 깃발 1 + 4), 손 본문의 체력 · 지구력 다음 맨 끝이 반격 창(4)이다.
+    const size_t            size    = static_cast<size_t>( written.getSize() );
+    const size_t            scaleAt = sw::StateIO::kReflectedHeaderBytes;
+    const size_t            sinceAt = scaleAt + 4 + 1 + 1;
     sw::MetroidvaniaDuelist target;
     SW_REQUIRE_TRUE( target.initialize( catalog ) );
     const auto expectRejected = [&]( size_t offset, auto value )
@@ -628,21 +629,20 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     };
     const float32 nan      = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity = std::numeric_limits<float32>::infinity();
-    expectRejected( timeAt, -1.0f );
-    expectRejected( timeAt, nan );
-    expectRejected( timeAt + 4, nan );
+    SW_REQUIRE_EQUAL( uint8{ 1 }, written.getData()[sinceAt - 1] ); // 눌러 둔 패리가 있다
+    expectRejected( sinceAt, -1.0f );
+    expectRejected( sinceAt, nan );
     expectRejected( size - 4, nan ); // 반격 창
-    expectRejected( timeAt + 8, 0.0f );
-    expectRejected( timeAt + 8, -1.0f );
-    expectRejected( timeAt + 8, infinity );
-    expectRejected( timeAt + 12, static_cast<uint8>( 2 ) );
+    expectRejected( scaleAt, 0.0f );
+    expectRejected( scaleAt, -1.0f );
+    expectRejected( scaleAt, infinity );
+    expectRejected( scaleAt + 4, static_cast<uint8>( 2 ) );
 
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target.readState( truncated ) );
 
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( target.readState( reading ) );
-    SW_EXPECT_NEAR( 1.0f, target.getTime(), kDuelTolerance );
     SW_EXPECT_NEAR( 90.0f, target.getHealthMachine().getHealth(), kDuelTolerance );
     SW_EXPECT_NEAR( 85.0f, target.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_TRUE( target.isGuarding() );

@@ -24,14 +24,16 @@ namespace sw
         }
         const AIDirectorPhaseDef&                 phase = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
         StringBuilder<constant::buffer::kMax4096> text;
-        text.appendFormat( "director t=%.2fs phase '%#' (%.2fs) intensity %.2f calm %.2fs cycle %#\n", _time, phase._id.c_str(), _phaseTime, _intensity,
-                           getIntensityModel().getCalmSeconds(), _cycle );
+        const optional<float32>                   calmSeconds = getIntensityModel().getCalmSeconds();
+        if ( calmSeconds.has_value() )
+            text.appendFormat( "director t=%.2fs phase '%#' (%.2fs) intensity %.2f calm %.2fs cycle %#\n", _time, phase._id.c_str(), _phaseTime, _intensity, *calmSeconds, _cycle );
+        else
+            text.appendFormat( "director t=%.2fs phase '%#' (%.2fs) intensity %.2f calm (never fought) cycle %#\n", _time, phase._id.c_str(), _phaseTime, _intensity, _cycle );
         if ( _pSpawnTable != nullptr )
         {
             text.appendFormat( "  spawn: budget %.2f scale %.2f alive %# pending '%#'\n", _spawnDirector.getBudget(), _spawnDirector.getBudgetScale(),
                                _spawnDirector.getTotalAliveCount(), _spawnDirector.getPendingEntry().c_str() );
         }
-        const float32 calmSeconds = getIntensityModel().getCalmSeconds();
         for ( size_t exitIndex = 0; exitIndex < phase._listExit.size(); ++exitIndex )
         {
             const AIDirectorExitDef& exit = phase._listExit[exitIndex];
@@ -52,7 +54,7 @@ namespace sw
                 text.appendFormat( " [intensityBelow %.2f]", *exit._intensityBelow );
                 bBlocked = true;
             }
-            if ( calmSeconds < exit._calmForSeconds.toSecondsFloat32() )
+            if ( calmSeconds.has_value() && *calmSeconds < exit._calmForSeconds.toSecondsFloat32() )
             {
                 text.appendFormat( " [calmFor %.2f]", exit._calmForSeconds.toSecondsFloat32() );
                 bBlocked = true;

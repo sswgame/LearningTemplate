@@ -199,7 +199,6 @@ namespace sw
         inline constexpr utf8 kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
         // 판정 문턱(더블클릭 · 홀드 · 끌기 · 반복)은 여기 두지 않는다 — 엔진 설정 `_input`(`InputSettings`)의 필수 칸이다.
         // 스틱 데드존 기본값도 여기 두지 않는다. 엔진 설정 `_input._stickDeadzone` 이다.
-        inline constexpr float32 kNeverPressedSentinel = 1.0e9f;
     } // namespace InputMapDefaults
 
     /// @brief XML 레이어 정의입니다(우선순위, enabled, blockLower, alwaysOn).

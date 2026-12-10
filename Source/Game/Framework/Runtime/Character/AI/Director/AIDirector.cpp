@@ -159,7 +159,7 @@ namespace sw
     optional<int32> AIDirector::findSatisfiedExit() const
     {
         const AIDirectorPhaseDef&        phase       = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
-        const float32                    calmSeconds = getIntensityModel().getCalmSeconds();
+        const optional<float32>          calmSeconds = getIntensityModel().getCalmSeconds();
         const vector<AIDirectorExitDef>& listExit    = phase._listExit;
         for ( size_t exitIndex = 0; exitIndex < listExit.size(); ++exitIndex )
         {
@@ -167,7 +167,7 @@ namespace sw
             const bool               bTime              = exit._minTimeSeconds.toSecondsFloat32() <= _phaseTime;
             const bool               bAbove             = exit._intensityAbove.has_value() == false || _intensity >= *exit._intensityAbove;
             const bool               bBelow             = exit._intensityBelow.has_value() == false || _intensity <= *exit._intensityBelow;
-            const bool               bCalm              = exit._calmForSeconds.toSecondsFloat32() <= calmSeconds;
+            const bool               bCalm              = calmSeconds.has_value() == false || exit._calmForSeconds.toSecondsFloat32() <= *calmSeconds;
             const bool               bTarget            = exit._toIndex.has_value();
             const bool               bExitConditionsMet = bTime && bAbove && bBelow && bCalm && bTarget;
             if ( bExitConditionsMet )
