@@ -236,6 +236,36 @@ SW_TEST_CASE( SceneSpatialGridTest, LayerDoesNotReadDescriptorAfterCreation )
 }
 
 /**
+ * @brief [SceneSpatialGridTest] 층은 이름으로 가린다 — 주소가 다른 같은 이름의 서술자(다시 올린 모듈의 정적)는 같은 층이고, 옛 사용자가 모두 떠난 층은 새 값을 받는다
+ * @details 변이: 주소를 열쇠로 견주면 다시 올린 서술자가 새 층을 만들어 옛 층의 항목이 질의에서 빠지고, 같은 주소의 다른 값은 옛 층을 다시 쓴다.
+ */
+SW_TEST_CASE( SceneSpatialGridTest, LayerIsKeyedByNameAndTakesNewValuesWhenUnused )
+{
+    const SpatialGridLayerDesc firstLoad{ "SpatialGridTestReloaded", WorldPlane::XZ, 1 };
+    const SpatialGridLayerDesc secondLoad{ "SpatialGridTestReloaded", WorldPlane::XZ, 1 };
+    GameObjectManager          manager;
+    SceneSpatialGridSubsystem  grid{ manager };
+    SceneComponent*            pPoint = makePoint( manager, "Point", float3{ 0.0f, 5.0f, 10.0f } );
+    SlotHandle                 entry  = grid.add( firstLoad, *pPoint, *pPoint, 0.5f );
+    grid.addLayerReader( firstLoad );
+    grid.requireCellSize( firstLoad, 4.0f );
+    SW_REQUIRE_TRUE( grid.isActive( secondLoad ) );
+    vector<Component*> listKey;
+    grid.query( secondLoad, -1.0f, 9.0f, 1.0f, 11.0f, listKey );
+    SW_EXPECT_TRUE( contains( listKey, pPoint ) );
+
+    // 모듈이 내려가 사용자가 모두 떠난 뒤 같은 이름이 다른 평면으로 다시 온다.
+    grid.remove( entry );
+    grid.removeLayerReader( firstLoad );
+    const SpatialGridLayerDesc reloaded{ "SpatialGridTestReloaded", WorldPlane::XY, 1 };
+    entry = grid.add( reloaded, *pPoint, *pPoint, 0.5f );
+    grid.addLayerReader( reloaded );
+    SW_REQUIRE_TRUE( grid.isActive( reloaded ) );
+    grid.query( reloaded, -1.0f, 4.0f, 1.0f, 6.0f, listKey ); // XY 평면의 자리(y = 5)
+    SW_EXPECT_TRUE( contains( listKey, pPoint ) );
+}
+
+/**
  * @brief [SceneSpatialGridTest] 원점 이동은 모든 항목을 한꺼번에 멀리 옮긴다 — 알림을 받으면 앞 버퍼가 그 자리에서 새 자리를 보고, 다음 프레임들의 뒤 버퍼도 새 자리다
  * @details 변이: `onWorldOriginShifted` 를 비우면 다음 `SpatialIndex` 단계까지 질의가 옛 자리를 봐 지역 볼륨의 대상이 모두 나갔다 다시 든다(가짜 이탈 · 진입).
  */

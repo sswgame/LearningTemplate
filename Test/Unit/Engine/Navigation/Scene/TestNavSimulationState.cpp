@@ -41,8 +41,8 @@ namespace
         bool              shouldOverrideOwnerGeometry() const override { return true; }
         void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
         {
-            outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area );
-            outGeometry.addBox( float3{ 0.5f, 2.0f, 5.0f }, float4x4::makeTranslation( float3{ 0.0f, 2.0f, 0.0f } ), area );
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area ) );
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 0.5f, 2.0f, 5.0f }, float4x4::makeTranslation( float3{ 0.0f, 2.0f, 0.0f } ), area ) );
         }
 
     private:

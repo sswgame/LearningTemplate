@@ -8,9 +8,11 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Navigation/Recast/RecastNavMesh.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include <recastnavigation/DetourCommon.h>
 #include <recastnavigation/DetourCrowd.h>
@@ -85,8 +87,14 @@ namespace sw
             static constexpr uint32 kPathCapacity = 256;
             /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. 칸을 더하거나 바꾸면 판을 올린다 — 옛 리플레이 키는 칸을 잘못 읽지 않고 거절된다. */
             static constexpr FormatDesc kAgentStateFormat{ "SWCA" };
-            /** @brief 경로 줄을 비우는 반복 예산입니다. 줄의 탐색 하나는 대개 노드 풀(`dtPathQueue` 의 4096)만큼 돌면 끝나므로 줄 전체(8)의 두 배를 잡는다. */
+            /** @brief 경로 줄을 다 비우는 반복 수입니다(결정적 실행). 줄의 탐색 하나는 대개 노드 풀(`dtPathQueue` 의 4096)만큼 돌면 끝나므로 줄 전체(8)의 두 배를 잡는다. */
             static constexpr int32 kPathQueueFlushIterations = 4096 * 8 * 2;
+            /**
+             * @brief 평소 실행에서 갱신 하나가 경로 줄에 주는 반복 예산입니다. 노드 풀 하나만큼이라 가장 긴 탐색도 한 갱신에 끝나고, 줄이 다 차면 여러 갱신에 나뉜다.
+             * @details 시간이 아니라 반복 수로 끊는다(유니티 `NavMesh.pathfindingIterationsPerFrame`, Detour `MAX_ITERS_PER_UPDATE`). 벽시계로 끊으면 끊긴 자리가 실행마다 갈린다.
+             *          shortcut: 재지 않은 값이다. `Task.Navigation.pathQueue` 구간 시간과 `Task.Navigation.pathSearchesCarried` 카운터를 보고 정한다.
+             */
+            static constexpr uint32 kPathQueueIterationsPerUpdate = 4096;
 
             /** @brief 링크 건너기 칸의 폴리곤 참조가 0 · "어느 링크인지 모름" · 이 내비메시의 폴리곤이면 true 입니다. */
             static bool isKnownLinkPoly( const dtNavMesh& navMesh, NavPolyRef polyRef ) { return polyRef == kUnknownLinkPoly || isKnownPoly( navMesh, static_cast<uint64>( polyRef ) ); }
@@ -316,9 +324,29 @@ namespace sw
 
     void DetourNavCrowd::flushPathQueue()
     {
+        using Internal = DetourNavCrowdInternal;
+        SW_PROFILE_SCOPE( "Task.Navigation.pathQueue" );
+        // 결정적 실행은 줄을 다 비운다. 리플레이 키를 되돌린 쪽이 다시 선 탐색과 기록 쪽 탐색이 같은 갱신에 끝나야 한다(`readAgentState`).
+        const FrameCountLimit budget     = FrameCountLimit::fromCount( Internal::kPathQueueIterationsPerUpdate );
+        const int32           iterations = budget.isUnlimited() ? Internal::kPathQueueFlushIterations : static_cast<int32>( budget.getMaxCount() );
         // Detour 는 줄을 읽기 전용(`getPathQueue`)으로만 내준다. 줄은 군중이 쥔 상수가 아닌 칸이라 const 를 벗겨 돌려도 된다.
         dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
-        pPathQueue->update( DetourNavCrowdInternal::kPathQueueFlushIterations );
+        pPathQueue->update( iterations );
+
+        // 다음 갱신으로 넘어간 탐색 수다. 0 이 아닌 프레임이 이어지면 예산이 모자란다.
+        uint32 carriedCount = 0;
+        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        {
+            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
+                continue;
+            const dtCrowdAgent* pAgent  = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
+            const bool          bQueued = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
+            // 줄의 상태는 시작 전이 0 이고 도는 중이 진행 중이다. 둘 다 아직 끝나지 않은 탐색이다.
+            const dtStatus status   = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH ? pPathQueue->getRequestStatus( pAgent->targetPathqRef ) : DT_SUCCESS;
+            const bool     bPending = dtStatusSucceed( status ) == false && dtStatusFailed( status ) == false;
+            carriedCount += bQueued || bPending ? 1u : 0u;
+        }
+        SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", carriedCount );
     }
 
     void DetourNavCrowd::beginLinkTraversal( LinkTraversal& inoutTraversal ) const
@@ -590,7 +618,8 @@ namespace sw
         pAgent->corridor.setCorridor( arrPathTarget, listPath.data(), static_cast<int32>( pathCount ) );
         if ( targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
         {
-            // 기록 쪽 줄의 탐색과 같은 끝점(`dtCrowd` 가 줄에 넣는 인자 그대로)으로 다시 줄을 선다. 두 쪽 모두 다음 갱신 첫머리(`flushPathQueue`)에서 끝난다.
+            // 기록 쪽 줄의 탐색과 같은 끝점(`dtCrowd` 가 줄에 넣는 인자 그대로)으로 다시 줄을 선다. 줄이 예산 안이면 두 쪽 모두 다음 갱신 첫머리(`flushPathQueue`)에서 끝난다.
+            // shortcut: 평소 실행에서 예산을 넘겨 기록 쪽 탐색이 반쯤 돌았으면 되돌린 쪽은 처음부터 돌아 끝나는 갱신이 갈릴 수 있다(Detour 줄은 진행을 내주지 않는다). 결정적 실행은 줄을 다 비워 같다.
             // 줄이 차면 Detour 처럼 줄을 기다린다.
             // const 를 벗기는 까닭은 `flushPathQueue` 와 같다(Detour 가 상수가 아닌 줄을 읽기 전용 접근자로만 내준다).
             dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );

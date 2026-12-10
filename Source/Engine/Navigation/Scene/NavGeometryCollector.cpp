@@ -108,7 +108,8 @@ namespace sw
                         return;
                     if ( pSurfaceBox != nullptr && link.computeBounds().intersects( *pSurfaceBox ) == false )
                         return;
-                    outGeometry.addOffMeshLink( link );
+                    if ( outGeometry.addOffMeshLink( link ) == false )
+                        NavMeshGeometry::reportLeftOut( object.getName().view(), "off-mesh link" );
                 } );
             }
 
@@ -291,8 +292,10 @@ namespace sw
                     {
                         listPosition.push_back( float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] } );
                     }
-                    outGeometry.addTriangles( listPosition.data(), static_cast<uint32>( listPosition.size() ), mesh->getIndices().data(), mesh->getIndexCount(),
-                                              pMeshComponent->getWorldMatrix(), result._area );
+                    const bool bAdded = outGeometry.addTriangles( listPosition.data(), static_cast<uint32>( listPosition.size() ), mesh->getIndices().data(),
+                                                                  mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
+                    if ( bAdded == false )
+                        NavMeshGeometry::reportLeftOut( pObject->getName().view(), "render mesh" );
                 } );
             }
             if ( bColliders )
@@ -309,7 +312,8 @@ namespace sw
                     const float4x4 world = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
                     for ( const PhysicsShapeDesc3D& shape : pBody->getShapes() )
                     {
-                        outGeometry.addPhysicsShape( PhysicsComponent::makeScaledShape( shape, scale ), world, result._area );
+                        if ( outGeometry.addPhysicsShape( PhysicsComponent::makeScaledShape( shape, scale ), world, result._area ) == false )
+                            NavMeshGeometry::reportLeftOut( pObject->getName().view(), "collider shape" );
                     }
                 } );
             }

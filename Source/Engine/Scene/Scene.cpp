@@ -704,10 +704,48 @@ namespace sw
             _mapSceneInstancePath.erase( objectID );
             _mapInstanceMember.erase( objectID );
             _mapObjectDataLayer.erase( objectID );
+            _mapStateHeldNode.erase( objectID ); // 남기면 지운 오브젝트의 원문이 해석하지 못한 수에 남는다 — 돌려받을 쪽은 `takeStateHeldNodes` 로 먼저 꺼낸다
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
             if ( pGo != nullptr )
                 _objectManager->destroyGameObject( pGo );
         }
+    }
+
+    void Scene::takeStateHeldNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
+    {
+        outListNode.clear();
+        if ( _objectManager == nullptr || _mapStateHeldNode.empty() )
+            return;
+        vector<uint64> listGroup;
+        collectCellGroup( listObjectID, listGroup );
+        for ( const uint64 objectID : listGroup )
+        {
+            const auto heldIt = _mapStateHeldNode.find( objectID );
+            if ( heldIt == _mapStateHeldNode.end() )
+                continue;
+            outListNode.push_back( std::move( heldIt->second ) );
+            _mapStateHeldNode.erase( heldIt );
+        }
+    }
+
+    void Scene::restoreStateHeldNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& inoutListNode )
+    {
+        // 다시 지은 묶음 안에서만 짝을 찾는다. 하위 레벨의 파일 id 는 범위가 따로라 씬 전체로 찾으면 남의 오브젝트에 붙을 수 있다.
+        for ( const uint64 objectID : listObjectID )
+        {
+            const uint64 fileID = _fileIDTable.findFileID( objectID );
+            if ( fileID == 0 )
+                continue;
+            for ( SceneDocument::SceneObjectNode& node : inoutListNode )
+            {
+                if ( node._fileID != fileID )
+                    continue;
+                _mapStateHeldNode[objectID] = std::move( node );
+                node._fileID                = 0; // 옮긴 원문을 다시 짝짓지 않는다
+                break;
+            }
+        }
+        inoutListNode.clear();
     }
 
     void Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode ) const

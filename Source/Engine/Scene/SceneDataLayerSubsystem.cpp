@@ -339,6 +339,7 @@ namespace sw
             }
             if ( pGroup->_bBuilt )
             {
+                _pScene->takeStateHeldNodes( pGroup->_listObjectID, pGroup->_listStateHeldOriginal );
                 _pScene->unloadCell( pGroup->_listObjectID ); // 복원은 비운 매니저 위다 — 남은 오브젝트가 있으면 세이브의 상태로 갈아 끼운다
                 pGroup->_listObjectID.clear();
                 pGroup->_bBuilt = SW_FALSE;
@@ -362,6 +363,7 @@ namespace sw
                 continue;
             // 다시 켤 때 이 상태로 짓는다 — 내리기 전에 뜬다(런타임 칸까지, 스트리밍 셀과 같다). 문서(`_listNode`)는 저장이 다시 쓰도록 그대로 둔다.
             _pScene->captureNodesForUnload( group._listObjectID, group._listHeldNode );
+            _pScene->takeStateHeldNodes( group._listObjectID, group._listStateHeldOriginal );
             group._bStateHeld = SW_TRUE;
             for ( const uint64 objectID : group._listObjectID )
             {
@@ -384,6 +386,7 @@ namespace sw
                 {
                     _mapObjectGroup[objectID] = static_cast<uint32>( &group - _listGroup.data() );
                 }
+                _pScene->restoreStateHeldNodes( group._listObjectID, group._listStateHeldOriginal );
                 continue;
             }
             // 묶음은 레이어가 하나 이상이다 — `beginScene` 이 레이어 없는 씬 오브젝트를 받지 않고, `restoreState` 는 그 묶음을 뜬 것이다.

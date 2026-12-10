@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        // 층은 팀 × 종류마다 하나다. 주소가 층의 열쇠라 정적 표로 둔다. 사용자 수 0 — 원천이 셀을 걸면 바로 맞추고, 읽는 쪽은 질의만 한다.
+        // 층은 팀 × 종류마다 하나다. 이름이 층의 열쇠라 팀마다 이름이 다르다. 사용자 수 0 — 원천이 셀을 걸면 바로 맞추고, 읽는 쪽은 질의만 한다.
         const SpatialGridLayerDesc kArrStimulusLayer[AIStimulusSourceComponent::kTeamCount][static_cast<size_t>( AIStimulusKind::Count )] = {
             {{ "AIStimulusSight0", WorldPlane::XZ, 0 }, { "AIStimulusHearing0", WorldPlane::XZ, 0 }},
             {{ "AIStimulusSight1", WorldPlane::XZ, 0 }, { "AIStimulusHearing1", WorldPlane::XZ, 0 }},

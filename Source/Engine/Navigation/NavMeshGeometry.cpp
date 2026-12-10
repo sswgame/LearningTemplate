@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -167,23 +168,23 @@ namespace sw
         return true;
     }
 
-    void NavMeshGeometry::addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
         using Internal                   = NavMeshGeometryInternal;
         const bool bInvalidTriangleInput = pPoint == nullptr || pIndex == nullptr || pointCount == 0 || indexCount < 3;
         if ( bInvalidTriangleInput )
-            return;
+            return false;
         const uint32 usedIndexCount = indexCount - indexCount % 3;
         for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; ++indexIndex )
         {
             if ( pIndex[indexIndex] >= pointCount )
             {
                 SW_LOG_ERROR_ID( "NavMeshGeometry.IndexOutOfRange", "Navmesh triangle input index %# is %#, past its %# points - the whole input is left out", indexIndex, pIndex[indexIndex], pointCount );
-                return;
+                return false;
             }
         }
         if ( Internal::canIndexVertices( _listVertex.size(), pointCount ) == false )
-            return;
+            return false;
         // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
@@ -193,7 +194,7 @@ namespace sw
             _listVertex.push_back( float3::transform( pPoint[pointIndex], absoluteWorld ) );
         }
         if ( commitVerticesFrom( base, "triangles" ) == false )
-            return;
+            return false;
         const uint32 base32 = static_cast<uint32>( base );
         for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; indexIndex += 3 )
         {
@@ -202,17 +203,18 @@ namespace sw
             _listIndex.push_back( base32 + pIndex[indexIndex + 2] );
             _listTriangleArea.push_back( area );
         }
+        return true;
     }
 
-    void NavMeshGeometry::addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area )
     {
         using Internal                  = NavMeshGeometryInternal;
         const bool bInvalidTriangleList = pFirstPosition == nullptr || vertexCount < 3 || stride < sizeof( float3 );
         if ( bInvalidTriangleList )
-            return;
+            return false;
         const uint32 usable = vertexCount - vertexCount % 3;
         if ( Internal::canIndexVertices( _listVertex.size(), usable ) == false )
-            return;
+            return false;
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
         const uint8*   pBytes        = static_cast<const uint8*>( pFirstPosition );
@@ -224,7 +226,7 @@ namespace sw
             _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
         }
         if ( commitVerticesFrom( base, "triangle list" ) == false )
-            return;
+            return false;
         const uint32 base32 = static_cast<uint32>( base );
         for ( uint32 vertexIndex = 0; vertexIndex < usable; vertexIndex += 3 )
         {
@@ -233,9 +235,10 @@ namespace sw
             _listIndex.push_back( base32 + vertexIndex + 2 );
             _listTriangleArea.push_back( area );
         }
+        return true;
     }
 
-    void NavMeshGeometry::addBox( const float3& halfExtents, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addBox( const float3& halfExtents, const float4x4& world, uint8 area )
     {
         const float3 arrCorner[8] = {
             float3{-halfExtents._x, -halfExtents._y, -halfExtents._z},
@@ -256,10 +259,10 @@ namespace sw
             3, 7, 4, 3, 4, 0, // -X
             1, 5, 6, 1, 6, 2, // +X
         };
-        addTriangles( arrCorner, 8, arrIndex, 36, world, area );
+        return addTriangles( arrCorner, 8, arrIndex, 36, world, area );
     }
 
-    void NavMeshGeometry::addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area )
+    bool NavMeshGeometry::addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area )
     {
         using Internal       = NavMeshGeometryInternal;
         const float4x4 local = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1.0f, 1.0f, 1.0f } );
@@ -268,46 +271,43 @@ namespace sw
         {
             case PhysicsShapeType3D::Box:
             {
-                addBox( shape._halfExtents, world, area );
-                break;
+                return addBox( shape._halfExtents, world, area );
             }
             case PhysicsShapeType3D::Sphere:
             {
-                addBox( float3{ shape._radius, shape._radius, shape._radius }, world, area );
-                break;
+                return addBox( float3{ shape._radius, shape._radius, shape._radius }, world, area );
             }
             case PhysicsShapeType3D::Capsule:
             {
-                addBox( float3{ shape._radius, shape._halfHeight + shape._radius, shape._radius }, world, area );
-                break;
+                return addBox( float3{ shape._radius, shape._halfHeight + shape._radius, shape._radius }, world, area );
             }
             case PhysicsShapeType3D::ConvexHull:
             {
                 float3 center{};
                 float3 halfExtents{};
-                if ( Internal::computePointBox( shape._listPoint, center, halfExtents ) )
-                    addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
-                break;
+                if ( Internal::computePointBox( shape._listPoint, center, halfExtents ) == false )
+                    return false;
+                return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
             }
             case PhysicsShapeType3D::TriangleMesh:
             {
-                addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), shape._listIndex.data(),
-                              static_cast<uint32>( shape._listIndex.size() ), world, area );
-                break;
+                return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), shape._listIndex.data(),
+                                     static_cast<uint32>( shape._listIndex.size() ), world, area );
             }
         }
+        return false;
     }
 
-    void NavMeshGeometry::addHeightfield( const float32* pHeight, uint32 resolution, const float3& origin, const float2& cellSize, const uint8* pHoleCell, uint8 area )
+    bool NavMeshGeometry::addHeightfield( const float32* pHeight, uint32 resolution, const float3& origin, const float2& cellSize, const uint8* pHoleCell, uint8 area )
     {
         using Internal                 = NavMeshGeometryInternal;
         const bool bInvalidHeightfield = pHeight == nullptr || resolution < 2 || ( cellSize._x > 0.0f ) == false || ( cellSize._y > 0.0f ) == false;
         if ( bInvalidHeightfield )
-            return;
+            return false;
         // 샘플 수(해상도²)는 uint64 로 센다. uint32 곱은 해상도 65536 에서 넘쳐 번호가 다른 정점을 짚는다.
         const uint64 sampleCount = static_cast<uint64>( resolution ) * resolution;
         if ( Internal::canIndexVertices( _listVertex.size(), sampleCount ) == false )
-            return;
+            return false;
         const float3 absoluteOrigin = _worldOrigin.toAbsolute( origin );
         const size_t base           = _listVertex.size();
         const uint32 cellPerRow     = resolution - 1;
@@ -321,7 +321,7 @@ namespace sw
             }
         }
         if ( commitVerticesFrom( base, "heightfield" ) == false )
-            return;
+            return false;
         const uint32 base32 = static_cast<uint32>( base );
         // 윗면이 +Y 를 보게 감는다(addBox 의 윗면과 같은 순서) — 베이크하는 쪽이 법선으로 경사를 측정한다.
         for ( uint32 cellZ = 0; cellZ < cellPerRow; ++cellZ )
@@ -344,24 +344,31 @@ namespace sw
                 _listTriangleArea.push_back( area );
             }
         }
+        return true;
     }
 
-    void NavMeshGeometry::addOffMeshLink( const NavOffMeshLink& link )
+    bool NavMeshGeometry::addOffMeshLink( const NavOffMeshLink& link )
     {
         using Internal = NavMeshGeometryInternal;
         if ( ( link._radius > 0.0f ) == false )
-            return;
+            return false;
         NavOffMeshLink absoluteLink = link;
         absoluteLink._start         = _worldOrigin.toAbsolute( link._start );
         absoluteLink._end           = _worldOrigin.toAbsolute( link._end );
         if ( Internal::isFinitePoint( absoluteLink._start ) == false || Internal::isFinitePoint( absoluteLink._end ) == false || MathUtil::isFinite( link._radius ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteLink", "Navmesh off-mesh link %# has a non-finite end or radius - it is left out", link._userID );
-            return;
+            return false;
         }
         expandBounds( absoluteLink._start );
         expandBounds( absoluteLink._end );
         _listLink.push_back( absoluteLink );
+        return true;
+    }
+
+    void NavMeshGeometry::reportLeftOut( string_view ownerName, const utf8* pWhat )
+    {
+        SW_LOG_ERROR_ONCE_FOR_ID( "NavMeshGeometry.InputLeftOut", ownerName, "Navmesh bake input from '%#' (%#) was left out", ownerName, pWhat );
     }
 
     void NavMeshGeometry::rebuildSpatialIndex( float32 cellSize )

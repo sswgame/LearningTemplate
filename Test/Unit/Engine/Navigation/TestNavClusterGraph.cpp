@@ -68,7 +68,7 @@ namespace
         static void addPad( NavMeshGeometry& geometry, float32 minX, float32 maxX )
         {
             const float32 halfX = ( maxX - minX ) * 0.5f;
-            geometry.addBox( float3{ halfX, 0.5f, 1.5f }, float4x4::makeTranslation( float3{ minX + halfX, 0.0f, 1.5f } ), 0 );
+            SW_EXPECT_TRUE( geometry.addBox( float3{ halfX, 0.5f, 1.5f }, float4x4::makeTranslation( float3{ minX + halfX, 0.0f, 1.5f } ), 0 ) );
         }
 
         static NavOffMeshLink makeLink( float32 startX, float32 endX, uint32 userID )
@@ -179,7 +179,7 @@ SW_TEST_CASE( NavClusterGraphTest, BakedClustersFollowIslandsAndLinks )
     NavMeshGeometry linked;
     Util::addPad( linked, 0.0f, 3.0f );
     Util::addPad( linked, 10.0f, 13.0f );
-    linked.addOffMeshLink( Util::makeLink( 2.5f, 10.5f, 7 ) );
+    SW_REQUIRE_TRUE( linked.addOffMeshLink( Util::makeLink( 2.5f, 10.5f, 7 ) ) );
     NavClusterGraph linkedGraph;
     SW_REQUIRE_TRUE( Util::bakeGraph( linked, linkedGraph ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, linkedGraph.getClusterList().size() );
@@ -194,7 +194,7 @@ SW_TEST_CASE( NavClusterGraphTest, LinkPastTheNeighbourTileIsRejected )
     NavMeshGeometry geometry;
     Util::addPad( geometry, 0.0f, 3.0f );
     Util::addPad( geometry, 24.0f, 27.0f ); // 타일 (2,0)
-    geometry.addOffMeshLink( Util::makeLink( 2.5f, 24.5f, 9 ) );
+    SW_REQUIRE_TRUE( geometry.addOffMeshLink( Util::makeLink( 2.5f, 24.5f, 9 ) ) );
     NavClusterGraph graph;
     SW_REQUIRE_TRUE( Util::bakeGraph( geometry, graph ) );
     vector<uint32> listRoute;

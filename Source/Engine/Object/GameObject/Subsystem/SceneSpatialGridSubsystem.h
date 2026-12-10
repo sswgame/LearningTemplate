@@ -25,6 +25,7 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 #include "Core/Task/TaskHandle.h"
 
@@ -38,12 +39,25 @@ namespace sw
     class GameObjectManager;
     class SceneComponent;
 
-    /** @brief 층 하나의 서술자입니다. 항목을 올리는 쪽이 정적 상수로 두고, 주소가 층의 열쇠입니다. 서비스는 값을 옮겨 두고 주소는 견주기만 한다. */
+    /**
+     * @brief 층 하나의 서술자입니다. 항목을 올리는 쪽이 정적 상수로 두고, 이름이 층의 열쇠입니다(같은 이름이면 같은 층). 서비스는 값을 옮겨 두고 서술자를 다시 읽지 않는다.
+     * @details 주소를 열쇠로 쓰면 모듈을 다시 올린 뒤 같은 주소에 다른 서술자가 와도 옛 층을 썼다. 언리얼 충돌 채널 · 유니티 레이어처럼 이름으로 가린다.
+     *          열쇠는 만들 때 한 번 해시해 둔다. 질의마다 글을 해시하지 않는다.
+     */
     struct SpatialGridLayerDesc
     {
-        const utf8* _pName;        ///< 진단용 이름
+        const utf8* _pName;        ///< 층 이름(열쇠의 원문)
         WorldPlane  _plane;        ///< 자리를 내리는 평면
         uint32      _minUserCount; ///< 격자를 맞추기 시작하는 사용자 수(이보다 적으면 읽는 쪽이 자기 목록을 돈다)
+        uint64      _key;          ///< 이름 해시. 층을 찾는 열쇠다
+
+        constexpr SpatialGridLayerDesc( const utf8* pName, WorldPlane plane, uint32 minUserCount ) noexcept
+            : _pName{ pName }
+            , _plane{ plane }
+            , _minUserCount{ minUserCount }
+            , _key{ Hash::compute( string_view( pName ), TextCase::Exact ) }
+        {
+        }
     };
 
     /**
@@ -182,16 +196,16 @@ namespace sw
         /** @brief 층 하나입니다. */
         struct Layer
         {
-            /// 서술자 주소는 열쇠로 견주기만 하고 읽지 않는다. 서술자는 게임 모듈의 정적이라 모듈이 내려가면 사라지므로 쓰는 값은 아래에 옮겨 둔다.
-            const SpatialGridLayerDesc* _pKey{ nullptr };
-            WorldPlane                  _plane{ WorldPlane::XY };
-            uint32                      _minUserCount{ 0 };
-            SpatialHashGrid2D           _arrGrid[2];        ///< 앞 · 뒤 버퍼(기본 생성자가 explicit 이라 `{}` 로 복사 목록 초기화하지 않는다)
-            float32                     _arrBuiltCell[2]{}; ///< 버퍼마다 지은 셀 크기. 0 이면 짓지 않았다
-            float32                     _cellSize{ 0.0f };  ///< 받은 셀 크기와 항목 반 크기 두 배 중 큰 값
-            uint32                      _userCount{ 0 };
-            vector<uint32>              _listEntryIndex{};
-            uint8                       _bRebuildBack{ SW_FALSE }; ///< 넘긴 일이 뒤 버퍼를 새 셀로 다시 짓는다
+            /// 서술자의 이름 해시다. 서술자는 게임 모듈의 정적이라 모듈이 내려가면 사라지므로 쓰는 값은 아래에 옮겨 둔다.
+            uint64            _key{ 0 };
+            WorldPlane        _plane{ WorldPlane::XY };
+            uint32            _minUserCount{ 0 };
+            SpatialHashGrid2D _arrGrid[2];        ///< 앞 · 뒤 버퍼(기본 생성자가 explicit 이라 `{}` 로 복사 목록 초기화하지 않는다)
+            float32           _arrBuiltCell[2]{}; ///< 버퍼마다 지은 셀 크기. 0 이면 짓지 않았다
+            float32           _cellSize{ 0.0f };  ///< 받은 셀 크기와 항목 반 크기 두 배 중 큰 값
+            uint32            _userCount{ 0 };
+            vector<uint32>    _listEntryIndex{};
+            uint8             _bRebuildBack{ SW_FALSE }; ///< 넘긴 일이 뒤 버퍼를 새 셀로 다시 짓는다
 
             bool needsGrid() const { return _userCount >= _minUserCount && _cellSize > 0.0f; }
             /**

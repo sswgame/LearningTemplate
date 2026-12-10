@@ -148,6 +148,13 @@ namespace sw
          * @details 세이브에 싣는 뜨기(오브젝트가 남는다)만 `captureCellNodes` 를 바로 부른다.
          */
         void captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
+        /**
+         * @brief 곧 내릴 오브젝트(함께 내려가는 것 포함)의 보관 원문(상태를 다 얹지 못해 저장이 대신 쓰는 것)을 표에서 꺼냅니다(비우고 채웁니다). `unloadCell` 앞에 부릅니다.
+         * @details 다시 지은 오브젝트는 떠 둔 스냅숏으로 서서 상태가 다 얹힌다. 원문을 돌려주지 않으면 저장이 빠진 칸 없이 그 오브젝트를 써서 원문의 칸이 파일에서 사라진다(`restoreStateHeldNodes`).
+         */
+        void takeStateHeldNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
+        /** @brief 다시 지은 오브젝트(@p listObjectID) 가운데 파일 id 가 같은 것에 @p inoutListNode 의 원문을 돌려줍니다. 짝이 없는 원문(플레이 중 지운 오브젝트)은 버리고 목록을 비웁니다. */
+        void restoreStateHeldNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& inoutListNode );
         /** @brief 데이터 레이어 묶음의 씬 오브젝트를 이 씬에 더해 짓습니다(`SceneDataLayerSubsystem` 이 부릅니다). 셀과 같은 길이고, 프리팹을 찾지 못한 씬 오브젝트는 보관합니다(저장이 다시 쓴다). 내릴 때는 `unloadCell` 입니다. */
         [[nodiscard]] bool instantiateLayerNodes( const vector<SceneDocument::SceneObjectNode>& listNode, vector<uint64>& outListObjectID );
         /** @brief 다음 `instantiate` 가 처음 상태와 상관없이 모든 데이터 레이어를 켜고 짓습니다. 쿠커가 씁니다 — 모든 씬 오브젝트를 지어 봐야 상태 · 자리 · 참조를 안다. */

@@ -62,7 +62,7 @@ namespace
         {
             for ( const Box& box : listBox )
             {
-                outGeometry.addBox( box._halfExtents, float4x4::makeTranslation( box._center ), area );
+                SW_EXPECT_TRUE( outGeometry.addBox( box._halfExtents, float4x4::makeTranslation( box._center ), area ) );
             }
         }
 

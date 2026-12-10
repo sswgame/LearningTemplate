@@ -22,7 +22,8 @@ namespace sw
         const float4x4 world = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
         for ( const PhysicsShapeDesc3D& shape : body.getShapes() )
         {
-            geometry.addPhysicsShape( PhysicsComponent::makeScaledShape( shape, scale ), world, 0 );
+            if ( geometry.addPhysicsShape( PhysicsComponent::makeScaledShape( shape, scale ), world, 0 ) == false )
+                NavMeshGeometry::reportLeftOut( body.getOwnerName().view(), "nav grid blocker shape" );
         }
         if ( geometry.isEmpty() )
             return 0;
