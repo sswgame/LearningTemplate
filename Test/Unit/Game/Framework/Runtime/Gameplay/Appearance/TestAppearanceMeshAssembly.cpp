@@ -47,7 +47,7 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
-            mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 4u ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 4u ) ) );
             return mesh;
         }
 
@@ -74,7 +74,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
         0u, float3{ 0.0f, 0.0f, 2.0f },
         float3{}
     } );
-    body->setMorphTargets( { heavy } );
+    SW_REQUIRE_TRUE( body->setMorphTargets( { heavy } ) );
 
     ResolvedAppearance resolved;
     resolved._listMorph.push_back( ResolvedMorph{ hashed_string{}, hashed_string( "Heavy" ), 0.5f } ); // 체형 축이 정한 몸 모프

@@ -88,7 +88,7 @@ namespace
             vector<uint32>   listIndex{ 0, 1, 2, 3, 4, 5 };
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
-            mesh->setSkin( { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ), makeSkin( kFinger ), makeSkin( kFinger ), makeSkin( kFinger ) }, MeshSkinBinding::makeIdentity( kBoneCount ) );
+            SW_EXPECT_TRUE( mesh->setSkin( { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ), makeSkin( kFinger ), makeSkin( kFinger ), makeSkin( kFinger ) }, MeshSkinBinding::makeIdentity( kBoneCount ) ) );
             MeshLODLevel level{};
             level._listVertex.resize( 3u );
             level._listIndex      = { 0, 1, 2 };

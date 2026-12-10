@@ -208,10 +208,12 @@ namespace sw
         return bHolds ? static_cast<uint64>( getDrawVertexCount() ) * sizeof( MeshVertex ) : 0u;
     }
 
-    void Mesh::requireCPUVertices( const utf8* pWhy )
+    bool Mesh::tryRetainCPUVerticesFor( const utf8* pWhy )
     {
-        if ( tryRetainCPUVertices() == false )
-            SW_LOG_ERROR_ID( "Mesh.CPUVerticesNeeded", "Mesh '%#': %# needs CPU vertices but the mesh already released them - request it with MeshCPUAccess::Keep", _sourceAsset.str(), pWhy );
+        if ( tryRetainCPUVertices() )
+            return true;
+        SW_LOG_ERROR_ID( "Mesh.CPUVerticesNeeded", "Mesh '%#': %# needs CPU vertices but the mesh already released them - request it with MeshCPUAccess::Keep", _sourceAsset.str(), pWhy );
+        return false;
     }
 
     bool Mesh::ensureCPUVertices()
@@ -295,10 +297,10 @@ namespace sw
         // 읽기가 인덱스 범위를 이미 봤다. 실패는 깨진 파일 하나뿐이고 아래 판정이 함께 진다. 스킨 · 모프가 있으면 메시가 저절로 `Keep` 이 된다.
         // 빈 스킨 · 모프도 넘긴다. 그래야 제자리 교체에서 옛 값이 지워진다.
         const bool bGeometry = setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
-        setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
-        setMorphTargets( std::move( data._listMorphTarget ) );
+        const bool bSkin     = setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
+        const bool bMorph    = setMorphTargets( std::move( data._listMorphTarget ) );
         setImpostor( data._impostor );
-        return bGeometry && setSections( std::move( data._listSection ) ) && setLODs( std::move( data._listLOD ) );
+        return bGeometry && bSkin && bMorph && setSections( std::move( data._listSection ) ) && setLODs( std::move( data._listLOD ) );
     }
 
     shared_ptr<Mesh> Mesh::acquireRigidSkinSource( const Mesh& source )
@@ -314,9 +316,9 @@ namespace sw
         shared_ptr<Mesh> rigid = create( MeshCPUAccess::Keep );
         (void)rigid->setGeometryWithTangents( vector<MeshVertex>( source._listVertex ), vector<uint32>( source._listIndex ) );
         // 기본 영향이 본 0 에 가중치 1 이다(`MeshSkinVertex`).
-        rigid->setSkin( vector<MeshSkinVertex>( source._listVertex.size() ), MeshSkinBinding::makeIdentity( 1u ) );
-        rigid->setMorphTargets( source._listMorphTarget );
-        (void)rigid->setSections( source._listSection ); // 원본이 이미 검사를 지났다
+        (void)rigid->setSkin( vector<MeshSkinVertex>( source._listVertex.size() ), MeshSkinBinding::makeIdentity( 1u ) ); // 정점마다 본 0 이라 맞는다
+        (void)rigid->setMorphTargets( source._listMorphTarget );                                                          // 원본이 이미 검사를 지났다
+        (void)rigid->setSections( source._listSection );                                                                  // 원본이 이미 검사를 지났다
         // 단계도 따라온다(그릴 흐름 번호를 단계 안 번호로 되돌려 다시 건다) — 스킨은 본 0 가중치 1.
         vector<MeshLODLevel> listLevel;
         for ( const MeshLOD& lod : source._listLOD )
@@ -927,16 +929,35 @@ namespace sw
         return true;
     }
 
-    void Mesh::setSkin( vector<MeshSkinVertex> listSkinVertex, MeshSkinBinding skinBinding )
+    bool Mesh::setSkin( vector<MeshSkinVertex> listSkinVertex, MeshSkinBinding skinBinding )
     {
-        const bool bMatches = skinBinding.getBoneCount() > 0 && listSkinVertex.size() == _vertexCount;
-        if ( bMatches )
-            requireCPUVertices( "skinning" ); // 휴지 자세를 CPU 정점에서 올린다(모프 풀)
-        _listSkinVertex = bMatches ? std::move( listSkinVertex ) : vector<MeshSkinVertex>{};
-        _skinBinding    = bMatches ? std::move( skinBinding ) : MeshSkinBinding{};
         // 낮은 단계는 옛 스킨(뼈 번호 · 있고 없음)에 맞춘 것이다 — 스킨을 바꾸면 뗀다(읽기는 스킨 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
         _contentID = IdentityToken::make();
+        _listSkinVertex.clear();
+        _skinBinding = MeshSkinBinding{};
+        if ( listSkinVertex.empty() )
+            return true;
+        const uint32 boneCount = skinBinding.getBoneCount();
+        bool         bMatches  = boneCount > 0 && listSkinVertex.size() == _vertexCount;
+        for ( size_t index = 0; bMatches && index < listSkinVertex.size(); ++index )
+        {
+            for ( const uint16 joint : listSkinVertex[index]._arrJoint )
+            {
+                bMatches = bMatches && joint < boneCount;
+            }
+        }
+        if ( bMatches == false )
+        {
+            SW_LOG_ERROR_ID( "Mesh.MeshSkinMismatch", "Mesh '%#': skin has %# vertices for %# mesh vertices and %# bones, or a joint past the bones - the mesh has no skin", _sourceAsset.str(),
+                             static_cast<uint32>( listSkinVertex.size() ), _vertexCount, boneCount );
+            return false;
+        }
+        if ( tryRetainCPUVerticesFor( "skinning" ) == false ) // 휴지 자세를 CPU 정점에서 올린다(모프 풀)
+            return false;
+        _listSkinVertex = std::move( listSkinVertex );
+        _skinBinding    = std::move( skinBinding );
+        return true;
     }
 
     bool Mesh::setSections( vector<MeshSection> listSection )
@@ -983,18 +1004,27 @@ namespace sw
         return VectorUtil::findIndexBy<&MeshSection::_name, uint32>( _listSection, name );
     }
 
-    void Mesh::setMorphTargets( vector<MeshMorphTarget> listTarget )
+    bool Mesh::setMorphTargets( vector<MeshMorphTarget> listTarget )
     {
-        const uint32 vertexCount = _vertexCount;
-        if ( listTarget.empty() == false )
-            requireCPUVertices( "a morph target" );
-        for ( MeshMorphTarget& target : listTarget )
+        _contentID = IdentityToken::make();
+        _listMorphTarget.clear();
+        if ( listTarget.empty() )
+            return true;
+        for ( const MeshMorphTarget& target : listTarget )
         {
-            VectorUtil::removeIf( target._listDelta, [vertexCount]( const MeshMorphDelta& delta )
-            { return delta._vertexIndex >= vertexCount; } );
+            for ( const MeshMorphDelta& delta : target._listDelta )
+            {
+                if ( delta._vertexIndex < _vertexCount )
+                    continue;
+                SW_LOG_ERROR_ID( "Mesh.MeshMorphDeltaOutOfRange", "Mesh '%#': morph target '%#' moves vertex %# of %# - the mesh has no morph targets", _sourceAsset.str(), target._name.c_str(),
+                                 delta._vertexIndex, _vertexCount );
+                return false;
+            }
         }
+        if ( tryRetainCPUVerticesFor( "a morph target" ) == false )
+            return false;
         _listMorphTarget = std::move( listTarget );
-        _contentID       = IdentityToken::make();
+        return true;
     }
 
     optional<uint32> Mesh::findMorphTargetIndex( const hashed_string& name ) const
@@ -1010,9 +1040,8 @@ namespace sw
 
     void Mesh::setGPUMorphEnabled( bool bEnabled )
     {
-        if ( bEnabled )
-            requireCPUVertices( "GPU morphing" );
-        _bGPUMorph = bEnabled ? SW_TRUE : SW_FALSE;
+        // CPU 정점을 놓은 메시는 모프 풀에 휴지 자세를 올릴 수 없다 — 오류를 남기고 꺼 둔다.
+        _bGPUMorph = bEnabled && tryRetainCPUVerticesFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
     }
 
     void Mesh::setGPUDeformProgram( const vector<float4>& listProgram )

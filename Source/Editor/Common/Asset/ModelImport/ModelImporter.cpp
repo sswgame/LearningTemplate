@@ -1208,14 +1208,14 @@ namespace sw::editor
                              rule._bodySurface.c_str(), sourcePath );
             return false;
         }
-        body->setSkin( std::move( bodyData._listSkinVertex ), std::move( bodyData._skinBinding ) );
-        body->setMorphTargets( std::move( bodyData._listMorphTarget ) );
+        if ( body->setSkin( std::move( bodyData._listSkinVertex ), std::move( bodyData._skinBinding ) ) == false || body->setMorphTargets( std::move( bodyData._listMorphTarget ) ) == false )
+            return false; // 메시가 까닭을 남겼다
         shared_ptr<Mesh> garment = Mesh::create( MeshCPUAccess::Keep );
         if ( garment->setGeometryWithTangents( vector<MeshVertex>( inoutMesh._listVertex ), vector<uint32>( inoutMesh._listIndex ) ) == false )
             return false; // 메시가 까닭을 남겼다(임포트가 만든 번호라 생기지 않아야 한다)
-        if ( inoutMesh._listSkinVertex.empty() == false )
-            garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() );
-        garment->setMorphTargets( inoutMesh._listMorphTarget );
+        // 옷의 뼈 번호가 몸 본 수 밖이면 setSkin 이 거절한다(옷 규칙이 몸과 다른 스켈레톤을 쓴 것이다).
+        if ( garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() ) == false || garment->setMorphTargets( inoutMesh._listMorphTarget ) == false )
+            return false;
         const uint32 unboundCount = BodySurfaceTransfer::transfer( key, *body, *garment, rule._bodySurfaceDistance );
         if ( unboundCount > 0 )
         {

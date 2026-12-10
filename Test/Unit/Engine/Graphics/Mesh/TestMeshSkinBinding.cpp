@@ -98,7 +98,7 @@ SW_TEST_CASE( MeshSkinBindingTest, TruncatedOrBadInverseBindsAreRejected )
 }
 
 /**
- * @brief [MeshSkinBindingTest] 역 바인드가 없거나 정점 수가 다른 스킨은 받지 않고, 본 수는 역 바인드 수인지 검증
+ * @brief [MeshSkinBindingTest] 역 바인드가 없거나 정점 수가 다르거나 관절이 본 수 밖인 스킨, 범위 밖 정점을 움직이는 모프는 오류와 함께 받지 않고, 본 수는 역 바인드 수인지 검증
  */
 SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
 {
@@ -107,14 +107,27 @@ SW_TEST_CASE( MeshSkinBindingTest, SetSkinRequiresInverseBinds )
     shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) );
 
-    mesh->setSkin( vector<MeshSkinVertex>( 3 ), MeshSkinBinding{} );
+    SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
+    SW_EXPECT_FALSE( mesh->setSkin( vector<MeshSkinVertex>( 3 ), MeshSkinBinding{} ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
-    mesh->setSkin( vector<MeshSkinVertex>( 2 ), Util::makeBinding() );
+    SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
+    SW_EXPECT_FALSE( mesh->setSkin( vector<MeshSkinVertex>( 2 ), Util::makeBinding() ) );
     SW_EXPECT_FALSE( mesh->hasSkin() );
     SW_EXPECT_EQUAL( 0u, mesh->getSkinBoneCount() );
-    mesh->setSkin( vector<MeshSkinVertex>( 3 ), Util::makeBinding() );
+    vector<MeshSkinVertex> listBadJoint( 3 );
+    listBadJoint[1]._arrJoint[0] = 2; // 본은 둘이다
+    SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
+    SW_EXPECT_FALSE( mesh->setSkin( std::move( listBadJoint ), Util::makeBinding() ) );
+    SW_EXPECT_FALSE( mesh->hasSkin() );
+    SW_EXPECT_TRUE( mesh->setSkin( vector<MeshSkinVertex>( 3 ), Util::makeBinding() ) );
     SW_EXPECT_TRUE( mesh->hasSkin() );
     SW_EXPECT_EQUAL( 2u, mesh->getSkinBoneCount() );
+
+    MeshMorphTarget outside{};
+    outside._listDelta.push_back( MeshMorphDelta{ 3u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
+    SW_EXPECT_LOG( "Mesh.MeshMorphDeltaOutOfRange" );
+    SW_EXPECT_FALSE( mesh->setMorphTargets( vector<MeshMorphTarget>{ outside } ) );
+    SW_EXPECT_EQUAL( 0u, mesh->getMorphTargetCount() );
 }
 
 /**
@@ -181,7 +194,7 @@ SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
     SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
     MeshMorphTarget target{};
     target._listDelta.push_back( MeshMorphDelta{} );
-    mesh->setMorphTargets( vector<MeshMorphTarget>{ target } );
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( vector<MeshMorphTarget>{ target } ) );
     SW_REQUIRE_EQUAL( 1u, mesh->getMorphTargetCount() );
 
     SW_EXPECT_LOG( "Mesh.MeshIndicesOutOfRange" );

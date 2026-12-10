@@ -342,7 +342,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     vector<shared_ptr<Mesh>> listOwned   = Util::makeMeshes( kMeshCount );
     for ( const shared_ptr<Mesh>& mesh : listOwned )
     {
-        mesh->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) );
+        SW_REQUIRE_TRUE( mesh->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
         SW_REQUIRE_TRUE( mesh->hasSkin() );
     }
 

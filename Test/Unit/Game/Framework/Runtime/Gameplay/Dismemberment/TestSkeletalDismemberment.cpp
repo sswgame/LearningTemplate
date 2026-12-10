@@ -81,7 +81,7 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             mesh->setVertices( std::move( listVertex ) );
-            mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             return mesh;
         }
 
@@ -119,7 +119,7 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             mesh->setVertices( std::move( listVertex ) );
-            mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             return mesh;
         }
 

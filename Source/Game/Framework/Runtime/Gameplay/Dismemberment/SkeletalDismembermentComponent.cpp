@@ -138,8 +138,7 @@ namespace sw
                 shared_ptr<Mesh> level = Mesh::create( MeshCPUAccess::Keep );
                 if ( level->setGeometryWithTangents( std::move( listLevelVertex ), std::move( listLevelIndex ) ) == false )
                     return nullptr;
-                level->setSkin( std::move( listLevelSkin ), mesh.getSkinBinding() );
-                return level;
+                return level->setSkin( std::move( listLevelSkin ), mesh.getSkinBinding() ) ? level : nullptr;
             }
 
             /**
@@ -193,7 +192,12 @@ namespace sw
                 splitByTriangle( *mesh, result, listKeptVertex, listKeptSkin, outPieces._listVertex, outPieces._listSkin );
                 shared_ptr<Mesh> kept = Mesh::create( MeshCPUAccess::Keep );
                 kept->setVertices( std::move( listKeptVertex ) );
-                kept->setSkin( std::move( listKeptSkin ), mesh->getSkinBinding() );
+                if ( kept->setSkin( std::move( listKeptSkin ), mesh->getSkinBinding() ) == false )
+                {
+                    // 스킨 없는 몸은 자를 수 없다(setSkin 이 까닭을 남겼다). 자르지 않은 것으로 돌려준다.
+                    outPieces = SeverPieces{};
+                    return mesh;
+                }
                 // 낮은 단계도 같이 자른다(스킨을 먼저 둔 뒤 — `setSkin` 은 LOD 를 뗀다). 받지 못하면 setLODs 가 오류를 남기고 LOD 0 만 남는다.
                 if ( mesh->getLODs().empty() == false )
                     (void)kept->setLODs( severLODLevels( *mesh, skeleton, regionTable, regionIndex ) );

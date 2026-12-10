@@ -552,12 +552,13 @@ namespace sw
         uint64 getGPUDeformProgramGeneration() const { return _deformProgramGeneration.load( std::memory_order_acquire ); }
 
         /**
-         * @brief 스킨(정점마다의 본 영향과 역 바인드)을 설정합니다. 길이는 정점 수와 같아야 하고 역 바인드가 있어야 하며, 아니면 스킨을 지웁니다. 내용 번호가 바뀝니다.
+         * @brief 스킨(정점마다의 본 영향과 역 바인드)을 설정합니다. 내용 번호가 바뀝니다. 빈 목록은 스킨을 지우고 true 입니다.
+         *        길이가 정점 수와 다르거나 역 바인드가 없거나 뼈 번호가 본 수 밖이거나 CPU 정점을 이미 놓았으면 오류를 남기고 스킨을 지운 채 false 입니다.
          * @details 스킨이 있는 메시는 GPU 스키닝 풀(모프 풀의 스킨 구간)에 들어가 정점 셰이더가 변형된 정점을 읽는다. 팔레트(본 행렬)는
          *          메시가 아니라 그것을 그리는 컴포넌트가 프레임마다 낸다(`SkeletalMeshComponent`). 그래서 포즈가 다른 캐릭터는 메시 객체를 따로 둔다.
          * @param skinBinding 본마다 역 바인드(길이가 팔레트 길이)와 본 배치 지문입니다.
          */
-        void setSkin( vector<MeshSkinVertex> listSkinVertex, MeshSkinBinding skinBinding );
+        [[nodiscard]] bool setSkin( vector<MeshSkinVertex> listSkinVertex, MeshSkinBinding skinBinding );
         /** @brief 정점마다의 본 영향입니다. 스킨이 없으면 비어 있습니다. */
         const vector<MeshSkinVertex>& getSkinVertices() const { return _listSkinVertex; }
         /** @brief 스킨이 있으면 true 입니다. */
@@ -567,11 +568,11 @@ namespace sw
         /** @brief 역 바인드와 본 배치 지문입니다. 스킨이 없으면 비어 있습니다. */
         const MeshSkinBinding& getSkinBinding() const { return _skinBinding; }
         /**
-         * @brief 모프 타깃(블렌드 셰이프)을 설정합니다. 정점 번호가 범위 밖인 차이는 버립니다. 내용 번호가 바뀝니다.
+         * @brief 모프 타깃(블렌드 셰이프)을 설정합니다. 내용 번호가 바뀝니다. 정점 번호가 범위 밖인 차이가 있거나 CPU 정점을 이미 놓았으면 오류를 남기고 타깃을 비운 채 false 입니다.
          * @details 타깃은 GPU 스키닝 컴퓨트가 스키닝 앞에 가중치만큼 더한다(모프 풀의 원본 데이터이며 사본은 공유한다). 가중치는 메시가 아니라 그리는 유닛이 낸다
          *          (`SkeletalMeshComponent::setMorphWeight`). 그래서 모프 타깃이 있는 메시는 스킨 구간으로 간다(스킨이 없으면 임포트가 고정 본 하나를 준다).
          */
-        void setMorphTargets( vector<MeshMorphTarget> listTarget );
+        [[nodiscard]] bool setMorphTargets( vector<MeshMorphTarget> listTarget );
         /**
          * @brief 구간을 설정합니다. 구간은 인덱스 범위 안이고 3 의 배수이며 이름이 겹치지 않아야 합니다 — 아니면 오류를 남기고 구간을 비운 채 false 입니다.
          *        인덱스가 0 인 구간은 이름은 있되 그릴 것이 없는 구간입니다(외형 조립이 덮인 삼각형을 모두 뺀 구간 — 그 구간 컴포넌트는 아무것도 그리지 않는다).
@@ -684,8 +685,8 @@ namespace sw
         void refreshBoundingRadius();
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
         void clearLODs();
-        /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남깁니다. */
-        void requireCPUVertices( const utf8* pWhy );
+        /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남기고 false 입니다(그 값은 걸지 않는다). */
+        [[nodiscard]] bool tryRetainCPUVerticesFor( const utf8* pWhy );
         /** @brief (업로드 직전) CPU 정점이 있게 합니다 — 놓았으면(장치 교체) 원본 파일을 다시 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool ensureCPUVertices();
         /** @brief (업로드 뒤) `ReleaseAfterUpload` 면 CPU 정점을 놓습니다. */
