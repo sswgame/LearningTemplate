@@ -90,6 +90,7 @@ namespace sw
         static constexpr uint32      kMaxAttempts        = 3;              ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
         static constexpr uint32      kMaxReports         = 10;             ///< 남겨 두는 묶음 수
         static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
+        static constexpr uint64      kMaxTextFileBytes   = uint64{ 1024 } * 1024u; ///< 컨텍스트 · 빵부스러기 · 매니페스트 읽기 상한(지난 실행이 쓴 디스크 글이다)
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}

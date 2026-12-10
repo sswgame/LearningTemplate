@@ -119,8 +119,9 @@ namespace sw
             static string readText( const AbsolutePath& path )
             {
                 // 묶음 · 로그는 다른 프로세스의 보관 개수 정리(`SavedCleanup`)가 목록을 읽은 뒤에도 지울 수 있다 - 없는 것은 오류가 아니라 빈 내용이다.
+                // 상한을 넘는 파일도 빈 내용이다(읽기가 오류로 남긴다). 매니페스트면 그 묶음은 깨진 것으로 건너뛴다.
                 string text;
-                if ( FileUtil::readOptionalTextFile( path, text ) != ReadResult::Read )
+                if ( FileUtil::readOptionalTextFile( path, text, CrashReportSubsystem::kMaxTextFileBytes ) != ReadResult::Read )
                     text.clear();
                 return text;
             }
