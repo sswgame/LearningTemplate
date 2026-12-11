@@ -5,6 +5,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/LogRecord.h"
 #include "Core/Log/Output/ConsoleLogOutput.h"
 #include "Core/Log/Output/FileLogOutput.h"
@@ -155,6 +156,9 @@ namespace sw
         _listOutput.push_back( make_unique<ConsoleLogOutput>() );
         _listOutput.push_back( std::move( fileOutput ) );
 
+        // 루트 표를 등록 전에 세운다. 표를 세우는 동안(`ProcessRoots::make`) 남긴 로그 · 치명 보고는 백엔드가 없어 stderr 와 쌓인 줄로만 가고,
+        // 그 줄이 장치 · 리스너를 거쳐 아직 초기화 중인 `ProcessRoots::get` 에 다시 들어갈 수 없다(함수 정적 초기화 재진입은 멈춘다).
+        (void)ProcessRoots::get();
         _globalBackendSubscription = Logger::registerGlobalBackend( this );
     }
 
