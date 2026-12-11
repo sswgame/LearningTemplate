@@ -16,7 +16,7 @@
       "1. 코드 일을 시작하면 Skill 도구로 ponytail 을, 주석 · 커밋 메시지 · .md 를 쓰기 전에 humanizer 를 부른다.",
       "2. Source · Test 코드는 MCP mcp__codegraph__codegraph_explore 로 먼저 본다. 도구가 보이지 않으면 ToolSearch(select:mcp__codegraph__codegraph_explore)로 불러온다.",
       "3. 셸의 grep · sed · cat · find 로 파일을 읽지 않는다. Read · Glob · Grep 도구를 쓴다.",
-      "4. 온라인 · 서버 · 보안 코드는 security-and-hardening, 외부 API 는 source-driven-development, 옮기기 · 이름 바꾸기는 deprecation-and-migration, 병합은 code-review-and-quality 와 ponytail-review, push 앞은 ponytail-debt, 시나리오 실패는 scenario-debug, 검증 · push 는 preflight 스킬을 먼저 부른다.",
+      "4. 온라인 · 서버 · 보안 코드는 security-and-hardening, 외부 API 는 source-driven-development, 옮기기 · 이름 바꾸기는 deprecation-and-migration, 병합 · 점검은 code-review-and-quality, 테스트 · 빌드 · 시나리오 실패는 scenario-debug, 검증 · push 는 preflight 스킬을 먼저 부른다.",
       "5. 자동 요약이나 재개 뒤에는 스킬을 다시 부른다.",
       "6. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다."
     ]
