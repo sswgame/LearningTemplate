@@ -211,7 +211,7 @@ class ExtensionTestsJob(Job):
 
     def run(self, shell: StageContext) -> bool:
         shell.announce(self.name)
-        code = shell.run(["py", "-3", "Tools/Scripts/ExtensionTool.py", "test", "Tools/launch-args", "Tools/comment-fold"], "build/verify.extensions.log")
+        code = shell.run(["py", "-3", "-m", "Scripts", "vscode-extension", "test", "Tools/launch-args", "Tools/comment-fold"], "build/verify.extensions.log")
         shell.show_matches("build/verify.extensions.log", r"^(\[unit\]|ℹ (pass|fail))")
         if code != 0:
             shell.write_line(f"extension tests exit={code}")

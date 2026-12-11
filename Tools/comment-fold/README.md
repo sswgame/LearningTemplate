@@ -41,17 +41,17 @@ C/C++(`ms-vscode.cpptools`, `C_Cpp.codeFolding` 켜짐) · clangd 확장이 없�
 저장소 루트에서:
 
 ```bash
-py -3 Tools/Scripts/ExtensionTool.py package Tools/comment-fold   # 단위 테스트 뒤 Tools/comment-fold/dist/comment-fold-<판>.vsix
+py -3 -m Scripts vscode-extension package Tools/comment-fold   # 단위 테스트 뒤 Tools/comment-fold/dist/comment-fold-<판>.vsix
 code --install-extension Tools/comment-fold/dist/comment-fold-<판>.vsix
 ```
 
-`py -3 Tools/Scripts/ExtensionTool.py install Tools/comment-fold` 는 위 둘을 한 번에 합니다. Node.js · npm 은 필요 없습니다(VS Code 안의 Node 로 테스트를 돌리고, VSIX 는 파이썬이 씁니다). 런타임 의존은 없습니다.
+`py -3 -m Scripts vscode-extension install Tools/comment-fold` 는 위 둘을 한 번에 합니다. Node.js · npm 은 필요 없습니다(VS Code 안의 Node 로 테스트를 돌리고, VSIX 는 파이썬이 씁니다). 런타임 의존은 없습니다.
 
 ## 테스트
 
 ```bash
-py -3 Tools/Scripts/ExtensionTool.py test Tools/comment-fold                 # 토크나이저 · 범위 고르기 단위 테스트
-py -3 Tools/Scripts/ExtensionTool.py test --integration Tools/comment-fold   # + 격리된 VS Code 에서 토글 · foldOnOpen · 단축키 충돌
+py -3 -m Scripts vscode-extension test Tools/comment-fold                 # 토크나이저 · 범위 고르기 단위 테스트
+py -3 -m Scripts vscode-extension test --integration Tools/comment-fold   # + 격리된 VS Code 에서 토글 · foldOnOpen · 단축키 충돌
 ```
 
 ## 알려진 한계
