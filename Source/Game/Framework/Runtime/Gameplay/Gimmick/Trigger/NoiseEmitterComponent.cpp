@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Character/AI/NoiseEmitterComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 
 #include "Core/Math/MathUtil.h"
 
