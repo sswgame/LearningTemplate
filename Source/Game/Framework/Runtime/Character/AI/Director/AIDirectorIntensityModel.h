@@ -23,6 +23,7 @@ namespace sw
     struct AIDirectorIntensityDef;
 
     class Archive;
+    class ValidationContext;
 
     /**
      * @class IAIDirectorIntensityModel
@@ -60,7 +61,7 @@ namespace sw
      *          스트레스는 Impulse(한 번)와 Rate(초마다)로 쌓이고, 마지막 싸움 신호 뒤 `decayDelay` 초가 지나면 `decayPerSecond` 로 식는다.
      *          정의는 빌려 쓴다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API AIDirectorIntensityModel final : public IAIDirectorIntensityModel
     {
     public:
@@ -83,10 +84,12 @@ namespace sw
         float32           getSignal( const hashed_string& signalID ) const override;
         float32           getStress() const { return _stress; }
         /**
-         * @brief 스트레스, 신호 값(리플렉션 상태 칸 — 하한은 칸의 `PROPERTY( Min )`), 싸움 뒤 시간을 씁니다. 상한과 신호 수는 정의라 손으로 본다.
+         * @brief 스트레스, 신호 값, 싸움 뒤 시간(리플렉션 상태 칸 — 하한은 칸의 `PROPERTY( Min )`)을 씁니다. 상한과 신호 수는 정의라 읽기 검사가 본다.
          *        `writeState` 의 바이트로 상태를 바꿉니다. 신호 수가 정의와 다르면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(신호 수 · 스트레스 상한은 정의, 평온 시간은 0 이상). 모델을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         [[nodiscard]] optional<int32> findSignalIndex( const hashed_string& signalID ) const;
@@ -100,6 +103,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _stress{ 0.0f };
         /// 마지막 전투 뒤 흐른 시간(s)입니다. 걸음마다 deltaTime 을 쌓는 누적이라 float 다. 싸운 적이 없으면 비어 있다(처음부터 식은 상태로 시작한다).
-        SW_CODEC_STATE optional<float32> _calmElapsed{};
+        PROPERTY( RuntimeState )
+        optional<float32> _calmElapsed{};
     };
 } // namespace sw

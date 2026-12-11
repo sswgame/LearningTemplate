@@ -217,6 +217,8 @@ namespace sw
          *        `writeState` 의 바이트로 바꿉니다. 깨졌으면 false 이고 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 이번 스텝의 사건 비트를 비웁니다. 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부르므로 모터를 칸으로 든 형식의 읽기도 비운다. */
+        void clearEvents() { _events = 0; }
 
     private:
         bool isBlocked( const PlatformTileMap& map, const float2& center, bool bFromAbove, float32 previousBottom ) const;

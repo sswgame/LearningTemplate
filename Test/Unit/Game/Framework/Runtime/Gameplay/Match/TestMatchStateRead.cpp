@@ -17,7 +17,17 @@ namespace
         // 리플렉션 본문 끝에서 센 칸 폭 — 참가자의 팀 뒤: 처치 · 죽음 · 도움 · 부활 비용(int32 넷) + 깃발 둘, 점수판 끝: 경과 · 단계 시작 걸음(uint64 둘) + 승리 팀(4) + 단계(열거 int64).
         static constexpr size_t kAfterTeamBytes      = sizeof( int32 ) * 4 + sizeof( uint8 ) * 2;
         static constexpr size_t kMatchTailBytes      = sizeof( uint64 ) * 2 + sizeof( int32 ) + sizeof( int64 );
-        static constexpr size_t kTeamToAttackerBytes = sizeof( int32 ) + sizeof( float32 ) * 2; ///< 공격자 뒤 시각, 준 피해
+        static constexpr size_t kAttackerToTimerBytes = sizeof( int32 ) + sizeof( float32 ); ///< 공격자, 시각(피해 기록 끝) — 뒤로 부활 타이머, 준 피해, 팀이 온다
+
+        /** @brief 부활 타이머(`Countdown` 값 코덱)의 바이트 수입니다. 코덱 폭을 상수로 적지 않고 써서 잰다. */
+        static size_t computeTimerBytes()
+        {
+            sw::Archive   archive;
+            sw::StateIO   io( archive );
+            sw::Countdown timer;
+            io.value( timer );
+            return static_cast<size_t>( archive.getSize() );
+        }
 
         static bool readFixture( int32 team, int32 attacker )
         {
@@ -29,7 +39,7 @@ namespace
 
             sw::vector<uint8> listBytes  = sw::StateIOTestUtil::computeStateBytes( written );
             const size_t      teamAt     = sw::StateIOTestUtil::computeReflectedBytes( written ) - kMatchTailBytes - kAfterTeamBytes - sizeof( int32 );
-            const size_t      attackerAt = teamAt - kTeamToAttackerBytes;
+            const size_t      attackerAt = teamAt - sizeof( float32 ) - computeTimerBytes() - kAttackerToTimerBytes;
             // 바탕을 만들지 못하면 거짓 — 고치지 않은 값의 읽기(`readFixture( 0, 0 )`)가 참이어야 하므로 거기서 드러난다
             if ( bAdded == false || sw::StateIOTestUtil::overwrite( listBytes, teamAt, team ) == false || sw::StateIOTestUtil::overwrite( listBytes, attackerAt, attacker ) == false )
                 return false;

@@ -5,10 +5,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -223,10 +225,23 @@ namespace sw
 
     void WorldClock::serializeState( StateIO& io )
     {
-        io.reflected( *this );                                              // 하한 · 깃발은 칸의 `PROPERTY( Min · Max )` 가 지킨다(판 · 칸 배치는 리플렉션 머리)
-        io.check( _secondOfDay < _settings._dayLengthSeconds.toSeconds() ); // 칸 사이 검사 — 하루 길이는 설정이다
-        if ( io.isReading() )
-            _eventBuffer.clear();
+        io.reflected( *this ); // 하한 · 깃발은 칸의 `PROPERTY( Min · Max )` 가 지킨다(판 · 칸 배치는 리플렉션 머리)
     }
 
+    void WorldClock::validateRead( ValidationContext& context ) const
+    {
+        if ( ( _secondOfDay < _settings._dayLengthSeconds.toSeconds() ) == false ) // 칸 사이 검사 — 하루 길이는 설정이다
+            context.addError( "world clock time is outside the day length of its rules" );
+    }
+
+    namespace
+    {
+        struct WorldClockInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<WorldClock*>( pValuePointer )->discardEvents(); }
+        };
+    } // namespace
+
+    // 시계를 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::WorldClock, WorldClock, &WorldClockInternal::finishRead );
 } // namespace sw

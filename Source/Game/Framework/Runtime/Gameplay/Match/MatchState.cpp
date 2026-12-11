@@ -6,10 +6,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
@@ -336,32 +338,44 @@ namespace sw
 
     void MatchState::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 깃발 · 단계 열거자 · 승리 팀 하한은 칸이 지킨다
-        // 리플렉션 밖 값 — 부활 타이머(`Countdown`)는 늦음까지 싣는 손 코덱이 있다. 참가자 수는 위 칸이 정했다
-        for ( MatchParticipant& participant : _listParticipant )
-        {
-            io.value( participant._respawnTimer );
-        }
-        if ( io.isReading() == false )
-            return;
+        io.reflected( *this ); // 깃발 · 단계 열거자 · 승리 팀 하한은 칸이 지킨다. 부활 타이머(`Countdown`)는 값 형식의 상태 코덱으로 늦음까지 실린다
+    }
+
+    void MatchState::validateRead( ValidationContext& context ) const
+    {
         // 단계에 들어온 걸음이 지금 걸음보다 뒤면 단계 시간 셈(`getStepsSince`)이 멈춘다
-        if ( io.check( _phaseStartStep <= _elapsedStep ) == false )
+        if ( ( _phaseStartStep <= _elapsedStep ) == false )
+        {
+            context.addError( "match phase starts after the current step" );
             return;
+        }
         // 칸 사이 검사 — 번호는 목록 안이다
         const int32 participantCount = static_cast<int32>( _listParticipant.size() );
         const int32 teamCount        = static_cast<int32>( _listTeam.size() );
         for ( const MatchParticipant& participant : _listParticipant )
         {
             // 팀 없는 참가자는 `addParticipant` 가 만들지 않는다. −1 을 받으면 `reportKill` 이 팀 목록 밖을 읽는다.
-            io.check( 0 <= participant._team && participant._team < teamCount );
+            if ( participant._team < 0 || participant._team >= teamCount )
+                context.addError( "match participant names a team outside the team list" );
             for ( const MatchParticipant::DamageRecord& record : participant._listDamage )
             {
                 // `reportKill` 이 이 번호로 참가자 목록을 그대로 찾는다. 범위 밖 번호는 목록 밖을 읽는다.
-                io.check( 0 <= record._attacker && record._attacker < participantCount );
+                if ( record._attacker < 0 || record._attacker >= participantCount )
+                    context.addError( "match damage record names an attacker outside the participant list" );
             }
         }
-        io.check( _winningTeam < teamCount );
-        _eventBuffer.clear();
+        if ( _winningTeam >= teamCount )
+            context.addError( "match winning team is outside the team list" );
     }
 
+    namespace
+    {
+        struct MatchStateInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<MatchState*>( pValuePointer )->discardEvents(); }
+        };
+    } // namespace
+
+    // 점수판을 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::MatchState, MatchState, &MatchStateInternal::finishRead );
 } // namespace sw

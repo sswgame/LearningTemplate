@@ -23,6 +23,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /** @brief 턴 순서 방식입니다. 리플렉션 열거(상태 칸이 값으로 싣는다)입니다. */
     ENUM()
@@ -55,7 +56,7 @@ namespace sw
      * @brief 게임이 정한 번호(`combatantID`)로 행위자를 넣고 차례를 꺼냅니다.
      * @details 행위자가 쓰러지면 `removeCombatant`, 속도가 바뀌면 `setSpeed` 를 부릅니다. 타임라인제에서는 남은 양을 새 속도의 비율로 옮깁니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API TurnOrder
     {
     public:
@@ -92,6 +93,8 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 데이터가 깨졌거나 번호가 겹치거나 대기열에 없는 행위자가 있으면 false 를 돌려주고 상태는 그대로 둡니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(겹친 번호 · 대기열의 없는 행위자). 턴 순서를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         using Combatant = TurnOrderCombatant;

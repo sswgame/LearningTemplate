@@ -359,6 +359,8 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 알림과 앞 시간의 눌림을 버린다. 모터를 칸으로 든 형식의 상태 읽기도 이것을 탄다. */
+        void finishStateRead();
 
     private:
         float32        sampleHeight( float32 x, float32 z ) const;

@@ -30,6 +30,7 @@ namespace sw
     using MatchStep = StepCount<MatchStepTag>;
 
     class Archive;
+    class ValidationContext;
 
     /** @brief 판 설정입니다. 0 은 "없음" 입니다. */
     struct MatchRules
@@ -82,7 +83,7 @@ namespace sw
         float32 _time{ 0.0f };
     };
 
-    /** @brief 참가자 하나입니다. 리플렉션 구조체 — 점수판의 상태 칸(`vector`)이 원소로 싣고, 부활 타이머(`Countdown`)는 점수판의 손 본문이 싣는다. */
+    /** @brief 참가자 하나입니다. 리플렉션 구조체 — 점수판의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
     struct MatchParticipant
     {
@@ -94,7 +95,8 @@ namespace sw
         hashed_string _role{}; ///< "Killer", "Survivor", "Striker" 등. 게임이 정한다
         PROPERTY()
         vector<DamageRecord> _listDamage{};
-        Countdown            _respawnTimer{};
+        PROPERTY()
+        Countdown _respawnTimer{};
         PROPERTY()
         float32 _damageDealt{ 0.0f };
         PROPERTY()
@@ -146,7 +148,7 @@ namespace sw
      * @details 부활 비용은 죽은 참가자의 팀 게이지에서 빠지고, 게이지가 0 이하가 되면 그 팀은 진 것으로 본다(SD 건담 캡슐파이터의 전력 게이지,
      *          G 제네레이션의 코스트제). 배틀로얄은 `_bRespawn = false` 와 `_bLastTeamStandingWins` 로 설정하고, 팀이 탈락할 때마다 남은 팀 수 + 1 을 순위로 받는다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API MatchState
     {
     public:
@@ -189,12 +191,16 @@ namespace sw
         void  pollEvents( vector<MatchEvent>& outListEvent );
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
         [[nodiscard]] const vector<MatchEvent>& takeEvents() { return _eventBuffer.takeAll(); }
+        /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
+        void discardEvents() { _eventBuffer.clear(); }
 
         /**
-         * @brief 팀, 참가자, 경과 시간, 단계 시간, 승리 팀, 단계(리플렉션 상태 칸)와 참가자마다 부활 타이머(손 본문)를 씁니다. 설정은 `initialize` 가 받은 것이므로 저장하지 않고, 알림은 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
+         * @brief 팀, 참가자(부활 타이머 포함), 경과 시간, 단계 시간, 승리 팀, 단계(리플렉션 상태 칸)를 씁니다. 설정은 `initialize` 가 받은 것이므로 저장하지 않고, 알림은 읽을 때 비웁니다.
+         *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌거나 번호가 목록 밖이면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(단계 시작 걸음, 팀 · 공격자 · 승리 팀 번호). 점수판을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         bool isValidParticipant( int32 participant ) const { return 0 <= participant && participant < static_cast<int32>( _listParticipant.size() ); }

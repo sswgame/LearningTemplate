@@ -10,6 +10,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -140,12 +141,20 @@ namespace sw
 
     void AIDirectorIntensityModel::serializeState( StateIO& io )
     {
-        const size_t signalCount = _listSignalValue.size(); // 신호 수는 정의가 정한다 — 읽은 목록이 지금 수와 다르면 거절한다
         io.reflected( *this );
-        io.value( _calmElapsed );
-        // 칸 사이 검사 — 스트레스 상한은 정의의 `max` 다(하한은 칸의 `PROPERTY( Min )`). 평온 시간의 NaN 은 비교가 거짓이라 함께 걸린다.
-        const float32 maxStress = _pDef != nullptr ? _pDef->_max : 0.0f;
-        io.check( _listSignalValue.size() == signalCount && _stress <= maxStress && ( _calmElapsed.has_value() == false || 0.0f <= *_calmElapsed ) );
+    }
+
+    void AIDirectorIntensityModel::validateRead( ValidationContext& context ) const
+    {
+        // 신호 수와 스트레스 상한은 정의가 정한다(하한은 칸의 `PROPERTY( Min )`). 평온 시간의 NaN 은 비교가 거짓이라 함께 걸린다.
+        const size_t  signalCount = _pDef != nullptr ? _pDef->_listSignal.size() : 0;
+        const float32 maxStress   = _pDef != nullptr ? _pDef->_max : 0.0f;
+        if ( _listSignalValue.size() != signalCount )
+            context.addError( "intensity model signal count does not match its definition" );
+        if ( ( _stress <= maxStress ) == false )
+            context.addError( "intensity model stress is above its definition max" );
+        if ( _calmElapsed.has_value() && ( 0.0f <= *_calmElapsed ) == false )
+            context.addError( "intensity model calm time is negative" );
     }
 
 } // namespace sw

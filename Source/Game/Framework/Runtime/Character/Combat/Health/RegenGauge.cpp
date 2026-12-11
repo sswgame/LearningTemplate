@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -212,7 +213,12 @@ namespace sw
     void RegenGauge::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.check( _value <= getMax() ); // 칸 사이 검사 — 최대는 설정 + 보너스다
+    }
+
+    void RegenGauge::validateRead( ValidationContext& context ) const
+    {
+        if ( ( _value <= getMax() ) == false ) // 칸 사이 검사 — 최대는 설정 + 보너스다
+            context.addError( "regen gauge value is above its max" );
     }
 
 } // namespace sw

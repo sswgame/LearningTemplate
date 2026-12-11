@@ -27,6 +27,8 @@
 
 namespace sw
 {
+    class ValidationContext;
+
     /** @brief 이름 하나와 수 하나입니다(어트리뷰트 base, SetByCaller, 쏜 쪽 어트리뷰트 스냅샷). 리플렉션 구조체 — `AbilitySaveState` 의 상태 칸이 싣는다. */
     REFLECT()
     struct SW_GAME_API SavedAttributeValue
@@ -92,12 +94,18 @@ namespace sw
 
     /**
      * @brief 실행 중이던 어빌리티 하나입니다. 부여된 어빌리티를 카탈로그 id 로 찾아 같은 단계로 다시 세운다(`Ability::resumeActivation`).
-     * @details 진행은 어빌리티마다 모양이 달라(작업 목록 · 구현의 칸) 그 어빌리티의 `serializeActivation` 이 쓴 바이트로 싣는다. 그래서 리플렉션 칸이 아니고 손 본문이 싣는다.
+     * @details 진행은 어빌리티마다 모양이 달라(작업 목록 · 구현의 칸) 그 어빌리티의 `serializeActivation` 이 쓴 바이트 그대로 싣는다. 리플렉션 구조체 — `AbilitySaveState` 의 상태 칸이 싣는다.
      */
+    REFLECT()
     struct SW_GAME_API SavedActiveAbility
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _abilityID{};
-        uint8         _bInputPressed{ SW_FALSE };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bInputPressed{ SW_FALSE };
+        PROPERTY()
         vector<uint8> _activationBytes{};
     };
 
@@ -107,9 +115,9 @@ namespace sw
      *          실행 중이던 어빌리티는 세이브 · 키 모두 이어 간다(`_listActiveAbility`). 그 발동이 건 이펙트 · 쿨다운은 이미 이어 가므로 발동만 끊으면
      *          막기 태그와 끝날 때의 일 없이 이펙트만 남는 반쪽 상태가 된다. 언리얼 GAS 도 클라이언트가 서버의 발동을 `ActivateAbility` 로 다시 돌려 세운다.
      *          칸은 리플렉션 상태 칸(`StateIO::reflected` — 안쪽 구조체까지, 실수의 유한은 아카이브가 · 개수 하한은 칸의 `PROPERTY( Min )` 이 본다)이다.
-     *          손 본문은 빈 이름을 거절하고 실행 중 어빌리티를 싣는다.
+     *          빈 이름은 읽기 검사(`validateRead`)가 거절한다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     struct SW_GAME_API AbilitySaveState
     {
         REFLECT_BODY();
@@ -124,8 +132,11 @@ namespace sw
         vector<SavedAbilityEffect> _listEffect{}; ///< 적용 순서
         PROPERTY( RuntimeState )
         vector<SavedAbilityTag> _listLooseTag{};
-        SW_CODEC_STATE vector<SavedActiveAbility> _listActiveAbility{}; ///< 스펙 순서
+        PROPERTY( RuntimeState )
+        vector<SavedActiveAbility> _listActiveAbility{}; ///< 스펙 순서
 
         void serializeState( StateIO& io );
+        /** @brief 읽기 검사입니다(어트리뷰트 · 이펙트 · 모디파이어 · 태그 · 어빌리티의 빈 이름). */
+        void validateRead( ValidationContext& context ) const;
     };
 } // namespace sw

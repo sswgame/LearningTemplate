@@ -27,6 +27,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /**
      * @brief 체력 설정입니다. 속도는 초당 양, 비율은 0..1 입니다. 재생 속도가 0 이면 재생하지 않습니다.
@@ -140,7 +141,7 @@ namespace sw
      *          상태는 모두 리플렉션 상태 칸이다. 남은 시간(`Countdown`)은 값 형식의 코덱으로, 마지막 가해자(`optional`)는 원소 0 · 1 개 시퀀스로 실린다.
      *          그래서 주인 컴포넌트의 상태 칸으로 들어가면 오브젝트 스냅숏 · 상태 해시도 같은 칸을 싣는다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API HealthStateMachine
     {
     public:
@@ -232,6 +233,8 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(체력 · 실드 · 출혈 체력은 설정의 상한 이하). 체력을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         /** @brief 범위를 본 뒤의 설정으로 상태를 비웁니다(`initialize` 와 기본 생성자가 부른다). */
@@ -242,7 +245,7 @@ namespace sw
         void pushEvent( HealthEventKind type, float32 amount, optional<int32> instigatorID );
 
     private:
-        SW_CODEC_STATE HealthRules _settings;
+        SW_TRANSIENT HealthRules _settings;
         SW_TRANSIENT NotificationBuffer<HealthEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _health{ 0.0f };
@@ -273,7 +276,7 @@ namespace sw
         PROPERTY( RuntimeState )
         LifeState _state{ LifeState::Alive };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8                _bReviving{ SW_FALSE };
-        SW_CODEC_STATE uint8 _bDamageImmune; ///< `setDamageImmune` — 상태 바이트에 싣지 않는다
+        uint8              _bReviving{ SW_FALSE };
+        SW_TRANSIENT uint8 _bDamageImmune; ///< `setDamageImmune` — 상태 바이트에 싣지 않는다
     };
 } // namespace sw

@@ -19,6 +19,8 @@
 
 namespace sw
 {
+    class ValidationContext;
+
     /** @brief 지갑의 통화 하나입니다. */
     REFLECT()
     struct WalletBalance
@@ -50,7 +52,7 @@ namespace sw
      * @brief 통화 여러 개(이름 → int64)를 담습니다. 통화 이름은 데이터이므로 장르마다 정합니다("Gold", "Credits", "Souls", "Tickets").
      * @details 잔액이 음수(빚)가 되는 것은 `charge` 로만 가능하다. 쓰기는 `trySpend` 로 하고, 잔액이 모자라거나 빚이 있으면 아무것도 바꾸지 않는다. 통화 순서는 처음 만난 순서이다. 화면과 세이브가 같은 순서를 쓰도록 결정적으로 정한 것이다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API Wallet
     {
     public:
@@ -77,6 +79,10 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 통화 이름이 비어 있으면 false 를 반환하고 상태는 바뀌지 않습니다. 음수 잔액(빚)도 그대로 복원합니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다. 이름이 빈 통화를 거절한다(이름 칸은 범위로 적을 수 없다). 지갑을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 읽기 전 알림을 버리고 판을 올린다. */
+        void finishStateRead();
 
         int64                        getBalance( const hashed_string& currency ) const;
         bool                         canAfford( const hashed_string& currency, int64 amount ) const { return amount <= getBalance( currency ); }

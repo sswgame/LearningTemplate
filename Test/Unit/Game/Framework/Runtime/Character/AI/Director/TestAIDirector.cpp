@@ -391,7 +391,7 @@ SW_TEST_CASE( AIDirectorStateTest, StateRoundTripsAndContinuesTheSameWay )
 
 SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
 {
-    SW_EXPECT_LOG( "StateIO.HeaderTagMismatch" ); // 표가 다른 바이트를 거절하는 것이 이 테스트가 보려는 동작이다
+    SW_EXPECT_LOG( "StateIO.ReflectedLayoutChanged" ); // 칸 배치가 다른 바이트를 거절하는 것이 이 테스트가 보려는 동작이다
     DirectorRig rig;
     rig.run( 1.0f );
     const vector<uint8> listSaved = DirectorRig::save( rig._director );
@@ -403,10 +403,10 @@ SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
     Archive truncated( listSaved.data(), listSaved.size() - 1 );
     SW_EXPECT_FALSE( target._director.readState( truncated ) );
 
-    vector<uint8> listBadTag = listSaved;
-    listBadTag[0] ^= 0xff;
-    Archive badTag( listBadTag.data(), listBadTag.size() );
-    SW_EXPECT_FALSE( target._director.readState( badTag ) );
+    vector<uint8> listBadLayout = listSaved; // 리플렉션 머리(판 uint32 + 칸 배치 해시)의 해시 첫 바이트
+    listBadLayout[sizeof( uint32 )] ^= 0xff;
+    Archive badLayout( listBadLayout.data(), listBadLayout.size() );
+    SW_EXPECT_FALSE( target._director.readState( badLayout ) );
     SW_EXPECT_EQUAL( before, target._director.computeStateHash() );
 
     AIDirector empty; // 프로필 없는 감독은 읽지 않는다
@@ -425,26 +425,29 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     def._max = 1.0f;
     model.initialize( &def );
 
-    // 모델은 리플렉션 본문뿐이다 — 끝의 두 칸이 스트레스, 평온 시간이다(신호 목록이 앞에 있어 끝에서 센다).
+    // 모델은 리플렉션 본문뿐이다 — 끝이 스트레스, 평온 시간(optional — 원소 수 uint32 뒤 원소, 싸운 적 없는 모델은 0 개)이다(신호 목록이 앞에 있어 끝에서 센다).
     const vector<uint8> listModel  = StateIOTestUtil::computeStateBytes( model );
-    const size_t        stressAt   = listModel.size() - sizeof( float32 ) * 2;
+    const size_t        calmAt     = listModel.size() - sizeof( uint32 );
+    const size_t        stressAt   = calmAt - sizeof( float32 );
     vector<uint8>       listStress = listModel; // 스트레스 2 — 상한 1 을 넘는다
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listStress, stressAt, 2.0f ) );
     Archive reading( listStress.data(), listStress.size() );
     SW_EXPECT_FALSE( model.readState( reading ) );
 
-    vector<uint8> listCalm = listModel; // 평온 시간이 음수다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, stressAt + sizeof( float32 ), -1.0f ) );
+    vector<uint8> listCalm = listModel; // 평온 시간 하나를 붙이고 그 값을 음수로 둔다
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, calmAt, uint32{ 1 } ) );
+    listCalm.resize( listCalm.size() + sizeof( float32 ) );
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, listModel.size(), -1.0f ) );
     Archive readingCalm( listCalm.data(), listCalm.size() );
     SW_EXPECT_FALSE( model.readState( readingCalm ) );
 
     Archive untouched( listModel.data(), listModel.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
     SW_EXPECT_TRUE( model.readState( untouched ) );
 
-    // 머리(태그 · 버전) 뒤 리플렉션 본문의 마지막 칸이 순환이다 — 순환을 음수로 바꾼다.
-    vector<uint8>    listFixture  = DirectorRig::save( rig._director );
-    constexpr size_t kHeaderBytes = sizeof( uint32 ) * 2;
-    const size_t     cycleAt      = kHeaderBytes + StateIOTestUtil::computeReflectedBytes( rig._director ) - sizeof( int32 );
+    // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
+    vector<uint8> listFixture = DirectorRig::save( rig._director );
+    SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( rig._director ), listFixture.size() );
+    const size_t cycleAt = listFixture.size() - sizeof( int32 ) * 2;
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listFixture, cycleAt, int32{ -1 } ) );
     DirectorRig target;
     Archive     fixture( listFixture.data(), listFixture.size() );

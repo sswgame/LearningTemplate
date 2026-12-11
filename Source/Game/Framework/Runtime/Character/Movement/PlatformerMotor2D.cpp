@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -27,6 +28,8 @@ namespace sw
                 const float32 clampedX = MathUtil::clamp( localX, 0.0f, 1.0f );
                 return tile == PlatformTile::SlopeUp ? clampedX : 1.0f - clampedX;
             }
+
+            static void finishRead( void* pValuePointer ) { static_cast<PlatformerMotor2D*>( pValuePointer )->clearEvents(); }
         };
     } // namespace
 } // namespace sw
@@ -537,8 +540,7 @@ namespace sw
     void PlatformerMotor2D::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 깃발의 0 · 1 은 칸의 `PROPERTY( Min · Max )` 가 지킨다. `Countdown` 칸은 값 형식의 상태 코덱으로 늦음까지 실린다
-        if ( io.isReading() )
-            _events = 0;
     }
 
+    SW_SERIALIZE_POST_READ( sw::PlatformerMotor2D, PlatformerMotor2D, &PlatformerMotor2DInternal::finishRead );
 } // namespace sw

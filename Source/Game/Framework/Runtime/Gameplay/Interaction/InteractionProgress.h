@@ -26,6 +26,7 @@ namespace sw
 {
     class Archive;
     class TimingJudge;
+    class ValidationContext;
     struct TimingWindow;
 
     /** @brief 상호작용 하나의 규칙입니다. */
@@ -81,7 +82,7 @@ namespace sw
      * @details 스킬 체크는 붙어 있는 사람 중 하나에게 뜬다. 누구에게 뜰지는 시드로 정한다. 응답이 없거나 판정 창 밖이면 실패로 처리해 진행량을 깎고, 맞히면 등급 보너스를 더한다.
      *          판정기가 없거나 간격이 0 이면 스킬 체크는 뜨지 않는다. 끝나면 더 움직이지 않으며, `reset` 으로 다시 시작할 수 있다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API InteractionProgress
     {
     public:
@@ -122,12 +123,16 @@ namespace sw
         const InteractionDesc& getConfig() const { return _config; }
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<InteractionEvent>& outListEvent );
+        /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
+        void discardEvents() { _eventBuffer.clear(); }
 
         /**
-         * @brief 참가자, 시드, 진행량, 시계, 스킬 체크(대상, 목표 시각, 대기), 끝남, 퇴행(리플렉션 상태 칸)과 난수 · 스킬 체크 남은 시간(손 본문)을 씁니다. 규칙과 판정기는 `initialize` 가 받은 것이므로 저장하지 않고, 알림은 읽을 때 비웁니다.
+         * @brief 참가자, 시드, 난수, 진행량, 시계, 스킬 체크(대상, 남은 시간, 목표 시각, 대기), 끝남, 퇴행(리플렉션 상태 칸)을 씁니다. 규칙과 판정기는 `initialize` 가 받은 것이므로 저장하지 않고, 알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 참가자가 규칙의 상한을 넘거나 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(참가자 수는 규칙의 상한 이하). 상호작용을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         void addProgress( float32 delta );
