@@ -274,11 +274,13 @@ class ShaderSyntaxCommand(Command):
             result = run_process([app, "--cook-shaders", f"-shader-plan={plan_file}", "-unattended", f"-log-file={work_folder / 'plan.log'}"], cwd=main_root,
                                  timeout_seconds=PLAN_TIMEOUT_SECONDS)
             if not result.succeeded or not plan_file.is_file():
-                print(f"[shader-syntax] 컴파일 계획을 쓰지 못했다(App 종료 코드 {result.return_code}) — 이 App 이 -shader-plan 을 모르면 본 트리를 다시 짓는다", result.stdout[-800:], sep="\n")
+                reason = f"{PLAN_TIMEOUT_SECONDS} 초 안에 끝나지 않아 끊었다" if result.timed_out else f"App 종료 코드 {result.return_code}"
+                print(f"[shader-syntax] 본 트리 App({app})이 컴파일 계획을 쓰지 못했다({reason}). 이 명령은 빌드하지 않는다. "
+                      "App 이 -shader-plan 을 모르는 옛 판이면 통합 담당이 본 트리를 지은 뒤 다시 돈다", result.stdout[-800:], sep="\n")
                 return None
         plan = read_json(plan_file)
         if "formatDefines" not in plan:
-            print(f"[shader-syntax] 계획 {plan_file} 에 formatDefines(형식마다의 단계 한도 define)가 없다 — 이 App 은 옛 판이라 본 트리를 다시 짓는다")
+            print(f"[shader-syntax] 계획 {plan_file} 에 formatDefines(형식마다의 단계 한도 define)가 없다. 이 App 은 옛 판이고 이 명령은 빌드하지 않는다(통합 담당이 본 트리를 지은 뒤 다시 돈다)")
             return None
         return plan
 
