@@ -63,6 +63,7 @@
 - 묶음을 돌린다: `py -3 -m Scripts login-connect-session mmo`(`match` · `respawn`) · `lockstep-session run` · `online-service-session run` · `telemetry-session run`. Server · Shipping 링크는 `bash Scripts/verify/preflight.sh --no-linux`, 웹 · Android 는 `cmake --preset Web-Release`(`Android-Release`) 뒤 `cmake --build --preset` 으로 본다.
 - 네 백엔드 체인을 `-scenario-backends=all -rhi-validation` 으로 돌리고 장치 소실 · 창 크기 · 되읽기, 종료 로그 `RHI.AllocationLeak` 0 을 본다.
 - `App --cook-shaders -webgpu -cooked-dir=<폴더> -unattended` 로 vfx_simulate · mesh_morph · scene_voxelize 가 구워지는지 본다.
+- 데스크톱 WebGPU(Dawn) 로 시나리오 체인과 `py -3 -m Scripts web-check` 를 돌려 PSO 생성 오류(`WebGPU.ShaderBindingUnreadable` · `WebGPU.StorageTexelFormatUnknown` · `WebGPU.StageBindingMismatch`)와 바인드 그룹 · 동적 오프셋 검증 오류가 0 인지 본다. 그룹 0 을 명시 레이아웃 · 동적 오프셋으로 바꿨다.
 - `ctest --test-dir build/Ninja-Release -R Pack.CookedContent` 를 돌리고 모든 쿠킹에서 `PackCookNoIdentity` 0 을 본다.
 - `py -3 -m Scripts server-image` 를 돌린다.
 - `App --import-models` 로 모델 전체를 다시 임포트하고(`.mesh` 판), `App --gather-text` 결과를 커밋한다.
@@ -110,11 +111,6 @@
 - 엔진 pch 줄이기: `Engine/Base/EngineSharedPch.h` 가 아직 담는 일곱(deque · map · set · unordered_set · FileUtil · fixed_string · SpinLock)을 빼려면 header-include-limits 에 걸리는 다이어트 헤더 약 15 개(ConfigSubsystem.h 7 · Scene.h 4 · Wallet.h 3 · FrameRecorder.h 3 · GameInstance.h 2 …)부터 .cpp · 전방 선언으로 줄인다(엔진 pch 83 -> 68 예상).
 - 쓰기 입구 비용을 잰다: `FileWriteTarget::open` 은 쓰기마다 폴더 핸들 열기 + 실제 경로 읽기(Windows CreateFileW + GetFinalPathNameByHandleW, POSIX open + readlink)를 더하고, 자동화 쓰기 문(`AutomationScratchWorkspace` 의 `allowWrite`)은 쓰기마다 `canReach` · `isUnder` 로 지킬 뿌리를 다시 푼다(`resolveRealPath` 최대 4 번). 쓰기가 많은 시나리오(editor.saveroundtrip 류)에서 재 보고, 걸리면 지킬 뿌리의 실제 경로를 문을 세울 때 한 번 잡는다(쓰기 문 서명을 상태를 쥐는 델리게이트로).
 - `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 뗀다. `SW_DEFINE_NAMED_ENTRY_REGISTRAR` 의 생성자가 `registerEntry` 주소를 잡아 헤더를 읽는 TU 마다 목록 정의가 필요하다. 생성자를 의존 기본 인자 템플릿으로 바꾸고, 결과 · 정책 열거 · `StaticRegistrar` · 전방 선언을 작은 헤더로 내린 뒤, `getEntries()` 를 인라인으로 부르는 헤더 10 개와 등록 · 찾기 TU 에 include 를 더한다.
-
-## 6. RHI
-
-- WebGPU 의 그리기마다 `findBindGroup` 해시 + 맵 검색을 동적 오프셋 + 더티 비트로 줄이고, 잠금 없는 `WebGPUBindGroupCache` 가 병렬 기록에서 불리는지 확인해 막는다.
-- DX11 `readReadbackBufferNative` 의 잠금 구간을 줄인다.
 
 ## 7. Linux
 

@@ -42,10 +42,43 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsGroupZeroOnly )
                              "@group(0) @binding(137) var g_SwSampler0 : sampler;\n"
                              "@group(0) @binding(68) var<storage, read> again : S;\n"
                              "@group(0) @binding() var broken : sampler;\n";
-    vector<uint32>    listBinding;
-    WebGPUShaderContainer::collectBindings( wgsl, listBinding );
+    vector<WebGPUShaderBinding> listBinding;
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, listBinding ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listBinding.size() );
-    SW_EXPECT_EQUAL( 2u, listBinding[0] );
-    SW_EXPECT_EQUAL( 68u, listBinding[1] );
-    SW_EXPECT_EQUAL( 137u, listBinding[2] );
+    SW_EXPECT_EQUAL( 2u, listBinding[0]._binding );
+    SW_EXPECT_EQUAL( 68u, listBinding[1]._binding );
+    SW_EXPECT_EQUAL( 137u, listBinding[2]._binding );
+}
+
+/**
+ * @brief [WebGPUShaderContainerTest] 선언의 주소 공간 · 접근 · 텍스처 형식을 레이아웃 종류로 읽고, 모르는 선언은 오류로 멈춘다
+ */
+SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsDeclarationTypes )
+{
+    using Binding          = WebGPUShaderBinding;
+    const string_view wgsl = "@group(0) @binding(0) var<uniform> x_12 : PassCB;\n"
+                             "@group(0) @binding(4) var<storage> x_20 : S;\n"
+                             "@group(0) @binding(5) var<storage, read_write> x_21 : S;\n"
+                             "@group(0) @binding(32) var t_albedo : texture_2d_array<f32>;\n"
+                             "@group(0) @binding(33) var t_index : texture_2d<u32>;\n"
+                             "@group(0) @binding(34) var t_shadow : texture_depth_2d;\n"
+                             "@group(0) @binding(35) var t_msaa : texture_multisampled_2d<f32>;\n"
+                             "@group(0) @binding(48) var s_shadow : sampler_comparison;\n"
+                             "@group(0) @binding(70) var u_image : texture_storage_2d<rgba16float, write>;\n";
+    vector<Binding>   listBinding;
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, listBinding ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 9 }, listBinding.size() );
+    SW_EXPECT_TRUE( listBinding[0]._kind == Binding::Kind::UniformBuffer );
+    SW_EXPECT_TRUE( listBinding[1]._kind == Binding::Kind::ReadOnlyStorageBuffer );
+    SW_EXPECT_TRUE( listBinding[2]._kind == Binding::Kind::StorageBuffer );
+    SW_EXPECT_TRUE( listBinding[3]._kind == Binding::Kind::Texture && listBinding[3]._dimension == Binding::Dimension::D2Array && listBinding[3]._sampleKind == Binding::SampleKind::Float );
+    SW_EXPECT_TRUE( listBinding[4]._kind == Binding::Kind::Texture && listBinding[4]._sampleKind == Binding::SampleKind::UnsignedInt );
+    SW_EXPECT_TRUE( listBinding[5]._kind == Binding::Kind::DepthTexture && listBinding[5]._dimension == Binding::Dimension::D2 );
+    SW_EXPECT_TRUE( listBinding[6]._kind == Binding::Kind::Texture && listBinding[6]._bMultisample != SW_FALSE );
+    SW_EXPECT_TRUE( listBinding[7]._kind == Binding::Kind::ComparisonSampler );
+    SW_EXPECT_TRUE( listBinding[8]._kind == Binding::Kind::StorageTexture && listBinding[8]._access == Binding::Access::Write );
+    SW_EXPECT_TRUE( listBinding[8]._texelFormat == "rgba16float" );
+
+    SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var t : texture_external;\n", listBinding ).has_value() );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var<workgroup> w : f32;\n", listBinding ).has_value() );
 }

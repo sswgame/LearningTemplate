@@ -2,8 +2,9 @@
  * @file WebGPURHIDevice.h
  * @brief WebGPU RHI 디바이스입니다(브라우저는 Emscripten emdawnwebgpu, 데스크톱은 Dawn). 바인딩은 DX11 · GL 과 같은 고정 슬롯 에뮬입니다.
  * @details 모델(docs/agents/Platform.md):
- *          - 셰이더는 WGSL 꾸러미(`WebGPUShaderContainer`)다. 파이프라인은 자동 레이아웃이고, 바인드 그룹 0 은 그리기마다 지금 건 슬롯으로 정한다
- *            (번호 = `shaderslot::wgpu` 의 띠 + 레지스터 — 셰이더가 쓰는 번호만 든다). 같은 (레이아웃, 항목) 의 그룹은 프레임 안에서 한 번만 짓는다(`WebGPUBindGroupCache`).
+ *          - 셰이더는 WGSL 꾸러미(`WebGPUShaderContainer`)다. 파이프라인 레이아웃은 WGSL 선언으로 지은 명시 레이아웃이고, 바인드 그룹 0 은 그리기마다 지금 건 슬롯으로 정한다
+ *            (번호 = `shaderslot::wgpu` 의 띠 + 레지스터 — 셰이더가 쓰는 번호만 든다). 같은 (레이아웃, 항목) 의 그룹은 한 번만 짓는다(`WebGPUBindGroupCache`).
+ *            상수 버퍼는 동적 오프셋이라 상수 링의 칸이 바뀌어도 그룹은 그대로이고 `setBindGroup` 의 오프셋만 바뀐다(D3D12 루트 CBV · Vulkan UNIFORM_BUFFER_DYNAMIC 와 같은 자리).
  *          - 깊이 텍스처는 WGSL 에서 `texture_depth_*` 로만 읽힌다 — 엔진 셰이더는 깊이를 실수 텍스처로 읽으므로, 셰이더가 읽는 깊이 텍스처는 R32 실수 사본을 함께 두고
  *            `prepareTextureForShaderRead` 가 사본을 채운다(언리얼 모바일의 SceneDepthAux 와 같은 자리, 기억). 샘플 뷰는 그 사본이다.
  *          - 타임스탬프는 `timestamp-query` 기능이 있을 때만이다. WebGPU 는 패스 경계에서만 시각을 적는다 — 패스 밖 지점은 빈 계산 패스의 시작 시각이다.
@@ -100,15 +101,36 @@ namespace sw
         }
     };
 
-    /** @brief 파이프라인 하나입니다. 자동 레이아웃의 그룹 0 과 그 그룹이 받는 바인딩 번호(오름차순)를 함께 듭니다. */
+    /** @brief 파이프라인 그룹 0 의 바인딩 하나입니다. 동적 오프셋이면 그룹 항목의 오프셋은 0 이고, 거는 오프셋은 그리기마다 `setBindGroup` 이 넘긴다. */
+    struct WebGPUPipelineBinding
+    {
+        uint32 _binding{ 0 };
+        uint8  _bDynamicOffset{ SW_FALSE };
+    };
+
+    /** @brief 파이프라인 하나입니다. 명시 레이아웃의 그룹 0 과 그 그룹이 받는 바인딩(번호 오름차순)을 함께 듭니다. */
     struct WebGPUPipelineRecord
     {
-        WGPURenderPipeline  _renderPipeline{ nullptr };
-        WGPUComputePipeline _computePipeline{ nullptr };
-        WGPUBindGroupLayout _groupLayout{ nullptr }; ///< 셰이더가 자원을 하나도 쓰지 않으면 nullptr 이다(그룹을 걸지 않는다)
-        vector<uint32>      _listBinding{};
-        RHIVertexLayout     _vertexLayout{};
-        uint8               _stencilRef{ 0 };
+        /**
+         * @brief 파이프라인 하나가 동적 오프셋으로 거는 상수 버퍼의 최대 수입니다(명세 기본 한도 maxDynamicUniformBuffersPerPipelineLayout 8 — 어떤 어댑터든 준다).
+         * @details https://www.w3.org/TR/webgpu/#limits. 넘는 상수 버퍼는 고정 오프셋으로 건다(그 칸이 바뀌면 그룹이 바뀐다).
+         */
+        static constexpr uint32 kMaxDynamicUniformBuffers = 8;
+
+        WGPURenderPipeline            _renderPipeline{ nullptr };
+        WGPUComputePipeline           _computePipeline{ nullptr };
+        WGPUBindGroupLayout           _groupLayout{ nullptr }; ///< 셰이더가 자원을 하나도 쓰지 않으면 nullptr 이다(그룹을 걸지 않는다)
+        vector<WebGPUPipelineBinding> _listBinding{};
+        RHIVertexLayout               _vertexLayout{};
+        uint8                         _stencilRef{ 0 };
+    };
+
+    /** @brief 그리기 · 디스패치 하나가 거는 그룹 0 과 그 동적 오프셋(바인딩 번호 차례 — 명세가 그 차례로 받는다)입니다. */
+    struct WebGPUBoundGroup
+    {
+        WGPUBindGroup _group{ nullptr };
+        uint32        _dynamicOffsetCount{ 0 };
+        uint32        _arrDynamicOffset[WebGPUPipelineRecord::kMaxDynamicUniformBuffers]{};
     };
 
     /** @brief bindless 번호 하나가 가리키는 것입니다. 에뮬이라 번호는 슬롯에 걸 자원을 되짚는 표의 칸일 뿐이다(DX11 과 같다). */
@@ -454,6 +476,8 @@ namespace sw
         void submitRecordedBeforeQueueWrite();
         /** @brief @p table 의 @p index 칸 값을 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). 값으로 돌려준다 — 포인터는 다른 스레드의 등록이 표를 늘리면 매달린다. */
         WebGPUBindlessEntry findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const;
+        /** @brief 세 번호 공간(텍스처 · 버퍼 · UAV)의 바뀐 횟수와 자원을 부순 횟수의 합입니다(공유 잠금 아래). 같으면 그 사이 칸도 칸이 가리키는 자원도 그대로다 — 컨텍스트가 그룹 항목을 다시 풀지 않는다. */
+        uint64 findBindlessChangeSerial() const;
         /** @brief 이번 프레임(다음 제출)의 시리얼입니다. 상수 링 칸 · 지연 해제가 이 값을 쓴다. 어느 스레드에서나 읽는다. */
         uint64 getFrameSerial() const { return _frameFenceRing.getRecordingSerial(); }
         /** @brief 살아 있는 리스트를 적습니다(종료 때 분리한다). */
@@ -522,8 +546,17 @@ namespace sw
     private:
         /** @brief 종류 @p kind 의 버퍼(용도는 `WebGPUBufferRecord::findUsage`)를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
         RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel );
-        /** @brief 셰이더 꾸러미로 셰이더 모듈을 만들고 그 WGSL 의 바인딩 번호를 @p ioListBinding 에 더합니다. 꾸러미가 아니면 오류를 남기고 nullptr 입니다. */
-        WGPUShaderModule createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, vector<uint32>& ioListBinding );
+        /**
+         * @brief 셰이더 꾸러미로 셰이더 모듈을 만들고, 그 WGSL 의 그룹 0 바인딩을 단계 @p stage 가 보는 레이아웃 항목으로 @p ioListLayoutEntry 에 더합니다(번호 오름차순).
+         * @details 다른 단계가 같은 번호를 이미 더했으면 보이는 단계만 합친다. 꾸러미가 아니거나, 선언을 읽지 못하거나, 두 단계의 선언이 다르면 오류를 남기고 nullptr 입니다.
+         */
+        WGPUShaderModule createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& ioListLayoutEntry );
+        /**
+         * @brief @p listLayoutEntry 로 그룹 0 의 명시 레이아웃과 파이프라인 레이아웃을 짓고 @p ioRecord 의 그룹 레이아웃 · 바인딩을 채웁니다. 항목이 없으면 nullptr 입니다(자동 레이아웃).
+         * @details 자동 레이아웃은 동적 오프셋을 켜지 못한다(https://www.w3.org/TR/webgpu/#default-pipeline-layout). 루트 상수 칸을 먼저, 나머지 상수 버퍼를 번호 차례로
+         *          `kMaxDynamicUniformBuffers` 개까지 동적 오프셋으로 둔다. 돌려준 파이프라인 레이아웃은 파이프라인을 만든 뒤 부르는 쪽이 놓는다.
+         */
+        WGPUPipelineLayout createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& ioRecord );
         /** @brief 전송 하나의 완료 표지를 큐에 넣고 시리얼을 받습니다. 표지는 지금까지 큐에 낸 일이 끝나면 켜진다(`wgpuQueueOnSubmittedWorkDone`). */
         [[nodiscard]] uint64 enqueueQueueFence();
         /** @brief 읽기 버퍼 매핑이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지(장치 · 시리얼을 든다)입니다. 패딩을 벗긴 바이트를 결과에 담는다. */
@@ -555,6 +588,7 @@ namespace sw
         WebGPUBindlessTable      _textureTable;
         WebGPUBindlessTable      _bufferTable;
         WebGPUBindlessTable      _uavTable;
+        uint64                   _resourceDestroySerial{ 0 }; ///< 텍스처 · 버퍼를 부순 횟수(잠금 아래). 빌린 번호는 자원을 부숴도 칸이 남아 표 시리얼이 오르지 않는다
 
         WGPUSampler     _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
         WGPUTexture     _defaultTexture;
