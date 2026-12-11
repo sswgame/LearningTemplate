@@ -12,6 +12,7 @@
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
@@ -118,11 +119,12 @@ namespace
             return doc;
         }
 
-        static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate )
+        static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate, NavObstacleMode obstacleMode )
         {
             NavAgentTypeDef agentType;
             agentType._name                          = hashed_string{ "Walker" };
             agentType._pathSearchIterationsPerUpdate = pathSearchIterationsPerUpdate;
+            agentType._obstacleMode                  = obstacleMode;
             NavAreaDef area;
             area._name = hashed_string{ "Walkable" };
             NavMeshSettings settings;
@@ -133,7 +135,8 @@ namespace
         }
 
         /** @brief 씬을 세우고 내비메시를 굽습니다. 실패하면 false 입니다. */
-        bool prepare( NavRestoreFloor floor = NavRestoreFloor::Walled, uint32 pathSearchIterationsPerUpdate = NavAgentTypeDef{}._pathSearchIterationsPerUpdate )
+        bool prepare( NavRestoreFloor floor = NavRestoreFloor::Walled, uint32 pathSearchIterationsPerUpdate = NavAgentTypeDef{}._pathSearchIterationsPerUpdate,
+                      NavObstacleMode obstacleMode = NavObstacleMode::RebakeTiles )
         {
             if ( _scene.instantiate( makeDocument() ) == false )
                 return false;
@@ -144,7 +147,7 @@ namespace
             else
                 _pFloor = make_unique<WalledFloorSource>( pGround );
             _floorSubscription             = getNavigation().registerGeometrySource( _pFloor.get() );
-            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate );
+            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate, obstacleMode );
             getNavigation().setSettings( settings );
             return getNavigation().ensureNavMesh( settings._defaultAgentType ) != nullptr;
         }
@@ -162,6 +165,25 @@ namespace
             pAgent->setMaxSpeed( 3.0f );
             _listAgent.push_back( pAgent );
             return pAgent;
+        }
+
+        /** @brief 상자 장애물 하나를 세웁니다(반 크기 @p halfExtents, 발자국 가운데 @p position). */
+        NavMeshObstacleComponent* spawnObstacle( const utf8* pName, const float3& position, const float3& halfExtents )
+        {
+            GameObject* pObject = getObjects().createGameObject( hashed_string{ pName } );
+            if ( pObject == nullptr )
+                return nullptr;
+            pObject->addComponent<SceneComponent>()->setWorldPosition( position );
+            NavMeshObstacleComponent* pObstacle = pObject->addComponent<NavMeshObstacleComponent>();
+            pObstacle->setHalfExtents( halfExtents );
+            return pObstacle;
+        }
+
+        /** @brief 지금 내비메시의 변경 번호입니다(장애물 캐시가 타일을 하나 지을 때마다 오른다). */
+        uint32 getNavMeshRevision() const
+        {
+            const INavMesh* pNavMesh = getNavigation().findNavMesh( hashed_string{ "Walker" } );
+            return pNavMesh != nullptr ? pNavMesh->getRevision() : 0;
         }
 
         /** @brief 내비게이션 갱신 한 번(갱신 → 결과 쓰기 — 매니저의 `Navigation` · `FlushPostAnimation` 단계 차례)입니다. */
@@ -430,4 +452,56 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
         SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._position, listRestored[sampleIndex]._position ) );
         SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
     }
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 장애물 캐시(Detour `dtTileCache`)는 다시 지을 타일 줄을 갱신마다 하나씩 줄이는데 이 줄이 키에 실리지 않았다.
+ *        기록 쪽은 남은 타일만 이어 짓고 되돌린 쪽은 장애물을 처음부터 다시 넣어 같은 틱의 내비메시가 달랐다
+ *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 모두 줄을 남김없이 지어 같은 내비메시에서 잇는다
+ * @details 바닥 타일 경계(9.6 m 타일, 원점 -8 이라 1.6 m)에 걸친 상자 하나가 타일 넷에 닿는다. 견줌 씬이 두 갱신 뒤에도 지을 타일이 남는지 먼저 확인한다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, ObstacleCacheRebuildsFinishOnFirstUpdateAfterKey )
+{
+    const float3 obstaclePosition{ 1.6f, 0.5f, 1.6f };
+    const float3 obstacleHalfExtents{ 0.8f, 1.0f, 0.8f };
+    const auto   prepareWorld = [&]( NavRestoreWorld& world )
+    {
+        if ( world.prepare( NavRestoreFloor::Walled, NavAgentTypeDef{}._pathSearchIterationsPerUpdate, NavObstacleMode::TileCache ) == false ||
+             world.spawnObstacle( "Crate", obstaclePosition, obstacleHalfExtents ) == nullptr )
+            return false;
+        world.getObjects().beginPlay();
+        return true;
+    };
+
+    NavRestoreWorld control;
+    SW_REQUIRE_TRUE( prepareWorld( control ) );
+    control.step(); // 장애물을 넣고 타일 하나를 짓는다
+    control.step();
+    const uint32 controlRevision = control.getNavMeshRevision();
+    control.step();
+    SW_REQUIRE_TRUE( control.getNavMeshRevision() > controlRevision ); // 두 갱신 뒤에 지을 타일이 없으면 이 테스트는 결함 자리를 지나지 않는다
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( prepareWorld( recorded ) );
+    recorded.step();
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    recorded.step();
+    const uint32 recordedRevision = recorded.getNavMeshRevision();
+    recorded.step();
+    SW_EXPECT_EQUAL( recorded.getNavMeshRevision(), recordedRevision );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( prepareWorld( restored ) );
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ unordered_map<uint64, uint64>{} } ) );
+    restored.step();
+    const uint32 restoredRevision = restored.getNavMeshRevision();
+    restored.step();
+    SW_EXPECT_EQUAL( restored.getNavMeshRevision(), restoredRevision );
+
+    const INavMesh* pRecordedMesh = recorded.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    const INavMesh* pRestoredMesh = restored.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pRecordedMesh );
+    SW_REQUIRE_NOT_NULL( pRestoredMesh );
+    SW_EXPECT_EQUAL( pRecordedMesh->getPolygonCount(), pRestoredMesh->getPolygonCount() );
 }

@@ -107,6 +107,22 @@ namespace sw
         }
     }
 
+    void NavTileRebaker::finishObstacleCaches( const vector<unique_ptr<NavMeshState>>& listRuntime, const NavMeshWriteAccess& /*access*/ )
+    {
+        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
+        {
+            if ( pRuntime->usesObstacleCache() == false )
+                continue;
+            // Detour 는 갱신마다 타일 하나를 짓고 줄이 빌 때까지 새 요청을 받지 않는다. 그래서 쌓인 타일 한 바퀴, 그동안 기다린 요청 한 바퀴로 끝나고 한 바퀴는 타일 자리 × 층 수를 넘지 않는다.
+            const int32 maxBuildCount = pRuntime->_pNavMesh->getTileGrid().getTileCount() * static_cast<int32>( NavigationConstant::kMaxCacheLayerCount ) * 2 + 1;
+            int32       buildCount    = 0;
+            while ( buildCount < maxBuildCount && pRuntime->_pNavMesh->updateCacheObstacles( 0.0f ) )
+            {
+                ++buildCount;
+            }
+        }
+    }
+
     void NavTileRebaker::addCarvedObstaclesToCache( NavMeshState& runtime, const vector<NavMeshObstacleComponent*>& listObstacle )
     {
         for ( const NavMeshObstacleComponent* pObstacle : listObstacle )
