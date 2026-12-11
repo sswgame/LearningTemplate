@@ -14,13 +14,12 @@ import contextlib
 import hashlib
 import os
 import tempfile
-import time
 from pathlib import Path
 from typing import Callable, Iterator
 
+from common.condition_wait import wait_until
 from common.host_platform import is_windows_host
 
-LOCK_POLL_SECONDS = 0.05
 LOCK_TIMEOUT_SECONDS = 300.0
 REPLACE_TIMEOUT_SECONDS = 10.0  # Windows 는 대상을 연 프로세스(잠금 없이 읽는 쪽 · 백신 · 색인기)가 있으면 이름 바꾸기를 막는다 — 곧 풀리는 공유 위반이다
 
@@ -31,11 +30,8 @@ def lock_shared_file(path: Path) -> Iterator[None]:
     key = hashlib.sha1(str(Path(path).resolve()).lower().encode("utf-8")).hexdigest()[:16]
     lock_path = Path(tempfile.gettempdir()) / f"sw-shared-{key}.lock"
     with open(lock_path, "a+b") as lock_file:
-        deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
-        while not try_lock_file(lock_file):
-            if time.monotonic() > deadline:
-                raise TimeoutError(f"{path}: could not take the update lock {lock_path} within {LOCK_TIMEOUT_SECONDS:.0f} s")
-            time.sleep(LOCK_POLL_SECONDS)
+        if not wait_until(lambda: try_lock_file(lock_file), LOCK_TIMEOUT_SECONDS):
+            raise TimeoutError(f"{path}: could not take the update lock {lock_path} within {LOCK_TIMEOUT_SECONDS:.0f} s")
         try:
             yield
         finally:
@@ -87,15 +83,17 @@ def replace_text_atomically(path: Path, text: str) -> None:
 def replace_when_released(source: str, target: Path) -> None:
     """`os.replace` 를 하되, Windows 의 공유 위반(PermissionError)은 대상을 연 쪽이 닫을 때까지 `REPLACE_TIMEOUT_SECONDS` 안에서 다시 한다.
     시한을 넘으면 그 오류를 그대로 낸다(쓰기를 건너뛰지 않는다). 언리얼 `IFileManager::Move` 도 공유 위반을 재시도한다."""
-    deadline = time.monotonic() + REPLACE_TIMEOUT_SECONDS
-    while True:
+    def try_replace() -> bool:
         try:
             os.replace(source, target)
-            return
+            return True
         except PermissionError:
-            if is_windows_host() is False or time.monotonic() > deadline:
+            if is_windows_host() is False:
                 raise
-            time.sleep(LOCK_POLL_SECONDS)
+            return False
+
+    if not wait_until(try_replace, REPLACE_TIMEOUT_SECONDS):
+        os.replace(source, target)   # 시한을 넘겼다 — 마지막 시도의 오류를 그대로 낸다
 
 
 def update_shared_text_file(path: Path, update: Callable[[str], str]) -> bool:

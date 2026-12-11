@@ -10,13 +10,15 @@ import functools
 import os
 import shutil
 import subprocess
-import time
 from pathlib import Path
 from typing import Sequence
 
 from . import HOOK_GIT_ENVIRONMENT
+from .condition_wait import wait_until
 from .host_platform import is_windows_host
 from .run_process import ProcessResult, run_process
+
+MOVE_LOCK_TIMEOUT_SECONDS = 10.0   # IDE 의 git 이 잠깐 잡은 index.lock 이 풀리기를 기다리는 시한
 
 
 def resolve_git_executable() -> str | None:
@@ -154,11 +156,14 @@ def search_tracked_files(cwd: Path, *arguments: str) -> str:
 def move_tracked_file(cwd: Path, old_path: str, new_path: str) -> None:
     """`git mv`. 새 폴더를 만들고, IDE 의 git 이 잠깐 잡은 `index.lock` 은 풀릴 때까지 기다린다(반쯤 옮긴 채 멈추지 않게). 그 밖의 실패는 멈춘다."""
     (cwd / new_path).parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(20):
+    result = ProcessResult(return_code=-1, launched=False)
+
+    def try_move() -> bool:   # 잠금 때문에 졌으면 거짓(다시 한다)
+        nonlocal result
         result = run_git(["mv", old_path, new_path], cwd=cwd)
-        if result.succeeded or "index.lock" not in result.stderr:
-            break
-        time.sleep(0.5)
+        return result.succeeded or "index.lock" not in result.stderr
+
+    wait_until(try_move, MOVE_LOCK_TIMEOUT_SECONDS, poll_seconds=0.5)
     if not result.succeeded:
         raise RuntimeError(f"git mv {old_path} {new_path} 실패: {result.stderr.strip()}")
 
