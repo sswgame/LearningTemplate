@@ -33,7 +33,7 @@ namespace sw
     /**
      * @class FrameViewResources
      * @brief 뷰(`FrameViewTarget`)의 GPU 자원을 만들고 놓는 협력 객체입니다. 렌더러가 소유하고 뷰를 인자로 받습니다.
-     * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameCapture` 와 같다). 렌더 타깃 목록 공개(`FrameRenderer::publishRenderTargets`)는 렌더러의 몫이라
+     * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameRecorder` 와 같다). 렌더 타깃 목록 공개(`FrameRenderer::publishRenderTargets`)는 렌더러의 몫이라
      *          패스 고르기는 "목록이 바뀌었나" 만 돌려준다.
      */
     class SW_API FrameViewResources

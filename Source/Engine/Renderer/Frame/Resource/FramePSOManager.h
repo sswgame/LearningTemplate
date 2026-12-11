@@ -48,7 +48,7 @@ namespace sw
 
         /**
          * @brief 렌더러의 디바이스 변수 · 파이프라인 에셋 · GPUScene 을 읽는 관리자를 만듭니다. 셋은 이 관리자보다 오래 산다(렌더러의 멤버).
-         * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameCapture` 와 같다) — 렌더러가 디바이스를 바꿀 때 따로 알릴 일이 없다.
+         * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameRecorder` 와 같다) — 렌더러가 디바이스를 바꿀 때 따로 알릴 일이 없다.
          */
         FramePSOManager( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings );
         ~FramePSOManager();

@@ -144,7 +144,7 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, ChannelSwizzleNeedsTheDeviceCapability 
 }
 
 /**
- * @brief [RHICheckedTextureBlitTest] Present 캡처는 다섯 백엔드의 화면 형식 · 능력 조합 모두에서 화면 대상으로 블릿되고, 출력 RT 에서도 받는다(`FrameCapture::ensurePresent` 의 형식 고르기)
+ * @brief [RHICheckedTextureBlitTest] Present 캡처는 다섯 백엔드의 화면 형식 · 능력 조합 모두에서 화면 대상으로 블릿되고, 출력 RT 에서도 받는다(`IFrameCapture::ensurePresent` 의 형식 고르기)
  * @details 조합: D3D11 · D3D12(RGBA8 화면, 복사만 — EngineConfig BGRA8 이면 BGRA8 화면), GL(늘 바꿔 옮긴다), Vulkan(BGRA8 표면, BLIT 기능 있음 · 없음), WebGPU(BGRA8 선호 표면, 복사만).
  *          화면 대상은 백버퍼만이 아니다. HDR 의 UI RT(`FrameDisplayEncode`)도 UI 대상 형식(SDR 화면 형식)의 텍스처다.
  *          에디터 게임 뷰 RT(`kOffscreenColorFormat`)가 주 출력이면 캡처는 그 RT 에서 블릿되어 들어온다.
@@ -202,7 +202,7 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, ChannelSwizzlePairIsUNORMOnly )
 
 /**
  * @brief [RHICheckedTextureBlitTest] 캡처 형식은 채널 순서 쌍인 상대만 따르고, 다른 상대(HDR 형식)에는 계약 형식으로 남는다
- * @details 읽는 쪽은 RGBA8 · BGRA8 배치만 안다(`FrameCapture::readbackPresent`). 변이: 못 옮기는 상대를 모두 따르면 FP16 상대에서 캡처가 FP16 이 되어 진다.
+ * @details 읽는 쪽은 RGBA8 · BGRA8 배치만 안다(`IFrameCapture::readbackPresent`). 변이: 못 옮기는 상대를 모두 따르면 FP16 상대에서 캡처가 FP16 이 되어 진다.
  */
 SW_TEST_CASE( RHICheckedTextureBlitTest, CopyableFormatFollowsOnlyAChannelSwizzlePartner )
 {

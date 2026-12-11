@@ -35,7 +35,7 @@ namespace sw
     class FrameExtensionHost;
     struct ExtensionFramePass;
     struct FrameRenderState;
-    class FrameCapture;
+    class IFrameCapture;
     class FrameDisplayEncode;
     class FrameAutoExposure;
     class FrameFog;
@@ -97,7 +97,7 @@ namespace sw
         [[nodiscard]] IRenderDebugChecks* findDebugChecks() const { return _pDebugChecks.get(); }
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
-                       FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, FrameCapture& capture,
+                       FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, IFrameCapture* pCapture,
                        FrameDisplayEncode& displayEncode );
         ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
         FrameRecorder( const FrameRecorder& )            = delete;
@@ -737,7 +737,7 @@ namespace sw
         FrameUpscale&              _upscale;
         FrameFog&                  _fog;
         FrameExtensionHost&        _extensionHost;
-        FrameCapture&              _capture;
+        IFrameCapture* const       _pCapture;      ///< 렌더러가 든 캡처(개발 도구가 없는 구성은 nullptr)
         FrameDisplayEncode&        _displayEncode; ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
         FramePassRecorder _framePassRecorder;

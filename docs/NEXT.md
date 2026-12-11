@@ -43,9 +43,6 @@
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
 - 책임이 많은 형식을 나눈다: `GameObjectManager`(메서드 158 · 프레임 단계 18), `ModuleHotReloadManager`(의존 정렬 · 섀도 복사 · 빌드 이벤트 · 폴더 감시), `UISubsystem`(멤버 45 · 메서드 101 — 화면 스택 · 문서 · 입력 캡처 · 페인트), 가상 함수 몇 개를 바꾸려고 상태 있는 구체 기반을 상속한 파생 28 개(`MeshComponent` · `FractureBaseComponent` · `GamepadDevice` 계열 포함 — 조합으로), 이름과 하는 일이 다른 형식 9 개. 배포 폴더인데 Dev · Editor · Programs 만 쓰는 형식 37 개는 Dev 로 옮기고(반사로 만드는 컴포넌트 · 위젯 약 15 개는 원문으로 가린다), Test 만 쓰는 66 개는 죽은 코드인지 가려 지운다.
 
-마. Dev 분리와 핫 리로드
-- FrameCapture 를 Dev 로 옮기고 렌더러 확장점 뒤로 둔다. Core 메모리 · 태스크 프로파일 훅을 관찰자로, StateIO 검증을 검증기 인터페이스로 바꾼다. 런타임 트리(`Engine` · `Game/Framework` · `Game/Samples`)의 `Dev/` 폴더를 Dev 기능 DLL 로 옮긴다.
-
 바. 반사로 바꾸기(폴더별 병렬)
 - `Source/Dev/Game` 의 등록 약 180 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더로 옮기고 Dev 파일을 지운다. 필드 하나면 `PROPERTY( Watch )`(getter 도 지운다), 계산하면 `FUNCTION( Watch )`, 명령은 `FUNCTION( DevCommand )` 다(장치 `ReflectedDevEntrySubsystem`, 옮긴 것 `Save.Written` · `Save.Loaded` · `Minigame.LeakCount` · `Minigame.RestoreCount` · `Zone.SinkVisual` · `game.save` · `game.load`). 남은 `SW_AUTOMATION_GETTER_WATCH` 287 줄은 대상 없이 씬의 첫 컴포넌트를 읽으므로, 옮기려면 반사 감시 값에 "대상이 없으면 활성 씬의 첫 컴포넌트" 규칙을 먼저 더한다(매크로 모양은 갈래 w-macros 가 고친다). 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 359 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다.
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
@@ -69,6 +66,7 @@
 - 모듈 관리를 본다: `cmake --preset Ninja-Release` 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간. `Linux-Fuzz` 빌드 뒤 `ctest --test-dir build/Linux-Fuzz -R Fuzz.SaveHeader.Smoke`. `Ninja-Release-Server` 의 Server 를 `-gv_serverStartPaused=1` 로 띄워 개발 콘솔. `module.reload SWGame` 뒤 로그 `GameHostLoop.SceneObjectStateRestored`.
 - 개발 기능 DLL 리로드: `App -scenario=engine/automation/devfeaturereload.scenario.xml -unattended` 가 지나는지(`DevFeature_RHIValidation` 을 다시 올린 뒤 `RHI.BindlessValidatorLayers` 1) 보고, 웹 · Android 개발(정적 링크)에서 같은 기능이 엔진이 선 뒤에 붙는지(`DevFeature.Attached` 1, 오류 `DevToolsHostSubsystem.DevFeatureRegistryMissing` 없음) 본다.
 - RHI 검증 겹 비용: Release 에서 `App -scenario=game/testbed/automation/load/characters.scenario.xml -unattended -rhi-validation=0 -gv_stressTestCharacters=200 -gv_stressTestCharacterColumns=20` 의 `<Load>` 창 프레임 시간을 네 판으로 견준다. (1) 이 묶음 앞 커밋, (2) 이 묶음(검증 겹이 붙고 수준 Off), (3) (2) 에 `-gv_validateBindlessIndex=DeadIndex`, (4) `Source/Dev/Features/RHIValidation/DevFeature_RHIValidation.module.json` 의 `_bEnabledByDefault` 를 false 로 두고 다시 configure 한 판(겹 없음). (2) 와 (4) 의 차이가 잡음(약 10 %)을 넘으면 `BindlessIndexCheckSite::isEnabled` 를 바인드 묶음 밖으로 올린다.
+- 캡처 창구 비용: 위 줄 (2) 의 명령으로 `<Load>` 창 프레임 시간을 `d2f561d38f`(캡처가 렌더러 멤버 `FrameCapture`)와 이 줄을 더한 커밋(캡처가 `IFrameCapture` 창구 뒤, 개발 도구가 건다)에서 견준다. 사진이 없는 프레임은 뷰의 Present · Canvas 패스마다 가상 호출 `isPresentActive` 가 늘 뿐이라 잡음 안이어야 한다. 넘으면 `FrameRecorder::resolvePresentTarget` 이 프레임 앞에 한 번 읽어 둔 값을 쓰게 한다.
 
 ## 2. 결함 수정
 

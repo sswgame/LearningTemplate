@@ -166,7 +166,9 @@ namespace sw
         }
         else
         {
-            _job._bSucceeded = pRenderer->getCapture().readbackTransient( request._attachmentName, result._bytes, result._layout, result._format );
+            // 첨부 읽기는 렌더러의 캡처가 한다. 개발 도구가 없는 구성은 캡처가 없어 아래 오류로 끝난다(첨부를 읽는 쪽은 에디터 반사 프로브 굽기뿐이다).
+            const IFrameCapture* const pCapture = pRenderer->findCapture();
+            _job._bSucceeded                    = pCapture != nullptr && pCapture->readbackTransient( request._attachmentName, result._bytes, result._layout, result._format );
         }
         if ( _job._bSucceeded == false )
             SW_LOG_ERROR_ID( "SceneCapture.CaptureCouldNotRead", "The capture could not read back '%#'", request._attachmentName.empty() ? "output" : request._attachmentName.c_str() );

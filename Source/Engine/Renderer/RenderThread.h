@@ -27,6 +27,7 @@ namespace sw
 {
 
     class FrameRenderer;
+    class IFrameCapture;
     class IRenderDebugChecks;
     class OffscreenSceneRenderers;
     class IRHICommandContext;
@@ -202,7 +203,7 @@ namespace sw
         /**
          * @brief 화면에 나간 이미지(Present 캡처)를 GPU 에서 읽은 그대로 받고 그 형식을 @p outFormat 에 둡니다. 캡처가 없으면 @p path 와 함께 오류를 남기고 false 입니다.
          * @details `endFrame` 뒤에 부릅니다. RGBA 로 풀고 쓰는 일은 워커가 한다(`ScreenshotFileWrite`). Present 캡처는 `constant::render::kBackBufferFormat` 이다.
-         *          @p bFromBackBuffer 면 Present 캡처 대신 표시 앞에 뜬 스왑체인 이미지 사본(`FrameCapture::recordBackBufferCopy`, 개발 전용)을 읽는다. HDR 백버퍼면 그 형식이다.
+         *          @p bFromBackBuffer 면 Present 캡처 대신 표시 앞에 뜬 스왑체인 이미지 사본(`IFrameCapture::recordBackBufferCopy`)을 읽는다. HDR 백버퍼면 그 형식이다.
          */
         [[nodiscard]] bool readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat );
         /** @brief 우편함의 `requestScreenshot` 요청을 이번 프레임의 작업으로 받습니다. 프레임 본문 앞에서 부릅니다. */
@@ -213,6 +214,8 @@ namespace sw
         void discardPendingRenderTargetRead();
         /** @brief 주 렌더러의 개발 검사 셋입니다(렌더 타깃 창 읽기 · 픽셀 덤프). 개발 도구가 없는 구성 · 렌더러가 없으면 nullptr 입니다. */
         [[nodiscard]] IRenderDebugChecks* findDebugChecks() const;
+        /** @brief 주 렌더러의 캡처입니다(사진 · 되읽기). 개발 도구가 없는 구성 · 렌더러가 없으면 nullptr 입니다. */
+        [[nodiscard]] IFrameCapture* findCapture() const;
         /** @brief 지금 스레드에 그래픽스 컨텍스트가 있는지 확인합니다. 없으면 붙입니다. */
         [[nodiscard]] bool ensureContextOnCurrentThread();
         /** @brief `IRHIDevice::setRenderThreadFlush` 에 설정하는 함수입니다(`pContext` 는 이 객체입니다). */

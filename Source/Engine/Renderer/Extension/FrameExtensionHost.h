@@ -49,7 +49,7 @@ namespace sw
     class SW_API FrameExtensionHost
     {
     public:
-        /** @brief 렌더러의 디바이스 변수(`FrameCapture` 와 같이 변수를 참조한다) · 파이프라인 에셋 · PSO 관리자를 쓰는 자리를 만듭니다. 셋은 이 객체보다 오래 산다. */
+        /** @brief 렌더러의 디바이스 변수(`FrameRecorder` 와 같이 변수를 참조한다) · 파이프라인 에셋 · PSO 관리자를 쓰는 자리를 만듭니다. 셋은 이 객체보다 오래 산다. */
         FrameExtensionHost( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FramePSOManager& psoManager );
         FrameExtensionHost( const FrameExtensionHost& )            = delete;
         FrameExtensionHost& operator=( const FrameExtensionHost& ) = delete;

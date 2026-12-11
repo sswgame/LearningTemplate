@@ -601,11 +601,11 @@ namespace sw
         // 사진을 찍을 때만(시나리오 실행 · Present 요청 · 패킷이 실은 사진) Present 결과를 텍스처로 받아 둔다. 전체 화면 복사가 한 번 더 들어간다. 프레임마다 맞춘다.
         // 캡처를 읽는 쪽(아래 패킷 사진 · `writeRequestedScreenshot`)이 셋이라 켜는 판정도 여기 하나에서 셋을 다 본다 — 패킷 사진을 빼면 시나리오 깃발 없이 맡긴 사진(사진 모드)이 빈 캡처를 읽었다.
         takeScreenshotRequest();
-        if ( _pFrameRenderer != nullptr )
+        if ( IFrameCapture* const pCapture = findCapture() )
         {
             const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == nullptr;
             const bool bPacketScreenshot = screenshot.empty() == false;
-            _pFrameRenderer->getCapture().setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
+            pCapture->setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
         }
 
         // 렌더 스레드 전체다. `GT.Packet.submit` 이 크면 GT 가 여기를 기다린다는 뜻이다.
@@ -734,14 +734,12 @@ namespace sw
         // 화면에 쓰는 일이 모두 끝났다 — HDR 출력이면 UI 를 합성해 인코딩한다(SDR 은 아무것도 하지 않는다).
         if ( pFrameStream != nullptr && bRendererReady )
             _pFrameRenderer->recordScreenOutput( *pFrameStream );
-#if !defined( SW_SHIPPING )
         // 회전 시험(`-gv_screenshotBackBuffer`)의 사진은 화면 출력이 돌린 스왑체인 이미지다. 표시 뒤에는 이미지가 버려져 여기서 사본을 뜬다(읽기는 아래 패킷 사진).
-        const bool bBackBufferScreenshot = packet._settings._bScreenshotFromBackBuffer != SW_FALSE && screenshot.empty() == false && pFrameStream != nullptr && bRendererReady;
-        if ( bBackBufferScreenshot )
-            _pFrameRenderer->getCapture().recordBackBufferCopy( *pFrameStream );
-#else
-        constexpr bool bBackBufferScreenshot = false;
-#endif
+        // 캡처가 없는 구성(배포)은 사본을 뜨지 않고, 읽기가 사본 없음으로 알린다(`readPresentedBytes`).
+        const bool           bBackBufferScreenshot = packet._settings._bScreenshotFromBackBuffer != SW_FALSE && screenshot.empty() == false && pFrameStream != nullptr && bRendererReady;
+        IFrameCapture* const pCapture              = findCapture();
+        if ( bBackBufferScreenshot && pCapture != nullptr )
+            pCapture->recordBackBufferCopy( *pFrameStream );
 
         {
             // 제출과 Present 다. GPU 가 밀리면 여기서 기다린다.
@@ -854,19 +852,16 @@ namespace sw
 
     bool RenderThread::readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat )
     {
-        outFormat = constant::render::kBackBufferFormat;
-#if !defined( SW_SHIPPING )
+        outFormat                           = constant::render::kBackBufferFormat;
+        const IFrameCapture* const pCapture = findCapture(); // 개발 도구가 없는 구성(배포 · 전용 서버)은 없다 — 아래 오류로 알린다
         if ( bFromBackBuffer )
         {
-            if ( _pFrameRenderer->getCapture().readbackBackBuffer( outBytes, outLayout, outFormat ) )
+            if ( pCapture != nullptr && pCapture->readbackBackBuffer( outBytes, outLayout, outFormat ) )
                 return true;
             SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read (-gv_screenshotBackBuffer)", path );
             return false;
         }
-#else
-        (void)bFromBackBuffer; // 배포에는 사본 길이 없다(설정 칸이 늘 꺼져 있다)
-#endif
-        if ( _pFrameRenderer->getCapture().readbackPresent( outBytes, outLayout ) )
+        if ( pCapture != nullptr && pCapture->readbackPresent( outBytes, outLayout ) )
             return true;
         SW_LOG_ERROR_ID( "Screenshot.NoPresentCapture", "Screenshot '%#': this frame has no Present capture to read", path );
         return false;
@@ -942,8 +937,9 @@ namespace sw
         pWrite->_ticket                                              = request._ticket;
         pWrite->_output                                              = request._output;
         pWrite->_format                                              = request._format;
-        const bool bRead                                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, false, pWrite->_bytes, pWrite->_layout, pWrite->_format ) // 그리지 않은 프레임의 캡처는 지난 그림이다
-                                                                                                   : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
+        const IFrameCapture* const pCapture                          = findCapture();                                                                                                                           // 없으면(배포 · 전용 서버) 렌더 타깃 사진도 "쓰지 못함" 으로 끝난다
+        const bool                 bRead                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, false, pWrite->_bytes, pWrite->_layout, pWrite->_format ) // 그리지 않은 프레임의 캡처는 지난 그림이다
+                                                                                                   : pCapture != nullptr && pCapture->readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
         pWrite->_layout._pData                                       = nullptr;
         if ( bRead )
         {
@@ -971,6 +967,11 @@ namespace sw
     IRenderDebugChecks* RenderThread::findDebugChecks() const
     {
         return _pFrameRenderer != nullptr ? _pFrameRenderer->findDebugChecks() : nullptr;
+    }
+
+    IFrameCapture* RenderThread::findCapture() const
+    {
+        return _pFrameRenderer != nullptr ? _pFrameRenderer->findCapture() : nullptr;
     }
 
     bool RenderThread::ensureContextOnCurrentThread()
