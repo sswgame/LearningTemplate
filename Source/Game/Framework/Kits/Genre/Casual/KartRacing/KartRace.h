@@ -410,8 +410,6 @@ namespace sw
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).
         SW_CODEC_STATE vector<KartRacer> _listRacer;
-        /// Runtime 형식 ProjectileSimulation 이고, 탄마다 아이템 · 쏜 차 · 대상 번호를 차 수와 견주는 검사를 손 본문이 맡는다.
-        SW_CODEC_STATE ProjectileSimulation _projectiles;
         SW_TRANSIENT NotificationBuffer<KartRaceEvent> _eventBuffer;
         SW_TRANSIENT vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
         SW_TRANSIENT KartRaceRules                 _settings;
@@ -441,5 +439,8 @@ namespace sw
         SW_TRANSIENT int32 _ghostRacer;
         PROPERTY( RuntimeState )
         MatchPhase _phase{ MatchPhase::Waiting }; ///< 리플렉션 열거라 열거자 밖 값을 칸이 거절한다
+        /// 값 코덱(`ProjectileSimulation::serializeState`)이 싣는다. 탄마다 아이템 · 쏜 차 · 대상 번호를 차 수와 견주는 검사는 손 본문이 반사 블록 뒤에 한다(차 수는 설정이 정한다).
+        PROPERTY( RuntimeState )
+        ProjectileSimulation _projectiles{};
     };
 } // namespace sw

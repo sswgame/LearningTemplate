@@ -45,9 +45,6 @@ namespace sw
         /** @brief 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
         void onEndPlay() override;
 
-        /** @brief 고른 손패 자리입니다(자동화 감시 값). */
-        int32 getSelectedCard() const { return _selectedCard; }
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, CardBattleGameModeComponent& director );
@@ -83,7 +80,8 @@ namespace sw
         SW_TRANSIENT PrefabViewBatch _cardViews;
         SW_TRANSIENT PrefabViewBatch _enemyViews;
         SW_TRANSIENT unique_ptr<CardBattleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        SW_TRANSIENT int32                              _selectedCard; ///< 고른 손패 자리
-        SW_TRANSIENT int32                              _lastStep;     ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 장으로 옮긴다
+        PROPERTY( Transient, ReadOnly, Watch = "CardBattle.SelectedCard", Tooltip = "Picked hand slot (0 = leftmost)" )
+        int32              _selectedCard; ///< 고른 손패 자리
+        SW_TRANSIENT int32 _lastStep;     ///< 지난 프레임의 축 방향(-1 · 0 · 1) — 놓아야 다음 장으로 옮긴다
     };
 } // namespace sw

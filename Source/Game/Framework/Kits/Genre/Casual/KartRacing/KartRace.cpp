@@ -145,7 +145,6 @@ namespace sw
 {
     KartRace::KartRace()
         : _listRacer{}
-        , _projectiles{}
         , _eventBuffer{}
         , _listVehicleEvent{}
         , _settings{}
@@ -959,7 +958,7 @@ namespace sw
     void KartRace::serializeState( StateIO& io )
     {
         const size_t savedBoxCount = _listItemBoxTimer.size(); // 상자 수는 트랙이 정한다
-        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 타이머 · 카운트다운 · 단계
+        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 타이머 · 카운트다운 · 단계 · 탄
         io.reflected( *this );
         const int32 racerCount = static_cast<int32>( _listRacer.size() ); // 차 수는 설정이 정해 읽어도 그대로다(아래 expect)
         if ( io.isReading() && io.isOk() )
@@ -970,6 +969,12 @@ namespace sw
             for ( const int32 racer : _listPlaceOrder )
             {
                 io.check( racer < racerCount );
+            }
+            for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
+            {
+                // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
+                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
+                          projectile._target.toIndex() < racerCount );
             }
         }
         io.expect( static_cast<uint32>( _listRacer.size() ) );
@@ -986,16 +991,6 @@ namespace sw
             KinematicVehicleSettings settings = kart._baseSettings;
             settings._maxSpeed *= kart._speedScale;
             kart._motor.setSettings( settings );
-        }
-        io.value( _projectiles );
-        if ( io.isReading() && io.isOk() )
-        {
-            for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
-            {
-                // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
-                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
-                          projectile._target.toIndex() < racerCount );
-            }
         }
         if ( io.isReading() )
             _eventBuffer.clear();

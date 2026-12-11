@@ -68,11 +68,15 @@ namespace sw
         bool isRoadDrawnByScene() const;
         /** @brief 차 @p racer 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getRacerPosition( int32 racer ) const;
-        MatchPhase       getPhase() const { return _race.getPhase(); }
-        int32            getPlayerPlace() const;
-        int32            getPlayerFinishPlace() const;
-        float32          getPlayerSpeed() const;
-        int32            getFinishedCount() const;
+        FUNCTION( Watch = "KartRacing.Phase", Tooltip = "MatchPhase name of the race (Warmup is the countdown)" )
+        MatchPhase getPhase() const { return _race.getPhase(); }
+        int32      getPlayerPlace() const;
+        FUNCTION( Watch = "KartRacing.PlayerFinishPlace", Tooltip = "Final place of the player kart (0 = not decided)" )
+        int32 getPlayerFinishPlace() const;
+        FUNCTION( Watch = "KartRacing.PlayerSpeed", Tooltip = "Forward speed of the player kart (m/s)" )
+        float32 getPlayerSpeed() const;
+        FUNCTION( Watch = "KartRacing.FinishedCount", Tooltip = "Karts with a final place" )
+        int32 getFinishedCount() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
