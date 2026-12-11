@@ -47,6 +47,7 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
@@ -207,8 +208,8 @@ namespace sw::editor
         uint16               getPort() const { return _port; }
         /** @brief 전용 서버 세션이면 서버의 디버그 채널 포트(루프백 TCP)입니다. 리슨 호스트 세션 · 멈춘 세션은 0 입니다(Inspector 탭이 붙는다). */
         uint16 getDebugChannelPort() const { return _debugChannelPort; }
-        /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. */
-        const string&              getDebugChannelToken() const { return _debugChannelToken; }
+        /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. 보기는 세션이 쥔 값을 가리킨다(사본을 만들지 않는다). */
+        string_view                getDebugChannelToken() const { return _debugChannelToken.reveal(); }
         int32                      getProcessCount() const { return static_cast<int32>( _listProcess.size() ); }
         EditorNetPlayProcessStatus getProcessStatus( int32 processIndex ) const;
         /** @brief 동기화 탭의 모델이 받는 창구(`IEditorNetPlayProcesses`)입니다. 세션이 그 인터페이스를 함께 상속하지 않는다(다중 상속 금지 — 린트 `cpp-style`). */
@@ -245,7 +246,7 @@ namespace sw::editor
          */
         static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument );
         /** @brief 전용 서버의 표준 입력에 보내 디버그 채널 토큰을 넘기는 줄입니다(서버 개발 콘솔의 비밀 값 변수 쓰기 — 콘솔은 값을 기록 · 로그에 남기지 않는다). */
-        static string makeDebugChannelTokenCommand( string_view token );
+        [[nodiscard]] static SecretText makeDebugChannelTokenCommand( string_view token );
         /** @brief 비어 있는 UDP 포트 하나를 고릅니다. 포트를 잠깐 열었다 닫으므로 고른 뒤에 다른 프로세스가 가져갈 수 있습니다. 고르지 못하면 0 입니다. */
         static uint16 findFreeUDPPort();
         /** @brief 루프백의 비어 있는 TCP 포트 하나를 고릅니다(디버그 채널). 고른 뒤에 다른 프로세스가 가져갈 수 있는 것은 UDP 와 같습니다. 고르지 못하면 0 입니다. */
@@ -308,7 +309,7 @@ namespace sw::editor
         vector<EditorNetPlayLogLine>     _listPollScratch;
         AbsolutePath                     _traceFolder;
         AbsolutePath                     _mergedTracePath;
-        string                           _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
+        SecretText                       _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
         EditorNetPlayParams              _activePlayParams;  ///< 실행 중인 세션의 구성
         EditorNetPlayParams              _pendingPlayParams; ///< 다음 세션의 구성(`getPlayParams`)
         EditorNetPlayPresetStore         _presetStore;

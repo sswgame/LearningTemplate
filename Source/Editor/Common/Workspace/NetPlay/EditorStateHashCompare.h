@@ -16,6 +16,7 @@
 #include "Editor/Common/EditorExports.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Foundation/Network/NetAddress.h"
 
@@ -128,7 +129,7 @@ namespace sw::editor
         struct ChannelOrigin
         {
             NetAddress _remote{};
-            string     _token{};
+            SecretText _token{};
             bool       _bValid{ false };
         };
         [[nodiscard]] bool validateSourceIndex( int32 sourceIndex );

@@ -100,12 +100,18 @@ namespace sw::editor
             }
 
             /** @brief 디버그 채널 토큰을 운영체제 난수로 만듭니다 — 같은 PC 의 다른 프로세스가 짐작해 붙지 못하게 세션마다 새로. */
-            static string makeDebugChannelToken()
+            static SecretText makeDebugChannelToken()
             {
-                string token{ "netplay-" };
+                constexpr string_view kPrefix         = "netplay-";
+                constexpr size_t      kHexDigitsPer64 = sizeof( uint64 ) * 2; // 바이트마다 16 진 숫자 둘
+                string                token;
+                token.reserve( kPrefix.size() + kHexDigitsPer64 * 2 ); // 64 비트 난수 둘. 늘며 옮긴 사본이 남지 않게 크기를 먼저 잡는다
+                token += kPrefix;
                 HexUtil::appendUint64( token, SecureRandom::nextUint64() );
                 HexUtil::appendUint64( token, SecureRandom::nextUint64() );
-                return token;
+                SecretText secret{ token };
+                StringUtil::wipeSecret( token );
+                return secret;
             }
 
             /** @brief 빈 TCP 포트를 고르는 동안만 쓰는 처리기입니다 — 받기만 열고 연결은 받지 않는다. */
@@ -388,11 +394,11 @@ namespace sw::editor
         return listArgument;
     }
 
-    string EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( string_view token )
+    SecretText EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( string_view token )
     {
         StringBuilder<constant::buffer::kMax256> command;
         command.appendFormat( "set gv_debugChannelToken %#", token );
-        return string( command.view() );
+        return SecretText{ command.view() };
     }
 
     bool EditorNetPlaySessionSubsystem::launchChild( const string& label, const AbsolutePath& executablePath, vector<string> listArgument, const AbsolutePath& tracePath )
@@ -531,7 +537,7 @@ namespace sw::editor
         const bool bDedicated = playParams._mode == EditorNetMode::DedicatedServer;
         // 전용 서버는 디버그 채널을 늘 연다 — Inspector 탭이 붙는 곳이다. 고르지 못하면 채널 없는 서버로 띄우지 않는다.
         _debugChannelPort = bDedicated ? findFreeStreamPort() : 0;
-        _debugChannelToken.clear();
+        _debugChannelToken.secureZero();
         if ( bDedicated && _debugChannelPort == 0 )
         {
             SW_LOG_ERROR_ID( "NetPlay.NoFreeTCPPort", "No free TCP port for the dedicated server's debug channel" );
@@ -545,7 +551,7 @@ namespace sw::editor
             bLaunched          = launchChild( "Server", serverPath, makeDedicatedServerArguments( _port, _debugChannelPort, _bReplayServer == SW_TRUE, firstSceneArgument ), makeTracePath( "server" ) );
             // 토큰은 명령줄에 두지 않고 이 프로세스만 쥔 표준 입력 파이프로 넘긴다 — 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록).
             // 서버는 토큰이 올 때 채널을 연다(`ServerDebugControl::poll`).
-            if ( bLaunched && sendServerCommand( makeDebugChannelTokenCommand( _debugChannelToken ) ) == false )
+            if ( bLaunched && sendServerCommand( makeDebugChannelTokenCommand( _debugChannelToken.reveal() ).reveal() ) == false )
             {
                 SW_LOG_ERROR_ID( "NetPlay.DebugChannelTokenNotSent", "Could not hand the debug channel token to the dedicated server - the session was not started" );
                 bLaunched = false;
@@ -754,7 +760,7 @@ namespace sw::editor
         _listStoppingProcess = std::move( _listProcess );
         _listProcess.clear();
         _debugChannelPort = 0;
-        _debugChannelToken.clear();
+        _debugChannelToken.secureZero();
         _stopDeadline = Deadline::after( SystemMonotonicClock::get(), _activePlayParams._stopTimeoutSeconds );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );

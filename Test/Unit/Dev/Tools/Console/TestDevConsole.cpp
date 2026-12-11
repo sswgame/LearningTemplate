@@ -112,9 +112,9 @@ SW_TEST_CASE( DevConsoleTest, SecretVariableStaysOutOfHistoryAndOutput )
     SW_REQUIRE_TRUE( variables.registerVariable( "gv_testLabel", GlobalVariableType::String, &label, string{}, "test" ) );
     DevConsole console( &variables );
     SW_EXPECT_TRUE( console.submit( "gv_testToken hunter2" ) == DevConsoleResult::Ok );
-    SW_EXPECT_EQUAL( string( "hunter2" ), token.get() );
+    SW_EXPECT_EQUAL( string_view( "hunter2" ), token.reveal().view() );
     SW_EXPECT_TRUE( console.submit( "set gv_testToken \"hunter2 more\"" ) == DevConsoleResult::Ok );
-    SW_EXPECT_EQUAL( string( "hunter2 more" ), token.get() );
+    SW_EXPECT_EQUAL( string_view( "hunter2 more" ), token.reveal().view() );
     SW_EXPECT_TRUE( console.submit( "get gv_testToken" ) == DevConsoleResult::Ok );
     SW_EXPECT_TRUE( console.submit( "gv_testLabel visible" ) == DevConsoleResult::Ok );
 

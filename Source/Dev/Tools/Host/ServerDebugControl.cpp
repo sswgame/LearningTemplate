@@ -138,7 +138,7 @@ namespace sw
             return false;
         }
         // 토큰은 표준 입력으로 온다(`set gv_debugChannelToken …` — 명령줄은 같은 기계의 다른 사용자도 프로세스 목록으로 읽는다). 오면 `poll` 이 연다. 토큰 없이는 열지 않는다.
-        if ( gv_debugChannelToken.get().empty() )
+        if ( gv_debugChannelToken.isEmpty() )
         {
             SW_LOG_INFO_ID( "Server.DebugChannelWaitsForToken", "The debug channel (port %#) opens when gv_debugChannelToken arrives on standard input", gv_debugChannelPort );
             _bChannelPending = SW_TRUE;
@@ -155,7 +155,7 @@ namespace sw
         _pDev->_channel   = make_unique<DebugChannel>();
         DebugChannelDesc settings;
         settings._bindAddress = NetAddress::makeLoopback( port );
-        settings._token       = SecretText( gv_debugChannelToken.get() );
+        settings._token       = SecretText( gv_debugChannelToken.reveal().view() );
         StreamTransportDesc transportSettings;
         transportSettings._idleTimeoutSeconds = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
         const bool bStarted                   = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
@@ -206,7 +206,7 @@ namespace sw
 
     void ServerDebugControl::poll()
     {
-        if ( _bChannelPending == SW_TRUE && _pDev != nullptr && gv_debugChannelToken.get().empty() == false )
+        if ( _bChannelPending == SW_TRUE && _pDev != nullptr && gv_debugChannelToken.isEmpty() == false )
         {
             _bChannelPending = SW_FALSE;
             (void)openChannel(); // 열지 못하면 openChannel 이 알린다 — 에디터의 채널 붙기가 시한에 진다

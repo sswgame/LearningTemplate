@@ -11,6 +11,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -130,6 +131,28 @@ namespace sw
             Memory::secureZero( newValue.data(), newValue.size() ); // 옛 값이 비밀(`GlobalSecret`)일 수 있다 — 버퍼를 놓기 전에 지운다
         }
 
+        /** @brief 값이 비었으면 true 입니다. 사본을 만들지 않는다(비밀 변수가 값이 있는지만 볼 때). */
+        [[nodiscard]] bool isEmpty() const
+        {
+            ScopedSharedLock<shared_mutex> lock{ _mutex };
+            return _value.empty();
+        }
+
+    protected:
+        /** @brief 지금 값을 @p outSecret 에 담습니다. 앞 값은 지운다. */
+        void copyTo( SecretBuffer& outSecret ) const
+        {
+            ScopedSharedLock<shared_mutex> lock{ _mutex };
+            outSecret.assign( _value.data(), _value.size() );
+        }
+        /** @brief 값을 지우고 비웁니다. */
+        void secureZero()
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            Memory::secureZero( _value.data(), _value.size() );
+            _value.clear();
+        }
+
     private:
         mutable shared_mutex _mutex;
         string _value        SW_GUARDED_BY( _mutex );
@@ -169,9 +192,10 @@ namespace sw
     };
 
     /**
-     * @brief 비밀 값(토큰 · 비밀번호) 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalSecret, gv_x, "", "…" )`). 값은 이 변수를 선언한 코드만 `get` 으로 읽는다.
+     * @brief 비밀 값(토큰 · 비밀번호) 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalSecret, gv_x, "", "…" )`). 값은 이 변수를 선언한 코드만 `reveal` 로 읽는다.
      * @details 비밀인지는 이름 짐작이 아니라 선언의 형식이 정한다. 이름으로 찾는 길(`GlobalVariableInfo`)은 값이 있으면 `kMask`, 없으면 빈 글만 내고, 콘솔은 값을 쓴 줄을
      *          가린다. 가린 글을 도로 쓰면(프리셋 · 되돌리기) 거절한다 - 받으면 진짜 비밀이 `***` 로 바뀐다.
+     *          꺼낸 사본은 지우는 그릇(`SecretBuffer`)이라 읽는 쪽이 지우기를 잊을 수 없다. 언리얼 콘솔 변수에는 이 자리가 없어 .NET `SecureString` 의 쓰고 나면 지우기를 따른다.
      */
     class GlobalSecret : public GlobalString
     {
@@ -180,6 +204,17 @@ namespace sw
 
         using GlobalString::GlobalString;
         GlobalSecret() = default;
+        ~GlobalSecret() { secureZero(); }
+
+        /** @brief 평문 사본을 내는 바탕의 `get` 을 막습니다. 값은 `reveal`, 있는지는 `isEmpty` 로 본다. */
+        string get() const = delete;
+        /** @brief 지금 값의 사본입니다. 사본은 사라질 때 지워진다. */
+        [[nodiscard]] SecretBuffer reveal() const
+        {
+            SecretBuffer secret;
+            copyTo( secret );
+            return secret;
+        }
     };
 
     /** @brief 비밀 값 변수입니다. 저장은 `GlobalString` 이다. */
@@ -502,7 +537,7 @@ namespace sw
         static typename GlobalVariableTraits<T>::StorageType readDefault( const T& variable )
         {
             if constexpr ( std::is_base_of_v<GlobalString, T> )
-                return variable.get();
+                return static_cast<const GlobalString&>( variable ).get(); // 비밀 변수도 기본값은 정의 매크로의 글자 상수라 비밀이 아니다
             else
                 return static_cast<typename GlobalVariableTraits<T>::StorageType>( variable );
         }
