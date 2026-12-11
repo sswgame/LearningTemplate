@@ -357,9 +357,8 @@ namespace sw
         void pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
 
     private:
-        SW_CODEC_STATE MechArenaRules _settings;          ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
-        SW_CODEC_STATE vector<MechPilot>    _listPilot;   ///< 덱 · 스킬 정의 포인터 ↔ id 와 Runtime 형식(체력 기계 · 무기 상태)이 들어 손 본문이 싣는다
-        SW_CODEC_STATE ProjectileSimulation _projectiles; ///< Runtime 형식이고, 탄마다 조종사 수 · 슬롯과 견주는 칸 사이 검사가 있다
+        SW_CODEC_STATE MechArenaRules _settings;     ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
+        SW_CODEC_STATE vector<MechPilot> _listPilot; ///< 덱 · 스킬 정의 포인터 ↔ id 와 Runtime 형식(체력 기계 · 무기 상태)이 들어 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listTeamName{};
         SW_TRANSIENT NotificationBuffer<MechArenaEvent> _eventBuffer;
@@ -377,5 +376,7 @@ namespace sw
         uint8 _bEndReported{ SW_FALSE };
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음은 `initialize` 가 설정에서 정하고, 상태는 남은 시간만 싣는다
+        PROPERTY( RuntimeState )
+        ProjectileSimulation _projectiles{}; ///< 조종사 수 · 슬롯과 견주는 탄 검사는 조종사를 읽은 뒤 손 본문이 한다. 반사 본문의 끝 칸이라 테스트가 탄 줄을 본문 끝에서 잰다
     };
 } // namespace sw

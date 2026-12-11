@@ -85,12 +85,16 @@ namespace sw
         /** @brief 조종사의 체력 비율(0..1)입니다. 격추됐으면 0 입니다. */
         float32 computeHealthRatio( int32 pilot ) const;
         /** @brief 플레이어가 지금 든 주무기의 탄창입니다. 주무기가 없으면 0 입니다. */
+        FUNCTION( Watch = "MechArena.PlayerAmmo", Tooltip = "Magazine of the player's main weapon" )
         int32 getPlayerAmmo() const;
         /** @brief 플레이어 조종사의 상태입니다(`MechPilotState` — 0 출격 전, 1 움직임, 2 다운, 3 격추, 4 판 끝). */
+        FUNCTION( Watch = "MechArena.PlayerState", Tooltip = "MechPilotState name of the player pilot" )
         MechPilotState getPlayerState() const;
         int32          getPlayerGauge() const { return _world.getTeamGauge( kPlayerTeam ); }
-        int32          getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
+        FUNCTION( Watch = "MechArena.EnemyGauge", Tooltip = "Cost gauge left for the enemy team" )
+        int32 getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
         /** @brief 판이 끝났으면 1 입니다. */
+        FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
         int32 getEnded() const { return _world.isEnded() ? 1 : 0; }
 
     protected:

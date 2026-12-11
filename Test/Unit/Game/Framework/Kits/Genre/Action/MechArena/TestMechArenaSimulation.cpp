@@ -984,7 +984,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedProjectileIsRefused )
     _world.setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
-    const size_t projectile = writeBytes( _world ).size() - kMechProjectileSize;
+    const size_t projectile = StateIOTestUtil::computeReflectedBytes( _world ) - kMechProjectileSize; // 탄은 반사 본문의 끝 칸이다
     SW_REQUIRE_TRUE( readInFreshWorld( writeBytes( _world ) ) );
     SW_EXPECT_FALSE( readPatched<float3>( projectile + kMechProjectileVelocity, float3{} ) ); // 날지 않는 탄
     SW_EXPECT_FALSE( readPatched<float32>( projectile + kMechProjectileRange, 0.0f ) );
