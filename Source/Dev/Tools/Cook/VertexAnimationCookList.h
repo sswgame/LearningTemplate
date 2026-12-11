@@ -3,6 +3,7 @@
  * @brief 정점 애니메이션(VAT) 쿠킹 목록(`*.vertexanimation.xml`) — 쿠커(DevTools `VertexAnimationCooker`)가 이 (메시, 클립)을 `.vat` 로 베이크합니다.
  * @details 배포본은 쿠킹본을 팩에서 읽고(`AnimationCrowd::findVertexAnimationMesh`), Dev 는 쿠킹 폴더를 마운트하지 않아 처음 쓸 때 같은 함수
  *          (`MeshVertexAnimationBaker`)로 베이크합니다 — 두 길의 결과가 바이트까지 같습니다. 쿠킹은 `App --cook-scenes` 단계가 부릅니다.
+ *          목록을 읽는 곳이 쿠커뿐이라 형식 · 에셋 종류 등록이 DevTools 에 있다(`MaterialGraphDef` 와 같다). 배포 게임은 이 원본 에셋 종류를 모른다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -11,6 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -33,7 +36,7 @@ namespace sw
      *          (루트 모션을 뽑는 유닛은 쿠킹본을 쓰지 않고 처음 쓸 때 베이크한다).
      */
     REFLECT()
-    struct SW_API VertexAnimationCookList
+    struct SW_DEV_TOOLS_API VertexAnimationCookList
     {
         REFLECT_BODY();
 

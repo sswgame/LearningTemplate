@@ -3,7 +3,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Animation/Scene/VertexAnimationCookList.h"
+#include "Dev/Tools/Cook/VertexAnimationCookList.h"
+
 #include "Engine/Content/AssetCookPath.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizationProject.h"
