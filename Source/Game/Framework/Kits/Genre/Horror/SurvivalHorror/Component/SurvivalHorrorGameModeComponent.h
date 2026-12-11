@@ -193,24 +193,27 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
         hashed_string _lostSound;
 
-        BoundAssetRef<SurvivalHorrorCatalog>   _pCatalog;
-        BoundAssetRef<AreaGraph>               _pGraphAsset;
-        BoundAssetRef<ItemCatalog>             _pItemCatalog; ///< 가방 · 상자의 겹침 수(게임 범위의 아이템 카탈로그)
-        SW_CODEC_STATE AreaGraph               _graph;        ///< 방문 상태를 가진 이 판의 사본(세션이 빌린다)
-        SW_CODEC_STATE GameFlags               _flags;        ///< 한 판의 문 · 퍼즐(세션이 빌린다)
-        SW_CODEC_STATE GridInventory           _bag;          ///< 한 판의 격자 가방(세션이 빌린다)
-        SW_CODEC_STATE Inventory               _itemBox;      ///< 한 판의 아이템 상자(세션이 빌린다)
+        BoundAssetRef<SurvivalHorrorCatalog> _pCatalog;
+        BoundAssetRef<AreaGraph>             _pGraphAsset;
+        BoundAssetRef<ItemCatalog>           _pItemCatalog; ///< 가방 · 상자의 겹침 수(게임 범위의 아이템 카탈로그)
+        // 아래 여섯은 손 본문이 `initializeSession`(전투는 같은 괴물로 `initialize`)으로 다시 연 뒤에 읽는다. 반사 칸은 그보다 먼저 읽혀 다시 열기가 지운다.
+        SW_CODEC_STATE AreaGraph               _graph;   ///< 방문 상태를 가진 이 판의 사본(세션이 빌린다)
+        SW_CODEC_STATE GameFlags               _flags;   ///< 한 판의 문 · 퍼즐(세션이 빌린다)
+        SW_CODEC_STATE GridInventory           _bag;     ///< 한 판의 격자 가방(세션이 빌린다)
+        SW_CODEC_STATE Inventory               _itemBox; ///< 한 판의 아이템 상자(세션이 빌린다)
         SW_CODEC_STATE SurvivalHorrorSession   _session;
         SW_CODEC_STATE SurvivalHorrorEncounter _encounter;   ///< `_encounterSpot` 이 있을 때만 뜻이 있다
         SW_TRANSIENT SurvivalHorrorCommand     _command;     ///< 마지막 입력 — 클라이언트가 프레임마다 덮으므로 싣지 않는다
         SW_TRANSIENT vector<SurvivalHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
-        SW_CODEC_STATE vector<uint8> _listUsedSpot;          ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서)
-        SW_CODEC_STATE Countdown     _turn;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
         int32 _encounterSpot{ constant::invalid_index::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bArmed{ SW_FALSE }; ///< 이 전투에 탄약을 썼다
+        PROPERTY( RuntimeState )
+        vector<uint8> _listUsedSpot{}; ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서, 0 · 1). 수와 값은 손 본문이 본다
+        PROPERTY( RuntimeState )
+        Countdown _turn{};
     };
 } // namespace sw

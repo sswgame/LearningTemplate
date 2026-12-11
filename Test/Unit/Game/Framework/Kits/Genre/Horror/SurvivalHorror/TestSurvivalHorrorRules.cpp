@@ -249,10 +249,10 @@ namespace
             written << toughness;
             written << static_cast<int32>( 0 );
             written << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
+            const GameRandom random;
+            StateIO::writeRandom( written, random ); // 난수는 리플렉션 칸의 끝이다
             StateIO::writeName( written, monsterID );
             order.writeState( written );
-            const GameRandom random;
-            StateIO::writeRandom( written, random );
             Archive reading( written.getData(), written.getSize() );
             return inoutEncounter.readState( reading );
         }

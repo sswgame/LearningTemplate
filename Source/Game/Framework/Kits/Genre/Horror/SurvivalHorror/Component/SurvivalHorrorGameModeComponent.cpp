@@ -36,8 +36,6 @@ namespace sw
         , _encounter{}
         , _command{}
         , _listEvent{}
-        , _listUsedSpot{}
-        , _turn{}
     {
     }
 
@@ -395,15 +393,14 @@ namespace sw
         _graph.fillDiscoveredAreas( listDiscovered );
         io.list( listVisited );
         io.list( listDiscovered );
-        io.value( _session ); // 자리 · 전투 자리 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
-        io.expect( static_cast<uint32>( _listUsedSpot.size() ) );
-        if ( io.isOk() == false )
+        io.value( _session ); // 자리 · 전투 자리 · 쓴 자리 · 차례 시계 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
+        // 칸 사이 검사 — 쓴 자리는 씬 데이터의 자리마다 하나이고(연 판은 `startGame` 이 맞춘다) 0 · 1 이다.
+        if ( io.check( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
             return;
-        for ( uint8& bUsed : _listUsedSpot )
+        for ( const uint8 bUsed : _listUsedSpot )
         {
-            io.flag( bUsed );
+            io.check( bUsed <= SW_TRUE );
         }
-        io.value( _turn );
         if ( isFighting() )
         {
             // 전투는 같은 괴물 · 조사자로 연 뒤에 읽는다(키트 계약).

@@ -110,9 +110,8 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorInvestigator>      _listInvestigator{};
-        SW_CODEC_STATE SurvivalHorrorMonsterDef _monster;
+        SW_CODEC_STATE SurvivalHorrorMonsterDef _monster; ///< `initialize` 가 넣고 손 본문은 id 만 `expect` 로 견준다
         SW_CODEC_STATE TurnOrder                _turnOrder;
-        SW_CODEC_STATE GameRandom               _random;
         PROPERTY( RuntimeState )
         int32              _monsterToughness{ 0 };
         SW_TRANSIENT int32 _successFace;
@@ -120,5 +119,7 @@ namespace sw
         int32 _turnCount{ 0 };
         PROPERTY( RuntimeState )
         MatchResult _state{ MatchResult::Ongoing };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
     };
 } // namespace sw
