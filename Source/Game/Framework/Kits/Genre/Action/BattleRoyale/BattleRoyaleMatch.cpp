@@ -24,9 +24,6 @@ namespace sw
         : _listPlayer{}
         , _eventBuffer{}
         , _matchState{}
-        , _zone{}
-        , _random{}
-        , _stepTimer{ kFixedStep, 1.0f }
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
         , _pLootCatalog{ nullptr }
@@ -432,10 +429,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.value( _matchState ); // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 형식, 난수, 고정 걸음 타이머
-        io.value( _zone );
-        io.value( _random );
-        io.value( _stepTimer );
+        io.value( _matchState ); // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 판 상태
         uint32 playerCount = static_cast<uint32>( _listPlayer.size() );
         // 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16) 바이트 이상
         io.count( 36, playerCount );
@@ -480,7 +474,7 @@ namespace sw
             if ( io.check( 0 <= player._kills && 0 <= player._knocks && -1 <= player._downedBy && player._downedBy < playerLimit && -1 <= player._revivingTarget && player._revivingTarget < playerLimit ) == false )
                 return;
         }
-        io.reflected( *this ); // 보급 상자 · 판 시각 · 다음 보급 상자 — 바닥은 칸의 `PROPERTY( Min )`
+        io.reflected( *this ); // 자기장 · 난수 · 고정 걸음 타이머 · 보급 상자 · 판 시각 · 다음 보급 상자. 바닥은 칸의 `PROPERTY( Min )`
     }
 
 } // namespace sw

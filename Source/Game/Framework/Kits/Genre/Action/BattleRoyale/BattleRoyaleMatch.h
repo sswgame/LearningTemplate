@@ -193,14 +193,18 @@ namespace sw
         void               pushEvent( BattleRoyaleEvent::Kind kind, optional<int32> player, optional<int32> other, optional<int32> team, int32 value );
 
     private:
-        SW_CODEC_STATE vector<BattleRoyalePlayer> _listPlayer;
+        SW_CODEC_STATE vector<BattleRoyalePlayer> _listPlayer; ///< 카탈로그 설정으로 다시 만든 사람에 Runtime 형식(체력 기계 · 부활 · 가방 · 장비)을 읽으므로 손 본문이 싣는다
+        // 아래 셋은 보급 상자보다 앞에 둔다. 상태 바이트의 끝은 보급 상자 · 판 시각 · 다음 보급 상자다.
+        PROPERTY( RuntimeState )
+        BattleRoyaleZone _zone{}; ///< 단계 검사 · 알림 비우기는 자기장의 `ReadValidate` 와 읽은 뒤 처리기가 한다
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        FixedStepTimer _stepTimer{ kFixedStep, 1.0f };
         PROPERTY( RuntimeState )
         vector<BattleRoyaleSupplyDrop> _listSupplyDrop{};
         SW_TRANSIENT NotificationBuffer<BattleRoyaleEvent> _eventBuffer;
-        SW_CODEC_STATE MatchState                          _matchState;
-        SW_CODEC_STATE BattleRoyaleZone                    _zone;
-        SW_CODEC_STATE GameRandom                          _random;
-        SW_CODEC_STATE FixedStepTimer                      _stepTimer;
+        SW_CODEC_STATE MatchState                          _matchState; ///< Runtime 형식(손 검사가 있는 자기 `serializeState`)이라 손 본문이 싣는다
         const BattleRoyaleCatalog*                         _pCatalog;
         const ItemCatalog*                                 _pItemCatalog;
         const LootCatalog*                                 _pLootCatalog;

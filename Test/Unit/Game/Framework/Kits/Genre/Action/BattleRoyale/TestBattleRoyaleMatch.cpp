@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 
 #include <cstring>
@@ -581,8 +582,8 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
         SW_EXPECT_EQUAL( 4, target._match.getPlayerCount() );
     };
 
-    // 끝에서: 리플렉션 칸(머리, 상자 수 4, 판 시각 4, 다음 상자 4), 그 앞이 마지막 사람의 살리는 대상(4) 기절시킨 사람(4) 기절 수(4) 처치(4) 위치(8).
-    constexpr size_t kTail    = sw::StateIO::kReflectedHeaderBytes + 12;
+    // 끝에서: 리플렉션 칸(머리, 자기장, 난수, 타이머, 상자 수 4, 판 시각 4, 다음 상자 4), 그 앞이 마지막 사람의 살리는 대상(4) 기절시킨 사람(4) 기절 수(4) 처치(4) 위치(8).
+    const size_t     kTail    = sw::StateIOTestUtil::computeReflectedBytes( noDrop._match );
     constexpr size_t kTailEnd = 8; // 판 시각 · 다음 상자
     const float32    nan      = std::numeric_limits<float32>::quiet_NaN();
     expectRejected( written, kTail + 24, nan );

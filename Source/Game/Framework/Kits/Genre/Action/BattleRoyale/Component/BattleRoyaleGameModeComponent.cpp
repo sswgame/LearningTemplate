@@ -29,8 +29,7 @@ namespace sw
             static constexpr uint32 kPersonSalt = 2;
             static constexpr uint32 kLootSalt   = 3;
 
-            static constexpr uint32 kMinPersonBytes     = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
-            static constexpr uint32 kMinGroundItemBytes = 20; ///< 무더기 하나: 위치(8) + 이름(4) + 개수(4) + 지점(4)
+            static constexpr uint32 kMinPersonBytes = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
 
             static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
             static constexpr float32 kMinDirection     = 1.0e-3f;
@@ -42,8 +41,7 @@ namespace sw
     } // namespace
 
     BattleRoyaleGameModeComponent::BattleRoyaleGameModeComponent()
-        : _matchSeed{ 1 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pWeaponCatalog{}
         , _pProjectileCatalog{}
         , _pItemCatalog{}
@@ -51,10 +49,7 @@ namespace sw
         , _terrain{}
         , _match{}
         , _flightPath{}
-        , _timer{}
-        , _random{}
         , _listPerson{}
-        , _listGroundItem{}
         , _listEvent{}
         , _listZoneEvent{}
         , _groundItemRevision{ 0 }
@@ -722,16 +717,13 @@ namespace sw
         io.header( BattleRoyaleGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 씨앗을 먼저 읽는다 — 판 · 비행 경로는 그 씨앗으로 연다. 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판의 비행 경로 · 구역이 바뀐다.
-        // 읽다 어긋나면 씨앗도 되돌린다(`GameModeComponent::readState`). 입력 명령은 싣지 않는다.
-        io.value( _matchSeed );
+        // 씨앗 · 고정 걸음 타이머 · 난수 · 바닥 무더기는 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 판 · 비행 경로는 그 씨앗으로 연다.
+        // 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판의 비행 경로 · 구역이 바뀐다. 읽다 어긋나면 씨앗도 되돌린다(`GameModeComponent::readState`). 입력 명령은 싣지 않는다.
         if ( io.isReading() && io.check( makeFlightPath() ) == false )
             return;
         if ( io.valueInitialized( _match, [this]( BattleRoyaleMatch& match )
         { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
             return;
-        io.value( _timer );
-        io.value( _random );
         io.list( _listPerson, BattleRoyaleGameModeComponentInternal::kMinPersonBytes, [&]( Person& person )
         {
             io.value( person._jumpTime );
@@ -748,14 +740,6 @@ namespace sw
             // 컴퓨터의 길과 다시 구할 때까지 남은 시간은 다음 걸음이 읽는다. 비우면 복원 직후 길을 다시 구해 기록과 갈린다.
             io.list( person._listRoute );
             io.value( person._routeHold );
-        } );
-        io.list( _listGroundItem, BattleRoyaleGameModeComponentInternal::kMinGroundItemBytes, [&]( BattleRoyaleGroundItem& item )
-        {
-            io.value( item._position );
-            io.value( item._itemID );
-            io.value( item._count );
-            io.value( item._spotIndex );
-            io.check( item._count > 0 );
         } );
         io.check( io.isWriting() || static_cast<int32>( _listPerson.size() ) == _match.getPlayerCount() );
         io.end();

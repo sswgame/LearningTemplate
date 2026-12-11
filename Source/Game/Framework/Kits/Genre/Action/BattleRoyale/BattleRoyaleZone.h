@@ -22,6 +22,7 @@ namespace sw
 {
     class BitReader;
     class BitWriter;
+    class ValidationContext;
 
     /**
      * @class IBrZoneTerrain
@@ -77,13 +78,18 @@ namespace sw
      *          시간은 `update` 로만 흐르고 난수는 시드 하나로 만들므로, 같은 시드면 같은 원이 나온다.
      *          원 상태 칸은 선언 하나(`RuntimeState` · `Replicated` · 범위)가 세이브와 넷의 배치 · 순서 · 거절 규칙이다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API BattleRoyaleZone
     {
     public:
         REFLECT_BODY();
 
         BattleRoyaleZone();
+
+        /** @brief 읽은 단계가 설정에 있는지 봅니다(`isPhaseValid`). 판(`BattleRoyaleMatch`)이 자기장을 안쪽 구조체 칸으로 실어도 같은 검사가 돈다. */
+        void validateRead( ValidationContext& context ) const;
+        /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 읽기 전의 알림을 비웁니다. */
+        static void discardEventsAfterRead( void* pZone );
 
         /** @brief 설정, 맵 크기, 시드, 지형(빌려 옴 — 자기장보다 오래 산다)을 설정하고, 첫 원을 맵 중심에 놓은 뒤 첫 단계의 다음 원을 고릅니다. */
         /** @details @p mapSize 가 1 미만이면 오류를 남기고 false 입니다(맞추지 않습니다). */
@@ -104,7 +110,7 @@ namespace sw
         /** @brief 네트워크용으로 `writeState` 가 쓴 값을 읽습니다. 값이 선언 범위 밖이거나 설정에 없는 단계면 상태를 바꾸지 않고 false 를 반환합니다. */
         [[nodiscard]] bool readState( BitReader& reader );
         /**
-         * @brief 세이브(`Archive`)에 원 상태(`RuntimeState` 칸)와 난수 상태를 싣습니다. 넷은 시드를 양쪽이 같다고 보고 난수를 싣지 않지만, 세이브는 다음 원을 같은 수열로 골라야 합니다.
+         * @brief 세이브(`Archive`)에 원 상태와 난수 상태(`RuntimeState` 칸)를 싣습니다. 넷은 시드를 양쪽이 같다고 보고 난수를 싣지 않지만, 세이브는 다음 원을 같은 수열로 골라야 합니다.
          *        설정과 지형은 `initialize` 에서 받은 것이고, 알림은 읽을 때 비웁니다. 바이트가 잘렸거나 값이 선언 범위 밖이거나 설정에 없는 단계면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -131,8 +137,9 @@ namespace sw
         SW_TRANSIENT BattleRoyaleZoneDef _settings;
         SW_TRANSIENT NotificationBuffer<BattleRoyaleZoneEvent> _eventBuffer;
         const IBrZoneTerrain*                                  _pTerrain;
-        SW_CODEC_STATE GameRandom                              _random; ///< serializeState 가 세이브에 싣는다
         SW_TRANSIENT float32                                   _mapSize;
+        PROPERTY( RuntimeState )
+        GameRandom _random{}; ///< 세이브만 싣는다(`Replicated` 가 아니다)
 
         // 실수의 범위는 NaN · 무한대를 거절하는 경계다(바이트는 실수 비트 그대로). 음수 남은 시간은 `update` 의 시간을 늘리고 음수 반지름은 모두를 원 밖으로 만든다.
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1024 )
