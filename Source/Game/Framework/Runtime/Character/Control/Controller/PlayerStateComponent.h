@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -27,7 +26,7 @@ namespace sw
      *          지갑 · 가방 · 퀘스트 일지 · 평판은 같은 오브젝트의 형제 `WalletComponent` · `InventoryComponent` · `QuestLogComponent` · `ReputationComponent`(게임플레이 층)가 든다.
      *          언리얼은 `APlayerState` 를 컨트롤러가 쥐어 폰을 바꿔 타도 남고, 유니티 · Godot 은 게임 코드가 플레이어 객체에 둔다. 여기도 조종자 오브젝트에 둬서 폰을 다시
      *          세워도(부활) 남는다. 폰에서는 `PawnComponent::findControllerObject`(폰 → 쥔 조종자 → 그 오브젝트)로 찾는다.
-     *          플래그는 PROPERTY 가 아니라 `ComponentStateCodec` 계약(`serializeState` / `restoreState`)으로 게임 상태 스냅샷에 실린다(판 상태의 플래그와 같은 바이트 형식).
+     *          플래그는 `PROPERTY( RuntimeState )` 칸이고 `ComponentStateCodec` 계약(`serializeState` 의 `io.reflected`)으로 게임 상태 스냅샷에 실린다(판 상태의 플래그와 같은 값 코덱).
      *          서버의 접속별 영구 저장(계정 진행)은 이 상태를 읽어 쓰는 쪽(온라인 서비스)의 몫이다.
      */
     REFLECT( Category = "Control", DisplayName = "Player State", Tooltip = "One player's state on the controller object (progress flags): kept across pawns, saved with the game state" )
@@ -35,7 +34,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr FormatDesc kStateFormat{ "PLST" };
+        /** @brief 진행 플래그를 코덱 상태 바이트로도 싣습니다(`io.reflected`, 플래그는 제 값 코덱 `GameFlags::serializeState`). */
+        static constexpr bool kStateBytesRoot = true;
 
         PlayerStateComponent();
         ~PlayerStateComponent() override = default;
@@ -44,9 +44,10 @@ namespace sw
         const GameFlags& getProgressFlags() const { return _progressFlags; }
 
         /** @brief `ComponentStateCodec` 계약입니다 — 판 · 진행 플래그를 씁니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
-        SW_CODEC_STATE GameFlags _progressFlags;
+        PROPERTY( RuntimeState )
+        GameFlags _progressFlags{};
     };
 } // namespace sw

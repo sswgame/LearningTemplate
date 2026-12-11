@@ -35,6 +35,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /** @brief 원소 격자를 코덱 상태 바이트로도 싣습니다(`io.reflected`, 격자는 제 값 코덱 `ElementGrid::serializeState`). */
+        static constexpr bool kStateBytesRoot = true;
+
         ElementStatusComponent();
         ~ElementStatusComponent() override = default;
 
@@ -51,8 +54,8 @@ namespace sw
         /** @brief 원소 규칙 테이블 경로를 바꾸고 다시 만듭니다. 비우면 테이블이 없어 자극이 듣지 않는다(오류로 알린다). */
         void setTablePath( string_view path );
 
-        /** @brief 원소 상태(재질 · 걸린 상태와 남은 값 · 스텝 시각)입니다. 테이블을 읽은 뒤(`onBeginPlay`)에 되돌린다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 원소 상태(재질 · 걸린 상태와 남은 값 · 스텝 시각)입니다. 테이블을 읽은 뒤(`onBeginPlay`)에 되돌린다. 읽기가 거절되면 읽기 전으로 되돌린다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 되돌린 상태로 트리거 신호를 다시 냅니다. */
         void onStateApplied( bool bRestored ) override;
@@ -71,7 +74,8 @@ namespace sw
         PROPERTY( Category = "Element", DisplayName = "Start Status", Tooltip = "Stimulus applied at play start (Fire for a lit torch)" )
         hashed_string _startStimulus{};
 
-        SW_CODEC_STATE ElementGrid           _grid;
+        PROPERTY( RuntimeState )
+        ElementGrid                          _grid{};
         SW_CODEC_STATE DeferredStateRestore  _restore;                  ///< 테이블을 읽기 전에 받은 복원 바이트
         shared_ptr<const ElementRuleCatalog> _pTable;                   ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)
         SW_TRANSIENT AssetReloadWatch<ElementRuleCatalog> _tableReload; ///< 테이블을 찾았을 때의 `SharedAssetCache<ElementRuleCatalog>::getReloadCount` 값. 달라지면 다시 만든다
