@@ -32,16 +32,17 @@
 
 | 언제 | 무엇 |
 | --- | --- |
-| 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다). 구현은 `full`, 설계 · 계획은 `ultra`(요청도 따진다) |
-| 병합 전 · push 전 · 영역 점검 | `ponytail-review` · `ponytail-debt` · `ponytail-audit` |
+| 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다). 구현은 `full`, 설계 · 계획은 `ultra` |
 | 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
 | 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `_agentPrompt.kinds`)에서 고른다 |
 | 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. 작업자 보고에 찾은 범위를 한 줄 적는다 |
 | 에디터 UI | `docs/agents/EditorUI.md`. 확인은 `editor/uicapture.scenario.xml` 스크린샷 |
-| 묶음 끝 검증 · push / Linux / 시나리오 실패 | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |
+| 묶음 끝 검증 · push / Linux(요청받을 때만) / 결함 추적(테스트 · 빌드 · 시나리오) | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |
 | 외부 API(RHI 백엔드 · Android · 웹) | `source-driven-development`. 그 판의 공식 문서를 먼저 찾는다 |
-| 결함 추적 · 성능 · 온라인 · 전수 이전 · 통합 전 읽기 | `debugging-and-error-recovery` · `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
+| 성능 · 온라인 · 전수 이전 · 병합 전 읽기 · 영역 점검 | `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
 | 이전 세션에서 다뤘나 | `git log --grep` · `git log -S`(커밋 본문의 원인 · 조치 · 결과). 찾은 것은 코드와 대조한 뒤에만 쓴다 |
+
+스킬끼리, 또는 스킬과 이 문서가 어긋나면 이 문서 → `docs/agents` → 스킬 차례로 따르고, 어긋난 줄은 그 자리에서 고친다. 같은 일의 절차는 스킬 하나에만 둔다.
 
 ## 코드 인텔리전스 우선
 

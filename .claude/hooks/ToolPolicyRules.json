@@ -117,10 +117,9 @@
       ],
       "shell": "App(\\.exe)?\\b[^|;&]*-scenario=",
       "requiresAny": [
-        "skill:scenario-debug",
-        "skill:debugging-and-error-recovery"
+        "skill:scenario-debug"
       ],
-      "hint": "시나리오를 손으로 돌리는 것은 실패 추적이다 — `Skill` 로 scenario-debug(또는 debugging-and-error-recovery)를 먼저 부른다."
+      "hint": "시나리오를 손으로 돌리는 것은 실패 추적이다 — `Skill` 로 scenario-debug 를 먼저 부른다."
     },
     {
       "name": "linux-verify-before-linux",
@@ -169,30 +168,6 @@
         "skill:code-review-and-quality"
       ],
       "hint": "작업자 커밋을 합치기 전에 `Skill` 로 code-review-and-quality 를 부른다."
-    },
-    {
-      "name": "ponytail-review-before-merge",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?(cherry-pick|merge)(?![-\\w])",
-      "requiresAny": [
-        "skill:ponytail-review"
-      ],
-      "hint": "갈래를 합치기 전에 `Skill` 로 ponytail-review 를 부르고 합칠 diff 의 덜어낼 코드 · 겹치는 형식을 본다."
-    },
-    {
-      "name": "ponytail-debt-before-push",
-      "tools": [
-        "Bash",
-        "PowerShell"
-      ],
-      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?push\\b",
-      "requiresAny": [
-        "skill:ponytail-debt"
-      ],
-      "hint": "push 전에 `Skill` 로 ponytail-debt 를 불러 이번 묶음의 `shortcut:` 을 본다."
     },
     {
       "name": "agent-dispatch-before-agent",
