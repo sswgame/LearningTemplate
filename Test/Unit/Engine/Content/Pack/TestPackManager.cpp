@@ -142,7 +142,7 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     {
         PackManager        packs;
         PackFolderScan folder;
-        SW_EXPECT_TRUE( PackManifestXML::readFolder( fetchedFolder, folder ) && packs.mountPackFolder( folder ) );
+        SW_EXPECT_TRUE( PackManifestXML::readFolder( fetchedFolder, nullptr, folder ) && packs.mountPackFolder( folder ) );
         SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
     }
     (void)IContentFileSource::exchangeCurrent( pPrevious );
@@ -163,7 +163,7 @@ SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 
     PackManager    packs;
     PackFolderScan folder;
-    SW_REQUIRE_TRUE( PackManifestXML::readFolder( root, folder ) );
+    SW_REQUIRE_TRUE( PackManifestXML::readFolder( root, nullptr, folder ) );
     folder._listRequiredDomain = { "engine", "game/hub" };
     SW_EXPECT_LOG( "PackManager.RequiredPackDomainMissing" );
     const expected<void> result = packs.mountPackFolder( folder );

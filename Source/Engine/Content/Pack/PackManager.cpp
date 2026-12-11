@@ -305,6 +305,32 @@ namespace sw
         return mountReader( packFilePath, priority, vector<uint64>{}, false, nullptr );
     }
 
+    bool PackManager::mountChunkPack( string_view packFileName )
+    {
+        const PackChunkPackFile* pPack = _chunkManifest.findPackFile( packFileName );
+        if ( pPack == nullptr )
+        {
+            SW_LOG_ERROR_ID( "PackManager.ChunkPackNotListed", "Chunk pack '%#' is not in the chunk manifest - not mounted", packFileName );
+            return false;
+        }
+        const AbsolutePath packPath = makePackPath( pPack->_fileName );
+        // 신뢰 상태는 사본으로 본다(`verifyPatchSignatures` 와 같은 규칙). 제공자가 내려간 뒤에는 서명 채널의 청크를 신뢰 없이 붙이지 않는다.
+        PatchTrustState state;
+        {
+            ScopedLock<mutex> lock{ _vfsMutex };
+            state = _patchTrust;
+        }
+        if ( state._bRetired == SW_TRUE )
+        {
+            SW_LOG_ERROR_ID( "PackManager.ChunkTrustProviderRetired", "Chunk pack '%#' cannot be checked - the crypto provider is gone", packPath.str() );
+            return false;
+        }
+        if ( state._trust.has_value() == false )
+            return mountPack( packPath );
+        const PackIndexTrust indexTrust{ state._trust->getProvider(), pPack->_indexSHA256 };
+        return mountReader( packPath, 0, vector<uint64>{}, false, &indexTrust );
+    }
+
     bool PackManager::mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust )
     {
         vector<uint64> listRemovedPathHash;

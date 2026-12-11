@@ -5,7 +5,10 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
+
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include <cstring>
 #include <emscripten/fetch.h>
@@ -61,8 +64,11 @@ namespace sw
                 const WebPackChunkRequest& request = *static_cast<const WebPackChunkRequest*>( pFetch->userData );
                 const uint8* const         pBytes  = reinterpret_cast<const uint8*>( pFetch->data );
                 const uint64               size    = static_cast<uint64>( pFetch->numBytes );
-                // 청크는 신뢰 없이 마운트한다(`PackManager::mountPack`). 목록과 다른 바이트는 디스크에 두지 않는다.
-                if ( request._pack.matchesBytes( pBytes, size, request._url ) == false )
+                // 목록과 다른 바이트는 디스크에 두지 않는다. SHA-256 은 GameFramework 가 공개한 제공자로 센다 — 없으면 받기를 진 것으로 본다(견주지 않고 쓰지 않는다).
+                INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+                if ( pProvider == nullptr )
+                    SW_LOG_ERROR_ID( "WebPackChunkSource.NoDigestProvider", "Chunk pack '%#' was fetched but no INetSecurityProvider is published to check it", request._url );
+                if ( pProvider == nullptr || request._pack.matchesBytes( *pProvider, pBytes, size, request._url ) == false )
                 {
                     finish( pFetch, false );
                     return;

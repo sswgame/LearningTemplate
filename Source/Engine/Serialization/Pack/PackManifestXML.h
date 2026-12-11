@@ -88,8 +88,10 @@ namespace sw
          * @brief 팩 폴더 @p packsFolder 의 파일을 모두 모으고 청크 목록 · 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
          * @details 파일은 콘텐츠 소스(`IContentFileSource::getCurrent`)로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
          *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
-         * @return 폴더가 없거나 비었거나, 목록을 다 훑지 못했거나, 목록 · 기록 하나라도 읽지 못하면 false 입니다(읽기 오류는 로그로 남긴다). 그러면 팩을 하나도 마운트하지 않는다.
+         *          @p pTrust 가 있으면(서명 채널) 청크 목록마다 옆의 분리 서명(`PackChunkManifest::kSignatureSuffix`)을 읽은 바이트 그대로 확인한 뒤에야 읽는다. 패치 목록의 서명은 마운트가 본다.
+         * @return 폴더가 없거나 비었거나, 목록을 다 훑지 못했거나, 목록 · 기록 하나라도 읽지 못하거나, 서명 채널에서 청크 목록의 서명이 없거나 틀리면 false 입니다(이유는 로그로 남긴다).
+         *         그러면 팩을 하나도 마운트하지 않는다.
          */
-        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan );
+        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, const PackPatchTrust* pTrust, PackFolderScan& outScan );
     };
 } // namespace sw

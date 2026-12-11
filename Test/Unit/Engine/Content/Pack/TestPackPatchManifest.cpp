@@ -6,6 +6,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
@@ -136,6 +137,73 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     SW_EXPECT_TRUE( reader.readFile( intactPath, ByteRange::whole(), bytes ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
+/**
+ * @brief [PackPatchTest] 서명 채널은 미룬 청크 팩을 청크 목록의 색인 요약으로 연다. 디스크에 있던 청크라도 색인이 바뀌었으면 붙이지 않고, 목록에 없는 팩과 제공자가 내려간 뒤의 청크도 붙이지 않는다
+ * @details 쿠커가 목록에 적는 색인 요약(`PackReader::tryComputeIndexDigest`)은 쓰기가 낸 요약과 같은 구간을 센다.
+ */
+SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
+{
+    test::FakeNetSecurityProvider provider;
+    provider._bHashOk             = SW_TRUE;
+    const AbsolutePath folder     = test::makeScratchPath( "SignedChunkPacks" );
+    const AbsolutePath enginePack = folder.join( "engine.pack" );
+    const string       chunkName  = "game_test.scene_one.0.pack";
+    const AbsolutePath chunkPath  = folder.join( chunkName );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( enginePack, "engine", {
+                                                                            { "data/a.txt", "a" }
+    } ) );
+    PackWriterDesc desc   = PackTestUtil::makeDesc( "game/test" );
+    desc._pDigestProvider = &provider;
+    PackStreamWriter writer;
+    SW_REQUIRE_TRUE( writer.open( chunkPath, desc ).has_value() );
+    SW_REQUIRE_TRUE( writer.append( "data/b.xml", PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
+    const expected<PackWriteResult> written = writer.close();
+    SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
+
+    vector<uint8> fileBytes;
+    SW_REQUIRE_TRUE( FileUtil::readFile( chunkPath, fileBytes ).has_value() );
+    PackChunkPackFile pack{ chunkName, fileBytes.size(), {}, {} };
+    SW_REQUIRE_TRUE( PackReader::tryComputeIndexDigest( provider, fileBytes.data(), fileBytes.size(), pack._indexSHA256 ) );
+    SW_EXPECT_TRUE( pack._indexSHA256 == *written->_indexDigest );
+
+    PackFolderScan scan;
+    scan._packsFolder = folder;
+    scan._listFile.push_back( enginePack );
+    scan._listFile.push_back( chunkPath );
+    SW_REQUIRE_TRUE( scan._chunkManifest.addChunk( PackChunkFiles{ "game_test.scene_one", { pack } }, "test" ) );
+    {
+        PackManager packs;
+        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
+        SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
+        SW_EXPECT_FALSE( packs.hasFile( "game/test/data/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
+        SW_EXPECT_TRUE( packs.mountChunkPack( chunkName ) );
+        SW_EXPECT_TRUE( packs.hasFile( "game/test/data/b.xml" ) );
+        SW_EXPECT_LOG( "PackManager.ChunkPackNotListed" );
+        SW_EXPECT_FALSE( packs.mountChunkPack( "game_test.other.0.pack" ) );
+    }
+
+    // 색인 구역의 한 바이트(스트링 풀 첫머리의 마운트 도메인)를 바꾼다 — 서명 채널은 그 청크를 붙이지 않는다.
+    const PackHeader header = Util::readHeader( chunkPath );
+    SW_REQUIRE_TRUE( Util::writeFlippedByte( chunkPath, header._stringPoolOffset + 1 ) );
+    {
+        PackManager packs;
+        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
+        SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
+        SW_EXPECT_LOG( "PackReader.IndexDigestMismatch" );
+        SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
+        SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
+        SW_EXPECT_FALSE( packs.mountChunkPack( chunkName ) );
+
+        // 제공자가 내려간 뒤에는 확인할 수 없으므로 신뢰 없이 붙이지도 않는다.
+        provider.retire();
+        SW_EXPECT_LOG( "PackManager.ChunkTrustProviderRetired" );
+        SW_EXPECT_FALSE( packs.mountChunkPack( chunkName ) );
+    }
+    SW_EXPECT_TRUE( FileUtil::removeFile( chunkPath ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFile( enginePack ).has_value() );
 }
 
 /** @brief [PackPatchTest] 암호 제공자(모듈의 것)가 내려간 뒤에는 서명한 팩을 요약 없이 읽지 않고 오류로 진다 — 사라진 제공자를 부르지 않는다 */

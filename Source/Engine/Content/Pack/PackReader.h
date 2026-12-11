@@ -72,6 +72,18 @@ namespace sw
         [[nodiscard]] bool open( const DiskPath& packFilePath, const PackIndexTrust* pTrust = nullptr );
 
         /**
+         * @brief @p pData(@p size 바이트)의 SHA-256 을 @p outDigest 에 담습니다. 색인 요약 · 청크 목록의 팩 요약이 같은 셈을 쓴다.
+         * @return 제공자 한 번 부르기의 크기 상한(int32)을 넘거나 제공자가 지면 false 입니다. 잘라 세지 않는다.
+         */
+        [[nodiscard]] static bool tryComputeDigest( INetSecurityProvider& provider, const uint8* pData, uint64 size, PackDigest& outDigest );
+        /**
+         * @brief 팩 파일 바이트 전체(@p pFileData, @p fileSize)에서 색인 구역(`_indexOffset` 부터 헤더를 포함한 파일 끝)의 SHA-256 을 @p outDigest 에 담습니다.
+         * @details 서명 채널의 리더가 여는 핸들로 견주는 구간과 같다(`open` 의 @p pTrust). 청크 목록이 이 값을 들어 서명 채널이 청크를 연다(`PackManager::mountChunkPack`).
+         * @return 헤더가 SWPK 가 아니거나, 블록 해시 표가 없거나(신뢰로 열 수 없는 팩), 색인 시작이 파일 밖이거나, 요약을 세지 못하면 false 입니다.
+         */
+        [[nodiscard]] static bool tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, uint64 fileSize, PackDigest& outDigest );
+
+        /**
          * @brief 열려 있는 팩 파일을 닫고 인덱스 메모리를 해제합니다. 진행 중인 읽기는 제 파일 핸들 사본으로 끝까지 읽습니다.
          */
         void close();

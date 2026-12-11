@@ -122,10 +122,10 @@ namespace sw
     {
         for ( const string& packName : listPackFileName )
         {
-            const AbsolutePath packPath = _packs.makePackPath( packName );
-            const bool         bMounted = _packs.mountPack( packPath );
+            // 서명 채널은 청크 목록의 색인 요약으로 연다(`PackManager::mountChunkPack`).
+            const bool bMounted = _packs.mountChunkPack( packName );
             if ( bMounted == false )
-                SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", packPath.str() );
+                SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", _packs.makePackPath( packName ).str() );
             ScopedLock<mutex> lock{ _pShared->_mutex };
             _pShared->_mapEntry[packName]._state = bMounted ? FileState::Mounted : FileState::Failed;
         }

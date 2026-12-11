@@ -15,20 +15,28 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Content/Pack/PackHeader.h"
+
 namespace sw
 {
+    class INetSecurityProvider;
+
     /**
-     * @brief 청크를 이루는 팩 파일 하나와 그 파일의 크기 · 내용 해시(`ContentHash`, 파일 전체)입니다.
-     * @details 받아 오는 청크(웹)는 받은 바이트를 이 두 값과 견준 뒤에만 쓴다. 팩 안 CRC 는 팩이 스스로 적은 값이라 바뀐 청크를 잡지 못한다(유니티 Addressables 카탈로그가 번들 CRC 를 드는 자리).
+     * @brief 청크를 이루는 팩 파일 하나와 그 파일의 크기 · SHA-256(파일 전체, `PackReader::tryComputeDigest`) · 색인 구역의 SHA-256(`PackReader::tryComputeIndexDigest`)입니다.
+     * @details 받아 오는 청크(웹)는 받은 바이트를 크기 · 파일 SHA-256 과 견준 뒤에만 쓴다. 팩 안 CRC 는 팩이 스스로 적은 값이라 바뀐 청크를 잡지 못하고,
+     *          FNV 같은 비암호 해시는 같은 값의 다른 바이트를 만들 수 있다(유니티 Addressables 카탈로그가 번들 해시를 드는 자리).
+     *          서명 채널은 마운트도 색인 요약으로 연다(`PackManager::mountChunkPack`). 리더가 여는 핸들로 색인을 견주고 읽을 때 블록마다 견주므로, 디스크에 있던 청크(데스크톱 · Android)도
+     *          받은 뒤 바뀐 청크도 막는다. 파일 SHA-256 은 받기의 무결성에만 쓴다.
      */
     struct SW_API PackChunkPackFile
     {
-        string _fileName;
-        uint64 _sizeBytes{ 0 };
-        uint64 _contentHash{ 0 };
+        string     _fileName;
+        uint64     _sizeBytes{ 0 };
+        PackDigest _sha256{};
+        PackDigest _indexSHA256{};
 
-        /** @brief 받은 바이트가 이 팩인지(크기와 내용 해시가 같은지) 봅니다. 다르면 이유를 남기고 false 입니다(@p sourceName 은 로그에 적을 출처). */
-        [[nodiscard]] bool matchesBytes( const uint8* pData, uint64 size, string_view sourceName ) const;
+        /** @brief 받은 바이트가 이 팩인지(크기와 SHA-256 이 같은지) 봅니다. 다르거나 요약을 세지 못하면 이유를 남기고 false 입니다(@p sourceName 은 로그에 적을 출처). */
+        [[nodiscard]] bool matchesBytes( INetSecurityProvider& provider, const uint8* pData, uint64 size, string_view sourceName ) const;
     };
 
     /** @brief 청크 하나와 그 청크를 이루는 팩 파일(팩 폴더 안, 도메인마다 하나 이상)입니다. */
@@ -54,6 +62,12 @@ namespace sw
         /** @brief 목록 파일 이름의 앞뒤입니다(`packchunks.<도메인 줄기>.xml`). */
         static constexpr string_view kFilePrefix = "packchunks.";
         static constexpr string_view kFileSuffix = ".xml";
+        /**
+         * @brief 목록 옆에 두는 분리 서명 파일의 꼬리입니다(`packchunks.<줄기>.xml.sig`, 목록 파일 바이트 그대로의 ES256 서명을 소문자 16 진으로 담는다).
+         * @details 목록 안에 서명을 넣으면 서명할 바이트를 다시 정해야 한다. 파일 바이트 그대로에 거는 분리 서명은 쓴 바이트와 확인하는 바이트가 같다(언리얼 pak 의 `.sig` 자리).
+         *          신뢰 키가 설정된 채널에서는 서명이 없거나 틀린 목록을 거절한다(`PackManifestXML::readFolder`).
+         */
+        static constexpr string_view kSignatureSuffix = ".sig";
 
         /**
          * @brief 청크 하나를 이름순 자리에 넣습니다.
@@ -79,8 +93,10 @@ namespace sw
          */
         [[nodiscard]] bool merge( const PackChunkManifest& other, string_view sourceName );
 
+        /** @brief @p packFileName(파일 이름, 대소문자 무시)인 청크 팩입니다. 어느 청크의 팩도 아니면 nullptr 입니다. */
+        [[nodiscard]] const PackChunkPackFile* findPackFile( string_view packFileName ) const;
         /** @brief @p packFileName(파일 이름, 대소문자 무시)이 어느 청크의 팩이면 true 입니다 — 기동 때 마운트하지 않는다. */
-        [[nodiscard]] bool isDeferredPack( string_view packFileName ) const;
+        [[nodiscard]] bool isDeferredPack( string_view packFileName ) const { return findPackFile( packFileName ) != nullptr; }
         /**
          * @brief 씬 @p sceneID(에셋 id — 정규화한다)를 열기 전에 마운트할 팩 파일을 @p outListPack 뒤에 덧붙입니다. 목록에 없는 씬은 덧붙일 것이 없다.
          * @return 씬이 합친 목록에 없는 청크를 가리키면(그 청크의 도메인을 다른 쿠킹이 다시 구웠다) 오류를 남기고 false 입니다.

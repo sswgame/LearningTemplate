@@ -8,8 +8,11 @@
 #include "Core/File/PathText.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Content/Pack/PackChunkManifest.h"
+#include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
@@ -21,23 +24,65 @@ namespace sw
     {
         struct PackManifestXMLInternal
         {
-            static constexpr const utf8* kChunkRoot     = "PackChunks";
-            static constexpr const utf8* kChunkName     = "Chunk";
-            static constexpr const utf8* kPackName      = "Pack";
-            static constexpr const utf8* kSceneName     = "Scene";
-            static constexpr const utf8* kNameAttribute = "name";
-            static constexpr const utf8* kIDAttribute   = "id";
-            static constexpr const utf8* kSizeAttribute = "size";
-            static constexpr const utf8* kHashAttribute = "hash";
-            static constexpr const utf8* kPatchRoot     = "PackPatch";
-            static constexpr const utf8* kRemovedName   = "Removed";
-            static constexpr const utf8* kRecordRoot    = "PackBuild";
-            static constexpr const utf8* kEntryName     = "Entry";
-            static constexpr const utf8* kPatchingChain = "chain";
-            static constexpr const utf8* kPatchingNone  = "none";
+            static constexpr const utf8* kChunkRoot       = "PackChunks";
+            static constexpr const utf8* kChunkName       = "Chunk";
+            static constexpr const utf8* kPackName        = "Pack";
+            static constexpr const utf8* kSceneName       = "Scene";
+            static constexpr const utf8* kNameAttribute   = "name";
+            static constexpr const utf8* kIDAttribute     = "id";
+            static constexpr const utf8* kSizeAttribute   = "size";
+            static constexpr const utf8* kSHA256Attribute = "sha256";
+            static constexpr const utf8* kIndexAttribute  = "index";
+            static constexpr const utf8* kPatchRoot       = "PackPatch";
+            static constexpr const utf8* kRemovedName     = "Removed";
+            static constexpr const utf8* kRecordRoot      = "PackBuild";
+            static constexpr const utf8* kEntryName       = "Entry";
+            static constexpr const utf8* kPatchingChain   = "chain";
+            static constexpr const utf8* kPatchingNone    = "none";
 
             /** @brief 팩은 목록과 같은 폴더의 파일이다. 폴더를 벗어나는 이름을 받지 않는다. */
             static bool isPlainFileName( string_view name ) { return name.empty() == false && name.find_first_of( "/\\" ) == string_view::npos && name != ".."; }
+
+            /**
+             * @brief 서명 채널의 청크 목록을 읽습니다. 파일 바이트 그대로를 옆의 분리 서명(`<목록>.sig`)과 신뢰 키로 확인한 뒤에야 글로 돌려줍니다.
+             * @details 확인은 고르기 전에 한다. 서명 없는 목록이 미룰 팩을 정하면 기동 필수 팩을 빼거나 씬이 엉뚱한 청크를 기다리게 할 수 있다.
+             *          서명이 없거나 틀리면 이유를 남기고 false 입니다. BOM 은 확인한 바이트에서 뗀다(쿠커는 BOM 없이 쓴다).
+             */
+            [[nodiscard]] static bool tryReadSignedChunkText( const IContentFileSource& source, const DiskPath& path, const PackPatchTrust& trust, string& outText )
+            {
+                outText.clear();
+                vector<uint8> listByte;
+                if ( source.readFile( path, ByteRange::whole(), listByte ) == false )
+                    return false;
+                const DiskPath signaturePath = path.appendSuffix( PackChunkManifest::kSignatureSuffix );
+                string         signatureHex;
+                if ( source.isFile( signaturePath ) == false || source.readTextFile( signaturePath, signatureHex ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest '%#' has no signature '%#' but this build accepts only signed pack lists", path.str(), signaturePath.str() );
+                    return false;
+                }
+                const string_view        payload{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+                const PackSignatureCheck check = PackSignature::verify( trust.getProvider(), trust.getPublicKey(), payload, signatureHex );
+                if ( check != PackSignatureCheck::Verified )
+                {
+                    const utf8* pReason = check == PackSignatureCheck::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureCheck::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestSignature", "Pack chunk manifest '%#' signature %#", path.str(), pReason );
+                    return false;
+                }
+                const string_view text = StringUtil::skipUTF8Bom( payload );
+                outText.assign( text.data(), text.size() );
+                return true;
+            }
+
+            /** @brief 16 진 64 자를 요약으로 읽습니다. 길이가 다르거나 16 진이 아닌 글자가 있으면 false 입니다. */
+            [[nodiscard]] static bool tryParseDigest( string_view text, PackDigest& outDigest )
+            {
+                vector<uint8> listByte;
+                if ( text.size() != size_t{ kPackDigestSize } * 2 || HexUtil::decodeBytes( text, listByte ) == false || listByte.size() != kPackDigestSize )
+                    return false;
+                Memory::copy( outDigest._arrByte, listByte.data(), kPackDigestSize );
+                return true;
+            }
         };
     } // namespace
 
@@ -69,14 +114,15 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackChunkManifest.PackName", "Pack chunk manifest %#: chunk '%#' names pack '%#' - it must be a plain file name in the pack folder", sourceName, files._name, packName );
                     return false;
                 }
-                // 크기 · 내용 해시는 받은 청크를 견줄 값이라 필수다. 없는 목록을 "견주지 않음" 으로 받지 않는다.
+                // 크기 · SHA-256 은 받은 청크를 견줄 값이고 색인 요약은 서명 채널이 청크를 열 값이라 모두 필수다. 없는 목록(옛 FNV `hash` 목록 포함)을 "견주지 않음" 으로 받지 않는다.
                 PackChunkPackFile packFile;
                 packFile._fileName = string( packName );
                 if ( StringUtil::parseDecimalDigits( pack.getAttributeText( Internal::kSizeAttribute ), packFile._sizeBytes ) == false ||
-                     Hash::tryParseText( pack.getAttributeText( Internal::kHashAttribute ), packFile._contentHash ) == false )
+                     Internal::tryParseDigest( pack.getAttributeText( Internal::kSHA256Attribute ), packFile._sha256 ) == false ||
+                     Internal::tryParseDigest( pack.getAttributeText( Internal::kIndexAttribute ), packFile._indexSHA256 ) == false )
                 {
-                    SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and a %#-digit hex hash - cook it again", sourceName, packName,
-                                     Hash::kTextDigitCount );
+                    SW_LOG_ERROR_ID( "PackChunkManifest.PackSizeHash", "Pack chunk manifest %#: pack '%#' needs a decimal size and %#-digit hex sha256 and index digests - cook it again", sourceName,
+                                     packName, kPackDigestSize * 2 );
                     return false;
                 }
                 files._listPack.push_back( std::move( packFile ) );
@@ -118,7 +164,8 @@ namespace sw
                 string        sizeText; // XML 숫자 속성은 32 비트까지라 글로 쓴다
                 StringUtil::appendNumber( sizeText, pack._sizeBytes );
                 packNode.appendAttribute( Internal::kSizeAttribute, string_view( sizeText ) );
-                packNode.appendAttribute( Internal::kHashAttribute, string_view( HexUtil::encodeUint64( pack._contentHash ) ) );
+                packNode.appendAttribute( Internal::kSHA256Attribute, string_view( HexUtil::encodeBytes( pack._sha256._arrByte, kPackDigestSize ) ) );
+                packNode.appendAttribute( Internal::kIndexAttribute, string_view( HexUtil::encodeBytes( pack._indexSHA256._arrByte, kPackDigestSize ) ) );
             }
         }
         for ( const PackSceneEntry& entry : manifest.getScenes() )
@@ -311,7 +358,7 @@ namespace sw
         return document.saveToString();
     }
 
-    bool PackManifestXML::readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan )
+    bool PackManifestXML::readFolder( const AbsolutePath& packsFolder, const PackPatchTrust* pTrust, PackFolderScan& outScan )
     {
         outScan                          = PackFolderScan{};
         const IContentFileSource& source = IContentFileSource::getCurrent();
@@ -338,8 +385,8 @@ namespace sw
                 // 도메인마다 한 파일이다. 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
                 string            text;
                 PackChunkManifest domainManifest;
-                if ( source.readTextFile( candidatePath, text ) == false || parse( text, candidate, domainManifest ) == false ||
-                     outScan._chunkManifest.merge( domainManifest, candidate ) == false )
+                const bool        bRead = pTrust != nullptr ? PackManifestXMLInternal::tryReadSignedChunkText( source, candidatePath, *pTrust, text ) : source.readTextFile( candidatePath, text );
+                if ( bRead == false || parse( text, candidate, domainManifest ) == false || outScan._chunkManifest.merge( domainManifest, candidate ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest '%#' could not be read - no pack is mounted", candidate );
                     return false;

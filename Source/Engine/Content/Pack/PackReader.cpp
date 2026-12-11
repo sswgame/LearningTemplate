@@ -233,6 +233,25 @@ namespace sw
         return true;
     }
 
+    bool PackReader::tryComputeDigest( INetSecurityProvider& provider, const uint8* pData, const uint64 size, PackDigest& outDigest )
+    {
+        if ( size > static_cast<uint64>( MathUtil::kMaxInt32 ) )
+            return false;
+        return provider.computeSHA256( pData, static_cast<int32>( size ), outDigest._arrByte );
+    }
+
+    bool PackReader::tryComputeIndexDigest( INetSecurityProvider& provider, const uint8* pFileData, const uint64 fileSize, PackDigest& outDigest )
+    {
+        if ( pFileData == nullptr || fileSize < sizeof( PackHeader ) )
+            return false;
+        PackHeader header;
+        Memory::copy( &header, pFileData + ( fileSize - sizeof( PackHeader ) ), sizeof( PackHeader ) );
+        const bool bHasBlockHash = ( header._flags & static_cast<uint16>( PackFlag::HasBlockHash ) ) != 0;
+        if ( kPackFormat.check( header._magic, header._formatVersion ).has_value() == false || bHasBlockHash == false || header._indexOffset > fileSize - sizeof( PackHeader ) )
+            return false;
+        return tryComputeDigest( provider, pFileData + header._indexOffset, fileSize - header._indexOffset, outDigest );
+    }
+
     void PackReader::close()
     {
         // 읽기 함수들은 `_fileMutex` 를 쥐고 상태를 읽는다 — 닫기도 같은 잠금 아래에서 지운다(관리자의 내리기는 다른 스레드의 읽기와 겹친다).
@@ -655,8 +674,7 @@ namespace sw
         if ( pTrust != nullptr )
         {
             PackDigest actualDigest;
-            const bool bHashed = listIndexByte.size() <= static_cast<size_t>( MathUtil::kMaxInt32 ) &&
-                                 pTrust->getProvider().computeSHA256( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), actualDigest._arrByte );
+            const bool bHashed = tryComputeDigest( pTrust->getProvider(), listIndexByte.data(), listIndexByte.size(), actualDigest );
             if ( bHashed == false || actualDigest != pTrust->getIndexDigest() )
             {
                 SW_LOG_ERROR_ID( "PackReader.IndexDigestMismatch", "Pack index does not match its signed digest - the pack was changed after signing: %#", _packFilePath.str() );

@@ -8,6 +8,7 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -220,21 +221,45 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchLineBreak", "Pack patch %# -> %# has a line break in a field - it cannot be signed", inOutManifest._fromBuild, inOutManifest._toBuild );
             return false;
         }
-        const string  payload = makeSigningPayload( signedManifest );
-        vector<uint8> listSignature;
-        if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature ) == false )
+        string signatureHex;
+        if ( PackSignature::trySign( provider, privateKeyPem, makeSigningPayload( signedManifest ), signatureHex ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchCouldNot", "Pack patch %# -> %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", inOutManifest._fromBuild, inOutManifest._toBuild );
             return false;
         }
-        if ( listSignature.size() != PackPatchInternal::kSignatureSize )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack patch signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchInternal::kSignatureSize );
-            return false;
-        }
-        signedManifest._signatureHex = PackPatchInternal::toHex( listSignature.data(), listSignature.size() );
+        signedManifest._signatureHex = std::move( signatureHex );
         inOutManifest                = std::move( signedManifest );
         return true;
+    }
+
+    bool PackSignature::trySign( INetSecurityProvider& provider, string_view privateKeyPem, string_view payload, string& outSignatureHex )
+    {
+        outSignatureHex.clear();
+        if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
+            return false;
+        vector<uint8> listSignature;
+        if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature ) == false )
+            return false;
+        if ( listSignature.size() != PackPatchInternal::kSignatureSize )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack list signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchInternal::kSignatureSize );
+            return false;
+        }
+        outSignatureHex = PackPatchInternal::toHex( listSignature.data(), listSignature.size() );
+        return true;
+    }
+
+    PackSignatureCheck PackSignature::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex )
+    {
+        if ( publicKey._algorithm != NetSignatureAlgorithm::EcdsaP256Sha256 )
+            return PackSignatureCheck::WrongKey;
+        vector<uint8> listSignature;
+        if ( signatureHex.size() != PackPatchInternal::kSignatureHexDigits || PackPatchInternal::fromHex( signatureHex, listSignature ) == false )
+            return PackSignatureCheck::Malformed;
+        if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
+            return PackSignatureCheck::Mismatch;
+        const bool bVerified = provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) );
+        return bVerified ? PackSignatureCheck::Verified : PackSignatureCheck::Mismatch;
     }
 
     optional<PackIndexTrust> PackPatchManifest::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName )
@@ -242,11 +267,6 @@ namespace sw
         if ( manifest._signatureHex.empty() || manifest._indexSHA256Hex.empty() )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNot2", "Pack patch manifest %# is not signed but a signature is required", sourceName );
-            return nullopt;
-        }
-        if ( publicKey._algorithm != NetSignatureAlgorithm::EcdsaP256Sha256 )
-        {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchSigningKey", "Pack patch signing key for %# is not an ES256 (P-256) key", sourceName );
             return nullopt;
         }
         if ( PackPatchInternal::hasLineBreakField( manifest ) )
@@ -260,14 +280,18 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformedIndex", "Pack patch manifest %# has a malformed indexSHA256", sourceName );
             return nullopt;
         }
-        vector<uint8> listSignature;
-        if ( PackPatchInternal::fromHex( manifest._signatureHex, listSignature ) == false || listSignature.size() != PackPatchInternal::kSignatureSize )
+        const PackSignatureCheck check = PackSignature::verify( provider, publicKey, makeSigningPayload( manifest ), manifest._signatureHex );
+        if ( check == PackSignatureCheck::WrongKey )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchSigningKey", "Pack patch signing key for %# is not an ES256 (P-256) key", sourceName );
+            return nullopt;
+        }
+        if ( check == PackSignatureCheck::Malformed )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformed", "Pack patch manifest %# has a malformed signature", sourceName );
             return nullopt;
         }
-        const string payload = makeSigningPayload( manifest );
-        if ( provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) ) == false )
+        if ( check != PackSignatureCheck::Verified )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature2", "Pack patch manifest %# signature does not verify with the trusted key", sourceName );
             return nullopt;

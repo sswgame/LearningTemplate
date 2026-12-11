@@ -88,6 +88,13 @@ namespace sw
          * @return 마운트에 성공하면 true 입니다(`mountPack` 과 같은 실패 규칙).
          */
         [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
+        /**
+         * @brief 청크 목록(`getChunkManifest`)에 든 미룬 청크 팩 @p packFileName(파일 이름)을 팩 폴더에서 마운트합니다. 씬을 열 때 `PackChunkLoader` 가 부른다.
+         * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`PackManifestXML::readFolder`)
+         *          디스크에 있던 청크도 받은 청크도 서명한 바이트만 붙는다. 신뢰 설정이 없는 채널은 `mountPack` 과 같다.
+         * @return 목록에 없는 팩이거나, 신뢰의 제공자가 내려갔거나, 마운트가 지면 이유를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool mountChunkPack( string_view packFileName );
 
         /**
          * @brief 마운트된 .pack 파일을 언마운트하고 닫습니다.

@@ -24,6 +24,30 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 팩 목록 서명을 확인한 결과입니다. 부르는 쪽이 목록 종류에 맞는 로그를 남긴다. */
+    enum class PackSignatureCheck : uint8
+    {
+        Verified = 0, ///< 신뢰 키로 확인했다
+        WrongKey,     ///< 공개 키가 ES256(P-256)이 아니다
+        Malformed,    ///< 서명 글이 소문자 16 진 128 자가 아니다
+        Mismatch      ///< 서명이 이 바이트 · 이 키와 맞지 않는다
+    };
+
+    /**
+     * @brief 팩 목록(패치 목록 · 청크 목록)의 ES256 서명입니다. 서명할 바이트는 부르는 쪽이 정하고, 이 형식은 서명 · 확인과 서명 글의 꼴(소문자 16 진 r ‖ s)만 맡는다.
+     * @details 두 목록이 같은 서명자(`-patch-sign-key`)와 같은 신뢰 키(`PackPatchTrust`)를 쓴다. 언리얼도 Crypto.json 의 키 쌍 하나로 모든 pak 에 서명한다.
+     */
+    struct SW_API PackSignature
+    {
+        /** @brief @p payload 에 ES256 으로 서명해 @p outSignatureHex(소문자 16 진 128 자)에 담습니다. 제공자가 지거나 서명 길이가 64 바이트가 아니면 false 입니다(어느 목록인지는 부르는 쪽이 남긴다). */
+        [[nodiscard]] static bool trySign( INetSecurityProvider& provider, string_view privateKeyPem, string_view payload, string& outSignatureHex );
+        /** @brief @p signatureHex 가 @p payload 의 서명인지 @p publicKey 로 확인합니다. 대문자 16 진은 꼴이 틀린 것으로 본다(같은 바이트가 두 글로 서명되지 않게). */
+        [[nodiscard]] static PackSignatureCheck verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex );
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 빌드 하나의 팩 내용 항목입니다. 경로는 가상 상대 경로이고 해시는 압축 전 바이트 그대로의 `Hash::compute` 값입니다(쿠커가 채운다, CR 도 센다). */
     struct SW_API PackContentEntry
     {
