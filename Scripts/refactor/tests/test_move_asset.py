@@ -190,6 +190,8 @@ class MoveAssetOutputTest(unittest.TestCase):
             self.assertEqual(list_companion_pairs(root, [("raw/game/x/models/kit", "raw/game/y/models/kit")], False),
                              [("raw/game/x/models/kit", "raw/game/y/models/kit"), ("game/x/models/kit", "game/y/models/kit")])
             self.assertEqual(list_companion_pairs(root, [("game/x/textures/b.dds", "game/x/textures/c.dds")], False), [("game/x/textures/b.dds", "game/x/textures/c.dds")])
+            both = [("game/x/models/kit", "game/y/models/kit"), ("raw/game/x/models/kit", "raw/game/y/models/kit")]
+            self.assertEqual(list_companion_pairs(root, both, False), both)   # 두 뿌리를 함께 적어도 한 번씩만 옮긴다
 
     def test_a_moved_source_takes_its_table_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

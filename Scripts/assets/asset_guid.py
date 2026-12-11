@@ -676,6 +676,10 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
         for candidate in (asset_id, _pair_of(asset_id, rules)):
             if candidate and make_source_disk_path(candidate) in set_index:
                 set_local.add(candidate)
+        # 산출물의 정체성은 가장 가까운 원본 .meta 의 산출물 표다. 그 원본 짝을 함께 읽지 않으면 산출물이 머리 · .meta 없음으로 걸린다.
+        source_id = next((source_id for source_id, _ in iterate_imported_sources(asset_id, rules.list_imported) if make_source_disk_path(source_id + META_EXTENSION) in set_index), None)
+        if source_id is not None:
+            set_local.update(candidate for candidate in (source_id, source_id + META_EXTENSION) if make_source_disk_path(candidate) in set_index)
     list_carrier = sorted(asset_id for asset_id in set_local if classify(asset_id, rules) in (HEADER, SIDECAR))
     # 범위의 파일은 다른 규칙과 함께 쓰는 작업 트리 읽기로 연다. 커밋 훅은 스테이지 안 된 변경이 있으면 멈추므로(`list_staged_with_unstaged_changes`) 인덱스와 같다.
     # 범위 밖의 짝만 인덱스 블롭으로 읽는다.

@@ -246,7 +246,7 @@ def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: b
         old_source, new_source = make_import_source_id(old_id), make_import_source_id(new_id)
         if (root / make_source_disk_path(new_source if resume else old_source)).exists():
             list_result.append((old_source, new_source))
-    return list_result
+    return list(dict.fromkeys(list_result))   # 두 뿌리 쌍을 함께 적으면 짝이 겹친다 — 두 번째 옮기기는 옛 자리가 없어 반쯤 옮긴 채 멈춘다
 
 
 def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
