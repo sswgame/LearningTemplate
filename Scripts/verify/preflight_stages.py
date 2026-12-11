@@ -308,6 +308,8 @@ class ChangedStage(Stage):
         # gpu-release 가 통과한 커밋에서는 Release ctest 전부(범위로 돌았으면 바뀐 것이 닿는 항목 모두 — 나머지는 그 앞 통과 그대로다)가 통과했다. 그 뒤만 먼저 돌면 된다.
         command = [*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", shell.find_scope_base(self.record, GpuReleaseStage.record)]
         shell.use_rerun(" ".join(command))   # 다시 돌려도 같은 범위 기준이게(TidyStage 와 같다)
+        if shell.options.full:
+            command.append("--full")   # 앞 실행의 기록을 보지 않고 기준 뒤 전부를 본다(기록이 없으면 어차피 전부다)
         code = shell.run(command, self.log)
         shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:

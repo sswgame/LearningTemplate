@@ -27,6 +27,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - 렌더 변경으로 그림이 바뀐 것이 맞을 때만 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 로 다시 뜬다. 허용치를 넘은 골든의 `.ppm` 만 지우고 없는 것만 기록해 뜨며(`.golden.json` 은 둔다), 뜬 그림은 보고 커밋한다.
    - 격리 표(`Config/Rules/TestSelection/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|linux` 로 그 단계부터.
+   - `changed` 는 앞 실행의 기록(`build/<프리셋>/verify.changed_record.json`)을 보고 앞 실행 뒤 바뀐 파일과 앞 실행이 지거나 끊긴 몫만 다시 돈다(기준 · 계보가 다르면 전부). 고쳐서 다시 돌릴 때 통과한 항목을 또 돌지 않는다. 전부 보려면 `--full`.
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.
 4. **push:** Windows 단계가 모두 통과하면 끝 줄 `WINDOWS_OK=<sha>` 의 sha 를 Linux 를 기다리지 않고 `git push origin <sha>:main`. pre-push 훅(preflight 가 시작에서 다시 깐다, 손으로는 `py -3 -m Scripts setup`)이 `build/verify.ok` 와 다른 sha 를 막는다 — 막히면 검증하지 않은 커밋이다. Linux 가 지면 고친 커밋을 다음 검증에서 push 한다.

@@ -56,6 +56,8 @@ CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계
 # 통과했을 때만 쓴다: {"sha", "tests": 통째로 돈 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 돈 시나리오}. 같은 sha 의 gpu-release 가
 # 그 항목을 빼고, 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
+# 앞 실행의 기록(`ChangedRecord`) — 빌드 폴더 바로 아래라 `CHANGED_OUTPUT` 을 비워도 남는다. 다음 실행이 그 뒤 바뀐 것과 앞 실행이 못 끝낸 몫만 본다.
+CHANGED_RECORD_FILE = Path("verify.changed_record.json")
 CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
@@ -124,6 +126,68 @@ class ChangedRow:
     kind: str       # 실패 종류(통과는 빈 글)
     reason: str
     branch: str
+
+
+@dataclass(frozen=True)
+class ChangedRecord:
+    """
+    앞 실행이 남긴 기록. 이 단계는 기준 뒤 바뀐 파일이 닿는 항목을 고르므로, 앞 실행에서 통과한 항목은 그 뒤 입력(바뀐 파일)이 같으면 다시 돌 까닭이 없다.
+    그래서 다음 실행은 앞 실행 뒤 바뀐 파일과 앞 실행이 못 끝낸 몫(진 · 끊긴 실행을 고른 파일)만 같은 선택 함수에 넘긴다.
+    """
+    sha: str                          # 앞 실행이 돈 HEAD
+    base: str                         # 그때의 기준(`--base`) — 다르면 이 기록을 쓰지 않는다
+    list_pending: tuple[str, ...]     # 앞 실행에서 지거나 끊긴 몫을 고른 바뀐 파일 경로(통과로 끝났으면 비었다)
+
+
+def read_changed_record(build_dir: Path) -> ChangedRecord | None:
+    """기록이 없으면 None(처음 도는 것). 읽을 수 없게 깨졌으면 멈춘다 — 조용히 전부를 건너뛰지 않는다."""
+    path = build_dir / CHANGED_RECORD_FILE
+    if not path.is_file():
+        return None
+    table = json.loads(path.read_text(encoding="utf-8"))
+    return ChangedRecord(str(table["sha"]), str(table["base"]), tuple(str(item) for item in table["pending"]))
+
+
+def write_changed_record(build_dir: Path, record: ChangedRecord) -> None:
+    """임시 파일에 쓰고 바꿔 끼운다 — 도중에 끊겨도 읽을 수 없는 기록이 남지 않는다."""
+    path = build_dir / CHANGED_RECORD_FILE
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps({"sha": record.sha, "base": record.base, "pending": list(record.list_pending)}, indent=2) + "\n", encoding="utf-8")
+    temp.replace(path)
+
+
+def list_changes_since_record(project_root: Path, record: ChangedRecord | None, base: str, sha: str) -> list[str] | None:
+    """앞 실행 뒤 바뀐 파일 경로. 기록이 없거나 기준이 다르거나 앞 실행의 커밋이 이 HEAD 의 조상이 아니면 None(그때는 기준 뒤 전부를 본다)."""
+    if record is None or record.base != base:
+        return None
+    if run_git(["merge-base", "--is-ancestor", record.sha, sha], cwd=project_root).return_code != 0:
+        return None
+    return run_git_or_raise(["diff", "--name-only", "-M", f"{record.sha}...{sha}"], cwd=project_root).splitlines()
+
+
+def narrow_to_dirty(list_changed: Sequence[ChangedFile], record: ChangedRecord | None, list_since: Sequence[str] | None) -> tuple[list[ChangedFile], str]:
+    """
+    기준 뒤 바뀐 파일(@p list_changed) 가운데 앞 실행 뒤 바뀐 것(@p list_since)과 앞 실행이 못 끝낸 몫만 남긴다. @p list_since 가 None 이면 전부다.
+    반환의 글은 좁혔을 때만 있다(빈 글이면 좁히지 않았다).
+    """
+    if record is None or list_since is None:
+        return list(list_changed), ""
+    set_dirty = {*list_since, *record.list_pending}
+    list_narrow = [changed for changed in list_changed if changed.path in set_dirty]
+    return list_narrow, (f"앞 실행 {record.sha[:10]} 뒤 바뀐 파일 {len(list_since)} 개와 앞 실행이 못 끝낸 몫 {len(record.list_pending)} 개만 본다"
+                         f"(기준 뒤 전체 {len(list_changed)} 개 가운데 {len(list_narrow)} 개, 전부 보려면 --full)")
+
+
+def collect_pending_paths(list_run: Sequence[ChangedRun], list_batch: Sequence[ScenarioBatch], map_run_row: Mapping[int, Sequence[ChangedRow]]) -> list[str]:
+    """진 줄이 있는 실행을 고른 바뀐 파일 경로 — 다음 실행이 그 실행을 다시 고르게 한다."""
+    set_path: set[str] = set()
+    for run in list_run:
+        if any(row.kind for row in map_run_row[id(run)]):
+            set_path.update(changed.path for changed in run.files)
+    for batch in list_batch:
+        if any(row.kind for row in map_run_row[id(batch)]):
+            set_path.update(changed.path for _, list_file in batch.list_stage for changed in list_file)
+    return sorted(set_path)
 
 
 def parse_name_status(text: str) -> list[ChangedFile]:
@@ -670,14 +734,20 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
     return list_row
 
 
-def run_changed(project_root: Path, preset: str, base: str) -> int:
+def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False) -> int:
     build_dir = get_build_dir(preset, project_root)
     if not build_dir.is_dir():
         print(f"[Changed] {build_dir} 가 없다 — 빌드 뒤에 돈다")
         print("CHANGED_FAILED")
         return ExitCode.USAGE_ERROR
     sha = read_head_commit(project_root)
-    list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "-M", f"{base}...HEAD"], cwd=project_root))
+    list_changed_since_base = parse_name_status(run_git_or_raise(["diff", "--name-status", "-M", f"{base}...HEAD"], cwd=project_root))
+    # 앞 실행에서 통과한 몫은 그 뒤 입력이 같으면 다시 돌지 않는다(`--full` 이면 기록을 보지 않는다). 못 끝낸 몫은 이 실행의 첫 줄에서 기록해 도중에 끊겨도 잇는다.
+    record = None if full else read_changed_record(build_dir)
+    list_changed, narrow_note = narrow_to_dirty(list_changed_since_base, record, list_changes_since_record(project_root, record, base, sha))
+    if narrow_note:
+        print(f"[Changed] {narrow_note}")
+    write_changed_record(build_dir, ChangedRecord(sha, base, tuple(changed.path for changed in list_changed)))
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
@@ -699,6 +769,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 단위: {unit_selection.describe()} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · "
           f"에디터 파일 {len(list_editor_file)}")
     if not map_folder and not map_scenario and not list_editor_file:
+        write_changed_record(build_dir, ChangedRecord(sha, base, ()))
         print(f"CHANGED_OK={sha}")
         return ExitCode.PASSED
     # ctest 항목도 이 빌드가 정한다(구성이 CMake 파일의 바뀜을 다시 읽는다). 묶음 검증은 앞 단계가 이미 지어 몇 초다.
@@ -732,6 +803,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                                  read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)))
     append_failures(project_root, make_row_failures(list_row, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
+    list_pre_row = list(list_row)   # 어느 실행에도 속하지 않는 줄 — 지면 어느 파일 탓인지 몰라 다음 실행이 전부 다시 본다
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
@@ -792,6 +864,14 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         for path in list_recorded:
             print(f"  {path}")
     final = decide_changed(list_row, list_recorded, sha)
+    list_all_path = [changed.path for changed in list_changed]
+    if final.startswith("CHANGED_OK="):
+        list_pending: list[str] = []
+    elif list_recorded or any(row.kind for row in [*list_pre_row, *list_determinism_row]):
+        list_pending = list_all_path
+    else:
+        list_pending = collect_pending_paths([*list_unit_run, *list_scenario_run], list_batch, map_run_row) or list_all_path
+    write_changed_record(build_dir, ChangedRecord(sha, base, tuple(sorted(set(list_pending)))))
     if final.startswith("CHANGED_OK="):
         list_whole = list_whole_tests([*list_unit_run, *list_scenario_run], list_batch)
         list_passed_scenario = list_batch_scenarios(list_batch)
