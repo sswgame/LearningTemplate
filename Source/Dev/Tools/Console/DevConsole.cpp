@@ -378,7 +378,11 @@ namespace sw
         if ( bAppend == false && replacement.size() < listToken.back().size() )
             return false;
 
-        string rebuilt;
+        // 다시 짓는 줄에도 앞 낱말(비밀 인자일 수 있다)이 든다 — 크기를 먼저 잡아 늘며 옮긴 사본을 남기지 않고, 맞바꾼 옛 줄은 지운다.
+        // 받은 줄의 용량보다 작게 잡지 않는다(입력 줄은 상한까지 미리 잡아 두고 치는 동안 늘지 않게 한다 — `DevConsoleController`).
+        const size_t rebuiltSize = inoutLine.size() + replacement.size() + 4; // 따옴표 둘 · 공백 · 끝 공백
+        string       rebuilt;
+        rebuilt.reserve( rebuiltSize > inoutLine.capacity() ? rebuiltSize : inoutLine.capacity() );
         for ( size_t tokenIndex = 0; tokenIndex < keptCount; ++tokenIndex )
         {
             DevConsoleInternal::appendToken( rebuilt, listToken[tokenIndex] );
@@ -387,8 +391,14 @@ namespace sw
         if ( outListCandidate.size() == 1 )
             rebuilt += ' ';
         const bool bChanged = rebuilt != inoutLine;
-        inoutLine           = std::move( rebuilt );
+        inoutLine.swap( rebuilt );
+        StringUtil::wipeSecret( rebuilt );
         return bChanged;
+    }
+
+    string DevConsole::makeMaskedLine( string_view line ) const
+    {
+        return DevConsoleInternal::makeMaskedLine( getVariables(), line );
     }
 
     bool DevConsole::moveHistoryBack( string& outLine )
@@ -396,6 +406,7 @@ namespace sw
         if ( _historyCursor == 0 || _listHistory.empty() )
             return false;
         --_historyCursor;
+        StringUtil::wipeSecret( outLine ); // 덮이는 줄은 치던 입력 줄이다 — 짧은 기록 줄로 덮으면 꼬리가 버퍼에 남는다
         outLine = _listHistory[_historyCursor];
         return true;
     }
@@ -405,9 +416,8 @@ namespace sw
         if ( _historyCursor >= _listHistory.size() )
             return false;
         ++_historyCursor;
-        if ( _historyCursor == _listHistory.size() )
-            outLine.clear();
-        else
+        StringUtil::wipeSecret( outLine );
+        if ( _historyCursor != _listHistory.size() )
             outLine = _listHistory[_historyCursor];
         return true;
     }

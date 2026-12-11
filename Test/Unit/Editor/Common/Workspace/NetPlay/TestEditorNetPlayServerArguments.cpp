@@ -32,8 +32,8 @@ SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly 
     GlobalSecret          token;
     SW_REQUIRE_TRUE( variables.registerVariable( "gv_debugChannelToken", GlobalVariableType::Secret, &token, string{}, "test" ) );
     DevConsole console( &variables );
-    SW_EXPECT_TRUE( console.submit( EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( "0123abcd" ) ) == DevConsoleResult::Ok );
-    SW_EXPECT_EQUAL( string( "0123abcd" ), token.get() );
+    SW_EXPECT_TRUE( console.submit( EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( "0123abcd" ).reveal() ) == DevConsoleResult::Ok );
+    SW_EXPECT_EQUAL( string_view( "0123abcd" ), token.reveal().view() );
     for ( const string& line : console.getHistory() )
     {
         SW_EXPECT_TRUE( line.find( "0123abcd" ) == string::npos );

@@ -60,6 +60,12 @@ namespace sw
 
         /** @brief 빈 쓰기 버퍼로 시작합니다. */
         Archive();
+        /**
+         * @brief 비밀(저장소 레코드 · 비밀 칸을 품은 본문)을 쓰는 빈 쓰기 아카이브입니다. 버퍼가 늘 때 옛 블록을 지우고 놓고(`SecretBuffer::grow`), 비우거나 사라질 때 지운다.
+         * @details 비밀 쓰개 `BitWriter::makeSecret` 와 같은 자리다. 지우는 길은 바이트를 버퍼에 직접 쓰는 곳(`writeBytes` · 수 연산자 · `writeVarUint` · `writeVarInt`)이다.
+         *          `serializeObject` 는 제 임시 버퍼를 거치므로 비밀 객체는 `BinarySerializer::serializeSecret` 으로 쓴 바이트를 `writeBytes` 로 넘긴다.
+         */
+        [[nodiscard]] static Archive makeSecret();
         /** @brief 복사는 막는다. 같은 바이트를 다른 커서로 읽으려면 `createReadView` 를 쓴다(언리얼 `FArchive` 도 복사하지 않는다). */
         Archive( const Archive& ) = delete;
         /** @brief 버퍼 소유권을 넘깁니다. 데이터 위치를 매번 계산하므로 이동 뒤 버퍼 주소가 바뀌어도 된다. */
@@ -68,12 +74,12 @@ namespace sw
         explicit Archive( const AbsolutePath& fileName, bool bReadMode = true );
         /** @brief 메모리 버퍼를 읽기 전용으로 감쌉니다. */
         Archive( const uint8* pData, uint64 size );
-        /** @brief 쓰기 모드면 버퍼를 정리합니다. */
+        /** @brief 비밀 아카이브면 버퍼를 지운 뒤 놓습니다. */
         ~Archive();
 
         Archive& operator=( const Archive& ) = delete;
-        /** @brief 이동 대입입니다. */
-        Archive& operator=( Archive&& ) = default;
+        /** @brief 이동 대입입니다. 받는 쪽이 비밀 아카이브면 놓는 버퍼를 먼저 지운다. */
+        Archive& operator=( Archive&& other ) noexcept;
 
         /**
          * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받고, 풀 문자열 표는 싣지 않습니다.
@@ -345,6 +351,10 @@ namespace sw
         void readLatched( void* pOutBuffer, uint64 byteSize );
         /** @brief 빌린 바이트를 자기 버퍼로 옮깁니다. 쓰기 전에 부릅니다(새 바이트는 빌린 바이트 뒤에 붙는다). */
         void copyBorrowedBytes();
+        /** @brief 비밀 아카이브면 버퍼가 @p size 바이트를 담게 미리 늘립니다(옛 블록은 지우고 놓는다). 보통 아카이브는 vector 의 늘리기에 맡긴다. */
+        void reserveBytes( size_t size );
+        /** @brief 비밀 아카이브면 버퍼의 바이트를 지웁니다. */
+        void wipeIfSecret();
 
     private:
         StringPool    _stringPool;
@@ -355,7 +365,8 @@ namespace sw
         uint64                 _offset;
         uint8                  _bReadMode : 1;
         uint8                  _bError    : 1;
-        [[maybe_unused]] uint8 _reserved  : 6;
+        uint8                  _bSecret   : 1; ///< `makeSecret` 으로 만든 쓰기 아카이브
+        [[maybe_unused]] uint8 _reserved  : 5;
     };
 
     // 받는 형식마다 몸통이 .cpp 에 있다(32 비트 판은 범위 밖이면 읽기 자리를 되돌린다). 다른 형식은 몸통이 없어 컴파일에서 걸린다.

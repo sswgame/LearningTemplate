@@ -608,8 +608,9 @@ namespace sw
         {
             writer.writePod( unknown._nameHash );
             writer.writePod( unknown._wireTypeHash );
-            writer.writePod( static_cast<uint32>( unknown._listBinary.size() ) );
-            outListBuffer.insert( outListBuffer.end(), unknown._listBinary.begin(), unknown._listBinary.end() );
+            const vector<uint8>& binary = unknown._binary.reveal();
+            writer.writePod( static_cast<uint32>( binary.size() ) );
+            outListBuffer.insert( outListBuffer.end(), binary.begin(), binary.end() );
         }
         return true;
     }

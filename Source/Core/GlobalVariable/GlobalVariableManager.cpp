@@ -225,7 +225,7 @@ namespace sw
         {
             static string formatValue( const GlobalVariableInfo& info )
             {
-                return GlobalVariableStringOps::formatValue( info ).empty() ? string{} : string( GlobalSecret::kMask );
+                return static_cast<const GlobalSecret*>( info._pData )->isEmpty() ? string{} : string( GlobalSecret::kMask );
             }
 
             [[nodiscard]] static bool parseValue( GlobalVariableInfo& info, string_view text )
@@ -237,9 +237,14 @@ namespace sw
 
             static void addCommandLineArgument( CommandLine& commandLine, const GlobalVariableInfo& info ) { GlobalVariableStringOps::addCommandLineArgument( commandLine, info ); }
 
-            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& outPendingText )
+            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& /*outPendingText*/ )
             {
-                return GlobalVariableStringOps::readCommandLineArgument( commandLine, info, outPendingText );
+                string value;
+                if ( commandLine.getArgument( info._name, value ) == false )
+                    return false;
+                static_cast<GlobalSecret*>( info._pData )->set( value );
+                StringUtil::wipeSecret( value ); // 명령줄에서 꺼낸 사본이다
+                return true;
             }
         };
 

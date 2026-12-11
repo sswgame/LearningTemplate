@@ -17,6 +17,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 
 #include <condition_variable>
@@ -56,9 +58,9 @@ namespace sw
     /** @brief 풀 설정입니다. */
     struct SQLConnectionPoolDesc
     {
-        string _connection{};     ///< 드라이버 고유의 접속 문자열이다. 비밀은 포함하지 않는다
-        string _secret{};         ///< 비밀번호이다. 연결을 다시 열 때도 쓰므로 풀이 보관한다
-        int32  _workerCount{ 2 }; ///< 연결 수이다. SQLite 는 쓰기가 하나뿐이므로 읽기 하나와 쓰기 하나, 즉 2면 충분하다
+        string     _connection{};     ///< 드라이버 고유의 접속 문자열이다. 비밀은 포함하지 않는다
+        SecretText _secret{};         ///< 비밀번호이다. 연결을 다시 열 때도 쓰므로 풀이 보관하고, 설정 사본마다 사라질 때 지운다
+        int32      _workerCount{ 2 }; ///< 연결 수이다. SQLite 는 쓰기가 하나뿐이므로 읽기 하나와 쓰기 하나, 즉 2면 충분하다
     };
 } // namespace sw
 

@@ -288,7 +288,7 @@ namespace sw
             _pClient = make_unique<DebugChannelClient>();
         int64 delayNanoseconds = ServerPoseOverlaySubsystemInternal::kPollIntervalNanoseconds;
         if ( _pClient->isConnected() == false &&
-             _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( gv_serverPoseOverlayPort ) ), gv_serverPoseOverlayToken.get(), ServerPoseOverlaySubsystemInternal::kRequestTimeout ) == false )
+             _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( gv_serverPoseOverlayPort ) ), gv_serverPoseOverlayToken.reveal().view(), ServerPoseOverlaySubsystemInternal::kRequestTimeout ) == false )
             delayNanoseconds = ServerPoseOverlaySubsystemInternal::kReconnectNanoseconds;
         DebugChannelReply reply     = _pClient->request( "scene.poses", ServerPoseOverlaySubsystemInternal::kRequestTimeout ); // 붙지 않았으면 실패로 돌아온다
         const bool        bReceived = reply.has_value();

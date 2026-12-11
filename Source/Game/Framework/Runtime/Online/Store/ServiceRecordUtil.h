@@ -183,7 +183,7 @@ namespace sw
         /**
          * @brief 판 @p fromVersion 레코드 @p bytes 를 타입 @p type 의 패치 사슬로 판 @p toVersion 까지 올려 @p outBytes(머리 포함)에 담습니다.
          * @return 단계가 빠졌거나 실패했거나 새 판이면(사슬이 오류를 남긴다) false 입니다.
-         * @details 본문 사본 · 머리를 붙인 사본은 다 쓴 뒤 지운다. 사슬 단계가 본문을 늘리며 놓은 블록은 사슬의 몫이다(판이 모두 0 이라 지금은 이 길을 지나지 않는다).
+         * @details 본문 사본 · 머리를 붙인 사본은 다 쓴 뒤 지운다. 사슬 단계는 새 본문을 비밀 아카이브에 쓰고 옛 본문을 지운 뒤 바꾼다(`FormatUpgradeStep::runStep`).
          */
         static bool upgradeRecord( const TypeInfo& type, const vector<uint8>& bytes, const uint32 fromVersion, const uint32 toVersion, SecretBytes& outBytes )
         {

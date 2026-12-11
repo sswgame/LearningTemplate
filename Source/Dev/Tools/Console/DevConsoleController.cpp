@@ -40,12 +40,13 @@ namespace sw
             static_assert( sizeof( kArrActionName ) / sizeof( kArrActionName[0] ) == kActionCount, "one name per ActionIndex" );
             static_assert( kActionCount == DevConsoleController::kConsoleActionCount, "member name array matches the action list" );
 
-            /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). */
+            /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). 줄에 비밀 인자가 들 수 있어 덜어 낸 바이트는 0 으로 덮는다. */
             static void removeLastCharacter( string& inoutText )
             {
                 while ( inoutText.empty() == false )
                 {
                     const uint8 last = static_cast<uint8>( inoutText.back() );
+                    inoutText.back() = '\0';
                     inoutText.pop_back();
                     if ( StringUtil::isUTF8Continuation( last ) == false )
                         return;
@@ -69,6 +70,9 @@ namespace sw
         , _bShellMapComplete{ SW_FALSE }
         , _reserved{ 0 }
     {
+        // 입력 줄에는 비밀 인자(`set gv_… <토큰>`)가 든다. 상한까지 한 번 잡아 두면 치는 동안 늘며 옛 블록을 지우지 않고 놓는 일이 없다.
+        _inputLine.reserve( kMaxInputLength + StringUtil::kMaxUTF8CharacterBytes );
+        _pendingText.reserve( kMaxInputLength ); // 한 프레임 글자(붙여 넣기 포함)도 같다 — 넘치는 붙여 넣기는 입력 줄이 받지 않는다
     }
 
     DevConsoleController::~DevConsoleController()
@@ -99,14 +103,14 @@ namespace sw
         }
         _pWindow.reset();
         _bOpen = SW_FALSE;
-        _pendingText.clear();
+        StringUtil::wipeSecret( _pendingText );
+        StringUtil::wipeSecret( _inputLine );
     }
 
     void DevConsoleController::update( InputMap& shellMap )
     {
-        // 이번 프레임 글자는 여기서 붙이거나 버린다. 남겨 두면 다음 프레임에 늦게 붙는다.
-        const string text = std::move( _pendingText );
-        _pendingText.clear();
+        // 이번 프레임 글자는 여기서 붙이거나 버린다. 남겨 두면 다음 프레임에 늦게 붙는다. 글자는 비밀 인자의 조각일 수 있어 옮기지 않고 그 자리에서 쓰고 지운다.
+        const string_view text = _pendingText;
 
         if ( hasConsoleActions( shellMap ) )
         {
@@ -134,12 +138,13 @@ namespace sw
                 if ( wasTriggered( Action::kSubmit ) )
                 {
                     (void)_console.submit( _inputLine ); // 답과 실패는 출력 줄에 남는다
-                    _inputLine.clear();
+                    StringUtil::wipeSecret( _inputLine );
                 }
             }
             // 편집 액션은 열려 있는 동안만 켠다. 닫혀 있을 때 Enter, Esc, 화살표는 게임이 쓴다.
             shellMap.setLayerEnabled( _layerName, isOpen() );
         }
+        StringUtil::wipeSecret( _pendingText );
 
         if ( _bOpen == SW_FALSE || _pWindow == nullptr )
             return;
@@ -153,7 +158,7 @@ namespace sw
     void DevConsoleController::setOpen( bool bOpen )
     {
         _bOpen = bOpen ? SW_TRUE : SW_FALSE;
-        _pendingText.clear();
+        StringUtil::wipeSecret( _pendingText );
         _console.resetHistoryCursor();
         if ( _pInput != nullptr )
             _keyboardFocus = bOpen ? _pInput->claimKeyboardFocus( InputKeyboardFocus::DevConsole ) : Subscription{};
@@ -232,8 +237,9 @@ namespace sw
             outListLine.push_back( listOutput[index]._text );
             outListErrorFlag.push_back( listOutput[index]._bError );
         }
+        // 그리는 쪽(UI 글 위젯)은 글을 제 저장소에 담고 배치 캐시까지 만든다 — 비밀 인자는 가린 줄로 넘겨 거기에 닿지 않게 한다(암호 칸이 `*` 를 그리는 것과 같다).
         StringBuilder<constant::buffer::kMax256> inputLine;
-        inputLine.appendFormat( "] %#_", _inputLine );
+        inputLine.appendFormat( "] %#_", _console.makeMaskedLine( _inputLine ) );
         outListLine.push_back( string( inputLine.view() ) );
         outListErrorFlag.push_back( SW_FALSE );
     }

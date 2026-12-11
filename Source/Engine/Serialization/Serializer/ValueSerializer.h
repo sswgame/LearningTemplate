@@ -6,7 +6,7 @@
 #include "Core/Base/expected.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Serialization/Format/BinaryWireVersion.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"

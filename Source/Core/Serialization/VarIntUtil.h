@@ -25,6 +25,9 @@ namespace sw
         // 읽힌다(`Archive::readPooledString` 의 `poolID >= getCount()` 검사는 0x1'0000'0000+n 이 n 으로 잘린 뒤에 보므로 통과한다).
         // `narrowLength<uint32>`(ReadLimits.h) · `narrowToInt32` 가 실제로 거른다.
 
+        /** @brief 64비트 값 하나의 가장 긴 인코딩 바이트 수입니다(7 비트씩 열 바이트). 덧붙이기 전에 용량을 잡는 쪽(비밀 아카이브)이 쓴다. */
+        static constexpr size_t kMaxVarUint64Bytes = 10;
+
         /**
          * @brief 64비트 값이 int32 에 손실 없이 들어갈 때만 옮깁니다.
          * @return 범위를 벗어나면 false 이고, 그때 outValue 는 그대로 둡니다.

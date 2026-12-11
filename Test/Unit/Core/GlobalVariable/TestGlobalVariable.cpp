@@ -559,5 +559,6 @@ SW_TEST_CASE( GlobalSecretTest, TextFormIsMaskedAndMaskIsRejected )
     SW_EXPECT_EQUAL( sw::string( "***" ), pInfo->getValueAsString() );
     SW_EXPECT_FALSE( pInfo->isAtDefault() );
     SW_EXPECT_FALSE( manager.setValueFromString( "gv_testSecret", pInfo->getValueAsString() ) );
-    SW_EXPECT_EQUAL( sw::string( "token-1" ), value.get() );
+    SW_EXPECT_EQUAL( sw::string_view( "token-1" ), value.reveal().view() );
+    SW_EXPECT_FALSE( value.isEmpty() );
 }

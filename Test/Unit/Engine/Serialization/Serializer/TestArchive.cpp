@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -481,6 +482,43 @@ SW_TEST_CASE( ArchiveTest, MoveAndReadViewReadOwnBytes )
     SW_EXPECT_EQUAL( 7, x );
     SW_EXPECT_EQUAL( 8, y );
     SW_EXPECT_EQUAL( 9, z );
+}
+
+/**
+ * @brief [ArchiveTest] 비밀 아카이브(`makeSecret`)는 버퍼를 직접 늘리므로, 같은 쓰기가 보통 아카이브와 같은 바이트를 내는지 본다(가변 정수로 여러 번 늘기 · 이동 대입 · 다시 쓰기)
+ * @details 놓은 블록이 지워졌는지는 해제된 메모리를 읽어야 해 테스트하지 않는다.
+ */
+SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
+{
+    const auto writeSample = []( sw::Archive& arch )
+    {
+        arch << uint32{ 7 } << sw::string_view( "password-hash" );
+        for ( uint64 value = 0; value < 200; ++value )
+        {
+            arch.writeVarUint( value * 1000003u ); // 여러 번 늘게 한다
+        }
+        arch.writeVarInt( -5 );
+    };
+    sw::Archive plain;
+    writeSample( plain );
+    sw::Archive secret = sw::Archive::makeSecret();
+    writeSample( secret );
+    SW_REQUIRE_EQUAL( plain.getSize(), secret.getSize() );
+    SW_EXPECT_TRUE( sw::Memory::compare( plain.getData(), secret.getData(), static_cast<size_t>( plain.getSize() ) ) == 0 );
+
+    sw::Archive target = sw::Archive::makeSecret();
+    target << uint32{ 1 };
+    target = std::move( secret ); // 받는 쪽의 옛 바이트는 지우고 놓는다
+    SW_REQUIRE_EQUAL( plain.getSize(), target.getSize() );
+    SW_EXPECT_TRUE( sw::Memory::compare( plain.getData(), target.getData(), static_cast<size_t>( plain.getSize() ) ) == 0 );
+
+    target.resetForWrite();
+    SW_EXPECT_EQUAL( 0ull, target.getSize() );
+    target << uint32{ 9 };
+    sw::Archive reader( target.getData(), target.getSize() );
+    uint32      value{ 0 };
+    reader >> value;
+    SW_EXPECT_EQUAL( 9u, value );
 }
 
 /**

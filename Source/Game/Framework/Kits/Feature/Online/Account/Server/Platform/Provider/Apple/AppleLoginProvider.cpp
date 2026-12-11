@@ -87,11 +87,11 @@ namespace sw
             outCode = string( rest.substr( secondBar + 1 ) );
     }
 
-    string AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
+    SecretText AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
     {
         using Internal = AppleLoginProviderInternal;
         if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMargin < _secretExpires )
-            return string( _clientSecret.reveal() );
+            return _clientSecret;
         const int64            issuedAtSec = now.toSeconds();
         const UnixMilliseconds expiresAt   = now + Internal::kSecretLifetime;
         const string           clientID    = _settings._listClientID.empty() ? string() : _settings._listClientID.front();
@@ -119,7 +119,8 @@ namespace sw
         }
         _clientSecret  = SecretText( secret );
         _secretExpires = expiresAt;
-        return secret;
+        StringUtil::wipeSecret( secret ); // 서명기가 쓴 그릇이다. 내보내는 사본은 지우는 그릇이다
+        return _clientSecret;
     }
 
     uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*now*/ )
@@ -177,7 +178,7 @@ namespace sw
 
     void AppleLoginProvider::submitExchange( PlatformLoginVerification verified, const string& code )
     {
-        const string clientSecret = makeClientSecret( _now );
+        const SecretText clientSecret = makeClientSecret( _now );
         if ( clientSecret.empty() )
         {
             _verificationBuffer.push( std::move( verified ) ); // 연동 비밀 없이 끝낸다 — 로그인은 성공이다
@@ -185,7 +186,7 @@ namespace sw
         }
         vector<HTTPHeader> listForm;
         listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
-        listForm.push_back( HTTPHeader{ "client_secret", clientSecret } );
+        listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
         listForm.push_back( HTTPHeader{ "code", code } );
         listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
         (void)_exchangeTable.track( submitForm( _tokenURL, listForm, _now ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
@@ -238,8 +239,8 @@ namespace sw
 
     uint64 AppleLoginProvider::submitRevocation( string_view linkSecret, UnixMilliseconds now )
     {
-        const uint64 revocationID = _revocationIDAllocator.allocate();
-        const string clientSecret = makeClientSecret( now );
+        const uint64     revocationID = _revocationIDAllocator.allocate();
+        const SecretText clientSecret = makeClientSecret( now );
         if ( clientSecret.empty() )
         {
             _revocationBuffer.push( PlatformLoginRevocation{} );
@@ -250,7 +251,7 @@ namespace sw
         }
         vector<HTTPHeader> listForm;
         listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
-        listForm.push_back( HTTPHeader{ "client_secret", clientSecret } );
+        listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } );
         listForm.push_back( HTTPHeader{ "token", string( linkSecret ) } );
         listForm.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );
         (void)_exchangeTable.track( submitForm( _revokeURL, listForm, now ), 0, [this, revocationID]( const HTTPClientResponse& response )

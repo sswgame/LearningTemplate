@@ -126,7 +126,7 @@ namespace sw::editor
             labelBuilder.appendFormat( "%# [%#]", remote.toString(), _hashChannel );
         if ( loadFromReport( sourceIndex, labelBuilder.view(), body ) == false )
             return false;
-        _arrChannel[sourceIndex] = ChannelOrigin{ remote, string( token ), true };
+        _arrChannel[sourceIndex] = ChannelOrigin{ remote, SecretText( token ), true };
         return true;
     }
 
@@ -143,7 +143,7 @@ namespace sw::editor
             return false;
         }
         DebugChannelClient client;
-        if ( client.connect( origin._remote, origin._token, kChannelTimeout ) == false )
+        if ( client.connect( origin._remote, origin._token.reveal(), kChannelTimeout ) == false )
         {
             StringBuilder<constant::buffer::kMax256> errorBuilder;
             errorBuilder.appendFormat( "could not connect to the debug channel at %#", origin._remote.toString() );

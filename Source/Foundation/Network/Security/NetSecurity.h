@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -120,18 +121,21 @@ namespace sw
 
 namespace sw
 {
-    /** @brief TLS 컨텍스트 설정입니다. 인증서, 키, 신뢰 목록은 PEM 문자열이며, 파일 경로는 `NetSecurity` 가 읽어서 채웁니다. */
+    /**
+     * @brief TLS 컨텍스트 설정입니다. 인증서, 키, 신뢰 목록은 PEM 문자열이며, 파일 경로는 `NetSecurity` 가 읽어서 채웁니다.
+     * @details 개인 키와 그 암호는 지우는 그릇(`SecretBuffer`)에 둔다. 이 층은 `SecretText` 를 모르고, 설정은 만들어 넘긴 뒤 버리므로 옮기기만 되는 그릇으로 넉넉하다.
+     */
     struct TLSContextDesc
     {
-        string      _certificatePem{};             ///< 서버 전용. 끝 인증서와 중간 인증서(체인).
-        string      _privateKeyPem{};              ///< 서버 전용.
-        string      _privateKeyPassphrase{};       ///< 서버 전용. 키가 암호로 잠겼을 때만 쓴다(비우면 암호 없는 키). 다 쓰면 부르는 쪽이 비운다.
-        string      _trustPem{};                   ///< 클라이언트 전용. 이 인증서로 서버 체인을 검증한다(CA 번들 또는 서버 인증서 자체).
-        string      _serverName{};                 ///< 클라이언트 전용. SNI 와 이름 검사에 쓴다(비우면 이름 검사 없이 체인만 검증한다).
-        string      _pinnedCertificateSHA256Hex{}; ///< 클라이언트 전용. 있으면 서버 끝 인증서의 SHA-256(소문자 16진 64자)이 같아야 한다.
-        string      _alpnProtocol{};               ///< ALPN 프로토콜 이름 하나(예: "h2"). 비우면 협상하지 않는다. 서버는 이 이름을 제시한 클라이언트만 고르고, 클라이언트는 이 이름만 제시한다.
-        NetPeerRole _role{ NetPeerRole::Server };
-        TLSVersion  _minVersion{ TLSVersion::TLS13 }; ///< 1.3 만 쓴다. 낮추는 것은 다운그레이드 테스트 용도뿐이다.
-        TLSVersion  _maxVersion{ TLSVersion::TLS13 };
+        string       _certificatePem{};             ///< 서버 전용. 끝 인증서와 중간 인증서(체인).
+        SecretBuffer _privateKeyPem{};              ///< 서버 전용. 사라질 때 지운다.
+        SecretBuffer _privateKeyPassphrase{};       ///< 서버 전용. 키가 암호로 잠겼을 때만 쓴다(비우면 암호 없는 키). 사라질 때 지운다.
+        string       _trustPem{};                   ///< 클라이언트 전용. 이 인증서로 서버 체인을 검증한다(CA 번들 또는 서버 인증서 자체).
+        string       _serverName{};                 ///< 클라이언트 전용. SNI 와 이름 검사에 쓴다(비우면 이름 검사 없이 체인만 검증한다).
+        string       _pinnedCertificateSHA256Hex{}; ///< 클라이언트 전용. 있으면 서버 끝 인증서의 SHA-256(소문자 16진 64자)이 같아야 한다.
+        string       _alpnProtocol{};               ///< ALPN 프로토콜 이름 하나(예: "h2"). 비우면 협상하지 않는다. 서버는 이 이름을 제시한 클라이언트만 고르고, 클라이언트는 이 이름만 제시한다.
+        NetPeerRole  _role{ NetPeerRole::Server };
+        TLSVersion   _minVersion{ TLSVersion::TLS13 }; ///< 1.3 만 쓴다. 낮추는 것은 다운그레이드 테스트 용도뿐이다.
+        TLSVersion   _maxVersion{ TLSVersion::TLS13 };
     };
 } // namespace sw
