@@ -764,7 +764,7 @@ namespace sw
 
             /**
              * @brief 4-1) 셰이더 구조체(구조 버퍼 원소 · 상수 버퍼)가 C++ 크기 표(`shaderslot::kGPUStructSizes`)의 줄과 같은 크기인가. 표에 없는 구조체는 DX 에서 위반이다.
-             * @details 실행 중 stride 검사(`BindlessIndexValidator::validateStride`)는 진단을 켠 빌드에서 그 패스가 돌 때만 걸린다. 쿠킹에서 막아 셰이더만 고친 경우도 잡는다.
+             * @details 실행 중 stride 검사(`IBindlessIndexValidator::validateStride`)는 검증 개발 기능이 붙은 실행에서 그 패스가 돌 때만 걸린다. 쿠킹에서 막아 셰이더만 고친 경우도 잡는다.
              *          원소 크기는 모든 형식에서 본다(`-fvk-use-dx-layout` 이라 바이트가 같다). 상수 버퍼와 표에 없는 이름은 DX11 · DX12 만 본다 — SPIR-V 는 블록 크기를
              *          16 바이트로 올리지 않고, Windows 쿠킹은 DX 를 늘 굽는다. 기본형 원소(`StructuredBuffer<uint>` — DX 는 멤버 `$Element` 하나로 낸다)는 묻지 않는다.
              */

@@ -15,7 +15,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/DecoratorSlot.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
@@ -39,19 +38,6 @@ namespace sw
     {
         const utf8*              _pName;   ///< 기능 이름(대소문자 무시, 로그 · 감시 값에 나온다)
         DevFeatureAttachFunction _pAttach; ///< 붙이기 함수
-    };
-
-    /**
-     * @class IDevFeatureProbe
-     * @brief 견본 개발 기능이 데코레이터 칸(`DecoratorSlot`)으로 감싸 보는 시험 대상입니다. 감시 값 `DevFeature.ProbeLayers` 가 읽을 때마다 `get` 으로 묻는다.
-     * @details shortcut: 견본의 데코레이터 대상은 DevTools 안의 시험 칸이다, 검증 RHI 장치(NEXT 마절)가 첫 런타임 주인을 세우면 그쪽으로 옮긴다.
-     */
-    class IDevFeatureProbe
-    {
-    public:
-        virtual ~IDevFeatureProbe() = default;
-        /** @brief 감싼 겹 수입니다. 바탕은 0, 데코레이터는 안쪽에 1 을 더한다. */
-        virtual uint32 getLayerCount() const = 0;
     };
 
     /**
@@ -88,13 +74,6 @@ namespace sw
         /** @brief 프로세스가 시작한 뒤 붙이기에 성공한 횟수입니다. 줄지 않으므로 리로드로 다시 붙었는지 본다. */
         uint64 getAttachTotal() const;
 
-        /** @brief 견본 기능이 감싸는 시험 칸입니다(`IDevFeatureProbe` 의 shortcut). 게임 스레드에서만 쓴다. */
-        DecoratorSlot<IDevFeatureProbe>& getProbeSlot() { return _probe; }
-        /** @brief 시험 칸의 지금 사슬이 감싼 겹 수입니다(읽을 때마다 `get` 으로 묻는다). */
-        uint32 getProbeLayerCount() const { return _probe.get().getLayerCount(); }
-        /** @brief 시험 칸의 사슬을 다시 짓습니다. 개발 도구 호스트가 프레임 시작(게임 스레드)에 부른다. */
-        void applyAtFrameBoundary() { (void)_probe.applyAtFrameBoundary(); }
-
     private:
         /** @brief 붙은 기능 하나입니다. 붙이기가 졌으면 묶음이 비어 있고 다시 붙이지 않는다(같은 등록으로 되풀이해 지지 않게). */
         struct Attached
@@ -107,19 +86,11 @@ namespace sw
         /** @brief 목록의 살아 있는 줄과 붙은 기능을 맞춥니다. 목록에 없는 기능은 풀고, 붙지 않은 줄은 붙인다(엔진이 돌지 않으면 풀기만 한다). */
         void reconcile();
 
-        /** @brief 시험 칸의 바탕입니다(겹 0). */
-        struct ProbeBase final : IDevFeatureProbe
-        {
-            uint32 getLayerCount() const override { return 0; }
-        };
-
     private:
         mutable mutex                                                _mutex;
         RegistrationList<const DevFeatureRegistration> _registration SW_GUARDED_BY( _mutex ); ///< 이름 필수, 대소문자 무시
         vector<Attached> _listAttached                               SW_GUARDED_BY( _mutex );
         uint64 _attachTotal                                          SW_GUARDED_BY( _mutex ); ///< `getAttachTotal`
-        ProbeBase                                                    _probeBase;
-        DecoratorSlot<IDevFeatureProbe>                              _probe; ///< `_probeBase` 를 감싼다(바탕보다 먼저 사라진다)
         /** @brief 엔진 서비스가 섰다(`_mutex` 아래에서 읽고 쓴다). 꺼진 동안의 등록은 적어만 두고, 내린 뒤 기능 DLL 이 떨어지며 부른 맞추기도 다시 붙이지 않는다. */
         uint8 _bEngineRunning : 1;
     };

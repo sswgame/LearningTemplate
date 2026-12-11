@@ -225,6 +225,17 @@ namespace sw
             {
                 return tryGetCapability( &RHICapabilities::_bTessellationStages, outValue );
             }
+
+            /** @brief 감시 값 `RHI.BindlessValidatorLayers` 입니다. RHI bindless 검사 칸에 든 데코레이터 수다(검증 개발 기능 `DevFeature_RHIValidation` 이 붙으면 1, 바꾼 다음 프레임에 든다). */
+            [[nodiscard]] static bool tryGetBindlessValidatorLayers( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
+                RHI* const                pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
+                if ( pRHI == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pRHI->getBindlessIndexValidatorSlot().getBuiltCount() );
+                return true;
+            }
         };
     } // namespace
 
@@ -246,5 +257,7 @@ namespace sw
                          &RHISubsystemWatchesInternal::tryGetCopyQueueSubmitCount, Render );
     SW_AUTOMATION_WATCH( rhiTessellationStages, "RHI.TessellationStages", "1 when pipeline passes can add hull and domain stages - 0 on WebGPU and on Vulkan devices without tessellationShader (dzn)",
                          &RHISubsystemWatchesInternal::tryGetTessellationStages, Render );
+    SW_AUTOMATION_WATCH( rhiBindlessValidatorLayers, "RHI.BindlessValidatorLayers", "Decorators wrapped around the RHI bindless index validator slot (rebuilt at the next frame start after a change)",
+                         &RHISubsystemWatchesInternal::tryGetBindlessValidatorLayers, Render );
     SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHISubsystemWatchesInternal::tryGetFormatVariantActive, Render );
 } // namespace sw

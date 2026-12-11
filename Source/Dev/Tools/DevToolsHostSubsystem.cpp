@@ -219,8 +219,6 @@ namespace sw
     {
         if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameBegin(); // 느린 프레임 판정의 시작 시각
-        if ( _pDevFeatures != nullptr )
-            _pDevFeatures->applyAtFrameBoundary(); // 개발 기능이 더하고 뺀 데코레이터는 프레임 경계에서만 사슬에 든다
         // 시작 명령(`-gv_devConsoleExec`)은 시작 씬이 열린 뒤 한 번 — 이 프레임의 입력 재생 앞이다.
         if ( _pConsole != nullptr )
             _pConsole->runPendingExec();

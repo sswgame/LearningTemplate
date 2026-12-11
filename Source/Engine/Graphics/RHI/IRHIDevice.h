@@ -12,6 +12,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/DecoratorSlot.h"
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/Memory/Memory.h"
 
@@ -55,7 +56,8 @@ namespace sw
     class IRHICommandContext;
     class IRHICommandList;
     class IRHISwapChain;
-    class BindlessIndexReportLog;
+    class IBindlessIndexValidator;
+    class RHIBufferStrideTable;
     class RHIComputeBindingLog;
     class RHIContractValidator;
     class ConstantBufferPagePool;
@@ -1073,8 +1075,15 @@ namespace sw
             (void)index;
             return true;
         }
-        /** @brief 이 장치가 남긴 bindless 인덱스 보고 자리입니다(`BindlessIndexValidator` — 같은 자리는 한 번만). 병렬 기록 스레드에서 불러도 된다. */
-        BindlessIndexReportLog& getBindlessIndexReportLog() const { return *_pBindlessIndexReportLog; }
+        /**
+         * @brief 바인드 시점 bindless 검사의 지금 사슬 바깥입니다. 개발 기능이 감싸지 않았으면 검사하지 않는 바탕이고, 칸이 걸리지 않았으면(RHI 밖에서 선 테스트 목) nullptr 입니다. 병렬 기록 스레드에서 불러도 된다.
+         * @details 칸은 RHI 가 들고 디바이스를 만들 때 건다(`setBindlessIndexValidatorSlot`) — 백엔드를 바꿔도 붙은 검사가 남는다.
+         */
+        IBindlessIndexValidator* findBindlessIndexValidator() const;
+        /** @brief 검사 칸을 겁니다. RHI 가 디바이스를 만든 직후 렌더 스레드가 서기 전에 부른다. 칸은 디바이스보다 오래 산다. */
+        void setBindlessIndexValidatorSlot( DecoratorSlot<IBindlessIndexValidator>* pSlot ) { _pBindlessIndexValidatorSlot = pSlot; }
+        /** @brief 구조 버퍼 SRV 의 원소 크기 표입니다(검사의 `validateStride` 가 읽는다). 병렬 기록 스레드에서 불러도 된다. */
+        RHIBufferStrideTable& getBufferStrideTable() const { return *_pBufferStrideTable; }
         /** @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(개발 구성만 채운다 — 버퍼 보기). 병렬 기록 스레드에서 불러도 된다. */
         RHIComputeBindingLog& getComputeBindingLog() const { return *_pComputeBindingLog; }
 
@@ -1652,8 +1661,10 @@ namespace sw
         unique_ptr<RHIDeferredHandleQueue> _pDeferredHandleQueue;
         /// @brief 예약했고 아직 살리지 않은 텍스처 번호입니다(`reserveBindlessTexture` · `activateReservedBindlessTextures`).
         unique_ptr<RHIBindlessReservationQueue> _pBindlessReservationQueue;
-        /// @brief 남긴 bindless 인덱스 보고 자리입니다(getBindlessIndexReportLog 참고). 장치와 함께 생기고 사라진다.
-        unique_ptr<BindlessIndexReportLog> _pBindlessIndexReportLog;
+        /// @brief 구조 버퍼 SRV 의 원소 크기 표입니다(getBufferStrideTable 참고). 장치와 함께 생기고 사라진다 — 번호는 장치마다 다르다.
+        unique_ptr<RHIBufferStrideTable> _pBufferStrideTable;
+        /// @brief RHI 가 든 bindless 검사 칸입니다(findBindlessIndexValidator 참고). 없으면 검사하지 않는다.
+        DecoratorSlot<IBindlessIndexValidator>* _pBindlessIndexValidatorSlot;
         /// @brief 컴퓨트 디스패치가 건 버퍼의 기록입니다(getComputeBindingLog 참고).
         unique_ptr<RHIComputeBindingLog> _pComputeBindingLog;
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).

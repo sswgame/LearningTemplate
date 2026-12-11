@@ -1,8 +1,12 @@
 #include "pch.h"
 
+#include "Core/Delegate/DecoratorSlot.h"
 #include "Core/Delegate/DelegateSlot.h"
 
+#include "Dev/Engine/Graphics/RHI/BindlessIndexValidationLayer.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
+
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -14,8 +18,7 @@ namespace
         static inline sw::DelegateSlot<sw::Delegate<void()>> s_observerSlot{};
         static inline int32                                  s_attachCount  = 0;
         static inline int32                                  s_cleanupCount = 0;
-        static inline int32                                  s_lastAttached = 0;       ///< 마지막으로 붙은 판(1 = 옛 이미지, 2 = 새 이미지)
-        static inline sw::DevFeatureRegistrySubsystem*       s_pRegistry    = nullptr; ///< 시험 칸 기능이 찾는 등록부(엔진 범위 대신)
+        static inline int32                                  s_lastAttached = 0; ///< 마지막으로 붙은 판(1 = 옛 이미지, 2 = 새 이미지)
 
         static void reset()
         {
@@ -29,14 +32,16 @@ namespace
             ++s_attachCount;
             s_lastAttached = version;
             lease.hold( s_observerSlot.bind( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() {} ) ) );
-            lease.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() { ++s_cleanupCount; } ) );
+            lease.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
+            { ++s_cleanupCount; } ) );
             return true;
         }
         static bool attachOld( sw::DevFeatureLease& lease ) { return attach( lease, 1 ); }
         static bool attachNew( sw::DevFeatureLease& lease ) { return attach( lease, 2 ); }
         static bool attachFailing( sw::DevFeatureLease& lease )
         {
-            lease.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []() { ++s_cleanupCount; } ) );
+            lease.addCleanup( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, []()
+            { ++s_cleanupCount; } ) );
             return false;
         }
     };
@@ -136,45 +141,40 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
 
 namespace
 {
-    /** @brief 시험 칸을 한 겹 감싸는 데코레이터입니다(견본 기능 DLL 이 하는 일과 같다). */
-    class ProbeLayer final : public sw::IDevFeatureProbe
+    /** @brief 기능이 데코레이터를 더하는 칸입니다(RHI 의 bindless 검사 칸과 같은 형식 — RHI 없이 세운다). */
+    struct ValidatorSlotProbe
     {
-    public:
-        explicit ProbeLayer( const sw::IDevFeatureProbe& inner )
-            : _pInner{ &inner }
-        {
-        }
-        uint32 getLayerCount() const override { return _pInner->getLayerCount() + 1; }
-
-    private:
-        const sw::IDevFeatureProbe* _pInner;
+        static inline sw::DecoratorSlot<sw::IBindlessIndexValidator>* s_pSlot = nullptr;
     };
 
-    bool attachProbeLayer( sw::DevFeatureLease& lease )
+    bool attachValidationLayer( sw::DevFeatureLease& lease )
     {
-        sw::DevFeatureRegistrySubsystem* const pRegistry = DevFeatureProbe::s_pRegistry;
-        lease.hold( pRegistry->getProbeSlot().add( SW_DELEGATE_LAMBDA( sw::DecoratorSlot<sw::IDevFeatureProbe>::MakeDelegate, []( sw::IDevFeatureProbe& inner )
-        { return sw::unique_ptr<sw::IDevFeatureProbe>{ sw::make_unique<ProbeLayer>( inner ) }; } ) ) );
+        lease.hold( ValidatorSlotProbe::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorSlot<sw::IBindlessIndexValidator>::MakeDelegate, []( sw::IBindlessIndexValidator& inner )
+        { return sw::unique_ptr<sw::IBindlessIndexValidator>{ sw::make_unique<sw::BindlessIndexValidationLayer>( inner ) }; } ) ) );
         return true;
     }
 
-    const sw::DevFeatureRegistration kProbeLayer{ "ProbeLayer", &attachProbeLayer };
+    const sw::DevFeatureRegistration kValidationLayer{ "ValidationLayer", &attachValidationLayer };
 } // namespace
 
 // 기능이 더한 데코레이터는 프레임 경계에서 사슬에 들고, 기능이 빠지면 바로 허물어진다.
-SW_TEST_CASE( DevFeatureRegistryTest, ProbeLayerFollowsTheFeature )
+SW_TEST_CASE( DevFeatureRegistryTest, DecoratorFollowsTheFeature )
 {
+    sw::BindlessIndexValidatorBase                 base;
+    sw::DecoratorSlot<sw::IBindlessIndexValidator> slot{ base };
+    ValidatorSlotProbe::s_pSlot = &slot;
     sw::DevFeatureRegistrySubsystem registry;
-    DevFeatureProbe::s_pRegistry = &registry;
     registry.setEngineRunning( true );
-    SW_REQUIRE_TRUE( registry.registerEntry( &kProbeLayer ) );
-    SW_EXPECT_EQUAL( uint32{ 0 }, registry.getProbeLayerCount() );
-    registry.applyAtFrameBoundary();
-    SW_EXPECT_EQUAL( uint32{ 1 }, registry.getProbeLayerCount() );
+    SW_REQUIRE_TRUE( registry.registerEntry( &kValidationLayer ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, slot.getBuiltCount() );
+    SW_EXPECT_TRUE( &slot.get() == &base );
+    (void)slot.applyAtFrameBoundary();
+    SW_EXPECT_EQUAL( size_t{ 1 }, slot.getBuiltCount() );
+    SW_EXPECT_TRUE( &slot.get() != &base );
 
-    registry.unregisterEntry( &kProbeLayer );
-    SW_EXPECT_EQUAL( uint32{ 0 }, registry.getProbeLayerCount() );
-    registry.applyAtFrameBoundary();
-    SW_EXPECT_EQUAL( uint32{ 0 }, registry.getProbeLayerCount() );
-    DevFeatureProbe::s_pRegistry = nullptr;
+    registry.unregisterEntry( &kValidationLayer );
+    SW_EXPECT_EQUAL( size_t{ 0 }, slot.getBuiltCount() );
+    (void)slot.applyAtFrameBoundary();
+    SW_EXPECT_EQUAL( size_t{ 0 }, slot.getBuiltCount() );
+    ValidatorSlotProbe::s_pSlot = nullptr;
 }

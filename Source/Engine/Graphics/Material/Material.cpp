@@ -17,7 +17,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -283,8 +283,9 @@ namespace sw
             {
                 recordSlot( ordinal, prop._name, kInvalidDescriptorIndex ); // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
                 // 텍스처가 붙지 않은 필드는 머티리얼 데이터에 kInvalidDescriptorIndex 로 실려 셰이더로 간다(`BindlessIndexCheck::TraceAbsent` 면 자리를 남긴다).
-                if ( BindlessIndexValidator::isTracingAbsent() )
-                    (void)pRHI->getBindlessIndexReportLog().recordAbsent( hashed_string( _desc._name.c_str() ), hashed_string( prop._name.c_str() ), 0 ); // 자리마다 한 번만 남긴다
+                IBindlessIndexValidator* const pValidator = pRHI->findBindlessIndexValidator();
+                if ( pValidator != nullptr && pValidator->isEnabled() )
+                    pValidator->recordAbsent( hashed_string( _desc._name.c_str() ), hashed_string( prop._name.c_str() ), 0 ); // 수준은 검사가 정하고 자리마다 한 번만 남긴다
                 continue;
             }
             // 읽기가 칸 수를 넘는 머티리얼을 거절했다(`Material.TooManyTextures`). 읽은 뒤 프로퍼티를 더한 길(에디터)도 흰색으로 그리지 않고 초기화가 진다.

@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @enum BindlessIndexCheck
-     * @brief 셰이더에 넘기기 직전의 bindless 인덱스 검사 수준입니다(`BindlessIndexValidator`). 뒤의 수준은 앞의 것을 포함한다.
+     * @brief 셰이더에 넘기기 직전의 bindless 인덱스 검사 수준입니다(개발 기능의 `BindlessIndexValidationLayer` 가 읽는다). 뒤의 수준은 앞의 것을 포함한다.
      */
     ENUM()
     enum class BindlessIndexCheck : uint8
@@ -68,7 +68,7 @@ namespace sw
         uint8              _gpuMessageLogBudget{ 4 };                      ///< `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(`GPUMessageChannel::updateControl`)
         uint8              _bNanCheck{ SW_FALSE };                         ///< 패스 출력의 NaN · Inf 를 컴퓨트로 센다(`GPUNanCheck`, 진단 패스 `RenderPassKind::NanCheck`) — 렌더러 초기화 때 읽는다
         uint8              _bShaderDebugCodegen{ SW_FALSE };               ///< 실행 중 셰이더 컴파일을 디버그 코드젠으로(RenderDoc 에서 한 줄씩, `ShaderCacheSubsystem::makeLiveCompileDesc`)
-        BindlessIndexCheck _bindlessIndexCheck{ BindlessIndexCheck::Off }; ///< bindless 인덱스 검사 수준(`BindlessIndexValidator`)
+        BindlessIndexCheck _bindlessIndexCheck{ BindlessIndexCheck::Off }; ///< bindless 인덱스 검사 수준(`BindlessIndexValidationLayer`)
         LightGridProducer  _lightGridProducer{ LightGridProducer::GPU };   ///< 라이트 그리드 생산자(`FrameRenderer::selectLightGridProducer`)
         FogDebugView       _fogDebugView{ FogDebugView::None };            ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`)
         uint8              _fogDebugSlice{ 16 };                           ///< 진단 단면의 거리 조각(0 .. `SW_FOG_VOLUME_DIM_Z` - 1, 큰 번호가 먼 조각 — 범위 밖은 읽는 쪽이 자른다)

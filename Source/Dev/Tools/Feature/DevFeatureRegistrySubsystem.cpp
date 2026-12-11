@@ -35,8 +35,6 @@ namespace sw
         , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
         , _listAttached{}
         , _attachTotal{ 0 }
-        , _probeBase{}
-        , _probe{ _probeBase }
         , _bEngineRunning{ SW_FALSE }
     {
     }
@@ -177,6 +175,4 @@ namespace sw
                          &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getHeldTokenCount>, Simulation );
     SW_AUTOMATION_WALL_WATCH( devFeatureAttachTotal, "DevFeature.AttachTotal", "Successful dev feature attaches since the process started (a module reload adds one per feature)",
                               &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachTotal>, nullptr, Simulation );
-    SW_AUTOMATION_WATCH( devFeatureProbeLayers, "DevFeature.ProbeLayers", "Decorators wrapped around the dev feature probe slot (rebuilt at the next frame start after a change)",
-                         &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getProbeLayerCount>, Simulation );
 } // namespace sw

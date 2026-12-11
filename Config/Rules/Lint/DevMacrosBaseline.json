@@ -40,7 +40,7 @@
     "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h": {"if-shipping": 1},
     "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.cpp": {"if-shipping": 1, "k-shipping": 1},
     "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h": {"if-shipping": 2},
-    "Source/Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h": {"k-shipping": 1},
+    "Source/Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h": {"k-shipping": 1},
     "Source/Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h": {"k-shipping": 1},
     "Source/Engine/Graphics/RHI/GL/OpenGLRHICommandContext.cpp": {"if-shipping": 1},
     "Source/Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h": {"if-shipping": 1},

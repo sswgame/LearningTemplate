@@ -19,7 +19,7 @@
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIComputeBindingLog.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
@@ -703,12 +703,18 @@ namespace sw
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
         , _pDeferredHandleQueue{ make_unique<RHIDeferredHandleQueue>() }
         , _pBindlessReservationQueue{ make_unique<RHIBindlessReservationQueue>() }
-        , _pBindlessIndexReportLog{ make_unique<BindlessIndexReportLog>() }
+        , _pBufferStrideTable{ make_unique<RHIBufferStrideTable>() }
+        , _pBindlessIndexValidatorSlot{ nullptr }
         , _pComputeBindingLog{ make_unique<RHIComputeBindingLog>() }
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}
         , _drawDiagnostics{ *this }
     {
+    }
+
+    IBindlessIndexValidator* IRHIDevice::findBindlessIndexValidator() const
+    {
+        return _pBindlessIndexValidatorSlot != nullptr ? &_pBindlessIndexValidatorSlot->get() : nullptr;
     }
 
     bool IRHIDevice::initialize()

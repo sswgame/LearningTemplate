@@ -13,7 +13,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -44,7 +44,7 @@ namespace sw
                 static const hashed_string   s_siteName{ "GPUScene.bindMaterials" };
                 static const hashed_string   s_fieldName{ "MaterialTexture" };
                 const BindlessIndexCheckSite indexCheck{ pDevice, s_siteName };
-                const bool                   bCheckIndex = bNativeBindless && BindlessIndexValidator::isEnabled();
+                const bool                   bCheckIndex = bNativeBindless && indexCheck.isEnabled();
                 for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
                 {
                     const GPUMeshBatch& batch       = listBatch[batchIndex];

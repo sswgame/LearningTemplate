@@ -55,7 +55,7 @@ namespace sw
 
         /** @brief 텍스처를 이름으로 등록합니다. */
         void registerTexture( hashed_string name, RHITextureHandle handle, RHITextureSRVIndex srv );
-        /** @brief 버퍼를 이름으로 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`BindlessIndexValidator::validateStride`). */
+        /** @brief 버퍼를 이름으로 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`IBindlessIndexValidator::validateStride`). */
         void registerBuffer( hashed_string name, RHIBufferHandle handle, RHIBufferSRVIndex index );
         /** @brief 구조 버퍼를 이름으로 등록합니다(핸들 · SRV). */
         void registerBuffer( hashed_string name, const RHIStructuredBuffer& buffer );

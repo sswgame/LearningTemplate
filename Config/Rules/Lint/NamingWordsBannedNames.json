@@ -7574,6 +7574,11 @@
     "onRenderWorkersFlushed": "IHostModule::onBeforeFlushWorkers — 비운 뒤 훅은 하는 일이 없어 지웠다(에디터 in-flight 표시는 인스턴스를 내릴 때만 푼다)",
     "holdReloadSubscription": "_listReloadSubscription — 적재기 · 에디터 호스트 모듈이 저마다 구독을 든다(상속으로 나눠 쓰던 칸)",
     "getModuleSymbols": "DynamicGameModuleLoaderInternal::kGameModuleSymbols — 게임 심볼 이름은 동적 적재기만 쓴다",
+    "BindlessIndexReportLog": "BindlessIndexValidationLayer — 보고 기록은 개발 기능(DevFeature_RHIValidation)의 검사 겹이 든다",
+    "getBindlessIndexReportLog": "IRHIDevice::getBufferStrideTable · BindlessIndexValidationLayer — 원소 크기 표만 디바이스에 남았다",
+    "IDevFeatureProbe": "IBindlessIndexValidator — 견본 기능의 시험 칸을 첫 런타임 주인(RHI bindless 검사 칸)으로 옮겼다",
+    "getProbeSlot": "RHI::getBindlessIndexValidatorSlot",
+    "getProbeLayerCount": "DecoratorSlot::getBuiltCount(감시 값 RHI.BindlessValidatorLayers)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
