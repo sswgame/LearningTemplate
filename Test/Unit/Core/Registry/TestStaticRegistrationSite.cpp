@@ -1,10 +1,13 @@
 // StaticRegistrationTest — 겹친 정적 등록은 두 자리(파일 · 줄)를 찍고 시작 단계가 로드 오류로 멈추게 센다. 실행 중 손으로 부른 등록의 겹침은 세지 않는다.
+// 모듈 이미지를 올리는 동안 만든 등록자는 모듈 등록이 붙이고 뗀다.
 #include "pch.h"
 
 #include "Core/Process/Process.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -64,6 +67,52 @@ SW_TEST_CASE( StaticRegistrationTest, DuplicateStaticRegistrationIsALoadErrorWit
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "SW_REJECTED:" ), child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "first_site.cpp(10)" ), child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "second_site.cpp(20)" ), child.getOutputTail() );
+}
+
+/**
+ * @brief [StaticRegistrationTest] 모듈 이미지를 올리는 구간(`ModuleImageLoadScope`)에서 만든 정적 등록자는 사슬에 달려 붙일 때 오르고, 떼면 내리고, 다시 붙이면 다시 오른다. 구간 밖은 만들 때 오른다
+ * @details 핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙여 같은 이름이 겹치지 않는다. 사슬을 걷어 붙이는 쪽은 엔진 모듈 등록이다(`engine::registerModuleTypes`).
+ */
+SW_TEST_CASE( StaticRegistrationTest, RegistrarBuiltWhileAModuleImageLoadsWaitsForTheAttach )
+{
+    struct NoSubsystems final : ISubsystemLocator
+    {
+        void*                    findInScope( uint64 /*typeHash*/ ) const override { return nullptr; }
+        const ISubsystemLocator* getParentScope() const override { return nullptr; }
+    };
+    const NoSubsystems scope;
+
+    RegistrationChain<ModuleObjectRegistrar>& chain         = ModuleObjectRegistrar::getChain();
+    ModuleObjectRegistrar* const              pPreviousHead = chain.takeAll(); // 다른 이미지가 단 것은 끝에 되돌린다
+    const DuplicateProbe                      immediate{ "immediate" };
+    const DuplicateProbe                      deferred{ "deferred" };
+    {
+        const StaticRegistrar<const DuplicateProbe*> immediateRegistrar{ &immediate, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove };
+        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "immediate" ) == &immediate );
+        SW_EXPECT_TRUE( chain.getHead() == nullptr );
+
+        optional<StaticRegistrar<const DuplicateProbe*>> deferredRegistrar;
+        {
+            const ModuleImageLoadScope imageLoadScope;
+            deferredRegistrar.emplace( &deferred, &DuplicateProbeRegistry::add, &DuplicateProbeRegistry::remove );
+        }
+        SW_EXPECT_FALSE( ModuleImageLoadScope::isActive() );
+        ModuleObjectRegistrar* const pTaken = chain.takeAll();
+        SW_EXPECT_TRUE( pTaken == &*deferredRegistrar );
+        SW_EXPECT_TRUE( deferredRegistrar->getAttachStage() == ModuleObjectAttachStage::BeforeTypes );
+        SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
+
+        deferredRegistrar->attach( scope );
+        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "deferred" ) == &deferred );
+        deferredRegistrar->detach( scope );
+        SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
+        deferredRegistrar->attach( scope ); // 같은 이미지로 다시 올린다(`ModuleLibrary::registerTypes`)
+        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "deferred" ) == &deferred );
+    }
+    // 소멸이 붙어 있던 것을 내린다.
+    SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
+    SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "immediate" ) );
+    chain.resetHead( pPreviousHead );
 }
 
 /** @brief [StaticRegistrationTest] 실행 중 손으로 부른 등록이 겹치면(테스트가 일부러 겹치는 것) 오류 로그는 남지만 정적 등록 거절로 세지 않는다 — 시작 검사를 흔들지 않는다 */

@@ -68,7 +68,7 @@ namespace sw
 
         StaticRegistrationState s_staticRegistration; // 모든 멤버가 상수 초기화다
 
-        /// @brief 이 스레드가 지금 올리는 중인 정적 등록자(생성자가 등록 함수를 부르는 동안만). 정적 초기화는 이미지를 올리는 스레드에서 돈다.
+        /// @brief 이 스레드가 지금 올리는 중인 정적 등록자(등록 함수를 부르는 동안만). 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
         thread_local const StaticRegistrarSite* t_pActiveRegistrar{ nullptr };
 
         /** @brief 스핀 잠금 하나를 잡습니다(임계 구역은 포인터 몇 개 · 줄 하나 복사). 로그를 남기지 않는다. */
@@ -124,25 +124,27 @@ namespace sw
     } // namespace
 
     StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site )
-        : _pItem{ pItem }
+        : StaticRegistrarSite{ pItem, site, ModuleImageLoadScope::isActive() ? ModuleObjectAttachTiming::Deferred : ModuleObjectAttachTiming::Immediate }
+    {
+    }
+
+    StaticRegistrarSite::StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming )
+        : ModuleObjectRegistrar{ attachTiming }
+        , _pItem{ pItem }
         , _site{ site }
         , _pPrevious{ nullptr }
         , _pNext{ nullptr }
+        , _attachTiming{ attachTiming }
     {
-        {
-            SpinLockScope lock{ s_staticRegistration._chainLock };
-            _pNext = s_staticRegistration._pHead;
-            if ( s_staticRegistration._pHead != nullptr )
-                s_staticRegistration._pHead->_pPrevious = this;
-            s_staticRegistration._pHead = this;
-        }
-        t_pActiveRegistrar = this;
+        SpinLockScope lock{ s_staticRegistration._chainLock };
+        _pNext = s_staticRegistration._pHead;
+        if ( s_staticRegistration._pHead != nullptr )
+            s_staticRegistration._pHead->_pPrevious = this;
+        s_staticRegistration._pHead = this;
     }
 
     StaticRegistrarSite::~StaticRegistrarSite()
     {
-        if ( t_pActiveRegistrar == this )
-            t_pActiveRegistrar = nullptr;
         SpinLockScope lock{ s_staticRegistration._chainLock };
         if ( _pPrevious != nullptr )
             _pPrevious->_pNext = _pNext;
@@ -154,7 +156,12 @@ namespace sw
         _pNext     = nullptr;
     }
 
-    void StaticRegistrarSite::endRegistration()
+    void StaticRegistrarSite::beginRegistration() const
+    {
+        t_pActiveRegistrar = this;
+    }
+
+    void StaticRegistrarSite::endRegistration() const
     {
         if ( t_pActiveRegistrar == this )
             t_pActiveRegistrar = nullptr;

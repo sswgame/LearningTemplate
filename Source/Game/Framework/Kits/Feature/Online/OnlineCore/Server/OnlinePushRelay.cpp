@@ -48,16 +48,16 @@ namespace sw
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _kind{ kind }
+        , _registrar{ this, &OnlinePushRelayEntry::registerOrStop, &NamedEntryRegistry<OnlinePushRelayEntry>::unregisterEntry }
     {
-        if ( NamedEntryRegistry<OnlinePushRelayEntry>::registerEntry( this ) )
-            return;
-        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭으로 모든 구성에서 멈춘다(정적 초기화 중이라도 `reportFatalError` 는 표준 오류에 먼저 쓴다).
-        reportFatalError( "Online push relay entry could not be registered (missing name)" );
     }
 
-    OnlinePushRelayEntry::~OnlinePushRelayEntry()
+    bool OnlinePushRelayEntry::registerOrStop( const OnlinePushRelayEntry* pEntry )
     {
-        NamedEntryRegistry<OnlinePushRelayEntry>::unregisterEntry( this );
+        if ( NamedEntryRegistry<OnlinePushRelayEntry>::registerEntry( pEntry ) )
+            return true;
+        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭으로 모든 구성에서 멈춘다(정적 초기화 중이라도 `reportFatalError` 는 표준 오류에 먼저 쓴다).
+        reportFatalError( "Online push relay entry could not be registered (missing name)" );
     }
 
     bool OnlinePushRelayEntry::matches( const OnlinePushRelay& relay ) const

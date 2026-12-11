@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Module/EngineABIDigest.h"
@@ -73,9 +74,18 @@ namespace sw
         ModuleLibrary module;
         if ( libraryPath.empty() )
             return module;
-        module._library = DynamicLibrary::loadAt( libraryPath ); // 실패하면 OS 오류를 경고로 남긴다
+        const engine::ModuleRegistrarHeads previousHeads = engine::peekGlobalRegistrarHeads();
+        {
+            // 이 구간에서 도는 정적 등록자는 사슬에 달려 `registerTypes` 가 붙인다(`ModuleImageLoadScope`).
+            const ModuleImageLoadScope imageLoadScope;
+            module._library = DynamicLibrary::loadAt( libraryPath ); // 실패하면 OS 오류를 경고로 남긴다
+        }
         if ( module._library.isValid() == false )
+        {
+            // 초기화 도중 실패한 이미지가 단 등록자는 이미지와 함께 사라졌다. 머리를 되돌려 다음 라이브러리가 걷지 않게 한다.
+            engine::setGlobalRegistrarHeads( previousHeads );
             return module;
+        }
         module._name = string{ moduleName };
         // 로드하는 순간 이 라이브러리의 정적 등록자가 전역 머리에 매달린다. 떼어 두어야 다음 라이브러리가 제 것만 단다(실패해도 남기지 않는다).
         module._heads = engine::peekGlobalRegistrarHeads();

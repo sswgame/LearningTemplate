@@ -117,7 +117,8 @@ namespace sw
 {
     /**
      * @class OnlinePushRelayEntry
-     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 만들면 등록되고 파괴되면 제거됩니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
+     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
+     * @details 키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      */
     class SW_ONLINE_CORE_SERVER_API OnlinePushRelayEntry final
     {
@@ -151,7 +152,6 @@ namespace sw
         {
             static_assert( HasServerBusVersion<typename TPush::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
         }
-        ~OnlinePushRelayEntry();
 
         OnlinePushRelayEntry( const OnlinePushRelayEntry& )            = delete;
         OnlinePushRelayEntry& operator=( const OnlinePushRelayEntry& ) = delete;
@@ -193,12 +193,16 @@ namespace sw
             return TMessageTypes::write( outBody, body );
         }
 
+        /** @brief 항목을 올립니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
+        static bool registerOrStop( const OnlinePushRelayEntry* pEntry );
+
     private:
-        const utf8*     _pName;
-        FqnFunction     _pGetPushEnumFqn;
-        FqnFunction     _pGetBodyFqn;
-        ConvertFunction _pConvert;
-        int64           _pushValue;
-        uint16          _kind;
+        const utf8*                                  _pName;
+        FqnFunction                                  _pGetPushEnumFqn;
+        FqnFunction                                  _pGetBodyFqn;
+        ConvertFunction                              _pConvert;
+        int64                                        _pushValue;
+        uint16                                       _kind;
+        StaticRegistrar<const OnlinePushRelayEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 } // namespace sw
