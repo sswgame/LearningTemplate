@@ -106,6 +106,7 @@
 
 - 손으로 쓴 현지화 표(editor.strings.xml · 번역 · po · tm)를 수집기 꼴(순서 · sourceHash)로 다시 쓰는 `Scripts` 명령을 둔다.
 - 작업자 완료 보고에 셀 수 있는 일은 세는 명령과 "남은 / 전체" 를 적게 한다(`_subagentStart` 주입 글).
+- 검증 시간을 줄인다(우선): `cpu` 의 ASan nogpu(`SanitizerCpuJob`)가 늘 `ctest -L nogpu` 전부를 돈다. `changed` 의 `select_unit_tests` · `make_unit_runs` 처럼 바뀐 파일이 닿는 단위 테스트만 ASan 프리셋으로 돌게 하고, 전부 도는 길은 `--full` 에만 남긴다. 단위 테스트가 `UnitTests.<i>` 몫으로 나뉘는 구조와 어떻게 맞추는지 먼저 정한다.
 - `changed` 가 앞 실행 뒤 바뀐 것만 돌아 `passed.json`(통째로 통과한 ctest 항목 · 체인 단계)이 이번 실행 몫만 담는다. 앞 실행에서 통과한 항목도 같은 sha 의 `gpu-release` 가 건너뛰게 `passed.json` 을 누적한다(입력이 바뀐 항목은 뺀다).
 - `preflight --from` 이 코드가 바뀐 뒤에는 낡은 바이너리를 돌리지 않고 거절하게 한다. `preflight` 의 모든 단계에 시한이 있는지 확인해 없는 단계에 더한다.
 - 훅 넷(`agent_prompt_check` · `reply_guard` · `run_tool_policy` · `tool_policy`)과 규칙 파일 둘(`HookRules.json` · `ToolPolicyRules.json`)을 진입점 하나와 규칙 파일 하나로 합친다. `scenario-debug-before-manual-scenario` 오탐(`-scenario=` 글을 쪼개면 우회된다)을 고치고, PreToolUse 매처가 `mcp__` 도구를 덮는지 확인한다.
