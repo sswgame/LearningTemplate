@@ -61,7 +61,7 @@ namespace sw
         ParkGameModeComponent();
         ~ParkGameModeComponent() override;
 
-        /** @brief 공원 상태(시뮬레이션, 건설한 배치, 열차 위치, 금고)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        /** @brief 공원 상태(시뮬레이션, 건설한 배치, 열차 위치)를 씁니다. 금고는 상태 칸이다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
@@ -145,9 +145,10 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
         hashed_string _builtSound;
 
-        SW_TRANSIENT NavGrid                   _walkGrid;             ///< 시뮬레이션이 빌린다(먼저 만들고 나중에 사라진다). 배치 데이터로 `startGame` 이 다시 세워 싣지 않는다
-        SW_CODEC_STATE ThemeParkSimulation     _simulation;           ///< 리플렉션 읽기 뒤 `valueInitialized` 가 설정으로 연 다음에 읽는다
-        SW_CODEC_STATE Wallet                  _wallet;               ///< 공원 금고. 한 판 임시 상태라 디렉터가 보관하고 빌려 준다(디렉터 계약 ③).
+        SW_TRANSIENT NavGrid               _walkGrid;   ///< 시뮬레이션이 빌린다(먼저 만들고 나중에 사라진다). 배치 데이터로 `startGame` 이 다시 세워 싣지 않는다
+        SW_CODEC_STATE ThemeParkSimulation _simulation; ///< 리플렉션 읽기 뒤 `valueInitialized` 가 설정으로 연 다음에 읽는다
+        PROPERTY( RuntimeState )
+        Wallet                                 _wallet{};             ///< 공원 금고. 한 판 임시 상태라 디렉터가 보관하고 빌려 준다(디렉터 계약 ③). 시뮬레이션은 빌리기만 한다
         SW_TRANSIENT int32                     _startingCash;         ///< 이 판을 연 돈(배치 데이터) — 나갈 때 번 돈을 센다
         shared_ptr<const CoasterLayoutCatalog> _pLayoutCatalog;       ///< 연 배치가 쥔 판 그대로(다시 읽힌 판은 다음 판이 쓴다)
         SW_TRANSIENT ThemeParkRules            _settings;             ///< 배치 데이터의 규칙이라 싣지 않는다(입장료는 시뮬레이션이 싣는다)
