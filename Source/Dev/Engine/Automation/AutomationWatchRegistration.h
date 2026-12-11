@@ -14,14 +14,14 @@
 #include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
-#include "Engine/Base/SceneIterationKey.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class GameObjectManager;
     class AutomationWatchQuery;
+    class GameObjectManager;
+    class SceneIterationKey;
 
     /** @brief 감시 값 함수입니다. 활성 씬의 오브젝트 매니저(없으면 nullptr)를 받아 값을 씁니다. 값을 낼 수 없으면(대상 없음) false 입니다. 게임 스레드에서 부릅니다. */
     using AutomationWatchFunction = bool ( * )( const GameObjectManager* pManager, AutomationWatchValue& outValue );

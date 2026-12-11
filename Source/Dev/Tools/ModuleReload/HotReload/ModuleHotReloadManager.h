@@ -39,9 +39,10 @@
 
 namespace sw
 {
+    struct FileChangeEvent;
     class FileChangeWatcher;
     class IModuleCompiler;
-    struct FileChangeEvent;
+    class IReloadableModuleClient;
 
     enum class ModuleOpenMode : uint8; // 헤드리스 작업 등록 줄이 고르는 값이라 Engine/Base/CommandletRegistration.h 에 정의한다
 

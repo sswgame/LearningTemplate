@@ -23,6 +23,7 @@
 #include "Dev/Tools/AssetReload/HotReloadKind.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
+#include "Dev/Tools/ModuleReload/HotReload/IReloadableModuleClient.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleCallGuard.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.h"

@@ -19,6 +19,8 @@
 
 namespace sw
 {
+    class CommandLine;
+
     /**
      * @class EditorModuleHeadlessSession
      * @brief 헤드리스 실행 한 번에 에디터 모듈을 한 번만 올리고 끝에 내립니다(임포트 · 로컬라이제이션 · 참조 검사가 함께 쓴다).

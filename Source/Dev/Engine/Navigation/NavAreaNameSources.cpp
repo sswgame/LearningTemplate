@@ -8,6 +8,7 @@
 #include "Dev/Engine/Reflection/PropertyNameSource.h"
 
 #include "Engine/Navigation/NavMeshSettings.h"
+#include "Engine/Navigation/NavPath.h"
 
 namespace sw
 {

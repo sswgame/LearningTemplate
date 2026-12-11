@@ -11,6 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
+#include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"

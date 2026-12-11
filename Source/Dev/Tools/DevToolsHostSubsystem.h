@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
@@ -19,10 +18,11 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class ContentFolderWatcher;
     class DevConsoleHost;
-    class FileReadDiagnostics;
     class FileChangeWatcher;
+    class FileReadDiagnostics;
     class InputSubsystem;
 
     /**

@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Render/RHIBackendSwitchSubsystem.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"

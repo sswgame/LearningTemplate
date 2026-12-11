@@ -19,7 +19,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 
@@ -30,6 +29,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class MaterialGraphNodeKind;
 
     /** @brief 팩이 선언한 노드 종류 하나입니다. 글은 `MaterialGraphNodeKind` 생성자의 인자와 같다. */

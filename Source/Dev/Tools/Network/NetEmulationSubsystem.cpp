@@ -15,6 +15,8 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 
+#include "Foundation/Network/Transport/NetEmulationTransport.h"
+
 namespace sw
 {
     /**

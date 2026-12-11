@@ -6,11 +6,11 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {
+    class AbsolutePath;
     struct VertexAnimationCookList;
 
     class CookCache;

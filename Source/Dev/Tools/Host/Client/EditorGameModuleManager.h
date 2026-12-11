@@ -10,8 +10,10 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Module/DynamicLibrary.h"
 
 #include "Dev/Tools/ModuleReload/DynamicGameModuleManager.h"
+#include "Dev/Tools/ModuleReload/HotReload/IReloadableModuleClient.h"
 
 #include "Host/ModuleAPI/ABI/EditorAPI.h"
 

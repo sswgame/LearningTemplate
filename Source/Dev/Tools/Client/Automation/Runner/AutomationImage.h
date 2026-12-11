@@ -8,7 +8,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 
@@ -16,8 +15,9 @@
 
 namespace sw
 {
-    struct AutomationImageRegion;
+    class AbsolutePath;
     struct AutomationImageDifference;
+    struct AutomationImageRegion;
     struct AutomationImageThreshold;
     enum class RHISurfaceTransform : uint8;
 

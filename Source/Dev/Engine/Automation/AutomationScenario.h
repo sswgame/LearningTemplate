@@ -14,11 +14,12 @@
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/EngineDevAPI.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {
+    class AssetID;
+
     // 시나리오를 띄우는 쪽과 실행기가 나누는 글의 정본이다. 명령줄 철자(`-scenario` · `-unattended` …)는
     // `Core/Predefined/ArgumentList.xxx` 가 정본이다(`CommandLine::getArgumentSpelling`).
     /** @brief 자동화 산출물(시나리오 보고 · 로그 · 사진 · 녹화)을 쓰는 폴더이며 작업 폴더 기준입니다(손 실행과 CTest 모두 `Bin`). 시나리오의 산출물은 그 아래 `<시나리오 name>/<프로세스>/` 에 쌓인다 — 병렬 실행이 겹치지 않는다. */

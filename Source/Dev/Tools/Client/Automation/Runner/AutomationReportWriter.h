@@ -9,13 +9,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
-#include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 #include "Dev/Tools/DevToolsAPI.h"
 
 namespace sw
 {
+    class AutomationRunResult;
+    class AutomationTimeline;
     class JSONWriter;
 
     /** @struct AutomationReportParams @brief 보고 한 편에 적을 실행 결과입니다(`AutomationReportWriter::write` 의 인자 묶음). */
