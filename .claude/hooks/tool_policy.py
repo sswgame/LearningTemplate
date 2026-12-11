@@ -275,10 +275,11 @@ class ToolPolicy:
             self.save_state(kept)
 
     def on_agent_start(self) -> dict:
-        """하위 에이전트(새로 띄우거나 재개)는 첫 호출이 거절되기 전에 써야 할 스킬 · MCP 를 먼저 받는다."""
+        """하위 에이전트(새로 띄우거나 재개)는 첫 호출이 거절되기 전에 써야 할 스킬 · MCP 를 먼저 받는다. 코드를 고치는 에이전트는 작업 규칙(`editors`)도 받는다."""
         self.clear_skill_markers()
         with open(os.path.join(HOOK_DIR, "HookRules.json"), encoding="utf-8") as stream:
-            lines = parse_json(stream.read())["_subagentStart"]["context"]
+            start = parse_json(stream.read())["_subagentStart"]
+        lines = start["context"] + (start["editors"]["context"] if self._payload.get("agent_type") in start["editors"]["agentTypes"] else [])
         return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "\n".join(lines)}}
 
     def on_pre_tool_use(self) -> dict | None:

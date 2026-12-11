@@ -110,7 +110,6 @@
 
 ## 10. 에이전트 도구
 
-- 작업자 지시문에 매번 붙이는 상용구(C++17 · 빌드 금지 · 커밋 양식 등 9 문구)를 SubagentStart 주입 글(`HookRules.json` 의 `_subagentStart`)로 옮기고 필수 문구 검사를 줄인다.
 - 손으로 쓴 현지화 표(editor.strings.xml · 번역 · po · tm)를 수집기 꼴(순서 · sourceHash)로 다시 쓰는 `Scripts` 명령을 둔다.
 
 ## 사용자에게 받을 것

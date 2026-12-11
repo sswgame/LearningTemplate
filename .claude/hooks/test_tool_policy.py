@@ -289,37 +289,73 @@ class AgentDispatchTest(unittest.TestCase):
 
     def setUp(self):
         import agent_prompt_check
-        self.check = agent_prompt_check.check
         with open(agent_prompt_check.RULES_PATH, encoding="utf-8") as file:
-            self.rules = json.load(file)["_agentPrompt"]
+            table = json.load(file)
+        self.rules = table["_agentPrompt"]
+        self.start = table["_subagentStart"]
+        editor_types = tuple(self.start["editors"]["agentTypes"])
+        self.check = lambda call, rules: agent_prompt_check.check(call, rules, editor_types)
 
     def test_read_only_kind_needs_only_matching_choice(self):
-        call = {"subagent_type": "Explore", "model": "haiku", "effort": "low", "prompt": "작업 종류: find\nX 를 찾는다"}
+        call = {"subagent_type": "scout", "model": "haiku", "effort": "low", "prompt": "작업 종류: find\nX 를 찾는다"}
         self.assertIsNone(self.check(call, self.rules))
         self.assertIn("model", self.check({**call, "model": "opus"}, self.rules))
         self.assertIn("effort", self.check({**call, "effort": None}, self.rules))
 
     def test_missing_or_unknown_kind_is_refused(self):
-        self.assertIn("작업 종류", self.check({"subagent_type": "Explore", "prompt": "찾는다"}, self.rules))
+        self.assertIn("작업 종류", self.check({"subagent_type": "scout", "prompt": "찾는다"}, self.rules))
         self.assertIn("작업 종류", self.check({"prompt": "작업 종류: whatever"}, self.rules))
 
-    def test_editing_kind_also_needs_the_required_text(self):
-        call = {"model": "opus", "effort": "high", "prompt": "작업 종류: implement\n고친다"}
-        self.assertIn("빠진 것", self.check(call, self.rules))
+    def test_editing_kind_needs_scope_and_done_condition(self):
+        call = {"subagent_type": "implementer", "model": "opus", "effort": "high", "prompt": "작업 종류: implement\n고친다"}
+        self.assertIn("완료 조건", self.check(call, self.rules))
+        self.assertIsNone(self.check({**call, "prompt": call["prompt"] + " 대상 파일 A.cpp. 완료 조건: 테스트 통과."}, self.rules))
+
+    def test_editing_kind_refuses_agents_without_the_worker_rules(self):
+        """작업 규칙(C++17 · 빌드 금지 …)은 주입 글에만 있다 — 그 글을 받지 않는 general-purpose 로 고치는 일을 띄우면 규칙 없이 돈다."""
+        call = {"subagent_type": "general-purpose", "model": "opus", "effort": "high", "prompt": "작업 종류: implement\n대상 파일 A.cpp. 완료 조건: 통과."}
+        self.assertIn("implementer", self.check(call, self.rules))
+        self.assertIn("implementer", self.check({**call, "subagent_type": None}, self.rules))
+        loose = {**self.rules, "kinds": {**self.rules["kinds"], "implement": {**self.rules["kinds"]["implement"], "subagentTypes": ["general-purpose"]}}}
+        self.assertIn("주입받는 에이전트", self.check(call, loose))   # 표를 잘못 넓혀도 훅이 거절한다
+
+    def test_worker_rules_carry_every_required_rule(self):
+        """고치는 종류는 주입 글을 받는 에이전트로만 띄우고, 그 글이 작업 규칙 정규식을 모두 담는다 — 지시문 검사에서 옮긴 강제가 약해지지 않게."""
+        editors = self.start["editors"]
+        text = "\n".join(self.start["context"] + editors["context"])
+        for item in editors["required"]:
+            self.assertTrue(any(re.search(pattern, text) for pattern in item["anyOf"]), item["name"])
+        for name, kind in self.rules["kinds"].items():
+            if kind["edits"]:
+                self.assertLessEqual(set(kind["subagentTypes"]), set(editors["agentTypes"]), name)
+        agents = Path(__file__).resolve().parents[1] / "agents"
+        for name in {agent for kind in self.rules["kinds"].values() for agent in kind["subagentTypes"]} - {"general-purpose", "web-fetch", "Plan", "Explore"}:
+            self.assertTrue((agents / f"{name}.md").is_file(), name)
+
+    def test_agent_start_adds_worker_rules_by_agent_type(self):
+        def start(agent_type):
+            return tool_policy.ToolPolicy({"hook_event_name": "SubagentStart", "session_id": "t", "agent_id": "a", "agent_type": agent_type}).on_agent_start()["hookSpecificOutput"]["additionalContext"]
+
+        self.assertIn("C++17", start("implementer"))
+        self.assertIn("C++17", start("integrator"))
+        self.assertNotIn("C++17", start("scout"))
 
     def test_script_run_kind_needs_its_own_text(self):
-        common = ("C++17 만 쓴다. 빌드 금지. 새 린트 규칙 금지. 한국어. 커밋은 원인/조치/결과. "
-                  "docs 에는 계획 · 할 일 · 규칙만. NEXT: … 끝. 헤더 포함 상한 · 기준선 표를 올리지 않는다. 따로 둘 근거는 둘뿐이다. 정본은 CommonStructures 에서 먼저 찾는다. 남은 것은 커밋 본문 끝에 적는다.")
-        call = {"model": "haiku", "effort": "low", "prompt": "작업 종류: script-run\n" + common}
+        common = "대상 파일 A.cpp. 완료 조건: 옛 이름 0."
+        call = {"subagent_type": "mechanical", "model": "haiku", "effort": "low", "prompt": "작업 종류: script-run\n" + common}
         self.assertIn("돌릴 명령", self.check(call, self.rules))
         own = " 돌릴 명령 목록과 차례는 아래와 같다. 기대와 다르면 멈추고 보고한다. 손 편집 금지."
         self.assertIsNone(self.check({**call, "prompt": call["prompt"] + own}, self.rules))
         self.assertIn("model", self.check({**call, "model": "sonnet", "prompt": call["prompt"] + own}, self.rules))
 
+    def test_single_file_fix_takes_the_middle_model(self):
+        call = {"subagent_type": "implementer", "model": "sonnet", "effort": "medium", "prompt": "작업 종류: fix\n대상 파일 A.cpp. 완료 조건: 테스트 통과."}
+        self.assertIsNone(self.check(call, self.rules))
+        self.assertIn("model", self.check({**call, "prompt": call["prompt"].replace("fix", "implement")}, self.rules))
+
     def test_fixed_output_constraint_is_refused(self):
-        common = ("작업 종류: implement\nC++17 만 쓴다. 빌드 금지. 새 린트 규칙 금지. 한국어. 커밋은 원인/조치/결과. "
-                  "docs 에는 계획 · 할 일 · 규칙만. NEXT: … 끝. 헤더 포함 상한 · 기준선 표를 올리지 않는다. 따로 둘 근거는 둘뿐이다. 정본은 CommonStructures 에서 먼저 찾는다. 남은 것은 커밋 본문 끝에 적는다.")
-        call = {"model": "opus", "effort": "high", "prompt": common}
+        common = "작업 종류: implement\n대상 파일 A.cpp. 완료 조건: 테스트 통과."
+        call = {"subagent_type": "implementer", "model": "opus", "effort": "high", "prompt": common}
         self.assertIsNone(self.check(call, self.rules))
         frozen = {**call, "prompt": common + " 출력 형식 · 보고 JSON 칸은 바꾸지 않는다."}
         self.assertIn("넣으면 안 되는 것", self.check(frozen, self.rules))
