@@ -155,7 +155,7 @@ namespace
                 written << walker._bReturning;
                 written << walker._bAlive;
             }
-            // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 그 뒤 손 본문(걸음 타이머, 난수)은 private 이고 리플렉션 밖이라 남긴다
+            // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 걸음 타이머 · 난수도 그 칸에 든다
             sw::CitySimulation        reflected;
             const sw::TypeInfo* const pType                                                     = sw::CitySimulation::StaticType();
             *pType->findProperty( "_stepCount" )->getValuePointer<sw::CityStep>( &reflected )   = sw::CityStep{ _stepTicks };
@@ -166,10 +166,9 @@ namespace
             *pType->findProperty( "_employed" )->getValuePointer<int32>( &reflected )           = _employed;
             *pType->findProperty( "_bRoadsDirty" )->getValuePointer<uint8>( &reflected )        = _bRoadsDirty;
             *pType->findProperty( "_bDesirabilityDirty" )->getValuePointer<uint8>( &reflected ) = SW_FALSE;
+            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
-            sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{} );
-            sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
             sw::Archive reading( written.getData(), written.getSize() );
             return inoutCity.readState( reading );
         }

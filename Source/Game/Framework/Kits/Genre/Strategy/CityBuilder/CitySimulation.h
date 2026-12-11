@@ -279,8 +279,10 @@ namespace sw
         const CityCatalog*                         _pCatalog;
         Wallet*                                    _pWallet; ///< 빌린 지갑
         SW_TRANSIENT CityRules                     _settings;
-        SW_CODEC_STATE FixedStepTimer              _stepTimer;
-        SW_CODEC_STATE GameRandom                  _random;
+        PROPERTY( RuntimeState )
+        FixedStepTimer _stepTimer{};
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
         PROPERTY( RuntimeState )
         CityStep _stepCount{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

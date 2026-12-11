@@ -42,8 +42,9 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         /** @brief 도구 · 커서는 틱 뒤 게임 스레드에서만 바뀝니다 — 커서 뷰가 병렬 틱에서 읽어도 됩니다(자기 틱이 쓰는 것은 따로 둔 `_bInputLive` 뿐이다). */
-        static constexpr bool       kTickReadSafe = true;
-        static constexpr FormatDesc kStateFormat{ "CTBI" };
+        static constexpr bool kTickReadSafe = true;
+        /** @brief 고른 도구를 코덱 상태 바이트로도 싣습니다(`io.reflected`) — 스냅숏 · 핫 리로드가 이 코덱으로 되돌린다. */
+        static constexpr bool kStateBytesRoot = true;
 
         CityBuildInputComponent();
         ~CityBuildInputComponent() override;
@@ -106,10 +107,11 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
         hashed_string _evolvedSound{};
 
-        SW_TRANSIENT int2      _cursorTile;
-        SW_TRANSIENT int32     _cursorSize; ///< 고른 것의 크기(타일 수)
-        SW_CODEC_STATE int32   _selectedTool;
-        SW_TRANSIENT uint8     _bInputLive{}; ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
+        SW_TRANSIENT int2  _cursorTile;
+        SW_TRANSIENT int32 _cursorSize; ///< 고른 것의 크기(타일 수)
+        PROPERTY( RuntimeState )
+        int32                  _selectedTool{ 0 }; ///< 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
+        SW_TRANSIENT uint8     _bInputLive{};      ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
         SW_TRANSIENT uint8     _bActionsValid : 1;
         SW_TRANSIENT uint8     _bCursorValid  : 1;
         [[maybe_unused]] uint8 _reserved      : 6;
