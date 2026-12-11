@@ -37,6 +37,8 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
             const bool bField = pEntry->_name == "Test.ReflectedCount";
             SW_EXPECT_TRUE( bField || pEntry->_name == "Test.ReflectedLabelLength" );
             SW_EXPECT_EQUAL( bField, pEntry->_bProperty == SW_TRUE );
+            // `Clock = Wall` 은 함수 감시 값에만 적었다
+            SW_EXPECT_EQUAL( bField == false, pEntry->_bWallClock == SW_TRUE );
         }
         else if ( pEntry->_name == "test.reflected.add" )
         {
@@ -82,6 +84,27 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     SW_EXPECT_FALSE( value._bText );
     SW_EXPECT_EQUAL( 6.0, value._number );
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, "NoSuchObject", {} ), value ) );
+    SW_EXPECT_FALSE( pWatch->_bNeedsTarget );
+
+    // 대상을 적지 않으면 그 형식을 가진 오브젝트 가운데 번호가 가장 작은 것(먼저 만든 것)을 읽는다 — 나중 것의 값이 나오면 진다
+    GameObject* const pLater = manager.createGameObject( hashed_string( "ReflectedLater" ) );
+    SW_REQUIRE_NOT_NULL( pLater );
+    ReflectedDevEntryTestComponent* const pLaterComponent = pLater->addComponent<ReflectedDevEntryTestComponent>();
+    SW_REQUIRE_NOT_NULL( pLaterComponent );
+    pLaterComponent->add( 10 );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, {}, {} ), value ) );
+    SW_EXPECT_EQUAL( 6.0, value._number );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, "ReflectedLater", {} ), value ) );
+    SW_EXPECT_EQUAL( 10.0, value._number );
+    // 씬에 그 형식이 없으면 값이 없다
+    GameObjectManager emptyManager;
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &emptyManager, {}, {} ), value ) );
+
+    // 함수 감시 값의 `Clock = Wall` 은 등록의 벽시계 칸으로 간다
+    const AutomationWatchRegistration* const pWallWatch = AutomationWatchRegistry::find( "Test.ReflectedLabelLength" );
+    SW_REQUIRE_NOT_NULL( pWallWatch );
+    SW_EXPECT_TRUE( pWallWatch->_bWallClock );
+    SW_EXPECT_FALSE( pWatch->_bWallClock );
 
     if ( pOwnIndex != nullptr )
     {

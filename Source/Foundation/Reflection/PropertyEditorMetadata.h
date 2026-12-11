@@ -79,7 +79,8 @@ namespace sw
         unordered_map<hashed_string, string> _mapCustomMeta;
         uint8                                _bCallInEditor : 1; ///< 에디터 인스펙터에 실행 버튼을 보여 준다
         uint8                                _bExec         : 1; ///< 콘솔 명령 `exec` 로 부를 수 있다(`ExecFunctionCommand`)
-        [[maybe_unused]] uint8               _reserved      : 6;
+        uint8                                _bWallClock    : 1; ///< `FUNCTION( Watch, Clock = Wall )` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값)
+        [[maybe_unused]] uint8               _reserved      : 5;
 
         FunctionEditorMetadata() noexcept;
 
@@ -155,6 +156,7 @@ namespace sw
         Exec,
         DevCommand,
         Watch,
+        Clock, ///< 글 칸이지만 `Wall` 하나만 오고 `FunctionEditorMetadata::_bWallClock` 을 켠다
         Hidden,
         Color,
         Unit,

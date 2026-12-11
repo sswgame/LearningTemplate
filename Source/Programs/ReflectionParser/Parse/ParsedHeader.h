@@ -450,6 +450,7 @@ namespace sw
         string                       _editorPreview;         ///< `EditorPreview = "..."` — 에디터 뷰포트 미리보기가 이 메서드를 찾는 종류
         string                       _devCommand;            ///< `DevCommand = "game.save"` — 이 이름의 개발 명령
         string                       _watch;                 ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
+        string                       _clock;                 ///< `Clock = Wall` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값). `Wall` 만 받는다
         string                       _maxCallsPerSecondName; ///< `MaxCallsPerSecond = kName` — 상수 이름이면 생성 코드가 그 이름을 그대로 쓴다(못 찾으면 컴파일 오류)
         vector<pair<string, string>> _listCustomMeta;
         uint32                       _maxCallsPerSecond; ///< `MaxCallsPerSecond = 5` — 원격 호출의 함수별 초당 상한. 0 이면 적지 않았다
@@ -474,6 +475,7 @@ namespace sw
             , _editorPreview{}
             , _devCommand{}
             , _watch{}
+            , _clock{}
             , _maxCallsPerSecondName{}
             , _listCustomMeta{}
             , _maxCallsPerSecond{ 0 }

@@ -487,6 +487,9 @@ namespace sw
             { return parameter._defaultValue.empty(); } );
             if ( method._watch.empty() == false && ( method._returnTypeName == "void" || bWatchTakesArgument ) )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool or enum and takes no argument\" );", typeInfo._name, method._name );
+            // 시계는 벽시계 하나만 고른다 — 다른 값을 조용히 시뮬레이션 감시 값으로 두면 `WaitUntil` 의 시한 규칙이 틀린다.
+            if ( method._clock.empty() == false && ( method._clock != "Wall" || method._watch.empty() ) )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Clock ) is Clock = Wall on a FUNCTION( Watch )\" );", typeInfo._name, method._name );
         }
         if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )
         {

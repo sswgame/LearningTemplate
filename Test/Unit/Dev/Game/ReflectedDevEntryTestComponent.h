@@ -18,7 +18,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        FUNCTION( Watch = "Test.ReflectedLabelLength", Tooltip = "Label length of the reflected dev entry test component" )
+        // 벽시계 칸(`Clock = Wall`)을 읽는지 보려고 단다 — 글 길이가 바깥 일을 따르는 것은 아니다.
+        FUNCTION( Watch = "Test.ReflectedLabelLength", Clock = Wall, Tooltip = "Label length of the reflected dev entry test component" )
         uint32 getLabelLength() const { return static_cast<uint32>( _label.size() ); }
         FUNCTION( DevCommand = "test.reflected.add", Tooltip = "Add to the count of the reflected dev entry test component" )
         void add( int32 amount, int32 times = 1 ) { _count += amount * times; }

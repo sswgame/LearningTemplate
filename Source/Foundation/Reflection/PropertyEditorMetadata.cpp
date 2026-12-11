@@ -172,6 +172,9 @@ namespace sw
                     case EditorMetadataField::Watch:
                         outMetadata._watch = row._pText;
                         break;
+                    case EditorMetadataField::Clock: // 값은 `Wall` 하나다(다른 값은 생성 코드의 static_assert 가 막는다)
+                        outMetadata._bWallClock = SW_TRUE;
+                        break;
                     default:
                         failUnknownField( row );
                 }
@@ -269,6 +272,7 @@ namespace sw
         , _mapCustomMeta{}
         , _bCallInEditor{ SW_FALSE }
         , _bExec{ SW_FALSE }
+        , _bWallClock{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
