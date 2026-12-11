@@ -16,6 +16,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct MaterialParameterCollectionInternal
+        {
+            static bool isSameValue( const float4& left, const float4& right ) { return left._x == right._x && left._y == right._y && left._z == right._z && left._w == right._w; }
+        };
+    } // namespace
+
     void MaterialParameterCollectionDef::validate( ValidationContext& context ) const
     {
         for ( size_t index = 0; index < _listParameter.size(); ++index )
@@ -41,10 +49,16 @@ namespace sw
         : _listEntry{}
         , _generation{ 1u }
     {
+        assignEntries( desc );
+    }
+
+    void MaterialParameterCollection::assignEntries( const MaterialParameterCollectionDef& desc )
+    {
+        _listEntry.clear();
         _listEntry.reserve( desc._listParameter.size() );
         for ( const MaterialParameterCollectionEntryDef& parameter : desc._listParameter )
         {
-            _listEntry.push_back( Entry{ hashed_string( string_view( parameter._name ) ), parameter._value, parameter._global } );
+            _listEntry.push_back( Entry{ hashed_string( string_view( parameter._name ) ), parameter._value, parameter._value, parameter._global } );
         }
     }
 
@@ -68,13 +82,25 @@ namespace sw
 
     void MaterialParameterCollection::replaceValues( const MaterialParameterCollectionDef& desc )
     {
-        _listEntry.clear();
-        _listEntry.reserve( desc._listParameter.size() );
-        for ( const MaterialParameterCollectionEntryDef& parameter : desc._listParameter )
-        {
-            _listEntry.push_back( Entry{ hashed_string( string_view( parameter._name ) ), parameter._value, parameter._global } );
-        }
+        assignEntries( desc );
         _generation.bump( nullptr ); // 묶음 값은 그것을 읽는 머티리얼 모두에 닿는다 — 주인을 모르는 변경이라 읽는 쪽이 전부 다시 본다
+    }
+
+    uint32 MaterialParameterCollection::restoreFileValues()
+    {
+        uint32 restoredCount{ 0 };
+        bool   bMaterialValueRestored{ false };
+        for ( Entry& entry : _listEntry )
+        {
+            if ( MaterialParameterCollectionInternal::isSameValue( entry._value, entry._fileValue ) )
+                continue;
+            entry._value = entry._fileValue;
+            ++restoredCount;
+            bMaterialValueRestored = bMaterialValueRestored || entry._global == MaterialGlobalSlot::None; // 전역 값은 프레임 상수로 간다(`setValue` 와 같다)
+        }
+        if ( bMaterialValueRestored )
+            _generation.bump( nullptr );
+        return restoredCount;
     }
 
     const float4* MaterialParameterCollection::findValue( const hashed_string& name ) const
@@ -91,8 +117,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MaterialParameterCollection.UnknownParameter", "Material parameter collection has no parameter '%#'", name.c_str() );
             return false;
         }
-        const bool bSame = pEntry->_value._x == value._x && pEntry->_value._y == value._y && pEntry->_value._z == value._z && pEntry->_value._w == value._w;
-        if ( bSame == false )
+        if ( MaterialParameterCollectionInternal::isSameValue( pEntry->_value, value ) == false )
         {
             pEntry->_value = value;
             if ( pEntry->_global != MaterialGlobalSlot::None )

@@ -73,6 +73,12 @@ namespace sw
         const DevCounter& getFrustumOverrideFrames() const { return _frustumOverrideFrames; }
         /** @brief 뺀 종류의 배치를 GPU 가 그 프레임에 그린 프레임의 누적 수입니다(감시 값 `Render.VisibilityHiddenDrawnFrames`, 0 이어야 한다). */
         const DevCounter& getHiddenDrawnFrames() const { return _hiddenDrawnFrames; }
+        /** @brief 두 누적 수를 0 으로 돌립니다(게임 인스턴스 경계 — `FrameRenderer::resetGameInstanceCounters`). */
+        void resetCounters()
+        {
+            _frustumOverrideFrames.reset();
+            _hiddenDrawnFrames.reset();
+        }
 
     private:
         /** @brief 요청 때의 값입니다(요청 번호 % 개수 로 찾고 `_serial` 로 맞춰 본다). 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다. */

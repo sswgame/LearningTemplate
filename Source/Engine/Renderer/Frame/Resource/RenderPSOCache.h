@@ -225,6 +225,11 @@ namespace sw
          * @return 파괴한 PSO 수입니다.
          */
         uint32 releasePSOsUsingShader( IRHIDevice* pDevice, string_view shaderPath );
+        /**
+         * @brief 머티리얼 변형을 모두 파괴하고 비웁니다. 만드는 중인 변형은 빌더 작업까지 무효로 합니다. 엔진 · 패스 · 출력 PSO 는 그대로이고, 다음 셋업이 쓰는 변형만 다시 만듭니다.
+         * @return 파괴한 PSO 수입니다.
+         */
+        uint32 releaseMaterialPSOs( IRHIDevice* pDevice );
 
     private:
         struct Impl;
