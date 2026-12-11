@@ -45,6 +45,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IBehaviorTreeDebugSource, _commanderDebugSource );
         SW_REGISTERED_COMPONENT( SkirmishGameModeComponent );
 
         SkirmishGameModeComponent();
@@ -67,8 +68,6 @@ namespace sw
          * @details 유닛 id(슬롯 · 세대)는 판마다 처음부터 다시 나가 다른 판의 id 와 겹친다. 락스텝 체크섬(판 상태)에는 들지 않는다 — 두 프로세스가 저마다 뽑는다.
          */
         uint64 getMatchID() const { return _matchID; }
-        /** @brief 컴퓨터 상대의 행동 트리 실행기를 행동 트리 창에 내놓습니다(활성 노드 보기). */
-        const IBehaviorTreeDebugSource* findBehaviorTreeDebugSource() const override { return &_commanderDebugSource; }
 
         // ---- 명령(판이 열려 끝나기 전까지만 받는다, 게임 스레드) ----
         /**
@@ -99,7 +98,7 @@ namespace sw
         const SkirmishMap& getMap() const { return _map; }
 
     private:
-        /** @brief 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 내놓는 어댑터입니다. 리플렉션 컴포넌트가 인터페이스를 직접 상속하지 않게 멤버로 둔다. */
+        /** @brief 컴퓨터 상대(`SkirmishMatch::findAI`)마다 실행기 하나를 내놓는 포트입니다(`REFLECT_INTERFACE`). 행동 트리 창이 `findInterface` 로 찾는다. */
         class CommanderDebugSource final : public IBehaviorTreeDebugSource
         {
         public:
@@ -123,9 +122,9 @@ namespace sw
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
         GameSpeedRange _speedRange{};
 
-        BoundAssetRef<BehaviorTreeAsset>  _pCommanderTree;
-        SW_TRANSIENT CommanderDebugSource _commanderDebugSource;
-        SW_CODEC_STATE SkirmishMatch      _match;
+        BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
+        CommanderDebugSource             _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
+        SW_CODEC_STATE SkirmishMatch     _match;
         SW_CODEC_STATE vector<RTSEvent> _listStepEvent;
         SW_CODEC_STATE GameSpeedControl _speed;                       ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다)
         SW_CODEC_STATE uint64           _matchID;                     ///< `getMatchID`

@@ -16,6 +16,9 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     namespace
@@ -70,7 +73,10 @@ namespace sw
         outInput._pPhysics = outOccluders.get();
         // 하늘이 없으면 findSky 가 세기 0 으로 비운다 — 빈 방향은 0 이다(폴백 없음).
         (void)SkyComponent::findSky( *pObjects, outInput._sky );
-        outInput._sampleCount  = volume.getBakeSampleCount();
+        // 표본 수는 베이크만 읽는 칸이라 볼륨에 getter 를 두지 않고 PROPERTY 를 읽는다.
+        const PropertyInfo* const pSampleCount = LightProbeVolumeComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_bakeSampleCount" ) );
+        SW_ASSERT( pSampleCount != nullptr );
+        outInput._sampleCount  = pSampleCount->getValue<uint32>( &volume );
         outInput._bounceAlbedo = volume.getBounceAlbedo();
         collectSceneLights( &scene, outInput._listLight );
         return {};

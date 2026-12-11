@@ -46,12 +46,6 @@ namespace sw
         void setExtent( const float3& extent );
         /** @brief 상자 경계 안쪽에서 반사가 앰비언트로 섞여 사라지는 폭(m)입니다. */
         float32 getBlendDistance() const { return _blendDistance; }
-        /** @brief 옥타헤드럴 한 변 텍셀 수(베이크가 쓰는 크기)입니다. */
-        uint32 getResolution() const { return _resolution; }
-        /** @brief 베이크가 찍는 면 하나의 한 변 픽셀 수입니다. */
-        uint32 getCaptureResolution() const { return _captureResolution; }
-        /** @brief 베이크가 거칠기 단계마다 텍셀 하나에 쓰는 GGX 표본 수입니다. */
-        uint32 getBakeSampleCount() const { return _bakeSampleCount; }
         /** @brief 베이크 결과(`.reflprobe`) 경로입니다. 비었으면 베이크하지 않은 프로브입니다. */
         const string& getProbeDataPath() const { return _probeDataPath.path(); }
 

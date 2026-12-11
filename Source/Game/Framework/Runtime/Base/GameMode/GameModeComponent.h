@@ -33,7 +33,6 @@ namespace sw
     class Archive;
     class GameObject;
     class GameObjectManager;
-    class IBehaviorTreeDebugSource;
     class Hasher;
     struct MinigameResultValue;
     template <typename AssetType>
@@ -120,13 +119,8 @@ namespace sw
         /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
         SubTickHandle getRuleTickHandle() const;
         /**
-         * @brief 컴포넌트에 안 붙은 행동 트리 실행기(지휘관 AI 등)를 쥔 디렉터가 재정의해 자기 자신을 돌려줍니다. 행동 트리 창이 선택한 오브젝트에서 찾는다. 없으면 nullptr 입니다.
-         * @details 런타임 타입 정보(RTTI)를 끄고 빌드해 컴포넌트를 인터페이스로 캐스트할 수 없어 가상 함수로 묻는다.
-         */
-        virtual const IBehaviorTreeDebugSource* findBehaviorTreeDebugSource() const { return nullptr; }
-        /**
          * @brief 판에 하루의 시각이 있는 디렉터가 재정의해 지금 시각(0~24)을 답합니다. 시각이 없는 판은 false 입니다.
-         * @details 방향광을 해처럼 움직이는 `DaylightComponent` 가 묻는다 — 시각을 쥔 쪽은 디렉터라(게임마다 달력이 다르다) 같은 RTTI 없는 가상 함수로 묻는다.
+         * @details 방향광을 해처럼 움직이는 `DaylightComponent` 가 묻는다 — 시각을 쥔 쪽은 디렉터라(게임마다 달력이 다르다) 가상 함수로 묻는다.
          */
         [[nodiscard]] virtual bool readHourOfDay( float32& outHourOfDay ) const
         {

@@ -35,6 +35,9 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw::editor
 {
     namespace
@@ -379,9 +382,14 @@ namespace sw::editor
             pAnimator->setAnimationSetPath( string_view( _document.getPaths()._animationSet.c_str() ) );
             // 몸 동작(굽 · 지글 · 동공 · 체액)은 몸 프로필이 있는 외형에서만 일한다 — 없는 몸에서는 쉰다. 몸 탭의 미리보기 단추가 이것을 부른다.
             // 이름 칸은 팩 데이터(charactereditor.xml 의 wipeEvent)에서 온다 — 코드로 붙인 컴포넌트는 데이터 파일이 칸을 채우지 못한다.
+            // 인스펙터와 같은 길(PROPERTY 쓰기, onPropertyChanged)로 쓴다. 컴포넌트에 편집기 전용 setter 를 두지 않는다.
             CharacterBodyDynamicsComponent* pDynamics = pBody->addComponent<CharacterBodyDynamicsComponent>();
             if ( pDynamics != nullptr )
-                pDynamics->setWipeEvent( _document.getPreviewWipeEvent() );
+            {
+                const PropertyInfo* const pWipeEvent = CharacterBodyDynamicsComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_wipeEvent" ) );
+                SW_ASSERT( pWipeEvent != nullptr );
+                pWipeEvent->setValue<hashed_string>( pDynamics, _document.getPreviewWipeEvent() );
+            }
             _previewBody         = pBody->getHandle();
             _bPreviewBodyDressed = SW_FALSE;
         }
