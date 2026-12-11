@@ -111,7 +111,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        SW_CODEC_STATE RunMap _runMap;
+        PROPERTY( RuntimeState )
+        RunMap _runMap{}; ///< 칸 사이 검사는 그 형식의 읽기 검사(`RunMap::validateRead`)가 본다
         PROPERTY( RuntimeState )
         vector<SRPGRosterEntry> _listRoster{};
         PROPERTY( RuntimeState )

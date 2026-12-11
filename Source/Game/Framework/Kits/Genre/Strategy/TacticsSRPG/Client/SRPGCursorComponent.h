@@ -46,7 +46,9 @@ namespace sw
         void destroyViews( GameObjectManager& manager ) override;
 
         // ---- 자동화 감시 값이 읽는 것 ----
+        FUNCTION( Watch = "SRPG.CursorX", Tooltip = "Cursor cell X" )
         int32 getCursorX() const { return _cursor._x; }
+        FUNCTION( Watch = "SRPG.CursorY", Tooltip = "Cursor cell Y" )
         int32 getCursorY() const { return _cursor._y; }
 
         /** @brief 디렉터 전장 유닛의 지금 레벨 · 경험치와 최근 성장 기록을 씁니다(HUD 섹션 `tacticsgrowth` — 성장 디버거). 디렉터가 없으면 그 줄 하나입니다. */

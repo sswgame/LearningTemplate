@@ -61,14 +61,22 @@ namespace sw
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
         const GrowthLog&   getGrowthLog() const { return _growthLog; }
         /** @brief 판이 열렸고 진행 중이며 아군 페이즈라 명령을 받으면 true 입니다. */
-        bool  isAwaitingCommand() const;
-        bool  isAcceptingInput() const override { return isAwaitingCommand(); }
+        bool isAwaitingCommand() const;
+        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
         int32 getPhaseTeam() const { return _field.getPhaseTeam(); }
+        FUNCTION( Watch = "SRPG.Turn", Tooltip = "Battle turn (1 = first)" )
         int32 getTurn() const { return _field.getTurn(); }
-        int32 getSelectedUnit() const { return _selectedUnit; }
+        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
+        FUNCTION( Watch = "SRPG.Result", Tooltip = "MatchResult name of the battle" )
+        MatchResult getResult() const { return getMatchResult(); }
+        int32       getSelectedUnit() const { return _selectedUnit; }
+        FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
         int32 getEnemiesAlive() const { return _field.countAlive( kSRPGEnemyTeam ); }
+        FUNCTION( Watch = "SRPG.PlayersAlive", Tooltip = "Living player units" )
         int32 getPlayersAlive() const { return _field.countAlive( kSRPGPlayerTeam ); }
-        /** @brief 성장 기록에 남은 레벨 오름 수입니다(감시 값 `SRPG.LevelUps`). */
+        /** @brief 성장 기록에 남은 레벨 오름 수입니다. */
+        FUNCTION( Watch = "SRPG.LevelUps", Tooltip = "Level-ups left in the battle growth log (pilot and unit)" )
         int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }
 
     protected:
@@ -115,7 +123,7 @@ namespace sw
         SW_TRANSIENT SRPGCommanderAI   _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)
         ConsumerLease                  _eventLease;
         SW_TRANSIENT vector<SRPGEvent> _listEvent;
-        PROPERTY( RuntimeState, Min = -1 )
+        PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
         int32                  _selectedUnit{ constant::invalid_index::kInt32 };
         SW_TRANSIENT GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };

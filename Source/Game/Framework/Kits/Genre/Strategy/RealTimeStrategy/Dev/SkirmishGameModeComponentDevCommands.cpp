@@ -31,32 +31,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 감시 값 `Skirmish.UnitCount` 입니다. 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
-        [[nodiscard]] bool readUnitCount( const SkirmishGameModeComponent& gameMode, float64& outValue )
-        {
-            uint32 count = 0;
-            gameMode.getWorld().forEachUnit( [&count]( const RTSUnit& unit )
-            {
-                (void)unit;
-                ++count;
-            } );
-            outValue = static_cast<float64>( count );
-            return true;
-        }
-
-        /** @brief 감시 값 `Skirmish.AIPlayerCount` 입니다. 컴퓨터가 맡은 플레이어 수입니다 — 자동 플레이로 열렸으면 지도의 플레이어 수다. */
-        [[nodiscard]] bool readAIPlayerCount( const SkirmishGameModeComponent& gameMode, float64& outValue )
-        {
-            const SkirmishMatch& match = gameMode.getMatch();
-            int32                count = 0;
-            for ( int32 player = 0; player < match.getPlayerCount(); ++player )
-            {
-                count += match.findAI( player ) != nullptr ? 1 : 0;
-            }
-            outValue = static_cast<float64>( count );
-            return true;
-        }
-
         /** @brief 감시 값 `Skirmish.AITask` 입니다. 플레이어 `key`(0 · 1)를 맡은 컴퓨터 상대의 행동 트리가 도는 잎(`GatherIdle` · `TrainWorkers` · `Defend` …)입니다. */
         [[nodiscard]] bool readAITask( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -125,9 +99,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishUnitCount, "Skirmish.UnitCount", "Units and buildings of both players", SkirmishGameModeComponent, &readUnitCount, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishAIPlayerCount, "Skirmish.AIPlayerCount", "Players the AI commander plays - every player of the map when the match opened in autoplay", SkirmishGameModeComponent,
-                                   &readAIPlayerCount, Simulation );
     SW_DEV_COMMAND( SkirmishOrder, "skirmish.order", "skirmish.order <x> <z>", "Attack-move every army unit of this screen's player to the map point (through the lockstep input in a network match)",
                     &SkirmishGameModeComponentDevCommandsInternal::runOrder );
     SW_AUTOMATION_QUERY_WATCH( skirmishAITask, "Skirmish.AITask", "Active behavior tree task of the AI commander playing player key (0 or 1)", &readAITask, false, true, Simulation );

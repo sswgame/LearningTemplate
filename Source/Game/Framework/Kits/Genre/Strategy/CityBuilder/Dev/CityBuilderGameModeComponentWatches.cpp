@@ -30,7 +30,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( cityPopulation, "City.Population", "Population of the city", CityBuilderGameModeComponent, &CityBuilderGameModeComponent::getPopulation, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( cityMoney, "City.Money", "Money in the city treasury", CityBuilderGameModeComponent, &CityBuilderGameModeComponentWatchesInternal::tryGetMoney, Simulation );
     SW_AUTOMATION_GETTER_WATCH( cityBuildCount, "City.BuildCount", "Roads laid and buildings placed by commands this game (successes only)", CityBuilderGameModeComponent,
                                 &CityBuilderGameModeComponent::getBuildCount, Simulation );

@@ -68,6 +68,7 @@ namespace sw
         /** @brief 도시 현황을 로그로 남깁니다(현황 키). */
         void logStatus() const override;
         /** @brief 도시의 인구입니다. */
+        FUNCTION( Watch = "City.Population", Tooltip = "Population of the city" )
         int32             getPopulation() const { return _city.getPopulation(); }
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)

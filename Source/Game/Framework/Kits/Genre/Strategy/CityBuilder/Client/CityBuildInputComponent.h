@@ -58,7 +58,6 @@ namespace sw
         // ---- 커서 뷰 · 감시 값이 읽는 것 ----
         /** @brief 커서가 땅 위에 있으면 true 를 반환하고, @p outTile 과 @p outSize 에 타일과 고른 것의 크기(타일 수)를 채웁니다. */
         [[nodiscard]] bool findCursor( int2& outTile, int32& outSize ) const;
-        int32              getSelectedTool() const { return _selectedTool; }
 
     private:
         /** @brief 틱 뒤 게임 스레드: 알림을 소리로 내고, 시간이 흐르는 동안 입력을 명령으로 바꿉니다. */
@@ -109,7 +108,7 @@ namespace sw
 
         SW_TRANSIENT int2  _cursorTile;
         SW_TRANSIENT int32 _cursorSize; ///< 고른 것의 크기(타일 수)
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "City.Tool", Tooltip = "Selected build tool (0 road, then the catalog buildings in order)" )
         int32                  _selectedTool{ 0 }; ///< 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
         SW_TRANSIENT uint8     _bInputLive{};      ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
         SW_TRANSIENT uint8     _bActionsValid : 1;

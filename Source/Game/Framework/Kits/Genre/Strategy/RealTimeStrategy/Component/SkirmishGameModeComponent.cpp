@@ -38,7 +38,6 @@ namespace sw
         , _commanderDebugSource{ *this }
         , _match{}
         , _listStepEvent{}
-        , _speed{}
         , _bAutoPlayChangeReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -75,17 +74,34 @@ namespace sw
         if ( io.isReading() && findCatalog() != nullptr )
             _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         io.value( _match );
-        float32 timeScale = _speed.getTimeScale();
-        uint8   bPaused   = _speed.isPaused() ? SW_TRUE : SW_FALSE;
-        io.value( timeScale );
-        io.value( bPaused );
         io.end();
         if ( io.isReading() && io.isOk() )
         {
-            if ( io.check( _speed.restore( timeScale, bPaused != SW_FALSE ) && _matchID != 0 ) == false )
-                return; // 범위 밖 배속 · 정체 없는 판(깨진 세이브)은 거절한다
+            if ( io.check( _matchID != 0 ) == false )
+                return; // 정체 없는 판(깨진 세이브)은 거절한다. 배속 범위는 반사 칸 `_speed` 의 읽기 검사가 본다
             _listStepEvent.clear();
         }
+    }
+
+    uint32 SkirmishGameModeComponent::countUnits() const
+    {
+        uint32 count = 0;
+        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        {
+            (void)unit;
+            ++count;
+        } );
+        return count;
+    }
+
+    int32 SkirmishGameModeComponent::countAIPlayers() const
+    {
+        int32 count = 0;
+        for ( int32 player = 0; player < _match.getPlayerCount(); ++player )
+        {
+            count += _match.findAI( player ) != nullptr ? 1 : 0;
+        }
+        return count;
     }
 
     bool SkirmishGameModeComponent::startGame()

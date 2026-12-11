@@ -87,10 +87,7 @@ namespace sw
         return MatchResult::Ongoing;
     }
 
-    SRPGCampaign::SRPGCampaign()
-        : _runMap{}
-    {
-    }
+    SRPGCampaign::SRPGCampaign() = default;
 
     bool SRPGCampaign::initialize( const RunMapRules& settings, uint32 seed )
     {
@@ -189,8 +186,7 @@ namespace sw
 
     void SRPGCampaign::serializeState( StateIO& io )
     {
-        io.value( _runMap ); // 지도는 제 본문(리플렉션 칸 + 칸 사이 검사)으로 싣는다
-        io.reflected( *this );
+        io.reflected( *this ); // 지도도 리플렉션 칸이다(칸 사이 검사는 `RunMap::validateRead`)
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 끝난 판은 임무 중일 수 없고, 이긴 판은 지도 끝에 있다

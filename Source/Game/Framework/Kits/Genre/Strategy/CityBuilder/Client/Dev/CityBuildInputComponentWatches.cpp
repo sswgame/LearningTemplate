@@ -56,7 +56,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( cityTool, "City.Tool", "Selected build tool (0 road, then the catalog buildings in order)", CityBuildInputComponent, &CityBuildInputComponent::getSelectedTool, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( cityCursorCellX, "City.CursorCellX", "Ground tile X under the pointer; absent while the pointer is off the ground", CityBuildInputComponent,
                                    &CityBuildInputComponentWatchesInternal::tryGetCursorCellX, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( cityCursorCellZ, "City.CursorCellZ", "Ground tile Z (city row) under the pointer; absent while the pointer is off the ground", CityBuildInputComponent,
