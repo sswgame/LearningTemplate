@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
