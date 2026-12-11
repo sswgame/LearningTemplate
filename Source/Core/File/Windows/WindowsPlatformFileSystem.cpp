@@ -22,6 +22,10 @@
     #include <io.h>
     #include <winternl.h>
 
+// winternl.h 는 NtSetInformationFile 을 선언하지 않는다(ntifs.h 는 드라이버 헤더). ntdll.lib 가 잇는다(Core 의 CMake 링크 목록).
+// 출처: https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationfile
+extern "C" NTSTATUS NTAPI NtSetInformationFile( HANDLE fileHandle, PIO_STATUS_BLOCK pIoStatus, PVOID pInformation, ULONG length, FILE_INFORMATION_CLASS informationClass );
+
 namespace sw
 {
     namespace
@@ -369,32 +373,43 @@ namespace sw
         using Internal = WindowsFileSystemInternal;
         if ( Internal::isChildName( toName ) == false || toParent._handle == HeldFolder::kClosedHandle )
             return false;
-        // 원본은 링크 자체를 연다(`rename(2)` 처럼 링크를 옮긴다). 이름 바꾸기 정보는 같은 폴더면 이름만, 다른 폴더면 대상 폴더 핸들 + 이름이다
-        // (FILE_RENAME_INFORMATION 문서의 단순 이름 · 상대 이름 꼴) — 대상 자리를 경로 글로 다시 풀지 않는다.
+        // 원본은 링크 자체를 연다(`rename(2)` 처럼 링크를 옮긴다). 새 이름은 늘 대상 폴더 핸들 + 이름이다(FILE_RENAME_INFORMATION 문서의 상대 이름 꼴) — 대상 자리를 경로 글로 다시 풀지 않는다.
+        // Win32 `SetFileInformationByHandle` 은 쓰지 않는다. 그 층은 뿌리 없는 이름을 "프로세스의 현재 폴더 기준 경로" 로 풀어(FILE_RENAME_INFO 문서), 같은 폴더 안 이름 바꾸기가
+        // 파일을 현재 폴더로 옮겼다(리플렉션 파서가 생성 파일을 빌드 폴더에 흘렸다). 커널 호출은 뿌리 핸들 기준으로만 푼다.
+        // 출처: https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information ("A relative file name. In this case, the RootDirectory member contains a handle to the target directory")
+        //       https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info ("A path relative to the process's current directory")
         const HANDLE source = Internal::openChild( fromParent, fromName, DELETE, FILE_OPEN, 0 );
         if ( source == INVALID_HANDLE_VALUE )
             return false;
-        const bool        bSameFolder = PathText::isSameDiskPath( fromParent._realPath, toParent._realPath );
-        const wstring     wideName    = StringUtil::utf8ToUTF16( string( toName ).c_str() );
-        const size_t      nameBytes   = wideName.size() * sizeof( wchar_t );
+        const wstring wideName  = StringUtil::utf8ToUTF16( string( toName ).c_str() );
+        const size_t  nameBytes = wideName.size() * sizeof( wchar_t );
+        // FILE_RENAME_INFO 는 FILE_RENAME_INFORMATION 과 같은 배치다(공용체 ReplaceIfExists · Flags, 뿌리 핸들, 이름 길이, 이름).
         vector<uint8>     infoBytes( sizeof( FILE_RENAME_INFO ) + nameBytes, 0 );
         FILE_RENAME_INFO* pInfo = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
-        pInfo->RootDirectory    = bSameFolder ? nullptr : Internal::toHandle( toParent._handle );
+        pInfo->RootDirectory    = Internal::toHandle( toParent._handle );
         pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
         std::memcpy( pInfo->FileName, wideName.c_str(), nameBytes );
+        // 정보 종류 번호(FileRenameInformation 10 · FileRenameInformationEx 65): https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_file_information_class
+        constexpr FILE_INFORMATION_CLASS kRenameInformation   = static_cast<FILE_INFORMATION_CLASS>( 10 );
+        constexpr FILE_INFORMATION_CLASS kRenameInformationEx = static_cast<FILE_INFORMATION_CLASS>( 65 );
+        const ULONG                      infoSize             = static_cast<ULONG>( infoBytes.size() );
         // POSIX 방식(Windows 10 1709+, NTFS)은 대상을 누가 열고 있어도 바꿔 끼운다. 모르는 파일 시스템(FAT · exFAT · 일부 네트워크 드라이브)은 옛 정보 형식으로 다시 한다.
-        pInfo->Flags  = ( bReplace ? FILE_RENAME_FLAG_REPLACE_IF_EXISTS : 0 ) | FILE_RENAME_FLAG_POSIX_SEMANTICS;
-        BOOL bRenamed = SetFileInformationByHandle( source, FileRenameInfoEx, pInfo, static_cast<DWORD>( infoBytes.size() ) );
-        if ( bRenamed == FALSE && GetLastError() != ERROR_ALREADY_EXISTS )
+        pInfo->Flags = ( bReplace ? FILE_RENAME_FLAG_REPLACE_IF_EXISTS : 0 ) | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+        IO_STATUS_BLOCK ioStatus{};
+        NTSTATUS        status = NtSetInformationFile( source, &ioStatus, pInfo, infoSize, kRenameInformationEx );
+        if ( status < 0 && RtlNtStatusToDosError( status ) != ERROR_ALREADY_EXISTS )
         {
             pInfo->Flags           = 0;
             pInfo->ReplaceIfExists = bReplace ? TRUE : FALSE;
-            bRenamed               = SetFileInformationByHandle( source, FileRenameInfo, pInfo, static_cast<DWORD>( infoBytes.size() ) );
+            status                 = NtSetInformationFile( source, &ioStatus, pInfo, infoSize, kRenameInformation );
         }
-        const DWORD lastError = GetLastError();
         CloseHandle( source );
-        SetLastError( lastError );
-        return bRenamed != FALSE;
+        if ( status < 0 )
+        {
+            SetLastError( RtlNtStatusToDosError( status ) );
+            return false;
+        }
+        return true;
     }
 
     bool PlatformFileSystem::removeChild( const HeldFolder& parent, string_view name )
