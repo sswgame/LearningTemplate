@@ -193,6 +193,11 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 씬이 있으면 `destroyViews` 로 세운 모습을 걷고 플레이를 끝냅니다. 파생은 이것 대신 `destroyViews` 를 재정의한다. */
         void onEndPlay() override;
+        /**
+         * @brief 이 뷰의 디렉터입니다(판이 열렸는지는 보지 않는다). 없으면 nullptr 입니다. 갱신 함수 밖(감시 값 · 진단)에서 씁니다.
+         * @details 공개 읽기다. 감시 값 · HUD 섹션은 개발 기능 DLL 에 있어 파생 멤버가 될 수 없다(언리얼 GameplayDebugger 카테고리도 액터의 공개 읽기만 쓴다).
+         */
+        const GameModeComponent* findGameMode( const GameObjectManager& manager ) const;
 
     protected:
         explicit GameModeViewComponent( const GameModeViewBinding& binding );
@@ -204,8 +209,6 @@ namespace sw
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }
-        /** @brief 이 뷰의 디렉터입니다(판이 열렸는지는 보지 않는다). 없으면 nullptr 입니다. 갱신 함수 밖(감시 값 · 진단)에서 씁니다. */
-        const GameModeComponent* findGameMode( const GameObjectManager& manager ) const;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */

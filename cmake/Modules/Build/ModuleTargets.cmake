@@ -441,6 +441,43 @@ function(sw_add_game_module MODULE_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
+# sw_add_dev_feature — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/`, 매니페스트 종류 DevFeature). 폴더의 CMakeLists 한 줄이다(키트와 같다).
+#   개발 기반 EngineDev(감시 값 · 개발 명령 · HUD 절 등록부)와 매니페스트 의존 가운데 키트 · GameFramework 를 링크한다(목록은 매니페스트가 원본, 에디터 확장과 같다).
+#   키트의 개발 몫(감시 값 · 개발 명령)을 키트 DLL 밖에 두어 개발 구성의 키트 DLL 이 배포본과 같은 소스로 지어지고, 개발 몫만 따로 핫 리로드한다.
+#   언리얼은 같은 자리를 런타임 모듈 안 `WITH_GAMEPLAY_DEBUGGER` 로 두지만, 여기는 모듈 단위 리로드가 있어 DLL 로 가른다.
+#   바로 아래 `Client/` · `Server/` 는 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 GF_Client_<X> 짝)이라 빼고, Source/Dev 가 매니페스트로 따로 올린다.
+#   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(DevTools · SW_TOOL_INTERNAL)이다.
+# ------------------------------------------------------------------------------
+function(sw_add_dev_feature MODULE_NAME)
+	cmake_parse_arguments(ARG "" "" "LINK_PRIVATE;DEFINITIONS" ${ARGN})
+	sw_skip_inactive_module(${MODULE_NAME} skip)
+	if(skip)
+		return()
+	endif()
+	sw_glob_source_tree(list_dev_feature_source RECURSE "*.cpp" "*.h")
+	sw_get_module_folder_regex(dev_feature_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
+	list(FILTER list_dev_feature_source EXCLUDE REGEX "${dev_feature_directory_regex}/(Client|Server)/")
+	set(list_linked_module "")
+	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_DEPENDENCIES)
+	foreach(dependency IN LISTS list_dependency)
+		get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
+		if(dependency_kind STREQUAL "Kit" OR dependency_kind STREQUAL "GameFramework")
+			list(APPEND list_linked_module ${dependency})
+		endif()
+	endforeach()
+	sw_add_module_library(${MODULE_NAME}
+		DEV_TYPE MODULE
+		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_DEV_FEATURE` · `SW_DEV_COMMAND` · 감시 값)만 한다
+		LOG_TAG "DevFeature"
+		FOLDER "Source/Dev/Features"
+		SOURCES ${list_dev_feature_source}
+		LINK_PRIVATE EngineDev Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
+		DEFINITIONS ${ARG_DEFINITIONS}
+		REFLECTION_EXCLUDE "${dev_feature_directory_regex}/(Client|Server)/"
+	)
+endfunction()
+
+# ------------------------------------------------------------------------------
 # 에디터 확장 모듈(GF_EditorPlugin_<이름> · SWGameEditor) — Dev 전용 SHARED. EditorModule 을 링크하고(언리얼 <X>Editor 모듈이 UnrealEd 를 링크하는 것과 같다),
 # 매니페스트의 의존 가운데 키트 · GameFramework 를 링크한다(목록을 CMake 에 다시 적지 않는다 — 매니페스트가 원본). ImGui 결속 소스를 만들어 넣는다
 # (손으로 빠뜨릴 수 없게 — `cmake/Templates/EditorExtensionUIBinder.cpp.in`). 다시 로드되는 DLL(EditorModule · 키트)도 일반 import 다(모듈 호스트가 이름을 바꾼다).

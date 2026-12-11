@@ -16,8 +16,8 @@ enginedev = ["Dev/Tools", "Dev/Game", "Editor", "Host", "Game", "Programs"]
 # 거꾸로 ModuleManager 는 DevTools 를 보지 않는다 — 동적 구성의 적재기 · 에디터 호스트 모듈이 `GameHostLoop` 의 창구(`IGameModuleLoader`, Engine 의 `IHostModule`)를 구현한다.
 devtools = ["Dev/Game", "Editor", "Host/App", "Host/Server", "Game", "Programs"]
 # 개발 기능 DLL(`Dev/Features/<이름>`, 매니페스트 종류 DevFeature)은 런타임(Engine · GameFramework)과 개발 기반(EngineDev · DevTools · GameFrameworkDev)을 보고 관찰자 · 데코레이터로 붙는다.
-# 에디터 · 호스트 · 게임 프로젝트는 보지 않는다. 키트는 모듈별 가드가 매니페스트 의존으로 연다(언리얼 Developer 모듈이 Runtime 모듈만 의존하는 자리).
-devfeature = ["Editor", "Host", "Programs", "Game/Samples", "Game/Framework/Plugin"]
+# 에디터 · 호스트(모듈 계약 ModuleAPI 는 GameFramework 헤더가 끌어와 연다, 키트와 같다) · 게임 프로젝트는 보지 않는다. 키트는 모듈별 가드가 매니페스트 의존으로 연다(언리얼 Developer 모듈이 Runtime 모듈만 의존하는 자리).
+devfeature = ["Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Samples", "Game/Framework/Plugin"]
 editor = ["Dev/Game", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 modulemanager = ["Dev", "Editor", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 app = ["Dev/Game", "Editor", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]

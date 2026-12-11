@@ -1,8 +1,8 @@
 /**
  * @file GrowthLogDebugLines.h
  * @brief 성장 기록(`GrowthLog`)의 디버그 HUD 줄 서식입니다. 기록의 공개 읽기만 쓴다.
- * @details 서식은 개발 전용이라 기록(런타임) 멤버로 두지 않는다. 지금 성장 섹션을 내는 쪽이 이 키트뿐이라 키트 `Dev/` 에 둔다 —
- *          다른 키트가 같은 줄을 내게 되면 그때 두 키트가 함께 보는 자리를 정한다(키트는 GameFrameworkDev 를 보지 못한다).
+ * @details 서식은 개발 전용이라 기록(런타임) 멤버로 두지 않는다. 지금 성장 섹션을 내는 쪽이 이 키트뿐이라 이 키트의 개발 기능 DLL 에 둔다.
+ *          다른 키트가 같은 줄을 내게 되면 GameFrameworkDev 로 올린다(기록 `GrowthLog` 가 GameFramework 형식이다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

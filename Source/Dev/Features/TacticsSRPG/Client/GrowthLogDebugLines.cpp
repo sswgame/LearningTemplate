@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/Dev/GrowthLogDebugLines.h"
+#include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
 
 #include "Core/String/StringBuilder.h"
 

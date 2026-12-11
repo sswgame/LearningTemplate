@@ -2,8 +2,8 @@
 #include "pch.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
 
-#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/Dev/GrowthLogDebugLines.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/GrowthLog.h"
 
 #include "Framework/TestCaseRegistration.h"
