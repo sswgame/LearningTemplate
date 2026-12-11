@@ -22,6 +22,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /** @brief 카드 한 장입니다. 같은 덱 안에서 `_id` 는 하나뿐입니다. */
     REFLECT()
@@ -76,7 +77,7 @@ namespace sw
      * @class CardPile
      * @brief 카드 더미입니다. 덱, 버린 더미, 손패, 바닥이 모두 이 타입입니다. 맨 위(뽑는 쪽)는 목록의 끝입니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API CardPile
     {
     public:
@@ -154,6 +155,8 @@ namespace sw
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌거나 빈 카드, 겹친 번호가 있으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽은 더미에 빈 카드나 겹친 번호가 있으면 오류를 적습니다. 다른 상태 형식의 안쪽 칸으로 실린 더미도 이 검사를 받는다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         PROPERTY( RuntimeState )

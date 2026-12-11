@@ -140,8 +140,6 @@ namespace sw
 
     PokerTable::PokerTable()
         : _eventBuffer{}
-        , _deck{}
-        , _board{}
         , _settings{}
     {
     }
@@ -536,9 +534,7 @@ namespace sw
     void PokerTable::serializeState( StateIO& io )
     {
         const size_t savedSeatCount = _listSeat.size(); // 자리 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
-        io.reflected( *this );                          // 자리 · 지난 팟 · 버튼 · 차례 · 베팅 · 스트리트 — 칸마다의 범위는 `PROPERTY( Min · Max )`
-        io.value( _deck );                              // 리플렉션 밖 값 — 더미는 자기 `serializeState` 가 빈 카드 · 겹침을 본다
-        io.value( _board );
+        io.reflected( *this );                          // 자리 · 지난 팟 · 버튼 · 차례 · 베팅 · 스트리트 · 덱 · 보드 — 칸 범위는 `PROPERTY( Min · Max )`, 더미의 빈 카드 · 겹침은 `CardPile::validateRead`
         if ( io.isWriting() || io.check( _listSeat.size() == savedSeatCount ) == false )
             return;
         const int32 seatCount = static_cast<int32>( _listSeat.size() );

@@ -20,7 +20,6 @@ namespace sw
     CardBattleGameModeComponent::CardBattleGameModeComponent()
         : _pCatalog{}
         , _battle{}
-        , _autoPlayTimer{}
     {
     }
 
@@ -172,7 +171,6 @@ namespace sw
         if ( io.valueInitialized( _battle, [this]( CardBattle& battle )
         { return _pCatalog != nullptr && initializeBattle( battle ); } ) == false )
             return;
-        io.value( _autoPlayTimer );
         io.end();
     }
 } // namespace sw
