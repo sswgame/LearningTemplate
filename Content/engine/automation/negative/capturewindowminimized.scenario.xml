@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="5ed79f9f68614a79a48f59ddb477786c"?>
+<!--
+  엔진 음성 시나리오: 창이 화면에 내보내지만(present="true") 최소화돼 보이지 않으면 CaptureWindow 가 다른 프로그램 화면을 찍지 않고 시나리오를 진다.
+  OS 가 창을 가린 경우와 같은 분기(전경이 아니거나 아이콘화)라 다른 프로세스를 띄우지 않고 최소화로 그 분기에 닿는다. 숨긴 창은 건너뜀이라 이 시나리오가 판정하지 않는다.
+  성공 판정은 실패 이유 글이다. 일부러 지는 시나리오라 통과 체인 폴더(desktop/) 밖 negative/ 에 두고 CTest 가 이유 글로 본다(Test/Integration/Scenario/CMakeLists.txt).
+  실행: App -scenario=engine/automation/negative/capturewindowminimized.scenario.xml -unattended (ctest -R Scenario.engine.negative.capturewindowminimized)
+-->
+<Scenario name="engine.negative.capturewindowminimized" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="mixed" present="true">
+	<WaitRenderStable/>
+	<MinimizeWindow/>
+	<WaitUntil watch="Window.Minimized" equals="1" timeoutFrames="60"/>
+	<CaptureWindow file="minimized.png"/>
+	<Pass/>
+</Scenario>

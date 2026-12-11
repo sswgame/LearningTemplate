@@ -70,17 +70,23 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableNeedsABaseline )
     SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "../Probe.h", "_text": "x" }, "_mapVariant": {} })" ).has_value() );
 }
 
-/** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/DevConfig.json:_moduleRebuildVariants)는 시나리오가 쓰는 두 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
+/** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/DevConfig.json:_moduleRebuildVariants)는 시나리오가 쓰는 세 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVariants )
 {
     const expected<ModuleRebuildVariantTable> table = ConfigSubsystem::readConfig( ModuleRebuildVariantTable::kConfigFile );
     SW_REQUIRE_TRUE( table.has_value() );
-    const expected<ModuleRebuildVariant> next   = table->find( "probe-next" );
-    const expected<ModuleRebuildVariant> broken = table->find( "probe-broken" );
+    const expected<ModuleRebuildVariant> next    = table->find( "probe-next" );
+    const expected<ModuleRebuildVariant> broken  = table->find( "probe-broken" );
+    const expected<ModuleRebuildVariant> foreign = table->find( "probe-foreign" );
     SW_REQUIRE_TRUE( next.has_value() );
     SW_REQUIRE_TRUE( broken.has_value() );
+    SW_REQUIRE_TRUE( foreign.has_value() );
     SW_EXPECT_EQUAL( next->_header, broken->_header );                // 같은 판 머리를 덮는다 — 끝의 되돌리기가 한 파일이다
+    SW_EXPECT_EQUAL( next->_header, foreign->_header );
     SW_EXPECT_TRUE( broken->_text.find( "#error" ) != string::npos ); // 컴파일 오류 판
+    // 리로드 준비가 거절하는 판: 빌드는 되고(오류 줄 없음) 확인용 컴포넌트가 남의 모듈 이름 등록자를 켠다(HotReloadTestComponent.cpp)
+    SW_EXPECT_TRUE( foreign->_text.find( "SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR" ) != string::npos );
+    SW_EXPECT_TRUE( foreign->_text.find( "#error" ) == string::npos );
     // 시나리오 끝에 쓰는 기본 글은 판 100(STEP 0)이다 — playreload 의 첫 `HotReload.TestVersion == 100` 과 맞는다
     SW_EXPECT_EQUAL( next->_header, table->_baseline._header );
     SW_EXPECT_TRUE( table->_baseline._text.find( "SW_HOTRELOAD_PROBE_STEP 0" ) != string::npos );

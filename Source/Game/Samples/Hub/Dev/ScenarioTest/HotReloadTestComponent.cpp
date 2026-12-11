@@ -2,6 +2,7 @@
 
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
 
@@ -47,6 +48,16 @@ namespace sw
             static constexpr int32 kTestVersion = 100;
         };
     } // namespace
+
+#if defined( SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR )
+    // probe-foreign 판(playreload 음성 구간): 남의 모듈 이름을 단 전역 변수 등록자라 리로드 준비(`ModuleLibrary::open` 의 `verifyModuleRegistrars`)가
+    // 새 이미지를 거절하고 연쇄가 적용 전에 진다. 정의 매크로는 `SW_REGISTRAR_MODULE` 을 달므로 이 한 줄 동안만 그 이름을 바꾼다.
+    #pragma push_macro( "SW_REGISTRAR_MODULE" )
+    #undef SW_REGISTRAR_MODULE
+    #define SW_REGISTRAR_MODULE "HotReloadProbeForeign"
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_hotReloadProbeForeign, 0, "probe-foreign variant: registrar stamped with another module's name" );
+    #pragma pop_macro( "SW_REGISTRAR_MODULE" )
+#endif
 
     HotReloadTestComponent::HotReloadTestComponent()
     // HOTRELOAD-LAYOUT-INIT
