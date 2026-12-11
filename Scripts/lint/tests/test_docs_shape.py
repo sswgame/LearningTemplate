@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.rules.docs_shape import exists_in, find_reference_problems, scan_document  # noqa: E402
+from lint.rules.docs_shape import exists_in, find_index_problems, find_reference_problems, scan_document  # noqa: E402
 
 ROOTS = ("Source/", "Scripts/", "Config/", "docs/", ".claude/")
 SKIPS = ("[*?<>{}$]", "\\.\\.\\.|…")
@@ -48,6 +48,20 @@ class DocLinkTest(unittest.TestCase):
         self.assertTrue(exists_in(REPO, "docs/agents/"))
         self.assertFalse(exists_in(REPO, "docs/agent"))   # 앞머리만 같은 이름은 폴더가 아니다
         self.assertFalse(exists_in(REPO, "Source/Engine/Core/A"))
+
+    def test_rule_document_section_references(self) -> None:
+        """규칙 문서의 절 가리킴(`Testing "절"` · `[Testing](Testing.md) 의 "절"`)은 그 절이 있어야 한다. 규칙 문서가 아닌 낱말 뒤 따옴표는 보지 않는다."""
+        self.assertEqual(problems("[Testing](Testing.md) \"Rules\" Testing.md 의 \"Rul\" `Platform\": [ \"x\"`\n"), [])
+        list_problem = problems("[Testing](Testing.md) \"없는 절\"\n")
+        self.assertEqual(len(list_problem), 1, list_problem)
+        self.assertIn("\"없는 절\"", list_problem[0])
+
+    def test_index_lists_every_rule_document(self) -> None:
+        index = scan_document("AGENTS.md", "| a | [Testing](docs/agents/Testing.md) |\n", ROOTS)[0]
+        self.assertEqual(find_index_problems("AGENTS.md", index, REPO, "docs/agents/"), [])
+        list_problem = find_index_problems("AGENTS.md", index, sorted(REPO + ["docs/agents/New.md"]), "docs/agents/")
+        self.assertEqual(len(list_problem), 1, list_problem)
+        self.assertIn("docs/agents/New.md", list_problem[0])
 
     def test_heading_list_skips_code_blocks(self) -> None:
         self.assertEqual(scan_document("a.md", "# 하나\n```\n# 주석\n```\n## 둘 ##\n", ROOTS)[1], ["하나", "둘"])

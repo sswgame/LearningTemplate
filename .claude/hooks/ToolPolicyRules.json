@@ -1,10 +1,15 @@
 {
-  "_comment": "도구 정책 규칙(.claude/hooks/tool_policy.py). 각 줄: 이 도구 · 경로 · 셸 명령을 쓰기 전에 requiresAny 중 하나를 이 에이전트가 먼저 했어야 한다. 표지는 skill:<이름>(Skill 도구). never 는 언제나 거절(금지 명령 · 손으로 고치지 않는 파일). windowMinutes 가 있으면 그 시간 안에 한 것만 센다. stemTables 가 있으면 경로가 맞고 파일 줄기가 그 린트 표의 칸(lastWord: 끝 낱말, phrase: 이어 나오는 낱말)에 걸릴 때만, newFileOnly 면 아직 없는 파일만, exceptPath 에 맞는 경로는 빼고 본다. _markers 는 PostToolUse 가 남기는 표지다: tool 은 도구 이름(정규식), shell 은 Bash · PowerShell 명령(정규식)에 맞으면 그 표지를 남기고, 표지를 남기는 셸 명령은 셸 규칙에 걸리지 않는다. 코드 인텔리전스 우선 정책(CLAUDE.md): 심볼 원문 · 호출 관계 · 영향 · 구조는 CodeGraph.",
+  "_comment": "도구 정책 규칙(.claude/hooks/tool_policy.py). 각 줄: 이 도구 · 경로 · 셸 명령을 쓰기 전에 requiresAny 중 하나를 이 에이전트가 먼저 했어야 한다. 표지는 skill:<이름>(Skill 도구). never 는 언제나 거절(금지 명령 · 손으로 고치지 않는 파일). windowMinutes 가 있으면 그 시간 안에 한 것만 센다. stemTables 가 있으면 경로가 맞고 파일 줄기가 그 린트 표의 칸(lastWord: 끝 낱말, phrase: 이어 나오는 낱말)에 걸릴 때만, newFileOnly 면 아직 없는 파일만, exceptPath 에 맞는 경로는 빼고 본다. _markers 는 PostToolUse 가 남기는 표지다: tool 은 도구 이름(정규식), shell 은 Bash · PowerShell 명령(정규식)에 맞으면 그 표지를 남기고, 표지를 남기는 셸 명령은 셸 규칙에 걸리지 않는다. path 가 있으면 그 경로에 맞을 때만 남기고 표지의 {1} 을 첫 무리로 바꾼다(doc:<규칙 문서 이름>). shell 만 있고 path 가 없는 규칙은 셸 밖 도구(MCP 디버거)의 command 인자에도 건다. doc-* 규칙은 AGENTS.md 표의 '언제 → 어느 문서' 가운데 경로로 정해지는 줄이다(사용자 2026-12-12 \"md 들이 유기적으로 연결되게\"). 코드 인텔리전스 우선 정책(CLAUDE.md): 심볼 원문 · 호출 관계 · 영향 · 구조는 CodeGraph.",
   "_markers": [
     {
       "marker": "codegraph",
       "tool": "^mcp__codegraph__",
       "shell": "\\bcodegraph\\s+(query|explore|context|node|callers|callees|impact|files)\\b"
+    },
+    {
+      "marker": "doc:{1}",
+      "tool": "^Read$",
+      "path": "/docs/agents/(\\w+)\\.md$"
     }
   ],
   "_rules": [
@@ -96,6 +101,108 @@
         "skill:source-driven-development"
       ],
       "hint": "외부 API(Vulkan · D3D · GL · WebGPU · Android · Emscripten)를 쓰는 코드를 고치기 전에 `Skill` 로 source-driven-development 를 부르고 그 판의 공식 문서를 찾는다."
+    },
+    {
+      "name": "doc-cppstyle-before-cpp",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit"
+      ],
+      "path": "/(Source|Test|Mods)/.*\\.(h|hpp|inl|cpp|cc|cxx|c|mm)$",
+      "requiresAny": [
+        "doc:CppStyle"
+      ],
+      "hint": "C++ 를 고치기 전에 docs/agents/CppStyle.md 를 Read 한다. 큰 문서라 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다(include · 앞 선언 · 상수 · 실패 값은 그 절)."
+    },
+    {
+      "name": "doc-naming-before-scripts",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit"
+      ],
+      "path": "/Scripts/.*\\.py$|/cmake/.*\\.cmake$|/CMakeLists\\.txt$|\\.hlsli?$",
+      "requiresAny": [
+        "doc:NamingCpp"
+      ],
+      "hint": "Python · CMake · HLSL 을 고치기 전에 docs/agents/NamingCpp.md 를 Read 한다(이름 규칙. 큰 문서라 맡은 절만 읽어도 된다)."
+    },
+    {
+      "name": "doc-editorui-before-editor",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit"
+      ],
+      "path": "/Source/(Editor|Game/Framework/Kits/.+/Editor)/",
+      "requiresAny": [
+        "doc:EditorUI"
+      ],
+      "hint": "에디터 패널 · 위젯 · 입력을 고치기 전에 docs/agents/EditorUI.md 를 Read 한다."
+    },
+    {
+      "name": "doc-rendering-before-render",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit"
+      ],
+      "path": "/Source/Engine/(Graphics|Renderer)/|\\.hlsli?$",
+      "requiresAny": [
+        "doc:Rendering"
+      ],
+      "hint": "렌더 · RHI · 셰이더를 고치기 전에 docs/agents/Rendering.md 를 Read 한다."
+    },
+    {
+      "name": "doc-platform-before-platform",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit"
+      ],
+      "path": "/Source/Engine/Platform/(Android|Web)/",
+      "requiresAny": [
+        "doc:Platform"
+      ],
+      "hint": "Android · 웹 플랫폼 코드를 고치기 전에 docs/agents/Platform.md 를 Read 한다."
+    },
+    {
+      "name": "doc-testing-before-tests",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit"
+      ],
+      "path": "/Test/|\\.scenario\\.xml$",
+      "requiresAny": [
+        "doc:Testing"
+      ],
+      "hint": "단위 테스트 · 벤치 · 시나리오를 고치기 전에 docs/agents/Testing.md 를 Read 한다."
+    },
+    {
+      "name": "doc-folderlayout-before-new-file",
+      "tools": [
+        "Write"
+      ],
+      "path": "/(Source|Test|Content|Scripts|Config|cmake)/",
+      "newFileOnly": true,
+      "requiresAny": [
+        "doc:FolderLayout"
+      ],
+      "hint": "새 파일을 두기 전에 docs/agents/FolderLayout.md 를 Read 한다(자리 · 이름 · 콘텐츠 라이선스)."
+    },
+    {
+      "name": "no-debugger-escape",
+      "tools": [
+        "mcp__mcp-windbg__run_cdb_command",
+        "mcp__mcp-windbg__run_kd_command"
+      ],
+      "shell": "(?i)(?<![\\w.])\\.(shell|create\\w*|attach|load\\w*|script\\w*|writemem|dump\\w*|logopen|logappend|write_cmd_hist|server|remote|send_file|kill|restart|reboot|crash|extpath|opendump|open|setdll|exepath)\\b|!!|\\$\\$?>?a?<",
+      "requiresAny": [
+        "never"
+      ],
+      "hint": "디버거 명령으로 외부 프로그램 실행(`.shell` · `!!` · `.create`) · 프로세스 붙기(`.attach`) · 확장 · 스크립트 읽기(`.load` · `.loadby` · `.scriptload` · `.scriptrun` · `$<` 류) · 파일 쓰기(`.writemem` · `.dump` · `.logopen`)를 하지 않는다. MCP 도구는 셸 정책 훅을 비켜 간다(사용자 승인 2026-12-12 mcp-windbg 등록). 읽기 명령(`~*k` · `!analyze -v` · `!locks` · `kb` · `lm`)만 쓴다."
     },
     {
       "name": "perf-skill-before-perf-work",

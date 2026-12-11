@@ -35,7 +35,7 @@ namespace sw
 
     /**
      * @brief 리플렉션 인터페이스의 포트 멤버(`REFLECT_INTERFACE( I, _port )`)에서 주인 객체로 돌아갑니다. @p portOffset 은 `offsetof( Owner, _port )` 입니다.
-     * @details 포트가 주인 포인터를 들지 않는다 — 오프셋 하나로 되돌린다(리눅스 `container_of` · CppStyle 의 "nested port forwards to the owner").
+     * @details 포트가 주인 포인터를 들지 않는다 — 오프셋 하나로 되돌린다(리눅스 `container_of` 와 같은 꼴).
      *          const 포트면 @p TOwner 도 const 로 준다: `getPortOwner<const Owner>( *this, offsetof( Owner, _port ) )`.
      */
     template <typename TOwner, typename TPort>

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-할 일 · 계획은 `docs/NEXT.md` 하나에 두고, 코딩 규칙은 `AGENTS.md` 목차에서 찾는다. 아래 원칙 넷을 지킨다.
+할 일 · 계획은 `docs/NEXT.md` 하나에 두고, 코딩 규칙은 이 파일 끝에 가져온 `AGENTS.md` 목차에서 찾는다. 아래 원칙 넷을 지킨다.
 
 문서 · 주석 · 지시문은 한국어로 쓰고, 지어낸 말 대신 업계 용어를 쓴다(예: 시험 → 테스트). `docs/` 에는 계획 · 할 일 · 규칙만 둔다. 설명 · 배경 · 끝난 일의 기록은 git 에 남긴다.
 
@@ -15,18 +15,19 @@
 3. **상용 엔진(언리얼 · 유니티 · Godot)과 비교해 그 자리에서 정한다.** 이유는 코드 주석이나 계획 문서에 한 줄로 적는다. 사용자에게는 법 · 라이선스, 외부 공개, 비용이 드는 연동, 되돌리기 어려운 삭제만 묻는다. 예외로 새 인증 흐름 · 인증 논리 변경, 속도 제한 완화, 높은 권한 · 역할 부여는 고치기 전에 묻는다.
 4. **대기를 쌓지 않는다.** 결정 대기 · 손 확인 대기를 인계 문서에 쌓지 않는다. 확인은 자동화 시나리오로 만들어 통합에서 한 번에 돌린다. 새 결함 후보는 찾은 작업자가 그 갈래에서 바로 검사한다. 결함이면 고치고, 아니면 근거를 보고한다. 버리거나 미루지 않으며, 그 일로 NEXT 줄이나 새 워크트리를 만들지 않는다.
 
-요청이 규칙과 충돌하거나 한도에 닿으면 실행 전에 한 줄로 알린다. 문맥은 자동 요약되므로 세션이 길어도 인계 · 새 세션 권유로 멈추지 않고 NEXT 가 빌 때까지 잇는다. 30KB 넘는 `.md` 는 제목(`## …`)을 검색해 그 절만 연다.
+요청이 규칙과 충돌하거나 한도에 닿으면 실행 전에 한 줄로 알린다. 문맥은 자동 요약되므로 세션이 길어도 인계 · 새 세션 권유로 멈추지 않고 NEXT 가 빌 때까지 잇는다.
 
 ## 보조 도구
 
 훅이 강제한다. 규칙 데이터는 `.claude/hooks/` 의 `ToolPolicyRules.json` · `HookRules.json` 이고, 테스트는 `py -3 .claude/hooks/test_tool_policy.py` 다. 다음 호출은 거절되고 할 일이 안내된다.
 
 - 아래 스킬 · CodeGraph 를 먼저 하지 않은 호출
-- 금지 명령(git stash · 워크트리 빌드 · 폴링 루프 · `git mv` 로 소스 · 에셋 옮기기)
+- 고칠 경로에 맞는 규칙 문서(`AGENTS.md` 표에서 경로로 정해지는 줄)를 Read 하지 않은 편집
+- 금지 명령(git stash · 워크트리 빌드 · 폴링 루프 · `git mv` 로 소스 · 에셋 옮기기 · 디버거 MCP 의 외부 실행 · 파일 쓰기)
 - 생성물 · 기준선 손 편집
 - 작업 종류 표에 맞지 않거나 필수 문구가 빠진 작업자 호출
 
-하위 에이전트도 같은 훅을 받고, 시작 · 재개 때 써야 할 스킬 · MCP 를 먼저 듣는다(`HookRules.json` 의 `_subagentStart`). 자동 요약 · 재개 뒤에는 스킬 표지가 지워져 다시 불러야 한다.
+하위 에이전트도 같은 훅을 받고, 시작 · 재개 때 써야 할 스킬 · MCP 를 먼저 듣는다(`HookRules.json` 의 `_subagentStart`). 자동 요약 · 재개 뒤에는 스킬 · 규칙 문서 표지가 지워져 다시 부르고 읽어야 한다.
 
 기계로 판정되는 규칙은 문서 대신 이 규칙 데이터에 더한다.
 
@@ -36,7 +37,6 @@
 | 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
 | 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `_agentPrompt.kinds`)에서 고른다 |
 | 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. 작업자 보고에 찾은 범위를 한 줄 적는다 |
-| 에디터 UI | `docs/agents/EditorUI.md`. 확인은 `editor/uicapture.scenario.xml` 스크린샷 |
 | 묶음 끝 검증 · push / Linux(요청받을 때만) / 결함 추적(테스트 · 빌드 · 시나리오) | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |
 | 외부 API(RHI 백엔드 · Android · 웹) | `source-driven-development`. 그 판의 공식 문서를 먼저 찾는다 |
 | 성능 · 온라인 · 전수 이전 · 병합 전 읽기 · 영역 점검 | `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
@@ -63,3 +63,9 @@
 전용 도구로 답이 안 나오면 그 이유를 한 줄로 말하고 Glob · Read 를 쓴다. Grep 도구는 마지막 수단이고, 일상적인 소스 편집에 sed 를 쓰지 않는다. 그래프가 보지 않는 곳(Scripts · cmake · Config · docs)과 글자 모양 찾기(옛 이름 · 주석 꼴)는 Grep 이 맞는 도구다.
 
 설치: CodeGraph 는 `npm i -g @colbymchenry/codegraph` 뒤 저장소 루트에서 `codegraph init -y --local-only`(인덱스 `.codegraph/` 는 git 밖, `codegraph telemetry off`). 인덱스는 메인 작업 폴더에만 있어 워크트리 작업자는 main 기준 원문을 받는다(자기 갈래에서 바꾼 곳은 워크트리 파일을 Read). Serena 는 쓰지 않는다(세션마다 clangd 색인 · 메인 폴더 하나만 열어 워크트리에서 고치지 못함, 2026-11-28). MCP 는 사람마다 `claude mcp add --scope local` 로 등록한다(경로가 사람마다 다르다).
+
+## 코딩 규칙 목차
+
+아래 줄은 `AGENTS.md` 를 가져온다(Claude Code 의 `@` 가져오기라 세션과 하위 에이전트가 시작할 때 이 파일과 함께 읽는다. Explore · Plan 작업자는 CLAUDE.md 를 읽지 않는다).
+
+@AGENTS.md
