@@ -645,7 +645,7 @@
     "Source/Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.cpp": {"integer": 2},
     "Source/Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h": {"minus-one": 1},
     "Source/Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.cpp": {"minus-one": 2, "float": 1, "integer": 1},
-    "Source/Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h": {"minus-one": 2},
+    "Source/Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h": {"minus-one": 1},
     "Source/Game/Framework/Runtime/Character/AI/SpawnDirector.cpp": {"minus-one": 1},
     "Source/Game/Framework/Runtime/Character/Camera/CameraModeState.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Character/Camera/CameraShakeOffset.cpp": {"float": 3},

@@ -76,7 +76,7 @@ endfunction()
 # 매니페스트 두 곳에 적으면 어긋나도 아무도 모른다(언리얼 `.uplugin` 의 모듈 `Type` 이 한 곳인 것과 같다).
 #
 #   DEV_TYPE    SHARED | MODULE                              동적 모듈 구성의 라이브러리 종류. 정적 모듈 구성(SW_STATIC_MODULES — 배포 · 웹 · Android 개발)은 늘 STATIC 이다
-#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR        내보내기 매크로(`sw_configure_dll_exports`)
+#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR | DEV_GAME   내보내기 매크로(`sw_configure_dll_exports`)
 #   LOG_TAG     로그 태그(SW_LOG_TAG)
 #   FOLDER      IDE 폴더
 #   SOURCES     소스

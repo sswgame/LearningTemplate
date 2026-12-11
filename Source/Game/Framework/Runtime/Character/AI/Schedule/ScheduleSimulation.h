@@ -240,6 +240,17 @@ namespace sw
     class SW_GAME_API ScheduleSimulation
     {
     public:
+        /** @brief NPC 에게 쌓인 끼어들기 하나입니다(`pushInterruption`). */
+        struct Interruption
+        {
+            hashed_string _id{};
+            int32         _priority{ 0 };
+            int32         _startMinute{ 0 };
+            int32         _expireMinute{ -1 };
+        };
+
+        static constexpr int32 kNoPlanDay = -1; ///< 아직 계획을 세우지 않은 NPC 의 계획 날(`getPlanDay`)
+
         ScheduleSimulation();
         ~ScheduleSimulation();
         ScheduleSimulation( const ScheduleSimulation& )            = delete;
@@ -301,12 +312,27 @@ namespace sw
         NPCScheduleView               getNPCView( int32 npcIndex ) const;
         /** @brief 오늘 계획입니다. */
         const vector<ScheduleSegment>& getPlan( int32 npcIndex ) const;
-        bool                           isAppointmentMet( const hashed_string& appointmentID ) const;
-        bool                           isAppointmentBroken( const hashed_string& appointmentID ) const;
-        int32                          getMinute() const { return _minute; }
-        const ScheduleCatalog*         getCatalog() const { return _pCatalog; }
-        int32                          getDay() const;
-        void                           pollEvents( vector<ScheduleEvent>& outListEvent );
+        /** @brief 계획을 세운 날(0 일부터)입니다. 아직 세우지 않았거나 번호가 범위 밖이면 `kNoPlanDay` 입니다. */
+        int32 getPlanDay( int32 npcIndex ) const;
+        /** @brief 계획을 세운 출발 시각(0 일 0:00 부터 센 분)입니다. */
+        int32 getPlanOriginMinute( int32 npcIndex ) const;
+        /** @brief 카탈로그의 이 NPC 정의입니다. */
+        const NPCScheduleDef& getNPCDef( int32 npcIndex ) const;
+        /** @brief 쌓인 끼어들기입니다. 우선순위 오름차순이라 맨 뒤가 지금 이 NPC 를 쥔 것입니다. */
+        const vector<Interruption>&    getInterruptions( int32 npcIndex ) const;
+        const hashed_string&           getWeather() const { return _weather; }
+        const ScheduleSimulationRules& getRules() const { return _settings; }
+        /**
+         * @brief @p day 의 조건 문맥입니다(플래그 · 태그 · 날씨 · 달력 · 호감도). 확률 절의 열쇠는 @p chanceKey 에 시드를 섞은 값입니다.
+         * @details 계획이 후보를 거르는 문맥과 같다. 개발 모듈의 설명 글(`ScheduleDebugText`)이 같은 판정을 다시 보여 주려고 읽는다.
+         */
+        ScheduleConditionContext makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const;
+        bool                     isAppointmentMet( const hashed_string& appointmentID ) const;
+        bool                     isAppointmentBroken( const hashed_string& appointmentID ) const;
+        int32                    getMinute() const { return _minute; }
+        const ScheduleCatalog*   getCatalog() const { return _pCatalog; }
+        int32                    getDay() const;
+        void                     pollEvents( vector<ScheduleEvent>& outListEvent );
 
         void fillSaveState( ScheduleSaveState& outState ) const;
         /** @brief 저장 상태로 되돌립니다. `initialize` 한 뒤 같은 카탈로그로 부릅니다. 모르는 NPC id 는 건너뜁니다. */
@@ -321,27 +347,12 @@ namespace sw
         uint64 computeStateHash() const;
 
         /**
-         * @brief "왜 여기 있나"에 답하는 추적 문자열입니다. 지금 구간과 그 출처, 후보 루틴/행사/약속의 조건 결과, 끼어들기 스택을 담습니다.
-         * @details 개발 전용이다. 본문은 `Dev/ScheduleSimulationDebug.cpp` 에 있어 배포 구성에는 정의가 없다(배포 코드가 부르면 링크에서 멈춘다).
-         */
-        void explainNPC( int32 npcIndex, string& outText ) const;
-        /** @brief 오늘 계획의 시간표(출발, 도착, 구간, 출처)입니다. 에디터와 콘솔에 그대로 보여 줍니다. 개발 전용이다(`explainNPC` 와 같다). */
-        void dumpTimeline( int32 npcIndex, string& outText ) const;
-        /**
          * @brief 지금 살아 있는 일정 시스템을 모두 모읍니다. 생성자가 목록에 등록하고 소멸자가 해제합니다. 에디터 일정 디버그 창이 같은 스레드에서 읽기 전용으로 씁니다.
          * @details 목록은 GameFramework 의 모듈 서브시스템(`ScheduleSubsystem`, 엔진 범위)이다. 게임 서비스가 없으면(테스트) 비어 있다.
          */
         static void collectLiveSystems( vector<const ScheduleSimulation*>& outListSystem );
 
     private:
-        struct Interruption
-        {
-            hashed_string _id{};
-            int32         _priority{ 0 };
-            int32         _startMinute{ 0 };
-            int32         _expireMinute{ -1 };
-        };
-
         struct NPCState
         {
             TagContainer            _tags{};
@@ -354,7 +365,7 @@ namespace sw
             uint64                  _routeKey{ 0 };
             int32                   _defIndex{ constant::invalid_index::kInt32 };
             int32                   _originMinute{ 0 }; ///< 0 일 0:00 부터
-            int32                   _planDay{ -1 };
+            int32                   _planDay{ kNoPlanDay };
             int32                   _affinity{ 0 }; ///< 호감도(관계 단계). 바뀌면 `_bTagsDirty` 로 계획을 다시 세운다
             int32                   _wakeMinute{ 0 };
             NPCSchedulePhase        _emittedPhase{ NPCSchedulePhase::Performing };
@@ -397,16 +408,15 @@ namespace sw
         };
 
         // 계획
-        void                     planNPC( int32 npcIndex, int32 originMinute, const ScheduleLocation& origin );
-        void                     replanNPC( int32 npcIndex, int32 minute, bool bKeepOriginIfSame );
-        void                     makePlan( int32 npcIndex, int32 day, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& outListSegment );
-        void                     collectCandidates( int32 npcIndex, int32 day, vector<BlockCandidate>& outListCandidate ) const;
-        void                     resolveTarget( int32 npcIndex, int32 day, const BlockCandidate* pCandidate, int32 startMinute, int32 endMinute, vector<ScheduleSegment>& outListSegment );
-        void                     planTravel( int32 npcIndex, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& inoutListSegment ) const;
-        void                     releaseUnused( const vector<ScheduleSegment>& listOld, const vector<ScheduleSegment>& listNew ) const;
-        void                     startDay( int32 day );
-        void                     rebuildAppointmentChecks( int32 day );
-        ScheduleConditionContext makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const;
+        void planNPC( int32 npcIndex, int32 originMinute, const ScheduleLocation& origin );
+        void replanNPC( int32 npcIndex, int32 minute, bool bKeepOriginIfSame );
+        void makePlan( int32 npcIndex, int32 day, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& outListSegment );
+        void collectCandidates( int32 npcIndex, int32 day, vector<BlockCandidate>& outListCandidate ) const;
+        void resolveTarget( int32 npcIndex, int32 day, const BlockCandidate* pCandidate, int32 startMinute, int32 endMinute, vector<ScheduleSegment>& outListSegment );
+        void planTravel( int32 npcIndex, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& inoutListSegment ) const;
+        void releaseUnused( const vector<ScheduleSegment>& listOld, const vector<ScheduleSegment>& listNew ) const;
+        void startDay( int32 day );
+        void rebuildAppointmentChecks( int32 day );
 
         // 상태
         ScheduleLocation        computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const;

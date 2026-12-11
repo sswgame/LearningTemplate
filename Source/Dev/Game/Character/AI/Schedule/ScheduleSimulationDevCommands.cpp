@@ -13,6 +13,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
@@ -56,9 +57,9 @@ namespace sw
                     {
                         if ( bAll == false && pSystem->getNPCID( npcIndex ) != hashed_string( request ) )
                             continue;
-                        pSystem->explainNPC( npcIndex, text );
+                        ScheduleDebugText::describeNPC( *pSystem, npcIndex, text );
                         reply += text;
-                        pSystem->dumpTimeline( npcIndex, text );
+                        ScheduleDebugText::describeTimeline( *pSystem, npcIndex, text );
                         reply += text;
                     }
                 }

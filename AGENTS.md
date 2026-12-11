@@ -45,6 +45,7 @@
 | `SW_EDITOR_API` | `EditorModule.dll` | `SW_EDITOR_EXPORTS` |
 | `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | `SW_DEV_TOOLS_EXPORTS` |
 | `SW_DEV_ENGINE_API` | `EngineDev.dll`(Shipping 에는 짓지 않는다) | `SW_DEV_ENGINE_EXPORTS` |
+| `SW_DEV_GAME_API` | `GameFrameworkDev.dll`(Shipping 에는 짓지 않는다) | `SW_DEV_GAME_EXPORTS` |
 
 - 키트 헤더에서 `SW_GAME_API` 를 쓰지 않는다 — 키트 TU 는 `SW_GAME_EXPORTS` 를 정의하지 않아 클래스가 import 로 잡힌다.
 - 같은 종류의 다른 키트가 include 하는 키트 헤더는 제 매크로가 필요하다: 공유 매크로는 include 하는 키트의 TU 에서도 dllexport 로 풀린다.

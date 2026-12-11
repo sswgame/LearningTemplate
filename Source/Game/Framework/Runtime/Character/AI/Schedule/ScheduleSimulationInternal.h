@@ -1,7 +1,7 @@
 /**
  * @file ScheduleSimulationInternal.h
- * @brief 일정 시스템의 해시 키 · 시각 · 바이트 도우미입니다. `ScheduleSimulation.cpp` 와 개발 전용 `Dev/ScheduleSimulationDebug.cpp` 만 포함합니다.
- * @details 계획과 디버그 설명이 같은 확률 키를 써야 해서 두 .cpp 가 한 정의를 나눈다. 모듈 밖에서는 포함하지 않는다.
+ * @brief 일정 시스템의 해시 키 · 시각 · 바이트 도우미입니다. `ScheduleSimulation.cpp` 와 개발 모듈의 설명 글(`Dev/Game/…/ScheduleDebugText.cpp`)만 포함합니다.
+ * @details 계획과 디버그 설명이 같은 확률 키를 써야 해서 두 .cpp 가 한 정의를 나눈다. 모두 헤더 안 정의라 내보내기 없이 개발 모듈이 읽는다. 그 밖에서는 포함하지 않는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

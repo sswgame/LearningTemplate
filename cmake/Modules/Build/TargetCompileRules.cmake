@@ -12,12 +12,14 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 #   DEV_TOOLS : SW_DEV_TOOLS_EXPORTS(PRIVATE) · SW_DEV_TOOLS_IMPORTS(INTERFACE) — DevTools.dll(동적 Dev), 정적 모듈 구성(웹 · Android 개발)에서도 같다:
 #              DevToolsAPI.h 는 둘 중 하나가 있어야 include 를 받는다(DevTools 를 링크하지 않는 타깃을 막는 표지). 정적이면 매크로는 빈다(`SW_STATIC_MODULES`).
 #   DEV_ENGINE : SW_DEV_ENGINE_EXPORTS(PRIVATE) · SW_DEV_ENGINE_IMPORTS(INTERFACE) — EngineDev.dll, 짝 규칙은 DEV_TOOLS 와 같다(EngineDevAPI.h)
+#   DEV_GAME : SW_DEV_GAME_EXPORTS(PRIVATE) · SW_DEV_GAME_IMPORTS(INTERFACE) — GameFrameworkDev.dll, 짝 규칙은 DEV_ENGINE 과 같다(GameFrameworkDevAPI.h).
+#              호스트가 올리는 공유 모듈이라 SHARED 면 C-ABI 진입점(SW_MODULE_EXPORTS)도 함께 내보낸다(EDITOR 와 같은 자리)
 #   매크로는 DLL 마다 하나다(언리얼 <MODULE>_API). EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
 #   MODULEMANAGER : SHARED 면 SW_MODULEMANAGER_EXPORTS(PRIVATE) · SW_MODULEMANAGER_IMPORTS(INTERFACE) — ModuleManager.dll(개발 빌드, 배포는 정적)
 # ------------------------------------------------------------------------------
 function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
-	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
-		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|DEV_GAME|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
+		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | DEV_GAME | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
 	endif()
 
 	if(KIND STREQUAL "ENGINE" AND LIB_TYPE STREQUAL "SHARED")
@@ -28,6 +30,11 @@ function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_TOOLS_EXPORTS INTERFACE SW_DEV_TOOLS_IMPORTS)
 	elseif(KIND STREQUAL "DEV_ENGINE")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_ENGINE_EXPORTS INTERFACE SW_DEV_ENGINE_IMPORTS)
+	elseif(KIND STREQUAL "DEV_GAME")
+		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_GAME_EXPORTS INTERFACE SW_DEV_GAME_IMPORTS)
+		if(LIB_TYPE STREQUAL "SHARED")
+			target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS)
+		endif()
 	elseif(KIND STREQUAL "MODULEMANAGER" AND LIB_TYPE STREQUAL "SHARED")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULEMANAGER_EXPORTS INTERFACE SW_MODULEMANAGER_IMPORTS)
 	elseif(KIND STREQUAL "MODULE" AND LIB_TYPE STREQUAL "MODULE")
