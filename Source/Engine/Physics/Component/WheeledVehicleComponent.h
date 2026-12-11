@@ -54,6 +54,9 @@ namespace sw
         void setDriverInput( float32 forward, float32 right, float32 brake, float32 handBrake );
         /** @brief 마지막 물리 프레임의 상태입니다(차가 없으면 0). */
         PhysicsVehicleState getVehicleState() const;
+        /** @brief 마지막 물리 프레임에 땅에 닿은 바퀴 수입니다(차가 아직 서지 않았으면 0). */
+        FUNCTION( Watch = "Vehicle.GroundedWheels", Tooltip = "Wheels of the physics car on target that touch the ground" )
+        uint32 countGroundedWheels() const { return _state._groundedWheelCount; }
         /**
          * @brief 바퀴의 차체 기준 자세를 구합니다(0 앞 왼쪽 · 1 앞 오른쪽 · 2 뒤 왼쪽 · 3 뒤 오른쪽 — `makeVehicleDesc` 의 순서). 마지막 물리 프레임의 값입니다.
          * @details 바퀴 메시를 바퀴 자세로 옮기는 쪽(차 모델의 바퀴 자식 오브젝트)이 읽는다. 차가 없거나 번호가 범위 밖이면 false 이고 @p outPose 는 그대로다.

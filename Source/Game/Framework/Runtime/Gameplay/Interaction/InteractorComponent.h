@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -84,6 +85,14 @@ namespace sw
         GameObjectHandle          getFocus() const { return _focus; }
         bool                      isInteracting() const { return _session.isActive(); }
         const InteractionSession& getSession() const { return _session; }
+        /** @brief 고른 대상 오브젝트의 이름입니다. 없으면 `none` 입니다. */
+        FUNCTION( Watch = "Interaction.Focus", Tooltip = "Name of the object the interactor on target focuses, none without one" )
+        string describeFocus() const;
+        /** @brief 진행 중인 단계의 입력 방식 이름(`InteractionInputMode`)입니다. 진행 중이 아니면 `none` 입니다. */
+        FUNCTION( Watch = "Interaction.StepMode", Tooltip = "Input mode of the interaction step the interactor on target is in, none when idle" )
+        string describeStepMode() const;
+        FUNCTION( Watch = "Interaction.ReactionOpen", Tooltip = "1 while the reaction step of the interactor on target is open (press now)" )
+        bool isReactionOpen() const { return _session.isReactionOpen(); }
 
         /**
          * @brief 상호작용 진행(`InteractionSession` · 몽타주 단계 · 누름 가장자리)과 이 하는 쪽이 연 페어드 애니메이션 세션의 진행을 씁니다(상태 코덱).

@@ -28,6 +28,8 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -218,6 +220,20 @@ namespace sw
     void InteractorComponent::cancelInteraction()
     {
         _session.cancel();
+    }
+
+    string InteractorComponent::describeFocus() const
+    {
+        const GameObject*        pOwner   = getOwner();
+        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObject*        pFocus   = pManager != nullptr ? pManager->resolveGameObject( _focus ) : nullptr;
+        return pFocus != nullptr ? string( pFocus->getName().c_str() ) : string( "none" );
+    }
+
+    string InteractorComponent::describeStepMode() const
+    {
+        const InteractionStepDef* pStep = _session.getStep();
+        return pStep != nullptr ? string( getEnumName( pStep->_mode ) ) : string( "none" );
     }
 
     void InteractorComponent::makeView( InteractionView& outViewer ) const

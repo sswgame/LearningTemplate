@@ -93,6 +93,7 @@ namespace sw
 
         int32 getOccupantCount() const { return static_cast<int32>( _listOccupant.size() ); }
         /** @brief 겹친 것들의 무게 합입니다. `TriggerWeightOverrideComponent`, 강체 질량, 기본 무게 순으로 찾아서 씁니다. 사라진 것은 세지 않습니다. */
+        FUNCTION( Watch = "Gimmick.OccupantWeight", Tooltip = "Weight of what overlaps the target's gimmick trigger (kg, the pressure plate's reading)" )
         float32                         computeOccupantWeight() const;
         const vector<GameObjectHandle>& getOccupants() const { return _listOccupant; }
 
