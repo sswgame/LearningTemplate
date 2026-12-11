@@ -335,14 +335,14 @@ SW_TEST_CASE( AdventureTargetingTest, ReadRejectsBrokenBytes )
     AdventureTargetingTestUtil::setUp( source );
     sw::Archive written;
     source.writeState( written );
-    // 리플렉션 머리 뒤 표적 위치(12) 상태(열거는 int64, 8) 눌림(1), 다음이 손 본문의 표적 선택(그 자신도 리플렉션 머리 뒤 표적(8) 숨은 시간(4)) 회피(4) 무적(4)이다.
+    // 리플렉션 머리 하나 뒤 칸 차례: 표적 선택(안쪽 구조체라 머리 없이 표적 8 · 숨은 시간 4), 표적 위치(12), 회피(4), 무적(4), 상태(열거는 int64, 8), 눌림(1).
     const size_t size       = static_cast<size_t>( written.getSize() );
-    const size_t positionAt = sw::StateIO::kReflectedHeaderBytes;
-    const size_t stateAt    = positionAt + sizeof( sw::float3 );
+    const size_t hiddenAt   = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 );
+    const size_t positionAt = hiddenAt + sizeof( float32 );
+    const size_t evadeAt    = positionAt + sizeof( sw::float3 );
+    const size_t stateAt    = evadeAt + 8;
     const size_t heldAt     = stateAt + sizeof( int64 );
-    const size_t hiddenAt   = heldAt + 1 + sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 );
-    const size_t evadeAt    = hiddenAt + sizeof( float32 );
-    SW_REQUIRE_EQUAL( evadeAt + 8, size );
+    SW_REQUIRE_EQUAL( heldAt + 1, size );
 
     sw::AdventureTargeting target;
     AdventureTargetingTestUtil::setUp( target );
