@@ -23,7 +23,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/IClock.h"
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
@@ -36,6 +35,8 @@
 
 namespace sw
 {
+    class IClock;
+
     /** @brief RESP 구현의 설정입니다. */
     struct RESPStoreDesc
     {

@@ -18,7 +18,6 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -33,6 +32,8 @@
 
 namespace sw
 {
+    struct AbsolutePosition;
+
     /**
      * @class FightingGameModeComponent
      * @brief 라운드 → 대전 끝 → 결과를 플레이어 입력 명령과 컴퓨터 상대로 진행합니다. 0 번이 플레이어, 1 번이 상대입니다.

@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 

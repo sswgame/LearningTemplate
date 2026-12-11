@@ -42,7 +42,6 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatWordFilter.h"
@@ -55,6 +54,7 @@
 
 namespace sw
 {
+    struct ChatReportRequest;
 
     class IAccountBlockList;
     class ServiceStore;

@@ -17,11 +17,11 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
 namespace sw
 {
     class GameObjectManager;
+    struct GimmickStateSnapshot;
     class ReplicationServer;
 
     /**

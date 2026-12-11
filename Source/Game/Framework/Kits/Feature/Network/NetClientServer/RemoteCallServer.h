@@ -42,7 +42,6 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
-#include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Reflection/ReflectMetadataBox.h"

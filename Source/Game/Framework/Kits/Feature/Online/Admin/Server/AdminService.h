@@ -17,7 +17,6 @@
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
@@ -30,9 +29,10 @@ namespace sw
     class ILedgerPolicy;
     class ILiveEventControl;
     class IServerDirectoryControl;
-    class ServiceStore;
     class MetricRegistry;
     class ServerBus;
+    class ServiceStore;
+    struct ServiceStoreCompletion;
 
     /** @brief GM 서비스 설정입니다. 포인터는 빌려 씁니다. */
     struct AdminServiceDesc

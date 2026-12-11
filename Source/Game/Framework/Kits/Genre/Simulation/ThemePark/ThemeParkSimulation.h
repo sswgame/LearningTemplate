@@ -27,13 +27,13 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
-#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct CoasterRideStats;
+    class LandRegistry;
     struct ParkStepTag;
     /** @brief 테마파크 시뮬레이션의 고정 걸음 수입니다. */
     using ParkStep = StepCount<ParkStepTag>;

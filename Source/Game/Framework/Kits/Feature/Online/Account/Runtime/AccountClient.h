@@ -20,11 +20,11 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 namespace sw
 {
     struct NetConnectCredentials;
+    class OnlineServiceClient;
 
     /** @brief 끝난 요청 하나입니다. 전송 오류나 공통 범주이면 `_errorCode`(`OnlineError`)가 0이 아니며 `_result` 도 그 범주입니다(`LoginServiceResult`). */
     struct AccountClientReply

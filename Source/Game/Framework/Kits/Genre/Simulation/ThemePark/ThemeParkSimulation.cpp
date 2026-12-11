@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -15,6 +16,7 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

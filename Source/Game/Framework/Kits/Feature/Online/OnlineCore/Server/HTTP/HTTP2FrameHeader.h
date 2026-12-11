@@ -7,7 +7,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -15,6 +14,8 @@
 
 namespace sw
 {
+    class SecretBuffer;
+
     /** @brief 프레임 종류입니다(RFC 9113 6절의 번호 그대로). */
     enum class HTTP2FrameType : uint8
     {

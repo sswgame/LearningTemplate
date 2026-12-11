@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/RestaurantCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 

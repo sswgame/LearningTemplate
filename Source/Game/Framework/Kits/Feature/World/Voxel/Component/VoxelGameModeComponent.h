@@ -20,7 +20,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
@@ -29,14 +28,16 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct VoxelBlockDef;
+    struct AbsolutePosition;
     class GameObjectManager;
+    struct VoxelBlockDef;
 
     /**
      * @class VoxelGameModeComponent

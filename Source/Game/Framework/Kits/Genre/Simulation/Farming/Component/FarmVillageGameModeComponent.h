@@ -20,7 +20,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
@@ -39,8 +38,9 @@
 
 namespace sw
 {
-    struct CharacterAppearanceDef;
+    struct AbsolutePosition;
     class Archive;
+    struct CharacterAppearanceDef;
     class GameObjectManager;
     class WorldClock;
 

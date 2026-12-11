@@ -15,13 +15,14 @@
 #include "Core/Delegate/Delegate.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {
+    class EconomyClient;
+
     /** @brief 스토어 결제 하나의 끝 상태입니다. */
     enum class StoreBillingStatus : uint8
     {

@@ -44,7 +44,6 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -53,9 +52,10 @@ namespace sw
 {
     class IAccountNameIndex;
     class ILedgerPolicy;
-    class ServiceStore;
     class ServiceIndexTable;
     class ServiceLinkTable;
+    class ServiceStore;
+    struct ServiceTTLRule;
     template <typename TRecord>
     class ServiceRecordTable;
     struct GuildApplicationStoreRecord;

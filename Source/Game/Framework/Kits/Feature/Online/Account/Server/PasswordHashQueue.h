@@ -11,7 +11,6 @@
  *          전용 스레드 풀은 두지 않는다 — 스레드 주인이 늘고 프레임 일과 코어를 다툰다(동시 실행 상한이 그것을 지킨다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -30,6 +29,7 @@
 
 namespace sw
 {
+    class Duration;
     class IPasswordHasher;
     class PasswordHashQueue;
     class TaskSubsystem;

@@ -10,11 +10,12 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectHandle;
+
     /**
      * @class CoasterCarComponent
      * @brief `TickGroup::PostUpdate` 에서 디렉터의 열차를 읽기만 하고 자기 오브젝트의 메시에만 씁니다. 루프에서는 롤까지 따라 뒤집힙니다.

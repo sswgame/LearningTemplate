@@ -15,11 +15,12 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectHandle;
+
     /**
      * @class RTSUnitViewComponent
      * @brief `TickGroup::PostUpdate` 에서 디렉터 · 전장 뷰(색) · 명령 입력(고름)을 읽기만 하고 자기 오브젝트의 메시에만 씁니다. 그 오브젝트는 핸들로 들고 매 프레임 풉니다.

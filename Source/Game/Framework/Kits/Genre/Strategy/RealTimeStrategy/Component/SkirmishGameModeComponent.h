@@ -20,7 +20,6 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/RTSGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
-#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -32,6 +31,7 @@
 namespace sw
 {
     class GameObjectManager;
+    struct RTSCommand;
 
     /**
      * @class SkirmishGameModeComponent

@@ -7,6 +7,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/Logger.h"
 
+#include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
+
 namespace sw
 {
     namespace

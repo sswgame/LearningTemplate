@@ -16,13 +16,14 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
-#include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw
 {
-    class IAccountDirectory;
     class AccountPresence;
+    class IAccountDirectory;
     class MetricRegistry;
+    struct OnlineCallContext;
+    class OnlineServiceHost;
 
     /**
      * @class LeaderboardService

@@ -15,16 +15,13 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSender.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
-#include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 
 namespace sw
 {
     class MatchQueueLogic;
     class MatchServerAgent;
-} // namespace sw
+    struct ServerDescriptor;
 
-namespace sw
-{
     /**
      * @class MatchBackfillSender
      * @brief 이 게임 서버의 설명으로 백필 요청을 채워 대기열에 맡깁니다.

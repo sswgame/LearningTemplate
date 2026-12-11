@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"
+#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 namespace sw::editor
 {

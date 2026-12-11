@@ -3,12 +3,14 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/SheddingCardGame.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Hash/SecureUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
