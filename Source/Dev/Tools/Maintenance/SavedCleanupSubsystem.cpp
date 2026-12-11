@@ -108,12 +108,18 @@ namespace sw
                 for ( const string_view line : StringUtil::split( text, "\n", { ._bDropEmpty = true } ) )
                 {
                     const optional<AbsolutePath> pile = AbsolutePath::tryMake( line );
-                    if ( pile.has_value() == false || FileUtil::isPathUnderFolder( saved, *pile ) == false )
+                    if ( pile.has_value() == false )
                     {
                         bAllRemoved = false;
                         continue;
                     }
-                    bAllRemoved = FileUtil::removeFolder( *pile ).has_value() && bAllRemoved;
+                    const expected<FileWriteTarget> target = FileWriteTarget::open( *pile );
+                    if ( target.has_value() == false || target->isUnder( saved, RootInclusion::ExcludeRoot ) == false )
+                    {
+                        bAllRemoved = false;
+                        continue;
+                    }
+                    bAllRemoved = FileUtil::removeFolder( *target ).has_value() && bAllRemoved;
                 }
                 if ( bAllRemoved )
                     (void)FileUtil::removeFile( record );

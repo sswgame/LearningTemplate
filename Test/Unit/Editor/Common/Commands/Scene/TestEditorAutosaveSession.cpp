@@ -208,10 +208,15 @@ SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder 
     using Commands              = sw::editor::EditorAutosaveCommands;
     const sw::AbsolutePath root = sw::test::makeScratchPath( "autosave" );
     const sw::AbsolutePath slot = root.join( "123-456" ).join( "maps_test.scene.xml" );
-    SW_EXPECT_TRUE( Commands::isInsideSessionFolder( root, slot ) );
-    SW_EXPECT_TRUE( Commands::isInsideSessionFolder( root, slot.join( "1.scene.xml" ) ) );
-    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root ) );
-    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root.join( "123-456" ) ) );
-    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root.getParent() ) );
-    SW_EXPECT_FALSE( Commands::isInsideSessionFolder( root, root.getParent().join( "other" ).join( "slot" ) ) );
+    const auto             isInside = [&root]( const sw::AbsolutePath& path )
+    {
+        const sw::expected<sw::FileWriteTarget> target = sw::FileWriteTarget::open( path );
+        return target.has_value() && Commands::isInsideSessionFolder( root, *target );
+    };
+    SW_EXPECT_TRUE( isInside( slot ) );
+    SW_EXPECT_TRUE( isInside( slot.join( "1.scene.xml" ) ) );
+    SW_EXPECT_FALSE( isInside( root ) );
+    SW_EXPECT_FALSE( isInside( root.join( "123-456" ) ) );
+    SW_EXPECT_FALSE( isInside( root.getParent() ) );
+    SW_EXPECT_FALSE( isInside( root.getParent().join( "other" ).join( "slot" ) ) );
 }

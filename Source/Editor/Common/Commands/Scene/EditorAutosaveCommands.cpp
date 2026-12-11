@@ -598,12 +598,13 @@ namespace sw::editor
                                       { return PathText::isSameDiskPath( entry._textAbs.str(), copyPath ); } );
         if ( found == listEntry.end() )
             return false;
-        if ( isInsideSessionFolder( EditorAutosaveCommandsInternal::getFolder(), found->_textAbs ) == false )
+        const expected<FileWriteTarget> target = FileWriteTarget::open( found->_textAbs );
+        if ( target.has_value() == false || isInsideSessionFolder( EditorAutosaveCommandsInternal::getFolder(), *target ) == false )
         {
             SW_LOG_ERROR_ID( "EditorAutosaveCommands.DiscardOutsideRoot", "Autosave: refused to discard '%#' - it is not under the autosave folder", found->_textAbs.str() );
             return false;
         }
-        (void)FileUtil::tryRemoveFile( found->_textAbs );
+        (void)FileUtil::removeFile( *target );
         SW_LOG_INFO_ID( "EditorAutosaveCommands.DocumentDiscarded", "Autosave: discarded the copy of document '%#'", found->_documentPath );
         listEntry.erase( found );
         return true;
@@ -683,23 +684,24 @@ namespace sw::editor
         uint32                       index{ 0 };
         if ( findRecoverableIndex( listEntry, AssetPaths::normalizeAssetID( snapshotID ), index ) == false )
             return false;
-        const AbsolutePath slotFolder = listEntry[index]._snapshotAbs.getParent();
-        if ( isInsideSessionFolder( EditorAutosaveCommandsInternal::getFolder(), slotFolder ) == false )
+        const AbsolutePath              slotFolder = listEntry[index]._snapshotAbs.getParent();
+        const expected<FileWriteTarget> target     = FileWriteTarget::open( slotFolder );
+        if ( target.has_value() == false || isInsideSessionFolder( EditorAutosaveCommandsInternal::getFolder(), *target ) == false )
         {
             SW_LOG_ERROR_ID( "EditorAutosaveCommands.DiscardOutsideRoot", "Autosave: refused to discard '%#' - it is not under the autosave folder", slotFolder.str() );
             return false;
         }
         if ( FileUtil::isFolder( slotFolder ) )
-            (void)FileUtil::removeFolder( slotFolder );
+            (void)FileUtil::removeFolder( *target );
         SW_LOG_INFO_ID( "EditorAutosaveCommands.Discarded", "Autosave: discarded the copies of '%#'", listEntry[index]._sourceID );
         listEntry.erase( listEntry.begin() + static_cast<ptrdiff_t>( index ) );
         return true;
     }
 
-    bool EditorAutosaveCommands::isInsideSessionFolder( const AbsolutePath& autosaveRoot, const AbsolutePath& path )
+    bool EditorAutosaveCommands::isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target )
     {
-        // 세션 폴더 아래 한 층 더(사본 자리)여야 한다 — 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다. 지우기라 링크를 푼 실제 경로로도 본다.
-        return FileUtil::isPathUnderFolder( autosaveRoot, path ) && FileUtil::isPathUnderFolder( autosaveRoot, path.getParent() );
+        // 세션 폴더 아래 한 층 더(사본 자리)여야 한다. 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다. 가두기는 연 폴더의 실제 자리로도 본다.
+        return target.isUnder( autosaveRoot, RootInclusion::ExcludeRoot ) && FileUtil::isPathUnderFolder( autosaveRoot, target.getPath().getParent() );
     }
 
     uint32 EditorAutosaveCommands::getWrittenSnapshotCount()

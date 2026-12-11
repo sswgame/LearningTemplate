@@ -26,7 +26,6 @@
     #include <ctime>
     #include <fcntl.h>
     #include <sys/stat.h>
-    #include <sys/syscall.h>
     #include <unistd.h>
     #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         #include <sys/file.h> // flock — 웹은 잠그지 않는다(`lockFileDescriptor`)
@@ -344,108 +343,6 @@ namespace sw
     #error "Unsupported platform"
 #endif
         return pFile;
-    }
-
-    FILE* PlatformFileUtil::createOwnerOnlyFile( const AbsolutePath& filePath )
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        return openFile( filePath, "wb" );
-#elif defined( SW_PLATFORM_POSIX )
-        if ( filePath.empty() )
-            return nullptr; // 형식이 엄격한 절대 경로를 보장한다 — 빈 경로(거절된 글)만 남는다
-        const utf8* const pFilePath = filePath.c_str();
-        constexpr int32   kFlags    = O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC;
-        int32             fileDescriptor{ -1 };
-        for ( int32 attempt = 0; attempt < 2 && fileDescriptor < 0; ++attempt )
-        {
-            do
-            {
-                fileDescriptor = ::open( pFilePath, kFlags, S_IRUSR | S_IWUSR );
-            } while ( fileDescriptor < 0 && errno == EINTR );
-            if ( fileDescriptor < 0 && errno == EEXIST && attempt == 0 )
-                (void)::unlink( pFilePath ); // 남은 임시 파일은 넓은 권한일 수 있어 그대로 열지 않는다
-        }
-        if ( fileDescriptor < 0 )
-            return nullptr;
-        FILE* const pFile = ::fdopen( fileDescriptor, "wb" );
-        if ( pFile == nullptr )
-            (void)::close( fileDescriptor );
-        return pFile;
-#else
-    #error "Unsupported platform"
-#endif
-    }
-
-    bool PlatformFileUtil::replaceFile( const AbsolutePath& sourcePath, const AbsolutePath& targetPath, ReplaceMode mode )
-    {
-        if ( sourcePath.empty() || targetPath.empty() )
-            return false;
-        const bool bReplace = mode == ReplaceMode::Replace;
-
-#if defined( SW_PLATFORM_WINDOWS )
-        const wstring wideSource = toWindowsFilePath( sourcePath.str() );
-        const wstring wideTarget = toWindowsFilePath( targetPath.str() );
-
-        // 1) POSIX 방식 이름 바꾸기(Windows 10 1709+, NTFS). 대상 파일을 누가 열고 있어도 바꿔 끼운다 — 연 쪽은 옛 파일을 끝까지 읽는다.
-        //    `MoveFileExW` 는 대상을 연 핸들이 하나라도 있으면(삭제 공유로 열었어도) 실패해서, 에디터 · 파일 감시가 자주 읽는 파일은 저장이
-        //    계속 실패한다(동시 읽기 테스트에서 재시도 열 번이 모두 실패). 이름 바꾸기 정보의 경로는 전체 경로여야 한다.
-        const DWORD fullLength = GetFullPathNameW( wideTarget.c_str(), 0, nullptr, nullptr );
-        if ( fullLength > 0 )
-        {
-            wstring     fullTarget( static_cast<size_t>( fullLength ), L'\0' );
-            const DWORD writtenLength = GetFullPathNameW( wideTarget.c_str(), fullLength, fullTarget.data(), nullptr );
-            fullTarget.resize( static_cast<size_t>( writtenLength ) );
-
-            // 원본이 링크면 링크 자체의 이름을 바꾼다(`rename(2)` · `MoveFileExW` 와 같다). 따라간 핸들은 링크를 두고 대상 파일을 옮겼다.
-            HANDLE hSource = CreateFileW( wideSource.c_str(), DELETE | SYNCHRONIZE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr );
-            if ( writtenLength > 0 && hSource != INVALID_HANDLE_VALUE )
-            {
-                const size_t      nameBytes = fullTarget.size() * sizeof( utf16 );
-                vector<uint8>     infoBytes( sizeof( FILE_RENAME_INFO ) + nameBytes, 0 );
-                FILE_RENAME_INFO* pInfo = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
-                pInfo->Flags            = ( bReplace ? FILE_RENAME_FLAG_REPLACE_IF_EXISTS : 0 ) | FILE_RENAME_FLAG_POSIX_SEMANTICS;
-                pInfo->RootDirectory    = nullptr;
-                pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
-                std::memcpy( pInfo->FileName, fullTarget.c_str(), nameBytes );
-                const BOOL bRenamed = SetFileInformationByHandle( hSource, FileRenameInfoEx, pInfo, static_cast<DWORD>( infoBytes.size() ) );
-                CloseHandle( hSource );
-                if ( bRenamed != FALSE )
-                    return true;
-            }
-            else if ( hSource != INVALID_HANDLE_VALUE )
-            {
-                CloseHandle( hSource );
-            }
-        }
-
-        // 2) POSIX 방식을 모르는 파일 시스템(FAT · exFAT · 일부 네트워크 드라이브) · 오래된 Windows.
-        return MoveFileExW( wideSource.c_str(), wideTarget.c_str(), ( bReplace ? MOVEFILE_REPLACE_EXISTING : 0 ) | MOVEFILE_WRITE_THROUGH ) != FALSE;
-#elif defined( SW_PLATFORM_WEB )
-        // 탭 하나의 메모리 파일 시스템이라 다른 프로세스가 이름을 만들 수 없다. Emscripten 에는 renameat2 · link 가 없다.
-        if ( bReplace == false && ::access( targetPath.c_str(), F_OK ) == 0 )
-            return false;
-        return std::rename( sourcePath.c_str(), targetPath.c_str() ) == 0;
-#elif defined( SW_PLATFORM_POSIX )
-        if ( bReplace )
-            return std::rename( sourcePath.c_str(), targetPath.c_str() ) == 0;
-    #if defined( SYS_renameat2 )
-        constexpr uint32 kRenameNoReplace = 1; // linux/fs.h 의 RENAME_NOREPLACE(glibc 2.28 전에는 헤더에 없다)
-        if ( ::syscall( SYS_renameat2, AT_FDCWD, sourcePath.c_str(), AT_FDCWD, targetPath.c_str(), kRenameNoReplace ) == 0 )
-            return true;
-        if ( errno != ENOSYS && errno != EINVAL && errno != EPERM )
-            return false; // EEXIST 포함 — 대상이 있다
-    #endif
-        // renameat2 를 모르는 커널(3.15 전) · 파일 시스템 · seccomp. link 는 대상이 있으면 EEXIST 로 진다(폴더는 링크할 수 없어 진다).
-        if ( ::link( sourcePath.c_str(), targetPath.c_str() ) != 0 )
-            return false;
-        if ( ::unlink( sourcePath.c_str() ) == 0 )
-            return true;
-        (void)::unlink( targetPath.c_str() ); // 원본을 못 지웠으면 옮기지 못한 것이다 — 새 이름을 거둔다
-        return false;
-#else
-    #error "Unsupported platform"
-#endif
     }
 
     bool PlatformFileUtil::flushToStorage( FILE* pFile )

@@ -414,8 +414,9 @@ namespace
     {
         static inline string s_refusedPath{};
 
-        static expected<void> refuse( string_view path )
+        static expected<void> refuse( const FileWriteTarget& target )
         {
+            const string_view path = target.getPath().str();
             if ( PathText::isSameDiskPath( path, s_refusedPath ) )
                 return sw::unexpected( Error{ ErrorKind::AccessDenied, "refused by the test", path } );
             return {};
@@ -443,7 +444,7 @@ SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTa
     sheet._listRecord[0]._bModified          = true;
 
     DataTableRefusedWrite::s_refusedPath           = folder.join( "ko.translation.xml" ).str();
-    const FileWritePolicy::RuleSubscription filter = FileWritePolicy::registerWriteFilter( &DataTableRefusedWrite::refuse );
+    const FileWritePolicy::WriteFilterSubscription filter = FileWritePolicy::registerWriteFilter( &DataTableRefusedWrite::refuse );
     SW_EXPECT_LOG( "File.WriteRefused" );
     SW_EXPECT_LOG( "AssetIdentity.WriteFailed" );
     SW_EXPECT_LOG( "EditorFileTransaction.WriteFailed" );

@@ -19,6 +19,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+namespace sw
+{
+    class FileWriteTarget;
+} // namespace sw
+
 namespace sw::editor
 {
     struct EditorDocumentAutosaveEntry;
@@ -110,8 +115,11 @@ namespace sw::editor
          * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.
          */
         static bool discard( string_view snapshotID );
-        /** @brief @p path 가 자동 저장 뿌리 @p autosaveRoot 의 세션 폴더 안쪽(`<root>/<세션>/…`)이면 true 입니다. 지우기 전에 대상이 사본 자리인지 본다. */
-        [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const AbsolutePath& path );
+        /**
+         * @brief @p target 이 자동 저장 뿌리 @p autosaveRoot 의 세션 폴더 안쪽(`<root>/<세션>/…`)이면 true 입니다. 지우기 전에 대상이 사본 자리인지 본다.
+         * @details 판정한 그 값을 `FileUtil::removeFile` · `removeFolder` 에 넘긴다. 판정 뒤 링크를 바꿔도 지우기는 판정 때 연 폴더에서 일어난다.
+         */
+        [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
         /** @brief 이번 세션에 쓴 사본 수입니다(감시 값 `Editor.AutosaveSnapshotCount`). */
         static uint32 getWrittenSnapshotCount();
         /** @brief 이번 세션에 복원을 끝낸 수입니다(감시 값 `Editor.AutosaveRestoredCount`). */

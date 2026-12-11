@@ -5,6 +5,8 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
+#include "Core/File/FileWriteTarget.h"
+#include "Core/File/PlatformFileSystem.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
@@ -27,9 +29,9 @@
 namespace
 {
     /** @brief 모든 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter`). */
-    sw::expected<void> refuseEveryWrite( sw::string_view path )
+    sw::expected<void> refuseEveryWrite( const sw::FileWriteTarget& target )
     {
-        return sw::unexpected( sw::Error{ sw::ErrorKind::Unsupported, "test gate refuses every write", path } );
+        return sw::unexpected( sw::Error{ sw::ErrorKind::Unsupported, "test gate refuses every write", target.getPath().str() } );
     }
 
     // 경로 구간 판정은 접은 형식만 받는다 — 범용 글(`toLower` 결과 · 키에서 꺼낸 `str()`)이 들어가면 컴파일 오류여야 한다(리눅스에서 대소문자만 다른 바깥 폴더를 안으로 봤다).
@@ -610,7 +612,7 @@ SW_TEST_CASE( FileTest, ReadRangeRejectsSizeBeyondSizeT )
 #endif
 
 /**
- * @brief [FileTest] 덮지 않는 이름 바꾸기 원시(`ReplaceMode::FailIfExists`)는 대상이 있으면 지고 대상 내용을 그대로 둔다 — `renamePath` 가 따로 있는지 보지 않고 이 한 호출로 막는다
+ * @brief [FileTest] 덮지 않는 이름 바꾸기 원시(`renameChild` 의 `bReplace` 거짓)는 대상이 있으면 지고 대상 내용을 그대로 둔다. `renamePath` 는 따로 있는지 보지 않고 이 한 호출로 막는다
  */
 SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
 {
@@ -620,8 +622,15 @@ SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
     const sw::AbsolutePath target = dir.join( "target.txt" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( source, "new" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target, "kept" ).has_value() );
+    const auto renameWithoutReplace = []( const sw::AbsolutePath& from, const sw::AbsolutePath& to )
+    {
+        const sw::expected<sw::FileWriteTarget> fromTarget = sw::FileWriteTarget::open( from );
+        const sw::expected<sw::FileWriteTarget> toTarget   = sw::FileWriteTarget::open( to );
+        return fromTarget.has_value() && toTarget.has_value() &&
+               sw::PlatformFileSystem::renameChild( fromTarget->getFolder(), fromTarget->getName(), toTarget->getFolder(), toTarget->getName(), false );
+    };
 
-    SW_EXPECT_FALSE( sw::PlatformFileUtil::replaceFile( source, target, sw::PlatformFileUtil::ReplaceMode::FailIfExists ) );
+    SW_EXPECT_FALSE( renameWithoutReplace( source, target ) );
     SW_EXPECT_FALSE( sw::FileUtil::renamePath( source, target ).has_value() );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( target, text ).has_value() );
@@ -629,7 +638,7 @@ SW_TEST_CASE( FileTest, RenameWithoutReplaceKeepsExistingTarget )
     SW_EXPECT_TRUE( sw::FileUtil::exists( source ) );
 
     const sw::AbsolutePath moved = dir.join( "moved.txt" );
-    SW_EXPECT_TRUE( sw::PlatformFileUtil::replaceFile( source, moved, sw::PlatformFileUtil::ReplaceMode::FailIfExists ) ); // 없는 이름으로는 옮긴다
+    SW_EXPECT_TRUE( renameWithoutReplace( source, moved ) ); // 없는 이름으로는 옮긴다
     SW_EXPECT_FALSE( sw::FileUtil::exists( source ) );
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( dir ).has_value() );
 }
@@ -898,7 +907,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
     bool bRemoved  = false;
     {
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
-        sw::FileWritePolicy::RuleSubscription filter = sw::FileWritePolicy::registerWriteFilter( &refuseEveryWrite );
+        sw::FileWritePolicy::WriteFilterSubscription filter = sw::FileWritePolicy::registerWriteFilter( &refuseEveryWrite );
         bWritten                                     = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
         bAppended                                    = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWritePlacement::Append } ) );
         bTrashed                                     = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
@@ -1061,7 +1070,7 @@ namespace
     constexpr sw::FileReadObserver  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
     constexpr sw::FileWriteObserver kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
 
-    sw::expected<void> allowEveryWriteForTest( sw::string_view )
+    sw::expected<void> allowEveryWriteForTest( const sw::FileWriteTarget& )
     {
         return {};
     }
@@ -1084,7 +1093,7 @@ SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
     {
         const sw::PlatformFileUtil::ReadObserverSubscription  read   = sw::PlatformFileUtil::registerReadObserver( &firstRead );
         const sw::PlatformFileUtil::WriteObserverSubscription write  = sw::PlatformFileUtil::registerWriteObserver( &firstWrite );
-        const sw::FileWritePolicy::RuleSubscription           filter = sw::FileWritePolicy::registerWriteFilter( &allowEveryWriteForTest );
+        const sw::FileWritePolicy::WriteFilterSubscription    filter = sw::FileWritePolicy::registerWriteFilter( &allowEveryWriteForTest );
         SW_EXPECT_TRUE( read.isActive() && write.isActive() && filter.isActive() );
 
         SW_EXPECT_FALSE( sw::PlatformFileUtil::registerReadObserver( &secondRead ).isActive() );

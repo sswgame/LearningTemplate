@@ -359,14 +359,15 @@ namespace sw
         // 로그는 복사만 한다. 로그 폴더의 것은 로그 정리가 맡는다.
         const JSONValue files = root.set( "files" );
         files.setArray();
-        uint32               breadcrumbCount = 0;
-        vector<AbsolutePath> listCopiedSource;
+        uint32                  breadcrumbCount = 0;
+        vector<FileWriteTarget> listCopiedSource; // 지울 원본은 가둔 판정 때 연 폴더로 지운다(판정 뒤 링크를 바꿔도 밖을 지우지 않는다)
         for ( const Internal::CrashFileKind& kind : Internal::kArrCrashFile )
         {
             const AbsolutePath source = Internal::makeCrashFilePath( _crashFolder, sessionID, kind._pExtension );
             if ( FileUtil::exists( source ) == false )
                 continue;
-            if ( FileUtil::isPathUnderFolder( _crashFolder, source ) == false )
+            expected<FileWriteTarget> sourceTarget = FileWriteTarget::open( source );
+            if ( sourceTarget.has_value() == false || sourceTarget->isUnder( _crashFolder, RootInclusion::ExcludeRoot ) == false )
             {
                 SW_LOG_WARNING_ID( "CrashReport.CrashFileOutsideCrashFolder", "Crash report: '%#' resolves outside '%#' - not bundled", source.str(), _crashFolder.str() );
                 continue;
@@ -379,7 +380,7 @@ namespace sw
             }
             if ( StringUtil::equals( kind._pExtension, "breadcrumbs.txt" ) )
                 breadcrumbCount = StringUtil::countChar( Internal::readText( target ), '\n' );
-            listCopiedSource.push_back( source );
+            listCopiedSource.push_back( std::move( *sourceTarget ) );
             const JSONValue entry = files.pushBack();
             entry.setObject();
             entry.set( "name" ).setString( kind._pReportFileName );
@@ -412,7 +413,7 @@ namespace sw
             SW_LOG_WARNING_ID( "CrashReport.CrashReportManifestCould", "Crash report: manifest of '%#' could not be written", reportFolder.c_str() );
             return false;
         }
-        for ( const AbsolutePath& source : listCopiedSource )
+        for ( const FileWriteTarget& source : listCopiedSource )
         {
             (void)FileUtil::removeFile( source ); // 실패는 removeFile 이 경고로 남긴다. 사본과 매니페스트는 이미 묶음에 있다
         }
@@ -604,7 +605,14 @@ namespace sw
                 // 받는 쪽이 덤프를 가졌다. 큰 파일만 지우고 매니페스트 · 글 파일은 "무엇을 보냈나" 로 남긴다.
                 // 매니페스트를 Sent 로 쓴 뒤에만 지운다 — 못 쓰면 다음 보내기가 덤프째 다시 보낸다(최소 한 번 전송).
                 if ( Internal::saveManifest( folder, latest ) )
-                    (void)FileUtil::removeFile( folder.join( "crash.dmp" ) );
+                {
+                    // 올리는 동안 폴더가 링크로 바뀌었을 수 있다. 지우기 바로 앞에서 열어 가두고, 그 핸들로 지운다.
+                    const expected<FileWriteTarget> dump = FileWriteTarget::open( folder.join( "crash.dmp" ) );
+                    if ( dump.has_value() && dump->isUnder( reportsFolder, RootInclusion::ExcludeRoot ) )
+                        (void)FileUtil::removeFile( *dump );
+                    else
+                        SW_LOG_WARNING_ID( "CrashReport.DumpOutsideReportsFolder", "Crash report: the dump in '%#' resolves outside '%#' - not removed", folder.str(), reportsFolder.str() );
+                }
                 ++sentCount;
                 continue;
             }

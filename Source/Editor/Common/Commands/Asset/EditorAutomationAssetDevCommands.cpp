@@ -79,30 +79,39 @@ namespace sw::editor
             };
 
             /**
-             * @brief 임시 에셋 인자를 읽습니다. 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리 밖인 절대 경로일 때만 그 경로, 아니면 까닭을 담은 실패입니다.
-             * @details 시나리오가 저장 단계를 밟아도 저장소 에셋이 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다).
+             * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
+             *        아니면 까닭을 담은 실패입니다.
+             * @details 시나리오가 저장 단계를 밟아도 저장소 에셋이 바뀌지 않게 하는 문지기다. 절대 경로만 받는다(`scene.saveAs` 와 같다). 실제 자리는 연 폴더 핸들에서 읽은 값이고,
+             *          옛 파일 지우기는 이 값을 `FileUtil::removeFile` 에 넘겨 같은 핸들 기준으로 한다 — 판정 뒤 링크를 바꿔도 밖을 지우지 않는다.
              */
-            [[nodiscard]] static expected<AbsolutePath, DevCommandFailure> resolveTempAssetPath( const string& path )
+            [[nodiscard]] static expected<FileWriteTarget, DevCommandFailure> openTempAssetTarget( const string& path )
             {
-                expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( path );
+                const expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( path );
                 if ( absolutePath.has_value() == false )
-                    return absolutePath;
-                // 이 경로의 옛 파일을 지우므로 링크를 푼 자리로 가둔다. 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다.
-                if ( FileUtil::isPathUnderFolder( makeAutomationOutputFolderPath(), *absolutePath ) == false )
+                    return unexpected( absolutePath.error() );
+                expected<FileWriteTarget> target = FileWriteTarget::open( *absolutePath );
+                if ( target.has_value() == false )
+                {
+                    StringBuilder<constant::buffer::kMax256> reasonBuilder;
+                    reasonBuilder.appendFormat( "the temp asset path cannot be written: '%#' (%#)", absolutePath->str(), target.error().message() );
+                    return DevCommandFailure::make( reasonBuilder.view() );
+                }
+                // 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다 — 실제 자리로도 가둔다.
+                if ( target->isUnder( makeAutomationOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reasonBuilder;
                     reasonBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
                     return DevCommandFailure::make( reasonBuilder.view() );
                 }
-                // 막는 판정도 링크를 푼 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
+                // 막는 판정도 실제 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
                 const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-                if ( contentRoot.empty() == false && FileUtil::isPathOrTargetUnderFolder( contentRoot, *absolutePath, RootInclusion::IncludeRoot ) )
+                if ( contentRoot.empty() == false && target->canReach( contentRoot, RootInclusion::IncludeRoot ) )
                 {
                     StringBuilder<constant::buffer::kMax256> reasonBuilder;
                     reasonBuilder.appendFormat( "temp assets must not be in the content tree: '%#'", absolutePath->str() );
                     return DevCommandFailure::make( reasonBuilder.view() );
                 }
-                return absolutePath;
+                return std::move( *target );
             }
 
             /** @brief 임시 에셋 하나를 새 문서로 엽니다. 남은 옛 파일을 먼저 지워 매번 같은 상태(파일 없이 기본 문서)로 시작합니다. */
@@ -110,11 +119,11 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
-                if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
-                const AbsolutePath& absolutePath = *readAbsolutePath;
-                if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ).has_value() == false )
+                const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
+                if ( target.has_value() == false )
+                    return DevCommandFailure::make( target.error()._reason );
+                const AbsolutePath& absolutePath = target->getPath();
+                if ( FileUtil::removeFile( *target ).has_value() == false ) // 판정한 그 폴더 핸들 기준으로 지운다
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not remove the old temp asset '%#'", absolutePath.str() );
@@ -410,10 +419,10 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                const expected<AbsolutePath, DevCommandFailure> readFolderPath = resolveTempAssetPath( listArgument[0] );
-                if ( readFolderPath.has_value() == false )
-                    return DevCommandFailure::make( readFolderPath.error()._reason );
-                const AbsolutePath& folderPath = *readFolderPath;
+                const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
+                if ( target.has_value() == false )
+                    return DevCommandFailure::make( target.error()._reason );
+                const AbsolutePath& folderPath = target->getPath();
                 if ( FileUtil::ensureFolderExists( folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -430,11 +439,11 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
-                if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
-                const AbsolutePath& absolutePath = *readAbsolutePath;
-                if ( FileUtil::exists( absolutePath ) && FileUtil::removeFile( absolutePath ).has_value() == false )
+                const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
+                if ( target.has_value() == false )
+                    return DevCommandFailure::make( target.error()._reason );
+                const AbsolutePath& absolutePath = target->getPath();
+                if ( FileUtil::removeFile( *target ).has_value() == false ) // 판정한 그 폴더 핸들 기준으로 지운다(없으면 할 일이 없다)
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not remove '%#'", absolutePath.str() );
@@ -580,10 +589,10 @@ namespace sw::editor
             {
                 if ( listArgument.size() != 1 || editor::isEditorShellActive() == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
-                if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error()._reason );
-                const AbsolutePath& absolutePath = *readAbsolutePath;
+                const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
+                if ( target.has_value() == false )
+                    return DevCommandFailure::make( target.error()._reason );
+                const AbsolutePath& absolutePath = target->getPath();
                 if ( EditorPlaySessionSubsystem::validateSceneEdit( "Create prefab" ) == false ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
                     return DevCommandFailure::make( "scene edits are not allowed now - stop playing first" );
                 // 놓인 프리팹 테이블(워크스페이스)이 메인 씬의 것이므로 메인 선택을 쓴다.
@@ -631,10 +640,10 @@ namespace sw::editor
                 // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(`Saved/`)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
                 if ( PathText::isAbsolutePath( path ) )
                 {
-                    const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = resolveTempAssetPath( listArgument[0] );
-                    if ( readAbsolutePath.has_value() == false )
-                        return DevCommandFailure::make( readAbsolutePath.error()._reason );
-                    const AbsolutePath& absolutePath = *readAbsolutePath;
+                    const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
+                    if ( target.has_value() == false )
+                        return DevCommandFailure::make( target.error()._reason );
+                    const AbsolutePath& absolutePath = target->getPath();
                     path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
                     if ( path.empty() )
                     {

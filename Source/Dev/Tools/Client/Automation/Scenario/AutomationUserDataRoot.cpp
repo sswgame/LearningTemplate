@@ -114,10 +114,16 @@ namespace sw
         if ( Internal::hasParentSegment( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
-        // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 링크를 푼 자리로도 본다.
+        // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 쓰기 입구와 같은 증명(연 폴더 핸들에서 읽은 실제 자리)으로 본다.
         const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root );
         const optional<AbsolutePath> basePath = AbsolutePath::tryMake( baseFolder );
-        if ( rootPath.has_value() == false || basePath.has_value() == false || FileUtil::isPathUnderFolder( *basePath, *rootPath ) == false )
+        bool                         bUnder   = false;
+        if ( rootPath.has_value() && basePath.has_value() )
+        {
+            const expected<FileWriteTarget> target = FileWriteTarget::open( *rootPath );
+            bUnder                                 = target.has_value() && target->isUnder( *basePath, RootInclusion::ExcludeRoot );
+        }
+        if ( bUnder == false )
             return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Saved/Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
@@ -137,13 +143,18 @@ namespace sw
 
     expected<void> AutomationUserDataRoot::validateStatePath( string_view name, string_view path, const vector<string>& listPersonFolder )
     {
-        // 막는 판정이라 글이나 링크를 푼 자리 어느 쪽이든 사람의 폴더면 거절한다. 디스크 경로 꼴이 아닌 글(다른 OS 의 경로)은 글로만 본다.
+        // 막는 판정이라 글이나 실제 자리 어느 쪽이든 사람의 폴더면 거절한다. 실제 자리는 쓰기 입구와 같은 증명(`FileWriteTarget` — 연 폴더 핸들에서 읽은 자리)이다.
+        // 열 수 없는 자리(길을 막는 항목 · 끊어진 링크)는 어디에 닿을지 몰라 막는다. 디스크 경로 꼴이 아닌 글(다른 OS 의 경로)은 글로만 본다.
         const optional<AbsolutePath> statePath = AbsolutePath::tryMake( path );
+        expected<FileWriteTarget>    target    = unexpected( Error{ ErrorKind::InvalidArgument, "the state path is not a disk path", path } );
+        if ( statePath.has_value() )
+            target = FileWriteTarget::open( *statePath );
         for ( const string& folder : listPersonFolder )
         {
             const optional<AbsolutePath> personPath = AbsolutePath::tryMake( folder );
-            const bool                   bPerson    = statePath.has_value() && personPath.has_value() ? FileUtil::isPathOrTargetUnderFolder( *personPath, *statePath, RootInclusion::IncludeRoot )
-                                                                                                      : PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
+            bool                         bPerson    = PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
+            if ( bPerson == false && statePath.has_value() && personPath.has_value() )
+                bPerson = target.has_value() == false || target->canReach( *personPath, RootInclusion::IncludeRoot );
             if ( bPerson )
             {
                 StringBuilder<constant::buffer::kMax1024> detail;

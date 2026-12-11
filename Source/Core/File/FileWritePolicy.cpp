@@ -3,6 +3,7 @@
 #include "Core/File/FileWritePolicy.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/FileWriteTarget.h"
 #include "Core/File/PlatformFileSystem.h"
 
 namespace sw
@@ -12,7 +13,7 @@ namespace sw
         /** @brief 프로세스에 하나인 쓰기 정책 칸 묶음입니다. 모두 상수 초기화된다(정적 초기화 중의 쓰기도 읽는다). */
         struct FileWritePolicySlots
         {
-            ObserverSlot<FileWritePolicy::RuleSignature>         _writeFilter{};  ///< `registerWriteFilter`
+            ObserverSlot<FileWritePolicy::WriteFilterSignature>  _writeFilter{};  ///< `registerWriteFilter`
             ObserverSlot<FileWritePolicy::RuleSignature>         _createRule{};   ///< `registerCreateRule`
             ObserverSlot<FileWritePolicy::CheckoutRuleSignature> _checkoutRule{}; ///< `registerCheckoutRule`
         };
@@ -33,7 +34,7 @@ namespace sw
         };
     } // namespace
 
-    FileWritePolicy::RuleSubscription FileWritePolicy::registerWriteFilter( RuleSignature* filter )
+    FileWritePolicy::WriteFilterSubscription FileWritePolicy::registerWriteFilter( WriteFilterSignature* filter )
     {
         return FileWritePolicyInternal::s_policySlots._writeFilter.bind( filter );
     }
@@ -55,10 +56,19 @@ namespace sw
 
     expected<void> FileWritePolicy::validateWriteAllowed( const AbsolutePath& path )
     {
-        RuleSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
+        const expected<FileWriteTarget> target = FileWriteTarget::open( path );
+        if ( target.has_value() == false )
+            return unexpected( target.error() );
+        return {};
+    }
+
+    expected<void> FileWritePolicy::validateWriteAllowed( const FileWriteTarget& target )
+    {
+        const AbsolutePath&         path   = target.getPath();
+        WriteFilterSignature* const filter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
         if ( filter != nullptr )
         {
-            const expected<void> evaluation = filter( path.str() );
+            const expected<void> evaluation = filter( target );
             if ( evaluation.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %# (%#)", path.str(), evaluation.error().message(), evaluation.error().detail() );

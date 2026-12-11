@@ -8,8 +8,10 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/File/HeldFolder.h"
 #include "Core/Path/PathRules.h"
 
 namespace sw
@@ -48,21 +50,52 @@ namespace sw
         static constexpr bool kPathsAreCaseInsensitive = PathRules::kPathsAreCaseInsensitive; // 규칙 몸통은 Path 층에 하나다
         /** @brief 이 플랫폼의 경로 구분자입니다(Windows `\`, POSIX `/`). */
         static constexpr utf8 kNativeSeparator = PathRules::kNativeSeparator;
+        /** @brief `createChildFile` 의 기본 권한입니다(POSIX 0666, umask 가 깎는다). */
+        static constexpr uint32 kDefaultFileMode = 0666;
+        /** @brief `createChildFile` 의 소유자만 권한입니다(POSIX 0600). 비밀 파일이다. */
+        static constexpr uint32 kOwnerOnlyFileMode = 0600;
 
         /** @brief @p path 가 가리키는 것을 묻습니다(링크는 따라간다). 없거나 못 읽으면 false 입니다. */
         [[nodiscard]] static bool queryStatus( string_view path, FileStatus& outStatus );
         /** @brief 폴더 하나를 만듭니다(한 단계). 이 호출이 만들었을 때만 true 입니다 - 이미 있으면 false 입니다. */
         [[nodiscard]] static bool createFolder( string_view path );
-        /** @brief 파일 · 링크 · 빈 폴더 하나를 지웁니다(POSIX 의 `remove` 의미). Windows 도 읽기 전용 속성을 무시하고 지웁니다. */
-        [[nodiscard]] static bool removeEntry( string_view path );
-        /** @brief `copyFile` 이 대상 자리에 이미 있는 파일을 다루는 법입니다. */
-        enum class CopyMode : uint8
-        {
-            Overwrite,    ///< 있으면 덮어쓴다
-            FailIfExists, ///< 있으면 진다. 있는지 확인과 만들기가 OS 호출 하나라 그 사이에 생긴 파일도 덮지 않는다
-        };
-        /** @brief 파일을 복사합니다. 대상이 이미 있을 때는 @p mode 를 따른다. */
-        [[nodiscard]] static bool copyFile( string_view source, string_view destination, CopyMode mode );
+
+        // 아래 `*Child*` 연산은 연 폴더(`HeldFolder`) 안의 이름 하나만 받는다. POSIX 는 서술자 기준(`openat` · `renameat` · `unlinkat`, 링크는 `O_NOFOLLOW`)이고,
+        // Windows 는 실제 자리 아래 이름을 링크 자체로 연 뒤 그 핸들의 자리(`GetFinalPathNameByHandleW`)가 그 폴더인지 보고 그 핸들로 바꾼다(Win32 에 `openat` 이 없다).
+
+        /** @brief 폴더 @p path 를 엽니다. 경로의 링크는 따라간다(연 폴더의 실제 자리를 판정한다). 실패하면 false 이고 @p outFolder 는 열지 않은 채다. */
+        [[nodiscard]] static bool openHeldFolder( string_view path, HeldFolder& outFolder );
+        /** @brief @p parent 안의 폴더 @p name 을 엽니다. @p name 이 링크면 열지 않는다(POSIX `O_NOFOLLOW`, Windows 재분석 지점 거절). */
+        [[nodiscard]] static bool openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder );
+        /** @brief 연 폴더를 닫습니다. 열지 않은 것은 그대로 둔다. */
+        static void closeHeldFolder( HeldFolder& folder );
+        /** @brief @p parent 안에 폴더 @p name 을 만듭니다. 이 호출이 만들었을 때만 true 입니다. */
+        [[nodiscard]] static bool createChildFolder( const HeldFolder& parent, string_view name );
+        /**
+         * @brief @p parent 안에 없던 파일 @p name 을 만들어 쓰기로 엽니다. 이미 있으면(링크 포함) 진다. @p posixMode 는 POSIX 권한이다(umask 가 깎는다, Windows 는 무시).
+         * @return 연 파일입니다. 실패하면 nullptr 입니다.
+         */
+        [[nodiscard]] static FILE* createChildFile( const HeldFolder& parent, string_view name, uint32 posixMode );
+        /** @brief @p parent 안의 파일 @p name 을 덧붙이기로 엽니다(없으면 만든다). @p name 이 링크면 열지 않는다. */
+        [[nodiscard]] static FILE* openChildForAppend( const HeldFolder& parent, string_view name );
+        /**
+         * @brief @p fromParent 안의 @p fromName 을 @p toParent 안의 @p toName 으로 옮깁니다. 링크는 링크 자체를 옮긴다. 같은 볼륨 안에서만 된다.
+         * @param bReplace false 면 대상이 있을 때 진다(있는지 확인과 옮기기가 OS 호출 하나다). true 면 대상을 바꿔 끼운다(누가 대상을 열고 있어도, POSIX 이름 바꾸기 의미).
+         */
+        [[nodiscard]] static bool renameChild( const HeldFolder& fromParent, string_view fromName, const HeldFolder& toParent, string_view toName, bool bReplace );
+        /** @brief @p parent 안의 파일 · 링크 · 빈 폴더 @p name 하나를 지웁니다(링크는 링크만). Windows 도 읽기 전용 속성을 무시하고 지운다. */
+        [[nodiscard]] static bool removeChild( const HeldFolder& parent, string_view name );
+        /** @brief @p parent 안의 @p name 을 묻습니다. 항목이 있으면(끊어진 링크 포함) true 입니다. 종류 · 크기는 따라간 쪽이고 `_bLink` 는 항목 자체다. */
+        [[nodiscard]] static bool queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus );
+        /** @brief 연 폴더 바로 아래 항목마다 @p visit 를 부릅니다(`forEachChild` 와 같은 계약). */
+        [[nodiscard]] static bool forEachHeldChild( const HeldFolder& folder, ChildVisitFn visit, void* pContext );
+        /** @brief 연 폴더의 항목(만들기 · 이름 바꾸기)을 저장 장치까지 내립니다. Windows 는 할 일이 없어 true 다. */
+        [[nodiscard]] static bool flushHeldFolder( const HeldFolder& folder );
+        /**
+         * @brief 파일 @p source 를 @p parent 안의 없던 이름 @p name 으로 복사합니다. 이미 있으면(링크 포함) 진다. 바꿔 끼우기는 부른 쪽이 `renameChild` 로 한다.
+         * @details POSIX 는 원본 권한 비트를 옮기고, Windows 는 `CopyFileW` 처럼 속성 · 쓰기 시각도 옮긴다.
+         */
+        [[nodiscard]] static bool copyFileToChild( string_view source, const HeldFolder& parent, string_view name );
         /** @brief 쓰기 권한을 켜거나 끕니다(Windows 읽기 전용 속성, POSIX 쓰기 비트 셋). */
         [[nodiscard]] static bool setWritable( string_view path, bool bWritable );
         /** @brief 파일 수정 시각을 1601 기원 100 ns 눈금으로 정합니다(링크는 따라가 대상의 시각을 바꾼다). */
