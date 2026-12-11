@@ -1549,6 +1549,31 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 }
 
 /**
+ * @brief [ReflectionTypeRegistryTest] 별칭 형식 이름(`int`)에 Min 을 단 칸도 등록이 끝난다
+ * @details 별칭은 `findBuiltinIndex` 가 레지스트리의 `findType` 으로 푼다. 범위 검사가 등록의 쓰기 잠금 안에 있으면 같은 `shared_mutex` 를 다시 잡아
+ *          기동이 멈췄다(모든 App 기동이 모듈 형식 등록에서 멈춘 결함). 검사는 잠금 앞에서 돈다.
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRelocking )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestRangedAlias" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+
+    sw::PropertyInfo prop( sw::hashed_string( "_count" ), sw::hashed_string( "int" ), 0 );
+    prop._metadata.edit()._bHasMinRange = SW_TRUE;
+    sw::TypeInfo type;
+    type._name               = sw::hashed_string( "RangedAlias" );
+    type._fullyQualifiedName = sw::hashed_string( "swtest::RangedAlias" );
+    type._moduleName         = sw::hashed_string( "TestRangedAlias" );
+    type._listProperty.push_back( prop );
+    registry.registerClass( std::move( type ) );
+
+    const sw::TypeInfo* pRegistered = registry.findType( sw::hashed_string( "swtest::RangedAlias" ) );
+    SW_REQUIRE_NOT_NULL( pRegistered );
+    SW_EXPECT_TRUE( pRegistered->_listProperty.front().isDeclaredRangeReadable() );
+    registry.unregisterTypesByModule( "TestRangedAlias" );
+}
+
+/**
  * @brief [ReflectionTypeInfoTest] MaxCount 는 길이를 세는 칸(글 · DynamicBitset · 컨테이너)에만 붙는다. 수 · 이름 칸에 적으면 등록이 멈추는 판정이 false 다
  * @details 상한을 적지 않은 칸은 형식과 상관없이 true 다(음성 대조). 글 길이는 바이트 수, DynamicBitset 은 비트 수다.
  */

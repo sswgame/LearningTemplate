@@ -13,8 +13,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.merge_branch import select_suite_list  # noqa: E402
+from common.run_process import ProcessResult  # noqa: E402
+from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
 from verify.syntax import make_include_index  # noqa: E402
+
+
+class EvaluateRunTest(unittest.TestCase):
+    def test_timed_out_run_fails_with_its_limit_even_without_a_result_line(self) -> None:
+        problem = evaluate_run(ProcessResult(return_code=-1, timed_out=True), ("PASSED",), 900)
+        self.assertIsNotNone(problem)
+        self.assertIn("timed out after 900 s", problem)
+
+    def test_result_line_decides_a_finished_run(self) -> None:
+        self.assertIsNone(evaluate_run(ProcessResult(return_code=0, stdout="x\nTEST_RESULT=PASSED run=3\n"), ("PASSED", "NO_TESTS"), 900))
+        self.assertEqual("TEST_RESULT=FAILED run=3", evaluate_run(ProcessResult(return_code=1, stdout="TEST_RESULT=FAILED run=3\n"), ("PASSED",), 900))
+        self.assertEqual("TEST_RESULT=?", evaluate_run(ProcessResult(return_code=0, stdout=""), ("PASSED",), 900))
 
 
 class SelectSuiteListTest(unittest.TestCase):
