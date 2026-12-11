@@ -17,13 +17,22 @@ namespace sw
             static void recordAttempt( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockAttempt( pLock ); }
             static void recordAcquired( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockAcquired( pLock ); }
             static void recordReleased( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordLockReleased( pLock ); }
+            static void recordSharedAttempt( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockAttempt( pLock ); }
+            static void recordSharedAcquired( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockAcquired( pLock ); }
+            static void recordSharedReleased( void* pUser, void* pLock ) { static_cast<DeadlockDetector*>( pUser )->recordSharedLockReleased( pLock ); }
         };
     } // namespace
 
     DeadlockDetector::DeadlockDetector()
         : _bInitialized{ SW_FALSE }
         , _mutex{}
-        , _lockObserver{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
+        , _lockObserver{ this,
+                         &DeadlockDetectorInternal::recordAttempt,
+                         &DeadlockDetectorInternal::recordAcquired,
+                         &DeadlockDetectorInternal::recordReleased,
+                         &DeadlockDetectorInternal::recordSharedAttempt,
+                         &DeadlockDetectorInternal::recordSharedAcquired,
+                         &DeadlockDetectorInternal::recordSharedReleased }
         , _mapThreadState{}
         , _mapLockOwner{}
     {
@@ -60,16 +69,46 @@ namespace sw
             // 꺼진 탐지기는 표를 쥘 까닭이 없다 — 저장소까지 놓는다(케이스 밖에 사는 테스트 탐지기의 표가 종료 누수 보고에 찍혔다).
             ScopedLock<mutex> lock{ _mutex };
             _mapThreadState = unordered_map<std::thread::id, ThreadState>{};
-            _mapLockOwner   = unordered_map<void*, std::thread::id>{};
+            _mapLockOwner   = unordered_map<void*, LockOwners>{};
         }
 
         CallStackCapture::shutdown();
     }
 
+    void DeadlockDetector::recordLockAttempt( void* pLock )
+    {
+        recordAttempt( pLock, LockAccess::Exclusive );
+    }
+
+    void DeadlockDetector::recordLockAcquired( void* pLock )
+    {
+        recordAcquired( pLock, LockAccess::Exclusive );
+    }
+
+    void DeadlockDetector::recordLockReleased( void* pLock )
+    {
+        recordReleased( pLock );
+    }
+
+    void DeadlockDetector::recordSharedLockAttempt( void* pLock )
+    {
+        recordAttempt( pLock, LockAccess::Shared );
+    }
+
+    void DeadlockDetector::recordSharedLockAcquired( void* pLock )
+    {
+        recordAcquired( pLock, LockAccess::Shared );
+    }
+
+    void DeadlockDetector::recordSharedLockReleased( void* pLock )
+    {
+        recordReleased( pLock );
+    }
+
     /**
      * @brief 락을 얻기 직전에 불려 대기 상태를 기록하고 사이클을 검사합니다.
      */
-    void DeadlockDetector::recordLockAttempt( void* pLock )
+    void DeadlockDetector::recordAttempt( void* pLock, LockAccess access )
     {
         if ( _bInitialized.load() == false )
             return;
@@ -77,17 +116,18 @@ namespace sw
 
         std::thread::id tid = std::this_thread::get_id();
         CallStack       currentStack;
-        CallStackCapture::capture( currentStack, 2 );
+        CallStackCapture::capture( currentStack, 3 );
 
         ScopedLock<mutex> lock{ _mutex };
 
         ThreadState& state      = _mapThreadState[tid];
         state._threadID         = tid;
         state._pWaitingLock     = pLock;
+        state._waitingAccess    = access;
         state._waitingCallStack = currentStack;
 
         // 순환 대기가 생겼는지 바로 검사한다
-        if ( hasCycle( tid, pLock ) )
+        if ( hasCycle( tid, pLock, access ) )
         {
             // hasCycle 안에서 dumpDeadlock() 을 부르고 멈춘다.
         }
@@ -96,7 +136,7 @@ namespace sw
     /**
      * @brief 락을 얻었을 때 불려 소유권을 기록합니다.
      */
-    void DeadlockDetector::recordLockAcquired( void* pLock )
+    void DeadlockDetector::recordAcquired( void* pLock, LockAccess access )
     {
         if ( _bInitialized.load() == false )
             return;
@@ -120,7 +160,7 @@ namespace sw
         else
         {
             CallStack acquiredStack;
-            CallStackCapture::capture( acquiredStack, 2 );
+            CallStackCapture::capture( acquiredStack, 3 );
             state._mapAcquiredCallStack[pLock] = acquiredStack;
         }
 
@@ -128,13 +168,15 @@ namespace sw
         state._listHeldLock.push_back( pLock );
         state._pWaitingLock = nullptr;
 
-        _mapLockOwner[pLock] = tid;
+        LockOwners& owners = _mapLockOwner[pLock];
+        owners._access     = access;
+        owners._listThreadID.push_back( tid );
     }
 
     /**
      * @brief 락을 풀었을 때 불려 소유권을 반납합니다.
      */
-    void DeadlockDetector::recordLockReleased( void* pLock )
+    void DeadlockDetector::recordReleased( void* pLock )
     {
         if ( _bInitialized.load() == false )
             return;
@@ -148,49 +190,53 @@ namespace sw
         VectorUtil::removeSingle( state._listHeldLock, pLock );
         state._mapAcquiredCallStack.erase( pLock );
 
-        _mapLockOwner.erase( pLock );
+        const auto ownersIt = _mapLockOwner.find( pLock );
+        if ( ownersIt == _mapLockOwner.end() )
+            return;
+        VectorUtil::removeSingle( ownersIt->second._listThreadID, tid );
+        if ( ownersIt->second._listThreadID.empty() )
+            _mapLockOwner.erase( ownersIt );
     }
 
     /**
-     * @brief 대기 그래프(wait-for graph)에서 시작 스레드부터 대기 체인을 따라가며 순환이 있는지 판정합니다.
+     * @brief 대기 그래프(wait-for graph)에서 시작 스레드부터 막는 주인들을 따라가며 순환이 있는지 판정합니다.
      */
-    bool DeadlockDetector::hasCycle( std::thread::id startThreadID, void* pLockRequested )
+    bool DeadlockDetector::hasCycle( std::thread::id startThreadID, void* pLockRequested, LockAccess access )
     {
         vector<std::thread::id> listPath;
-        std::thread::id         currentThread = startThreadID;
-        void*                   pCurrentLock  = pLockRequested;
+        listPath.push_back( startThreadID );
+        if ( findCycle( startThreadID, pLockRequested, access, listPath ) == false )
+            return false;
+        dumpDeadlock( listPath );
+        return true;
+    }
 
-        while ( true )
+    bool DeadlockDetector::findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const
+    {
+        const auto ownersIt = _mapLockOwner.find( pLock );
+        // 이 락을 가진 스레드가 없거나, 공유 요청이 공유 주인들만 만났으면 기다리지 않는다
+        if ( ownersIt == _mapLockOwner.end() || ( access == LockAccess::Shared && ownersIt->second._access == LockAccess::Shared ) )
+            return false;
+
+        for ( const std::thread::id ownerThread : ownersIt->second._listThreadID )
         {
-            listPath.push_back( currentThread );
-
-            auto ownerIt = _mapLockOwner.find( pCurrentLock );
-            if ( ownerIt == _mapLockOwner.end() )
-            {
-                // 이 락을 가진 스레드가 없으면 데드락이 아니다
-                return false;
-            }
-
-            std::thread::id ownerThread = ownerIt->second;
-            if ( ownerThread == startThreadID || VectorUtil::contains( listPath, ownerThread ) )
+            if ( ownerThread == startThreadID || VectorUtil::contains( inoutPath, ownerThread ) )
             {
                 // 대기 체인이 시작 스레드로 돌아왔거나 체인 안에서 순환이 생겼다. 교착 상태가 확정됐다.
-                listPath.push_back( ownerThread );
-                dumpDeadlock( listPath );
+                inoutPath.push_back( ownerThread );
                 return true;
             }
 
-            auto stateIt = _mapThreadState.find( ownerThread );
+            const auto stateIt = _mapThreadState.find( ownerThread );
             if ( stateIt == _mapThreadState.end() || stateIt->second._pWaitingLock == nullptr )
-            {
-                // 락을 가진 스레드가 다른 락을 기다리지 않으므로 체인이 끝난다
-                return false;
-            }
+                continue; // 이 주인은 다른 락을 기다리지 않는다 — 언젠가 푼다
 
-            // 락을 가진 스레드가 기다리는 다음 락으로 따라간다
-            currentThread = ownerThread;
-            pCurrentLock  = stateIt->second._pWaitingLock;
+            inoutPath.push_back( ownerThread );
+            if ( findCycle( startThreadID, stateIt->second._pWaitingLock, stateIt->second._waitingAccess, inoutPath ) )
+                return true;
+            inoutPath.pop_back();
         }
+        return false;
     }
 
     /**

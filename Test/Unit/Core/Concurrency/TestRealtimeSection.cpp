@@ -11,7 +11,7 @@ using namespace sw;
 
 /**
  * @brief [RealtimeSectionTest] 구간 안의 힙 할당 · 해제와 잠금 획득을 그 칸에 센다 — 구간 밖은 칸이 그대로다
- * @details 변이: `Memory` 의 `recordAllocation` 을 빼면 할당 단언이, `mutex::changeHeldLockDepth` 의 `recordLock` 을 빼면 잠금 단언이 진다.
+ * @details 변이: `Memory` 의 `recordAllocation` 을 빼면 할당 단언이, `mutex::recordHeld` 의 `recordLock` 을 빼면 잠금 단언이 진다.
  */
 SW_TEST_CASE( RealtimeSectionTest, CountsHeapAndLocksOnlyInsideTheSection )
 {

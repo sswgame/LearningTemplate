@@ -12,6 +12,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
+#include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
@@ -400,6 +401,142 @@ SW_TEST_CASE( MutexTest, ReentryGuardIsSharedAcrossImages )
     }
     SW_EXPECT_FALSE( MutexReentryGuard::isInHook() );
     SW_EXPECT_TRUE( mutex::getHeldLockDepth() > 0u );
+}
+
+namespace
+{
+    /** @brief 같은 스레드의 재잠금을 일부러 만든다. 잠금 분석(-Wthread-safety)은 이 모양을 컴파일 때 막으므로 분석 밖에서 부른다. */
+    struct ReentryTestUtil
+    {
+        static bool tryExclusive( mutex& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { return lock.try_lock(); }
+        static bool tryExclusive( shared_mutex& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { return lock.try_lock(); }
+        static bool tryShared( shared_mutex& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { return lock.try_lock_shared(); }
+        static void unlock( mutex& lock ) SW_NO_THREAD_SAFETY_ANALYSIS { lock.unlock(); }
+
+        /** @brief @p scenario 대로 쥔 채 다시 잠근다. 검사가 멈추지 않으면 제 자신을 기다리거나 끝까지 와서 진다. */
+        static void runScenario( const string& scenario ) SW_NO_THREAD_SAFETY_ANALYSIS
+        {
+            mutex        plain;
+            shared_mutex shared;
+            SpinLock     spin;
+            if ( scenario == "mutex" )
+            {
+                plain.lock();
+                plain.lock();
+            }
+            else if ( scenario == "exclusive-exclusive" )
+            {
+                shared.lock();
+                shared.lock();
+            }
+            else if ( scenario == "exclusive-shared" )
+            {
+                shared.lock();
+                shared.lock_shared();
+            }
+            else if ( scenario == "shared-exclusive" )
+            {
+                shared.lock_shared();
+                shared.lock();
+            }
+            else if ( scenario == "shared-shared" )
+            {
+                shared.lock_shared();
+                shared.lock_shared();
+            }
+            else if ( scenario == "spinlock" )
+            {
+                spin.lock();
+                spin.lock();
+            }
+            else if ( scenario == "unlock-not-held" )
+            {
+                plain.unlock();
+            }
+        }
+    };
+} // namespace
+
+/** @brief 쥔 스레드의 시도 잠그기는 시도하지 않고 false 다 — 크래시 경로의 `writeWithoutWaiting` 이 쥐었을지 모르는 잠금을 시도로 잡는다. 쥔 목록도 그대로다. */
+SW_TEST_CASE( MutexTest, TryLockByTheHolderFailsWithoutStopping )
+{
+    mutex        plain;
+    shared_mutex shared;
+    const uint32 base = mutex::getHeldLockDepth();
+    {
+        ScopedLock<mutex> guard{ plain };
+        SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( plain ) );
+        SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
+    }
+    {
+        ScopedLock<shared_mutex> guard{ shared };
+        SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( shared ) );
+        SW_EXPECT_FALSE( ReentryTestUtil::tryShared( shared ) );
+    }
+    {
+        ScopedSharedLock<shared_mutex> guard{ shared };
+        SW_EXPECT_FALSE( ReentryTestUtil::tryExclusive( shared ) );
+        SW_EXPECT_FALSE( ReentryTestUtil::tryShared( shared ) );
+        SW_EXPECT_EQUAL( base + 1u, mutex::getHeldLockDepth() );
+    }
+    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+    SW_REQUIRE_TRUE( ReentryTestUtil::tryExclusive( plain ) ); // 풀린 뒤에는 얻는다
+    ReentryTestUtil::unlock( plain );
+}
+
+/** @brief 잡은 차례와 다르게 풀어도 쥔 목록이 맞다(`ScopedLockPair` · `UniqueLock::unlock` 이 그렇게 푼다). 푼 잠금은 다시 잡을 수 있다. */
+SW_TEST_CASE( MutexTest, OutOfOrderReleaseKeepsTheHeldList )
+{
+    mutex        first;
+    mutex        second;
+    shared_mutex third;
+    const uint32 base = mutex::getHeldLockDepth();
+    {
+        UniqueLock<mutex>              firstGuard{ first };
+        ScopedLock<mutex>              secondGuard{ second };
+        ScopedSharedLock<shared_mutex> thirdGuard{ third };
+        firstGuard.unlock(); // 맨 먼저 잡은 것을 먼저 푼다
+        SW_EXPECT_EQUAL( base + 2u, mutex::getHeldLockDepth() );
+        firstGuard.lock();
+        SW_EXPECT_EQUAL( base + 3u, mutex::getHeldLockDepth() );
+    }
+    SW_EXPECT_EQUAL( base, mutex::getHeldLockDepth() );
+}
+
+/** @brief 자식 역할: 인자의 방식대로 쥔 채 다시 잠근다. 멈춰야 하며 여기 끝까지 오면 진다. */
+SW_TEST_CHILD_ROLE( MutexTest, ReentryChild )
+{
+    ReentryTestUtil::runScenario( test::getChildRoleArgument() );
+    SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
+}
+
+/**
+ * @brief 같은 스레드의 재잠금(mutex 재귀, 쓰기 중 쓰기 · 공유, 공유 중 쓰기 · 공유, SpinLock 재귀)과 쥐지 않은 풀기는 교착 검출기를 켜지 않아도 그 자리에서 이유를 남기고 멈춘다.
+ * @details 기동 중 `TypeRegistry::registerClass` 가 쓰기 잠금을 쥔 채 같은 `shared_mutex` 의 공유 조회로 들어가 교착했다. 검출기는 `-deadlock-detection` 실행에서만 돌고 공유 잠금을 보지 않아 잡지 못했다.
+ */
+SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._tags = "slow", ._timeout = Duration::fromSeconds( 900 ) )
+{
+    struct Expectation
+    {
+        const utf8* _pScenario;
+        const utf8* _pMessage;
+    };
+    constexpr Expectation kArrExpectation[] = {
+        { "mutex", "is locked again by the thread that holds it (held exclusive, requested exclusive)" },
+        { "exclusive-exclusive", "is locked again by the thread that holds it (held exclusive, requested exclusive)" },
+        { "exclusive-shared", "is locked again by the thread that holds it (held exclusive, requested shared)" },
+        { "shared-exclusive", "is locked again by the thread that holds it (held shared, requested exclusive)" },
+        { "shared-shared", "is locked again by the thread that holds it (held shared, requested shared)" },
+        { "spinlock", "SpinLock" },
+        { "unlock-not-held", "by a thread that does not hold it that way (held nothing)" },
+    };
+    for ( const Expectation& expectation : kArrExpectation )
+    {
+        const test::ChildRunResult child = test::runChildRole( "MutexTest.ReentryChild", expectation._pScenario, Duration::fromSeconds( 120 ) );
+        SW_EXPECT_FALSE_MSG( child._bTimedOut, child.getOutputTail() );
+        SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, expectation._pMessage ), child.getOutputTail() );
+    }
 }
 #endif
 
