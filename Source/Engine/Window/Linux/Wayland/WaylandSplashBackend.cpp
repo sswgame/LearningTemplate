@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Window/Linux/Wayland/WaylandSplashWindow.h"
+#include "Engine/Window/Linux/Wayland/WaylandSplashBackend.h"
 
 #include "Core/String/StringUtil.h"
 
@@ -22,7 +22,7 @@ namespace sw
      * @brief 컴포지터 연결과 그리기 상태입니다. 연결 · 셸 객체는 `WaylandShell` 이고 셸 리스너가 채운다.
      * @details 최상위 창의 configure 크기 · 닫기 요청은 읽지 않는다. 크기는 최소 · 최대로 고정했고, 스플래시는 사용자가 닫는 창이 아니라 앱이 `dismiss` 한다.
      */
-    struct WaylandSplashWindow::State : WaylandShell
+    struct WaylandSplashBackend::State : WaylandShell
     {
         unique_ptr<WaylandShmBufferPool> _pPool;   ///< 그리기 버퍼(연결이 살아 있는 동안 지운다)
         WaylandTextPainter               _painter; ///< 상태 글을 그린다
@@ -34,7 +34,7 @@ namespace sw
 {
     namespace
     {
-        struct WaylandSplashWindowInternal
+        struct WaylandSplashBackendInternal
         {
             static constexpr uint32 kTextPixelSize  = 14;
             static constexpr int32  kMargin         = 32;
@@ -47,41 +47,34 @@ namespace sw
         };
     } // namespace
 
-    WaylandSplashWindow::WaylandSplashWindow()
-        : SplashWindow{}
+    WaylandSplashBackend::WaylandSplashBackend()
+        : ISplashBackend{}
         , _splashThread{}
     {
     }
 
-    WaylandSplashWindow::~WaylandSplashWindow()
+    WaylandSplashBackend::~WaylandSplashBackend()
     {
-        WaylandSplashWindow::dismiss();
+        WaylandSplashBackend::close();
     }
 
-    bool WaylandSplashWindow::initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
+    bool WaylandSplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
     {
-        _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
-        _width  = width;
-        _height = height;
-        createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
-
         LinuxSplashFrame frame;
         frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
-        frame._listScaledPixel = _listScaledPixel;
-        frame._width           = _width;
-        frame._height          = _height;
+        frame._listScaledPixel = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
+        frame._width           = splash.getWidth();
+        frame._height          = splash.getHeight();
         LinuxSplashThread::PaintState initialState;
-        initialState._status   = _status;
-        initialState._progress = _progress;
-        const bool bOpened     = _splashThread.start( [frame]( LinuxSplashChannel& channel )
+        initialState._status   = splash.getStatus();
+        initialState._progress = splash.getProgress();
+        return _splashThread.start( [frame]( LinuxSplashChannel& channel )
         { runEventLoop( channel, frame ); }, initialState, kStartupTimeout );
-        _bOpen                 = bOpened ? SW_TRUE : SW_FALSE;
-        return bOpened;
     }
 
-    void WaylandSplashWindow::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
+    void WaylandSplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
     {
-        using Internal = WaylandSplashWindowInternal;
+        using Internal = WaylandSplashBackendInternal;
         State state; // 셸 리스너가 이 주소를 사용자 값으로 쥐므로 옮기지 않는다
 
         // 연결은 이 스레드에서 열고 닫는다 — 모든 객체가 기본 큐 하나에서 이 스레드에만 dispatch 된다(libwayland 는 한 연결을 여러 스레드가 쓸 수 있지만
@@ -158,9 +151,9 @@ namespace sw
         releaseConnection( state );
     }
 
-    bool WaylandSplashWindow::drawStatus( State& state, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& paintState )
+    bool WaylandSplashBackend::drawStatus( State& state, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& paintState )
     {
-        using Internal            = WaylandSplashWindowInternal;
+        using Internal            = WaylandSplashBackendInternal;
         const uint32 width        = frame._width;
         const bool   bNotDrawable = state._pDisplay == nullptr || state._pSurface == nullptr || state._pPool == nullptr;
         if ( bNotDrawable )
@@ -218,34 +211,20 @@ namespace sw
         return true;
     }
 
-    void WaylandSplashWindow::updateStatus( const utf8* pStatus, float32 progress )
+    void WaylandSplashBackend::redraw( const SplashWindow& splash )
     {
-        if ( _bOpen == SW_FALSE )
-            return;
-
-        if ( StringUtil::isNullOrEmpty( pStatus ) == false )
-            _status = pStatus;
-        if ( progress >= 0.0f )
-            _progress = ( progress > 1.0f ) ? 1.0f : progress;
-
         LinuxSplashThread::PaintState paintState;
-        paintState._status   = _status;
-        paintState._progress = _progress;
+        paintState._status   = splash.getStatus();
+        paintState._progress = splash.getProgress();
         _splashThread.requestRedraw( paintState ); // 그리기는 스플래시 스레드가 한다
     }
 
-    void WaylandSplashWindow::setProgress( float32 progress )
-    {
-        updateStatus( nullptr, progress );
-    }
-
-    void WaylandSplashWindow::dismiss()
+    void WaylandSplashBackend::close()
     {
         _splashThread.stop(); // 스레드가 버퍼 · 표면 · 연결을 놓고 끝난다(`releaseConnection`)
-        _bOpen = SW_FALSE;
     }
 
-    void WaylandSplashWindow::releaseConnection( State& state )
+    void WaylandSplashBackend::releaseConnection( State& state )
     {
         // 버퍼를 먼저 지운다(`wl_buffer` 는 연결이 살아 있을 때만 지울 수 있다).
         state._pPool.reset();

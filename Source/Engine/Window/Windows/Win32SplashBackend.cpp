@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Window/Windows/Win32SplashWindow.h"
+#include "Engine/Window/Windows/Win32SplashBackend.h"
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/String/StringUtil.h"
@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct Win32SplashWindowInternal
+        struct Win32SplashBackendInternal
         {
             static constexpr const utf16* kSplashClassName = L"SWSplashWindowClass";
             /// @brief 아래 상태 띠(그라디언트, 텍스트, 진행 막대)의 높이입니다. 상태가 바뀌면 이 띠만 다시 그립니다.
@@ -36,9 +36,9 @@ namespace sw
 
                     case WM_PAINT:
                     {
-                        PAINTSTRUCT        ps;
-                        HDC                hDC     = BeginPaint( hWnd, &ps );
-                        Win32SplashWindow* pSplash = reinterpret_cast<Win32SplashWindow*>( GetWindowLongPtrW( hWnd, GWLP_USERDATA ) );
+                        PAINTSTRUCT         ps;
+                        HDC                 hDC     = BeginPaint( hWnd, &ps );
+                        Win32SplashBackend* pSplash = reinterpret_cast<Win32SplashBackend*>( GetWindowLongPtrW( hWnd, GWLP_USERDATA ) );
                         if ( pSplash != nullptr )
                             pSplash->paintWindow( hDC, ps.rcPaint );
                         EndPaint( hWnd, &ps );
@@ -47,13 +47,13 @@ namespace sw
 
                     case WM_CLOSE:
                     {
-                        DestroyWindow( hWnd ); // 기동 스레드의 `dismiss` 가 보낸다 — 창은 만든 스레드만 부술 수 있다
+                        DestroyWindow( hWnd ); // 기동 스레드의 `close` 가 보낸다 — 창은 만든 스레드만 부술 수 있다
                         return 0;
                     }
 
                     case WM_DESTROY:
                     {
-                        Win32SplashWindow* pSplash = reinterpret_cast<Win32SplashWindow*>( GetWindowLongPtrW( hWnd, GWLP_USERDATA ) );
+                        Win32SplashBackend* pSplash = reinterpret_cast<Win32SplashBackend*>( GetWindowLongPtrW( hWnd, GWLP_USERDATA ) );
                         if ( pSplash != nullptr )
                             pSplash->releasePaintCache();
                         PostQuitMessage( 0 ); // 스플래시 스레드의 메시지 루프를 끝낸다
@@ -74,10 +74,13 @@ namespace sw
 
 namespace sw
 {
-    Win32SplashWindow::Win32SplashWindow()
-        : SplashWindow{}
+    Win32SplashBackend::Win32SplashBackend()
+        : ISplashBackend{}
+        , _pImage{ nullptr }
         , _hWnd{ nullptr }
         , _gdiplusToken{ 0 }
+        , _width{ 0 }
+        , _height{ 0 }
         , _hBackgroundDC{ nullptr }
         , _hBackgroundBitmap{ nullptr }
         , _hBackgroundPreviousBitmap{ nullptr }
@@ -87,30 +90,29 @@ namespace sw
     {
     }
 
-    Win32SplashWindow::~Win32SplashWindow()
+    Win32SplashBackend::~Win32SplashBackend()
     {
-        Win32SplashWindow::dismiss();
+        Win32SplashBackend::close();
     }
 
-    LRESULT CALLBACK Win32SplashWindow::splashWndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
+    LRESULT CALLBACK Win32SplashBackend::splashWndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
     {
-        return Win32SplashWindowInternal::splashWndProcInternal( hWnd, message, wParam, lParam );
+        return Win32SplashBackendInternal::splashWndProcInternal( hWnd, message, wParam, lParam );
     }
 
-    bool Win32SplashWindow::initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
+    bool Win32SplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
     {
-        _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
-        _width  = width;
-        _height = height;
+        // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open` → `loadSplashImage`, 모든 플랫폼에 BGRA). 없으면 빈 스플래시다.
+        _pImage = &splash.getSplashImage();
+        _width  = splash.getWidth();
+        _height = splash.getHeight();
 
         Gdiplus::GdiplusStartupInput gdiplusStartupInput{};
         Gdiplus::GdiplusStartup( reinterpret_cast<ULONG_PTR*>( &_gdiplusToken ), &gdiplusStartupInput, nullptr );
 
-        // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open` → `loadSplashImage`, 모든 플랫폼에 BGRA). 없으면 빈 스플래시다.
-
-        storePaintState();
+        storePaintState( splash );
         const wstring wsTitle = StringUtil::isNullOrEmpty( pTitle ) ? L"SW Engine Splash" : StringUtil::utf8ToUTF16( pTitle );
-        _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashWindow::runMessageLoop, this, wsTitle };
+        _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashBackend::runMessageLoop, this, wsTitle };
 
         UniqueLock<mutex> lock{ _paintMutex };
         const bool        bReported = _readyCondition.wait_for( lock, std::chrono::nanoseconds( kStartupTimeout.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _paintMutex )
@@ -121,13 +123,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Win32Splash.StartupTimedOut", "Splash: the window was not ready within %# ms - starting without a splash", kStartupTimeout.toMilliseconds() );
             return false;
         }
-        if ( _bWindowFailed )
-            return false; // 스레드는 창 없이 이미 끝났다 — `dismiss` 가 합류한다
-        _bOpen = SW_TRUE;
-        return true;
+        return _bWindowFailed == false; // 실패면 스레드는 창 없이 이미 끝났다 — `close` 가 합류한다
     }
 
-    void Win32SplashWindow::runMessageLoop( const wstring& title )
+    void Win32SplashBackend::runMessageLoop( const wstring& title )
     {
         HINSTANCE hInstance = GetModuleHandleW( nullptr );
 
@@ -142,7 +141,7 @@ namespace sw
         // IDC_* 는 TCHAR 매크로(A 판 포인터 모양의 정수 자원 id)라 W 판에 맞게 넘긴다.
         wc.hCursor       = LoadCursorW( nullptr, reinterpret_cast<LPCWSTR>( IDC_ARROW ) );
         wc.hbrBackground = nullptr;
-        wc.lpszClassName = Win32SplashWindowInternal::kSplashClassName;
+        wc.lpszClassName = Win32SplashBackendInternal::kSplashClassName;
 
         RegisterClassExW( &wc );
 
@@ -151,7 +150,7 @@ namespace sw
         const int32 positionX = ( screenW - static_cast<int32>( _width ) ) / 2;
         const int32 positionY = ( screenH - static_cast<int32>( _height ) ) / 2;
 
-        HWND hWnd = CreateWindowExW( WS_EX_TOPMOST | WS_EX_TOOLWINDOW, Win32SplashWindowInternal::kSplashClassName, title.c_str(), WS_POPUP, positionX, positionY, static_cast<int32>( _width ),
+        HWND hWnd = CreateWindowExW( WS_EX_TOPMOST | WS_EX_TOOLWINDOW, Win32SplashBackendInternal::kSplashClassName, title.c_str(), WS_POPUP, positionX, positionY, static_cast<int32>( _width ),
                                      static_cast<int32>( _height ), nullptr, nullptr, hInstance, nullptr );
         if ( hWnd != nullptr )
         {
@@ -185,44 +184,31 @@ namespace sw
         }
     }
 
-    void Win32SplashWindow::storePaintState()
+    void Win32SplashBackend::storePaintState( const SplashWindow& splash )
     {
         const ScopedLock<mutex> lock{ _paintMutex };
-        _paintStatus   = _status;
-        _paintProgress = _progress;
+        _paintStatus   = splash.getStatus();
+        _paintProgress = splash.getProgress();
     }
 
-    void Win32SplashWindow::updateStatus( const utf8* pStatus, float32 progress )
+    void Win32SplashBackend::redraw( const SplashWindow& splash )
     {
-        if ( _bOpen == SW_FALSE )
-            return;
-
-        if ( StringUtil::isNullOrEmpty( pStatus ) == false )
-            _status = pStatus;
-        if ( progress >= 0.0f )
-            _progress = ( progress > 1.0f ) ? 1.0f : progress;
-
-        storePaintState();
+        storePaintState( splash );
         if ( _hWnd != nullptr && IsWindow( _hWnd ) )
         {
             // 바뀌는 것은 아래 상태 띠(텍스트와 진행 막대)뿐이다. 그 띠만 무효로 해 배경을 다시 늘리지 않는다. 그리기는 스플래시 스레드가 한다.
             RECT rcClient{};
             GetClientRect( _hWnd, &rcClient );
-            const RECT rcStatusBar = { 0, rcClient.bottom - Win32SplashWindowInternal::kStatusBarHeight, rcClient.right, rcClient.bottom };
+            const RECT rcStatusBar = { 0, rcClient.bottom - Win32SplashBackendInternal::kStatusBarHeight, rcClient.right, rcClient.bottom };
             InvalidateRect( _hWnd, &rcStatusBar, FALSE );
         }
     }
 
-    void Win32SplashWindow::setProgress( float32 progress )
+    void Win32SplashBackend::paintWindow( HDC hDC, const RECT& rcPaint )
     {
-        updateStatus( nullptr, progress );
-    }
-
-    void Win32SplashWindow::paintWindow( HDC hDC, const RECT& rcPaint )
-    {
-        const DDSImageData& splashData = getSplashImage();
-        if ( splashData.isValid() == false || _hWnd == nullptr )
+        if ( _pImage == nullptr || _pImage->isValid() == false || _hWnd == nullptr )
             return;
+        const DDSImageData& splashData = *_pImage;
 
         RECT rc{};
         GetClientRect( _hWnd, &rc );
@@ -257,7 +243,7 @@ namespace sw
                 rcPaint.top, SRCCOPY );
 
         // 2) 아래 상태 띠 그라디언트 오버레이. 배경을 다시 깐 위에 그리므로 겹쳐 짙어지지 않는다.
-        const int32                  statusBarHeight = Win32SplashWindowInternal::kStatusBarHeight;
+        const int32                  statusBarHeight = Win32SplashBackendInternal::kStatusBarHeight;
         Gdiplus::Graphics            graphics( hDC );
         Gdiplus::Rect                gradientRect( 0, rc.bottom - statusBarHeight, rc.right, statusBarHeight );
         Gdiplus::LinearGradientBrush gradientBrush( gradientRect, Gdiplus::Color( 0, 16, 20, 26 ), Gdiplus::Color( 230, 16, 20, 26 ),
@@ -272,7 +258,7 @@ namespace sw
         }
         SetBkMode( hDC, TRANSPARENT );
         HGDIOBJ hPreviousFont = SelectObject( hDC, _hStatusFont );
-        SetTextColor( hDC, Win32SplashWindowInternal::toColorRef( kTextColor ) );
+        SetTextColor( hDC, Win32SplashBackendInternal::toColorRef( kTextColor ) );
 
         string  status;
         float32 progress = 0.0f;
@@ -287,7 +273,7 @@ namespace sw
 
         // 4) 아래쪽 진행 막대 배경(어두운 차콜)
         RECT   rcProgBg     = { 0, rc.bottom - 4, rc.right, rc.bottom };
-        HBRUSH hProgBgBrush = CreateSolidBrush( Win32SplashWindowInternal::toColorRef( kBarTrackColor ) );
+        HBRUSH hProgBgBrush = CreateSolidBrush( Win32SplashBackendInternal::toColorRef( kBarTrackColor ) );
         FillRect( hDC, &rcProgBg, hProgBgBrush );
         DeleteObject( hProgBgBrush );
 
@@ -297,7 +283,7 @@ namespace sw
         if ( fillWidth > 0 )
         {
             RECT   rcProgFill     = { 0, rc.bottom - 4, fillWidth, rc.bottom };
-            HBRUSH hProgFillBrush = CreateSolidBrush( Win32SplashWindowInternal::toColorRef( kBarFillColor ) );
+            HBRUSH hProgFillBrush = CreateSolidBrush( Win32SplashBackendInternal::toColorRef( kBarFillColor ) );
             FillRect( hDC, &rcProgFill, hProgFillBrush );
             DeleteObject( hProgFillBrush );
         }
@@ -305,7 +291,7 @@ namespace sw
         SelectObject( hDC, hPreviousFont );
     }
 
-    void Win32SplashWindow::releasePaintCache()
+    void Win32SplashBackend::releasePaintCache()
     {
         if ( _hBackgroundDC != nullptr )
         {
@@ -325,9 +311,9 @@ namespace sw
         _backgroundHeight          = 0;
     }
 
-    void Win32SplashWindow::dismiss()
+    void Win32SplashBackend::close()
     {
-        const bool bAlreadyClosed = _bOpen == SW_FALSE && _hWnd == nullptr && _gdiplusToken == 0 && _thread.joinable() == false;
+        const bool bAlreadyClosed = _hWnd == nullptr && _gdiplusToken == 0 && _thread.joinable() == false;
         if ( bAlreadyClosed )
             return;
 
@@ -343,7 +329,6 @@ namespace sw
             Gdiplus::GdiplusShutdown( static_cast<ULONG_PTR>( _gdiplusToken ) );
             _gdiplusToken = 0;
         }
-
-        _bOpen = SW_FALSE;
+        _pImage = nullptr;
     }
 } // namespace sw

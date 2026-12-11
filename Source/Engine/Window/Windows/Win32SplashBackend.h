@@ -1,6 +1,6 @@
 /**
- * @file Win32SplashWindow.h
- * @brief Windows 전용(Win32 GDI 기반) SplashWindow 구현입니다.
+ * @file Win32SplashBackend.h
+ * @brief Windows 전용(Win32 GDI 기반) 스플래시 창 백엔드입니다(`ISplashBackend`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -30,22 +30,21 @@ using LRESULT = int64;
 namespace sw
 {
     /**
-     * @class Win32SplashWindow
+     * @class Win32SplashBackend
      * @brief Win32 API 기반의 가벼운 스플래시 창입니다. 창과 메시지 루프는 전용 스레드가 가진다.
      * @details 예전에는 기동 스레드가 창을 갖고 `updateStatus` 안에서만 메시지를 처리했다 — 단계 하나(RHI 장치 생성 · 셰이더 컴파일)가 5 초를 넘으면
      *          Windows 가 창을 "응답 없음" 으로 덮었다(감사 P-13). 언리얼 `FWindowsSplash` 처럼 스플래시 스레드가 `GetMessageW` 로 늘 답하고,
      *          기동 스레드는 상태만 적고 상태 띠를 무효로 한다(다른 스레드의 창에도 `InvalidateRect` 는 된다 — 그리기는 창 스레드의 `WM_PAINT`).
      */
-    class Win32SplashWindow : public SplashWindow
+    class Win32SplashBackend final : public ISplashBackend
     {
     public:
-        Win32SplashWindow();
-        ~Win32SplashWindow() override;
+        Win32SplashBackend();
+        ~Win32SplashBackend() override;
 
-        [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height ) override;
-        void               updateStatus( const utf8* pStatus, float32 progress ) override;
-        void               setProgress( float32 progress ) override;
-        void               dismiss() override;
+        [[nodiscard]] bool open( const SplashWindow& splash, const utf8* pTitle ) override;
+        void               redraw( const SplashWindow& splash ) override;
+        void               close() override;
 #if defined( SW_PLATFORM_WINDOWS )
         /**
          * @brief `WM_PAINT` 한 번을 그립니다. 창 프로시저가 `BeginPaint` 와 `EndPaint` 사이에서 부릅니다(스플래시 스레드).
@@ -61,12 +60,15 @@ namespace sw
         static LRESULT CALLBACK splashWndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam );
         /** @brief 스플래시 스레드 본문입니다 — 창을 만들고 준비를 알린 뒤 `WM_QUIT` 까지 메시지를 처리한다. */
         void runMessageLoop( const wstring& title );
-        /** @brief 스플래시 스레드가 그릴 상태 · 진행률을 적습니다(기동 스레드). */
-        void storePaintState();
+        /** @brief 스플래시 스레드가 그릴 @p splash 의 상태 · 진행률을 적습니다(기동 스레드). */
+        void storePaintState( const SplashWindow& splash );
 
     private:
-        [[maybe_unused]] HWND   _hWnd; ///< 스플래시 스레드가 만든 창(준비를 알린 뒤에는 바뀌지 않는다 — 기동 스레드는 `InvalidateRect` · `PostMessageW` 만 한다)
+        const DDSImageData*     _pImage; ///< `open` 이 받은 스플래시의 배경 이미지(BGRA). 스플래시는 `close` 가 합류한 뒤에 부서진다
+        [[maybe_unused]] HWND   _hWnd;   ///< 스플래시 스레드가 만든 창(준비를 알린 뒤에는 바뀌지 않는다 — 기동 스레드는 `InvalidateRect` · `PostMessageW` 만 한다)
         [[maybe_unused]] uint64 _gdiplusToken;
+        uint32                  _width; ///< 창 크기(`open`)
+        uint32                  _height;
 #if defined( SW_PLATFORM_WINDOWS )
         HDC     _hBackgroundDC;             ///< 창 크기로 늘려 둔 배경 이미지를 가진 메모리 DC 입니다(스플래시 스레드만).
         HBITMAP _hBackgroundBitmap;         ///< `_hBackgroundDC` 에 선택해 둔 비트맵입니다.

@@ -1,6 +1,6 @@
 /**
- * @file WaylandSplashWindow.h
- * @brief Linux Wayland 기반 SplashWindow 구현입니다(xdg-shell 최상위 창 + 공유 메모리 버퍼).
+ * @file WaylandSplashBackend.h
+ * @brief Linux Wayland 기반 스플래시 창 백엔드입니다(`ISplashBackend`, xdg-shell 최상위 창 + 공유 메모리 버퍼).
  * @details 게임 창보다 먼저 뜨므로 자기 컴포지터 연결을 따로 연다(`WaylandWindow` 와 연결을 나누지 않는다). 창 자리는 컴포지터가 정한다(Wayland 클라이언트는 자리를 정하지 못한다) —
  *          크기는 최소 · 최대를 같게 두어 고정한다. 연결 · 창 · 이벤트 루프는 스플래시 스레드(`LinuxSplashThread`)가 갖는다 — 기동 스레드가 오래 막혀도 핑에 답하고
  *          버퍼 반납을 받는다(예전에는 `updateStatus` 안에서만 연결을 처리해 긴 단계마다 "응답 없음" 이 됐다, 감사 P-13). 글은 `WaylandTextPainter`(시스템 글꼴)로 그리고
@@ -12,17 +12,16 @@
 
 namespace sw
 {
-    /** @class WaylandSplashWindow @brief 파일 머리말 참고. */
-    class WaylandSplashWindow : public SplashWindow
+    /** @class WaylandSplashBackend @brief 파일 머리말 참고. */
+    class WaylandSplashBackend final : public ISplashBackend
     {
     public:
-        WaylandSplashWindow();
-        ~WaylandSplashWindow() override;
+        WaylandSplashBackend();
+        ~WaylandSplashBackend() override;
 
-        [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height ) override;
-        void               updateStatus( const utf8* pStatus, float32 progress ) override;
-        void               setProgress( float32 progress ) override;
-        void               dismiss() override;
+        [[nodiscard]] bool open( const SplashWindow& splash, const utf8* pTitle ) override;
+        void               redraw( const SplashWindow& splash ) override;
+        void               close() override;
 
         /** @brief 라이브러리 객체 · 리스너가 쌓은 것입니다(.cpp 에만 정의가 있다). 스플래시 스레드 본문의 지역 값이라 창 객체보다 오래 살 수 있다. */
         struct State;

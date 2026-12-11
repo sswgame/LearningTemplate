@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Window/Linux/X11SplashWindow.h"
+#include "Engine/Window/Linux/X11SplashBackend.h"
 
 #include "Core/String/StringUtil.h"
 
@@ -14,42 +14,35 @@
 
 namespace sw
 {
-    X11SplashWindow::X11SplashWindow()
-        : SplashWindow{}
+    X11SplashBackend::X11SplashBackend()
+        : ISplashBackend{}
         , _splashThread{}
     {
     }
 
-    X11SplashWindow::~X11SplashWindow()
+    X11SplashBackend::~X11SplashBackend()
     {
-        X11SplashWindow::dismiss();
+        X11SplashBackend::close();
     }
 
-    bool X11SplashWindow::initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
+    bool X11SplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
     {
-        _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
-        _width  = width;
-        _height = height;
-        createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 빈 스플래시다
-
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
         if ( X11Window::initializeXlibThreads() == false )
             return false;
         LinuxSplashFrame frame;
         frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
-        frame._listScaledPixel = _listScaledPixel;
-        frame._width           = _width;
-        frame._height          = _height;
+        frame._listScaledPixel = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 빈 스플래시다
+        frame._width           = splash.getWidth();
+        frame._height          = splash.getHeight();
         LinuxSplashThread::PaintState initialState;
-        initialState._status   = _status;
-        initialState._progress = _progress;
-        const bool bOpened     = _splashThread.start( [frame]( LinuxSplashChannel& channel )
+        initialState._status   = splash.getStatus();
+        initialState._progress = splash.getProgress();
+        return _splashThread.start( [frame]( LinuxSplashChannel& channel )
         { runEventLoop( channel, frame ); }, initialState, kStartupTimeout );
-        _bOpen                 = bOpened ? SW_TRUE : SW_FALSE;
-        return bOpened;
     }
 
-    void X11SplashWindow::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
+    void X11SplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
     {
         Display* pDisplay = XOpenDisplay( nullptr );
         if ( pDisplay == nullptr )
@@ -155,7 +148,7 @@ namespace sw
         XCloseDisplay( pDisplay );
     }
 
-    void X11SplashWindow::drawStatus( void* pX11Display, uint64 x11Window, uint64& inoutX11Pixmap, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& state )
+    void X11SplashBackend::drawStatus( void* pX11Display, uint64 x11Window, uint64& inoutX11Pixmap, const LinuxSplashFrame& frame, const LinuxSplashThread::PaintState& state )
     {
         const uint32 width    = frame._width;
         const uint32 height   = frame._height;
@@ -219,31 +212,17 @@ namespace sw
         XFlush( pDisplay );
     }
 
-    void X11SplashWindow::updateStatus( const utf8* pStatus, float32 progress )
+    void X11SplashBackend::redraw( const SplashWindow& splash )
     {
-        if ( _bOpen == SW_FALSE )
-            return;
-
-        if ( StringUtil::isNullOrEmpty( pStatus ) == false )
-            _status = pStatus;
-        if ( progress >= 0.0f )
-            _progress = ( progress > 1.0f ) ? 1.0f : progress;
-
         LinuxSplashThread::PaintState state;
-        state._status   = _status;
-        state._progress = _progress;
+        state._status   = splash.getStatus();
+        state._progress = splash.getProgress();
         _splashThread.requestRedraw( state ); // 그리기는 스플래시 스레드가 한다
     }
 
-    void X11SplashWindow::setProgress( float32 progress )
-    {
-        updateStatus( nullptr, progress );
-    }
-
-    void X11SplashWindow::dismiss()
+    void X11SplashBackend::close()
     {
         _splashThread.stop(); // 스레드가 픽스맵 · 창 · 연결을 놓고 끝난다
-        _bOpen = SW_FALSE;
     }
 } // namespace sw
 #endif
