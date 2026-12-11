@@ -334,8 +334,9 @@ class GpuReleaseStage(Stage):
     """Release ctest(부하 측정 라벨 load 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(gpu_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
-    --full 이면 전체를 돈다. 진 ctest 이름을 build/verify.failed_tests.json 의 gpu-release 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다
-    (고르는 조건은 verify_record.py decide_rerun)."""
+    --full 이면 전체를 돈다. 진 ctest 이름을 build/verify.failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
+    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point).
+    --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다(고르는 조건은 decide_rerun)."""
 
     name = "gpu-release"
     last_start = "gpu-release"
@@ -350,7 +351,11 @@ class GpuReleaseStage(Stage):
         skip_scenarios: tuple[str, ...] = ()
         if not list_rerun:
             try:
-                plan = shell.plan_gpu_release(RELEASE.preset, None if options.full else shell.find_scope_base(self.record))
+                base = None if options.full else shell.find_scope_base(self.record)
+                resume = None if base is None else shell.find_resume(self.record, base)
+                if resume is not None:
+                    shell.write_line(f"[범위] 앞 실행이 {resume[0][:10]} 에서 진 {len(resume[1])} 개와 그 뒤 바뀐 것만 돈다")
+                plan = shell.plan_gpu_release(RELEASE.preset, base if resume is None else resume[0], () if resume is None else resume[1])
             except (RuntimeError, OSError, ValueError, KeyError) as error:
                 if not options.dry_run:
                     raise StageFailedError(f"gpu-release 범위를 정하지 못했다: {error}") from error

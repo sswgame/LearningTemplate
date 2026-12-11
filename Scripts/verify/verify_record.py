@@ -242,6 +242,25 @@ def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fa
                              lambda ancestor, descendant: run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0)
 
 
+def find_resume_point(project_root: Path, sha: str, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
+    """
+    (진 커밋, 진 이름). @p record 칸에 진 이름이 있고 그 진 커밋이 @p scope_base 의 자손이면서 @p sha 의 조상일 때만이다(옛 실행의 기록은 잇지 않는다).
+    진 커밋까지는 그 단계가 이미 봤으니 다음 실행은 진 이름과 그 뒤 바뀐 것만 돈다. `--rerun-failed` 와 달리 소스가 바뀌어도 거절하지 않는다.
+    바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다(사용자 결정 2026-11-30).
+    """
+    failure = read_failed_tests(get_main_working_tree(project_root)).get(record)
+    if not failure or not failure.get("tests"):
+        return None
+
+    def is_ancestor(ancestor: str, descendant: str) -> bool:
+        return run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0
+
+    failed = failure["sha"]
+    if not (is_ancestor(scope_base, failed) and is_ancestor(failed, sha)):
+        return None
+    return failed, tuple(failure["tests"])
+
+
 def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], list_before: Sequence[str], list_changed: Sequence[str] | None,
                  list_prefix: Sequence[str], list_pattern: Sequence[str]) -> tuple[list[str], str, str]:
     """

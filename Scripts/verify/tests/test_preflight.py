@@ -59,6 +59,8 @@ class FakeShell(StageContext):
         self.list_scope: list[tuple[str, ...]] = []   # find_scope_base 에 넘긴 기록 이름
         self.list_plan_base: list[str | None] = []    # plan_gpu_release 에 넘긴 기준(None 이면 전체)
         self.gpu_plan = GpuPlan(None, (), "가짜")
+        self.resume: tuple[str, tuple[str, ...]] | None = None   # find_resume 이 돌려줄 앞 실행의 (진 커밋, 진 이름)
+        self.list_plan_pending: list[tuple[str, ...]] = []       # plan_gpu_release 에 넘긴 진 이름
         self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
@@ -94,8 +96,12 @@ class FakeShell(StageContext):
     def read_stage_record(self, record: str) -> str:
         return self.stage_records.get(record, "")
 
-    def plan_gpu_release(self, preset: str, base: str | None) -> GpuPlan:
+    def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
+        return self.resume   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
+
+    def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         self.list_plan_base.append(base)
+        self.list_plan_pending.append(tuple(list_pending))
         return self.gpu_plan   # git · 빌드 폴더 없이 — 범위 판정은 test_gpu_scope 가 본다
 
     def write_line(self, text: str) -> None:
@@ -292,6 +298,17 @@ class StageTest(PreflightTest):
         shell = self.shell(full=True)
         GpuReleaseStage().run(shell)
         self.assertEqual((shell.list_scope, shell.list_plan_base), ([], [None]), "--full 은 기준을 고르지 않고 전체를 묻는다")
+
+    def test_gpu_release_resume_from_failure(self) -> None:
+        """앞 실행이 진 항목이 있으면 범위 기준을 그 진 커밋으로 옮기고 진 이름을 함께 넘긴다. --full 은 잇지 않는다."""
+        shell = self.shell()
+        shell.resume = ("b" * 40, ("Scenario.a",))
+        GpuReleaseStage().run(shell)
+        self.assertEqual((shell.list_plan_base, shell.list_plan_pending), (["b" * 40], [("Scenario.a",)]))
+        shell = self.shell(full=True)
+        shell.resume = ("b" * 40, ("Scenario.a",))
+        GpuReleaseStage().run(shell)
+        self.assertEqual((shell.list_plan_base, shell.list_plan_pending), ([None], [()]))
 
     def test_gpu_release_scope_and_changed_passed(self) -> None:
         """전체면 changed 가 통과시킨 항목을 격리 표와 한 `-E` 로, 범위면 고른 항목만 `-R` 로 돈다. 단계 시간은 범위 실행을 제 이름으로 쌓는다."""

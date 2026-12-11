@@ -35,7 +35,7 @@ from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
-                                  read_failures, read_stages, reset_failures)
+                                  find_resume_point, read_failures, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
@@ -382,9 +382,13 @@ class StageContext:
         self.write_line(f"[범위] {reason}")
         return base
 
-    def plan_gpu_release(self, preset: str, base: str | None) -> GpuPlan:
+    def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
+        """앞 실행이 @p record 칸에 남긴 (진 커밋, 진 이름)을 이어 돌 수 있으면 그것(`verify_record.find_resume_point`). 테스트는 이것만 갈아 끼운다."""
+        return find_resume_point(self.root, self.sha, record, scope_base)
+
+    def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
-        return read_gpu_plan(self.root, preset, self.sha, base)
+        return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""
