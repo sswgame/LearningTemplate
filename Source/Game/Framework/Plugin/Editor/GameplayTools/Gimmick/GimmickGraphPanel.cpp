@@ -86,7 +86,7 @@ namespace sw::editor
     void GimmickGraphPanel::onReloaded( bool bLoadFailed )
     {
         if ( bLoadFailed )
-            _statusText = "Could not read the circuit properties";
+            _statusText = SW_LOCKEY( "EdPlugin", "CouldNotReadTheCircuitProperties" );
         // 자리는 컴포넌트에 실려 왔다 — 다음 그리기에서 캔버스에 넣는다(주석 상자도).
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
         {
@@ -271,7 +271,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", node._kind.c_str() );
         if ( pKind == nullptr )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "Unknown node kind" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EdPlugin", "UnknownNodeKind" ) );
         }
         else
         {
@@ -494,7 +494,7 @@ namespace sw::editor
                 editSetTarget( node._graphID, selected );
                 return;
             }
-            _statusText = "Select an object in the Hierarchy first";
+            _statusText = SW_LOCKEY( "EdPlugin", "SelectAnObjectInTheHierarchyFirst" );
         }
         EditorAutomationMarks::record( "gimmick.target.use" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ClearTarget" ) ) );
@@ -518,7 +518,7 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Wires" ) );
 
         // 캔버스에서 핀을 끌어 이어도 되고, 아래 폼으로 이을 수도 있다
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" ), _formFrom._label.empty() ? "(output)" : _formFrom._label.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" ), _formFrom._label.empty() ? SW_LOCKEY( "EdPlugin", "OutputPortPlaceholder" ) : _formFrom._label.c_str() ) )
         {
             for ( const GimmickGraphNode& node : _model.getNodes() )
             {
@@ -538,7 +538,7 @@ namespace sw::editor
             }
         }
         EditorAutomationMarks::record( "gimmick.wire.from" );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" ), _formTo._label.empty() ? "(input)" : _formTo._label.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" ), _formTo._label.empty() ? SW_LOCKEY( "EdPlugin", "InputPortPlaceholder" ) : _formTo._label.c_str() ) )
         {
             for ( const GimmickGraphNode& node : _model.getNodes() )
             {
@@ -600,7 +600,7 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Problems" ) );
         if ( _listIssue.empty() )
         {
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "The circuit is valid" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdPlugin", "TheCircuitIsValid" ) );
             return;
         }
         for ( const EditorGraphNodeIssue& issue : _listIssue )
@@ -617,7 +617,7 @@ namespace sw::editor
     {
         if ( _session.commit( _model, pLabel ) == false )
         {
-            _statusText = "Could not write the circuit properties";
+            _statusText = SW_LOCKEY( "EdPlugin", "CouldNotWriteTheCircuitProperties" );
             return;
         }
         _signature  = _model.computeSignature();

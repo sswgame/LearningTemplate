@@ -75,26 +75,45 @@
 		<entry key="EdPlugin.AutoLayout" text="자동 배치" sourceHash="4f4251e697a0d1dc" />
 		<entry key="EdPlugin.ClearTarget" text="대상 지우기" sourceHash="d18a85c948654d57" />
 		<entry key="EdPlugin.ClickANodeToEditIt" text="노드를 누르면 편집합니다" sourceHash="3300dd9449098b38" />
+		<entry key="EdPlugin.CouldNotReadTheCircuitProperties"
+		       text="회로 속성을 읽지 못했습니다"
+		       sourceHash="1c1a7612abb5be0a" />
+		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties"
+		       text="회로 속성을 쓰지 못했습니다"
+		       sourceHash="a91c7f3096de09a1" />
 		<entry key="EdPlugin.Delete" text="삭제" sourceHash="dc673e73b5c13aea" />
 		<entry key="EdPlugin.DeleteNode" text="노드 삭제" sourceHash="d9bdfc0f95188eea" />
 		<entry key="EdPlugin.Down" text="아래" sourceHash="032c13736048bf35" />
 		<entry key="EdPlugin.Duplicate" text="복제" sourceHash="fac15b89e0668996" />
+		<entry key="EdPlugin.InputPortPlaceholder"
+		       text="(입력)"
+		       sourceHash="ddd6f327ddbeee14" />
 		<entry key="EdPlugin.Invert" text="반전" sourceHash="93b38b71b79d98c1" />
 		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith"
 		       text="Open... 으로 행동 트리 파일(*.bt.xml)을 엽니다"
 		       sourceHash="c353725f155e1e20" />
+		<entry key="EdPlugin.OutputPortPlaceholder"
+		       text="(출력)"
+		       sourceHash="8cebb8152b7f2429" />
 		<entry key="EdPlugin.RemoveBrokenWires" text="끊어진 선 지우기" sourceHash="56ba420ceb30c42c" />
 		<entry key="EdPlugin.SelectANodeToEditItRightClick"
 		       text="노드를 고르면 편집합니다. 캔버스를 오른쪽 클릭해 더합니다."
 		       sourceHash="4609bfba81986750" />
+		<entry key="EdPlugin.SelectAnObjectInTheHierarchyFirst"
+		       text="먼저 계층 창에서 오브젝트를 고르세요"
+		       sourceHash="c508ad62798584ec" />
 		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent"
 		       text="기믹 컴포넌트가 있는 오브젝트를 고릅니다"
 		       sourceHash="e1575a1534f59f1b" />
 		<entry key="EdPlugin.TargetObject" text="대상 오브젝트" sourceHash="385e62428acaa50f" />
 		<entry key="EdPlugin.Task" text="작업" sourceHash="03ee3cfb0919c62c" />
+		<entry key="EdPlugin.TheCircuitIsValid"
+		       text="회로에 문제가 없습니다"
+		       sourceHash="8cde7d78010ecdd3" />
 		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated"
 		       text="노드 편집기를 만들지 못했습니다"
 		       sourceHash="8b63c1afdb07b732" />
+		<entry key="EdPlugin.UnknownNodeKind" text="알 수 없는 노드 종류" sourceHash="27392b3113d1784f" />
 		<entry key="EdPlugin.Up" text="위" sourceHash="09313a07b5c3ab60" />
 		<entry key="EdPlugin.UseSelectedObject" text="고른 오브젝트 쓰기" sourceHash="63735c6b1d1894ec" />
 		<entry key="EdPluginFormat.Live" text="실행 중: {liveRunnerName}" sourceHash="a97f0a67617d3e8c" />

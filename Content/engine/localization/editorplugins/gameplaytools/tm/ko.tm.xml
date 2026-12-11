@@ -1,7 +1,9 @@
 <?asset guid="9cc4f4c578a74bce87dbfa3e4960af16"?>
 <TranslationMemory culture="ko">
 	<entries>
+		<entry source="(input)" text="(입력)" />
 		<entry source="(none)" text="(없음)" />
+		<entry source="(output)" text="(출력)" />
 		<entry source="Abilities" text="어빌리티" />
 		<entry source="Ability sets" text="어빌리티 세트" />
 		<entry source="Active" text="실행 중" />
@@ -20,6 +22,8 @@
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
 		<entry source="Connect" text="연결" />
 		<entry source="Cooldown" text="쿨다운" />
+		<entry source="Could not read the circuit properties" text="회로 속성을 읽지 못했습니다" />
+		<entry source="Could not write the circuit properties" text="회로 속성을 쓰지 못했습니다" />
 		<entry source="Count" text="개수" />
 		<entry source="Cue presentations" text="큐 연출" />
 		<entry source="Current" text="현재값" />
@@ -86,6 +90,7 @@
 		<entry source="Select a node to edit it. Right-click the canvas to add one."
 		       text="노드를 고르면 편집합니다. 캔버스를 오른쪽 클릭해 더합니다." />
 		<entry source="Select an NPC on the left" text="왼쪽에서 NPC 를 고르세요" />
+		<entry source="Select an object in the Hierarchy first" text="먼저 계층 창에서 오브젝트를 고르세요" />
 		<entry source="Select an object that has a Gimmick component"
 		       text="기믹 컴포넌트가 있는 오브젝트를 고릅니다" />
 		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
@@ -98,6 +103,7 @@
 		<entry source="Task" text="작업" />
 		<entry source="The catalog file the game reads. Edits keep its comments and layout."
 		       text="게임이 읽는 카탈로그 파일입니다. 편집해도 주석과 줄 배치가 남습니다." />
+		<entry source="The circuit is valid" text="회로에 문제가 없습니다" />
 		<entry source="The node editor could not be created" text="노드 편집기를 만들지 못했습니다" />
 		<entry source="The overrides do not apply to this profile - see the log for the module name."
 		       text="덮어쓰기가 이 프로필에 맞지 않습니다 - 모듈 이름은 로그를 보세요." />
@@ -110,6 +116,7 @@
 		<entry source="To" text="받는 곳" />
 		<entry source="Travel" text="이동" />
 		<entry source="Undo" text="실행 취소" />
+		<entry source="Unknown node kind" text="알 수 없는 노드 종류" />
 		<entry source="Up" text="위" />
 		<entry source="Use selected object" text="고른 오브젝트 쓰기" />
 		<entry source="Use the preset's value for this parameter again."

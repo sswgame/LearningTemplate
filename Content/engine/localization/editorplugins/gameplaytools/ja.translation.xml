@@ -73,26 +73,45 @@
 		<entry key="EdPlugin.AutoLayout" text="自動レイアウト" sourceHash="4f4251e697a0d1dc" />
 		<entry key="EdPlugin.ClearTarget" text="ターゲットを解除" sourceHash="d18a85c948654d57" />
 		<entry key="EdPlugin.ClickANodeToEditIt" text="ノードをクリックして編集" sourceHash="3300dd9449098b38" />
+		<entry key="EdPlugin.CouldNotReadTheCircuitProperties"
+		       text="回路のプロパティを読み込めません"
+		       sourceHash="1c1a7612abb5be0a" />
+		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties"
+		       text="回路のプロパティを書き込めません"
+		       sourceHash="a91c7f3096de09a1" />
 		<entry key="EdPlugin.Delete" text="削除" sourceHash="dc673e73b5c13aea" />
 		<entry key="EdPlugin.DeleteNode" text="ノードを削除" sourceHash="d9bdfc0f95188eea" />
 		<entry key="EdPlugin.Down" text="下" sourceHash="032c13736048bf35" />
 		<entry key="EdPlugin.Duplicate" text="複製" sourceHash="fac15b89e0668996" />
+		<entry key="EdPlugin.InputPortPlaceholder"
+		       text="(入力)"
+		       sourceHash="ddd6f327ddbeee14" />
 		<entry key="EdPlugin.Invert" text="反転" sourceHash="93b38b71b79d98c1" />
 		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith"
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます"
 		       sourceHash="c353725f155e1e20" />
+		<entry key="EdPlugin.OutputPortPlaceholder"
+		       text="(出力)"
+		       sourceHash="8cebb8152b7f2429" />
 		<entry key="EdPlugin.RemoveBrokenWires" text="切れた配線を削除" sourceHash="56ba420ceb30c42c" />
 		<entry key="EdPlugin.SelectANodeToEditItRightClick"
 		       text="ノードを選ぶと編集します。キャンバスを右クリックして追加します。"
 		       sourceHash="4609bfba81986750" />
+		<entry key="EdPlugin.SelectAnObjectInTheHierarchyFirst"
+		       text="先にヒエラルキーでオブジェクトを選んでください"
+		       sourceHash="c508ad62798584ec" />
 		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent"
 		       text="ロジック回路コンポーネントを持つオブジェクトを選びます"
 		       sourceHash="e1575a1534f59f1b" />
 		<entry key="EdPlugin.TargetObject" text="対象オブジェクト" sourceHash="385e62428acaa50f" />
 		<entry key="EdPlugin.Task" text="タスク" sourceHash="03ee3cfb0919c62c" />
+		<entry key="EdPlugin.TheCircuitIsValid"
+		       text="回路に問題はありません"
+		       sourceHash="8cde7d78010ecdd3" />
 		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated"
 		       text="ノードエディタを作成できませんでした"
 		       sourceHash="8b63c1afdb07b732" />
+		<entry key="EdPlugin.UnknownNodeKind" text="不明なノードの種類" sourceHash="27392b3113d1784f" />
 		<entry key="EdPlugin.Up" text="上" sourceHash="09313a07b5c3ab60" />
 		<entry key="EdPlugin.UseSelectedObject"
 		       text="選択中のオブジェクトを使う"

@@ -1,7 +1,9 @@
 <?asset guid="35229bdc0ca743ea991af9caefc1a311"?>
 <TranslationMemory culture="ja">
 	<entries>
+		<entry source="(input)" text="(入力)" />
 		<entry source="(none)" text="(なし)" />
+		<entry source="(output)" text="(出力)" />
 		<entry source="Abilities" text="アビリティ" />
 		<entry source="Ability sets" text="アビリティセット" />
 		<entry source="Active" text="有効" />
@@ -20,6 +22,8 @@
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
 		<entry source="Connect" text="接続" />
 		<entry source="Cooldown" text="クールダウン" />
+		<entry source="Could not read the circuit properties" text="回路のプロパティを読み込めません" />
+		<entry source="Could not write the circuit properties" text="回路のプロパティを書き込めません" />
 		<entry source="Count" text="数" />
 		<entry source="Cue presentations" text="キュー演出" />
 		<entry source="Current" text="現在値" />
@@ -86,6 +90,7 @@
 		<entry source="Select a node to edit it. Right-click the canvas to add one."
 		       text="ノードを選ぶと編集します。キャンバスを右クリックして追加します。" />
 		<entry source="Select an NPC on the left" text="左で NPC を選択してください" />
+		<entry source="Select an object in the Hierarchy first" text="先にヒエラルキーでオブジェクトを選んでください" />
 		<entry source="Select an object that has a Gimmick component"
 		       text="ロジック回路コンポーネントを持つオブジェクトを選びます" />
 		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
@@ -98,6 +103,7 @@
 		<entry source="Task" text="タスク" />
 		<entry source="The catalog file the game reads. Edits keep its comments and layout."
 		       text="ゲームが読むカタログファイルです。編集してもコメントと配置は残ります。" />
+		<entry source="The circuit is valid" text="回路に問題はありません" />
 		<entry source="The node editor could not be created" text="ノードエディタを作成できませんでした" />
 		<entry source="The overrides do not apply to this profile - see the log for the module name."
 		       text="上書きがこのプロファイルに合いません - モジュール名はログを見てください。" />
@@ -111,6 +117,7 @@
 		<entry source="To" text="宛先" />
 		<entry source="Travel" text="移動" />
 		<entry source="Undo" text="元に戻す" />
+		<entry source="Unknown node kind" text="不明なノードの種類" />
 		<entry source="Up" text="上" />
 		<entry source="Use selected object" text="選択中のオブジェクトを使う" />
 		<entry source="Use the preset's value for this parameter again."
