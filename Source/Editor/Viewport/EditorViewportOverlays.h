@@ -17,7 +17,7 @@ namespace sw::editor
     struct EditorViewportOverlayViewState;
 
     /** @brief 오버레이 바 하나의 이번 실행 상태(저장하지 않는다)입니다. */
-    struct EditorOverlayBarRuntime
+    struct EditorOverlayBarInstance
     {
         string _id;
         float2 _lastPosition{}; ///< 지난 프레임에 그린 왼쪽 위(뷰포트 기준 픽셀)
@@ -52,7 +52,7 @@ namespace sw::editor
          */
         float2 computeTopRightInset() const;
         /** @brief 바의 이번 실행 상태입니다(감시 값). 없으면 nullptr 입니다. */
-        const EditorOverlayBarRuntime* findRuntime( string_view barID ) const;
+        const EditorOverlayBarInstance* findBarInstance( string_view barID ) const;
 
     private:
         /** @brief 이번 프레임에 놓인 바 하나(겹침 피하기)입니다. */
@@ -62,7 +62,7 @@ namespace sw::editor
             float2            _position;
             float2            _size;
         };
-        EditorOverlayBarRuntime& getRuntime( string_view barID );
+        EditorOverlayBarInstance& getBarInstance( string_view barID );
         /** @brief 바 하나를 그립니다. @p state 는 이번 프레임에 모은 사본(`_listBarState`)이다 — 그리는 중의 명령(리셋 · 놓기)은 다음 프레임에 보인다. */
         void drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState );
         void drawBarMenuItems();
@@ -70,14 +70,14 @@ namespace sw::editor
          * @brief 바의 손잡이를 그리고 끌기 · 놓기 · 오른쪽 클릭 메뉴를 처리합니다. 놓으면 가까운 가장자리에 붙이고 저장합니다.
          * @param position 이번 프레임의 바 위치(캔버스 기준), @param innerSize 여백을 뺀 캔버스 크기, @param margin 가장자리 여백(DPI 반영)
          */
-        void drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarRuntime& runtime, const float2& position, const float2& canvasSize, const float2& innerSize,
+        void drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarInstance& instance, const float2& position, const float2& canvasSize, const float2& innerSize,
                           float32 margin );
         /** @brief 이번 프레임에 먼저 놓인 바와 겹치면 가장자리에서 먼 쪽으로 밀어 낸 위치입니다. */
         float2 pushOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const;
 
     private:
-        vector<EditorOverlayBarState>   _listBarState; ///< 이번 프레임에 모은 배치 사본(`EditorViewportOverlaysViewModel::gather`)
-        vector<EditorOverlayBarRuntime> _listRuntime;
-        vector<PlacedBar>               _listPlaced; ///< 이번 프레임에 놓인 바
+        vector<EditorOverlayBarState>    _listBarState; ///< 이번 프레임에 모은 배치 사본(`EditorViewportOverlaysViewModel::gather`)
+        vector<EditorOverlayBarInstance> _listBarInstance;
+        vector<PlacedBar>                _listPlaced; ///< 이번 프레임에 놓인 바
     };
 } // namespace sw::editor

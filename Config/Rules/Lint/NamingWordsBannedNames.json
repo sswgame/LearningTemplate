@@ -7560,6 +7560,10 @@
     "SW_EDITOR_INPUT_MAP": "editor.input.xml(EditorToolDefaults::_editorInputMap) — 에디터 입력 맵은 파일 하나다(쓰는 곳 없이 남은 확장 등록을 지웠다)",
     "EditorInputMapRegistration": "editor.input.xml(EditorToolDefaults::_editorInputMap) — 에디터 입력 맵은 파일 하나다",
     "SW_REFLECT_ATTR_KEY_CHECK_FUNCTION": "SW_REFLECT_ATTR_STRICT_OPEN( FunctionKeys ) — FUNCTION 키는 멤버 조회로 검사한다(글자 목록 검사가 둘이었다)",
+    "FighterRuntime": "FighterInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
+    "HidingGhostRuntime": "HidingGhostInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
+    "EditorOverlayBarRuntime": "EditorOverlayBarInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
+    "NodeRuntime": "NodeInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

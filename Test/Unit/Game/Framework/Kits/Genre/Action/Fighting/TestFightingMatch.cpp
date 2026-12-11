@@ -135,8 +135,8 @@ namespace
             _match.advanceFrame( input0, input1 );
         }
 
-        const FighterRuntime& fighter( int32 player ) const { return _match.getFighter( player ); }
-        bool                  isState( int32 player, FighterState state ) const { return fighter( player )._state == state; }
+        const FighterInstance& fighter( int32 player ) const { return _match.getFighter( player ); }
+        bool                   isState( int32 player, FighterState state ) const { return fighter( player )._state == state; }
 
         int32 countEvents( FightingEvent::Kind kind )
         {
@@ -1020,7 +1020,7 @@ SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
   <Fighter id="a" name="First" health="100" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
   <Fighter id="a" name="Second" health="50" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
 </FighterCatalog>)",
-                                                    moves, "FightingTest" ) );
+                                                   moves, "FightingTest" ) );
     SW_EXPECT_EQUAL( size_t( 0 ), catalog.getCount() );
 
     FighterDef fighter;

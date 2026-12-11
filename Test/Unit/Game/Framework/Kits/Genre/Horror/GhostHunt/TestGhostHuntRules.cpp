@@ -1008,7 +1008,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, BooEscapesToNeighbourRoom )
     SW_EXPECT_TRUE( _mansion.findBoo( "booB" )->_state == HidingGhostState::Revealed );
     _mansion.update( GameSeconds{ 1.0f } );
 
-    const HidingGhostRuntime* pBoo = _mansion.findBoo( "booB" );
+    const HidingGhostInstance* pBoo = _mansion.findBoo( "booB" );
     SW_EXPECT_TRUE( pBoo->_state == HidingGhostState::Hiding );
     SW_EXPECT_TRUE( pBoo->_room == hashed_string( "foyer" ) );        // 이웃은 현관 하나이다
     SW_EXPECT_TRUE( pBoo->_furniture == hashed_string( "curtain" ) ); // 서랍장에는 booA 가 있다

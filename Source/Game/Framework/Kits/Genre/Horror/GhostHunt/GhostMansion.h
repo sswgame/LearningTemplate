@@ -67,7 +67,7 @@ namespace sw
     };
 
     /** @brief 부 하나의 지금 상태입니다. */
-    struct HidingGhostRuntime
+    struct HidingGhostInstance
     {
         hashed_string    _room{};
         hashed_string    _furniture{};
@@ -146,13 +146,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        GhostEncounter&           getEncounter() { return _encounter; }
-        const GhostEncounter&     getEncounter() const { return _encounter; }
-        const hashed_string&      getCurrentRoom() const { return _currentRoom; }
-        bool                      isRoomLit( const hashed_string& roomID ) const;
-        const HidingGhostRuntime* findBoo( const hashed_string& booID ) const;
-        int32                     countCaughtBoos() const;
-        bool                      isSearched( const hashed_string& furnitureID ) const;
+        GhostEncounter&            getEncounter() { return _encounter; }
+        const GhostEncounter&      getEncounter() const { return _encounter; }
+        const hashed_string&       getCurrentRoom() const { return _currentRoom; }
+        bool                       isRoomLit( const hashed_string& roomID ) const;
+        const HidingGhostInstance* findBoo( const hashed_string& booID ) const;
+        int32                      countCaughtBoos() const;
+        bool                       isSearched( const hashed_string& furnitureID ) const;
 
     private:
         [[nodiscard]] optional<int32> findFurnitureIndex( const hashed_string& furnitureID ) const;
@@ -170,8 +170,8 @@ namespace sw
     private:
         SW_CODEC_STATE GhostEncounter _encounter;
         SW_CODEC_STATE GameRandom     _random;
-        SW_CODEC_STATE vector<HidingGhostRuntime> _listBoo; ///< 카탈로그의 부 순서를 따른다
-        SW_CODEC_STATE vector<uint8> _listSearched;         ///< 카탈로그의 가구 순서를 따른다
+        SW_CODEC_STATE vector<HidingGhostInstance> _listBoo; ///< 카탈로그의 부 순서를 따른다
+        SW_CODEC_STATE vector<uint8> _listSearched;          ///< 카탈로그의 가구 순서를 따른다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
         PROPERTY( RuntimeState )

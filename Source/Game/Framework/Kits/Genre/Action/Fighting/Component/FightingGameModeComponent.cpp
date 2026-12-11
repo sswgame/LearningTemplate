@@ -122,13 +122,13 @@ namespace sw
 
     AbsolutePosition FightingGameModeComponent::getFighterPosition( int32 player ) const
     {
-        const FighterRuntime& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = _match.getFighter( player );
         return AbsolutePosition{ float3( fighter._x, fighter._y, fighter._z ) };
     }
 
     float32 FightingGameModeComponent::computeHealthRatio( int32 player ) const
     {
-        const FighterRuntime& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = _match.getFighter( player );
         return fighter._pDef != nullptr ? DepletingValue::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
     }
 
@@ -148,10 +148,10 @@ namespace sw
 
     InputFrame FightingGameModeComponent::makeCPUInput( int32 player )
     {
-        using Internal                = FightingGameModeComponentInternal;
-        CPUHand&              hand    = _arrCPUHand[player];
-        const FighterRuntime& fighter = _match.getFighter( player );
-        InputFrame            frame;
+        using Internal                 = FightingGameModeComponentInternal;
+        CPUHand&               hand    = _arrCPUHand[player];
+        const FighterInstance& fighter = _match.getFighter( player );
+        InputFrame             frame;
         frame._direction = hand._direction == 0 ? Internal::kNeutral : hand._direction;
         if ( hand._thinkFramesLeft > 0 )
         {

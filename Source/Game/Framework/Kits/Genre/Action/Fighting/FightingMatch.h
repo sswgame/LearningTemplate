@@ -167,7 +167,7 @@ namespace sw
      *          기술 · 자세 인덱스가 그 정의 안에 있는지는 `FightingMatch::validateState` 가 봅니다. 필드 순서가 롤백 바이트의 순서입니다.
      */
     REFLECT()
-    struct SW_KIT_API FighterRuntime
+    struct SW_KIT_API FighterInstance
     {
         REFLECT_BODY();
         PROPERTY()
@@ -311,8 +311,8 @@ namespace sw
         /** @brief 연습 모드와 테스트에서 체력을 정합니다. 레이지 판정은 다음 프레임에 반영됩니다. 0 부터 정의의 최대를 벗어나면 오류를 남기고 false 이며 그대로입니다(그런 체력은 저장해도 읽히지 않는다). */
         [[nodiscard]] bool setFighterHealth( int32 player, int32 health );
 
-        const FighterRuntime& getFighter( int32 player ) const { return _arrFighter[player]; }
-        const FightingRules&  getSettings() const { return _settings; }
+        const FighterInstance& getFighter( int32 player ) const { return _arrFighter[player]; }
+        const FightingRules&   getSettings() const { return _settings; }
         /** @brief 라운드 진행 상태(단계, 라운드 번호, 남은 시간, 대기, 라운드 승)입니다. */
         const RoundSeries& getSeries() const { return _series; }
         RoundSeriesPhase   getPhase() const { return _series.getPhase(); }
@@ -386,8 +386,8 @@ namespace sw
 
     private:
         PROPERTY()
-        FighterRuntime _arrFighter[kPlayerCount]{};
-        FightingRules  _settings;
+        FighterInstance _arrFighter[kPlayerCount]{};
+        FightingRules   _settings;
         PROPERTY()
         RoundSeries                       _series{}; ///< 라운드 번호, 시간, 대기, 라운드 승, 대전 결과
         NotificationBuffer<FightingEvent> _eventBuffer;

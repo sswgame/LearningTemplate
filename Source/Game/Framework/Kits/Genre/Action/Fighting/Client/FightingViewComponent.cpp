@@ -80,7 +80,7 @@ namespace sw
                 return static_cast<uint8>( kCenter + ControlIntent::toStep( move._x, deadZone ) + kRowLength * ControlIntent::toStep( move._y, deadZone ) );
             }
             /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
-            static float32 findBodyHeight( const FighterRuntime& fighter, const FightingRules& rules )
+            static float32 findBodyHeight( const FighterInstance& fighter, const FightingRules& rules )
             {
                 const bool bDown = fighter._state == FighterState::Down || fighter._state == FighterState::Knockout;
                 if ( bDown )
@@ -122,9 +122,9 @@ namespace sw
 
     void FightingViewComponent::updateBody( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, GameObjectHandle body ) const
     {
-        GameObject* const     pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
-        SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-        const FighterRuntime& fighter = director.getMatch().getFighter( player );
+        GameObject* const      pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
+        SceneComponent* const  pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        const FighterInstance& fighter = director.getMatch().getFighter( player );
         if ( pRoot == nullptr || fighter._pDef == nullptr )
             return;
         const float32 height = FightingViewComponentInternal::findBodyHeight( fighter, director.getMatch().getSettings() );

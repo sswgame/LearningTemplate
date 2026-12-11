@@ -59,7 +59,7 @@ namespace sw
         _listRewardedGhost.clear();
         for ( const HidingGhostDef& boo : catalog.getBoos() )
         {
-            HidingGhostRuntime runtime;
+            HidingGhostInstance runtime;
             runtime._room      = boo._room;
             runtime._furniture = boo._furniture;
             runtime._hp        = boo._hp;
@@ -88,8 +88,8 @@ namespace sw
         // 가구 없이 방에 숨은 부는 들어서면 나온다.
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            const HidingGhostRuntime& boo              = _listBoo[booIndex];
-            const bool                bBooHiddenInRoom = boo._state == HidingGhostState::Hiding && boo._room == roomID && boo._furniture.empty();
+            const HidingGhostInstance& boo              = _listBoo[booIndex];
+            const bool                 bBooHiddenInRoom = boo._state == HidingGhostState::Hiding && boo._room == roomID && boo._furniture.empty();
             if ( bBooHiddenInRoom )
                 revealBoo( booIndex );
         }
@@ -116,7 +116,7 @@ namespace sw
 
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            HidingGhostRuntime& boo = _listBoo[booIndex];
+            HidingGhostInstance& boo = _listBoo[booIndex];
             if ( boo._state != HidingGhostState::Revealed )
                 continue;
             boo._timer.update( frameTime );
@@ -178,7 +178,7 @@ namespace sw
             return GhostSearchResult::WrongRoom;
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            const HidingGhostRuntime& boo = _listBoo[booIndex];
+            const HidingGhostInstance& boo = _listBoo[booIndex];
             if ( boo._state == HidingGhostState::Hiding && boo._furniture == furnitureID )
             {
                 revealBoo( booIndex );
@@ -202,7 +202,7 @@ namespace sw
         const optional<int32> booIndex = _pCatalog != nullptr ? _pCatalog->findBooIndex( booID ) : optional<int32>{};
         if ( booIndex.has_value() == false || static_cast<size_t>( *booIndex ) >= _listBoo.size() )
             return false;
-        HidingGhostRuntime& boo = _listBoo[static_cast<size_t>( *booIndex )];
+        HidingGhostInstance& boo = _listBoo[static_cast<size_t>( *booIndex )];
         if ( boo._state != HidingGhostState::Revealed || amount <= 0.0f )
             return false;
         if ( DepletingValue::take( boo._hp, amount )._bDepleted == SW_FALSE )
@@ -231,7 +231,7 @@ namespace sw
         return _pFlags->hasFlag( pRoom->_lightFlag );
     }
 
-    const HidingGhostRuntime* GhostMansion::findBoo( const hashed_string& booID ) const
+    const HidingGhostInstance* GhostMansion::findBoo( const hashed_string& booID ) const
     {
         const optional<int32> booIndex = _pCatalog != nullptr ? _pCatalog->findBooIndex( booID ) : optional<int32>{};
         return booIndex.has_value() && static_cast<size_t>( *booIndex ) < _listBoo.size() ? &_listBoo[static_cast<size_t>( *booIndex )] : nullptr;
@@ -240,7 +240,7 @@ namespace sw
     int32 GhostMansion::countCaughtBoos() const
     {
         int32 count = 0;
-        for ( const HidingGhostRuntime& boo : _listBoo )
+        for ( const HidingGhostInstance& boo : _listBoo )
         {
             if ( boo._state == HidingGhostState::Caught )
                 ++count;
@@ -299,15 +299,15 @@ namespace sw
 
     void GhostMansion::revealBoo( size_t booIndex )
     {
-        HidingGhostRuntime& boo = _listBoo[booIndex];
-        boo._state              = HidingGhostState::Revealed;
+        HidingGhostInstance& boo = _listBoo[booIndex];
+        boo._state               = HidingGhostState::Revealed;
         boo._timer.start( _pCatalog->getBoos()[booIndex]._escapeTimeSeconds );
         pushEvent( GhostMansionEventKind::BooRevealed, _pCatalog->getBoos()[booIndex]._id, boo._room );
     }
 
     void GhostMansion::moveBooAway( size_t booIndex )
     {
-        HidingGhostRuntime& boo = _listBoo[booIndex];
+        HidingGhostInstance& boo = _listBoo[booIndex];
         // 이웃 방을 찾는다. 유령은 벽을 지나므로 잠긴 문과 일방통행을 가리지 않는다. 연결을 읽은 순서대로이므로 항상 같은 목록이다.
         vector<hashed_string> listNeighbor;
         for ( const AreaLink& link : _pAreaGraph->getLinks() )
@@ -336,7 +336,7 @@ namespace sw
             if ( ( furniture._room == boo._room ) == false )
                 continue;
             bool bTaken = false;
-            for ( const HidingGhostRuntime& other : _listBoo )
+            for ( const HidingGhostInstance& other : _listBoo )
             {
                 bTaken = bTaken || ( other._state == HidingGhostState::Hiding && other._furniture == furniture._id );
             }
@@ -370,7 +370,7 @@ namespace sw
             return;
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            HidingGhostRuntime& boo = _listBoo[booIndex];
+            HidingGhostInstance& boo = _listBoo[booIndex];
             io.value( boo._room );
             io.value( boo._furniture );
             io.value( boo._hp );

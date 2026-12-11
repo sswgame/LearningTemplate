@@ -197,8 +197,8 @@ namespace sw
         }
         for ( const HidingGhostDef& boo : pCatalog->getBoos() )
         {
-            const HidingGhostRuntime* const pBoo       = mansion.findBoo( boo._id );
-            const GhostFurnitureDef* const  pFurniture = pBoo != nullptr ? pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
+            const HidingGhostInstance* const pBoo       = mansion.findBoo( boo._id );
+            const GhostFurnitureDef* const   pFurniture = pBoo != nullptr ? pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
             if ( pFurniture == nullptr || pBoo->_state != HidingGhostState::Revealed )
                 continue;
             const AbsolutePosition top = Director::toAbsolute( director.computeFurniturePosition( *pFurniture ) ) + float3{ 0.0f, Internal::kFurnitureSize._y, 0.0f };

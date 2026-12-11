@@ -335,21 +335,21 @@ namespace sw::editor
          * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
          * @details 배치는 씬 뷰 창이 그려지지 않아도(가려진 탭 · 닫힘) 읽힌다 — 명령이 서브시스템을 바로 고친다.
          */
-        [[nodiscard]] bool findWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarRuntime*& pOutRuntime )
+        [[nodiscard]] bool findWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarInstance*& pOutInstance )
         {
             if ( EditorViewportOverlaysViewModel::findBar( gv_editorWatchOverlay.get(), outState ) == false )
                 return false;
             const EditorViewportClient* pClient = findSceneViewClient();
-            pOutRuntime                         = pClient != nullptr ? pClient->getOverlays().findRuntime( gv_editorWatchOverlay.get() ) : nullptr;
+            pOutInstance                        = pClient != nullptr ? pClient->getOverlays().findBarInstance( gv_editorWatchOverlay.get() ) : nullptr;
             return true;
         }
 
         /** @brief 바가 붙은 쪽입니다. 0 은 떠 있음, 1 은 위, 2 는 아래, 3 은 왼쪽, 4 는 오른쪽입니다. */
         [[nodiscard]] bool tryGetOverlayDock( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            EditorOverlayBarState          state{};
-            const EditorOverlayBarRuntime* pRuntime = nullptr;
-            if ( findWatchedOverlay( state, pRuntime ) == false )
+            EditorOverlayBarState           state{};
+            const EditorOverlayBarInstance* pInstance = nullptr;
+            if ( findWatchedOverlay( state, pInstance ) == false )
                 return false;
             outValue.setEnum( state._dock );
             return true;
@@ -358,31 +358,31 @@ namespace sw::editor
         /** @brief 바의 왼쪽 위 X 입니다. 뷰포트 왼쪽 기준 픽셀이며 지난 프레임 값입니다. */
         [[nodiscard]] bool tryGetOverlayX( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorOverlayBarState          state{};
-            const EditorOverlayBarRuntime* pRuntime = nullptr;
-            if ( findWatchedOverlay( state, pRuntime ) == false || pRuntime == nullptr )
+            EditorOverlayBarState           state{};
+            const EditorOverlayBarInstance* pInstance = nullptr;
+            if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
-            outValue = static_cast<float64>( pRuntime->_lastPosition._x );
+            outValue = static_cast<float64>( pInstance->_lastPosition._x );
             return true;
         }
 
         /** @brief 바의 왼쪽 위 Y 입니다. 뷰포트 위쪽 기준 픽셀이며 지난 프레임 값입니다. */
         [[nodiscard]] bool tryGetOverlayY( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorOverlayBarState          state{};
-            const EditorOverlayBarRuntime* pRuntime = nullptr;
-            if ( findWatchedOverlay( state, pRuntime ) == false || pRuntime == nullptr )
+            EditorOverlayBarState           state{};
+            const EditorOverlayBarInstance* pInstance = nullptr;
+            if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
-            outValue = static_cast<float64>( pRuntime->_lastPosition._y );
+            outValue = static_cast<float64>( pInstance->_lastPosition._y );
             return true;
         }
 
         /** @brief 바가 항목을 세로로 쌓으면(왼쪽 · 오른쪽에 붙음) 1 입니다. 그린 크기가 아니라 배치 상태를 읽는다 — 항목이 적은 바는 세로로 쌓아도 폭이 높이보다 크다. */
         [[nodiscard]] bool tryGetOverlayVertical( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorOverlayBarState          state{};
-            const EditorOverlayBarRuntime* pRuntime = nullptr;
-            if ( findWatchedOverlay( state, pRuntime ) == false || pRuntime == nullptr )
+            EditorOverlayBarState           state{};
+            const EditorOverlayBarInstance* pInstance = nullptr;
+            if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
             outValue = EditorViewportOverlayLayout::isVertical( state ) ? 1.0 : 0.0;
             return true;
@@ -391,9 +391,9 @@ namespace sw::editor
         /** @brief 바가 보이면 1, 숨겨져 있으면 0 이고, 접혀 있으면 10 을 더합니다. 씬 뷰 창이 그려지지 않아도 값이 있다. */
         [[nodiscard]] bool tryGetOverlayFlags( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorOverlayBarState          state{};
-            const EditorOverlayBarRuntime* pRuntime = nullptr;
-            if ( findWatchedOverlay( state, pRuntime ) == false )
+            EditorOverlayBarState           state{};
+            const EditorOverlayBarInstance* pInstance = nullptr;
+            if ( findWatchedOverlay( state, pInstance ) == false )
                 return false;
             outValue = ( state._bVisible ? 1.0 : 0.0 ) + ( state._bCollapsed ? 10.0 : 0.0 );
             return true;
