@@ -137,12 +137,13 @@ namespace sw
         void pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value = 0.0f );
 
     private:
-        SW_CODEC_STATE InteractionDesc _config;
+        SW_TRANSIENT InteractionDesc _config; ///< 규칙이다 — `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState )
         vector<uint32> _listParticipant{}; ///< 붙은 순서
         SW_TRANSIENT NotificationBuffer<InteractionEvent> _eventBuffer;
         const TimingJudge*                                _pJudge;
-        SW_CODEC_STATE GameRandom                         _random;
+        PROPERTY( RuntimeState )
+        GameRandom _random;
         PROPERTY( RuntimeState )
         uint32 _seed{ GameRandom::kDefaultSeed };
         PROPERTY( RuntimeState )
@@ -150,8 +151,9 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _progress{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _time{ 0.0f };
-        SW_CODEC_STATE Countdown _skillCheckCountdown; ///< 다음 체크까지 남은 시간. 참가자가 있는 동안에만 줄어든다
+        float32 _time{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown _skillCheckCountdown{}; ///< 다음 체크까지 남은 시간. 참가자가 있는 동안에만 줄어든다
         PROPERTY( RuntimeState )
         float32 _skillCheckTarget{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

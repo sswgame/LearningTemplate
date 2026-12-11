@@ -60,7 +60,6 @@ namespace sw
         , _pProfile{ nullptr }
         , _pSpawnTable{ nullptr }
         , _pCustomModel{ nullptr }
-        , _random{}
         , _seed{ GameRandom::kDefaultSeed }
     {
     }
@@ -473,8 +472,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         io.reflected( *this ); // 시계 · 단계 · 풀 · 항목 칸의 하한은 칸의 `PROPERTY( Min )` 이 지킨다
-        // 리플렉션 밖 값 — `GameRandom` 은 손 코덱이 있고, 단계 수는 프로필 구조를 대조하려고 싣는다
-        io.value( _random );
+        // 리플렉션 밖 값 — 단계 수는 프로필 구조를 대조하려고 싣는다
         int32 phaseCount = static_cast<int32>( _pProfile->getPhases().size() );
         io.value( phaseCount );
         if ( io.isOk() == false )

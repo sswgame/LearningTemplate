@@ -293,8 +293,10 @@ namespace sw
         vector<TagID> _listAllowedTag{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
         SW_TRANSIENT NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*                           _pTable;
-        SW_CODEC_STATE GameRandom                   _random;
-        SW_CODEC_STATE Countdown                    _intervalTimer; ///< 간격 방식에서 다음 것까지
+        PROPERTY( RuntimeState )
+        GameRandom _random;
+        PROPERTY( RuntimeState )
+        Countdown _intervalTimer{}; ///< 간격 방식에서 다음 것까지
         PROPERTY( RuntimeState )
         float32 _budget{ 0.0f };
         PROPERTY( RuntimeState )

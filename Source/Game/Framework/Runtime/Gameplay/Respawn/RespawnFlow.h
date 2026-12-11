@@ -197,9 +197,11 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _deathYaw{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _pendingYaw{ 0.0f };
-        SW_CODEC_STATE Countdown _delay;  ///< 손 본문
-        SW_CODEC_STATE Countdown _choice; ///< 손 본문
+        float32 _pendingYaw{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown _delay{};
+        PROPERTY( RuntimeState )
+        Countdown _choice{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cursor{ 0 }; ///< 다음에 시도할 정책 항목 자리
         PROPERTY( RuntimeState, Min = -1 )

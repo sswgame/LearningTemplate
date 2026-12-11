@@ -213,7 +213,7 @@ namespace sw
         const PlatformerSettings& getSettings() const { return _settings; }
 
         /**
-         * @brief 위치, 속도, 타이머, 남은 점프, 대시, 벽, 방향, 바닥, 사다리 오르기, 상승을 씁니다(리플렉션 상태 칸 + 손 본문의 `Countdown` 타이머). 설정과 이번 스텝의 사건 비트는 싣지 않습니다.
+         * @brief 위치, 속도, 타이머, 남은 점프, 대시, 벽, 방향, 바닥, 사다리 오르기, 상승을 씁니다(리플렉션 상태 칸). 설정과 이번 스텝의 사건 비트는 싣지 않습니다.
          *        `writeState` 의 바이트로 바꿉니다. 깨졌으면 false 이고 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
@@ -240,13 +240,19 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _position{};
         PROPERTY( RuntimeState )
-        float2                   _velocity{};
-        SW_CODEC_STATE Countdown _coyote;
-        SW_CODEC_STATE Countdown _jumpBuffer;
-        SW_CODEC_STATE Countdown _wallLock;
-        SW_CODEC_STATE Countdown _dash;
-        SW_CODEC_STATE Countdown _dashCooldown;
-        SW_CODEC_STATE Countdown _dropThrough;
+        float2 _velocity{};
+        PROPERTY( RuntimeState )
+        Countdown _coyote{};
+        PROPERTY( RuntimeState )
+        Countdown _jumpBuffer{};
+        PROPERTY( RuntimeState )
+        Countdown _wallLock{};
+        PROPERTY( RuntimeState )
+        Countdown _dash{};
+        PROPERTY( RuntimeState )
+        Countdown _dashCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _dropThrough{};
         PROPERTY( RuntimeState )
         int32 _extraJumpsLeft{ 0 };
         PROPERTY( RuntimeState )

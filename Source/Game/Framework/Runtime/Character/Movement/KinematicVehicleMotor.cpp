@@ -54,10 +54,8 @@ namespace sw
     KinematicVehicleMotor::KinematicVehicleMotor()
         : _settings{}
         , _eventBuffer{}
-        , _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f }
         , _pGround{ nullptr }
         , _pRail{ nullptr }
-        , _boost{}
         , _bBoostQueued{ SW_FALSE }
         , _bJumpQueued{ SW_FALSE }
         , _reserved{ 0 }
@@ -503,8 +501,6 @@ namespace sw
     void KinematicVehicleMotor::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
-        io.value( _timer );    // 리플렉션 밖 값 — `FixedStepTimer` · `Countdown` 은 손 코덱이 있다
-        io.value( _boost );
         if ( io.isReading() )
         {
             _eventBuffer.clear();

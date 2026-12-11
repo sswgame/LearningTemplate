@@ -293,7 +293,7 @@ namespace sw
      *          그다음 새 방향으로 속도를 나눠 옆 성분을 접지(그립 × 표면 그립 배율)로 줄이고, 점프 · 중력 · 착지(호버면 용수철)를 처리한 뒤 위치를 갱신한다.
      *          드리프트는 버튼을 누른 채 조향하면 그 방향으로 시작한다. 시간이 쌓이면 미니터보 단계가 오르고, 버튼을 떼면 단계만큼 부스트한다.
      *          드리프트하는 동안 니트로 게이지가 차서 1 이 될 때마다 니트로가 하나 생기며(최대 `_maxNitroCount`), `_bBoostPressed` 로 쓴다.
-     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)과 손 본문의 걸음 타이머 · 부스트(`FixedStepTimer` · `Countdown` — 리플렉션 형식이 아니다)다.
+     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)이다. 걸음 타이머 · 부스트(`FixedStepTimer` · `Countdown`)는 값 형식의 상태 코덱으로 실린다.
      */
     REFLECT()
     class SW_GAME_API KinematicVehicleMotor
@@ -374,9 +374,10 @@ namespace sw
     private:
         SW_TRANSIENT KinematicVehicleSettings _settings;
         SW_TRANSIENT NotificationBuffer<KinematicVehicleEvent> _eventBuffer;
-        SW_CODEC_STATE FixedStepTimer                          _timer;
-        const IVehicleGround*                                  _pGround;
-        const SplinePath*                                      _pRail;
+        PROPERTY( RuntimeState )
+        FixedStepTimer        _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f };
+        const IVehicleGround* _pGround;
+        const SplinePath*     _pRail;
         PROPERTY( RuntimeState )
         float3 _position{};
         PROPERTY( RuntimeState )
@@ -384,8 +385,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _yaw{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _driftCharge{ 0.0f }; ///< 이번 드리프트의 시간
-        SW_CODEC_STATE Countdown _boost;
+        float32 _driftCharge{ 0.0f }; ///< 이번 드리프트의 시간
+        PROPERTY( RuntimeState )
+        Countdown _boost{};
         PROPERTY( RuntimeState )
         RateAccumulator _nitroGauge{}; ///< 다음 니트로까지 찬 몫(니트로 단위, 0 이상 1 미만이고 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )

@@ -104,8 +104,6 @@ namespace sw
     SpawnDirector::SpawnDirector()
         : _eventBuffer{}
         , _pTable{ nullptr }
-        , _random{}
-        , _intervalTimer{}
     {
     }
 
@@ -292,8 +290,6 @@ namespace sw
         // 항목 수는 표(`initialize`)가 정한다 — 읽은 항목별 수 목록이 지금 수와 다르면 거절한다
         const int32 entryCount = static_cast<int32>( _listAliveCount.size() );
         io.reflected( *this );
-        io.value( _random ); // 리플렉션 밖 값 — `GameRandom` 은 손 코덱이 있다
-        io.value( _intervalTimer );
         if ( io.isReading() == false )
             return;
         // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다

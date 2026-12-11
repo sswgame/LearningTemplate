@@ -15,7 +15,6 @@ namespace sw
 {
     RegenGauge::RegenGauge()
         : _settings{}
-        , _overheatPenalty{}
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `RegenGaugeRefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다) — 검사하지 않고 바로 쓴다.
         applySettings( RegenGaugeRules{} );
@@ -213,7 +212,6 @@ namespace sw
     void RegenGauge::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.value( _overheatPenalty );   // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
         io.check( _value <= getMax() ); // 칸 사이 검사 — 최대는 설정 + 보너스다
     }
 

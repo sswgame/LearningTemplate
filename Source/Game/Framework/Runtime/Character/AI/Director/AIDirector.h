@@ -255,7 +255,8 @@ namespace sw
         const AIDirectorProfile*     _pProfile;
         const SpawnTable*            _pSpawnTable;
         IAIDirectorIntensityModel*   _pCustomModel;
-        SW_CODEC_STATE GameRandom    _random;
+        PROPERTY( RuntimeState )
+        GameRandom _random;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

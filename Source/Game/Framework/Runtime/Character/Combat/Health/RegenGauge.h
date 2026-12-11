@@ -146,8 +146,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _regenScale{ 1.0f };
         PROPERTY( RuntimeState )
-        float32                  _timeSinceUse{ 0.0f }; ///< 마지막으로 쓴 뒤 지난 시간
-        SW_CODEC_STATE Countdown _overheatPenalty;
+        float32 _timeSinceUse{ 0.0f }; ///< 마지막으로 쓴 뒤 지난 시간
+        PROPERTY( RuntimeState )
+        Countdown _overheatPenalty{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bLocked{ SW_FALSE }; ///< 탈진 · 과열 잠금
     };
