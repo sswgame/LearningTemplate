@@ -7818,6 +7818,7 @@
       "paths": [
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
+        "Source/Dev/Features",
         "Source/Core/Task"
       ],
       "hint": "놀이공원(게임) · 스레드 파킹(Rust thread::park · Java LockSupport.park)만 — 편집 기록 멈춤은 suspend · resume"
@@ -7881,6 +7882,7 @@
       "paths": [
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
+        "Source/Dev/Features",
         "Source/Game/Framework",
         "Source/Engine/Physics",
         "Source/Engine/Character",
