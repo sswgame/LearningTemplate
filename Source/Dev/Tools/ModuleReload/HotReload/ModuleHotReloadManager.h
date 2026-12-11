@@ -15,13 +15,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
@@ -199,22 +198,6 @@ namespace sw
     private:
         struct ModuleRecord;
 
-        /**
-         * @brief 구독 하나가 가리키는 칸의 종류입니다. 여럿이 함께 드는 목록(배치 직전 · 리로드 잡음)은 공용 `MulticastDelegate` 이고, 이것은 주인 하나 칸이다.
-         * @details 칸은 다시 걸면 갈아 끼운다(리로드의 새 인스턴스가 옛 인스턴스보다 먼저 건다) — 두 번째 걸기를 결함으로 단언하는 `DelegateSlot` 과 뜻이 달라 따로 둔다.
-         */
-        enum class CallbackSlot : uint8
-        {
-            ModuleClient,
-            FlushWorkers,
-        };
-        /** @brief 살아 있는 구독 하나 — 어느 모듈(배치 · 비우기는 빈 이름)의 어느 칸인지입니다. */
-        struct CallbackRegistration
-        {
-            uint64       _id;
-            string       _moduleName;
-            CallbackSlot _slot;
-        };
         struct PreparedShadow
         {
             ModuleLibrary                _library; ///< 올려 대조만 한 새 이미지(`ModuleLibrary::open` — 타입은 커밋 때 올린다)
@@ -233,19 +216,19 @@ namespace sw
         /// @brief 등록된 모듈입니다(경로 · 의존 목록 · 핸들 · 리로드 예약).
         struct ModuleRecord
         {
-            IReloadableModuleClient* _pClient; ///< 모듈 주인 창구(없으면 교체만 하고 아무도 부르지 않는다 — 에디터 확장)
-            string                   _moduleName;
-            vector<string>           _listDependsOn; ///< 의존 모듈 이름. 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
-            AbsolutePath             _originalModulePath;
-            AbsolutePath             _tempModulePath;
-            ShadowLibraryNameState   _libraryName;
-            ModuleLibrary            _library;
-            FileStat                 _loadedSourceStat; ///< 로드한 원본의 도장. 이것과 다르면 다시 빌드된 것이다(초 단위 크기 비교는 같은 초 안의 빌드를 놓쳤다)
-            FileStat                 _debounceStat;     ///< 조용해지기를 기다리는 동안 마지막으로 본 원본의 도장
-            Stopwatch                _debounceTimer;
-            atomic<bool>             _bPendingReload;
-            atomic<bool>             _bMtimeDebouncing;
-            atomic<bool>             _bForceReload;
+            DelegateSlot<IReloadableModuleClient*> _client; ///< 모듈 주인 창구(비면 교체만 하고 아무도 부르지 않는다 — 에디터 확장). 리로드의 새 인스턴스가 옛 것보다 먼저 걸어 `rebind` 로 건다
+            string                                 _moduleName;
+            vector<string>                         _listDependsOn; ///< 의존 모듈 이름. 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
+            AbsolutePath                           _originalModulePath;
+            AbsolutePath                           _tempModulePath;
+            ShadowLibraryNameState                 _libraryName;
+            ModuleLibrary                          _library;
+            FileStat                               _loadedSourceStat; ///< 로드한 원본의 도장. 이것과 다르면 다시 빌드된 것이다(초 단위 크기 비교는 같은 초 안의 빌드를 놓쳤다)
+            FileStat                               _debounceStat;     ///< 조용해지기를 기다리는 동안 마지막으로 본 원본의 도장
+            Stopwatch                              _debounceTimer;
+            atomic<bool>                           _bPendingReload;
+            atomic<bool>                           _bMtimeDebouncing;
+            atomic<bool>                           _bForceReload;
 
             /**
              * @brief 원자 플래그를 끈 기본값으로 만듭니다. 복사도 이동도 없다 — 컨텍스트는 `_mapModule` 이 `unique_ptr` 로 한 번 만든 자리에서 산다.
@@ -257,13 +240,6 @@ namespace sw
         static constexpr Duration kMtimeDebounce = Duration::fromMilliseconds( 300 );
 
     private:
-        /** @brief 칸 구독 @p id 가 풀렸습니다. 그 칸을 비웁니다(`_subscriptions` 가 부른다). */
-        void releaseSubscription( uint64 id );
-        /** @brief @p moduleName 의 @p slot 칸을 새로 걸 구독을 냅니다. 같은 칸의 앞 등록은 표에서 빠집니다(앞 구독은 아무것도 풀지 않게 된다). */
-        [[nodiscard]] Subscription issueSlotSubscription( string_view moduleName, CallbackSlot slot );
-        /** @brief @p registration 이 가리키는 칸을 비웁니다. */
-        void clearSlot( const CallbackRegistration& registration );
-
         /** @brief 섀도 복사본을 LoadLibrary 로 로드합니다. */
         [[nodiscard]] bool loadShadowCopyModule( ModuleRecord& context );
         /** @brief 섀도 복사본을 만들고 로드만 합니다(아직 교체하지 않습니다). */
@@ -318,21 +294,18 @@ namespace sw
         void applyFinishedBuild( const ModuleBuildPoll& build );
 
     private:
-        unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;           ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
-        vector<ModuleLibrary>                            _listSharedModule;    ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
-        ModuleBuildWatch                                 _buildWatch;          ///< 빌드 끝 신호(이 프로세스의 빌드 · 바깥 빌드 스탬프). 폴더 감시는 첫 `registerModule` 이 건다
-        MulticastDelegate<bool( const vector<string>& )> _onBeforeCommitBatch; ///< 배치 직전 콜백(더한 순서 — 부를 때는 거꾸로, `broadcastUntilReverse`)
-        MulticastDelegate<bool()>                        _reloadHolds;         ///< 리로드 잡음(`addReloadHold`)
-        FlushWorkersDelegate                             _flushWorkers;
-        vector<CallbackRegistration>                     _listCallbackRegistration;                                                                                                       ///< 살아 있는 칸 구독이 가리키는 칸
-        IDAllocator<uint64>                              _callbackIDAllocator;                                                                                                            ///< 칸 구독 번호(0 은 빈 구독)
-        SubscriptionList<>                               _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ModuleHotReloadManager::releaseSubscription, this ) }; ///< 칸 구독을 내준다(믹스인 상속 대신 합성 — 기반은 창구 하나). 풀리면 `releaseSubscription`
-        DeferredLibraryUnloadQueue                       _deferredUnloadQueue;                                                                                                            ///< 언로드를 미룬 옛 라이브러리(`kMaxDeferredUnloadBatchCount` 배치까지)
-        ShadowCopySerials                                _shadowCopySerials;                                                                                                              ///< 섀도 복사본 이름의 일련번호 · 라이브러리 이름 세대(`ModuleShadowCopy::writeShadowCopy`)
-        ModuleReloadPhases                               _cascadePhases;                                                                                                                  ///< 지금(마지막) 연쇄의 단계별 시간 — `runCascade` 가 채우고 `reloadCascade` 가 집계에 적는다
-        const ModuleOpenMode                             _openMode;                                                                                                                       ///< 라이브러리를 여는 방법(만들 때 정한다)
-        uint32                                           _completedReloadCount;                                                                                                           ///< 끝까지 성공한 연쇄 리로드 수(`getCompletedReloadCount`)
-        uint32                                           _finishedReloadCount;                                                                                                            ///< 성공 · 실패를 가리지 않고 끝난 연쇄 리로드 수(`getFinishedReloadCount`)
+        unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;            ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
+        vector<ModuleLibrary>                            _listSharedModule;     ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
+        ModuleBuildWatch                                 _buildWatch;           ///< 빌드 끝 신호(이 프로세스의 빌드 · 바깥 빌드 스탬프). 폴더 감시는 첫 `registerModule` 이 건다
+        MulticastDelegate<bool( const vector<string>& )> _onBeforeCommitBatch;  ///< 배치 직전 콜백(더한 순서 — 부를 때는 거꾸로, `broadcastUntilReverse`)
+        MulticastDelegate<bool()>                        _reloadHolds;          ///< 리로드 잡음(`addReloadHold`)
+        DelegateSlot<FlushWorkersDelegate>               _flushWorkers;         ///< 언로드 직전 워커 비우기(`registerFlushWorkers` — 다시 걸면 갈아 끼운다)
+        DeferredLibraryUnloadQueue                       _deferredUnloadQueue;  ///< 언로드를 미룬 옛 라이브러리(`kMaxDeferredUnloadBatchCount` 배치까지)
+        ShadowCopySerials                                _shadowCopySerials;    ///< 섀도 복사본 이름의 일련번호 · 라이브러리 이름 세대(`ModuleShadowCopy::writeShadowCopy`)
+        ModuleReloadPhases                               _cascadePhases;        ///< 지금(마지막) 연쇄의 단계별 시간 — `runCascade` 가 채우고 `reloadCascade` 가 집계에 적는다
+        const ModuleOpenMode                             _openMode;             ///< 라이브러리를 여는 방법(만들 때 정한다)
+        uint32                                           _completedReloadCount; ///< 끝까지 성공한 연쇄 리로드 수(`getCompletedReloadCount`)
+        uint32                                           _finishedReloadCount;  ///< 성공 · 실패를 가리지 않고 끝난 연쇄 리로드 수(`getFinishedReloadCount`)
         uint8                                            _bReloadGraphBroken : 1;
         [[maybe_unused]] uint8                           _reserved           : 7;
     };

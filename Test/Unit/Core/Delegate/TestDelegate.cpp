@@ -4,6 +4,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Delegate/WeakRef.h"
@@ -37,7 +38,7 @@ namespace
     class CountingSubscriptionSourceImpl : public sw::SubscriptionSource
     {
     public:
-        CountingSubscriptionSourceImpl() = default;
+        CountingSubscriptionSourceImpl()                                                   = default;
         CountingSubscriptionSourceImpl( const CountingSubscriptionSourceImpl& )            = delete;
         CountingSubscriptionSourceImpl& operator=( const CountingSubscriptionSourceImpl& ) = delete;
 
@@ -247,9 +248,9 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateLambda )
 
     sw::MulticastDelegate<void( int32 )> multiDel;
     const sw::Subscription               subscriptionA = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 amount )
-                  { capturedA += amount; } ) );
+    { capturedA += amount; } ) );
     const sw::Subscription               subscriptionB = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 amount )
-                  { capturedB += amount * 2; } ) );
+    { capturedB += amount * 2; } ) );
     SW_EXPECT_TRUE( multiDel.isBound() );
 
     multiDel.broadcast( 3 );
@@ -435,7 +436,7 @@ SW_TEST_CASE( DelegateTest, DelegateFullCoverage )
     sw::MulticastDelegate<void( int32 )> multiDel;
     int32                                amount{ 0 };
     sw::Delegate<void( int32 )>          delLambda = SW_DELEGATE_LAMBDA( sw::Delegate<void( int32 )>, [&]( int32 delta )
-             { amount += delta; } );
+    { amount += delta; } );
 
     sw::Subscription subscription = multiDel.add( delLambda );
     multiDel.broadcast( 20 );
@@ -488,9 +489,9 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCal
     sw::MulticastDelegate<void()> multiDel;
     sw::vector<sw::Subscription>  listAdded;
     sw::Subscription              self;
-    int32                         selfCallCount     = 0;
-    int32                         addedCallCount    = 0;
-    int32                         markerAfterReset  = 0;
+    int32                         selfCallCount        = 0;
+    int32                         addedCallCount       = 0;
+    int32                         markerAfterReset     = 0;
     size_t                        countInsideBroadcast = 0;
 
     self = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&, marker = int32{ 1234 }]()
@@ -509,7 +510,7 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCal
 
     multiDel.broadcast();
     SW_EXPECT_EQUAL( 1, selfCallCount );
-    SW_EXPECT_EQUAL( 1234, markerAfterReset );          // 자기 구독을 푼 뒤에도 캡처가 살아 있다
+    SW_EXPECT_EQUAL( 1234, markerAfterReset );            // 자기 구독을 푼 뒤에도 캡처가 살아 있다
     SW_EXPECT_EQUAL( size_t{ 1 }, countInsideBroadcast ); // 더한 항목은 끝난 뒤에 붙는다
     SW_EXPECT_EQUAL( 0, addedCallCount );
     SW_EXPECT_EQUAL( size_t{ 63 }, multiDel.getCount() );
@@ -528,7 +529,7 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateBroadcastUntilStopsAndDefersRemove 
     int32                          thirdCallCount = 0;
     sw::Subscription               subscriptionA;
     subscriptionA                  = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<int32()>, [&]() -> int32
-                     {
+    {
         subscriptionA.reset(); // 순회 중 자기 구독을 푼다
         return -1;
     } ) );
@@ -653,7 +654,7 @@ SW_TEST_CASE( DelegateTest, MovingAnInlineLambdaDestroysTheSource )
         int32               callCount = 0;
         {
             sw::Delegate<void()> first  = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [capture, &callCount]()
-             {
+            {
                 (void)capture;
                 ++callCount;
             } );
@@ -999,4 +1000,35 @@ SW_TEST_CASE( DelegateTest, WeakRefEmptiesWhenTheTargetIsDestroyed )
     }
     SW_EXPECT_NULL( reference.get() );
     reference.reset(); // 사라진 출처를 부르지 않아야 한다(ASan 이 잡는다)
+}
+
+/**
+ * @brief [DelegateTest] DelegateSlot 의 rebind 는 앞 값을 갈아 끼우고 앞 구독을 무효로 만든다 — 앞 구독이 늦게 풀려도 새 값이 남는다. clear 는 칸과 구독을 함께 비운다
+ * @details 핫 리로드에서 새 인스턴스가 옛 인스턴스보다 먼저 거는 순서다(ModuleHotReloadManager 의 모듈 창구 · 워커 비우기 칸).
+ */
+SW_TEST_CASE( DelegateTest, DelegateSlotRebindKeepsTheLaterOwner )
+{
+    int32                    first  = 1;
+    int32                    second = 2;
+    sw::DelegateSlot<int32*> slot;
+    sw::Subscription         older = slot.bind( &first );
+    sw::Subscription         newer = slot.rebind( &second );
+    SW_EXPECT_FALSE( older.isActive() );
+    SW_EXPECT_TRUE( newer.isActive() );
+    older.reset();
+    SW_REQUIRE_TRUE( slot.isBound() );
+    SW_EXPECT_EQUAL( 2, *slot.get() );
+
+    newer.reset();
+    SW_EXPECT_FALSE( slot.isBound() );
+
+    sw::DelegateSlot<sw::Delegate<void()>> callSlot;
+    int32                                  callCount    = 0;
+    const sw::Subscription                 subscription = callSlot.bind( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&callCount]()
+    { ++callCount; } ) );
+    callSlot.get()();
+    callSlot.clear();
+    SW_EXPECT_EQUAL( 1, callCount );
+    SW_EXPECT_FALSE( callSlot.isBound() );
+    SW_EXPECT_FALSE( subscription.isActive() );
 }
