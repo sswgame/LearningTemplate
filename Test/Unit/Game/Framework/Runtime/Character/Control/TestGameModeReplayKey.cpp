@@ -15,12 +15,12 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
@@ -139,7 +139,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -228,7 +228,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -314,7 +314,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -395,7 +395,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, DecoratedBodyKeepsTheKeyState )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -548,7 +548,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, NonDirectorOwnerBodyFollowsTheKey )
 
     MemoryLocalStoreBackend store;
     GameModeKeyTestGame     instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );

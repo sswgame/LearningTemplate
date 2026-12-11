@@ -16,7 +16,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -26,6 +25,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
@@ -151,7 +151,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -258,7 +258,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSceneRewindWorld world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );

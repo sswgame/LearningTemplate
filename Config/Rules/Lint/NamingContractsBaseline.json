@@ -381,7 +381,7 @@
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PointCacheModifier.cpp": {"try-out": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/Condition/ObjectGameActions.cpp": {"try-out": 1},
-    "Source/Game/Framework/Runtime/Base/Flow/GameInstance.h": {"try-out": 1},
+    "Source/Game/Framework/Runtime/Instance/GameInstance.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/GameData/GameCatalog.h": {"failing-require": 1},
     "Source/Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h": {"try-out": 1},

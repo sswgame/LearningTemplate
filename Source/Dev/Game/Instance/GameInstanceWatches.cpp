@@ -24,7 +24,6 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
@@ -43,6 +42,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 #include "Game/Framework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"

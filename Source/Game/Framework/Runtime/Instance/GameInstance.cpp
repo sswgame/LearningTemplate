@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -54,6 +55,25 @@ namespace sw
         };
     } // namespace
 
+    struct GameInstance::StateHostPort final : IGameStateHost
+    {
+        GameInstance& _owner;
+
+        explicit StateHostPort( GameInstance& owner )
+            : _owner{ owner }
+        {
+        }
+
+        bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes ) override { return _owner.captureSnapshot( purpose, outBytes ); }
+        bool captureSceneForSave( vector<uint8>& outBytes ) override { return _owner.captureSceneForSave( outBytes ); }
+        bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID ) override
+        {
+            return _owner.restoreSnapshot( purpose, inBytes, pOutMapObjectID );
+        }
+        bool      isInServerWorld() const override { return _owner.isInServerWorld(); }
+        SaveLock& getSaveLock() override { return _owner.getSaveLock(); }
+    };
+
     GameInstance* GameInstance::findRunningInstance()
     {
         return game::findSubsystem<GameInstance>();
@@ -69,6 +89,7 @@ namespace sw
         , _pWindow{ nullptr }
         , _stateSnapshot{}
         , _saveLock{}
+        , _pStateHost{ make_unique<StateHostPort>( *this ) }
         , _gameScope{}
         , _pItemCatalog{}
         , _pAppearanceDatabase{}
@@ -90,11 +111,11 @@ namespace sw
         IGameInstanceClientHook* const pClientHook    = IGameInstanceClientHook::find();
         ILoadingScreen* const          pLoadingScreen = pClientHook != nullptr ? pClientHook->emplaceLoadingScreen( _gameScope ) : nullptr;
         // 씬 흐름은 이 인스턴스의 gamesettings(`_gamePack` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
-        _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveLock );
+        const GameSceneSubsystem& sceneFlow = _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveLock );
         // 로컬 저장소(세이브 슬롯)는 게임 범위 하나다 - 게임 상태 세이브 · 자동 저장 · 계정 장치 비밀이 함께 쓴다.
         (void)_gameScope.addSubsystem( std::move( localStore ) );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
-        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *this, _gamePack._data, _saveLock );
+        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *_pStateHost, _gameScope, _gamePack._data, _saveLock );
         // 온라인 세션은 키트 클라이언트를 묶을 뿐 연결은 게임이 연다 - 온라인을 쓰지 않는 게임에는 비용이 없다.
         _gameScope.emplaceSubsystem<OnlineSessionSubsystem>( _gamePack._data );
         // 텔레메트리 · 크래시 업로드는 gamesettings 에 끝점이 있을 때만 엔진 업로더에 HTTP 클라이언트를 끼운다 - 없으면 아무 일도 하지 않는다.
@@ -104,9 +125,9 @@ namespace sw
         // 게임 기능이 붙이는 컴포넌트의 규칙 — 기능 범위(게임 · 미니게임)보다 먼저 서고 늦게 사라진다.
         _gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
         // 미니게임 흐름은 늘 선다(미니게임을 쓰지 않는 게임에서는 아무 일도 안 한다) — 들어갈 때 게임 기능을 이 게임 범위에 걸고 나올 때 거두며, 종료가 `onShutdown` 뒤에 켜진 것을 끈다.
-        _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _gamePack, *this );
+        _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _gamePack, *_pStateHost );
         // 리플레이 기록 세션(언리얼 `UReplaySubsystem`) — 기록하지 않으면 프레임마다 포인터 하나만 본다.
-        ReplaySubsystem& replay = _gameScope.emplaceSubsystem<ReplaySubsystem>( *this );
+        ReplaySubsystem& replay = _gameScope.emplaceSubsystem<ReplaySubsystem>( *_pStateHost, sceneFlow );
         // 서버 씨앗은 바닥(`WorldSeed::makeForWorld`)이 이 칸으로 알린다. 바닥은 리플레이 형식을 모른다.
         const bool bSeedSinkExposed = _gameScope.exposeMember<WorldSeedSink>( replay, replay.getWorldSeedSink() );
         SW_ASSERT( bSeedSinkExposed );
@@ -114,6 +135,11 @@ namespace sw
         // 재생 막대는 UI 라 클라이언트 전용 부분이 세운다(전용 서버에는 없다).
         if ( pClientHook != nullptr )
             pClientHook->emplaceReplayBarHost( _gameScope, replay );
+    }
+
+    IGameStateHost& GameInstance::getStateHost()
+    {
+        return *_pStateHost;
     }
 
     GameInstance::~GameInstance()

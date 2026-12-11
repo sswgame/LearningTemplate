@@ -28,8 +28,9 @@
 namespace sw
 {
     class AbsolutePath;
-    class GameInstance;
     class GameObjectManager;
+    class GameSceneSubsystem;
+    class IGameStateHost;
     class ReplayPlayer;
 
     /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::getLastPlaybackEnd`). 시나리오 `<ExpectReplayFinished>` 가 판정에 쓴다. */
@@ -52,8 +53,11 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
         static constexpr const utf8*              kSubsystemName   = "ReplaySubsystem";
 
-        /** @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다) */
-        explicit ReplaySubsystem( GameInstance& instance );
+        /**
+         * @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다)
+         * @param sceneFlow 같은 인스턴스의 씬 흐름(맡긴 씬 이동이 있으면 명령줄 리플레이를 미룬다)
+         */
+        ReplaySubsystem( IGameStateHost& instance, const GameSceneSubsystem& sceneFlow );
         ~ReplaySubsystem() override;
 
         ReplaySubsystem( const ReplaySubsystem& )            = delete;
@@ -186,15 +190,16 @@ namespace sw
         void applyFreeCameraPose();
 
     private:
-        GameInstance&         _instance;
-        unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
-        unique_ptr<Playback>  _pPlayback;  ///< 틀고 있지 않으면 비었다
-        WorldSeedSink         _seedSink;
-        AbsolutePath          _launchRecordPath;      ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
-        uint32                _launchRecordTickLimit; ///< 이 틱 수를 기록하면 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다
-        ReplayPlaybackEnd     _lastPlaybackEnd;
-        string                _lastDivergedObjects; ///< `getLastDivergedObjects`
-        uint8                 _bLaunchPending : 1;  ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
-        uint8                 _bExitAfterPlay : 1;  ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
+        IGameStateHost&           _instance;
+        const GameSceneSubsystem& _sceneFlow;
+        unique_ptr<Recording>     _pRecording; ///< 기록 중이 아니면 비었다
+        unique_ptr<Playback>      _pPlayback;  ///< 틀고 있지 않으면 비었다
+        WorldSeedSink             _seedSink;
+        AbsolutePath              _launchRecordPath;      ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
+        uint32                    _launchRecordTickLimit; ///< 이 틱 수를 기록하면 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다
+        ReplayPlaybackEnd         _lastPlaybackEnd;
+        string                    _lastDivergedObjects; ///< `getLastDivergedObjects`
+        uint8                     _bLaunchPending : 1;  ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
+        uint8                     _bExitAfterPlay : 1;  ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
     };
 } // namespace sw

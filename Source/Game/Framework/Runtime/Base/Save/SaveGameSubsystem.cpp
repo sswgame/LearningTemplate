@@ -6,19 +6,20 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
+#include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -53,8 +54,9 @@ namespace sw
         };
     } // namespace
 
-    SaveGameSubsystem::SaveGameSubsystem( GameInstance& owner, const GameSettings& settings, SaveLock& saveLock )
+    SaveGameSubsystem::SaveGameSubsystem( IGameStateHost& owner, SubsystemCollection& gameScope, const GameSettings& settings, SaveLock& saveLock )
         : _owner{ owner }
+        , _gameScope{ gameScope }
         , _settings{ settings }
         , _saveLock{ saveLock }
         , _listSlotRequest{}
@@ -102,8 +104,8 @@ namespace sw
         }
         // 미니게임 안이면 칸 스택을 둔 채 다시 연다 — 같은 미니게임의 맵이다.
         // 이 불러오기를 잇는 이동이다 — 게임 이동으로 맡기면 열려 있는 그 이동이 막는다.
-        if ( _owner.getSubsystem<MinigameSubsystem>().requestScene( scenePath, SW_DELEGATE_METHOD( GameSceneSubsystem::SceneLoadedFunction, &SaveGameSubsystem::onBrokenSceneReopened, this ),
-                                                                    _owner.getSubsystem<GameSceneSubsystem>().beginSessionTravel() ) == false )
+        if ( _gameScope.get<MinigameSubsystem>().requestScene( scenePath, SW_DELEGATE_METHOD( GameSceneSubsystem::SceneLoadedFunction, &SaveGameSubsystem::onBrokenSceneReopened, this ),
+                                                               _gameScope.get<GameSceneSubsystem>().beginSessionTravel() ) == false )
             SW_LOG_ERROR_ID( "SaveGameSubsystem.BrokenSceneNotRequested", "The broken scene '%#' could not be requested again - saving stays blocked until a restore succeeds", scenePath.c_str() );
     }
 
@@ -160,8 +162,8 @@ namespace sw
         }
         LocalStoreWriteParams params{}; // 판은 바이트(스냅샷 봉투)의 머리에 있다 — 그릇에 또 적지 않는다
         params._seal = LocalStoreSubsystem::kGameSaveSeal;
-        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitWrite( slotName, std::move( snapshotBytes ), params,
-                                                                                 SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &SaveGameSubsystem::onSlotWritten, this ) ) );
+        holdSlotRequest( _gameScope.get<LocalStoreSubsystem>().submitWrite( slotName, std::move( snapshotBytes ), params,
+                                                                            SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &SaveGameSubsystem::onSlotWritten, this ) ) );
         return true;
     }
 
@@ -179,7 +181,7 @@ namespace sw
 
     void SaveGameSubsystem::updatePlayTime( float32 deltaTime )
     {
-        const GameSceneSubsystem& sceneFlow = _owner.getSubsystem<GameSceneSubsystem>();
+        const GameSceneSubsystem& sceneFlow = _gameScope.get<GameSceneSubsystem>();
         if ( sceneFlow.isOnTitleScene() == false && sceneFlow.hasPendingSceneLoad() == false )
             _playTime += static_cast<float64>( deltaTime );
     }
@@ -189,8 +191,8 @@ namespace sw
         string slotName;
         if ( resolveSlot( slot, slotName ) == false || SaveGameSubsystemInternal::isRestoreRefused( slotName ) )
             return false;
-        const uint32 sessionTravel = _owner.getSubsystem<GameSceneSubsystem>().beginSessionTravel();
-        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitRead( slotName, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
+        const uint32 sessionTravel = _gameScope.get<GameSceneSubsystem>().beginSessionTravel();
+        holdSlotRequest( _gameScope.get<LocalStoreSubsystem>().submitRead( slotName, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
         { onSlotRead( completion, onApplied, sessionTravel ); } ) ) );
         return true;
     }
@@ -208,7 +210,7 @@ namespace sw
 
     void SaveGameSubsystem::applySlot( const string& slot, vector<uint8> bytes, const AppliedFunction& onApplied, uint32 sessionTravel )
     {
-        GameSceneSubsystem& sceneFlow = _owner.getSubsystem<GameSceneSubsystem>();
+        GameSceneSubsystem& sceneFlow = _gameScope.get<GameSceneSubsystem>();
         if ( sceneFlow.isSessionTravelCurrent( sessionTravel ) == false )
         {
             SW_LOG_INFO_ID( "SaveGameSubsystem.LoadSuperseded", "Save slot '%#' is not applied - the player chose to go somewhere else after it", slot.c_str() );
@@ -232,7 +234,7 @@ namespace sw
             return;
         }
         vector<MinigameSavedFrame>& listFrame    = minigameState._listFrame;
-        MinigameSubsystem&          minigameFlow = _owner.getSubsystem<MinigameSubsystem>();
+        MinigameSubsystem&          minigameFlow = _gameScope.get<MinigameSubsystem>();
         const bool                  bInMinigame  = minigameFlow.isInSavedMinigame( listFrame );
         // 맡긴 이동이 남았으면 활성 씬은 곧 내려간다 — 거기 풀면 성공을 알린 뒤 씬과 함께 사라진다. 세이브의 씬을 다시 요청해 그 이동을 대신한다.
         // 서버의 월드(잃은 서버의 사본)에도 풀지 않는다 — 복제된 오브젝트가 남고 저장이 막힌 채다. 같은 씬이어도 새로 연다.
@@ -272,7 +274,7 @@ namespace sw
             return; // 종료가 거뒀거나 뒤 불러오기가 물렸다(물릴 때 알렸다)
         const PendingSlotRestore pending = std::move( *_pendingSlotRestore );
         _pendingSlotRestore              = nullopt;
-        const bool bCurrent              = _owner.getSubsystem<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
+        const bool bCurrent              = _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
         if ( pScene == nullptr && bCurrent )
             SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSceneNotOpened", "The scene of save slot '%#' did not open (failed or replaced by a later request) - nothing is loaded", pending._slot.c_str() );
         publishSlotLoaded( pending._slot, pScene != nullptr && bCurrent && restoreSlot( pending._slot, pending._bytes ), pending._onApplied, sessionTravel );
@@ -281,7 +283,7 @@ namespace sw
     bool SaveGameSubsystem::restoreSlot( const string& slot, const vector<uint8>& bytes )
     {
         // 씬을 여는 사이 세션이 열렸을 수 있다.
-        if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, bytes ) == false )
+        if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, bytes, nullptr ) == false )
             return false;
         const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
         if ( info.has_value() )
@@ -290,7 +292,7 @@ namespace sw
         const optional<vector<uint8>> minigameBytes = GameStateSnapshot::readMinigameBytes( bytes.data(), static_cast<uint32>( bytes.size() ) );
         MinigameSavedState            minigameState;
         if ( minigameBytes.has_value() && MinigameStack::readSaveState( *minigameBytes, minigameState ) )
-            _owner.getSubsystem<MinigameSubsystem>().setPendingResults( std::move( minigameState._listResult ) );
+            _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( minigameState._listResult ) );
         return true;
     }
 
@@ -302,7 +304,7 @@ namespace sw
             if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
                 pAutosave->resetProgress(); // 앞 진행의 체크포인트 · 요청으로 되돌린 진행을 저장하지 않는다(자동 저장 되돌리기는 아래 완료가 제 슬롯의 것으로 잇는다)
         }
-        GameSceneSubsystem& sceneFlow = _owner.getSubsystem<GameSceneSubsystem>();
+        GameSceneSubsystem& sceneFlow = _gameScope.get<GameSceneSubsystem>();
         SaveGameLoadedEvent event{};
         event._slot        = slot;
         event._bSuccess    = bLoaded;

@@ -30,7 +30,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -41,6 +40,7 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -350,7 +350,7 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyRoundTrips )
 
     MemoryLocalStoreBackend database;
     RewindTestGame          instance{ database };
-    ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
+    ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ControlSystem::getOrCreate( *pManager ).setTick( 7 );
     SW_EXPECT_EQUAL( 7u, world.getTick() );
 
@@ -384,7 +384,7 @@ SW_TEST_CASE( IntentRewindTest, SceneReplayMatchesRecordedHashes )
 
     MemoryLocalStoreBackend  database;
     RewindTestGame           instance{ database };
-    ControlSceneRewindWorld  world{ instance, *pManager, 1.0f / 60.0f };
+    ControlSceneRewindWorld  world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ControlSystem&           control = ControlSystem::getOrCreate( *pManager );
     expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, kKeyInterval );
     SW_REQUIRE_TRUE( started.has_value() );
@@ -438,7 +438,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
 
     MemoryLocalStoreBackend database;
     RewindTestGame          instance{ database };
-    ReplaySubsystem         replay{ instance };
+    ReplaySubsystem         replay{ instance.getStateHost(), instance.getSubsystem<GameSceneSubsystem>() };
     SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
     SW_EXPECT_FALSE( replay.startRecording( kKeyInterval ).has_value() );
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
@@ -468,7 +468,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     }
     SW_EXPECT_EQUAL( 1u, seedChunkCount );
 
-    ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
+    ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ReplayPlayer            player;
     SW_REQUIRE_TRUE( player.open( file, &world, 16 ) );
     SW_EXPECT_EQUAL( kTickCount, player.getEndTick() );
@@ -497,7 +497,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
 
     MemoryLocalStoreBackend database;
     RewindTestGame          instance{ database };
-    ReplaySubsystem         replay{ instance };
+    ReplaySubsystem         replay{ instance.getStateHost(), instance.getSubsystem<GameSceneSubsystem>() };
     SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
     {
@@ -560,7 +560,7 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
 
     MemoryLocalStoreBackend database;
     RewindTestGame          instance{ database };
-    ReplaySubsystem         replay{ instance };
+    ReplaySubsystem         replay{ instance.getStateHost(), instance.getSubsystem<GameSceneSubsystem>() };
     SW_EXPECT_FALSE( replay.startKillcam( Duration::fromSeconds( 0.05 ) ).has_value() ); // 기록 중이 아니다
     SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
     for ( uint32 tick = 0; tick < kDeathTick; ++tick )
@@ -608,7 +608,7 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     }
     SW_EXPECT_EQUAL( 1u, restoreCount );
 
-    ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
+    ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
     ReplayPlayer            player;
     SW_REQUIRE_TRUE( player.open( *finished, &world, 16 ) );
     SW_EXPECT_EQUAL( kDeathTick + kAfterTicks, player.getEndTick() );
@@ -645,7 +645,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
 
     MemoryLocalStoreBackend  database;
     RewindTestGame           instance{ database };
-    ControlSceneRewindWorld  world{ instance, *pManager, kFrame };
+    ControlSceneRewindWorld  world{ instance.getStateHost(), *pManager, kFrame };
     ControlSystem&           control   = ControlSystem::getOrCreate( *pManager );
     const uint64             startHash = ControlSystem::computeStateHash( *pManager );
     expected<ReplayRecorder> started   = ReplayRecorder::start( 1, world, kKeyInterval );
@@ -713,7 +713,7 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
 
         MemoryLocalStoreBackend database;
         RewindTestGame          instance{ database };
-        ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
+        ControlSceneRewindWorld world{ instance.getStateHost(), *pManager, 1.0f / 60.0f };
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
         // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).

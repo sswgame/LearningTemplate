@@ -17,7 +17,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -25,6 +24,7 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
+#include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -365,7 +365,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
 
     MemoryLocalStoreBackend  database;
     DismembermentKeyTestGame instance{ database };
-    ControlSceneRewindWorld  world{ instance, manager, kStep };
+    ControlSceneRewindWorld  world{ instance.getStateHost(), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );

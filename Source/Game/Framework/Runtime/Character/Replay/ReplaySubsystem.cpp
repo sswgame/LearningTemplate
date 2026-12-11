@@ -21,8 +21,8 @@
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameInstance.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
@@ -72,7 +72,7 @@ namespace sw
 
         // 세계의 고정 dt 는 되감기 세션(`stepTick`)만 쓴다. 기록 · 재생은 틱마다 기록한 dt 로 돈다.
         // 이 세계는 틀 트랙을 읽지 않아(`loadRecording` 을 부르지 않는다) 킬캠 복귀의 키 복원이 폰을 의도 재생에 넘기지 않는다.
-        Recording( GameInstance& instance, GameObjectManager& manager )
+        Recording( IGameStateHost& instance, GameObjectManager& manager )
             : _manager{ manager }
             , _world{ instance, manager, constant::time::kDefaultFixedStepSeconds }
             , _pRecorder{}
@@ -99,7 +99,7 @@ namespace sw
         Subscription            _sceneUpdateHold;    ///< 호스트 프레임이 재생 중인 씬을 틱하지 않게 한다 — 씬은 재생 세계만 돌린다(`SceneSubsystem::holdActiveSceneUpdate`)
         uint8                   _bFreeCamera : 1;
 
-        Playback( GameInstance& instance, GameObjectManager& manager, ReplayFile file )
+        Playback( IGameStateHost& instance, GameObjectManager& manager, ReplayFile file )
             : _manager{ manager }
             , _file{ std::move( file ) }
             , _world{ instance, manager, constant::time::kDefaultFixedStepSeconds }
@@ -116,8 +116,9 @@ namespace sw
         }
     };
 
-    ReplaySubsystem::ReplaySubsystem( GameInstance& instance )
+    ReplaySubsystem::ReplaySubsystem( IGameStateHost& instance, const GameSceneSubsystem& sceneFlow )
         : _instance{ instance }
+        , _sceneFlow{ sceneFlow }
         , _pRecording{}
         , _pPlayback{}
         , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
@@ -165,7 +166,7 @@ namespace sw
     void ReplaySubsystem::startLaunchRequest()
     {
         // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
-        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _instance.getSubsystem<GameSceneSubsystem>().hasPendingSceneLoad() )
+        if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _sceneFlow.hasPendingSceneLoad() )
             return;
         _bLaunchPending                = SW_FALSE;
         ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();

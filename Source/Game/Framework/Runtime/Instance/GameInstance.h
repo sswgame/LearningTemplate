@@ -36,6 +36,7 @@ namespace sw
     class GameFeatureScope;
     class LocalStoreSubsystem;
     class IGameDevPart;
+    class IGameStateHost;
     class GameObjectManager;
     class ItemCatalog;
     class NetMessageChannel;
@@ -123,6 +124,8 @@ namespace sw
 
         /** @brief 세이브 막기 문입니다 — 씬 전환 · 연출 · 깨진 복원이 범위형 막기를 들고, 들린 동안 세이브 목적 캡처가 거절된다. 게임 범위에도 걸려 있다. */
         SaveLock& getSaveLock() { return _saveLock; }
+        /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
+        IGameStateHost& getStateHost();
         /**
          * @brief 지금 도는 인스턴스입니다(없으면 nullptr). 게임 스레드에서만 부른다.
          * @details 기동이 이미 도는 인스턴스가 있는지 보는 자리다. 프로세스당 하나라 뜻이 하나다.
@@ -311,6 +314,9 @@ namespace sw
                                                                                 unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
 
     private:
+        /** @brief `IGameStateHost` 를 이 인스턴스의 같은 이름 함수로 잇는 창구입니다(GameInstance.cpp). 기반을 하나로 두려고 멤버로 든다. */
+        struct StateHostPort;
+
         /**
          * @brief `initialize` 의 단계를 차례로 돌립니다(게임 범위 걸기 → 팩 설정 적용 → 인스턴스 서브시스템 → 넷 세션 → 사운드 · 필수 데이터 → 자동 저장 → `onInitialize`).
          * @details 멈춘 단계에서 바로 false 를 돌려주고, 거두기는 부르는 쪽(`initialize`)이 `shutdown` 한 번으로 한다 — 단계마다 되감기를 따로 적지 않는다.
@@ -371,6 +377,7 @@ namespace sw
     private:
         GameStateSnapshot                 _stateSnapshot;        ///< 상태 스냅샷 봉투와 그 봉투에 오른 컴포넌트 타입
         SaveLock                          _saveLock;             ///< 세이브 막기 문 — 게임 범위(씬 흐름이 빌린다)보다 먼저 서고 늦게 진다
+        unique_ptr<StateHostPort>         _pStateHost;           ///< 서브시스템에 넘기는 상태 스냅샷 창구(`getStateHost`) — 그것을 빌리는 게임 범위보다 먼저 서고 늦게 진다
         Subscription                      _netClientSaveBlock;   ///< 서버의 월드에 있는 동안의 세이브 막기(`updateNetSaveBlock`)
         Subscription                      _clientSessionOpening; ///< 클라이언트 세션 열기 알림의 구독(`onClientSessionOpening`)
         vector<uint8>                     _preSessionSave;       ///< 세션을 열기 전 자리(`SerializePurpose::SaveGame` 봉투). 비면 돌아갈 혼자 하던 자리가 없다
