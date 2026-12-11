@@ -46,11 +46,6 @@ namespace sw
         static CameraSystem& getOrCreate( GameObjectManager& manager );
         /** @brief 디렉터 · 매니저가 하나도 등록되어 있지 않으면 시스템을 뗍니다. */
         static void releaseIfUnused( GameObjectManager& manager );
-        /**
-         * @brief 블렌드 중인 켜진 디렉터 · 매니저 가운데 가장 낮은 가중치입니다. 블렌드 중인 것이 없으면 비어 있습니다.
-         * @details 자동화 사진의 렌더 정착은 게임 시간을 멈추기 전에 블렌드가 끝나기를 기다린다(조건 `CameraBlend`). 멈춘 시간에는 블렌드가 서서 화면이 섞인 채로 남는다.
-         */
-        static optional<float32> findLowestBlendWeight( const GameObjectManager& manager );
 
         /** @brief 이번 프레임의 카메라 일(`runFramePass`)을 늦은 틱 뒤 큐의 맨 앞에 닿게 넣습니다(파일 머리말의 "거기 닿는 길"). */
         void runMain( GameObjectManager& manager, float32 deltaTime ) override;

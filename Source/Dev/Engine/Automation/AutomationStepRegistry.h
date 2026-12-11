@@ -159,11 +159,9 @@ namespace sw
     {
         Finish,       ///< `<Pass/>` 만 미룹니다 - 단계는 막지 않는 뒤의 일(편집기 UI 캡처의 파일 쓰기)이 시나리오 끝 전에 마치게 한다. 넓은 범위에 들지 않는다(같은 범위만 본다).
         RenderStable, ///< 사진 앞 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>`)만 기다립니다 — TAA 기록 · 노출 적응. 넓은 범위에 들지 않는다(같은 범위만 본다).
-        /// 렌더 정착이 게임 시간을 멈추기 전에, 시간을 흘리며 끝나기를 기다립니다(카메라 블렌드). 멈춘 시간에는 끝나지 않는 움직임이 쓴다. 넓은 범위에 들지 않는다(같은 범위만 본다).
-        RenderStableTimed,
-        Capture, ///< 화면 캡처만 미룹니다(화면 페이드 — 입력은 막지 않으므로 시작은 미루지 않는다).
-        Start,   ///< `ScenePlaying` 시작과 캡처를 미룹니다(로딩 화면).
-        Clock,   ///< 시작 · 캡처를 미루고 도는 시나리오의 시계도 멈춥니다(`SW_AUTOMATION_CLOCK_HOLDER`).
+        Capture,      ///< 화면 캡처만 미룹니다(화면 페이드 — 입력은 막지 않으므로 시작은 미루지 않는다).
+        Start,        ///< `ScenePlaying` 시작과 캡처를 미룹니다(로딩 화면).
+        Clock,        ///< 시작 · 캡처를 미루고 도는 시나리오의 시계도 멈춥니다(`SW_AUTOMATION_CLOCK_HOLDER`).
     };
 
     /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
@@ -210,8 +208,6 @@ namespace sw
         SW_DEV_ENGINE_API static AutomationWaitingCondition findFinishBlocker();
         /** @brief 사진 앞 렌더 정착 조건(`RenderStable` 만)의 첫 진행 중인 것입니다. 해당 없음은 막지 않는다. */
         SW_DEV_ENGINE_API static AutomationWaitingCondition findStabilityCondition();
-        /** @brief 게임 시간을 멈추기 전에 기다릴 정착 조건(`RenderStableTimed` 만)의 첫 진행 중인 것입니다. */
-        SW_DEV_ENGINE_API static AutomationWaitingCondition findTimedStabilityCondition();
         /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
         SW_DEV_ENGINE_API static string describeActiveBlockers();
         /**
@@ -282,8 +278,3 @@ namespace sw
 #define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
     SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
-
-/** @brief 게임 시간을 흘리며 기다릴 사진 앞 정착 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그 움직임(카메라 블렌드)을 만든 기능의 개발 모듈이 등록한다(`AutomationBlockScope::RenderStableTimed`). */
-#define SW_AUTOMATION_TIMED_STABILITY_CONDITION( id, pName, pReadiness )         \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_TIMED_STABILITY_CONDITION" ); \
-    SW_STATIC_REGISTRATION( automationTimedStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStableTimed )

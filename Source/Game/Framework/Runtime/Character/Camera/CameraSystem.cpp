@@ -34,26 +34,6 @@ namespace sw
             manager.removeFrameSystem<CameraSystem>();
     }
 
-    optional<float32> CameraSystem::findLowestBlendWeight( const GameObjectManager& manager )
-    {
-        optional<float32>        lowest;
-        const ComponentRegistry& registry = manager.getComponentRegistry();
-        const auto               consider = [&lowest]( const Component& component, bool bBlending, float32 weight )
-        {
-            if ( bBlending && component.isActive() && ( lowest.has_value() == false || weight < *lowest ) )
-                lowest = weight;
-        };
-        for ( const CameraDirectorComponent* pDirector : registry.getAll<CameraDirectorComponent>() )
-        {
-            consider( *pDirector, pDirector->isBlending(), pDirector->getBlendWeight() );
-        }
-        for ( const CameraManagerComponent* pCameraManager : registry.getAll<CameraManagerComponent>() )
-        {
-            consider( *pCameraManager, pCameraManager->isBlending(), pCameraManager->getBlendWeight() );
-        }
-        return lowest;
-    }
-
     void CameraSystem::runMain( GameObjectManager& manager, float32 /*deltaTime*/ )
     {
         // 일은 시스템을 붙잡지 않고 매니저에서 다시 찾는다 — 큐가 돌기 전에 마지막 카메라 컴포넌트가 떠나 시스템이 떨어졌을 수 있다.

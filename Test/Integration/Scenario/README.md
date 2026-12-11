@@ -41,7 +41,6 @@
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |
 
 - 렌더 정착 조건은 그 상태를 만든 기능이 세 값(준비됨 · 해당 없음 · 진행 중 + 진척)으로 등록한다(`SW_AUTOMATION_STABILITY_CONDITION`). 문턱 · 정지 시한 · 반복 실패 한도는 `Config/Dev/DevConfig.json:_scenarioRun`. 진척이 `_stallFrames` 동안 그대로면 `WaitStalled`, 한 체인에서 같은 대기 실패가 `_repeatedFailureLimit` 번이면 체인이 `RepeatedFailure` 로 멈춘다.
-- 게임 시간이 흘러야 끝나는 움직임(카메라 블렌드 `CameraBlend`)은 `SW_AUTOMATION_TIMED_STABILITY_CONDITION` 으로 등록한다. 렌더 정착은 그 조건이 풀린 뒤에 게임 시간을 멈추므로, 사진 앞에 블렌드 대기(`CameraDirector.BlendWeight`)를 적지 않는다.
 - `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeoutSeconds`(게임 초) · `timeoutWallSeconds`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
 - 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 — `Scene.Transitioning` · `Assets.Pending`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다. 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWallSeconds` 가 아니면 로드 오류다.
 - 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWallSeconds` · `ExpectExitWithin` · `CloseWindow withinSeconds`)은 `gv_scenarioWallScale` 로 늘어난다.

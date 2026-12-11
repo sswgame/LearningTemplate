@@ -666,8 +666,6 @@ namespace sw
          *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWall`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
          *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 기다리는 동안 게임 시간을 멈추므로(`AutomationRunner::holdGameTimeUntilRenderStable`)
          *          게임이 옮기는 카메라 · 물체는 서 있고, TAA 는 같은 장면을 지터만 바꿔 쌓는다. 게임 시간 밖에서 움직이는 것이 있으면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 진다.
-         *          멈추기 전에 시간이 흘러야 끝나는 조건(`AutomationBlocker::findTimedStabilityCondition`: 카메라 블렌드)은 게임 시간을 흘리며 먼저 기다린다. 시나리오마다 블렌드 대기를
-         *          적지 않게 사진 단계가 맡는다. 언리얼 스크린샷 기능 테스트가 뷰 타깃을 정한 뒤 게임 시간으로 지연을 흘리고 찍는 것과 같다.
          *          움직임 자체(모션 벡터 · 잔상)를 찍는 사진은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
          *          `stability="None"` 사진 앞 자리를 잡으면 그 장면의 상태가 아니어서, 사진이 아닌 대기도 덮개를 기다린다.
          *          덮개가 걷히고 에셋 일이 처음 0 이 된 프레임에 뷰 기록을 새로 시작한다(`restartViewHistory`). 그래서 정착 조건이 세는 기록에는 다 그린 프레임만 든다.
@@ -677,12 +675,7 @@ namespace sw
             const AutomationRunPolicy* pPolicy = runner.loadRunPolicy( step );
             if ( pPolicy == nullptr )
                 return AutomationStepHold::Skip;
-            // 시간이 흘러야 끝나는 움직임(카메라 블렌드)이 남았으면 게임 시간을 흘리며 먼저 기다린다. 멈추면 블렌드가 선 채로 남아 TAA 가 정지 프레임을 쌓지 못했다.
-            const AutomationWaitingCondition timed = AutomationBlocker::findTimedStabilityCondition();
-            if ( timed.isWaiting() )
-                runner._renderStablePause.reset();
-            else
-                runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
+            runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
             GameObjectManager* const pManager = runner.findActiveObjectManager();
             // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다. 정착 사진은 다 나타난 그림이라 여기서 끝낸다(로드 대기는 남는다).
             if ( pManager != nullptr )
@@ -690,12 +683,12 @@ namespace sw
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( pManager );
             const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
-            if ( pendingJobCount == 0 && cover.isWaiting() == false && timed.isWaiting() == false && run._historyRestartPresentedFrames.has_value() == false )
+            if ( pendingJobCount == 0 && cover.isWaiting() == false && run._historyRestartPresentedFrames.has_value() == false )
                 restartViewHistory( run );
             const uint64 presentedFrames = RenderPresentCounter::read();
             // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
             const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() && presentedFrames < *run._historyRestartPresentedFrames;
-            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : ( timed.isWaiting() ? timed : AutomationBlocker::findStabilityCondition() );
+            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findStabilityCondition();
             if ( pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false )
             {
                 run._stabilityStallClock.reset();
