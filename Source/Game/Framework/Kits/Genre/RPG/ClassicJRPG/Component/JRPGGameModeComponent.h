@@ -243,12 +243,13 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
         hashed_string _lostSound;
 
-        BoundAssetRef<JRPGCatalog>         _pCatalog;
-        BoundAssetRef<ItemCatalog>         _pItemCatalog;
-        SW_CODEC_STATE Inventory           _bag;   ///< 이 판의 가방(파티가 빌린다)
-        SW_TRANSIENT TimingJudge           _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
-        SW_CODEC_STATE JRPGParty           _party;
-        SW_CODEC_STATE Wallet              _wallet; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
+        BoundAssetRef<JRPGCatalog> _pCatalog;
+        BoundAssetRef<ItemCatalog> _pItemCatalog;
+        SW_CODEC_STATE Inventory   _bag;   ///< 이 판의 가방(파티가 빌린다)
+        SW_TRANSIENT TimingJudge   _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
+        SW_CODEC_STATE JRPGParty   _party;
+        PROPERTY( RuntimeState )
+        Wallet                             _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
         SW_CODEC_STATE JRPGEncounterWalker _walker;
         SW_CODEC_STATE JRPGBattle          _battle;
         SW_TRANSIENT vector<JRPGBattleEvent> _listBattleEvent;

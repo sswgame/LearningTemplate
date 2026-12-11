@@ -213,14 +213,13 @@ namespace
             *pType->findProperty( "_hoursSinceBrush" )->getValuePointer<float32>( &reflected )                   = hoursSinceBrush;
             sw::LevelProgress bond;
             bond.setLevel( _catalog.getBondCurve(), bondLevel );
-            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected ) = bond;
+            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected )    = bond;
+            *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = _horse.getHealth();
+            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _horse.getStamina();
             sw::Archive written;
             sw::StateIO::writeName( written, horseID );
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 게이지 둘은 손 검사가 있는 반사 형식이라 손 본문으로 남는다
-            _horse.getHealth().writeState( written );
-            _horse.getStamina().writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _horse.readState( reading );
         }
@@ -241,13 +240,14 @@ namespace
             *pType->findProperty( "_arrCore" )->getValuePointer<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
             *pType->findProperty( "_deadEyeLevel" )->getValuePointer<int32>( &reflected )          = deadEyeLevel;
             *pType->findProperty( "_bDeadEyeActive" )->getValuePointer<uint8>( &reflected )        = bDeadEyeActive;
+            sw::RegenGauge* const pGauge = pType->findProperty( "_arrGauge" )->getValuePointer<sw::RegenGauge>( &reflected ); // 고정 배열의 첫 칸
+            for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::DeadEye } )
+            {
+                pGauge[static_cast<size_t>( core )] = _survival.getGauge( core );
+            }
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 게이지 셋은 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
-            _survival.getGauge( sw::WesternCore::Health ).writeState( written );
-            _survival.getGauge( sw::WesternCore::Stamina ).writeState( written );
-            _survival.getGauge( sw::WesternCore::DeadEye ).writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _survival.readState( reading );
         }

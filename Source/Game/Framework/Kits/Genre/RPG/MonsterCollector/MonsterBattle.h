@@ -271,7 +271,6 @@ namespace sw
         PROPERTY( RuntimeState )
         TeamState    _arrTeam[kTeamCount]{};
         SW_TRANSIENT NotificationBuffer<MonsterBattleEvent> _eventBuffer;
-        SW_CODEC_STATE TurnOrder                            _turnOrder; ///< 칸 사이 손 검사가 있는 반사 형식이라 손 본문이 싣는다
         PROPERTY( RuntimeState )
         GameRandom _random{};
         PROPERTY( RuntimeState )
@@ -284,6 +283,8 @@ namespace sw
         int32 _weatherTurns{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _escapeAttempts{ 0 };
+        PROPERTY( RuntimeState )
+        TurnOrder _turnOrder{};
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )

@@ -176,11 +176,10 @@ namespace
             const sw::TypeInfo* const pType = sw::MonsterHuntCombat::StaticType();
             *pType->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
             pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
+            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat.getStamina();
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 스태미나는 손 검사가 있는 반사 형식이라 손 본문으로 남는다
-            _combat.getStamina().writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _combat.readState( reading );
         }

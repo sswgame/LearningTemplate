@@ -90,7 +90,7 @@ namespace
 
         void write( sw::Archive& written ) const
         {
-            // 양쪽 · 난수 · 잡은 개체 · 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle         reflected;
             const sw::TypeInfo* const pType = sw::MonsterBattle::StaticType();
             sw::MonsterBattle::TeamState* const pTeam = pType->findProperty( "_arrTeam" )->getValuePointer<sw::MonsterBattle::TeamState>( &reflected );
@@ -122,9 +122,6 @@ namespace
             *mismatch.first = _needsSwitch;
             listByte.back() = _wild;
             written.writeBytes( listByte.data(), listByte.size() );
-            // 턴 순서는 칸 사이 손 검사가 있는 반사 형식이라 손 본문으로 남는다
-            const sw::TurnOrder order;
-            order.writeState( written );
         }
     };
 

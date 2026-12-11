@@ -336,8 +336,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _listDefending{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
         SW_TRANSIENT NotificationBuffer<JRPGBattleEvent> _eventBuffer;
-        SW_CODEC_STATE TurnOrder                         _turnOrder; ///< 칸 사이 손 검사가 있는 반사 형식이라 손 본문이 싣는다
-        SW_TRANSIENT JRPGBattleRules                     _settings;  ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
+        SW_TRANSIENT JRPGBattleRules                     _settings; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
         const JRPGCatalog*                               _pCatalog;
         const TimingJudge*                               _pJudge;
         const IJRPGTimingInput*                          _pTimingInput;
@@ -356,5 +355,7 @@ namespace sw
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )
         GameRandom _random{};
+        PROPERTY( RuntimeState )
+        TurnOrder _turnOrder{};
     };
 } // namespace sw

@@ -63,7 +63,6 @@ namespace sw
 {
     MonsterBattle::MonsterBattle()
         : _eventBuffer{}
-        , _turnOrder{}
         , _pCatalog{ nullptr }
         , _pChart{ nullptr }
     {
@@ -777,8 +776,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this );  // 양쪽 · 난수 · 잡은 개체도 반사 칸이다. 능력 변화 범위는 칸의 `PROPERTY( Min · Max )`, 행동 종류는 열거자 검사가 지킨다
-        io.value( _turnOrder ); // 턴 순서는 칸 사이 손 검사가 있는 반사 형식이라 손으로 싣는다
+        io.reflected( *this ); // 양쪽 · 난수 · 잡은 개체 · 턴 순서도 반사 칸이다. 능력 변화 범위는 칸의 `PROPERTY( Min · Max )`, 행동 종류는 열거자 검사가 지킨다
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 손으로 한다

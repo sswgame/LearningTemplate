@@ -29,8 +29,7 @@ namespace sw
 namespace sw
 {
     WesternSurvival::WesternSurvival()
-        : _arrGauge{}
-        , _pCatalog{ nullptr }
+        : _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
     {
         for ( float32& core : _arrCore )
@@ -204,11 +203,7 @@ namespace sw
 
     void WesternSurvival::serializeState( StateIO& io )
     {
-        io.reflected( *this );
-        for ( RegenGauge& gauge : _arrGauge )
-        {
-            io.value( gauge ); // 리플렉션 밖 값 — 게이지는 제 본문(남은 과열 시간)이 있다
-        }
+        io.reflected( *this ); // 코어 게이지도 반사 칸이다
         if ( io.isOk() )
         {
             // 표시는 켜 둔 동안 단계의 개수까지만 찍는다(`markTarget`). 단계를 읽은 뒤라야 상한을 안다(칸 사이 검사 — 칸마다의 범위는 `PROPERTY( Min · Max )`).

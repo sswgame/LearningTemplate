@@ -102,8 +102,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listClothing{};
         PROPERTY( RuntimeState )
-        vector<uint64>            _listMark{};
-        SW_CODEC_STATE RegenGauge _arrGauge[kCoreCount];
+        vector<uint64> _listMark{};
         PROPERTY( RuntimeState, Min = 0, Max = WesternSurvival::kCoreMax )
         float32               _arrCore[kCoreCount]{};
         const WesternCatalog* _pCatalog;
@@ -112,5 +111,7 @@ namespace sw
         int32 _deadEyeLevel{ 1 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bDeadEyeActive{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        RegenGauge _arrGauge[kCoreCount]{};
     };
 } // namespace sw

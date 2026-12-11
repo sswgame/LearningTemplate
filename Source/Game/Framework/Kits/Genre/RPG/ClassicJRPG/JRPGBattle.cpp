@@ -39,7 +39,6 @@ namespace sw
 {
     JRPGBattle::JRPGBattle()
         : _eventBuffer{}
-        , _turnOrder{}
         , _settings{}
         , _pCatalog{ nullptr }
         , _pJudge{ nullptr }
@@ -667,8 +666,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this );  // 난수도 반사 칸이다
-        io.value( _turnOrder ); // 턴 순서는 칸 사이 손 검사가 있는 반사 형식이라 손으로 싣는다
+        io.reflected( *this ); // 난수 · 턴 순서도 반사 칸이다
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 카탈로그 · 파티 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
