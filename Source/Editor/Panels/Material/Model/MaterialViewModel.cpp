@@ -184,7 +184,7 @@ namespace sw::editor
 
     void MaterialViewModel::syncNameBuffers()
     {
-        _name       = _material->getName().c_str();
+        _name.assignTruncated( _material->getName().c_str() );
         _shaderPath = _material->getShaderPath().c_str();
     }
 

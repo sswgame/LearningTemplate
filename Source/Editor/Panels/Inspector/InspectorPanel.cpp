@@ -254,7 +254,7 @@ namespace sw::editor
                 const bool                              bEditing = _importEditKey == row._key;
                 fixed_string<constant::buffer::kMax256> shown;
                 if ( bEditing == false )
-                    shown = row._valueText.c_str();
+                    shown.assignTruncated( row._valueText );
                 fixed_string<constant::buffer::kMax256>& buffer = bEditing ? _importEditBuffer : shown;
                 EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##value" ), buffer.data(), buffer.capacity() );
@@ -266,7 +266,7 @@ namespace sw::editor
                 if ( ImGui::IsItemActive() )
                 {
                     if ( bEditing == false )
-                        _importEditBuffer = buffer.c_str();
+                        _importEditBuffer = buffer;
                     _importEditKey = row._key;
                 }
                 else if ( bEditing )
@@ -584,7 +584,7 @@ namespace sw::editor
         const bool bEditingName = ImGui::GetActiveID() == ImGui::GetID( "##Name" ) && _nameEditObjectID == _state._objectID;
         if ( bEditingName == false )
         {
-            _nameEditBuffer   = _state._objectName.c_str();
+            _nameEditBuffer.assignTruncated( _state._objectName.c_str() );
             _nameEditObjectID = _state._objectID;
         }
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );

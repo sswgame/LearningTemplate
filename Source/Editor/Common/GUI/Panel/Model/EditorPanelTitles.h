@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -16,8 +16,8 @@
 
 namespace sw::editor
 {
-    /** @brief ImGui 창 이름입니다(자기 버퍼를 든 값 — 호출 인자로 바로 넘긴다). */
-    using EditorWindowName = fixed_string<constant::buffer::kMax256>;
+    /** @brief ImGui 창 이름입니다(자기 버퍼를 든 값 — 호출 인자로 바로 넘긴다). "###" 뒤가 창 ID 라 자르지 않고 늘어난다. */
+    using EditorWindowName = StringBuilder<constant::buffer::kMax256>;
 
     /** @brief 창 하나의 보이는 이름입니다. */
     REFLECT()

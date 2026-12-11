@@ -42,7 +42,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Types, strings, functions
 
 - `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만. `const` 는 공짜인 곳 어디든.
-- **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 고정 버퍼 서식의 넘침은 인자 형식이 정한다(감싸는 서식 함수를 더하지 않는다). 인자가 수 · 글자 상수뿐인 글은 `fixed_string<constant::buffer::kMaxN>::assignFormat`(글 인자는 컴파일되지 않는다). 글 인자가 든 표시 · 로그 · 보고 글은 `*Truncated`(맨 버퍼는 `formatTruncated`, 잘라 표지를 붙인다), 잘리면 뜻이 바뀌는 글(키 · 경로 · id)은 `tryAssignFormat` · `formatInto` 결과를 실패로 다루거나 `StringBuilder::appendFormat` · `string`. 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
+- **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 고정 버퍼 서식의 넘침은 인자 형식이 정한다(감싸는 서식 함수를 더하지 않는다). 인자가 수 · 글자 상수뿐인 글은 `fixed_string<constant::buffer::kMaxN>::assignFormat`(글 인자는 컴파일되지 않는다). 글 인자가 든 표시 · 로그 · 보고 글은 `*Truncated`(맨 버퍼는 `formatTruncated`, 잘라 표지를 붙인다), 잘리면 뜻이 바뀌는 글(키 · 경로 · id)은 `tryAssignFormat` · `try_assign` · `formatInto` 결과를 실패로 다루거나 `StringBuilder::appendFormat` · `string`(키 · 이름을 만드는 API 는 `StringBuilder` · `string` 만 받고 돌려준다). `fixed_string` 의 기본 대입 · 생성 · 이어 붙이기는 넘치면 멈춘다(코드가 한도를 정한 글만 넣는다, 데이터 글 표시는 `assignTruncated` · `appendTruncated`). 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
 - **나누기**: 몸통은 `StringUtil::takeToken` 하나다. 할당 없이 돌 때는 `forEachToken` · `forEachLine`(경로 구간은 `PathRules::forEachComponent`, 조상 폴더는 `PathRules::forEachAncestorFolder`), 목록이 필요할 때만 `split`. 한 번 나누기는 `trySplitOnce`(키=값은 `trySplitKeyValue`), 잇기는 `StringUtil::join` · `appendJoined`. 손으로 `find` · `if ( index > 0 )` 루프를 짜지 않는다.
 - **상속은 하나만**(`cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PART`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로.
 - 클래스는 제 상태 · 규칙이 있는 묶음으로만 나눈다. 크기만으로 파일을 나누지 않는다.

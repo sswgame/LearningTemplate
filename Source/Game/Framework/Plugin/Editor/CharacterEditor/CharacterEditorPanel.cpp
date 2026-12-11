@@ -51,9 +51,6 @@ namespace sw::editor
             static constexpr EditorPx kCustomizationReserve{ 150.0f }; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
             static constexpr float32  kUVDragSpeed = 0.002f;           ///< 체액 경로 점을 끄는 빠르기(UV)
 
-            /** @brief 입력칸 글 버퍼입니다(별칭 · 묶음 — 그리기마다 데이터 값으로 채우고 놓을 때 쓴다). */
-            using TextBuffer = fixed_string<constant::buffer::kMax128>;
-
             /**
              * @brief 데이터 형식 @p TDef 의 칸 @p pProperty 가 받는 범위(`PROPERTY( Min · Max )`)입니다. 이 패널의 슬라이더 칸은 모두 양 끝을 적는다.
              * @details 파일을 읽는 쪽이 같은 범위로 거절하므로 에디터가 따로 정하지 않는다.
@@ -398,7 +395,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { socket._name.c_str(), bSelected } ) )
                 {
                     _document.selectSocket( socket._name );
-                    _renameBuffer = socket._name.c_str();
+                    _renameBuffer.assignTruncated( socket._name.c_str() );
                 }
                 if ( bFirst )
                 {
@@ -429,10 +426,9 @@ namespace sw::editor
             return;
         }
 
-        fixed_string<constant::buffer::kMax128> parent;
-        parent = socket._parent.c_str();
+        string parent{ socket._parent.c_str() }; // 뼈 이름이 곧 키라 길이 상한이 없는 글로 고친다
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Parent" ) );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Parent" ), parent.data(), parent.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
+        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Parent" ), parent, ImGuiInputTextFlags_EnterReturnsTrue ) )
             _document.reportEdit( sockets.setParent( name, CharacterEditorPanelInternal::makeName( parent.c_str() ) ) );
 
         hashed_string pickedKind;
@@ -778,15 +774,15 @@ namespace sw::editor
             ImGui::TableNextColumn();
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( visuals.isOpen() == false );
-                Internal::TextBuffer    alias{ row._alias.c_str() };
+                string                  alias{ row._alias.c_str() };
                 EditorWidth::fill().applyToNextItem();
-                EditorWidgets::inputText( SW_WIDGET_ID( "##alias" ), alias.data(), alias.max_size() );
+                EditorWidgets::inputText( SW_WIDGET_ID( "##alias" ), alias );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     (void)BodyCustomizationViewModel::setSectionAlias( visuals, row, alias.c_str() );
                 ImGui::TableNextColumn();
-                Internal::TextBuffer groups{ row._groups.c_str() };
+                string groups{ row._groups.c_str() };
                 EditorWidth::fill().applyToNextItem();
-                EditorWidgets::inputText( SW_WIDGET_ID( "##groups" ), groups.data(), groups.max_size() );
+                EditorWidgets::inputText( SW_WIDGET_ID( "##groups" ), groups );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
                 ImGui::TableNextColumn();
@@ -1173,9 +1169,9 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawSelectionHeader( const AppearanceSelection& selection )
     {
-        const AppearanceDatabase&               database   = _document.getDatabase();
-        AppearanceEditModel&                    appearance = _document.getAppearanceModel();
-        fixed_string<constant::buffer::kMax128> text;
+        const AppearanceDatabase& database   = _document.getDatabase();
+        AppearanceEditModel&      appearance = _document.getAppearanceModel();
+        string                    text; // 칸의 글이 곧 id 라 길이 상한이 없는 글로 고친다
         if ( _document.isDatabaseLoaded() )
         {
             vector<hashed_string> listPreset;
@@ -1193,20 +1189,20 @@ namespace sw::editor
         {
             text = selection._basePresetID.c_str();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BasePreset" ) );
-            if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Basepreset" ), text.data(), text.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
+            if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Basepreset" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) )
                 (void)appearance.setBasePreset( CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
         }
         text = selection._bodyType.c_str();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BodyType" ) );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Bodytype" ), text.data(), text.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
+        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Bodytype" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) )
             (void)appearance.setBodyType( CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
         text = selection._bodyShape.c_str();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BodyShape" ) );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Bodyshape" ), text.data(), text.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
+        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Bodyshape" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) )
             (void)appearance.setBodyShape( CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
         text = selection._face.c_str();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Face" ) );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Face" ), text.data(), text.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
+        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Face" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) )
             (void)appearance.setFace( CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
     }
 
@@ -1217,13 +1213,13 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "Slots" ) );
         if ( _document.isDatabaseLoaded() == false )
         {
-            fixed_string<constant::buffer::kMax128> text;
+            string text; // 칸의 글이 곧 아이템 id 라 길이 상한이 없는 글로 고친다
             for ( const AppearanceSlotRequest& request : selection._listSlot )
             {
                 const EditorIDScope idScope( request._slot.c_str() );
                 text = request._itemID.c_str();
                 EditorWidgets::drawPropertyRowLabel( request._slot.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
-                if ( EditorWidgets::inputText( SW_WIDGET_ID( "##item" ), text.data(), text.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
+                if ( EditorWidgets::inputText( SW_WIDGET_ID( "##item" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) )
                     (void)appearance.setSlotItem( request._slot, CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
             }
             EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName.data(), _newName.max_size() );
@@ -1434,7 +1430,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
             _document.loadPresets();
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName.data(), paths._presetName.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
@@ -1476,7 +1472,7 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportFolder" ), paths._exportFolder );
         EditorAutomationMarks::record( "charactereditor.exportFolder" );
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID.data(), paths._exportID.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID );
         EditorAutomationMarks::record( "charactereditor.exportID" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) ) );
         {

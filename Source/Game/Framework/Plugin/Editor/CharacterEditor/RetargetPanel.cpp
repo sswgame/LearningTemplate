@@ -116,7 +116,7 @@ namespace sw::editor
         string                                 _sourceSkeleton;
         string                                 _targetSkeleton;
         string                                 _newDocumentPath;
-        fixed_string<constant::buffer::kMax64> _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상
+        string                                 _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상(뼈 이름이 곧 키라 길이 상한이 없다)
         fixed_string<constant::buffer::kMax64> _newChainName;
         string                                 _newChainSource;
         string                                 _newChainTarget;
@@ -433,7 +433,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( index ) );
             EditorWidgets::drawInlineLabel( arrLabel[index] ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
             EditorChrome::setNextItemWidthColumns( 21.0f );
-            EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _arrPairName[index].data(), _arrPairName[index].max_size() );
+            EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _arrPairName[index] );
             bChanged = ImGui::IsItemDeactivatedAfterEdit() || bChanged;
             if ( index % 2 == 0 )
                 ImGui::SameLine();

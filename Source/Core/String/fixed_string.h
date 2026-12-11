@@ -15,45 +15,8 @@
 
 namespace sw
 {
-    /**
-     * @struct FixedStringWarningGuard
-     * @brief 이 스레드가 지금 `basic_fixed_string` 의 잘림 경고를 남기는 중인지 지키는 가드입니다.
-     * @details 잘림 경고는 로거를 부르고, 로그 백엔드가 다시 `basic_fixed_string` 에 넘치게 쓰면 경고가 경고를 부른다(끝없는 재귀).
-     *          가드가 서 있는 동안의 잘림은 경고 없이 자르기만 합니다. 용량이 다른 인스턴스끼리도 같은 플래그를 봐야 하므로
-     *          템플릿 밖에 둡니다.
-     */
-    struct FixedStringWarningGuard
-    {
-
-        uint8 _bEntered : 1;
-        FixedStringWarningGuard()
-            : _bEntered{ getWarningFlag() == false }
-        {
-            if ( _bEntered )
-                getWarningFlag() = true;
-        }
-
-        ~FixedStringWarningGuard()
-        {
-            if ( _bEntered )
-                getWarningFlag() = false;
-        }
-
-        FixedStringWarningGuard( const FixedStringWarningGuard& )            = delete;
-        FixedStringWarningGuard& operator=( const FixedStringWarningGuard& ) = delete;
-
-        explicit operator bool() const { return _bEntered; }
-
-    private:
-        /** @brief 이 스레드가 지금 잘림 경고 안인지입니다(스레드마다 하나, 정의는 fixed_string.cpp 한 곳). */
-        SW_API static bool& getWarningFlag();
-    };
-} // namespace sw
-
-namespace sw
-{
     // ------------------------------------------------------------------------------
-    // 1) basic_fixed_string — 최대 N 문자. 넘치면 잘라 내고 경고, 힙 할당 없음
+    // 1) basic_fixed_string — 최대 N 문자. 기본 대입 · 이어 붙이기가 넘치면 멈춘다, 힙 할당 없음
     // ------------------------------------------------------------------------------
     /**
      * @class basic_fixed_string
@@ -68,9 +31,11 @@ namespace sw
      *   바깥(ImGui 입력 필드 · `formatInto` · Win32 API)은 `data()` 에 `max_size()` 자까지 널 종료 여부와 상관없이 쓸 수 있고, 그 뒤
      *   `size()` 가 맞습니다. 이를 위해 모든 생성자가 배열 전체를 0 으로 채우고, 길이를 정하는 연산(대입 · `clear` · `erase` ·
      *   `pop_back`)은 새 끝 뒤의 꼬리를 0 으로 채웁니다. 끝 칸(`_arrData[N]`)은 늘 널이라 `c_str()` 은 언제나 종료됩니다.
-     * - 용량을 넘으면 자릅니다:
-     *   `N` 을 넘는 입력은 `N` 까지만 담고 경고를 남깁니다. 넘는 부분은 버려지고, 버퍼 밖은 절대 건드리지 않습니다.
-     *   잘림이 문제인 곳은 `try_assign` · `try_append`(넘치면 바꾸지 않고 false, 로그 없음)를 씁니다. 길이를 잃으면 안 되는 문자열에는 `sw::string` 을 쓰십시오.
+     * - 기본 대입 · 생성 · 이어 붙이기 · 삽입이 용량을 넘으면 멈춥니다(`SW_LOW_LEVEL_FATAL`):
+     *   이 형식은 코드가 길이 한도를 정한 글(상수 · 열거 이름 · 수)을 담는다. 데이터에서 온 글은 쓰임으로 이름을 고른다.
+     *   표시 · 로그 · 보고 글은 `assignTruncated` · `appendTruncated`(잘라 표지를 붙인다), 넘치면 실패로 다룰 글은
+     *   `try_assign` · `try_append`(바꾸지 않고 false), 키 · 이름 · 경로처럼 길이를 잃으면 안 되는 글은 `sw::string` · `StringBuilder` 다.
+     *   잘라서 경고만 하면 잘린 앞부분이 다른 키 · 경로가 되어 조용히 틀린 값을 찾는다(언리얼 `TStringBuilder` 는 힙으로 늘어 넘침이 없다).
      * - 서식 글의 넘침은 인자 형식이 정합니다:
      *   수 · 글자 상수만 받는 `assignFormat` 은 길이를 아는 글이고, 글 인자는 컴파일되지 않습니다. 길이를 모르는 글은 표시 · 로그 · 보고 글이면
      *   `*Truncated`(잘라 표지를 붙인다), 잘리면 안 되는 글이면 `tryAssignFormat`(`[[nodiscard]] FormatResult`)이나 `StringBuilder` 입니다.
@@ -134,7 +99,7 @@ namespace sw
         explicit basic_fixed_string( const basic_fixed_string<T, M>& rhs )
             : _arrData{}
         {
-            const uint32 length = clampToCapacity( rhs.c_str(), rhs.size() );
+            const uint32 length = requireCapacity( rhs.size() );
             Memory::copy( _arrData, rhs.c_str(), sizeof( T ) * length );
         }
 
@@ -148,7 +113,7 @@ namespace sw
         template <uint32 M>
         basic_fixed_string& operator=( const basic_fixed_string<T, M>& rhs )
         {
-            const uint32 length = clampToCapacity( rhs.c_str(), rhs.size() );
+            const uint32 length = requireCapacity( rhs.size() );
             Memory::copy( _arrData, rhs.c_str(), sizeof( T ) * length );
             fillZeroFrom( length );
             return *this;
@@ -411,43 +376,40 @@ namespace sw
         /** @brief 대입이 배열 전체를 먼저 0 으로 채우는 크기 상한(바이트)입니다. */
         static constexpr size_t kWholeFillBytes = 256;
         /**
-         * @brief 용량 N 을 넘는 길이를 N 으로 잘라 반환합니다.
-         * @details 단언은 실행을 멈추지 않으므로(Debug 는 브레이크, 그 밖은 로그만) 알리기만 하고 원래 길이로 복사하면 `_arrData` 뒤를
-         *          덮어쓰는 버퍼 오버플로입니다. 넘치는 길이는 데이터에서 옵니다(긴 대사 · 긴 경로). 프로그래밍 계약 위반이 아니므로
-         *          단언으로 멈추지 않고, 잘라 낸 뒤 경고를 남깁니다. 경고는 Shipping 에도 남습니다. 경고 안에서 다시 넘치면(로그 백엔드가
-         *          fixed_string 에 쓰는 경우) 경고 없이 자릅니다(`FixedStringWarningGuard`).
+         * @brief 기본 대입 · 생성에 들어온 길이를 돌려주고, 용량 N 을 넘으면 멈춥니다.
+         * @details 잘라서 담으면 잘린 앞부분이 다른 키 · 경로가 되고, 넘친 채 복사하면 `_arrData` 뒤를 덮는다. 데이터 글은 부르는 쪽이
+         *          `*Truncated` · `try_*` · `string` 으로 골라 넣으므로 여기까지 넘쳐 온 것은 용량을 잘못 잡은 코드다.
+         *          멈추기 전에 로그로도 한 줄을 남기므로 로그 백엔드는 데이터 글에 `*Truncated` 만 쓴다(`reportFormatOverflow` 와 같다).
          */
-        static uint32 clampToCapacity( const T* pSource, size_t length )
+        static uint32 requireCapacity( size_t length ) noexcept
         {
-            if ( length <= static_cast<size_t>( N ) )
-                return static_cast<uint32>( length );
-
-            const FixedStringWarningGuard guard;
-            if ( guard )
-                SW_LOW_LEVEL_WARNING_ID( "FixedString.Truncated", "basic_fixed_string capacity %u exceeded by length %u - truncated", static_cast<uint32>( N ), static_cast<uint32>( length ) );
-            return fitWithin( pSource, length, N );
+            if ( length > static_cast<size_t>( N ) )
+                reportCapacityOverflow( 0, length );
+            return static_cast<uint32>( length );
         }
 
-        /** @brief 남은 공간(N - currentSize)에 맞게 추가할 길이를 잘라 반환합니다. `pSource` 는 글자 경계를 보려고 받습니다(채우기는 nullptr). */
-        static uint32 clampToRemaining( uint32 currentSize, const T* pSource, size_t length )
+        /** @brief 이어 붙이기 · 삽입에 들어온 길이를 돌려주고, 남은 공간(N - currentSize)을 넘으면 멈춥니다. */
+        static uint32 requireRemaining( uint32 currentSize, size_t length ) noexcept
         {
-            const uint32 remaining = N - currentSize;
-            if ( length <= static_cast<size_t>( remaining ) )
-                return static_cast<uint32>( length );
-
-            const FixedStringWarningGuard guard;
-            if ( guard )
-            {
-                SW_LOW_LEVEL_WARNING_ID( "FixedString.Truncated", "basic_fixed_string capacity %u exceeded - %u of %u characters truncated", static_cast<uint32>( N ), static_cast<uint32>( length - remaining ),
-                                         static_cast<uint32>( length ) );
-            }
-            return fitWithin( pSource, length, remaining );
+            if ( length > static_cast<size_t>( N - currentSize ) )
+                reportCapacityOverflow( currentSize, length );
+            return static_cast<uint32>( length );
         }
 
-        /** @brief @p length 가 @p room 을 넘으면 @p room 안의 마지막 글자 경계까지로 줄인 길이입니다. 경고는 부르는 쪽이 정합니다. */
+        /** @brief 기본 대입 · 이어 붙이기가 용량을 넘었을 때 멈춥니다. 앞 글 길이(@p currentSize)와 더할 길이를 함께 적습니다. */
+        static void reportCapacityOverflow( uint32 currentSize, size_t length ) noexcept
+        {
+            SW_LOW_LEVEL_FATAL( "basic_fixed_string capacity %u exceeded - %u + %llu characters (display text uses *Truncated, keys use try_assign or string)", static_cast<uint32>( N ),
+                                currentSize, static_cast<unsigned long long>( length ) );
+        }
+
+        /**
+         * @brief @p length 가 @p room 을 넘으면 @p room 안의 마지막 UTF-8 글자 경계까지로 줄인 길이입니다(`*Truncated` 만 부른다).
+         * @details 바이트 수로만 자르면 끝 글자가 반 토막(잘못된 UTF-8)으로 남아 ImGui 는 `?` 로 그리고 로그는 줄을 통째로 바꾼다.
+         */
         static uint32 fitWithin( const T* pSource, size_t length, uint32 room ) noexcept
         {
-            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : backOffToCharacterStart( pSource, room );
+            return length <= static_cast<size_t>( room ) ? static_cast<uint32>( length ) : static_cast<uint32>( StringUtil::backOffToUTF8CharacterStart( pSource, room ) );
         }
 
         /**
@@ -485,30 +447,6 @@ namespace sw
         {
             if ( ( isArgumentInside( args ) || ... ) )
                 SW_LOW_LEVEL_FATAL( "basic_fixed_string format argument points into the destination buffer" );
-        }
-
-        /**
-         * @brief 자를 위치 `cut` 이 글자 한가운데면(UTF-8 의 이어지는 바이트 · UTF-16 의 뒤 서로게이트) 그 글자의 시작으로 물립니다.
-         * @details 바이트 수로만 자르면 긴 한글 이름의 끝 글자가 반 토막(잘못된 UTF-8)으로 남는다 — ImGui 는 그 위치를 `?` 로 그리고
-         *          로그는 줄을 통째로 바꾼다. `pSource[cut]` 은 잘려 나가는 첫 단위다. 잘못된 UTF-8 을 끝없이 거슬러
-         *          가지 않도록 UTF-8 은 세 바이트까지만 물린다.
-         */
-        static uint32 backOffToCharacterStart( const T* pSource, uint32 cut )
-        {
-            if ( pSource == nullptr )
-                return cut;
-            if constexpr ( sizeof( T ) == 1 )
-            {
-                cut = static_cast<uint32>( StringUtil::backOffToUTF8CharacterStart( pSource, cut ) );
-            }
-            else if constexpr ( sizeof( T ) == 2 )
-            {
-                const uint32 unit                    = static_cast<uint32>( static_cast<uint16>( pSource[cut] ) );
-                const bool   bCutInsideSurrogatePair = cut > 0 && 0xDC00 <= unit && unit <= 0xDFFF;
-                if ( bCutInsideSurrogatePair )
-                    --cut;
-            }
-            return cut;
         }
 
         /**
@@ -559,7 +497,7 @@ namespace sw
     {
         if ( pStr != nullptr )
         {
-            const uint32 length = clampToCapacity( pStr, StringUtil::strlen( pStr ) );
+            const uint32 length = requireCapacity( StringUtil::strlen( pStr ) );
             Memory::copy( _arrData, pStr, sizeof( T ) * length );
         }
     }
@@ -568,7 +506,7 @@ namespace sw
     basic_fixed_string<T, N>::basic_fixed_string( const std::basic_string<T>& str )
         : _arrData{}
     {
-        const uint32 length = clampToCapacity( str.data(), str.length() );
+        const uint32 length = requireCapacity( str.length() );
         Memory::copy( _arrData, str.data(), sizeof( T ) * length );
     }
 
@@ -576,7 +514,7 @@ namespace sw
     basic_fixed_string<T, N>::basic_fixed_string( const std::basic_string_view<T>& str )
         : _arrData{}
     {
-        const uint32 length = clampToCapacity( str.data(), str.length() );
+        const uint32 length = requireCapacity( str.length() );
         Memory::copy( _arrData, str.data(), sizeof( T ) * length );
     }
 
@@ -584,7 +522,7 @@ namespace sw
     basic_fixed_string<T, N>::basic_fixed_string( const uint32 count, T ch )
         : _arrData{}
     {
-        std::fill_n( _arrData, clampToCapacity( nullptr, count ), ch );
+        std::fill_n( _arrData, requireCapacity( count ), ch );
     }
 
     // 자기 대입은 `fs = fs.c_str()` 처럼 들어온다. 시작 주소가 같으면 옮길 것이 없고, 자기 버퍼 안쪽(`s = s.c_str() + 2`)은 겹치므로
@@ -598,14 +536,14 @@ namespace sw
             clear();
             return *this;
         }
-        assignKnownLength( pStr, clampToCapacity( pStr, StringUtil::strlen( pStr ) ) );
+        assignKnownLength( pStr, requireCapacity( StringUtil::strlen( pStr ) ) );
         return *this;
     }
 
     template <typename T, uint32 N>
     basic_fixed_string<T, N>& basic_fixed_string<T, N>::operator=( const std::basic_string<T>& str )
     {
-        assignKnownLength( str.data(), clampToCapacity( str.data(), str.length() ) );
+        assignKnownLength( str.data(), requireCapacity( str.length() ) );
         return *this;
     }
 
@@ -613,7 +551,7 @@ namespace sw
     basic_fixed_string<T, N>& basic_fixed_string<T, N>::operator=( const std::basic_string_view<T>& str )
     {
         // 뷰가 자기 버퍼를 볼 수 있다(`s = s.view().substr( 1 )`).
-        assignKnownLength( str.data(), clampToCapacity( str.data(), str.length() ) );
+        assignKnownLength( str.data(), requireCapacity( str.length() ) );
         return *this;
     }
 
@@ -694,9 +632,7 @@ namespace sw
         if ( offset > currentSize )
             return *this;
 
-        const uint32 fitLength = clampToRemaining( currentSize, pStr, length );
-        if ( fitLength == 0 )
-            return *this;
+        const uint32 fitLength = requireRemaining( currentSize, length );
 
         // 넣을 글자가 이 버퍼 안에 있으면(`s.insert( 1, s.c_str() )`) 아래에서 뒤를 미는 순간 원본이 바뀐다. 먼저 떠 둔다.
         T          arrSource[N + 1];
@@ -743,13 +679,7 @@ namespace sw
     void basic_fixed_string<T, N>::push_back( T ch )
     {
         const uint32 currentSize = size();
-        if ( currentSize >= N )
-        {
-            const FixedStringWarningGuard guard;
-            if ( guard )
-                SW_LOW_LEVEL_WARNING_ID( "FixedString.Truncated", "basic_fixed_string capacity %u exceeded - push_back dropped", static_cast<uint32>( N ) );
-            return;
-        }
+        requireRemaining( currentSize, 1 );
 
         _arrData[currentSize]     = ch;
         _arrData[currentSize + 1] = T{ 0 };
@@ -778,7 +708,7 @@ namespace sw
         if ( count == 0 )
             return *this;
         const uint32 currentSize = size();
-        const uint32 fitCount    = clampToRemaining( currentSize, nullptr, count );
+        const uint32 fitCount    = requireRemaining( currentSize, count );
         std::fill_n( _arrData + currentSize, fitCount, c );
         _arrData[currentSize + fitCount] = T{ 0 };
         return *this;
@@ -789,7 +719,7 @@ namespace sw
     {
         // 붙일 글이 자기 버퍼면(`s.append( s.view() )`) 원본 [0, size) 와 대상 [size, size + length) 는 겹치지 않는다.
         const uint32 currentSize = size();
-        const uint32 length      = clampToRemaining( currentSize, str.data(), str.length() );
+        const uint32 length      = requireRemaining( currentSize, str.length() );
         Memory::copy( _arrData + currentSize, str.data(), sizeof( T ) * length );
         _arrData[currentSize + length] = T{ 0 };
         return *this;

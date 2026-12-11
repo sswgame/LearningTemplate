@@ -42,8 +42,8 @@ namespace sw
         if ( key.empty() )
             return;
         Entry entry;
-        entry._key   = key;
-        entry._value = value;
+        entry._key = key; // 키는 엔진 상수다(`kArrEngineKey`)
+        entry._value.assignTruncated( value );
 
         ScopedLock<SpinLock> lock{ _writerLock };
         const uint32         entryCount = _entryCount.load( std::memory_order_relaxed );
@@ -67,12 +67,14 @@ namespace sw
 
     void CrashBreadcrumbRing::add( string_view text )
     {
-        _ring.push( fixed_string<kMaxLength>( text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 ) ) );
+        fixed_string<kMaxLength> line;
+        _ring.push( line.assignTruncated( text ) );
     }
 
     bool CrashBreadcrumbRing::addWithoutWaiting( string_view text )
     {
-        return _ring.tryPushWithoutWaiting( fixed_string<kMaxLength>( text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 ) ) );
+        fixed_string<kMaxLength> line;
+        return _ring.tryPushWithoutWaiting( line.assignTruncated( text ) );
     }
 
     uint32 CrashBreadcrumbRing::writeText( utf8* pOutText, uint32 capacity ) const
@@ -230,8 +232,14 @@ namespace sw
 
     void CrashHandler::setReportFolder( string_view folderPath )
     {
-        const ReportFolderText folder{ folderPath };
-        ScopedLock<SpinLock>   lock{ _reportFolderWriterLock };
+        ReportFolderText folder;
+        if ( folder.try_assign( folderPath ) == false )
+        {
+            // 잘린 폴더는 다른 폴더다. 보고 폴더 없이 두면 `getReportFolder` 가 빈 경로를 준다.
+            SW_LOW_LEVEL_WARNING_ID( "CrashHandler.ReportFolderTooLong", "crash report folder is longer than %u bytes - reports keep no folder", ReportFolderText::capacity() );
+            return;
+        }
+        ScopedLock<SpinLock> lock{ _reportFolderWriterLock };
         // 쓰기는 잠금 안에서 하나뿐이라 겹칠 일이 없다.
         const bool bWritten = _reportFolder.tryWriteWithoutWaiting( folder );
         SW_ASSERT( bWritten );

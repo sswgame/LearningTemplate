@@ -23,13 +23,13 @@ namespace sw
         if constexpr ( build::kShipping == false )
         {
             SequenceHistoryEntry& entry = _arrEntry[_head];
-            entry._name                 = name.substr( 0, entry._name.capacity() - 1 );
-            entry._binding              = bindingID;
-            entry._frame                = frame;
-            entry._kind                 = kind;
-            entry._detail               = detail;
-            _head                       = ( _head + 1 ) % kCapacity;
-            _count                      = _count < kCapacity ? _count + 1 : kCapacity;
+            entry._name.assignTruncated( name ); // 진단 표시 글이라 글자 경계에서 자르고 표지를 붙인다
+            entry._binding = bindingID;
+            entry._frame   = frame;
+            entry._kind    = kind;
+            entry._detail  = detail;
+            _head          = ( _head + 1 ) % kCapacity;
+            _count         = _count < kCapacity ? _count + 1 : kCapacity;
             ++_recordedCount;
         }
         else

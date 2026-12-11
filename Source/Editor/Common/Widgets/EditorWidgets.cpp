@@ -774,7 +774,8 @@ namespace sw::editor
             return EditorMenuScope{ ImGui::BeginCombo( pLabel, pPreview, static_cast<ImGuiComboFlags>( flags ) ), EditorMenuScope::Kind::Combo };
         EditorWidgetsInternal::drawLeadingLabel( pLabel );
         // 보이는 이름표를 감춘 같은 id: "##" 를 앞에 붙인다. `###` 가 있으면 ImGui 가 그 뒤만 해시하므로 언어를 바꿔도 id 가 같다.
-        fixed_string<constant::buffer::kMax128> hiddenLabel{ "##" };
+        StringBuilder<constant::buffer::kMax128> hiddenLabel; // 이름표가 곧 id 라 자르지 않는다
+        hiddenLabel.append( "##" );
         hiddenLabel.append( pLabel );
         return EditorMenuScope{ ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) ), EditorMenuScope::Kind::Combo };
     }
@@ -1140,6 +1141,11 @@ namespace sw::editor
                                             void* pUserData )
     {
         return ImGui::InputTextMultiline( id.c_str(), pBuffer, bufferSize, size.toImGui(), flags, pfnCallback, pUserData );
+    }
+    bool EditorWidgets::inputTextMultiline( EditorWidgetID id, string& text, const EditorSize& size, int32 flags )
+    {
+        return ImGui::InputTextMultiline( id.c_str(), text.data(), text.capacity() + 1, size.toImGui(), flags | ImGuiInputTextFlags_CallbackResize,
+                                          &EditorWidgetsInternal::resizeStringCallback, &text );
     }
     bool EditorWidgets::inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags, InputTextCallback pfnCallback,
                                            void* pUserData )

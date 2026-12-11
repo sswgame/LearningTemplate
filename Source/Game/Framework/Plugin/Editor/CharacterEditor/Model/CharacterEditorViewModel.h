@@ -104,16 +104,16 @@ namespace sw::editor
      */
     struct CharacterEditorPaths
     {
-        string                                  _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
-        string                                  _skeletonPath;
-        string                                  _refPosePath;
-        string                                  _itemsPath;
-        string                                  _appearanceFolder;
-        string                                  _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
-        string                                  _rigPath;      ///< 미리보기 몸에 얹어 볼 제약 리그(팩 데이터의 선택 칸 `rig`, 비면 리그 단추가 없다)
-        fixed_string<constant::buffer::kMax128> _presetName;
-        string                                  _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
-        fixed_string<constant::buffer::kMax128> _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
+        string _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
+        string _skeletonPath;
+        string _refPosePath;
+        string _itemsPath;
+        string _appearanceFolder;
+        string _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
+        string _rigPath;      ///< 미리보기 몸에 얹어 볼 제약 리그(팩 데이터의 선택 칸 `rig`, 비면 리그 단추가 없다)
+        string _presetName;   ///< 사용자 프리셋 이름 — 목록에서 찾는 키라 길이 상한이 없다
+        string _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
+        string _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
     };
 } // namespace sw::editor
 

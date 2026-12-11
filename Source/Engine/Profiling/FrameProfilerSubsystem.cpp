@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
@@ -69,7 +70,7 @@ namespace sw
         void padRight( fixed_string<constant::buffer::kMax64>& out, const utf8* pText, size_t width )
         {
             out.clear();
-            out.append( pText != nullptr ? pText : "" );
+            out.appendTruncated( pText != nullptr ? pText : "" );
             while ( out.size() < width && out.size() + 1 < out.capacity() )
             {
                 out.append( " " );
@@ -137,7 +138,7 @@ namespace sw
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
-        fixed_string<constant::buffer::kMax128> scopeName;
+        StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
         scopeName.append( pPrefix );
         scopeName.append( pName );
         return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( scopeName.c_str(), pFunction, pFile, line, pGroup );

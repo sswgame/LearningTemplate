@@ -870,8 +870,8 @@ namespace sw
         text.append( string_view{ position } );
         if ( note.empty() == false )
             text.appendFormat( " (%#)", note );
-        // 키 하나가 시나리오 · 백엔드 · 단계 · 프레임을 든다. 값 길이를 넘으면 글자 경계에서 자른다(저장소가 조용히 자르면 UTF-8 중간이 깨진다).
-        engine::getSubsystem<CrashHandler>().setContextValue( CrashContextTable::kScenarioKey, FormatString::truncateWithEllipsis( text.view(), CrashContextTable::kMaxValueLength - 1 ) );
+        // 키 하나가 시나리오 · 백엔드 · 단계 · 프레임을 든다. 값 길이를 넘으면 저장소(`CrashContextTable::set`)가 글자 경계에서 잘라 표지를 붙인다.
+        engine::getSubsystem<CrashHandler>().setContextValue( CrashContextTable::kScenarioKey, text.view() );
         publishHangSnapshot( position ); // 행 감시 스레드가 읽을 같은 자리(단계 전환 때와 30 프레임마다)
     }
 

@@ -6,7 +6,7 @@
 
 #include "Editor/Common/Input/EditorCommandGUI.h"
 
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -68,7 +68,7 @@ namespace sw::editor
         {
             if ( menu._parentPath != commandmenu::kMainMenuBar )
                 continue;
-            fixed_string<constant::buffer::kMax128> menuLabel;
+            StringBuilder<constant::buffer::kMax128> menuLabel; // "###" 뒤가 ImGui id 라 자르지 않는다
             menuLabel.append( menu._label.c_str() );
             menuLabel.append( "###" ); // 보이는 이름은 언어마다 다르다 — ImGui ID 는 경로 마디로 고정한다
             menuLabel.append( menu._name.c_str() );
@@ -87,7 +87,7 @@ namespace sw::editor
 
     bool EditorCommandGUI::drawCommandMenuItem( const EditorCommandDesc& desc, bool bEnabled )
     {
-        fixed_string<constant::buffer::kMax128> menuLabel;
+        StringBuilder<constant::buffer::kMax128> menuLabel;
         EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
         const bool bPressed = EditorWidgets::drawMenuItem( {
             menuLabel.c_str(),
@@ -147,7 +147,7 @@ namespace sw::editor
         }
         else
         {
-            fixed_string<constant::buffer::kMax128> label;
+            StringBuilder<constant::buffer::kMax128> label;
             EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
             button._shape = EditorButtonShape::Text;
             button._pID   = label.c_str();

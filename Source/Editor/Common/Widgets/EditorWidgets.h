@@ -646,6 +646,8 @@ namespace sw::editor
         static bool inputText( EditorWidgetID id, string& text, int32 flags = 0 );
         static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                         void* pUserData = nullptr );
+        /** @brief @p text 자체를 버퍼로 쓰는 `inputTextMultiline` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
+        static bool inputTextMultiline( EditorWidgetID id, string& text, const EditorSize& size, int32 flags = 0 );
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                        void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 `inputTextWithHint` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
