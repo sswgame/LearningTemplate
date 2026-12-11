@@ -107,15 +107,15 @@ namespace sw
         const MetroidvaniaCatalog*        _pCatalog;
         SW_CODEC_STATE HealthStateMachine _healthMachine;
         SW_CODEC_STATE RegenGauge         _stamina;
-        /// 패리를 누른 뒤 지난 시간(초)입니다. 누르지 않았거나, 썼거나, 가장 넓은 창의 이른 폭을 넘겨 더는 어느 공격에도 닿지 않으면 비어 있다.
-        /// 판 시각을 쌓지 않고 창 폭 안에서만 자라게 해서 긴 판에서도 float 해상도를 잃지 않는다.
-        /// 리플렉션에 optional 칸이 없어 손 본문이 싣는다.
-        SW_CODEC_STATE optional<float32> _sinceParryPress{};
         PROPERTY( RuntimeState )
         float32 _damageTakenScale{ 1.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGuarding{ SW_FALSE };
         PROPERTY( RuntimeState )
         Countdown _riposteWindow{};
+        /// 패리를 누른 뒤 지난 시간(초)입니다. 누르지 않았거나, 썼거나, 가장 넓은 창의 이른 폭을 넘겨 더는 어느 공격에도 닿지 않으면 비어 있다.
+        /// 판 시각을 쌓지 않고 창 폭 안에서만 자라게 해서 긴 판에서도 float 해상도를 잃지 않는다.
+        PROPERTY( RuntimeState, Min = 0 )
+        optional<float32> _sinceParryPress{};
     };
 } // namespace sw
