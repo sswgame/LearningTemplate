@@ -25,6 +25,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
+#include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActivationResult.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
@@ -141,6 +142,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( AbilitySystemComponent );
         REFLECT_INTERFACE( IHealthSource, _healthSourcePort );
         REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
+        REFLECT_INTERFACE( IMovementConstraintSource, _movementConstraintPort );
 
         using AttributeChangedDelegate    = Delegate<void( const AttributeChangeData& )>;
         using EffectDelegate              = Delegate<void( const ActiveGameplayEffect& )>;
@@ -615,5 +617,11 @@ namespace sw
             void receiveHit( const HitInfo& hit ) override;
         };
         HitReceiverPort _hitReceiverPort;
+        /** @brief 이동 제약을 태그(`State.MoveBlocked` · `State.JumpBlocked`)와 속성(`MoveSpeedScale`)에서 계산해 이동기에 내는 포트입니다(`MovementConstraint::read` 가 찾는다). */
+        struct MovementConstraintPort final : IMovementConstraintSource
+        {
+            MovementConstraint readMovementConstraint() const override;
+        };
+        MovementConstraintPort _movementConstraintPort;
     };
 } // namespace sw

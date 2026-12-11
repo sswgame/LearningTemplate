@@ -13,7 +13,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/MovementConstraint.h"
+#include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Traversal/ClimbZoneComponent.h"
 
 namespace sw

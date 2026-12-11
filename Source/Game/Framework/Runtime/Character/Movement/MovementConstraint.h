@@ -31,7 +31,7 @@ namespace sw
         static TagID getJumpBlockedTag();
         /** @brief 속도 배율 속성 이름 `MoveSpeedScale` 입니다. */
         static const hashed_string& getSpeedScaleAttribute();
-        /** @brief @p owner 의 AbilitySystemComponent 에서 지금 제약을 읽습니다. 컴포넌트가 없으면 제약이 없습니다(걸릴 이펙트가 없다). */
+        /** @brief @p owner 의 제약 원천(`IMovementConstraintSource`, 어빌리티 시스템이 내보낸다)에서 지금 제약을 읽습니다. 원천이 없으면 제약이 없습니다(걸릴 이펙트가 없다). */
         [[nodiscard]] static MovementConstraint read( const GameObject& owner );
     };
 } // namespace sw
