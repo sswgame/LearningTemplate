@@ -125,7 +125,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( pTooltip );
             }
 
-            /** @brief 입력 줄의 Tab(자동완성) · ↑↓(기록)을 개발 콘솔로 처리합니다. */
+            /** @brief 입력 줄의 Tab(자동완성) · ↑↓(기록)을 개발 콘솔로 처리합니다. 줄 사본에는 비밀 인자가 들 수 있어 다 쓰면 지운다. */
             static int32 onCommandLineEdit( ImGuiInputTextCallbackData* pData )
             {
                 DevConsole* pConsole = static_cast<DevConsole*>( pData->UserData );
@@ -140,6 +140,7 @@ namespace sw::editor
                         pData->DeleteChars( 0, pData->BufTextLen );
                         pData->InsertChars( 0, line.c_str() );
                     }
+                    StringUtil::wipeSecret( line );
                     if ( listCandidate.size() > 1 )
                     {
                         string candidates;
@@ -589,7 +590,8 @@ namespace sw::editor
                                                                                      _commandBuffer.capacity(), kFlags, &OutputLogPanelInternal::onCommandLineEdit, &_devConsole );
         if ( bSubmitted )
         {
-            (void)_devConsole.submit( _commandBuffer.c_str() ); // 답 · 실패는 로그로 남아 이 패널에 보인다
+            (void)_devConsole.submit( _commandBuffer.c_str() );                     // 답 · 실패는 로그로 남아 이 패널에 보인다
+            Memory::secureZero( _commandBuffer.data(), _commandBuffer.capacity() ); // 친 줄에 비밀 인자가 들 수 있다. ImGui 가 쓴 칸 전체를 지운다
             _commandBuffer.clear();
             _bAutoScroll  = true;
             _bScrollToEnd = SW_TRUE;           // 친 명령의 답을 보도록 맨 아래로 내린다

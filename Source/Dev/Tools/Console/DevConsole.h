@@ -80,11 +80,13 @@ namespace sw
          * @return 줄이 바뀌었으면 true. @p outListCandidate 에 후보를 남깁니다(여럿일 때 보여 줄 것)
          */
         bool complete( string& inoutLine, vector<string>& outListCandidate ) const;
+        /** @brief @p line 의 비밀 인자를 가린 줄입니다(기록 · 출력 · 로그와 같은 규칙). 그리는 쪽(오버레이 입력 줄)이 비밀을 받지 않게 넘기기 전에 쓴다. */
+        [[nodiscard]] string makeMaskedLine( string_view line ) const;
 
-        /** @brief 기록에서 하나 앞(오래된 쪽)으로 가서 그 줄을 @p outLine 에 담습니다. 더 없으면 false 이고 @p outLine 은 그대로입니다. */
+        /** @brief 기록에서 하나 앞(오래된 쪽)으로 가서 그 줄을 @p outLine 에 담습니다(앞 내용은 지운다). 더 없으면 false 이고 @p outLine 은 그대로입니다. */
         [[nodiscard]] bool moveHistoryBack( string& outLine );
         /**
-         * @brief 기록에서 하나 뒤(새 쪽)로 가서 그 줄을 @p outLine 에 담습니다. 끝을 지나면 빈 줄을 담습니다.
+         * @brief 기록에서 하나 뒤(새 쪽)로 가서 그 줄을 @p outLine 에 담습니다(앞 내용은 지운다). 끝을 지나면 빈 줄을 담습니다.
          * @return 기록 밖이면 false 이고 @p outLine 은 그대로입니다.
          */
         [[nodiscard]] bool moveHistoryForward( string& outLine );
