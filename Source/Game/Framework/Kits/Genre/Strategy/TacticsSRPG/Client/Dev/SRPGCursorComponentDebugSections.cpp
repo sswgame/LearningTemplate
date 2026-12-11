@@ -18,6 +18,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/Dev/GrowthLogDebugLines.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -71,7 +72,7 @@ namespace sw
             writer.addLine( label.view(), value.view() );
         }
         const uint32 used = static_cast<uint32>( listUnit.size() );
-        pDirector->getGrowthLog().writeDebugLines( writer, GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
+        GrowthLogDebugLines::write( writer, pDirector->getGrowthLog(), GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
     }
 
     SW_AUTOMATION_GETTER_WATCH( srpgCursorX, "SRPG.CursorX", "Cursor cell X", SRPGCursorComponent, &SRPGCursorComponent::getCursorX, Simulation );

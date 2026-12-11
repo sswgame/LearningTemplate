@@ -1,9 +1,6 @@
-/**
- * @file QuestLogDebugLines.cpp
- * @brief `QuestLog::writeDebugLines`(디버그 HUD `quest` 섹션의 줄)입니다. 개발 도구 · 테스트만 불러 `Dev/` 에 두고 배포 구성은 짓지 않는다.
- * @details 줄을 받는 글쓴이(`DebugHUDSectionWriter`)가 개발 전용이다. 멤버라 GameFrameworkDev 로 옮기지 못한다(`AIDirectorDebug.cpp` 와 같다).
- */
 #include "pch.h"
+
+#include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
 
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -18,8 +15,11 @@
 
 namespace sw
 {
-    void QuestLog::writeDebugLines( DebugHUDSectionWriter& writer, int32 playerLevel, uint32 maxLines ) const
+    void QuestLogDebugLines::write( DebugHUDSectionWriter& writer, const QuestLog& log, int32 playerLevel, uint32 maxLines )
     {
+        const QuestCatalog* const pCatalog = log.getCatalog();
+        if ( pCatalog == nullptr )
+            return;
         uint32     lineCount = 0;
         uint32     skipped   = 0;
         const auto add       = [&]( string_view label, string_view value )
@@ -32,10 +32,13 @@ namespace sw
             writer.addLine( label, value );
             ++lineCount;
         };
-        for ( const QuestProgress& progress : _listProgress )
+        // 받은 퀘스트를 먼저 적는다. 일지에서 진행은 카탈로그에 있는 퀘스트만 남는다(읽을 때 없는 것은 버린다).
+        for ( const QuestDef& quest : pCatalog->getAll() )
         {
-            const QuestDef*   pQuest = _pCatalog != nullptr ? _pCatalog->find( progress._questID ) : nullptr;
-            const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
+            const QuestProgress* const pProgress = log.findProgress( quest._id );
+            if ( pProgress == nullptr )
+                continue;
+            const QuestProgress& progress = *pProgress;
             if ( progress._status != QuestStatus::Active )
             {
                 fixed_string<constant::buffer::kMax128> status;
@@ -43,6 +46,7 @@ namespace sw
                 add( progress._questID.c_str(), status.view() );
                 continue;
             }
+            const QuestStage* const                  pStage = quest.findStage( progress._stageID );
             StringBuilder<constant::buffer::kMax256> state;
             state.appendFormat( "Active stage %# t=%#s", progress._stageID.c_str(), static_cast<int32>( progress._stageTime ) );
             if ( pStage != nullptr && pStage->_timeLimitSeconds > Duration::zero() )
@@ -63,14 +67,12 @@ namespace sw
                 add( label.view(), value.view() );
             }
         }
-        if ( _pCatalog == nullptr )
-            return;
         // 받지 않은 퀘스트는 "왜 못 받나" 를 적는다 — 빠진 선행 퀘스트의 이름까지(판정은 evaluateStart 와 같은 순서).
-        for ( const QuestDef& quest : _pCatalog->getAll() )
+        for ( const QuestDef& quest : pCatalog->getAll() )
         {
-            if ( findProgress( quest._id ) != nullptr )
+            if ( log.findProgress( quest._id ) != nullptr )
                 continue;
-            const QuestStartResult                   result = evaluateStart( quest._id, playerLevel );
+            const QuestStartResult                   result = log.evaluateStart( quest._id, playerLevel );
             StringBuilder<constant::buffer::kMax256> text;
             if ( result == QuestStartResult::Ok )
             {
@@ -85,7 +87,7 @@ namespace sw
                 {
                     for ( const hashed_string& requiredID : quest._listRequiredQuest )
                     {
-                        const QuestProgress* pRequired = findProgress( requiredID );
+                        const QuestProgress* pRequired = log.findProgress( requiredID );
                         if ( pRequired == nullptr || pRequired->_completedCount <= 0 )
                         {
                             text.appendFormat( " (%#)", requiredID.c_str() );

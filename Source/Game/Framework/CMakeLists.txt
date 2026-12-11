@@ -60,9 +60,6 @@ sw_add_module_library(GameFramework
 	LINK_PUBLIC Engine sw_public_source_includes
 	REFLECTION_HEADERS ${list_game_framework_header}
 )
-# 런타임 `Dev/` 소스(디버그 HUD 줄 · AI 설명)가 EngineDev(개발 명령 · HUD 레지스트리)를 부른다. 배포 구성은 EngineDev 도 `Dev/` 도 짓지 않는다.
-# 층 부분은 `LINK_OWNER` 로 이 링크를 함께 받는다.
-sw_link_engine_dev(GameFramework)
 # 결정적 시뮬레이션 키트(MechArena · RTS)가 부르는 Runtime 의 줄 밖 실수 함수의 결정성 표시는 표 `Config/Build/DeterministicSources.json` 이 정한다.
 # 로컬 저장의 장치 키(Runtime/Base/Save/Local/LocalDeviceKeyProvider)는 Windows DPAPI 로 감싼다.
 if(WIN32)

@@ -13,6 +13,7 @@
 #include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -55,7 +56,7 @@ namespace sw
             static void writeQuest( DebugHUDSectionWriter& writer )
             {
                 if ( const QuestLogComponent* pQuestLog = findDebugTarget<QuestLogComponent>( writer ) )
-                    pQuestLog->getQuestLog().writeDebugLines( writer, MathUtil::kMaxInt32, GameplayDebugTarget::kMaxLines );
+                    QuestLogDebugLines::write( writer, pQuestLog->getQuestLog(), MathUtil::kMaxInt32, GameplayDebugTarget::kMaxLines );
             }
 
             /**

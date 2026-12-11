@@ -10,6 +10,7 @@
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Game/Gameplay/Gimmick/GimmickDebugLines.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -56,7 +57,7 @@ namespace sw
                     writer.addLine( "circuit", "not built (see the errors)" );
                     return;
                 }
-                pCircuit->getCircuit().writeDebugLines( writer, GameplayDebugTarget::kMaxLines );
+                GimmickDebugLines::write( writer, pCircuit->getCircuit(), GameplayDebugTarget::kMaxLines );
             }
         };
     } // namespace

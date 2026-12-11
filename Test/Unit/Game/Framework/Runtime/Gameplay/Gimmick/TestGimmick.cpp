@@ -2,8 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -21,7 +19,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 using namespace sw;
 
@@ -209,12 +206,6 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
     }
     rig._circuit.collectRecentTransitions( listTransition );
     SW_EXPECT_EQUAL( size_t( Gimmick::kTransitionCapacity ), listTransition.size() );
-
-    DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
-    rig._circuit.writeDebugLines( writer, 64 );
-    SW_REQUIRE_TRUE( writer.getLineCount() > 3 );
-    SW_EXPECT_EQUAL( string( "step" ), writer.getLineAt( 0 )._label );
-    SW_EXPECT_EQUAL( string( "s (Trigger)" ), writer.getLineAt( 1 )._label );
 }
 
 // 정의 순서가 평가 순서가 아니다.

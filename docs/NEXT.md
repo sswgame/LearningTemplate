@@ -44,7 +44,6 @@
 - 책임이 많은 형식을 나눈다: `GameObjectManager`(메서드 158 · 프레임 단계 18), `ModuleHotReloadManager`(의존 정렬 · 섀도 복사 · 빌드 이벤트 · 폴더 감시), `UISubsystem`(멤버 45 · 메서드 101 — 화면 스택 · 문서 · 입력 캡처 · 페인트), 가상 함수 몇 개를 바꾸려고 상태 있는 구체 기반을 상속한 파생 28 개(`MeshComponent` · `FractureBaseComponent` · `GamepadDevice` 계열 포함 — 조합으로), 이름과 하는 일이 다른 형식 9 개. 배포 폴더인데 Dev · Editor · Programs 만 쓰는 형식 37 개는 Dev 로 옮기고(반사로 만드는 컴포넌트 · 위젯 약 15 개는 원문으로 가린다), Test 만 쓰는 66 개는 죽은 코드인지 가려 지운다.
 
 마. Dev 분리와 핫 리로드
-- DevCommand · DebugHUD 등록부를 Dev 로 옮긴다.
 - RHI 디버그 이름 · 마커 · bindless 검증(약 36 줄 / 25 파일)을 검증 RHI 장치 데코레이터로 옮긴다(백엔드별 병렬, 감싸기 전후 프레임 시간을 잰다). 장치는 렌더 스레드 · 기록 워커가 읽으므로 `DecoratorSlot` 의 다시 짓기는 게임 스레드 프레임 시작이 아니라 워커를 비운 렌더 스레드 경계에서 하고, 백엔드를 바꿔 장치가 새로 서면 칸도 새로 걸어야 한다. 먼저 있는 `FrameRecorder::_pDebugChecks`(`IRenderDebugChecks`)와 합칠지 본다. 견본 기능의 시험 칸(`IDevFeatureProbe`, shortcut)을 이 첫 런타임 주인으로 옮긴다.
 - FrameCapture 를 Dev 로 옮기고 렌더러 확장점 뒤로 둔다. Core 메모리 · 태스크 프로파일 훅을 관찰자로, StateIO 검증을 검증기 인터페이스로 바꾼다. 런타임 트리(`Engine` · `Game/Framework` · `Game/Samples`)의 `Dev/` 폴더를 Dev 기능 DLL 로 옮긴다.
 
