@@ -78,6 +78,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 
 ## 5 콘텐츠
 
+- **설정과 데이터**(언리얼 `Config/` ↔ `Content/`, 유니티 `ProjectSettings/` ↔ `Assets/`): `Config/` 는 프로그램 · 도구 · 빌드 · 서버 배포가 어떻게 도는지를 정한다. 콘텐츠를 올리기 전에 읽을 수 있고 에셋 id 로 참조하지 않는다. `Content/` 는 게임이 무엇인지를 정한다(작업자가 손보고, 쿠킹해 팩에 담고, 에셋 id 로 읽는다). 게임 팩마다 다른 값은 `Content/` 에 둔다. 한 사실(데이터가 어느 팩에 있는지 등)은 한 곳에만 적고, 파일 위치나 팩 매니페스트에서 알 수 있는 것을 설정 줄로 다시 적지 않는다.
 - `Content/` · `Content_Raw/` 아래는 전부 소문자(`[a-z0-9_.-]+`)다. 예외는 `README.md` 하나.
 - **임포트 원본은 `Content_Raw/` 에 둔다.** 산출물 자리 `Content/<도메인>/<종류>/<경로>` 의 원본은 같은 상대 경로 `Content_Raw/<도메인>/<종류>/<경로>`(에셋 id `raw/…`)다. Godot 의 `res://` ↔ `.godot/imported` 처럼 경로를 저장하지 않고 규칙으로 계산한다(C++ `AssetIdentityRules`, 파이썬 `ImportedFolder.make_source_path`). 종류 폴더는 `ContentFolders.json` 의 `_rawFolders` 이고, `Content/` 아래 `<종류>_raw/` 폴더는 두지 않는다. 팩에 담는 음성 원본 `voice/` 만 Content 에 남는다. 옮기기는 `move-asset raw/<옛> raw/<새>` 이고, 콘텐츠 쪽 폴더를 옮기면 같은 자리의 원본도 따라간다.
 - **임포트 산출물은 원본과 같은 콘텐츠 경로(`Content/<도메인>/<종류>/<경로>`)에 두고 원본과 함께 커밋한다.** 따로 된 산출물 뿌리 · id 도메인은 두지 않는다(언리얼 `.uasset` 처럼 받은 클론이 다시 임포트하지 않는다). 바이너리 산출물(`.dds` · `.mesh` · `.animclip` · `.fracture` · `.heightfield` · `.layerweights`)은 Git LFS(`.gitattributes`)이고, 글 산출물과 `import.stamp` 는 그대로 커밋한다. 산출물은 자기 정체성(머리 · `.meta`)이 없고 GUID 는 원본 `.meta` 의 산출물 표 줄이다. 원본을 지우거나 옮겨 남은 산출물과 표 어긋남은 `py -3 -m Scripts import-outputs` 가 찾아 지울지 묻는다. 참조 없는 소스는 옮기지 말고 지운다.
