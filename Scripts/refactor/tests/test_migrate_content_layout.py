@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.migrate_content_layout import COMMON, HUB, TESTBED, Item, PathMaps, add_pack_dependencies, assign_packs, make_new_rel, rewrite_text  # noqa: E402
+from refactor.migrate_content_layout import COMMON, HUB, TESTBED, Item, PathMaps, add_pack_dependencies, assign_packs, is_old_output, make_new_rel, rewrite_text  # noqa: E402
 
 P = "game/playground"
 
@@ -66,7 +66,7 @@ class AssignTest(unittest.TestCase):
         self.assertEqual(make_new_rel(f"{P}/shooter3d/maps/a.scene.xml", "shooter3d"), "game/shooter3d/maps/a.scene.xml")
         self.assertEqual(make_new_rel(f"{P}/kitdemo_tactics/maps/a.scene.xml", "kitdemos"), "game/kitdemos/maps/a.scene.xml")
         self.assertEqual(make_new_rel(f"{P}/materials/x.material", COMMON), "common/materials/x.material")
-        self.assertEqual(make_new_rel(f"{P}/starskirmish/data/units.xml", COMMON), "game/starskirmish/data/units.xml")
+        self.assertEqual(make_new_rel(f"{P}/starskirmish/data/units.xml", COMMON), "common/data/units.xml")
         self.assertEqual(make_new_rel(f"{P}/playground.pack.xml", HUB), "game/hub/hub.pack.xml")
 
 
@@ -94,6 +94,21 @@ class RewriteTest(unittest.TestCase):
         text = '<ContentPack>\r\n  <Depends pack="common"/>\r\n  <Data kind="tags" asset="x"/>\r\n</ContentPack>\r\n'
         self.assertEqual(add_pack_dependencies(text, ["fighting", "testbed"]),
                          '<ContentPack>\r\n  <Depends pack="common"/>\r\n  <Depends pack="game/fighting"/>\r\n  <Depends pack="game/testbed"/>\r\n  <Data kind="tags" asset="x"/>\r\n</ContentPack>\r\n')
+
+
+class LegacyOutputTest(unittest.TestCase):
+    """`--clean-legacy-derived` 는 옛 자리 산출물 · 스탬프 꼴만 지울 것으로 보고, 사람이 적는 데이터 · 원본 · 손으로 쓰는 곁 파일은 남긴다."""
+
+    def test_old_outputs_and_digest_files_are_removed(self) -> None:
+        for path in ("Content/game/hub/models/nilecity/house.mesh", "Content/common/textures/rock.dds", "Content/common/heightfields/valley.heightfield",
+                     "Content/common/visemes/line.visemes.xml", "Content/common/voice/import.stamp", "Content_Raw/common/models/import.stamp",
+                     "Content_Raw/common/textures/import.astc.stamp"):
+            self.assertTrue(is_old_output(path), path)
+
+    def test_authored_data_sources_and_side_files_are_kept(self) -> None:
+        for path in ("Content/common/data/items.xml", "Content/common/voice/line.wav", "Content_Raw/common/models/house.glb",
+                     "Content/game/hub/models/hero/hero.bonelod.xml", "Content/game/hub/models/hero/hero.mirrortable.xml", "Derived/Imported/common/rock.dds"):
+            self.assertFalse(is_old_output(path), path)
 
 
 if __name__ == "__main__":

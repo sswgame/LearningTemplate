@@ -7,6 +7,13 @@ Lyra 의 GameFeature 플러그인이 제 Content 뿌리를 갖는 것과 같은 
   py -3 -m Scripts migrate-content-layout --plan                    # 배정 · 충돌 · 같음 검사 예측만 찍는다
   py -3 -m Scripts migrate-content-layout --apply                   # 옮기고 경로를 고친 뒤 같음 검사를 다시 한다(어긋나면 1)
   py -3 -m Scripts migrate-content-layout --clean-legacy-derived    # 옛 산출물(Derived/Imported/game/playground · 옛 자리 산출물 · 스탬프)을 지운다
+  py -3 -m Scripts migrate-content-layout --clean-legacy-derived --dry-run   # 지울 것만 찍는다
+
+옛 자리 산출물은 임포트 산출물을 파생 뿌리(`Derived/Imported/`, id `imported/`)로 옮기기 전에 쓴 추적 안 된 파일이다. 쿠커는 그것을 사람이 적는 파일로 모아
+정체성 없음(PackCookNoIdentity)으로 지고, 기동 색인은 MissingMeta · MissingHeader 를 남긴다. 거두는 것(추적하지 않는 파일만, `git ls-files --others --exclude-standard`):
+  Content/**/{models,textures,heightfields,outfitatlases,visemes}/**   옛 산출물 자리(곁 파일 .bonelod.xml · .mirrortable.xml 은 사람이 쓴 것이라 뺀다)
+  Content/**/voice/import.stamp                                     옛 립싱크 스탬프
+  Content_Raw/**/import.stamp · Content_Raw/**/import.*.stamp       옛 임포트 스탬프(장부는 파생 뿌리로 옮겼다)
 
 차례:
   P0 지문 — GUID 를 가진 파일마다 내용 해시(원본은 .meta 와 함께). 옮긴 뒤의 해시는 같은 경로 고치기를 옛 글에 적용한 값이어야 한다.
@@ -33,7 +40,7 @@ import os
 import re
 import shutil
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
@@ -660,8 +667,33 @@ def rewrite_repository(root: Path, maps: PathMaps, skip: set[str]) -> tuple[int,
     return file_count, path_count, estimated, outside_moves
 
 
+OLD_OUTPUT_FOLDERS = frozenset({"models", "textures", "heightfields", "outfitatlases", "visemes"})
+OLD_DIGEST_FILE = re.compile(r"import(\.[^/]+)?\.stamp")
+# 옛 산출물 폴더에 손으로 쓰는 곁 파일(Skeleton::makeSidePath) — 아직 커밋하지 않았어도 사람이 쓴 것이라 지우지 않는다
+HAND_WRITTEN_SUFFIXES = (".bonelod.xml", ".mirrortable.xml")
+
+
+def is_old_output(path: str) -> bool:
+    """@p path(저장소 기준 `/` 경로)가 옛 자리 산출물 · 스탬프 꼴인가."""
+    parts = PurePosixPath(path).parts
+    if len(parts) < 2:
+        return False
+    if parts[0] == CONTENT_RAW:
+        return OLD_DIGEST_FILE.fullmatch(parts[-1]) is not None
+    if parts[0] != CONTENT:
+        return False
+    if parts[-1] == "import.stamp" and len(parts) >= 3 and parts[-2] == "voice":
+        return True
+    return any(part in OLD_OUTPUT_FOLDERS for part in parts[1:-1]) and not parts[-1].endswith(HAND_WRITTEN_SUFFIXES)
+
+
+def find_leftovers(root: Path) -> list[str]:
+    """@p root(저장소 작업 트리)에서 추적하지 않는 옛 산출물 · 스탬프."""
+    listed = run_git_or_raise(["ls-files", "-z", "--others", "--exclude-standard", "--", CONTENT, CONTENT_RAW], cwd=root)
+    return sorted(path for path in listed.split("\0") if path and is_old_output(path))
+
+
 def clean_legacy_derived(root: Path, name: str, plan_only: bool) -> int:
-    from verify.migrate_imported_leftovers import find_leftovers
     targets = [root / "Derived" / "Imported" / OLD_PACK]
     listed = [root / p for p in find_leftovers(root)]
     failed = 0
