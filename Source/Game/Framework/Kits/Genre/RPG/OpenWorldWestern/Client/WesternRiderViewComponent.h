@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
@@ -41,6 +42,9 @@ namespace sw
 
         /** @brief @p director 의 무법자 글입니다. 아무 일도 없으면(시작 명예 · 수배 없음 · 가죽 없음 · 코어 멀쩡) 비어 있어 HUD 에 아무것도 그리지 않습니다. */
         string formatOutlawStatus( const WesternGameModeComponent& director ) const;
+        /** @brief 같은 오브젝트 디렉터의 무법자 글을 지금 언어로 풀어 돌려줍니다. 디렉터가 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Western.OutlawStatus", Tooltip = "Outlaw line the rider view on target writes to the HUD (empty when nothing happened)" )
+        optional<string> findOutlawStatus() const;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 카메라 초점과 HUD 를 씁니다. */
