@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Windows/XInputGamepadDevice.h"
+#include "Engine/Input/Windows/XInputGamepadBackend.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/map.h"
@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct XInputGamepadDeviceInternal
+        struct XInputGamepadBackendInternal
         {
             using PFN_XInputGetState = DWORD( WINAPI* )( DWORD, XINPUT_STATE* );
             using PFN_XInputSetState = DWORD( WINAPI* )( DWORD, XINPUT_VIBRATION* );
@@ -70,60 +70,29 @@ namespace sw
 
 namespace sw
 {
-    XInputGamepadDevice::XInputGamepadDevice( uint32 userIndex )
-        : GamepadDevice{ userIndex }
+    XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex )
+        : _userIndex{ userIndex }
         , _reconnectTimer{}
-        , _bConnected{ SW_FALSE }
-        , _reservedPad{ 0 }
     {
     }
 
-    void XInputGamepadDevice::poll( float32 deltaTime )
+    void XInputGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
-        pollUser( _deviceIndex, deltaTime );
-    }
-
-    void XInputGamepadDevice::markDisconnected( uint32 userIndex, bool bWasConnected )
-    {
-        _bConnected    = SW_FALSE;
-        _buttonMask    = 0;
-        _leftStick._x  = 0.0f;
-        _leftStick._y  = 0.0f;
-        _rightStick._x = 0.0f;
-        _rightStick._y = 0.0f;
-        _leftTrigger   = 0.0f;
-        _rightTrigger  = 0.0f;
-        if ( bWasConnected && _onConnectionChanged.isBound() )
-            _onConnectionChanged( userIndex, false );
-    }
-
-    void XInputGamepadDevice::pollUser( uint32 userIndex, float32 deltaTime )
-    {
-        // _previousButtonMask 는 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
-        const bool bWasConnected = ( _bConnected == SW_TRUE );
-
-        if ( bWasConnected == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
+        // 직전 버튼 값은 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
+        if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
             return;
 
-        XInputGamepadDeviceInternal::PFN_XInputGetState pfnGetState = XInputGamepadDeviceInternal::resolveXInputGetState();
-        if ( pfnGetState == nullptr )
+        // 함수를 찾지 못했거나 호출이 실패하면 끊긴 패드다(패드가 버튼 · 스틱 · 트리거를 비우고, 이번에 끊겼으면 알린다).
+        XInputGamepadBackendInternal::PFN_XInputGetState pfnGetState = XInputGamepadBackendInternal::resolveXInputGetState();
+        XINPUT_STATE                                     state{};
+        if ( pfnGetState == nullptr || pfnGetState( _userIndex, &state ) != ERROR_SUCCESS )
         {
-            markDisconnected( userIndex, bWasConnected );
+            pad.setHardwareConnected( false );
             return;
         }
 
-        XINPUT_STATE state{};
-        const DWORD  result = pfnGetState( userIndex, &state );
-        if ( result != ERROR_SUCCESS )
-        {
-            markDisconnected( userIndex, bWasConnected );
-            return;
-        }
-
-        _bConnected = SW_TRUE;
+        pad.setHardwareConnected( true );
         _reconnectTimer.start( kReconnectInterval ); // 끊기면 한 간격 뒤에 다시 묻는다
-        if ( bWasConnected == false && _onConnectionChanged.isBound() )
-            _onConnectionChanged( userIndex, true );
 
         const WORD buttons = state.Gamepad.wButtons;
         uint32     mask    = 0;
@@ -155,60 +124,46 @@ namespace sw
             mask |= ( 1u << static_cast<uint32>( GamepadButton::LeftThumb ) );
         if ( ( buttons & XINPUT_GAMEPAD_RIGHT_THUMB ) != 0 )
             mask |= ( 1u << static_cast<uint32>( GamepadButton::RightThumb ) );
-        _buttonMask = mask;
+        pad.setButtonMask( mask );
 
-        const float32 leftX  = MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / 32767.0f, -1.0f, 1.0f );
-        const float32 leftY  = MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / 32767.0f, -1.0f, 1.0f );
-        const float32 rightX = MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / 32767.0f, -1.0f, 1.0f );
-        const float32 rightY = MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / 32767.0f, -1.0f, 1.0f );
-        _leftStick._x        = leftX;
-        _leftStick._y        = leftY;
-        _rightStick._x       = rightX;
-        _rightStick._y       = rightY;
-
-        // 트리거는 `setAxis`(4, 5)를 거쳐 데드존을 적용한다. 리눅스 조이스틱, 원시 이벤트, 에디터 시뮬레이터와 같은 경로다.
-        // 곧바로 대입하면 Windows 에서만 트리거 데드존(`setTriggerSettings`)이 아무 효과가 없다.
-        setAxis( 4, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
-        setAxis( 5, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
+        // 스틱 축(0 ~ 3)은 데드존 없이 그대로 둔다. 트리거는 `setAxis`(4, 5)를 거쳐 데드존을 적용한다 — 리눅스 조이스틱, 원시 이벤트, 에디터 시뮬레이터와 같은 경로다.
+        pad.setAxis( 0, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( 1, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( 2, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( 3, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( 4, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
+        pad.setAxis( 5, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }
 
-    bool XInputGamepadDevice::setVibration( float32 leftMotor, float32 rightMotor )
+    bool XInputGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )
     {
-        _leftMotorSpeed  = leftMotor;
-        _rightMotorSpeed = rightMotor;
-        setVibration( leftMotor, rightMotor, _deviceIndex );
-        return true;
-    }
-
-    void XInputGamepadDevice::setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex ) const
-    {
-        XInputGamepadDeviceInternal::PFN_XInputSetState pfnSetState = XInputGamepadDeviceInternal::resolveXInputSetState();
-        if ( pfnSetState == nullptr || _bConnected == SW_FALSE )
-            return;
+        XInputGamepadBackendInternal::PFN_XInputSetState pfnSetState = XInputGamepadBackendInternal::resolveXInputSetState();
+        if ( pfnSetState == nullptr )
+            return true;
 
         XINPUT_VIBRATION vibration{};
         const float32    clampedLeft  = MathUtil::clamp( leftMotor, 0.0f, 1.0f );
         const float32    clampedRight = MathUtil::clamp( rightMotor, 0.0f, 1.0f );
         vibration.wLeftMotorSpeed     = static_cast<WORD>( clampedLeft * 65535.0f );
         vibration.wRightMotorSpeed    = static_cast<WORD>( clampedRight * 65535.0f );
-        pfnSetState( userIndex, &vibration );
+        pfnSetState( _userIndex, &vibration );
+        return true;
     }
 
-    void XInputGamepadDevice::stopVibration()
+    void XInputGamepadBackend::stopVibration()
     {
-        GamepadDevice::stopVibration();
-        setVibration( 0.0f, 0.0f, _deviceIndex );
+        setVibration( 0.0f, 0.0f );
     }
 
-    GamepadBatteryInfo XInputGamepadDevice::getBatteryInfo() const
+    GamepadBatteryInfo XInputGamepadBackend::getBatteryInfo() const
     {
-        GamepadBatteryInfo                                           info{};
-        XInputGamepadDeviceInternal::PFN_XInputGetBatteryInformation pfnGetBatteryInformation = XInputGamepadDeviceInternal::resolveXInputGetBatteryInformation();
-        if ( pfnGetBatteryInformation == nullptr || _bConnected == SW_FALSE )
+        GamepadBatteryInfo                                            info{};
+        XInputGamepadBackendInternal::PFN_XInputGetBatteryInformation pfnGetBatteryInformation = XInputGamepadBackendInternal::resolveXInputGetBatteryInformation();
+        if ( pfnGetBatteryInformation == nullptr )
             return info;
 
         XINPUT_BATTERY_INFORMATION batteryInfo{};
-        if ( pfnGetBatteryInformation( _deviceIndex, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
+        if ( pfnGetBatteryInformation( _userIndex, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
         {
             static const map<BYTE, GamepadBatteryType> s_mapBatteryType{
                 {       BATTERY_TYPE_WIRED,        GamepadBatteryType::Wired},

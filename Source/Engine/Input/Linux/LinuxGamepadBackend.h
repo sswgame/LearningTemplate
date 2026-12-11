@@ -1,6 +1,6 @@
 /**
- * @file LinuxGamepadDevice.h
- * @brief Linux 커널 조이스틱 API(/dev/input/jsN) 기반 게임패드 구현입니다(GamepadDevice 상속).
+ * @file LinuxGamepadBackend.h
+ * @brief Linux 커널 조이스틱 API(/dev/input/jsN) 기반 게임패드 백엔드입니다(`IGamepadBackend`).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -13,26 +13,23 @@
 namespace sw
 {
     /**
-     * @class LinuxGamepadDevice
-     * @brief Linux 커널 조이스틱 API(/dev/input/jsN)로 하드웨어 게임패드를 폴링하는 GamepadDevice 구현입니다.
+     * @class LinuxGamepadBackend
+     * @brief Linux 커널 조이스틱 API(/dev/input/jsN)로 하드웨어 게임패드를 폴링하는 `GamepadDevice` 의 백엔드입니다.
      *
      * @note 버튼과 축 배치는 Xbox 호환 컨트롤러의 xpad 드라이버 규격을 기준으로 매핑합니다.
      *       다른 드라이버와 컨트롤러는 배치가 다를 수 있으므로(SDL 의 게임패드 매핑 DB 같은 보정이 없습니다)
-     *       실제 하드웨어에서 확인한 뒤 필요하면 LinuxGamepadDevice.cpp 의 kAxisXxx 와 버튼 인덱스를 조정하십시오.
+     *       실제 하드웨어에서 확인한 뒤 필요하면 LinuxGamepadBackend.cpp 의 kAxisXxx 와 버튼 인덱스를 조정하십시오.
      * @note 커널 조이스틱 API 자체는 럼블(force feedback)을 지원하지 않습니다. setVibration() 은
      *       같은 물리 장치의 evdev(/dev/input/eventN) 노드를 sysfs 에서 찾아 EV_FF 로 시도하고,
      *       찾지 못하거나 실패하면 조용히 false 를 반환합니다.
      */
-    class SW_API LinuxGamepadDevice : public GamepadDevice
+    class SW_API LinuxGamepadBackend final : public IGamepadBackend
     {
     public:
-        explicit LinuxGamepadDevice( uint32 userIndex = 0 );
-        virtual ~LinuxGamepadDevice() override;
+        explicit LinuxGamepadBackend( uint32 userIndex );
+        ~LinuxGamepadBackend() override;
 
-        LinuxGamepadDevice( const LinuxGamepadDevice& )            = delete;
-        LinuxGamepadDevice& operator=( const LinuxGamepadDevice& ) = delete;
-
-        void poll( float32 deltaTime ) override;
+        void poll( GamepadDevice& pad, float32 deltaTime ) override;
 
         bool setVibration( float32 leftMotor, float32 rightMotor ) override;
         void stopVibration() override;
@@ -56,16 +53,13 @@ namespace sw
         /** @brief `read()` 가 돌려준 @p bytesRead 와 그 직후의 @p errorCode(errno)로 결과를 가릅니다. */
         [[nodiscard]] static JoystickReadResult classifyJoystickRead( int64 bytesRead, int32 errorCode );
 
-    protected:
-        bool isHardwareConnected() const override { return _bConnected == SW_TRUE; }
-
     private:
-        /** @brief /dev/input/js{_deviceIndex} 를 열어 봅니다. 실패하면 다음 poll 에서 재시도 타이머로 다시 시도합니다. */
+        /** @brief /dev/input/js{_userIndex} 를 열어 봅니다. 실패하면 다음 poll 에서 재시도 타이머로 다시 시도합니다. */
         void tryOpenJoystick();
-        /** @brief 열려 있는 조이스틱 fd를 닫고 연결 해제 상태로 전환합니다. */
+        /** @brief 열려 있는 조이스틱 fd를 닫습니다. */
         void closeJoystick();
-        /** @brief non-blocking read 로 대기 중인 js_event 를 모두 꺼내며 버튼과 축 상태를 갱신합니다. */
-        void pollJoystickEvents();
+        /** @brief non-blocking read 로 대기 중인 js_event 를 모두 꺼내며 @p pad 의 버튼과 축 상태를 갱신합니다. 장치가 사라졌으면 끊긴 패드로 둡니다. */
+        void pollJoystickEvents( GamepadDevice& pad );
         /** @brief sysfs에서 같은 장치의 evdev 노드를 찾아 force-feedback fd를 엽니다. */
         void tryOpenForceFeedback();
         /** @brief force-feedback fd를 닫고 관련 상태를 리셋합니다. */
@@ -75,14 +69,14 @@ namespace sw
         static constexpr Duration kReconnectInterval = Duration::fromSeconds( 1 );
 
     private:
-        int32                  _fdJoystick;        /**< /dev/input/jsN 파일 디스크립터입니다. 연결 전이면 constant::invalid_index::kInt32(POSIX open() 실패 규약과 같은 -1)입니다. */
-        int32                  _fdForceFeedback;   /**< 대응하는 /dev/input/eventN 파일 디스크립터입니다(럼블용). 없으면 constant::invalid_index::kInt32 입니다. */
-        int16                  _ffEffectID;        /**< ioctl( EVIOCSFF ) 로 업로드한 FF_RUMBLE 이펙트 ID 입니다. 없으면 constant::invalid_index::kInt16 입니다. */
-        uint16                 _ffStrongMagnitude; /**< 마지막으로 업로드한 강모터 세기입니다. 같은 값이면 다시 업로드하지 않습니다. */
-        uint16                 _ffWeakMagnitude;   /**< 마지막으로 업로드한 약모터 세기입니다. */
-        RealCountdown          _reconnectTimer;    /**< 연결되지 않은 상태에서 다시 열기까지 남은 시간입니다. XInput 과 같이 폴링 남발을 막습니다. */
-        uint8                  _bConnected        : 1;
+        uint32                 _userIndex;             /**< 패드 칸 번호입니다(/dev/input/jsN 의 N). */
+        int32                  _fdJoystick;            /**< /dev/input/jsN 파일 디스크립터입니다. 연결 전이면 constant::invalid_index::kInt32(POSIX open() 실패 규약과 같은 -1)입니다. 열려 있는 동안이 연결된 패드다. */
+        int32                  _fdForceFeedback;       /**< 대응하는 /dev/input/eventN 파일 디스크립터입니다(럼블용). 없으면 constant::invalid_index::kInt32 입니다. */
+        int16                  _ffEffectID;            /**< ioctl( EVIOCSFF ) 로 업로드한 FF_RUMBLE 이펙트 ID 입니다. 없으면 constant::invalid_index::kInt16 입니다. */
+        uint16                 _ffStrongMagnitude;     /**< 마지막으로 업로드한 강모터 세기입니다. 같은 값이면 다시 업로드하지 않습니다. */
+        uint16                 _ffWeakMagnitude;       /**< 마지막으로 업로드한 약모터 세기입니다. */
+        RealCountdown          _reconnectTimer;        /**< 연결되지 않은 상태에서 다시 열기까지 남은 시간입니다. XInput 과 같이 폴링 남발을 막습니다. */
         uint8                  _bHasForceFeedback : 1; /**< _fdForceFeedback 이 유효하고 이펙트 업로드까지 성공했는지 나타냅니다. */
-        [[maybe_unused]] uint8 _reservedPad       : 6;
+        [[maybe_unused]] uint8 _reservedPad       : 7;
     };
 } // namespace sw

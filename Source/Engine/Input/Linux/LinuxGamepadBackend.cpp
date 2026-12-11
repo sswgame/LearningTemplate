@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Input/Linux/LinuxGamepadDevice.h"
+#include "Engine/Input/Linux/LinuxGamepadBackend.h"
 
 #include "Core/Container/map.h"
 #include "Core/File/FileUtil.h"
@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    bool LinuxGamepadDevice::isGamepadButtonMap( const uint16* pButtonCode, uint32 buttonCount )
+    bool LinuxGamepadBackend::isGamepadButtonMap( const uint16* pButtonCode, uint32 buttonCount )
     {
         // linux/input-event-codes.h 의 값이다.
         constexpr uint16 kButtonJoystickFirst     = 0x120; // BTN_JOYSTICK(BTN_TRIGGER): 조이스틱 0x120..0x12f, 게임패드 0x130..0x13e
@@ -50,7 +50,7 @@ namespace sw
          * @note 실제 하드웨어에 따라 인덱스가 다를 수 있습니다. SDL 의 게임패드 매핑 DB 같은
          *       기기별 보정은 하지 않고, 가장 흔한 xpad 배치를 기준으로 한 최선의 추정치입니다.
          */
-        struct LinuxGamepadDeviceInternal
+        struct LinuxGamepadBackendInternal
         {
             static constexpr uint8 kAxisLeftX        = 0;
             static constexpr uint8 kAxisLeftY        = 1;
@@ -120,21 +120,20 @@ namespace sw
 
 namespace sw
 {
-    LinuxGamepadDevice::LinuxGamepadDevice( uint32 userIndex )
-        : GamepadDevice{ userIndex }
+    LinuxGamepadBackend::LinuxGamepadBackend( uint32 userIndex )
+        : _userIndex{ userIndex }
         , _fdJoystick{ constant::invalid_index::kInt32 }
         , _fdForceFeedback{ constant::invalid_index::kInt32 }
         , _ffEffectID{ constant::invalid_index::kInt16 }
         , _ffStrongMagnitude{ 0 }
         , _ffWeakMagnitude{ 0 }
         , _reconnectTimer{}
-        , _bConnected{ SW_FALSE }
         , _bHasForceFeedback{ SW_FALSE }
         , _reservedPad{ 0 }
     {
     }
 
-    LinuxGamepadDevice::JoystickReadResult LinuxGamepadDevice::classifyJoystickRead( int64 bytesRead, int32 errorCode )
+    LinuxGamepadBackend::JoystickReadResult LinuxGamepadBackend::classifyJoystickRead( int64 bytesRead, int32 errorCode )
     {
         if ( bytesRead == static_cast<int64>( sizeof( js_event ) ) )
             return JoystickReadResult::Event;
@@ -145,23 +144,20 @@ namespace sw
         return JoystickReadResult::Disconnected;
     }
 
-    LinuxGamepadDevice::~LinuxGamepadDevice()
+    LinuxGamepadBackend::~LinuxGamepadBackend()
     {
         closeForceFeedback();
         closeJoystick();
     }
 
-    void LinuxGamepadDevice::tryOpenJoystick()
+    void LinuxGamepadBackend::tryOpenJoystick()
     {
         StringBuilder<constant::file::kMaxPathSize> pathBuilder;
-        pathBuilder.appendFormat( "/dev/input/js%#", _deviceIndex );
+        pathBuilder.appendFormat( "/dev/input/js%#", _userIndex );
 
         const int32 fd = open( pathBuilder.c_str(), O_RDONLY | O_NONBLOCK );
         if ( fd < 0 )
-        {
-            _bConnected = SW_FALSE;
             return;
-        }
 
         // 마우스나 태블릿에 joydev 가 만든 노드는 패드가 아니다(버튼 맵에 조이스틱이나 게임패드 버튼이 없다).
         uint8 buttonCount = 0;
@@ -172,19 +168,14 @@ namespace sw
         if ( bInvalidButtonMap ) // 버튼 수(uint8) < 맵 크기
         {
             close( fd );
-            _bConnected = SW_FALSE;
             return;
         }
 
         _fdJoystick = fd;
-        _bConnected = SW_TRUE;
         tryOpenForceFeedback();
-
-        if ( _onConnectionChanged.isBound() )
-            _onConnectionChanged( _deviceIndex, true );
     }
 
-    void LinuxGamepadDevice::closeJoystick()
+    void LinuxGamepadBackend::closeJoystick()
     {
         if ( _fdJoystick >= 0 )
         {
@@ -193,12 +184,12 @@ namespace sw
         }
     }
 
-    void LinuxGamepadDevice::tryOpenForceFeedback()
+    void LinuxGamepadBackend::tryOpenForceFeedback()
     {
         // /sys/class/input/jsN/device/ 는 실제 입력 장치 디렉터리를 가리키고, 같은 물리 컨트롤러의
         // evdev 노드(eventM)가 그 안에 형제 항목으로 있다. 그것을 찾아 /dev/input/eventM 을 연다.
         StringBuilder<constant::file::kMaxPathSize> sysfsPathBuilder;
-        sysfsPathBuilder.appendFormat( "/sys/class/input/js%#/device", _deviceIndex );
+        sysfsPathBuilder.appendFormat( "/sys/class/input/js%#/device", _userIndex );
 
         DIR* pDir = opendir( sysfsPathBuilder.c_str() );
         if ( pDir == nullptr )
@@ -237,7 +228,7 @@ namespace sw
 
         // 비트맵을 검사하지 않으면 럼블이 없는 노드도 통과해 setVibration 이 매번 EVIOCSFF 에서 실패한다.
         // 지원 여부는 여기서 한 번에 걸러 낸다.
-        if ( LinuxGamepadDeviceInternal::testFeatureBit( arrFeatureBits, FF_RUMBLE ) == false )
+        if ( LinuxGamepadBackendInternal::testFeatureBit( arrFeatureBits, FF_RUMBLE ) == false )
         {
             close( fd );
             return;
@@ -246,7 +237,7 @@ namespace sw
         _fdForceFeedback = fd;
     }
 
-    void LinuxGamepadDevice::closeForceFeedback()
+    void LinuxGamepadBackend::closeForceFeedback()
     {
         if ( _fdForceFeedback >= 0 )
         {
@@ -263,25 +254,24 @@ namespace sw
         _bHasForceFeedback = SW_FALSE;
     }
 
-    void LinuxGamepadDevice::poll( float32 deltaTime )
+    void LinuxGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
-        const bool bWasConnected = ( _bConnected == SW_TRUE );
-
-        if ( bWasConnected == false )
+        if ( _fdJoystick < 0 )
         {
             if ( _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
                 return;
             tryOpenJoystick();
-            if ( _bConnected == SW_FALSE )
+            if ( _fdJoystick < 0 )
                 return;
+            pad.setHardwareConnected( true );
         }
 
-        pollJoystickEvents();
+        pollJoystickEvents( pad );
     }
 
-    void LinuxGamepadDevice::pollJoystickEvents()
+    void LinuxGamepadBackend::pollJoystickEvents( GamepadDevice& pad )
     {
-        using Internal = LinuxGamepadDeviceInternal;
+        using Internal = LinuxGamepadBackendInternal;
 
         js_event joystickEvent{};
         for ( ;; )
@@ -296,10 +286,8 @@ namespace sw
             {
                 closeForceFeedback();
                 closeJoystick();
-                _bConnected = SW_FALSE;
                 _reconnectTimer.start( kReconnectInterval ); // 한 간격 뒤에 다시 열어 본다
-                if ( _onConnectionChanged.isBound() )
-                    _onConnectionChanged( _deviceIndex, false );
+                pad.setHardwareConnected( false );
                 break;
             }
 
@@ -308,7 +296,7 @@ namespace sw
             {
                 const GamepadButton button = Internal::mapJsButtonIndex( joystickEvent.number );
                 if ( button != GamepadButton::Count )
-                    setButtonDown( button, joystickEvent.value != 0 );
+                    pad.setButtonDown( button, joystickEvent.value != 0 );
             }
             else if ( type == JS_EVENT_AXIS )
             {
@@ -316,44 +304,44 @@ namespace sw
                 {
                     case Internal::kAxisLeftX:
                     {
-                        setAxis( 0, Internal::normalizeStickAxis( joystickEvent.value, false ) );
+                        pad.setAxis( 0, Internal::normalizeStickAxis( joystickEvent.value, false ) );
                         break;
                     }
                     case Internal::kAxisLeftY:
                     {
-                        setAxis( 1, Internal::normalizeStickAxis( joystickEvent.value, true ) );
+                        pad.setAxis( 1, Internal::normalizeStickAxis( joystickEvent.value, true ) );
                         break;
                     }
                     case Internal::kAxisRightX:
                     {
-                        setAxis( 2, Internal::normalizeStickAxis( joystickEvent.value, false ) );
+                        pad.setAxis( 2, Internal::normalizeStickAxis( joystickEvent.value, false ) );
                         break;
                     }
                     case Internal::kAxisRightY:
                     {
-                        setAxis( 3, Internal::normalizeStickAxis( joystickEvent.value, true ) );
+                        pad.setAxis( 3, Internal::normalizeStickAxis( joystickEvent.value, true ) );
                         break;
                     }
                     case Internal::kAxisLeftTrigger:
                     {
-                        setAxis( 4, Internal::normalizeTriggerAxis( joystickEvent.value ) );
+                        pad.setAxis( 4, Internal::normalizeTriggerAxis( joystickEvent.value ) );
                         break;
                     }
                     case Internal::kAxisRightTrigger:
                     {
-                        setAxis( 5, Internal::normalizeTriggerAxis( joystickEvent.value ) );
+                        pad.setAxis( 5, Internal::normalizeTriggerAxis( joystickEvent.value ) );
                         break;
                     }
                     case Internal::kAxisDPadX:
                     {
-                        setButtonDown( GamepadButton::DPadLeft, joystickEvent.value < 0 );
-                        setButtonDown( GamepadButton::DPadRight, joystickEvent.value > 0 );
+                        pad.setButtonDown( GamepadButton::DPadLeft, joystickEvent.value < 0 );
+                        pad.setButtonDown( GamepadButton::DPadRight, joystickEvent.value > 0 );
                         break;
                     }
                     case Internal::kAxisDPadY:
                     {
-                        setButtonDown( GamepadButton::DPadUp, joystickEvent.value < 0 );
-                        setButtonDown( GamepadButton::DPadDown, joystickEvent.value > 0 );
+                        pad.setButtonDown( GamepadButton::DPadUp, joystickEvent.value < 0 );
+                        pad.setButtonDown( GamepadButton::DPadDown, joystickEvent.value > 0 );
                         break;
                     }
                     default:
@@ -365,11 +353,8 @@ namespace sw
         }
     }
 
-    bool LinuxGamepadDevice::setVibration( float32 leftMotor, float32 rightMotor )
+    bool LinuxGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )
     {
-        _leftMotorSpeed  = leftMotor;
-        _rightMotorSpeed = rightMotor;
-
         if ( _fdForceFeedback < 0 )
             return true;
 
@@ -429,10 +414,8 @@ namespace sw
         return true;
     }
 
-    void LinuxGamepadDevice::stopVibration()
+    void LinuxGamepadBackend::stopVibration()
     {
-        GamepadDevice::stopVibration();
-
         if ( _fdForceFeedback >= 0 && _ffEffectID >= 0 )
         {
             ioctl( _fdForceFeedback, EVIOCRMFF, _ffEffectID );
