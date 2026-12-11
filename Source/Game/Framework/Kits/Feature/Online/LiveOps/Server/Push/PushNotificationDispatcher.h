@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -131,6 +132,11 @@ namespace sw
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
+         * @brief 라이브 운영 키트의 탈퇴 훅 몫입니다. 기기 목록을 지우고(`deleteAccount`) 그 계정에 걸린 배달을 다음 `update` 가 버리게 합니다. 저장소 스레드에서 부릅니다.
+         * @details 기기 표를 지워도 이미 토큰을 든 배달은 메모리에 남아 재시도 백오프(`_pushMaxRetry`) 동안 지운 계정의 기기로 다시 나간다. 그 잔재를 끊는다.
+         */
+        [[nodiscard]] ServiceStoreResult deleteAccountWithDeliveries( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const;
+        /**
          * @brief 토픽 알림 표(`liveops_push`)의 TTL 규칙입니다. 창 끝에서 @p expireAfterMs 가 지나면 지웁니다. 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다.
          * @details 표는 이벤트 창마다 지역 수만큼이라 작다. TTL 색인 없이 키의 창 끝을 읽는 커서 훑기로 둔다 — 색인 줄이 표 수와 같아 얻는 것이 없다.
          */
@@ -172,6 +178,8 @@ namespace sw
         LiveOpsKitConfig                   _settings; ///< `initialize` 가 받은 운영 값
         PushDispatcherStats                _stats;
         IDAllocator<uint64>                _deliveryIDAllocator;
-        ServiceStoreTracker                _store; ///< 저장소에 맡긴 일의 앞이다
+        ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다
+        mutable mutex                      _deletedAccountMutex; ///< 아래 목록을 저장소 스레드(`deleteAccountWithDeliveries`)와 서비스 스레드(`update`)가 함께 만진다
+        mutable vector<AccountID>          _listDeletedAccount;  ///< 배달을 버릴 탈퇴 계정이다. `update` 가 비운다
     };
 } // namespace sw

@@ -346,6 +346,26 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 }
 
+/**
+ * @brief [PushNotificationDispatcherTest] 탈퇴 정리 뒤에는 재시도를 기다리던 그 계정의 배달이 지운 기기로 다시 나가지 않는다
+ * @details 변이: `update` 가 탈퇴 계정 목록으로 배달을 버리지 않으면 백오프가 끝난 뒤 한 번 더 보내 보낸 수가 2 다.
+ */
+SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionDropsPendingRetries )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) );
+    rig.notify();
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+    SW_REQUIRE_EQUAL( 1, rig._dispatcher.getInFlightCount() ); // 재시도를 기다린다
+
+    SW_REQUIRE_TRUE( rig._dispatcher.deleteAccountWithDeliveries( rig._database, kAccount, rig._now ) == ServiceStoreResult::Ok );
+    rig._now += makePushSettings()._pushFirstBackoffMs * 2;
+    rig.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+}
+
 /** @brief [PushDispatcherTest] 같은 토큰을 다른 계정이 등록하면 앞 계정에서 빠진다 — 기기를 넘겨받은 사람에게 앞 계정의 알림이 가지 않는다(감사 O-15). 해지하면 역색인도 지운다 */
 SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
 {
