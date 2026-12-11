@@ -9,11 +9,15 @@ Scripts/common/layer_table.py
 - Core 는 `[layer]` 와 `[sublayer]` 를 한 표로 읽고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다. 바로 아래 헤더는 층이 없다. 단위 테스트는 `Test/` 에 있어 표가 다루지 않는다(Core CMake 가 맨 위 부분으로 짓는다).
   Core 의 CMake 는 이 판정을 다시 짓지 않고 생성기가 낸 `CoreLayers.cmake` 를 읽는다.
 - Editor: 층 이름은 `Common/<하위>`(Common 바로 아래 파일은 `Common`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>` 이다.
+- 층 격자(`LayerGrid.toml`): Source 의 C++ 파일마다 칸(높이 · 종류)을 가장 긴 `[cell]` 접두로 정한다. 런타임 모듈 안 `Dev/` · 키트 `Editor/` 는
+  개발 폴더 표(`DevFolders.json`)를 읽어 종류를 올린다. 린트 `layers` 의 `grid` 갈래와 `move-source` 가 쓴다.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Mapping
 
 from .config_file import ConfigError, require_config, require_value
 from .paths import get_project_root
@@ -82,4 +86,70 @@ def get_editor_layer_name(relative: str) -> str:
     if list_part[0] != EDITOR_COMMON_FOLDER:
         return list_part[0]
     return EDITOR_COMMON_FOLDER if len(list_part) == 2 else f"{EDITOR_COMMON_FOLDER}/{list_part[1]}"
+
+
+GRID_FILE = "Config/Rules/Layers/LayerGrid.toml"
+DEV_FOLDERS_FILE = "Config/Rules/Build/DevFolders.json"
+GRID_SOURCE = "Source/"
+# DevFolders.json 칸 → 그 칸이 여는 폴더 이름(그 이름이 곧 종류다)
+FOLDER_SECTIONS = (("_devFolderAllowed", "Dev"), ("_editorFolderAllowed", "Editor"))
+
+
+@dataclass(frozen=True)
+class FolderKind:
+    """`_head` 아래 `_folder/` 안 파일은 종류 `_kind` 이상이다. `_b_exact` 면 `_head` 가 그 폴더 자체다(DevFolders 값이 `Dev/` 로 끝남)."""
+    _head: str
+    _folder: str
+    _kind: int
+    _b_exact: bool
+
+    def matches(self, relative: str) -> bool:
+        if not relative.startswith(self._head):
+            return False
+        return self._b_exact or self._folder in relative[len(self._head):].split("/")[:-1]
+
+
+@dataclass(frozen=True)
+class LayerGrid:
+    _list_height: tuple[str, ...]
+    _list_kind: tuple[str, ...]
+    _map_cell: dict[str, tuple[int, int]]   # `Source/` 기준 접두 → (높이, 종류)
+    _list_folder: tuple[FolderKind, ...]
+
+    def find_cell(self, relative: str) -> tuple[int, int] | None:
+        """`Source/` 기준 경로의 칸. 표에 없으면 None."""
+        key = find_layer_key(self._map_cell, relative)
+        if key is None:
+            return None
+        height, kind = self._map_cell[key]
+        return height, max([kind, *(folder._kind for folder in self._list_folder if folder.matches(relative))])
+
+    def describe(self, cell: tuple[int, int]) -> str:
+        return f"{self._list_height[cell[0]]}.{self._list_kind[cell[1]]}"
+
+
+def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
+    """격자 표와 개발 폴더 표로 격자를 짓는다. 높이 · 종류 이름이 차례 목록에 없으면 멈춘다."""
+    list_height = tuple(require_value(table, "heights", list, path))
+    list_kind = tuple(require_value(table, "kinds", list, path))
+
+    def find_index(names: tuple[str, ...], name: object, key: str) -> int:
+        if name not in names:
+            raise ConfigError(path, f"[cell] '{key}' 의 '{name}' 이 {names} 에 없다")
+        return names.index(name)
+
+    map_cell: dict[str, tuple[int, int]] = {}
+    for key, value in require_value(table, "cell", dict, path).items():
+        if not isinstance(value, list) or len(value) != 2:
+            raise ConfigError(path, f"[cell] '{key}' 는 [높이, 종류] 여야 한다")
+        map_cell[key] = (find_index(list_height, value[0], key), find_index(list_kind, value[1], key))
+    list_folder = tuple(FolderKind(value[len(GRID_SOURCE):], folder, find_index(list_kind, folder, section), value.endswith(f"/{folder}/"))
+                        for section, folder in FOLDER_SECTIONS for value in dev_folders.get(section, {}))
+    return LayerGrid(list_height, list_kind, map_cell, list_folder)
+
+
+def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
+    """개발 전용 모듈 뿌리(`_devModuleRoots`)인데 격자가 Runtime 칸으로 읽는 곳 — 두 표가 엇갈리면 배포 분류가 둘이 된다."""
+    return [f"{GRID_FILE}: `{root}` 는 {DEV_FOLDERS_FILE} 의 개발 전용 모듈인데 격자는 Runtime 칸이다 — [cell] 에 Dev · Editor 종류로 적는다"
+            for root in dev_folders.get("_devModuleRoots", {}) if (cell := grid.find_cell(root[len(GRID_SOURCE):] + "x.h")) is not None and cell[1] == 0]
 
