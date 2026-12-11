@@ -160,7 +160,7 @@ namespace sw
                 return target;
             }
 
-            /** @brief 개발 명령 본문입니다(`DevCommandRegistration::_pBoundFunc`). 컴포넌트 명령의 첫 낱말은 오브젝트 이름이다. bool 을 돌려주는 메서드의 false 는 실패다(`exec` 와 같다). */
+            /** @brief 개발 명령 본문입니다(`DevCommandRegistration::_pBoundFunc`). 컴포넌트 명령의 첫 낱말은 오브젝트 이름이다. bool 을 돌려주는 메서드의 false 는 실패다(`exec` 와 같다). `expected<void>` 면 그 오류 글이 실패 까닭이다. */
             static DevCommandResult runCommand( const DevCommandRegistration& command, const vector<string>& listArgument )
             {
                 const Entry&      entry   = *static_cast<const Entry*>( command._pContext );
@@ -186,6 +186,13 @@ namespace sw
                     reply.appendFormat( "%#: %#", entry._name, getEnumName( result ) );
                     return DevCommandFailure::make( reply.view() );
                 }
+                if ( const expected<void>* const pDone = returned.findValue<expected<void>>() )
+                {
+                    if ( pDone->has_value() )
+                        return DevCommandReply::ok( entry._name );
+                    reply.appendFormat( "%#: %# (%#)", entry._name, pDone->error().message(), pDone->error().detail() );
+                    return DevCommandFailure::make( reply.view() );
+                }
                 reply.appendFormat( "%# %#", entry._name, returned.toText() );
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr && *pbReturned == false )
@@ -194,9 +201,38 @@ namespace sw
             }
 
             /**
+             * @brief 감시 함수를 부릅니다. 인자 하나를 받는 함수면 단계의 `key` 글 @p key 를 넘긴다(인자 형식으로 바꾸지 못하면 진다).
+             *        부르지 못했거나 `optional` 이 비어 값이 없으면 @p outValue 에 까닭을 적고 false 입니다.
+             */
+            static bool callWatchFunction( const Entry& entry, const Target& target, string_view key, ReflectedValue& outReturned, AutomationWatchValue& outValue )
+            {
+                const bool bKeyGiven = key.empty() == false;
+                if ( ( entry._bTakesKey == SW_TRUE ) != bKeyGiven )
+                {
+                    outValue.setText( makeProblem( bKeyGiven ? "%# takes no key" : "%# needs a key", entry._name ) );
+                    return false;
+                }
+                vector<string> listArgument;
+                if ( bKeyGiven )
+                    listArgument.push_back( string( key ) );
+                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &outReturned );
+                if ( result != ReflectCallResult::Ok )
+                {
+                    outValue.setText( makeProblem( "%# could not be called: %#", entry._name, getEnumName( result ) ) );
+                    return false;
+                }
+                if ( outReturned.isEmpty() )
+                {
+                    outValue.setText( bKeyGiven ? makeProblem( "%# has no value for key '%#'", entry._name, key ) : makeProblem( "%# has no value", entry._name ) );
+                    return false;
+                }
+                return true;
+            }
+
+            /**
              * @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(생성 코드가 본다).
              * @details 컴포넌트 감시 값은 `target` 을 적으면 그 오브젝트를 읽고(못 찾으면 값이 없다), 적지 않으면 씬의 첫 컴포넌트를 읽는다(`SW_AUTOMATION_GETTER_WATCH` 자리).
-             *          서브시스템 감시 값은 대상을 받지 않는다 — 실행기는 항목 함수 감시 값의 `target` 을 여기에 맡긴다.
+             *          서브시스템 감시 값과 정적 감시 함수는 대상을 받지 않는다 — 실행기는 항목 함수 감시 값의 `target` 을 여기에 맡긴다.
              */
             static bool readWatch( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -220,6 +256,11 @@ namespace sw
                     outValue.setText( target._problem );
                     return false;
                 }
+                if ( bTargetSet && target._pInstance == nullptr )
+                {
+                    outValue.setText( makeProblem( "%# is static - it picks its own instance and takes no target", entry._name ) );
+                    return false;
+                }
                 if ( target._pProperty != nullptr )
                 {
                     const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueFacts( TypeRegistry::getBound() )._builtinIndex;
@@ -233,11 +274,8 @@ namespace sw
                     return true;
                 }
                 ReflectedValue returned;
-                if ( ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, {}, &returned ) != ReflectCallResult::Ok || returned.isEmpty() )
-                {
-                    outValue.setText( "the watch function could not be called" );
+                if ( callWatchFunction( entry, target, query._key, returned, outValue ) == false )
                     return false;
-                }
                 float64           number     = 0.0;
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr )
@@ -280,6 +318,7 @@ namespace sw
         , _bProperty{ SW_FALSE }
         , _bRegistered{ SW_FALSE }
         , _bWallClock{ SW_FALSE }
+        , _bTakesKey{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -302,6 +341,7 @@ namespace sw
                 entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
                 entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
                 entry->_bWallClock      = index == 1 && editor._bWallClock == SW_TRUE ? SW_TRUE : SW_FALSE;
+                entry->_bTakesKey       = index == 1 && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
                 entry->_usage           = ReflectedDevEntryInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
@@ -375,6 +415,7 @@ namespace sw
                 entry._watch._pName        = entry._name.c_str();
                 entry._watch._pTooltip     = entry._help.c_str();
                 entry._watch._bNeedsTarget = false; // 컴포넌트 감시 값도 대상 없이 씬의 첫 컴포넌트를 읽는다(`readWatch`)
+                entry._watch._bNeedsKey    = entry._bTakesKey == SW_TRUE;
                 // 벽시계 감시 값은 활동 수가 없다 — 반사 함수 하나로는 진척 수를 낼 수 없어 그 대기는 시한(`timeoutWallSeconds`)만 본다.
                 entry._watch._bWallClock     = entry._bWallClock == SW_TRUE;
                 entry._watch._source         = AutomationReadSource::Simulation;

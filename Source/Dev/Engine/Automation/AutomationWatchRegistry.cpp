@@ -90,7 +90,7 @@ namespace sw
         {
             const string_view name     = pRegistration->_pName;
             const bool        bInGroup = name.size() > group.size() && name.substr( 0, group.size() ) == group && name[group.size()] == '.';
-            if ( bInGroup && pRegistration->_pQueryFunction == nullptr && pRegistration->_bWallClock == false )
+            if ( bInGroup && pRegistration->_pQueryFunction == nullptr && pRegistration->_bNeedsKey == false && pRegistration->_bWallClock == false ) // key 를 받는 반사 감시 함수는 묶음이 읽을 key 가 없다
                 outListWatch.push_back( pRegistration );
         }
     }

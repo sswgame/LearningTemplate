@@ -443,6 +443,7 @@ namespace sw
     {
         string                       _name;
         string                       _returnTypeName;
+        string                       _optionalValueTypeName; ///< `optional<T>` 를 돌려주면 T 의 정규 이름이다. 반사에는 T 로 오르고, 비면 호출 결과가 값 없음이다(`emitMethodInvoker`)
         vector<ParsedParameterInfo>  _listParameter;
         string                       _category;
         string                       _displayName;
@@ -455,19 +456,23 @@ namespace sw
         vector<pair<string, string>> _listCustomMeta;
         uint32                       _maxCallsPerSecond; ///< `MaxCallsPerSecond = 5` — 원격 호출의 함수별 초당 상한. 0 이면 적지 않았다
         FunctionNetRole              _netRole;
-        uint8                        _bReliable     : 1;
-        uint8                        _bValidate     : 1;
-        uint8                        _bConstructor  : 1;
-        uint8                        _bStatic       : 1;
-        uint8                        _bConst        : 1;
-        uint8                        _bCallInEditor : 1;
-        uint8                        _bSynthesized  : 1; ///< 소스에 선언이 없어 파서가 더한 기본 생성자(집합체 · 암시 생성자 타입)
-        uint8                        _bExec         : 1; ///< 콘솔 `exec` 로 부를 수 있다(`FUNCTION( Exec )`)
-        [[maybe_unused]] uint16      _padding;
+        uint8                        _bReliable            : 1;
+        uint8                        _bValidate            : 1;
+        uint8                        _bConstructor         : 1;
+        uint8                        _bStatic              : 1;
+        uint8                        _bConst               : 1;
+        uint8                        _bCallInEditor        : 1;
+        uint8                        _bSynthesized         : 1; ///< 소스에 선언이 없어 파서가 더한 기본 생성자(집합체 · 암시 생성자 타입)
+        uint8                        _bExec                : 1; ///< 콘솔 `exec` 로 부를 수 있다(`FUNCTION( Exec )`)
+        uint8                        _bReturnsExpected     : 1; ///< optional 이 아닌 `expected<T, E>` 를 돌려준다
+        uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
+        [[maybe_unused]] uint8       _reservedReturn       : 6;
+        [[maybe_unused]] uint8       _padding;
 
         ParsedFunctionInfo() noexcept
             : _name{}
             , _returnTypeName{}
+            , _optionalValueTypeName{}
             , _listParameter{}
             , _category{ annotation::kDefaultMethodCategory }
             , _displayName{}
@@ -488,6 +493,9 @@ namespace sw
             , _bCallInEditor{ SW_FALSE }
             , _bSynthesized{ SW_FALSE }
             , _bExec{ SW_FALSE }
+            , _bReturnsExpected{ SW_FALSE }
+            , _bReturnsExpectedVoid{ SW_FALSE }
+            , _reservedReturn{ 0 }
             , _padding{ 0 }
         {
         }
