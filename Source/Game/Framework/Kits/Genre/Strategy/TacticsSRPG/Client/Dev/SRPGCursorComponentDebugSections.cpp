@@ -1,6 +1,6 @@
 /**
  * @file SRPGCursorComponentDebugSections.cpp
- * @brief `SRPGCursorComponent` 의 디버그 HUD 섹션 · 자동화 감시 값입니다. `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief `SRPGCursorComponent` 의 디버그 HUD 섹션 · 자동화 감시 값과 섹션이 부르는 멤버 `writeGrowthDebugLines` 입니다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
@@ -43,6 +43,36 @@ namespace sw
             }
         };
     } // namespace
+
+    void SRPGCursorComponent::writeGrowthDebugLines( DebugHUDSectionWriter& writer, const GameObjectManager& manager ) const
+    {
+        const SRPGGameModeComponent* const pDirector = static_cast<const SRPGGameModeComponent*>( findGameMode( manager ) );
+        if ( pDirector == nullptr )
+        {
+            writer.addLine( "target", "none (the cursor has no SRPG game mode)" );
+            return;
+        }
+        const SRPGCatalog* const pCatalog = pDirector->findCatalog();
+        const vector<SRPGUnit>&  listUnit = pDirector->getField().getUnits();
+        for ( size_t unitIndex = 0; unitIndex < listUnit.size(); ++unitIndex )
+        {
+            const SRPGUnit&                          unit = listUnit[unitIndex];
+            StringBuilder<constant::buffer::kMax256> value;
+            value.append( unit._pDef != nullptr ? unit._pDef->_id.c_str() : "?" );
+            value.append( unit._bAlive == SW_TRUE ? "" : " (down)" );
+            value.appendFormat( " pilot Lv %# xp %#", unit._pilotLevel.getLevel(), unit._pilotLevel.getXP() );
+            if ( pCatalog != nullptr )
+                value.appendFormat( "/%#", pCatalog->getPilotCurve().getXPToNext( unit._pilotLevel.getLevel() ) );
+            value.appendFormat( ", unit Lv %# xp %#", unit._unitLevel.getLevel(), unit._unitLevel.getXP() );
+            if ( pCatalog != nullptr )
+                value.appendFormat( "/%#", pCatalog->getUnitCurve().getXPToNext( unit._unitLevel.getLevel() ) );
+            fixed_string<constant::buffer::kMax32> label;
+            label.assignFormat( "unit %#", unitIndex );
+            writer.addLine( label.view(), value.view() );
+        }
+        const uint32 used = static_cast<uint32>( listUnit.size() );
+        pDirector->getGrowthLog().writeDebugLines( writer, GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
+    }
 
     SW_AUTOMATION_GETTER_WATCH( srpgCursorX, "SRPG.CursorX", "Cursor cell X", SRPGCursorComponent, &SRPGCursorComponent::getCursorX, Simulation );
     SW_AUTOMATION_GETTER_WATCH( srpgCursorY, "SRPG.CursorY", "Cursor cell Y", SRPGCursorComponent, &SRPGCursorComponent::getCursorY, Simulation );

@@ -2,18 +2,12 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 
-#include "Core/String/StringBuilder.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
-
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -124,35 +118,5 @@ namespace sw
             (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
         }
         _unitViews.end( manager );
-    }
-
-    void SRPGCursorComponent::writeGrowthDebugLines( DebugHUDSectionWriter& writer, const GameObjectManager& manager ) const
-    {
-        const SRPGGameModeComponent* const pDirector = static_cast<const SRPGGameModeComponent*>( findGameMode( manager ) );
-        if ( pDirector == nullptr )
-        {
-            writer.addLine( "target", "none (the cursor has no SRPG game mode)" );
-            return;
-        }
-        const SRPGCatalog* const pCatalog = pDirector->findCatalog();
-        const vector<SRPGUnit>&  listUnit = pDirector->getField().getUnits();
-        for ( size_t unitIndex = 0; unitIndex < listUnit.size(); ++unitIndex )
-        {
-            const SRPGUnit&                          unit = listUnit[unitIndex];
-            StringBuilder<constant::buffer::kMax256> value;
-            value.append( unit._pDef != nullptr ? unit._pDef->_id.c_str() : "?" );
-            value.append( unit._bAlive == SW_TRUE ? "" : " (down)" );
-            value.appendFormat( " pilot Lv %# xp %#", unit._pilotLevel.getLevel(), unit._pilotLevel.getXP() );
-            if ( pCatalog != nullptr )
-                value.appendFormat( "/%#", pCatalog->getPilotCurve().getXPToNext( unit._pilotLevel.getLevel() ) );
-            value.appendFormat( ", unit Lv %# xp %#", unit._unitLevel.getLevel(), unit._unitLevel.getXP() );
-            if ( pCatalog != nullptr )
-                value.appendFormat( "/%#", pCatalog->getUnitCurve().getXPToNext( unit._unitLevel.getLevel() ) );
-            fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "unit %#", unitIndex );
-            writer.addLine( label.view(), value.view() );
-        }
-        const uint32 used = static_cast<uint32>( listUnit.size() );
-        pDirector->getGrowthLog().writeDebugLines( writer, GameplayDebugTarget::kMaxLines > used ? GameplayDebugTarget::kMaxLines - used : 0u );
     }
 } // namespace sw

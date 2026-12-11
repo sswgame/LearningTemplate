@@ -49,7 +49,10 @@ namespace sw
         int32 getCursorX() const { return _cursor._x; }
         int32 getCursorY() const { return _cursor._y; }
 
-        /** @brief 디렉터 전장 유닛의 지금 레벨 · 경험치와 최근 성장 기록을 씁니다(HUD 섹션 `tacticsgrowth` — 성장 디버거). 디렉터가 없으면 그 줄 하나입니다. */
+        /**
+         * @brief 디렉터 전장 유닛의 지금 레벨 · 경험치와 최근 성장 기록을 씁니다(HUD 섹션 `tacticsgrowth` — 성장 디버거). 디렉터가 없으면 그 줄 하나입니다.
+         * @details 개발 전용이다. 본문은 `Dev/SRPGCursorComponentDebugSections.cpp` 에 있어 배포 구성에는 정의가 없다.
+         */
         void writeGrowthDebugLines( DebugHUDSectionWriter& writer, const GameObjectManager& manager ) const;
 
     private:

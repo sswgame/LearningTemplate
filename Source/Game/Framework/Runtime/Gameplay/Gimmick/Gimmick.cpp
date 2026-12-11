@@ -12,8 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/FlagRegistry.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -425,59 +423,6 @@ namespace sw
             node._triggerImpulse = 0.0f;
         }
         ++_stepIndex;
-    }
-
-    void Gimmick::writeDebugLines( DebugHUDSectionWriter& writer, uint32 maxLines ) const
-    {
-        // 켜진 비트를 포트 이름으로 — 비트 번호는 사람이 읽지 못한다.
-        const auto appendPortNames = []( StringBuilder<constant::buffer::kMax256>& outText, const vector<hashed_string>& listPort, uint32 bits )
-        {
-            const uint32 startSize = outText.size();
-            for ( size_t port = 0; port < listPort.size() && port < 32; ++port )
-            {
-                if ( ( bits & ( 1u << static_cast<uint32>( port ) ) ) == 0 )
-                    continue;
-                if ( outText.size() > startSize )
-                    outText.append( ',' );
-                outText.append( listPort[port].c_str() );
-            }
-            if ( outText.size() == startSize )
-                outText.append( '-' );
-        };
-        uint32 lineCount = 0;
-        writer.addLineFormat( "step", "%#", _stepIndex );
-        for ( int32 node = 0; node < getNodeCount(); ++node )
-        {
-            if ( ++lineCount > maxLines )
-                break;
-            const GimmickNodeKind&                   kind = getKind( node );
-            StringBuilder<constant::buffer::kMax256> value;
-            value.append( "out " );
-            appendPortNames( value, kind._listOutput, getOutputBits( node ) );
-            value.append( "  in " );
-            appendPortNames( value, kind._listInput, getPreviousInputBits( node ) );
-            if ( kind._category == GimmickNodeCategory::Trigger )
-                value.appendFormat( "  trigger %#", getTriggerValue( node ) );
-            if ( kind._floatStateCount > 0 )
-                value.appendFormat( "  value %#", getActuatorValue( node ) );
-            fixed_string<constant::buffer::kMax128> label;
-            label.assignFormatTruncated( "%# (%#)", getNodeID( node ).c_str(), kind._name.c_str() );
-            writer.addLine( label.view(), value.view() );
-        }
-        vector<GimmickOutputTransition> listTransition;
-        collectRecentTransitions( listTransition );
-        for ( auto it = listTransition.rbegin(); it != listTransition.rend() && ++lineCount <= maxLines; ++it )
-        {
-            const GimmickNodeKind&                 kind = getKind( it->_node );
-            fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "step %#", it->_stepIndex );
-            StringBuilder<constant::buffer::kMax256> value;
-            value.appendFormat( "%# ", getNodeID( it->_node ).c_str() );
-            appendPortNames( value, kind._listOutput, it->_beforeBits );
-            value.append( " -> " );
-            appendPortNames( value, kind._listOutput, it->_afterBits );
-            writer.addLine( label.view(), value.view() );
-        }
     }
 
     void Gimmick::collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const

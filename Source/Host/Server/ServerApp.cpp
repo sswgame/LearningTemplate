@@ -44,7 +44,6 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Console/StandardInputCommands.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"

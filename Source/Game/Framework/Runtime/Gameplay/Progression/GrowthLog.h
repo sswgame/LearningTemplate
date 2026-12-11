@@ -61,7 +61,7 @@ namespace sw
         const GrowthEvent& getEntry( uint32 index ) const;
         /** @brief 종류 @p kind 의 남은 줄 수입니다. */
         uint32 countKind( GrowthEventKind kind ) const;
-        /** @brief 최근 것부터 줄을 씁니다(`t-<n> <종류> <대상> <무엇> <값> from <출처>`). @p maxLines 에서 끊는다. */
+        /** @brief 최근 것부터 줄을 씁니다(`t-<n> <종류> <대상> <무엇> <값> from <출처>`). @p maxLines 에서 끊는다. 개발 전용이다(본문은 `Dev/GrowthLogDebugLines.cpp`). */
         void writeDebugLines( DebugHUDSectionWriter& writer, uint32 maxLines ) const;
 
     private:

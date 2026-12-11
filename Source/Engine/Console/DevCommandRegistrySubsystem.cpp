@@ -16,6 +16,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        /// 씬을 도는 명령에 넘길 열쇠. 개발 층은 `SceneIterationKey` 의 친구 목록에 오르지 않고 위 층 길(`KeyIssuer`)로 연다.
+        struct DevCommandSceneKeyIssuer : private KeyIssuer<SceneIterationKey>
+        {
+            [[nodiscard]] static SceneIterationKey getKey() { return issueKey(); }
+        };
+    } // namespace
+
     expected<AbsolutePath, DevCommandFailure> DevCommandRegistrySubsystem::readDiskPathArgument( string_view argument )
     {
         const optional<AbsolutePath> absolutePath = AbsolutePath::tryMake( argument );
@@ -66,7 +75,7 @@ namespace sw
     {
         if ( command._pBoundFunc != nullptr )
             return command._pBoundFunc( command, listArgument );
-        return command._pSceneFunc != nullptr ? command._pSceneFunc( SceneIterationKey{}, listArgument ) : command._pFunc( listArgument );
+        return command._pSceneFunc != nullptr ? command._pSceneFunc( DevCommandSceneKeyIssuer::getKey(), listArgument ) : command._pFunc( listArgument );
     }
 
     string DevCommandRegistrySubsystem::makeMaskedLine( const DevCommandRegistration& command, string_view line )

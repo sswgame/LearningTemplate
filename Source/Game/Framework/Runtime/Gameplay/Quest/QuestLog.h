@@ -159,6 +159,7 @@ namespace sw
          * @brief 런타임 퀘스트 디버거(HUD 섹션 `quest`)의 줄을 씁니다 — 읽기만 한다.
          * @details 진행 중: 상태 · 단계 · 단계 시간/제한 · 선택 대기, 목표마다 개수/필요(선택 · 끝남). 받지 않은 퀘스트: 왜 못 받는지(빠진 선행 퀘스트 · 필요 레벨)
          *          또는 받을 수 있음. 끝난 · 실패한 퀘스트는 한 줄. @p playerLevel 은 레벨 조건을 판정할 값이다. 줄은 @p maxLines 에서 끊고 남은 수를 적는다.
+         *          개발 전용이다. 본문은 `Dev/QuestLogDebugLines.cpp` 에 있어 배포 구성에는 정의가 없다.
          */
         void writeDebugLines( DebugHUDSectionWriter& writer, int32 playerLevel, uint32 maxLines ) const;
         /**

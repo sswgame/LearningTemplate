@@ -5,10 +5,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-
-#include "Foundation/Reflection/EnumNameCache.h"
-
 namespace sw
 {
     GrowthLog::GrowthLog()
@@ -65,23 +61,5 @@ namespace sw
             kindCount += getEntry( index )._kind == kind ? 1u : 0u;
         }
         return kindCount;
-    }
-
-    void GrowthLog::writeDebugLines( DebugHUDSectionWriter& writer, uint32 maxLines ) const
-    {
-        uint32 written = 0;
-        for ( uint32 back = 0; back < _count && written < maxLines; ++back, ++written )
-        {
-            const GrowthEvent&                       entry = getEntry( _count - 1 - back );
-            StringBuilder<constant::buffer::kMax256> value;
-            value.appendFormat( "%# %# %#", getEnumName( entry._kind ), entry._what.c_str(), entry._value );
-            if ( entry._source.empty() )
-                value.append( " (no source)" );
-            else
-                value.appendFormat( " from %#", entry._source.c_str() );
-            writer.addLine( entry._subject.c_str(), value.view() );
-        }
-        if ( _count == 0 )
-            writer.addLine( "growth", "no change recorded yet" );
     }
 } // namespace sw

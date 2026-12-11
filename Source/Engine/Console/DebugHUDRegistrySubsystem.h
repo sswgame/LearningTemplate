@@ -84,9 +84,10 @@ namespace sw
         float32                getGraphMax() const { return _graphMax; }
         /**
          * @brief 씬 전체를 도는 섹션이 쓰는 순회 열쇠입니다(`GameplayDebugTarget::findTargetOrLowestIDComponent`).
-         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(`SceneIterationKey` 의 친구).
+         * @details 열쇠는 복사할 수 없어 칸에 두지 않는다. 열쇠를 받아 만들어진 글쓴이가 부를 때마다 임시로 만든다(.cpp 의 `KeyIssuer` 접근 형식).
+         *          본문을 .cpp 에 둔 까닭: 내보내는 클래스가 `KeyIssuer` 를 물려받으면 MSVC 가 내보내지 않는 바탕 경고(C4275)를 낸다.
          */
-        SceneIterationKey getSceneIterationKey() const { return SceneIterationKey{}; }
+        [[nodiscard]] SceneIterationKey getSceneIterationKey() const;
 
     private:
         vector<DebugHUDLine> _listLine;
