@@ -8,7 +8,6 @@
 #include "Core/Time/IClock.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include <type_traits>
@@ -35,6 +34,7 @@ namespace sw::editor
     {
     };
 
+    class EditorAssetType; // `getDocumentKind` 의 반환형에만 쓴다. 부르는 쪽이 EditorAssetType.h 를 include 한다
     class EditorDocumentPanelBase;
     // 창 틀 값의 정의는 View 헤더(EditorChrome.h)에 있다. 나눈 패널의 Model 반쪽이 이 헤더를 거쳐 View 를 받지 않게 앞 선언만 둔다(언리얼 SDockTab 인자 · 유니티 EditorStyles 자리).
     enum class EditorPanelFlags : uint8;
@@ -111,7 +111,7 @@ namespace sw::editor
          * @brief 이 패널이 여는 문서의 애셋 종류입니다. 문서 패널이 아니면 알 수 없음(빈 값)입니다.
          * @details 경로와 애셋 종류로 여는 요청(`EditorWorkspaceSubsystem::requestOpenDocumentPanel`)이 이것으로 패널을 찾는다. 종류 등록의 패널 제목 문자열로 찾지 않는다.
          */
-        virtual EditorAssetType getDocumentKind() const { return EditorAssetType{}; }
+        virtual EditorAssetType getDocumentKind() const;
         /** @brief 마지막 draw 에서 이 패널 창에 포커스가 있었으면 true 입니다. */
         bool isWindowFocused() const { return _bWindowFocused; }
         /** @brief 이 패널 창의 ImGui 창 id 입니다(그린 적이 없으면 0). Ctrl+Z 가 처리하는 순간의 포커스 창과 맞춘다(`IEditorPanelSubsystem::collectPanelCommandStacks`). */

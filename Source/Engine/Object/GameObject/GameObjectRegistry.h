@@ -26,14 +26,14 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
     template <typename T>
     class span; // 선언에만 쓴다(`stageGameObjects`) — 정의는 .cpp 가 포함한다
     class Component;
-    class GameObject; // 포인터로만 든다(풀 · 표도 포인터 칸) — 몸체가 필요한 일은 .cpp 에 둔다
+    class GameObject;       // 포인터로만 든다(풀 · 표도 포인터 칸) — 몸체가 필요한 일은 .cpp 에 둔다
+    class GameObjectHandle; // 선언에만 쓴다(`resolveGameObject`)
     class GameObjectManager;
     class ObjectIDAllocatorSubsystem;
     class SceneTickScheduler;
@@ -322,12 +322,13 @@ namespace sw
          */
         void registerTypedComponent( Component* pComp );
 
-    private:
+        // 매니저 순회(`GameObjectManager::visitGameObjects`)도 이 둘을 부른다. 매니저 .inl 이 이 헤더를 읽지 않게 하려고 공개한다.
         /** @brief `forEachGameObject` 의 몸체입니다(잠금 · 로그 미루기를 헤더에 두지 않는다). */
         void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const;
         /** @brief `forEachComponentOfType` 의 몸체입니다. */
         void visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const;
 
+    private:
         /**
          * @struct NameEntry
          * @brief 이름 테이블의 값입니다. 오브젝트와, 번호를 붙여 만든 이름이면 그 밑 이름과 번호를 담습니다.

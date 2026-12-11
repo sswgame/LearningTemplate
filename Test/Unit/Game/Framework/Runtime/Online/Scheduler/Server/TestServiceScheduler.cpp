@@ -3,6 +3,7 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/String/fixed_string.h"
 
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceTTLMonitor.h"

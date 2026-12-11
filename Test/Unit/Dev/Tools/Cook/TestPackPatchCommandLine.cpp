@@ -2,6 +2,7 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"

@@ -4,6 +4,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 
@@ -18,6 +19,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -308,6 +310,18 @@ namespace sw
                 return source._pReload( *this, source ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
         return ReloadResult::NotTracked;
+    }
+
+    AbsolutePath ConfigSubsystem::resolveConfigPath( const string& filePath )
+    {
+        if ( PathText::isAbsolutePath( filePath ) )
+            return FileUtil::toDiskPath( filePath );
+        return ProcessRoots::get()._project.join( filePath );
+    }
+
+    AbsolutePath ConfigSubsystem::resolveProjectPath( string_view relativePath )
+    {
+        return ProcessRoots::get()._project.join( relativePath );
     }
 
     ReadResult ConfigSubsystem::readConfigText( const DiskPath& path, string& outJSON )

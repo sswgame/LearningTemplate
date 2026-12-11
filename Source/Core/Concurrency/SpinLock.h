@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
@@ -84,7 +83,7 @@ namespace sw
             _pOwnerToken.store( nullptr, std::memory_order_relaxed );
 #endif
             if ( _state.exchange( kStateFree, std::memory_order_release ) == kStateLockedWithSleepers )
-                Futex::wakeOne( _state );
+                wakeSleeper();
         }
 
         /** @brief 지금 잠겨 있는지 확인합니다. */
@@ -100,28 +99,11 @@ namespace sw
         }
 
     private:
+        // 다툼 경로 둘은 SpinLock.cpp 에 둔다. 다툼 없는 잠금 · 풀기는 인라인 그대로이고, 이 헤더를 읽는 TU 는 `Futex.h` 를 읽지 않는다(언리얼 `FMutex::LockSlow` · `WakeWaitingThread` 와 같은 자리).
         /** @brief 다툼이 있을 때의 경로입니다. 풀리기를 짧게 기다렸다가, 그래도 쥔 쪽이 있으면 "잠든 대기자 있음" 으로 바꾸고 잠듭니다. */
-        void lockSlow() SW_NO_THREAD_SAFETY_ANALYSIS
-        {
-#if defined( SW_DO_CHECKS )
-            // 쥔 스레드의 재잠금은 늘 이 경로로 온다(잠겨 있으니 빠른 경로의 교환이 진다).
-            if ( _pOwnerToken.load( std::memory_order_relaxed ) == internal::getSpinLockOwnerToken() )
-                internal::reportSpinLockReentry( this );
-#endif
-            for ( uint32 spin = 0; spin < kSpinLimit; ++spin )
-            {
-                sw::cpuPause();
-                uint32 expected = kStateFree;
-                if ( _state.load( std::memory_order_relaxed ) == kStateFree &&
-                     _state.compare_exchange_weak( expected, kStateLocked, std::memory_order_acquire, std::memory_order_relaxed ) )
-                    return;
-            }
-            // 잠에서 깬 쪽은 다른 잠든 대기자가 있는지 모르므로 "있음" 으로 얻는다 — 그래야 그가 풀 때 다음 대기자를 깨운다(깨움 유실 방지).
-            while ( _state.exchange( kStateLockedWithSleepers, std::memory_order_acquire ) != kStateFree )
-            {
-                Futex::wait( _state, kStateLockedWithSleepers );
-            }
-        }
+        SW_API void lockSlow() SW_NO_THREAD_SAFETY_ANALYSIS;
+        /** @brief 잠든 대기자 하나를 깨웁니다. `unlock` 이 "잠든 대기자 있음" 을 풀었을 때만 부릅니다. */
+        SW_API void wakeSleeper();
 
         /** @brief 얻은 뒤 이 스레드를 주인으로 적습니다(검사 구성). */
         void markOwned()

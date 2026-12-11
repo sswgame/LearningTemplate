@@ -7,6 +7,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagRegistry.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"

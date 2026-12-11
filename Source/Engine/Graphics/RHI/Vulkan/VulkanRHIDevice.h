@@ -8,6 +8,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Config/RHIBackend.h"

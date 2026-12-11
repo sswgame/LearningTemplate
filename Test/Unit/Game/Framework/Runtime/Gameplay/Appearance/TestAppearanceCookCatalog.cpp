@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackConfig.h"

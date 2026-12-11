@@ -3,6 +3,7 @@
 #include "Engine/UI/Screen/UIScreenDocuments.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/UI/Binding/UIBindingManager.h"

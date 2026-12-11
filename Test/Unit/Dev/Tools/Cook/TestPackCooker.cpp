@@ -7,6 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Cook/PackCooker.h"
 

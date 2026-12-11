@@ -11,6 +11,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Content/ContentHash.h"

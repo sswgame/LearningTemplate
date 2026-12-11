@@ -7,7 +7,6 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/NameHashIndex.h"
@@ -289,12 +288,14 @@ namespace sw
          * @details 함수 포인터로 넘겨 분석이 잠금을 따라가지 못한다 — 부르는 쪽은 독점 잠금을 쥔 `relinkAffectedLocked` 하나다.
          */
         static const TypeInfo* findAliveTypeLocked( const void* pContext, const hashed_string& name ) SW_NO_THREAD_SAFETY_ANALYSIS;
+        /** @brief 자손 찾기의 뿌리 타입 집합입니다. 정의는 TypeRegistry.cpp 다 — 등록 길(차가운 경로)만 쓰므로 헤더가 unordered_set 을 끌지 않게 숨겼다. */
+        struct TypeRootSet;
         /**
          * @brief @p uniqueRoot 의 타입이거나 그 자손인 살아 있는 타입을 @p outListType 에 더합니다(잠금 안). 부모 이름을 걸어 올라가 본다 — 타입 수 × 사슬 깊이.
          * @details 상속 캐시를 비우고 다시 짓는 범위다. 예전에는 등록 한 번마다 모든 타입을 비워 무관한 키트 하나가 오를 때도 모든 상속 목록이
          *          다시 지어졌다(밖에서 든 `const PropertyInfo*` 가 매달리고 등록이 O(타입²)). 언리얼도 클래스를 다시 올릴 때 그 자식 클래스만 다시 잇는다.
          */
-        void collectAffectedLocked( const unordered_set<const TypeInfo*>& uniqueRoot, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
+        void collectAffectedLocked( const TypeRootSet& uniqueRoot, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief @p listType 의 부모 포인터 · 조상 표 · 상속 목록을 독점 잠금 안에서 새 값으로 바꿉니다(상속 목록은 새 판을 지어 원자 교체 — `TypeInheritedPropertySlot`).
          * @details 이것들을 쓰는 쪽은 이 함수 하나다(레지스트리 타입). 읽기(캐스트 · 사슬 걷기 · 상속 목록)는 잠금 없이 원자값만 보고, 비는 틈이 없다.
@@ -373,10 +374,10 @@ namespace sw
         atomic<bool> _bAllModuleTypesRegistered;
         /** @brief 상속 캐시를 비운 타입 수의 누계입니다(`getInheritedCacheInvalidations`). 잠금 안에서 더하고 아무 데서나 읽는다. */
         mutable atomic<uint64> _inheritedCacheInvalidations{ 0 }; ///< 계측이다 — 전체 다시 짓기(`populateLookupCaches`, const)도 센다
-        /** @brief `registerPendingTypes` 의 깊이입니다. 0 이 아니면 `registerClass` · 별칭은 바뀐 타입만 모으고(`_uniqueBatchRoot`), 배치 끝이 자손을 한 번에 찾아 다시 짓는다. */
+        /** @brief `registerPendingTypes` 의 깊이입니다. 0 이 아니면 `registerClass` · 별칭은 바뀐 타입만 모으고(`_pBatchRoot`), 배치 끝이 자손을 한 번에 찾아 다시 짓는다. */
         uint32 _batchDepth SW_GUARDED_BY( _mutex ){ 0 };
-        /** @brief 이 배치에서 다시 등록됐거나 별칭이 붙은 타입입니다. */
-        unordered_set<const TypeInfo*> _uniqueBatchRoot SW_GUARDED_BY( _mutex );
+        /** @brief 이 배치에서 다시 등록됐거나 별칭이 붙은 타입입니다. 생성자가 만들고 비지 않는다. */
+        unique_ptr<TypeRootSet> _pBatchRoot SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( TypeRegistry, Required );
     };

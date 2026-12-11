@@ -5,6 +5,7 @@
 #include "Core/Algorithm/SampleStatistics.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Diagnostics/CrashHandler.h"
+#include "Core/File/PathText.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
