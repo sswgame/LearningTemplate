@@ -6,8 +6,10 @@
 CompileFlags:
   # ----------------------------------------------------------------------------
   # 0. 컴파일 데이터베이스(compile_commands.json) 위치 지정
+  #    - CMake Tools 가 고른 프리셋의 DB 를 build/compile_commands.json 으로 복사한다
+  #      (.vscode/settings.json 의 cmake.copyCompileCommands). 프리셋을 바꾸면 이 파일이 따라 바뀐다.
   # ----------------------------------------------------------------------------
-  CompilationDatabase: build/Ninja-Debug
+  CompilationDatabase: build
 
   # ----------------------------------------------------------------------------
   # 1. 제거할 컴파일러 플래그 (Remove)
