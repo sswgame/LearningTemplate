@@ -55,7 +55,6 @@ namespace sw
 {
     OverworldGameModeComponent::OverworldGameModeComponent()
         : _tileMap{}
-        , _mover{}
         , _listVillager{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }
         , _heroPosition{ 0.0f, 0.0f, 0.0f }
@@ -213,9 +212,7 @@ namespace sw
         io.header( kGameModeStateFormat );
         if ( io.isOk() == false )
             return;
-        io.section( OverworldTileMover::kStateFormat, [this]( StateIO& bodyIO )
-        { bodyIO.value( _mover ); } );
-        // 걷는 중인 걸음(출발 칸 · 지난 시간)과 대화 수는 상태 칸이다(`GameModeComponent::serializeState`, 아래 끝 0 은 칸의 `Min`).
+        // 이동기, 걷는 중인 걸음(출발 칸 · 지난 시간)과 대화 수는 상태 칸이다(`GameModeComponent::serializeState`, 아래 끝 0 은 칸의 `Min`).
         if ( io.isReading() )
             _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._stepSeconds.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
         io.end();

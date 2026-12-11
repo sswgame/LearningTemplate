@@ -80,10 +80,19 @@ namespace sw
         /** @brief 복원했으면 읽기 전 판의 손(쌓인 블록 편집 · 부수기 진행 · 놓기 간격)을 비웁니다. */
         void    onStateApplied( bool bRestored ) override;
         float32 getBreakProgress() const { return _breakProgress; }
-        uint32  getBrokenCount() const { return _brokenCount; }
-        uint32  getPlacedCount() const { return _placedCount; }
+        FUNCTION( Watch = "Voxel.BrokenCount", Tooltip = "Blocks the player has broken" )
+        uint32 getBrokenCount() const { return _brokenCount; }
+        uint32 getPlacedCount() const { return _placedCount; }
         /** @brief 몸을 처음 놓은 위치입니다. 테스트와 감시 값이 걸은 거리를 측정할 때 기준으로 씁니다. */
         const AbsolutePosition& getStartPosition() const { return _startPosition; }
+        /** @brief 몸이 처음 놓인 자리에서 수평으로 떨어진 거리(m)입니다. */
+        FUNCTION( Watch = "Voxel.WalkedDistance", Tooltip = "Horizontal distance of the player body from where it was first placed" )
+        float32 computeWalkedDistance() const;
+        FUNCTION( Watch = "Voxel.HotbarSlot", Tooltip = "Selected hotbar slot (0-based)" )
+        int32 getHotbarSlot() const { return _hotbar.getSelectedIndex(); }
+        /** @brief 몸이 땅을 딛고 있으면 true 입니다(첫 놓기 뒤 떨어져 자리를 잡았다). */
+        FUNCTION( Watch = "Voxel.OnGround", Tooltip = "1 while the player body stands on ground (it has landed after being placed)" )
+        bool isBodyOnGround() const { return _body.isOnGround(); }
 
     private:
         /** @brief 바꿀 블록 하나입니다. 틱이 끝난 뒤 디렉터가 월드에 반영합니다. */
