@@ -9,6 +9,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -302,7 +303,7 @@ namespace sw
             FarmAutoFarmerAIComponent* pAI     = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
             if ( pAI == nullptr )
             {
-                pObject           = spawnPrefab( manager, _autoFarmerPrefab, 0, "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
+                pObject           = spawnPrefab( manager, _autoFarmerPrefab, DerivedKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
                 pAI               = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
                 _autoFarmerObject = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
             }

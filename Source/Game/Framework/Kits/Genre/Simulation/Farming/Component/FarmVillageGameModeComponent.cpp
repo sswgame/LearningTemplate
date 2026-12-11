@@ -11,6 +11,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
@@ -225,7 +226,7 @@ namespace sw
             // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
             StringBuilder<constant::buffer::kMax128> name;
             name.appendFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
-            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, static_cast<uint64>( npcIndex ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
+            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, DerivedKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
             if ( pVillager == nullptr )
                 continue;
             // 일정 NPC 정체는 이름이 아니라 칸으로 잇는다(디버그 HUD · 상호작용 끼어들기가 읽는다).
