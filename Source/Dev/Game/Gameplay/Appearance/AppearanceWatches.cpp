@@ -1,10 +1,11 @@
 /**
  * @file AppearanceWatches.cpp
- * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · `Appearance.SlotItem` · `Appearance.SurfaceChannel` · 꾸미기 시나리오의 `PartCount` · `Value` · `SocketOffset` ·
- *        `SlotPartOffset` · `PartRigOutput` · `PartMaterial` · `HiddenBy` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
+ * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · `Appearance.SlotItem` · `Appearance.SurfaceChannel` · 꾸미기 시나리오의 `Idle` · `PartCount` · `Value` ·
+ *        `SocketOffset` · `SlotPartOffset` · `PartRigOutput` · `PartMaterial` · `HiddenBy` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
  * @details 반사 감시 값(`FUNCTION( Watch )`)으로 못 옮긴 것만 남았다. 키를 받는 감시 값은 반사 감시 값이 키를 넘기지 않고, `MergedCharacters` 는 씬 전체를 돌며,
  *          `BakedMeshHits` · `BakedMeshEntries` 는 .cpp 안 캐시 표의 개발 전용 수(배포는 0)라 형식 이름으로 찾을 인스턴스가 없다.
- *          대상 하나의 값만 읽던 `Preset` · `MergedSections` · `Idle` · `AssembleCount` 는 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
+ *          `Idle` 은 bool 이라 남았다. 반사 감시 값은 bool 반환을 수가 아니라 글(`true`)로 내어(`ReflectBuiltinInfo::readNumber` 가 bool 을 읽지 않는다) `equals="1"` 이 맞지 않는다.
+ *          대상 하나의 값만 읽던 `Preset` · `MergedSections` · `AssembleCount` 는 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
  */
 #include "pch.h"
 
@@ -33,6 +34,16 @@ namespace sw
             static const CharacterAppearanceComponent* findWatchTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 return query.findTargetComponent<CharacterAppearanceComponent>( "CharacterAppearanceComponent", outValue );
+            }
+
+            /** @brief 조립했고 예약한 조립도, 기다리는 메시 조립도 없으면 1 입니다(`isAssemblyIdle`). 소켓 프리팹 로드는 `Assets.Pending` 이 본다. */
+            [[nodiscard]] static bool tryGetIdle( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
+                if ( pAppearance == nullptr )
+                    return false;
+                outValue.setNumber( pAppearance->isAssemblyIdle() ? 1.0 : 0.0 );
+                return true;
             }
 
             /** @brief 씬에서 부품을 몸 메시 하나로 합친 외형 수입니다. 합친 캐릭터를 재는 부하 시나리오가 합치기 경로를 탔는지 본다. */
@@ -343,6 +354,8 @@ namespace sw
                                &AppearanceWatchesInternal::tryGetMergedCharacters, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSlotItem, "Appearance.SlotItem", "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)",
                                &AppearanceWatchesInternal::tryGetSlotItem, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( appearanceIdle, "Appearance.Idle", "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight",
+                               &AppearanceWatchesInternal::tryGetIdle, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearancePartCount, "Appearance.PartCount", "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted",
                                &AppearanceWatchesInternal::tryGetPartCount, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceHiddenBy, "Appearance.HiddenBy", "Rule that hid the part named by key '<owner>.<part>' ('(visible)' when shown, '(absent)' when not worn)",

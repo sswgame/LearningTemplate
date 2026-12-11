@@ -178,7 +178,7 @@ namespace sw
          * @brief 한 번 이상 조립했고 예약한 조립도, 읽거나 짓거나 걸기를 기다리는 메시 조립도 없으면 true 입니다. 바꾼 외형이 다 걸렸다(시나리오의 조건 대기 · 감시 값).
          * @details 조립 횟수를 함께 본다. 스폰 직후(첫 조립 전)에도 예약 표시는 모두 꺼져 있어, 그것만 보면 기다림이 조립 전에 풀린다.
          */
-        [[nodiscard]] FUNCTION( Watch = "Appearance.Idle", Tooltip = "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight" ) bool isAssemblyIdle() const
+        [[nodiscard]] bool isAssemblyIdle() const
         {
             return _assembleCount > 0 && _bAssembleScheduled == SW_FALSE && _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE;
         }
