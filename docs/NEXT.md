@@ -114,6 +114,7 @@
 
 - vector<uint32> 65536 복사(8.5M ns/1000)가 STL(6.1M)보다 느리다. 잡아 둔 용량에 대입하면 5.6M 이고 할당 · 해제만은 21k 라, 해제 때 힙이 페이지를 돌려줘 새 블록 첫 쓰기마다 페이지 폴트가 나는지 힙 되돌림(purge) 설정으로 재 본다. small_vector size · capacity 4 바이트는 좁히는 변환 약 50 곳이라 빌드하며 한다(`Ninja-Release-NoChecks` bench 5 번 중앙값, 잡음 10 %).
 - 엔진 pch 줄이기: `Engine/Base/EngineSharedPch.h` 가 아직 담는 일곱(deque · map · set · unordered_set · FileUtil · fixed_string · SpinLock)을 빼려면 header-include-limits 에 걸리는 다이어트 헤더 약 15 개(ConfigSubsystem.h 7 · Scene.h 4 · Wallet.h 3 · FrameRecorder.h 3 · GameInstance.h 2 …)부터 .cpp · 전방 선언으로 줄인다(엔진 pch 83 -> 68 예상).
+- 쓰기 입구 비용을 잰다: `FileWriteTarget::open` 은 쓰기마다 폴더 핸들 열기 + 실제 경로 읽기(Windows CreateFileW + GetFinalPathNameByHandleW, POSIX open + readlink)를 더하고, 자동화 쓰기 문(`AutomationScratchWorkspace` 의 `allowWrite`)은 쓰기마다 `canReach` · `isUnder` 로 지킬 뿌리를 다시 푼다(`resolveRealPath` 최대 4 번). 쓰기가 많은 시나리오(editor.saveroundtrip 류)에서 재 보고, 걸리면 지킬 뿌리의 실제 경로를 문을 세울 때 한 번 잡는다(쓰기 문 서명을 상태를 쥐는 델리게이트로).
 - `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 뗀다. `SW_DEFINE_NAMED_ENTRY_REGISTRAR` 의 생성자가 `registerEntry` 주소를 잡아 헤더를 읽는 TU 마다 목록 정의가 필요하다. 생성자를 의존 기본 인자 템플릿으로 바꾸고, 결과 · 정책 열거 · `StaticRegistrar` · 전방 선언을 작은 헤더로 내린 뒤, `getEntries()` 를 인라인으로 부르는 헤더 10 개와 등록 · 찾기 TU 에 include 를 더한다.
 
 ## 6. RHI

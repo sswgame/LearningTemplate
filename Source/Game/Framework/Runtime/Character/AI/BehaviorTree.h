@@ -317,7 +317,8 @@ namespace sw
         void captureState( BehaviorTreeRunnerState& outState ) const;
         /**
          * @brief 뜬 상태를 되돌립니다. 목록 길이가 지금 트리의 노드 수와 다르면(트리가 바뀌었거나 아직 읽지 않았다) 아무것도 바꾸지 않고 false 입니다. 도는 작업의 시작 · 중단은 부르지 않는다.
-         * @details 첫 틱 전에 뜬 상태(`BehaviorTreeRunnerState::isStarted` 가 false)는 지금 트리의 처음 상태(`initialize`)로 받는다. 키가 행위자의 첫 판단 앞에서 찍혀도 되돌린다.
+         * @details 첫 틱 전에 뜬 상태(`BehaviorTreeRunnerState::isStarted` 가 false)는 트리를 받기 전(`initialize( nullptr )`)으로 받는다. 다시 뜬 바이트가 저장한 바이트와 같고,
+         *          주인은 기록처럼 첫 판단에서 트리를 다시 읽는다(`AIControllerComponent::serializeState`). 키가 행위자의 첫 판단 앞에서 찍혀도 되돌린다.
          */
         [[nodiscard]] bool restoreState( const BehaviorTreeRunnerState& state );
 

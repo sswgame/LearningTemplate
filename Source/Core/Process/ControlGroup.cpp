@@ -184,18 +184,5 @@ namespace sw
             return nullopt;
         return findProcessorLimit( procSelfText, &Process::readKernelFile );
     }
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_WEB )
-    // 컨트롤 그룹이 없다(Windows 의 같은 자리는 `JobObjectLimit` 이다)
-    optional<uint64> ControlGroup::readMemoryLimit()
-    {
-        return nullopt;
-    }
-
-    optional<uint32> ControlGroup::readProcessorLimit()
-    {
-        return nullopt;
-    }
-#else
-    #error "Unsupported platform"
 #endif
 } // namespace sw

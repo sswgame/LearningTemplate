@@ -353,6 +353,12 @@ namespace sw
             (void)prepareBehaviorTree(); // 읽지 못하면 오류를 남겼다 — 노드 수가 맞지 않아 아래에서 거절된다
         if ( io.check( _runner.restoreState( runnerState ) ) == false )
             return;
+        if ( runnerState.isStarted() == false )
+        {
+            // 실행기가 트리를 놓았다(같은 실행에서 첫 판단 앞의 키로 되감은 경우). 기록처럼 첫 판단이 트리를 다시 읽는다.
+            _bTreePrepared = SW_FALSE;
+            _pBehaviorTree = nullptr;
+        }
         _blackboard    = std::move( blackboard );
         _stateName     = stateName;
         _destination   = origin.toLocal( destination );

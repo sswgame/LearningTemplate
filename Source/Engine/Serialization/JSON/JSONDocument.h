@@ -87,6 +87,11 @@ namespace sw
         /** @brief 이 값 자체(배열 원소 · 구조체 칸)의 글을 `readSecret( key, … )` 규칙으로 옮깁니다. 가린 글(`kSecretRedactedText`)은 값이 아니라 false 입니다. */
         [[nodiscard]] bool readSecret( SecretText& outSecret ) const;
         /**
+         * @brief 칸 형식 @p fieldTypeName 이 `SecretText` 면 이 값을 칸 @p pField 에 `readSecret` 규칙으로 옮기고 그 결과를 돌려줍니다. 비밀 글 칸이 아니면 빈 값입니다.
+         * @details 리플렉션 칸을 읽는 길(`JSONFields` · `JSONSerializer`)이 비밀 글 칸을 가르는 곳은 여기 하나다. 글 처리기는 가린 글만 알아 늘 실패하고, `asString` 은 지우지 않는 사본을 남긴다.
+         */
+        [[nodiscard]] optional<bool> readSecretField( const hashed_string& fieldTypeName, void* pField ) const;
+        /**
          * @brief 이 값 자체(배열 원소처럼 키가 없는 값)를 타입 T 로 읽습니다. 무효 · null 이면 nullopt, 타입이 다르면(정수 칸의 실수 · 범위 밖 포함)
          *        값을 적어 오류를 남기고 nullopt 입니다.
          * @details 폴백을 받던 `asInt( fallback )` · `asFloat( fallback )` · `asBool( fallback )` 를 대신한다(데이터 주도 계획 D9). 없음을 어떻게 다룰지는

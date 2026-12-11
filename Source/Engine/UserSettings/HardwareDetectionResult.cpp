@@ -6,8 +6,6 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Process/ControlGroup.h"
-#include "Core/Process/JobObjectLimit.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -109,9 +107,7 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        // 한도를 읽지 않는 플랫폼에서는 둘 다 비어 있다
-        HardwareDetectionInternal::applyMemoryLimit( result, ControlGroup::readMemoryLimit() );
-        HardwareDetectionInternal::applyMemoryLimit( result, JobObjectLimit::readMemoryLimit() );
+        HardwareDetectionInternal::applyMemoryLimit( result, Process::readMemoryLimit() );
         HardwareDetectionInternal::probeAdapter( result );
         result._platformName    = build::kPlatformName;
         result._rhiCapabilities = RHIAvailability::query( RHIAvailability::getPlatformDefaultBackend() );

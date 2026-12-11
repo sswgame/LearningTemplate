@@ -325,6 +325,12 @@ namespace sw
          *          (`ControlGroup::readProcessorLimit`)으로 자른 값이고, 못 읽으면 기계 전체 값이다. 몫을 읽으려고 스레드 형식(Core 층 1)이 아니라 여기 둔다.
          */
         static uint32 getUsableProcessorCount();
+        /**
+         * @brief OS 가 이 프로세스에 건 메모리 한도(바이트)입니다. Windows 는 Job Object(`JobObjectLimit::readMemoryLimit`), 리눅스 · Android 는 컨트롤 그룹
+         *        (`ControlGroup::readMemoryLimit`)이고, 웹이거나 한도가 없으면 비어 있다. 사양 조사가 물리 메모리와 작은 쪽을 고른다.
+         * @details `getUsableProcessorCount` 와 같은 자리다. 플랫폼마다 한도를 읽는 형식이 달라도 부르는 쪽은 이것 하나만 부른다.
+         */
+        [[nodiscard]] static optional<uint64> readMemoryLimit();
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         /**

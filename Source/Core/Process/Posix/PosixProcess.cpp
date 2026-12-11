@@ -828,6 +828,11 @@ namespace sw
         return count == 0 ? 1 : count;
     }
 
+    optional<uint64> Process::readMemoryLimit()
+    {
+        return ControlGroup::readMemoryLimit();
+    }
+
     ReadResult Process::readKernelFile( string_view path, string& outText )
     {
         constexpr size_t kMaxKernelFileBytes = constant::memory::kBytesPerMegabyte; // 값 파일은 수십 바이트, /proc/self/status 도 몇 KB 다

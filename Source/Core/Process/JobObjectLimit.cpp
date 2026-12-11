@@ -54,18 +54,5 @@ namespace sw
         // 비율은 프로세서 그룹을 모두 합친 기계 전체의 몫이다
         return findProcessorLimit( cpuRate, static_cast<uint32>( GetActiveProcessorCount( ALL_PROCESSOR_GROUPS ) ) );
     }
-#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-    // Job Object 가 없다(리눅스 · Android 의 같은 자리는 `ControlGroup` 이다)
-    optional<uint64> JobObjectLimit::readMemoryLimit()
-    {
-        return nullopt;
-    }
-
-    optional<uint32> JobObjectLimit::readProcessorLimit()
-    {
-        return nullopt;
-    }
-#else
-    #error "Unsupported platform"
 #endif
 } // namespace sw

@@ -155,10 +155,11 @@ namespace sw
             const PropertyInfo& prop  = listProperty[propIndex];
             const JSONValue     field = object.get( key );
             listWritten[propIndex]    = 1;
-            // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 글 처리기는 가린 글만 알아 읽기가 늘 실패하고, 오류 글에 값을 실으면 로그에 비밀이 남는다.
-            if ( prop._typeName == SecretText::StaticType()->_name )
+            // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 오류 글에 값을 실으면 로그에 비밀이 남는다.
+            const optional<bool> secretRead = field.readSecretField( prop._typeName, prop.getRawPointer( pInstance ) );
+            if ( secretRead.has_value() )
             {
-                if ( object.readSecret( key, *static_cast<SecretText*>( prop.getRawPointer( pInstance ) ) ) == false )
+                if ( *secretRead == false )
                 {
                     SW_LOG_ERROR_ID( "JSONFields.SecretUnreadable", "%#: '%#' must be non-empty text", sourceName, key );
                     bOk = false;
@@ -269,7 +270,7 @@ namespace sw
             // 판정은 XML · JSON 직렬화기와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
             const JSONValue   field     = object.get( listKeyName[propIndex].c_str() );
-            const bool        bText     = field.isValid() && field.isString() && listProperty[propIndex]._typeName != SecretText::StaticType()->_name;
+            const bool        bText     = field.isValid() && field.isString() && SecretShape::isSecretType( listProperty[propIndex]._typeName ) == false;
             const string      fieldText = bText ? field.asString() : string{};
             const string_view textView( fieldText );
             if ( PropertyConstraints::isRequiredValueMissing( listProperty[propIndex], field.isValid(), bText ? &textView : nullptr, scope ) == false )

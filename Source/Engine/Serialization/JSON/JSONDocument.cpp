@@ -413,6 +413,13 @@ namespace sw
         return outSecret.empty() == false;
     }
 
+    optional<bool> JSONValue::readSecretField( const hashed_string& fieldTypeName, void* pField ) const
+    {
+        if ( fieldTypeName != SecretText::StaticType()->_name )
+            return nullopt;
+        return readSecret( *static_cast<SecretText*>( pField ) );
+    }
+
     string JSONValue::asString() const
     {
         const JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );

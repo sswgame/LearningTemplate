@@ -132,6 +132,11 @@ namespace sw
         return count == 0 ? 1 : count;
     }
 
+    optional<uint64> Process::readMemoryLimit()
+    {
+        return nullopt; // 브라우저 힙 상한은 사양 조사가 물리 메모리로 이미 읽는다(sysconf)
+    }
+
     #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {

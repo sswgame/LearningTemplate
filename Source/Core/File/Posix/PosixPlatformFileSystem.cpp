@@ -325,6 +325,7 @@ namespace sw
             close( listFd );
             return false;
         }
+        rewinddir( pDir ); // 복제한 서술자는 쥔 서술자와 나열 위치를 나눈다. 앞선 나열이 끝에 둔 위치에서 시작하면 빈 목록이 된다
         PosixFileSystemInternal::visitEntries( pDir, visit, pContext );
         closedir( pDir );
         return true;

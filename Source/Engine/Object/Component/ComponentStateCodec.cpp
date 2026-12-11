@@ -124,21 +124,23 @@ namespace sw
                 vector<uint8> _stateBytes;
             };
 
-            /** @brief `captureObject` 바이트를 기록마다 읽습니다. 깨진 뒤는 읽지 않는다(그때까지 읽은 것만). */
-            static vector<CapturedEntry> readCapturedEntries( const vector<uint8>& bytes )
+            /** @brief `captureObject` 바이트를 기록마다 @p outListEntry 에 읽습니다. 깨진 뒤는 읽지 않고(그때까지 읽은 것만 둔다) false 입니다. */
+            [[nodiscard]] static bool readCapturedEntries( const vector<uint8>& bytes, vector<CapturedEntry>& outListEntry )
             {
-                vector<CapturedEntry> listEntry;
-                Archive               arch( bytes.data(), bytes.size() );
+                outListEntry.clear();
+                Archive arch( bytes.data(), bytes.size() );
                 while ( arch.getRemainingBytes() > 0 )
                 {
                     CapturedEntry entry;
                     arch >> entry._typeName >> entry._stableKey >> entry._stateBytes;
                     if ( arch.isError() )
-                        break;
-                    listEntry.push_back( std::move( entry ) );
+                        return false;
+                    outListEntry.push_back( std::move( entry ) );
                 }
-                return listEntry;
+                return true;
             }
+
+            static void writeCapturedEntry( Archive& arch, const CapturedEntry& entry ) { arch << string_view( entry._typeName ) << string_view( entry._stableKey ) << entry._stateBytes; }
 
             /** @brief @p listEntry 에서 @p wanted 와 형식 이름 · 열쇠가 같은 기록입니다. 없으면 nullptr 입니다. */
             static const CapturedEntry* findSameEntry( const vector<CapturedEntry>& listEntry, const CapturedEntry& wanted )
@@ -248,11 +250,13 @@ namespace sw
 
     string ComponentStateCodec::describeChangedEntries( const vector<uint8>& before, const vector<uint8>& after )
     {
-        using CapturedEntry                    = ComponentStateCodecInternal::CapturedEntry;
-        const vector<CapturedEntry> listBefore = ComponentStateCodecInternal::readCapturedEntries( before );
-        const vector<CapturedEntry> listAfter  = ComponentStateCodecInternal::readCapturedEntries( after );
-        string                      text;
-        const auto                  appendEntry = [&text]( const CapturedEntry& entry )
+        using CapturedEntry = ComponentStateCodecInternal::CapturedEntry;
+        vector<CapturedEntry> listBefore;
+        vector<CapturedEntry> listAfter;
+        (void)ComponentStateCodecInternal::readCapturedEntries( before, listBefore ); // 진단 글이다 — 깨진 뒤는 읽은 데까지만 견준다
+        (void)ComponentStateCodecInternal::readCapturedEntries( after, listAfter );
+        string     text;
+        const auto appendEntry = [&text]( const CapturedEntry& entry )
         {
             if ( text.empty() == false )
                 text += ", ";
@@ -277,21 +281,42 @@ namespace sw
 
     void ComponentStateCodec::restoreChangedEntries( GameObject& object, const vector<uint8>& bytes, const vector<uint8>& current )
     {
-        using Internal                                    = ComponentStateCodecInternal;
-        const vector<Internal::CapturedEntry> listCurrent = Internal::readCapturedEntries( current );
-        Archive                               arch;
-        for ( const Internal::CapturedEntry& entry : Internal::readCapturedEntries( bytes ) )
+        using Internal = ComponentStateCodecInternal;
+        vector<Internal::CapturedEntry> listCurrent;
+        vector<Internal::CapturedEntry> listSaved;
+        (void)Internal::readCapturedEntries( current, listCurrent ); // 둘 다 방금 `captureObject` 가 쓰거나 `restoreObject` 가 읽은 바이트다
+        (void)Internal::readCapturedEntries( bytes, listSaved );
+        vector<const Internal::CapturedEntry*> listChanged;
+        for ( const Internal::CapturedEntry& entry : listSaved )
         {
-            // 몸 상태는 주인의 시작이 몸을 다시 세우며 이미 짝지었다. 다시 두면 그 짝을 잃는다.
             if ( string_view( entry._typeName ) == Internal::kDerivedBodiesName )
                 continue;
             const Internal::CapturedEntry* const pCurrent = Internal::findSameEntry( listCurrent, entry );
-            if ( pCurrent != nullptr && pCurrent->_stateBytes == entry._stateBytes )
-                continue;
-            arch << string_view( entry._typeName ) << string_view( entry._stableKey ) << entry._stateBytes;
+            if ( pCurrent == nullptr || pCurrent->_stateBytes != entry._stateBytes )
+                listChanged.push_back( &entry );
         }
-        if ( arch.getSize() == 0 )
+        if ( listChanged.empty() )
             return;
+        // 몸 상태는 주인의 시작이 몸을 다시 세우며 이미 짝지었다. 주인을 다시 입히지 않으면 그 짝을 둔다.
+        // 주인을 다시 입히면 주인은 상태를 받으며 몸을 다시 세운다(`GameModeComponent::onStateApplied`). 그 주인의 몸 상태도 함께 다시 두어야 새 몸이 그 상태를 받는다.
+        Archive arch;
+        for ( const Internal::CapturedEntry& entry : listSaved )
+        {
+            if ( string_view( entry._typeName ) != Internal::kDerivedBodiesName )
+                continue;
+            for ( const Internal::CapturedEntry* pChanged : listChanged )
+            {
+                if ( pChanged->_stableKey == entry._stableKey )
+                {
+                    Internal::writeCapturedEntry( arch, entry );
+                    break;
+                }
+            }
+        }
+        for ( const Internal::CapturedEntry* pChanged : listChanged )
+        {
+            Internal::writeCapturedEntry( arch, *pChanged );
+        }
         vector<uint8> changed;
         changed.assign( arch.getData(), arch.getData() + arch.getSize() );
         restoreObject( object, changed );
@@ -310,32 +335,17 @@ namespace sw
 
     void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes )
     {
-        struct Entry
-        {
-            string        _typeName;
-            string        _stableKey;
-            vector<uint8> _stateBytes;
-        };
-        vector<Entry> listEntry;
-        Archive       arch( bytes.data(), bytes.size() );
-        while ( arch.getRemainingBytes() > 0 )
-        {
-            Entry entry;
-            arch >> entry._typeName >> entry._stableKey >> entry._stateBytes;
-            if ( arch.isError() )
-            {
-                SW_LOG_ERROR_ID( "ComponentStateCodec.StateCorrupted", "The saved component state of '%#' is corrupted - the rest of it is not restored", object.getName().c_str() );
-                break;
-            }
-            listEntry.push_back( std::move( entry ) );
-        }
+        using CapturedEntry = ComponentStateCodecInternal::CapturedEntry;
+        vector<CapturedEntry> listEntry;
+        if ( ComponentStateCodecInternal::readCapturedEntries( bytes, listEntry ) == false )
+            SW_LOG_ERROR_ID( "ComponentStateCodec.StateCorrupted", "The saved component state of '%#' is corrupted - the rest of it is not restored", object.getName().c_str() );
         // 몸 상태를 주인 상태보다 먼저 둔다 — 주인이 상태를 받으며 바로 다시 세워도 짝지어진다.
-        for ( const Entry& entry : listEntry )
+        for ( const CapturedEntry& entry : listEntry )
         {
             if ( string_view( entry._typeName ) == ComponentStateCodecInternal::kDerivedBodiesName )
                 ComponentStateCodecInternal::restoreDerivedBodies( object, entry._stableKey, entry._stateBytes );
         }
-        for ( Entry& entry : listEntry )
+        for ( CapturedEntry& entry : listEntry )
         {
             const string& typeName  = entry._typeName;
             const string& stableKey = entry._stableKey;

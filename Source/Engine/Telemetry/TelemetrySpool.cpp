@@ -25,21 +25,20 @@ namespace sw
                 return StringUtil::startsWith( name, TelemetrySpool::kFilePrefix ) && StringUtil::endsWith( name, TelemetrySpool::kExtension );
             }
 
-            /** @brief 지난 실행이 남긴 파일의 순서 — 시각(초), 같으면 이름. */
-            struct SpoolFileLess
+            /**
+             * @brief 지난 실행이 남긴 파일 하나와 정렬 열쇠입니다. 순서는 시각(초), 같으면 경로입니다.
+             * @details 시각은 정렬 전에 한 번 읽는다. 비교 안에서 읽으면 정렬 도중 다른 프로세스가 쓰거나 지운 파일의 값이 바뀌어 순서가 엇갈린다(std::sort 에서 정의되지 않은 동작).
+             */
+            struct LeftoverFile
             {
-                bool operator()( const AbsolutePath& lhs, const AbsolutePath& rhs ) const
+                uint64       _writeSeconds{ 0 }; ///< 그 사이 지워진 파일은 0 으로 맨 앞에 선다. 다음 정리가 목록에서 뺀다
+                AbsolutePath _path{};
+
+                static bool less( const LeftoverFile& lhs, const LeftoverFile& rhs )
                 {
-                    // 그 사이 지워진 파일은 시각 0 으로 맨 앞에 선다 - 다음 정리가 목록에서 뺀다.
-                    FileStat lhsStat{};
-                    FileStat rhsStat{};
-                    (void)FileUtil::getFileStat( lhs, lhsStat, FileStatTarget::FileOrFolder );
-                    (void)FileUtil::getFileStat( rhs, rhsStat, FileStatTarget::FileOrFolder );
-                    const uint64 lhsTime = lhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ); // 초로 견준다(같은 초는 경로 순)
-                    const uint64 rhsTime = rhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
-                    if ( lhsTime != rhsTime )
-                        return lhsTime < rhsTime;
-                    return lhs < rhs;
+                    if ( lhs._writeSeconds != rhs._writeSeconds )
+                        return lhs._writeSeconds < rhs._writeSeconds;
+                    return lhs._path < rhs._path;
                 }
             };
         };
@@ -85,13 +84,22 @@ namespace sw
         vector<AbsolutePath> listFile;
         if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
         {
+            vector<Internal::LeftoverFile> listSorted;
             for ( const AbsolutePath& path : listFile )
             {
                 // 폴더 안 링크가 밖 파일을 가리키면 이어 받지 않는다 — 올리기는 이 목록의 파일을 읽어 보낸다.
-                if ( Internal::isSpoolFile( path.str() ) && FileUtil::isPathUnderFolder( folderPath, path ) )
-                    listLeftover.push_back( path );
+                if ( Internal::isSpoolFile( path.str() ) == false || FileUtil::isPathUnderFolder( folderPath, path ) == false )
+                    continue;
+                FileStat     stat{};
+                const uint64 writeSeconds = FileUtil::getFileStat( path, stat, FileStatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
+                listSorted.push_back( Internal::LeftoverFile{ writeSeconds, path } );
             }
-            VectorUtil::sort( listLeftover, Internal::SpoolFileLess{} );
+            VectorUtil::sort( listSorted, &Internal::LeftoverFile::less );
+            listLeftover.reserve( listSorted.size() );
+            for ( Internal::LeftoverFile& leftover : listSorted )
+            {
+                listLeftover.push_back( std::move( leftover._path ) );
+            }
         }
 
         ScopedLock<mutex> lock{ _mutex };

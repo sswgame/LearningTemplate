@@ -635,6 +635,11 @@ namespace sw
         return count == 0 ? 1 : count;
     }
 
+    optional<uint64> Process::readMemoryLimit()
+    {
+        return JobObjectLimit::readMemoryLimit();
+    }
+
     #if !defined( SW_SHIPPING )
     bool Process::isDebuggerPresent()
     {

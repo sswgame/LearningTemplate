@@ -512,7 +512,7 @@ namespace sw
         }
         else
         {
-            initialize( _pTree ); // 첫 틱 전에 뜬 행위자 — 트리를 이미 받은 이 실행기는 첫 틱 앞의 처음 상태로 선다
+            initialize( nullptr ); // 첫 틱 전에 뜬 상태다. 트리를 받기 전으로 돌아가야 다시 뜬 바이트가 같다(목록을 채우면 isStarted 가 뒤집힌다)
         }
         _ownMoveSerial = state._ownMoveSerial;
         _elapsedTime   = state._elapsedTime;

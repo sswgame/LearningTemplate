@@ -541,7 +541,8 @@ SW_TEST_CASE( BehaviorTreeTest, StateRoundTripContinuesTheRunningBranch )
 
 /**
  * @brief [BehaviorTreeTest] 결함: 첫 틱 전(트리를 받기 전)에 뜬 상태는 목록이 비어, 트리를 받은 실행기에 되돌리면 노드 수가 달라 거절했다.
- *        자동 플레이 AI 를 세운 프레임에 찍힌 리플레이 키가 그 조종자 상태를 읽지 못했다(shooter3dreplay). 처음 상태로 받고, 트리 없는 실행기는 빈 채로 둔다.
+ *        자동 플레이 AI 를 세운 프레임에 찍힌 리플레이 키가 그 조종자 상태를 읽지 못했다(shooter3dreplay). 트리를 받기 전으로 받아 다시 뜬 바이트가 같고,
+ *        주인이 첫 판단에서 트리를 다시 주면(`AIControllerComponent::prepareBehaviorTree`) 처음 상태와 같이 돈다.
  */
 SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
 {
@@ -565,6 +566,10 @@ SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
     unstarted.captureState( captured );
     SW_REQUIRE_FALSE( captured.isStarted() );
     SW_REQUIRE_TRUE( target._runner.restoreState( captured ) );
+    BehaviorTreeRunnerState beforeBuild;
+    target._runner.captureState( beforeBuild );
+    SW_EXPECT_FALSE( beforeBuild.isStarted() ); // 트리를 받은 실행기도 되돌리면 받기 전 바이트로 다시 뜬다(키 · 리플레이 상태 해시가 같다)
+    target.build();                            // 주인이 첫 판단에서 트리를 다시 준다
     BehaviorTreeRunnerState restored;
     BehaviorTreeRunnerState expected;
     target._runner.captureState( restored );

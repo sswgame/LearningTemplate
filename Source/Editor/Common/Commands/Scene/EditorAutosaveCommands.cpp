@@ -600,7 +600,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorAutosaveCommands.DiscardOutsideRoot", "Autosave: refused to discard '%#' - it is not under the autosave folder", found->_textAbs.str() );
             return false;
         }
-        (void)FileUtil::removeFile( *target );
+        if ( FileUtil::removeFile( *target ).has_value() == false )
+            return false; // 못 지운 사본은 후보에 남긴다(이유는 removeFile 이 경고로 남겼다). 지운 것처럼 빼면 다음 기동이 같은 사본을 또 묻는다
         SW_LOG_INFO_ID( "EditorAutosaveCommands.DocumentDiscarded", "Autosave: discarded the copy of document '%#'", found->_documentPath );
         listEntry.erase( found );
         return true;
@@ -687,8 +688,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorAutosaveCommands.DiscardOutsideRoot", "Autosave: refused to discard '%#' - it is not under the autosave folder", slotFolder.str() );
             return false;
         }
-        if ( FileUtil::isFolder( slotFolder ) )
-            (void)FileUtil::removeFolder( *target );
+        if ( FileUtil::isFolder( slotFolder ) && FileUtil::removeFolder( *target ).has_value() == false )
+            return false; // 못 지운 칸은 후보에 남긴다(이유는 removeFolder 가 경고로 남겼다)
         SW_LOG_INFO_ID( "EditorAutosaveCommands.Discarded", "Autosave: discarded the copies of '%#'", listEntry[index]._sourceID );
         listEntry.erase( listEntry.begin() + static_cast<ptrdiff_t>( index ) );
         return true;

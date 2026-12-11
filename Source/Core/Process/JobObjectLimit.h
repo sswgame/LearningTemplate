@@ -3,7 +3,7 @@
  * @brief Windows Job Object 가 이 프로세스에 건 메모리 한도와 CPU 속도 제한을 읽습니다. 사양 조사(`HardwareDetectionResult::probe`)와 워커 수(`Process::getUsableProcessorCount`)가 씁니다.
  * @details 리눅스 컨트롤 그룹(`ControlGroup`)과 같은 자리다. 부하 검증의 하드웨어 흉내 · 컨테이너 · 작업 스케줄러가 Job Object 로 메모리와 CPU 를 묶는다.
  *          .NET 6 은 `Environment.ProcessorCount` 와 GC 힙 한도에서 같은 값을 같은 식으로 읽고, 언리얼 `NumberOfCores` 는 하드웨어 코어 수라 읽지 않는다.
- *          비율을 프로세서 수로 바꾸는 판정(`findProcessorLimit`)은 플랫폼과 무관해 단위 테스트가 가짜 값으로 부른다. 읽는 쪽(`read*`)은 Windows 에서만 묻고 다른 플랫폼은 늘 한도 없음이다.
+ *          비율을 프로세서 수로 바꾸는 판정(`findProcessorLimit`)은 플랫폼과 무관해 단위 테스트가 가짜 값으로 부른다. 읽는 쪽(`read*`)은 Windows 에만 있고, 플랫폼과 무관한 입구는 `Process::readMemoryLimit` · `getUsableProcessorCount` 다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -25,9 +25,12 @@ namespace sw
          */
         [[nodiscard]] static optional<uint32> findProcessorLimit( uint32 cpuRate, uint32 totalProcessorCount );
 
-        /** @brief 이 프로세스가 든 Job 의 메모리 한도(바이트)입니다. 프로세스 한도와 Job 전체 한도 중 작은 쪽이고, Windows 밖이거나 한도가 없으면 비어 있다. */
+#if defined( SW_PLATFORM_WINDOWS )
+        // 다른 플랫폼의 부르는 쪽은 `Process::readMemoryLimit` · `getUsableProcessorCount` 를 부른다(빈 구현을 두지 않는다)
+        /** @brief 이 프로세스가 든 Job 의 메모리 한도(바이트)입니다. 프로세스 한도와 Job 전체 한도 중 작은 쪽이고, 한도가 없으면 비어 있다. */
         [[nodiscard]] static optional<uint64> readMemoryLimit();
-        /** @brief 이 프로세스가 든 Job 의 CPU 속도 제한(하드 캡 또는 최대 비율)을 `findProcessorLimit` 으로 센 값입니다. Windows 밖이거나 제한이 없으면 비어 있다. */
+        /** @brief 이 프로세스가 든 Job 의 CPU 속도 제한(하드 캡 또는 최대 비율)을 `findProcessorLimit` 으로 센 값입니다. 제한이 없으면 비어 있다. */
         [[nodiscard]] static optional<uint32> readProcessorLimit();
+#endif
     };
 } // namespace sw

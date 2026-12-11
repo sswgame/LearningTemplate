@@ -409,9 +409,10 @@ namespace sw
                 void* const pValuePointer = value.get();
                 if ( pValuePointer == nullptr || source.isValid() == false )
                     return FieldReadResult::FieldFailed;
-                // 비밀 칸(설정 파일의 개발 계정 비밀번호)은 문서의 글을 지우는 형식으로 바로 옮긴다. 아래 글 처리기 길은 늘 실패하고 `asString` 의 지우지 않는 사본을 남긴다.
-                if ( typeName == SecretText::StaticType()->_name )
-                    return makeFieldResult( source.readSecret( *static_cast<SecretText*>( pValuePointer ) ) );
+                // 비밀 칸(설정 파일의 개발 계정 비밀번호)은 문서의 글을 지우는 형식으로 바로 옮긴다.
+                const optional<bool> secretRead = source.readSecretField( typeName, pValuePointer );
+                if ( secretRead.has_value() )
+                    return makeFieldResult( *secretRead );
 
                 const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
