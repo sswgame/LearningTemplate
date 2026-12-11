@@ -63,8 +63,8 @@ namespace sw::editor
         vector<AssetMetaPendingWrite> _listPendingMeta;
         /**
          * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본입니다. 같은 일이 `_listProblem` 에도 한 줄로 있다.
-         * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 물을 사람이 있는 실행(명령줄 터미널 · 에디터 확인 창)이 덮을지 묻고, 덮으라는 답이면
-         *          `AssetImportDigestUtil::removeOverwriteTargets` 뒤 다시 임포트한다. 자동 실행(`-unattended`)은 묻지 않아 실패로 남는다.
+         * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 에디터는 확인 창이 묻고 덮으라는 답이면 `AssetImportDigestUtil::removeOverwriteTargets` 뒤 다시 임포트한다.
+         *          `App --import-*` 는 묻지 않고 그 파일을 로그 줄로 남겨 실패한다 — 명령줄에서 묻는 일은 `py -3 -m Scripts import-assets` 가 한다.
          */
         vector<AssetOverwriteRefusal> _listOverwriteRefused;
         uint32                        _sourceCount;

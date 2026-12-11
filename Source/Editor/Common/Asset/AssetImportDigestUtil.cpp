@@ -575,7 +575,7 @@ namespace sw::editor
                     if ( outResult._listOverwriteTarget.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "%#: 제 산출물이 아닌 파일 %# 개를 덮게 되어 임포트하지 않았습니다(%# 등) - 덮어쓰기를 허락하면 그 파일을 지우고 다시 임포트합니다", file._assetPath,
+                        problemBuilder.appendFormat( "%#: 제 산출물이 아닌 파일 %# 개를 덮게 되어 임포트하지 않았습니다(%# 등) - 명령줄은 py -3 -m Scripts import-assets 가, 에디터는 확인 창이 덮을지 묻습니다", file._assetPath,
                                                      outResult._listOverwriteTarget.size(), AssetPaths::toContentAssetID( file._contentRoot, outResult._listOverwriteTarget.front().str() ) );
                         outResult._problem = string( problemBuilder.view() );
                         return;

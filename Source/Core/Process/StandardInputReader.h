@@ -38,8 +38,6 @@ namespace sw
         void stop() SW_REQUIRES_LOCK( _mutex );
         /** @brief 모인 줄을 @p outListLine 뒤에 옮깁니다(게임 스레드). */
         void pollLines( vector<string>& outListLine );
-        /** @brief 입력이 닫혀(EOF · 입력 없음) 더 올 줄이 없으면 true 입니다. 한 번 묻고 답을 기다리는 쪽(임포트의 덮어쓰기 확인)이 기다림을 끝낸다. 닫히기 전에 온 줄은 `pollLines` 로 남아 있다. */
-        [[nodiscard]] bool isEndOfInput() const { return _endOfInput.load() != 0; }
 
     private:
         /** @brief 읽기 스레드 본문입니다. @p stopToken 이 정지를 받거나 입력이 닫히면 끝납니다. */

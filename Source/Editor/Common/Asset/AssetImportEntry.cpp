@@ -6,12 +6,7 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Base/Duration.h"
-#include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
-#include "Core/Process/StandardInputReader.h"
-#include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
@@ -37,9 +32,6 @@ namespace sw::editor
         {
             /** @brief 시작하지 못한 임포트(설정 · 종류 · 모드 오류)의 반환값입니다. 문제 수(0 이상)와 가른다. */
             static constexpr int32 kFailed = -1;
-
-            /** @brief 덮어쓰기 질문의 답을 기다리며 입력을 들여다보는 간격입니다(사람이 치는 답이라 짧을 까닭이 없다). */
-            static constexpr Duration kAnswerPoll = Duration::fromMilliseconds( 50 );
 
             /** @brief 종류 하나를 대조하거나 임포트해 @p outSummary 에 담습니다. 반환은 로그에 쓸 종류 이름이고, 설정을 읽지 못하거나 모르는 종류면 nullptr 입니다(까닭은 로그로 남겼다). */
             static const utf8* runImport( EditorImportKind kind, WriteMode mode, AssetImportSummary& outSummary )
@@ -110,62 +102,24 @@ namespace sw::editor
                 return nullptr;
             }
 
-            /**
-             * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본(`AssetImportSummary::_listOverwriteRefused`)이 있으면 터미널에서 덮을지 묻고, `y` 면 그 파일을 지웁니다.
-             * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 자동 실행(`-unattended`)은 묻지 않고 실패로 남긴다. 표준 입력이 닫혀 있으면(EOF) 답이 없는 것으로 보고 덮지 않는다 —
-             *          Windows App 은 GUI 서브시스템이라 콘솔 창에서 띄우면 표준 입력이 없다(Git Bash 처럼 파이프로 띄우면 답할 수 있다). 열린 파이프는 답이 올 때까지 기다린다.
-             * @return 덮을 파일을 모두 지웠으면 true 입니다(부른 쪽이 같은 종류를 한 번 더 임포트한다).
-             */
-            static bool confirmOverwrite( const AssetImportSummary& summary )
-            {
-                if ( summary._listOverwriteRefused.empty() || editor::getSubsystem<CommandLine>().isAutomatedRun() )
-                    return false;
-                vector<AbsolutePath> listTarget;
-                for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
-                {
-                    for ( const AbsolutePath& target : refusal._listTarget )
-                    {
-                        SW_LOG_WARNING_ID( "AssetImportEntry.OverwriteTarget", "Importing '%#' would overwrite '%#', which is not one of its outputs", refusal._assetPath, target.str() );
-                        listTarget.push_back( target );
-                    }
-                }
-                SW_LOG_WARNING_ID( "AssetImportEntry.OverwriteQuestion", "Overwrite these %# file(s) and import again? Type y and Enter to overwrite - anything else keeps them", listTarget.size() );
-                StandardInputReader reader;
-                reader.start();
-                vector<string> listLine;
-                while ( listLine.empty() && reader.isEndOfInput() == false )
-                {
-                    ThreadUtil::sleep( kAnswerPoll );
-                    reader.pollLines( listLine );
-                }
-                reader.pollLines( listLine ); // 입력이 닫히기 직전에 온 줄(`echo y | App …`)
-                const bool bAccepted = listLine.empty() == false && StringUtil::equals( StringUtil::trim( listLine.front() ), "y", TextCase::IgnoreCase );
-                if ( bAccepted == false )
-                {
-                    SW_LOG_INFO_ID( "AssetImportEntry.OverwriteDeclined", "Kept the %# file(s) - their sources stay unimported", listTarget.size() );
-                    return false;
-                }
-                return AssetImportDigestUtil::removeOverwriteTargets( listTarget );
-            }
-
-            /** @brief 종류 하나를 대조하거나 임포트합니다. 반환은 남은 문제 수이고, 설정을 읽지 못하거나 모르는 종류면 음수입니다. 덮어쓰기를 허락받으면 한 번 더 임포트한다(다시 묻지 않는다). */
+            /** @brief 종류 하나를 대조하거나 임포트합니다. 반환은 남은 문제 수이고, 설정을 읽지 못하거나 모르는 종류면 음수입니다. */
             static int32 importAssets( EditorImportKind kind, WriteMode mode )
             {
                 AssetImportSummary summary;
                 const utf8* const  pKindLabel = runImport( kind, mode, summary );
                 if ( pKindLabel == nullptr )
                     return AssetImportEntryInternal::kFailed;
-                if ( confirmOverwrite( summary ) )
-                {
-                    // 다시 돈 결과가 이 실행의 결과다 — 맞던 원본의 산출물 표도 다시 모인다(`syncOutputTable`). 앞서 임포트한 수만 더한다.
-                    const uint32 firstImportedCount = summary._importedCount;
-                    summary                         = AssetImportSummary{};
-                    if ( runImport( kind, mode, summary ) == nullptr )
-                        return AssetImportEntryInternal::kFailed;
-                    summary._importedCount += firstImportedCount;
-                }
 
                 summary.writePendingMeta();
+                // App 은 덮을지 묻지 않는다(언리얼 ImportAssets 커맨드릿 · Godot `--import` 도 명령줄에서는 대화가 없다. Windows App 은 GUI 서브시스템이라 콘솔 입력도 없다).
+                // 덮게 될 손 파일을 한 줄에 하나씩(본문은 절대 경로) 남기면 `py -3 -m Scripts import-assets` 가 읽어 사람에게 묻고, 허락받은 파일만 지운 뒤 다시 돌린다.
+                for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
+                {
+                    for ( const AbsolutePath& target : refusal._listTarget )
+                    {
+                        SW_LOG_WARNING_ID( "AssetImportEntry.OverwriteTarget", "%#", target.str() );
+                    }
+                }
                 for ( const string& problem : summary._listProblem )
                 {
                     SW_LOG_ERROR_ID( "AssetImportEntry.ImportProblem", "%#", problem.c_str() );
