@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    namespace DevSourcePathInternal
+    namespace internal
     {
         constexpr bool isSeparator( char ch )
         {
@@ -95,7 +95,7 @@ namespace sw
             }
             return pEnd - pPrefix >= 5 && matchPrefix( pEnd - 5, "/Dev/" ) == pEnd;
         }
-    } // namespace DevSourcePathInternal
+    } // namespace internal
 
     /**
      * @brief @p pPath 가 테스트 소스(테스트 뿌리 `Test/Unit/` · `Test/Framework/` · `Test/Integration/` 아래)면 true 입니다.
@@ -103,7 +103,7 @@ namespace sw
      */
     constexpr bool isTestSourcePath( const char* pPath )
     {
-        return DevSourcePathInternal::findSourceRoot( pPath )._bTest;
+        return internal::findSourceRoot( pPath )._bTest;
     }
 
     /**
@@ -112,7 +112,7 @@ namespace sw
      */
     constexpr const char* findModuleRelativePath( const char* pPath )
     {
-        using namespace DevSourcePathInternal;
+        using namespace internal;
         const SourceRoot root = findSourceRoot( pPath );
         if ( root._pRelative == nullptr || root._bTest == false )
             return root._pRelative;
@@ -126,7 +126,7 @@ namespace sw
      */
     constexpr bool isDevelopmentSourcePath( const char* pPath )
     {
-        using namespace DevSourcePathInternal;
+        using namespace internal;
         if ( isTestSourcePath( pPath ) )
             return true;
         const SourceRoot root = findSourceRoot( pPath );
@@ -175,7 +175,7 @@ namespace sw
     static_assert( isTestSourcePath( "D:/Test/Unit/Repo/Source/Engine/Audio/Mixer.cpp" ) == false ); // 체크아웃 경로의 같은 이름은 세지 않는다
     static_assert( isTestSourcePath( "D:/Repo/Source/Engine/Test/Mixer.cpp" ) == false );            // 뿌리는 `Test/Unit` · `Test/Framework` · `Test/Integration` 뿐
     static_assert( isTestSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) == false );
-    static_assert( DevSourcePathInternal::matchPrefix( findModuleRelativePath( "D:/Repo/Test/Unit/Editor/Panels/TestX.cpp" ), "Editor/Panels/" ) != nullptr );
+    static_assert( internal::matchPrefix( findModuleRelativePath( "D:/Repo/Test/Unit/Editor/Panels/TestX.cpp" ), "Editor/Panels/" ) != nullptr );
     static_assert( findModuleRelativePath( "D:/Repo/Test/Framework/TestRunner.cpp" ) == nullptr );
 } // namespace sw
 

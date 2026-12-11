@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    namespace OnceInitInternal
+    namespace internal
     {
         template <class T>
         struct PointerTraits
@@ -45,7 +45,7 @@ namespace sw
             else
                 return &value;
         }
-    } // namespace OnceInitInternal
+    } // namespace internal
 
     /**
      * @class OnceInit
@@ -81,7 +81,7 @@ namespace sw
         const T& get() const { return _value; }
 
         /** @brief 값이면 그 주소, 포인터류면 가리키는 객체입니다. */
-        auto operator->() const { return OnceInitInternal::getArrowOf( _value ); }
+        auto operator->() const { return internal::getArrowOf( _value ); }
 
     private:
         T            _value{};

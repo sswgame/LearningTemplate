@@ -94,7 +94,7 @@ namespace sw
 {
     /**
      * @brief 이 온라인 서비스를 서버 몇 대가 함께 도는지입니다. 서버끼리 나눠야 하는 기능(접속 상태 · 다른 서버 세션 끊기 · 버스 · 로그인 시도 제한)을 켜는 유일한 값입니다.
-     * @details `MultiServer` 에서는 서버끼리 나누지 못하는 구성(프로세스 안 저장소 · 캐시, 표식 있는 인터페이스의 빠짐 — `OnlineServerKitInternal::kIsRequiredInMultiServer`)이 기동 오류다.
+     * @details `MultiServer` 에서는 서버끼리 나누지 못하는 구성(프로세스 안 저장소 · 캐시, 표식 있는 인터페이스의 빠짐 — `internal::kIsRequiredInMultiServer`)이 기동 오류다.
      *          포인터가 있는지로 켬을 정하면 설정 실수가 "서버마다 따로 도는 한 대" 로 조용히 선다.
      */
     ENUM()

@@ -65,14 +65,14 @@ namespace sw
 
 namespace sw
 {
-    namespace OnlineServerKitInternal
+    namespace internal
     {
         /** @brief 인터페이스 @p T 를 여러 키트가 저마다 내는지(`T::kProviderKits`)입니다. 하나만 내는 인터페이스는 `T::kProviderKit` 을 적습니다. */
         template <class T, class = void>
         inline constexpr bool kIsImplementationInterface = false;
         template <class T>
         inline constexpr bool kIsImplementationInterface<T, std::void_t<decltype( T::kProviderKits )>> = true;
-    } // namespace OnlineServerKitInternal
+    } // namespace internal
 } // namespace sw
 
 namespace sw
@@ -205,7 +205,7 @@ namespace sw
         [[nodiscard]] static expected<void> exposeInterface( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, TInterface& object )
         {
             using TPlain = std::remove_const_t<TInterface>;
-            if constexpr ( OnlineServerKitInternal::kIsImplementationInterface<TPlain> )
+            if constexpr ( internal::kIsImplementationInterface<TPlain> )
             {
                 return exposeImplementation( context, entry, getSubsystemTypeHash<TPlain>(), TPlain::kProviderKits, const_cast<TPlain*>( &object ) );
             }
@@ -276,7 +276,7 @@ namespace sw
     {
     };
 
-    namespace OnlineServerKitInternal
+    namespace internal
     {
         /** @brief 인터페이스 @p T 가 서버 여러 대에서 필수인지입니다(`T::kRequiredInMultiServer`). 적지 않은 인터페이스는 false 입니다. */
         template <class T, class = void>
@@ -325,7 +325,7 @@ namespace sw
 
         template <class TOptional, class TImplementationList>
         inline constexpr auto kOptionalKitNames = makeOptionalKitNames( TOptional{}, TImplementationList{} );
-    } // namespace OnlineServerKitInternal
+    } // namespace internal
 
     template <class TRequired, class TOptional, class TImplementationList>
     class OnlineKitDependencies;
@@ -421,12 +421,12 @@ namespace sw
         span<const utf8* const> getRequiredKits() const final { return ServerKitInterfaceList::ProviderKitList<TRequired...>::get(); }
         span<const utf8* const> getOptionalKits() const final
         {
-            const auto& names = OnlineServerKitInternal::kOptionalKitNames<OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>;
+            const auto& names = internal::kOptionalKitNames<OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>;
             return { names._arrName, names._count };
         }
         span<const utf8* const> getMultiServerKits() const final
         {
-            return { OnlineServerKitInternal::kMultiServerKitNames<TOptional...>._arrName, OnlineServerKitInternal::kMultiServerKitNames<TOptional...>._count };
+            return { internal::kMultiServerKitNames<TOptional...>._arrName, internal::kMultiServerKitNames<TOptional...>._count };
         }
 
     protected:
@@ -458,7 +458,7 @@ namespace sw
             }
             if ( context._pConfig->_topology == OnlineServerTopology::MultiServer )
             {
-                ( ( pMissingKit = ( pMissingKit == nullptr && OnlineServerKitInternal::kIsRequiredInMultiServer<TOptional> && std::get<TOptional*>( _dependencies._optional ) == nullptr )
+                ( ( pMissingKit = ( pMissingKit == nullptr && internal::kIsRequiredInMultiServer<TOptional> && std::get<TOptional*>( _dependencies._optional ) == nullptr )
                                     ? std::remove_const_t<TOptional>::kProviderKit
                                     : pMissingKit ),
                   ... );
@@ -483,7 +483,7 @@ namespace sw
         template <class T>
         static void collectImplementationList( const OnlineServerKitContext& context, vector<T*>& outList )
         {
-            static_assert( OnlineServerKitInternal::kIsImplementationInterface<std::remove_const_t<T>>, "OnlineKitImplementationList needs an interface with kProviderKits" );
+            static_assert( internal::kIsImplementationInterface<std::remove_const_t<T>>, "OnlineKitImplementationList needs an interface with kProviderKits" );
             outList.clear();
             for ( const OnlineServerKitContext::Implementation& implementation : context._listImplementation )
             {

@@ -42,7 +42,7 @@ namespace sw
     template <typename E>
     hashed_string typeFqn();
 
-    namespace StateIOInternal
+    namespace internal
     {
         /** @brief @p T 에 `serializeState( StateIO& )` 가 있는지 봅니다(C++17 이라 `requires` 를 쓰지 않는다). */
         template <typename T, typename = void>
@@ -101,7 +101,7 @@ namespace sw
             else
                 return true;
         }
-    } // namespace StateIOInternal
+    } // namespace internal
 
     /**
      * @class StateIO
@@ -159,7 +159,7 @@ namespace sw
         void value( T& inoutValue )
         {
             static_assert( std::is_enum_v<T> == false, "열거는 enumValue 또는 valueAs 로 저장 폭을 적는다" );
-            if constexpr ( StateIOInternal::HasSerializeState<T>::value )
+            if constexpr ( internal::HasSerializeState<T>::value )
                 inoutValue.serializeState( *this );
             else if constexpr ( std::is_base_of_v<DeterministicRandom32, T> )
                 valueRandom( inoutValue ); // 파생 형식(`GameRandom`)은 템플릿이 겹지기 전에 기반으로 넘긴다
@@ -256,7 +256,7 @@ namespace sw
         template <typename T>
         void reflected( T& inoutObject )
         {
-            static_assert( StateIOInternal::isStateBytesCarried<T>(),
+            static_assert( internal::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             const TypeInfo& type = requireReflectedType( typeFqn<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
@@ -269,7 +269,7 @@ namespace sw
         template <typename T>
         void reflectedAs( const TypeInfo& dynamicType, T& inoutObject )
         {
-            static_assert( StateIOInternal::isStateBytesCarried<T>(),
+            static_assert( internal::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
         }
@@ -286,9 +286,9 @@ namespace sw
         static constexpr StateValueFunction findStateValue()
         {
             using Leaf = std::remove_all_extents_t<TField>;
-            if constexpr ( StateIOInternal::isStateValue<Leaf>() )
+            if constexpr ( internal::isStateValue<Leaf>() )
                 return &valueErased<Leaf>;
-            else if constexpr ( StateIOInternal::HasValueType<Leaf>::value )
+            else if constexpr ( internal::HasValueType<Leaf>::value )
                 return findStateValue<typename Leaf::value_type>();
             else
                 return nullptr;

@@ -30,7 +30,7 @@ namespace sw
     template <typename T>
     class span;
 
-    namespace SpanInternal
+    namespace internal
     {
         template <typename T>
         struct IsSpan : std::false_type
@@ -63,7 +63,7 @@ namespace sw
                                  std::is_convertible_v<DataElement<TContainer> ( * )[], TElement ( * )[]>>
         {
         };
-    } // namespace SpanInternal
+    } // namespace internal
 
     /**
      * @class span
@@ -116,7 +116,7 @@ namespace sw
         }
 
         /** @brief 연속 컨테이너(`vector` · `small_vector` · `array` · 표준 컨테이너) 전체를 가리킵니다. */
-        template <typename TContainer SW_REQUIRES( SpanInternal::IsCompatibleContainer<TContainer, T>::value )>
+        template <typename TContainer SW_REQUIRES( internal::IsCompatibleContainer<TContainer, T>::value )>
         constexpr span( TContainer& container ) noexcept
             : _pData{ std::data( container ) }
             , _size{ static_cast<size_type>( std::size( container ) ) }
@@ -127,7 +127,7 @@ namespace sw
          * @brief const 컨테이너 전체를 가리킵니다. `span<const T>` 만 됩니다.
          * @details 임시 컨테이너도 받습니다(`std::span<const T>` 와 같습니다). 인자로 넘길 때는 괜찮지만, 그 뷰를 변수에 담으면 문장이 끝날 때 무효입니다.
          */
-        template <typename TContainer SW_REQUIRES( std::is_const_v<T>&& SpanInternal::IsCompatibleContainer<const TContainer, T>::value )>
+        template <typename TContainer SW_REQUIRES( std::is_const_v<T>&& internal::IsCompatibleContainer<const TContainer, T>::value )>
         constexpr span( const TContainer& container ) noexcept
             : _pData{ std::data( container ) }
             , _size{ static_cast<size_type>( std::size( container ) ) }
@@ -226,10 +226,10 @@ namespace sw
     span( T ( & )[N] ) -> span<T>;
 
     template <typename TContainer>
-    span( TContainer& ) -> span<SpanInternal::DataElement<TContainer>>;
+    span( TContainer& ) -> span<internal::DataElement<TContainer>>;
 
     template <typename TContainer>
-    span( const TContainer& ) -> span<SpanInternal::DataElement<const TContainer>>;
+    span( const TContainer& ) -> span<internal::DataElement<const TContainer>>;
 
     /**
      * @brief 함수 인자로 vector 류(`vector` · `small_vector` · `array` · C 배열 · 포인터 + 개수)를 받을 때 쓰는 이름입니다. `span<T>` 와 같은 타입입니다.
