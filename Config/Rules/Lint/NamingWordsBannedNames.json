@@ -7579,6 +7579,7 @@
     "IDevFeatureProbe": "IBindlessIndexValidator — 견본 기능의 시험 칸을 첫 런타임 주인(RHI bindless 검사 칸)으로 옮겼다",
     "getProbeSlot": "RHI::getBindlessIndexValidatorSlot",
     "getProbeLayerCount": "DecoratorSlot::getBuiltCount(감시 값 RHI.BindlessValidatorLayers)",
+    "dumpTrace": "AIDirectorDebugText::describeTrace — 감독 추적 글은 개발 모듈(GameFrameworkDev)의 자유 함수가 공개 읽기(AIDirector::getTrace)로 쓴다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

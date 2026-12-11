@@ -206,9 +206,6 @@ SW_TEST_CASE( AIDirectorPhaseTest, NoProfileDoesNothing )
     SW_EXPECT_EQUAL( -1, director.getPhaseIndex() );
     SW_EXPECT_TRUE( director.getPhase().empty() );
     SW_EXPECT_FALSE( director.forcePhase( hashed_string( "A" ) ) );
-    string text;
-    director.explain( text );
-    SW_EXPECT_TRUE( text.find( "not initialized" ) != string::npos );
 }
 
 // ---- 풀 ----
@@ -304,13 +301,6 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     context._listAreaTag.push_back( hashed_string( "Forest" ) );
     director.setContext( context );
     SW_EXPECT_EQUAL( 0u, director.computeBlockMask( 0, 7 ) );
-
-    string text;
-    director.explain( text );
-    SW_EXPECT_TRUE( text.find( "phase 'A'" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "[minTime 1000.00]" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "- weightless" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "+ free" ) != string::npos );
 }
 
 SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
