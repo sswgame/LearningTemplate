@@ -6,8 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Animation/Sprite/SpriteLibrary.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Graphics/2D/SlicedSpriteDef.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -15,6 +13,8 @@
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteLibrary.h"
 #include "Engine/Visual/2D/SpriteRenderUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

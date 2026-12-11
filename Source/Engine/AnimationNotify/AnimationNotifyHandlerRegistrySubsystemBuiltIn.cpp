@@ -5,8 +5,8 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
-#include "Engine/Animation/Notify/AnimationNotifyComponent.h"
-#include "Engine/Animation/Notify/AnimationNotifyTable.h"
+#include "Engine/AnimationNotify/AnimationNotifyComponent.h"
+#include "Engine/AnimationNotify/AnimationNotifyTable.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"

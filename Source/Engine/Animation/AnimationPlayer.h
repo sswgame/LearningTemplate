@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/IAnimationPlayable.h"
+#include "Engine/AnimationCore/IAnimationPlayable.h"
 
 namespace sw
 {

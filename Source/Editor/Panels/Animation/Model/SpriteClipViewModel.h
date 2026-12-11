@@ -14,8 +14,8 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 
 namespace sw::editor
 {

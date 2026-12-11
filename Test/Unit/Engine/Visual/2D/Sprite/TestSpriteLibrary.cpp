@@ -3,8 +3,8 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Animation/Sprite/SpriteLibrary.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteLibrary.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"

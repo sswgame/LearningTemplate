@@ -12,9 +12,9 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Animation/Sprite/SpriteClipPlayable.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipPlayable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

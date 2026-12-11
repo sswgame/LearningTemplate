@@ -12,8 +12,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Notify/AnimationNotifyTable.h"
-#include "Engine/Animation/Notify/IAnimationNotifyListener.h"
+#include "Engine/Animation/IAnimationNotifyListener.h"
+#include "Engine/AnimationNotify/AnimationNotifyTable.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"

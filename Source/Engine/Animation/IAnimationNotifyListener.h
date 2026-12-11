@@ -12,7 +12,7 @@
 #include "Core/Container/span.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Animation/IAnimationPlayable.h"
+#include "Engine/AnimationCore/IAnimationPlayable.h"
 
 namespace sw
 {

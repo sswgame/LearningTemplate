@@ -7,12 +7,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
-#include "Engine/Animation/Notify/IAnimationNotifyListener.h"
+#include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
 
 namespace sw

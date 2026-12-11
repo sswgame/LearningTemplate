@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Animation/Notify/AnimationNotifyComponent.h"
+#include "Engine/AnimationNotify/AnimationNotifyComponent.h"
 
 #include "Core/Log/LogOnce.h"
 

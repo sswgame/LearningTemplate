@@ -13,8 +13,8 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -78,7 +78,7 @@ namespace
     private:
         string _text{ "a" };
         string _diskText{ "a" };
-        uint8  _bLossyApply : 1;
+        uint8  _bLossyApply  : 1;
         uint8  _bRefuseApply : 1;
     };
 } // namespace

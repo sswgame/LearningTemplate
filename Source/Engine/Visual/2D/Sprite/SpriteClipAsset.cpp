@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"

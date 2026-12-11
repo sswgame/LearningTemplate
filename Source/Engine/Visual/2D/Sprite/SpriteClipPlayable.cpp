@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Engine/Animation/Sprite/SpriteClipPlayable.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipPlayable.h"
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
 
 namespace sw
 {

@@ -18,8 +18,6 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Animation/Sprite/SpriteClipAsset.h"
-#include "Engine/Animation/Sprite/SpriteLibrary.h"
 #include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"
@@ -33,6 +31,8 @@
 #include "Engine/TileMap/TileSetAsset.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Visual/2D/Sprite/SpriteLibrary.h"
 
 namespace sw::editor
 {

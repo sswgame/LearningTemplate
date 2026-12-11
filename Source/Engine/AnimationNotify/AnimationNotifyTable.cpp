@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Animation/Notify/AnimationNotifyTable.h"
+#include "Engine/AnimationNotify/AnimationNotifyTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"

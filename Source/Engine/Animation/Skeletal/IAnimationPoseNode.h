@@ -19,8 +19,8 @@
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
-#include "Engine/Animation/IAnimationPlayable.h"
 #include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/AnimationCore/IAnimationPlayable.h"
 
 namespace sw
 {
