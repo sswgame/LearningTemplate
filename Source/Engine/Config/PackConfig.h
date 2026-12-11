@@ -173,7 +173,8 @@ namespace sw
     /**
      * @struct PackEntryCatalog
      * @brief 항목 단위로 고르는 카탈로그 파일 하나입니다 — 쓰는 항목이 가리키는 에셋만 담는다(파일 자체는 통째로 담긴다. 런타임이 표를 읽어 id 로 찾는다).
-     * @details 파일을 통째로 쓰겠다고 말한 길(폴더 참조 · 항상 담기 · `#` 없는 파일 참조)로 닿으면 모든 항목이 쓰인다. 필수 데이터(`<RequiredData>`)나 `파일#id` 로 닿으면 이름이 불린 항목만 쓰인다.
+     * @details 파일을 통째로 쓰겠다고 말한 길(폴더 참조 · 항상 담기 · `#` 없는 파일 참조)과 필수 데이터(`<RequiredData>`, 런타임이 통째로 읽고 모든 GUID 를 푼다)로 닿으면 모든 항목이 쓰인다.
+     *          `파일#id` 로만 닿으면 이름이 불린 항목만 쓰인다.
      */
     REFLECT()
     struct SW_API PackEntryCatalog

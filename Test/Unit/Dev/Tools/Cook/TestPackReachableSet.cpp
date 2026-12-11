@@ -281,9 +281,9 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     items._catalogKeyTag    = "ItemDef";
     PackReachFiles     files;
     Util::MemorySource source;
-    Util::addGame( files, source, R"(<RequiredData kind="items" pack="common"/>)" );
+    Util::addGame( files, source, "" ); // 필수 데이터는 카탈로그를 통째로 담으므로, 항목 하나만 부르는 `#id` 참조로 연다(없는 id 라 아무 항목도 부르지 않는다)
     Util::addText( files, source, "game/x/maps/a.scene.xml",
-                   R"(<Scene><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
+                   R"(<Scene><Item _base="common/data/items.xml#unused"/><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
     Util::addText( files, source, "common/data/items.xml", R"(<ItemCatalog>
   <Item id="bread"><Part mesh="imported/common/models/bread.mesh"/></Item>
   <Item id="cheese"><Part mesh="imported/common/models/cheese.mesh"/></Item>
@@ -643,8 +643,11 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookExcludePatternSkipsEditorScenarios
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/editor/b.scenario.xml" ) ) );
 }
 
-/** @brief [PackReachabilityTest] 필수 데이터로 닿은 카탈로그는 불린 항목(씬의 프리셋 → 외형 → `_base` 부모)의 에셋만 담고, 안 불린 항목의 에셋은 뺀다. 파일 자체는 담긴다 */
-SW_TEST_CASE( PackReachabilityTest, EntryCatalogFollowsNamedEntriesOnly )
+/**
+ * @brief [PackReachabilityTest] 필수 데이터로 닿은 카탈로그는 안 불린 항목(Knight)의 에셋까지 모두 담는다
+ * @details 런타임은 필수 데이터를 통째로 읽고 모든 항목의 GUID 를 푼다. 안 불린 항목의 에셋을 빼면 배포본에서 그 데이터가 거절되고 게임이 뜨지 않는다.
+ */
+SW_TEST_CASE( PackReachabilityTest, RequiredDataCatalogIsWhole )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
@@ -657,7 +660,7 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFollowsNamedEntriesOnly )
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/farmer.mesh" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/base.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 폴더 참조로 닿은 카탈로그(표 전체를 보여 주는 화면)는 모든 항목의 에셋을 담는다 */

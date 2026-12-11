@@ -489,8 +489,9 @@ namespace sw
 
                 /**
                  * @brief 굽는 게임마다 그 게임이 싣는 팩(`ContentPackList`)의 매니페스트 줄(카탈로그 · 미니게임 · 게임 설정)을 뿌리로 담고, 게임 설정의 `<RequiredData kind pack>` 이 가리키는 팩의 줄을 담습니다. 뿌리 수를 돌려준다.
-                 * @details 런타임이 같은 목록으로 찾으므로(`GamePackDataUtil`) 목록의 매니페스트에 적은 것이 곧 런타임이 이름 없이 읽는 것이다. 다른 팩 데이터는 이름이 불린 항목만 쓰인다(`PackCatalogReach::Named`).
-                 *          공용 팩(`ContentPackList::isSharedPack`)은 게임과 상관없이 늘 굽는 팩이라 그 줄은 여기서 담지 않는다 — 선언 표는 `addDeclarationTableRoots`, 데이터는 `<RequiredData>` 가 이름 불린 항목만 담는다.
+                 * @details 런타임이 같은 목록으로 찾으므로(`GamePackDataUtil`) 목록의 매니페스트에 적은 것이 곧 런타임이 이름 없이 읽는 것이다.
+                 *          공용 팩(`ContentPackList::isSharedPack`)은 게임과 상관없이 늘 굽는 팩이라 그 줄은 여기서 담지 않는다. 선언 표는 `addDeclarationTableRoots`, 데이터는 `<RequiredData>` 가 통째로 담는다.
+                 *          그래서 게임이 읽는 공용 팩 종류(게임 기능이 거는 카탈로그 포함)는 게임 설정의 `<RequiredData>` 에 적는다.
                  *          자동화 전용 팩은 자동화를 담는 쿠킹만 담는다(`isCookedPack`).
                  */
                 uint32 addRequiredDataRoots()
@@ -582,7 +583,8 @@ namespace sw
                     const string path = makeEntryID( *entry->_pPackRoot, *entry->_pEntry );
                     if ( path.empty() )
                         return 0;
-                    resolve( path, settingsID, kRequiredDataElement, PackCatalogReach::Named ); // 데이터를 읽는다는 뜻일 뿐이다 - 어느 항목을 쓰는지는 id 칸이 말한다
+                    // 런타임은 필수 데이터를 통째로 읽고 모든 항목의 GUID 를 푼다(하나라도 못 풀면 게임이 뜨지 않는다). 그래서 모든 항목이 가리키는 에셋을 담는다(언리얼 DataTable 의 하드 참조 쿠킹).
+                    resolve( path, settingsID, kRequiredDataElement, PackCatalogReach::Whole );
                     return 1;
                 }
 
