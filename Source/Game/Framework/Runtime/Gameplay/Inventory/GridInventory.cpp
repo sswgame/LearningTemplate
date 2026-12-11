@@ -16,7 +16,6 @@ namespace sw
     GridInventory::GridInventory()
         : _listCell{}
         , _shapeLookup{}
-        , _topology{}
         , _revision{ 0 }
     {
     }
@@ -296,19 +295,13 @@ namespace sw
 
     void GridInventory::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 번호 · 개수 · 회전의 범위는 칸의 `PROPERTY( Min · Max )` 가 지킨다
-        // 리플렉션 밖 값 — 크기는 격자(`GridTopology`)의 것이다
-        int32 width  = _topology._width;
-        int32 height = _topology._height;
-        io.value( width );
-        io.value( height );
+        io.reflected( *this ); // 번호 · 개수 · 회전의 범위는 칸의 `PROPERTY( Min · Max )` 가, 크기의 음수는 `GridTopology::serializeState` 가 막는다
         if ( io.isReading() == false || io.isOk() == false )
             return;
         // 칸 사이 검사 — 아이템 번호는 겹치지 않고 다음 번호보다 작으며, 아이템은 모두 격자 안에 겹치지 않게 놓인다(다시 놓아 본다)
-        const bool bSizeValid = 0 <= width && width <= kMaxSide && 0 <= height && height <= kMaxSide;
+        const bool bSizeValid = _topology._width <= kMaxSide && _topology._height <= kMaxSide;
         if ( io.check( bSizeValid && VectorUtil::findDuplicateBy<&GridItem::_instanceID>( _listItem ) == nullptr ) == false )
             return;
-        _topology = GridTopology( width, height );
         _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
         for ( const GridItem& item : _listItem )
         {
