@@ -40,31 +40,33 @@ function(sw_configure_kit_module_compile TARGET_NAME LIB_TYPE LOG_TAG MODULE_NAM
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${DEFINITIONS})
 	endif()
 	set(list_target_defs_option LOG_TAG "${LOG_TAG}" REGISTRAR_MODULE "${MODULE_NAME}")
-	set(list_pch_definition "")
+	# 키트 매크로 넷은 모든 키트 TU · 링크한 쪽이 명령줄에서 같은 값(가져오기, 정적 구성은 기본값)으로 받는다. 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 한다.
+	sw_get_dll_api_macros(list_kit_macro KIT)
 	if(LIB_TYPE STREQUAL "SHARED")
-		# 키트 TU 는 `SW_GAME_EXPORTS` 를 주지 않는다 — 주면 include 한 Base 선언까지 dllexport 로 풀린다(C-3).
-		# 내보내기 매크로는 매니페스트 `_listTarget` 이 정한다(언리얼 `<MODULE>_API` 가 `.Build.cs` 선언에서 나오는 것과 같은 자리). Server 뿐이면 `SW_KIT_SERVER_EXPORTS`,
-		# Client 뿐이면 `SW_KIT_CLIENT_EXPORTS`, 그 밖(런타임 키트)은 `SW_KIT_EXPORTS` 만 내보낸다. 서버 · 클라이언트 키트가 include 한 런타임 키트 헤더(`SW_KIT_API`)는
-		# dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다. `SW_KIT_IMPORTS` 는 모든 키트 TU 가 가진다(자기 내보내기 매크로가 먼저 읽힌다).
-		# 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 하기 때문이다.
+		# 키트 TU 의 `SW_GAME_API` 는 가져오기다. 내보내기면 include 한 Base 선언까지 dllexport 로 풀린다(C-3).
+		# 자기 몫만 강제 포함 헤더가 내보내기로 덮고, 그 몫은 매니페스트 `_listTarget` 이 정한다(언리얼 `<MODULE>_API` 가 `.Build.cs` 선언에서 나오는 것과 같은 자리).
+		# Server 뿐이면 `SW_KIT_SERVER_API`, Client 뿐이면 `SW_KIT_CLIENT_API`, 그 밖(런타임 키트)은 `SW_KIT_API` 다. 서버 · 클라이언트 키트가 include 한
+		# 런타임 키트 헤더(`SW_KIT_API`)는 dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다.
 		# 다른 서버 키트가 링크하는 `GF_Server_OnlineCore` 는 자기 매크로(`SW_ONLINE_CORE_SERVER_API`)다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한
 		# 서버 키트 TU 에서 OnlineCore 클래스가 dllexport 로 풀린다(같은 C-3).
 		get_property(list_module_target GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_TARGETS)
 		if(MODULE_NAME STREQUAL "GF_Server_OnlineCore")
-			list(APPEND list_target_defs_option ONLINE_CORE_SERVER_EXPORTS)
+			list(APPEND list_target_defs_option EXPORT_API SW_ONLINE_CORE_SERVER_API)
 		elseif(list_module_target STREQUAL "Server")
-			list(APPEND list_target_defs_option KIT_SERVER_EXPORTS)
+			list(APPEND list_target_defs_option EXPORT_API SW_KIT_SERVER_API SW_KIT_SERVER_API_EXTERN_TEMPLATE)
 		elseif(list_module_target STREQUAL "Client")
-			list(APPEND list_target_defs_option KIT_CLIENT_EXPORTS)
+			list(APPEND list_target_defs_option EXPORT_API SW_KIT_CLIENT_API)
 		else()
-			list(APPEND list_target_defs_option KIT_EXPORTS)
+			list(APPEND list_target_defs_option EXPORT_API SW_KIT_API SW_KIT_API_EXTERN_TEMPLATE)
 		endif()
-		target_compile_definitions(${TARGET_NAME} PUBLIC SW_KIT_IMPORTS)
-		set(list_pch_definition DEFINITIONS SW_KIT_IMPORTS)
+		sw_get_dll_api_definitions(list_kit_definition IMPORT ${list_kit_macro})
+	else()
+		sw_get_dll_api_definitions(list_kit_definition DEFAULT ${list_kit_macro})
 	endif()
+	target_compile_definitions(${TARGET_NAME} PUBLIC ${list_kit_definition})
 	sw_set_target_defs_header(${TARGET_NAME} ${list_target_defs_option})
 	sw_add_shared_pch_owner(sw_kit_pch "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
-		LINK GameFramework Engine sw_public_source_includes sw_global_options ${list_pch_definition})
+		LINK GameFramework Engine sw_public_source_includes sw_global_options DEFINITIONS ${list_kit_definition})
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -151,14 +153,16 @@ function(sw_add_module_library TARGET_NAME)
 	elseif(share_game_pch)
 		# 자동 정의 `<타깃>_EXPORTS`(`SWGame_<게임>_EXPORTS`)는 게임마다 달라 PCH 를 나눌 수 없고 아무도 쓰지 않는다.
 		set_target_properties(${TARGET_NAME} PROPERTIES DEFINE_SYMBOL "")
-		# 키트를 링크하는 게임 모듈은 키트 타깃의 PUBLIC `SW_KIT_IMPORTS` 를 물려받는다. 게임 PCH 와 게임 TU 의 명령줄 정의가 같아야
+		# 키트를 링크하는 게임 모듈은 키트 타깃의 PUBLIC 키트 매크로(가져오기)를 물려받는다. 게임 PCH 와 게임 TU 의 명령줄 정의가 같아야
 		# 하므로 모든 게임이 이 정의를 직접 가지고 PCH 소유자도 같게 가진다(키트가 없는 게임에도 해롭지 않다. 키트 헤더만 읽는다).
 		# 게임 모듈 이름은 모두 SWGame 이라 등록자 이름(`SW_REGISTRAR_MODULE`)도 PCH 소유자와 같다.
-		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} SW_KIT_IMPORTS ${ARG_DEFINITIONS})
+		sw_get_dll_api_macros(list_kit_macro KIT)
+		sw_get_dll_api_definitions(list_kit_import_definition IMPORT ${list_kit_macro})
+		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		sw_configure_dll_exports(${TARGET_NAME} ${lib_type} ${ARG_EXPORTS})
 		sw_add_shared_pch_owner(sw_game_pch "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
 			LINK Engine ModuleAPI GameFramework sw_global_options
-			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS SW_KIT_IMPORTS ${ARG_DEFINITIONS})
+			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")

@@ -10,10 +10,7 @@
             "-Werror=ignored-attributes"
         ],
         "platform": {
-            "windows": [
-                "-DSW_GAME_IMPORTS",
-                "-DSW_KIT_IMPORTS"
-            ],
+            "windows": [],
             "linux": [],
             "android": [],
             "web": []

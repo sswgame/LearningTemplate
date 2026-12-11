@@ -5,39 +5,90 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
-# 내보내기 매크로 — 종류(KIND)마다 짝이 정해져 있다. STATIC(배포)에는 아무것도 붙이지 않는다.
-#   ENGINE : SHARED 면 SW_EXPORTS(PRIVATE) · SW_IMPORTS(INTERFACE)        — Engine.dll
-#   GAME   : SHARED 면 SW_GAME_EXPORTS(PRIVATE) · SW_GAME_IMPORTS(INTERFACE)  — GameFramework.dll (키트는 SW_KIT_EXPORTS · SW_KIT_SERVER_EXPORTS · SW_KIT_IMPORTS, `sw_add_module_library`)
-#   MODULE : MODULE 이면 SW_MODULE_EXPORTS(PRIVATE)                       — C-ABI 진입점을 내보내는 플러그인(RHI · 게임 · 에디터)
-#   DEV_TOOLS : SW_DEV_TOOLS_EXPORTS(PRIVATE) · SW_DEV_TOOLS_IMPORTS(INTERFACE) — DevTools.dll(동적 Dev), 정적 모듈 구성(웹 · Android 개발)에서도 같다:
-#              DevToolsAPI.h 는 둘 중 하나가 있어야 include 를 받는다(DevTools 를 링크하지 않는 타깃을 막는 표지). 정적이면 매크로는 빈다(`SW_STATIC_MODULES`).
-#   DEV_ENGINE : SW_DEV_ENGINE_EXPORTS(PRIVATE) · SW_DEV_ENGINE_IMPORTS(INTERFACE) — EngineDev.dll, 짝 규칙은 DEV_TOOLS 와 같다(EngineDevAPI.h)
-#   매크로는 DLL 마다 하나다(언리얼 <MODULE>_API). EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
-#   MODULEMANAGER : SHARED 면 SW_MODULEMANAGER_EXPORTS(PRIVATE) · SW_MODULEMANAGER_IMPORTS(INTERFACE) — ModuleManager.dll(개발 빌드, 배포는 정적)
+# 내보내기 매크로 — DLL 마다 `<X>_API` 를 CMake 가 정의한다(언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 주는 자리).
+#   값은 `Core/Base/Macros.h` 의 원시 매크로 이름이다(`-DSW_GAME_API=SW_DLL_IMPORT`). 플랫폼 갈래는 그 헤더 한 곳에 남고 헤더마다 3 갈래 조건문을 복사하지 않는다.
+#   LIB_TYPE SHARED · MODULE: 자기는 내보내기(PRIVATE), 링크한 쪽은 가져오기(INTERFACE). STATIC(정적 모듈 구성): 둘 다 기본값(PUBLIC).
+#   OBJECT: 그 종류의 DLL 안에 드는 오브젝트라 내보내기만 준다(PRIVATE). INTERFACE 를 주면 오브젝트를 링크한 DLL 에서 내보내기와 가져오기가 부딪힌다.
+#   링크하지 않은 타깃에는 매크로가 없어 그 헤더를 읽으면 컴파일이 멈춘다(`DevToolsAPI.h` 등의 #error). 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다
+#   (언리얼도 모듈 소스는 그 모듈만 짓는다). 그런 타깃은 라이브러리를 링크하거나 OBJECT 부분으로 그 DLL 에 넣는다.
+#   ENGINE(`SW_API`) · MODULE · MODULE_SHARED(진입점 `SW_MODULE_API`)는 표지(`SW_EXPORTS` · `SW_IMPORTS` · `SW_MODULE_EXPORTS`)를 주고 Macros.h 가 고른다.
+#   Core 헤더는 Engine 을 링크하지 않는 도구도 읽기 때문이다.
+#   매크로는 DLL 마다 하나다. EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
 # ------------------------------------------------------------------------------
+# sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
+#   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · GF_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile`).
+#   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다.
+function(sw_get_dll_api_macros OUT_VAR KIND)
+	if(KIND STREQUAL "GAME")
+		set(list_macro SW_GAME_API SW_GAME_API_EXTERN_TEMPLATE)
+	elseif(KIND STREQUAL "KIT")
+		set(list_macro SW_KIT_API SW_KIT_API_EXTERN_TEMPLATE SW_KIT_CLIENT_API SW_KIT_SERVER_API SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_ONLINE_CORE_SERVER_API)
+	elseif(KIND STREQUAL "DEV_TOOLS")
+		set(list_macro SW_DEV_TOOLS_API)
+	elseif(KIND STREQUAL "DEV_ENGINE")
+		set(list_macro SW_DEV_ENGINE_API)
+	elseif(KIND STREQUAL "MODULEMANAGER")
+		set(list_macro SW_MODULEMANAGER_API)
+	elseif(KIND STREQUAL "EDITOR")
+		set(list_macro SW_EDITOR_API)
+	elseif(KIND MATCHES "^(ENGINE|MODULE|MODULE_SHARED)$")
+		set(list_macro "")
+	else()
+		message(FATAL_ERROR "sw_get_dll_api_macros: KIND 는 ENGINE | GAME | KIT | DEV_TOOLS | DEV_ENGINE | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	endif()
+	set(${OUT_VAR} ${list_macro} PARENT_SCOPE)
+endfunction()
+
+# sw_get_dll_api_definitions — 매크로(ARGN)마다 MODE(EXPORT | IMPORT | DEFAULT)의 값을 붙인 정의(`<매크로>=<원시 매크로>`) 목록.
+#   `_EXTERN_TEMPLATE` 의 내보내기 값은 SW_DLL_EXPORT_EXTERN_TEMPLATE 다(인스턴스화 선언의 dllexport 는 clang 이 경고한다, Macros.h).
+function(sw_get_dll_api_definitions OUT_VAR MODE)
+	if(NOT MODE MATCHES "^(EXPORT|IMPORT|DEFAULT)$")
+		message(FATAL_ERROR "sw_get_dll_api_definitions: MODE 는 EXPORT | IMPORT | DEFAULT 이다 (받은 값: ${MODE})")
+	endif()
+	set(list_definition "")
+	foreach(macro IN LISTS ARGN)
+		if(MODE STREQUAL "EXPORT" AND macro MATCHES "_EXTERN_TEMPLATE$")
+			list(APPEND list_definition "${macro}=SW_DLL_EXPORT_EXTERN_TEMPLATE")
+		else()
+			list(APPEND list_definition "${macro}=SW_DLL_${MODE}")
+		endif()
+	endforeach()
+	set(${OUT_VAR} ${list_definition} PARENT_SCOPE)
+endfunction()
+
 function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
 	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
 		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
 	endif()
+	if(NOT LIB_TYPE MATCHES "^(SHARED|MODULE|STATIC|OBJECT)$")
+		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): LIB_TYPE 은 SHARED | MODULE | STATIC | OBJECT 이다 (받은 값: ${LIB_TYPE})")
+	endif()
 
-	if(KIND STREQUAL "ENGINE" AND LIB_TYPE STREQUAL "SHARED")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_EXPORTS INTERFACE SW_IMPORTS)
-	elseif(KIND STREQUAL "GAME" AND LIB_TYPE STREQUAL "SHARED")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_GAME_EXPORTS INTERFACE SW_GAME_IMPORTS)
-	elseif(KIND STREQUAL "DEV_TOOLS")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_TOOLS_EXPORTS INTERFACE SW_DEV_TOOLS_IMPORTS)
-	elseif(KIND STREQUAL "DEV_ENGINE")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEV_ENGINE_EXPORTS INTERFACE SW_DEV_ENGINE_IMPORTS)
-	elseif(KIND STREQUAL "MODULEMANAGER" AND LIB_TYPE STREQUAL "SHARED")
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULEMANAGER_EXPORTS INTERFACE SW_MODULEMANAGER_IMPORTS)
-	elseif(KIND STREQUAL "MODULE" AND LIB_TYPE STREQUAL "MODULE")
+	if(KIND STREQUAL "ENGINE")
+		if(LIB_TYPE STREQUAL "SHARED")
+			target_compile_definitions(${TARGET_NAME} PRIVATE SW_EXPORTS INTERFACE SW_IMPORTS)
+		endif()
+		return()
+	endif()
+	# 동적으로 올리는 모듈(RHI · 게임 · 에디터 · 에디터 확장)의 C-ABI 진입점. EditorModule 은 확장 모듈이 링크하는 에디터 API(SW_EDITOR_API)도 함께 내보낸다.
+	if(KIND MATCHES "^(MODULE|MODULE_SHARED|EDITOR)$" AND NOT LIB_TYPE STREQUAL "STATIC")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS)
-	elseif(KIND STREQUAL "MODULE_SHARED" AND LIB_TYPE STREQUAL "SHARED")
-		# 다른 모듈을 링크하는 SHARED 모듈(에디터 확장) — 자기 C-ABI 진입점만 내보낸다.
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS)
-	elseif(KIND STREQUAL "EDITOR" AND LIB_TYPE STREQUAL "SHARED")
-		# EditorModule: 호스트가 부르는 C-ABI 진입점(SW_MODULE_API)과, 확장 모듈이 링크하는 에디터 API(SW_EDITOR_API)를 함께 내보낸다.
-		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS SW_EDITOR_EXPORTS INTERFACE SW_EDITOR_IMPORTS)
+	endif()
+
+	sw_get_dll_api_macros(list_macro ${KIND})
+	if(NOT list_macro)
+		return()
+	endif()
+	if(LIB_TYPE STREQUAL "STATIC")
+		sw_get_dll_api_definitions(list_default_definition DEFAULT ${list_macro})
+		target_compile_definitions(${TARGET_NAME} PUBLIC ${list_default_definition})
+		return()
+	endif()
+	sw_get_dll_api_definitions(list_export_definition EXPORT ${list_macro})
+	target_compile_definitions(${TARGET_NAME} PRIVATE ${list_export_definition})
+	if(NOT LIB_TYPE STREQUAL "OBJECT")
+		sw_get_dll_api_definitions(list_import_definition IMPORT ${list_macro})
+		target_compile_definitions(${TARGET_NAME} INTERFACE ${list_import_definition})
 	endif()
 endfunction()
 
@@ -112,9 +163,9 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	file(GENERATE OUTPUT "${owner_source}" CONTENT "// ${OWNER_NAME}: shared PCH owner (no code)\n")
 	add_library(${OWNER_NAME} OBJECT "${owner_source}")
 	target_link_libraries(${OWNER_NAME} PRIVATE ${ARG_LINK})
-	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_IMPORTS` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
+	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
 	if(ARG_DEFINITIONS)
-		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS`)
+		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS` · 키트 매크로)
 	endif()
 	# clang 은 PIC 수준이 다른 PCH 를 거부한다 — 쓰는 쪽(동적 구성의 키트 SHARED · 게임 MODULE)이 PIC 이므로 소유자도 같게 짓는다.
 	# 정적 모듈 구성은 쓰는 쪽이 STATIC 이라 플랫폼 값(CMAKE_POSITION_INDEPENDENT_CODE — Android 는 켬)을 따른다. COFF(Windows)는 무관하다.
@@ -174,32 +225,25 @@ function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_set_target_defs_header — 타깃 고유 정의(`SW_LOG_TAG` · `SW_KIT_EXPORTS`)를 `-D` 대신 PCH 뒤에 강제 포함하는 헤더로 준다.
+# sw_set_target_defs_header — 타깃 고유 정의(`SW_LOG_TAG` · 자기 키트의 내보내기 매크로)를 `-D` 대신 PCH 뒤에 강제 포함하는 헤더로 준다.
 #   PCH 를 나눠 쓰려면 명령줄 정의가 같아야 하므로 타깃마다 다른 값은 여기로 옮긴다. `Logger.h` 가 PCH 안에서 기본 `SW_LOG_TAG` 를 정의해
-#   두므로 `#undef` 로 덮는다. 인자: LOG_TAG, REGISTRAR_MODULE(등록자의 런타임 모듈 이름 `SW_REGISTRAR_MODULE` — 필수), KIT_EXPORTS(켜면 `SW_KIT_EXPORTS` 정의),
-#   KIT_SERVER_EXPORTS(서버 키트 — `SW_KIT_SERVER_EXPORTS` 정의), KIT_CLIENT_EXPORTS(클라이언트 키트 — `SW_KIT_CLIENT_EXPORTS` 정의),
-#   ONLINE_CORE_SERVER_EXPORTS(다른 서버 키트가 링크하는 `GF_Server_OnlineCore` — `SW_ONLINE_CORE_SERVER_EXPORTS` 정의).
-#   PCH 안의 헤더가 읽는 정의는 여기 둘 수 없다(PCH 를 만들 때 이미 정해졌다) — `SW_KIT_EXPORTS` 를 읽는 키트 헤더(`SW_KIT_API`)도 PCH 밖이다.
+#   두므로 `#undef` 로 덮는다. 인자: LOG_TAG, REGISTRAR_MODULE(등록자의 런타임 모듈 이름 `SW_REGISTRAR_MODULE` — 필수),
+#   EXPORT_API(이 타깃이 내보내는 매크로 — 명령줄의 가져오기 값을 `#undef` 하고 내보내기 값으로 다시 정의한다).
+#   PCH 안의 헤더가 읽는 정의는 여기서 바꿀 수 없다(PCH 를 만들 때 이미 정해졌다). 그래서 `SW_KIT_API` 를 쓰는 키트 헤더도 PCH 밖이다.
 # ------------------------------------------------------------------------------
 function(sw_set_target_defs_header TARGET_NAME)
-	cmake_parse_arguments(ARG "KIT_EXPORTS;KIT_SERVER_EXPORTS;KIT_CLIENT_EXPORTS;ONLINE_CORE_SERVER_EXPORTS" "LOG_TAG;REGISTRAR_MODULE" "" ${ARGN})
+	cmake_parse_arguments(ARG "" "LOG_TAG;REGISTRAR_MODULE" "EXPORT_API" ${ARGN})
 	if(NOT ARG_REGISTRAR_MODULE)
 		message(FATAL_ERROR "sw_set_target_defs_header(${TARGET_NAME}): REGISTRAR_MODULE <런타임 모듈 이름> 이 없다")
 	endif()
 	set(content "// ${TARGET_NAME}: per-target definitions (generated)\n#pragma once\n#undef SW_LOG_TAG\n#define SW_LOG_TAG \"${ARG_LOG_TAG}\"\n#define SW_REGISTRAR_MODULE \"${ARG_REGISTRAR_MODULE}\"\n")
 
-	if(ARG_KIT_EXPORTS)
-		string(APPEND content "#define SW_KIT_EXPORTS\n")
-	endif()
-	if(ARG_KIT_SERVER_EXPORTS)
-		string(APPEND content "#define SW_KIT_SERVER_EXPORTS\n")
-	endif()
-	if(ARG_KIT_CLIENT_EXPORTS)
-		string(APPEND content "#define SW_KIT_CLIENT_EXPORTS\n")
-	endif()
-	if(ARG_ONLINE_CORE_SERVER_EXPORTS)
-		string(APPEND content "#define SW_ONLINE_CORE_SERVER_EXPORTS\n")
-	endif()
+	sw_get_dll_api_definitions(list_export_definition EXPORT ${ARG_EXPORT_API})
+	foreach(export_definition IN LISTS list_export_definition)
+		string(REGEX REPLACE "=.*$" "" export_macro "${export_definition}")
+		string(REGEX REPLACE "^[^=]*=" "" export_value "${export_definition}")
+		string(APPEND content "#undef ${export_macro}\n#define ${export_macro} ${export_value}\n")
+	endforeach()
 	set(header "${CMAKE_BINARY_DIR}/generated/sw/targetdefs/${TARGET_NAME}.h")
 	file(GENERATE OUTPUT "${header}" CONTENT "${content}")
 	if(MSVC)

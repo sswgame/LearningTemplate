@@ -1,25 +1,13 @@
 /**
  * @file GameSubsystemBinding.h
- * @brief 게임 모듈의 서비스 조회를 App 이 넘긴 호스트 서브시스템 범위에 연결하는 선언과 그 export 매크로입니다.
+ * @brief 게임 모듈의 서비스 조회를 App 이 넘긴 호스트 서브시스템 범위에 연결하는 선언입니다.
  * @details 정의는 GameFramework 가 가집니다(`Game/Framework/Runtime/Base/Subsystem/GameSubsystems.cpp`).
  *          `Export/GameModuleExports.h` 의 진입점 매크로가 이 선언만 보고 부르므로 ModuleAPI 는 GameFramework 를 include 하지 않습니다.
+ *          `SW_GAME_API` 는 CMake 가 GameFramework 와 그것을 링크한 타깃에 준다(`sw_configure_dll_exports` 의 GAME).
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-
-/**
- * @brief GameFramework.dll(Game 층)의 내보내기 매크로입니다. 빌드는 GameFramework 에 `SW_GAME_EXPORTS` 를, 링크하는 쪽에 `SW_GAME_IMPORTS` 를 준다(`sw_configure_dll_exports` 의 GAME 줄).
- * @details 계약 층(ModuleAPI)은 `Game/Framework/GameFrameworkExports.h` 를 include 하지 못해 같은 정의를 여기 한 벌 더 둔다. 두 정의는 글자까지 같아야 한다
- *          (한 TU 가 둘 다 읽으면 다른 정의는 재정의 오류다).
- */
-#if defined( SW_GAME_EXPORTS )
-    #define SW_GAME_API SW_DLL_EXPORT
-#elif defined( SW_GAME_IMPORTS )
-    #define SW_GAME_API SW_DLL_IMPORT
-#else
-    #define SW_GAME_API SW_DLL_DEFAULT
-#endif
 
 namespace sw
 {
