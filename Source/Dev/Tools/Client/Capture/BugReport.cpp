@@ -148,8 +148,7 @@ namespace sw
             static DevCommandResult runInputStart( const vector<string>& listArgument )
             {
                 int32      frameCount = 0;
-                const bool bValid     = listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], frameCount ) && frameCount > 0 &&
-                                    static_cast<uint32>( frameCount ) <= BugReport::kMaxInputFrameCount;
+                const bool bValid     = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                 {
                     StringBuilder<constant::buffer::kMax64> reply;

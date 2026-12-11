@@ -175,7 +175,7 @@ namespace sw
             {
                 float32  seconds = 0.0f;
                 Duration length;
-                if ( listArgument.size() != 1 || StringUtil::parseFloat( string_view( listArgument[0].c_str(), listArgument[0].size() ), seconds ) == false || ( seconds > 0.0f ) == false ||
+                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) == false ||
                      Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();

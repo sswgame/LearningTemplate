@@ -251,7 +251,7 @@ namespace sw
             static DevCommandResult runAnimationRewindSeconds( const vector<string>& listArgument )
             {
                 float32    seconds                 = 0.0f;
-                const bool bInvalidWindowArguments = listArgument.size() != 1 || StringUtil::parseFloat( listArgument[0], seconds ) == false || seconds <= 0.0f;
+                const bool bInvalidWindowArguments = listArgument.size() != 1 || DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[0], seconds ) == false;
                 if ( bInvalidWindowArguments )
                     return DevCommandFailure::invalidArguments();
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );

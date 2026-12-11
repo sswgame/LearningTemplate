@@ -8,7 +8,6 @@
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - D4-14 남은 몫: 마지막 열거자 + 1 로 센 개수 셋(`UIBindingValue` 의 `ReflectBuiltinClass` · `UserSettingsSchema` · `OptionsMenuScreen` 의 `UserSettingKind` 표, exhaustive switch 12 곳에 `case Count` 를 함께 더한다), 본문이 정수 색인을 쓰는 `Count` 경계 순회 30(비트 마스크 · 배열 첨자 · 0 이 아닌 시작), 개수로 쓰는 `static_cast<…>( X::Count )` 약 120 → `kEnumCount<E>`(CommonStructures 줄).
   - 경로 입력칸: 경로가 아닌 이름 칸 약 12 곳이 아직 고정 버퍼 입력칸이고, `drawAssetPathField` 에 Enter 확정 인자가 없다.
-  - 개발 명령 인자 범위를 손으로 비교하는 곳 9: `> 0` 실수(AnimationRewindRecorder 254 · ReplayDevCommands 177), int64(PlayerStateDevCommands 73), 끝을 빼는 범위(TerrainBrushViewModel 층), 명령이 아닌 인자 읽기(AutomationScenario 66 · 705, 감시 값 키 CharacterEquipmentComponentWatches · SequencerWatches, ServerDebugControl 252) → DevCommandReply 범위 입구에 끝 제외 실수 · int64 판을 더해 옮긴다.
   - 키 · 이름을 만드는 API 가 StringBuilder · string 만 받게 한다(2 절 fixed_string 줄과 함께). 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
   - 자동 저장: 배포본 Saved 를 게임마다 가르지 않는다(ProcessRoots 가 설정보다 먼저 서서 게임 이름을 모른다 — 기동 인자나 실행 파일 곁 표로 일찍 받는다). `SW_USER_DATA_ROOT` 가 상대 경로면 ProcessRoots 를 세우는 도중 로그가 ProcessRoots::get 을 다시 부른다(환경 값을 로그 없이 검사하는 입구). `migrate-saved-leftovers` 는 모든 개발 기계에서 한 번 돌린 뒤 지운다.
   - 내비: 소스 실행은 표면이 없어도 모은 기하 전체로 굽고 쿠킹 실행은 내비가 없다 — 언리얼처럼 두 실행 모두 `NavMeshSurfaceComponent` 를 요구한다(표면 없이 굽는 테스트 · 씬을 표면으로 옮긴다). 첫 굽기와 `NavTileRebaker` 의 "타일 실패" 정책이 다르다(첫 굽기는 종류 전체 실패, 다시 굽기는 그 타일만).

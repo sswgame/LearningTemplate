@@ -63,9 +63,9 @@ namespace sw
             {
                 int32      messageCount = 0;
                 int32      messageBytes = 1;
-                const bool bValid       = ( listArgument.size() == 1 || listArgument.size() == 2 ) && StringUtil::parseInt( listArgument[0], messageCount ) && messageCount >= 1 &&
-                                    ( listArgument.size() == 1 || StringUtil::parseInt( listArgument[1], messageBytes ) );
-                if ( bValid == false || messageBytes < 1 )
+                const bool bValid       = ( listArgument.size() == 1 || listArgument.size() == 2 ) && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, messageCount ) &&
+                                    ( listArgument.size() == 1 || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, messageBytes ) );
+                if ( bValid == false )
                     return DevCommandFailure::invalidArguments();
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )

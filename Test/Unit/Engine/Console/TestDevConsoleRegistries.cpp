@@ -1,6 +1,8 @@
 // DevConsoleRegistryTest — 개발 명령 · 디버그 HUD 레지스트리: 등록 규칙, 찾기 · 이름 모으기, 인자 읽기, HUD 켜짐 상태 글(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
@@ -134,6 +136,22 @@ SW_TEST_CASE( DevConsoleRegistryTest, RangeArguments )
     SW_EXPECT_EQUAL( 7.0f, hour );
     SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readFloatArgument( "24", 0.0f, 24.0f, hour ) );
     SW_EXPECT_EQUAL( 24.0f, hour );
+
+    // 0 을 빼는 실수(창 길이 · 고정 간격)와 int32 를 넘는 재화 양(`cheat.money`)
+    float32 window = 3.0f;
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readPositiveFloatArgument( "0", window ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readPositiveFloatArgument( "-1", window ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readPositiveFloatArgument( "nan", window ) );
+    SW_EXPECT_EQUAL( 3.0f, window );
+    SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readPositiveFloatArgument( "0.25", window ) );
+    SW_EXPECT_EQUAL( 0.25f, window );
+
+    int64 amount = 5;
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readInt64Argument( "0", 1, MathUtil::kMaxInt64, amount ) );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readInt64Argument( "9223372036854775808", 1, MathUtil::kMaxInt64, amount ) );
+    SW_EXPECT_EQUAL( int64( 5 ), amount );
+    SW_REQUIRE_TRUE( DevCommandRegistrySubsystem::readInt64Argument( "5000000000", 1, MathUtil::kMaxInt64, amount ) );
+    SW_EXPECT_EQUAL( int64( 5000000000 ), amount );
 }
 
 /** @brief [DevConsoleRegistryTest] 경로 인자는 절대 경로만 받고 거절하면 이유를 답한다. 불리언 인자는 없으면 기본값을 둔다 */

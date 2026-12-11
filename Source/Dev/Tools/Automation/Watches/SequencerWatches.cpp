@@ -17,6 +17,7 @@
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -49,7 +50,7 @@ namespace sw
                 if ( pPlayer == nullptr )
                     return false;
                 int32 bindingID = 0;
-                if ( StringUtil::parseInt( query._key, bindingID ) == false || bindingID <= 0 )
+                if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 1, MathUtil::kMaxInt32, bindingID ) == false )
                 {
                     outValue.setText( "key must be a binding id (1 or more)" );
                     return false;
