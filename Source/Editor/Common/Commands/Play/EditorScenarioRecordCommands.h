@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 
@@ -45,7 +46,7 @@ namespace sw::editor
         /** @brief 녹화를 멈추고 파일로 씁니다. 쓴 요약 글이고, 녹화 중이 아니거나 쓰지 못하면 그 이유입니다. */
         [[nodiscard]] expected<string> stop();
         /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 넘깁니다. */
-        void update( const InputSubsystem& input, float32 deltaTime );
+        void update( const InputSubsystem& input, RealSeconds deltaTime );
 
         bool          isRecording() const;
         const string& getOutputPath() const { return _outputPath; }

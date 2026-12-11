@@ -444,7 +444,7 @@ namespace sw
         _bHasLastBeginFrame = SW_FALSE;
     }
 
-    void ScenarioRecorder::update( const InputSubsystem& input, float32 deltaTime )
+    void ScenarioRecorder::update( const InputSubsystem& input, RealSeconds deltaTime )
     {
         if ( _replay.isRecording() == false )
             return;

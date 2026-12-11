@@ -99,7 +99,7 @@ namespace sw::editor
         if ( bNewRecordingFrame )
         {
             _recordedBeginFrameCount = input.getBeginFrameCount();
-            _pReplay->recordFrame( deltaTime, input.getLastFrameEvents() );
+            _pReplay->recordFrame( RealSeconds{ deltaTime }, input.getLastFrameEvents() ); // ImGui 프레임 시간은 실제 경과다
         }
         // 재생(가상 입력으로 붙인 리플레이)이 끝나면 해제한다.
         const bool bReplayFinished = input.getVirtualInput() == _pReplay.get() && _pReplay->isFinished( input.getVirtualFrameIndex( *_pReplay ) );

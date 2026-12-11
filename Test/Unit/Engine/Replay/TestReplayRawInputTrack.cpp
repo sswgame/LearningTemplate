@@ -29,9 +29,9 @@ namespace
     {
         ReplayRawInputTrack track;
         track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
-        track.recordFrame( 0.016f, { RawInputEvent::makeKeyDown( Key::Space ), RawInputEvent::makeMouseMove( -7, 12 ) } );
-        track.recordFrame( 0.033f, {} );
-        track.recordFrame( 0.5f, { RawInputEvent::makeKeyDown( Key::A ) } );
+        track.recordFrame( RealSeconds{ 0.016f }, { RawInputEvent::makeKeyDown( Key::Space ), RawInputEvent::makeMouseMove( -7, 12 ) } );
+        track.recordFrame( RealSeconds{ 0.033f }, {} );
+        track.recordFrame( RealSeconds{ 0.5f }, { RawInputEvent::makeKeyDown( Key::A ) } );
         track.stopRecording();
         return track;
     }
@@ -58,15 +58,15 @@ SW_TEST_CASE( ReplayRawInputTrackTest, RecordsAndEmits )
 {
     ReplayRawInputTrack         track;
     const vector<RawInputEvent> listEvent{ RawInputEvent::makeKeyDown( Key::A ) };
-    track.recordFrame( 0.5f, listEvent ); // 아직 녹화 전이다
+    track.recordFrame( RealSeconds{ 0.5f }, listEvent ); // 아직 녹화 전이다
     SW_EXPECT_EQUAL( uint32( 0 ), track.getFrameCount() );
 
     track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     SW_EXPECT_TRUE( track.isRecording() );
-    track.recordFrame( 0.25f, listEvent );
-    track.recordFrame( 0.5f, {} );
+    track.recordFrame( RealSeconds{ 0.25f }, listEvent );
+    track.recordFrame( RealSeconds{ 0.5f }, {} );
     track.stopRecording();
-    track.recordFrame( 0.5f, listEvent ); // 멈춘 뒤다
+    track.recordFrame( RealSeconds{ 0.5f }, listEvent ); // 멈춘 뒤다
 
     SW_EXPECT_EQUAL( uint32( 2 ), track.getFrameCount() );
     SW_EXPECT_NEAR( 0.75f, track.getTotalDuration(), 1.0e-5f );
@@ -85,17 +85,17 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FrameLimitStopsRecording )
 {
     ReplayRawInputTrack track;
     track.startRecording( 2 );
-    track.recordFrame( 0.1f, {} );
+    track.recordFrame( RealSeconds{ 0.1f }, {} );
     SW_EXPECT_TRUE( track.isRecording() );
-    track.recordFrame( 0.1f, {} );
+    track.recordFrame( RealSeconds{ 0.1f }, {} );
     SW_EXPECT_FALSE( track.isRecording() );
-    track.recordFrame( 0.1f, {} ); // 상한 뒤다
+    track.recordFrame( RealSeconds{ 0.1f }, {} ); // 상한 뒤다
     SW_EXPECT_EQUAL( uint32( 2 ), track.getFrameCount() );
 
     track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
-        track.recordFrame( 0.1f, {} );
+        track.recordFrame( RealSeconds{ 0.1f }, {} );
     }
     SW_EXPECT_TRUE( track.isRecording() );
     SW_EXPECT_EQUAL( uint32( 5 ), track.getFrameCount() );
@@ -221,8 +221,8 @@ SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     ReplayRawInputTrack track;
     track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
-    track.recordFrame( 0.016f, { RawInputEvent::makeKeyDown( Key::A ) } );
-    track.recordFrame( 0.016f, {} );
+    track.recordFrame( RealSeconds{ 0.016f }, { RawInputEvent::makeKeyDown( Key::A ) } );
+    track.recordFrame( RealSeconds{ 0.016f }, {} );
     track.stopRecording();
     VirtualInputScript script;
     const Subscription attachment = input.attachVirtualInput( script );

@@ -88,13 +88,13 @@ namespace sw
         _bRecording      = SW_TRUE;
     }
 
-    void ReplayRawInputTrack::recordFrame( float32 deltaTime, const vector<RawInputEvent>& listEvent )
+    void ReplayRawInputTrack::recordFrame( RealSeconds deltaTime, const vector<RawInputEvent>& listEvent )
     {
         if ( _bRecording == SW_FALSE )
             return;
 
         ReplayRawInputFrame frame{};
-        frame._deltaTime    = deltaTime;
+        frame._deltaTime    = deltaTime.count();
         frame._listRawEvent = listEvent;
         // 녹화한 이벤트는 재생할 때 다시 가상 이벤트로 표시된다. 파일에는 원래 출처를 남기지 않는다.
         for ( RawInputEvent& event : frame._listRawEvent )

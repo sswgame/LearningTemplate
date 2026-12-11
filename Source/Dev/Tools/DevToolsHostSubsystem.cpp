@@ -154,7 +154,7 @@ namespace sw
     void DevToolsHostSubsystem::updateSessionInput( InputSubsystem& input, RealSeconds deltaTime )
     {
         if ( _sessionInput.isRecording() && input.getBeginFrameCount() != _sessionInputBeginFrame )
-            _sessionInput.recordFrame( deltaTime.count(), input.getLastFrameEvents() );
+            _sessionInput.recordFrame( deltaTime, input.getLastFrameEvents() );
         _sessionInputBeginFrame = input.getBeginFrameCount();
         // 재생은 끝 프레임이 맵까지 흐른 프레임의 끝에서 뗀다(떼면 장치 상태를 지운다).
         if ( input.getVirtualInput() == &_sessionInput && _sessionInput.isFinished( input.getVirtualFrameIndex( _sessionInput ) ) )
