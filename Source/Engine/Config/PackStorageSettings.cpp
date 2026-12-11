@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 

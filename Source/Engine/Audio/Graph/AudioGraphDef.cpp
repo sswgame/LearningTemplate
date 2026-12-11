@@ -10,6 +10,7 @@
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"

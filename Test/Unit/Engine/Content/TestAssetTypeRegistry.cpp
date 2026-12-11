@@ -1,11 +1,14 @@
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 
 using namespace sw;
 
@@ -235,4 +238,48 @@ SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )
         AssetTypeRegistry::collectPathMatches( AssetTypeRegistryTestUtil::makeSampleID( pType->_pathRule ), listMatch );
         SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listMatch.size() );
     }
+}
+
+/**
+ * @brief [AssetTypeRegistryTest] 모듈 이미지를 올리는 구간에서 만든 등록자는 붙일 때까지 표에 오르지 않아, 리로드하는 새 이미지의 같은 이름이 옛 종류를 건드리지 않는다
+ * @details 핫 리로드는 옛 이미지를 언로드하지 않고 미루므로(`DeferredLibraryUnloadQueue`) 옛 등록자의 소멸이 늦다. 모듈 등록이 옛 종류를 뗀 뒤 새 종류를 붙여야 표가 새 로더를 가리킨다.
+ *          음성 대조: 만들 때 바로 올리면 새 이미지의 같은 이름이 거절 목록에 남아 문제 보고("registered twice")가 나오고 사슬은 빈다.
+ */
+SW_TEST_CASE( AssetTypeRegistryTest, RegistrarBuiltWhileAModuleImageLoadsWaitsForTheAttach )
+{
+    struct NoSubsystems final : ISubsystemLocator
+    {
+        void*                    findInScope( uint64 /*typeHash*/ ) const override { return nullptr; }
+        const ISubsystemLocator* getParentScope() const override { return nullptr; }
+    };
+    const NoSubsystems scope;
+
+    RegistrationChain<ModuleObjectRegistrar>& chain         = ModuleObjectRegistrar::getChain();
+    ModuleObjectRegistrar* const              pPreviousHead = chain.takeAll(); // 다른 이미지가 단 것은 끝에 되돌린다
+    const AssetPathRule                       rule{ {}, {}, ".reloadtypetest.xml" };
+    {
+        unique_ptr<AssetTypeRegistrar> pOldRegistrar = make_unique<AssetTypeRegistrar>( AssetTypeDef::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::Game ) ) );
+        optional<AssetTypeRegistrar>   newRegistrar;
+        {
+            const ModuleImageLoadScope imageLoadScope;
+            newRegistrar.emplace( AssetTypeDef::makeDataFile( "reloadtypetest", rule, AssetTypeLoader::of<AssetTypeTestAsset>( MemoryTag::EngineMisc ) ) );
+        }
+        ModuleObjectRegistrar* const pTaken = chain.takeAll();
+        SW_REQUIRE_NOT_NULL( pTaken );
+        const AssetTypeDef* pType = AssetTypeRegistry::findType( "reloadtypetest" );
+        SW_REQUIRE_NOT_NULL( pType );
+        SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::Game );
+        vector<string> listProblem;
+        AssetTypeRegistry::collectProblems( listProblem );
+        SW_EXPECT_TRUE( listProblem.empty() );
+
+        pOldRegistrar.reset(); // 옛 이미지의 종류를 뗀다
+        SW_EXPECT_NULL( AssetTypeRegistry::findType( "reloadtypetest" ) );
+        pTaken->attach( scope ); // 새 이미지의 종류를 붙인다
+        pType = AssetTypeRegistry::findType( "reloadtypetest" );
+        SW_REQUIRE_NOT_NULL( pType );
+        SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::EngineMisc );
+    }
+    SW_EXPECT_NULL( AssetTypeRegistry::findType( "reloadtypetest" ) );
+    chain.resetHead( pPreviousHead );
 }

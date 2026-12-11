@@ -12,6 +12,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

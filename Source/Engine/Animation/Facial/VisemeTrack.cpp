@@ -15,6 +15,7 @@
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"

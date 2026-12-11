@@ -12,6 +12,7 @@
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"

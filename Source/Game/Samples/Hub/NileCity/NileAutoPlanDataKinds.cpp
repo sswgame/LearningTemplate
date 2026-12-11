@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Game/Samples/Hub/NileCity/NileCityPlanner.h"

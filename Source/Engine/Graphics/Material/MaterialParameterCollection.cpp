@@ -9,6 +9,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 

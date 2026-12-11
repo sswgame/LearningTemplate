@@ -6,6 +6,7 @@
 
 #include "Core/Container/string.h"
 
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"

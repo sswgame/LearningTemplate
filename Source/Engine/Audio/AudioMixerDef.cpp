@@ -8,6 +8,7 @@
 
 #include "Engine/Audio/DSP/AudioEffect.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
