@@ -37,7 +37,7 @@ class LayerGridTest(unittest.TestCase):
             "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
             "Engine/Module/ReflectionSubsystem.h": "Engine.Runtime",
             "Foundation/Object/GameObjectHandle.h": "Foundation.Runtime",
-            "Engine/Scene/Dev/DevSceneStreamingAccess.h": "Engine.Dev",
+            "Dev/Engine/Automation/X.h": "Engine.Dev",
             "Dev/Tools/Console/X.h": "Engine.Dev",
             "Editor/Panels/X.h": "Engine.Editor",
             "Dev/Game/Character/AI/Director/X.cpp": "Game.Dev",

@@ -1,4 +1,4 @@
-// DevSceneStreamingAccessTest — 개발 도구의 씬 스트리밍 로드 큐: 아직 오르지 않은 조각을 줄 차례(우선순위 → 거리)로 우선순위 · 거리 · 단계와 함께 내고, 다 오르면 빈다.
+// SceneStreamingLoadQueueTest — 씬 스트리밍 로드 큐(`collectLoadQueue`): 아직 오르지 않은 조각을 줄 차례(우선순위 → 거리)로 우선순위 · 거리 · 단계와 함께 내고, 다 오르면 빈다.
 #include "pch.h"
 
 #include "Core/Container/span.h"
@@ -6,7 +6,6 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -77,8 +76,8 @@ namespace
     }
 } // namespace
 
-/** @brief [DevSceneStreamingAccessTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리 수도 조각의 단계를 따른다 */
-SW_TEST_CASE( DevSceneStreamingAccessTest, LoadQueueListsPendingFragmentsInOrder )
+/** @brief [SceneStreamingLoadQueueTest] 로드 큐는 아직 오르지 않은 조각을 줄 차례로 내고 다 오르면 빈다 — HLOD 대리 수도 조각의 단계를 따른다 */
+SW_TEST_CASE( SceneStreamingLoadQueueTest, LoadQueueListsPendingFragmentsInOrder )
 {
     const ScopedStreamingFreeRunningPolicy policy;
     Scene                                  scene{ "Queue" };
@@ -91,20 +90,18 @@ SW_TEST_CASE( DevSceneStreamingAccessTest, LoadQueueListsPendingFragmentsInOrder
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
 
-    vector<DevSceneStreamingAccess::LoadQueueEntry> listEntry;
-    DevSceneStreamingAccess::collectLoadQueue( streaming, listEntry );
+    vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
+    streaming.collectLoadQueue( listEntry );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
     SW_EXPECT_TRUE( listEntry[0]._cell == ( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_TRUE( listEntry[0]._priority == Priority::Low );
     SW_EXPECT_EQUAL( 0.0f, listEntry[0]._distance );
     SW_EXPECT_TRUE( listEntry[0]._state == StreamingCellState::Ready );
-    SW_EXPECT_EQUAL( 1u, DevSceneStreamingAccess::getPendingCellCount( streaming ) );
-    SW_EXPECT_EQUAL( 1u, DevSceneStreamingAccess::getHLODCount( streaming ) );
-    SW_EXPECT_EQUAL( 1u, DevSceneStreamingAccess::getShownHLODCount( streaming ) );
+    SW_EXPECT_EQUAL( 1u, streaming.getHLODCount() );
+    SW_EXPECT_EQUAL( 1u, streaming.getShownHLODCount() );
 
     streaming.update( 0.0f );
-    DevSceneStreamingAccess::collectLoadQueue( streaming, listEntry );
+    streaming.collectLoadQueue( listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
-    SW_EXPECT_EQUAL( 0u, DevSceneStreamingAccess::getPendingCellCount( streaming ) );
-    SW_EXPECT_EQUAL( 0u, DevSceneStreamingAccess::getShownHLODCount( streaming ) );
+    SW_EXPECT_EQUAL( 0u, streaming.getShownHLODCount() );
 }

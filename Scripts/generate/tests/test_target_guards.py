@@ -21,7 +21,7 @@ from generate.generator_output import BUILD_ROOT_NAME, GeneratorError, require_b
 from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files, write_guard_set  # noqa: E402
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
-DEV_HEADER = "Engine/Scene/Dev/DevSceneStreamingAccess.h"
+DEV_HEADER = "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/Dev/GrowthLogDebugLines.h"
 
 
 class GeneratorOutputDirTest(unittest.TestCase):
@@ -72,7 +72,7 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         self.assertNotIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["gameframework"])
         self.assertNotIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["engine"])
         for guard_name in ("devtools", "editor", "gameframeworkdev"):
-            self.assertNotIn(DEV_HEADER, map_guard[guard_name][0])
+            self.assertNotIn("Dev", table["guardFolder"].get(guard_name, []))
 
     def test_gameplay_targets_deny_os_clock_header(self) -> None:
         # 헤더 한 장짜리 줄은 그 파일만 막는다 — 게임 층은 IClock 으로 시각을 읽고, 엔진은 OS 시계를 그대로 본다.
