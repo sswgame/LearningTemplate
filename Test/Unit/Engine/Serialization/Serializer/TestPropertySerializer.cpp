@@ -26,6 +26,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Serialization/Serializer/SerializerSample.h"
 
 #include <algorithm>
@@ -943,7 +944,7 @@ SW_TEST_CASE( DataPathTest, ReferenceIsStoredAsAGUID )
         AssetIndexLayer{ "one", { AssetIndexEntry{ guid, "engine/shaders/moved/toon.hlsl" } } }
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetIndex previous = AssetIndex::install( *registry );
+    const test::ScopedAssetIndex scope{ *registry };
 
     DataPath path;
     SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, typeName, "guid:0000000000000000000000000000da7a", getContext() ) );
@@ -954,8 +955,6 @@ SW_TEST_CASE( DataPathTest, ReferenceIsStoredAsAGUID )
     SW_EXPECT_LOG( "DataPath.ReferenceNotResolved" );
     SW_EXPECT_FALSE( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, typeName, "guid:0000000000000000000000000000dead", getContext() ) );
     SW_EXPECT_TRUE( path == "engine/shaders/moved/toon.hlsl" );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [DataPathTest] 데이터 경로 칸은 세 형식(JSON · 바이너리)으로 왕복하고, 문서에 없으면 읽지 않은 칸으로 남는다 */

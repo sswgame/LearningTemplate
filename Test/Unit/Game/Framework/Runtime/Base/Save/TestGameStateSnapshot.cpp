@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 namespace
@@ -373,7 +374,7 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
     { return std::move( *AssetIndex::merge( vector<AssetIndexLayer>{
           AssetIndexLayer{ "one", { AssetIndexEntry{ guid, pAssetID } } }
  } ) ); };
-    AssetIndex previous = AssetIndex::install( makeOne( "scenes/a.scene.xml" ) );
+    const test::ScopedAssetIndex index{ makeOne( "scenes/a.scene.xml" ) };
 
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
@@ -391,7 +392,6 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
     (void)AssetIndex::install( AssetIndex{} );
     SW_EXPECT_LOG( "GameStateSnapshot.SceneNotInIndex" );
     const optional<string> gone = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
-    (void)AssetIndex::install( std::move( previous ) );
     SW_EXPECT_EQUAL( string( "scenes/moved/b.scene.xml" ), moved.value_or( string{} ) );
     SW_EXPECT_FALSE( gone.has_value() );
 }

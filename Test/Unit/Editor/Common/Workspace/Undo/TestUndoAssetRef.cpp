@@ -9,6 +9,7 @@
 #include "Engine/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -40,7 +41,7 @@ SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "common/prefabs/old.prefab.xml" } } } );
     expected<AssetIndex> registry = AssetIndex::merge( listLayer );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetIndex previous = AssetIndex::install( std::move( *registry ) );
+    const test::ScopedAssetIndex scope{ std::move( *registry ) };
 
     const UndoAssetRef captured = UndoAssetRef::capture( "common/prefabs/old.prefab.xml" );
     SW_EXPECT_TRUE( AssetIndex::isReferenceText( captured.getText() ) );
@@ -59,6 +60,4 @@ SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
     (void)AssetIndex::install( AssetIndex{} ); // 에셋을 지웠다
     SW_EXPECT_LOG( "UndoAssetRef.NotResolved" );
     SW_EXPECT_FALSE( captured.resolve().has_value() );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }

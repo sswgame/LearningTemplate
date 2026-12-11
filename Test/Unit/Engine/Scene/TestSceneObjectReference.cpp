@@ -11,6 +11,7 @@
 #include "Engine/Scene/SceneObjectReference.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 
@@ -22,7 +23,7 @@ SW_TEST_CASE( SceneObjectReferenceTest, SurvivesMovingTheScene )
     const string            newPath   = "game/test/maps/sub/new.scene.xml";
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, oldPath } } } );
-    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     Scene scene( "Moved" );
     scene.setSourcePath( oldPath );
@@ -46,7 +47,6 @@ SW_TEST_CASE( SceneObjectReferenceTest, SurvivesMovingTheScene )
     Scene replacement( "Replacement" );
     replacement.setSourcePath( oldPath );
     SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( replacement, reference, resolvedID ) == SceneObjectResolveResult::SceneNotLoaded );
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /** @brief [SceneObjectReferenceTest] 오브젝트 없이 들린 씬 오브젝트(내려간 셀 · 꺼진 레이어)는 `ObjectNotLoaded`, 씬이 모르는 파일 id 는 `ObjectMissing` 이다 — 정상 상태를 데이터 결함으로 보이지 않는다 */
@@ -56,7 +56,7 @@ SW_TEST_CASE( SceneObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
     const string            path      = "game/test/maps/held.scene.xml";
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
-    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     Scene scene( "Held" );
     scene.setSourcePath( path );
@@ -79,5 +79,4 @@ SW_TEST_CASE( SceneObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
     SW_REQUIRE_TRUE( scene.assignFileID( objectID, 50 ) );
     SW_EXPECT_TRUE( SceneObjectReference::resolveInScene( scene, held, resolvedID ) == SceneObjectResolveResult::Resolved );
     SW_EXPECT_EQUAL( objectID, resolvedID );
-    (void)AssetIndex::install( std::move( previous ) );
 }

@@ -13,6 +13,7 @@
 #include "Engine/Scene/SceneObjectReference.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 
@@ -26,7 +27,7 @@ SW_TEST_CASE( SceneObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     const string            path      = "game/test/maps/picker.scene.xml";
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
-    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     Scene scene( "Picker" );
     scene.setSourcePath( path );
@@ -42,6 +43,4 @@ SW_TEST_CASE( SceneObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
     SW_EXPECT_TRUE( row._listChoice[0]._label == "Alpha" );
     SW_EXPECT_EQUAL( pickedID, row._currentObjectID );
     SW_EXPECT_EQUAL( uint64{ 0 }, scene.findFileID( otherID ) ); // 고르지 않은 오브젝트에는 파일 id 가 없다
-
-    (void)AssetIndex::install( std::move( previous ) );
 }

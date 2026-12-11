@@ -7,6 +7,7 @@
 #include "Engine/Graphics/Material/MaterialCache.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 
@@ -21,10 +22,10 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
         AssetIndexLayer{ "one", { AssetIndexEntry{ guid, assetID } } }
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetIndex     previous    = AssetIndex::install( *registry );
-    MaterialCache& cache       = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-    const size_t   countBefore = cache.getCachedCount();
-    const string   byGUIDText  = AssetIndex::makeReferenceText( guid );
+    const test::ScopedAssetIndex scope{ *registry };
+    MaterialCache&               cache       = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    const size_t                 countBefore = cache.getCachedCount();
+    const string                 byGUIDText  = AssetIndex::makeReferenceText( guid );
     {
         const Material* const pByPath = cache.acquire( "Engine/Test\\A20/New.material.xml" );
         const Material* const pByGUID = cache.acquire( byGUIDText );
@@ -38,5 +39,4 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
     }
     SW_EXPECT_FALSE( cache.isCached( assetID ) );
     SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );
-    (void)AssetIndex::install( std::move( previous ) );
 }

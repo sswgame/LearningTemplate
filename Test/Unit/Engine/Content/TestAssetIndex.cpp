@@ -3,6 +3,7 @@
 #include "Engine/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 
@@ -100,12 +101,11 @@ SW_TEST_CASE( AssetIndexTest, InstalledTableResolvesBothWays )
     } ) );
     expected<AssetIndex> registry = AssetIndex::merge( listLayer );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetIndex previous = AssetIndex::install( std::move( *registry ) ); // 기동이 건 표 — 끝에 되돌린다
+    const test::ScopedAssetIndex scope{ std::move( *registry ) }; // 기동이 건 표는 끝에 되돌린다
     SW_EXPECT_EQUAL( string( "common/data/x.xml" ), AssetIndex::resolve( guid ).value_or( string{} ) );
     SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/x.xml" ) == guid );
     (void)AssetIndex::install( AssetIndex{} );
     SW_EXPECT_FALSE( AssetIndex::resolve( guid ).has_value() );
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /**
@@ -119,7 +119,7 @@ SW_TEST_CASE( AssetIndexTest, MoveAndRecordUpdateTheInstalledTable )
     listLayer.push_back( AssetIndexTestUtil::makeLayer( "one", {
                                                                    { moved, "common/data/old.xml" }
     } ) );
-    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     SW_EXPECT_TRUE( AssetIndex::move( "common/data/old.xml", "common/data/sub/new.xml" ) );
     SW_EXPECT_EQUAL( string( "common/data/sub/new.xml" ), AssetIndex::resolve( moved ).value_or( string{} ) );
@@ -128,8 +128,6 @@ SW_TEST_CASE( AssetIndexTest, MoveAndRecordUpdateTheInstalledTable )
 
     AssetIndex::record( created, "common/data/created.xml" );
     SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/created.xml" ) == created );
-
-    (void)AssetIndex::install( std::move( previous ) );
 }
 
 /**
@@ -144,9 +142,9 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
           )
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetIndex previous = AssetIndex::install( *registry );
+    const test::ScopedAssetIndex scope{ *registry };
 
-    const expected<AssetReferenceTarget> byGUID    = AssetIndex::readReferenceText( " guid:0000000000000000000000000000f00d " );
+    const expected<AssetReferenceTarget> byGUID   = AssetIndex::readReferenceText( " guid:0000000000000000000000000000f00d " );
     const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/toon.hlsl" );
     const expected<AssetReferenceTarget> unindexed = AssetIndex::readReferenceText( "game/hub" );
     const expected<AssetReferenceTarget> empty     = AssetIndex::readReferenceText( "" );
@@ -154,7 +152,6 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:0000000000000000000000000000dead" ).error().kind() == ErrorKind::NotFound );
     const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/toon.hlsl" );
     const string unindexedText = AssetIndex::makeIndexedReferenceText( "game/hub" );
-    (void)AssetIndex::install( std::move( previous ) );
 
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), indexedText );
     SW_EXPECT_EQUAL( string( "game/hub" ), unindexedText );
@@ -192,9 +189,8 @@ SW_TEST_CASE( AssetIndexTest, IdentityRedirectsFollowOnlyMissingAssets )
     SW_EXPECT_EQUAL( string( "common/kept.xml" ), registry->findPath( merged ).value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "common/alive.xml" ), registry->findPath( alive ).value_or( string{} ) );
 
-    AssetIndex                           previous = AssetIndex::install( *registry );
-    const expected<AssetReferenceTarget> target   = AssetIndex::readReferenceText( AssetIndex::makeReferenceText( merged ) );
-    (void)AssetIndex::install( std::move( previous ) );
+    const test::ScopedAssetIndex         scope{ *registry };
+    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( AssetIndex::makeReferenceText( merged ) );
     SW_REQUIRE_TRUE( target.has_value() );
     SW_EXPECT_TRUE( target->_guid == kept );
 
@@ -240,13 +236,12 @@ SW_TEST_CASE( AssetIndexTest, MoveOntoAnotherAssetIsRefused )
                                                                    {    moved,   "common/data/a.xml" },
                                                                    { occupant, "common/data/b.xml" }
     } ) );
-    AssetIndex previous = AssetIndex::install( std::move( *AssetIndex::merge( listLayer ) ) );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     SW_EXPECT_LOG( "AssetIndex.MoveOntoOtherAsset" );
     SW_EXPECT_FALSE( AssetIndex::move( "common/data/a.xml", "common/data/b.xml" ) );
     const optional<string> occupantPath = AssetIndex::resolve( occupant );
     const optional<string> movedPath    = AssetIndex::resolve( moved );
-    (void)AssetIndex::install( std::move( previous ) );
 
     SW_EXPECT_EQUAL( string( "common/data/b.xml" ), occupantPath.value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "common/data/a.xml" ), movedPath.value_or( string{} ) );

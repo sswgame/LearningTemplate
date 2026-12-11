@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 namespace
 {
@@ -110,7 +111,7 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     const sw::string                   newPath = "game/hub/materials/moved/probe.material";
     sw::vector<sw::AssetIndexLayer>    listLayer;
     listLayer.push_back( sw::AssetIndexLayer{ "test", { sw::AssetIndexEntry{ sw::AssetGUID::create(), entry._documentPath } } } );
-    sw::AssetIndex previous = sw::AssetIndex::install( std::move( *sw::AssetIndex::merge( listLayer ) ) );
+    const sw::test::ScopedAssetIndex scope{ std::move( *sw::AssetIndex::merge( listLayer ) ) };
     SW_EXPECT_TRUE( entry.write( sessionFolder ) );
     SW_EXPECT_TRUE( sw::AssetIndex::move( entry._documentPath, newPath ) );
 
@@ -131,5 +132,4 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
     if ( listEntry.empty() == false )
         SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
-    (void)sw::AssetIndex::install( std::move( previous ) );
 }

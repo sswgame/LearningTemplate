@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -95,8 +96,8 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RemovedAssetCanBeAddedAgain )
  */
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
 {
-    const AssetIndex previous  = AssetIndex::install( AssetIndex{} );
-    const AssetGUID  crateGUID = AssetGUID::create();
+    const test::ScopedAssetIndex scope{ AssetIndex{} };
+    const AssetGUID              crateGUID = AssetGUID::create();
     AssetIndex::record( crateGUID, "game/kit/crate.mesh" );
     const string crateReference = AssetIndex::makeReferenceText( crateGUID );
     const string lostReference  = AssetIndex::makeReferenceText( AssetGUID::create() ); // 색인에 없다(지운 에셋)
@@ -117,8 +118,6 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
     SW_EXPECT_EQUAL( lostReference, pKit->getAssetID( 1 ) ); // 빠진 에셋으로 보이고 뺄 수 있다
     SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, pKit->getAssetID( 1 ) ) );
     SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, "game/kit/props/crate.mesh" ) );
-
-    (void)AssetIndex::install( previous );
 }
 
 /**
