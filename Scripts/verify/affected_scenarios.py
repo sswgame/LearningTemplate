@@ -22,7 +22,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
-from common.paths import is_test_path  # noqa: E402
+from common.project_paths import is_test_path  # noqa: E402
 from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id,  # noqa: E402
                                make_source_disk_path, parse_meta)
 

@@ -1,6 +1,6 @@
 /**
  * @file FileServeMount.cpp
- * @brief 기동 창구 `IFileServeMount` 의 구현입니다. `-fileserve=<주소>` 면 팩을 장치 APK 대신 PC 의 Fileserve 서버에서 받아 읽는 소스를 만든다(`py -3 -m Scripts file-server`).
+ * @brief 기동 창구 `IFileServeMount` 의 구현입니다. `-fileserve=<주소>` 면 팩을 장치 APK 대신 PC 의 Fileserve 서버에서 받아 읽는 소스를 만든다(`py -3 -m Scripts pack-file-server`).
  * @details 평문 전송(`PlainHTTPClient`)이 EngineDev 에 있어 기동(`AndroidMain`)은 엔진 창구만 부른다. 배포는 EngineDev 를 짓지 않아 창구가 없다.
  */
 #include "pch.h"

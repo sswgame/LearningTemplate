@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Environment/DetectToolchain.cmake
-# @brief setup 명령(Scripts/setup/setup.py)을 실행하여 개발 환경을 탐색하고,
+# @brief setup 명령(Scripts/environment_setup/setup.py)을 실행하여 개발 환경을 탐색하고,
 # 생성된 Config/Environment/toolchain_config.json으로부터 LLVM/vcpkg/SDK 경로를 CMake에 주입
 #
 # [동작 파이프라인]:
@@ -40,7 +40,7 @@ sw_run_scripts_command(
 # 다른 철자(상수 · 리터럴)로 적게 된다.
 # 키는 Environment 가 늘 모두 쓴다. 값이 빈 것은 "이 호스트에 그 도구가 없다" 이다(리눅스의 Windows SDK 등) —
 # 그래서 아래는 `if(X AND EXISTS ...)` 로 묻는다. 파일 자체가 없으면 구성을 세운다.
-# 생성기는 `Scripts/generate/toolchain_variables.py`(위 1) 의 Environment 가 부른다).
+# 생성기는 `Scripts/generators/toolchain_cmake_variables.py`(위 1) 의 Environment 가 부른다).
 include("${SW_GENERATED_TOOLCHAIN_VARS}")
 
 if(NOT SW_TOOLCHAIN_CONFIG_FOUND)

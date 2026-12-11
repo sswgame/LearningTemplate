@@ -8,7 +8,7 @@
   py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
-- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`refactor/rename_files.py`).
+- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`refactor/rename_scan.py`).
 - 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
@@ -20,7 +20,7 @@
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
 - 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_bFooBar` → `fooBar`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
   (`--force`, 쌍 표는 데이터를 손으로 옮긴 뒤 `"serializedName": false`).
-- 옛 이름을 `_bannedNames`(`rename_files.BANNED_NAMES_PATH`)에 올려 다른 갈래 · 붙여 넣은 코드가 되살리지 못하게 하고 이름 기준선을 줄인다(`--no-ban`, 쌍 표는 `"ban": false`).
+- 옛 이름을 `_bannedNames`(`rename_scan.BANNED_NAMES_PATH`)에 올려 다른 갈래 · 붙여 넣은 코드가 되살리지 못하게 하고 이름 기준선을 줄인다(`--no-ban`, 쌍 표는 `"ban": false`).
   새 이름이 표의 옛 이름이면 거절한다. 그 줄이 옛 이름을 가리키면(되돌리기) 받고 그 줄을 지운다 — 남기면 A → B → A 고리가 된다.
   개명이 저장소에 남기는 것은 이 줄(옛 이름 → 새 이름 안내)뿐이다 — 쌍 표는 끝난 일의 기록이라 저장소 밖에 두고, 기록은 git 이 갖는다.
 - `--reapply`(쌍 없이): 옛 바탕 갈래를 합친 뒤 금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)로 아직 남은 옛 이름을 바꾼다. 안내가 식별자로 시작하지 않거나
@@ -48,12 +48,12 @@ from pathlib import Path
 from typing import Sequence
 
 from common.config_file import read_json, require_table
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
-from refactor.rename_files import (
+from refactor.rename_scan import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
@@ -187,7 +187,7 @@ def list_external_include_roots(main_root: Path) -> list[tuple[Path, Path]]:
     SDK 는 clang-cl 이 찾는 자리와 같은 레지스트리 · 개발자 셸 변수로 찾는다(컴파일 DB 에는 없다). ThirdParty/ 도 메인 작업 폴더 것을 본다 — 워크트리마다
     경로가 달라 캐시 열쇠가 갈리면 갈래마다 색인을 다시 만든다(3 분).
     """
-    from setup.toolchain_detect import find_windows_sdk_path
+    from environment_setup.toolchain_detect import find_windows_sdk_path
 
     installed = main_root / "build" / "vcpkg_installed"
     list_root = [(main_root / "ThirdParty", main_root)] + [(include, installed) for include in sorted(installed.glob("*/include"))]

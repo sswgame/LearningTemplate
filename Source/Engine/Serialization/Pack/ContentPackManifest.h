@@ -145,7 +145,7 @@ namespace sw
      *          목록의 팩마다 매니페스트가 있어야 한다. 하나라도 없거나 틀리면 오류이고, 그 팩을 빼고 목록을 만들지 않는다.
      *          예외는 자동화 전용 의존(`<Depends automationOnly="true">`)뿐이다 — 그 팩을 굽지 않은 배포본에는 매니페스트가 없어 목록에서 빠진다(언리얼 `.uplugin` 의 `Optional` 의존 자리).
      *          의존 줄의 `automationOnly` 는 그 팩 머리의 `automationOnly` 와 같아야 한다(다르면 오류) — 자동화 전용 팩을 배포 팩이 모르고 기대지 않게 한다.
-     *          파이썬 쪽 같은 규칙은 `Scripts/package/pack_files.py` 의 `read_pack_list` 이고, 두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
+     *          파이썬 쪽 같은 규칙은 `Scripts/packaging/pack_files.py` 의 `read_pack_list` 이고, 두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
      *          언리얼 Game Feature 플러그인이 `.uplugin` 의 `Plugins` 의존을 따라 함께 켜지는 것과 같은 자리다(기억에 의존한 비교).
      */
     class SW_API ContentPackList

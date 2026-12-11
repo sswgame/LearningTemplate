@@ -42,7 +42,7 @@ if(NOT SW_SHIPPING_BUILD)
 endif()
 
 # ------------------------------------------------------------------------------
-# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generate/module_layer_guards.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
+# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generators/module_layer_guards.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
 #    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_table.py` 의
 #    `find_core_layer`)다 — 가장 긴 키가 이기고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
@@ -108,7 +108,7 @@ endforeach()
 
 # ------------------------------------------------------------------------------
 # 4) 위 층 가드 — 부분 N 은 N 보다 위 층의 헤더마다 같은 경로의 `#error` 파일을 include 자리 맨 앞에 둔다. 층 N 의 .cpp 가 위 층 헤더를
-#    include 하면(헤더를 거친 전이 include 도) 컴파일이 멈춘다. 가드 파일은 configure 생성기(`Scripts/generate/module_layer_guards.py`)가 쓰고 여기서는 폴더만 둔다(`sw_add_layer_guards`).
+#    include 하면(헤더를 거친 전이 include 도) 컴파일이 멈춘다. 가드 파일은 configure 생성기(`Scripts/generators/module_layer_guards.py`)가 쓰고 여기서는 폴더만 둔다(`sw_add_layer_guards`).
 #    헤더는 그 헤더를 include 하는 같은 · 아래 층 .cpp 와 부분의 pch 를 컴파일할 때 걸린다(Engine 층 부분과 같은 틈 — 아무도 include 하지 않는 헤더는 보지 않는다).
 # ------------------------------------------------------------------------------
 

@@ -57,12 +57,12 @@ from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
-from common.paths import get_bin_dir, get_build_dir, is_test_path
+from common.project_paths import get_bin_dir, get_build_dir, is_test_path
 from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
-from generate.dev_source_folders import is_dev_kind_path, load_tables
-from package.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
-from package.pack_index import PackIndexError, read_pack_paths
+from generators.dev_source_folders import is_dev_kind_path, load_tables
+from packaging.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
+from packaging.pack_index import PackIndexError, read_pack_paths
 
 #: 배포 App 의 주 창 · 배포 서버의 준비(`/readyz` 200)를 기다리는 상한(초). 조건이 서면 곧바로 닫는다.
 START_TIMEOUT_SECONDS = read_script_time_limit("_shippingStartSeconds")

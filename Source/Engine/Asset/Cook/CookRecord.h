@@ -139,7 +139,7 @@ namespace sw
      *          같은 셰이더를 함께 컴파일하는 프로세스가 한 파일을 다투지 않고, 교체를 진 쪽도 이긴 쪽의 같은 항목을 보면 성공이다.
      *          여는 길은 `open( 버킷 )` 하나다. 쿠킹 · 임포트 · 셰이더 컴파일이 같은 층 설정을 쓴다.
      *          기록(`readRecord` · `writeRecord`)은 입력을 컴파일해야 아는 작업(셰이더)의 "동작 키 → 기록" 이다 — 기록의 입력이 새것이면 그 키로 항목을 찾는다.
-     *          정리는 언리얼 Zen 캐시처럼 엔진 밖 프로세스(`py -3 -m Scripts cache-evict`, 정책 `Config/Dev/DevConfig.json:_cacheEviction`)가 맡고, 엔진은 히트한 항목의 시각만 올린다.
+     *          정리는 언리얼 Zen 캐시처럼 엔진 밖 프로세스(`py -3 -m Scripts clean-dev-caches`, 정책 `Config/Dev/DevConfig.json:_cacheEviction`)가 맡고, 엔진은 히트한 항목의 시각만 올린다.
      */
     class SW_API DerivedDataCache
     {

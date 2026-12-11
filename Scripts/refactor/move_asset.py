@@ -34,7 +34,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, move_tracked_file, run_git

@@ -16,7 +16,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.command import CommandError  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from common.golden_names import parse_mismatched_goldens, parse_mismatched_shots  # noqa: E402
 from verify.golden_review import Region, find_expect_image, make_row, read_golden_source, read_ppm, reduce_box, write_png  # noqa: E402
 

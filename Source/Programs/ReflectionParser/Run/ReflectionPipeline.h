@@ -110,12 +110,12 @@ namespace sw
         [[nodiscard]] bool writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const;
         /**
          * @brief 대상의 타입 · 열거형을 `<FQN>\t<모듈>` 줄로 `ReflectedTypes.list` 에 씁니다(정렬, 내용이 같으면 쓰지 않음).
-         * @details 타입이 어느 모듈인지를 아는 곳은 CMake(`--module`) 하나다 - 콘텐츠 검사(`Scripts/verify/content_modules.py`)가 이 목록을 읽는다.
+         * @details 타입이 어느 모듈인지를 아는 곳은 CMake(`--module`) 하나다 - 콘텐츠 검사(`Scripts/verify/require_content_modules.py`)가 이 목록을 읽는다.
          */
         [[nodiscard]] bool writeReflectedTypesList( const vector<InputRecord>& listInput ) const;
         /**
          * @brief 대상의 경로 칸(`AssetRef<T>` · `DataPath`)을 `<이름>\t<대상>` 줄로 `AssetReferenceFields.list` 에 씁니다(정렬, 내용이 같으면 쓰지 않음).
-         * @details 끊어진 경로 검사 · 옮기기 도구가 어느 칸이 경로인지 아는 근거다. 손으로 맞추던 이름 표를 대신한다(`Scripts/generate/asset_reference_field_list.py` 가 모은다).
+         * @details 끊어진 경로 검사 · 옮기기 도구가 어느 칸이 경로인지 아는 근거다. 손으로 맞추던 이름 표를 대신한다(`Scripts/generators/asset_reference_field_list.py` 가 모은다).
          */
         [[nodiscard]] bool writeAssetFieldList( const vector<InputRecord>& listInput ) const;
         /** @brief 이번 실행이 만든 `.gen.cpp` 바이트를 방출 함수 구역마다 로그 `ReflectionParser.EmitBytes` 한 줄로 남깁니다(만든 것이 없으면 남기지 않는다). */

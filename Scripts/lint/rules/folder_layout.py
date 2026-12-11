@@ -21,7 +21,7 @@ from __future__ import annotations
 import functools
 import re
 from typing import Any, Mapping, Sequence
-from common.paths import find_module_path, is_test_path
+from common.project_paths import find_module_path, is_test_path
 from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import LintRule, SourceFile

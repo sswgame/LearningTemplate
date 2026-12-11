@@ -27,10 +27,10 @@ import argparse
 import re
 from pathlib import Path
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
-from refactor.rename_files import CPP_SUFFIX, C_LIKE_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
+from refactor.rename_scan import CPP_SUFFIX, C_LIKE_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
 
 BARE_INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"/]+)(")', re.M)
 #: 빌드가 폴더와 무관하게 푸는 진입 헤더(`sw_add_pch_entry_folder`). 뿌리 곁 파일을 옮기면 `#include "pch.h"` 가 `Engine/pch.h` 로 바뀌어 맨 앞 자리를 잃고 층 순환이 났다.

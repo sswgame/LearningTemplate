@@ -3,7 +3,7 @@
 # @brief 구성에서 유도하는 옵션의 틀 하나 — 캐시에는 `auto`(또는 사람이 고른 값)만 두고, 푼 값은 같은 이름의 보통 변수로 가린다
 # @details 유도한 값을 캐시 기본값으로 적으면 첫 구성의 값이 빌드 폴더에 굳어, 유도에 쓰인 것(대상 · 다른 옵션 · 표의 기본값)이 바뀌어도 옛 값을 쓴다.
 #          프리셋(base-vcpkg · base-shipping)도 `auto` 를 적는다 — `cmake --preset` 이 옛 방식이 남긴 값과 지난번 `-D` 를 되돌린다.
-#          `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/setup/tests/test_cmake_build_rules.py).
+#          `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 include_guard(GLOBAL)
 

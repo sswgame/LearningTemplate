@@ -38,7 +38,7 @@ from common.compile_database import QUOTED_INCLUDE
 from common.config_file import require_config, require_value
 from common.layer_table import (DEV_FOLDERS_FILE, EDITOR_ROOT_LAYER, GRID_FILE, GRID_SOURCE, MODULE_ROOT_FOLDER, LayerGrid, find_core_layer, find_layer, find_layer_key,
                                 find_runtime_dev_roots, get_editor_layer_name, get_layer_table_path, make_grid, read_core_layer_map, read_layer_table)
-from common.paths import is_test_path, to_source_form
+from common.project_paths import is_test_path, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.cpp_text import strip_code
 from lint.index_cache import open_facts

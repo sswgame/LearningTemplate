@@ -1,5 +1,5 @@
 // ContentPackList — 게임이 싣는 팩 목록(게임 팩 + <Depends> 로 닿는 팩)과 목록 전체의 종류 찾기.
-// 같은 규칙의 파이썬 쪽(Scripts/package/pack_files.py 의 read_pack_list)이 같은 사례 파일에서 같은 목록을 내야 한다 — 둘을 고치면 사례 파일로 함께 본다.
+// 같은 규칙의 파이썬 쪽(Scripts/packaging/pack_files.py 의 read_pack_list)이 같은 사례 파일에서 같은 목록을 내야 한다 — 둘을 고치면 사례 파일로 함께 본다.
 #include "pch.h"
 
 #include "Core/File/ProcessRoots.h"
@@ -29,7 +29,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Scripts/package/tests/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
+ * @brief [ContentPackListTest] 공통 사례 파일(`ContentPackListCases.json`)마다 파이썬 `read_pack_list`(`Scripts/packaging/tests/test_pack_files.py`)와 같은 목록 · 자동화 전용 팩을 낸다
  * @details 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
  */
 SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )

@@ -22,13 +22,13 @@ from pathlib import Path
 import numpy as np
 
 from common.project_constants import RELEASE_PRESET
-from common.command import Command, CommandError, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.png import write_rgb_png
 from common.golden_names import (
     GOLDEN_FOLDER, SCENARIO_SUFFIX, find_golden_scenario, parse_golden_image, parse_mismatched_shots, read_scenario_name_text,
 )
-from common.paths import get_build_dir
+from common.project_paths import get_build_dir
 from verify.verify_record import FAILURES_TABLE
 
 ROWS_PER_SHEET = 5

@@ -10,8 +10,8 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 ## 순서
 
 1. 커밋이 다 됐는지 `git status` 와 HEAD 로 본다. 훅이 커밋을 막을 수 있으니 메시지만 믿지 않는다.
-   - **새 이름 검토:** `py -3 -m Scripts api-diff --base <묶음 시작 커밋> [작업자 브랜치 …]` 가 낸 새 함수 이름을 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조한다. 이름만으로 하는 일을 모르는 것(`allowsOneMore` · `finishGraceFind`)은 검증 전에 바꾸고, 옛 이름은 `Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올린다. `naming-words` 는 낱말이 표에 있는지만 보므로 이 단계를 건너뛰지 않는다. 브랜치를 둘 이상 주면 두 갈래가 각자 더한 같은 이름 · Config 키를 `겹침` 으로 내고 실패한다 — 병합 전에 한 갈래로 모은다. <!-- keep-old-name -->
-   - **생성물 · 골든을 다시 뜨는 큰 통합:** 메인 폴더에서 Release · Server 빌드 → 생성물 다시 만들기(.gen.inl 전체, `--gather-text` 번역 sourceHash, 셰이더 쿠킹 전체, 임포트 스탬프, magic-literals 기준선) → 전체 쿠킹 → 대표 장면 전후 사진 확인 → 골든 일괄 새로 뜨기(사용자가 승인한 묶음만. 옛 골든을 지우고 `-scenario-record-missing-golden`, 뜬 그림은 보고 커밋) → 2 단계 preflight → api-diff 이름 검토 · folder-layout 데이터 넓히기.
+   - **새 이름 검토:** `py -3 -m Scripts new-api-names --base <묶음 시작 커밋> [작업자 브랜치 …]` 가 낸 새 함수 이름을 언리얼 · 유니티 · Godot 의 같은 일 이름과 대조한다. 이름만으로 하는 일을 모르는 것(`allowsOneMore` · `finishGraceFind`)은 검증 전에 바꾸고, 옛 이름은 `Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames` 에 올린다. `naming-words` 는 낱말이 표에 있는지만 보므로 이 단계를 건너뛰지 않는다. 브랜치를 둘 이상 주면 두 갈래가 각자 더한 같은 이름 · Config 키를 `겹침` 으로 내고 실패한다 — 병합 전에 한 갈래로 모은다. <!-- keep-old-name -->
+   - **생성물 · 골든을 다시 뜨는 큰 통합:** 메인 폴더에서 Release · Server 빌드 → 생성물 다시 만들기(.gen.inl 전체, `--gather-text` 번역 sourceHash, 셰이더 쿠킹 전체, 임포트 스탬프, magic-literals 기준선) → 전체 쿠킹 → 대표 장면 전후 사진 확인 → 골든 일괄 새로 뜨기(사용자가 승인한 묶음만. 옛 골든을 지우고 `-scenario-record-missing-golden`, 뜬 그림은 보고 커밋) → 2 단계 preflight → new-api-names 이름 검토 · folder-layout 데이터 넓히기.
    - **미룬 지름길:** `git diff origin/main..HEAD` 에 새로 든 `shortcut:` 주석을 본다. 올릴 조건이 없으면 적고, 이미 조건이 맞으면 작업자에게 맡긴다.
    - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 빌드하지 않는다).
 2. **`bash Scripts/verify/preflight.sh --no-linux` 를 백그라운드로 한 번.** 단계 · 끝 줄 · 로그 자리의 정본은 `bash Scripts/verify/preflight.sh --help`(단계마다의 까닭은 `preflight_stages.py` 의 클래스)와 `--dry-run`(돌릴 명령 차례)이다. 여기에 다시 적지 않는다. 스크립트를 고치면 `--dry-run` 으로 순서를 본다. 판단할 것:
@@ -27,11 +27,12 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - 렌더 변경으로 그림이 바뀐 것이 맞을 때만 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 로 다시 뜬다. 허용치를 넘은 골든의 `.ppm` 만 지우고 없는 것만 기록해 뜨며(`.golden.json` 은 둔다), 뜬 그림은 보고 커밋한다.
    - 격리 표(`Config/Rules/TestSelection/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|linux` 로 그 단계부터.
+   - 지면 진 이름을 `build/verify.failed_tests.json` 에 적고, 고친 뒤 같은 명령(`bash Scripts/verify/preflight.sh --no-linux`)을 다시 돌리면 단계마다 진 것과 그 뒤 바뀐 것만 돈다: `changed`(못 끝낸 몫 + 바뀐 파일이 닿는 항목), `cpu`(진 ASan · 서버 케이스만, 통과한 하위 일은 건너뜀), `gpu-release`(진 항목 + 바뀐 것이 닿는 시나리오 항목), `linux`(진 일 · 체인만). 소스가 바뀌어도 통과한 항목은 다시 돌지 않는다. 전부 보려면 `--full`.
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.
 4. **push:** Windows 단계가 모두 통과하면 끝 줄 `WINDOWS_OK=<sha>` 의 sha 를 Linux 를 기다리지 않고 `git push origin <sha>:main`. pre-push 훅(preflight 가 시작에서 다시 깐다, 손으로는 `py -3 -m Scripts setup`)이 `build/verify.ok` 와 다른 sha 를 막는다 — 막히면 검증하지 않은 커밋이다. Linux 가 지면 고친 커밋을 다음 검증에서 push 한다.
 
-실패하면 `scenario-debug` 로 고치고 **진 테스트만** 다시 돌린다. 체인의 진 단계는 `py -3 -m Scripts scenario-bisect <체인> --rerun-failed --preset <프리셋>`(Linux `py -3 -m Scripts linux-verify rerun <체인>`)이 마지막 보고에서 골라 혼자 → 앞을 붙여 → 이분 탐색으로 돈다. 고친 것이 공통 코드여도 통과한 단계를 처음부터 다시 돌리지 않는다. 진 테스트가 통과하면 다음 단계부터 `--from` 으로 잇는다. ASan nogpu · server unit · gpu-release · linux 에서 졌고 고친 것이 시나리오 · 골든 · 테스트 폴더 · 세션 스크립트뿐이면 `bash Scripts/verify/preflight.sh --rerun-failed --no-linux`(linux 에서 졌으면 `--no-linux` 없이)를 백그라운드로 한 번 돌린다. 진 테스트를 적은 칸(`build/verify.failed_tests.json` 의 `cpu.nogpu` · `cpu.server` · `gpu-release` · `linux`) 가운데 단계 차례에서 가장 앞 단계를 골라 그 단계의 칸을 모두 진 것만 다시 돌고(ASan · Release ctest 는 그 이름만 `-R`, 서버 단위는 진 케이스만 `--test-filter`, cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다, linux 는 `linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만), 통과하면 남은 단계를 평소대로 잇는다. 진 커밋 뒤 바뀐 파일이 `Config/Dev/Verify.json` 의 `_rerunFailedPaths` · `_nonInputPaths` 밖이거나 앞 단계가 그 커밋에서 통과하지도, 진 실행이 `--from` 으로 면제하지도(진 기록의 `skipped`) 않았으면 까닭을 찍고 거절한다. 그때는 `--from <그 단계>` 로 단계 전체를 돈다.
+실패하면 `scenario-debug` 로 고치고 **진 테스트만** 다시 돈다. 체인의 진 단계는 `py -3 -m Scripts scenario-bisect <체인> --rerun-failed --preset <프리셋>`(Linux `py -3 -m Scripts linux-verify rerun <체인>`)이 마지막 보고에서 골라 혼자 → 앞을 붙여 → 이분 탐색으로 돈다. 고친 것이 공통 코드여도 통과한 단계를 처음부터 다시 돌리지 않는다. 진 테스트가 통과하면 같은 `preflight.sh` 를 다시 돌려 남은 단계를 잇는다(앞 단계의 진 기록이 이어 돌기 기록이다).
 
 ## 파이썬 도구
 
@@ -39,7 +40,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 
 | 명령 | 쓰는 때 |
 | --- | --- |
-| `api-diff --base <묶음 시작> [브랜치 …]` | 1 단계 새 이름 검토 · 갈래 사이 겹침 |
+| `new-api-names --base <묶음 시작> [브랜치 …]` | 1 단계 새 이름 검토 · 갈래 사이 겹침 |
 | `verify-history report` · `flaky` | 흔들림 · p95 추세(격리 근거), 흔들림 판정(끝 줄 `FLAKY=`) |
 | `scenario-bisect <체인> --rerun-failed --preset <프리셋>` | 진 체인 단계만 다시 |
 | `linux-verify rerun <체인>` | Linux 진 단계만 다시 |

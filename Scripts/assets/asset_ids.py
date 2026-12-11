@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import argparse
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from assets.asset_guid import CONTENT_FOLDER, collect_issues, fix_worktree, list_worktree_ids, load_rules, read_worktree_texts, redirect_identity
 

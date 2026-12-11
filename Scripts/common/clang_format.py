@@ -23,7 +23,7 @@ from pathlib import Path
 from .tool_download import ensure_cached_download, resolve_tools_subdir, tools_cache_dir
 from .toolchain_config import load_search_paths, load_toolchain_config
 from .project_constants import KEY_CLANG_FORMAT_VERSION, KEY_CLANG_FORMAT_WHEEL_SHA256, KEY_LLVM_PATH, KEY_LLVM_TOOLS_SUBDIR
-from .paths import normalize_path
+from .project_paths import normalize_path
 from .host_platform import host_machine, is_windows_host
 from .run_process import run_process
 

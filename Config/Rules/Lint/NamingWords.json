@@ -176,8 +176,8 @@
     "do_GET": "http.server.BaseHTTPRequestHandler 덮어쓰기(표준 라이브러리 이름)",
     "setUp": "unittest.TestCase 덮어쓰기(표준 라이브러리 이름)",
     "tearDown": "unittest.TestCase 덮어쓰기(표준 라이브러리 이름)",
-    "SW_KIT_API": "new_online_kit.py 의 C++ 틀 글(class SW_KIT_API …) — 파이썬 클래스가 아니다",
-    "SW_KIT_SERVER_API": "new_online_kit.py 의 C++ 틀 글(class SW_KIT_SERVER_API …) — 파이썬 클래스가 아니다",
+    "SW_KIT_API": "create_online_kit.py 의 C++ 틀 글(class SW_KIT_API …) — 파이썬 클래스가 아니다",
+    "SW_KIT_SERVER_API": "create_online_kit.py 의 C++ 틀 글(class SW_KIT_SERVER_API …) — 파이썬 클래스가 아니다",
     "acceptOther": "접속 허가 테스트의 다른 쪽 손님",
     "acceptThis": "접속 허가 테스트의 이쪽 손님",
     "RunStop": "오류가 아닌 멈춤 신호(묶음 검증을 사용자가 멈췄다) — 예외 클래스 Error 끝말의 예외(NamingCpp Python Exceptions)",
@@ -7794,24 +7794,24 @@
     "notice": {
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
-        "Scripts/generate/third_party_notices.py",
-        "Scripts/package/package.py"
+        "Scripts/generators/third_party_notices.py",
+        "Scripts/packaging/build_package.py"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄). 관용구 ShutdownNotice 는 _keepTerms"
     },
     "noticed": {
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
-        "Scripts/generate/third_party_notices.py",
-        "Scripts/package/package.py"
+        "Scripts/generators/third_party_notices.py",
+        "Scripts/packaging/build_package.py"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄). 관용구 ShutdownNotice 는 _keepTerms"
     },
     "notices": {
       "paths": [
         "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
-        "Scripts/generate/third_party_notices.py",
-        "Scripts/package/package.py"
+        "Scripts/generators/third_party_notices.py",
+        "Scripts/packaging/build_package.py"
       ],
       "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄). 관용구 ShutdownNotice 는 _keepTerms"
     },

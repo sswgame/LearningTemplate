@@ -2,7 +2,7 @@
 # @file cmake/Modules/Build/PlatformFolders.cmake
 # @brief 플랫폼 폴더 규칙 하나 — 이 구성이 짓지 않는 `Windows/` · `Linux/` · `LinuxKernel/` · `Android/` · `Web/` · `Posix/` 폴더의 경로 정규식
 # @details 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`, ExcludedSources.cmake)에 든다.
-#          `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/setup/tests/test_cmake_build_rules.py).
+#          `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 include_guard(GLOBAL)
 

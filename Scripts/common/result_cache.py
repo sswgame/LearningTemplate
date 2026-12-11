@@ -1,12 +1,12 @@
 """
-통과한 검사 결과의 캐시(ccache 꼴). `tidy` · `shader-syntax` 가 함께 쓴다(C++ 구문 검사는 ninja 증분 빌드가 맡아 이 캐시가 필요 없다). 캐시 폴더는 본 트리 `Saved/` 아래라 워크트리도 같은 캐시를 읽는다.
+통과한 검사 결과의 캐시(ccache 꼴). `tidy` · `shader-syntax-check` 가 함께 쓴다(C++ 구문 검사는 ninja 증분 빌드가 맡아 이 캐시가 필요 없다). 캐시 폴더는 본 트리 `Saved/` 아래라 워크트리도 같은 캐시를 읽는다.
 
 키 재료의 경로는 자리표시자로 바꿔 둔다(이 트리, 워크트리도 본 트리 것을 쓰는 build · Tools, 부르는 쪽이 더한 임시 폴더). 그래서 같은 내용의 두 트리는 같은 키를 낸다.
 항목은 두 꼴이다.
 - 출력(`read` · `write`): 키가 입력 전체를 담는다(tidy 는 포함 닫힘을 미리 훑어 키에 넣는다). 통과한 TU 의 출력 글을 둔다.
 - 의존 목록(`is_passed` · `record_passed`): 키는 도구 · 명령만 담고, 컴파일러가 낸 "읽은 파일" 목록과 그 내용 해시를 항목에 둔다(ccache depend 모드 ·
   ninja deps). 목록의 파일이 모두 같은 내용이면 적중이다. 같은 명령에 내용이 다른 트리 몇 개가 번갈아 와도 맞도록 목록을 `MANIFEST_ENTRY_LIMIT` 개까지 둔다.
-통과만 적는다. 진 것은 고친 뒤 늘 다시 돌아야 한다. 정리는 `cache-evict` 가 맡는다(`Config/Dev/DevConfig.json:_cacheEviction`).
+통과만 적는다. 진 것은 고친 뒤 늘 다시 돌아야 한다. 정리는 `clean-dev-caches` 가 맡는다(`Config/Dev/DevConfig.json:_cacheEviction`).
 shortcut: 의존 목록은 읽은 파일만 담아, 앞 포함 폴더에 같은 이름 헤더가 새로 생겨 찾는 자리가 바뀌는 경우는 못 본다. 그 꼴의 거짓 통과가 나오면 포함 폴더 목록을 키에 넣는다.
 """
 
@@ -87,7 +87,7 @@ class ResultCache:
         os.replace(temporary, path)   # 두 실행 · 두 스레드가 같은 키를 써도 반쯤 쓴 파일을 읽지 않는다
 
     def read(self, key: str) -> str | None:
-        """출력 항목. 없으면 None. 적중은 정리(`cache-evict`)의 "마지막 사용" 시각을 올린다."""
+        """출력 항목. 없으면 None. 적중은 정리(`clean-dev-caches`)의 "마지막 사용" 시각을 올린다."""
         path = self._path(key, ".txt")
         if not path.is_file():
             return None

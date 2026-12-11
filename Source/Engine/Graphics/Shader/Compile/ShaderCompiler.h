@@ -363,7 +363,7 @@ namespace sw
         static void appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy );
         /**
          * @brief 목표 형식 @p targetFormat 이 정하는 define(단계 바인딩 한도 `SW_STAGE_TEXTURE_UNIT_LIMIT` · `SW_STAGE_STORAGE_BUFFER_LIMIT`)을 @p inoutList 뒤에 더합니다. 한도가 없는 형식은 넣지 않습니다.
-         * @details 컴파일(`compileHLSL`)과 컴파일 계획(`--cook-shaders -shader-plan`)이 이 함수 하나로 같은 값을 얻는다. 계획에 이 값이 빠지면 shader-syntax 가 웹 · GL 의 한도 갈래를 보지 못한다.
+         * @details 컴파일(`compileHLSL`)과 컴파일 계획(`--cook-shaders -shader-plan`)이 이 함수 하나로 같은 값을 얻는다. 계획에 이 값이 빠지면 shader-syntax-check 가 웹 · GL 의 한도 갈래를 보지 못한다.
          */
         static void appendTargetDefines( vector<ShaderMacroDefine>& inoutList, RHIBackend targetFormat );
 

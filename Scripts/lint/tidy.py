@@ -39,7 +39,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.compile_database import (DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
                                      expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command, unquote_argument)
@@ -52,7 +52,7 @@ from common.toolchain_config import load_search_paths
 from common.file_digest import file_sha256
 from common.parallel import map_in_threads
 from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
-from setup.llvm import clang_tidy_file_name
+from environment_setup.llvm import clang_tidy_file_name
 
 #: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
 DEFAULT_PRESET = SANITIZER_PRESET

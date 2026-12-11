@@ -19,7 +19,7 @@ from .project_constants import (
     FILE_TOOLCHAIN_CONFIG,
 )
 from .config_file import read_optional_config, require_config
-from .paths import get_project_root, normalize_path
+from .project_paths import get_project_root, normalize_path
 
 
 def _merge_json_dict(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:

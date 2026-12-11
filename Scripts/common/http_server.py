@@ -1,5 +1,5 @@
 """
-로컬 서버를 띄우는 스크립트(`file-server` · `telemetry-session` · `web-check` · `shipping-check` · 세션 실행기)가 함께 쓰는 자리 — 빈 포트 받기, 요청 처리기의 접근 로그 · 본문 읽기와 서버 만들기 · 띄우기.
+로컬 서버를 띄우는 스크립트(`pack-file-server` · `telemetry-session` · `web-package-check` · `shipping-check` · 세션 실행기)가 함께 쓰는 자리 — 빈 포트 받기, 요청 처리기의 접근 로그 · 본문 읽기와 서버 만들기 · 띄우기.
 """
 
 from __future__ import annotations

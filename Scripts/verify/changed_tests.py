@@ -3,7 +3,7 @@
 
 `changed`. push 는 검증한 커밋만 하므로 `origin/main` 에 있는 것은 돈 적이 있고, 그 뒤에 더해지거나 바뀐 것은 돈 적이 없다 — 상태 파일 없이
 `git diff --name-status <base>...HEAD` 로 가른다(이력 DB 는 기계마다 달라 쓰지 않는다). 묶음 검증이 build 와 cpu 사이에 부른다(`preflight.sh` 의 `changed` 단계).
-  (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`dependent_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
+  (a) 바뀐 테스트 파일 · 스냅숏과, 바뀐 소스를 (헤더 · 짝 .cpp 를 거쳐서라도) 포함하는 테스트 TU(`affected_unit_tests`, merge-branch 와 같은 닿음 · 상한)를 그것을 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 그 소스가 닿는 에디터 테스트 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
   (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
@@ -36,7 +36,7 @@ from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
+from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.parallel import map_in_threads
@@ -45,17 +45,18 @@ from common.automation_report_keys import ReportKey, ReportKind, read_test_repor
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
-from verify.dependent_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
-from verify.syntax import make_include_index
+from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
+from verify.cpp_syntax_check import make_include_index
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, make_source_disk_path
-from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining, make_one_line
+from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
 from common.cpp_text import is_reflection_input
-from sessions.ctest_items import read_items as read_net_items
+from network_sessions.network_test_items import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # 통과했을 때만 쓴다: {"sha", "tests": 통째로 돈 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 돈 시나리오}. 같은 sha 의 gpu-release 가
 # 그 항목을 빼고, 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
+CHANGED_RECORD = "changed"   # 진 · 끊긴 몫을 `verify.failed_tests.json` 에 적는 칸(`verify_record.find_resume_point` — 다른 단계와 같은 이어 돌기 기록)
 CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
@@ -126,6 +127,32 @@ class ChangedRow:
     branch: str
 
 
+def narrow_to_dirty(list_changed: Sequence[ChangedFile], resume: tuple[str, tuple[str, ...]] | None, list_since: Sequence[str] | None) -> tuple[list[ChangedFile], str]:
+    """
+    기준 뒤 바뀐 파일(@p list_changed) 가운데 앞 실행 뒤 바뀐 것(@p list_since)과 앞 실행이 못 끝낸 몫(@p resume 의 (앞 실행 커밋, 파일 경로))만 남긴다.
+    @p resume 이나 @p list_since 가 None 이면 전부다. 반환의 글은 좁혔을 때만 있다(빈 글이면 좁히지 않았다).
+    """
+    if resume is None or list_since is None:
+        return list(list_changed), ""
+    sha, list_pending = resume
+    set_dirty = {*list_since, *list_pending}
+    list_narrow = [changed for changed in list_changed if changed.path in set_dirty]
+    return list_narrow, (f"앞 실행 {sha[:10]} 뒤 바뀐 파일 {len(list_since)} 개와 앞 실행이 못 끝낸 몫 {len(list_pending)} 개만 본다"
+                         f"(기준 뒤 전체 {len(list_changed)} 개 가운데 {len(list_narrow)} 개, 전부 보려면 --full)")
+
+
+def collect_pending_paths(list_run: Sequence[ChangedRun], list_batch: Sequence[ScenarioBatch], map_run_row: Mapping[int, Sequence[ChangedRow]]) -> list[str]:
+    """진 줄이 있는 실행을 고른 바뀐 파일 경로 — 다음 실행이 그 실행을 다시 고르게 한다."""
+    set_path: set[str] = set()
+    for run in list_run:
+        if any(row.kind for row in map_run_row[id(run)]):
+            set_path.update(changed.path for changed in run.files)
+    for batch in list_batch:
+        if any(row.kind for row in map_run_row[id(batch)]):
+            set_path.update(changed.path for _, list_file in batch.list_stage for changed in list_file)
+    return sorted(set_path)
+
+
 def parse_name_status(text: str) -> list[ChangedFile]:
     """
     `git diff --name-status -M` — 지운 것은 돌 것이 없어 뺀다. 형식만 바뀐 것(T)은 바뀐 것이다.
@@ -151,7 +178,7 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
     """
     단위 실행의 `--test-source` 항목(모듈 폴더 꼴 `Source/…`, TestRunner 가 케이스 파일 경로에서 찾는 글) → 그 항목을 고른 바뀐 파일.
     바뀐 테스트 TU 와 바뀐 스냅숏의 폴더(TestRunner 가 케이스 파일 옆 `Snapshots/` 에 둔다)는 그대로 돈다. 바뀐 소스에 닿는 테스트 TU(@p map_reach,
-    `dependent_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
+    `affected_unit_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
     """
     map_changed_file = {changed.path: changed for changed in list_changed}
     map_source: dict[str, list[ChangedFile]] = {}
@@ -670,14 +697,21 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
     return list_row
 
 
-def run_changed(project_root: Path, preset: str, base: str) -> int:
+def run_changed(project_root: Path, preset: str, base: str, *, full: bool = False) -> int:
     build_dir = get_build_dir(preset, project_root)
     if not build_dir.is_dir():
         print(f"[Changed] {build_dir} 가 없다 — 빌드 뒤에 돈다")
         print("CHANGED_FAILED")
         return ExitCode.USAGE_ERROR
     sha = read_head_commit(project_root)
-    list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "-M", f"{base}...HEAD"], cwd=project_root))
+    list_changed_since_base = parse_name_status(run_git_or_raise(["diff", "--name-status", "-M", f"{base}...HEAD"], cwd=project_root))
+    # 앞 실행에서 통과한 몫은 그 뒤 입력이 같으면 다시 돌지 않는다(`--full` 이면 기록을 보지 않는다). 못 끝낸 몫은 이 실행의 첫 줄에서 기록해 도중에 끊겨도 잇는다.
+    resume = None if full else find_resume_point(project_root, sha, CHANGED_RECORD, base)
+    list_since = None if resume is None else run_git_or_raise(["diff", "--name-only", "-M", f"{resume[0]}...{sha}"], cwd=project_root).splitlines()
+    list_changed, narrow_note = narrow_to_dirty(list_changed_since_base, resume, list_since)
+    if narrow_note:
+        print(f"[Changed] {narrow_note}")
+    write_failed_tests(project_root, CHANGED_RECORD, sha, [changed.path for changed in list_changed])
     list_content_file = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
@@ -699,6 +733,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     print(f"[Changed] {base}...HEAD: 바뀐 파일 {len(list_changed)} · 단위: {unit_selection.describe()} · 시나리오 {len(map_scenario)}(닿음 {len(map_reached)}) · "
           f"에디터 파일 {len(list_editor_file)}")
     if not map_folder and not map_scenario and not list_editor_file:
+        write_failed_tests(project_root, CHANGED_RECORD, sha, [])
         print(f"CHANGED_OK={sha}")
         return ExitCode.PASSED
     # ctest 항목도 이 빌드가 정한다(구성이 CMake 파일의 바뀜을 다시 읽는다). 묶음 검증은 앞 단계가 이미 지어 몇 초다.
@@ -732,6 +767,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                                  read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)))
     append_failures(project_root, make_row_failures(list_row, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
+    list_pre_row = list(list_row)   # 어느 실행에도 속하지 않는 줄 — 지면 어느 파일 탓인지 몰라 다음 실행이 전부 다시 본다
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
@@ -792,6 +828,14 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         for path in list_recorded:
             print(f"  {path}")
     final = decide_changed(list_row, list_recorded, sha)
+    list_all_path = [changed.path for changed in list_changed]
+    if final.startswith("CHANGED_OK="):
+        list_pending: list[str] = []
+    elif list_recorded or any(row.kind for row in [*list_pre_row, *list_determinism_row]):
+        list_pending = list_all_path
+    else:
+        list_pending = collect_pending_paths([*list_unit_run, *list_scenario_run], list_batch, map_run_row) or list_all_path
+    write_failed_tests(project_root, CHANGED_RECORD, sha, list_pending)
     if final.startswith("CHANGED_OK="):
         list_whole = list_whole_tests([*list_unit_run, *list_scenario_run], list_batch)
         list_passed_scenario = list_batch_scenarios(list_batch)

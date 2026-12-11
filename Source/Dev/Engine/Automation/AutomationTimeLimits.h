@@ -1,7 +1,7 @@
 /**
  * @file AutomationTimeLimits.h
  * @brief 시나리오 실행의 벽시계 시한들과 그 대소 관계입니다 — 서로 겹치지 않게 한 곳에서 못 박습니다.
- * @details 값은 `Config/Dev/TimeLimits.json` 의 `_scenario` 가 정본이고 configure 가 상수 헤더로 옮긴다(`Scripts/generate/time_limits.py`). 파이썬도 같은 파일을 읽는다.
+ * @details 값은 `Config/Dev/TimeLimits.json` 의 `_scenario` 가 정본이고 configure 가 상수 헤더로 옮긴다(`Scripts/generators/time_limits_header.py`). 파이썬도 같은 파일을 읽는다.
  *          여기는 형식과 대소 관계(static_assert)만 둔다.
  */
 #pragma once

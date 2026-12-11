@@ -146,7 +146,7 @@ SW_TEST_CASE( DerivedDataCacheTest, ExistingSameEntryIsKept )
 }
 
 /**
- * @brief [DerivedDataCacheTest] 쓰기 가능 층의 찾기 히트는 항목 시각을 지금으로 올린다 — 정리(`cache-evict`)가 이 시각 순으로 지운다. 읽기 전용 층은 건드리지 않는다
+ * @brief [DerivedDataCacheTest] 쓰기 가능 층의 찾기 히트는 항목 시각을 지금으로 올린다 — 정리(`clean-dev-caches`)가 이 시각 순으로 지운다. 읽기 전용 층은 건드리지 않는다
  */
 SW_TEST_CASE( DerivedDataCacheTest, HitTouchesWritableEntry )
 {

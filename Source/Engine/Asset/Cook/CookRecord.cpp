@@ -126,7 +126,7 @@ namespace sw
                 return false;
             }
 
-            /** @brief 쓰기 가능 층에서 히트한 항목의 쓰기 시각을 지금으로 올립니다(언리얼 파일 DDC 의 touch). `cache-evict` 가 이 시각을 마지막 사용으로 보고 오래된 것부터 지운다. 하루 안에 올린 항목은 건너뛴다(히트마다 메타데이터를 쓰지 않게). */
+            /** @brief 쓰기 가능 층에서 히트한 항목의 쓰기 시각을 지금으로 올립니다(언리얼 파일 DDC 의 touch). `clean-dev-caches` 가 이 시각을 마지막 사용으로 보고 오래된 것부터 지운다. 하루 안에 올린 항목은 건너뛴다(히트마다 메타데이터를 쓰지 않게). */
             static void touchEntry( const DerivedDataLayer& layer, const AbsolutePath& path )
             {
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;

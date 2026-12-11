@@ -15,7 +15,7 @@ from typing import Callable, TypeVar
 
 from .config_file import ConfigError, require_table, require_value
 from .host_platform import read_available_commit_bytes
-from .paths import get_project_root
+from .project_paths import get_project_root
 
 VERIFY_CONFIG_PATH = Path("Config") / "Dev" / "Verify.json"
 MEGABYTE = 1 << 20

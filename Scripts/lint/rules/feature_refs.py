@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from common import project_constants
-from common.paths import CODE_ROOTS, is_test_path
+from common.project_paths import CODE_ROOTS, is_test_path
 from common import cpp_text
 from common.cpp_text import CPP_TOKEN, is_reflection_input
 from lint.index_cache import open_facts

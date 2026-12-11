@@ -19,11 +19,11 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
 from common.log_lines import parse_log, read_log
-from common.paths import get_bin_dir
+from common.project_paths import get_bin_dir
 from common.project_constants import RELEASE_PRESET
 from common.run_process import run_process
 from assets.import_outputs import ask

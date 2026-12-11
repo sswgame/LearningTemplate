@@ -15,7 +15,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 패키징 진입점(`Scripts/package/package.py`)의 출력 줄을 읽어 진행과 결과로 바꿉니다(ImGui 없음).
+// 패키징 진입점(`Scripts/packaging/build_package.py`)의 출력 줄을 읽어 진행과 결과로 바꿉니다(ImGui 없음).
 namespace sw::editor
 {
     /** @brief 패키징 한 번의 상태입니다. 감시 값 `Editor.PackagingState` 의 값이기도 하다. */
@@ -112,7 +112,7 @@ namespace sw::editor
         uint32  getTargetIndex() const { return _targetIndex; }
         uint32& editRHIIndex() { return _rhiIndex; }
         uint32  getRHIIndex() const { return _rhiIndex; }
-        /** @brief 비면 진입점의 기본 산출 폴더입니다(`package.py --output` 의 기본값이 원본이다). 바뀐 값은 다음 Package 가 쓴다. */
+        /** @brief 비면 진입점의 기본 산출 폴더입니다(`build_package.py --output` 의 기본값이 원본이다). 바뀐 값은 다음 Package 가 쓴다. */
         string& editOutputFolder() { return _outputFolder; }
         bool&   editSkipBuild() { return _bSkipBuild; }
         bool&   editSkipCook() { return _bSkipCook; }

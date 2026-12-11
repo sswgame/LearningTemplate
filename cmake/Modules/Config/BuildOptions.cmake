@@ -68,7 +68,7 @@ set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소�
 
 # 2-2) 도구 및 vcpkg 부트스트랩 옵션
 option(SW_LLVM_AUTO_BOOTSTRAP "LLVM이 없을 때 Llvm.py를 통해 Tools/LLVM에 최소 clang-cl+libclang 키트 자동 다운로드 허용" ON)
-option(SW_VCPKG_AUTO_BOOTSTRAP "vcpkg가 없을 때 Scripts/setup/vcpkg.py를 통해 Tools/vcpkg로 자동 git clone 허용" ON)
+option(SW_VCPKG_AUTO_BOOTSTRAP "vcpkg가 없을 때 Scripts/environment_setup/vcpkg.py를 통해 Tools/vcpkg로 자동 git clone 허용" ON)
 option(SW_VCPKG_FORCE_INSTALL "설치 트리 및 스탬프가 일치해도 vcpkg manifest install 강제 실행" OFF)
 
 # ------------------------------------------------------------------------------

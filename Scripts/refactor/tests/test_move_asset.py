@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from assets.asset_guid import make_meta_text  # noqa: E402
 from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
                             is_rewrite_only_code_file, list_companion_pairs, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
                             rewrite_absorbed_strings, rewrite_code_literals, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
@@ -101,7 +101,7 @@ class MoveAssetPackRenameTest(unittest.TestCase):
 
     def test_string_files_are_code_and_data_but_not_redirect_tables_or_docs(self) -> None:
         self.assertTrue(is_pack_string_file("Test/Unit/Engine/Content/Pack/TestPack.cpp"))
-        self.assertTrue(is_pack_string_file("Scripts/sessions/login_connect_session.py"))
+        self.assertTrue(is_pack_string_file("Scripts/network_sessions/login_connect_session.py"))
         self.assertTrue(is_pack_string_file("Test/Integration/Scenario/CMakeLists.txt"))
         self.assertTrue(is_pack_string_file("Config/Game/Hub.json"))
         self.assertTrue(is_pack_string_file("Content/game/oldpack/data/localization/po/ko.po"))
@@ -162,7 +162,7 @@ class MoveAssetCodeLiteralTest(unittest.TestCase):
 
     def test_code_files_are_source_test_and_scripts(self) -> None:
         self.assertTrue(is_rewrite_only_code_file("Source/Editor/Common/Asset/EditorAssetIndex.h"))
-        self.assertTrue(is_rewrite_only_code_file("Scripts/sessions/destruction_session.py"))
+        self.assertTrue(is_rewrite_only_code_file("Scripts/network_sessions/destruction_session.py"))
         self.assertFalse(is_rewrite_only_code_file("Tools/x/a.cpp"))
         self.assertFalse(is_rewrite_only_code_file("Source/Engine/a.json"))
 

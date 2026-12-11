@@ -136,7 +136,7 @@ namespace sw
         /**
          * @brief 환경에 달린 서버 설정 규칙을 서비스를 세우지 않고 봅니다(`--check-config` · 기동이 같은 검사를 지난다). 어긴 규칙마다 오류를 남기고, 하나라도 있으면 false 입니다.
          * @details 운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 보고 동의. 파일만으로 정해지는 칸 사이 규칙(주소 · 포트 · 샤드 · 프록시)은 `ServerConfig::validate` 가 읽기에서 먼저 본다.
-         *          배포 전에 CI · 이미지 빌드(`Scripts/package/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
+         *          배포 전에 CI · 이미지 빌드(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
         // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`ServerApp.cpp`). 중첩 형식이라 ServerApp 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다(게임은 `addGameHostSubsystem`).
@@ -509,7 +509,7 @@ namespace sw
         }
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevLayer ) ) == false )
             return false;
-        // 헤드리스 작업(서버 팩의 씬 쿠킹)은 엔진 기동 안에서 끝났다. 실패는 종료 코드로 알린다. 빌드(CookAssets 타깃) · `package.py` 가 이 코드를 본다.
+        // 헤드리스 작업(서버 팩의 씬 쿠킹)은 엔진 기동 안에서 끝났다. 실패는 종료 코드로 알린다. 빌드(CookAssets 타깃) · `build_package.py` 가 이 코드를 본다.
         const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineHostRole::DedicatedServer );
         if ( engineStart != HostEngineStart::Ready )
             return engineStart == HostEngineStart::Headless;

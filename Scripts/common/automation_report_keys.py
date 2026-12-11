@@ -2,7 +2,7 @@
 Scripts/common/automation_report_keys.py
 
 `Config/Dev/AutomationReportKeys.json`(테스트 보고 JSON 키의 정본) 읽기와 테스트 보고 공통 형식(단위 · 시나리오 단계 · 시나리오 부모 · 행 감시)의 읽기 입구.
-C++ 상수 헤더 생성기(`generate/automation_report_keys.py`)와 보고를 읽는 스크립트가 함께 쓴다. 스크립트는 `ReportKey.<키>` 로 쓴다(표에 없는 이름이면 AttributeError 로 멈춘다).
+C++ 상수 헤더 생성기(`generators/report_keys_header.py`)와 보고를 읽는 스크립트가 함께 쓴다. 스크립트는 `ReportKey.<키>` 로 쓴다(표에 없는 이름이면 AttributeError 로 멈춘다).
 표가 없거나 키가 겹치거나 camelCase 가 아니면 `ConfigError` 로 멈춘다(폴백 없음). 보고는 `read_test_report` 로 읽는다 — 옛 모양이면 `StaleReportError`.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .config_file import ConfigError, require_table, require_value
-from .paths import get_project_root
+from .project_paths import get_project_root
 
 REPORT_KEYS_PATH = Path("Config") / "Dev" / "AutomationReportKeys.json"
 KEY_SHAPE = re.compile(r"[a-z][A-Za-z0-9]*")

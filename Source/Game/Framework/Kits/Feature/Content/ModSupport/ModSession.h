@@ -92,7 +92,7 @@ namespace sw
         static AbsolutePath getInstallFolder();
         /** @brief @p roots 의 모드 설치 폴더입니다. 소스 트리(`ProcessRoots::_bSourceTree`)면 `<프로젝트>/Test/Mods`(시연 모드), 아니면(패키지 · Android) `<바이너리>/Mods` 다. */
         static AbsolutePath getInstallFolder( const ProcessRoots& roots );
-        /** @brief 배포할 묶은 모드를 두는 폴더(`<Saved>/ModPacks`)입니다. 배포 패키지 스크립트(`Scripts/package/package.py --mods`)가 여기서 베낀다. */
+        /** @brief 배포할 묶은 모드를 두는 폴더(`<Saved>/ModPacks`)입니다. 배포 패키지 스크립트(`Scripts/packaging/build_package.py --mods`)가 여기서 베낀다. */
         static AbsolutePath getExportFolder();
         /**
          * @brief 설치 폴더의 소스 모드 @p id(`<id>/content/`)를 배포 형태(`<내보내기 폴더>/<id>/mod.xml` + `content.pack`)로 묶습니다 — 배포 게임은 묶은 모드만 읽는다.

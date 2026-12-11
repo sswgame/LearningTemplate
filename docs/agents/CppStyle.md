@@ -232,5 +232,5 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 2. **한 사실을 두 곳이 안다**: 주인 하나, 다른 쪽은 읽는다.
 3. **실패 · 잘림을 값으로 돌려주지 않는다**: `sw::expected` / `[[nodiscard]]`.
 4. **빼먹어도 컴파일되는 플랫폼 훅**: 순수 가상.
-5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `FormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전에는 모든 판이 0 이고 `serialization-compat` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
+5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `FormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전에는 모든 판이 0 이고 `serialization-compat-check` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
 6. **호출 순서 규칙으로 다루는 상태 변화**: 상태를 다음 단계가 읽는 값에 담는다.

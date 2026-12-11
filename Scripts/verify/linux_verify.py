@@ -36,7 +36,7 @@ import sys
 import time
 
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
-from common.command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402
@@ -71,7 +71,7 @@ ALL_CHAINS = ('editor hub hub.shooter3d '
               'hub.editor').split()
 UNIT_PART, SERVER_PART = 'unit', 'server'  # all 의 CPU 일 두 갈래 이름(LINUX_FAILED_TESTS · --only 에 체인 이름과 함께 쓴다)
 LINUX_FAILED_TESTS = 'LINUX_FAILED_TESTS='  # all 이 빌드 뒤 지면 찍는 줄 — 통과하지 못한 일 · 체인 이름(공백으로 잇는다). preflight 의 linux 칸이 읽는다
-LINUX_ONLY_OPTION = '--only='  # all 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다, preflight --rerun-failed)
+LINUX_ONLY_OPTION = '--only='  # all 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다, preflight 의 이어 돌기)
 PARALLEL_CHAINS = 4  # --gpu software(lavapipe)는 코어를 나눠 쓰므로 많이 띄우면 벽시계 시한을 넘긴다
 WALL_SCALE = '4'  # 소프트웨어 렌더링이라 벽시계 시한을 늘린다(gv_scenarioWallScale)
 # Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 reset 이 부르는 필터)다.

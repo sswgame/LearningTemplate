@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, ChangedRun, CtestItem, ScenarioBatch, find_golden_scenario, list_batch_scenarios, list_whole_tests  # noqa: E402
-from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, read_changed_passed  # noqa: E402
+from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed  # noqa: E402
 
 SHA = "a" * 40
 GAME = "game/hub"
@@ -79,6 +79,13 @@ class GpuScopeTest(unittest.TestCase):
         list_run, list_skip, reason = scope(f"Content/{GAME}/ui/theme.json")
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []), "코드가 이름으로 고르는 에셋이어도 전체로 바꾸지 않는다")
         self.assertIn("theme.json - 필요하면 --full", reason)
+
+    def test_resume_runs_pending_and_reached_only(self) -> None:
+        """앞 실행이 진 항목을 잇는 범위: 단위 · 임포트는 진 것만, 진 체인은 뺄 단계 없이 통째로, 없어진 이름은 뺀다."""
+        list_run, list_skip, _ = decide_scope([f"Content/{GAME}/materials/rock.material"], SCENARIO_NAMES, REFERENCES, ITEMS, NET_TESTS, include_plain=False)
+        self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
+        list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
+        self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
 
     def test_scenario_item_without_known_scenarios_runs(self) -> None:
         unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))

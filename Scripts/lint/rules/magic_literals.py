@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import Mapping
 
-from common.paths import CODE_ROOTS, is_test_path
+from common.project_paths import CODE_ROOTS, is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames

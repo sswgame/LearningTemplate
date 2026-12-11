@@ -275,7 +275,7 @@ namespace sw
                 AbsolutePath requestDir;
                 if ( commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_DIR, requestDir ) )
                     return ShaderRequestLog::warmFromFolder( requestDir );
-                // `-shader-plan` 은 컴파일 계획만 쓴다 — 워크트리가 이 계획으로 셰이더를 dxc · fxc 에 넣어 본다(`py -3 -m Scripts shader-syntax`).
+                // `-shader-plan` 은 컴파일 계획만 쓴다 — 워크트리가 이 계획으로 셰이더를 dxc · fxc 에 넣어 본다(`py -3 -m Scripts shader-syntax-check`).
                 AbsolutePath planFile;
                 if ( commandLine.getArgument( CommandLineArgument::SHADER_PLAN, planFile ) )
                 {

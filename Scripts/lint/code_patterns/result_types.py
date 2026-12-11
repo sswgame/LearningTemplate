@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
-from common.paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.cpp_text import BODY_OPEN, find_param_list_end, match_brace, strip_code
 from lint.lint_rule import RulePart, SourceFile

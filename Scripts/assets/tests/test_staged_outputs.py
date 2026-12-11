@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.git import run_git  # noqa: E402
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, make_meta_text  # noqa: E402
 
 

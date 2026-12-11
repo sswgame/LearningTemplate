@@ -41,7 +41,7 @@ import datetime
 import sys
 from pathlib import Path
 
-from common.command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_quarantine, read_reports, record_stage  # noqa: E402
@@ -72,17 +72,17 @@ class VerifyHistoryCommand(Command):
         changed_parser = sub.add_parser("changed", help="origin/main 뒤에 들어온 테스트 · 시나리오를 먼저 돈다(preflight changed 단계)")
         changed_parser.add_argument("--preset", required=True, help="빌드 프리셋(build/<프리셋> 의 ctest 항목을 쓴다)")
         changed_parser.add_argument("--base", default="origin/main", help="돈 적이 있는 쪽(기본 origin/main — push 는 검증한 커밋만 한다)")
+        changed_parser.add_argument("--full", action="store_true", help="앞 실행의 기록(build/<프리셋>/verify.changed_record.json)을 보지 않고 기준 뒤 전부를 본다(기본은 앞 실행 뒤 바뀐 것과 못 끝낸 몫만)")
         for name, text in (("skip", "단계 통과 기록으로 건너뛸 수 있으면 0, 아니면 1"), ("pass", "단계 통과를 적는다(build/verify.stages.json)")):
             record_parser = sub.add_parser(name, help=text)
             record_parser.add_argument("stage")
             record_parser.add_argument("sha")
         sub.add_parser("clear", help="단계 통과 기록을 지운다(build/verify.stages.json)").add_argument("stage")
         sub.add_parser("ok", help="Windows 통과를 적는다(build/verify.ok)").add_argument("sha")
-        failed_parser = sub.add_parser("failed", help="기록 칸(cpu.nogpu · cpu.server · gpu-release · linux)의 진 테스트 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — preflight --rerun-failed 가 읽는다)")
+        failed_parser = sub.add_parser("failed", help="기록 칸(changed · cpu.nogpu · cpu.server · gpu-release · linux)의 진 테스트 이름을 적는다(build/verify.failed_tests.json, 이름이 없으면 그 칸을 지운다 — 다음 preflight 가 이어 돈다)")
         failed_parser.add_argument("stage")
         failed_parser.add_argument("sha")
         failed_parser.add_argument("tests", nargs="*")
-        failed_parser.add_argument("--skipped", action="append", default=[], help="이 실행이 --from 으로 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계(그 통과 sha 를 함께 적는다)")
         sub.add_parser("pre-push", help="git pre-push 훅 — 보호 ref 로 가는 sha 가 build/verify.ok 인지 본다")
         sub.add_parser("failures", help="이번 검증의 실패만(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프) — 검증이 도는 동안에도 읽는다").add_argument(
             "--new", action="store_true", help="지난 --new 뒤에 덧붙은 줄만 찍고 본 데까지 적는다")
@@ -98,13 +98,13 @@ class VerifyHistoryCommand(Command):
         if args.command == "ok":
             return write_ok(project_root, args.sha)
         if args.command == "failed":
-            return write_failed_tests(project_root, args.stage, args.sha, args.tests, args.skipped)
+            return write_failed_tests(project_root, args.stage, args.sha, args.tests)
         if args.command == "pre-push":
             return run_pre_push(project_root, sys.stdin.read().splitlines())
         if args.command == "failures":
             return run_failures(project_root, args.new)
         if args.command == "changed":
-            return run_changed(project_root, args.preset, args.base)
+            return run_changed(project_root, args.preset, args.base, full=args.full)
         connection = open_database(project_root / DEFAULT_DATABASE)
         if args.command == "ingest":
             list_report = read_reports(args.roots)

@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.config_file import ConfigError, require_table_head  # noqa: E402
 from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_table  # noqa: E402
 

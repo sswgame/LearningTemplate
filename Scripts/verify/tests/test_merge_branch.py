@@ -1,5 +1,5 @@
 """
-merge_branch · dependent_tests 의 회귀 검사: 바뀐 소스에서 그것을 포함하는 테스트 묶음까지의 닿음, 두 단계 링크, 가까운 차례와 상한, 에디터 케이스.
+merge_branch · affected_unit_tests 의 회귀 검사: 바뀐 소스에서 그것을 포함하는 테스트 묶음까지의 닿음, 두 단계 링크, 가까운 차례와 상한, 에디터 케이스.
 
 실행: python -X utf8 Scripts/verify/tests/test_merge_branch.py. 임시 폴더만 쓴다.
 """
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.run_process import ProcessResult  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
-from verify.syntax import make_include_index  # noqa: E402
+from verify.cpp_syntax_check import make_include_index  # noqa: E402
 
 
 class EvaluateRunTest(unittest.TestCase):

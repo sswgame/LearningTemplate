@@ -92,7 +92,7 @@
 
 - Web-Shipping → `py -3 -m Scripts web-check`(WebGPU · 오류 0 · IDBFS · `[WebAudio] output started` · 프리패스 포워드 팩 파이프라인), 입력 시나리오 `game/testbed/automation/web/dominput`, 링 컨테이너.
 - `wss://` · WebSocket 게임 세션을 실제 브라우저 · 서버로 한 번 돌린다.
-- Android 실기기: `CookAssets` → `py -3 -m Scripts package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]). `adb reverse` + `-fileserve` 기동.
+- Android 실기기: `CookAssets` → `py -3 -m Scripts build-package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]). `adb reverse` + `-fileserve` 기동.
 - 실장치에서 Vulkan AMD 브레드크럼 · 128 타임스탬프 슬롯을 본다.
 - 원장 경로 부하(O-12 [30]): PostgreSQL · RESP 로 `OnlineLoadBot` `ledger_mix`(`--store-config=Config/Server/Online/Hub.external.json`)를 돌려 재시도 · busy · 버린 도착 수를 본다(종료 코드 5 는 재화 보존 깨짐).
 
@@ -105,6 +105,12 @@
 ## 10. 에이전트 도구
 
 - 손으로 쓴 현지화 표(editor.strings.xml · 번역 · po · tm)를 수집기 꼴(순서 · sourceHash)로 다시 쓰는 `Scripts` 명령을 둔다.
+- 작업자 완료 보고에 셀 수 있는 일은 세는 명령과 "남은 / 전체" 를 적게 한다(`_subagentStart` 주입 글).
+- `changed` 가 앞 실행 뒤 바뀐 것만 돌아 `passed.json`(통째로 통과한 ctest 항목 · 체인 단계)이 이번 실행 몫만 담는다. 앞 실행에서 통과한 항목도 같은 sha 의 `gpu-release` 가 건너뛰게 `passed.json` 을 누적한다(입력이 바뀐 항목은 뺀다).
+- `preflight --from` 이 코드가 바뀐 뒤에는 낡은 바이너리를 돌리지 않고 거절하게 한다. `preflight` 의 모든 단계에 시한이 있는지 확인해 없는 단계에 더한다.
+- 훅 넷(`agent_prompt_check` · `reply_guard` · `run_tool_policy` · `tool_policy`)과 규칙 파일 둘(`HookRules.json` · `ToolPolicyRules.json`)을 진입점 하나와 규칙 파일 하나로 합친다. `scenario-debug-before-manual-scenario` 오탐(`-scenario=` 글을 쪼개면 우회된다)을 고치고, PreToolUse 매처가 `mcp__` 도구를 덮는지 확인한다.
+- RenderDoc `.rdc` 를 RenderDoc 파이썬 API 로 읽는 `Scripts` 명령과 `scenario-debug` 절을 둔다. 헤드리스 파이썬 실행법은 공식 문서로 먼저 확인하고 실제 `-renderdoc` 캡처로 검증한다. 서드파티 RenderDoc MCP 는 등록하지 않는다. w-renderdoc 병합 뒤 `.git/info/exclude` 의 `Tools/RenderDoc/` 줄을 지운다.
+- 새 에이전트 정의(scout · mechanical · implementer)가 합쳐진 뒤 `scout` 를 한 번 띄워 hand-back 이 오는지 본다.
 
 ## 사용자에게 받을 것
 

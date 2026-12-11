@@ -18,9 +18,9 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 진입점 스크립트 명령입니다(`py -3 -m Scripts package`). */
+        /** @brief 진입점 스크립트 명령입니다(`py -3 -m Scripts build-package`). */
         constexpr const utf8* kScriptsCommand = "package";
-        /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `package.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
+        /** @brief 진입점이 받는 플랫폼 이름입니다(`--platform`, `build_package.py` 의 `MAP_PLATFORM_PRESET`). 맨 앞이 이 호스트다. */
         constexpr const utf8* kArrPlatform[] = { "Desktop", "Web", "Android" };
         /** @brief 진입점이 받는 타깃 이름입니다(`--target`). */
         constexpr const utf8* kArrTarget[] = { "Client", "Server" };
@@ -31,7 +31,7 @@ namespace sw::editor
     PackagingViewModel::PackagingViewModel()
         : _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLine{}
-        , _outputFolder{} // 비면 진입점의 기본 산출 폴더(`package.py --output` 의 기본값이 원본이다)
+        , _outputFolder{} // 비면 진입점의 기본 산출 폴더(`build_package.py --output` 의 기본값이 원본이다)
         , _progress{}
         , _platformIndex{ 0 }
         , _targetIndex{ 0 }

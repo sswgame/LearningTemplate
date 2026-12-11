@@ -9,7 +9,7 @@
  *            서버 전용 `Game_Server_<X>`(`["Server"]`. 인증, 세션 테이블, 저장소, 관리 명령이며 `Game_<X>` 에 의존한다), 필요할 때만 클라이언트 전용 `Game_Client_<X>`(`["Client"]`. UI)이다.
  *            의존은 서버 전용 → 공유 ← 클라이언트 전용 방향만 허용한다.
  *          - 프로젝트(활성 게임 `SWGame.module.json`)가 `_listModuleOverride` 로 모듈을 켜고 끈다.
- *          - 빌드와 App 이 같은 매니페스트와 같은 규칙을 쓴다. 빌드 쪽 해석은 configure 생성기 한 벌(`Scripts/generate/resolve_modules.py`)이고
+ *          - 빌드와 App 이 같은 매니페스트와 같은 규칙을 쓴다. 빌드 쪽 해석은 configure 생성기 한 벌(`Scripts/generators/resolve_modules.py`)이고
  *            CMake 는 그 결과로 꺼진 모듈을 빌드하지 않는다. 빌드가 매니페스트를 `Bin/Modules/` 에 복사하면 App 이 그것을 읽어 같은 결과(로드 순서)를 낸다.
  *          - 오류는 조용히 넘기지 않는다. 없는 의존, 꺼진 의존, 낮은 버전, 순환, 모르는 이름, 모르는 키는 해석을 멈추고 무엇이 왜 문제인지 알려 준다.
  */

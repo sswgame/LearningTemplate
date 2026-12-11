@@ -34,7 +34,7 @@ from __future__ import annotations
 import re
 from typing import Mapping, Sequence
 from common.host_platform import list_platform_folders
-from common.paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import RulePart, SourceFile

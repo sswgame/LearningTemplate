@@ -3,7 +3,7 @@
  * @brief 셰이핑 테스트 글꼴(아랍어 바 · 알리프의 연결형 모양을 GSUB 로 가진 작은 TrueType)의 바이트입니다(케이스 아님).
  * @details 파일로 두면 테스트가 작업 폴더에서 위로 올라가며 찾아야 했다 — 바이트를 소스에 박아 실행 위치와 무관하게 같다.
  *          글리프: 1 바 독립(폭 700) · 2 어두(500) · 3 어중(400) · 4 어말(600) · 5 알리프 독립(300) · 6 알리프 어말(350), em 1000.
- *          옛 `Scripts/generate/GenerateShapingTestFont.py`(지움)가 만든 1160 바이트다.
+ *          옛 `Scripts/generators/GenerateShapingTestFont.py`(지움)가 만든 1160 바이트다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

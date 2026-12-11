@@ -57,7 +57,7 @@ import json
 import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
-from common.paths import CODE_ROOTS, is_test_path, to_source_form
+from common.project_paths import CODE_ROOTS, is_test_path, to_source_form
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.cpp_text import match_brace, strip_comments_and_strings
 from lint.lint_rule import LintRule, SourceFile

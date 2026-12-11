@@ -9,13 +9,13 @@ Scripts/verify/verify_record.py
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
   바뀐 파일만 보는 갈래(syntax · tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
-- `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
+- `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests)은 `update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `read_record` 가 까닭을 찍고 멈춘다.
-- `build/verify.failed_tests.json`: 기록 칸(`cpu.nogpu` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 테스트 이름, 면제(진 실행이 `--from` 으로 건너뛴 앞 단계 → 그때 통과 sha)}.
-  `preflight.sh --rerun-failed` 가 단계 차례에서 진 이름이 있는 가장 앞 단계의 칸을 모두 고른다(`plan_rerun`). 그 sha 에서 앞 단계가 모두 통과했거나 면제됐고 그 뒤 바뀐 파일이
-  모두 진 테스트에만 닿는 경로(`_nonInputPaths` 또는 `_rerunFailedPaths` 글롭)일 때만 진 이름만 다시 돈다. 아니면 거절한다. Bazel 의 테스트 결과 캐시처럼 입력이
-  같은 테스트만 결과를 잇는 자리라, 빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 해서 단계 전체를 돈다.
+- `build/verify.failed_tests.json`: 기록 칸(`changed` · `cpu.nogpu` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로)}.
+  다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
+  소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
+  통과하면 칸을 지운다. 단계 하나가 지면 뒤 단계는 돌지 않으므로 그 단계의 통과한 하위 일은 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
 
 - `build/verify.failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프 · 그 항목 하나만 다시 돌릴 명령). Linux 쪽(`linux_verify.py`)도 WSL 에서 같은 함수로 쓴다. 묶음 검증이 시작에서 비우고, 단계마다 실패가
   생기는 대로 `append_failures` 로 덧붙인다(`changed` 자식 프로세스도 같은 함수). 덧붙이기만 하는 JSON Lines 라 두 프로세스가 함께 써도 앞 줄을 덮지 않고, 죽은 실행도
@@ -49,7 +49,7 @@ from verify.history_store import QUARANTINE_PATH  # noqa: E402
 
 STAGES_FILE = Path("build") / "verify.stages.json"
 OK_FILE = Path("build") / "verify.ok"
-FAILED_TESTS_FILE = Path("build") / "verify.failed_tests.json"   # 기록 칸 → 진 커밋 · 진 테스트 이름(--rerun-failed). 실패 요약(FAILURES_*)은 실행마다 비우고 이것은 다음 실행까지 남긴다
+FAILED_TESTS_FILE = Path("build") / "verify.failed_tests.json"   # 기록 칸 → 진 커밋 · 진 테스트 이름(이어 돌기). 실패 요약(FAILURES_*)은 실행마다 비우고 이것은 다음 실행까지 남긴다
 FAILURES_FILE = Path("build") / "verify.failures.jsonl"
 FAILURES_TABLE = Path("build") / "verify.failures.md"
 FAILURES_SEEN = Path("build") / "verify.failures.seen"   # `failures --new` 가 마지막으로 보여 준 줄 수
@@ -242,95 +242,40 @@ def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fa
                              lambda ancestor, descendant: run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0)
 
 
-def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], list_before: Sequence[str], list_changed: Sequence[str] | None,
-                 list_prefix: Sequence[str], list_pattern: Sequence[str]) -> tuple[list[str], str, str]:
-    """
-    (다시 돌 ctest 이름, 진 커밋, 까닭). 이름이 비면 거절이다. `failure` 는 `verify.failed_tests.json` 의 그 단계 칸, `list_before` 는 앞 단계 기록 이름,
-    `list_changed` 는 진 커밋 뒤 바뀐 파일(None 이면 견주지 못했다).
-    `failure["skipped"]` 는 진 실행이 `--from` 으로 건너뛰었고 기록이 진 커밋을 덮지 못한 앞 단계 → 그때의 통과 sha 다. 진 실행이 받아들인 면제라 통과로 본다.
-    진 커밋 뒤 바뀐 파일은 다른 앞 단계와 같이 `list_changed` 로 판정한다.
-    """
-    if not failure or not failure.get("tests"):
-        return [], "", f"{stage}: 진 테스트 기록이 없다({FAILED_TESTS_FILE.as_posix()}) - 단계 전체를 돈다"
-    base = failure["sha"]
-    map_skipped: dict[str, str] = failure.get("skipped") or {}
-    list_behind = [record for record in list_before if map_stage.get(record) != base and record not in map_skipped]
-    if list_behind:
-        # 면제 기록이 없는 진 실행(기록 꼴이 바뀌기 전)이거나, 앞 단계 기록이 진 실행 뒤 다른 커밋으로 바뀌었다.
-        list_note = [f"{record}: 기록이 {map_stage[record][:10]} 이고 진 실행의 면제 기록에 없다" if map_stage.get(record) else f"{record}: 기록 없음" for record in list_behind]
-        return [], base, (f"{stage}: 앞 단계가 진 커밋 {base[:10]} 에서 통과한 기록이 없다({'; '.join(list_note)}) - "
-                          f"`bash Scripts/verify/preflight.sh --from {list_behind[0]} --no-linux` 로 그 단계부터 다시 돈다")
-    if list_changed is None:
-        return [], base, f"{stage}: 진 커밋 {base[:10]} 과 견주지 못했다 - 단계 전체를 돈다"
-    list_outside = [path for path in list_changed if not is_non_input(path, list_prefix) and not any(fnmatch.fnmatchcase(path, pattern) for pattern in list_pattern)]
-    if list_outside:
-        return [], base, (f"{stage}: {base[:10]} 뒤 진 테스트 밖에도 닿는 파일이 바뀌었다({len(list_outside)} 개, 예: {list_outside[0]}) - "
-                          "빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 하니 단계 전체를 돈다")
-    list_test = list(failure["tests"])
-    skipped = "".join(f", {record} 는 진 실행이 --from 으로 면제(기록 {sha[:10] or '없음'})" for record, sha in map_skipped.items() if record in list_before)
-    return list_test, base, f"{stage}: {base[:10]} 에서 진 {len(list_test)} 개만 다시 돈다(그 뒤 바뀐 {len(list_changed)} 개는 모두 테스트 · 스크립트 범위{skipped})"
-
-
 def read_failed_tests(main_tree: Path) -> dict[str, dict]:
     return read_record(main_tree / FAILED_TESTS_FILE)
 
 
-def plan_rerun(project_root: Path, sha: str, list_target: Sequence[tuple[Sequence[str], Sequence[str]]]) -> tuple[dict[str, tuple[str, ...]], str, str]:
+def list_resume_records(project_root: Path, sha: str, stage: str, floor: str) -> dict[str, tuple[str, tuple[str, ...]]]:
     """
-    (고른 단계의 기록 칸 → 다시 돌 테스트 이름, 진 커밋, 까닭). 칸 표가 비면 거절이다. @p list_target 은 단계 차례대로 (그 단계의 기록 칸들, 그 앞 단계 기록 이름)이다.
-    진 이름이 있는 가장 앞의 단계를 골라 그 단계의 칸을 모두 돌려준다(이름이 없는 칸은 빈 이름 — 그 일은 전체를 돌고 진 기록은 진 커밋에 둔다).
-    앞 단계가 지면 뒤 단계는 돌지 않으므로 뒤 칸은 그보다 옛 실행의 것이다. 고른 칸마다 `decide_rerun` 이 기록 파일 · git · `Config/Dev/Verify.json` 과 견준다.
+    기록 칸 → (진 커밋, 진 이름). 칸 이름이 @p stage 이거나 `<stage>.` 로 시작하고, 진 이름이 있고, 진 커밋이 @p floor(그 단계의 범위 기준)의 자손이면서 @p sha 의 조상인 칸만이다
+    (옛 실행의 기록은 잇지 않는다). 진 커밋까지는 그 단계가 이미 봤으니 다음 실행은 진 이름과 그 뒤 바뀐 것만 돈다. 소스가 바뀌어도 거절하지 않는다 —
+    바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다(사용자 결정 2026-11-30).
     """
-    main_tree = get_main_working_tree(project_root)
-    map_failure = read_failed_tests(main_tree)
+    def is_ancestor(ancestor: str, descendant: str) -> bool:
+        return run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0
 
-    def has_tests(record: str) -> bool:
-        return bool((map_failure.get(record) or {}).get("tests"))
-
-    list_record, list_before = next(((records, before) for records, before in list_target if any(has_tests(record) for record in records)),
-                                    ([record for records, _ in list_target for record in records], ()))
-    list_failed = [record for record in list_record if has_tests(record)]
-    if not list_failed:
-        return {}, *decide_rerun(" · ".join(list_record), None, {}, (), [], (), ())[1:]
-    set_base = {map_failure[record]["sha"] for record in list_failed}
-    if len(set_base) > 1:
-        list_note = [f"{record} {map_failure[record]['sha'][:10]}" for record in list_failed]
-        return {}, "", f"{' · '.join(list_failed)}: 칸마다 진 커밋이 다르다({', '.join(list_note)}) - 단계 전체를 돈다"
-    base = set_base.pop()
-    list_changed: list[str] | None = []
-    if base and base != sha:
-        try:
-            list_changed = list_changed_files(project_root, base, sha)
-        except RuntimeError:
-            list_changed = None
-    map_stage = read_stages(main_tree)
-    list_prefix, list_pattern = read_verify_list("_nonInputPaths", project_root), read_verify_list("_rerunFailedPaths", project_root)
-    map_test: dict[str, tuple[str, ...]] = {record: () for record in list_record}
-    list_reason: list[str] = []
-    for record in list_failed:
-        list_test, base, reason = decide_rerun(record, map_failure[record], map_stage, list_before, list_changed, list_prefix, list_pattern)
-        if not list_test:
-            return {}, base, reason
-        map_test[record] = tuple(list_test)
-        list_reason.append(reason)
-    return map_test, base, "; ".join(list_reason)
+    map_resume: dict[str, tuple[str, tuple[str, ...]]] = {}
+    for record, failure in read_failed_tests(get_main_working_tree(project_root)).items():
+        if (record == stage or record.startswith(f"{stage}.")) and failure.get("tests") and is_ancestor(floor, failure["sha"]) and is_ancestor(failure["sha"], sha):
+            map_resume[record] = (failure["sha"], tuple(failure["tests"]))
+    return map_resume
 
 
-def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str], list_skipped: Sequence[str] = ()) -> int:
-    """
-    기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과). @p list_skipped 는 이 실행이 `--from` 으로 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계다.
-    그 단계가 그때 통과한 sha 를 함께 적어 `--rerun-failed` 가 면제를 잇는다(`decide_rerun`).
-    """
-    main_tree = get_main_working_tree(project_root)
-    map_stage = read_stages(main_tree)
+def find_resume_point(project_root: Path, sha: str, record: str, floor: str) -> tuple[str, tuple[str, ...]] | None:
+    """`list_resume_records` 의 @p record 한 칸 — (진 커밋, 진 이름), 이어 돌 수 없으면 None."""
+    return list_resume_records(project_root, sha, record, floor).get(record)
 
+
+def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str]) -> int:
+    """기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과)."""
     def change(map_failure: dict) -> None:
         if list_test:
-            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test)), "skipped": {record: map_stage.get(record, "") for record in sorted(set(list_skipped))}}
+            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test))}
         else:
             map_failure.pop(stage, None)
 
-    update_record(main_tree / FAILED_TESTS_FILE, change)
+    update_record(get_main_working_tree(project_root) / FAILED_TESTS_FILE, change)
     return ExitCode.PASSED
 
 
@@ -396,7 +341,7 @@ if __name__ == "__main__":
     # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
     from common.git import get_main_working_tree
-    from setup.git_hooks import install_pre_commit_hook
+    from environment_setup.git_hooks import install_pre_commit_hook
     from verify.verify_history import VerifyHistoryCommand
     install_pre_commit_hook(get_main_working_tree(Path.cwd()))
     sys.exit(VerifyHistoryCommand.main())

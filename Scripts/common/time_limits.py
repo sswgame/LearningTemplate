@@ -1,7 +1,7 @@
 """
 Scripts/common/time_limits.py
 
-`Config/Dev/TimeLimits.json`(자동화 · 검증 시한의 정본) 읽기 — C++ 상수 헤더 생성기(`generate/time_limits.py`)와 세션 · 검증 스크립트가 함께 쓴다.
+`Config/Dev/TimeLimits.json`(자동화 · 검증 시한의 정본) 읽기 — C++ 상수 헤더 생성기(`generators/time_limits_header.py`)와 세션 · 검증 스크립트가 함께 쓴다.
 칸이 없거나 음수가 아닌 수가 아니면 멈춘다(폴백 없음, `config_file.ConfigError`).
 """
 
@@ -11,7 +11,7 @@ import functools
 from pathlib import Path
 
 from .config_file import ConfigError, require_table, require_value
-from .paths import get_project_root
+from .project_paths import get_project_root
 
 TIME_LIMITS_PATH = Path("Config") / "Dev" / "TimeLimits.json"
 SECTIONS = ("_scenario", "_devTools", "_scripts")

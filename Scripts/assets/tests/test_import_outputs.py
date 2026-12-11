@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from assets.asset_guid import load_rules, make_meta_text, parse_meta  # noqa: E402
 from assets.import_outputs import find_mismatches, make_meta_without_rows  # noqa: E402
 

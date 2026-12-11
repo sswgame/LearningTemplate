@@ -13,9 +13,9 @@ import pathlib
 import sys
 
 from common.project_constants import DEBUG_PRESET
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common import app_arguments
-from common.paths import get_bin_dir, get_build_dir
+from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
 
 from common.cmake_build import run_cmake

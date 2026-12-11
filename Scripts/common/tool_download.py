@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 from .file_digest import file_sha256
 from .toolchain_config import load_search_paths
 from .project_constants import DIR_TOOLS_CACHE
-from .paths import get_project_root
+from .project_paths import get_project_root
 
 
 def tools_cache_dir() -> Path:

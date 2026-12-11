@@ -4,13 +4,13 @@
 # @details 배포는 Dev 모듈(EngineDev · DevTools · GameFrameworkDev)과 에디터를 짓지 않는다. 그래도 누가 배포에서 그 타깃을 다시 세우고 런타임이 링크하면
 #          개발 코드가 조용히 배포본에 든다. 소스 자리 검사(`sw_require_built_sources`)는 파일을, 이 검사는 링크 폐쇄를 본다(언리얼 UBT 가 Shipping 에서
 #          Developer · Editor 모듈 의존을 거절하는 자리). 종류 판정은 `Config/Rules/Build/DevFolders.json` 하나를 읽는다.
-#          `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/setup/tests/test_cmake_build_rules.py).
+#          `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # sw_get_dev_kind_folder_regex — 표 TABLE 에서 Dev · Editor 종류 폴더의 정규식(저장소 기준 경로 + `/` 에 맞는다)을 OUT_VAR 에 돌려준다.
 #   `_devModuleRoots` 는 그 폴더 통째로, `_devFolderAllowed` 는 그 아래 `Dev/`, `_editorFolderAllowed` 는 그 아래 `Editor/` 폴더다.
-#   칸이 없거나 비면 멈춘다(빈 목록이면 검사가 아무것도 잡지 않는다). 파이썬 짝은 `is_dev_kind_path`(Scripts/generate/dev_source_folders.py)다.
+#   칸이 없거나 비면 멈춘다(빈 목록이면 검사가 아무것도 잡지 않는다). 파이썬 짝은 `is_dev_kind_path`(Scripts/generators/dev_source_folders.py)다.
 # ------------------------------------------------------------------------------
 function(sw_get_dev_kind_folder_regex TABLE OUT_VAR)
 	file(READ "${TABLE}" table_json)

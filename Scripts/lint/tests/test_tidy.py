@@ -131,7 +131,7 @@ class CacheKeyTest(unittest.TestCase):
 
 
 class CacheHitTest(unittest.TestCase):
-    """적중은 항목의 쓰기 시각을 올린다(`cache-evict` 의 LRU 가 이 시각으로 지운다). 키 재료(컴파일러 · 시스템 포함)를 읽는 규칙도 본다."""
+    """적중은 항목의 쓰기 시각을 올린다(`clean-dev-caches` 의 LRU 가 이 시각으로 지운다). 키 재료(컴파일러 · 시스템 포함)를 읽는 규칙도 본다."""
 
     def test_hit_touches_entry(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

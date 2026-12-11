@@ -16,7 +16,7 @@ import argparse
 import sys
 from dataclasses import dataclass, field
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from assets.asset_guid import (HEADER, META_EXTENSION, MISSING, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
                                make_meta_text, make_output_id, make_source_disk_path, parse_meta, read_header, read_worktree_texts)
