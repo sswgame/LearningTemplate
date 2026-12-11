@@ -27,6 +27,7 @@
     "_scripts": {
         "_singleScenarioCtestSeconds": 900,
         "_mergeBranchRunSeconds": 900,
+        "_appStartupSeconds": 120,
         "_sequenceCtestSeconds": 1200,
         "_sessionEventWaitSeconds": 60,
         "_sessionScenarioSeconds": 400,

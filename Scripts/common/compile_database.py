@@ -25,19 +25,32 @@ SOURCE_EXTENSIONS = {".cpp", ".cc", ".cxx"}
 HEADER_EXTENSIONS = {".h", ".hpp"}
 #: PCH 를 쓰라는 clang-cl 플래그(/Yu<헤더> · /Fp<파일>) — 붙여 쓴 꼴이라 한 낱말이다.
 PCH_USE_PATTERN = re.compile(r'\s/(Yu|Fp)("[^"]*"|\S*)')
-#: CMake 가 강제 포함하는 미리 컴파일 머리 — 담은 헤더를 본 트리의 절대 경로로 적는다.
-PCH_HEADER_PATTERN = re.compile(r'(\s/FI)"?([^"\s]*cmake_pch\.hxx)"?')
+#: 강제 포함 한 개(`/FI<경로>` · `-FI<경로>` · `/FI"<경로>"`, 붙여 쓴 꼴). 그룹은 따옴표째 경로라 `unquote_argument` 로 벗긴다. 앞 공백까지 먹어 `sub("")` 가 낱말째 지운다.
+#: CMake 가 강제 포함하는 미리 컴파일 머리(`cmake_pch.hxx`)도 이 꼴이고, 담은 헤더를 본 트리의 절대 경로로 적는다(`expand_pch_header`).
+FORCED_INCLUDE_PATTERN = re.compile(r'(?:^|\s)[-/]FI("[^"]+"|\S+)')
+PCH_HEADER_NAME = "cmake_pch.hxx"
 #: 저장소 include 꼴(`#include "Core/…/X.h"` — `Source/` 기준 경로). 따옴표 include 를 읽는 곳(린트 · 가드 생성기 · 바뀐 시나리오 고르기)은 모두 이것을 쓴다.
 #: 줄 안 공백만 본다(`\s` 는 앞 빈 줄까지 삼킨다).
 QUOTED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.MULTILINE)
 
 
+def unquote_argument(text: str) -> str:
+    """명령 인자 하나를 감싼 큰따옴표를 벗긴다(없으면 그대로)."""
+    return text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
+
+
 def expand_pch_header(match: re.Match[str]) -> str:
-    """강제 포함한 `cmake_pch.hxx` 를 그 안의 헤더 강제 포함으로 바꾼다. 아직 만들지 않았으면 그대로 둔다."""
-    path = Path(match.group(2))
-    if not path.is_file():
+    """`FORCED_INCLUDE_PATTERN` 의 `sub` 콜백 — 강제 포함한 `cmake_pch.hxx` 를 그 안의 헤더 강제 포함으로 바꾼다. 다른 강제 포함 · 아직 만들지 않은 PCH 는 그대로 둔다."""
+    path = Path(unquote_argument(match.group(1)))
+    if path.name != PCH_HEADER_NAME or not path.is_file():
         return match.group(0)
-    return "".join(f"{match.group(1)}{header}" for header in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")))
+    flag = match.group(0)[:match.start(1) - match.start(0)]   # 앞 공백과 `/FI`
+    return "".join(f"{flag}{header}" for header in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")))
+
+
+def expand_pch_headers(command: str) -> str:
+    """명령의 PCH 강제 포함을 모두 담은 헤더로 푼다(`expand_pch_header`)."""
+    return FORCED_INCLUDE_PATTERN.sub(expand_pch_header, command)
 
 
 def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
@@ -45,16 +58,12 @@ def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
     command = PCH_USE_PATTERN.sub("", command)
     if main_root.resolve() == tree_root.resolve():
         return command
-    command = PCH_HEADER_PATTERN.sub(expand_pch_header, command)   # 담은 헤더를 직접 강제 포함해 아래에서 이 트리 것이 된다 — 그대로 두면 같은 헤더가 두 번 정의된다
+    command = expand_pch_headers(command)   # 담은 헤더를 직접 강제 포함해 아래에서 이 트리 것이 된다 — 그대로 두면 같은 헤더가 두 번 정의된다
     for separator in ("/", "\\"):
         main_text = str(main_root).replace("\\", "/").replace("/", separator) + separator
         tree_text = str(tree_root).replace("\\", "/").replace("/", separator) + separator
         command = re.sub(re.escape(main_text) + r"(?!build[/\\]|Tools[/\\])", lambda _: tree_text, command, flags=re.IGNORECASE)
     return command
-
-
-#: 강제 포함 한 개(`/FI<경로>` · `/FI"<경로>"`)의 경로.
-FORCED_INCLUDE_PATH_PATTERN = re.compile(r'\s/FI"?([^"\s]+)"?')
 
 
 def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_root: Path) -> list[str]:
@@ -66,7 +75,7 @@ def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_r
     source_dir = tree_root / "Source"
     set_top = {path.name for path in source_dir.iterdir() if path.is_dir()} if source_dir.is_dir() else set()
     set_missing: set[str] = set()
-    for forced in {match for command in list_command for match in FORCED_INCLUDE_PATH_PATTERN.findall(command)}:
+    for forced in {unquote_argument(match) for command in list_command for match in FORCED_INCLUDE_PATTERN.findall(command)}:
         path = Path(forced)
         if not path.is_file():
             if path.is_relative_to(tree_root):
@@ -175,12 +184,13 @@ class IncludeIndex:
                     self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(path)
         return self._map_includer.get(include_key.lower(), [])
 
-    def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path) -> dict[str, tuple[int, str]]:
+    def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path, set_visited: set[str] | None = None) -> dict[str, tuple[int, str]]:
         """@p map_start(헤더 `Source/…` · `Test/…` → (거리, 출발 꼬리표))를 다른 헤더를 거쳐서라도 포함하는 .cpp(@p tree_root 기준 경로) → 가장 가까운 (거리, 꼬리표).
-        포함 하나를 건널 때마다 거리가 1 늘고, 거리 차례로 훑어 처음 닿은 것이 가장 가깝다. 이 표는 @p tree_root 아래 뿌리로 지은 것이어야 한다."""
+        포함 하나를 건널 때마다 거리가 1 늘고, 거리 차례로 훑어 처음 닿은 것이 가장 가깝다. 이 표는 @p tree_root 아래 뿌리로 지은 것이어야 한다.
+        @p set_visited 를 주면 지난 헤더(출발 헤더 포함, 소문자)를 담는다 — `#include` 글이 아니라 강제 포함(/FI, pch)으로 TU 에 닿는 헤더를 부르는 쪽이 가린다."""
         list_heap = [(distance, path, tag) for path, (distance, tag) in map_start.items()]
         heapq.heapify(list_heap)
-        set_visited: set[str] = set()
+        set_visited = set() if set_visited is None else set_visited
         map_unit: dict[str, tuple[int, str]] = {}
         while list_heap:
             distance, current, tag = heapq.heappop(list_heap)

@@ -17,6 +17,18 @@ RAW_STRING_HEAD = re.compile(r'R"([^(]*)\(')
 CHAR_PREFIX = re.compile(r"(?<!\w)(?:L|u8|u|U)$")   # `L'"'` 의 L 은 숫자 구분자(1'000)가 아니라 문자 상수 접두사다
 
 
+#: C++ 글에서 코드가 아닌 토큰 — 주석, 원시 문자열, 문자 상수, 문자열(`body` 그룹이 따옴표 안). 앞의 것을 먼저 먹어 그 안의 따옴표를 문자열로 읽지 않는다.
+#: 자리를 지키며 지우는 일은 `strip_comments_and_strings` 가 하고, 이 정규식은 문자열 글을 꺼내거나 그 자리만 고칠 때 쓴다(`CPP_TOKEN`).
+#: 접두사(`u8` · `L`)는 넣지 않는다. 넣으면 첫 글자 후보에 흔한 u · L 이 들어 저장소 전체 훑기가 약 4 배 느려진다. 접두사까지 지켜야 하는 개명만 제 정규식에서 덧붙인다.
+#: `CPP_COMMENT` 는 주석만 지우고 문자열은 둔다. `strip_comments_and_strings(fingerprint=True)` 와 같은 일이지만 약 9 배 빠르다(대신 문자열 안의 `//` 도 주석으로 읽는다).
+CPP_COMMENT_PATTERN = r"//[^\n]*|/\*.*?\*/"
+CPP_LITERAL_PATTERN = (r'R"(?P<delim>[^()\\\s]{0,16})\(.*?\)(?P=delim)"'
+                       r"|'(?:\\.|[^'\\\n])+'"
+                       r'|"(?P<body>(?:\\.|[^"\\\n])*)"')
+CPP_COMMENT = re.compile(CPP_COMMENT_PATTERN, re.S)
+CPP_TOKEN = re.compile(f"{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}", re.S)
+
+
 PREPROCESSOR_LINE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$", re.M)
 
 

@@ -7635,6 +7635,16 @@
     "Win32SplashWindow": "Win32SplashBackend — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
     "X11SplashWindow": "X11SplashBackend — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
     "WaylandSplashWindow": "WaylandSplashBackend — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "format-into": "지움 — 옛 formatstring 호출 옮기기가 끝나(12093a9793) 남은 자리가 0 이다",
+    "format_into": "지움 — 끝난 일회용 서식 이전 명령 format-into 의 모듈",
+    "format-overflow": "지움 — 길이를 모르는 assignFormat 자리 가르기가 끝났고(bf46a57f47) 이제 글 인자는 컴파일되지 않는다",
+    "format_overflow": "지움 — 끝난 일회용 서식 이전 명령 format-overflow 의 모듈",
+    "migrate-imported-leftovers": "migrate-content-layout --clean-legacy-derived — 옛 임포트 산출물 지우기를 Content 배치 이전 명령 하나로 합쳤다",
+    "migrate_imported_leftovers": "refactor/migrate_content_layout.py — 옛 임포트 산출물 지우기를 Content 배치 이전 명령 하나로 합쳤다",
+    "layer-grid": "layers — 같은 include 글을 보는 층 격자 규칙을 layers 의 grid 갈래로 합쳤다(기준선은 LayersBaseline.json)",
+    "layer_grid": "lint/rules/layers.py · common/layer_table.py — 층 격자 판정은 layers 의 grid 갈래, 칸 모델은 층 표 모듈로 옮겼다",
+    "list_index_files": "list_tracked_files — 같은 git ls-files 목록의 별칭이라 지웠다",
+    "ExtensionTool": "vscode-extension — Tools/ 의 따로 선 파이썬 입구를 Scripts 명령(package/vscode_extension.py)으로 옮겼다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -14,6 +14,10 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
   py -3 -m Scripts syntax --headers Source/Core      # 폴더 아래 헤더 모두(--all 이면 Source 전부)
   … --jobs 4
 
+강제 포함: TU 는 pch 를 /FI 로 받아 역 포함 표가 pch 에 든 헤더에서 TU 로 건너가지 못한다. 바뀐 헤더가 강제 포함 헤더 자체이거나, `#include` 줄을 뺀 헤더가
+강제 포함 헤더에 닿으면 그 헤더를 강제 포함하는 TU 를 모두 고른다(엔진 pch 는 TU 2,461 개, `select_units`). 다른 바뀜(선언만 바꿈)은 `#include` 로 닿는 TU 만 본다.
+shortcut: Core 층 pch 진입 헤더(빌드가 CoreMinimal.h 의 include 로 만든 것)는 CoreMinimal.h 를 담지 않아 CoreMinimal.h 가 줄을 빼도 Core 층 TU 는 고르지 않는다. 진입 헤더를 이 트리 표로 다시 만들게 되면 올린다.
+
 헤더 모드는 ezEngine 의 헤더 단독 컴파일 점검 자리다. 유니티 묶음에서는 앞 TU 가 끌어온 형식이 헤더의 빠진 include 를 가려 준다.
 
 컴파일 DB 는 본 트리 `build/<프리셋>/compile_commands.json` 을 읽기만 한다(`Scripts/lint/tidy.py` 와 같은 경로 바꾸기). 낮은 우선순위로 돌아 겹쳐 도는 빌드가 CPU 를 먼저 받는다.
@@ -34,6 +38,7 @@ configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generate` 의 `CodeGenerat
 파서가 그 입력을 다시 생성했으면 새 산출물 폴더가 대역보다 앞에서 찾힌다. 대역은 파서를 건너뛰었거나 파서가 진 대상의 자리만 채운다.
 
 보지 못하는 것: 바뀌지 않은 리플렉션 헤더 입력의 생성 코드(`.gen.cpp` · `.gen.h`)와 PCH 는 본 트리 것이다. 확장 모듈의 자기 View 가드도 본 트리 것이다.
+컴파일 플래그 · 매크로 정의(내보내기 매크로 포함)도 본 트리 configure 것이다. 이 트리가 main 과 cmake 파일이 다르면 경고를 찍는다.
 파서 인자에서는 워크트리면 타깃 가드 include 를 뺀다(본 트리 모듈 그래프로 만든 가드가 이 트리가 더한 의존을 거절한다). 링크와 Shipping · 웹 구성은 실제 빌드가 본다.
 
 서버 구성: 기본 프리셋으로 바뀐 파일을 보면(`is_server_pass_wanted`) 그 파일이 닿는 서버 TU 를 `Ninja-Release-Server` 컴파일 DB 로 한 번 더 본다(서버 전용 타깃 가드는 `#error` 헤더라
@@ -67,9 +72,9 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, find_change_base,
-                                     validate_skipped,
-                                     lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
+from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, PCH_HEADER_NAME, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex,
+                                     added_files, changed_files, find_change_base, validate_skipped, lower_priority, read_database, read_other_platform_folders,
+                                     require_current_build, rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
 from common.git import list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
@@ -91,8 +96,6 @@ DEFAULT_PRESET = RELEASE_PRESET
 SERVER_PRESET = RELEASE_SERVER_PRESET
 DEFAULT_JOBS = 4
 PROGRESS_STEP = 100
-#: 묶음 TU(`…/Unity/unity_3_cxx.cxx`)가 담은 파일.
-UNITY_INCLUDE_PATTERN = re.compile(r'^#include "([^"]+)"', re.MULTILINE)
 #: 명령 끝의 원본 파일(` -c -- X.cpp` · ` -c X.cpp`) — 떼고 이 트리의 파일을 붙인다.
 SOURCE_ARGUMENT_PATTERN = re.compile(r"\s-c(\s+--)?\s+\S+\s*$")
 OUTPUT_ARGUMENT_PATTERN = re.compile(r"\s/F[od]\S+")
@@ -103,6 +106,8 @@ TARGET_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME + 
 #: shortcut: 이 트리에만 있는 새 헤더의 타깃 가드는 없다 — 새 헤더를 다른 타깃이 include 하는 위반은 통합 빌드가 본다.
 TARGET_RULE_BASE = "main"
 TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", "Config/Rules/Build/TargetFolders.json", ":(glob)Source/**/*.module.json")
+#: 컴파일 플래그 · 매크로 정의를 정하는 파일. 워크트리가 main 과 다르면 본 트리 컴파일 DB 의 정의가 이 트리와 어긋난다.
+CMAKE_RULE_PATHS = ("cmake", "CMakeLists.txt", ":(glob)**/CMakeLists.txt", "CMakePresets.json")
 #: 워크트리 가드 폴더(트리마다 하나, 시스템 임시 폴더). 가드 파일 스탬프가 같으면 다시 쓰지 않아 두 번째 실행부터 바뀐 가드만 쓴다.
 #: 이름이 짧은 것은 가드 경로 260 자 한도(`write_guard_files`) 때문이다 — 본 트리 `build/<프리셋>/guards` 보다 길면 깊은 헤더에서 멈춘다.
 TREE_GUARD_FOLDER_NAME = "sw-guards"
@@ -112,8 +117,6 @@ REFLECTION_PLACEHOLDER_FOLDER_NAME = "reflection"
 REFLECTION_HEADER_SKIP = {"pch.h", "$SourcePath"}
 ERROR_PATTERN = re.compile(r"(?::| )(?:fatal )?error: ")
 MAX_ERRORS_PER_UNIT = 5
-#: PCH 강제 포함: 본 트리의 `cmake_pch.hxx`, 워크트리면 그것을 푼 Source 헤더(`rewrite_command`). 모듈 전체 강제 포함(build 의 `FlagOps.gen.h`)은 남긴다.
-FORCED_INCLUDE_PATTERN = re.compile(r'\s/FI("[^"]*"|\S+)')
 #: 모듈 안 층 가드(`generated/sw/CoreLayerGuards/layer3` 류). 빌린 TU 의 층이 헤더의 층과 다를 수 있어 헤더 모드에서 뺀다. 층 검사는 TU 모드가 한다.
 LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*Guards\b\S*")
 #: 층 표 모듈의 층 가드 자리(`…/generated/sw/EngineLayerGuards/layer3`). DB 명령의 층은 본 트리를 지을 때의 표라
@@ -182,7 +185,7 @@ def expand_entry(entry: dict) -> list[str]:
     if "/unity/" not in file_path.lower():
         return [file_path]
     text = Path(file_path).read_text(encoding="utf-8", errors="replace") if Path(file_path).is_file() else ""
-    return [included.replace("\\", "/") for included in UNITY_INCLUDE_PATTERN.findall(text)]
+    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(text)]
 
 
 def strip_arguments(command: str) -> str:
@@ -441,9 +444,12 @@ def retarget_layer_guard(arguments: str, relative: str) -> str:
     return MODULE_LAYER_GUARD_PATTERN.sub(replace_layer, arguments)
 
 
-def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False) -> tuple[dict[str, SyntaxUnit], list[str]]:
+def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False,
+                 include_dropping: frozenset[str] = frozenset()) -> tuple[dict[str, SyntaxUnit], list[str]]:
     """@p list_file 의 .cpp 와, 헤더를 (다른 헤더를 거쳐서라도) 포함하는 TU 모두. 둘째는 TU 에 닿지 못한 파일 — 이 구성이 짓지 않는 .cpp(본 트리에도 있는데 DB 에 없다)와
-    포함하는 TU 가 하나도 없는 헤더. @p same_folder 는 새 .cpp 의 명령 빌리기를 자기 폴더로 묶는다(`borrow_unit`)."""
+    포함하는 TU 가 하나도 없는 헤더. @p same_folder 는 새 .cpp 의 명령 빌리기를 자기 폴더로 묶는다(`borrow_unit`).
+    강제 포함(pch · /FI 헤더)으로 받는 TU 는 둘일 때 함께 고른다: 바뀐 헤더가 강제 포함 헤더 자체거나, `#include` 줄을 뺀 헤더(@p include_dropping,
+    `read_include_dropping_headers`)가 강제 포함 헤더에 닿을 때다. pch 에 기대던 TU 가 그 줄과 함께 선언을 잃는다(w-perf 가 엔진 pch 에서 다섯 헤더를 뺀 갈래)."""
     selected: dict[str, SyntaxUnit] = {}
     list_unbuilt: list[str] = []
     list_header: list[str] = []
@@ -460,10 +466,18 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
         else:
             selected[relative.lower()] = replace(unit, arguments=retarget_layer_guard(unit.arguments, relative))
     index = make_include_index(tree_root)
+    map_forced: dict[str, frozenset[str]] | None = None
     for root in list_header:
         # 헤더마다 따로 훑는다 — 함께 훑으면 앞 헤더가 지난 길을 건너뛰어 뒤 헤더가 TU 에 닿았는지 모른다.
         reached = False
-        for relative in find_including_sources(root, index, tree_root):
+        set_visited: set[str] = set()
+        list_relative = find_including_sources(root, index, tree_root, set_visited)
+        if map_forced is None:
+            cache: dict[str, frozenset[str]] = {}
+            map_forced = {key: read_forced_headers(unit.arguments, main_root, tree_root, cache) for key, unit in units.items()}
+        set_forced = set_visited if root.lower() in include_dropping else {root.lower()}
+        list_relative += [units[key].file.relative_to(tree_root).as_posix() for key, forced in map_forced.items() if forced & set_forced]
+        for relative in list_relative:
             if relative.lower() in units:
                 unit = units[relative.lower()]
                 selected[relative.lower()] = replace(unit, arguments=retarget_layer_guard(unit.arguments, relative))
@@ -480,18 +494,65 @@ def make_include_index(tree_root: Path) -> IncludeIndex:
     return IncludeIndex(*(tree_root / folder for folder in BUILT_CXX_FOLDERS))
 
 
-def find_including_sources(header: str, index: IncludeIndex, tree_root: Path) -> list[str]:
-    """@p header(`Source/…` · `Test/…`)를 다른 헤더를 거쳐서라도 포함하는 .cpp(이 트리 기준 경로, 가까운 차례). include 글은 맨 앞 폴더 아래 경로다."""
-    return list(index.find_including_units({header: (0, header)}, tree_root))
+def find_including_sources(header: str, index: IncludeIndex, tree_root: Path, set_visited: set[str] | None = None) -> list[str]:
+    """@p header(`Source/…` · `Test/…`)를 다른 헤더를 거쳐서라도 포함하는 .cpp(이 트리 기준 경로, 가까운 차례). include 글은 맨 앞 폴더 아래 경로다.
+    @p set_visited 는 `IncludeIndex.find_including_units` 와 같다."""
+    return list(index.find_including_units({header: (0, header)}, tree_root, set_visited))
+
+
+#: 바뀐 줄의 `#include` 글(`-#include "Core/X.h"` · `+#include <vector>`).
+DIFF_INCLUDE_PATTERN = re.compile(r'^([-+])[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]')
+
+
+def read_include_dropping_headers(tree_root: Path, base: str) -> set[str]:
+    """@p base 에서 작업 트리까지 `#include` 줄을 뺀 헤더(`source/…` · `test/…` 소문자). 같은 글을 다른 줄로 옮긴 것은 빼지 않은 것으로 본다."""
+    map_change: dict[str, tuple[set[str], set[str]]] = {}
+    current = ""
+    pathspec = [f"{folder}/*{extension}" for folder in BUILT_CXX_FOLDERS for extension in sorted(HEADER_EXTENSIONS)]
+    for line in run_git_or_raise(["diff", "-U0", "--no-color", "--no-renames", base, "--", *pathspec], cwd=tree_root).splitlines():
+        if line.startswith("+++ "):
+            current = line[len("+++ b/"):].lower() if line.startswith("+++ b/") else ""
+        elif current and not line.startswith("--- ") and (match := DIFF_INCLUDE_PATTERN.match(line)):
+            removed, added = map_change.setdefault(current, (set(), set()))
+            (removed if match.group(1) == "-" else added).add(match.group(2))
+    return {path for path, (removed, added) in map_change.items() if removed - added}
+
+
+def read_forced_headers(arguments: str, main_root: Path, tree_root: Path, cache: dict[str, frozenset[str]]) -> frozenset[str]:
+    """TU 명령이 강제 포함(/FI)하는 저장소 헤더(`source/…` 소문자). 빌드가 만든 강제 포함(`cmake_pch.hxx` · pch 진입 헤더)은 그 안의 include 로 푼다.
+    역 포함 표는 `#include` 글만 읽는데 TU 는 pch 를 `#include "pch.h"`(폴더 없는 글)와 /FI 로 받아, pch 에 든 헤더에서 TU 로 건너가지 못한다."""
+    roots = [(root.resolve().as_posix().lower() + "/") for root in (tree_root, main_root)]
+
+    def resolve(path_text: str, depth: int) -> frozenset[str]:
+        if path_text in cache:
+            return cache[path_text]
+        normalized = path_text.replace("\\", "/")
+        lowered = normalized.lower()
+        found: set[str] = set()
+        prefix = next((root for root in roots if lowered.startswith(root)), None)
+        if prefix is not None and not lowered[len(prefix):].startswith("build/"):
+            found.add(lowered[len(prefix):])
+        elif depth < 3 and Path(normalized).is_file():
+            for include in QUOTED_INCLUDE.findall(Path(normalized).read_text(encoding="utf-8", errors="replace")):
+                target = Path(include) if Path(include).is_absolute() else tree_root / "Source" / include
+                if target.is_file():   # 빌드 폴더 옆 생성 헤더(`X.gen.h`)는 Source 에 없다
+                    found |= resolve(target.as_posix(), depth + 1)
+        cache[path_text] = frozenset(found)
+        return cache[path_text]
+
+    return frozenset().union(*(resolve(unquote_argument(path), 0) for path in FORCED_INCLUDE_PATTERN.findall(arguments)))
 
 
 def strip_header_arguments(arguments: str, tree_root: Path) -> str:
-    """PCH 강제 포함(`cmake_pch.hxx` 와 Source 아래 헤더)과 층 가드를 뺀 명령. PCH 가 헤더의 빠진 include 를 가리기 때문이다."""
+    """
+    PCH 강제 포함과 층 가드를 뺀 명령. PCH 가 헤더의 빠진 include 를 가리기 때문이다. PCH 강제 포함은 본 트리의 `cmake_pch.hxx`, 워크트리면 그것을 푼
+    Source 헤더다(`rewrite_command`). 모듈 전체 강제 포함(build 의 `FlagOps.gen.h`)은 남긴다.
+    """
     source_prefix = (tree_root / "Source").as_posix().lower() + "/"
 
     def keep(match: re.Match[str]) -> str:
-        path = match.group(1).strip('"').replace("\\", "/").lower()
-        return "" if path.endswith("cmake_pch.hxx") or path.startswith(source_prefix) else match.group(0)
+        path = unquote_argument(match.group(1)).replace("\\", "/").lower()
+        return "" if path.endswith(PCH_HEADER_NAME) or path.startswith(source_prefix) else match.group(0)
 
     return LAYER_GUARD_INCLUDE_PATTERN.sub("", FORCED_INCLUDE_PATTERN.sub(keep, arguments))
 
@@ -895,6 +956,10 @@ class SyntaxCommand(Command):
         tree_guard_dir = None if main_root.resolve() == tree_root.resolve() else get_tree_guard_dir(tree_root)
         rebuild_target_guards = tree_guard_dir is not None and has_target_rule_change(tree_root)
         config_dir = None if tree_guard_dir is None else tree_guard_dir / CONFIG_HEADER_FOLDER_NAME
+        if tree_guard_dir is not None and (list_cmake := list_changed_files(tree_root, TARGET_RULE_BASE, pathspec=CMAKE_RULE_PATHS)):
+            # 갈래가 내보내기 매크로 이름을 바꾸면(0d29ffd4fe) 그 헤더를 읽는 TU 가 모두 본 트리 정의로 진다 — 고칠 것은 갈래 코드가 아니라 본 트리 configure 다.
+            print(f"[syntax] 경고: 이 트리가 main 과 cmake 파일 {len(list_cmake)}개가 다르다(예: {list_cmake[0]}). 컴파일 플래그 · 매크로 정의는 본 트리 configure 것이라 "
+                  "그 정의를 읽는 헤더에서 거짓 오류가 날 수 있다", flush=True)
 
         def load_units(preset: str) -> tuple[dict[str, SyntaxUnit], dict[str, SyntaxUnit]]:
             """Source TU(`make_units`)와 리플렉션 묶음 TU(`make_unity_units`)."""
@@ -962,7 +1027,8 @@ class SyntaxCommand(Command):
         selected, list_unbuilt, list_file = units, [], []
         if not args.all:
             list_file = [path for path in list_changed if path.suffix.lower() in SOURCE_EXTENSIONS] if args.direct else list_changed
-            selected, list_unbuilt = select_units(list_file, units, main_root, tree_root, same_folder=is_extra_pass)
+            include_dropping = frozenset(read_include_dropping_headers(tree_root, find_change_base(tree_root, args.changed))) if args.changed is not None else frozenset()
+            selected, list_unbuilt = select_units(list_file, units, main_root, tree_root, same_folder=is_extra_pass, include_dropping=include_dropping)
         if is_extra_pass:
             if not selected:
                 print(f"[syntax] {preset}: 바뀐 파일이 닿는 TU 가 없다")

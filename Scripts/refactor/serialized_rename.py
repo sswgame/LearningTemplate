@@ -5,13 +5,14 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
+from common.cpp_text import CPP_COMMENT
+
 
 # ── 리플렉션 프로퍼티의 직렬화 이름 ──
 # `PROPERTY(...)` 가 붙은 멤버 `_bRequiresForeground` 는 XML · JSON 에 `requiresForeground` 로 적힌다(`XMLFields::getAttributeName` · `JSONFields`).
 # 멤버 이름만 바꾸면 데이터의 속성이 모르는 이름이 된다 — 개명 도구가 같은 규칙으로 직렬화 이름 쌍을 만들어 데이터에도 적용한다.
 # (`XMLSerializer` 는 멤버 이름 `_foo` 를 글자 그대로 적으므로 낱말 치환이 이미 따라간다.)
 
-COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 PROPERTY_OPEN = re.compile(r"^(?P<head>[^\n]*?)\bPROPERTY\s*\(", re.M)
 FIELD_NAME = re.compile(r"\s*[\w:<>,\s*&()]+?[\s*&>](_[A-Za-z]\w*)\s*(?:[{=;\[:]|SW_)")   # `타입 _이름` 뒤에 초기값 · 배열 · 비트필드 · 스레드 주석 · 끝
 EXPLICIT_NAME = re.compile(r'\bName\s*=\s*"([^"]+)"')
@@ -35,7 +36,7 @@ def collect_reflected_properties(map_header: Mapping[str, str]) -> dict[str, lis
     for path, raw in map_header.items():
         if "PROPERTY" not in raw:
             continue
-        text = COMMENT.sub(" ", raw)
+        text = CPP_COMMENT.sub(" ", raw)
         for match in PROPERTY_OPEN.finditer(text):
             if "#" in match.group("head"):   # 매크로 정의
                 continue

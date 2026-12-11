@@ -67,7 +67,7 @@ import re
 from typing import Mapping
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
-from common.cpp_text import get_line_of, is_our_cpp, match_brace, strip_code
+from common.cpp_text import CPP_COMMENT, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.function_spans import find_function_spans
 from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
@@ -76,7 +76,6 @@ from lint.rule_tables import ExceptionTable
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
             "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
 SKIP_PARTS = ("ThirdParty",)
-COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 SWITCH_PATTERN = re.compile(r"\bswitch\s*\([^\n]*\)\s*\{")
 CASE_PATTERN = re.compile(r"\bcase\s+([\w:]+)\s*:\s*(?:\{\s*)?return\s+\"([^\"]*)\"")
@@ -186,7 +185,7 @@ def find_clearing_reads(code: str) -> list[str]:
 def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     """파일 하나의 (규칙, 예외 열쇠, 설명) 들을 돌려준다."""
     path = file.path
-    code = COMMENT_PATTERN.sub("", file.text)
+    code = CPP_COMMENT.sub("", file.text)
     list_violation: list[tuple[str, str, str]] = []
     if not path.startswith("Source/Core/"):
         for enum_name in find_same_spelling_switches(code):

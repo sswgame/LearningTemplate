@@ -1,10 +1,10 @@
-# 층 격자. 읽는 곳은 Scripts/lint/rules/layer_grid.py(lint `layer-grid`).
+# 층 격자. 읽는 곳은 Scripts/common/layer_table.py 이고, 판정은 lint `layers` 의 grid 갈래(Scripts/lint/rules/layers.py)다.
 # 두 축이다. 높이는 `heights` 차례(아래 → 위), 종류는 `kinds` 차례(Runtime → Dev → Editor)다. 한 칸은 높이와 종류가 모두 같거나 낮은 칸의 헤더만 include 하고,
 # 배포에는 Runtime 칸만 든다(언리얼 Runtime · Developer · Editor 모듈 종류와 같은 자리).
 # 격자는 상한이다. 타깃 가드(TargetLayers.toml)와 모듈 안 층 표(*Layers.toml)는 그 안에서 더 엄하게 막는다(gameframeworkdev 가 DevTools 를 막는 것처럼).
 # [cell] 의 키는 `Source/` 기준 경로 접두(폴더 또는 파일)이고 가장 긴 키가 이긴다. 키는 목표 이름이 아닌 지금 경로라 폴더를 옮기면 키도 옮긴다.
 # 런타임 모듈 안 `Dev/` 와 키트 `Editor/` 의 종류는 여기 적지 않고 개발 폴더 표(Config/Rules/Build/DevFolders.json)에서 읽는다.
-# 표에 없는 Source C++ 파일이 있으면 lint 가 진다. 지금 어긋남은 기준선 Config/Rules/Lint/LayerGridBaseline.json 에 있다.
+# 표에 없는 Source C++ 파일이 있으면 lint 가 진다. 지금 어긋남은 기준선 Config/Rules/Lint/LayersBaseline.json 에 있다.
 heights = ["Core", "Foundation", "Engine", "Game", "Host"]
 kinds = ["Runtime", "Dev", "Editor"]
 

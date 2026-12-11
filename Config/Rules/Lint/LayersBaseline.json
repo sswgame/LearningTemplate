@@ -1,5 +1,5 @@
 {
-  "_comment": "층 격자 기준선 — 파일 → 격자를 어긴 include → 수. lint `layer-grid` 가 읽고 `--ratchet` 이 고친 줄을 뺀다. 새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).",
+  "_comment": "층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. 새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).",
   "_files": {
     "Source/Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.cpp": {"Host/ModuleManager/Host/IHostDevLayer.h": 1},
     "Source/Dev/Tools/Console/DevConsoleHost.h": {"Host/ModuleManager/Host/IHostDevLayer.h": 1},

@@ -30,7 +30,7 @@ from typing import Iterator
 
 from common.config_file import require_config
 from common.content_roots import load_content_roots
-from common.git import run_git_bytes_or_raise, run_git_in_hook_repository
+from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.paths import get_project_root
 from lint.index_cache import Facts, decode_text, get_index_keys, open_facts, read_index_blobs
 from lint.lint_scope import LintScope, read_index_keys, read_text
@@ -528,24 +528,6 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
 
 
 # --- git ------------------------------------------------------------------------------------------------------------------------
-
-
-def read_blobs(project_root: Path, list_spec: list[str]) -> dict[str, bytes | None]:
-    """`git cat-file --batch` 로 `<rev>:<경로>` 들을 읽습니다. 없는 것은 None."""
-    output = run_git_bytes_or_raise(["cat-file", "--batch"], cwd=project_root, hook_repository=True, input_bytes="".join(f"{spec}\n" for spec in list_spec).encode("utf-8")) if list_spec else b""
-    map_blob: dict[str, bytes | None] = {}
-    cursor = 0
-    for spec in list_spec:
-        header_end = output.index(b"\n", cursor)
-        header = output[cursor:header_end].split()
-        cursor = header_end + 1
-        if len(header) < 3 or header[1] != b"blob":
-            map_blob[spec] = None   # `<spec> missing`
-            continue
-        size = int(header[2])
-        map_blob[spec] = output[cursor:cursor + size]
-        cursor += size + 1
-    return map_blob
 
 
 def _decode(data: bytes | None) -> str | None:

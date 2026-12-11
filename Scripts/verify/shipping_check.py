@@ -27,6 +27,8 @@ Scripts/verify/shipping_check.py
 배포 도메인(engine · common · 활성 게임)의 리다이렉트 표(`Content/<도메인>/redirects.xml`)가 그 도메인의 팩에 들어 있는지도 본다 — 빠지면 다른 에셋으로 대신한 GUID 가
 배포본에서만 풀리지 않고, 색인은 표가 없는 도메인을 정상으로 본다.
 
+개발 Release App 기동 확인(`preflight startup-check`, `run_startup_check`)도 같은 띄우기를 `_appStartupSeconds` 시한으로 쓴다(로그 `ShippingCheck.AppStartup.log`).
+
 로그는 `build/<프리셋>/Testing/Logs/ShippingCheck.<이름>.log` 이다. 끝에 로그마다 [Error] · [Warning] 줄을 모아 찍는다 — 기대한 줄이 아닌 [Error] 가 있으면 실패다.
 
 사용법(명령은 묶음 검증의 하위 명령이다 — build 단계가 이것을 부른다):
@@ -52,7 +54,7 @@ from common.app_exit_codes import AppExitCode
 from common.condition_wait import wait_until
 from common.http_server import free_port
 from common.exit_code import ExitCode
-from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
+from common.project_constants import GAME_NAME, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir, is_test_path
@@ -64,6 +66,9 @@ from package.pack_index import PackIndexError, read_pack_paths
 
 #: 배포 App 의 주 창 · 배포 서버의 준비(`/readyz` 200)를 기다리는 상한(초). 조건이 서면 곧바로 닫는다.
 START_TIMEOUT_SECONDS = read_script_time_limit("_shippingStartSeconds")
+#: 개발 Release App 이 주 창을 만들기까지의 상한(초). 주 창은 엔진 기동(모듈 라이브러리 로드 · 형식 등록, `ModuleLoadStageSubsystem`) 뒤에 생긴다.
+#: 기동 교착(ecb5684ab8 — 등록이 잠금을 다시 잡아 2 시간 반 멈춤) · 등록 멈춤(0fec1ee2bf)을 뒤 테스트 시한(묶음마다 900 초)이 아니라 빌드 직후 여기서 잡는다.
+STARTUP_TIMEOUT_SECONDS = read_script_time_limit("_appStartupSeconds")
 #: 창을 닫은 뒤 · 서버 · 기동 오류 실행이 끝나기를 기다리는 시간(초).
 EXIT_TIMEOUT_SECONDS = read_script_time_limit("_shippingExitSeconds")
 #: 배포 App 주 창의 Win32 클래스(`Win32Window.cpp` 의 `lpszClassName`) — 스플래시 창(`SWSplashWindowClass`)과 가른다.
@@ -167,29 +172,30 @@ def has_main_window(pid: int) -> bool:
     return bool(found)
 
 
-def wait_until_app_ready(process: subprocess.Popen[bytes]) -> bool:
+def wait_until_app_ready(process: subprocess.Popen[bytes], start_seconds: float) -> bool:
     """
     창 닫기를 받을 준비가 될 때까지 기다린다 — Windows 는 주 창이 생길 때다(엔진이 선 뒤 만든다, 닫기 요청이 그 창으로 간다).
     POSIX 는 종료 신호가 창 없이 닿으므로 기다릴 조건이 없다. 기동 · 첫 씬 · 틱이 도는지는 리플레이 녹화 줄(`REPLAY_RECORD_TICKS` 틱)이 본다.
     """
     if is_windows_host() is False:
         return process.poll() is None
-    return wait_until(lambda: has_main_window(process.pid), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None)
+    return wait_until(lambda: has_main_window(process.pid), start_seconds, stop=lambda: process.poll() is not None)
 
 
-def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
-    """배포 App 을 @p list_extra 인자로 띄우고, 주 창이 생기면 창을 닫아 정상 종료를 본다."""
+def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET,
+                         start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
+    """@p preset 의 App 을 @p list_extra 인자로 띄우고, 주 창이 @p start_seconds 안에 생기면 창을 닫아 정상 종료를 본다."""
     log_path = make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
     process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root)
-    if wait_until_app_ready(process) is False:
+    if wait_until_app_ready(process, start_seconds) is False:
         if process.poll() is not None:
             return SmokeResult(name, log_path, False, f"exited early with {process.returncode}")
         process.kill()
         process.wait()
-        return SmokeResult(name, log_path, False, f"made no main window within {START_TIMEOUT_SECONDS}s")
+        return SmokeResult(name, log_path, False, f"made no main window within {start_seconds}s")
     close_process_window(process)
     try:
         exit_code = process.wait(timeout=EXIT_TIMEOUT_SECONDS)
@@ -483,6 +489,16 @@ def report_log_lines(result: SmokeResult) -> int:
             unexpected_error_count += count
         print(f"  {count:4} {body}{'  (expected)' if is_expected else ''}")
     return unexpected_error_count
+
+
+def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
+    """`preflight startup-check` · `merge-branch` 의 빌드 직후 확인 — 개발 App 이 모듈 형식 등록을 마치고 주 창을 만드는지만 본다(배포 확인과 같은 띄우기).
+    배포 확인(정적 링크 배포본)은 모듈 DLL 을 올리지 않아 개발 빌드의 등록 길(`loadModuleLibraries` → `registerPendingTypes`)을 지나지 않는다."""
+    result = launch_and_close_app(project_root, "AppStartup", [], preset, STARTUP_TIMEOUT_SECONDS)
+    print(f"[startup-check] {preset} App: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
+    if result.passed is False:
+        report_log_lines(result)
+    return ExitCode.PASSED if result.passed else ExitCode.FAILURE
 
 
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:

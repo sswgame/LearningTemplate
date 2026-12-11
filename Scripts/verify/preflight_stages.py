@@ -57,10 +57,23 @@ class ImportedAssets(Prerequisite):
             raise StageFailedError(f"{RELEASE.preset} import")
 
 
+@dataclass(frozen=True)
+class AppStartup(Prerequisite):
+    """지은 Release App 이 모듈 형식 등록을 마치고 주 창을 여는지(`preflight startup-check`). 기동이 멈추면 ctest 의 긴 시한까지 기다리지 않고 여기서 멈춘다
+    (ecb5684ab8 교착 · 0fec1ee2bf 등록 멈춤). 배포 확인은 정적 링크라 개발 DLL 의 모듈 적재 길을 보지 않는다."""
+
+    record = "startup"
+
+    def prepare(self, shell: StageContext) -> None:
+        if shell.run_logged("app startup", [*SCRIPTS, "preflight", "startup-check"], "build/verify.startup.log", 4, exit_name="startup-check") != 0:
+            raise StageFailedError(f"{RELEASE_PRESET} App 기동")
+
+
 RELEASE = PresetBuild(RELEASE_PRESET)
 SANITIZER = PresetBuild(SANITIZER_PRESET)
 SERVER = PresetBuild(RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
+APP_STARTUP = AppStartup()
 
 
 # ------------------------------------------------------------------------------
@@ -211,7 +224,7 @@ class ExtensionTestsJob(Job):
 
     def run(self, shell: StageContext) -> bool:
         shell.announce(self.name)
-        code = shell.run(["py", "-3", "Tools/Scripts/ExtensionTool.py", "test", "Tools/launch-args", "Tools/comment-fold"], "build/verify.extensions.log")
+        code = shell.run(["py", "-3", "-m", "Scripts", "vscode-extension", "test", "Tools/launch-args", "Tools/comment-fold"], "build/verify.extensions.log")
         shell.show_matches("build/verify.extensions.log", r"^(\[unit\]|ℹ (pass|fail))")
         if code != 0:
             shell.write_line(f"extension tests exit={code}")
@@ -244,16 +257,16 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · cache-evict(뒤에서) ‖ Release 빌드 → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 빌드).
+    """lint --all · cache-evict(뒤에서) ‖ Release 빌드 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 빌드).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
-    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.import` · `build.shipping`)을 남기고,
+    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, IMPORTED, ShippingBuildJob(), StdContainerBuildJob(), SANITIZER)
+    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), StdContainerBuildJob(), SANITIZER)
     prepares = (RELEASE, SANITIZER, SERVER, IMPORTED)
 
 

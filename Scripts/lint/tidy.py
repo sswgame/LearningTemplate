@@ -40,9 +40,9 @@ from collections import Counter
 from pathlib import Path
 
 from common.command import Command, ScriptContext
-from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER_PATTERN, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
-                                     expand_pch_header, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
-                                     rewrite_command)
+from common.compile_database import (DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
+                                     expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
+                                     rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, SANITIZER_PRESET
 from common.include_closure import IncludeClosure
@@ -58,9 +58,8 @@ from setup.llvm import clang_tidy_file_name
 DEFAULT_PRESET = SANITIZER_PRESET
 #: `경로:줄:열: warning|error: 메시지 [검사,별칭]`
 DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
-#: 명령의 포함 폴더(-I · /I)와 강제 포함(/FI) — 붙여 쓴 꼴(`-ID:\…`)이다. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
+#: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
 INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
-FORCE_INCLUDE_PATTERN = re.compile(r'(?:^|\s)[-/]FI("[^"]+"|\S+)')
 #: 결과 캐시 — 본 트리 기준(`common.result_cache`).
 CACHE_DIR = Path("Saved") / "TidyCache"
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
@@ -88,7 +87,7 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
         list_entry.append({
             "directory": entry["directory"],
             "file": (tree_root / relative).as_posix(),
-            "command": PCH_HEADER_PATTERN.sub(expand_pch_header, rewrite_command(entry["command"], main_root, tree_root)),
+            "command": expand_pch_headers(rewrite_command(entry["command"], main_root, tree_root)),
         })
     require_current_build([entry["command"] for entry in list_entry], main_root, tree_root, preset)
     return list_entry
@@ -130,10 +129,6 @@ def select_entries(list_entry: list[dict], list_file: list[Path], source_root: P
     return list(selected.values()), list_skipped
 
 
-def unquote(text: str) -> str:
-    return text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
-
-
 def make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root: Path, list_extra: list[str]) -> str:
     """모든 TU 가 나누는 키 재료: clang-tidy 실행 파일 · `.clang-tidy` · 검사 인자 · vcpkg 설치 상태 · STL · SDK 판(꺾쇠 시스템 헤더)."""
     digest = hashlib.sha256()
@@ -166,8 +161,8 @@ def find_compiler(entry: dict) -> str:
 def make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
     """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
-    include_dirs = tuple(normalize_path(os.path.join(directory, unquote(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
-    list_forced = [os.path.join(directory, unquote(f)) for f in FORCE_INCLUDE_PATTERN.findall(command)]
+    include_dirs = tuple(normalize_path(os.path.join(directory, unquote_argument(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
+    list_forced = [os.path.join(directory, unquote_argument(f)) for f in FORCED_INCLUDE_PATTERN.findall(command)]
     list_file = closure.collect(entry["file"], list_forced, include_dirs)
     if list_file is None:
         return None

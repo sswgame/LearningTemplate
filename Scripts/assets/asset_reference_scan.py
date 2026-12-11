@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from common.config_file import require_config, require_value
-from common.git import list_tracked_files, run_git_bytes
+from common.git import list_tracked_files, read_blobs
 from assets.asset_guid import CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
@@ -524,29 +524,13 @@ def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple
 # ----------------------------------------------------------------------------------------------------------------------------------
 # 인덱스(스테이지) 읽기
 # ----------------------------------------------------------------------------------------------------------------------------------
-def list_index_files(project_root: Path) -> list[str]:
-    return list_tracked_files(project_root)
-
-
 def read_index_blobs(project_root: Path, list_relative_path: list[str]) -> dict[str, str]:
-    """인덱스의 내용(`:경로`)을 한 프로세스(`git cat-file --batch`)로 읽습니다."""
-    request = "".join(f":{path}\n" for path in list_relative_path).encode("utf-8")
-    return_code, output, error_text = run_git_bytes(["cat-file", "--batch"], cwd=project_root, input_bytes=request, hook_repository=True)   # 커밋하는 인덱스의 블롭
-    if return_code != 0:
-        raise RuntimeError(f"git cat-file 실패: {error_text.strip()}")
-    map_text: dict[str, str] = {}
-    cursor = 0
-    for path in list_relative_path:
-        header_end = output.index(b"\n", cursor)
-        header = output[cursor:header_end].decode("utf-8", "replace").split()
-        cursor = header_end + 1
-        if len(header) < 3 or header[1] != "blob":
-            raise RuntimeError(f"git cat-file: '{path}' 를 읽지 못했습니다({' '.join(header)})")
-        size = int(header[2])
-        map_text[path] = output[cursor:cursor + size].decode("utf-8", "replace")
-        cursor += size + 1
-    return map_text
-
+    """커밋하는 인덱스의 내용(`:경로`). 범위의 파일은 인덱스에 있으므로 못 읽으면 멈춘다(건너뛰면 검사 없이 지나간다)."""
+    map_blob = read_blobs(project_root, [f":{path}" for path in list_relative_path])
+    list_missing = [path for path in list_relative_path if map_blob[f":{path}"] is None]
+    if list_missing:
+        raise RuntimeError(f"git cat-file: '{list_missing[0]}' 를 읽지 못했습니다(못 읽은 파일 {len(list_missing)} 개)")
+    return {path: map_blob[f":{path}"].decode("utf-8", "replace") for path in list_relative_path}
 
 
 
@@ -586,7 +570,7 @@ def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
 def find_working_tree_reference_problems(project_root: Path) -> list[str]:
     """작업 트리 전체 검사(손으로 돌릴 때) — 인덱스의 파일 목록, 작업 트리의 내용."""
     config = load_config(project_root)
-    list_index = [path for path in list_index_files(project_root) if (project_root / path).is_file()]
+    list_index = [path for path in list_tracked_files(project_root) if (project_root / path).is_file()]
     rules = load_rules(project_root)
     set_output_id = open_index_outputs(project_root, rules).summary
     assets = make_asset_set(list_index, set_output_id)

@@ -235,8 +235,7 @@ def to_source_moves(list_pair: list[tuple[str, str]], base_prefix: str) -> list[
 def list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str, str]]]]:
     """층 표마다 (경로, 절 → (경로가 있는 자리 `key`·`value`, 기준 폴더)). 기준 폴더는 표를 읽는 코드의 값을 가져온다.
     기준이 `Source/` 인 경로 가운데 `/` 가 있는 것은 저장소 전체를 고치는 경로 규칙(`make_path_rule`)이 이미 바꾼다. 그 규칙이 일부러 건너뛰는 한 마디 폴더 이름(`App`)만 여기 적는다."""
-    from common.layer_table import MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
-    from lint.rules.layer_grid import GRID_FILE
+    from common.layer_table import GRID_FILE, MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
     from lint.rules.layers import TARGET_LAYERS_FILE
 
     list_spec = [(get_layer_table_path(module, root), {section: ("key", MODULE_ROOT_FOLDER[module]) for section in list_section})

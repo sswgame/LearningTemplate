@@ -35,12 +35,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.command import Command, ScriptContext
+from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
-from common.git import move_tracked_file, run_git
+from common.git import list_tracked_files, move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
-from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config,
+from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
                                          make_redirect_table_id, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
@@ -55,8 +56,7 @@ PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
 # 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
 REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
 CPP_SUFFIX = (".cpp", ".h", ".hpp", ".inl")
-# 주석 · 원시 문자열 · 문자 리터럴을 먼저 먹어 그 안의 따옴표를 리터럴로 잘못 읽지 않는다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
-CPP_LITERAL = re.compile(r"//[^\n]*|/\*.*?\*/|R\"([^(\s]{0,16})\(.*?\)\1\"|'(?:[^'\\\n]|\\.)*'|\"(?P<body>(?:[^\"\\\n]|\\.)*)\"", re.DOTALL)
+# C++ 은 `cpp_text.CPP_TOKEN` 으로 리터럴을 고른다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
 PYTHON_LITERAL = re.compile(r"#[^\n]*|\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|(?P<quote>[\"'])(?P<body>(?:(?!(?P=quote))[^\\\n]|\\.)*)(?P=quote)")
 
 
@@ -300,7 +300,7 @@ def is_rewrite_only_code_file(relative_path: str) -> bool:
 
 def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]]) -> tuple[str, int]:
     """C++ · 파이썬 문자열 리터럴 가운데 글 전체가 규칙에 맞는 경로(앞에 `Content/` 가 붙어도)인 것만 바꿉니다. 주석 · 독스트링 · 다른 경로는 그대로다."""
-    pattern = CPP_LITERAL if relative_path.endswith(CPP_SUFFIX) else PYTHON_LITERAL
+    pattern = CPP_TOKEN if relative_path.endswith(CPP_SUFFIX) else PYTHON_LITERAL
     count = 0
 
     def replace(match: re.Match[str]) -> str:
@@ -356,7 +356,7 @@ def move_outputs(root: Path, old_id: str, new_id: str, config: FieldConfig) -> N
 def report_leftovers(root: Path, list_pattern: list[str]) -> None:
     """칸 밖에 옛 경로 · 이름(@p list_pattern, 소문자)이 남은 추적 글 파일(주석 · 출처 표 · 문서)을 알립니다. 고치지 않는다 — 경로인지 사람이 읽고 정한다."""
     list_leftover = []
-    for relative_path in list_index_files(root):
+    for relative_path in list_tracked_files(root):
         if not relative_path.lower().endswith(LEFTOVER_SUFFIX) or relative_path.endswith("/" + REDIRECT_FILE_NAME) or not (root / relative_path).is_file():
             continue   # 리다이렉트 표는 옛 id 를 적으려고 있다
         lowered_text = (root / relative_path).read_bytes().decode("utf-8", "replace").lower()
@@ -432,16 +432,16 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         if not is_folder:
             move_sidecar(root, old_path, new_path)   # 폴더는 안의 .meta 가 함께 간다
             move_outputs(root, old_id, new_id, config)
-    list_golden = list_golden_renames(list_index_files(root), rename) if rename is not None else []
+    list_golden = list_golden_renames(list_tracked_files(root), rename) if rename is not None else []
     if scenario is not None:
-        list_golden = list_scenario_golden_renames(list_index_files(root), scenario)
+        list_golden = list_scenario_golden_renames(list_tracked_files(root), scenario)
         print(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
     for old_golden, new_golden in list_golden:
         print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
         if not dry_run:
             git_move(root, old_golden, new_golden)
     fixed_count, string_file_count, string_count = 0, 0, PackStringCount()
-    for relative_path in list_index_files(root):
+    for relative_path in list_tracked_files(root):
         if not (root / relative_path).is_file():
             continue
         is_field_file = is_referrer(relative_path, config)

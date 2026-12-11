@@ -28,7 +28,7 @@ from common.exit_code import ExitCode
 from common.host_platform import executable_name
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_lines, read_log
 from common.paths import get_bin_dir, get_project_root
-from common.run_process import spawn_process
+from common.run_process import kill_process_tree, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_runs
 
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
@@ -142,7 +142,7 @@ class ChildProcess:
                 self.stop(quit_line=False, timeout_seconds=10)
                 return False
         self.stop_requested = True
-        self.process.kill()
+        kill_process_tree(self.process)   # 세션 자식이 띄운 자손도 남기지 않는다
         self.process.wait()
         return False
 
@@ -158,7 +158,7 @@ class ChildProcess:
                 self.process.terminate()
             self.process.wait(timeout=timeout_seconds)
         except (subprocess.TimeoutExpired, OSError):
-            self.process.kill()
+            kill_process_tree(self.process)
             self.process.wait()
 
 

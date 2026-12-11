@@ -58,7 +58,7 @@ from refactor.rename_files import (
     write_naming_table, write_text,
 )
 from refactor.serialized_rename import collect_reflected_properties, plan_serialized_rename, replace_serialized_name
-from common.cpp_text import is_reflection_input
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN, is_reflection_input
 from lint.rules.naming_words import get_banned_new_name
 
 TAG = "[rename-symbol]"
@@ -97,14 +97,7 @@ URL = re.compile(r"https?://[^\s\"'<>()\[\]`]+")   # 주석 · 문서의 주소�
 
 # C 계열 소스의 문자열 · 문자 리터럴과 주석. 문자열 안은 기본으로 건너뛴다 — 약어 일괄 변경(1dafbae0c9)이 그 안까지 바꿔 .ogg 디코드 · 구매 응답 ·
 # 머티리얼 깃발을 깨뜨렸다. 주석과 `#include "…"` 경로는 우리 이름이라 바꾼다(형식 이름 파일을 `git mv` 로 옮기면 include 가 따라가야 한다).
-C_LITERAL_OR_COMMENT = re.compile(
-    r'(?P<include>^[ \t]*#[ \t]*include[ \t]*"[^"\n]*")'
-    r'|(?P<comment>//[^\n]*|/\*.*?\*/)'
-    r'|(?:u8|[uUL])?R"(?P<delim>[^()\\\s]{0,16})\(.*?\)(?P=delim)"'
-    r'|(?:u8|[uUL])?"(?:\\.|[^"\\\n])*"'
-    r"|'(?:\\.|[^'\\\n])+'",
-    re.S | re.M,
-)
+C_LITERAL_OR_COMMENT = re.compile(rf'(?P<include>^[ \t]*#[ \t]*include[ \t]*"[^"\n]*")|(?P<comment>{CPP_COMMENT_PATTERN})|(?:u8|[uUL])?(?:{CPP_LITERAL_PATTERN})', re.S | re.M)
 #: 파이썬 토큰 가운데 건너뛸 글 — 스크립트의 문자열은 테스트 글 · 바깥 철자라, 금지 명사 이전(1692df1e3a)이
 #: NamingWords 테스트 글 `hasPendingWork` 를 바꿔 자체 테스트가 늘 졌다.
 PYTHON_LITERAL_TOKEN = {tokenize.STRING, tokenize.COMMENT} | ({tokenize.FSTRING_MIDDLE} if hasattr(tokenize, "FSTRING_MIDDLE") else set())

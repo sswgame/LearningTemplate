@@ -8,6 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
+
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Base/EngineThreadAccess.h"
@@ -174,7 +176,7 @@ namespace sw
         assetManager.getAssetCache<MaterialCache>().initializePending( _capture.getDevice() );
         float3  center{};
         float32 radius = 1.0f;
-        if ( PortraitStudioInternal::computeSubjectSphere( SceneIterationKey{}, *pManager, center, radius ) == false )
+        if ( PortraitStudioInternal::computeSubjectSphere( DevSceneIterationAccess::getKey(), *pManager, center, radius ) == false )
         {
             SW_LOG_ERROR_ID( "PortraitStudio.PortraitPrefabNoMesh", "Portrait: prefab '%#' has no mesh to draw", request._prefabPath.c_str() );
             return false;

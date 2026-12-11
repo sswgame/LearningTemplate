@@ -1,7 +1,7 @@
 """
-layer-grid 회귀 검사. 저장소의 격자 표 · 개발 폴더 표를 읽어 칸 판정이 설계(NEXT 0 절)와 맞는지 본다.
+층 격자 회귀 검사. 저장소의 격자 표 · 개발 폴더 표를 읽어 칸 판정이 설계(NEXT 0 절)와 맞는지 본다.
 
-실행: py -3 -m unittest Scripts/lint/tests/test_layer_grid.py
+실행: py -3 -m unittest Scripts/common/tests/test_layer_table.py
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.config_file import ConfigError, require_config  # noqa: E402
-from lint.rules.layer_grid import DEV_FOLDERS_FILE, GRID_FILE, find_runtime_dev_roots, make_grid  # noqa: E402
+from common.layer_table import DEV_FOLDERS_FILE, GRID_FILE, find_runtime_dev_roots, make_grid  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 

@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from common.config_file import read_json
-from common.git import get_main_working_tree, run_git_bytes
+from common.git import get_main_working_tree, read_blobs, run_git_bytes
 from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
 from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
 
@@ -130,22 +130,8 @@ def read_index_blobs(project_root: Path, list_relative: list[str]) -> dict[str, 
     if not list_relative:
         return {}
     set_converted = list_converted_files(project_root, list_relative)
-    list_relative = [path for path in list_relative if path not in set_converted]
-    request = "".join(f":{path}\n" for path in list_relative).encode("utf-8")
-    return_code, output, error_text = run_git_bytes(["cat-file", "--batch"], cwd=project_root, input_bytes=request, hook_repository=True)
-    if return_code != 0:
-        raise RuntimeError(f"git cat-file 실패: {error_text.strip()}")
-    map_data: dict[str, bytes] = {}
-    cursor = 0
-    for path in list_relative:
-        header_end = output.index(b"\n", cursor)
-        header = output[cursor:header_end].split()
-        cursor = header_end + 1
-        if len(header) == 3 and header[1] == b"blob":
-            size = int(header[2])
-            map_data[path] = output[cursor:cursor + size]
-            cursor += size + 1
-    return map_data
+    map_blob = read_blobs(project_root, [f":{path}" for path in list_relative if path not in set_converted])
+    return {spec[1:]: data for spec, data in map_blob.items() if data is not None}
 
 
 def read_working_tree(project_root: Path, list_relative: list[str], errors: str) -> dict[str, str | None]:
