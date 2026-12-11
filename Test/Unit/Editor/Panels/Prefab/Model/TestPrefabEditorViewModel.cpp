@@ -1,5 +1,7 @@
-// PrefabEditorViewModelTest: 프리팹 창의 상태: 문서 루트를 다시 스폰해야 하는지, 중첩 요청의 거절과 실패, 씬이 없을 때의 명령(스폰 · 저장은 시나리오 previewreopen 이 본다, nogpu).
+// PrefabEditorViewModelTest: 프리팹 창의 상태: 문서 루트를 다시 스폰해야 하는지, 중첩 요청의 거절과 실패, 씬이 없을 때의 명령, 루트를 잃은 단계의 저장하고 나가기(스폰 · 저장은 시나리오 previewreopen 이 본다, nogpu).
 #include "pch.h"
+
+#include "Core/File/FileUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Scene/EditorPrefabIsolation.h"
@@ -8,8 +10,12 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -70,6 +76,35 @@ SW_TEST_CASE( PrefabEditorViewModelTest, WithoutASceneNothingIsGathered )
     SW_EXPECT_TRUE( state._bIsolating == SW_FALSE );
     SW_EXPECT_TRUE( state._bNested == SW_FALSE );
     SW_EXPECT_EQUAL( model.getStatus(), state._status );
+}
+
+/**
+ * @brief [PrefabEditorViewModelTest] 단계 루트를 잃으면 저장하고 나가기가 진다 — 단계는 그대로이고 상태 줄에 까닭이 남는다
+ * @details 나가면 편집한 프리팹 내용이 저장 없이 사라진다(`PrefabEditorViewModel::exitFrame`).
+ */
+SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "stage.prefab.xml" ),
+                                          "<Prefab formatVersion=\"0\" name=\"Stage\"><GameObject _schemaVersion=\"0\" _name=\"Stage\" _bActive=\"true\"><_listComponent>"
+                                          "</_listComponent></GameObject></Prefab>" )
+                         .has_value() );
+    const string             prefabPath = test::ScopedScratchDomain::makeID( "stage.prefab.xml" ).str();
+    Scene                    scene{ "PrefabStage" };
+    EditorSelectionSubsystem selection;
+    PrefabEditorViewModel    model;
+    SW_REQUIRE_TRUE( model.rebuildRoot( &scene, selection, prefabPath ) );
+    SW_REQUIRE_TRUE( model.isIsolating() );
+    GameObject* const pRoot = scene.getObjectManager()->findGameObjectByName( hashed_string( "Stage" ) );
+    SW_REQUIRE_NOT_NULL( pRoot );
+
+    scene.getObjectManager()->destroyGameObject( pRoot );
+    AssetWriter writer;
+    SW_EXPECT_LOG( "PrefabEditorPanel.PrefabWindowCouldNot" );
+    SW_EXPECT_TRUE( model.exitFrame( writer, &scene, selection, true ) == PrefabFrameExit::Failed );
+    SW_EXPECT_TRUE( model.isIsolating() );
+    SW_EXPECT_TRUE( model.getPrefabPath() == prefabPath );
+    SW_EXPECT_FALSE( model.getStatus().empty() );
 }
 
 /** @brief [PrefabEditorViewModelTest] 격리 중인 프리팹 파일을 옮기면 그 단계의 저장 자리가 새 자리다 — 옛 자리면 저장이 옛 파일을 되살린다 */

@@ -93,6 +93,11 @@ namespace sw
          */
         uint32 updateResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, int32 maxLoads );
         bool   isChunkResident( int32 chunkX, int32 chunkZ ) const { return findChunk( chunkX, chunkZ ) != nullptr; }
+        /**
+         * @brief 블록 기둥 (@p x, @p z) 가 월드 안인데 그 청크가 올라오지 않았으면 true 입니다. 그 자리의 몸은 걸음을 멈춘다.
+         * @details 올라오지 않은 청크는 공기로 읽혀(`getBlock`) 몸이 떨어진다. 마인크래프트도 올라오지 않은 청크의 엔티티를 움직이지 않는다. 월드 밖은 떨어지는 자리라 false 다(`isSolid`).
+         */
+        bool   isAwaitingChunk( int32 x, int32 z ) const { return isInside( x, 0, z ) && isChunkResident( toChunkCoord( x ), toChunkCoord( z ) ) == false; }
         uint32 getResidentChunkCount() const { return static_cast<uint32>( _mapChunk.size() ); }
         /** @brief 저장본(내린 뒤에도 남는 바뀐 청크)의 수입니다. */
         uint32 getStoredChunkCount() const { return static_cast<uint32>( _mapStoredChunk.size() ); }

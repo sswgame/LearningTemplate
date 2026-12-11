@@ -83,9 +83,8 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- Overworld 워프 · 조우 요청을 받을 쪽이 없어 요청 표지가 세이브에 실린다(맵 전환을 여는 경로가 생길 때 잇는다). 아직 올라오지 않은 복셀 청크도 빈 칸이라 그 위의 몸이 떨어진다.
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
-- 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
+- `SchemaOrphanValue::makeUnreadableText` 가 칸의 직접 형식만 비밀인지 봐, 비밀을 품은 구조체는 원문이 통째로 orphan 에 남는다 → `JSONFields` 의 `hasSecret` 재귀를 공용으로 올려 가린다.
 - 전역 변수: bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일).
 - 격자 위상: `GridTopology::toIndex` · `toCell` 이 배포에서 격자 밖 좌표 · 빈 격자를 가장자리 셀 · 원점으로 물러선다(폴백, `shortcut:` 주석). 부르는 곳(toIndex · toOffset 100 곳 남짓과 toCell)을 `isInside` 를 지난 셀 형식이나 optional 반환으로 옮긴 뒤 폴백을 지운다. 원시 입력 리플레이 덩이가 `RawInputEvent` 를 바이트로 쓰는데(`ReplayRawInputTrack`) 크기 · 칸 자리를 묶는 static_assert 가 없어 칸을 바꾸면 옛 녹화가 말없이 어긋난다(`_reservedLayout` 은 자리만 지킨다).
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.

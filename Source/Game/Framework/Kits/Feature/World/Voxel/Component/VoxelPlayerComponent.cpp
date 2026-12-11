@@ -199,10 +199,16 @@ namespace sw
         bool   bPlace  = false;
         readIntent( *pPawn, *pCatalog, wish, bJump, bSprint, bBreak, bPlace );
 
-        const bool bWasOnGround = _body.isOnGround();
-        _body.step( pGameMode->getWorld(), wish, bJump, bSprint, step );
-        if ( bWasOnGround == false && _body.isOnGround() )
-            _soundQueue.queueEvent( _landSound );
+        const VoxelWorld& world         = pGameMode->getWorld();
+        const float3&     bodyPosition  = _body.getPosition();
+        const bool        bChunkPending = world.isAwaitingChunk( static_cast<int32>( MathUtil::floor( bodyPosition._x ) ), static_cast<int32>( MathUtil::floor( bodyPosition._z ) ) );
+        if ( bChunkPending == false )
+        {
+            const bool bWasOnGround = _body.isOnGround();
+            _body.step( world, wish, bJump, bSprint, step );
+            if ( bWasOnGround == false && _body.isOnGround() )
+                _soundQueue.queueEvent( _landSound );
+        }
         // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
         if ( _body.getPosition()._y < -10.0f )
             _body.setPosition( pGameMode->findSpawnPosition()._value );

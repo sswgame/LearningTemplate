@@ -1,4 +1,4 @@
-// OverworldGameModeTest — 마을 판의 대화 다시 잇기: 대화 진행은 주민의 러너가 싣고, 판은 복원 뒤 첫 걸음에서 러너가 열어 둔 대화를 다시 잡는다(nogpu).
+// OverworldGameModeTest — 마을 판의 대화 다시 잇기(러너가 열어 둔 대화를 복원 뒤 첫 걸음에서 다시 잡는다), 워프 도착 칸, 조우 미니게임 필수 검사(nogpu).
 #include "pch.h"
 
 #include "Engine/Dialogue/DialogueGraphAsset.h"
@@ -31,6 +31,8 @@ namespace
         static constexpr const utf8* kTileSetXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                                    "  <Tile name=\"wall\" cell=\"0\" solid=\"true\"/>"
                                                    "</TileSet>";
+        /** @brief 땅 맵의 에셋 id 입니다(워프 도착이 맞춰 보는 값 — 파일은 읽지 않는다). */
+        static constexpr const utf8* kMapPath = "test/overworld/town.tilemap.xml";
 
         /** @brief Start → 줄 하나 → 끝인 대화입니다. */
         static DialogueGraphAsset makeGreeting()
@@ -80,6 +82,7 @@ namespace
                 if ( _pGameMode == nullptr || pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) == false || map.resetTiles( 4, 4 ) == false )
                     return false;
                 map._tileSetPath = "<test>";
+                map._sourcePath  = kMapPath;
                 (void)map.setTileBrush( 3, 3, "wall" ); // 칸은 맵 안이다
                 GameObject* pGround = _manager.createGameObject( hashed_string( "Ground" ) );
                 if ( pGround == nullptr || pGround->addComponent<SceneComponent>() == nullptr )
@@ -160,4 +163,56 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
 
     saved._manager.endPlay();
     restored._manager.endPlay();
+}
+
+/** @brief [OverworldGameModeTest] 다른 맵에서 워프해 온 주인공은 그 맵의 판에서만 도착 칸에 선다. 다른 맵 · 막힌 칸이면 스폰 칸에 남는다 */
+SW_TEST_CASE( OverworldGameModeTest, WarpArrivalPlacesTheHeroOnlyOnItsMapsWalkableTile )
+{
+    using Internal = TestOverworldGameModeInternal;
+    SW_EXPECT_LOG( "OverworldGameMode.ArrivalMapMismatch" );
+    SW_EXPECT_LOG( "OverworldGameMode.WarpTargetNotWalkable" );
+    Internal::Town town;
+    SW_REQUIRE_TRUE( town.build() );
+    SW_EXPECT_FALSE( town._pGameMode->arriveAt( Internal::kMapPath, int2{ 1, 2 } ) ); // 판이 열리기 전이다
+    town._manager.beginPlay();
+    SW_REQUIRE_TRUE( town._pGameMode->isStarted() );
+    const int2 spawn{ town._pGameMode->getHeroTileX(), town._pGameMode->getHeroTileY() };
+
+    SW_EXPECT_FALSE( town._pGameMode->arriveAt( "test/overworld/cave.tilemap.xml", int2{ 1, 2 } ) );
+    SW_EXPECT_FALSE( town._pGameMode->arriveAt( Internal::kMapPath, int2{ 3, 3 } ) ); // 벽 칸
+    SW_EXPECT_FALSE( town._pGameMode->arriveAt( Internal::kMapPath, int2{ 2, 0 } ) ); // 주민이 선 칸
+    SW_EXPECT_EQUAL( spawn._x, town._pGameMode->getHeroTileX() );
+    SW_EXPECT_EQUAL( spawn._y, town._pGameMode->getHeroTileY() );
+
+    SW_REQUIRE_TRUE( town._pGameMode->arriveAt( Internal::kMapPath, int2{ 1, 2 } ) );
+    SW_EXPECT_EQUAL( 1, town._pGameMode->getHeroTileX() );
+    SW_EXPECT_EQUAL( 2, town._pGameMode->getHeroTileY() );
+    SW_EXPECT_FALSE( town._pGameMode->isHeroWalking() );
+    town._manager.endPlay();
+}
+
+/** @brief [OverworldGameModeTest] 조우율이 0 보다 큰데 전투 미니게임이 비었으면 판을 열지 않는다(조우가 들어갈 곳이 없다) */
+SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart )
+{
+    using Internal = TestOverworldGameModeInternal;
+    SW_EXPECT_LOG( "OverworldGameMode.EncounterNoMinigame" );
+    Internal::Town town;
+    SW_REQUIRE_TRUE( town.build() );
+    OverworldTileMoverRules* pRules = Internal::findField<OverworldTileMoverRules>( *town._pGameMode, "_moverSettings" );
+    SW_REQUIRE_TRUE( pRules != nullptr );
+    pRules->_encounterRate = 0.5f;
+    town._manager.beginPlay();
+    SW_EXPECT_FALSE( town._pGameMode->isStarted() );
+    town._manager.endPlay();
+
+    Internal::Town battleTown;
+    SW_REQUIRE_TRUE( battleTown.build() );
+    OverworldTileMoverRules* pBattleRules = Internal::findField<OverworldTileMoverRules>( *battleTown._pGameMode, "_moverSettings" );
+    hashed_string*           pMinigame    = Internal::findField<hashed_string>( *battleTown._pGameMode, "_encounterMinigame" );
+    SW_REQUIRE_TRUE( pBattleRules != nullptr && pMinigame != nullptr );
+    pBattleRules->_encounterRate = 0.5f;
+    *pMinigame                   = hashed_string( "classicjrpg" );
+    battleTown._manager.beginPlay();
+    SW_EXPECT_TRUE( battleTown._pGameMode->isStarted() );
+    battleTown._manager.endPlay();
 }

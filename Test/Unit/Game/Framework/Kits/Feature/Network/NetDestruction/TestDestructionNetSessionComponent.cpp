@@ -1,8 +1,10 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -17,6 +19,8 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/Replication/NetClock.h"
+#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
@@ -220,6 +224,69 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     }
     SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 스냅숏 요청
+}
+
+/**
+ * @brief [DestructionReplicationTest] 한 연결이 같은 오브젝트의 스냅숏을 간격 안에 다시 요청하면 줄에서 기다렸다가 간격이 지난 틱에 한 번만 간다
+ * @details 작은 요청 하나가 큰 스냅숏(최대 64 KB)을 부르므로 간격(`_snapshotIntervalSeconds`)이 증폭을 막는다. 사건이 없는 오브젝트는 스냅숏을 보내지 않으므로
+ *          자산 파일 없이 쪼개지는 2D 파괴물에 실제 사건 하나를 낸다(헤더가 없는 형식이라 이름으로 붙인다).
+ */
+SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInterval )
+{
+    GameObjectManager manager;
+    GameObject*       pWall = manager.createGameObject( hashed_string( "Wall2D" ) );
+    SW_REQUIRE_NOT_NULL( pWall );
+    FractureBaseComponent* pFracture = castTo<FractureBaseComponent>( manager.addComponentByName( pWall, hashed_string( "Fracture2DComponent" ) ) );
+    SW_REQUIRE_NOT_NULL( pFracture );
+    pFracture->setProfilePath( "engine/destruction/wood.destruction.xml" );
+    manager.beginPlay();
+    const float32 deltaTime = constant::time::kDefaultFixedStepSeconds;
+    for ( uint32 frame = 0; frame < 4 && pFracture->isStateReady() == false; ++frame )
+    {
+        manager.update( deltaTime );
+    }
+    SW_REQUIRE_TRUE( pFracture->isStateReady() );
+    DestructionDamageEvent event;
+    event._position = float3{ 0.0f, 1.0f, 0.0f };
+    event._strain   = 0.001f; // 사건 수만 올리고 갈라지지 않는다
+    pFracture->applyDamage( event );
+    manager.update( deltaTime );
+    SW_REQUIRE_TRUE( pFracture->getState().getEventCount() == 1u );
+
+    constexpr int32       kConnectionID = 7;
+    constexpr NetObjectID kNetID        = 42;
+    test::FakeNetPeers    peers{ NetPeerRole::Server };
+    peers.connectInWorld( kConnectionID );
+    DestructionReplicationDesc settings;
+    settings._snapshotIntervalSeconds = Duration::fromSeconds( 1.0 );
+    DestructionReplicationServer server;
+    server.initialize( &peers, &manager, settings );
+    server.registerObject( kNetID, *pFracture );
+    // 보낸 것은 상대가 바로 받은 것으로 친다 — 신뢰 창이 차서 미뤄지는 경우와 섞이지 않게 한다.
+    auto step = [&server, &peers]( uint32 serverTick )
+    {
+        server.update( serverTick );
+        (void)peers.takeSent();
+    };
+    const uint32 intervalTicks = static_cast<uint32>( settings._snapshotIntervalSeconds.toSecondsFloat32() / NetClock::kTickStep + 0.5f );
+    const uint32 firstTick     = 100;
+    server.onPeerEnteredWorld( kConnectionID );
+    step( firstTick );
+    SW_REQUIRE_EQUAL( uint64{ 1 }, server.getStats()._snapshotCount );
+
+    DestructionSnapshotRequestBody request;
+    request._netID = kNetID;
+    NetMessageWriter writer;
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( request ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == server.handleMessage( kConnectionID, writer.getBytes() ) );
+    step( firstTick + 1 );
+    step( firstTick + intervalTicks - 1 );
+    SW_EXPECT_EQUAL( uint64{ 1 }, server.getStats()._snapshotCount ); // 간격 안이라 줄에서 기다린다
+    step( firstTick + intervalTicks + 1 );
+    SW_EXPECT_EQUAL( uint64{ 2 }, server.getStats()._snapshotCount ); // 기다린 요청은 버리지 않았다
+    step( firstTick + intervalTicks + 2 );
+    SW_EXPECT_EQUAL( uint64{ 2 }, server.getStats()._snapshotCount ); // 한 요청에 한 번만 간다
+    manager.endPlay();
 }
 
 #include "TestDestructionNetSessionComponent.cpp.gen.inl"

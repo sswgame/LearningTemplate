@@ -409,6 +409,23 @@ SW_TEST_CASE( VoxelWorldTest, ResidencyLoadsOnlyTheRadiusNearestFirst )
     SW_EXPECT_EQUAL( uint32( 0 ), world.getStoredChunkCount() );
 }
 
+/** @brief [VoxelWorldTest] 월드 안인데 청크가 올라오지 않은 기둥만 기다린다 — 그 자리의 몸은 걷지 않고, 올라온 청크 · 월드 밖(떨어지는 자리)은 기다리지 않는다 */
+SW_TEST_CASE( VoxelWorldTest, OnlyAnUnloadedChunkInsideTheWorldIsAwaited )
+{
+    VoxelFixture rig;
+    VoxelWorld   world;
+    SW_REQUIRE_TRUE( world.initialize( 4, 4, rig._catalog ) );
+    world.setChunkGenerator( []( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& ) {} );
+    (void)world.updateResidency( 0, 0, 0, 100 ); // 청크 (0, 0) 하나
+    SW_EXPECT_FALSE( world.isAwaitingChunk( 3, kVoxelChunkSize - 1 ) );
+    SW_EXPECT_TRUE( world.isAwaitingChunk( kVoxelChunkSize, 3 ) ); // 청크 (1, 0)
+    SW_EXPECT_TRUE( world.isAwaitingChunk( 3 * kVoxelChunkSize + 1, 3 * kVoxelChunkSize + 1 ) );
+    SW_EXPECT_FALSE( world.isAwaitingChunk( -1, 3 ) ); // 월드 밖
+    SW_EXPECT_FALSE( world.isAwaitingChunk( 3, world.getSizeZ() ) );
+    SW_REQUIRE_TRUE( world.loadChunk( 1, 0 ) );
+    SW_EXPECT_FALSE( world.isAwaitingChunk( kVoxelChunkSize, 3 ) );
+}
+
 // 내릴 때는 바뀐 청크만 저장본에 남고, 다시 올리면 생성 훅 대신 저장본을 푼다. 세이브에도 바뀐 청크만 실린다.
 SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem )
 {
