@@ -497,19 +497,26 @@ namespace sw
     {
         // 목록 길이는 서로 같다(`BehaviorTreeRunnerState::serializeState` 가 읽을 때 봤다) — 하나만 노드 수와 견준다.
         const size_t nodeCount = _pTree != nullptr ? static_cast<size_t>( _pTree->getNodeCount() ) : 0;
-        if ( state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount )
+        if ( state.isStarted() && ( state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount ) )
             return false;
-        _listCursor        = state._listCursor;
-        _listTimer         = state._listTimer;
-        _listCooldownUntil = state._listCooldownUntil;
-        _listCounter       = state._listCounter;
-        _listActive        = state._listActive;
-        _listLastCondition = state._listLastCondition;
-        _listMoveTarget    = state._listMoveTarget;
-        _listMoveSerial    = state._listMoveSerial;
-        _ownMoveSerial     = state._ownMoveSerial;
-        _elapsedTime       = state._elapsedTime;
-        _tickCount         = state._tickCount;
+        if ( state.isStarted() )
+        {
+            _listCursor        = state._listCursor;
+            _listTimer         = state._listTimer;
+            _listCooldownUntil = state._listCooldownUntil;
+            _listCounter       = state._listCounter;
+            _listActive        = state._listActive;
+            _listLastCondition = state._listLastCondition;
+            _listMoveTarget    = state._listMoveTarget;
+            _listMoveSerial    = state._listMoveSerial;
+        }
+        else
+        {
+            initialize( _pTree ); // 첫 틱 전에 뜬 행위자 — 트리를 이미 받은 이 실행기는 첫 틱 앞의 처음 상태로 선다
+        }
+        _ownMoveSerial = state._ownMoveSerial;
+        _elapsedTime   = state._elapsedTime;
+        _tickCount     = state._tickCount;
         _activeLeaf.reset();
         _lastSucceededLeaf.reset();
         return true;

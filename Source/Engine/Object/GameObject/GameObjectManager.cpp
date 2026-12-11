@@ -659,21 +659,28 @@ namespace sw
                 ComponentStateCodec::restoreObject( *pObject, restored._state._bytes );
         }
         const bool bStarted = state._registry.dispatchPendingBeginPlay();
-        if ( build::kDoChecks && listApply.empty() == false )
+        // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
+        // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
+        vector<uint8> bytesAfter;
+        for ( const State::RestoredDerivedState& restored : listApply )
         {
-            // 시작(onBeginPlay)이 입힌 칸을 덮으면 키 복원 · 리플레이가 첫 틱에서 갈린다 — 시작 직후 다시 떠서 견준다.
-            vector<uint8> bytesAfter;
-            for ( const State::RestoredDerivedState& restored : listApply )
+            GameObject* const pObject = state._registry.resolveGameObject( restored._object );
+            if ( pObject == nullptr || pObject->isPendingDestroy() )
+                continue;
+            ComponentStateCodec::captureObject( *pObject, bytesAfter );
+            if ( bytesAfter == restored._state._bytes )
+                continue;
+            ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter );
+            if constexpr ( build::kDoChecks )
             {
-                const GameObject* const pObject = state._registry.resolveGameObject( restored._object );
-                if ( pObject == nullptr || pObject->isPendingDestroy() )
-                    continue;
+                // 다시 입혀도 다르면 코덱이 쓴 바이트를 읽지 못한다(앞의 SavedStateUnreadable 경고). 키 복원 · 리플레이가 첫 틱에서 갈린다.
                 ComponentStateCodec::captureObject( *pObject, bytesAfter );
-                if ( bytesAfter == restored._state._bytes )
-                    continue;
-                SW_LOG_ERROR_ID( "GameObjectManager.DerivedStateOverwritten",
-                                 "Derived object '%#': its restored component state changed during its start (onBeginPlay) in %# - carry the field in the state codec or set it before the state is applied",
-                                 pObject->getName().c_str(), ComponentStateCodec::describeChangedEntries( restored._state._bytes, bytesAfter ).c_str() );
+                if ( bytesAfter != restored._state._bytes )
+                {
+                    SW_LOG_ERROR_ID( "GameObjectManager.DerivedStateOverwritten",
+                                     "Derived object '%#': its restored component state does not come back after its start (onBeginPlay) in %# - the state codec does not read the bytes it wrote (see the warning above)",
+                                     pObject->getName().c_str(), ComponentStateCodec::describeChangedEntries( restored._state._bytes, bytesAfter ).c_str() );
+                }
             }
         }
         return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다

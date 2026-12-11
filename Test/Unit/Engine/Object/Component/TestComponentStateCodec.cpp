@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/Component/SpawnInitTestComponent.h"
 #include "Unit/Engine/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
 using namespace sw;
@@ -29,6 +30,14 @@ namespace
         {
             if ( bytes.empty() == false )
                 static_cast<HandleTargetTestComponent&>( component )._value = bytes[0];
+        }
+
+        /** @brief `SpawnInitTestComponent::_value` 를 한 바이트로 싣습니다. */
+        static void writeSpawnValue( Component& component, vector<uint8>& outBytes ) { outBytes.assign( 1, static_cast<uint8>( static_cast<SpawnInitTestComponent&>( component )._value ) ); }
+        static void restoreSpawnValue( Component& component, vector<uint8>&& bytes )
+        {
+            if ( bytes.empty() == false )
+                static_cast<SpawnInitTestComponent&>( component )._value = bytes[0];
         }
 
         /** @brief 실행 중 코드가 세우는 오브젝트(되살린 조종자 자리)입니다. 같은 형식 둘을 차례로 붙인다. */
@@ -94,6 +103,53 @@ SW_TEST_CASE( ComponentStateCodecTest, RuntimeAddedComponentStateRestoresIntoReb
     SW_EXPECT_FALSE( bytes.empty() );
     SW_EXPECT_EQUAL( int32{ 11 }, listRebuilt[0]->_value );
     SW_EXPECT_EQUAL( int32{ 22 }, listRebuilt[1]->_value );
+}
+
+/**
+ * @brief [ComponentStateCodecTest] 되살린 파생 몸의 시작(onBeginPlay)이 스폰 초기화로 입힌 칸을 덮어도, 시작 뒤에 그 기록만 다시 입혀 읽은 값이 남는다
+ * @details 결함 모양: 폰의 조종 회전(7412aa5b9c) · AI 조종자(shooter3dreplay)처럼 시작이 입힌 상태를 바꿔 `GameObjectManager.DerivedStateOverwritten` 이 났고 컴포넌트마다 때웠다.
+ *          매니저가 시작 뒤에 다시 입히므로 컴포넌트는 "되살린 것인가" 를 묻지 않는다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughItsStart )
+{
+    const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreSpawnValue };
+    SW_REQUIRE_TRUE( ComponentStateCodec::add( &codec ) );
+    const uint64 orderKey = DerivedSpawnRecord::makeOrderKey( 1, 0 );
+
+    GameObjectManager saved;
+    GameObject*       pSavedBody = saved.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pSavedBody );
+    SpawnInitTestComponent* pSavedValue = pSavedBody->addComponent<SpawnInitTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSavedValue );
+    pSavedValue->_value = 11;
+    DerivedBodyState body;
+    body._orderKey = orderKey;
+    ComponentStateCodec::captureObject( *pSavedBody, body._bytes );
+    SW_REQUIRE_FALSE( body._bytes.empty() );
+
+    GameObjectManager manager;
+    GameObject*       pOwner = manager.createGameObject( hashed_string( "Spawner" ) );
+    SW_REQUIRE_NOT_NULL( pOwner );
+    const HandleTargetTestComponent* pSpawner = pOwner->addComponent<HandleTargetTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSpawner );
+    manager.beginPlay();
+    vector<DerivedBodyState> listBody;
+    listBody.push_back( std::move( body ) );
+    manager.restoreDerivedStates( *pSpawner, std::move( listBody ) );
+    GameObject* pBody = manager.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pBody );
+    const SpawnInitTestComponent* pValue = pBody->addComponent<SpawnInitTestComponent>();
+    SW_REQUIRE_NOT_NULL( pValue );
+    manager.recordDerivedSpawn( *pBody, *pSpawner, orderKey );
+    int32 passCount = 0;
+    while ( passCount < 4 && manager.dispatchPendingBeginPlay() ) // 상태 복원(`GameStateSnapshot`)처럼 false 가 될 때까지 부른다
+    {
+        ++passCount;
+    }
+    ComponentStateCodec::remove( &codec );
+
+    SW_EXPECT_TRUE( pValue->hasBegunPlay() );
+    SW_EXPECT_EQUAL( int32{ 11 }, pValue->_value ); // 시작이 kSpawnValue 로 덮은 뒤 읽은 값으로 돌아왔다
 }
 
 /** @brief [ComponentStateCodecTest] 같은 형식 이름의 코덱을 정적 등록 길로 두 번 올리면 공용 겹침 로그를 남기고 거절한다. 먼저 오른 코덱이 남는다 */

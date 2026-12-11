@@ -145,6 +145,11 @@ namespace sw
          */
         static void restoreObject( GameObject& object, const vector<uint8>& bytes );
         /**
+         * @brief 떠 둔 상태 @p bytes 가운데 지금 상태 @p current(`captureObject`)와 바이트가 다르거나 지금 쪽에 없는 컴포넌트 기록만 @p object 에 다시 입힙니다. 파생 몸 기록은 다시 두지 않습니다.
+         * @details 되살린 파생 몸이 시작(onBeginPlay)하며 스폰 초기화로 바꾼 칸을 읽은 상태로 돌려놓는 데 쓴다(`GameObjectManager::dispatchPendingBeginPlay`).
+         */
+        static void restoreChangedEntries( GameObject& object, const vector<uint8>& bytes, const vector<uint8>& current );
+        /**
          * @brief `captureObject` 바이트 둘(@p before · @p after)에서 바이트가 다르거나 한쪽에만 있는 기록을 `형식(열쇠)` 로 쉼표로 이어 돌려줍니다. 같으면 빈 글입니다.
          * @details 진단이다 — 오브젝트 하나의 상태가 바뀌었다는 것만으로는 어느 컴포넌트의 칸을 고칠지 모른다(`GameObjectManager.DerivedStateOverwritten`).
          */

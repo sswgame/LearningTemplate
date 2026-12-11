@@ -272,6 +272,8 @@ namespace sw
         float32         _elapsedTime{ 0.0f };
         int32           _tickCount{ 0 };
 
+        /** @brief 트리를 받은(`BehaviorTreeRunner::initialize`) 실행기에서 떴으면 true 입니다. 목록이 비었으면 첫 틱 전이라 트리를 아직 읽지 않은 행위자다. */
+        bool isStarted() const { return _listActive.empty() == false; }
         /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나, 깃발이 0 · 1 이 아니거나, 커서 · 반복 수 · 틱 수가 음수면 거절한다. 실수는 `Archive` 가 유한 검사를 한다. */
         void serializeState( StateIO& io );
     };
@@ -313,7 +315,10 @@ namespace sw
          * @details shortcut: 슬롯 러너(`setSlotTree`)는 싣지 않는다. 지금 슬롯을 채우는 실행 코드가 없어서다. 게임 코드가 슬롯을 쓰기 시작하면 슬롯 이름별로 더한다.
          */
         void captureState( BehaviorTreeRunnerState& outState ) const;
-        /** @brief 뜬 상태를 되돌립니다. 목록 길이가 지금 트리의 노드 수와 다르면(트리가 바뀌었거나 아직 읽지 않았다) 아무것도 바꾸지 않고 false 입니다. 도는 작업의 시작 · 중단은 부르지 않는다. */
+        /**
+         * @brief 뜬 상태를 되돌립니다. 목록 길이가 지금 트리의 노드 수와 다르면(트리가 바뀌었거나 아직 읽지 않았다) 아무것도 바꾸지 않고 false 입니다. 도는 작업의 시작 · 중단은 부르지 않는다.
+         * @details 첫 틱 전에 뜬 상태(`BehaviorTreeRunnerState::isStarted` 가 false)는 지금 트리의 처음 상태(`initialize`)로 받는다. 키가 행위자의 첫 판단 앞에서 찍혀도 되돌린다.
+         */
         [[nodiscard]] bool restoreState( const BehaviorTreeRunnerState& state );
 
         /** @brief 도는 중(Running)인 잎 노드입니다. 없으면 비어 있습니다. */
