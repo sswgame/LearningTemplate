@@ -62,6 +62,22 @@ namespace sw
         return pOwner != nullptr ? pOwner->getComponent<SkirmishGameModeComponent>() : nullptr;
     }
 
+    optional<int32> RTSCommandInputComponent::countSelectedMoving() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        if ( pDirector == nullptr )
+            return nullopt;
+        int32 count = 0;
+        for ( const RTSUnitID unitID : _selection.getSelected() )
+        {
+            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
+            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
+            if ( pOrder != nullptr && pOrder->_type == RTSOrderKind::Move )
+                ++count;
+        }
+        return count;
+    }
+
     void RTSCommandInputComponent::serializeState( StateIO& io )
     {
         if ( io.isReading() )

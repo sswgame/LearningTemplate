@@ -67,6 +67,20 @@ namespace sw
         return true;
     }
 
+    optional<int32> CityBuildInputComponent::findCursorCellX() const
+    {
+        if ( _bCursorValid == SW_FALSE )
+            return nullopt;
+        return _cursorTile._x;
+    }
+
+    optional<int32> CityBuildInputComponent::findCursorCellZ() const
+    {
+        if ( _bCursorValid == SW_FALSE )
+            return nullopt;
+        return _cursorTile._y;
+    }
+
     void CityBuildInputComponent::updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director )
     {
         playStepEvents( director );

@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -67,6 +68,12 @@ namespace sw
         /** @brief 컴퓨터가 맡은 플레이어 수입니다. 자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;
+        /**
+         * @brief 플레이어 @p player 를 맡은 컴퓨터 상대의 행동 트리가 도는 잎(`GatherIdle` · `TrainWorkers` · `Defend` …)이고, 도는 잎이 없으면 `none` 입니다.
+         *        그 플레이어를 컴퓨터가 맡지 않았거나 씬에 디렉터가 둘이면(`findInScene`) 값이 없다.
+         */
+        FUNCTION( Watch = "Skirmish.AITask", Tooltip = "Active behavior tree task of the AI commander playing player key (0 or 1)" )
+        optional<string> findAITaskName( int32 player ) const;
         /** @brief 마지막 걸음(`updateGame`)에 나온 알림입니다. 다음 걸음이 비운다(시간이 멈춘 걸음도 비운다). */
         const vector<RTSEvent>& getStepEvents() const { return _listStepEvent; }
         /**

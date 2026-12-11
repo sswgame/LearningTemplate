@@ -104,6 +104,16 @@ namespace sw
         return count;
     }
 
+    optional<string> SkirmishGameModeComponent::findAITaskName( int32 player ) const
+    {
+        const GameObjectManager* const pManager = getObjectManager();
+        const RTSCommanderAI* const    pAI      = pManager != nullptr && findInScene( *pManager ) == this ? _match.findAI( player ) : nullptr;
+        if ( pAI == nullptr )
+            return nullopt;
+        const utf8* const pTask = pAI->getActiveTaskName();
+        return string( pTask != nullptr && pTask[0] != '\0' ? pTask : "none" );
+    }
+
     bool SkirmishGameModeComponent::startGame()
     {
         if ( acquireCatalog() == false )

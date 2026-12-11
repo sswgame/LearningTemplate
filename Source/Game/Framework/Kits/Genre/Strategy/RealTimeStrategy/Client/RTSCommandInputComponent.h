@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -135,6 +136,9 @@ namespace sw
         uint32 getSelectedCount() const { return static_cast<uint32>( _selection.getSelected().size() ); }
         /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */
         const SkirmishGameModeComponent* findGameMode() const;
+        /** @brief 고른 유닛 가운데 앞 명령이 이동인 수입니다. 같은 오브젝트에 디렉터가 없으면 값이 없다. */
+        FUNCTION( Watch = "Skirmish.SelectedMovingCount", Tooltip = "Selected units whose current order is a move" )
+        optional<int32> countSelectedMoving() const;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 새 판이면 맞추고, 알림을 내고, 시간이 흐르는 동안 입력을 명령으로 바꿉니다. */

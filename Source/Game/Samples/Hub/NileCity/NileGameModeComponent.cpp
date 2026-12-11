@@ -138,15 +138,9 @@ namespace sw
         if ( io.valueInitialized( _clock, [this]( WorldClock& clock )
         { return clock.initialize( makeClockSettings() ); } ) == false )
             return;
-        // 금고 · 달 수 · 진화 수 · 자동 계획 토글은 상태 칸이다(`GameModeComponent::serializeState`). 배속은 `GameSpeedControl` 이 검사하며 되돌린다.
-        float32 timeScale = getSpeed().getTimeScale();
-        uint8   bPaused   = getSpeed().isPaused() ? SW_TRUE : SW_FALSE;
-        io.value( timeScale );
-        io.value( bPaused );
+        // 금고 · 배속 · 달 수 · 진화 수 · 자동 계획 토글은 상태 칸이다(`GameModeComponent::serializeState`). 범위 밖 배속은 `GameSpeedControl` 의 읽기 검사가 거절한다.
         io.end();
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        if ( io.check( getMutableSpeed().restore( timeScale, bPaused != SW_FALSE ) ) ) // 범위 밖 배속(깨진 세이브)은 거절한다
+        if ( io.isReading() && io.isOk() )
             markLayoutChanged();
     }
 

@@ -25,7 +25,6 @@ namespace sw
         , _city{}
         , _cityEventLease{}
         , _listStepEvent{}
-        , _speed{}
         , _layoutRevision{ 0 }
         , _buildCount{}
         , _demolishCount{}
@@ -73,6 +72,14 @@ namespace sw
             return false;
         _speed.applyCommand( command );
         return true;
+    }
+
+    optional<int64> CityBuilderGameModeComponent::findMoney() const
+    {
+        const Wallet* const pCityWallet = findCityWallet();
+        if ( pCityWallet == nullptr )
+            return nullopt;
+        return pCityWallet->getBalance( _city.getCurrency() );
     }
 
     void CityBuilderGameModeComponent::logStatus() const
