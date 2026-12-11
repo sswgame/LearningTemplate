@@ -35,6 +35,7 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
@@ -47,10 +48,7 @@ namespace sw
 {
     class GameObjectManager;
     class SceneComponent;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 액추에이터 대상의 쉬는 자세입니다. 플레이를 처음 시작할 때 한 번 기록해 저장합니다. 그래서 핫 리로드나 세이브 로드를 해도 움직이던 위치를 쉬는 자세로 착각하지 않습니다. */
     REFLECT()
     struct SW_GAME_API GimmickRestPose

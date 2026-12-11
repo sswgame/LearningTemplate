@@ -11,10 +11,11 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
-#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
 namespace sw
 {
+    struct LocalSealContext;
+
     /**
      * @class ILocalStoreBackend
      * @brief 슬롯 바닥입니다. 쓰기는 슬롯 하나 단위로 원자적이어야 한다(옛 것 아니면 새 것).

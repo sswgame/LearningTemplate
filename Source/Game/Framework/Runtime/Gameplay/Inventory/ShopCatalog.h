@@ -17,6 +17,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Behavior/ConditionExpr.h"
+#include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
@@ -25,7 +26,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -33,12 +33,10 @@ namespace sw
 {
     class Archive;
     class ItemCatalog;
-    class XMLNode;
     struct ItemDef;
-} // namespace sw
+    class Wallet;
+    class XMLNode;
 
-namespace sw
-{
     /** @brief 가게 진열 항목 하나입니다. */
     REFLECT()
     struct SW_GAME_API ShopStockDef

@@ -3,6 +3,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorStoreSubsystem.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/File/UserDataPath.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"

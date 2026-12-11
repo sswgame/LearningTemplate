@@ -30,7 +30,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/Ray.h"
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
@@ -54,6 +53,7 @@
 namespace sw
 {
     struct CharacterRayHit;
+    struct Ray;
 
     class GameObject;
     class GameObjectManager;

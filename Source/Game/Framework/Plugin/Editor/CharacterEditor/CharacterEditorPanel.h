@@ -18,7 +18,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/Ray.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
@@ -34,6 +33,8 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    struct Ray;
+    struct ScenePreviewPolicy;
 } // namespace sw
 
 namespace sw::editor

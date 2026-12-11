@@ -25,10 +25,8 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class Scene;
-} // namespace sw
+    struct ScheduleLocation;
 
-namespace sw
-{
     /**
      * @class SmartObjectScheduleLocator
      * @brief 씬의 스마트 오브젝트 슬롯을 일정의 슬롯으로 나눠 주는 제공자입니다. 게임 스레드에서만 부릅니다.

@@ -21,8 +21,6 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/WorldOrigin.h"
-
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 #include "Game/Samples/Playground/PlaygroundNetIDs.h"
@@ -31,6 +29,7 @@
 
 namespace sw
 {
+    struct AbsolutePosition;
     class BitReader;
     class BitWriter;
 

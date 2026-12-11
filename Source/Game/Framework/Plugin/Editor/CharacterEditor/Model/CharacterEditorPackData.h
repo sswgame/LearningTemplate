@@ -14,7 +14,6 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Character/Socket/SocketSet.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -23,6 +22,7 @@
 
 namespace sw
 {
+    class AssetID;
     class XMLCatalogRoot;
     class XMLNode;
 } // namespace sw

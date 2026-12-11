@@ -17,7 +17,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
@@ -36,12 +35,13 @@
 
 namespace sw
 {
-    class ShooterHUDViewModel;
+    struct AbsolutePosition;
     class FirstPersonCameraComponent;
     class GameObjectManager;
     class PawnComponent;
     class ShooterBodyMovementComponent;
     class ShooterGameModeComponent;
+    class ShooterHUDViewModel;
     class ShooterNetPawnComponent;
 
     /**

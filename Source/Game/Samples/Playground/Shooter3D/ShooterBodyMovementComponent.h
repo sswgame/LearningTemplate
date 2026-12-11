@@ -8,7 +8,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -22,6 +21,8 @@
 
 namespace sw
 {
+    class Subscription;
+
     /**
      * @brief 움직이는 바닥 하나의 걸음 앞 · 뒤 자세입니다(절대 자리). 씬 없이 계산합니다 — 서버 · 예측 · 재시뮬레이션이 같은 값을 낸다.
      * @details 걸음마다 바닥은 정해진 시각의 자세다 — 한 프레임에 명령이 여럿이어도 명령마다 다른 자세 위에서 걷는다(언리얼 CharacterMovement 의 `MovementBase`).

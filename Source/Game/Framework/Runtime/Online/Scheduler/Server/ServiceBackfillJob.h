@@ -6,7 +6,6 @@
  *          서비스의 틱 스레드에서만 쓴다. 예약 테이블이 이 객체의 함수를 부르므로 옮기지 않는다(서비스 멤버로 둔다).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
@@ -17,6 +16,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /**
      * @class ServiceBackfillJob
      * @brief 백필 하나의 예약 회차 · 이어 돌기 · 끝 표지입니다.

@@ -17,7 +17,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -32,6 +31,11 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 // 피팅 결과(`FitResult`)를 창에 보일 표로 요약합니다 — 부품별 잘린 면 비율 · 조임 강도, 관통 점 수 · 깊이. 보기 전용이며 ImGui 와 씬을 모릅니다. 피팅은 몸 메시와 부품 형상(`AppearanceGeometry`)이 있어야 풀 수 있다. 이 요약은 푼 결과를 받아 읽기만 하므로, 풀어서 넘기는 일(슬라이더를 놓을 때 한 번 계산)은 미리보기 씬이 붙은 뒤의 일이다. 보정 조각 작성은 이 창의 범위 밖이다(설계 문서 "결정과 위험").
+namespace sw::editor
+{
+    class AssetWriter;
+} // namespace sw::editor
+
 namespace sw
 {
     struct FitResult;

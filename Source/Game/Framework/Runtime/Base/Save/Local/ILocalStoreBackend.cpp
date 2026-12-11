@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 
+#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
+
 namespace sw
 {
     bool LocalStoreRequest::makeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )

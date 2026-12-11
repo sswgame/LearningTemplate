@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagID.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

@@ -15,7 +15,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
@@ -27,6 +26,11 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+
+namespace sw::editor
+{
+    class AssetWriter;
+} // namespace sw::editor
 
 namespace sw
 {

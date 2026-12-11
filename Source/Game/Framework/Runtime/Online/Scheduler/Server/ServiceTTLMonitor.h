@@ -15,12 +15,13 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 namespace sw
 {
+    struct ScheduledRun;
+    class ServiceScheduler;
     class ServiceStore;
 
     /**

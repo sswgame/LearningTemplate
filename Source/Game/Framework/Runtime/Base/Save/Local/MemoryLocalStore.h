@@ -9,11 +9,15 @@
 #include "Core/Event/EventBuffer.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
 namespace sw
 {
+    struct LocalStoreRequest;
+    class MemoryLocalStoreBackend;
+
     /**
      * @class MemoryLocalStore
      * @brief 메모리 데이터의 프런트입니다. 요청 즉시 실행하고 완료는 `pollCompletions` 까지 쌓습니다.

@@ -13,7 +13,6 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -21,9 +20,10 @@
 namespace sw
 {
     class Archive;
+    class AssetID;
     class CitySimulation;
-    class Wallet;
     struct TileMapXMLData;
+    class Wallet;
 
     /**
      * @brief 자동 계획의 튜닝값입니다. 값은 `NileGameModeComponent` 의 PROPERTY 가 채운다(기본값도 그 생성자에 있다).

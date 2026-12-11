@@ -3,7 +3,6 @@
  * @brief 서버 조립이 서버 설정의 캐시 항목(드라이버 이름)으로 실제 캐시를 만드는 인터페이스입니다. 드라이버는 캐시 키트 `GF_Server_CacheStore` 의 모듈 서브시스템이 들고, 서버 조립은 타입으로 찾는다. 저장소 쪽 짝은 `IServiceStoreDriver`.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -11,6 +10,7 @@
 
 namespace sw
 {
+    class Duration;
     class ICacheStore;
 
     /**

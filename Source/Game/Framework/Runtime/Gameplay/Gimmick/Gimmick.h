@@ -19,7 +19,6 @@
 #include "Engine/Behavior/FlagName.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"
 
@@ -27,12 +26,10 @@ namespace sw
 {
     class DebugHUDSectionWriter;
     class GameFlags;
+    class GimmickDef;
     class StateIO;
     class ValidationContext;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 저장 상태가 이 회로와 맞는 정도입니다. 값이 클수록 약하게 맞습니다(`Gimmick::loadState` 의 받아들이는 한계로 씁니다). */
     enum class GimmickStateMatch : uint8
     {

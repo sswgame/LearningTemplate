@@ -20,12 +20,13 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Online/Audit/ServiceAuditEntry.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
 namespace sw
 {
+    struct ServiceTTLRule;
+
     template <typename TRecord>
     class ServiceRecordTable;
     template <typename TShape>

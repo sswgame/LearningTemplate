@@ -11,11 +11,12 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class GameObjectHandle;
+
     /**
      * @class ClimbZoneComponent
      * @brief 사다리 · 밧줄 · 등반 벽 구역입니다. 같은 오브젝트의 트리거에 겹친 것은 `_axis` 를 따라 오를 수 있습니다. 캐릭터 이동기(`CharacterMovementComponent`)가 `findClimbZone` 으로 묻습니다.

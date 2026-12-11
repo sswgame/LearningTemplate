@@ -20,7 +20,10 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
+namespace sw
+{
+    class GameObjectHandle;
+} // namespace sw
 
 namespace sw::editor
 {

@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include <limits>
 

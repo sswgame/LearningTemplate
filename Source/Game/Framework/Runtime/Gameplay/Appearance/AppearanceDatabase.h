@@ -12,8 +12,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
-
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
@@ -28,6 +26,7 @@
 
 namespace sw
 {
+    class AssetID;
     class ItemCatalog;
     class XMLDocument;
 

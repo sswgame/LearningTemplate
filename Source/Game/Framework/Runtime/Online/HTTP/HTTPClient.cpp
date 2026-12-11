@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/IClock.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

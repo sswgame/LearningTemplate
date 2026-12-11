@@ -23,8 +23,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
-
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -32,6 +30,7 @@
 
 namespace sw
 {
+    class AssetID;
     struct CharacterBoneArray;
 
     class CharacterDataReader;

@@ -17,7 +17,6 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 
 #include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -25,6 +24,7 @@ namespace sw
     class BitWriter;
     class ControllerComponent;
     class GameObject;
+    class GameObjectHandle;
     class GameObjectManager;
     class IInputCaptureQuery;
     class InputSubsystem;

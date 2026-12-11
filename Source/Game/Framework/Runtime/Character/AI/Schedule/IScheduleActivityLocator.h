@@ -14,10 +14,10 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 
 namespace sw
 {
+    struct ScheduleLocation;
     struct ScheduleReservationSaveState;
 
     class ScheduleCatalog;

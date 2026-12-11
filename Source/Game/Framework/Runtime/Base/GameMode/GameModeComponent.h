@@ -4,7 +4,6 @@
  * @details 언리얼의 `AGameModeBase` 와 `AGameStateBase` 에 해당한다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -31,6 +30,7 @@
 namespace sw
 {
     class Archive;
+    class Duration;
     class GameObject;
     class GameObjectManager;
     class Hasher;

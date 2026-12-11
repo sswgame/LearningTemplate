@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

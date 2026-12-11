@@ -3,16 +3,16 @@
  * @brief 전투 게임이 흔히 쓰는 어트리뷰트 세트와 그 규칙입니다. 체력, 마나, 공격력, 방어, 이동 속도가 들어 있습니다.
  */
 #pragma once
-#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
-
 namespace sw
 {
+    class GameObjectHandle;
+    struct TagID;
+
     // ------------------------------------------------------------------------------
     // 1) 이름. 어트리뷰트, 태그, 이벤트 이름을 한곳에 모은다
     // ------------------------------------------------------------------------------

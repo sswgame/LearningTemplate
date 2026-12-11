@@ -9,7 +9,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -17,6 +16,7 @@
 namespace sw
 {
     class GameObject;
+    struct TagID;
 
     /** @struct MovementConstraint @brief 개체 하나의 지금 이동 제약입니다(읽기 — 계산은 `read`). */
     struct SW_GAME_API MovementConstraint

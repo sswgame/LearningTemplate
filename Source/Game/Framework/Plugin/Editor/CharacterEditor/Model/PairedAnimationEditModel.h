@@ -9,7 +9,6 @@
  *          정렬 목표는 `PairedAnimationDef::computeAlignTarget`(세션과 같은 식)이다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -23,6 +22,11 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
+
+namespace sw
+{
+    class Duration;
+} // namespace sw
 
 namespace sw::editor
 {

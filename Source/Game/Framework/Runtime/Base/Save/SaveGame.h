@@ -14,12 +14,15 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class ILocalStore;
+    struct LocalStoreCompletion;
+    struct LocalStoreWriteParams;
+
     // ------------------------------------------------------------------------------
     // 1) SaveGameSerializer: 임의의 REFLECT() 객체를 세이브 바이트로 바꾼다(봉투는 로컬 저장이 씌운다)
     // ------------------------------------------------------------------------------
