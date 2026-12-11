@@ -54,9 +54,7 @@ namespace sw
                     context.addError( "ModManifest.BadOverride", "override '%#' is not an asset id in normal form (lowercase, '/', a file under a domain, no '..')", path );
                     return false;
                 }
-                StringBuilder<constant::buffer::kMax16> modRoot;
-                modRoot.appendFormat( "%#/", ModManifest::kModDomainRoot );
-                if ( StringUtil::startsWith( path, modRoot.view() ) )
+                if ( AssetPaths::isUnderDomain( path, ModManifest::kModDomainRoot ) )
                 {
                     context.addError( "ModManifest.OverridesModContent", "override '%#' is under '%#/' - a mod overrides base game assets, not another mod's", path, ModManifest::kModDomainRoot );
                     return false;
@@ -106,25 +104,14 @@ namespace sw
         return true;
     }
 
-    string ModManifest::makeContentPrefix( string_view id )
-    {
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%#/%#/", kModDomainRoot, id );
-        return string( resultBuilder.view() );
-    }
-
     string ModManifest::makePackRoot( string_view id )
     {
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%#/%#", kModDomainRoot, id );
-        return string( resultBuilder.view() );
+        return AssetPaths::makeAssetID( kModDomainRoot, id );
     }
 
     string ModManifest::makeLayerRoot( string_view id )
     {
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%#/%#/%#", kModDomainRoot, id, kLayerFolder );
-        return string( resultBuilder.view() );
+        return AssetPaths::makeAssetID( makePackRoot( id ), kLayerFolder );
     }
 
     bool ModManifest::parseXMLText( string_view text, string_view sourceName, ModManifest& outManifest )

@@ -50,9 +50,7 @@ namespace sw
                 const string_view contentRest = AssetPaths::findUnderDomain( scratchRest, domain );
                 if ( contentRest.empty() )
                     return {};
-                StringBuilder<constant::buffer::kMax512> idBuilder;
-                idBuilder.appendFormat( "%#/%#", rootID.substr( 0, rootID.size() - scratchRest.size() - 1 ), contentRest );
-                return string( idBuilder.view() );
+                return PathText::joinPath( AssetPaths::kScratchDomain, contentRest );
             }
 
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
@@ -890,19 +888,18 @@ namespace sw
         const AbsolutePath            root = contentRoot;
         vector<Internal::ScannedFile> listScanned;
         // 원본 · 파생 뿌리의 파일은 그 도메인 id(`raw/…` · `imported/…`)로 든다 — 원본 `.meta` 가 원본과 산출물의 정체성을 든다.
-        const auto collectUnder = [&listScanned]( const AbsolutePath& rootPath, string_view idPrefix )
+        const auto collectUnder = [&listScanned]( const AbsolutePath& rootPath, string_view domain )
         {
-            return FileUtil::forEachFolderEntry( rootPath, ScanDepth::Recursive, [&rootPath, idPrefix, &listScanned]( const FolderEntry& entry )
+            return FileUtil::forEachFolderEntry( rootPath, ScanDepth::Recursive, [&rootPath, domain, &listScanned]( const FolderEntry& entry )
             {
                 if ( entry._bFolder || entry._path.size() <= rootPath.str().size() + 1 )
                     return true;
                 const string_view relative = string_view( entry._path ).substr( rootPath.str().size() + 1 );
                 // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 머리째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
                 // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.assetidentity).
-                if ( idPrefix.empty() && AssetPaths::isScratchAssetID( PathText::normalizeSeparators( relative ) ) )
+                if ( domain.empty() && AssetPaths::isScratchAssetID( PathText::normalizeSeparators( relative ) ) )
                     return true;
-                string assetID{ idPrefix };
-                assetID.append( relative );
+                string assetID = domain.empty() ? string( relative ) : PathText::joinPath( domain, relative );
                 listScanned.push_back( Internal::ScannedFile{ std::move( assetID ), FileUtil::toDiskPath( entry._path ), entry._fileStat } );
                 return true;
             } );
@@ -915,10 +912,8 @@ namespace sw
         // 원본 · 파생 뿌리가 없는 체크아웃(원본을 빼고 받음 · 임포트 전 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
         for ( const string_view domain : { string_view{ AssetPaths::kImportSourceDomain }, string_view{ AssetPaths::kImportedDomain } } )
         {
-            const AbsolutePath                      domainRoot = AssetPaths::joinContentPath( root, domain );
-            StringBuilder<constant::buffer::kMax16> domainPrefix;
-            domainPrefix.appendFormat( "%#/", domain );
-            if ( FileUtil::isFolder( domainRoot ) && collectUnder( domainRoot, domainPrefix.view() ) == false )
+            const AbsolutePath domainRoot = AssetPaths::joinContentPath( root, domain );
+            if ( FileUtil::isFolder( domainRoot ) && collectUnder( domainRoot, domain ) == false )
             {
                 outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, domainRoot.str(), {} } );
                 return AssetDatabase{};

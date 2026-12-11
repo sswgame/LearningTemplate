@@ -95,7 +95,7 @@ SW_TEST_CASE( ModManifestTest, ReadsEveryField )
     SW_EXPECT_TRUE( manifest._listDependency[1]._bOptional );
     SW_EXPECT_EQUAL( string( "dark_mode" ), manifest._listConflict[0] );
     SW_EXPECT_EQUAL( string( "game/test/data/welcome.xml" ), manifest._listOverride[0] );
-    SW_EXPECT_EQUAL( string( "mods/lantern_2/" ), ModManifest::makeContentPrefix( manifest._id ) );
+    SW_EXPECT_EQUAL( string( "mods/lantern_2" ), ModManifest::makePackRoot( manifest._id ) );
 }
 
 // 층은 덮어쓰기와 같은 경로 규칙이고 같은 정책을 받는다 — 한 에셋을 덮어쓰면서 층을 얹지 않고, 층 뿌리는 모드 도메인 안이다.

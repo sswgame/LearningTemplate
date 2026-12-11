@@ -13,6 +13,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
+#include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -86,7 +87,7 @@ namespace sw
             const string_view path = line._path.get();
             // 파일 하나 — 폴더(끝 `/`)나 정규형이 아닌 글은 받지 않는다(검사는 정확히 같은 id 만 연다). 접두와 함께 적으면 어느 쪽인지 알 수 없다.
             const bool bFile = prefix.empty() && StringUtil::endsWith( path, "/" ) == false && AssetPaths::normalizeAssetID( path ) == path;
-            if ( bFile == false || StringUtil::startsWith( path, "mods/" ) )
+            if ( bFile == false || AssetPaths::isUnderDomain( path, ModManifest::kModDomainRoot ) )
             {
                 context.addError( "ModSupportSettings.BadPath", "overridable path '%#' must be one normal-form asset file outside 'mods/', without a prefix on the same line",
                                   path );
@@ -98,7 +99,7 @@ namespace sw
         // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/hub/data` 가 `game/hub/database/…` 까지 열지 않게.
         const string_view folder  = prefix.empty() ? prefix : prefix.substr( 0, prefix.size() - 1 );
         const bool        bFolder = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
-        if ( bFolder == false || StringUtil::startsWith( prefix, "mods/" ) )
+        if ( bFolder == false || StringUtil::equals( folder, ModManifest::kModDomainRoot ) || AssetPaths::isUnderDomain( folder, ModManifest::kModDomainRoot ) )
         {
             context.addError( "ModSupportSettings.BadPrefix", "overridable prefix '%#' must be a normal-form asset folder ending in '/' outside 'mods/'",
                               prefix );

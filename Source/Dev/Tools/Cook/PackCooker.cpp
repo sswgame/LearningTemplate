@@ -255,7 +255,7 @@ namespace sw
                 {
                     for ( const string& root : listRoot )
                     {
-                        if ( assetID.size() > root.size() && assetID[root.size()] == '/' && StringUtil::startsWith( assetID, root ) )
+                        if ( AssetPaths::isUnderDomain( assetID, root ) )
                             return true;
                     }
                 }
@@ -323,9 +323,10 @@ namespace sw
                     {
                         for ( const string& assetID : selection._setIncluded )
                         {
-                            if ( assetID.size() <= root.size() || assetID[root.size()] != '/' || StringUtil::startsWith( assetID, root ) == false )
+                            const string_view underRoot = AssetPaths::findUnderDomain( assetID, root );
+                            if ( underRoot.empty() )
                                 continue;
-                            string          target   = assetID.substr( root.size() + 1 );
+                            string          target   = string( underRoot );
                             vector<string>& listFile = mapTargetLayer[target];
                             if ( listFile.empty() )
                                 listTarget.push_back( std::move( target ) );
@@ -1685,8 +1686,6 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> chunkPrefix;
             chunkPrefix.appendFormat( "%#.", PackChunkManifest::makeDomainStem( domain ) );
-            StringBuilder<constant::buffer::kMax256> scenePrefix;
-            scenePrefix.appendFormat( "%#/", PathText::normalizePath( domain ).str() );
             PackChunkManifest domainManifest;
             // 원본이 이미 겹침 없는 목록이라 고른 부분도 겹치지 않는다.
             for ( const PackChunkFiles& files : manifest.getChunks() )
@@ -1696,7 +1695,7 @@ namespace sw
             }
             for ( const PackSceneEntry& entry : manifest.getScenes() )
             {
-                if ( StringUtil::startsWith( entry._sceneID, scenePrefix.view() ) )
+                if ( AssetPaths::isUnderDomain( entry._sceneID, domain ) )
                     (void)domainManifest.addScene( entry, "cook" );
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
