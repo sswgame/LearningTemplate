@@ -66,9 +66,9 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, find_change_base,
-                                     validate_skipped,
-                                     lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
+from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, PCH_HEADER_NAME, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex,
+                                     added_files, changed_files, find_change_base, validate_skipped, lower_priority, read_database, read_other_platform_folders,
+                                     require_current_build, rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
 from common.git import list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
@@ -89,8 +89,6 @@ DEFAULT_PRESET = RELEASE_PRESET
 SERVER_PRESET = RELEASE_SERVER_PRESET
 DEFAULT_JOBS = 4
 PROGRESS_STEP = 100
-#: 묶음 TU(`…/Unity/unity_3_cxx.cxx`)가 담은 파일.
-UNITY_INCLUDE_PATTERN = re.compile(r'^#include "([^"]+)"', re.MULTILINE)
 #: 명령 끝의 원본 파일(` -c -- X.cpp` · ` -c X.cpp`) — 떼고 이 트리의 파일을 붙인다.
 SOURCE_ARGUMENT_PATTERN = re.compile(r"\s-c(\s+--)?\s+\S+\s*$")
 OUTPUT_ARGUMENT_PATTERN = re.compile(r"\s/F[od]\S+")
@@ -110,8 +108,6 @@ REFLECTION_PLACEHOLDER_FOLDER_NAME = "reflection"
 REFLECTION_HEADER_SKIP = {"pch.h", "$SourcePath"}
 ERROR_PATTERN = re.compile(r"(?::| )(?:fatal )?error: ")
 MAX_ERRORS_PER_UNIT = 5
-#: PCH 강제 포함: 본 트리의 `cmake_pch.hxx`, 워크트리면 그것을 푼 Source 헤더(`rewrite_command`). 모듈 전체 강제 포함(build 의 `FlagOps.gen.h`)은 남긴다.
-FORCED_INCLUDE_PATTERN = re.compile(r'\s/FI("[^"]*"|\S+)')
 #: 모듈 안 층 가드(`generated/sw/CoreLayerGuards/layer3` 류). 빌린 TU 의 층이 헤더의 층과 다를 수 있어 헤더 모드에서 뺀다. 층 검사는 TU 모드가 한다.
 LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*Guards\b\S*")
 #: 빠진 선언 오류에서 그 이름(`unknown type name 'Foo'` 의 Foo).
@@ -177,7 +173,7 @@ def expand_entry(entry: dict) -> list[str]:
     if "/unity/" not in file_path.lower():
         return [file_path]
     text = Path(file_path).read_text(encoding="utf-8", errors="replace") if Path(file_path).is_file() else ""
-    return [included.replace("\\", "/") for included in UNITY_INCLUDE_PATTERN.findall(text)]
+    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(text)]
 
 
 def strip_arguments(command: str) -> str:
@@ -447,12 +443,15 @@ def find_including_sources(header: str, index: IncludeIndex, tree_root: Path) ->
 
 
 def strip_header_arguments(arguments: str, tree_root: Path) -> str:
-    """PCH 강제 포함(`cmake_pch.hxx` 와 Source 아래 헤더)과 층 가드를 뺀 명령. PCH 가 헤더의 빠진 include 를 가리기 때문이다."""
+    """
+    PCH 강제 포함과 층 가드를 뺀 명령. PCH 가 헤더의 빠진 include 를 가리기 때문이다. PCH 강제 포함은 본 트리의 `cmake_pch.hxx`, 워크트리면 그것을 푼
+    Source 헤더다(`rewrite_command`). 모듈 전체 강제 포함(build 의 `FlagOps.gen.h`)은 남긴다.
+    """
     source_prefix = (tree_root / "Source").as_posix().lower() + "/"
 
     def keep(match: re.Match[str]) -> str:
-        path = match.group(1).strip('"').replace("\\", "/").lower()
-        return "" if path.endswith("cmake_pch.hxx") or path.startswith(source_prefix) else match.group(0)
+        path = unquote_argument(match.group(1)).replace("\\", "/").lower()
+        return "" if path.endswith(PCH_HEADER_NAME) or path.startswith(source_prefix) else match.group(0)
 
     return LAYER_GUARD_INCLUDE_PATTERN.sub("", FORCED_INCLUDE_PATTERN.sub(keep, arguments))
 
