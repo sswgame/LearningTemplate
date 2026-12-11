@@ -1,7 +1,7 @@
 """
 Scripts/verify/merge_branch.py
 
-통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → 그 갈래가 바꾼 테스트 묶음, 바뀐 소스를 (헤더를 거쳐서라도) 포함하는 테스트 묶음,
+통합 담당이 작업자 갈래를 하나씩 합친다: 병합 → Release 증분 빌드 → App 기동 확인(`preflight startup-check` 와 같은 함수, 지면 테스트를 돌지 않는다) → 그 갈래가 바꾼 테스트 묶음, 바뀐 소스를 (헤더를 거쳐서라도) 포함하는 테스트 묶음,
 에디터 자체 테스트를 돈다. 묶음 끝 전체 검증은 preflight 몫이고, 여기는 갈래마다 "합친 뒤 빌드 · 바뀐 것에 닿는 테스트가 산다" 까지만 본다.
 통과한 갈래의 워크트리와 브랜치를 지운다(Integration.md 병합 절).
 
@@ -115,6 +115,10 @@ class MergeBranchCommand(Command):
                     print(f"[{ref}] 빌드 실패 — {log_path}")
                     return ExitCode.FAILURE
                 print(f"[{ref}] 빌드 통과", flush=True)
+                from verify.shipping_check import run_startup_check   # 기동 확인만 쓰는 모듈(팩 읽기 · 배포 프리셋)을 빌드가 없는 병합이 import 하지 않게
+                if run_startup_check(root) != ExitCode.PASSED:
+                    print(f"[{ref}] App 기동 확인 실패 — 테스트를 돌리지 않는다", flush=True)
+                    return ExitCode.FAILURE
             failed = 0
             seconds = read_script_time_limit("_mergeBranchRunSeconds")
             for suite in selection.list_run():
