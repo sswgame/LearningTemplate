@@ -414,10 +414,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
         }
         vector<SocialLinkChanged> listDeletedLink;
-        {
-            ScopedLock<mutex> lock{ _deletedLinkMutex };
-            listDeletedLink.swap( _listDeletedLink );
-        }
+        _deletedLinkQueue.takeAll( listDeletedLink );
         // 탈퇴 정리가 지운 관계다. 관계를 바꾼 뒤(`applyLinkChange`)와 같이 이 서버의 상대를 다시 읽고 다른 서버에는 버스로 알린다
         for ( const SocialLinkChanged& changed : listDeletedLink )
         {
@@ -431,11 +428,13 @@ namespace sw
     {
         if ( listCounterpart.empty() )
             return;
-        ScopedLock<mutex> lock{ _deletedLinkMutex };
+        vector<SocialLinkChanged> listDeletedLink;
+        listDeletedLink.reserve( listCounterpart.size() );
         for ( const AccountID counterpartID : listCounterpart )
         {
-            _listDeletedLink.push_back( SocialLinkChanged{ deletedID, counterpartID } );
+            listDeletedLink.push_back( SocialLinkChanged{ deletedID, counterpartID } );
         }
+        _deletedLinkQueue.pushRange( listDeletedLink ); // 한 탈퇴의 관계는 한 번에 쌓아 `update` 가 반쪽만 보지 않게 한다
     }
 
     ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/, vector<AccountID>* pOutListCounterpart )

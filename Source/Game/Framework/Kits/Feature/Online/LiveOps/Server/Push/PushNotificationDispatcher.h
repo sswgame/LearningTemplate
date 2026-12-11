@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
@@ -179,7 +180,6 @@ namespace sw
         PushDispatcherStats                _stats;
         IDAllocator<uint64>                _deliveryIDAllocator;
         ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다
-        mutable mutex                      _deletedAccountMutex; ///< 아래 목록을 저장소 스레드(`deleteAccountWithDeliveries`)와 서비스 스레드(`update`)가 함께 만진다
-        mutable vector<AccountID>          _listDeletedAccount;  ///< 배달을 버릴 탈퇴 계정이다. `update` 가 비운다
+        mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 배달을 버릴 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithDeliveries`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

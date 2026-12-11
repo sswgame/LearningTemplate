@@ -311,10 +311,7 @@ namespace sw
 
     ServiceStoreResult PushNotificationDispatcher::deleteAccountWithDeliveries( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
     {
-        {
-            ScopedLock<mutex> lock{ _deletedAccountMutex }; // 기기 표를 다 못 지운 회차에도 배달은 버린다. 다음 회차가 다시 넣어도 버릴 것이 없을 뿐이다
-            _listDeletedAccount.push_back( accountID );
-        }
+        _deletedAccountQueue.push( accountID ); // 기기 표를 다 못 지운 회차에도 배달은 버린다. 다음 회차가 다시 넣어도 버릴 것이 없을 뿐이다
         return deleteAccount( connection, accountID, now );
     }
 
@@ -417,10 +414,7 @@ namespace sw
     void PushNotificationDispatcher::update( UnixMilliseconds now )
     {
         vector<AccountID> listDeletedAccount;
-        {
-            ScopedLock<mutex> lock{ _deletedAccountMutex };
-            listDeletedAccount.swap( _listDeletedAccount );
-        }
+        _deletedAccountQueue.takeAll( listDeletedAccount );
         if ( listDeletedAccount.empty() == false ) // 보내는 중인 배달도 뺀다. 늦게 온 결과는 배달 id 를 찾지 못해 버려진다
         {
             for ( auto deliveryIt = _mapDelivery.begin(); deliveryIt != _mapDelivery.end(); )
