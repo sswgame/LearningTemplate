@@ -177,6 +177,9 @@ namespace sw
         if ( serial == _pState->_nativeContextSerialSeen )
             return;
         onNativeStateCleared();
+        // 바깥 코드가 건 SRV 는 그림자에 없다. 그대로 두면 다음 첨부(`unbindForRenderTarget`)가 그 칸을 찾지 못하니 모두 떼서 알려진 상태로 맞춘다.
+        _pState->_pixelSRVMask = ~uint64{ 0 };
+        unbindForShaderRead();
         _pState->_nativeContextSerialSeen = serial;
     }
 
@@ -227,6 +230,9 @@ namespace sw
                 // 렌더 타깃 용도가 없는 텍스처 · 1 번 칸 이후의 백버퍼는 공용 입구가 먼저 거절한다(`findUnusableTarget`). 여기 닿는 것은 서술이 없는 핸들(놓은 텍스처 · 백버퍼 없음)이다.
                 if ( pRTV == nullptr )
                     return colorHandle == kRHIBackBufferTexture && attachmentIndex == 0 ? RHIRenderPassBeginResult::NoBackBuffer : RHIRenderPassBeginResult::Failed;
+                // 언리얼 D3D11 RHI 의 SetRenderTargets 처럼 첨부를 걸 때마다 같은 텍스처의 SRV 칸을 뗀다. 전이(`transitionTexturesNative`)만 믿으면,
+                // 전이 없이 그 텍스처를 읽은 쪽(에디터 UI 가 그린 뷰 타깃)이 남긴 칸 때문에 OMSetRenderTargets 가 해저드를 낸다.
+                unbindForRenderTarget( colorHandle );
                 arrRTV[rtCount++] = pRTV;
 
                 const RHIRenderPassLoadOp loadOp = beginInfo._arrLoadOp[attachmentIndex];
@@ -244,6 +250,7 @@ namespace sw
                 pDSV = pDepthTexture->findSliceDSV( beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
             if ( pDSV == nullptr )
                 return RHIRenderPassBeginResult::Failed; // 깊이 용도는 공용 입구가 봤다. 여기 닿는 것은 서술이 없는 핸들이다
+            unbindForRenderTarget( beginInfo._depthTarget );
             if ( beginInfo._bBindColor == SW_FALSE )
                 outTargetExtent = pDepthTexture->getMipExtent( beginInfo._depthTargetMip );
         }
@@ -912,7 +919,7 @@ namespace sw
     {
         // D3D11 은 상태를 전이하지 않는다. 대신 같은 리소스가 입력과 출력에 함께 걸리면 OMSetRenderTargets 가 SRV 쪽을 NULL 로
         // 강제한다(해저드 경고). 첨부로 쓰기 전에 이 텍스처가 걸린 PS SRV 슬롯만 뗀다. 백버퍼는 SRV 로 걸리지 않는다.
-        if ( _pContext == nullptr || texture == kRHIBackBufferTexture )
+        if ( _pContext == nullptr || texture == kRHIBackBufferTexture || _pState->_pixelSRVMask == 0 )
             return;
         for ( uint32 slot = 0; slot < RHIShaderSlots::kShaderResourceCount; ++slot )
         {

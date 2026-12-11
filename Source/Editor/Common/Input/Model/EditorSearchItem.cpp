@@ -170,6 +170,10 @@ namespace sw::editor
             item._title    = entry._title;
             item._detail   = entry._detail;
             item._key      = entry._path;
+            // `type:` 칸은 에셋 종류다(유니티 검색의 `t:AnimationClip`) — 같은 이름 조각을 든 다른 종류(짝 애니메이션 데이터)를 거른다.
+            StringBuilder<constant::buffer::kMax256> facetBuilder;
+            facetBuilder.appendFormat( "type:%#", entry._category );
+            item._listFacet.push_back( string( facetBuilder.view() ) );
             inoutListItem.push_back( std::move( item ) );
         }
     }
