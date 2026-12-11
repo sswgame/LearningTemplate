@@ -106,13 +106,18 @@ namespace sw
         bool    isPlayerDowned() const;
         /** @brief 플레이어가 든 총의 아이템입니다(표시 이름의 원본). 판이 열리기 전이면 nullptr 입니다. */
         const ItemDef* findPlayerWeaponItem() const;
-        int32          getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
+        FUNCTION( Watch = "BattleRoyale.PlayerMagazine", Tooltip = "Rounds in the player weapon" )
+        int32 getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
         /** @brief 플레이어가 든 총에 더 넣을 탄(예비탄과 인벤토리)입니다. */
-        int32                 getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
-        BattleRoyalePhase     getMatchPhase() const { return _phase; }
-        BattleRoyalePhase     getPhase() const { return _phase; }
-        int32                 getRemaining() const { return _match.countRemainingPlayers(); }
-        float32               getZoneRadius() const { return _match.getZone().getRadius(); }
+        int32             getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
+        BattleRoyalePhase getMatchPhase() const { return _phase; }
+        FUNCTION( Watch = "BattleRoyale.Phase", Tooltip = "BattleRoyalePhase name of the battle royale match" )
+        BattleRoyalePhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "BattleRoyale.Remaining", Tooltip = "People not dead (downed included)" )
+        int32 getRemaining() const { return _match.countRemainingPlayers(); }
+        FUNCTION( Watch = "BattleRoyale.ZoneRadius", Tooltip = "Radius of the safe zone (m)" )
+        float32 getZoneRadius() const { return _match.getZone().getRadius(); }
+        FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropStage name of the player" )
         BattleRoyaleDropStage getPlayerDropStage() const;
 
     protected:

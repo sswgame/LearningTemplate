@@ -55,8 +55,11 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        Notification getNotification() const { return _notification; }
-        int32        getGateLockedValue() const { return _bGateLocked != SW_FALSE ? 1 : 0; }
+        // 반환 형식은 별칭(Notification) 대신 열거 이름으로 적는다. 감시 값이 반환 형식 이름으로 열거자 이름을 찾는다.
+        FUNCTION( Watch = "ActionCombat.HUDNotification", Tooltip = "ActionCombatRoomNotification name of the room notification on the HUD" )
+        ActionCombatRoomNotification getNotification() const { return _notification; }
+        FUNCTION( Watch = "ActionCombat.HUDGateLocked", Tooltip = "1 while the HUD shows the locked clear gate" )
+        int32 getGateLockedValue() const { return _bGateLocked != SW_FALSE ? 1 : 0; }
         /** @brief 걸어 둔 뷰모델입니다. 시작하지 않았으면 nullptr 입니다. */
         const ActionCombatRoomHUDViewModel* findViewModel() const { return _viewModel.get(); }
 

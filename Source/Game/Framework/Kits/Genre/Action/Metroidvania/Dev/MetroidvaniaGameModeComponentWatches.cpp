@@ -24,10 +24,7 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( metroidvaniaPhase, "Metroidvania.Phase", "MetroidvaniaPhase name of the metroidvania game", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getPhase, Simulation );
+    // 게터가 Runtime 기반(MatchGameModeComponent::getMatchResult)에 있다. 반사 감시 값은 그 형식에 이름 하나를 다는데 키트마다 이름이 달라 기반에 달 수 없고,
+    // 키트에 같은 값을 내는 둘째 게터를 두면 정본이 둘이 되어 여기 남는다.
     SW_AUTOMATION_GETTER_WATCH( metroidvaniaResult, "Metroidvania.Result", "MatchResult name of the metroidvania game", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getMatchResult, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( metroidvaniaPlayerX, "Metroidvania.PlayerX", "Player body X (m)", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getPlayerX, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( metroidvaniaAbilities, "Metroidvania.Abilities", "Abilities gained", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getAbilityCount, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( metroidvaniaCurrency, "Metroidvania.Currency", "Currency carried", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getCurrency, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( metroidvaniaVisited, "Metroidvania.VisitedAreas", "Rooms visited", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getVisitedAreaCount, Simulation );
 } // namespace sw

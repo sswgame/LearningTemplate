@@ -16,13 +16,8 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( actionCombatPhase, "ActionCombat.Phase", "ActionCombatPhase name of the action combat game", ActionCombatGameModeComponent,
-                                &ActionCombatGameModeComponent::getPhase, Simulation );
+    // 게터가 Runtime 기반(MatchGameModeComponent::getMatchResult)에 있다. 반사 감시 값은 그 형식에 이름 하나를 다는데 키트마다 이름이 달라 기반에 달 수 없고,
+    // 키트에 같은 값을 내는 둘째 게터를 두면 정본이 둘이 되어 여기 남는다.
     SW_AUTOMATION_GETTER_WATCH( actionCombatResult, "ActionCombat.Result", "MatchResult name of the action combat game", ActionCombatGameModeComponent,
                                 &ActionCombatGameModeComponent::getMatchResult, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( actionCombatAlive, "ActionCombat.Alive", "Living enemies in the action combat room", ActionCombatGameModeComponent,
-                                &ActionCombatGameModeComponent::getAliveEnemyCount, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( actionCombatPlayerHP, "ActionCombat.PlayerHP", "Player HP in the action combat run", ActionCombatGameModeComponent, &ActionCombatGameModeComponent::getPlayerHP, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( actionCombatPlayerX, "ActionCombat.PlayerX", "Player room-plane X (m) in the action combat run", ActionCombatGameModeComponent,
-                                &ActionCombatGameModeComponent::getPlayerX, Simulation );
 } // namespace sw

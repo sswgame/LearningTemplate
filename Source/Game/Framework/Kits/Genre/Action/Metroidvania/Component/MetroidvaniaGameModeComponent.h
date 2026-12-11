@@ -120,11 +120,16 @@ namespace sw
         bool                 isPickupLeft( size_t index ) const { return index < _listPickup.size() && _mapState.isCollected( _listPickup[index].key() ) == false; }
         const hashed_string& getArea() const { return _area; }
         MetroidvaniaPhase    getExplorePhase() const { return _phase; }
-        MetroidvaniaPhase    getPhase() const { return _phase; }
-        float32              getPlayerX() const { return _motor.getPosition()._x; }
-        int32                getAbilityCount() const { return static_cast<int32>( _abilities.getAbilities().size() ); }
+        FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
+        MetroidvaniaPhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )
+        float32 getPlayerX() const { return _motor.getPosition()._x; }
+        FUNCTION( Watch = "Metroidvania.Abilities", Tooltip = "Abilities gained" )
+        int32 getAbilityCount() const { return static_cast<int32>( _abilities.getAbilities().size() ); }
         /** @brief 가진 통화입니다. */
+        FUNCTION( Watch = "Metroidvania.Currency", Tooltip = "Currency carried" )
         int32 getCurrency() const;
+        FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
         int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
 
     protected:

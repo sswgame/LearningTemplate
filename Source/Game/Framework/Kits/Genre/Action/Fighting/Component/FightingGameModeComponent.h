@@ -80,12 +80,15 @@ namespace sw
         float32 computeHealthRatio( int32 player ) const;
         /** @brief 라운드의 남은 시간(초)입니다. */
         float32 computeSecondsRemaining() const;
-        int32   getOpponentHealth() const { return _match.getFighter( kOpponent )._health; }
-        int32   getPlayerRounds() const { return _match.getRoundWins( kPlayer ); }
-        int32   getOpponentRounds() const { return _match.getRoundWins( kOpponent ); }
-        int32   getRound() const { return _match.getRound(); }
+        FUNCTION( Watch = "Fighting.OpponentHealth", Tooltip = "Health of the opponent fighter" )
+        int32 getOpponentHealth() const { return _match.getFighter( kOpponent )._health; }
+        int32 getPlayerRounds() const { return _match.getRoundWins( kPlayer ); }
+        int32 getOpponentRounds() const { return _match.getRoundWins( kOpponent ); }
+        FUNCTION( Watch = "Fighting.Round", Tooltip = "Fighting round number (1 = first)" )
+        int32 getRound() const { return _match.getRound(); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
-        int32        getMatchWinner() const { return _match.getMatchWinner(); }
+        int32 getMatchWinner() const { return _match.getMatchWinner(); }
+        FUNCTION( Watch = "Fighting.PlayerState", Tooltip = "FighterState name of the player fighter" )
         FighterState getPlayerState() const { return _match.getFighter( kPlayer )._state; }
 
     protected:

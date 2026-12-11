@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -49,11 +48,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( adventurePlayerX, "Adventure.PlayerX", "Adventure player plane X (m)", AdventureGameModeComponent, &AdventureGameModeComponent::getPlayerX, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( adventurePlayerZ, "Adventure.PlayerZ", "Adventure player plane Z (m)", AdventureGameModeComponent, &AdventureGameModeComponent::getPlayerZ, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( adventureHealth, "Adventure.Health", "Adventure player health in quarter hearts", AdventureGameModeComponent, &AdventureGameModeComponent::getHealthQuarters, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( adventureHearts, "Adventure.Hearts", "Adventure player heart containers", AdventureGameModeComponent, &AdventureGameModeComponent::getHeartCount, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( adventureFalls, "Adventure.Falls", "Times the adventure player fell this game", AdventureGameModeComponent, &AdventureGameModeComponent::getFallCount, Simulation );
+    // 디렉터가 둘이면 값이 없어야 한다(findUnique). 반사 감시 값은 번호가 가장 작은 것을 읽어 그 검사를 지니지 못해 여기 남는다.
     SW_AUTOMATION_QUERY_WATCH( adventureRegion, "Adventure.Region", "Region id the adventure player stands in", &AdventureGameModeComponentWatchesInternal::tryGetCurrentRegion, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( adventureRespawn, "Adventure.Respawn", "Region id the adventure player rises in after a fall", &AdventureGameModeComponentWatchesInternal::tryGetRespawnRegion, false, false, Simulation );
 } // namespace sw

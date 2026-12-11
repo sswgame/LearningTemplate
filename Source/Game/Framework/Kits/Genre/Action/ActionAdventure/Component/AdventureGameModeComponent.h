@@ -95,13 +95,18 @@ namespace sw
         const AdventureCampaign&      getCampaign() const { return _campaign; }
         const float2&                 getPlayerPosition() const { return _playerPosition; }
         FacingDirection               getFacing() const { return _facing; }
-        float32                       getPlayerX() const { return _playerPosition._x; }
-        float32                       getPlayerZ() const { return _playerPosition._y; }
-        int32                         getHealthQuarters() const { return _campaign.getVitals().computeHealthQuarters(); }
-        int32                         getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
-        int32                         getFallCount() const { return _fallCount; }
-        const hashed_string&          getCurrentRegion() const { return _currentRegion; }
-        const hashed_string&          getRespawnRegion() const { return _campaign.getRespawnRegion(); }
+        FUNCTION( Watch = "Adventure.PlayerX", Tooltip = "Adventure player plane X (m)" )
+        float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "Adventure.PlayerZ", Tooltip = "Adventure player plane Z (m)" )
+        float32 getPlayerZ() const { return _playerPosition._y; }
+        FUNCTION( Watch = "Adventure.Health", Tooltip = "Adventure player health in quarter hearts" )
+        int32 getHealthQuarters() const { return _campaign.getVitals().computeHealthQuarters(); }
+        FUNCTION( Watch = "Adventure.Hearts", Tooltip = "Adventure player heart containers" )
+        int32 getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
+        FUNCTION( Watch = "Adventure.Falls", Tooltip = "Times the adventure player fell this game" )
+        int32                getFallCount() const { return _fallCount; }
+        const hashed_string& getCurrentRegion() const { return _currentRegion; }
+        const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
 
     protected:
         [[nodiscard]] bool startGame() override;

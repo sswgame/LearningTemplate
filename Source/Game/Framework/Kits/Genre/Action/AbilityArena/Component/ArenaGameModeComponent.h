@@ -41,6 +41,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -137,11 +138,11 @@ namespace sw
         uint32  getWave() const { return _wave; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpanSeconds; }
-        uint32   getKillCount() const { return _killCount; }
-        /** @brief 이 판에서 플레이어 편이 쏜 투사체 수입니다(시나리오 프로브). */
-        uint32 getPlayerShotCount() const { return _playerShotCount; }
         /** @brief 플레이어 폰을 지금 자동 전투 AI 가 조종하고 있으면 true 를 반환합니다(시나리오 프로브). */
         bool isPlayerDrivenByAI() const;
+        /** @brief 플레이어를 쥔 쪽입니다. 자동 전투 AI 면 `AI`, 아니면 `Player` 입니다. */
+        FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
+        PawnControllerKind getPlayerControllerKind() const { return isPlayerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player; }
 
         /**
          * @brief 유닛(어빌리티 시스템)이 따르는 디렉터를 반환합니다. 같은 오브젝트의 `ArenaUnitComponent` 가 가진 핸들로 씬에서 찾으며, 없으면 nullptr 입니다.
@@ -301,7 +302,7 @@ namespace sw
         optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
         uint32 _wave{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Arena.KillCount", Tooltip = "Enemies felled this game" )
         uint32 _killCount{ 0 };
         PROPERTY( RuntimeState )
         ProjectileSimulation _projectiles{};
@@ -309,7 +310,7 @@ namespace sw
         vector<SpawnRequest> _listPendingUnit{};
         PROPERTY( RuntimeState )
         float3 _playerFocus{ 0.0f, 0.0f, 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Arena.PlayerShotCount", Tooltip = "Projectiles the player team fired this game" )
         uint32 _playerShotCount{ 0 };
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)

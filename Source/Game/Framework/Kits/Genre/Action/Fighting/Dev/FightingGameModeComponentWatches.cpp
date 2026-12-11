@@ -18,10 +18,8 @@
 
 namespace sw
 {
+    // 게터가 Runtime 기반(MatchGameModeComponent::getMatchResult)에 있다. 반사 감시 값은 그 형식에 이름 하나를 다는데 키트마다 이름이 달라 기반에 달 수 없고,
+    // 키트에 같은 값을 내는 둘째 게터를 두면 정본이 둘이 되어 여기 남는다.
     SW_AUTOMATION_GETTER_WATCH( fightingMatchWinner, "Fighting.MatchWinner", "MatchResult name of the fighting match seen from the player", FightingGameModeComponent,
                                 &FightingGameModeComponent::getMatchResult, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( fightingRound, "Fighting.Round", "Fighting round number (1 = first)", FightingGameModeComponent, &FightingGameModeComponent::getRound, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( fightingOpponentHealth, "Fighting.OpponentHealth", "Health of the opponent fighter", FightingGameModeComponent, &FightingGameModeComponent::getOpponentHealth, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( fightingPlayerState, "Fighting.PlayerState", "FighterState name of the player fighter", FightingGameModeComponent,
-                                &FightingGameModeComponent::getPlayerState, Simulation );
 } // namespace sw
