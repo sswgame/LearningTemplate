@@ -521,7 +521,7 @@ SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
     SW_EXPECT_EQUAL( 1u, rig._circuit.getStepIndex() );
 }
 
-// Spawner 의 maxCount 는 1..256 이다. 0 을 "무제한" 으로 받으면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다. 변이: 초기화 검사를 빼면 0 · 257 이 만들어져 진다.
+// Spawner 의 maxCount(동시에 살려 둘 수)는 1..256 이다. 0 을 "무제한" 으로 받으면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다. 변이: 초기화 검사를 빼면 0 · 257 이 만들어져 진다.
 SW_TEST_CASE( GimmickTest, SpawnerNeedsABoundedMaxCount )
 {
     GimmickNodeRegistry registry;
@@ -539,6 +539,41 @@ SW_TEST_CASE( GimmickTest, SpawnerNeedsABoundedMaxCount )
     Gimmick           circuit;
     ValidationContext issues;
     SW_EXPECT_TRUE( circuit.populate( def, registry, issues ) );
+}
+
+// Spawner 는 살아 있는 수(바깥이 넣는 트리거 값)가 maxCount 보다 작을 때만 스폰하고, 스폰한 것이 사라지면 다시 스폰한다. Reset 으로 누계를 지우는 길은 없다.
+// 변이: 스텝이 트리거 값 대신 스폰 누계를 세면 셋째 오름에서 다시 스폰하지 못해 진다. 상한 비교를 빼면 둘째 오름에서 스폰해 진다.
+SW_TEST_CASE( GimmickTest, SpawnerCapsLiveSpawnsNotTheTotal )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickDef def;
+    (void)def.addNode( hashed_string( "sig" ), hashed_string( "Signal" ) );
+    def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ).setParam( hashed_string( "maxCount" ), "1" );
+    SW_REQUIRE_TRUE( def.addWire( "sig.Active", "s.Spawn" ) );
+    const GimmickNodeKind* pKind = registry.findKind( hashed_string( "Spawner" ) );
+    SW_REQUIRE_TRUE( pKind != nullptr );
+    SW_EXPECT_FALSE( pKind->findInput( hashed_string( "Reset" ) ).has_value() );
+    Gimmick           circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
+    const int32 signal  = circuit.findNode( hashed_string( "sig" ) ).value();
+    const int32 spawner = circuit.findNode( hashed_string( "s" ) ).value();
+    // 신호를 켰다 끄는 동안 살아 있는 수가 @p liveCount 일 때 스폰했는지를 돌려준다.
+    const auto pressWithLive = [&circuit, signal, spawner]( float32 liveCount )
+    {
+        circuit.setTriggerValue( spawner, liveCount );
+        circuit.setTriggerValue( signal, 1.0f );
+        circuit.step();
+        const bool bSpawned = circuit.getOutput( spawner, hashed_string( "OnSpawn" ) );
+        circuit.setTriggerValue( signal, 0.0f );
+        circuit.step();
+        return bSpawned;
+    };
+    SW_EXPECT_TRUE( pressWithLive( 0.0f ) );
+    SW_EXPECT_FALSE( pressWithLive( 1.0f ) ); // 하나가 살아 있다
+    SW_EXPECT_TRUE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) );
+    SW_EXPECT_TRUE( pressWithLive( 0.0f ) ); // 그것이 사라지면 다시 낸다
 }
 
 // 대기 노드(Timer · Pulse · Delay)의 남은 스텝은 노드 상태 칸에 있다. 노드는 상태 없는 함수라 다시 세울 객체가 없고, 칸을 옮기면 다음 스텝부터 같다.
