@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
@@ -54,8 +53,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 편집 사본입니다(읽기만 — 고치는 길은 아래 연산이다. 연산마다 모델이 되돌리기 이름으로 알린다, 감사 E-16). */
         const Material& getMaterial() const { return *_material; }
-        /** @brief 이름 입력란의 글입니다(입력 중인 값 — 사본에는 `commitName` 이 옮긴다). */
-        fixed_string<constant::buffer::kMax128>& editNameBuffer() { return _name; }
+        /** @brief 이름 입력란의 글입니다(입력 중인 값 — 사본에는 `commitName` 이 옮긴다). 저장이 늘 되쓰므로 길이 상한이 없는 글이다. */
+        string& editNameBuffer() { return _name; }
         /** @brief 이름 입력란을 사본에 옮기고 "Edit Material Name" 으로 알립니다. */
         void        commitName();
         const utf8* getShaderPath() const { return _shaderPath.c_str(); }
@@ -102,12 +101,12 @@ namespace sw::editor
         [[nodiscard]] static MeshComponent* findPreviewSubject( Scene* pScene );
 
     private:
-        shared_ptr<Material>                    _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
-        fixed_string<constant::buffer::kMax128> _name;
-        string                                  _shaderPath;
-        string                                  _previewMaterialPath;      ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
-        float32                                 _previewRedMinusBlue;      ///< 지난 그리기의 미리보기 평균 (R - B)
-        uint8                                   _bPreviewDrawn : 1;        ///< 지난 그리기에서 미리보기를 그렸다
-        const DocumentEditRecorder*             _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        shared_ptr<Material>        _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
+        string                      _name;
+        string                      _shaderPath;
+        string                      _previewMaterialPath;      ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
+        float32                     _previewRedMinusBlue;      ///< 지난 그리기의 미리보기 평균 (R - B)
+        uint8                       _bPreviewDrawn : 1;        ///< 지난 그리기에서 미리보기를 그렸다
+        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

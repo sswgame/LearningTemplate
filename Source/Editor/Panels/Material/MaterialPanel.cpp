@@ -333,9 +333,8 @@ namespace sw::editor
         drawPreviewViewport( float2{ previewSide * MaterialPanelInternal::kPreviewSceneAspect, previewSide }, false ); // 기즈모가 없다
         EditorAutomationMarks::record( "material.previewScene" );
 
-        fixed_string<constant::buffer::kMax128>& name = _model.editNameBuffer();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##name" ), name.data(), name.capacity() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##name" ), _model.editNameBuffer() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
         {
             _model.commitName();

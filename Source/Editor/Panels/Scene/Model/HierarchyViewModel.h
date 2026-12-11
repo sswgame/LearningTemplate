@@ -78,15 +78,15 @@ namespace sw::editor
     /** @brief 계층 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct HierarchyViewState
     {
-        vector<HierarchyRowEntry>               _listEntry{};            ///< 위에서 아래 순서의 행 · 묶음
-        vector<uint64>                          _listSelectedObjectID{}; ///< 메인 선택의 오브젝트 id(맥락 메뉴의 대상 스냅숏)
-        fixed_string<constant::buffer::kMax256> _renameStartText{};      ///< 이번 프레임에 시작한 이름 바꾸기의 처음 글(`_bRenameStarted`)
-        uint64                                  _selectedComponentID{ 0 };
-        uint32                                  _visibleRootCount{ 0 };      ///< 필터를 지난 루트 수
-        uint8                                   _bHasScene{ SW_FALSE };      ///< 편집 중인 씬이 있다
-        uint8                                   _bFilterActive{ SW_FALSE };  ///< 검색어가 걸려 있다
-        uint8                                   _bEmptyScene{ SW_FALSE };    ///< 씬에 사람이 놓은 것이 없다(에디터 카메라와 씬이 세운 기본 게임 카메라뿐)
-        uint8                                   _bRenameStarted{ SW_FALSE }; ///< 이름 바꾸기 요청이 이번 프레임에 그 행의 입력 칸을 연다
+        vector<HierarchyRowEntry> _listEntry{};            ///< 위에서 아래 순서의 행 · 묶음
+        vector<uint64>            _listSelectedObjectID{}; ///< 메인 선택의 오브젝트 id(맥락 메뉴의 대상 스냅숏)
+        string                    _renameStartText{};      ///< 이번 프레임에 시작한 이름 바꾸기의 처음 글(`_bRenameStarted`)
+        uint64                    _selectedComponentID{ 0 };
+        uint32                    _visibleRootCount{ 0 };      ///< 필터를 지난 루트 수
+        uint8                     _bHasScene{ SW_FALSE };      ///< 편집 중인 씬이 있다
+        uint8                     _bFilterActive{ SW_FALSE };  ///< 검색어가 걸려 있다
+        uint8                     _bEmptyScene{ SW_FALSE };    ///< 씬에 사람이 놓은 것이 없다(에디터 카메라와 씬이 세운 기본 게임 카메라뿐)
+        uint8                     _bRenameStarted{ SW_FALSE }; ///< 이름 바꾸기 요청이 이번 프레임에 그 행의 입력 칸을 연다
     };
 
     /** @brief "모두 선택" 하위 메뉴(이 오브젝트의 컴포넌트 종류 · 태그를 가진 오브젝트 모두)의 항목입니다. 앞 `_typeCount` 개가 종류, 나머지가 태그입니다. */

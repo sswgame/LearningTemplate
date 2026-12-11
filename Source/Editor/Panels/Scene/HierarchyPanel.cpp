@@ -222,7 +222,7 @@ namespace sw::editor
             gatherViewState( HierarchyViewModel::get(), _filterBuffer.view(), window, _state );
             if ( _state._bRenameStarted != 0 )
             {
-                _renameBuffer      = _state._renameStartText.view();
+                _renameBuffer      = _state._renameStartText;
                 _bFocusRenameInput = SW_TRUE;
             }
             drawRows( window._stride );
@@ -456,7 +456,7 @@ namespace sw::editor
             ImGui::SetKeyboardFocusHere();
             _bFocusRenameInput = SW_FALSE;
         }
-        const bool bSubmitted = EditorWidgets::inputText( SW_WIDGET_ID( "##InlineRename" ), _renameBuffer.data(), _renameBuffer.capacity(), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll );
+        const bool bSubmitted = EditorWidgets::inputText( SW_WIDGET_ID( "##InlineRename" ), _renameBuffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll );
         const bool bCanceled  = EditorInputGUI::wasCancelPressed();
         // 엔터도 칸을 놓으므로 확정은 한 번만 한다.
         if ( bSubmitted || ( ImGui::IsItemDeactivated() && bCanceled == false ) )

@@ -180,9 +180,9 @@ namespace sw::editor
             const GameObject* pRenamed = pManager->findGameObjectByID( _pendingRenameID );
             if ( pRenamed != nullptr )
             {
-                _renamingObjectID = _pendingRenameID;
-                outState._renameStartText.assignTruncated( pRenamed->getName().view() );
-                outState._bRenameStarted = SW_TRUE;
+                _renamingObjectID         = _pendingRenameID;
+                outState._renameStartText = pRenamed->getName().view();
+                outState._bRenameStarted  = SW_TRUE;
             }
             _pendingRenameID = 0;
         }
