@@ -76,7 +76,7 @@ namespace sw::editor
 
     IModuleCompiler* EditorMenuBarViewModel::findModuleCompiler()
     {
-        return findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameModuleManager 가 SW_SHIPPING 에서 만들지 않는다)
+        return findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
     }
 
     void EditorMenuBarViewModel::notifyLiveCodingResult( IModuleCompiler& compiler )

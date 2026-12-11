@@ -1,0 +1,73 @@
+#include "pch.h"
+
+#include "Host/ModuleManager/StaticGameModuleLoader.h"
+
+#include "Core/Log/Logger.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
+
+#include "Host/ModuleAPI/ABI/GameAPI.h"
+#include "Host/ModuleManager/GameHostLoop.h"
+
+namespace sw
+{
+    StaticGameModuleLoader::StaticGameModuleLoader( GameHostLoop& loop )
+        : _loop{ loop }
+    {
+    }
+
+    bool StaticGameModuleLoader::loadModuleLibraries( const ModuleCatalog& /*catalog*/, const ModuleResolution& /*resolution*/ )
+    {
+        return true; // 타입은 리플렉션 단계가 이미 모았고, 무엇을 링크할지는 CMake 가 같은 매니페스트로 정했다
+    }
+
+    bool StaticGameModuleLoader::startGameInstance()
+    {
+        _loop.onAfterGameReload( DynamicLibraryView{} ); // 정적 링크 표로 바로 세운다
+        return true;
+    }
+
+    DynamicLibraryView StaticGameModuleLoader::getLoadedModuleHandle( string_view /*moduleName*/ ) const
+    {
+        return DynamicLibraryView{}; // 정적 링크에는 "올린 모듈" 이 없다. 부르는 쪽이 빈 핸들을 처리한다
+    }
+
+    bool StaticGameModuleLoader::registerModuleTypes( string_view /*moduleName*/ )
+    {
+        return true; // 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::registerHostLibraryTypes`)
+    }
+
+    void StaticGameModuleLoader::unregisterModuleTypes( string_view moduleName )
+    {
+        if ( engine::isEveryEngineSubsystemBound() )
+            engine::unregisterModuleTypes( moduleName );
+    }
+
+    void StaticGameModuleLoader::markReloadGraphBroken( const utf8* /*pReason*/ )
+    {
+        // 리로드가 없다. 표를 받지 못한 까닭은 부른 쪽(`GameHostLoop::onAfterGameReload`)의 실패 경로가 이미 남겼다.
+    }
+
+    // 링크된 `exportGameAPI` 는 정적 구성에만 있다 — 이 함수만 전처리로 가른다. 동적 구성의 호스트는 이 적재기를 만들지 않는다
+    // (배포 `HostLaunch` 와 정적 구성의 개발 계층만 만든다).
+#if SW_WITH_DYNAMIC_MODULES
+    bool StaticGameModuleLoader::exportGameAPITable( DynamicLibraryView /*library*/, GameAPI& outAPI )
+    {
+        outAPI = {};
+        SW_LOG_ERROR_ID( "StaticGameModuleLoader.LinkedGameAPIMissing", "The statically linked game API is not in a build with dynamic modules - use the dynamic game module loader" );
+        return false;
+    }
+#else
+    bool StaticGameModuleLoader::exportGameAPITable( DynamicLibraryView /*library*/, GameAPI& outAPI )
+    {
+        if ( exportGameAPI( &outAPI ) == false )
+        {
+            outAPI = {};
+            SW_LOG_ERROR_ID( "StaticGameModuleLoader.FailedBindGameAPI", "Failed to bind the statically linked GameAPI" );
+            return false;
+        }
+        return true;
+    }
+#endif
+} // namespace sw

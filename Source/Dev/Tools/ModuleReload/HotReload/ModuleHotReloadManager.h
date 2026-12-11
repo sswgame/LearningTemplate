@@ -3,7 +3,7 @@
  * @brief 모듈 공유 라이브러리를 섀도 복사해 핫 리로드합니다(의존 모듈까지 연쇄로 교체합니다).
  *
  * @note 이 클래스는 Engine 이 아니라 개발 도구(DevTools.dll)에 있습니다. 모듈을 로드하고 교체하는 것은 런처(App, Server)의 일이고, Engine 은 모듈이라는 개념
- *       자체를 몰라야 합니다. 이것을 쓰는 모듈 관리자는 같은 DevTools 의 `DynamicGameModuleManager`(와 그 파생 `EditorGameModuleManager`)이고, 이 구현을 만드는 것은
+ *       자체를 몰라야 합니다. 이것을 쓰는 쪽은 같은 DevTools 의 `DynamicGameModuleLoader` · `EditorHostModule` 이고, 이 구현을 만드는 것은
  *       핫 리로드 컨트롤러(`ModuleHotReloadController`)입니다. 구현이 하나라 창구 없이 구체 형식을 쥔다. 배포는 DevTools 를 짓지 않아 함께 빠집니다(언리얼 HotReload 가 Developer 모듈인 자리).
  *
  *       이 클래스는 리로드 순서(prepare → 배치 콜백 → commit, 언로드 구간, 정적 등록 헤드)를 정하고, 그 밖의 일은
@@ -28,14 +28,13 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
+#include "Dev/Tools/Module/ModuleLibrary.h"
 #include "Dev/Tools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "Dev/Tools/ModuleReload/HotReload/IReloadableModuleClient.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-
-#include "Host/ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {
@@ -192,7 +191,7 @@ namespace sw
         DynamicLibraryView getModuleHandle( string_view moduleName ) const;
         /**
          * @brief 등록된 모듈 @p moduleName 의 타입을 그 라이브러리로 올립니다(`ModuleLibrary::registerTypes`). 이미 올랐으면 그대로다.
-         * @details 모듈 관리자가 인스턴스를 부수며 걷은(`unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
+         * @details 게임 호스트 루프가 인스턴스를 부수며 걷은(`unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
          * @return 그 모듈의 라이브러리를 들고 있지 않으면 false 입니다.
          */
         [[nodiscard]] bool registerModuleTypes( string_view moduleName );

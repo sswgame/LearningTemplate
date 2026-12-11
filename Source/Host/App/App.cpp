@@ -2,11 +2,11 @@
  * @file App.cpp
  * @brief 런타임 클라이언트 앱(얇은 런처)과 그 진입(`AppEntry::run`)입니다. 루프 클래스는 이 TU 안에만 있다 — 밖에 보이는 것은 `AppEntry` 하나다(언리얼 `LaunchEngineLoop` 의 `FEngineLoop` 자리).
  *
- * 소유권: App 은 최상위 창 콜백과 부팅 열(`HostLaunch` — Engine · 모듈 관리자 · 호스트 서비스)만 들고, 나머지 엔진 핵심 로직은 모두 Engine 에 맡깁니다.
+ * 소유권: App 은 최상위 창 콜백과 부팅 열(`HostLaunch` — Engine · 게임 호스트 루프 · 호스트 서비스)만 들고, 나머지 엔진 핵심 로직은 모두 Engine 에 맡깁니다.
  *
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
- *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 모듈 관리자(`GameModuleManager` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
- *          개발 전용 몫(에디터 모듈 관리자 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
+ *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
+ *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `AppCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
  *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
@@ -50,7 +50,7 @@
 #include "Engine/Window/SplashWindow.h"
 
 #include "Host/App/AppEntry.h"
-#include "Host/ModuleManager/GameModuleManager.h"
+#include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
 
@@ -83,7 +83,7 @@ namespace sw
 
     class CommandLine;
     class FramePacer;
-    class GameModuleManager;
+    class GameHostLoop;
     class GenericWindow;
     enum class WindowLifecycleEvent : uint8;
 } // namespace sw
@@ -118,8 +118,8 @@ namespace sw
         int32 getExitCode() const;
 
     private:
-        /** @brief 부팅 열이 소유한 모듈 관리자입니다(형식은 구성이 정한다 — `HostLaunch::loadModuleLibraries`). 호스트 로더가 돌기 전과 `shutdown` 뒤에는 nullptr 입니다. */
-        GameModuleManager* getModuleManager() const;
+        /** @brief 부팅 열이 소유한 게임 호스트 루프입니다(형식은 구성이 정한다 — `HostLaunch::loadModuleLibraries`). 호스트 로더가 돌기 전과 `shutdown` 뒤에는 nullptr 입니다. */
+        GameHostLoop* getHostLoop() const;
         /** @brief 개발 계층에 기동 단계 하나를 적습니다(배포는 개발 계층이 없어 아무것도 하지 않는다). */
         void markStartupPhase( const utf8* pPhaseName ) const;
 
@@ -159,7 +159,7 @@ namespace sw
 
     private:
         /**
-         * @brief 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 모듈 관리자 · 호스트 서비스의 수명과 순서를 듭니다(Server 와 같은 것, `HostLaunch`).
+         * @brief 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 수명과 순서를 듭니다(Server 와 같은 것, `HostLaunch`).
          * @details 맨 앞 멤버라 맨 나중에 사라진다. 호스트 서비스의 몸통이 아래 멤버를 쓰므로 `shutdown` 이 그 멤버가 사라지기 전에 호스트 서비스를 내린다.
          */
         HostLaunch _launch;
@@ -172,7 +172,7 @@ namespace sw
         UIPlatformBinding _uiPlatformBinding;
 
         // 프레임마다 다시 만들 이유가 없는 델리게이트다. registerHostCallbacks 에서 한 번 묶는다.
-        /** @brief 에디터 모드에서만 연결됩니다(모듈 관리자의 `getSceneViewCamera`). 비어 있으면 Engine 가 씬 카메라를 씁니다. */
+        /** @brief 에디터 모드에서만 연결됩니다(게임 호스트 루프의 `getSceneViewCamera`). 비어 있으면 Engine 가 씬 카메라를 씁니다. */
         ViewCameraProviderDelegate _sceneViewCameraProvider;
         /** @brief 설정 다시 읽기 알림(`ConfigSubsystem::onConfigReloaded`)의 구독입니다. 엔진이 설정 표를 내리면 무효가 된다. */
         Subscription _configReloadedSubscription;
@@ -341,9 +341,9 @@ namespace sw
         App& _app;
     };
 
-    GameModuleManager* App::getModuleManager() const
+    GameHostLoop* App::getHostLoop() const
     {
-        return _launch.getModuleManager();
+        return _launch.getHostLoop();
     }
 
     void App::markStartupPhase( const utf8* pPhaseName ) const
@@ -557,7 +557,7 @@ namespace sw
         if ( _hostKind == HostKind::Editor )
         {
             // 모듈 매니저는 루프가 도는 동안 산다(호스트 서비스 `Game` 이 세우고 루프 뒤 `shutdown` 이 내린다) — App 이 중계하지 않고 바로 묶는다.
-            _sceneViewCameraProvider = SW_DELEGATE_METHOD( ViewCameraProviderDelegate, &GameModuleManager::getSceneViewCamera, static_cast<const GameModuleManager*>( getModuleManager() ) );
+            _sceneViewCameraProvider = SW_DELEGATE_METHOD( ViewCameraProviderDelegate, &GameHostLoop::getSceneViewCamera, static_cast<const GameHostLoop*>( getHostLoop() ) );
             // 창 최소 크기 · 에디터 렌더 훅은 에디터 관리자가, 단언 대화상자(`AssertDialog`)는 개발 도구가 스스로 건다 — 배포는 DevTools 를 링크하지 않는다.
         }
     }
@@ -604,7 +604,7 @@ namespace sw
         inputs._bListenHost                  = pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server;
         inputs._bMinimized                   = _pWindow->isMinimized();
         inputs._bFocused                     = _pWindow->hasFocus();
-        inputs._bEditorQuiet                 = getModuleManager()->getFrameState()._bEditorQuiet == SW_TRUE;
+        inputs._bEditorQuiet                 = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;
         return inputs;
     }
 
@@ -633,18 +633,18 @@ namespace sw
         _launch.getEngine().beginFrame( GameSeconds{ frameTime._deltaTime }, RealSeconds{ frameTime._unscaledDeltaTime } ); // 정지 메뉴와 페이드는 게임이 멈춰도 돈다.
         // 에디터 Play/Pause 상태를 여기서 한 번 고정한다. 아래 고정 스텝이 여러 번 돌아도 DLL 경계를 넘어 다시 묻지 않고,
         // 모든 단계가 같은 답을 본다.
-        getModuleManager()->beginFrame();
+        getHostLoop()->beginFrame();
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( _launch.getDevLayer() != nullptr )
             _launch.getDevLayer()->pollShellActions( frameTime._deltaTime, _hostKind );
 
-        getModuleManager()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
+        getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 
         {
             // 에디터가 없으면 바로 돌아온다. 이 호출이 게임 뷰와 씬 뷰 RT, 씬 틱 여부를 확정한다.
             SW_PROFILE_SCOPE( "GT.Editor.updateUI" );
-            getModuleManager()->updateHostModuleUI();
+            getHostLoop()->updateHostModuleUI();
         }
 
         // 이번 프레임의 페이싱 상태를 정한다 — 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤다. 실행 인자(`-gv_framePacing` · 시나리오 · 프로파일 · 리슨 포트)가
@@ -657,15 +657,15 @@ namespace sw
         // 모듈 교체는 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 한다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어지기 때문이다.
         _launch.updateModuleReload();
 
-        const ModuleFrameState& frameState = getModuleManager()->getFrameState();
-        _launch.getEngine().update( frameTime._deltaTime, getModuleManager()->getViews(), _sceneViewCameraProvider, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
-        getModuleManager()->endHostModuleFrame();
+        const ModuleFrameState& frameState = getHostLoop()->getFrameState();
+        _launch.getEngine().update( frameTime._deltaTime, getHostLoop()->getViews(), _sceneViewCameraProvider, frameState._bTickScene == SW_TRUE ? SceneTick::Run : SceneTick::Pause );
+        getHostLoop()->endHostModuleFrame();
 
         // 프레임 경계의 장치 교체 · 다시 만들기 — 개발 구성의 백엔드 교체(`gv_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길이다.
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
-        // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 모듈 관리자가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
+        // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 게임 호스트 루프가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _pWindow->isInModalLoopUpdate() == false )
-            (void)getModuleManager()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
+            (void)getHostLoop()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
 
         _launch.getEngine().endFrame();
         onStartupFrameEnded();
@@ -784,8 +784,8 @@ namespace sw
         }
 
         // 이벤트를 호스트 모듈(에디터 ImGui)에 먼저 보낸다.
-        GameModuleManager* const pModuleManager    = getModuleManager();
-        const bool               bConsumedByEditor = ( pModuleManager != nullptr && pModuleManager->processHostModuleEvent( event ) );
+        GameHostLoop* const pHostLoop         = getHostLoop();
+        const bool          bConsumedByEditor = ( pHostLoop != nullptr && pHostLoop->processHostModuleEvent( event ) );
 
         // 에디터가 가로채지 않았을 때만 게임 InputSubsystem 로 전달한다.
         if ( bConsumedByEditor == false && engine::isEveryEngineSubsystemBound() )

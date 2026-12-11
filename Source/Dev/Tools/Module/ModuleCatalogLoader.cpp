@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/ModuleCatalogLoader.h"
+#include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"

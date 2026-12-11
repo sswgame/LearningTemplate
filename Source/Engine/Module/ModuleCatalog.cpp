@@ -574,7 +574,7 @@ namespace sw
         ModuleManifest manifest;
         manifest._name              = program._pName;
         manifest._sourcePath        = "(program module)";
-        manifest._kind              = ModuleKind::Kit; // 모듈 관리자가 키트와 같은 길(타입 등록 · 의존 import 대조)로 올린다
+        manifest._kind              = ModuleKind::Kit; // 게임 호스트 루프가 키트와 같은 길(타입 등록 · 의존 import 대조)로 올린다
         manifest._platformMask      = static_cast<uint8>( getCurrentPlatform() );
         manifest._configurationMask = static_cast<uint8>( getCurrentConfiguration() );
         manifest._targetMask        = static_cast<uint8>( ModuleTarget::Client ) | static_cast<uint8>( ModuleTarget::Server );

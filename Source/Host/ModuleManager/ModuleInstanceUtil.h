@@ -1,6 +1,6 @@
 /**
  * @file ModuleInstanceUtil.h
- * @brief 모듈 라이브러리에서 API 표를 받고 인스턴스를 만들고 내리는 절차입니다. 게임(`GameModuleManager`)과 에디터(`EditorGameModuleManager`)가 같은 절차를 씁니다.
+ * @brief 모듈 라이브러리에서 API 표를 받고 인스턴스를 만들고 내리는 절차입니다. 게임(`GameHostLoop`)과 에디터(`EditorHostModule`)가 같은 절차를 씁니다.
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
@@ -11,7 +11,6 @@
 #include "Engine/Base/Module/EngineABIDigest.h"
 #include "Engine/Graphics/RHI/RHI.h"
 
-#include "Host/ModuleAPI/ABI/EditorAPI.h"
 #include "Host/ModuleAPI/ABI/ModuleABIMacros.h"
 #include "Host/ModuleManager/ModuleManagerAPI.h"
 
@@ -32,7 +31,7 @@ namespace sw
         const utf8* _pModuleLabel;
     };
 
-    /** @brief 에디터 모듈 라이브러리의 ABI · API 표 심볼 이름입니다. 인스턴스 경로(`EditorGameModuleManager`)와 헤드리스 작업(`Dev/Tools/Host/EditorModuleCommandlets`)이 같이 씁니다. */
+    /** @brief 에디터 모듈 라이브러리의 ABI · API 표 심볼 이름입니다. 인스턴스 경로(`EditorHostModule`)와 헤드리스 작업(`Dev/Tools/Host/EditorModuleCommandlets`)이 같이 씁니다. */
     inline constexpr ModuleAPISymbols kEditorModuleSymbols{ config::kTargetEditorModule, "exportEditorAPI", "Editor" };
 } // namespace sw
 
@@ -124,7 +123,7 @@ namespace sw
          * @brief 인스턴스를 내립니다(에디터 · 게임 공통): shutdown → destroy → (표를 놓으면) 모듈 타입 등록 해제 → 서비스 떼기 → 핸들 비우기
          *        → (표를 놓으면) API 표 비우기.
          * @details 타입 등록 해제가 그 모듈의 살아 있는 컴포넌트를 지웁니다. 그 소멸자는 모듈 코드라 서비스가 아직 붙어 있는 동안이어야 합니다.
-         *          @p unregisterTypes 는 등록을 쥔 쪽의 걷기다(게임 · 에디터는 `GameModuleManager::unregisterModuleTypes` — 동적 구성은 라이브러리의 `ModuleLibrary::unregisterTypes`).
+         *          @p unregisterTypes 는 등록을 쥔 쪽의 걷기다(게임은 `IGameModuleLoader::unregisterModuleTypes`, 에디터는 리로드 매니저 — 동적 구성은 라이브러리의 `ModuleLibrary::unregisterTypes`).
          *          표를 받지 않았으면(바인딩 실패 · 결함 뒤 · 두 번째 종료) 걷을 등록도 이 길로 오르지 않았으니 부르지 않는다.
          */
         template <typename TAPI, typename TUnregisterTypes>

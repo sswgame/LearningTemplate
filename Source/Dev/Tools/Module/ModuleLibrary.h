@@ -11,9 +11,9 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Module/ModuleRegistrarHeads.h"
+#include "Dev/Tools/DevToolsAPI.h"
 
-#include "Host/ModuleManager/ModuleManagerAPI.h"
+#include "Engine/Module/ModuleRegistrarHeads.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
      * @class ModuleLibrary
      * @brief 올린 모듈 라이브러리 하나입니다. 이동 전용이고 소멸 · `unload` 가 타입 등록을 걷은 뒤 라이브러리를 내린다. 빈 값은 아무것도 하지 않는다.
      */
-    class SW_MODULEMANAGER_API ModuleLibrary final
+    class SW_DEV_TOOLS_API ModuleLibrary final
     {
     public:
         ModuleLibrary() noexcept;
@@ -48,7 +48,7 @@ namespace sw
 
         /**
          * @brief `open` 이 떼어 둔 등록자로 모듈 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다. 이미 올렸으면 아무것도 하지 않고 true 다.
-         * @details `unregisterTypes` 뒤에 다시 부르면 같은 등록자로 전부 다시 올린다. 모듈 관리자가 인스턴스를 부수며 걷은 뒤 같은 이미지로 다시 세우는 길이다.
+         * @details `unregisterTypes` 뒤에 다시 부르면 같은 등록자로 전부 다시 올린다. 게임 호스트 루프가 인스턴스를 부수며 걷은 뒤 같은 이미지로 다시 세우는 길이다.
          * @return 빈 값이거나 등록이 지면(`engine::registerModuleTypes` 가 올린 것을 걷었다) false 입니다. 부르는 쪽은 그 모듈을 쓰지 않는다.
          */
         [[nodiscard]] bool registerTypes();

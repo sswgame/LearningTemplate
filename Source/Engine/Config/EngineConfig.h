@@ -984,7 +984,7 @@ namespace sw
      * @brief 렌더 장치를 잃었을 때(TDR · 드라이버 재시작 · 개발 명령 `rhi.removeDevice`) 엔진이 할 일입니다. `EngineRenderer` 가 프레임마다 `IRHIDevice::isDeviceLost` 를 보고 고른다.
      * @details 언리얼은 `GetDeviceRemovedReason` → DRED 덤프 → 크래시 리포트 뒤 종료하고 Godot 4 도 치명 오류로 끝낸다(기본값 `Quit`).
      *          유니티는 D3D11 장치를 잃으면 장치를 다시 만들고 자원을 다시 올린다 — 그 자리가 `Recreate` 다. 다시 만드는 길은 백엔드 교체와 같은 하나
-     *          (모듈 내리기 → `RHI::recreateDevice` → 자원 다시 올리기 → 모듈 세우기, `GameModuleManager::applyPendingDeviceChange` — 개발 · 배포 공통)이고,
+     *          (모듈 내리기 → `RHI::recreateDevice` → 자원 다시 올리기 → 모듈 세우기, `GameHostLoop::applyPendingDeviceChange` — 개발 · 배포 공통)이고,
      *          다시 만들기가 어려운 백엔드(`RHI::canRecreateAfterDeviceLost` — OpenGL 은 컨텍스트 · 창 픽셀 포맷, WebGPU 는 브라우저 장치)는 `Quit` 로 답한다.
      */
     ENUM()
@@ -1137,7 +1137,7 @@ namespace sw
         Duration _shaderTimeRolloverSeconds{};
 
         /**
-         * @brief 모듈 언로드 · 종료 앞에서 남은 태스크를 기다리는 한도(초)입니다(`GameModuleManager::flushRenderWorkers`).
+         * @brief 모듈 언로드 · 종료 앞에서 남은 태스크를 기다리는 한도(초)입니다(`GameHostLoop::flushRenderWorkers`).
          * @details 넘기면 남은 태스크 수와 이름 하나를 적고 프로세스를 멈춘다. 그대로 언로드하면 도는 태스크가 해제된 모듈 코드를 실행하고, 끝없이 기다리면 말없이 매달린다.
          */
         PROPERTY( Min = 1, Max = 3600 )

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Tools/Host/Client/EditorGameModuleManager.h"
+#include "Dev/Tools/Host/Client/EditorHostModule.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
+#include "Engine/Graphics/View/FrameViewports.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
@@ -22,13 +23,15 @@
 
 namespace sw
 {
-    EditorGameModuleManager::EditorGameModuleManager( Engine& engine, ModuleHotReloadManager& reloadManager )
-        : DynamicGameModuleManager{ reloadManager }
+    EditorHostModule::EditorHostModule( IHostLoop& loop, Engine& engine, ModuleHotReloadManager& reloadManager )
+        : _loop{ loop }
         , _engine{ engine }
+        , _reloadManager{ reloadManager }
         , _editorAPI{}
         , _editor{ nullptr }
         , _editorServices{ nullptr }
         , _listEditorExtension{}
+        , _listReloadSubscription{}
         , _bEditorModuleActive{ SW_TRUE }
         , _bFreshEditorInstance{ SW_FALSE }
         , _bRenderHooksBound{ SW_FALSE }
@@ -36,18 +39,16 @@ namespace sw
     {
     }
 
-    EditorGameModuleManager::~EditorGameModuleManager()
+    EditorHostModule::~EditorHostModule()
     {
-        // 공통 호스트의 소멸자 안에서는 가상 함수가 이 클래스로 오지 않는다. 그래서 에디터를 여기서 먼저 종료한다.
-        // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드를 쓴다 — 훅은 그 뒤에 뗀다(렌더 스레드가 사라진 관리자를 부르지 않는다).
-        shutdown();
+        // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드를 쓴다 — 루프의 `shutdown` 이 인스턴스를 내린 뒤라 이제 뗀다(렌더 스레드가 사라진 객체를 부르지 않는다).
         registerRenderHooks( false );
     }
 
-    bool EditorGameModuleManager::loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution )
+    void EditorHostModule::readModuleCatalog( const ModuleCatalog& catalog, const ModuleResolution& resolution )
     {
         _bEditorModuleActive = resolution.isActive( config::kTargetEditorModule ) ? SW_TRUE : SW_FALSE;
-        // 에디터 확장은 에디터를 세울 때 로드한다(`startHostModule`). 여기서는 이름과 의존만 적어 둔다. 카탈로그는 initialize 에 없다.
+        // 에디터 확장은 에디터를 세울 때 로드한다(`start`). 여기서는 이름과 의존만 적어 둔다.
         _listEditorExtension.clear();
         for ( const string& moduleName : resolution._listLoadOrder )
         {
@@ -59,36 +60,35 @@ namespace sw
             extension._listDependency = pManifest->collectDependencyNames();
             _listEditorExtension.push_back( std::move( extension ) );
         }
-        return DynamicGameModuleManager::loadModuleLibraries( catalog, resolution );
     }
 
-    bool EditorGameModuleManager::startHostModule()
+    bool EditorHostModule::start()
     {
-        // 게임이 먼저 섰다(`GameModuleManager::initialize`). 게임은 처음 여는 씬을 요청하고(`GameSceneSubsystem::requestFirstScene`) 에디터는 제 시작 씬
+        // 게임이 먼저 섰다(`GameHostLoop::initialize`). 게임은 처음 여는 씬을 요청하고(`GameSceneSubsystem::requestFirstScene`) 에디터는 제 시작 씬
         // (`-gv_editorStartupScene`)을 요청한다. 씬 매니저는 마지막 요청을 남기므로 나중에 요청한 에디터의 씬이 열린다(`GameSettings::_startMap` 주석).
         if ( registerEditorModule() == false )
             return false;
         // 에디터 창은 패널 배치가 겹치는 크기 아래로 줄이지 않는다.
-        if ( getWindow() != nullptr )
-            getWindow()->setMinimumClientSize( kMinClientWidth, kMinClientHeight );
+        if ( _loop.getWindow() != nullptr )
+            _loop.getWindow()->setMinimumClientSize( kMinClientWidth, kMinClientHeight );
         registerRenderHooks( true );
         return true;
     }
 
-    void EditorGameModuleManager::registerRenderHooks( bool bRegister )
+    void EditorHostModule::registerRenderHooks( bool bRegister )
     {
         RenderThread* const pRenderThread = _engine.getRenderThread();
         // 헤드리스 호스트는 그릴 렌더 스레드가 없다. 이미 그 상태면 다시 걸거나 떼지 않는다.
         if ( pRenderThread == nullptr || ( _bRenderHooksBound == SW_TRUE ) == bRegister )
             return;
-        // 세터가 렌더 스레드를 비운 뒤 바꾼다 — 렌더 스레드가 훅을 부르는 중에 덮이거나, 뗀 뒤에 이 관리자를 부르는 일이 없다.
-        pRenderThread->setPrepareHook( bRegister ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorGameModuleManager::onPrepareRender, this ) : PrepareHookDelegate{} );
-        pRenderThread->setPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onRender, this ) : PresentHookDelegate{} );
-        pRenderThread->setPostPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onPostPresent, this ) : PresentHookDelegate{} );
+        // 세터가 렌더 스레드를 비운 뒤 바꾼다 — 렌더 스레드가 훅을 부르는 중에 덮이거나, 뗀 뒤에 이 객체를 부르는 일이 없다.
+        pRenderThread->setPrepareHook( bRegister ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorHostModule::onPrepareRender, this ) : PrepareHookDelegate{} );
+        pRenderThread->setPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorHostModule::onRender, this ) : PresentHookDelegate{} );
+        pRenderThread->setPostPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorHostModule::onPostPresent, this ) : PresentHookDelegate{} );
         _bRenderHooksBound = bRegister ? SW_TRUE : SW_FALSE;
     }
 
-    bool EditorGameModuleManager::isEditorReloadHeld() const
+    bool EditorHostModule::isEditorReloadHeld() const
     {
         return _editorAPI.isReloadHeld != nullptr && _editorAPI.isReloadHeld();
     }
@@ -97,14 +97,14 @@ namespace sw
     // 프레임 단위 처리
     // ======================================================================
 
-    bool EditorGameModuleManager::isGameplayActive() const
+    bool EditorHostModule::isGameplayActive() const
     {
         if ( hasEditor() == false || _editorAPI.isPlaying == nullptr )
             return true;
         return _editorAPI.isPlaying( _editor );
     }
 
-    bool EditorGameModuleManager::shouldTickScene() const
+    bool EditorHostModule::shouldTickScene() const
     {
         if ( hasEditor() == false )
             return true;
@@ -116,9 +116,9 @@ namespace sw
         return true;
     }
 
-    void EditorGameModuleManager::sampleViewTargets()
+    void EditorHostModule::sampleViewTargets()
     {
-        FrameViewports& views = getMutableViews();
+        FrameViewports& views = _loop.getMutableViews();
         views                 = FrameViewports{};
         if ( hasEditor() == false )
             return;
@@ -132,7 +132,7 @@ namespace sw
             views._previewViewCount = _editorAPI.getPreviewSceneViews( _editor, views._arrPreviewView, kMaxPreviewSceneView );
     }
 
-    void EditorGameModuleManager::updateHostModuleUI()
+    void EditorHostModule::updateUI()
     {
         if ( hasEditor() == false )
             return;
@@ -142,7 +142,7 @@ namespace sw
         // 자원을 만들 수 있어(`requireRegistryMutableNow` — DX12 체인의 chainreloadeditor) 렌더 스레드를 먼저 비운다.
         if ( _bFreshEditorInstance == SW_TRUE )
         {
-            waitRenderThreadIdle();
+            _loop.waitRenderThreadIdle();
             _bFreshEditorInstance = SW_FALSE;
         }
         if ( _editorAPI.updateUI != nullptr )
@@ -152,23 +152,24 @@ namespace sw
         if ( _editorAPI.applyUICommands != nullptr )
             _editorAPI.applyUICommands( _editor );
 
-        // 명령을 적용한 뒤에 확정한다. Step 은 위에서 적용되고, 씬을 한 틱 진행한 다음 endHostModuleFrame 에서 소비된다.
+        // 명령을 적용한 뒤에 확정한다. Step 은 위에서 적용되고, 씬을 한 틱 진행한 다음 endFrame 에서 소비된다.
         // 이 질의를 적용 앞으로 옮기면 Step 이 틱 없이 소비되어 아무 일도 일어나지 않는다.
-        getMutableFrameState()._bTickScene = shouldTickScene() ? SW_TRUE : SW_FALSE;
+        ModuleFrameState& frameState = _loop.getMutableFrameState();
+        frameState._bTickScene       = shouldTickScene() ? SW_TRUE : SW_FALSE;
         sampleViewTargets();
         // 다시 그릴 까닭은 이번 프레임의 UI 를 다 돈 뒤에 묻는다(입력 · 잡은 항목 · 알림 · 패널 요청이 이 프레임 것으로 정해졌다).
-        const bool bQuiet                    = _editorAPI.getRedrawReasons != nullptr && _editorAPI.getRedrawReasons( _editor ) == 0u;
-        getMutableFrameState()._bEditorQuiet = bQuiet ? SW_TRUE : SW_FALSE;
+        const bool bQuiet        = _editorAPI.getRedrawReasons != nullptr && _editorAPI.getRedrawReasons( _editor ) == 0u;
+        frameState._bEditorQuiet = bQuiet ? SW_TRUE : SW_FALSE;
     }
 
-    void EditorGameModuleManager::endHostModuleFrame()
+    void EditorHostModule::endFrame()
     {
         if ( hasEditor() == false || _editorAPI.endFrame == nullptr )
             return;
         _editorAPI.endFrame( _editor );
     }
 
-    bool EditorGameModuleManager::processHostModuleEvent( const NativeWindowEvent& event )
+    bool EditorHostModule::processEvent( const NativeWindowEvent& event )
     {
         if ( hasEditor() == false || _editorAPI.processEvent == nullptr )
             return false;
@@ -177,7 +178,7 @@ namespace sw
         return _editorAPI.processEvent( _editor, &event );
     }
 
-    CameraComponent* EditorGameModuleManager::getSceneViewCamera() const
+    CameraComponent* EditorHostModule::getSceneViewCamera() const
     {
         if ( hasEditor() == false || _editorAPI.getSceneViewCamera == nullptr )
             return nullptr;
@@ -185,7 +186,7 @@ namespace sw
     }
 
     // 아래 셋은 렌더 스레드가 부른다(`registerRenderHooks`).
-    void EditorGameModuleManager::onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& /*framePacket*/ )
+    void EditorHostModule::onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& /*framePacket*/ )
     {
         if ( hasEditor() == false )
             return;
@@ -193,7 +194,7 @@ namespace sw
             _editorAPI.prepareRender( _editor, &phase );
     }
 
-    void EditorGameModuleManager::onRender( IRHIDevice& renderDevice, const RenderFramePacket& /*framePacket*/ )
+    void EditorHostModule::onRender( IRHIDevice& renderDevice, const RenderFramePacket& /*framePacket*/ )
     {
         if ( hasEditor() == false )
             return;
@@ -201,7 +202,7 @@ namespace sw
             _editorAPI.render( _editor, &renderDevice );
     }
 
-    void EditorGameModuleManager::onPostPresent( IRHIDevice& renderDevice, const RenderFramePacket& /*framePacket*/ )
+    void EditorHostModule::onPostPresent( IRHIDevice& renderDevice, const RenderFramePacket& /*framePacket*/ )
     {
         if ( hasEditor() == false || _editorAPI.postPresent == nullptr )
             return;
@@ -212,47 +213,42 @@ namespace sw
     // HotReload 콜백. 에디터.
     // ======================================================================
 
-    void EditorGameModuleManager::onBeforeEditorReload()
-    {
-        suspendModules( ModuleScope::Host, true, FlushReason::Reload );
-    }
-
-    void EditorGameModuleManager::onAfterEditorReload( DynamicLibraryView library )
+    void EditorHostModule::onAfterEditorReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         if ( linkEditorAPI( library ) == false )
         {
-            markReloadGraphBroken( "EditorAPI bind failed after reload" );
+            _loop.markReloadGraphBroken( "EditorAPI bind failed after reload" );
             return;
         }
 
         if ( createEditorInstance() == false )
         {
             _editorAPI = {};
-            markReloadGraphBroken( "Editor create/initialize failed after reload" );
+            _loop.markReloadGraphBroken( "Editor create/initialize failed after reload" );
             return;
         }
     }
 
-    bool EditorGameModuleManager::isEditorLibraryUsable( DynamicLibraryView library ) const
+    bool EditorHostModule::isEditorLibraryUsable( DynamicLibraryView library ) const
     {
         return ModuleInstanceUtil::isLibraryUsable<EditorAPI, PFN_ExportEditorAPI>( library, kEditorModuleSymbols );
     }
 
-    void EditorGameModuleManager::onEditorReloadFault( uint32 faultCode )
+    void EditorHostModule::onEditorReloadFault( uint32 faultCode )
     {
         // 반쯤 만든 인스턴스를 부수는 코드도 결함을 낸 그 모듈이다. 부르지 않고 잊는다(새는 것은 재시작이 치운다).
-        SW_LOG_ERROR_ID( "EditorGameModuleManager.EditorModuleFaultedAfter", "Editor module faulted after the reload (code 0x%#) — the editor is off until restart",
+        SW_LOG_ERROR_ID( "EditorHostModule.EditorModuleFaultedAfter", "Editor module faulted after the reload (code 0x%#) — the editor is off until restart",
                          Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
         _editor    = nullptr;
         _editorAPI = {};
     }
 
     // ======================================================================
-    // 공통 호스트가 부르는 지점. 언로드와 비우기.
+    // 루프가 부르는 지점. 언로드와 비우기.
     // ======================================================================
 
-    bool EditorGameModuleManager::onBeforeSuspendModules( FlushReason reason )
+    bool EditorHostModule::onBeforeSuspendModules( FlushReason reason )
     {
         if ( hasEditor() == false )
             return false;
@@ -264,53 +260,41 @@ namespace sw
         // 종료(다시 설 인스턴스가 없다)는 Stop 해 편집 씬을 되돌리고 월드를 멈춘다.
         if ( _editorAPI.stopSimulation != nullptr )
         {
-            SW_LOG_INFO_ID( "EditorGameModuleManager.StoppingEditorSimulationBefore", "Stopping editor simulation before module suspend." );
+            SW_LOG_INFO_ID( "EditorHostModule.StoppingEditorSimulationBefore", "Stopping editor simulation before module suspend." );
             _editorAPI.stopSimulation( _editor );
         }
         return false;
     }
 
-    void EditorGameModuleManager::suspendHostModule( bool bReleaseAPITable )
-    {
-        destroyEditorInstance( bReleaseAPITable );
-    }
-
-    void EditorGameModuleManager::onBeforeFlushWorkers( FlushReason reason )
+    void EditorHostModule::onBeforeFlushWorkers( FlushReason reason )
     {
         const bool bStopJobs = reason == FlushReason::Shutdown && hasEditor() && _editorAPI.requestBackgroundStop != nullptr;
         if ( bStopJobs )
             _editorAPI.requestBackgroundStop( _editor );
     }
 
-    void EditorGameModuleManager::onRenderWorkersFlushed()
-    {
-        // 렌더 워커를 비웠다고 해서 에디터가 낸 프레임의 in-flight 표시를 풀면 안 된다. 게임 모듈만 리로드할 때 그 표시는 아직 렌더 스레드에 제출되기 전인 프레임의 것이다
-        // (게임 스레드가 리로드하느라 제출하지 못했다). 풀어 버리면 UI 스레드가 풀려 다음 `updateUI` 에서 보조 뷰포트를 그리는 동안 렌더 스레드가 그 프레임의 메인 스냅샷을 그려
-        // 같은 ImGui 백엔드(Vulkan 의 `RenderState` · 커맨드 풀)를 두 스레드가 함께 쓴다. 표시는 에디터 인스턴스를 없앨 때만 푼다(`destroyEditorInstance`).
-    }
-
     // ======================================================================
     // API 바인딩 · 인스턴스
     // ======================================================================
 
-    bool EditorGameModuleManager::linkEditorAPI( DynamicLibraryView library )
+    bool EditorHostModule::linkEditorAPI( DynamicLibraryView library )
     {
         if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( library, kEditorModuleSymbols, _editorAPI ) == false )
             return false;
 
         relinkEditorSubsystems();
 
-        if ( registerModuleTypes( sw::config::kTargetEditorModule ) == false )
+        if ( _reloadManager.registerModuleTypes( sw::config::kTargetEditorModule ) == false )
             return false;
         return _editorAPI.create != nullptr && _editorAPI.destroy != nullptr;
     }
 
-    bool EditorGameModuleManager::recreateHostModule()
+    bool EditorHostModule::recreate()
     {
-        // 테이블이 비어 있으면 모듈에서 다시 바인딩해야 한다 — 리로드 경로가 그 일을 한다. 핸들은 리로드 매니저가 든 것이다(`DynamicGameModuleManager::getLoadedModuleHandle`).
+        // 테이블이 비어 있으면 모듈에서 다시 바인딩해야 한다 — 리로드 경로가 그 일을 한다. 핸들은 리로드 매니저가 든 것이다.
         if ( _editorAPI.create == nullptr || _editorAPI.initialize == nullptr )
         {
-            onAfterEditorReload( getLoadedModuleHandle( sw::config::kTargetEditorModule ) );
+            onAfterEditorReload( _reloadManager.getModuleHandle( sw::config::kTargetEditorModule ) );
             return _editor != nullptr;
         }
 
@@ -318,23 +302,28 @@ namespace sw
         return createEditorInstance();
     }
 
-    void EditorGameModuleManager::destroyEditorInstance( bool bReleaseAPITable )
+    void EditorHostModule::destroyEditorInstance( bool bReleaseAPITable )
     {
         // 인스턴스가 사라지면 그 프레임을 렌더할 쪽도 없다(렌더 워커는 이미 비웠다). 남은 in-flight 표시를 풀지 않으면 종료 단계의 `waitForDrawSnapshotIdle` 이 영원히 반환하지 않는다.
+        // 표시는 여기서만 푼다. 게임 모듈만 리로드할 때 그 표시는 아직 렌더 스레드에 제출되기 전인 프레임의 것이라, 워커를 비웠다고 풀면 다음 `updateUI` 의
+        // 보조 뷰포트와 렌더 스레드의 메인 스냅샷이 같은 ImGui 백엔드(Vulkan 의 `RenderState` · 커맨드 풀)를 함께 쓴다.
         if ( _editor != nullptr && _editorAPI.abandonPendingDraw != nullptr )
             _editorAPI.abandonPendingDraw( _editor );
         // 이번 프레임에 샘플한 게임 뷰 · 씬 뷰 RT 는 이 인스턴스가 가진 텍스처다. 리로드는 샘플(`updateHostModuleUI`) 뒤 · 엔진 갱신 앞에 일어나므로,
         // 비우지 않으면 같은 프레임의 `Engine::update` 가 부서진 핸들에 그린다(포맷 Unknown — 출력 PSO 조회가 멈춘다). 새 인스턴스는 다음 샘플에서 채운다.
-        getMutableViews() = FrameViewports{};
+        _loop.getMutableViews() = FrameViewports{};
         ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, [this]()
-        { unregisterModuleTypes( sw::config::kTargetEditorModule ); } );
+        { _reloadManager.unregisterModuleTypes( sw::config::kTargetEditorModule ); } );
     }
 
-    bool EditorGameModuleManager::createEditorInstance()
+    bool EditorHostModule::createEditorInstance()
     {
         const auto initializeEditor = [this]( void* pHandle )
-        { return _editorAPI.initialize( pHandle, getWindow(), getRHI() != nullptr && getRHI()->hasDevice() ? &getRHI()->getDevice() : nullptr ); };
-        const bool bCreated   = ModuleInstanceUtil::createInstance( _editorAPI, _editor, initializeEditor, getRHI(), true, "Editor" );
+        {
+            RHI* const pRHI = _loop.getRHI();
+            return _editorAPI.initialize( pHandle, _loop.getWindow(), pRHI != nullptr && pRHI->hasDevice() ? &pRHI->getDevice() : nullptr );
+        };
+        const bool bCreated   = ModuleInstanceUtil::createInstance( _editorAPI, _editor, initializeEditor, _loop.getRHI(), true, "Editor" );
         _bFreshEditorInstance = bCreated ? SW_TRUE : SW_FALSE;
         return bCreated;
     }
@@ -342,26 +331,26 @@ namespace sw
     // ----------------------------------------------------------------------------------------------------------------------
     // 리로드 그래프 등록(HotReload). 인스턴스 없는 헤드리스 작업은 `Dev/Tools/Host/EditorModuleHeadlessSession.cpp` 다.
     // ----------------------------------------------------------------------------------------------------------------------
-    bool EditorGameModuleManager::registerEditorModule()
+    bool EditorHostModule::registerEditorModule()
     {
         if ( _bEditorModuleActive == SW_FALSE )
         {
             // -EnableEditor 를 줬는데 매니페스트가 에디터 모듈을 껐다(프로젝트나 구성 때문이다). 에디터 없이 조용히 시작하지 않는다.
-            SW_LOG_ERROR_ID( "EditorGameModuleManager.EnableEditorGivenButModule", "-EnableEditor was given, but the module manifests turn %# off for this project", config::kTargetEditorModule );
+            SW_LOG_ERROR_ID( "EditorHostModule.EnableEditorGivenButModule", "-EnableEditor was given, but the module manifests turn %# off for this project", config::kTargetEditorModule );
             return false;
         }
-        ModuleHotReloadManager& reloadManager = getReloadManager();
+        ModuleHotReloadManager& reloadManager = _reloadManager;
 
         BLOCK( "에디터: 뷰포트 / EditorModule 등록" )
         {
             const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
             // 등록이 곧 첫 로드의 "리로드 직후" 다 — 주인 창구를 먼저 걸어 그때 에디터 인스턴스가 선다.
-            holdReloadSubscription( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
+            _listReloadSubscription.push_back( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
             // 편집기 코드가 다른 스레드에서 돌고 있으면(열린 파일 대화상자) 닫힐 때까지 리로드를 기다린다 — 변경은 버리지 않는다.
-            holdReloadSubscription( reloadManager.addReloadHold( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadHoldDelegate, &EditorGameModuleManager::isEditorReloadHeld, this ) ) );
+            _listReloadSubscription.push_back( reloadManager.addReloadHold( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadHoldDelegate, &EditorHostModule::isEditorReloadHeld, this ) ) );
             if ( reloadManager.registerModule( config::kTargetEditorModule ) == false )
             {
-                SW_LOG_ERROR_ID( "EditorGameModuleManager.FailedLoadEditorModule", "Failed to load the Editor Module." );
+                SW_LOG_ERROR_ID( "EditorHostModule.FailedLoadEditorModule", "Failed to load the Editor Module." );
                 return false;
             }
 
@@ -372,15 +361,15 @@ namespace sw
                 if ( reloadManager.registerModule( extension._name, extension._listDependency ) == false )
                 {
                     // 언리얼도 에디터 모듈 하나가 실패하면 그 플러그인만 끈다. 에디터는 시작한다.
-                    SW_LOG_ERROR_ID( "EditorGameModuleManager.EditorExtensionModuleCould", "Editor extension module %# could not be loaded - the editor runs without it", extension._name.c_str() );
+                    SW_LOG_ERROR_ID( "EditorHostModule.EditorExtensionModuleCould", "Editor extension module %# could not be loaded - the editor runs without it", extension._name.c_str() );
                     continue;
                 }
-                SW_LOG_INFO_ID( "EditorGameModuleManager.EditorExtensionModuleLoaded", "Editor extension module %# loaded", extension._name.c_str() );
+                SW_LOG_INFO_ID( "EditorHostModule.EditorExtensionModuleLoaded", "Editor extension module %# loaded", extension._name.c_str() );
             }
 
             if ( reloadManager.isGraphBroken() )
             {
-                SW_LOG_ERROR_ID( "EditorGameModuleManager.HotReloadGraphBrokenDuring", "HotReload graph broken during module registration — aborting initialize" );
+                SW_LOG_ERROR_ID( "EditorHostModule.HotReloadGraphBrokenDuring", "HotReload graph broken during module registration — aborting initialize" );
                 return false;
             }
         }

@@ -12,10 +12,11 @@
 #include "Core/Container/string.h"
 #include "Core/File/FileWritePolicy.h"
 
+#include "Dev/Tools/Module/ModuleLibrary.h"
+
 #include "Engine/Base/CommandletRegistration.h"
 
 #include "Host/ModuleAPI/ABI/EditorAPI.h"
-#include "Host/ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {
@@ -45,7 +46,7 @@ namespace sw
         /**
          * @brief 에디터 인스턴스 없이 에디터 모듈만 로드해 @p kind 원본을 임포트하거나 대조합니다(`App --import-textures`, `--import-models` 와 `--check-*`).
          * @details 헤드리스 부팅(창과 RHI 없음)에서 부릅니다. 모듈 ABI 를 대조하고, 모듈 타입을 등록했다가 해제한 뒤 모듈을 언로드합니다.
-         *          Shipping 에는 에디터 모듈이 없어 실패합니다. 인스턴스 상태를 쓰지 않아 인스턴스 경로(`EditorGameModuleManager`) 밖에 둔다.
+         *          Shipping 에는 에디터 모듈이 없어 실패합니다. 인스턴스 상태를 쓰지 않아 인스턴스 경로(`EditorHostModule`) 밖에 둔다.
          * @return 원본과 임포트 결과가 맞으면(임포트는 모두 성공하면) true 를 반환합니다.
          */
         [[nodiscard]] bool importAssets( EditorImportKind kind, WriteMode mode );

@@ -1,4 +1,4 @@
-// ModuleRegistrarHeadsTest — 같은 등록자 머리로 올리고 걷고 다시 올리기. 모듈 관리자가 인스턴스를 부수며 걷은 뒤 같은 이미지로 다시 세우는 길이다(`ModuleLibrary::registerTypes`).
+// ModuleRegistrarHeadsTest — 같은 등록자 머리로 올리고 걷고 다시 올리기. 게임 호스트 루프가 인스턴스를 부수며 걷은 뒤 같은 이미지로 다시 세우는 길이다(`ModuleLibrary::registerTypes`).
 #include "pch.h"
 
 #include "Core/Registry/ModuleObjectRegistrar.h"

@@ -36,7 +36,6 @@
 목표: 최상위 `Core` · `Foundation` · `Engine` · `Game` · `Editor` · `Dev` · `Host` · `Programs` 가 두 축을 지킨다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다.
 
 다. 최상위 이동(폴더별 병렬)
-- `Host/ModuleManager` 를 하는 일로 나눈다: `GameModuleManager`(프레임 루프 · 기동 · 장치 교체)는 게임 호스트 루프로 이름을 바꾸고(언리얼 `FEngineLoop`), 모듈 로드 방식은 상속(`DynamicGameModuleManager` 8 · `EditorGameModuleManager` 13 재정의) 대신 멤버로 든 로더 인터페이스(정적 · 동적 · 에디터)로 바꾼다. Dev 만 쓰는 `ModuleLibrary` · `ModuleCatalogLoader` · `EditorAPI` 는 Dev 로, `DeviceChangeSequence` 는 렌더 쪽으로 옮긴다. 등록 장치 통합 갈래 뒤에 한다(`ModuleRegistrarHeads` 가 겹친다).
 
 라. 정적 등록 · 서브시스템 단일화
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
@@ -69,7 +68,7 @@
 - `App --import-models` 로 모델 전체를 다시 임포트하고(`.mesh` 판), `App --gather-text` 결과를 커밋한다.
 - 슈터 적 풀링: `shooter3d_enemydeath` · `shooter3d_dismemberment` · `shooter3d_effectpool` 로 다시 꺼낸 적이 래그돌 · 절단 · 무기 · 빙의 없이 서는지 본다.
 - `impostorforest` 여유(9.1 %/10 %)가 `-scenario-backends=all` 에서 남는지 보고, 판 자기 그림자 PDO 를 머티리얼 훅으로 넣는다(`impostor.hlsl` 은 깊이를 내지 않는다).
-- 모듈 관리를 본다: `cmake --preset Ninja-Release` 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간. `Linux-Fuzz` 빌드 뒤 `ctest --test-dir build/Linux-Fuzz -R Fuzz.SaveHeader.Smoke`. `Ninja-Release-Server` 의 Server 를 `-gv_serverStartPaused=1` 로 띄워 개발 콘솔. `module.reload SWGame` 뒤 로그 `GameModuleManager.SceneObjectStateRestored`.
+- 모듈 관리를 본다: `cmake --preset Ninja-Release` 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간. `Linux-Fuzz` 빌드 뒤 `ctest --test-dir build/Linux-Fuzz -R Fuzz.SaveHeader.Smoke`. `Ninja-Release-Server` 의 Server 를 `-gv_serverStartPaused=1` 로 띄워 개발 콘솔. `module.reload SWGame` 뒤 로그 `GameHostLoop.SceneObjectStateRestored`.
 
 ## 2. 결함 수정
 

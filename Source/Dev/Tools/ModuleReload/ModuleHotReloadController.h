@@ -46,7 +46,7 @@ namespace sw
         /**
          * @brief 모듈 매니페스트를 읽어 @p targetMask(`ModuleTarget` 비트)로 해석해 @p moduleLibraryHost 에 넘기고, 매니저를 만들어 자신을 @p hostScope 에 걸며,
          *        @p moduleLibraryHost 의 씬 뒤 훅에 매니저 종료를 겁니다.
-         * @details 모듈을 로드하는 GameModuleManager 보다 먼저 불러야 합니다. GameModuleManager 가 이 매니저로 모듈을 로드하고 리로드 콜백을 등록합니다.
+         * @details 모듈을 로드하는 GameHostLoop 보다 먼저 불러야 합니다. GameHostLoop 가 이 매니저로 모듈을 로드하고 리로드 콜백을 등록합니다.
          *          App 은 `ModuleCatalog::getBuildTargetMask()`, 전용 서버는 `ModuleTarget::Server` 를 넘깁니다. 배포는 모듈을 정적으로 링크해 매니페스트가 없다 —
          *          아무것도 하지 않고 true 다(@p outCatalog · @p outResolution 은 비어 있다).
          *          도구 프로그램(@p pProgram)은 그 모듈과 의존만 남기고 원본을 연다(`ModuleOpenMode::Direct`). 프로그램 모듈은 의존을 이름으로 링크하므로 복사본을 열면 원본이 한 번 더 올라온다.

@@ -2,8 +2,8 @@
  * @file RHIBackendSwitchSubsystem.h
  * @brief 실행 중 백엔드 교체 요청(`gv_rhiBackend` · 시나리오 단계 `SwapBackend`)과 장치 제거 시험(`rhi.removeDevice`)의 개발 창구입니다.
  * @details 실행 중 교체 · 디바이스 제거 테스트는 개발 기능이라 개발 도구에 두고 배포는 짓지 않는다(언리얼도 RHI 변경은 재시작). 교체기는 요청만 RHI 에 예약하고,
- *          적용(모듈 내리기 → 장치 → 모듈 세우기)은 배포도 쓰는 모듈 관리자 하나가 프레임 경계에서 한다(`GameModuleManager::applyPendingDeviceChange`). 그래서 App 의
- *          모듈 관리자를 몰라도 되고, 기동 단계 서브시스템으로 스스로 선다(렌더러가 있는 클라이언트만 — `RHIBackendSwitchSubsystem.cpp` 의 등록).
+ *          적용(모듈 내리기 → 장치 → 모듈 세우기)은 배포도 쓰는 게임 호스트 루프 하나가 프레임 경계에서 한다(`GameHostLoop::applyPendingDeviceChange`). 그래서 App 의
+ *          게임 호스트 루프를 몰라도 되고, 기동 단계 서브시스템으로 스스로 선다(렌더러가 있는 클라이언트만 — `RHIBackendSwitchSubsystem.cpp` 의 등록).
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
@@ -65,7 +65,7 @@ namespace sw
         bool isSwapPending() const;
 #if SW_WITH_DYNAMIC_MODULES
         /**
-         * @brief 백엔드 교체를 요청합니다 — 메뉴 · 콘솔과 같은 길(`gv_rhiBackend` 의 `setValue<int32>` → 변경 콜백)이며, 적용은 이 프레임 끝의 모듈 관리자입니다.
+         * @brief 백엔드 교체를 요청합니다 — 메뉴 · 콘솔과 같은 길(`gv_rhiBackend` 의 `setValue<int32>` → 변경 콜백)이며, 적용은 이 프레임 끝의 게임 호스트 루프입니다.
          * @details 동적 모듈 구성에만 있다 — 정적 모듈 구성(`SW_STATIC_MODULES`)은 백엔드 하나를 Engine 에 링크해 교체할 곳이 없다. 그 구성에는 시나리오 단계 `SwapBackend` 도
          *          등록되지 않아, 그 단계를 쓴 시나리오는 불러올 때 "unknown step" 오류로 멈춘다(조용히 지지 않는다).
          * @return 요청했으면(이미 그 백엔드이면 요청 없이도) true 입니다. 변수를 찾지 못하면 false 입니다.

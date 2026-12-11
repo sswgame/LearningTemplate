@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/DeviceChangeSequence.h"
+#include "Engine/Presentation/DeviceChangeSequence.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"

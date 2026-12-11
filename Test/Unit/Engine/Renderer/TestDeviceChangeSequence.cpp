@@ -1,14 +1,13 @@
 // DeviceChangeSequenceTest — 장치 교체 · 다시 만들기의 순서(모듈 내리기 → 장치 → 모듈 세우기)와, 쓸 장치가 없거나 모듈을 다시 세우지 못하면 종료를 요청하는지(nogpu).
-// 장치는 가짜 엔진 렌더러가 맡는다 — 진짜 `GameModuleManager` 를 세우면 소멸이 하네스의 게임 모듈 타입 등록을 걷어 내므로, 주인이 넘기는 순서(`DeviceChangeSequence`)를 본다.
+// 장치는 가짜 엔진 렌더러가 맡는다 — 진짜 `GameHostLoop` 를 세우면 소멸이 하네스의 게임 모듈 타입 등록을 걷어 내므로, 주인이 넘기는 순서(`DeviceChangeSequence`)를 본다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
+#include "Engine/Presentation/DeviceChangeSequence.h"
 #include "Engine/Presentation/IEngineRenderer.h"
-
-#include "Host/ModuleManager/DeviceChangeSequence.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 

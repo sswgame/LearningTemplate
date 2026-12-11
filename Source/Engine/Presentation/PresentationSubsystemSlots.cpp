@@ -13,7 +13,7 @@ namespace sw
 {
     // 구현(`AudioSubsystem`)이 범위에 인터페이스로 건다. 호스트(엔진 루프)만 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( IEngineAudio, HostOnly );
-    // 구현(`UISubsystem`)이 범위에 인터페이스로 건다. 호스트(모듈 관리자)도 읽는다.
+    // 구현(`UISubsystem`)이 범위에 인터페이스로 건다. 호스트(게임 호스트 루프)도 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( IEngineUI, GameVisible );
     // 구현(`UINotificationSubsystem`)이 범위에 인터페이스로 건다. 게임 모듈도 읽는다.
     SW_ENGINE_SUBSYSTEM_SLOT( IPlayerNotificationSink, GameVisible );

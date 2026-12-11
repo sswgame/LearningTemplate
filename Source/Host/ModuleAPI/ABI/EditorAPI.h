@@ -103,7 +103,7 @@ namespace sw
 
     /**
      * @brief EditorModule 이 exportEditorAPI 로 채우고 App 이 부르는 함수 포인터 테이블입니다.
-     * @details 인스턴스 경로(`EditorGameModuleManager`)와 헤드리스 작업(`EditorModuleHeadlessSession`)이 이 표 하나를 받는다. 언리얼 에디터 모듈이 진입점 하나(IModuleInterface)로
+     * @details 인스턴스 경로(`EditorHostModule`)와 헤드리스 작업(`EditorModuleHeadlessSession`)이 이 표 하나를 받는다. 언리얼 에디터 모듈이 진입점 하나(IModuleInterface)로
      *          커맨드릿과 에디터를 함께 여는 자리다. 헤드리스 작업을 하나 더하면 목록 한 줄과 표를 채우는 매크로 한 줄을 고친다(심볼 이름 · 함수 포인터 형을 따로 두지 않는다).
      */
     struct EditorAPI
