@@ -45,8 +45,9 @@ namespace sw
         ACES,     ///< ACES 필름 곡선 근사(Narkowicz 2015 피팅)
         Agx,      ///< AgX 기본 곡선(Troy Sobotka 의 기본 행렬, 6차 다항 근사). 이름 철자는 Godot `TONE_MAPPER_AGX` 처럼 한 낱말로 쓴다
         /**
-         * LUT 한 장이 곡선이다(Tony McMapface · 언리얼 CombineLUTs 처럼). 곡선 단계는 `x / (x + 1)` 로 [0,1) 에 담기만 하고, 컬러 그레이딩 LUT(`_colorGradingLUT`, 세기 1)가 출력 신호를 준다.
-         * LUT 가 없으면 데이터 오류다. LUT 는 `py -3 -m Scripts bake-tone-lut` 로 공개 식에서 굽는다
+         * LUT 한 장이 곡선이다(Tony McMapface · 언리얼 CombineLUTs 처럼). 곡선 단계는 `x / (x + 1)` 로 [0,1) 에 담기만 하고, 컬러 그레이딩 LUT(`_colorGradingLUT`, 세기 1)가 선형 출력을 준다.
+         * LUT 는 sRGB 텍스처(`lut_tone_*`)여야 하고, 없거나 선형 텍스처면 데이터 오류다. `py -3 -m Scripts bake-tone-lut` 이 공개 식이나 Tony McMapface 3D LUT 에서 굽는다
+         * (common 팩의 `raw/common/textures/tonymcmapface/lut_tone_tonymcmapface`)
          */
         LUT,
     };

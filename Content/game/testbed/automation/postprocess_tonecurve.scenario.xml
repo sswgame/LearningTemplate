@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="e2550e6115594e16b861bdf2e47ff196"?>
 <!--
-  톤 곡선 선택(display_encode.hlsli 의 DisplayEncode::applyToneCurve, PostProcessValues::_toneCurve) — 레이어 ToneACES · ToneAgx 의 무한 볼륨이 곡선을 바꾼다.
+  톤 곡선 선택(display_encode.hlsli 의 DisplayEncode::applyToneCurve, PostProcessValues::_toneCurve) — 레이어 ToneACES · ToneAgx · ToneTony 의 무한 볼륨이 곡선을 바꾼다.
   Reinhard(기본) · ACES 근사 · AgX 세 장은 서로 달라야 하고(곡선 번호가 셰이더에 닿지 않으면 같다), 끄면 처음 그림으로 돌아와야 한다(기본은 Reinhard 그대로).
+  ToneTony 는 LUT 곡선에 Tony McMapface LUT(sRGB 텍스처 lut_tone_*)를 건다. LUT 가 빠지면(읽지 못함 · sRGB 여부가 곡선과 어긋나 FrameRecorder 가 뺌) 남는 것이 Reinhard 라
+  Reinhard 와 달라야 LUT 가 걸린 것이다. 차이는 중간 밝기에서 채널마다 8/255 안팎이라(거리 문턱 12 를 넘는다) 문턱을 다른 곡선보다 낮춘다.
   실행: ctest -R Scenario.game.testbed.postprocess_tonecurve
 -->
 <Scenario name="game.testbed.postprocess_tonecurve" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -23,12 +25,18 @@
 	<Screenshot file="pptone_agx.ppm"/>
 
 	<DevCommand line="scene.layer ToneAgx off"/>
+	<DevCommand line="scene.layer ToneTony on"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="pptone_tony.ppm"/>
+
+	<DevCommand line="scene.layer ToneTony off"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="pptone_back.ppm"/>
 
 	<ExpectImagesDiffer first="pptone_reinhard.ppm" second="pptone_aces.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.3"/>
 	<ExpectImagesDiffer first="pptone_reinhard.ppm" second="pptone_agx.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.3"/>
 	<ExpectImagesDiffer first="pptone_aces.ppm" second="pptone_agx.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.3"/>
+	<ExpectImagesDiffer first="pptone_reinhard.ppm" second="pptone_tony.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.2"/>
 	<ExpectImagesDiffer first="pptone_reinhard.ppm" second="pptone_back.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0" maxDiffering="0.001"/>
 	<Pass/>
 </Scenario>

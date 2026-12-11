@@ -21,6 +21,7 @@
 struct DisplayEncode
 {
     static float3 applyToneCurve( float3 exposed );
+    static float3 finishToneCurve( float3 mapped );
     static float3 toViewOutput( float3 signal );
     static float3 toViewOutputFromLinear( float3 linearColor );
     static float3 applyACESFit( float3 x );
@@ -42,7 +43,7 @@ static const float kDisplayScRGBReferenceNits = 80.0f;
 static const uint kToneCurveReinhard = 0u;
 static const uint kToneCurveACES     = 1u;
 static const uint kToneCurveAgx      = 2u;
-static const uint kToneCurveLUT      = 3u; // 곡선 단계는 Reinhard 와 같은 x / (x + 어깨) 로 담기만 하고, 출력은 뒤의 CameraGrade::applyLUT 가 준다(Tony McMapface 의 입력 꼴)
+static const uint kToneCurveLUT      = 3u; // 곡선 단계는 Reinhard 와 같은 x / (x + 어깨) 로 담기만 하고, 뒤의 CameraGrade::applyLUT 가 선형 출력을 준다(Tony McMapface 의 입력 꼴)
 
 /** @brief ACES 필름 곡선 근사입니다(Krzysztof Narkowicz 2015 "ACES Filmic Tone Mapping Curve" 의 공개 피팅). 결과는 선형이라 sRGB 로 부호화해 신호를 만든다. */
 static float3 DisplayEncode::applyACESFit( float3 x )
@@ -77,7 +78,7 @@ static float3 DisplayEncode::applyAgx( float3 x )
  * @brief 노출을 건 장면 색을 [0,1] 출력 신호(sRGB 부호화)로 옮깁니다. 어깨는 PassCB `g_DisplayOutput.x`(SDR 1, HDR `최대 휘도 / 종이 흰색`), 곡선은 `g_DisplayOutput.y` 다.
  * @details 값을 받지 못한 패스(0)도 어깨 1 · Reinhard 로 읽는다. Reinhard 는 선형 `x / (x + 어깨)` 를 부호화하고, ACES 도 선형 결과를 부호화하며, AgX 다항식은 이미 신호를 낸다.
  *          HDR 은 곡선마다 입력을 어깨로 나눈다(`f(x / 어깨)`). 어두운 쪽은 선형 `x / 어깨` 가 nits 로 `x × 종이 흰색` 이 되어 SDR 과 같은 휘도로 남는다.
- *          LUT 곡선은 선형 `x / (x + 어깨)` 를 부호화하지 않고 넘긴다. 뒤의 CameraGrade::applyLUT 가 그 값을 LUT 입력으로 읽어 신호를 준다(Tony McMapface 의 입력 꼴).
+ *          LUT 곡선은 선형 `x / (x + 어깨)` 를 부호화하지 않고 넘긴다. 뒤의 CameraGrade::applyLUT 가 그 값을 LUT 입력으로 읽고, finishToneCurve 가 부호화한다(Tony McMapface 의 입력 꼴).
  *          곡선 고르기는 뷰마다 같은 상수의 분기라 웨이브가 갈라지지 않는다.
  */
 static float3 DisplayEncode::applyToneCurve( float3 exposed )
@@ -93,6 +94,16 @@ static float3 DisplayEncode::applyToneCurve( float3 exposed )
     else if ( curve == kToneCurveLUT )
         signal = reinhard;
     return signal;
+}
+
+/**
+ * @brief LUT 곡선의 LUT 출력(선형)을 sRGB 신호로 부호화합니다. 다른 곡선은 applyToneCurve 가 이미 신호를 내서 그대로 둡니다. LUT 바로 뒤에 부른다.
+ * @details 톤 LUT 는 sRGB 텍스처라(`lut_tone_*`, 텍스처 가져오기 규칙 Tone_Curve_Luts) GPU 가 풀고 나서 보간한다. Tony McMapface 원본처럼 선형 출력을 선형으로 보간하는 셈이다.
+ *          LUT 가 없거나(읽는 중 · 후처리 끈 뷰) 세기가 1 보다 작으면 남는 몫이 선형 `x / (x + 어깨)` 라 Reinhard 로 섞인다.
+ */
+static float3 DisplayEncode::finishToneCurve( float3 mapped )
+{
+    return (uint)g_DisplayOutput.y == kToneCurveLUT ? CommonMath::encodeSRGB( mapped ) : mapped;
 }
 
 /**

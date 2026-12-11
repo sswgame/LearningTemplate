@@ -81,9 +81,10 @@ float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
     // 뷰의 후처리 값은 톤맵과 함께 간다. 노출 · 컬러 그레이딩은 톤맵 앞, LUT · 색 보정 · 비네트 · 레터박스는 뒤(post_grade.hlsli). 후처리를 끈 뷰는 PSMain 에서 원본을 고른다.
     const float3 hdrColor = color;
     color                 = CameraGrade::applyColorGrading( CameraGrade::applyExposure( color ) );
-    color                 = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호
+    color                 = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호(LUT 곡선은 LUT 입력)
+    color                 = DisplayEncode::finishToneCurve( CameraGrade::applyLUT( color ) );
     // 화면 버퍼 보기(AO · 속도 · 톤맵 앞 색 · 노출 False Color)는 톤맵 출력을 그 버퍼로 바꾼다(tonemap.hlsl 과 같은 자리).
-    return CameraGrade::applyScreenBuffer( uv, hdrColor, DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, CameraGrade::applyLUT( color ) ) ) ) );
+    return CameraGrade::applyScreenBuffer( uv, hdrColor, DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, color ) ) ) );
 #elif defined( SW_POST_DISPLAY_ENCODE )
     // 톤맵 없는 파이프라인(2D · 툰)의 Present. 선형 장면 색을 화면 신호로 부호화만 한다(유니티 2D URP 의 톤맵 없음 + sRGB 백버퍼와 같은 결과).
     // 화면 버퍼 보기 중 이 패스가 가진 것(톤맵 앞 색, 선언한 속도)도 여기서 합성한다. 노출 False Color 는 노출을 걸지 않는 패스라 보기 모드 표가 막는다(RenderViewModePass::Tonemap).

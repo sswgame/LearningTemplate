@@ -35,6 +35,7 @@
 | `raw/common/models/props/bow.glb` · `raw/common/models/props/arrow.glb` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 페어드 애니메이션 샘플용 합성 활 · 화살(클립 `Bow_Shoot_Bow` · `Bow_Idle` · `Arrow_Nock` · `Arrow_Hidden`) | 이 저장소 |
 | `raw/common/models/polyhaven/*.gltf` · `*.bin` · `raw/common/textures/polyhaven/<에셋>/*_2k.jpg` | Poly Haven 스캔 모델(<https://polyhaven.com/models>) 여덟 — `barrel_03`(Serhii Khromov) · `concrete_road_barrier`(Amal Kumar) · `industrial_pastic_container`(Galo Benivegna — 원본 이름의 오타 그대로) · `metal_jerrycan`(Sean Buckley) · `old_military_crate`(Jack Mava) · `power_box_01`(Rico Cilliers, Yann Kervran) · `propane_tank`(Slinc) · `wooden_crate_01`(James Ray Cock). 받은 것은 `api.polyhaven.com/files/<에셋>` 의 `gltf` 2k 묶음(gltf · bin · `diff` · `nor_gl` · `arm` JPG)이고, 이미지는 `raw/common/textures/polyhaven/<에셋>/` 로 옮겨 glTF 의 `uri` 를 그 상대 경로로 고쳤다(그 밖엔 바이트 그대로). 스캔 텍스처 둘 `concrete_floor_worn_001`(Dimitrios Savva · Rico Cilliers, 3 m) · `concrete_block_wall`(Charlotte Baglioni, 2 m) 은 `api.polyhaven.com/files/<에셋>` 의 2k JPG 셋(MD5 대조) | CC0 1.0 |
 | `raw/common/models/kenney/space_kit/*.glb` | Kenney "Space Kit" (<https://kenney.nl/assets/space-kit>) — RTS 매치(starskirmish)의 우주선 다섯 · 격납고 셋 · 발전기 · 안테나 · 구조물 · 착륙장 · 포탑 둘 · 결정 · 분화구 | CC0 1.0 |
+| `raw/common/textures/tonymcmapface/lut_tone_tonymcmapface.png` | Tomasz Stachowiak "Tony McMapface" (<https://github.com/h3r2tic/tony-mc-mapface>, 커밋 `0f249d366c9e960aa9828818786a6d5900fd85d9`, 2026-12-11 받음) — `shader/tony_mc_mapface.dds`(48³ RGB9E5 3D LUT, SHA-256 `a492a9f4dd981e05ff5f1edbf6775ac26b8c8bbeaaecc8b48207873bf46dbdf0`)를 `py -3 -m Scripts bake-tone-lut --dds … --out …` 로 2304×48 LUT 띠(sRGB 부호화 8 비트)로 옮겼다. 결과 SHA-256 `b6b1a6f0fd98ba371cbc3e9b21a5acc4e643002cd2a45a1a59e288521dc5b3e4`. 톤 곡선 `ToneCurve::LUT` 이 읽는다 | MIT(MIT · Apache-2.0 이중 라이선스 가운데 MIT, 고지는 아래) |
 | `raw/common/heightfields/valley.png` · `valley_holes.png` | 일회성 스크립트(저장소에 없음, git 이력)로 만든 절차 생성 높이 · 구멍 마스크(testbed 지형 맵 넷과 카트 경기 서킷이 함께 쓴다) | 이 저장소 |
 
 - 파일마다 받는 주소 · 압축 안 경로 · SHA-256 · 라이선스 원문 인용은 `audio.sources.json` 이 정본이다. 받고 대조하는 스크립트는 저장소에 없다(git 이력).
@@ -50,6 +51,36 @@
   배포 원본이 ogg 인 팩은 바이트가 그대로다.
 - 오디오 이벤트(`AudioEventLibrary`)는 게임 팩마다 등록하고 클립은 이 폴더의 파일을 바로 가리킨다 — 같은 파일을 게임 팩에 복사하지 않는다.
 - CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Kenney (www.kenney.nl), Juhani Junkala(SubspaceAudio), yd, Ville Nousiainen, cynicmusic.
+
+- Tony McMapface 는 README 의 License 절("dual licensed under EITHER OF … Apache License, Version 2.0 … MIT license … at your option")과 저장소의 `LICENSE-MIT`(SHA-256 `b00743beb398b2dac3fbc451e780b9f4cb0e9bdc04a27ff448e919b3bf1dc32a`) · `LICENSE-APACHE` 로 확인했고 MIT 를 고른다. MIT 는 저작권 표시와 허가 글을 사본에 함께 두라고 하므로 원문을 옮긴다.
+
+  ```text
+  Copyright (c) 2023 Tomasz Stachowiak
+
+  Permission is hereby granted, free of charge, to any
+  person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the
+  Software without restriction, including without
+  limitation the rights to use, copy, modify, merge,
+  publish, distribute, sublicense, and/or sell copies of
+  the Software, and to permit persons to whom the Software
+  is furnished to do so, subject to the following
+  conditions:
+
+  The above copyright notice and this permission notice
+  shall be included in all copies or substantial portions
+  of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+  ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+  TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+  PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+  SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+  CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+  IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+  ```
 
 - 캐릭터 키트(위 표의 `raw/common/models/` · `raw/common/textures/` 행)는 Shooter3D 에서 옮겨 왔다 — 데이터(`materials/kaykit_*` · `blaster_palette` · `rigs/` · `characters/` · `prefabs/` · `data/{anim,sockets,appearance,items.xml}`)가 함께 왔다.
   원본은 `raw/common/models/` · `raw/common/textures/` 에 두고, 엔진이 읽는 `models/*.mesh` · `textures/*.dds` 는 `App --import-models` · `App --import-textures` 가 만든다(스탬프는 각 폴더의 `import.stamp`).
