@@ -198,7 +198,7 @@ namespace sw
                         if ( pSkipAutoIndexKey != nullptr && member._autoIndexKey == *pSkipAutoIndexKey )
                             continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다
 
-                        const RegisteredTexture* pTexture = registry.findTexture( member._autoIndexKey );
+                        const RegisteredTexture* pTexture = member._autoIndexBuffer.has_value() ? nullptr : registry.findTexture( member._autoIndexKey );
                         if ( pTexture != nullptr )
                         {
                             validateIndex( pIndexCheck, bCheckIndex, pTexture->_srv, member._valueKey );
@@ -206,8 +206,7 @@ namespace sw
                         }
                         else
                         {
-                            const RegisteredBuffer* pBuffer     = registry.findBuffer( member._autoIndexKey );
-                            const RHIBufferSRVIndex bufferIndex = pBuffer != nullptr ? pBuffer->_index : kInvalidDescriptorIndex;
+                            const RHIBufferSRVIndex bufferIndex = member._autoIndexBuffer.has_value() ? registry.getBuffer( *member._autoIndexBuffer )._index : kInvalidDescriptorIndex;
                             validateIndex( pIndexCheck, bCheckIndex, bufferIndex, member._valueKey );
                             autoIndex = bufferIndex;
                         }
@@ -319,13 +318,13 @@ namespace sw
             {
                 for ( const ShaderResourceBindOp& bind : layout.getResourceBindOps() )
                 {
-                    const RegisteredBuffer* pBuffer = registry.findBuffer( bind._lookupKey );
-                    if ( pBuffer != nullptr && pBuffer->_index != kInvalidDescriptorIndex )
+                    const RegisteredBuffer& buffer = registry.getBuffer( bind._buffer );
+                    if ( buffer._index != kInvalidDescriptorIndex )
                     {
-                        validateIndex( pIndexCheck, bCheckIndex, pBuffer->_index, bind._lookupKey );
+                        validateIndex( pIndexCheck, bCheckIndex, buffer._index, bind._lookupKey );
                         if ( bCheckIndex )
-                            (void)BindlessIndexValidator::validateStride( pIndexCheck->_pDevice, pIndexCheck->_passName, bind._lookupKey, bind._elementStride, pBuffer->_index ); // 어긋남은 검사가 로그로 남긴다
-                        cmd.bindStructuredBuffer( pBuffer->_index, bind._registerIndex );
+                            (void)BindlessIndexValidator::validateStride( pIndexCheck->_pDevice, pIndexCheck->_passName, bind._lookupKey, bind._elementStride, buffer._index ); // 어긋남은 검사가 로그로 남긴다
+                        cmd.bindStructuredBuffer( buffer._index, bind._registerIndex );
                     }
                 }
             }

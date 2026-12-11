@@ -1065,7 +1065,7 @@ namespace sw
             context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
             if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
-                context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::LocalFogVolumes ), _state._localFogVolumeBuffer );
+                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
         }
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
     }
@@ -1212,7 +1212,7 @@ namespace sw
             }
             // 무게는 그리기마다의 루트 상수다(post_process_material_main.hlsli 의 g_SwDrawWeight). 머티리얼은 원소 하나짜리 버퍼의 0 번이다.
             context._drawRoot._weight = draw._weight;
-            context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::Materials ), draw._buffer, draw._srv );
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Materials, draw._buffer, draw._srv );
             context._drawRoot._materialCount = 1u;
             context.setPipeline( draw._pso );
             if ( bindForDraw( context, draw._pso, kInvalidDescriptorIndex, draw._pTextureSRV ) )
@@ -1250,7 +1250,7 @@ namespace sw
         if ( pso != nullptr && bDecalBuffer && decalCount > 0 )
         {
             const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
-            context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::Decals ), _state._decalBuffer );
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, _state._decalBuffer );
             context._passValues.setUint( passConstantNames().get( PassConstant::DecalCount ), decalCount );
             const uint32 viewLayerMask = _pActiveView->_settings._renderLayerMask;
             uint32       first         = 0;

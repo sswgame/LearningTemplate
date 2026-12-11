@@ -237,31 +237,47 @@ namespace sw
 
     /**
      * @class RHIRetryTracker
-     * @brief 자원 만들기 · 업로드 결과(`RHISubmitResult`)를 기억해 다음 시도를 정합니다. @p TKey 는 `==` 로 견주는 열쇠(크기 등)입니다.
-     * @details `Busy` 는 다음 기회에 다시 낸다. `Rejected` 는 같은 열쇠로는 다시 내지 않는다(같은 요청은 다시 내도 거절된다). 만들기 실패(`ensureCapacity` 가 false)도 `Rejected` 로 적는다.
-     *          프레임마다 스스로 다시 부르는 쪽(HZB · 쿠키 아틀라스)은 `canAttempt` 로 같은 열쇠의 거절을 건너뛰고, 집합이 바뀔 때만 올리는 쪽(구간 풀)은 갱신 머리에서
-     *          `consumeRetry` 로 미룬 일을 다시 낸다. 상용 엔진은 자원 만들기 실패를 대개 치명 오류로 멈춰 같은 형식을 따로 두지 않는다.
-     *          헤더 포함 상한 때문에 결과 열거 곁(이 헤더)에 둔다.
+     * @brief 자원 만들기 결과(`RHISubmitResult`)의 거절을 열쇠와 함께 기억해, 같은 열쇠로 다시 만들지 않게 합니다. @p TKey 는 `==` 로 견주는 열쇠(크기 등)입니다.
+     * @details 같은 요청은 다시 내도 거절된다. 만들기 실패(`ensureCapacity` 가 false)도 `Rejected` 로 적는다. 프레임마다 스스로 다시 부르는 쪽(HZB · 쿠키 아틀라스)이
+     *          `canAttempt` 로 같은 열쇠의 거절을 건너뛴다. `Busy` 를 다시 내는 일은 `RHIBusyRetry` 몫이다(한 형식에 두 일을 두면 한쪽 기록을 아무도 읽지 않는다).
+     *          상용 엔진은 자원 만들기 실패를 대개 치명 오류로 멈춰 같은 형식을 따로 두지 않는다. 헤더 포함 상한 때문에 결과 열거 곁(이 헤더)에 둔다.
      */
     template <typename TKey = RHIRetryNoKey>
     class RHIRetryTracker
     {
     public:
-        /** @brief 결과 하나를 적습니다. `Accepted` 는 앞서 적은 것을 지우지 않습니다(갱신 한 번이 결과를 여럿 낸다). */
+        /** @brief 결과 하나를 적습니다. `Rejected` 만 기억하고, `Accepted` 는 앞서 적은 거절을 지우지 않습니다. */
         void record( RHISubmitResult result, const TKey& key = TKey{} )
         {
-            if ( result == RHISubmitResult::Busy )
-            {
-                _bRetryPending = SW_TRUE;
-            }
-            else if ( result == RHISubmitResult::Rejected )
-            {
-                _rejectedKey = key;
-                _bRejected   = SW_TRUE;
-            }
+            if ( result != RHISubmitResult::Rejected )
+                return;
+            _rejectedKey = key;
+            _bRejected   = SW_TRUE;
         }
         /** @brief @p key 로 시도해도 되면 true 입니다. 같은 열쇠로 거절됐으면 false 입니다. */
         [[nodiscard]] bool canAttempt( const TKey& key = TKey{} ) const { return _bRejected == SW_FALSE || ( _rejectedKey == key ) == false; }
+        /** @brief 모두 지웁니다(장치를 놓을 때). */
+        void reset() { *this = RHIRetryTracker{}; }
+
+    private:
+        TKey  _rejectedKey{};
+        uint8 _bRejected{ SW_FALSE };
+    };
+
+    /**
+     * @class RHIBusyRetry
+     * @brief 업로드 결과(`RHISubmitResult`)의 `Busy` 를 기억해 다음 갱신에 다시 내게 합니다. 집합이 바뀔 때만 올리는 쪽(구간 풀)이 갱신 머리에서 `consumeRetry` 로 묻는다.
+     * @details `Rejected` 는 기억하지 않는다 — 다시 내도 거절되고, 다시 꾸리면 프레임마다 버퍼를 새로 만든다.
+     */
+    class RHIBusyRetry
+    {
+    public:
+        /** @brief 결과 하나를 적습니다. `Busy` 만 기억합니다(갱신 한 번이 결과를 여럿 낸다). */
+        void record( RHISubmitResult result )
+        {
+            if ( result == RHISubmitResult::Busy )
+                _bRetryPending = SW_TRUE;
+        }
         /** @brief `Busy` 로 미룬 일이 있으면 true 를 돌려주고 표시를 지웁니다. */
         [[nodiscard]] bool consumeRetry()
         {
@@ -269,12 +285,10 @@ namespace sw
             _bRetryPending      = SW_FALSE;
             return bPending;
         }
-        /** @brief 모두 지웁니다(장치를 놓을 때). */
-        void reset() { *this = RHIRetryTracker{}; }
+        /** @brief 표시를 지웁니다(장치를 놓을 때). */
+        void reset() { _bRetryPending = SW_FALSE; }
 
     private:
-        TKey  _rejectedKey{};
-        uint8 _bRejected{ SW_FALSE };
         uint8 _bRetryPending{ SW_FALSE };
     };
 } // namespace sw

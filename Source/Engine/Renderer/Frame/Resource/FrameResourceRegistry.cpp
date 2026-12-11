@@ -9,7 +9,7 @@ namespace sw
     void FrameResourceRegistry::reset()
     {
         _mapTexture.clear();
-        _mapBuffer.clear();
+        _arrBuffer.fill( RegisteredBuffer{} );
         ++_version;
     }
 
@@ -24,29 +24,23 @@ namespace sw
         ++_version;
     }
 
-    void FrameResourceRegistry::registerBuffer( hashed_string name, RHIBufferHandle handle, RHIBufferSRVIndex index )
+    void FrameResourceRegistry::registerBuffer( EngineStructuredBuffer buffer, RHIBufferHandle handle, RHIBufferSRVIndex index )
     {
-        RegisteredBuffer& entry = _mapBuffer[name];
+        RegisteredBuffer& entry = _arrBuffer[buffer];
         if ( entry._handle == handle && entry._index == index )
             return;
         entry = RegisteredBuffer{ handle, index };
         ++_version;
     }
 
-    void FrameResourceRegistry::registerBuffer( hashed_string name, const RHIStructuredBuffer& buffer )
+    void FrameResourceRegistry::registerBuffer( EngineStructuredBuffer buffer, const RHIStructuredBuffer& structuredBuffer )
     {
-        registerBuffer( name, buffer._buffer, buffer._srv );
+        registerBuffer( buffer, structuredBuffer._buffer, structuredBuffer._srv );
     }
 
     const RegisteredTexture* FrameResourceRegistry::findTexture( hashed_string name ) const
     {
         auto it = _mapTexture.find( name );
         return it != _mapTexture.end() ? &it->second : nullptr;
-    }
-
-    const RegisteredBuffer* FrameResourceRegistry::findBuffer( hashed_string name ) const
-    {
-        auto it = _mapBuffer.find( name );
-        return it != _mapBuffer.end() ? &it->second : nullptr;
     }
 } // namespace sw
