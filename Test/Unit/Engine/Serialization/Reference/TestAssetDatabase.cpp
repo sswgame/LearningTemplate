@@ -233,7 +233,7 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
 }
 
 /**
- * @brief [AssetDatabaseTest] 원본 `.meta` 의 산출물 표에 없는 산출물(새 산출물 종류 · 표를 쓰지 않은 자동 실행의 임포트)은 임포트가 그 줄에 적을 GUID(원본 GUID + 이름)로 오른다
+ * @brief [AssetDatabaseTest] 원본 `.meta` 의 산출물 표에 없는 산출물(새 산출물 종류 · 표를 아직 커밋하지 않은 임포트)은 임포트가 그 줄에 적을 GUID(원본 GUID + 이름)로 오른다
  * @details 음성 대조: 색인이 줄 없는 산출물을 결함으로 두면 결함 없음 단언과 GUID 단언이 진다.
  */
 SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableReadsTheNameIdentity )

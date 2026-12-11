@@ -21,14 +21,13 @@
 namespace sw
 {
     class AssetPaths;
-    class CommandLine;
     class DerivedDataCache;
     class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
 {
-    /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 쓸지는 부른 쪽이 정한다(`AssetImportSummary::writePendingMeta`). */
+    /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 부른 쪽이 `AssetImportSummary::writePendingMeta` 로 쓴다. */
     struct AssetMetaPendingWrite
     {
         AbsolutePath _metaPath;
@@ -86,11 +85,8 @@ namespace sw::editor
 
         /** @brief 다른 종류의 요약 @p other 의 수 · 문제 · 대기 `.meta` 를 이 요약에 더합니다. 원본 목록(`_listSourcePath`)은 종류마다 따로라 더하지 않는다. */
         void append( AssetImportSummary&& other );
-        /**
-         * @brief 대기 중인 `.meta` 를 사람이 돌린 실행(@p commandLine 이 `isAutomatedRun` 이 아님)이면 쓰고, 자동 실행이면 버린 수만 정보 로그로 남깁니다. 어느 쪽이든 비운다.
-         * @details 쓸지 말지를 정하는 곳은 여기 하나다. 쓰지 못한 것은 `_listProblem` 에 더한다.
-         */
-        void writePendingMeta( const CommandLine& commandLine );
+        /** @brief 대기 중인 `.meta` 를 쓰고 비웁니다(자동 실행도 쓴다). 쓰지 못한 것은 `_listProblem` 에 더한다. */
+        void writePendingMeta();
 
         /** @brief 시작하지 못한 임포트의 요약입니다(문제 한 줄 — 예: DDC 설정을 읽지 못했다). */
         static AssetImportSummary makeFailed( string problem )
@@ -144,16 +140,14 @@ namespace sw::editor
     {
         vector<AssetSourceBatchItem> _listItem;
         const AssetPaths&            _assetPaths;   ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
-        const CommandLine&           _commandLine;  ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명, `AssetImportSummary::writePendingMeta`) — 요청한 스레드가 넣는다
         TaskSubsystem*               _pTaskManager; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         AssetImportControl           _control;
         vector<AbsolutePath>         _listDigestPath; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportDigestUtil::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
 
-        // 경로 상태와 명령줄은 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
-        AssetSourceBatch( const AssetPaths& assetPaths, const CommandLine& commandLine, TaskSubsystem* pTaskManager )
+        // 경로 상태는 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
+        AssetSourceBatch( const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
             : _listItem{}
             , _assetPaths{ assetPaths }
-            , _commandLine{ commandLine }
             , _pTaskManager{ pTaskManager }
             , _control{}
             , _listDigestPath{}

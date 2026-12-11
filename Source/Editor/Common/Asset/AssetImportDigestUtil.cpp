@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/map.h"
 #include "Core/Container/unordered_map.h"
@@ -894,8 +893,7 @@ namespace sw::editor
                     return;
                 if ( mode == WriteMode::CheckOnly )
                 {
-                    // 자동 실행(`-unattended`)의 Apply 는 표를 쓰지 않는다(`AssetImportSummary::_listPendingMeta`) — 사람이 돌린 임포트만 쓰고 커밋한다.
-                    problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - -unattended 없이 App --import-* 를 돌려 표를 쓰고 커밋합니다", file._assetPath,
+                    problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - App --import-* 를 돌려 표를 쓰고 커밋합니다", file._assetPath,
                                                  meta._listOutput.size(), listOutput.size() );
                     inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                     return;
@@ -1280,15 +1278,10 @@ namespace sw::editor
         return bRemoved;
     }
 
-    void AssetImportSummary::writePendingMeta( const CommandLine& commandLine )
+    void AssetImportSummary::writePendingMeta()
     {
-        // 원본 `.meta` 는 커밋하는 파일이라 자동 실행(테스트 · 고정 단계 `Import.assets` · 시나리오)은 쓰지 않는다. 모자란 표는 `--check-*`(ToolCheck.imports)가 알린다.
-        if ( commandLine.isAutomatedRun() && _listPendingMeta.empty() == false )
-        {
-            SW_LOG_INFO_ID( "AssetImportDigest.MetaTableNotWritten", "%# source .meta output table(s) left unwritten (automated run) - run App --import-* without -unattended and commit them",
-                            static_cast<uint32>( _listPendingMeta.size() ) );
-            _listPendingMeta.clear();
-        }
+        // 자동 실행(`-unattended` · 고정 단계 `Import.assets`)도 쓴다. 산출물과 `import.stamp` 가 Content 에 커밋되므로 표만 빠지면 커밋에 GUID 줄 없는 산출물이 남는다.
+        // 유니티 배치 모드 · 언리얼 커맨드릿 · Godot `--import` 도 임포트 메타를 쓴다. 트리가 맞으면 같은 표라 쓰지 않는다.
         for ( const AssetMetaPendingWrite& pending : _listPendingMeta )
         {
             const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( pending._metaPath, pending._readText, pending._text );
@@ -1345,7 +1338,7 @@ namespace sw::editor
                 }
             }
             AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
-            summary.writePendingMeta( batch._commandLine );
+            summary.writePendingMeta();
             for ( const string& problem : summary._listProblem )
             {
                 SW_LOG_ERROR_ID( "AssetImportDigest.ChangedSourceNotImported", "Import failed: %#", problem.c_str() );

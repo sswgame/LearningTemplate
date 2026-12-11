@@ -896,7 +896,7 @@ namespace sw
                 outListIssue.push_back( std::move( candidate ) ); // 내는 원본이 없다 — 머리 · `.meta` 가 빠진 사람이 적는 에셋이거나 원본을 잃은 산출물이다
                 continue;
             }
-            // 표의 줄은 서술을 읽을 때 이미 올렸다. 줄이 없는 산출물(표를 쓰지 않은 자동 실행의 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
+            // 표의 줄은 서술을 읽을 때 이미 올렸다. 줄이 없는 산출물(표를 아직 커밋하지 않은 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
             const AssetMeta&          meta        = mapSourceMeta.find( AssetIDKey( itSource->_sourceID ) )->second;
             const optional<AssetGUID> derivedGUID = meta.findOutputGUID( itSource->_outputName );
             if ( meta.hasOutputRow( itSource->_outputName ) == false && derivedGUID.has_value() )

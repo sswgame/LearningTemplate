@@ -5,8 +5,8 @@ Scripts/assets/import_outputs.py
 
   py -3 -m Scripts import-outputs     # 목록을 보이고 갈래마다 지울지 묻는다. 표준 입력이 터미널이 아니면(답할 사람이 없다) 알리기만 한다
 
-임포터는 같은 원본을 다시 임포트할 때 제 옛 산출물을 거둔다. 이 명령은 그 밖의 어긋남을 본다: 원본을 지웠거나 옮겼다, 표를 쓰지 않는 자동 임포트(`-unattended`)를 돌렸다,
-산출물을 손으로 지웠다. 산출물 판정은 `asset_guid.evaluate_identities` 와 같다(자기 정체성이 없고 `iterate_imported_sources` 의 원본 후보가 있는 파일).
+임포터는 같은 원본을 다시 임포트할 때 제 옛 산출물을 거둔다. 이 명령은 그 밖의 어긋남을 본다: 원본을 지웠거나 옮겼다, 산출물이나 원본 `.meta` 를 손으로 지우거나 고쳤다,
+산출물과 표 가운데 하나만 커밋했다. 산출물 판정은 `asset_guid.evaluate_identities` 와 같다(자기 정체성이 없고 `iterate_imported_sources` 의 원본 후보가 있는 파일).
 묻지 않고는 지우지 않는다(언리얼 리디렉터 정리 · 유니티 고아 .meta 정리도 확인을 받는다).
 """
 
@@ -105,7 +105,7 @@ class ImportOutputsCommand(Command):
             ("원본이 없는 산출물(원본을 지웠거나 옮겼다)", [make_source_disk_path(asset_id) for asset_id in found.list_orphan], lambda: remove_files(found.list_orphan)),
             ("표에 있는데 파일이 없는 산출물 줄(지우면 표에서 뺀다)",
              [f"{make_source_disk_path(source_id + META_EXTENSION)}: {name}" for source_id, list_name in found.map_missing_row.items() for name in list_name], remove_rows),
-            ("원본 .meta 표에 없는 산출물(임포터가 더는 내지 않는 옛 산출물이면 지운다. 표를 쓰지 않은 자동 임포트 뒤라면 지우지 말고 다시 임포트한다)",
+            ("원본 .meta 표에 없는 산출물(임포터가 더는 내지 않는 옛 산출물이면 지운다. 표만 빠졌으면 지우지 말고 App --import-* 로 표를 쓴다)",
              [make_source_disk_path(asset_id) for asset_id in found.list_unlisted], lambda: remove_files(found.list_unlisted)),
         ]
         left = 0

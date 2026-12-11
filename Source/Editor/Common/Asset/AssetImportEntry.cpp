@@ -165,7 +165,7 @@ namespace sw::editor
                     summary._importedCount += firstImportedCount;
                 }
 
-                summary.writePendingMeta( editor::getSubsystem<CommandLine>() );
+                summary.writePendingMeta();
                 for ( const string& problem : summary._listProblem )
                 {
                     SW_LOG_ERROR_ID( "AssetImportEntry.ImportProblem", "%#", problem.c_str() );
