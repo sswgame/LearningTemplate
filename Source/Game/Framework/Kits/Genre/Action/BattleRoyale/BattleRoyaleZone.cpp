@@ -18,6 +18,8 @@ namespace sw
     {
         struct BattleRoyaleZoneInternal
         {
+            static constexpr float32 kMaxStageRemainingSeconds = 1000000000.0f; ///< 받은 남은 시간의 위 경계(다른 원 상태 칸의 `Max` 와 같다)
+
             static float32 computeDistance( const float2& lhs, const float2& rhs )
             {
                 const float32 dx = lhs._x - rhs._x;
@@ -213,7 +215,10 @@ namespace sw
     bool BattleRoyaleZone::isPhaseValid() const
     {
         const int32 phaseCount = static_cast<int32>( _settings._listPhase.size() );
-        return _phaseIndex <= phaseCount && ( _stage == BattleRoyaleZoneStage::Final || _phaseIndex < phaseCount );
+        // 음수 남은 시간은 `update` 의 시간을 늘린다. NaN 은 두 비교에 모두 거짓이라 걸리고, 무한대는 위 경계에 걸린다.
+        const float32 remaining       = _stageRemaining._remaining;
+        const bool    bRemainingValid = 0.0f <= remaining && remaining <= BattleRoyaleZoneInternal::kMaxStageRemainingSeconds;
+        return bRemainingValid && _phaseIndex <= phaseCount && ( _stage == BattleRoyaleZoneStage::Final || _phaseIndex < phaseCount );
     }
 
     const BattleRoyaleZonePhaseDef* BattleRoyaleZone::findPhase() const
