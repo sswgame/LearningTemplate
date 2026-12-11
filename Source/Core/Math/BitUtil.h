@@ -20,15 +20,17 @@ namespace sw
     {
         /**
          * @brief @p index 번째 비트 하나만 켠 @p T 값입니다(비트마스크 열거자 · 플래그 상수).
-         * @details 범위 밖 @p index 는 `uint64` 를 그 폭만큼 미는 시프트(UB)가 되어 상수 평가(열거자 · `constexpr` 상수)에서 컴파일 오류로 잡힌다.
-         *          기본 `uint32` 는 옛 `1u << index` 와 같은 타입이다.
+         * @details 범위 밖 @p index 는 멈춤(`reportFatal`)을 부른다. 상수 평가(열거자 · `constexpr` 상수)에서는 constexpr 이 아닌 그 호출이 컴파일 오류가 되고,
+         *          실행 중에는 모든 구성에서 멈춘다(그 폭만큼 미는 시프트는 UB 라 아무 값이나 낸다). 기본 `uint32` 는 옛 `1u << index` 와 같은 타입이다.
          */
         template <typename T = uint32>
         [[nodiscard]] static constexpr T bit( const uint32 index ) noexcept
         {
             static_assert( std::is_unsigned_v<T>, "BitUtil::bit 는 부호 없는 타입만 만든다(부호 비트 시프트는 UB)" );
             constexpr uint32 kWidth = std::numeric_limits<T>::digits;
-            return static_cast<T>( uint64{ 1 } << ( index < kWidth ? index : std::numeric_limits<uint64>::digits ) );
+            if ( index >= kWidth )
+                ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), "BitUtil::bit: the bit index is not below the width of the type" );
+            return static_cast<T>( uint64{ 1 } << index );
         }
 
         /** @brief 바이트 네 개를 `0xHHMMNNLL`(높은 바이트부터) 로 합칩니다. */

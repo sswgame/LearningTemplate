@@ -798,7 +798,7 @@ namespace sw
         EVP_PKEY* pKey         = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
         X509*     pCertificate = X509_new();
         bool      bSigned      = pKey != nullptr && pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1;
-        uint8     arrSerial[16];
+        uint8     arrSerial[16]{}; // 앞 단계가 지면 RAND_bytes 를 건너뛰고도 아래 줄이 첫 바이트를 고친다
         bSigned = bSigned && RAND_bytes( arrSerial, static_cast<int32>( sizeof( arrSerial ) ) ) == 1;
         arrSerial[0] &= 0x7F; // 양수
         BIGNUM* pSerial = bSigned ? BN_bin2bn( arrSerial, static_cast<int32>( sizeof( arrSerial ) ), nullptr ) : nullptr;

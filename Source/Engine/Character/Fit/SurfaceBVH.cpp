@@ -93,10 +93,10 @@ namespace sw
     void SurfaceBVH::getTriangle( uint32 globalTriangle, float3& outA, float3& outB, float3& outC ) const
     {
         const Surface& surface = _listSurface[_listTriangleSurface[globalTriangle]];
-        const uint32   local   = _listTriangleLocal[globalTriangle];
-        outA                   = surface._listPosition[surface._listIndex[local * 3]];
-        outB                   = surface._listPosition[surface._listIndex[local * 3 + 1]];
-        outC                   = surface._listPosition[surface._listIndex[local * 3 + 2]];
+        const size_t   first   = static_cast<size_t>( _listTriangleLocal[globalTriangle] ) * 3;
+        outA                   = surface._listPosition[surface._listIndex[first]];
+        outB                   = surface._listPosition[surface._listIndex[first + 1]];
+        outC                   = surface._listPosition[surface._listIndex[first + 2]];
     }
 
     bool SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, GeometryRayHit& outHit, uint16 partFilter ) const

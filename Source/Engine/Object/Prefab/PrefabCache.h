@@ -212,7 +212,7 @@ namespace sw
          * @brief 스폰한 오브젝트에 프리팹 상태와 이름을 쓰고 중첩 인스턴스를 스폰합니다. 바로 하는 스폰과 틱 뒤로 미룬 스폰, 부품 기준 스폰이 같이 씁니다.
          * @return 루트 상태를 쓰지 못하면 nullopt, 아니면 중첩 부품 스폰 결과입니다(건너뛴 노드를 실패로 볼지는 부르는 쪽이 정한다).
          */
-        [[nodiscard]] optional<NestedSpawnResult> applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName );
+        [[nodiscard]] optional<NestedSpawnResult> applySpawnState( GameObject& gameObject, const PrefabAsset& asset, string_view instanceName );
         /**
          * @brief 막 읽은 @p asset 의 중첩 인스턴스가 순환하지 않는지 봅니다(원본을 재귀로 로드한다). 이 프리팹이 순환에 들면 오류를 알리고 false 입니다.
          * @details 순환은 로드 오류다 — 순환에 든 프리팹은 캐시에 들지 않고 `loadPrefab` 이 nullptr 를 돌려준다. 순환 밖에서 그 프리팹을 놓은 프리팹은 로드되고

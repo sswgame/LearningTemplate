@@ -61,7 +61,14 @@ namespace sw
                 vector<float32>&   listSample   = pBuffer->_listSample;
                 const AbsolutePath path         = gv_audioDumpPath.getPath();
                 const uint32       channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-                vector<uint8>      bytes;
+                if ( channelCount == 0 )
+                {
+                    // 범위 밖 레이아웃은 채널 수가 0 이다(`getChannelCount`). 프레임 수를 낼 수 없어 쌓은 것을 버린다.
+                    SW_LOG_ERROR_ID( "AudioSubsystem.AudioDumpLayoutInvalid", "Audio dump layout %# has no channels - the dump is dropped", static_cast<int32>( layout ) );
+                    listSample.clear();
+                    return;
+                }
+                vector<uint8> bytes;
                 AudioWAVEncoder::encodeFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
                                                 AudioChannelLayoutInfo::getChannelMask( layout ), AudioBlockView::kSampleRate, bytes );
                 listSample.clear();

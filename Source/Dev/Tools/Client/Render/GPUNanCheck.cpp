@@ -86,7 +86,7 @@ namespace sw
         }
         _pDevice = pDevice;
         _listSlotName.clear();
-        _listPreviousCount.assign( kMaxSlot * 2, 0u );
+        _listPreviousCount.assign( static_cast<size_t>( kMaxSlot ) * 2, 0u );
         _frameSerial = 0;
         SW_LOG_INFO_ID( "GPUNanCheck.NaNCheckReadyOutput", "NaN check ready (%# output slots, read back a few frames late)", kMaxSlot );
         return true;
@@ -159,16 +159,17 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUNanCheck.NaNCheckReadbackSmaller", "NaN check readback is smaller than the counter buffer (%# bytes)", static_cast<uint32>( bytes.size() ) );
             return;
         }
-        vector<uint32> words( kMaxSlot * 2 );
+        vector<uint32> words( static_cast<size_t>( kMaxSlot ) * 2 );
         Memory::copy( words.data(), bytes.data(), words.size() * sizeof( uint32 ) );
 
         for ( uint32 slot = 0; slot < static_cast<uint32>( _listSlotName.size() ); ++slot )
         {
+            const size_t nanIndex = static_cast<size_t>( slot ) * 2;
             // 부호 없는 뺄셈이라 카운터가 한 바퀴 돌아도 맞는다.
-            const uint32 nanCount            = words[slot * 2] - _listPreviousCount[slot * 2];
-            const uint32 infCount            = words[slot * 2 + 1] - _listPreviousCount[slot * 2 + 1];
-            _listPreviousCount[slot * 2]     = words[slot * 2];
-            _listPreviousCount[slot * 2 + 1] = words[slot * 2 + 1];
+            const uint32 nanCount            = words[nanIndex] - _listPreviousCount[nanIndex];
+            const uint32 infCount            = words[nanIndex + 1] - _listPreviousCount[nanIndex + 1];
+            _listPreviousCount[nanIndex]     = words[nanIndex];
+            _listPreviousCount[nanIndex + 1] = words[nanIndex + 1];
             if ( nanCount == 0 && infCount == 0 )
                 continue;
             SW_LOG_ERROR_ID( "GPUNanCheck.NaNInfOutputFrames", "NaN/Inf in the output of %# (frames up to %#): %# NaN texels, %# Inf texels", _listSlotName[slot].c_str(), frame, nanCount, infCount );

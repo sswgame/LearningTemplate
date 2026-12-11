@@ -164,11 +164,12 @@ namespace sw
     {
         _localPose.setToReference( *_skeleton );
         (void)_clip->samplePose( *_skeleton, computeTime( clock ), _listTrackToBone, _localPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
-        if ( _nextClip != nullptr )
+        const AnimationClip* const pNextClip = _nextClip.get();
+        if ( pNextClip != nullptr )
         {
             // 섞기 묶음 — 애니메이터의 페이드와 같은 식(나가는 포즈와 들어가는 포즈를 가중치로 섞는다).
             _nextPose.setToReference( *_skeleton );
-            (void)_nextClip->samplePose( *_skeleton, computeNextTime( clock ), _listNextTrackToBone, _nextPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
+            (void)pNextClip->samplePose( *_skeleton, computeNextTime( clock ), _listNextTrackToBone, _nextPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
             Pose::blend( _localPose, _nextPose, _blendAlpha, _localPose );
         }
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );

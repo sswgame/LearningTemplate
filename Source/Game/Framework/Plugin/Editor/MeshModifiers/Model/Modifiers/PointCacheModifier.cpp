@@ -169,7 +169,7 @@ namespace sw::editor
                 frame = MathUtil::clamp( frame, 0.0f, lastFrame );
             }
             const uint32  frameA = MathUtil::min( static_cast<uint32>( MathUtil::floor( frame ) ), pCache->_frameCount - 1 );
-            const uint32  frameB = ( frameA + 1 ) % pCache->_frameCount; // 감을 때 마지막 → 처음
+            const uint32  frameB = frameA + 1 < pCache->_frameCount ? frameA + 1 : 0u; // 감을 때 마지막 → 처음
             const float32 ratio  = pCache->_frameCount > 1 ? MathUtil::saturate( frame - static_cast<float32>( frameA ) ) : 0.0f;
 
             // 캐시는 메시 로컬 - 로컬 → 월드 → 모디파이어 공간(행 벡터 규약)

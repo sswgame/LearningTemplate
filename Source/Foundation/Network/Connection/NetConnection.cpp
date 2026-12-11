@@ -369,7 +369,7 @@ namespace sw
 
     bool NetConnection::isReliableDue( const OutgoingReliable& message, MonotonicNanoseconds time, Duration resendDelay ) const
     {
-        const Duration messageDelay = resendDelay * static_cast<int64>( 1u << message._backoffShift );
+        const Duration messageDelay = resendDelay * ( int64{ 1 } << message._backoffShift );
         return message._lastSentTime == MonotonicNanoseconds::min() || message._bResendNow != SW_FALSE || time - message._lastSentTime >= messageDelay;
     }
 

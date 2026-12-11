@@ -202,8 +202,9 @@ namespace sw::editor
             vector<uint32> listOrder( _triangleCount );
             for ( uint32 index = 0; index < _triangleCount; ++index )
             {
+                const size_t first  = static_cast<size_t>( index ) * 3;
                 listOrder[index]    = index;
-                listCentroid[index] = ( _listSource[index * 3] + _listSource[index * 3 + 1] + _listSource[index * 3 + 2] ) * ( 1.0f / 3.0f );
+                listCentroid[index] = ( _listSource[first] + _listSource[first + 1] + _listSource[first + 2] ) * ( 1.0f / 3.0f );
             }
             vector<Node> listNode;
             listNode.reserve( static_cast<size_t>( _triangleCount ) / 2 + 2 );

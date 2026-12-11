@@ -333,6 +333,8 @@ namespace sw
             for ( uint32 frameIndex = activeBegin; frameIndex < activeEnd; ++frameIndex )
             {
                 gain += step;
+                // `renderSource` 가 [activeBegin, activeEnd) 의 소스 두 채널과 페이드를 모두 쓰고 바이노럴은 블록 전체를 쓴다. 분석기는 루프를 몇 번만 펼쳐 그 구간을 잇지 못한다.
+                // NOLINTNEXTLINE(clang-analyzer-core.UndefinedBinaryOperatorResult)
                 pTarget[frameIndex] += pSource[frameIndex] * gain * arrFade[frameIndex];
             }
         }

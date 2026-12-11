@@ -370,7 +370,7 @@ namespace sw
                     }
                 }
                 const uint32    poseCount = static_cast<uint32>( _listPose.size() );
-                vector<float32> kernel( poseCount * poseCount, 0.0f );
+                vector<float32> kernel( MathUtil::multiplySize( poseCount, poseCount ), 0.0f );
                 for ( uint32 row = 0; row < poseCount; ++row )
                 {
                     for ( uint32 column = 0; column < poseCount; ++column )

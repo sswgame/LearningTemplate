@@ -515,7 +515,7 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( pAgent->ncorners ) );
         for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
         {
-            Internal::appendVector( outBytes, &pAgent->cornerVerts[cornerIndex * 3] );
+            Internal::appendVector( outBytes, &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] );
             outBytes.push_back( pAgent->cornerFlags[cornerIndex] );
             Internal::appendPoly( outBytes, pAgent->cornerPolys[cornerIndex] );
         }
@@ -587,7 +587,7 @@ namespace sw
         bool      bPolygonKnown = true;
         for ( uint32 cornerIndex = 0; cornerIndex < cornerCount; ++cornerIndex )
         {
-            Internal::readVector( reader, &arrCornerVert[cornerIndex * 3] );
+            Internal::readVector( reader, &arrCornerVert[static_cast<size_t>( cornerIndex ) * 3] );
             arrCornerFlag[cornerIndex] = reader.readUint8();
             const uint64 polyRef       = reader.readUint64();
             bPolygonKnown              = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, polyRef );
@@ -721,7 +721,7 @@ namespace sw
                 float3 from = position;
                 for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
                 {
-                    const float3 corner = float3( &pAgent->cornerVerts[cornerIndex * 3] ) + lift;
+                    const float3 corner = float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ) + lift;
                     renderer.drawLine( from, corner, pathColor );
                     from = corner;
                 }

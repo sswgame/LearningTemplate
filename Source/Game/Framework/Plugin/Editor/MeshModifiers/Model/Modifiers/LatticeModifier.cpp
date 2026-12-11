@@ -22,6 +22,9 @@ namespace sw::editor
         {
             static constexpr uint32 kMaxCount = static_cast<uint32>( LatticeModifier::kMaxResolution );
 
+            /** @brief 격자 @p countX × @p countY × … 에서 (x, y, z) 제어점의 번호입니다(X 가 가장 빨리 돈다). 축마다 `kMaxResolution` 아래라 int32 에서 넘치지 않는다. */
+            static int32 makeIndex( int32 indexX, int32 indexY, int32 indexZ, int32 countX, int32 countY ) { return indexX + countX * ( indexY + countY * indexZ ); }
+
             static float32 multiplyOrKeep( float32 normalized, float32 lower, float32 size, float32 original )
             {
                 return size > MathUtil::kEpsilon ? lower + normalized * size : original;
@@ -125,9 +128,9 @@ namespace sw::editor
 
     float3 LatticeModifier::deformNormalized( const float3& normalizedPoint ) const
     {
-        float32 arrWeightX[LatticeModifierInternal::kMaxCount];
-        float32 arrWeightY[LatticeModifierInternal::kMaxCount];
-        float32 arrWeightZ[LatticeModifierInternal::kMaxCount];
+        float32 arrWeightX[LatticeModifierInternal::kMaxCount]{};
+        float32 arrWeightY[LatticeModifierInternal::kMaxCount]{};
+        float32 arrWeightZ[LatticeModifierInternal::kMaxCount]{};
         computeBernstein( _countX - 1, normalizedPoint._x, arrWeightX );
         computeBernstein( _countY - 1, normalizedPoint._y, arrWeightY );
         computeBernstein( _countZ - 1, normalizedPoint._z, arrWeightZ );
@@ -268,7 +271,7 @@ namespace sw::editor
         {
             // 차수를 내리면 같은 다항식을 정확히 담을 수 없다 — 옛 변형을 새 항등 격자점에서 표본한다
             vector<float3> listResampled;
-            listResampled.reserve( static_cast<size_t>( newX * newY * newZ ) );
+            listResampled.reserve( MathUtil::multiplySize( newX, newY, newZ ) );
             for ( int32 indexZ = 0; indexZ < newZ; ++indexZ )
             {
                 for ( int32 indexY = 0; indexY < newY; ++indexY )
@@ -343,7 +346,7 @@ namespace sw::editor
 
     int32 LatticeModifier::getControlPointIndex( int32 indexX, int32 indexY, int32 indexZ ) const
     {
-        return indexX + _countX * ( indexY + _countY * indexZ );
+        return LatticeModifierInternal::makeIndex( indexX, indexY, indexZ, _countX, _countY );
     }
 
     void LatticeModifier::setControlPoint( int32 index, const float3& normalizedPosition )
@@ -374,6 +377,7 @@ namespace sw::editor
 
     void LatticeModifier::elevateAxis( uint32 axisIndex )
     {
+        using Internal         = LatticeModifierInternal;
         const int32    oldX    = _countX;
         const int32    oldY    = _countY;
         const int32    oldZ    = _countZ;
@@ -382,7 +386,7 @@ namespace sw::editor
         const int32    newZ    = axisIndex == 2 ? oldZ + 1 : oldZ;
         const int32    degree  = ( axisIndex == 0 ? oldX : ( axisIndex == 1 ? oldY : oldZ ) ) - 1; // 옛 차수 m
         const float32  divisor = static_cast<float32>( degree + 1 );
-        vector<float3> listElevated( static_cast<size_t>( newX * newY * newZ ), float3{ 0.0f, 0.0f, 0.0f } );
+        vector<float3> listElevated( MathUtil::multiplySize( newX, newY, newZ ), float3{ 0.0f, 0.0f, 0.0f } );
         for ( int32 indexZ = 0; indexZ < newZ; ++indexZ )
         {
             for ( int32 indexY = 0; indexY < newY; ++indexY )
@@ -397,11 +401,11 @@ namespace sw::editor
                         const int32 previousX = axisIndex == 0 ? indexX - 1 : indexX;
                         const int32 previousY = axisIndex == 1 ? indexY - 1 : indexY;
                         const int32 previousZ = axisIndex == 2 ? indexZ - 1 : indexZ;
-                        value += _listControlPoint[static_cast<size_t>( previousX + oldX * ( previousY + oldY * previousZ ) )] * ratio;
+                        value += _listControlPoint[static_cast<size_t>( Internal::makeIndex( previousX, previousY, previousZ, oldX, oldY ) )] * ratio;
                     }
                     if ( along <= degree )
-                        value += _listControlPoint[static_cast<size_t>( indexX + oldX * ( indexY + oldY * indexZ ) )] * ( 1.0f - ratio );
-                    listElevated[static_cast<size_t>( indexX + newX * ( indexY + newY * indexZ ) )] = value;
+                        value += _listControlPoint[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, oldX, oldY ) )] * ( 1.0f - ratio );
+                    listElevated[static_cast<size_t>( Internal::makeIndex( indexX, indexY, indexZ, newX, newY ) )] = value;
                 }
             }
         }

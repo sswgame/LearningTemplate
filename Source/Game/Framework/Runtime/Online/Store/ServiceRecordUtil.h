@@ -59,7 +59,7 @@ namespace sw
     struct ServiceRecordUtil
     {
         /** @brief 쓴 값 하나의 상한입니다. 받는 그릇의 상한과 같다(`IServiceStoreConnection::kMaxRecordSize` · `ICacheStore::kMaxValueSize` — 쓰는 곳이 static_assert 로 맞춘다). */
-        static constexpr size_t kMaxEncodedSize = 64 * 1024;
+        static constexpr size_t kMaxEncodedSize = size_t{ 64 } * 1024;
         static_assert( kMaxEncodedSize <= BinarySerializer::kMaxSecretObjectSize, "a record patch writes the new body into a secret archive - every record must fit its object limit" );
 
         /** @brief @p T 의 레코드 판입니다(`REFLECT( Version = N )`, 없으면 0). */
