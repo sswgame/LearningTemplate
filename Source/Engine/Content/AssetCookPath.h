@@ -9,8 +9,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

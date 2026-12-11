@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/expected.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

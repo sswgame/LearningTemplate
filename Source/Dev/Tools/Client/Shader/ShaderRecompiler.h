@@ -12,7 +12,7 @@
 
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw

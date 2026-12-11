@@ -9,7 +9,7 @@
 
 #include "Dev/Engine/EngineDevAPI.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -16,7 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Graphics/RenderState/RenderState.h"

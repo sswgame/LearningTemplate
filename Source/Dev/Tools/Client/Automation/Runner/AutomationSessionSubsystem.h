@@ -20,7 +20,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
 #include "Dev/Tools/DevToolsAPI.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 
 namespace sw
 {

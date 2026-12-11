@@ -7,7 +7,7 @@
 #include "Dev/Engine/EngineDevAPI.h"
 #include "Dev/Engine/Reflection/ValidationIssueLog.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw

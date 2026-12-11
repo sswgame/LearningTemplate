@@ -59,7 +59,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"

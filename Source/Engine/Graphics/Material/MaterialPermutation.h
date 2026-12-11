@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

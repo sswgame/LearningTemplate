@@ -3,7 +3,7 @@
  * @brief TypeInfo 기반 콤팩트 바이너리 직렬화 · 역직렬화입니다.
  */
 #pragma once
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 

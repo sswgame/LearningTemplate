@@ -11,8 +11,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Content/AssetID.h"
-#include "Engine/EngineMinimal.h"
 
 namespace sw
 {

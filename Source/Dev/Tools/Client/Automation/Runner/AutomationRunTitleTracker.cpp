@@ -11,7 +11,7 @@
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Window/IWindowTitleTarget.h"
 
 #include "sw/config/CookContract.gen.h"

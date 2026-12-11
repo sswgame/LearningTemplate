@@ -46,7 +46,7 @@
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Console/StandardInputCommands.h"
-#include "Engine/Engine.h"
+#include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameConnectSecurity.h"

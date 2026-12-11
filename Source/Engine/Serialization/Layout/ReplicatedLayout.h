@@ -14,7 +14,7 @@
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
 namespace sw

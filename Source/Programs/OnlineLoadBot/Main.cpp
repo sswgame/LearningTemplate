@@ -14,7 +14,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 
-#include "Engine/Engine.h"
+#include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 
 #include "Host/ModuleManager/GameModuleManager.h"

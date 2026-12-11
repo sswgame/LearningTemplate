@@ -8,8 +8,8 @@
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Engine.h"
 #include "Engine/Graphics/RHI/RHI.h"
+#include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Object/Component/CameraComponent.h"

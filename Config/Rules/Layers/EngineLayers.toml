@@ -7,13 +7,11 @@
 # 표에 없는 파일이 있으면 configure 가 멈춘다 — 새 폴더는 층을 정하고 들어온다.
 [layer]
 # 0 — 엔진 바닥: 공용 형식
-Base = 0
+Base = 0                             # 최소 머리(EngineMinimal) · 엔진 바깥이 붙는 프레임 훅(언리얼 FCoreDelegates 가 Core 에 있는 자리)도 여기다
 Compression = 0
+# 뿌리에는 PCH 진입 파일만 둔다(Core 뿌리의 pch 와 같다). 엔진 루프는 Launch(11)다
 "pch.h" = 0
 "pch.cpp" = 0
-"EngineMinimal.h" = 0
-"EngineFrameHooks.h" = 0                   # 엔진 바깥이 붙는 자리(프레임 훅 · 훅 목록 · 기동 확장) — Core 델리게이트만 쓴다
-"EngineFrameHooks.cpp" = 0
 # 1 — 기반: 리플렉션 · 직렬화 · 설정 · 콘텐츠 파일 시스템 · 관측
 Reflection = 1
 Curve = 1
@@ -85,10 +83,7 @@ Renderer = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구
 Module = 11
 # 자동화 실행기 창구 헤더는 개발 전용이라 `Dev/Engine/Automation/` 에 있다.
-"Engine.h" = 11
-"Engine.cpp" = 11
-"HeadlessSubsystem.h" = 11
-"HeadlessSubsystem.cpp" = 11
+Launch = 11                          # 엔진 루프(`Engine`)와 기동의 헤드리스 작업 자리 — 언리얼 FEngineLoop 가 맨 위 Launch 모듈에 있는 자리
 
 # 폴더 하나의 .cpp 가 include 하지 못하는 헤더(Source 기준) — 층 가드는 위 층만 막아, 같은 부분 안에서 아래 층 헤더를 읽는 것은 이 줄로 막는다(`sw_add_folder_guards`).
 [folderGuard]

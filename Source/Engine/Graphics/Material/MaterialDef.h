@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Base/Constants.h"
 
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Config/MaterialQualityLevel.h"
-#include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 

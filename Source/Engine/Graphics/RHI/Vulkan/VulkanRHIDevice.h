@@ -9,8 +9,8 @@
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Config/RHIBackend.h"
-#include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"

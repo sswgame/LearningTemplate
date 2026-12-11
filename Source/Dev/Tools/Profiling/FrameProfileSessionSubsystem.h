@@ -12,7 +12,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/EngineFrameHooks.h"
+#include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Profiling/FrameProfileReport.h"
 #include "Engine/Profiling/FrameProfilerEnableRequest.h"
 

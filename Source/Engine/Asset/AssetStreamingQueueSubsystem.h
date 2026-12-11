@@ -9,8 +9,8 @@
 #include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskHandle.h"
 
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Base/FrameTimeBudget.h"
-#include "Engine/EngineMinimal.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 

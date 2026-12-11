@@ -6,8 +6,8 @@
  *          XML 노드와 판 올림 사슬을 읽어 직렬화 층에 둔다. 언리얼도 패키지 판(`FCustomVersion`)을 Core/Serialization 에 두고, 콘텐츠 경로 층은 판을 모른다.
  */
 #pragma once
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw

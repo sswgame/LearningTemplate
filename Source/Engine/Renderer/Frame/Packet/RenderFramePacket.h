@@ -3,8 +3,8 @@
  * @brief 게임 스레드 → 렌더 스레드로 넘기는 프레임 제출 데이터입니다.
  */
 #pragma once
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Base/SceneKey.h"
-#include "Engine/EngineMinimal.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Fog/LocalFogVolumeComponent.h"
 #include "Engine/Environment/Rain/RainOcclusionSettings.h"

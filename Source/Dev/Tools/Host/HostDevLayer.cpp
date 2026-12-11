@@ -15,9 +15,9 @@
 #include "Dev/Tools/IDevToolsClientPart.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Engine.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/Launch/Engine.h"
 
 #include "Host/ModuleManager/GameModuleManager.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"

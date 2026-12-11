@@ -14,7 +14,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

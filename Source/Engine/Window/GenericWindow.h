@@ -10,7 +10,7 @@
 #include "Core/Delegate/DelegateSlot.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/EngineMinimal.h"
+#include "Engine/Base/EngineMinimal.h"
 #include "Engine/Window/CursorShape.h"
 #include "Engine/Window/IRenderSurface.h"
 #include "Engine/Window/WindowFileDropEvent.h"
