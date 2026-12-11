@@ -2,6 +2,17 @@
   "env": {
     "GIT_OPTIONAL_LOCKS": "0"
   },
+  "permissions": {
+    "allow": [
+      "mcp__codegraph__codegraph_explore",
+      "Bash(py -3 -m Scripts lint)",
+      "PowerShell(Get-CimInstance Win32_Process *)",
+      "Bash(tasklist *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Get-ChildItem *)",
+      "Bash(codegraph status)"
+    ]
+  },
   "hooks": {
     "Stop": [
       {
