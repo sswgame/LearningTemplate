@@ -7,7 +7,7 @@
   무대는 minigame.scenario.xml 과 같다: 첫 씬 maps/fogshowcase 에서 minigames/smoketest(맵 editortest, 게임 기능 없음)로 들어간다.
   실행: App -scenario=game/testbed/automation/minigamememory.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.minigamememory" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.minigamememory" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<!-- 1 회차(캐시 · 풀이 차는 몫) -->

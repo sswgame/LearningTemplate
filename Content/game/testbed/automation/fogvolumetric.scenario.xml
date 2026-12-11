@@ -9,7 +9,7 @@
   Scattering 은 froxel 단면(gv_fogDebugSlice 번째 조각까지의 산란)을 화면 전체에 내 볼륨 그림과 달라야 한다. 그림 fog_compare · fog_slice 를 눈으로 본다(왼쪽 반 = 볼륨, 오른쪽 반 = 평범).
   실행: App -scenario=game/testbed/automation/fogvolumetric.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.fogvolumetric" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.fogvolumetric" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

@@ -4,7 +4,7 @@
  * @details 정책 값은 코드 표가 아니라 데이터다(데이터 종류 `kDataKind`). 모든 칸이 필수이고 빠지면 읽기가 실패한다(기본값으로 물러나지 않는다).
  *
  *          <ModSupportSettings contentVersion="0" maxModCount="16" maxManifestBytes="16384" maxPackBytes="67108864" maxEntryCount="2048" maxEntryBytes="16777216" maxUnpackedBytes="268435456" packBlockSize="131072">
- *              <Overridable prefix="game/hub/data/mods/"/>
+ *              <Overridable prefix="game/testbed/data/mods/"/>
  *              <Overridable path="guid:…"/>
  *          </ModSupportSettings>
  */

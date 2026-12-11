@@ -7,7 +7,7 @@
   ④ 월드 원점을 옮겨도(world.origin) 같은 길이고, 옮긴 월드에서 Barrier 를 되돌려 놓으면(로컬 자리) 다시 돌아간다 — 내비메시는 절대, 질의 · 장애물은 로컬 자리다.
   실행: App -scenario=game/testbed/automation/navlinks.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.navlinks" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.navlinks" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/navlinks.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Nav.PathLength" target="Start" key="Goal" atLeast="6" timeoutSeconds="5"/>

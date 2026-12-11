@@ -4,9 +4,9 @@
   블룸 피라미드(post_bloom.hlsli 의 computePyramidDown · computePyramidUp, forwardpipeline.xml 의 BloomDown2..6 · BloomUp5..1) — 강한 점광(레이어 BloomLamp)을 켜고 끈 두 그림을 견준다.
   피라미드는 1/64 단계까지 번져 점광에서 먼 픽셀도 밝힌다. 켠 그림이 끈 그림과 넓게 달라야 한다(피라미드가 돌지 않으면 반해상도 한 장만큼만 다르다).
   골든은 통합 때 뜬다. 모바일 단계 수(넷)는 forwardmobile 시나리오의 골든이 본다.
-  실행: ctest -R Scenario.game.playground.postprocess_bloompyramid
+  실행: ctest -R Scenario.game.testbed.postprocess_bloompyramid
 -->
-<Scenario name="game.playground.postprocess_bloompyramid" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.postprocess_bloompyramid" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

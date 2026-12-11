@@ -6,7 +6,7 @@
   ② 돌 비탈(0.2 rad)을 오르는 말(HorseHill)은 걸음새는 구보 그대로 두고 속도는 P / (m·g·sin0.2) ≈ 4.1 m/s 에 선다.
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/mountslope.scenario.xml -unattended
 -->
-<Scenario name="game.playground.mountslope" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.mountslope" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/mountslope.scene.xml"/>
 	<AdvanceSimulation frames="20"/> <!-- 말이 땅에 서는 20 프레임 -->
 	<!-- 의도는 월드 방향이다 — 둘 다 +Z(비탈 위쪽)를 본다 -->

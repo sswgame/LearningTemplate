@@ -6,7 +6,7 @@
   이름을 정하면 그 오브젝트를 본다(그 컴포넌트가 없으면 첫 것으로 돌아간다 — 첫 줄 target 이 무엇을 보는지 적는다).
   실행: App -scenario=game/testbed/automation/gameplaydebug.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.gameplaydebug" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.gameplaydebug" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/gimmickshowcase.scene.xml"/>
 	<AdvanceSimulation frames="30"/> <!-- 발판 · 나무통이 땅에 닿는 30 프레임 — 접촉 기록이 쌓인다(시간이 내용) -->
 	<DevCommand line="debug.target clear"/>

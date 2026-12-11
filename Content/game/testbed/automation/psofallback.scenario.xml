@@ -7,9 +7,9 @@
   `-gv_psoVariantDelayFrames` 로 기본 변형이 아닌 변형의 생성을 120 프레임 늦춘다(기본 변형은 늦추지 않고 급한 줄에 먼저 든다).
   판정: 대신 그린 묶음이 생겼고(누적 > 0) 0 으로 돌아오며, 다 그린 뒤 그림이 골든과 같다. 대신 그린 묶음은 `Assets.Pending` 에도 들어 사진이 그 그림을 찍지 않는다.
   골든은 늦추지 않은 실행의 그림과 같아야 한다(통합에서 `-gv_psoVariantDelayFrames=0` 으로 한 번 더 돌려 같은지 본다).
-  실행: ctest -R Scenario.game.playground.psofallback
+  실행: ctest -R Scenario.game.testbed.psofallback
 -->
-<Scenario name="game.playground.psofallback" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.psofallback" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/toonshowcase.scene.xml"/>
 	<Launch variable="gv_psoVariantDelayFrames" value="120"/>
 	<WaitUntil watch="Render.PSOBaseFallbackBatchesTotal" atLeast="1" timeoutFrames="300"/>

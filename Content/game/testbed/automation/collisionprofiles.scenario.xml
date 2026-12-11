@@ -6,7 +6,7 @@
   ② 눈(Eye)에서 +X 로 쏜 Camera 트레이스는 Pawn(Watcher)을 무시하고 벽(Wall)에 맞고(7.5 m), Visibility 트레이스는 Watcher 에 맞는다(2.5 m).
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/collisionprofiles.scenario.xml -unattended
 -->
-<Scenario name="game.playground.collisionprofiles" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.collisionprofiles" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/collisionprofiles.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Physics.TraceDistance" target="Eye" key="Camera" near="7.5" tolerance="0.05"/>

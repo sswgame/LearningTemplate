@@ -8,7 +8,7 @@
   "Space 는 점프하지 않는다" 는 일어나지 않음을 보는 단언이라 고정 대기 뒤에 본다.
   실행: App -scenario=game/testbed/automation/shooter3d_rebind.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_rebind" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_rebind" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 기본 키 Space 로 점프한다. -->

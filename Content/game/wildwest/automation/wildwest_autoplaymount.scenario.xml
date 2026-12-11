@@ -6,7 +6,7 @@
   시나리오 시한은 조건 대기 프레임도 세므로 대기 시한(10 초)보다 길다.
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_autoplaymount.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_autoplaymount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_autoplaymount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Pawn.Seat" target="Player" is="Bessie" timeoutSeconds="10"/>

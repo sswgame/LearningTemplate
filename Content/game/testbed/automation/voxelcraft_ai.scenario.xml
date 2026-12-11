@@ -5,7 +5,7 @@
   빙의시키고, 조종자는 한 주기(12 초) 동안 걷다가(Walk) 3 ~ 6.5 초에 부수고(Break) 9 초에 한 번 놓는다(Place, 한 틱). 끄면 플레이어 조종자가 되찾고 AI 는 걷힌다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/voxelcraft_ai.scenario.xml -unattended
 -->
-<Scenario name="game.playground.voxelcraft_ai" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.voxelcraft_ai" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="120"/>

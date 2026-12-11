@@ -4,4 +4,5 @@
 <ContentPack>
   <Data kind="MetroidvaniaCatalog" owner="metroidvania" asset="c830a74ff6714a32a3696db5c2f5b1b8"/>
   <Data kind="minigame" owner="metroidvania" asset="43004fd106f34c54aad0badee421d7c0"/>
+  <Data kind="flags" asset="4cc05201c9ea13326efd9dd188240534"/>
 </ContentPack>

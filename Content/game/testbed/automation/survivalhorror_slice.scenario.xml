@@ -7,7 +7,7 @@
   감시 값: SurvivalHorror.Result(MatchResult 이름: Ongoing · Win · Lose) · .PlayerX · .Items · .Health · .Sanity · .Flashlight · .Dark · .Fighting · .Monsters.
   실행: App -scenario=game/testbed/automation/survivalhorror_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.survivalhorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.survivalhorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="survivalhorror"/>
 	<Launch variable="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="5" tolerance="0.01" timeoutFrames="120"/>

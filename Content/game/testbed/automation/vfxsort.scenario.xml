@@ -8,7 +8,7 @@
   결정적: 고정 프레임 시간 · 시드 고정 · 같은 진행 프레임 수, 찍기 전에 시간을 멈춘다(gv_timeScale 0 — 사진 안정 대기 동안 입자가 움직이지 않는다).
   실행: ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.vfxsort" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.vfxsort" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxsort_unsorted.scene.xml"/>
 	<!-- 정렬하지 않은 무대 -->
 	<LoadScene path="guid:925e951f50604dd6883fc540e35813ac" timeoutFrames="600"/>

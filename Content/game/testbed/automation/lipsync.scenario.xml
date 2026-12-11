@@ -5,7 +5,7 @@
   ① 말하기 전 입은 닫혀 있다 ② 말하면 턱이 열린다(AA 구간) ③ 트랙이 끝나면 말하기가 끝나고 입이 닫힌다
   실행: App -scenario=game/testbed/automation/lipsync.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.lipsync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.lipsync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/facial.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="0"/>

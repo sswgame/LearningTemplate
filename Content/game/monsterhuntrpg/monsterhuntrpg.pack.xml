@@ -5,4 +5,5 @@
   <Data kind="MonsterHuntCatalog" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
   <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>
   <Data kind="minigame" owner="monsterhuntrpg" asset="9fe5ec5d7d16416781f6452d1fb33714"/>
+  <Data kind="RecipeCatalog" owner="monsterhuntrpg" asset="9097a5e708c79480f87f4b8995343030"/>
 </ContentPack>

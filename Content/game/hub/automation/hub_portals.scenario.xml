@@ -6,7 +6,7 @@
   돌아온 자리는 입구 안이다 — 다시 세운 입구가 나타난 플레이어를 세지 않는다(_bIgnoreSpawnInside true). 입구를 더하면 여기에 한 묶음을 더한다.
   실행: App -scenario=game/hub/automation/hub_portals.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.hub_portals" fixedDelta="0.0166667" timeoutFrames="21600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.hub.hub_portals" fixedDelta="0.0166667" timeoutFrames="21600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
 	<AllowLog id="Playground.MatchNeedsLogin" reason="매치형 입구는 로그인 전에 들어가지 않는 것이 이 시나리오의 조건이다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>

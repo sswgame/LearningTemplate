@@ -6,7 +6,7 @@
   가상 입력(<Tap> · <Text>)은 쓰지 않는다 — 데스크톱의 같은 흐름은 textinput 이 본다. 웹 밖에서는 건너뜀(13)이다.
   실행: py -3 -m Scripts web-check --scenario game/testbed/automation/web/dominput.scenario.xml
 -->
-<Scenario name="game.playground.dominput" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="mixed">
+<Scenario name="game.testbed.dominput" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="mixed">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
 	<DispatchDOMEvent kind="PointerMove" x="0.25" y="0.25"/>
 	<WaitUntil watch="Input.MouseX" atLeast="1" timeoutFrames="60"/>

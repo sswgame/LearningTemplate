@@ -4,7 +4,7 @@
   장르 수직 슬라이스(G1, 복셀 광산 미니게임 voxelcraft) — 시작 → 목표(voxelcraft_control.scenario.xml 의 단계 그대로) → 결과 → 저장 · 복원 해시 동일.
   목표 단계는 그 시나리오가 정본이다 — 거기를 고치면 이 파일도 맞춘다. 저장 슬롯은 voxelcraft/slice.
 -->
-<Scenario name="game.playground.voxelcraft_slice" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.voxelcraft_slice" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 몸이 땅에 내려앉을 때까지(걷기 거리를 그 뒤부터 잰다). -->

@@ -8,7 +8,7 @@
   기다림은 조건 대기(Replay.Playing · ExpectReplayFinished)이고 전체 재생은 배속 8 로 돈다.
   실행: App -scenario=game/testbed/automation/shooter3dreplay_killcamplay.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
 -->
-<Scenario name="game.playground.shooter3dreplay_killcamplay" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3dreplay_killcamplay" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<ReplayStartRecording keyIntervalTicks="30"/>

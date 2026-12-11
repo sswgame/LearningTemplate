@@ -12,7 +12,7 @@
   판정은 감시 값이다(사진 없음): 본 기록 Session.Flag, 발동 수 Object.Property SequenceTriggerComponent._fireCount, 재생 Sequence.Frame · Sequence.History, 막기 Sequence.InputBlocked.
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_arrivalonce.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_arrivalonce" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_arrivalonce" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

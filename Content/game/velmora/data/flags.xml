@@ -1,0 +1,12 @@
+<?asset guid="393d0c685305a1e5981595004b71fcd2"?>
+<!--
+	벨모라 팩의 플래그 표 — 어드벤처 지역의 방문 · 클리어 · 봉화 진행이다. 확장 팩 지역 깃발은 그 모드가 제 표(mods/velmora_tidecaves/data/flags.xml)에 선언한다.
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 flags 줄로 읽는다. 여기 없는 플래그는 조건식이 읽어도, flag.set · flag.add · 플래그 칸이 써도 로드 오류다.
+-->
+<Flags>
+	<Flag name="velmora.beacon.fernwood" />
+	<Flag name="velmora.cleared.cinderhold" />
+	<Flag name="velmora.visited.cinderhold" />
+	<Flag name="velmora.visited.fernwood" />
+	<Flag name="velmora.visited.hearth" />
+</Flags>

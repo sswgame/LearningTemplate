@@ -7,7 +7,7 @@
   ③ 고른 시점은 사용자 설정 gameplay.cameraPreset(gv_cameraPreset)에 남고, 장면을 다시 열면(다시 기동과 같은 길 — 디렉터의 onBeginPlay) 그 시점에서 시작한다.
   실행: App -scenario=game/shooter3d/automation/shooter3d_camerapresets.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_camerapresets" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter3d.shooter3d_camerapresets" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 사용자 설정의 시야각은 프리셋 시야각을 비율로 넓힌다 — 기준 값(70)으로 두어 감시 값이 프리셋에 적힌 각 그대로다 -->

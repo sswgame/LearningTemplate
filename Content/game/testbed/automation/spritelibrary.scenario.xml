@@ -5,7 +5,7 @@
   라벨을 찾지 못하면 SpriteComponent.SpriteLibraryLabelMissing 오류로 진다.
   실행: ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.spritelibrary" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.spritelibrary" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/spritelibrary_base.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Screenshot file="spritelibrary_base.ppm"/>

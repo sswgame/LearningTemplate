@@ -7,7 +7,7 @@
   ③ 교체(마리오 파티식): smoketest 에서 minigame.switch pixeltown — 깊이는 1 그대로, 나가면 처음 자리(fogshowcase)로 돌아간다.
   실행: App -scenario=game/testbed/automation/minigamestack.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.minigamestack" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.minigamestack" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<Expect watch="Minigame.Depth" equals="0"/>
 	<Expect watch="Minigame.LastResult" is="none"/>

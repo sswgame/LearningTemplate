@@ -11,7 +11,7 @@
   ⑦ 미니맵: 표시 넷의 자리(보는 쪽이 위, 범위 밖 포털은 가장자리), 캡처 카메라가 따라오고 그림이 세상을 보인다(점 없는 벽을 치우면 오른쪽 위 그림이 바뀐다).
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/outdoors.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.outdoors" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.outdoors" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/outdoors.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>

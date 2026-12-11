@@ -7,7 +7,7 @@
   단일 본 · 비틀림 식은 단위 테스트(DualQuaternionTest)가 본다. 두 씬 모두 Idle 0.8 초에 재생 속도 0 으로 멈춘다 — 에셋 대기가 실제 시간이라 찍는 프레임이 달라도 포즈가 같다(남는 차이는 방식뿐).
   실행: App -scenario=game/testbed/automation/skinningmethod.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.skinningmethod" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.skinningmethod" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/skinningmethod.scene.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

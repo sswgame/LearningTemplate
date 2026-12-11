@@ -6,7 +6,7 @@
   보스(소금물 잠복자, x -13.1 — 1.6 m 서쪽)를 네 번 쳐 끝낸다(금 +80). 서쪽으로 걸었으니 바라보는 쪽이 서쪽이다.
   CTest 항목 Scenario.playground.sequence.velmora_carry 가 ① → ② 를 잇는다.
 -->
-<Scenario name="game.playground.velmora_carry.2" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_carry.2" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<Launch variable="gv_modList" value="velmora_tidecaves"/>
 	<ExpectLog id="ModSession.Applied" contains="Mods applied: 1 [velmora_tidecaves@1.0.0#" atLeast="1"/>

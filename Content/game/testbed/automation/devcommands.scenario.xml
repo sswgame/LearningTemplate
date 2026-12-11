@@ -6,7 +6,7 @@
   환경 의존(renderdoc · xtest · 장치 제거 · 멈춤 감시 · 누수 곡선)은 여기 없다 — 까닭은 Config/Rules/Lint/FeatureRefs.json.
   실행: App -scenario=game/testbed/automation/devcommands.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.devcommands" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.devcommands" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<!-- 시각 로그 -->
 	<DevCommand line="visuallog.on"/>

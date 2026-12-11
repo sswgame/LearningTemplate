@@ -67,7 +67,7 @@ def has_scenario_prefix(file_name: str, scenario_name: str) -> bool:
 def find_golden_scenario(golden_path: str, list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> str | None:
     """
     `<폴더>/golden/<앞머리>.<이름>.<백엔드>.ppm`(· 메타 `.golden.json`)의 시나리오(`<폴더>/<줄기>.scenario.xml`). 앞머리는 엔진이 골든을 쓸 때 쓰는 시나리오의
-    `<Scenario name>`(@p map_scenario_name 은 저장소 경로 → 이름, `game.playground.clothshowcase`)이다. 파일 줄기는 이름과 달라(`editor.flowterrain`) 견주지 않는다.
+    `<Scenario name>`(@p map_scenario_name 은 저장소 경로 → 이름, `game.testbed.clothshowcase`)이다. 파일 줄기는 이름과 달라(`editor.flowterrain`) 견주지 않는다.
     이름이 없는 시나리오는 고르지 않는다(시나리오 읽기 검사가 잡는다). 앞머리가 가장 긴 것이 맞다.
     """
     folder, _, file_name = golden_path.rpartition(f"/{GOLDEN_FOLDER}/")

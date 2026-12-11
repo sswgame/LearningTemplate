@@ -6,9 +6,9 @@
   폭주는 렌더러의 첫 프레임부터 돈다. 씬이 뜨고 에셋을 다 읽을 때까지 스무 프레임이 넘게 지나면 등록 · 해제가 각각 1 만을 넘는다(로그 프레임 번호로 확인한다).
   벤치 큐브 200 개가 같은 표를 함께 쓴다.
   공간별 산 번호 · 최고 수(RT.Bindless.live* · peak*)와 잠금 대기(RT.Bindless.lockWait 구간의 마이크로초 · 횟수)를 <Store> 로 로그(Automation.FrameStore)에 남긴다.
-  상한은 통합이 백엔드별로 잰 뒤 <Expect atMost> 로 건다. 실행: ctest -R Scenario.game.playground.bindlessstreamingstorm, 백엔드별로 -dx12 · -vulkan · -dx11 · -gl.
+  상한은 통합이 백엔드별로 잰 뒤 <Expect atMost> 로 건다. 실행: ctest -R Scenario.game.testbed.bindlessstreamingstorm, 백엔드별로 -dx12 · -vulkan · -dx11 · -gl.
 -->
-<Scenario name="game.playground.bindlessstreamingstorm" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.bindlessstreamingstorm" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="200"/>
 	<Launch variable="gv_stressTestTransparent" value="0"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>

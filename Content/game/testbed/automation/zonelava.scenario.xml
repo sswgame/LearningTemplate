@@ -8,7 +8,7 @@
   내비 마당에서 Humanoid 경로는 용암 띠를 돌아가고(13.3 m 이상) Spirit 경로는 가로지른다(12.6 m 이하).
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/zonelava.scenario.xml -unattended
 -->
-<Scenario name="game.playground.zonelava" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.zonelava" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/zoneshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Nav.AreaCost" key="Humanoid:Lava" equals="-1"/>

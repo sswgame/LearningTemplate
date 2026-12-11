@@ -7,7 +7,7 @@
   ③ 회전판(FloorRotating): 가운데에서 1 m 벗어나 선 플레이어가 돈 뒤에도 판 위에 있다.
   실행: App -scenario=game/hub/automation/hub_movingfloor.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.hub_movingfloor" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.hub.hub_movingfloor" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<!-- ① 왕복 발판 — 시작 쪽에 있을 때 올라선다 -->

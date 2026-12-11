@@ -7,7 +7,7 @@
   시작의 10 프레임은 부탁 전에 마커가 뜨지 않는 것을 보는 자리라 고정 대기다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/meadowvillage_questmarker.scenario.xml -unattended
 -->
-<Scenario name="game.playground.meadowvillage_questmarker" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.meadowvillage_questmarker" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Exists" target="OrchardSite" equals="1" timeoutFrames="30"/> <!-- 과수원 자리가 섰다 -->

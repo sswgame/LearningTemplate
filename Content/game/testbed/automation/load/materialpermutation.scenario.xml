@@ -9,7 +9,7 @@
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인이 줍지 않는다.
   실행: ctest -L load (항목 Scenario.playground.load.materialpermutation)
 -->
-<Scenario name="game.playground.load.materialpermutation" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.load.materialpermutation" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="512"/>
 	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
 	<Launch variable="gv_stressTestTransparent" value="0"/>

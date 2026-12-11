@@ -1,0 +1,11 @@
+<?asset guid="69d0a001a6cfd8299ee8c5664c51f3c2"?>
+<!--
+	testbed 팩의 태그 표 — 테스트 맵의 상호작용 조건(data/outdoors.interactions.xml 의 Chop)이 읽는 도구 태그다.
+	DeclarationTableSubsystem 이 기동 때 이 팩 매니페스트의 tags 줄로 읽는다. 공용 태그는 common/data/tags.xml 에 있고, 같은 이름은 어느 표든 같은 철자로 적는다.
+	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
+-->
+<Tags>
+	<Tag name="Tool">
+		<Tag name="Axe" />
+	</Tag>
+</Tags>

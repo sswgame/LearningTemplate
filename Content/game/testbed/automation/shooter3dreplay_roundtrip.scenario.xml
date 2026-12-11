@@ -6,7 +6,7 @@
   기다림은 모두 조건이다(적 처치 · 재생 끝). 시간은 고정 dt 로 시뮬레이션 프레임을 센다.
   실행: App -scenario=game/testbed/automation/shooter3dreplay_roundtrip.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
 -->
-<Scenario name="game.playground.shooter3dreplay_roundtrip" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3dreplay_roundtrip" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>

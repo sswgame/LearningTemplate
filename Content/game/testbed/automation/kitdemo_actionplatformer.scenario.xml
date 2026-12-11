@@ -6,9 +6,9 @@
   디렉터는 키트 ActionPlatformerGameModeComponent, 입력 · 그리기는 클라이언트 모듈 GF_Client_ActionPlatformer 의 ActionPlatformerAvatarComponent.
   씬: 바닥 윗면 y 1, 구덩이 x 10..12, 비밀 (6, 1.5), 체크포인트 x 15, 골 x 27. 달리기 7 m/s, 점프 높이 3.2 · 정점 0.38 초(PlatformerSettings 기본).
   감시 값: ActionPlatformer.State(NotStarted · Playing · Finished) · .Result(Ongoing · Win 깸 · Lose 게임 오버) · .Checkpoint(-1 시작점) · .Secrets · .Lives · .Score(0..100) · .PlayerX · .PlayerY.
-  실행: ctest -R Scenario.game.playground.kitdemo_actionplatformer
+  실행: ctest -R Scenario.game.testbed.kitdemo_actionplatformer
 -->
-<Scenario name="game.playground.kitdemo_actionplatformer" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.kitdemo_actionplatformer" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_actionplatformer"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<!-- 바닥에 내려앉는다(몸 가운데 y = 1 + 0.45) -->

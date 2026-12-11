@@ -6,7 +6,7 @@
   달리기는 키를 쥔 채 프레임이 흘러야 하므로 기다릴 조건이 아니라 진행(AdvanceSimulation — 마지막 몇 프레임은 그린다)이다.
   실행: App -scenario=game/testbed/automation/shooter3d_cape.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_cape" fixedDelta="0.0166667" timeoutFrames="500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_cape" fixedDelta="0.0166667" timeoutFrames="500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset orbit"/>

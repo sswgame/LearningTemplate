@@ -8,7 +8,7 @@
   거짓 통과 막기: 바꿀 때마다 앞 사진과 Hero 영역이 다른지(ExpectImagesDiffer), Twin 영역은 같은지 본다. 골든은 통합 담당이 뜬다(-scenario-record-missing-golden).
   실행: App -scenario=game/shooter3d/automation/showcase/customizeoutfit.scenario.xml -unattended
 -->
-<Scenario name="game.playground.customizeoutfit" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter3d.customizeoutfit" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

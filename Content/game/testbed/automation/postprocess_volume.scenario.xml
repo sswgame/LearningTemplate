@@ -4,9 +4,9 @@
   후처리 볼륨(PostProcessVolumeComponent) — 레이어 Volume 을 켜면 카메라를 감싼 상자 볼륨(채도 0, 우선순위 1)이 무한 볼륨(채도 2 · 비네트, 우선순위 0)을 덮어 회색이 되고,
   카메라가 상자의 블렌드 반경 밖으로 나가면 무한 볼륨만 남아 짙은 색 · 비네트가 된다. 볼륨이 섞이지 않으면(덮어쓰기 · 우선순위 · 거리 무게 중 하나가 틀리면) 세 장 중 둘이 같아 진다.
   결정적: 애니메이션 없는 무대(maps/postprocessvolume), 고정 프레임 시간, 카메라는 순간이동으로만 옮긴다.
-  실행: ctest -R Scenario.game.playground.postprocess_volume
+  실행: ctest -R Scenario.game.testbed.postprocess_volume
 -->
-<Scenario name="game.playground.postprocess_volume" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.postprocess_volume" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/postprocessvolume.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

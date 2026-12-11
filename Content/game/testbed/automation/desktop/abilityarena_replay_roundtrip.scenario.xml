@@ -6,7 +6,7 @@
   기다림은 모두 조건이다(웨이브 · 기록 시작 · 처치 · 재생 끝). 시간은 고정 dt 로 시뮬레이션 프레임을 센다.
   실행: App -scenario=game/testbed/automation/desktop/abilityarena_replay_roundtrip.scenario.xml -unattended
 -->
-<Scenario name="game.playground.abilityarena_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.abilityarena_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Object.Exists" target="ArenaGruntAI[1]" equals="1" timeoutFrames="120"/>

@@ -10,7 +10,7 @@
   씬: 바닥 윗면 y 1, 시작 (1.5, 1.6), 골 x 37. 감시 값: ActionPlatformer.Respawns · .LastRespawnPolicy(0 체크포인트, 1 제자리) · .LastRespawnShift · .InPlaceUses · .RespawnPhase · .Checkpoint.
   실행: ctest -R Scenario.game.playground (체인의 한 단계)
 -->
-<Scenario name="game.playground.kitdemo_respawn" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.kitdemo_respawn" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_respawn"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<DevCommand line="gpu.timings on"/> <!-- 프레임 프로파일러를 켠다 — GameMode.StepMs · Save.CaptureMs 는 프로파일러 구간을 읽는다 -->

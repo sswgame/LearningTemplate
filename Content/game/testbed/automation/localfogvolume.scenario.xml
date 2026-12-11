@@ -5,7 +5,7 @@
   froxel 주입이 상자 안 밀도를 더하지 않으면(구조 버퍼 · 화면 사각형 거르기 · 상자 판정) 두 장이 같아서 진다. 골든이 아니라 같은 실행의 두 장이다. 상자 밖(화면 가장자리)은 보지 않는다.
   실행: App -scenario=game/testbed/automation/localfogvolume.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.localfogvolume" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.localfogvolume" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/localfogvolume.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

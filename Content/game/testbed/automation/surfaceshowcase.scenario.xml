@@ -6,9 +6,9 @@
   기대: 젖음 구는 기본보다 어둡고 번들거린다 · 흙 구는 갈색 · 피 구는 검붉다 · 찢김 구는 알파 컷으로 전부 사라져 바닥이 보인다(깊이 · 그림자도 사라진다).
   자동 단언은 구 셋 영역의 골든 비교다(백엔드별 golden/ — 첫 실행은 -scenario-update-golden 으로 뜨고 그림을 리뷰한다).
   구 영역은 16:9 창에서 카메라(0,1,-6, fovY 0.8)가 구 중심 가로 0.144 · 0.322 · 0.5 · 0.678 · 0.856 에 놓는 값이다. 사진(surface_showcase.ppm)은 눈으로 본다 — 매니페스트 id surface-shader-check.
-  실행: ctest -R Scenario.game.playground.surfaceshowcase  (네 백엔드)
+  실행: ctest -R Scenario.game.testbed.surfaceshowcase  (네 백엔드)
 -->
-<Scenario name="game.playground.surfaceshowcase" fixedDelta="0.0166667" timeoutFrames="120" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.surfaceshowcase" fixedDelta="0.0166667" timeoutFrames="120" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/surfaceshowcase.scene.xml"/>
 	<Screenshot file="surface_showcase.ppm"/>
 	<ExpectImage file="surface_showcase.ppm" golden="surface_showcase" region="0.119,0.46,0.169,0.54"/>

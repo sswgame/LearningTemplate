@@ -6,7 +6,7 @@
   ③ 같은 영역은 다시 잘리지 않는다. 값으로 판정한다(골든 없음). 맞음은 개발 명령 combat.fatalhit 가 낸다 — 때린 쪽 없이 `CharacterRayHit::deliverHit` 를 그대로 지난다.
   실행: App -scenario=game/testbed/automation/dismemberment.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.dismemberment" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.dismemberment" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/dismemberment.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="Skeleton" equals="0"/>

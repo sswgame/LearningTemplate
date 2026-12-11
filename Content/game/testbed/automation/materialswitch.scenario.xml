@@ -9,7 +9,7 @@
   판정: 바꾼 직후 여러 프레임 `Assets.Pending` 0, 그리고 외곽선을 끈 그림이 켠 그림과 다르다(골든 없이 두 장 비교).
   실행: ctest -R Scenario.game.playground
 -->
-<Scenario name="game.playground.materialswitch" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.materialswitch" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/toonshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Screenshot file="materialswitch_on.ppm"/>

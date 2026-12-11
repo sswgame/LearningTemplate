@@ -13,7 +13,7 @@
   판정은 감시 값이다(사진 없음): 발동 수 Object.Property SequenceTriggerComponent._fireCount, 시작 수 Sequence.History Started, 겹침 Physics.OverlapCount.
   체인: ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.cutscenetrigger" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.cutscenetrigger" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cutscenetrigger.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 

@@ -9,7 +9,7 @@
   ⑤ 침: 침 방아쇠(triggerFluid Drool)가 켜진 동안 입꼬리에서 가닥 효과가 난다.
   값으로 판정한다(골든 없음 — 사진 한 장은 굽 · 지글 각을 눈으로 맞출 때 쓴다). 실행: App -scenario=game/testbed/automation/bodydynamics.scenario.xml -unattended
 -->
-<Scenario name="game.playground.bodydynamics" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.bodydynamics" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/bodycustomization.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.foot_lift" near="0.08" tolerance="0.001" timeoutFrames="60"/> <!-- 리그가 굽을 걸었다 -->

@@ -1,17 +1,53 @@
 <?asset guid="4e7a11ea09a040ac8c0f52d8a22f198b"?>
 <!--
-	공용 팩의 태그 표 — 게임 프레임워크 코드가 이름으로 아는 태그(TagRegistry::requireNative · 연출 신호 이름)와 공용 콘텐츠(아이템 · 외형 · 상호작용 · 프리팹 · 지역)가 쓰는 태그다.
+	공용 팩의 태그 표 — 게임 프레임워크 코드가 이름으로 아는 태그(TagRegistry::requireNative · 연출 신호 이름)와 공용 콘텐츠(아이템 · 외형 · 상호작용 · 프리팹 · 지역 · 어빌리티 · 탄 · 무기)가 쓰는 태그다.
 	DeclarationTableSubsystem 이 기동 때 읽는다. 게임 팩만 쓰는 태그는 game/<팩>/data/tags.xml 에 적는다. 같은 이름은 어느 표든 같은 철자로 적는다.
 	계층은 <Tag> 를 겹쳐 적는다. name 에는 점을 쓰지 않는다.
 -->
 <Tags>
 	<Tag name="Ability">
+		<Tag name="Attack">
+			<Tag name="Melee" />
+		</Tag>
 		<Tag name="Bomb" />
+		<Tag name="Movement">
+			<Tag name="Dash" />
+		</Tag>
+		<Tag name="Passive">
+			<Tag name="Thorns" />
+		</Tag>
+		<Tag name="Skill">
+			<Tag name="Fireball" />
+			<Tag name="Heal" />
+			<Tag name="Nova" />
+		</Tag>
+	</Tag>
+	<Tag name="AbilityPresentation">
+		<Tag name="Burning" />
+		<Tag name="Heal" />
+		<Tag name="Hit">
+			<Tag name="Fire" />
+			<Tag name="Physical" />
+		</Tag>
 	</Tag>
 	<Tag name="Activity">
 		<Tag name="Craft" />
 		<Tag name="Hide" />
 		<Tag name="Sit" />
+	</Tag>
+	<Tag name="Ammo">
+		<Tag name="Bolt" />
+		<Tag name="Fireball" />
+		<Tag name="Incendiary" />
+		<Tag name="Kart" />
+		<Tag name="MechBeam" />
+		<Tag name="MechMissile" />
+		<Tag name="Pistol" />
+		<Tag name="Rifle" />
+		<Tag name="RoyaleLight" />
+		<Tag name="RoyaleRifle" />
+		<Tag name="RoyaleShell" />
+		<Tag name="Shell" />
 	</Tag>
 	<Tag name="Armor">
 		<Tag name="Heavy" />
@@ -25,10 +61,28 @@
 	</Tag>
 	<Tag name="Character" />
 	<Tag name="Cloth" />
+	<Tag name="Cooldown">
+		<Tag name="Melee" />
+		<Tag name="Skill">
+			<Tag name="Dash" />
+			<Tag name="Fireball" />
+			<Tag name="Heal" />
+		</Tag>
+	</Tag>
 	<Tag name="Cover">
 		<Tag name="Low" />
 	</Tag>
 	<Tag name="Destroyed" />
+	<Tag name="Effect">
+		<Tag name="Damage">
+			<Tag name="Fire" />
+			<Tag name="Physical" />
+		</Tag>
+		<Tag name="Heal" />
+		<Tag name="Regen">
+			<Tag name="Mana" />
+		</Tag>
+	</Tag>
 	<Tag name="Event">
 		<Tag name="Death" />
 		<Tag name="Hit" />
@@ -72,13 +126,18 @@
 	</Tag>
 	<Tag name="Stage" />
 	<Tag name="State">
+		<Tag name="Burning" />
 		<Tag name="Combat">
 			<Tag name="Attack" />
 		</Tag>
 		<Tag name="Dashing" />
 		<Tag name="Dead" />
 		<Tag name="Downed" />
+		<Tag name="Dragged" />
+		<Tag name="Empowered" />
+		<Tag name="Engulfed" />
 		<Tag name="Fireproof" />
+		<Tag name="Hasted" />
 		<Tag name="Hidden" />
 		<Tag name="Invulnerable">
 			<Tag name="Cheat" />
@@ -88,7 +147,11 @@
 			<Tag name="Run" />
 		</Tag>
 		<Tag name="MoveBlocked" />
+		<Tag name="Poisoned" />
+		<Tag name="Regenerating" />
 		<Tag name="Rest" />
+		<Tag name="Sinking" />
+		<Tag name="Slowed" />
 	</Tag>
 	<Tag name="Team">
 		<Tag name="Enemy" />

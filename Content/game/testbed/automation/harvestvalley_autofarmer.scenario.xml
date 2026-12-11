@@ -6,7 +6,7 @@
   자동 농부 조종자 오브젝트는 FarmAutoFarmer(자동 플레이를 켜면 디렉터가 스폰한다), 폰은 Farmer 다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/harvestvalley_autofarmer.scenario.xml -unattended
 -->
-<Scenario name="game.playground.harvestvalley_autofarmer" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.harvestvalley_autofarmer" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<!-- 빙의: 틱 뒤 플러시가 자동 농부를 농부 폰에 붙인다. -->

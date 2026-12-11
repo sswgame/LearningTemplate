@@ -5,7 +5,7 @@
   커서 자리만 포인터 위치(MousePosition)로 두고, 누르는 것은 마우스 버튼 슬롯(왼쪽 = 고르기, 오른쪽 = 명령)으로 낸다(패드 A · B 는 가상 커서가 마우스 버튼으로 바꾼다) — 마우스 원시 조회가 남아 있으면 아무것도 고르지 못한다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/starskirmish_control.scenario.xml -unattended
 -->
-<Scenario name="game.playground.starskirmish_control" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.starskirmish_control" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/> <!-- 미니게임이 켠 레이어 Skirmish 가 가상 커서를 켠다 -->

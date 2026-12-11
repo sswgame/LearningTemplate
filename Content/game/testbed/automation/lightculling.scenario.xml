@@ -6,7 +6,7 @@
   지킨 결함: CPU 생산자가 올린 뒤 바꾼 사본(지난 프레임, 첫 프레임은 빈 배열)을 읽어 첫 프레임에 렌더 스레드가 죽었다(GPULightBuffer::updateCPUGrid).
   실행: App -scenario=game/testbed/automation/lightculling.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.lightculling" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.lightculling" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_stressTestMeshes" value="64"/>
 	<Launch variable="gv_stressTestLights" value="32"/>
 	<Launch variable="gv_stressTestAnimate" value="0"/>

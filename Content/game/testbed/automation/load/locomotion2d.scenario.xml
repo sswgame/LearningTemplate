@@ -8,7 +8,7 @@
   보는 값은 GT.Animation 의 BasePose 구간이다(삼각분할이면 캐릭터당 샘플 클립 많아야 셋). 감시 값 Animation.BlendSpaceActiveSamples 로 파라미터가 흩어졌는지(표본 위가 아닌지) 먼저 확인한다. 프리팹은 common/prefabs/quaternius/townsfolk_locomotion2d.prefab.xml 이다. 측정 창(<Load>)이 끝내므로 <Pass/> 가 없다.
   실행: ctest -L load (항목 Scenario.playground.load.locomotion2d) · App -scenario=game/testbed/automation/load/locomotion2d.scenario.xml -unattended -gv_stressTestCharacters=400 -gv_stressTestCharacterColumns=20 -gv_stressTestCharacterBlend=1 -gv_stressTestCharacterPrefab=common/prefabs/quaternius/townsfolk_locomotion2d.prefab.xml
 -->
-<Scenario name="game.playground.load.locomotion2d" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.load.locomotion2d" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestCharacters" value="400"/>
 	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
 	<Launch variable="gv_stressTestCharacterBlend" value="1"/>

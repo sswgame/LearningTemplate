@@ -11,7 +11,7 @@
   회전과 같은 프레임에 체형(LegLength)을 바꾸면 남긴 머리카락의 시뮬레이션이 새 포즈에서 다시 시작해 튀지 않는다. 끝에 사슬이 쉰다.
   골든은 통합 담당이 뜬다. 실행: App -scenario=game/shooter3d/automation/showcase/customizehair.scenario.xml -unattended
 -->
-<Scenario name="game.playground.customizehair" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter3d.customizehair" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

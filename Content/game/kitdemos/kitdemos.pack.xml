@@ -6,4 +6,7 @@
   <Data kind="minigame" owner="kitdemo_actionplatformer" asset="6df081e8b0d94aa09569a06750e2477a"/>
   <Data kind="minigame" owner="kitdemo_respawn" asset="9ce338fb7f0b48db99f31d0f16b6431a"/>
   <Data kind="minigame" owner="kitdemo_tactics" asset="1d265fa1386949848034b8a14484af53"/>
+  <Data kind="ActionPlatformerCatalog" asset="21fb73da8f7ef2799860863c50eee37b"/>
+  <Data kind="SRPGCatalog" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
+  <Data kind="MonsterCatalog" owner="kitdemo_actioncombat" asset="2d8239c0234a97a081b630eb393519e0"/>
 </ContentPack>

@@ -12,7 +12,7 @@
   골든은 통합 때 기록한다(-scenario-record-missing-golden).
   실행: App -scenario=game/testbed/automation/shooter3d_hitdecals.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_hitdecals" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_hitdecals" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Launch variable="gv_shooterNoEnemies" value="1"/>
 	<Variable name="gv_cameraFieldOfView" value="30"/> <!-- 좁혀 당겨 찍는다(머리말 끝 줄) -->

@@ -7,7 +7,7 @@
   ④ 낚시: 던지고(누름) 입질(반응 단계가 열림)에 눌러 감는다(연타) — 송어 하나. 입질 전에 누르면 취소되어 아무것도 없다.
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/outdoorsloot.scenario.xml -unattended
 -->
-<Scenario name="game.playground.outdoorsloot" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.outdoorsloot" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/outdoors.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>

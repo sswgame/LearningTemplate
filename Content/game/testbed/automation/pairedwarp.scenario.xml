@@ -7,7 +7,7 @@
   ④ 세션이 끝나면 재생 속도를 돌려받는다.
   실행: App -scenario=game/testbed/automation/pairedwarp.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.pairedwarp" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.pairedwarp" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/pairedwarp.scene.xml"/>
 	<WaitUntil watch="PairedAnimation.SessionState" target="Lead" is="Playing" timeoutFrames="120"/>
 	<Expect watch="MotionWarping.OpenWindows" equals="1"/>

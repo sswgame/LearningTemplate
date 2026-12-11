@@ -10,7 +10,7 @@
   ⑤ 범위 제한(Confined)으로 다시 틀면 움직일 수 있되 TownArrival 둘레 3 m 밖으로 나가지 못한다.
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_arrivalskip.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_arrivalskip" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_arrivalskip" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

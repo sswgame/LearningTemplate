@@ -7,7 +7,7 @@
   소총(1 — 두 손 견착)을 든 채 3인칭(camera.preset thirdperson)에서 걷고, 1인칭(시점 총)에서 다시 걷는다. 값으로 판정한다(사진 없음).
   실행: App -scenario=game/testbed/automation/shooter3d_bodyshapehands.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_bodyshapehands" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_bodyshapehands" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

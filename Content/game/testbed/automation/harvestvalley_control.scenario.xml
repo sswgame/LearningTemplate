@@ -4,7 +4,7 @@
   허브 농장(미니게임 harvestvalley — 옛 게임 HarvestValley) 조종 시나리오 — 입력 층(가상 키) → 플레이어 조종자 → 농부 폰의 의도 → 디렉터의 규칙, 그리고 자동 플레이 스위치가 빙의를 옮기는 것.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/harvestvalley_control.scenario.xml -unattended
 -->
-<Scenario name="game.playground.harvestvalley_control" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.harvestvalley_control" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 농부는 시작 자리(X 6)에 서고 플레이어 조종자가 쥐었다. -->

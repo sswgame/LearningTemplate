@@ -8,7 +8,7 @@
   ⑦ 저장 · 재로드: 같은 배치 · id · 지갑으로 돌아오고, 부품 뷰가 배치 수와 같다(중복 · 누락 없음).
   실행: App -scenario=game/testbed/automation/housing.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.housing" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.housing" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/housing.scene.xml"/>
 	<Expect watch="Housing.PlacementCount" target="HousingPlot" equals="0"/>
 	<Expect watch="Housing.Funds" target="HousingPlot" equals="500"/>

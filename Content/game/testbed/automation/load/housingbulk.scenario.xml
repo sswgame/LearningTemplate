@@ -6,7 +6,7 @@
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.playground)이 줍지 않고 따로 혼자 도는 항목이다.
   실행: ctest -L load (항목 Scenario.playground.load.housingbulk) · App -scenario=game/testbed/automation/load/housingbulk.scenario.xml -unattended
 -->
-<Scenario name="game.playground.load.housingbulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.load.housingbulk" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/housing_bulk.scene.xml"/>
 	<Load durationSeconds="15"/>
 	<Expect watch="Housing.LandBound" target="HousingPlot" equals="0"/>

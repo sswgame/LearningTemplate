@@ -5,7 +5,7 @@
   ② velmora_release.2 가 확장 팩 없이 기동해 이 세이브를 부른다 — 플레이어가 표에 없는 자리에 서 있으니 일어설 지역의 자리로 옮겨 판을 잇는다.
   CTest 항목 Scenario.playground.sequence.velmora_release 가 ① → ② 를 잇는다.
 -->
-<Scenario name="game.playground.velmora_release.1" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.velmora_release.1" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<Launch variable="gv_modList" value="velmora_tidecaves"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWallSeconds="10"/>

@@ -6,7 +6,7 @@
   감시 값: GhostHunt.Result(MatchResult 이름: Ongoing · Win · Lose) · .LitRooms · .Remaining · .Coins · .Keys · .Health · .PlayerX · .PlayerZ · .Sucking.
   실행: App -scenario=game/testbed/automation/ghosthunt_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.ghosthunt_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.ghosthunt_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="ghosthunt"/>
 	<Launch variable="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="GhostHunt.PlayerZ" near="4" tolerance="0.01" timeoutFrames="120"/>

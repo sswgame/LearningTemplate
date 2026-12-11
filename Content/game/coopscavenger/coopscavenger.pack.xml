@@ -4,4 +4,5 @@
 <ContentPack>
   <Data kind="ScavengerCatalog" owner="coopscavenger" asset="eac9fde6ab3d48da96484a047b0fa5ed"/>
   <Data kind="minigame" owner="coopscavenger" asset="bd16db3ade924659a3d3f3889e107330"/>
+  <Data kind="flags" asset="e70d93cc6551a451b6ebd55de4fcbb72"/>
 </ContentPack>

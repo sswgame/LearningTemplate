@@ -8,7 +8,7 @@
   총구를 못 찾던 때는 눈 아래(앞 0 m)에서 시작해 총에 가렸다 — 이제 총구가 없으면 오류로 남고 탄도선이 나가지 않아 이 단계가 진다. 끝에 기본 탄으로 되돌린다.
   실행: App -scenario=game/testbed/automation/shooter3d_projectilecombo.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_projectilecombo" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_projectilecombo" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>

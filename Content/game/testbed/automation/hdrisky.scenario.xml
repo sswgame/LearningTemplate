@@ -5,7 +5,7 @@
   이 판정은 "달라졌다" 까지이고, 이음매 · 방향 식은 C++ 단위 테스트(SkyTest.HdriEvaluatesAmbientWithRotation)와 프리팹 생성기가 같은 식을 쓰는 것으로 묶는다.
   실행: App -scenario=game/testbed/automation/hdrisky.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.hdrisky" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.hdrisky" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/hdrisky.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

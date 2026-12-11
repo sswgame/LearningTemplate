@@ -6,7 +6,7 @@
   체인에서 앞 단계가 같은 프로세스로 통계를 올렸을 수 있어 수는 atLeast 로 본다. 그림 판정은 없다.
   실행: App -scenario=game/testbed/automation/shooter3d_achievements.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_achievements" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_achievements" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Stats.Value" key="enemies_killed" atLeast="1" timeoutSeconds="90"/>

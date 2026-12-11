@@ -5,7 +5,7 @@
   엔진 기본값은 200 이라, 팩 설정이 안 먹으면 200 으로 남아 실패한다. 종이 흰색은 HDR 출력에서만 쓰여 SDR 로 찍는 다른 시나리오의 화면에 닿지 않는다.
   실행: App -scenario=game/testbed/automation/packsettingdefault.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.packsettingdefault" fixedDelta="0.0166667" timeoutFrames="60" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.packsettingdefault" fixedDelta="0.0166667" timeoutFrames="60" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Expect watch="GlobalVariable.Value" key="gv_displayPaperWhite" near="240" tolerance="0.001"/>
 	<Pass/>
 </Scenario>

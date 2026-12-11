@@ -9,7 +9,7 @@
   유지 사건이 없으면(RigidBodyReactionComponent 를 빼면) ②③ 에서 반복 소리가 오르지 않고, 놓지 않으면 0 으로 돌아오지 않아 진다.
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/rigidbodyreactions.scenario.xml -unattended
 -->
-<Scenario name="game.playground.rigidbodyreactions" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.rigidbodyreactions" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rigidbodyreactions.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Physics.AwakeBodies" equals="0" timeoutSeconds="5"/> <!-- 처음 자리에 앉아 잠들었다 -->

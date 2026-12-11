@@ -1,6 +1,6 @@
 /**
  * @file ThemeParkTestRules.h
- * @brief 테마파크 테스트가 쓰는 공원 규칙 줄(`<Rules>`)과 그 값의 설정, 코스터 회로 하나입니다. 게임 데이터(`game/hub/data/rides.xml` · `coasters.xml`)와 같은 값이다.
+ * @brief 테마파크 테스트가 쓰는 공원 규칙 줄(`<Rules>`)과 그 값의 설정, 코스터 회로 하나입니다. 게임 데이터(`game/themepark/data/rides.xml` · `coasters.xml`)와 같은 값이다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

@@ -6,7 +6,7 @@
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.playground)이 줍지 않는다.
   실행: ctest -L load (항목 Scenario.playground.load.charactermove) · App -scenario=game/testbed/automation/load/charactermove.scenario.xml -unattended -workers=1|4|8
 -->
-<Scenario name="game.playground.load.charactermove" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.load.charactermove" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/load/charactermove/charactermove_load.scene.xml"/>
 	<Load durationSeconds="15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

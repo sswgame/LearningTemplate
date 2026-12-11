@@ -7,7 +7,7 @@
   ③ 나가면 입력 사용자가 닫힌다 — 남은 것이 없다(Minigame.LeakCount).
   실행: App -scenario=game/testbed/automation/localplayers.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.localplayers" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.localplayers" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="localplayers"/>
 	<WaitUntil watch="Minigame.Active" is="localplayers" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

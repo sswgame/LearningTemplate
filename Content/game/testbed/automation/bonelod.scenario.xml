@@ -6,9 +6,9 @@
   그림은 골든 없이 같은 실행의 두 장(끔 · 켬)으로 견준다 — 빠진 본은 그 메시 단계가 쓰지 않으므로 그림이 거의 같아야 한다(maxDiffering).
   시간을 멈춰(gv_timeScale=0) 두 장의 포즈를 맞추고, 대기는 갱신 주기(1 · 2 · 4 · 8 · 16)의 배수(48 — 가장 긴 주기 16 의 세 바퀴)라 두 판정에서 포즈를 만드는 유닛 묶음이 같다.
   멈춘 뒤의 대기는 주기의 배수이기만 하면 길이가 판정을 바꾸지 않는다(시간이 멈춰 포즈 · LOD 가 그대로다) — 예전 240 은 같은 위상이다.
-  실행: App -scenario=game/testbed/automation/bonelod.scenario.xml -unattended (체인: ctest -R Scenario.game.playground.bonelod)
+  실행: App -scenario=game/testbed/automation/bonelod.scenario.xml -unattended (체인: ctest -R Scenario.game.testbed.bonelod)
 -->
-<Scenario name="game.playground.bonelod" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.bonelod" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<Launch variable="gv_stressTestCharacters" value="40"/>
 	<Launch variable="gv_stressTestCharacterColumns" value="8"/>
 	<Launch variable="gv_stressTestCharacterPrefab" value="common/prefabs/quaternius/townsfolk_merged.prefab.xml"/>

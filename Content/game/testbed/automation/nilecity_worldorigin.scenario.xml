@@ -5,7 +5,7 @@
   포인터는 화면 가운데에서 조금 벗어난 자리다(리그 초점은 칸 경계라 반올림에 흔들린다).
   실행: App -scenario=game/testbed/automation/nilecity_worldorigin.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.nilecity_worldorigin" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.nilecity_worldorigin" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="nilecity"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>

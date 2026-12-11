@@ -6,7 +6,7 @@
   ③ 소리: 삐걱 바닥을 밟으면 앞 6 m 의 경비가 보지 않고 듣고(Investigate — 시야 안이어도 Chase 가 아니다) 그 자리로 와 살핀 뒤 기억이 다하면 다시 선다(Idle). ④ 연출 신호: 트리거가 한 번만 난다(소리 한 번).
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/gimmickeffects.scenario.xml -unattended
 -->
-<Scenario name="game.playground.gimmickeffects" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.gimmickeffects" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/gimmickeffects.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="AI.State" target="GuardBrain" is="Idle" timeoutFrames="30"/>

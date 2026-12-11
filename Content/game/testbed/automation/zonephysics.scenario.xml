@@ -7,7 +7,7 @@
   ③ 가시덩굴: 물리 재질 Thorns 의 부딪힘 입력 — 붙어 선 사람은 0.5 초마다 찔리고(2 + 충격 세기 × 3), 깨지는 꽃병(Fragile)은 세게(4 m/s 넘게) 떨어지는 순간 부서진다(Became).
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/zonephysics.scenario.xml -unattended
 -->
-<Scenario name="game.playground.zonephysics" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.zonephysics" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/zoneshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="object.place Walker 60 1.5 0"/>

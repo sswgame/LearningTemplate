@@ -6,7 +6,7 @@
   두 사진의 차이는 작다(세 프레임 섞기 · 아틀라스 밉이라 잎 실루엣과 음영이 조금 다르다). 문턱은 넉넉히 잡았다: 메시 숲은 나무 수백 그루 × 나무마다 수백 삼각형, 임포스터 숲은 나무마다 둘이다.
   실행: App -scenario=game/testbed/automation/impostorforest.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.impostorforest" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.impostorforest" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/impostorforest.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 

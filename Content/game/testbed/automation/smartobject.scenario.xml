@@ -6,7 +6,7 @@
   ⑥ 14:30 — 둘 다 앉는다 ⑦ 세이브 · 불러오기 뒤에도 같은 자리 ⑧ 앉은 이가 사라지면 다음에 찾는 이가 그 자리를 얻는다.
   실행: App -scenario=game/testbed/automation/smartobject.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.smartobject" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.smartobject" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/smartobject.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="SmartObject.FreeSlots" target="Bench" equals="2"/>

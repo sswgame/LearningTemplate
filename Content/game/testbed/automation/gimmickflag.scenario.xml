@@ -7,7 +7,7 @@
   판정은 감시 값 Session.Flag 다(사진 없음).
   실행: App -scenario=game/testbed/automation/gimmickflag.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.gimmickflag" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.gimmickflag" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/gimmickshowcase.scene.xml"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="0" timeoutFrames="240"/>

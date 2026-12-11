@@ -7,7 +7,7 @@
   틴트가 없는 그림은 배경이 푸르스름해 빨강 평균이 파랑 평균보다 낮다 — 틴트가 돌았다면 그 차이가 올라간다.
   실행: App -scenario=game/testbed/automation/extensionpass.scenario.xml -unattended -gv_firstScene=… -gv_renderPipeline=…(<Launch> 줄, ctest 가 붙인다)
 -->
-<Scenario name="game.playground.extensionpass" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.extensionpass" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>
 	<Launch variable="gv_renderPipeline" value="game/testbed/pipeline/extensionpasspipeline.xml"/>
 	<Screenshot file="extensionpass.ppm"/>

@@ -5,7 +5,7 @@
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 사람 차도 AI 가 몬다.
  *          트랙 좌표는 절대 자리다(씬의 원점이 옮겨져도 경기는 그대로다). 트랙은 게임 기능이 건 카탈로그(`KartTrackCatalog`), 아이템 표 · 차 튜닝은 이 칸들이 고른다.
  *          순위가 정해지면 결과를 잠시 보이고 미니게임을 끝낸다 — 1 등이면 `win`, 아니면 `lose` 이고 순위 상금을 결과 값으로 낸다.
- *          시나리오: `game/hub/automation/kartracing.scenario.xml`.
+ *          시나리오: `game/kartracing/automation/kartracing.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Constants.h"

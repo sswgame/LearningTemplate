@@ -7,7 +7,7 @@
   ③ 즉사 구덩이(zones/deathpit.zone.xml): 경우 목록 — 열쇠는 제자리(KeyHome)로 돌아오고, 그 밖은 즉사(체력 원천의 치명 판정 — State.Dead).
   값으로 판정한다(골든 없음). 실행: App -scenario=game/testbed/automation/zonebuffs.scenario.xml -unattended
 -->
-<Scenario name="game.playground.zonebuffs" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.zonebuffs" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/zoneshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="cheat.attribute Health 40"/>

@@ -9,7 +9,7 @@
   ⑤ 안에서 저장한다 — 막히지 않고, 나와서 불러오면 지은 것까지 그 공원으로 같은 자리에 이어진다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/themepark_sublevel.scenario.xml -unattended
 -->
-<Scenario name="game.playground.themepark_sublevel" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.themepark_sublevel" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/themepark_stage/stage.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Minigame.Active" is="none"/>

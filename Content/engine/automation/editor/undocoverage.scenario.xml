@@ -100,7 +100,7 @@
 	<DevCommand line="panel.expectUndoRoundTrip behavior_tree"/>
 	<DevCommand line="panel.focus audioevents"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/undocoverageaudioevents/playground.audioevents.xml"/>
+	<DevCommand line="asset.openScratch scratch/undocoverageaudioevents/hub.audioevents.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.AudioEventEditCount" atLeast="1" timeoutFrames="60"/>
 	<DevCommand line="panel.expectUndoRoundTrip audioevents"/>

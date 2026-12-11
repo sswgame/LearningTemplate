@@ -5,7 +5,7 @@
   측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.playground)이 줍지 않고 따로 혼자 도는 항목이다.
   실행: ctest -L load (항목 Scenario.playground.load.starskirmish_aiskirmish) · App -scenario=game/testbed/automation/load/starskirmish_aiskirmish.scenario.xml -unattended
 -->
-<Scenario name="game.playground.load.starskirmish_aiskirmish" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+<Scenario name="game.testbed.load.starskirmish_aiskirmish" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
 	<!-- 자동 플레이는 판을 열 때 한 번 읽는다 — 시나리오 중간의 <Variable> 은 이미 열린 사람 대 컴퓨터 판을 바꾸지 못했다. 기동 값으로 건다. -->
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_playgroundAutoPlay" value="1"/>

@@ -5,7 +5,7 @@
   자동 플레이 스위치를 켜고 끄면 플레이어 폰의 빙의가 AI 조종자 ↔ 플레이어 조종자로 오간다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/voxelcraft_control.scenario.xml -unattended
 -->
-<Scenario name="game.playground.voxelcraft_control" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.voxelcraft_control" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 몸이 땅에 내려앉을 때까지(걷기 거리를 그 뒤부터 잰다). -->

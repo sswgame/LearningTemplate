@@ -5,7 +5,7 @@
   커서는 포인터 위치(MousePosition — 화면 가운데 = 리그 초점 칸), 누르는 것은 마우스 버튼 슬롯(왼쪽 = 짓기, 오른쪽 = 허물기)이다. 패드 A · B 는 가상 커서가 마우스 버튼으로 바꾼다(배타 가상 입력에서도 돈다). 처음 도구(도로)를 깔고 같은 칸을 허문다.
   실행: App -scenario=game/testbed/automation/nilecity_control.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.nilecity_control" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.nilecity_control" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="nilecity"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>

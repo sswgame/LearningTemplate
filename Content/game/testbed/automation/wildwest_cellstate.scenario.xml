@@ -8,7 +8,7 @@
   ⑤ B 까지 내리면 NPC 는 B 에 떠 두었다가 B 가 오를 때 그 자리로 돌아온다. 값으로 판정한다(골든 없음).
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/wildwest_cellstate.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_cellstate" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.wildwest_cellstate" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/wildwest_cellstate/cellstate.scene.xml"/>
 	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>

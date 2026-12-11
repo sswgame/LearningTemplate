@@ -143,7 +143,18 @@ namespace sw
             error.appendDetail( ", " ).appendDetail( entry._kind ).appendDetail( ", " ).appendDetail( entry._guid->toString() );
             return unexpected( error );
         }
+        if ( isInPack( packRoot, *guidAssetID ) == false )
+        {
+            Error error{ ErrorKind::InvalidArgument, "a <Data> line of the pack manifest names an asset outside its pack - move the asset into the pack or the line to its pack (pack, kind, asset)", packRoot };
+            error.appendDetail( ", " ).appendDetail( entry._kind ).appendDetail( ", " ).appendDetail( *guidAssetID );
+            return unexpected( error );
+        }
         return std::move( *guidAssetID );
+    }
+
+    bool ContentPackManifest::isInPack( string_view packRoot, string_view assetID )
+    {
+        return PathText::isPathUnderRoot( PathText::trimTrailingSlashes( packRoot ), assetID, RootInclusion::ExcludeRoot );
     }
 
     const ContentPackEntry* ContentPackManifest::findEntry( string_view kind, string_view owner ) const
@@ -511,6 +522,13 @@ namespace sw
                         if ( entry._guid.has_value() == false )
                         {
                             _listFolder.emplace_back( PathText::joinPath( PathText::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            continue;
+                        }
+                        // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
+                        const optional<string> assetID = AssetIndex::resolve( *entry._guid );
+                        if ( assetID.has_value() && ContentPackManifest::isInPack( packRoot, *assetID ) == false )
+                        {
+                            SW_LOG_ERROR_ID( "ContentPackKindSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (kind '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._kind );
                             continue;
                         }
                         if ( _mapGUID.emplace( *entry._guid, std::move( declaration ) ).second == false )

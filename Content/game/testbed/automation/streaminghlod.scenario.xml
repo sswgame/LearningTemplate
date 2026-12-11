@@ -5,9 +5,9 @@
   셀은 쿠킹본에만 있어 소스 콘텐츠로는 gv_sceneStreamSourceCells 로 씬 로드가 쿠커와 같은 나누기(HLOD 굽기 포함)를 메모리에서 한다.
   ① 카메라가 셀 (0,0) 위에 있으면 그 조각이 오르고 대리는 꺼지며, 먼 셀 (6,0) 은 바위 대신 대리가 켜져 있다. ② 카메라가 셀 (6,0) 으로 가면 뒤바뀐다(대리 수는 늘 하나).
   ③ 로드 큐가 비고(Scene.PendingCellCount) 개발 명령 world.streamqueue 가 셀 · 텍스처 줄을 낸다. 값으로 판정한다(골든 없음).
-  실행: ctest -R Scenario.game.playground.streaminghlod · App -scenario=game/testbed/automation/streaminghlod.scenario.xml -unattended
+  실행: ctest -R Scenario.game.testbed.streaminghlod · App -scenario=game/testbed/automation/streaminghlod.scenario.xml -unattended
 -->
-<Scenario name="game.playground.streaminghlod" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.streaminghlod" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/streaming_hlod.scene.xml"/>
 	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
 	<WaitUntil watch="Scene.LoadedCellCount" atLeast="1" timeoutFrames="120"/> <!-- 카메라 둘레 셀이 올랐다(셀을 나눠 스트리밍한다) -->

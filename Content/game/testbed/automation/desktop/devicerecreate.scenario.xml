@@ -7,7 +7,7 @@
   백엔드는 DX12 로 묶는다(OpenGL · WebGPU 는 다시 만들 수 없어 Quit 로 답한다 — RHI::canRecreateAfterDeviceLost). 장치를 제거하므로 체인에 넣지 않고 desktop/ 에 둔다.
   실행: App -scenario=game/testbed/automation/desktop/devicerecreate.scenario.xml -unattended (ctest -R Scenario.playground.desktop.devicerecreate)
 -->
-<Scenario name="game.playground.devicerecreate" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.devicerecreate" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_rhiBackend" value="DirectX12"/>
 	<Launch variable="gv_deviceLostPolicy" value="Recreate"/>
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>

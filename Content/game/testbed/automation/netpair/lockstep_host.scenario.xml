@@ -5,7 +5,7 @@
   클라이언트가 다 보고 나갈 때(로그 id `LockstepSkirmish.PeerLost`)까지 판을 이어 준다 — 먼저 나가면 상대의 걸음이 멈춘다.
   realTime 인 까닭: 두 앱 프로세스가 실제 소켓으로 락스텝 걸음을 주고받는다. 두 피어를 한 프로세스 안에서 함께 돌리는 실행이 없다.
 -->
-<Scenario name="game.playground.netpair.lockstep_host" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.lockstep_host" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="Skirmish.LockstepPlayer" equals="0" timeoutWallSeconds="90"/>
 	<WaitUntil watch="Skirmish.LockstepClientCommands" equals="1" timeoutWallSeconds="540"/>
 	<WaitUntil watch="Skirmish.LockstepTick" atLeast="600" timeoutWallSeconds="120"/>

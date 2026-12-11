@@ -8,7 +8,7 @@
   감시 값: Editor.AbilityDebugAttributeCount · Editor.AbilityDebugAbilityCount(창이 지난 그리기에서 모은 대상의 상태) · Editor.PlayState.
   실행: App -EnableEditor -scenario=game/testbed/automation/editor/abilityarena_abilitydebugger.scenario.xml -unattended
 -->
-<Scenario name="game.playground.abilityarena_abilitydebugger" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
+<Scenario name="game.testbed.abilityarena_abilitydebugger" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<ResizeWindow width="1920" height="1080"/>

@@ -6,9 +6,9 @@
   상자 옆면 손상은 그 옆면 둘레(화면 x 0.57~0.65, y 0.1~0.36 — 길 · 흙은 이 칸에 들지 않는다)의 차이로 따로 본다(투영 축을 눕힌 데칼이 벽에 닿는지).
   포워드는 깊이 프리패스 파이프라인(forwardprepasspipeline.xml)만 데칼을 받는다 — 프리패스 없는 포워드는 렌더러가 한 번 경고한다(FrameRenderer.DecalsWithoutDecalPass).
   결정적: 애니메이션 없는 무대(maps/decals), 고정 프레임 시간.
-  실행: ctest -R Scenario.game.playground.decals
+  실행: ctest -R Scenario.game.testbed.decals
 -->
-<Scenario name="game.playground.decals" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.decals" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/decals.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<Launch variable="gv_postQuality" value="2"/>

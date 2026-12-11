@@ -6,4 +6,7 @@
   <Data kind="appearance" folder="data/appearance"/>
   <Data kind="tags" asset="4e7a11ea09a040ac8c0f52d8a22f198b"/>
   <Data kind="flags" asset="2d01eada883a4df5861eee6b413febad"/>
+  <Data kind="abilities" asset="d1495cf4de26154a73324b6311e51dd0"/>
+  <Data kind="projectiles" asset="205bc24e5aeb8cf8106f6a9acc69929a"/>
+  <Data kind="weapons" asset="72f8317370557bb03bf4e6c52e0590c3"/>
 </ContentPack>

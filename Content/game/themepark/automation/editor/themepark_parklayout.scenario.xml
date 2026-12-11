@@ -8,7 +8,7 @@
   감시 값: Editor.ParkLayoutRideCount(읽힌 놀이기구 수) · Editor.SceneViewCameraX.
   실행: App -EnableEditor -scenario=game/themepark/automation/editor/themepark_parklayout.scenario.xml -unattended
 -->
-<Scenario name="game.playground.themepark_parklayout" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
+<Scenario name="game.themepark.themepark_parklayout" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>

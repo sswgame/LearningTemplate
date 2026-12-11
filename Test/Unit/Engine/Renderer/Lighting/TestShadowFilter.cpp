@@ -7,7 +7,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
-// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow 와 같은 식)을 GPU 없이 본다. 픽셀은 시나리오 game.playground.shadow_pcss 가 본다.
+// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow 와 같은 식)을 GPU 없이 본다. 픽셀은 시나리오 game.testbed.shadow_pcss 가 본다.
 
 /**
  * @brief [ShadowFilterTest] 범위 밖 필터 값은 단언으로 알리고(검사 구성), 범위 안 값은 그대로 고른다

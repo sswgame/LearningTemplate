@@ -60,7 +60,7 @@ namespace sw
                     return effect == hashed_string( kEffectAmmo ) || effect == hashed_string( kEffectRepair );
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
-            /** @brief 플레이어 통계 id 입니다(`game/hub/data/playground.stats.xml`). */
+            /** @brief 플레이어 통계 id 입니다(`game/hub/data/hub.stats.xml`). */
             /** @brief 매치 결과 이름과 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
             static constexpr const utf8* kValueKills        = "kills";
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
@@ -1021,7 +1021,7 @@ namespace sw
                 ++_killCount;
                 PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
                 if ( pPlayerStats != nullptr && pPlayerStats->isActive() )
-                    (void)pPlayerStats->getStats().increment( hashed_string( ShooterGameModeComponentInternal::kStatEnemiesKilled ) ); // 업적(`playground.stats.xml`)이 이 통계를 본다
+                    (void)pPlayerStats->getStats().increment( hashed_string( ShooterGameModeComponentInternal::kStatEnemiesKilled ) ); // 업적(`hub.stats.xml`)이 이 통계를 본다
                 if ( _bPacingReady == SW_TRUE )
                 {
                     (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "enemyKilled" ), 1.0f );

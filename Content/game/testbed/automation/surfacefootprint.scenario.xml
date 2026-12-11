@@ -8,7 +8,7 @@
   사진 surface_footprints.ppm 은 밝은 눈 지면(SnowGround)이 발자국 자리마다 꺼져 그늘진 줄을 눈으로 본다(골든 없음).
   실행: App -scenario=game/testbed/automation/surfacefootprint.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.surfacefootprint" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.surfacefootprint" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/surfaceinteraction.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="object.place Walker -3 0.05 0"/>

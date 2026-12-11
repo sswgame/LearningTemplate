@@ -6,7 +6,7 @@
   사진 둘(안장에 앉은 기수 · 질주하는 말과 기수)은 백엔드별 골든과 견준다. 질주 사진의 렌더 정착은 게임 시간을 멈추므로 질주한 자리에서 찍힌다.
   실행: ctest -R Scenario.playground · App -scenario=game/wildwest/automation/wildwest_mount.scenario.xml -unattended
 -->
-<Scenario name="game.playground.wildwest_mount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.wildwest.wildwest_mount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/wildwest/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 걷는 기수는 플레이어 조종자가 쥐고, 말은 말 AI 가 쥔다. -->

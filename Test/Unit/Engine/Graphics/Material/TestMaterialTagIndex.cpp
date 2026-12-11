@@ -120,7 +120,7 @@ SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
 
 /**
  * @brief [MaterialTagIndexTest] 소스 실행의 색인은 도메인 뿌리 밑 하위 폴더의 머티리얼까지 든다 — 쿠킹 색인(팩에 담은 머티리얼마다 한 줄)과 같은 줄이다
- * @details 음성 대조: 도메인을 바로 아래만 나열하면(`AssetIO::collectAssets` — 예전 길) 줄이 하나도 없어 개수 단언이 진다(`game.playground.materialswitch` 의 `matfind` 가 0 개로 졌다).
+ * @details 음성 대조: 도메인을 바로 아래만 나열하면(`AssetIO::collectAssets` — 예전 길) 줄이 하나도 없어 개수 단언이 진다(`game.testbed.materialswitch` 의 `matfind` 가 0 개로 졌다).
  *          정체성을 런타임 색인에서 찾으면 이 케이스 도메인의 머리 GUID 가 색인에 없어 오류가 난다 — 정체성은 파일이 든 머리다.
  */
 SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )

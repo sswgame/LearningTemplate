@@ -9,7 +9,7 @@
   숫자로는 EnemyHitCount · ShotCount 가 오르는 것(히트박스 레이어 Ragdoll 질의)만 단언하고, 나머지는 사진이 본다. 사진은 정해진 시뮬레이션 시각에 찍으므로 고정 대기다.
   실행: App -scenario=game/testbed/automation/shooter3d_enemydeath.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_enemydeath" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_enemydeath" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset orbit"/>

@@ -5,7 +5,7 @@
   프리셋을 개발 명령 camera.preset killcam 으로 고른다. 예전의 평균 휘도 문턱(meanLuma ≥ 0.30)은 골든 비교로 바꿨다 — 문턱은 빈 화면만 잡고 다른 시점은 못 잡았다.
   실행: App -scenario=game/testbed/automation/shooter3d_killcam.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_killcam" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_killcam" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset killcam"/>

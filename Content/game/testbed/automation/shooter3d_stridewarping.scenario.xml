@@ -7,7 +7,7 @@
   자동 플레이를 끄고 걷는다(시작 (0, -16) 에서 +Z 를 본다. 뒷걸음은 -Z 쪽 한 걸음 거리). 사진은 정해진 시각에 찍으므로 고정 대기다.
   실행: App -scenario=game/testbed/automation/shooter3d_stridewarping.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
-<Scenario name="game.playground.shooter3d_stridewarping" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.shooter3d_stridewarping" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>

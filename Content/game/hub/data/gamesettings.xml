@@ -3,11 +3,11 @@
 <!-- Playground 팩의 설정 — 기본 실기동은 마을(maps/hub — 서부 평원 maps/prairie 를 바탕으로 물려받아 말을 타고 돌며 장소 · 사물로 장르 미니게임에 들어간다)을 연다(배포본도 씬 로드 경로 SCN1 · 프리팹 GUID 해석을 거치게). -->
 <GameSettings>
   <!-- 엔진이 읽는 칸(PackEngineSettings) — 창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙 -->
-  <!-- 덮어쓰기 층 layers/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
+  <!-- 덮어쓰기 층 common/layers/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
   <!-- UI 규칙(_uiScaleSettings · _uiThemes · _uiOptionsMenu)은 필수 칸이라 엔진 판 파일을 그대로 적는다. -->
   <!-- _uiPauseMenu: 적으면 Esc · 패드 Start 가 그 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pausemenu) -->
   <!-- 컷씬 입력 레이어가 이동을 막는 동안에도 메뉴 · 옵션이 열리는지 automation/cutscenetrigger 가 본다. -->
-  <!-- 사용자 설정 스키마(키 바인딩)는 미니게임들의 몫을 한 파일에 모은다(data/playground.settings.xml). -->
+  <!-- 사용자 설정 스키마(키 바인딩)는 미니게임들의 몫을 한 파일에 모은다(settings/hub.settings.xml). -->
   <!-- _listRequiredRenderFeature: 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세운다. 파이프라인 파일은 플랫폼의 계열(EngineConfig _listRenderPipeline)에서 이 기능을 받는 첫 파일이다(데스크톱 forwardprepass, Android forwardmobileprepass). 언리얼 r.DBuffer · 유니티 URP DBuffer 데칼 Renderer Feature 자리다. -->
   <Engine _windowTitle="SWEngine" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87"
           _uiScaleSettings="guid:5613fe742b1bb3ba904e6a4a829df553" _uiThemes="guid:a3dfc0b75dc69d456de8d4412e725345" _uiOptionsMenu="guid:db7b591135294205db91782a0cbdc89f" _uiPauseMenu="guid:042f0aebab522b80e56176bc8b5be9de">
@@ -19,14 +19,14 @@
       <entry key="display.hdrPaperWhite">240</entry>
     </_mapUserSettingDefault>
     <_listAssetLayer>
-      <item>game/hub/layers/zones</item>
+      <item>common/layers/zones</item>
       <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
       <item>game/shooter3d/layers/surfacereactions</item>
     </_listAssetLayer>
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>
   <autosaveSettings>guid:70b60a0f20789631bcbc0f534d22af0f</autosaveSettings>
-  <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(data/abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(data/projectiles.xml)를 PlaygroundAbilities 가, 사격장의 무기 표(data/weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
+  <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/projectiles.xml)를 PlaygroundAbilities 가, 사격장의 무기 표(common/data/weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
   <gameFeatures>
     <item>PlaygroundAbilities</item>
     <item>Shooter3D</item>

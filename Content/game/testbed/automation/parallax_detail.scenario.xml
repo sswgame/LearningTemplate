@@ -6,7 +6,7 @@
   테셀레이션 변형이 아니라 픽셀 단계 UV 이동이라 모든 백엔드(OpenGL · WebGPU 포함)가 그린다 — SkipUnless 가 없다.
   실행: ctest -R Scenario.playground
 -->
-<Scenario name="game.playground.parallax_detail" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.parallax_detail" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/parallax_flat.scene.xml"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_renderScale" value="1"/>

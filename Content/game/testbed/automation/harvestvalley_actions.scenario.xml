@@ -6,7 +6,7 @@
   끝 상태(농부 위치, 간 타일 수)를 보고의 records 에 남긴다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/harvestvalley_actions.scenario.xml -unattended
 -->
-<Scenario name="game.playground.harvestvalley_actions" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.harvestvalley_actions" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>

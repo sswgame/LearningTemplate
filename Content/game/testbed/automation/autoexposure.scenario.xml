@@ -6,7 +6,7 @@
   적응 시계는 씬의 게임 시계라(FrameRecorder 가 getVertexAnimationTime 을 넘긴다) 고정 프레임 시간이면 같은 프레임이 같은 노출이다.
   실행: App -scenario=game/testbed/automation/autoexposure.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.autoexposure" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.autoexposure" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/autoexposure.scene.xml"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

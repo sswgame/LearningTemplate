@@ -5,7 +5,7 @@
   한계는 바깥 입력(매니페스트 · 팩)을 읽기 전에 견주는 값이다 — 모드 팩 64 MiB, 항목 2048 개, 항목 하나 16 MiB, 팩 하나의 풀린 합 256 MiB, 매니페스트 16 KiB, 한 세션 16 개. 모드 팩을 묶을 때의 블록 크기는 128 KiB(배포 팩과 같은 값).
 -->
 <ModSupportSettings contentVersion="0" maxModCount="16" maxManifestBytes="16384" maxPackBytes="67108864" maxEntryCount="2048" maxEntryBytes="16777216" maxUnpackedBytes="268435456" packBlockSize="131072">
-	<Overridable prefix="game/hub/data/mods/"/>
+	<Overridable prefix="game/testbed/data/mods/"/>
 	<!-- 액션 어드벤처 미니게임(minigames/velmora)의 확장 팩이 층으로 항목을 더하는 표 셋(Test/Mods/velmora_tidecaves) -->
 	<Overridable path="guid:8059e7a6ebaa444e5fba17a13f2ee967"/>
 	<Overridable path="guid:303ab1f11945fa0218a42f1f1f910801"/>

@@ -7,7 +7,7 @@
   콜라이더만 있는 통은 들어와도 발사 수 0 · 높이 0 이다(동적 강체가 쏘이는 것은 단위 테스트 MovementPadTest). 값으로 판정한다(골든 없음).
   실행: App -scenario=game/testbed/automation/triggercontract.scenario.xml -unattended
 -->
-<Scenario name="game.playground.triggercontract" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.triggercontract" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/gimmickshowcase.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Physics.OverlapCount" target="Spring" equals="0"/>

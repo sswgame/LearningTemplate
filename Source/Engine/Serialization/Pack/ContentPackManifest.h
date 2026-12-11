@@ -3,7 +3,7 @@
  * @brief 콘텐츠 팩 하나의 선언 파일(`<팩 루트>/<팩 이름>.pack.xml`)입니다. 팩이 가진 데이터를 종류(kind)마다 에셋 GUID 로 적고, 읽어도 되는 다른 팩을 의존으로 적는다.
  * @details 런타임이 "이 팩의 아이템 카탈로그" 를 찾을 때 경로 규칙(`<팩>/data/items.xml`)으로 자리를 짓지 않고 이 선언을 푼다. 파일을 옮겨도 GUID 는 그대로라 찾기가 바뀌지 않는다.
  *          언리얼 Game Feature 플러그인의 `.uplugin` 과 Primary Asset 규칙, 유니티 Addressables 그룹과 같은 자리다(기억에 의존한 비교). 선언이 없으면 오류이고 경로로 대신 찾지 않는다.
- *          - 항목 `<Data kind owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 한 묶음에서 같은 종류를 팩 공용과 묶음 전용 둘 다 적으면 어느 쪽인지 모호해 오류다.
+ *          - 항목 `<Data kind owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 한 묶음에서 같은 종류를 팩 공용과 묶음 전용 둘 다 적으면 어느 쪽인지 모호해 오류다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
  *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
  *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩이 목록에 있어야 한다.
  *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
@@ -101,8 +101,13 @@ namespace sw
          */
         [[nodiscard]] static expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner );
 
-        /** @brief 줄 @p entry 의 에셋 id 입니다. 폴더 줄은 팩 루트에 폴더를 붙이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 다(없으면 색인에 없다는 오류). */
+        /**
+         * @brief 줄 @p entry 의 에셋 id 입니다. 폴더 줄은 팩 루트에 폴더를 붙이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 다(없으면 색인에 없다는 오류).
+         * @details GUID 가 팩 밖의 에셋이면 오류다. 데이터 줄은 그 팩의 에셋만 적는다(언리얼 GameFeature 플러그인이 제 Content 만 등록하는 자리). 런타임 풀기 · 선언 표 · 쿠커가 모두 이 함수를 지난다.
+         */
         [[nodiscard]] static expected<string> makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID );
+        /** @brief 에셋 @p assetID 가 팩 @p packRoot 안(루트 자체는 아님)이면 true 입니다. */
+        [[nodiscard]] static bool isInPack( string_view packRoot, string_view assetID );
         /** @brief (종류, 소유)가 정확히 같은 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const ContentPackEntry* findEntry( string_view kind, string_view owner ) const;
         /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */

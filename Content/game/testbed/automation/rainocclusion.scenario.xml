@@ -7,7 +7,7 @@
   시간은 흐른다 — 젖음은 시각과 무관하고(빗방울 링은 Rain 0 이라 없다) 비는 있고 없음만 본다.
   실행: ctest -R Scenario.game.playground (체인). Shipping 은 개발 명령이 없어 건너뛴다.
 -->
-<Scenario name="game.playground.rainocclusion" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.rainocclusion" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rainocclusion.scene.xml"/>
 	<Launch variable="gv_renderQuality" value="high"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

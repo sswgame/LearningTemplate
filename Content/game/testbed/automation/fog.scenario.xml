@@ -5,10 +5,10 @@
   무대(maps/fogshowcase)의 바닥은 어둡고 안개 색은 밝다: 지평선 아래 먼 띠의 평균 밝기가 안개가 없을 때(어두운 바닥) 보다 훨씬 높아야 하고, 화면 아래쪽 가까운 바닥은 어둡게 남는다.
   결정적: 애니메이션 없는 무대, 고정 프레임 시간.
   가까운 띠를 잰 값의 1.5 배(0.19)에 둔다 — 안개가 없으면 먼 띠도 어두운 바닥이라 0.35 를 못 넘는다.
-  실행: ctest -R Scenario.game.playground.fog
+  실행: ctest -R Scenario.game.testbed.fog
         (ctest 가 <Launch> 를 명령줄로 옮긴다. Shipping 은 개발 명령이 없어 건너뛴다)
 -->
-<Scenario name="game.playground.fog" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.fog" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>
 	<Screenshot file="fog.ppm"/>
 	<ExpectImage file="fog.ppm" golden="fog" region="0.2,0.3,0.8,0.4"/>

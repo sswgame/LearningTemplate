@@ -5,7 +5,7 @@
   시나리오 시한은 조건 대기 프레임도 세므로 두 1500 프레임 대기를 넘는다.
   실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/abilityarena_control.scenario.xml -unattended
 -->
-<Scenario name="game.playground.abilityarena_control" fixedDelta="0.0166667" timeoutFrames="3300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.abilityarena_control" fixedDelta="0.0166667" timeoutFrames="3300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 플레이어가 가운데 서고 플레이어 조종자가 쥐었다. -->

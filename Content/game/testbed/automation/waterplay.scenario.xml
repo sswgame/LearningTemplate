@@ -9,7 +9,7 @@
   ⑤ 경첩(JointComponent, 월드에 연결): Sign 은 고리 1 m 아래에 매달린 채 떨어지지 않는다.
   실행: App -scenario=game/testbed/automation/waterplay.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.waterplay" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.waterplay" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/waterplay.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="TerrainCollider.BodyCount" atLeast="1" timeoutFrames="60"/>

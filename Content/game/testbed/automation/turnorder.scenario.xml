@@ -6,7 +6,7 @@
   라운드제: 한 라운드에 모두 한 번 빠른 순 → ⑥ 라운드 수 ⑦ 우선도가 속도를 이긴다.
   실행: App -scenario=game/testbed/automation/turnorder.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
-<Scenario name="game.playground.turnorder" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.turnorder" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/turnorder.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 
