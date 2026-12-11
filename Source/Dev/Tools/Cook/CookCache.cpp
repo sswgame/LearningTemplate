@@ -22,8 +22,12 @@ namespace sw
     CookCache::CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache )
         : _recordRootPath{ std::move( recordRootPath ) }
         , _derivedDataCache{ std::move( derivedDataCache ) }
+        , _listActivePackRoot{}
         , _outputHashNanos{ 0 }
     {
+        vector<string> listActivePackRoot;
+        if ( collectActivePackRoots( listActivePackRoot ) )
+            _listActivePackRoot = std::move( listActivePackRoot );
     }
 
     expected<CookCache> CookCache::makeLocal()
@@ -99,18 +103,17 @@ namespace sw
         return jobDesc;
     }
 
-    CookPassStatus CookCache::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource )
+    CookPassStatus CookCache::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource ) const
     {
         outListSource.clear();
         if ( pass._cookedDir.empty() )
             return CookPassStatus::NoCookedDir;
         if ( pass._sourceRoot.empty() )
             return CookPassStatus::NoSourceRoot;
-        vector<string> listActivePackRoot;
-        if ( collectActivePackRoots( listActivePackRoot ) == false )
+        if ( _listActivePackRoot.has_value() == false )
             return CookPassStatus::ListFailed;
         // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다.
-        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, listActivePackRoot, pass._listSuffix, outListSource );
+        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, *_listActivePackRoot, pass._listSuffix, outListSource );
         return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
     }
 
