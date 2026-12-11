@@ -27,7 +27,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
@@ -305,7 +305,7 @@ namespace sw
         SW_TRANSIENT uint32           _tick;                   ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
         SW_TRANSIENT uint32           _localAvatarID;          ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
         SW_TRANSIENT uint32           _gimmickTick;            ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        SW_TRANSIENT GameNetRole      _role;
+        SW_TRANSIENT NetSessionRole   _role;
         SW_TRANSIENT uint8            _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
         SW_TRANSIENT uint8            _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
         SW_TRANSIENT uint8            _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)

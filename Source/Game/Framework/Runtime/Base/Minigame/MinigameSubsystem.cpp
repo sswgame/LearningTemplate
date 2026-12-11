@@ -21,7 +21,7 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -62,7 +62,7 @@ namespace sw
             /** @brief 넷 세션이 열렸으면 true 입니다(엔진 서비스가 없는 범위는 혼자 하는 게임으로 본다). */
             static bool isNetSessionActive()
             {
-                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
+                const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->isActive();
             }
 
@@ -76,8 +76,8 @@ namespace sw
             /** @brief 이 프로세스가 첫 씬을 매치로 띄우는 서버인지입니다 — 매치를 여는 쪽이라 줄을 서지 않는다(`Server -gv_firstMinigame=<매치형>`). */
             static bool isOpeningMatchServer()
             {
-                const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
-                return pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server && MinigameSubsystem::findActivePlayScene() == nullptr;
+                const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+                return pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server && MinigameSubsystem::findActivePlayScene() == nullptr;
             }
         };
     } // namespace

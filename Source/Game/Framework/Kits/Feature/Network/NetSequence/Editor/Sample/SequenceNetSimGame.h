@@ -1,6 +1,6 @@
 /**
  * @file SequenceNetSimGame.h
- * @brief 한 프로세스 재생(`NetSimHarness`)에서 컷씬 재생 복제(`GF_NetSequence`)를 보는 본보기 게임입니다 — 서버 판정 · 그 플레이어만 / 전원 · 늦게 들어온 클라이언트.
+ * @brief 한 프로세스 재생(`NetSimHarness`)에서 컷씬 재생 복제(`Game_NetSequence`)를 보는 본보기 게임입니다 — 서버 판정 · 그 플레이어만 / 전원 · 늦게 들어온 클라이언트.
  * @details 월드마다 같은 이름의 오브젝트를 세운다(번호표 `NetObjectTableSubsystem` 이 이름 해시로 짝짓는다).
  *          - 판 상태 `SessionState`(전원 기록), 디렉터 둘 `EveryoneDirector`(긴 재생 — 늦은 참가를 볼 틈) · `PlayerDirector`(짧은 재생),
  *            시퀀스 트리거 둘 `EveryoneTrigger`(Everyone, 플래그 `sample.everyoneSeen`) · `PlayerTrigger`(Activator, 플래그 `sample.playerSeen`), 폰 `Pawn1` ~ `Pawn4`, 세션 `NetSession`.

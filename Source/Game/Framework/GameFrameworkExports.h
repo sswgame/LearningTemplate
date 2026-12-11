@@ -48,7 +48,7 @@
     #define SW_KIT_SERVER_API                 SW_DLL_DEFAULT
     #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
 #endif
-// 다른 서버 키트가 링크하는 공용 서버 모듈(`GF_Server_OnlineCore`)은 따로 둔다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한 서버 키트 TU 에서도 dllexport 로 풀린다.
+// 다른 서버 키트가 링크하는 공용 서버 모듈(`Game_Server_OnlineCore`)은 따로 둔다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한 서버 키트 TU 에서도 dllexport 로 풀린다.
 #if defined( SW_ONLINE_CORE_SERVER_EXPORTS )
     #define SW_ONLINE_CORE_SERVER_API SW_DLL_EXPORT
 #elif defined( SW_KIT_IMPORTS )

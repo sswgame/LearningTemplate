@@ -1,7 +1,7 @@
 /**
  * @file SequenceReplicationServer.h
  * @brief 서버의 시퀀스 트리거(`SequenceTriggerComponent`)가 튼 컷씬 재생을 클라이언트에 복제합니다.
- * @details 이 기능은 키트 `GF_NetSequence` 가 제공하며 자기 메시지 영역(`NetKitMessageRange::kSequence`)을 쓴다. 시작 · 늦은 참가 · 끝의 차례는 `NetLiveItemList` 가 정한다(`GF_NetPairedAnimation` 과 같은 부품).
+ * @details 이 기능은 키트 `Game_NetSequence` 가 제공하며 자기 메시지 영역(`NetKitMessageRange::kSequence`)을 쓴다. 시작 · 늦은 참가 · 끝의 차례는 `NetLiveItemList` 가 정한다(`Game_NetPairedAnimation` 과 같은 부품).
  *
  *          - 판정은 서버가 한다. 트리거 계약의 진입은 모든 월드가 내지만 시퀀스 트리거는 클라이언트 월드에서 틀지 않는다(`SequenceTriggerComponent` 머리말 — 언리얼 `HasAuthority`).
  *            서버는 갱신마다 트리거 등록 칸에서 발동 수가 오른 트리거를 찾아 시작 메시지(재생 번호, 디렉터 · 활성자 오브젝트 번호, 대상, 서버의 지금 프레임)를 보낸다.

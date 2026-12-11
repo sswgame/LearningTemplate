@@ -7,7 +7,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -26,9 +26,9 @@ namespace sw
             static constexpr const utf8* kNoSessionReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
 
             /** @brief 명령을 받을 세션입니다 — 없거나 꺼져 있으면 nullptr 이고 부르는 쪽이 `kNoSessionReply` 로 답한다. */
-            static GameNetSessionSubsystem* findCommandSession()
+            static NetSessionSubsystem* findCommandSession()
             {
-                GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
+                NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 return pSession != nullptr && pSession->isActive() ? pSession : nullptr;
             }
 
@@ -36,7 +36,7 @@ namespace sw
             static DevCommandResult runDisconnect( const vector<string>& listArgument )
             {
                 (void)listArgument;
-                GameNetSessionSubsystem* pSession = findCommandSession();
+                NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
                 pSession->disconnectPeers();
@@ -47,7 +47,7 @@ namespace sw
             static DevCommandResult runReconnect( const vector<string>& listArgument )
             {
                 (void)listArgument;
-                GameNetSessionSubsystem* pSession = findCommandSession();
+                NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
                 if ( pSession->reconnect() == false )
@@ -67,13 +67,13 @@ namespace sw
                                     ( listArgument.size() == 1 || StringUtil::parseInt( listArgument[1], messageBytes ) );
                 if ( bValid == false || messageBytes < 1 )
                     return DevCommandFailure::invalidArguments();
-                GameNetSessionSubsystem* pSession = findCommandSession();
+                NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
                 messageCount = MathUtil::min( messageCount, kMaxTrafficMessageCount );
-                // 종류 바이트 뒤를 0 으로 채운 덩어리다. 채널은 서술자(`GameNetSessionMessage::Traffic`)에서 온다.
+                // 종류 바이트 뒤를 0 으로 채운 덩어리다. 채널은 서술자(`NetSessionMessage::Traffic`)에서 온다.
                 NetMessageWriter trafficWriter;
-                BitWriter&       payload    = trafficWriter.beginMessage<GameNetSessionMessage::Table, GameNetSessionMessage::Traffic>();
+                BitWriter&       payload    = trafficWriter.beginMessage<NetSessionMessage::Table, NetSessionMessage::Traffic>();
                 const int32      totalBytes = MathUtil::min( messageBytes, NetConnection::kMaxSingleMessageSize );
                 for ( int32 byteIndex = 1; byteIndex < totalBytes; ++byteIndex )
                 {
@@ -98,7 +98,7 @@ namespace sw
             static DevCommandResult runStats( const vector<string>& listArgument )
             {
                 (void)listArgument;
-                GameNetSessionSubsystem* pSession = findCommandSession();
+                NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
                 return DevCommandReply::ok( pSession->makeStatsReport().makeLine() );
@@ -109,12 +109,12 @@ namespace sw
             {
                 string replyText;
                 (void)listArgument;
-                const GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
+                const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                     return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
-                if ( pSession->getRole() == GameNetRole::Server )
+                if ( pSession->getRole() == NetSessionRole::Server )
                     reply.appendFormat( ", port %#, shards %#", pSession->getListenPort(), pSession->getShardCount() );
                 replyText.assign( reply.view() );
                 return DevCommandReply::ok( replyText );

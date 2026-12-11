@@ -1,6 +1,6 @@
 /**
  * @file LocalStoreFactory.h
- * @brief 로컬 저장 설정으로 프런트를 만듭니다. "file" 과 "memory" 는 기반이 만들고, 그 밖(예: 키트 `GF_SQLStore` 의 "sqlite")은 그 키트가 등록한 백엔드를 씁니다.
+ * @brief 로컬 저장 설정으로 프런트를 만듭니다. "file" 과 "memory" 는 기반이 만들고, 그 밖(예: 키트 `Game_SQLStore` 의 "sqlite")은 그 키트가 등록한 백엔드를 씁니다.
  * @details 기반은 키트를 include 하지 못하므로 등록 함수를 둔다. 등록되지 않은 이름은 기동 오류다(다른 저장소로 바꾸지 않는다).
  *          "file" · "memory" 도 키트 백엔드와 같은 표(`RegistrationList`)에 올라 있어, 기반 이름을 덮는 등록은 이름 중복으로 거절된다(이름 검사를 손으로 두지 않는다).
  *          키트는 등록을 손으로 부르지 않고 `.cpp` 의 정적 `LocalStoreFactoryRegistration` 하나로 둔다. 모듈이 로드되면 오르고,

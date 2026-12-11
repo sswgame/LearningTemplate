@@ -51,7 +51,7 @@ namespace sw
 
         /**
          * @brief 세대 @p generation 을 담은, @p libraryName 과 길이가 같은 이름을 만듭니다
-         *        (예: `libGameFramework.so` → `libGameFrame0003.so`, `GF_Mailbox.dll` → `GF_Mai0003.dll`).
+         *        (예: `libGameFramework.so` → `libGameFrame0003.so`, `Game_Mailbox.dll` → `Game_Mai0003.dll`).
          * @details 확장자(`.so` · `.dll` 부터) 앞의 끝 네 글자를 36진 세대로 바꿉니다. 세대는 프로세스 안에서 모듈과 무관하게 하나씩 오르므로
          *          앞부분이 같은 두 모듈도 같은 이름을 받지 않습니다. `lib` 접두어는 남깁니다(도구가 이름을 알아보는 자리).
          * @return 만들 수 없으면(확장자가 없거나 그 앞이 접두어 + 한 글자 + 네 글자보다 짧다) 빈 문자열입니다.

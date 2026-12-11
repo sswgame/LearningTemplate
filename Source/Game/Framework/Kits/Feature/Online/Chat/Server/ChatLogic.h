@@ -87,7 +87,7 @@ namespace sw
         ServerBus*               _pBus{ nullptr };       ///< 서버가 하나면 null 이다
         AccountPresence*         _pPresence{ nullptr };  ///< 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이며 다른 서버로 가는 귓속말이 없다
         const IAccountDirectory* _pDirectory{ nullptr }; ///< 필수이다. 표시 이름과 이 서버에 있는지를 조회한다
-        const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(GF_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
+        const IAccountBlockList* _pBlockList{ nullptr }; ///< 친구 키트(Game_Social)의 차단 목록. null 이면 차단을 쓰지 않는다. 받는 사람이 이 서버에 있을 때 메모리에서 답한다
         ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 참여자 색인 백필 회차를 차지한다
         uint64                   _serverID{ 1 };
     };

@@ -280,11 +280,11 @@ def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) ->
 
 class ShippingLinkCheckTest(unittest.TestCase):
     RUNTIME = {
-        "App": ("Source/Host/App/", ["Engine", "$<LINK_ONLY:GameFramework>", "GF_Housing", "unofficial::imgui", "ws2_32"]),
+        "App": ("Source/Host/App/", ["Engine", "$<LINK_ONLY:GameFramework>", "Game_Housing", "unofficial::imgui", "ws2_32"]),
         "Engine": ("Source/Engine/", ["Core"]),
         "Core": ("Source/Core/", []),
         "GameFramework": ("Source/Game/Framework/", ["Engine"]),
-        "GF_Housing": ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework"]),
+        "Game_Housing": ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework"]),
     }
 
     def test_runtime_closure_passes(self) -> None:
@@ -294,13 +294,13 @@ class ShippingLinkCheckTest(unittest.TestCase):
         graph = dict(self.RUNTIME)
         graph["GameFramework"] = ("Source/Game/Framework/", ["Engine", "$<LINK_ONLY:EngineDev>"])
         graph["EngineDev"] = ("Source/Dev/Engine/", ["Engine"])
-        graph["GF_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "GF_EditorPlugin_Housing"])
-        graph["GF_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
+        graph["Game_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "Game_EditorPlugin_Housing"])
+        graph["Game_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
         graph["EditorModule"] = ("Source/Editor/", ["Engine"])
         self.assertEqual(sorted(dev_kind_links(graph, ["App"])), [
             "App -> EditorModule (Source/Editor/)",
             "App -> EngineDev (Source/Dev/Engine/)",
-            "App -> GF_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
+            "App -> Game_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
         ])
 
 

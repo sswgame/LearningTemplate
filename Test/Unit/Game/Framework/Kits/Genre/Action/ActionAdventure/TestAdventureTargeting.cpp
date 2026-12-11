@@ -11,7 +11,7 @@
 #include <limits>
 
 // AdventureTargetingTest — Z 주목 상태 기계: 잡기와 평행 주목, 옆걸음과 입력 경계, 회피 시작과 입력 잠금, 무적 시간, 대상 놓침, 이동 방향 변환, 상태 왕복.
-// 결함: 버튼을 떼면 진행 중인 회피와 무적이 끊겼다(회피 중 다시 눌러도 상태가 덮였다) · NaN 표적 위치를 받았다. 키트 GF_ActionAdventure(nogpu).
+// 결함: 버튼을 떼면 진행 중인 회피와 무적이 끊겼다(회피 중 다시 눌러도 상태가 덮였다) · NaN 표적 위치를 받았다. 키트 Game_ActionAdventure(nogpu).
 
 namespace
 {

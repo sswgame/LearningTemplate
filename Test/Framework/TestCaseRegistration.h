@@ -168,7 +168,7 @@ namespace sw::test
     /**
      * @brief 테스트가 임시 에셋 id 를 두는 도메인 이름입니다(`ScopedScratchDomain` 이 케이스 폴더를 이 이름으로 붙인다. 콘텐츠 트리의 도메인과 겹치지 않는다).
      * @details 단위 실행기는 케이스가 끝날 때 이 도메인 아래 합성 기록이 늘었으면 그 케이스를 실패로 본다(`TestCaseStateSnapshot`) — 남은 기록은 뒤 케이스의
-     *          접속 대조 목록에 GUID 없는 에셋으로 오른다(`GameNetSessionSubsystem.DigestNoGUID`).
+     *          접속 대조 목록에 GUID 없는 에셋으로 오른다(`NetSessionSubsystem.DigestNoGUID`).
      */
     inline constexpr const utf8* kScratchDomain = "testproject";
     /**

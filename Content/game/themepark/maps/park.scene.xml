@@ -614,7 +614,7 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 공원 원점은 ParkGameMode 의 씬 컴포넌트다 — 배치 데이터(rides.xml)는 이 자리 기준이고, 하위 레벨로 얹으면 앵커를 따라간다. 모습 · 입력은 뒤의 ParkViewComponent(GF_Client_ThemePark). -->
+		<!-- 공원 원점은 ParkGameMode 의 씬 컴포넌트다 — 배치 데이터(rides.xml)는 이 자리 기준이고, 하위 레벨로 얹으면 앵커를 따라간다. 모습 · 입력은 뒤의 ParkViewComponent(Game_Client_ThemePark). -->
 		<entity id="18" name="ParkGameMode">
 			<GameObject _schemaVersion="0" _name="ParkGameMode" _bActive="true">
 				<_listComponent>

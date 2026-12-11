@@ -1,7 +1,7 @@
 /**
  * @file DestructionNetSessionComponent.h
- * @brief 게임 인스턴스의 네트워크 세션(`GameNetSessionSubsystem`)이 열려 있으면 그 씬의 파괴 오브젝트를 복제합니다 — 전용 서버(`Server`)가 파괴를 UDP 서버로 돌리는 자리입니다.
- * @details 씬에 오브젝트 하나로 둔다. 역할은 실행 인자가 정한다(`GameNetSessionSubsystem` 머리말): 전용 서버 · `-gv_netListenPort` 면 서버,
+ * @brief 게임 인스턴스의 네트워크 세션(`NetSessionSubsystem`)이 열려 있으면 그 씬의 파괴 오브젝트를 복제합니다 — 전용 서버(`Server`)가 파괴를 UDP 서버로 돌리는 자리입니다.
+ * @details 씬에 오브젝트 하나로 둔다. 역할은 실행 인자가 정한다(`NetSessionSubsystem` 머리말): 전용 서버 · `-gv_netListenPort` 면 서버,
  *          `-gv_netConnectAddress` 면 클라이언트, 세션이 없으면(혼자 하는 게임) 아무것도 하지 않는다. 복제와 해시 로그는 `DestructionNetSession` 이 맡는다.
  *          예: 서버 `Server -gv_firstScene=<씬> -gv_netListenPort=7777`, 클라이언트 `App -gv_firstScene=<같은 씬> -gv_netConnectAddress=127.0.0.1:7777`.
  *          두 로그를 `py -3 -m Scripts destruction-session compare` 로(두 프로세스를 띄우는 것까지는 `run`) 맞대면 컴파일러 · 플랫폼을 넘어 구조 해시가 같은지 본다.
@@ -175,7 +175,7 @@ namespace sw
     private:
         /** @brief 틱 뒤(게임 스레드): 복제를 한 번 돌린 뒤 셈을 올립니다. */
         void updateSession();
-        /** @brief 파괴 복제의 누적 셈을 `GameNetSessionSubsystem::setReplicaStats( "destruction" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
+        /** @brief 파괴 복제의 누적 셈을 `NetSessionSubsystem::setReplicaStats( "destruction" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
         void reportReplicaStats();
 
     private:

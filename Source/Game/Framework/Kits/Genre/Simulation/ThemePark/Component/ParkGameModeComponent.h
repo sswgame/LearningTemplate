@@ -1,9 +1,9 @@
 /**
  * @file ParkGameModeComponent.h
- * @brief 테마파크 키트(`GF_ThemePark`)의 디렉터 — 배치 데이터로 공원을 열고 시뮬레이션 · 코스터 열차 · 건설 · 자동 건설을 돌립니다.
+ * @brief 테마파크 키트(`Game_ThemePark`)의 디렉터 — 배치 데이터로 공원을 열고 시뮬레이션 · 코스터 열차 · 건설 · 자동 건설을 돌립니다.
  * @details 언리얼의 GameMode/GameState 에 해당합니다. 씬에 하나만 둡니다. 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다.
  *          손님, 대기줄, 티켓, 평점은 `ThemeParkSimulation` 이, 코스터 트랙, 물리, 평가는 `CoasterTrackBuilder`, `CoasterTrain`, `CoasterRideStats` 가 맡는다.
- *          손님 · 놀이기구 · 레일 모습과 입력, 코스터 탑승 시점은 클라이언트 모듈(`GF_Client_ThemePark` 의 `ParkViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만
+ *          손님 · 놀이기구 · 레일 모습과 입력, 코스터 탑승 시점은 클라이언트 모듈(`Game_Client_ThemePark` 의 `ParkViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만
  *          다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          배치 데이터의 자리는 공원 원점 기준이고 원점은 이 오브젝트의 씬 컴포넌트다 — 하위 레벨로 얹은 공원(`SceneSubLevelSubsystem` 의 앵커)이 얹은 자리에서 열린다.
  *          시뮬레이션과 트랙은 월드 좌표로 돈다.

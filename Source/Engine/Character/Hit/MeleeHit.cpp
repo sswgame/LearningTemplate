@@ -8,7 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -48,8 +48,8 @@ namespace sw
 {
     MeleeHitAuthority MeleeHit::getProcessAuthority()
     {
-        const GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
-        return pSession != nullptr && pSession->getRole() == GameNetRole::Client ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority;
+        const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
+        return pSession != nullptr && pSession->getRole() == NetSessionRole::Client ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority;
     }
 
     void MeleeHit::makeBlade( const float3& pointA, const float3& pointB, uint32 sampleCount, vector<float3>& outListPoint )

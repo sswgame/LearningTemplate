@@ -5,8 +5,8 @@
  *          `Plugins` 켜기/끄기)과 유니티 Package Manager(`package.json` 의 이름, 버전, 의존 버전)가 같은 역할을 한다. 구조는 그 둘을 합친 것이다.
  *          - 모듈마다 소스 폴더에 매니페스트가 하나 있다. 이름(= CMake 타깃), 버전, 종류, 의존(이름과 최소 버전), 플랫폼, 구성(Dev, Shipping),
  *            대상(Client, Server. `_listTarget` 이며 언리얼 모듈 Type 의 ClientOnly, ServerOnly 에 해당한다), 기본 켜짐을 담는다.
- *          - 키트를 나누는 규칙: 한 기능은 최대 세 모듈이다. 공유 `GF_<X>`(`["Client","Server"]`. 메시지, 직렬화, 프로토콜, 클라이언트 쪽 요청, 게임플레이),
- *            서버 전용 `GF_Server_<X>`(`["Server"]`. 인증, 세션 테이블, 저장소, 관리 명령이며 `GF_<X>` 에 의존한다), 필요할 때만 클라이언트 전용 `GF_Client_<X>`(`["Client"]`. UI)이다.
+ *          - 키트를 나누는 규칙: 한 기능은 최대 세 모듈이다. 공유 `Game_<X>`(`["Client","Server"]`. 메시지, 직렬화, 프로토콜, 클라이언트 쪽 요청, 게임플레이),
+ *            서버 전용 `Game_Server_<X>`(`["Server"]`. 인증, 세션 테이블, 저장소, 관리 명령이며 `Game_<X>` 에 의존한다), 필요할 때만 클라이언트 전용 `Game_Client_<X>`(`["Client"]`. UI)이다.
  *            의존은 서버 전용 → 공유 ← 클라이언트 전용 방향만 허용한다.
  *          - 프로젝트(활성 게임 `SWGame.module.json`)가 `_listModuleOverride` 로 모듈을 켜고 끈다.
  *          - 빌드와 App 이 같은 매니페스트와 같은 규칙을 쓴다. 빌드 쪽 해석은 configure 생성기 한 벌(`Scripts/generate/resolve_modules.py`)이고
@@ -31,11 +31,11 @@ namespace sw
     enum class ModuleKind : uint8
     {
         GameFramework   ENUMERATOR( DisplayName = "GameFramework" ),     ///< 장르 공통 게임플레이 프레임워크(공유 모듈이며 리로드하지 않는다)
-        Kit             ENUMERATOR( DisplayName = "Kits" ),              ///< 장르 키트(`GF_*`)
+        Kit             ENUMERATOR( DisplayName = "Kits" ),              ///< 장르 키트(`Game_*`)
         Game            ENUMERATOR( DisplayName = "Game" ),              ///< 게임 모듈(`SWGame`)이며 프로젝트다
         Editor          ENUMERATOR( DisplayName = "Editor" ),            ///< 에디터 모듈(Dev 전용)
         RHI             ENUMERATOR( DisplayName = "RHI backends" ),      ///< RHI 백엔드(`RHI_*`, Dev 에서만 모듈)
-        EditorExtension ENUMERATOR( DisplayName = "Editor extensions" ), ///< 에디터 확장(`GF_EditorPlugin_<이름>`, `SWGameEditor`)이다. Dev 전용이며 `-EnableEditor` 일 때만 로드한다
+        EditorExtension ENUMERATOR( DisplayName = "Editor extensions" ), ///< 에디터 확장(`Game_EditorPlugin_<이름>`, `SWGameEditor`)이다. Dev 전용이며 `-EnableEditor` 일 때만 로드한다
     };
 
     /** @brief 모듈이 도는 플랫폼 비트입니다(매니페스트 `_listExcludedPlatform` 의 낱말이 열거자 이름이다). */
@@ -250,7 +250,7 @@ namespace sw
     class SW_API ModuleCatalog
     {
     public:
-        /** @brief 매니페스트 파일 이름 끝입니다(`GF_Voxel.module.json`). */
+        /** @brief 매니페스트 파일 이름 끝입니다(`Game_Voxel.module.json`). */
         static constexpr const utf8* kManifestExtension = ".module.json";
         /** @brief 빌드가 매니페스트를 복사해 두는 실행 파일 옆 폴더 이름입니다. */
         static constexpr const utf8* kCatalogFolder = "Modules";

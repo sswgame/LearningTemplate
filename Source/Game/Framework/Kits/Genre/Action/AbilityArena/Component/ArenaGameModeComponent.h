@@ -1,10 +1,10 @@
 /**
  * @file ArenaGameModeComponent.h
- * @brief 아레나 키트(`GF_AbilityArena`)의 디렉터입니다. 웨이브, 쓰러뜨린 수, 플레이어 다시 스폰, 투사체 시뮬레이션, 로그를 맡고 유닛 프리팹 스폰을 지시합니다.
+ * @brief 아레나 키트(`Game_AbilityArena`)의 디렉터입니다. 웨이브, 쓰러뜨린 수, 플레이어 다시 스폰, 투사체 시뮬레이션, 로그를 맡고 유닛 프리팹 스폰을 지시합니다.
  * @details 언리얼의 GameMode/GameState 에 해당합니다. 씬에 하나만 둡니다. 어빌리티, 이펙트, 어트리뷰트는 프레임워크(`AbilitySystemComponent`)와 데이터
  *          (팩의 `data/abilities.xml`)가 맡습니다. 유닛 하나의 몸은 폰 쪽 `ArenaUnitComponent`(의도만 읽는다)가, 판단은 조종자
  *          (플레이어 조종자, `ArenaEnemyAIComponent`, `ArenaAutoBattleAIComponent`)가 맡는다. 이 컴포넌트는 "언제 누가 등장하고 누가 쓰러졌는가, 누가 누구를 조종하는가"만 안다.
- *          키트 세 갈래의 가운데다 — 투사체의 모습 · 유닛 색 · 쓰러짐 연출은 클라이언트 모듈(`GF_Client_AbilityArena` 의 `ArenaViewComponent` · `ArenaDeathSquashComponent`)이
+ *          키트 세 갈래의 가운데다 — 투사체의 모습 · 유닛 색 · 쓰러짐 연출은 클라이언트 모듈(`Game_Client_AbilityArena` 의 `ArenaViewComponent` · `ArenaDeathSquashComponent`)이
  *          이 디렉터의 읽기 API(`getUnits` · `getProjectiles`)로만 그린다. 전용 서버는 그 모듈을 짓지 않는다. 입력은 폰의 의도(플레이어 조종자)로만 들어온다.
  *
  *          틱 규칙은 다음과 같다. 디렉터는 `TickGroup::PrePhysics` 에서 유닛 스냅샷(위치, 팀, 생존 여부)을 한 번 기록하고 그 스냅샷으로 투사체를 한 걸음 돌린다.

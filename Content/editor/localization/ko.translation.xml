@@ -2660,8 +2660,8 @@
 		       text="아직 받은 메시지가 없습니다"
 		       sourceHash="d8b7c54f7554458b" />
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
-		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSessionSubsystem::setReplicaStats 로 올립니다)"
-		       sourceHash="518727793dfd8b44" />
+		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 NetSessionSubsystem::setReplicaStats 로 올립니다)"
+		       sourceHash="7cc1aba68258229a" />
 		<entry key="EditorMultiplayer.ProfilerNoSession"
 		       text="멀티플레이 세션을 시작하면(툴바의 Net Mode) 트래픽이 보입니다"
 		       sourceHash="98335b41a9d883a3" />

@@ -1,6 +1,6 @@
 /**
  * @file IServiceStoreDriver.h
- * @brief 서버 조립이 서버 설정의 저장소 항목(드라이버 이름)으로 실제 저장소를 만드는 인터페이스입니다. 드라이버는 저장 키트 `GF_Server_SQLStore` 의 모듈 서브시스템이 들고, 서버 조립은 타입으로 찾는다(`game::findSubsystem<IServiceStoreDriver>()`, 언리얼 `IModularFeatures` 자리). 캐시 쪽 짝은 `ICacheStoreDriver`.
+ * @brief 서버 조립이 서버 설정의 저장소 항목(드라이버 이름)으로 실제 저장소를 만드는 인터페이스입니다. 드라이버는 저장 키트 `Game_Server_SQLStore` 의 모듈 서브시스템이 들고, 서버 조립은 타입으로 찾는다(`game::findSubsystem<IServiceStoreDriver>()`, 언리얼 `IModularFeatures` 자리). 캐시 쪽 짝은 `ICacheStoreDriver`.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -15,7 +15,7 @@ namespace sw
 
     /**
      * @class IServiceStoreDriver
-     * @brief 저장소 드라이버입니다(저장 키트 `GF_Server_SQLStore` 의 모듈 서브시스템이 멤버로 들고 공개한다).
+     * @brief 저장소 드라이버입니다(저장 키트 `Game_Server_SQLStore` 의 모듈 서브시스템이 멤버로 들고 공개한다).
      */
     class IServiceStoreDriver
     {

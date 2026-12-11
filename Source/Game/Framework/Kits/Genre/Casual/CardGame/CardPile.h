@@ -1,7 +1,7 @@
 /**
  * @file CardPile.h
  * @brief 카드 게임 공통 요소를 담습니다. 카드 한 장(`Card`), 카드 더미(`CardPile`, 덱, 버린 더미, 손패), 시드를 고정한 셔플(Fisher-Yates + `GameRandom`), 뽑기, 나누기,
- *        턴 중계(`GF_NetTurnRelay`)에 실을 행동 바이트(`CardAction`, `CardAction`)를 제공합니다.
+ *        턴 중계(`Game_NetTurnRelay`)에 실을 행동 바이트(`CardAction`, `CardAction`)를 제공합니다.
  * @details 카드는 게임마다 뜻이 다른 두 필드(`_suit`, `_rank`)와 덱 안의 고유 번호(`_id`)만 가진다. 트럼프는 무늬와 숫자(에이스 = 1),
  *          화투는 종류와 월, 셰딩 카드 게임은 색과 값이다. 띠 색이나 고도리 같은 속성은 게임이 `_id` 로 별도 테이블에서 찾는다.
  */

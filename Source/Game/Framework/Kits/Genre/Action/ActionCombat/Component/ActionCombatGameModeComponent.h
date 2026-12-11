@@ -1,8 +1,8 @@
 /**
  * @file ActionCombatGameModeComponent.h
- * @brief 액션 컴뱃 키트(`GF_ActionCombat`)의 디렉터 — 홀 → 보스 → 결과 한 판을 진행합니다. 키트의 `ActionCombatRoom` 을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
+ * @brief 액션 컴뱃 키트(`Game_ActionCombat`)의 디렉터 — 홀 → 보스 → 결과 한 판을 진행합니다. 키트의 `ActionCombatRoom` 을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `ActionCombatRoom`)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HP 바는 클라이언트 모듈
- *          (`GF_Client_ActionCombat` 의 `ActionCombatAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_ActionCombat` 의 `ActionCombatAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          룸은 전투만 안다. 플레이어 자리 · HP · 판의 단계(홀, 보스 대기, 보스, 승리, 패배)는 이 디렉터가 가진다(언리얼 GameMode 가 폰의 죽음을 받는 자리).
  *          적 배치는 씬 데이터(PROPERTY), 적 수치는 게임 서비스 `MonsterCatalog`(Hub 의 `data/monsters.xml`)이다.
  *          판이 끝나면(승리 · 패배) `_resultHoldSeconds` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 승리는 결과 값 `heal`(`_victoryHeal`)만 내보내고 허브 캐릭터를 직접 고치지 않는다

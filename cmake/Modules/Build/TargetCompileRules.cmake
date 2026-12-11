@@ -178,7 +178,7 @@ endfunction()
 #   PCH 를 나눠 쓰려면 명령줄 정의가 같아야 하므로 타깃마다 다른 값은 여기로 옮긴다. `Logger.h` 가 PCH 안에서 기본 `SW_LOG_TAG` 를 정의해
 #   두므로 `#undef` 로 덮는다. 인자: LOG_TAG, REGISTRAR_MODULE(등록자의 런타임 모듈 이름 `SW_REGISTRAR_MODULE` — 필수), KIT_EXPORTS(켜면 `SW_KIT_EXPORTS` 정의),
 #   KIT_SERVER_EXPORTS(서버 키트 — `SW_KIT_SERVER_EXPORTS` 정의), KIT_CLIENT_EXPORTS(클라이언트 키트 — `SW_KIT_CLIENT_EXPORTS` 정의),
-#   ONLINE_CORE_SERVER_EXPORTS(다른 서버 키트가 링크하는 `GF_Server_OnlineCore` — `SW_ONLINE_CORE_SERVER_EXPORTS` 정의).
+#   ONLINE_CORE_SERVER_EXPORTS(다른 서버 키트가 링크하는 `Game_Server_OnlineCore` — `SW_ONLINE_CORE_SERVER_EXPORTS` 정의).
 #   PCH 안의 헤더가 읽는 정의는 여기 둘 수 없다(PCH 를 만들 때 이미 정해졌다) — `SW_KIT_EXPORTS` 를 읽는 키트 헤더(`SW_KIT_API`)도 PCH 밖이다.
 # ------------------------------------------------------------------------------
 function(sw_set_target_defs_header TARGET_NAME)

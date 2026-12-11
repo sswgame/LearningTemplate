@@ -20,7 +20,7 @@
 #include <limits>
 
 // 횡스크롤 정복 키트의 규칙: 건설 · 일꾼 · 생산 · 수입 · 훈련, 전투(사기 · 성벽 보호), 지휘관, 부대 명령, 점령 · 성문 · 사다리 · 충차, 웨이브, 승패, 카탈로그 오류, 상태 바이트의 범위 검사.
-// 고정 걸음 0.5 초는 float 로 정확해 시간 합이 떨어진다(`run` 은 걸음 수). 난수가 없어 값을 그대로 본다. 키트 GF_SideScrollConquest(nogpu).
+// 고정 걸음 0.5 초는 float 로 정확해 시간 합이 떨어진다(`run` 은 걸음 수). 난수가 없어 값을 그대로 본다. 키트 Game_SideScrollConquest(nogpu).
 
 namespace
 {
@@ -193,12 +193,12 @@ namespace
             written << _accumulator; // 걸음 타이머 칸(`StateIO::writeStepTimer` 와 같은 float 하나) — 거절할 값(음수)도 쓰려고 타이머를 거치지 않는다
             // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::ConquestSimulation    reflected;
-            const sw::TypeInfo* const pType                                                   = sw::ConquestSimulation::StaticType();
-            *pType->findProperty( "_elapsed" )->getValuePointer<float32>( &reflected )        = _elapsed;
+            const sw::TypeInfo* const pType                                                                 = sw::ConquestSimulation::StaticType();
+            *pType->findProperty( "_elapsed" )->getValuePointer<float32>( &reflected )                      = _elapsed;
             pType->findProperty( "_incomeTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining = _incomeTimer;
             pType->findProperty( "_waveTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining   = _waveTimer;
-            *pType->findProperty( "_nextUnitID" )->getValuePointer<uint32>( &reflected )      = _nextUnitID;
-            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected ) = _result;
+            *pType->findProperty( "_nextUnitID" )->getValuePointer<uint32>( &reflected )                    = _nextUnitID;
+            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )               = _result;
             sw::StateIO io( written );
             io.reflected( reflected );
         }

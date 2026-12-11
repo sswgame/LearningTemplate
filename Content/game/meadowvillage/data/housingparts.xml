@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="3a76103b058845fba223c0152243544f"?>
-<!-- 초원 마을(minigames/meadowvillage) 하우징 부품 카탈로그(GF_Housing, HousingPartCatalog) — 마을 판 상태 오브젝트(VillageState)의 부지가 쓴다. 칸 1 m(공유 땅 칸과 같다), 층 3 m.
+<!-- 초원 마을(minigames/meadowvillage) 하우징 부품 카탈로그(Game_Housing, HousingPartCatalog) — 마을 판 상태 오브젝트(VillageState)의 부지가 쓴다. 칸 1 m(공유 땅 칸과 같다), 층 3 m.
      벽과 문은 끝 소켓(wallEnd)에 서로 붙는다. 프리팹 원점은 점유 칸의 가운데 바닥(회전 0). -->
 <HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
 	<Part id="floor" name="Floor" prefab="guid:f5cbb6bbba27405d9d256415bba2e1d7" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>

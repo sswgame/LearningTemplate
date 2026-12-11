@@ -10,7 +10,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/Server/ServerSecret.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Server/IServerService.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -23,7 +23,7 @@
 
 // 전용 서버의 서버 서비스로 온라인 서비스 조립(`OnlineServerRuntime`)을 띄운다. 서버 설정 옆 `<이름>.online.json` 이 있을 때만 띄운다.
 // GameFramework 의 모듈 서브시스템(호스트 `kServer`)이 서비스를 들고 `IServerService` 로 공개한다. 클라이언트 호스트는 서브시스템을 초기화하지 않고, 찾는 쪽도 없다.
-// 같은 런타임이 이미 모든 구성에서 지어진다. 클라이언트 배포본에서 빼려면 서버 전용 폴더 · 모듈(`GF_Server_<X>`)로 옮긴다.
+// 같은 런타임이 이미 모든 구성에서 지어진다. 클라이언트 배포본에서 빼려면 서버 전용 폴더 · 모듈(`Game_Server_<X>`)로 옮긴다.
 
 namespace sw
 {
@@ -32,7 +32,7 @@ namespace sw
         /**
          * @class OnlineServerService
          * @brief 온라인 서비스 조립을 서버 서비스로 감쌉니다. 서버 설정과 온라인 설정을 런타임 설정으로 옮기고, 비밀은 환경 변수에서 읽어 넘긴 뒤 비웁니다.
-         * @details 키트는 다른 모듈(`GF_Server_<X>` · 게임)에 있고 GameFramework 는 리로드하지 않는다. 그래서 어느 모듈이든 내려가기 직전에(`TypeRegistry::subscribeModuleUnloading`,
+         * @details 키트는 다른 모듈(`Game_Server_<X>` · 게임)에 있고 GameFramework 는 리로드하지 않는다. 그래서 어느 모듈이든 내려가기 직전에(`TypeRegistry::subscribeModuleUnloading`,
          *          그 모듈의 코드가 아직 있을 때) 런타임을 내리고, 리로드가 끝난 다음 `update` 에서 같은 문맥으로 다시 세운다. 다시 세우다 지면 다음 리로드 뒤에 또 해 본다.
          *          게임 모듈 리로드에서는 게임이 배치 앞에서 먼저 내려간다(`DynamicGameModuleManager::onBeforeCommitBatch`). 게임의 마지막 저장은 아직 선 저장소에 닿고, 런타임 종료가 남은 일을 끝낸다.
          */
@@ -181,8 +181,8 @@ namespace sw
         }
         if ( _bRunning == SW_FALSE )
             return;
-        const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
-        if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
+        const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        if ( pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server )
             _runtime.setGameConnectionCount( pNetSession->getConnectedCount() ); // 디렉터리의 부하는 게임 포트의 손님 수다
         _runtime.update( now );
     }

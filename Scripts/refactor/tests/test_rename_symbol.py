@@ -282,6 +282,14 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertFalse((self.root / "Source/Engine/OldWidgetPanel.h").exists())
         self.assertIn('#include "Engine/NewWidgetPanel.h"', self.read("Source/Engine/Tests/TestNewWidgetPanel.cpp"))
 
+    def test_module_manifest_moves_with_its_name(self) -> None:
+        """매니페스트는 파일 이름이 `_name` 과 같아야 한다 — 줄기(`Old_Kit.module`)가 이름과 달라도 함께 옮긴다."""
+        self.write("Source/Game/Old_Kit/Old_Kit.module.json", '{ "_name": "Old_Kit" }\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "Old_Kit", "new": "New_Kit", "why": "t", "ban": False}])]), 0)
+        self.assertEqual(self.read("Source/Game/Old_Kit/New_Kit.module.json"), '{ "_name": "New_Kit" }\n')
+        self.assertFalse((self.root / "Source/Game/Old_Kit/Old_Kit.module.json").exists())
+
     def test_occupied_move_target_changes_nothing(self) -> None:
         self.write("Source/Engine/NewWidgetPanel.h", "struct Unrelated {};\n")   # 옮길 자리에 다른 파일이 있다(새 이름은 코드에 없다)
         run_git_or_raise(["add", "-A"], cwd=self.root)

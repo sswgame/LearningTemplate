@@ -47,10 +47,10 @@ function(sw_configure_kit_module_compile TARGET_NAME LIB_TYPE LOG_TAG MODULE_NAM
 		# Client 뿐이면 `SW_KIT_CLIENT_EXPORTS`, 그 밖(런타임 키트)은 `SW_KIT_EXPORTS` 만 내보낸다. 서버 · 클라이언트 키트가 include 한 런타임 키트 헤더(`SW_KIT_API`)는
 		# dllimport 로 남아 런타임 키트 클래스를 다시 내보내지 않는다. `SW_KIT_IMPORTS` 는 모든 키트 TU 가 가진다(자기 내보내기 매크로가 먼저 읽힌다).
 		# 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 하기 때문이다.
-		# 다른 서버 키트가 링크하는 `GF_Server_OnlineCore` 는 자기 매크로(`SW_ONLINE_CORE_SERVER_API`)다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한
+		# 다른 서버 키트가 링크하는 `Game_Server_OnlineCore` 는 자기 매크로(`SW_ONLINE_CORE_SERVER_API`)다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한
 		# 서버 키트 TU 에서 OnlineCore 클래스가 dllexport 로 풀린다(같은 C-3).
 		get_property(list_module_target GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_TARGETS)
-		if(MODULE_NAME STREQUAL "GF_Server_OnlineCore")
+		if(MODULE_NAME STREQUAL "Game_Server_OnlineCore")
 			list(APPEND list_target_defs_option ONLINE_CORE_SERVER_EXPORTS)
 		elseif(list_module_target STREQUAL "Server")
 			list(APPEND list_target_defs_option KIT_SERVER_EXPORTS)
@@ -358,9 +358,9 @@ function(sw_add_game_framework_kit KIT_NAME)
 		return()
 	endif()
 	sw_glob_source_tree(list_kit_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-	# 키트의 에디터 확장은 Plugin/Editor/<이름>/ 의 별도 모듈이다(GF_EditorPlugin_<이름>) — 키트 DLL(배포본 포함)에 섞지 않는다. 게임의 Editor/ 도 같다.
+	# 키트의 에디터 확장은 Plugin/Editor/<이름>/ 의 별도 모듈이다(Game_EditorPlugin_<이름>) — 키트 DLL(배포본 포함)에 섞지 않는다. 게임의 Editor/ 도 같다.
 	list(FILTER list_kit_source EXCLUDE REGEX "/Editor/")
-	# 장르 키트의 클라이언트 · 서버 몫은 키트 폴더 안 `Client/` · `Server/` 의 따로 짓는 모듈(GF_Client_<X> · GF_Server_<X>)이다 — 공유 키트 DLL 에 섞지 않는다
+	# 장르 키트의 클라이언트 · 서버 몫은 키트 폴더 안 `Client/` · `Server/` 의 따로 짓는 모듈(Game_Client_<X> · Game_Server_<X>)이다 — 공유 키트 DLL 에 섞지 않는다
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	sw_get_module_folder_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
@@ -375,8 +375,8 @@ function(sw_add_game_framework_kit KIT_NAME)
 		LINK_PUBLIC GameFramework Engine sw_public_source_includes
 		REFLECTION_EXCLUDE "/Editor/|${kit_directory_regex}/(Client|Server)/"   # 리플렉션 자동 훑기도 하위 모듈 폴더를 넘지 않는다
 	)
-	# 매니페스트의 키트 의존(`_listDependency` 가운데 Kit)을 PUBLIC 으로 링크한다 — 서버 · 클라이언트 키트(GF_Server_<X> · GF_Client_<X>)가 같은 기능의
-	# 런타임 키트(GF_<X>)와 GF_Server_OnlineCore 를 쓰는 자리. CMake 에 다시 적지 않는다(매니페스트가 원본, 에디터 확장 · 게임 모듈과 같은 방식).
+	# 매니페스트의 키트 의존(`_listDependency` 가운데 Kit)을 PUBLIC 으로 링크한다 — 서버 · 클라이언트 키트(Game_Server_<X> · Game_Client_<X>)가 같은 기능의
+	# 런타임 키트(Game_<X>)와 Game_Server_OnlineCore 를 쓰는 자리. CMake 에 다시 적지 않는다(매니페스트가 원본, 에디터 확장 · 게임 모듈과 같은 방식).
 	# 일반 import 다 — 모듈 호스트가 런타임 키트의 섀도 복사본에 세대 이름을 주고 이 키트 복사본의 import 이름을 그 이름으로 바꾼다
 	# (`ModuleShadowCopy::writeShadowCopy`). 키트 폴더를 의존 순서로 들어가므로(Kits/CMakeLists.txt) 의존 키트 타깃이 먼저 서 있다.
 	sw_get_module_dependencies_of_kind(${KIT_NAME} Kit list_kit_dependency)
@@ -441,7 +441,7 @@ function(sw_add_game_module MODULE_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 에디터 확장 모듈(GF_EditorPlugin_<이름> · SWGameEditor) — Dev 전용 SHARED. EditorModule 을 링크하고(언리얼 <X>Editor 모듈이 UnrealEd 를 링크하는 것과 같다),
+# 에디터 확장 모듈(Game_EditorPlugin_<이름> · SWGameEditor) — Dev 전용 SHARED. EditorModule 을 링크하고(언리얼 <X>Editor 모듈이 UnrealEd 를 링크하는 것과 같다),
 # 매니페스트의 의존 가운데 키트 · GameFramework 를 링크한다(목록을 CMake 에 다시 적지 않는다 — 매니페스트가 원본). ImGui 결속 소스를 만들어 넣는다
 # (손으로 빠뜨릴 수 없게 — `cmake/Templates/EditorExtensionUIBinder.cpp.in`). 다시 로드되는 DLL(EditorModule · 키트)도 일반 import 다(모듈 호스트가 이름을 바꾼다).
 #

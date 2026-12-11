@@ -1,7 +1,7 @@
 /**
  * @file LockstepSkirmishGameModeComponent.h
  * @brief RTS 매치 미니게임(starskirmish)의 디렉터 — 혼자 하면 RTS 키트의 1 대 1 디렉터 그대로이고, 넷 세션이 열려 있으면 두 사람이 명령만 나누는 락스텝 대전입니다.
- * @details RTS 키트(`GF_RealTimeStrategy`)와 락스텝 키트(`GF_NetLockstep`)를 섞는 게임 몫이다(키트끼리는 서로 모른다).
+ * @details RTS 키트(`Game_RealTimeStrategy`)와 락스텝 키트(`Game_NetLockstep`)를 섞는 게임 몫이다(키트끼리는 서로 모른다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -226,7 +226,7 @@ namespace sw
         void setProfilePath( string_view path ) { _profilePath = path; }
         void setInteriorMaterialPath( string_view path ) { _interiorMaterialPath = path; }
 
-        // --- 네트워크(GF_NetClientServer 의 DestructionReplication 이 쓴다) ----------------------------------------------------------
+        // --- 네트워크(Game_NetClientServer 의 DestructionReplication 이 쓴다) ----------------------------------------------------------
 
         /** @brief 상태를 시작했는지 반환합니다(첫 물리 프레임 뒤). 그 전의 사건과 스냅샷은 쌓였다가 시작하면 적용됩니다. */
         bool isStateReady() const { return _bStateReady == SW_TRUE; }

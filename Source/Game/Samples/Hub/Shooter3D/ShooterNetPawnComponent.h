@@ -33,7 +33,7 @@
 #include "Core/Math/Ray.h"
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
@@ -190,9 +190,9 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        bool   isActive() const { return _role != GameNetRole::None; }
-        bool   isServer() const { return _role == GameNetRole::Server; }
-        bool   isClient() const { return _role == GameNetRole::Client; }
+        bool   isActive() const { return _role != NetSessionRole::None; }
+        bool   isServer() const { return _role == NetSessionRole::Server; }
+        bool   isClient() const { return _role == NetSessionRole::Client; }
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /**
@@ -396,7 +396,7 @@ namespace sw
         SW_TRANSIENT float3                 _floorLocalPosition;  ///< 클라이언트 — 디딘 바닥 기준의 자리
         SW_TRANSIENT int32                  _floorTickOffset;     ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         SW_TRANSIENT int32                  _pendingStepCount;    ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
-        SW_TRANSIENT GameNetRole            _role;
+        SW_TRANSIENT NetSessionRole         _role;
         SW_TRANSIENT uint8                  _bFloorTickKnown;
         SW_TRANSIENT uint8                  _floorNumber;        ///< 클라이언트 — 디딘 바닥의 번호
         SW_TRANSIENT uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다

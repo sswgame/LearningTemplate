@@ -11,7 +11,7 @@
 #include <limits>
 
 // ActionPlatformerBodyTest — 이동 모드: 격자 읽기(흙 · 갈고리 지점), 갈고리 거리 경계와 늘어나지 않는 줄, 활공 낙하 상한과 설정 되돌림, 드릴 진입 · 튀어나옴 · 그만둠 · 바위, 상태 왕복.
-// 결함: 흙에 닿기 전에 바위에 막히면 찾기 시간이 멈춰 드릴 모드에 갇혔다 · 수치가 깨진 상태를 받았다. 키트 GF_ActionPlatformer(nogpu).
+// 결함: 흙에 닿기 전에 바위에 막히면 찾기 시간이 멈춰 드릴 모드에 갇혔다 · 수치가 깨진 상태를 받았다. 키트 Game_ActionPlatformer(nogpu).
 
 namespace
 {

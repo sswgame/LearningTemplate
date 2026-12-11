@@ -50,7 +50,7 @@
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameConnectSecurity.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Observability/ProcessMetrics.h"
@@ -326,7 +326,7 @@ namespace sw
             context._pHealthRegistry             = server._observability.getHealthRegistry();
             context._pKitDirectory               = &server._kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
-            engine::getSubsystem<GameNetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
+            engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameModuleManager::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return ( server._launch.getHostScope().registerBorrowed( server._pServerConfig ) && server._launch.getHostScope().registerBorrowed<IServerKitLocator>( &server._kitLocator ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
@@ -336,7 +336,7 @@ namespace sw
             _server._launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤 — 레지스트리를 지우기 전
             _server._launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
             // 세션은 엔진 종료에 닫힌다(관측보다 늦다) — 지운 레지스트리에 쓰지 않게 여기서 푼다.
-            engine::getSubsystem<GameNetSessionSubsystem>().unlinkMetricRegistry();
+            engine::getSubsystem<NetSessionSubsystem>().unlinkMetricRegistry();
         }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
@@ -527,7 +527,7 @@ namespace sw
         _launch.addHostSubsystem<CrashReportsHostSubsystem>( *this );
         _launch.addHostSubsystem<ServiceContextHostSubsystem>( *this );
         // 게임 인스턴스(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶으므로 서버 문맥 뒤에 선다.
-        // 접속은 아직 받지 않는다 — 아래에서 서버 서비스를 세운 뒤 `GameNetSessionSubsystem::startListening` 을 부른다.
+        // 접속은 아직 받지 않는다 — 아래에서 서버 서비스를 세운 뒤 `NetSessionSubsystem::startListening` 을 부른다.
         static constexpr const utf8* kArrGameDependency[] = { ServiceContextHostSubsystem::kSubsystemName };
         _launch.addGameHostSubsystem( nullptr, kArrGameDependency );
         _launch.addHostSubsystem<StandardInputHostSubsystem>( *this );
@@ -540,7 +540,7 @@ namespace sw
             return false;
         // 게임 포트는 키트가 인증기와 점검 표를 세운 뒤에야 접속을 받는다. 언리얼도 GameMode(PreLogin 판정)를 세운 뒤 UWorld::Listen 으로 넷 드라이버를 연다.
         // 티켓 포트에 인증기가 묶이지 않았으면 `startListening` 이 거절하고 서버는 뜨지 않는다(모든 접속을 거절하는 서버가 된다).
-        GameNetSessionSubsystem& netSession = engine::getSubsystem<GameNetSessionSubsystem>();
+        NetSessionSubsystem& netSession = engine::getSubsystem<NetSessionSubsystem>();
         if ( netSession.isListenPending() && netSession.startListening() == false )
             return false;
 
@@ -677,10 +677,10 @@ namespace sw
     int32 ServerApp::countDrainBlockers() const
     {
         // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
-        const int32                    serviceConnections = getServiceConnectionCount();
-        const int32                    openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
-        const GameNetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
-        const int32                    gameConnections    = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server ? pNetSession->getConnectedCount() : 0;
+        const int32                serviceConnections = getServiceConnectionCount();
+        const int32                openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
+        const NetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        const int32                gameConnections    = pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server ? pNetSession->getConnectedCount() : 0;
         return serviceConnections + gameConnections + openJob;
     }
 
@@ -697,8 +697,8 @@ namespace sw
         notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
-        GameNetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
-        if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
+        NetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        if ( pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server )
             pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
         {
@@ -767,7 +767,7 @@ namespace sw
             ++_statusTickSampleCount;
             ++_tickCount;
             // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
-            engine::getSubsystem<GameNetSessionSubsystem>().finishServerTick( _tickCount );
+            engine::getSubsystem<NetSessionSubsystem>().finishServerTick( _tickCount );
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
             _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
             if ( _pDebugControl != nullptr )

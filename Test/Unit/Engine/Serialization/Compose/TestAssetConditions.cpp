@@ -68,7 +68,7 @@ namespace
             (void)engine::getSubsystem<AssetComposition>().setLayers( _listPreviousLayer );
             vector<string> listPending;
             engine::getSubsystem<AssetComposition>().takePendingReload( listPending ); // 케이스가 만든 다시 읽기 목록을 다음 케이스에 남기지 않는다
-            // 디스크 도메인 없이 글로 합성한 `testproject/…` 기록도 지운다 — 남으면 뒤에 도는 접속 테스트가 접속 대조 목록에서 GUID 없는 에셋을 본다(GameNetSessionSubsystem.DigestNoGUID).
+            // 디스크 도메인 없이 글로 합성한 `testproject/…` 기록도 지운다 — 남으면 뒤에 도는 접속 테스트가 접속 대조 목록에서 GUID 없는 에셋을 본다(NetSessionSubsystem.DigestNoGUID).
             engine::getSubsystem<AssetComposition>().removeDomain( ScopedScratchDomain::kDomain );
         }
         XTestTagScope( const XTestTagScope& )            = delete;
@@ -626,7 +626,7 @@ SW_TEST_CASE( AssetCompositionTest, ChangeDuringReadMarksTheReadStale )
 
     const AssetReadGeneration layerRead = composition.beginRead();
     composition.notifyLayersChanged( vector<string>{} );
-    composition.record( layerRead,"data/layer.xml", vector<string>{}, false, "<Doc />" );
+    composition.record( layerRead, "data/layer.xml", vector<string>{}, false, "<Doc />" );
     composition.takePendingReload( listReload );
     SW_EXPECT_TRUE( VectorUtil::contains( listReload, string( "data/layer.xml" ) ) );
 
@@ -668,7 +668,7 @@ SW_TEST_CASE( AssetRemapTest, ChangingTheTableReloadsItsIDs )
  */
 SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
 {
-    const XTestTagScope scope{ AssetTagSet{} };
+    const XTestTagScope     scope{ AssetTagSet{} };
     static constexpr uint32 kCountPerThread = 200;
     const auto              turnOn          = []( const utf8* pPrefix )
     {

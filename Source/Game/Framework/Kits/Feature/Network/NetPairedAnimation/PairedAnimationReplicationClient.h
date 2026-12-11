@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @class PairedAnimationReplicationClient
-     * @brief 클라이언트 쪽 — 받은 상태로 세션을 복원하고, 끝 메시지에 중단합니다. 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받습니다.
+     * @brief 클라이언트 쪽 — 받은 상태로 세션을 복원하고, 끝 메시지에 중단합니다. 메시지는 게임 프레임 앞(`NetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받습니다.
      * @code
      *     client.initialize( &manager, key ); // key: 넷 세션 컴포넌트의 시작 훅이 넘긴 열쇠
      *     _subscription = router.registerHandler( &client );

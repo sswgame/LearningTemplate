@@ -101,7 +101,7 @@ namespace sw
         , _tick{ 0 }
         , _localAvatarID{ 0 }
         , _gimmickTick{ 0 }
-        , _role{ GameNetRole::None }
+        , _role{ NetSessionRole::None }
         , _floorNumber{ 0 }
         , _bFloorTickKnown{ SW_FALSE }
         , _bStartTried{ SW_FALSE }
@@ -119,7 +119,7 @@ namespace sw
         _listServerPawn.clear();
         _remotePawnTable.clear( []( const RemotePawn& ) {} );
         _localAvatarID = 0;
-        _role          = GameNetRole::None;
+        _role          = NetSessionRole::None;
         _bStartTried   = SW_FALSE;
         Component::onEndPlay();
     }
@@ -145,16 +145,16 @@ namespace sw
             stopRole( manager );
             return;
         }
-        if ( _role != GameNetRole::None && _routerSubscription.isActive() == false )
+        if ( _role != NetSessionRole::None && _routerSubscription.isActive() == false )
             stopRole( manager ); // 틱 사이에 세션이 닫히고 새로 열렸다 — 새 세션에 다시 건다
-        if ( _role == GameNetRole::None )
+        if ( _role == NetSessionRole::None )
             startRole( *pLink, *pHub );
         // 명령마다 바닥을 그 명령의 틱 자세에 둔다 — 프레임이 끝나면 물리 바디를 되돌린다.
         TickedFloorStep floorStep{ manager, getTickDeltaTime() };
         _pFloorStep = &floorStep;
-        if ( _role == GameNetRole::Server )
+        if ( _role == NetSessionRole::Server )
             runServerFrame( manager, *pHub, *pLink, seconds );
-        else if ( _role == GameNetRole::Client )
+        else if ( _role == NetSessionRole::Client )
             runClientFrame( manager, *pHub, seconds );
         _pFloorStep = nullptr;
     }
@@ -201,7 +201,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.PawnReplicationNotStarted", "[Hub] the pawn replication did not start (reason above) - pawns stay local" );
             return;
         }
-        _role = bServer ? GameNetRole::Server : GameNetRole::Client;
+        _role = bServer ? NetSessionRole::Server : NetSessionRole::Client;
         if ( bServer == false )
             return;
         _tick = link._pRouter->getWorldClock().getWholeTick( _stride );
@@ -217,7 +217,7 @@ namespace sw
     void HubPawnReplicationComponent::stopRole( GameObjectManager& manager )
     {
         _bStartTried = SW_FALSE;
-        if ( _role == GameNetRole::None )
+        if ( _role == NetSessionRole::None )
             return;
         _routerSubscription.reset();
         for ( const ServerPawn& pawn : _listServerPawn )
@@ -242,7 +242,7 @@ namespace sw
                 (void)pMount->setNetDriven( false ); // 끄기는 실패하지 않는다
         }
         _localAvatarID = 0;
-        _role          = GameNetRole::None;
+        _role          = NetSessionRole::None;
     }
 
     // ------------------------------------------------------------------------------

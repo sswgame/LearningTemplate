@@ -3,7 +3,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
@@ -45,7 +45,7 @@ namespace sw
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
-        /** @brief 누적 셈을 `GameNetSessionSubsystem::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
+        /** @brief 누적 셈을 `NetSessionSubsystem::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
         void reportReplicaStats();
 
     private:
@@ -96,7 +96,7 @@ namespace sw
     void PairedAnimationNetSessionComponent::reportReplicaStats()
     {
         // 복제 표(프로파일러의 `replicas=`)는 전역 세션의 것이다 - 이 월드의 링크가 전역 세션의 창구일 때만 올린다(가상 서버 하니스의 월드는 올리지 않는다).
-        GameNetSessionSubsystem* pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
+        NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();
         if ( pNetSession == nullptr )
             return;
         // 이 키트는 바이트를 세지 않는다(0) — 갱신 수만 오른다. 서버는 보낸 상태 · 끝 메시지, 클라이언트는 복원 · 끝으로 중단한 수이다.

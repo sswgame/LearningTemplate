@@ -25,7 +25,7 @@
   개명이 저장소에 남기는 것은 이 줄(옛 이름 → 새 이름 안내)뿐이다 — 쌍 표는 끝난 일의 기록이라 저장소 밖에 두고, 기록은 git 이 갖는다.
 - `--reapply`(쌍 없이): 옛 바탕 갈래를 합친 뒤 금지 이름 표의 안내(`새 이름 — 까닭(날짜)`)로 아직 남은 옛 이름을 바꾼다. 안내가 식별자로 시작하지 않거나
   `reapply 하지 않는다` 를 적은 줄은 건너뛴다.
-- 형식 이름과 같은 줄기의 소스 파일(`Old.h` · `TestOld.cpp`)은 `git mv` 로 옮긴다 — include 경로는 같은 치환이 따라간다.
+- 형식 이름과 같은 줄기의 소스 파일(`Old.h` · `TestOld.cpp`)과 모듈 매니페스트(`Old.module.json`)는 `git mv` 로 옮긴다 — include 경로는 같은 치환이 따라간다.
 - 계획 → 적용 두 단계다. 옮길 자리 · 쌍 표 모양 · 금지 이름 표 · 쓰기 권한 중 하나라도 어긋나면 아무 파일도 바꾸지 않고, 적용 중 실패하면 되돌린다.
 쌍 표: `[{"old": …, "new": …, "why": …}, …]`. `"scope": "cmake"` 면 CMake 파일(`*.cmake` · `CMakeLists.txt`)만 바꾼다(CMake 지역 변수 — 낙타 · 밑줄 꼴만 받는다).
 `"paths": [파일 · 폴더, …]` 면 그 파일 · 폴더 아래만 바꾼다(지역 변수 · 매개변수 — 같은 철자가 다른 곳에서 다른 뜻이라 저장소 전체 치환을 못 할 때).
@@ -52,6 +52,7 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.paths import CODE_ROOTS
 from common.git import move_tracked_file
+from common.module_manifest import MANIFEST_SUFFIX
 from refactor.rename_files import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
@@ -374,9 +375,9 @@ def find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
 
 
 def find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[Path]:
-    """파일 줄기가 @p stem 인 `Source/` 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 도."""
+    """파일 줄기가 @p stem 인 `Source/` 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 와 모듈 매니페스트 `<stem>.module.json`(파일 이름이 `_name` 과 같아야 한다)도."""
     source = root / "Source"
-    return [path for path in list_file if path.is_relative_to(source) and path.stem in (stem, f"Test{stem}")]
+    return [path for path in list_file if path.is_relative_to(source) and (path.stem in (stem, f"Test{stem}") or path.name == f"{stem}{MANIFEST_SUFFIX}")]
 
 
 def format_changed(root: Path, list_path: list[Path]) -> int:

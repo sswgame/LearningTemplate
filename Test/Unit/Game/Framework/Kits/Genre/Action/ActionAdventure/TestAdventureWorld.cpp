@@ -12,7 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 // AdventureWorldMapTest — 탑과 사당: 탑만 깨우고 지역을 드러냄, 사당 찾기 · 마치기와 증표, 증표 교환 경계, 표지 id 겹침 거절(결함).
-// AdventureWeaponWearTest — 무기 내구도: 부서지는 한 방의 배율, 경고 구간에 들어서는 때 한 번, 던지기, 닳지 않는 무기, 슬롯 범위. 키트 GF_ActionAdventure(nogpu).
+// AdventureWeaponWearTest — 무기 내구도: 부서지는 한 방의 배율, 경고 구간에 들어서는 때 한 번, 던지기, 닳지 않는 무기, 슬롯 범위. 키트 Game_ActionAdventure(nogpu).
 
 namespace
 {
@@ -180,7 +180,7 @@ SW_TEST_CASE( AdventureWorldMapTest, LandmarkDuplicatesAndTowersWithoutRegionAre
   <Shrine id="same"/>
   <Shrine id="fine"/>
 </AdventureWorld>)",
-                                                  "duplicates" ) );
+                                                 "duplicates" ) );
     SW_EXPECT_TRUE( world.getLandmarks().empty() );
 }
 

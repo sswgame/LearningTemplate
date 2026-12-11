@@ -1,7 +1,7 @@
 /**
  * @file RTSBattlefieldViewComponent.h
  * @brief RTS 키트의 클라이언트 쪽 전장 — 디렉터(`RTSGameModeComponent`)의 월드에서 보이는 유닛마다 모습 하나(풀)를 세우고, 막힌 지형 칸마다 절벽 프리팹을 놓으며, 팀 · 자원 색 인스턴스를 냅니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_RealTimeStrategy`, 전용 서버는 짓지 않는다). 디렉터의 읽기 API(`getWorld` · `findCatalog` · `getLocalPlayer` · `isLocalPlayerHuman`)만 쓴다.
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_RealTimeStrategy`, 전용 서버는 짓지 않는다). 디렉터의 읽기 API(`getWorld` · `findCatalog` · `getLocalPlayer` · `isLocalPlayerHuman`)만 쓴다.
  *          디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 1 대 1 판과 도시 건설 미니게임의 RTS 가 같은 뷰를 쓴다.
  *          틱 뒤 게임 스레드에서 안개 · 죽음으로 바뀐 슬롯만 지우고 세운다(`SimulationViewSync`). 자리 · 크기 · 색은 유닛 뷰(`RTSUnitViewComponent`)가 저마다 병렬 틱에서 맞춘다.
  *          세운 것은 파생이라 상태에 들지 않는다(`SpawnLifetime::Derived`).

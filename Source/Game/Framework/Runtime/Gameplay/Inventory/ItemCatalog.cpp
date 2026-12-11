@@ -88,18 +88,18 @@ namespace sw
              */
             static constexpr const utf8* kArrDeclaredFragment[] = {
                 "GridShape",            // GameFramework(ItemGridShape)
-                "AdventureIngredient",  // GF_ActionAdventure
-                "BattleRoyaleArmor",    // GF_BattleRoyale
-                "BattleRoyaleBackpack", // GF_BattleRoyale
-                "SurvivalHorrorItem",   // GF_SurvivalHorror
-                "MonsterHuntAlchemy",   // GF_MonsterHuntRPG
-                "RestaurantIngredient", // GF_RestaurantSim
-                "WesternFood",          // GF_OpenWorldWestern
-                "WesternClothing",      // GF_OpenWorldWestern
-                "WesternHuntWeapon",    // GF_OpenWorldWestern
-                "KartItem",             // GF_KartRacing
-                "PartyItem",            // GF_PartyArena
-                "MetroidvaniaTrinket",  // GF_Metroidvania
+                "AdventureIngredient",  // Game_ActionAdventure
+                "BattleRoyaleArmor",    // Game_BattleRoyale
+                "BattleRoyaleBackpack", // Game_BattleRoyale
+                "SurvivalHorrorItem",   // Game_SurvivalHorror
+                "MonsterHuntAlchemy",   // Game_MonsterHuntRPG
+                "RestaurantIngredient", // Game_RestaurantSim
+                "WesternFood",          // Game_OpenWorldWestern
+                "WesternClothing",      // Game_OpenWorldWestern
+                "WesternHuntWeapon",    // Game_OpenWorldWestern
+                "KartItem",             // Game_KartRacing
+                "PartyItem",            // Game_PartyArena
+                "MetroidvaniaTrinket",  // Game_Metroidvania
 #if !defined( SW_SHIPPING )
                 "TestUnloadedKitFragment", // 단위 테스트가 '선언했지만 키트가 올라오지 않은' 조각을 재현하는 이름(등록하는 곳이 없다)
 #endif

@@ -1,6 +1,6 @@
 /**
  * @file HubCardTableComponent.h
- * @brief 접속한 허브의 카드 탁자입니다 — 두 사람이 셰딩 카드 게임 한 판을 턴 중계(`GF_NetTurnRelay`)로 둡니다.
+ * @brief 접속한 허브의 카드 탁자입니다 — 두 사람이 셰딩 카드 게임 한 판을 턴 중계(`Game_NetTurnRelay`)로 둡니다.
  * @details 서버는 행동의 순서와 규칙만 본다: 방마다 받은 행동을 처음부터 다시 돌려(`HubCardTurnPolicy::replay` — 판은 씨앗이 정해 결정적이다) 다음 행동이 규칙에 맞는지 정하고, 맞는 것에만
  *          번호를 붙여 두 자리에 보낸다. 방이 찼으면 다음 방으로 간다. 판이 끝나고 두 자리가 떠나면 중계가 방을 되돌려 다음 판이 쓴다 — 섞기는 방의 세대로 갈라 같은 방의 다음 판도 다른 판이다.
  *          서버는 접속 티켓(계정)을 요구하는 세션에서만 선다(`NetLinkValue::_bTicketRequired`) — 허브 서버와 같은 문턱이다.
@@ -16,7 +16,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
@@ -110,10 +110,10 @@ namespace sw
         /** @brief 내 손의 낼 수 있는 첫 패를 내거나, 없거나 @p bDrawOnly 면 뽑습니다. 내 차례가 아니어도 보낸다 — 거절은 서버가 한다. 판이 없으면 false 입니다. */
         [[nodiscard]] bool requestPlay( bool bDrawOnly );
 
-        bool isClient() const { return _role == GameNetRole::Client; }
+        bool isClient() const { return _role == NetSessionRole::Client; }
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
-        int32 getSeat() const { return _role == GameNetRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
-        int32 getStartedValue() const { return _role == GameNetRole::Client && _client.isStarted() ? 1 : 0; }
+        int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
+        int32 getStartedValue() const { return _role == NetSessionRole::Client && _client.isStarted() ? 1 : 0; }
         int32 getMyTurnValue() const;
         int32 getHandCount() const { return static_cast<int32>( _view._listHandCardID.size() ); }
         int32 getOpponentCardCount() const { return _view._opponentCardCount; }
@@ -142,7 +142,7 @@ namespace sw
         SW_TRANSIENT unique_ptr<HubCardHUDViewModel> _hudViewModel;
         SW_TRANSIENT uint32                          _roomID;
         SW_TRANSIENT int32                           _rejectedCount;
-        SW_TRANSIENT GameNetRole                     _role;
+        SW_TRANSIENT NetSessionRole                  _role;
         SW_TRANSIENT uint8                           _bStartTried; ///< 걸린 링크로 세워 봤다(실패해도 다시 하지 않는다)
         SW_TRANSIENT uint8                           _bHUDShown;   ///< HUD 에 뷰모델이 걸렸고 탁자가 보인다
     };

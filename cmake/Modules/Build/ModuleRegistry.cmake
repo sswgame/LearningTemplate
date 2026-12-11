@@ -20,7 +20,7 @@ function(sw_add_server_only_marker TARGET_NAME MODULE_NAME)
 		return()
 	endif()
 	# 파일 이름에 타깃 이름을 넣지 않는다 — 빌드 폴더 밖 소스의 오브젝트 경로는 "<타깃 폴더>/<해시>/<파일 이름>.obj" 라
-	# 긴 타깃(`GF_Server_ServerDirectory`)과 긴 프리셋 이름이 CMAKE_OBJECT_PATH_MAX(250)를 넘겼다.
+	# 긴 타깃(`Game_Server_ServerDirectory`)과 긴 프리셋 이름이 CMAKE_OBJECT_PATH_MAX(250)를 넘겼다.
 	set(marker_source "${CMAKE_BINARY_DIR}/generated/moduletarget/${TARGET_NAME}/ServerOnlyMarker.cpp")
 	file(CONFIGURE OUTPUT "${marker_source}" CONTENT
 "// 생성 파일 - sw_add_server_only_marker (cmake/Modules/Build/ModuleRegistry.cmake). 고치지 마십시오.

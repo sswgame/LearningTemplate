@@ -15,6 +15,6 @@
         "Source/Game/Framework/Plugin/": "GameFramework 에디터 플러그인 모듈 — 배포 구성은 짓지 않는다"
     },
     "_editorFolderAllowed": {
-        "Source/Game/Framework/Kits/": "키트의 에디터 확장(`<키트>/Editor/`, 모듈 GF_EditorPlugin_<이름>) — 키트 DLL 에 섞지 않고 배포 구성은 짓지 않는다"
+        "Source/Game/Framework/Kits/": "키트의 에디터 확장(`<키트>/Editor/`, 모듈 Game_EditorPlugin_<이름>) — 키트 DLL 에 섞지 않고 배포 구성은 짓지 않는다"
     }
 }

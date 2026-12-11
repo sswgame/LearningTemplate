@@ -1,7 +1,7 @@
 /**
  * @file CardBattleViewComponent.h
  * @brief 카드 게임 키트의 클라이언트 쪽 — 입력 맵 액션으로 손패를 골라 디렉터(`CardBattleGameModeComponent`)에 카드 내기 · 턴 끝 명령을 내고, 손패 · 상대를 프리팹으로 보이며 HUD 뷰모델을 채웁니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_CardGame`, 전용 서버는 짓지 않는다). 디렉터의 명령(`playCard` · `endTurn`)과 읽기 API(`getBattle` 등)만 쓰고 전투(규칙)를 직접 고치지 않는다.
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_CardGame`, 전용 서버는 짓지 않는다). 디렉터의 명령(`playCard` · `endTurn`)과 읽기 API(`getBattle` 등)만 쓰고 전투(규칙)를 직접 고치지 않는다.
  *          고른 자리는 화면 하나의 상태라 판 상태에 싣지 않는다. 디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 명령 · 모습은 틱 뒤 게임 스레드에서 낸다.
  */
 #pragma once

@@ -9,7 +9,7 @@
 
 // 3D 격투 키트의 규칙: 프레임 판정 · 가드 높이 · 상쇄 · 잡기와 풀기 · 라운드 · 레이지 · 히트 · 자세 · 횡이동 · 저글 · 벽꽝 · 선입력 · 롤백과 세이브 상태 · 캐릭터 카탈로그.
 // 결함: 같은 프레임에 닿으면 0 번만 맞혔다(맞으면 기술이 끊겨 뒤쪽 적용이 지금 기술을 찾지 못했다) · 잡기끼리 닿으면 0 번이 늘 잡았다 · 자세 시간 설정 0 이면 저장이 범위 밖으로 멈췄다 ·
-// 정의의 최대를 넘는 체력을 읽었다 · 카탈로그의 겹친 캐릭터 id 가 앞 정의를 말없이 덮어썼다. 키트 GF_Fighting(nogpu).
+// 정의의 최대를 넘는 체력을 읽었다 · 카탈로그의 겹친 캐릭터 id 가 앞 정의를 말없이 덮어썼다. 키트 Game_Fighting(nogpu).
 
 using namespace sw;
 
@@ -1020,7 +1020,7 @@ SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
   <Fighter id="a" name="First" health="100" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
   <Fighter id="a" name="Second" health="50" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="jab" command="1"/></Fighter>
 </FighterCatalog>)",
-                                                    moves, "FightingTest" ) );
+                                                   moves, "FightingTest" ) );
     SW_EXPECT_EQUAL( size_t( 0 ), catalog.getCount() );
 
     FighterDef fighter;

@@ -2549,8 +2549,8 @@
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
-		<entry source="The process reports no replication counters (a replication kit raises them with GameNetSessionSubsystem::setReplicaStats)"
-		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSessionSubsystem::setReplicaStats 로 올립니다)" />
+		<entry source="The process reports no replication counters (a replication kit raises them with NetSessionSubsystem::setReplicaStats)"
+		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 NetSessionSubsystem::setReplicaStats 로 올립니다)" />
 		<entry source="The reference index is still building." text="참조 색인을 아직 짓는 중입니다." />
 		<entry source="The renderer has no device this frame, so nothing is drawn."
 		       text="이번 프레임에 렌더러의 디바이스가 없어 그리지 않습니다." />

@@ -1,7 +1,7 @@
 /**
  * @file NetMessageRouter.h
  * @brief 엔드포인트가 받은 메시지를 종류(첫 바이트)마다 맡은 처리기 하나에게 나눠 주는 라우터를 정의합니다.
- * @details 네트워크 키트(`GF_Net*`)와 게임은 모두 "종류 바이트 + 비트 본문" 형식의 메시지를 주고받는다. 받은 메시지는 라우터가 종류마다 맡은 처리기 하나에게(영역과 종류 마스크로) 나눠 준다.
+ * @details 네트워크 키트(`Game_Net*`)와 게임은 모두 "종류 바이트 + 비트 본문" 형식의 메시지를 주고받는다. 받은 메시지는 라우터가 종류마다 맡은 처리기 하나에게(영역과 종류 마스크로) 나눠 준다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -101,7 +101,7 @@ namespace sw
         [[nodiscard]] Subscription registerHandler( INetMessageHandler* pHandler );
         /**
          * @brief 이 라우터를 쓰던 세션이 닫혔습니다 — 등록을 모두 풀고(들고 있던 구독은 무효가 된다) 상대마다 들던 판을 잊으며, 세션 번호를 올립니다.
-         * @details 라우터를 여러 세션에 다시 쓰는 주인(`GameNetSessionSubsystem`)이 닫을 때 부른다 — 처리기를 쥔 쪽이 푸는 것을 잊어도 다음 세션의 메시지 · 사건을 받지 않고,
+         * @details 라우터를 여러 세션에 다시 쓰는 주인(`NetSessionSubsystem`)이 닫을 때 부른다 — 처리기를 쥔 쪽이 푸는 것을 잊어도 다음 세션의 메시지 · 사건을 받지 않고,
          *          다음 세션의 처리기가 "이미 맡은 종류" 로 거절되지 않는다. 링크(`NetLinkValue`)는 세션 번호로 닫힌 세션을 가려낸다.
          */
         void closeSession();

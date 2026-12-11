@@ -33,7 +33,7 @@ namespace sw
     /** @brief 게임 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(키트 모듈)의 정적 저장소에 있습니다. */
     struct GameFeatureRegistration
     {
-        const utf8*                 _pName;     ///< `features` · gamesettings `gameFeatures` 에 적는 이름(대소문자 무시, 보통 키트 모듈 이름에서 `GF_` 를 뗀 것)
+        const utf8*                 _pName;     ///< `features` · gamesettings `gameFeatures` 에 적는 이름(대소문자 무시, 보통 키트 모듈 이름에서 `Game_` 를 뗀 것)
         GameFeatureActivateFunction _pActivate; ///< 켜기 함수
     };
 

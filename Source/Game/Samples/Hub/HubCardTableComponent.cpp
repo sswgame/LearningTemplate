@@ -149,7 +149,7 @@ namespace sw
         , _hudViewModel{}
         , _roomID{ kFirstRoomID }
         , _rejectedCount{ 0 }
-        , _role{ GameNetRole::None }
+        , _role{ NetSessionRole::None }
         , _bStartTried{ SW_FALSE }
         , _bHUDShown{ SW_FALSE }
     {
@@ -193,12 +193,12 @@ namespace sw
                 table.updateHUD();
                 return;
             }
-            if ( table._role != GameNetRole::None && table._routerSubscription.isActive() == false )
+            if ( table._role != NetSessionRole::None && table._routerSubscription.isActive() == false )
                 table.stopRole(); // 틱 사이에 세션이 닫히고 새로 열렸다 — 새 세션에 다시 건다
             table.startRole( *pLink );
-            if ( table._role == GameNetRole::Server )
+            if ( table._role == NetSessionRole::Server )
                 table._server.update( game::getSubsystem<DeterministicRunSubsystem>().getClock().now() );
-            else if ( table._role == GameNetRole::Client )
+            else if ( table._role == NetSessionRole::Client )
                 table.pollClientEvents();
             table.updateHUD();
         } );
@@ -231,15 +231,15 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.CardTableNotStarted", "[Hub] the card table did not start - the turn relay was refused or its message range is already handled" );
             return;
         }
-        _role = bServer ? GameNetRole::Server : GameNetRole::Client;
-        if ( _role == GameNetRole::Client && _client.getSeat() >= 0 )
+        _role = bServer ? NetSessionRole::Server : NetSessionRole::Client;
+        if ( _role == NetSessionRole::Client && _client.getSeat() >= 0 )
             _client.join( _roomID ); // 끊겼다 돌아왔다 — 받은 토큰으로 제자리에 앉고 놓친 행동을 받는다
     }
 
     void HubCardTableComponent::stopRole()
     {
         _routerSubscription.reset();
-        _role        = GameNetRole::None;
+        _role        = NetSessionRole::None;
         _bStartTried = SW_FALSE;
     }
 
@@ -280,7 +280,7 @@ namespace sw
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
         if ( pBinder == nullptr )
             return;
-        const bool bSeated = _role == GameNetRole::Client && _client.getSeat() >= 0 && _client.isStarted() && _client.getView().empty() == false;
+        const bool bSeated = _role == NetSessionRole::Client && _client.getSeat() >= 0 && _client.isStarted() && _client.getView().empty() == false;
         if ( _hudViewModel == nullptr )
             _hudViewModel = make_unique<HubCardHUDViewModel>();
         _bHUDShown = pBinder->bindHUDViewModel( *getOwner(), _hudViewModel.get() ) && bSeated ? SW_TRUE : SW_FALSE; // 같은 뷰모델이면 아무 일도 하지 않는다
@@ -289,7 +289,7 @@ namespace sw
 
     bool HubCardTableComponent::requestSeat()
     {
-        if ( _role != GameNetRole::Client )
+        if ( _role != NetSessionRole::Client )
             return false;
         if ( _client.getSeat() >= 0 && ( _view._winner < 0 || requestLeave() == false ) )
             return false; // 두는 판이 있다
@@ -299,7 +299,7 @@ namespace sw
 
     bool HubCardTableComponent::requestLeave()
     {
-        if ( _role != GameNetRole::Client || _client.getSeat() < 0 )
+        if ( _role != NetSessionRole::Client || _client.getSeat() < 0 )
             return false;
         _client.leave();
         clearTable();
@@ -314,7 +314,7 @@ namespace sw
 
     bool HubCardTableComponent::requestPlay( bool bDrawOnly )
     {
-        if ( _role != GameNetRole::Client || _client.isStarted() == false || _client.getSeat() < 0 || _client.getView().empty() )
+        if ( _role != NetSessionRole::Client || _client.isStarted() == false || _client.getSeat() < 0 || _client.getView().empty() )
             return false;
         CardAction chosen;
         chosen._kind = static_cast<uint8>( SheddingCardActionKind::Draw );
@@ -332,7 +332,7 @@ namespace sw
 
     int32 HubCardTableComponent::getMyTurnValue() const
     {
-        const bool bPlaying = _role == GameNetRole::Client && _client.isStarted() && _client.getView().empty() == false;
+        const bool bPlaying = _role == NetSessionRole::Client && _client.isStarted() && _client.getView().empty() == false;
         return bPlaying && _view._winner < 0 && _view._currentSeat == _client.getSeat() ? 1 : 0;
     }
 } // namespace sw

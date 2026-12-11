@@ -447,7 +447,7 @@
       ]
     },
     {
-      "owner": "GF_AbilityArena",
+      "owner": "Game_AbilityArena",
       "listField": [
         "_autoBattleAIPrefab",
         "_casterAIPrefab",
@@ -464,28 +464,28 @@
       ]
     },
     {
-      "owner": "GF_BattleRoyale",
+      "owner": "Game_BattleRoyale",
       "listField": [
         "_lootDataPath",
         "lootDataPath"
       ]
     },
     {
-      "owner": "GF_CityBuilder",
+      "owner": "Game_CityBuilder",
       "listField": [
         "_cityDataPath",
         "cityDataPath"
       ]
     },
     {
-      "owner": "GF_Client_AbilityArena",
+      "owner": "Game_Client_AbilityArena",
       "listField": [
         "_projectilePrefab",
         "projectilePrefab"
       ]
     },
     {
-      "owner": "GF_Client_ActionAdventure",
+      "owner": "Game_Client_ActionAdventure",
       "listField": [
         "_cubePrefab",
         "_spherePrefab",
@@ -494,14 +494,14 @@
       ]
     },
     {
-      "owner": "GF_Client_ActionCombat",
+      "owner": "Game_Client_ActionCombat",
       "listField": [
         "_spherePrefab",
         "spherePrefab"
       ]
     },
     {
-      "owner": "GF_Client_ActionPlatformer",
+      "owner": "Game_Client_ActionPlatformer",
       "listField": [
         "_cubePrefab",
         "_spherePrefab",
@@ -510,21 +510,21 @@
       ]
     },
     {
-      "owner": "GF_Client_AsymmetricHorror",
+      "owner": "Game_Client_AsymmetricHorror",
       "listField": [
         "_markerPrefab",
         "markerPrefab"
       ]
     },
     {
-      "owner": "GF_Client_BattleRoyale",
+      "owner": "Game_Client_BattleRoyale",
       "listField": [
         "_itemPrefab",
         "itemPrefab"
       ]
     },
     {
-      "owner": "GF_Client_CardGame",
+      "owner": "Game_Client_CardGame",
       "listField": [
         "_cardPrefab",
         "_enemyPrefab",
@@ -533,7 +533,7 @@
       ]
     },
     {
-      "owner": "GF_Client_CityBuilder",
+      "owner": "Game_Client_CityBuilder",
       "listField": [
         "_blockBuildingPrefab",
         "_buildingViewPath",
@@ -550,7 +550,7 @@
       ]
     },
     {
-      "owner": "GF_Client_ClassicJRPG",
+      "owner": "Game_Client_ClassicJRPG",
       "listField": [
         "_bodyPrefab",
         "_markerPrefab",
@@ -559,21 +559,21 @@
       ]
     },
     {
-      "owner": "GF_Client_CoopScavenger",
+      "owner": "Game_Client_CoopScavenger",
       "listField": [
         "_markerPrefab",
         "markerPrefab"
       ]
     },
     {
-      "owner": "GF_Client_CreatureLife",
+      "owner": "Game_Client_CreatureLife",
       "listField": [
         "_prefab",
         "prefab"
       ]
     },
     {
-      "owner": "GF_Client_Farming",
+      "owner": "Game_Client_Farming",
       "listField": [
         "_cropPrefab",
         "_listDefaultGrowingModel",
@@ -590,14 +590,14 @@
       ]
     },
     {
-      "owner": "GF_Client_GhostHunt",
+      "owner": "Game_Client_GhostHunt",
       "listField": [
         "_markerPrefab",
         "markerPrefab"
       ]
     },
     {
-      "owner": "GF_Client_KartRacing",
+      "owner": "Game_Client_KartRacing",
       "listField": [
         "_itemPrefab",
         "_kartPrefab",
@@ -608,14 +608,14 @@
       ]
     },
     {
-      "owner": "GF_Client_MechArena",
+      "owner": "Game_Client_MechArena",
       "listField": [
         "_projectilePrefab",
         "projectilePrefab"
       ]
     },
     {
-      "owner": "GF_Client_MonsterCollector",
+      "owner": "Game_Client_MonsterCollector",
       "listField": [
         "_bodyPrefab",
         "_markerPrefab",
@@ -624,7 +624,7 @@
       ]
     },
     {
-      "owner": "GF_Client_MonsterHuntRPG",
+      "owner": "Game_Client_MonsterHuntRPG",
       "listField": [
         "_bodyPrefab",
         "_markerPrefab",
@@ -633,7 +633,7 @@
       ]
     },
     {
-      "owner": "GF_Client_PartyArena",
+      "owner": "Game_Client_PartyArena",
       "listField": [
         "_floorPrefab",
         "_itemPrefab",
@@ -644,7 +644,7 @@
       ]
     },
     {
-      "owner": "GF_Client_RealTimeStrategy",
+      "owner": "Game_Client_RealTimeStrategy",
       "listField": [
         "_listCliffPrefab",
         "_unitModelPath",
@@ -655,7 +655,7 @@
       ]
     },
     {
-      "owner": "GF_Client_RestaurantSim",
+      "owner": "Game_Client_RestaurantSim",
       "listField": [
         "_bodyPrefab",
         "_markerPrefab",
@@ -664,7 +664,7 @@
       ]
     },
     {
-      "owner": "GF_Client_Rhythm",
+      "owner": "Game_Client_Rhythm",
       "listField": [
         "_music",
         "_notePrefab",
@@ -673,7 +673,7 @@
       ]
     },
     {
-      "owner": "GF_Client_SideScrollConquest",
+      "owner": "Game_Client_SideScrollConquest",
       "listField": [
         "_commanderPrefab",
         "_sitePrefab",
@@ -684,14 +684,14 @@
       ]
     },
     {
-      "owner": "GF_Client_SurvivalHorror",
+      "owner": "Game_Client_SurvivalHorror",
       "listField": [
         "_markerPrefab",
         "markerPrefab"
       ]
     },
     {
-      "owner": "GF_Client_TacticsSRPG",
+      "owner": "Game_Client_TacticsSRPG",
       "listField": [
         "_cubePrefab",
         "_spherePrefab",
@@ -700,7 +700,7 @@
       ]
     },
     {
-      "owner": "GF_Client_ThemePark",
+      "owner": "Game_Client_ThemePark",
       "listField": [
         "_carFrontPrefab",
         "_carPrefab",
@@ -723,7 +723,7 @@
       ]
     },
     {
-      "owner": "GF_Client_Voxel",
+      "owner": "Game_Client_Voxel",
       "listField": [
         "_chunkPrefab",
         "_outlinePrefab",
@@ -732,7 +732,7 @@
       ]
     },
     {
-      "owner": "GF_CoopScavenger",
+      "owner": "Game_CoopScavenger",
       "listField": [
         "_shopCatalog",
         "_threatTable",
@@ -743,7 +743,7 @@
       ]
     },
     {
-      "owner": "GF_CreatureLife",
+      "owner": "Game_CreatureLife",
       "listField": [
         "_creatureDataPath",
         "_friendshipDataPath",
@@ -754,7 +754,7 @@
       ]
     },
     {
-      "owner": "GF_EditorPlugin_CharacterEditor",
+      "owner": "Game_EditorPlugin_CharacterEditor",
       "listField": [
         "_animationSet",
         "_mirrorNames",
@@ -768,7 +768,7 @@
       ]
     },
     {
-      "owner": "GF_Farming",
+      "owner": "Game_Farming",
       "listField": [
         "_autoFarmerPrefab",
         "_cropDataPath",
@@ -783,14 +783,14 @@
       ]
     },
     {
-      "owner": "GF_Fighting",
+      "owner": "Game_Fighting",
       "listField": [
         "_moves",
         "moves"
       ]
     },
     {
-      "owner": "GF_GhostHunt",
+      "owner": "Game_GhostHunt",
       "listField": [
         "_areaGraph",
         "_lootCatalog",
@@ -799,7 +799,7 @@
       ]
     },
     {
-      "owner": "GF_Housing",
+      "owner": "Game_Housing",
       "listField": [
         "_ghostBlockedPrefab",
         "_ghostPlaceablePrefab",
@@ -811,7 +811,7 @@
       ]
     },
     {
-      "owner": "GF_KartRacing",
+      "owner": "Game_KartRacing",
       "listField": [
         "_itemCatalog",
         "_vehicleSettings",
@@ -820,35 +820,35 @@
       ]
     },
     {
-      "owner": "GF_MechArena",
+      "owner": "Game_MechArena",
       "listField": [
         "_moveDataPath",
         "moveDataPath"
       ]
     },
     {
-      "owner": "GF_Metroidvania",
+      "owner": "Game_Metroidvania",
       "listField": [
         "_areaDataPath",
         "areaDataPath"
       ]
     },
     {
-      "owner": "GF_ModSupport",
+      "owner": "Game_ModSupport",
       "listField": [
         "_path",
         "path"
       ]
     },
     {
-      "owner": "GF_MonsterCollector",
+      "owner": "Game_MonsterCollector",
       "listField": [
         "_elementChart",
         "elementChart"
       ]
     },
     {
-      "owner": "GF_MonsterHuntRPG",
+      "owner": "Game_MonsterHuntRPG",
       "listField": [
         "_elementChart",
         "_quests",
@@ -859,7 +859,7 @@
       ]
     },
     {
-      "owner": "GF_OpenWorldWestern",
+      "owner": "Game_OpenWorldWestern",
       "listField": [
         "_weatherDataPath",
         "_westernDataPath",
@@ -868,14 +868,14 @@
       ]
     },
     {
-      "owner": "GF_PartyArena",
+      "owner": "Game_PartyArena",
       "listField": [
         "_items",
         "items"
       ]
     },
     {
-      "owner": "GF_RealTimeStrategy",
+      "owner": "Game_RealTimeStrategy",
       "listField": [
         "_commanderTreePath",
         "_tileMapPath",
@@ -886,7 +886,7 @@
       ]
     },
     {
-      "owner": "GF_RestaurantSim",
+      "owner": "Game_RestaurantSim",
       "listField": [
         "_reputationCatalog",
         "_shops",
@@ -895,14 +895,14 @@
       ]
     },
     {
-      "owner": "GF_Rhythm",
+      "owner": "Game_Rhythm",
       "listField": [
         "_chart",
         "chart"
       ]
     },
     {
-      "owner": "GF_Server_Economy",
+      "owner": "Game_Server_Economy",
       "listField": [
         "_currencyCatalog",
         "_offerCatalog",
@@ -911,35 +911,35 @@
       ]
     },
     {
-      "owner": "GF_Server_Leaderboard",
+      "owner": "Game_Server_Leaderboard",
       "listField": [
         "_catalog",
         "catalog"
       ]
     },
     {
-      "owner": "GF_Server_Matchmaking",
+      "owner": "Game_Server_Matchmaking",
       "listField": [
         "_catalog",
         "catalog"
       ]
     },
     {
-      "owner": "GF_SurvivalHorror",
+      "owner": "Game_SurvivalHorror",
       "listField": [
         "_areaGraph",
         "areaGraph"
       ]
     },
     {
-      "owner": "GF_ThemePark",
+      "owner": "Game_ThemePark",
       "listField": [
         "_parkDataPath",
         "parkDataPath"
       ]
     },
     {
-      "owner": "GF_Voxel",
+      "owner": "Game_Voxel",
       "listField": [
         "_autoPlayPrefab",
         "autoPlayPrefab"

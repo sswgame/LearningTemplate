@@ -1,7 +1,7 @@
 /**
  * @file RTSCommandInputComponent.h
  * @brief RTS 키트의 클라이언트 쪽 입력 — 이 화면의 사람이 유닛을 고르고(끌기 · 클릭 · 부대) 명령 · 생산 · 건설 · 속도 입력을 디렉터(`SkirmishGameModeComponent`)의 명령으로 넘기며, 판 알림을 소리 · 로그로 냅니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_RealTimeStrategy`, 전용 서버는 짓지 않는다). 디렉터의 명령(`submitCommand` · `submitTimeInput`)과 읽기 API 만 쓰고 월드(규칙)를 직접 고치지 않는다.
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_RealTimeStrategy`, 전용 서버는 짓지 않는다). 디렉터의 명령(`submitCommand` · `submitTimeInput`)과 읽기 API 만 쓰고 월드(규칙)를 직접 고치지 않는다.
  *          디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 언리얼의 PlayerController(선택 · 명령) 자리다.
  *          명령은 틱 뒤 게임 스레드에서 낸다. 이 컴포넌트는 `PostUpdate` 라 디렉터 걸음 뒤에 돌아, 넘긴 명령은 다음 걸음이 쓴다.
  *

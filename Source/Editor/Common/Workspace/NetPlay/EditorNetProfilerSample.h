@@ -50,7 +50,7 @@ namespace sw::editor
         // 시계열과 비중의 계산입니다. 탭과 테스트가 같이 씁니다.
         /** @brief 자식 프로세스에 보고를 묻는 간격입니다. 응답 줄이 자식 로그에도 남으므로 느리게 묻습니다. */
         static constexpr Duration kQueryInterval = Duration::fromMilliseconds( 500 );
-        /** @brief 자식 프로세스에 보고를 묻는 명령입니다(`GameNetSessionSubsystem` 의 개발 명령). */
+        /** @brief 자식 프로세스에 보고를 묻는 명령입니다(`NetSessionSubsystem` 의 개발 명령). */
         static constexpr const utf8* kStatsCommand = "net.stats";
 
         /**

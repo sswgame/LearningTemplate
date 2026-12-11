@@ -1,7 +1,7 @@
 /**
  * @file ActionPlatformerGameModeComponent.h
- * @brief 액션 플랫포머 키트(`GF_ActionPlatformer`)의 디렉터 — 스테이지 한 판을 진행합니다. 키트의 몸(`ActionPlatformerBody`)과 진행(`ActionStageRun`)을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습은 클라이언트 모듈(`GF_Client_ActionPlatformer` 의 `ActionPlatformerAvatarComponent`)이
+ * @brief 액션 플랫포머 키트(`Game_ActionPlatformer`)의 디렉터 — 스테이지 한 판을 진행합니다. 키트의 몸(`ActionPlatformerBody`)과 진행(`ActionStageRun`)을 플레이어 입력 명령(`submitPlayerInput`)으로 돌립니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습은 클라이언트 모듈(`Game_Client_ActionPlatformer` 의 `ActionPlatformerAvatarComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          지형은 씬 데이터(키트 글자 형식의 줄 — '#' 벽, '-' 발판, 'D' 흙, 'O' 갈고리 지점, 나머지는 빈 칸)이고, 체크포인트 · 비밀 · 골은 스테이지 정의(카탈로그)의 id 에 씬의 자리를 맞춘 것이다.
  *          아래로 떨어지거나(낙사) 개발 명령 `actionplatformer.kill` 로 죽으면(목숨 하나) 공통 부활 흐름(`RespawnFlow`)이 스테이지의 `<Respawn>` 규칙대로

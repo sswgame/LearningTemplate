@@ -8,23 +8,23 @@
 # ------------------------------------------------------------------------------
 set(load_bot_kit
 	# 서버 키트의 공통 기반(서버 전용 코어) — 모듈을 이 순서로 올리므로 서버 키트보다 앞이다
-	GF_Server_OnlineCore
-	GF_Account GF_Server_Account
-	GF_Chat GF_Server_Chat
-	GF_Leaderboard GF_Server_Leaderboard
-	GF_LiveOps GF_Server_LiveOps
-	GF_Matchmaking GF_Server_Matchmaking
-	GF_ServerDirectory GF_Server_ServerDirectory
-	GF_Social GF_Server_Social
+	Game_Server_OnlineCore
+	Game_Account Game_Server_Account
+	Game_Chat Game_Server_Chat
+	Game_Leaderboard Game_Server_Leaderboard
+	Game_LiveOps Game_Server_LiveOps
+	Game_Matchmaking Game_Server_Matchmaking
+	Game_ServerDirectory Game_Server_ServerDirectory
+	Game_Social Game_Server_Social
 	# 원장 경로 키트(경제 · 우편 · 거래 — 봇 시나리오의 구매 · 영수증 · 우편 · 거래)와 시나리오가 쓰지 않는 키트(관리)도 싣는다 — 봇이 온라인 키트 단위 테스트의 호스트다
 	# (`UnitTests.OnlineKits`). 싣기만 하고 켜는 것은 설정 파일의 `_mapKit` 이다.
-	GF_Economy GF_Server_Economy
-	GF_Mailbox GF_Server_Mailbox
-	GF_Trade GF_Server_Trade
-	GF_Admin GF_Server_Admin
+	Game_Economy Game_Server_Economy
+	Game_Mailbox Game_Server_Mailbox
+	Game_Trade Game_Server_Trade
+	Game_Admin Game_Server_Admin
 	# 저장 드라이버 — 설정이 `postgres` · `sqlite` · `resp` 를 고르는 길과 그 테스트. 예전에는 봇도 게임도 싣지 않아 이 두 키트의 테스트가 어느 실행에도 등록되지 않았다.
-	GF_SQLStore GF_Server_SQLStore
-	GF_Server_CacheStore
+	Game_SQLStore Game_Server_SQLStore
+	Game_Server_CacheStore
 )
 foreach(kit IN LISTS load_bot_kit)
 	if(NOT TARGET ${kit})

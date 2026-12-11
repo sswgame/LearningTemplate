@@ -1,8 +1,8 @@
 /**
  * @file MechArenaGameModeComponent.h
- * @brief 기체 대전 키트(`GF_MechArena`)의 디렉터 — 팀 대 팀 한 판을 진행합니다. 키트의 판(`MechArenaSimulation`)을 플레이어 입력 명령과 컴퓨터 조종사로 고정 걸음마다 돌립니다.
+ * @brief 기체 대전 키트(`Game_MechArena`)의 디렉터 — 팀 대 팀 한 판을 진행합니다. 키트의 판(`MechArenaSimulation`)을 플레이어 입력 명령과 컴퓨터 조종사로 고정 걸음마다 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`GF_Client_MechArena` 의 `MechArenaViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_MechArena` 의 `MechArenaViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          조종사 번호는 플레이어(0) → 동료 → 적 순서다. 기체는 게임 기능이 건 `MechCatalog`, 무기 · 탄은 게임 범위의 `WeaponCatalog` · `ProjectileCatalog`, 근접 기술은 씬이 가리키는 `MoveCatalog` 다.
  *          판이 끝나면 `_resultHoldSeconds` 뒤 미니게임을 끝낸다(디렉터 계약 ③) — 이기면 결과 값 `money`(`_victoryMoney`). 자동 플레이면 플레이어도 컴퓨터가 쥔다.
  *          장르 완결 루프 시나리오: `game/mecharena/automation/mecharena_slice.scenario.xml`.

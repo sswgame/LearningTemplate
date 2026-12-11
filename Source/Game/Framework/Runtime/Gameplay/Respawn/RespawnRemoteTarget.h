@@ -1,7 +1,7 @@
 /**
  * @file RespawnRemoteTarget.h
  * @brief 부활 고르기의 원격 호출 대상입니다. 클라이언트는 정책 종류와 지점 id 해시만 보내고, 서버의 `RespawnFlow` 가 서버 상태 · 서버 세계로 판정합니다.
- * @details 반사 함수 호출(`GF_NetClientServer` 의 `RemoteCall` — 언리얼 `UFUNCTION( Server, Reliable, WithValidation )`)에 대상으로 등록한다(기억에 의존).
+ * @details 반사 함수 호출(`Game_NetClientServer` 의 `RemoteCall` — 언리얼 `UFUNCTION( Server, Reliable, WithValidation )`)에 대상으로 등록한다(기억에 의존).
  *          - 신뢰 경계: 자리 · 비용 · 잔액 · 횟수는 받지 않는다. 제자리 부활 자리는 서버가 아는 죽은 자리에서 서버의 세계 질의로, 비용은 서버 지갑으로 정한다.
  *          - 검증 짝(`validateRequestRespawn`): 열거 밖 정책 값은 정상 클라이언트가 보낼 수 없는 조작이라 거짓 — 호출 층이 연결을 끊는다.
  *            게임 규칙의 거절(살아 있음 · 고르기 단계 아님 · 허용 안 된 정책 · 모르는 지점 · 돈 부족 · 횟수 끝 · 안전 지점 없음)은 결과 값(`RespawnRequestResult`)으로 돌려준다.

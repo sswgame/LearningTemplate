@@ -16,7 +16,7 @@
 
 // BattleRoyaleZoneTest — 자기장: 기다림 → 줄어듦 → 다음 단계의 시간 흐름과 보간, 한 번에 긴 시간, 다음 원이 지금 원 · 맵 안에 드는지, 지형 콜백, 경계 피해, 왕복.
 // 결함: 네트워크 · 세이브로 받은 음수 남은 시간 · 음수 반지름 · 없는 단계를 받아들였다.
-// BattleRoyaleDropTest — 비행 경로와 낙하: 맵 경계에서 자른 경로, 뛰어내리는 창, 낙하 단계 경계, 착지 예측과 실제의 일치(결함은 없었다). 키트 GF_BattleRoyale(nogpu).
+// BattleRoyaleDropTest — 비행 경로와 낙하: 맵 경계에서 자른 경로, 뛰어내리는 창, 낙하 단계 경계, 착지 예측과 실제의 일치(결함은 없었다). 키트 Game_BattleRoyale(nogpu).
 
 namespace
 {

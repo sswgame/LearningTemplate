@@ -15,7 +15,7 @@
 
 // 기체 대전 키트의 규칙: 사격 · 탄창 · 유도탄 · 근접 콤보 · 다운과 기상 · 부스트 과열 · 점프와 부유 · 변형 · 스킬 · 팀 게이지와 리스폰 · 기체 교체 · 승패 · 스냅샷 · 상태 왕복 · 카탈로그.
 // 결함: 격추 중 기체를 바꾸면 스냅샷이 새 기체의 슬롯 번호로 옛 기체의 무기 목록 밖을 읽었다 · 셋 이상의 판에서 게이지가 바닥난 팀의 조종사가 내려가지 않았다 · 모르는 스킬을 말없이 뺐다 ·
-// 없는 무기 · 기술을 가리키는 슬롯이 아무 일도 하지 않았다 · 판이 끝나면 근접 슬롯이 남았다 · 겹친 기체 · 스킬 id 가 앞 정의를 덮어썼다 · 상태 읽기가 범위 밖 근접 슬롯 · 참가자 · 록온 대상과 음수 전적 · 탄 수치를 받았다. 키트 GF_MechArena(nogpu).
+// 없는 무기 · 기술을 가리키는 슬롯이 아무 일도 하지 않았다 · 판이 끝나면 근접 슬롯이 남았다 · 겹친 기체 · 스킬 id 가 앞 정의를 덮어썼다 · 상태 읽기가 범위 밖 근접 슬롯 · 참가자 · 록온 대상과 음수 전적 · 탄 수치를 받았다. 키트 Game_MechArena(nogpu).
 
 using namespace sw;
 
@@ -1063,7 +1063,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
   <Class id="Space" melee="2"/>
   <Pilot id="who"/>
 </MechCatalog>)",
-                                                    "MechArenaTest" ) );
+                                                   "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
 }
 
@@ -1080,7 +1080,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
   <Skill id="s" durationSeconds="1"/>
   <Skill id="s" durationSeconds="2"/>
 </MechCatalog>)",
-                                                    "MechArenaTest" ) );
+                                                   "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
     SW_EXPECT_TRUE( catalog.getSkills().empty() );
 }

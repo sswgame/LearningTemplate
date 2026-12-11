@@ -74,7 +74,7 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/StringTable.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -323,7 +323,7 @@ namespace sw
         // 클라이언트 호스트의 넷 세션 일(리슨 호스트의 로그 꼬리표, 서버 틱 번호로 남기는 상태 해시)은 세션이 프레임 훅으로 한다. 전용 서버는 자기 틱 루프가 같은 일을 한다(`ServerApp::run`).
         // 언리얼도 넷 드라이버 틱은 런처가 아니라 월드 틱이 돌린다(기억).
         if ( bDedicatedServer == false )
-            _netFrameSubscription = _frameHooks.add( engine::getSubsystem<GameNetSessionSubsystem>().makeClientHostFrameHooks() );
+            _netFrameSubscription = _frameHooks.add( engine::getSubsystem<NetSessionSubsystem>().makeClientHostFrameHooks() );
 
         MemoryProfiler::captureMemoryLeakBaseline();
 

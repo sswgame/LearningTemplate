@@ -1,7 +1,7 @@
 /**
  * @file FarmFieldViewComponent.h
  * @brief 농장 생활 키트의 클라이언트 쪽 — 밭 칸마다 흙 · 작물 오브젝트(프리팹)를 세우고 그 모습(머티리얼 · 작물 모델 표)을 들며, 카메라 리그의 초점을 밭과 농부 사이에 둡니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_Farming`, 전용 서버는 짓지 않는다). 디렉터(`FarmGameModeComponent`)의 읽기 API(`getField` · `getPlayerPosition` · `getCropCatalog`)만 쓰고
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_Farming`, 전용 서버는 짓지 않는다). 디렉터(`FarmGameModeComponent`)의 읽기 API(`getField` · `getPlayerPosition` · `getCropCatalog`)만 쓰고
  *          규칙을 고치지 않는다. 디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 칸 뷰(`FarmSoilComponent` · `FarmCropComponent`)가 같은 오브젝트의 디렉터와 이것을 읽는다.
  *          하는 일은 모두 틱 뒤 게임 스레드에서 한다. 디렉터와 같은 `PrePhysics` 그룹이라 카메라 디렉터(`CameraDirectorComponent`, `PostPhysics` 틱 뒤)가 이번 프레임의 초점을 읽는다.
  */
