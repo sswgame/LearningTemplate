@@ -573,7 +573,6 @@
     "Source/Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.cpp": {"integer": 3},
     "Source/Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.cpp": {"float": 2},
     "Source/Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.cpp": {"float": 2},
-    "Source/Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternLawState.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTown.cpp": {"integer": 4},
     "Source/Game/Framework/Kits/Genre/Simulation/Farming/Client/FarmCropComponent.cpp": {"minus-one": 2, "float": 3, "integer": 2},
     "Source/Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.cpp": {"float": 1},

@@ -158,27 +158,26 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            written << static_cast<uint32>( 0 ); // 신고 대기는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
             sw::Archive reading( written.getData(), written.getSize() );
             return _law.readState( reading );
         }
 
         bool readFixturePending( uint32 incidentID, uint32 nextIncidentID )
         {
-            sw::WesternLawState reflected;
+            sw::WesternLawState       reflected;
+            const sw::TypeInfo* const pType = sw::WesternLawState::StaticType();
             // 다음 사건 번호는 칸의 값 그대로 싣는다(`IDAllocator::restore` 는 0 을 거절해서 0 을 못 싣는다)
-            *sw::WesternLawState::StaticType()->findProperty( "_incidentIDAllocator" )->getValuePointer<uint32>( &reflected ) = nextIncidentID;
+            *pType->findProperty( "_incidentIDAllocator" )->getValuePointer<uint32>( &reflected ) = nextIncidentID;
+            sw::WesternLawState::PendingReport report;
+            report._crimeID    = "theft";
+            report._regionID   = _region;
+            report._witnessID  = 77;
+            report._incidentID = incidentID;
+            report._remaining  = sw::Countdown( sw::Duration::fromSeconds( 3 ) );
+            pType->findProperty( "_listPending" )->getValuePointer<sw::vector<sw::WesternLawState::PendingReport>>( &reflected )->push_back( report );
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 신고 대기는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
-            written << static_cast<uint32>( 1 );
-            sw::StateIO::writeName( written, "theft" );
-            sw::StateIO::writeName( written, _region );
-            written << static_cast<uint64>( 77 );
-            written << incidentID;
-            sw::StateIO::writeCountdown( written, sw::Countdown( sw::Duration::fromSeconds( 3 ) ) );
-            written << static_cast<uint8>( SW_FALSE );
             sw::Archive reading( written.getData(), written.getSize() );
             return _law.readState( reading );
         }
@@ -204,11 +203,10 @@ namespace
 
         bool readFixture( const sw::hashed_string& horseID, float32 healthCore, float32 staminaCore, float32 hoursSinceBrush, const sw::vector<sw::hashed_string>& listAbility = {}, int32 bondLevel = 1 )
         {
-            sw::GameRandom random;
-            random.setSeed( 7 );
-            // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected;
             const sw::TypeInfo* const pType                                                                      = sw::WesternHorse::StaticType();
+            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
             *pType->findProperty( "_listAbility" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
             *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
             *pType->findProperty( "_staminaCore" )->getValuePointer<float32>( &reflected )                       = staminaCore;
@@ -220,10 +218,9 @@ namespace
             sw::StateIO::writeName( written, horseID );
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 게이지 둘 · 난수는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
+            // 게이지 둘은 손 검사가 있는 반사 형식이라 손 본문으로 남는다
             _horse.getHealth().writeState( written );
             _horse.getStamina().writeState( written );
-            sw::StateIO::writeRandom( written, random );
             sw::Archive reading( written.getData(), written.getSize() );
             return _horse.readState( reading );
         }

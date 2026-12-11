@@ -28,8 +28,7 @@ namespace sw
     }
 
     WesternLawState::WesternLawState()
-        : _listPending{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
     {
     }
@@ -219,19 +218,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this );
-        // 신고 대기는 리플렉션 밖 값(남은 시간 `Countdown`)을 든다. 대기마다 범죄와 지역(8) + 목격자(8) + 사건(4) + 남은 시간(4) + 가렸는지(1) 바이트
-        io.list( _listPending, 25, [&]( PendingReport& report )
-        {
-            io.value( report._crimeID );
-            io.value( report._regionID );
-            io.value( report._witnessID );
-            io.value( report._incidentID );
-            io.value( report._remaining );
-            io.flag( report._bMasked );
-            if ( io.isReading() )
-                io.check( _pCatalog->findCrime( report._crimeID ) != nullptr && _pCatalog->findRegion( report._regionID ) != nullptr );
-        } );
+        io.reflected( *this ); // 지역 기록 · 신고 대기 · 다음 사건 번호 · 변장
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
@@ -248,6 +235,7 @@ namespace sw
         }
         for ( const PendingReport& report : _listPending )
         {
+            io.check( _pCatalog->findCrime( report._crimeID ) != nullptr && _pCatalog->findRegion( report._regionID ) != nullptr );
             // 앞으로 붙일 번호와 같은 대기는 새 사건과 한 사건으로 묶여 함께 지워진다
             io.check( report._incidentID != 0 && report._incidentID < _incidentIDAllocator.getNextValue() );
         }

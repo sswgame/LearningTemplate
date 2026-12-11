@@ -187,17 +187,27 @@ namespace sw
             uint8 _bSeenByLaw{ SW_FALSE };
         };
 
-    private:
+        /** @brief 신고를 기다리는 목격 하나입니다(리플렉션 상태 칸의 원소 — 범죄 · 지역이 카탈로그에 있는지와 사건 번호는 손 본문이 본다). */
+        REFLECT()
         struct PendingReport
         {
+            REFLECT_BODY();
+
+            PROPERTY()
             hashed_string _crimeID{};
+            PROPERTY()
             hashed_string _regionID{};
-            uint64        _witnessID{ 0 };
-            uint32        _incidentID{ 0 };
-            Countdown     _remaining{};
-            uint8         _bMasked{ SW_FALSE };
+            PROPERTY()
+            uint64 _witnessID{ 0 };
+            PROPERTY()
+            uint32 _incidentID{ 0 };
+            PROPERTY()
+            Countdown _remaining{};
+            PROPERTY( Min = 0, Max = 1 )
+            uint8 _bMasked{ SW_FALSE };
         };
 
+    private:
         RegionRecord*       findRecordMutable( const hashed_string& regionID );
         const RegionRecord* findRecord( const hashed_string& regionID ) const;
         RegionRecord&       acquireRecord( const hashed_string& regionID );
@@ -209,7 +219,8 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<RegionRecord> _listRecord{};
-        SW_CODEC_STATE vector<PendingReport> _listPending;
+        PROPERTY( RuntimeState )
+        vector<PendingReport> _listPending{};
         SW_TRANSIENT NotificationBuffer<WesternLawEvent> _eventBuffer;
         const WesternCatalog*                            _pCatalog;
         PROPERTY( RuntimeState )

@@ -121,9 +121,8 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<hashed_string>     _listAbility{}; ///< 지금 단계까지 열린 능력
-        SW_CODEC_STATE RegenGauge _health;
+        SW_CODEC_STATE RegenGauge _health;        ///< 손 검사가 있는 반사 형식이라 제 손 본문으로 싣는다
         SW_CODEC_STATE RegenGauge _stamina;
-        SW_CODEC_STATE GameRandom _random;
         const WesternCatalog*     _pCatalog;
         const ItemCatalog*        _pItemCatalog; ///< 먹이 조각
         const WesternHorseDef*    _pDef;
@@ -143,5 +142,7 @@ namespace sw
         uint8 _bRidden{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGalloping{ SW_FALSE }; ///< 이번 `update` 앞에 질주했다(코어가 더 줄어든다)
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
     };
 } // namespace sw
