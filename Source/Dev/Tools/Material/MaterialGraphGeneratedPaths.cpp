@@ -3,6 +3,7 @@
 #include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -15,6 +16,8 @@
 #include "Dev/Tools/Material/MaterialGraphDef.h"
 #include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
+#include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIndex.h"
@@ -49,6 +52,16 @@ namespace sw
                 if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;
                 return true;
+            }
+
+            /** @brief 디스크의 글이 `writeIfChanged` 가 쓸 글과 같으면 true 입니다(줄 끝을 무시하고 있던 GUID 머리를 옮겨 견준다 — `writeHeaderText` 의 비교). 없거나 읽지 못하면 다르다. */
+            [[nodiscard]] static bool isCurrent( const optional<AbsolutePath>& diskPath, string_view text )
+            {
+                string existing;
+                if ( diskPath.has_value() == false || FileUtil::readOptionalTextFile( *diskPath, existing ) != ReadResult::Read )
+                    return false;
+                const string existingLF = StringUtil::replace( existing, "\r", "" );
+                return AssetGUIDHeader::isSameAfterCarryOver( existingLF, text );
             }
 
             /** @brief 파일 이름이 같은 줄기의 해시 셰이더(`<줄기>_<16 진 8 자>.hlsl`)이면 true 입니다 — 줄기가 `a` 일 때 `a_b.hlsl` 을 지우지 않게 모양까지 본다. */
@@ -161,13 +174,42 @@ namespace sw
             const utf8* getName() const override { return "MaterialGraph"; }
             bool        refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32& outWrittenCount ) const override
             {
-                return MaterialGraphGeneratedPaths::refreshAll( assetPaths, contentRoot, &outWrittenCount );
+                return MaterialGraphGeneratedPaths::refreshAll( assetPaths, contentRoot, WriteMode::Apply, &outWrittenCount );
             }
         };
 
         const MaterialGraphSourceGenerator   s_materialGraphSourceGenerator;
         const ShaderSourceGeneratorRegistrar s_materialGraphSourceGeneratorRegistrar{ &s_materialGraphSourceGenerator };
+
+        /**
+         * @brief 생성물을 셰이더 쿠킹 없이 다시 쓰거나(`--refresh-material-graphs`) 낡았는지만 보는(`--check-material-graphs`) 헤드리스 작업입니다.
+         * @details 쿠킹(`--cook-shaders`)도 시작할 때 다시 쓰지만 `-cooked-dir` 와 전체 컴파일이 따라온다. 그래프를 고친 뒤 생성물만 맞추는 길이다(언리얼 커맨드릿의 `-run=` 과 같은 자리).
+         */
+        struct MaterialGraphCommandletInternal
+        {
+            static bool isRequested( const CommandLine& commandLine )
+            {
+                return commandLine.isFlagGiven( CommandLineArgument::REFRESH_MATERIAL_GRAPHS ) || commandLine.isFlagGiven( CommandLineArgument::CHECK_MATERIAL_GRAPHS );
+            }
+
+            static bool run( CommandletContext& context )
+            {
+                const WriteMode   mode         = context._commandLine.isFlagGiven( CommandLineArgument::CHECK_MATERIAL_GRAPHS ) ? WriteMode::CheckOnly : WriteMode::Apply;
+                const AssetPaths& assetPaths   = engine::getSubsystem<AssetPaths>();
+                uint32            changedCount = 0;
+                const bool        bCompiled    = MaterialGraphGeneratedPaths::refreshAll( assetPaths, assetPaths.getRootFolderPath(), mode, &changedCount );
+                if ( mode == WriteMode::Apply )
+                {
+                    SW_LOG_INFO_ID( "MaterialGraph.Refreshed", "Material graphs refreshed: %# file(s) written", changedCount );
+                    return bCompiled;
+                }
+                SW_LOG_INFO_ID( "MaterialGraph.Checked", "Material graphs checked: %# stale graph(s)", changedCount );
+                return bCompiled && changedCount == 0;
+            }
+        };
     } // namespace
+
+    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, Client, Direct, &MaterialGraphCommandletInternal::isRequested, &MaterialGraphCommandletInternal::run );
 
     bool MaterialGraphGeneratedPaths::makeGeneratedPaths( string_view graphID, MaterialGraphGeneratedPaths& outPaths )
     {
@@ -239,7 +281,21 @@ namespace sw
         return true;
     }
 
-    bool MaterialGraphGeneratedPaths::refreshGraph( const AssetPaths& assetPaths, string_view graphID, uint32* pOutWrittenCount )
+    bool MaterialGraphGeneratedPaths::validateGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result )
+    {
+        using Internal                    = MaterialGraphCookInternal;
+        const string         shaderPath   = makeShaderPath( paths, result );
+        const string         materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
+        vector<AbsolutePath> listStale;
+        Internal::collectStaleShaders( openForWrite( assetPaths, paths._shadersFolder ), paths, shaderPath, listStale );
+        const bool bCurrent = listStale.empty() && Internal::isCurrent( openForWrite( assetPaths, shaderPath ), result._hlsl ) &&
+                              Internal::isCurrent( openForWrite( assetPaths, paths._materialPath ), materialText );
+        if ( bCurrent == false )
+            SW_LOG_ERROR_ID( "MaterialGraph.GeneratedStale", "%#: generated files do not match the graph - run App --refresh-material-graphs -unattended and commit them", graphID );
+        return bCurrent;
+    }
+
+    bool MaterialGraphGeneratedPaths::refreshGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, uint32* pOutChangedCount )
     {
         MaterialGraphDef graph;
         if ( graph.loadFromAsset( AssetID{ graphID } ) == false )
@@ -258,10 +314,16 @@ namespace sw
             }
             return false;
         }
-        return writeGenerated( assetPaths, graphID, paths, result, pOutWrittenCount );
+        if ( mode == WriteMode::CheckOnly )
+        {
+            if ( validateGenerated( assetPaths, graphID, paths, result ) == false && pOutChangedCount != nullptr )
+                ++*pOutChangedCount;
+            return true; // 낡음은 부르는 쪽이 센 값으로 정한다
+        }
+        return writeGenerated( assetPaths, graphID, paths, result, pOutChangedCount );
     }
 
-    bool MaterialGraphGeneratedPaths::refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32* pOutWrittenCount )
+    bool MaterialGraphGeneratedPaths::refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount )
     {
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
         MaterialGraphNodeLibrary packKinds;
@@ -278,7 +340,7 @@ namespace sw
                 bAllRefreshed = false;
                 continue;
             }
-            bAllRefreshed = refreshGraph( assetPaths, PathText::normalizeSeparators( relativePath ), pOutWrittenCount ) && bAllRefreshed;
+            bAllRefreshed = refreshGraph( assetPaths, PathText::normalizeSeparators( relativePath ), mode, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }

@@ -634,7 +634,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, GeneratedPathsFollowGraphPath )
     SW_EXPECT_FALSE( MaterialGraphGeneratedPaths::makeGeneratedPaths( "game/x/maps/b.matgraph.xml", paths ) );
 }
 
-/** @brief [MaterialGraphCompilerTest] 저장소의 생성물은 그래프와 같다 — 다르면 `App --cook-shaders` 로 다시 쓴다(그래프를 손으로 고치고 생성하지 않은 것이다) */
+/** @brief [MaterialGraphCompilerTest] 저장소의 생성물은 그래프와 같다 — 다르면 `App --refresh-material-graphs` 로 다시 쓴다(그래프를 손으로 고치고 생성하지 않은 것이다) */
 SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
 {
     // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)

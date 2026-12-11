@@ -76,6 +76,7 @@ namespace sw
         inline constexpr int32 kHelp               = 100; ///< 도움말은 무엇과 함께 주어도 먼저다
         inline constexpr int32 kUnitTest           = 200;
         inline constexpr int32 kScenarioPerBackend = 300;
+        inline constexpr int32 kMaterialGraphs     = 350; ///< 머티리얼 그래프 생성물 다시 쓰기 · 확인(셰이더 쿠킹의 입력이라 그보다 먼저)
         inline constexpr int32 kCookShaders        = 400;
         inline constexpr int32 kReflectionDocs     = 500;
         inline constexpr int32 kStateLayouts       = 550;

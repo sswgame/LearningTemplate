@@ -1,6 +1,7 @@
 /**
  * @file MaterialGraphGeneratedPaths.h
- * @brief 그래프를 생성물(`<도메인>/shaders/matgraph/<줄기>_<해시>.hlsl` · `<그래프 옆>.gen.material`)로 바꿔 소스 트리에 씁니다. 셰이더 쿠킹이 시작할 때와 에디터의 임포터가 부릅니다.
+ * @brief 그래프를 생성물(`<도메인>/shaders/matgraph/<줄기>_<해시>.hlsl` · `<그래프 옆>.gen.material`)로 바꿔 소스 트리에 씁니다. 셰이더 쿠킹이 시작할 때, 에디터의 임포터,
+ *        헤드리스 명령 `App --refresh-material-graphs` · `--check-material-graphs` 가 부릅니다.
  * @details 생성물은 소스 트리에 둔다 — 그 뒤는 손으로 쓴 셰이더 · 머티리얼과 같은 쿠킹 입력이다(셰이더 스탬프가 내용 해시로 추적하고, 머티리얼은 요청 수집과 팩이 그대로 읽는다).
  *          런타임은 생성물만 읽고 배포에는 이 코드가 없다(`Dev/`). 언리얼은 파생 캐시에 두지만, 이 엔진은 셰이더 소스 해석이 에셋 경로 하나라 같은 길을 태우는 쪽이 작다(기억에 의존).
  *          내용이 바뀌면 파일 이름이 바뀐다. PSO · 리플렉션 캐시가 경로를 열쇠로 하므로, 새 내용을 새 경로로 내면 무효화 코드 없이 Debug 밖의 개발 구성에서도 핫 리로드가 된다(`ShaderRecompiler` 는 Debug 전용이다).
@@ -10,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
@@ -41,17 +43,23 @@ namespace sw
          * @return 쓰지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool writeGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result, uint32* pOutWrittenCount );
-        /** @brief 그래프 하나를 읽고 컴파일해 씁니다(하위 그래프는 혼자 머티리얼이 되지 않아 건너뛴다). 문제는 노드 이름과 함께 오류로 남기고 false 입니다. */
-        [[nodiscard]] static bool refreshGraph( const AssetPaths& assetPaths, string_view graphID, uint32* pOutWrittenCount );
+        /**
+         * @brief 그래프 하나를 읽고 컴파일해 씁니다(하위 그래프는 혼자 머티리얼이 되지 않아 건너뛴다). 문제는 노드 이름과 함께 오류로 남기고 false 입니다.
+         * @param mode `CheckOnly` 면 쓰지 않고, 디스크의 생성물이 쓸 글과 다르면 오류를 남기고 @p pOutChangedCount 에 센다.
+         */
+        [[nodiscard]] static bool refreshGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, uint32* pOutChangedCount );
         /**
          * @brief @p contentRoot 아래 모든 그래프를 생성물로 맞춥니다. 하위 그래프가 바뀌면 쓰는 쪽도 달라지므로 늘 전부 봅니다(그래프 수가 적고 바뀌지 않으면 쓰지 않는다).
-         * @return 하나라도 실패하면 false 입니다(나머지는 계속 본다). 쿠킹은 이것을 실패로 센다.
+         * @param pOutChangedCount 쓴 파일 수(`Apply`)나 낡은 그래프 수(`CheckOnly`)를 더한다.
+         * @return 하나라도 실패하면 false 입니다(나머지는 계속 본다). 쿠킹은 이것을 실패로 센다. 낡음은 실패가 아니다(부르는 쪽이 센 값으로 정한다).
          */
-        [[nodiscard]] static bool refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32* pOutWrittenCount );
+        [[nodiscard]] static bool refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount );
 
     private:
         /** @brief 생성물 @p assetID 를 쓸 자리입니다(`DevToolsAssetWriteAccess`). 풀지 못하면 빈 값입니다. */
         [[nodiscard]] static optional<AbsolutePath> openForWrite( const AssetPaths& assetPaths, string_view assetID );
+        /** @brief `writeGenerated` 가 쓸 글과 디스크가 같은지만 봅니다(같은 줄기의 옛 해시 셰이더가 남아도 낡음). 낡았으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result );
     };
 
 } // namespace sw
