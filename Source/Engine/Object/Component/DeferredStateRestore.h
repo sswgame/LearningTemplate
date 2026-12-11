@@ -101,36 +101,15 @@ namespace sw
         }
 
         /**
-         * @brief 머리(@p format)와 구간 표(@p sectionCount 개, @p forEachSection 이 `visit( state, pName )` 을 구간마다 부른다)를 쓰거나 읽습니다. 컴포넌트의 `serializeState` 가 부릅니다.
+         * @brief 열리기 전에 들고 있는 바이트가 있으면 그대로 씁니다(true 면 컴포넌트의 `serializeState` 는 자기 본문을 쓰지 않는다). 읽기면 늘 false 입니다.
          * @details 열리기 전(복원한 직후의 두 번째 캡처)에 바이트를 들고 있으면 그 바이트가 곧 상태이다. 빈 판을 쓰면 세이브를 잃는다.
-         * @return 읽기면 모두 반영했을 때 true(@p pOwnerName 은 거절 오류에 적는다), 쓰기면 true 입니다.
          */
-        template <typename TForEach>
-        [[nodiscard]] bool serializeSections( StateIO& io, const FormatDesc& format, uint32 sectionCount, const TForEach& forEachSection, const utf8* pOwnerName ) const
-        {
-            if ( io.isWriting() == false )
-                return StateIO::readSectionTable( io, format, sectionCount, forEachSection, pOwnerName );
-            if ( writeHeldBytes( io ) == false )
-                StateIO::writeSectionTable( io.getArchive(), format, sectionCount, forEachSection );
-            return true;
-        }
-
-        /** @brief 열리기 전에 들고 있는 바이트가 있으면 그대로 씁니다(true 면 컴포넌트의 `serializeState` 는 자기 본문을 쓰지 않는다). 읽기면 늘 false 입니다. */
         [[nodiscard]] bool writeHeldBytes( StateIO& io ) const
         {
             if ( io.isReading() || _bOpen == SW_TRUE || _heldBytes.empty() )
                 return false;
             io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
             return true;
-        }
-
-        /** @brief 상태 하나(@p state)를 구간 하나로 쓰거나 읽습니다(`serializeSections`). */
-        template <typename TState>
-        void serialize( StateIO& io, const FormatDesc& format, TState& state, const utf8* pName ) const
-        {
-            const auto forEachSection = [&state, pName]( auto&& visit )
-            { visit( state, pName ); };
-            (void)serializeSections( io, format, 1, forEachSection, pName );
         }
 
     private:

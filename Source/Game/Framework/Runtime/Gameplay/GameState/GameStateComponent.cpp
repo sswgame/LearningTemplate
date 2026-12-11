@@ -13,17 +13,14 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
@@ -31,26 +28,18 @@ namespace sw
     {
         /** @brief 월드 상태(플래그 · 시계 · 날씨 · 땅)를 모든 게임의 상태 스냅샷에 싣습니다 — 공유 상태가 게임의 디렉터보다 먼저 돌아온다. */
         const StatefulComponentRegistrar<GameStateComponent> s_gameStateRegistration{ "GameStateComponent" };
-
-        struct GameStateComponentInternal
-        {
-            static constexpr uint32 kSectionCount = 4;
-        };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
     GameStateComponent::GameStateComponent()
-        : _flags{}
-        , _clock{}
-        , _weatherCatalog{}
+        : _weatherCatalog{}
         , _weatherSeed{ DeterministicRandom32::kDefaultSeed }
         , _pWeatherCatalog{}
         , _weather{}
         , _weatherMaterial{}
         , _weatherScene{}
-        , _land{}
         , _listClockEvent{}
         , _restore{}
         , _bWeather{ SW_FALSE }
@@ -170,16 +159,14 @@ namespace sw
 
     void GameStateComponent::serializeState( StateIO& io )
     {
-        // 구간 표는 여기 한 곳이다. 쓰기는 이 순서로 싣고, 읽기는 표로 찾아 넘긴다.
-        const auto forEachSection = [this]( auto&& visit )
-        {
-            visit( _flags, "flags" );
-            visit( _clock, "clock" );
-            visit( _weather, "weather" );
-            visit( _land, "land" );
-        };
-        const bool bRead = _restore.serializeSections( io, kStateFormat, GameStateComponentInternal::kSectionCount, forEachSection, "the session state" );
-        if ( io.isReading() && bRead )
+        if ( _restore.writeHeldBytes( io ) )
+            return;
+        io.reflected( *this );
+        io.value( _weather ); // 날씨 정의는 id 로 싣고 지금 카탈로그에서 다시 찾는다 — 반사는 리플렉션 구조체의 안쪽 칸만 싣는다
+        if ( io.isWriting() )
+            return;
+        io.end();
+        if ( io.isOk() )
             _listClockEvent.clear();
     }
 
