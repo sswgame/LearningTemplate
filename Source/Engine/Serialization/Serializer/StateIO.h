@@ -34,6 +34,7 @@ namespace sw
     struct RateAccumulator;
     struct TagID;
     struct TypeInfo;
+    class ValidationContext;
 
     class Component;
     class StateIO;
@@ -306,17 +307,16 @@ namespace sw
         static constexpr size_t kReflectedHeaderBytes = sizeof( uint32 ) + sizeof( uint64 );
         /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */
         [[nodiscard]] static uint64 computeReflectedLayoutHash( const TypeInfo& type );
-#if !defined( SW_SHIPPING )
         /**
-         * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)을 `형식::칸 (칸 형식)` 으로 @p outListField 에 붙입니다. 멈추지 않습니다.
-         * @details 저장하는 순간 멈출 칸을 테스트가 미리 찾는다. 판정은 배치 해시와 같은 걷기이고, 상태 바이트로 오는 형식에만 맞다.
+         * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)마다 오류(`StateIO.UnsupportedStateField`, 글 `형식::칸 (칸 형식)`)를 @p context 에 적습니다. 멈추지 않습니다.
+         * @details 저장하는 순간 멈출 칸을 미리 찾는 검증기다. 결과는 검증 공용 형식(`ValidationContext`)에 적어 테스트 · 개발 도구가 같은 문맥으로 받는다(언리얼 `IsDataValid` 자리).
+         *          판정은 배치 해시와 같은 걷기라 두 벌로 갈라지지 않는다. 걷기가 런타임 코드라 배포 구성에서 이 입구만 빼지 않는다. 판정은 상태 바이트로 오는 형식에만 맞다.
          *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::foldStateHash`)가 접는다.
          *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 상태 바이트로 오는 컴포넌트는
          *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeMetadata::_bStateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
          *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
          */
-        static void collectUnsupportedStateProperties( const TypeInfo& type, vector<string>& outListField );
-#endif
+        static void validateStateLayout( const TypeInfo& type, ValidationContext& context );
 
         /** @brief 형식 안의 형식이지만 읽기가 그 형식만 사본에 받아 끝까지 맞으면 옮깁니다. 바깥이 사본 없는 판(`SW_DECLARE_STATE_IO_IN_PLACE`)일 때 씁니다. */
         template <typename T>
