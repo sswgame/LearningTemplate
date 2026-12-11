@@ -71,8 +71,15 @@ namespace sw::editor
  * @param pDisplayName 패널 표시 이름
  * @param pCategory 패널 추가 메뉴 묶음
  */
-#define SW_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory )                       \
-    static ::sw::editor::MeshModifierRegistration sw_meshModifierRegistration_##TModifier \
-    {                                                                                     \
-        pID, pDisplayName, pCategory, &::sw::editor::createMeshModifier<TModifier>        \
+#define SW_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory ) SW_MESH_MODIFIER_PRESET( TModifier, pID, pDisplayName, pCategory, &::sw::editor::createMeshModifier<TModifier> )
+
+/**
+ * @brief 같은 모디파이어 형식을 시작 값만 바꿔 다른 id 로 하나 더 등록합니다(3ds Max FFD 2x2x2 · 3x3x3 · 4x4x4 처럼). 값만 다른 파생 형식을 만들지 않으려고 둔다.
+ * @param Tag 등록 객체 이름의 꼬리(파일 안에서 유일)
+ * @param pCreateFn 시작 값을 넣어 모디파이어를 만드는 `MeshModifierCreateFn`
+ */
+#define SW_MESH_MODIFIER_PRESET( Tag, pID, pDisplayName, pCategory, pCreateFn )     \
+    static ::sw::editor::MeshModifierRegistration sw_meshModifierRegistration_##Tag \
+    {                                                                               \
+        pID, pDisplayName, pCategory, pCreateFn                                     \
     }

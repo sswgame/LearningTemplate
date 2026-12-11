@@ -421,47 +421,18 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 2x2x2 격자(삼선형)입니다. */
-    class LatticeFFD2Modifier final : public LatticeModifier
+    namespace
     {
-    public:
-        LatticeFFD2Modifier()
-            : LatticeModifier( 2 )
+        /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
+        template <int32 TResolution>
+        unique_ptr<MeshModifier> createLatticePreset()
         {
+            return make_unique<LatticeModifier>( TResolution );
         }
-    };
-} // namespace sw::editor
+    } // namespace
 
-namespace sw::editor
-{
-    /** @brief 3x3x3 격자(2차)입니다. */
-    class LatticeFFD3Modifier final : public LatticeModifier
-    {
-    public:
-        LatticeFFD3Modifier()
-            : LatticeModifier( 3 )
-        {
-        }
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 4x4x4 격자(3차)입니다. */
-    class LatticeFFD4Modifier final : public LatticeModifier
-    {
-    public:
-        LatticeFFD4Modifier()
-            : LatticeModifier( 4 )
-        {
-        }
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
     SW_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice" );
-    SW_MESH_MODIFIER( LatticeFFD2Modifier, "ffd2", "FFD 2x2x2", "Lattice" );
-    SW_MESH_MODIFIER( LatticeFFD3Modifier, "ffd3", "FFD 3x3x3", "Lattice" );
-    SW_MESH_MODIFIER( LatticeFFD4Modifier, "ffd4", "FFD 4x4x4", "Lattice" );
+    SW_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2> );
+    SW_MESH_MODIFIER_PRESET( LatticeFFD3, "ffd3", "FFD 3x3x3", "Lattice", &createLatticePreset<3> );
+    SW_MESH_MODIFIER_PRESET( LatticeFFD4, "ffd4", "FFD 4x4x4", "Lattice", &createLatticePreset<4> );
 } // namespace sw::editor

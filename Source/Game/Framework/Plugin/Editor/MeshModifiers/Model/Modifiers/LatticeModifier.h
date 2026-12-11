@@ -19,7 +19,7 @@ namespace sw::editor
      *          격자 상자는 모디파이어 공간이다. 상자가 무효면 입력 정점의 상자를 쓴다(`Use Mesh Bounds`).
      *          해상도는 매개변수(Int)이고, 바뀌면 `onParamsChanged` 가 제어점을 옮겨 담는다.
      */
-    class LatticeModifier : public MeshModifier
+    class LatticeModifier final : public MeshModifier
     {
     public:
         static constexpr int32 kMinResolution = 2;
