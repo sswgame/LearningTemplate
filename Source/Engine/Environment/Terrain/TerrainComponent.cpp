@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/AABB.h"
@@ -1010,7 +1011,7 @@ namespace sw
             Internal::ChunkMeshRequest& request = listRequest[index];
             request._chunkIndex                 = listBuildChunk[index];
             request._lod                        = chunk._lod;
-            for ( uint32 side = 0; side < static_cast<uint32>( TerrainChunkSide::Count ); ++side )
+            for ( uint32 side = 0; side < kEnumCount<TerrainChunkSide>; ++side )
             {
                 request._arrNeighborLOD[side] = chunk._arrNeighborLOD[side];
             }

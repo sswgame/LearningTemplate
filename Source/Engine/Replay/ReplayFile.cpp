@@ -2,6 +2,7 @@
 
 #include "Engine/Replay/ReplayFile.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -49,7 +50,7 @@ namespace sw
 
     void ReplayFile::addChunk( ReplayTrack track, uint32 tick, vector<uint8> bytes )
     {
-        SW_CHECK_INDEX( static_cast<size_t>( track ), static_cast<size_t>( ReplayTrack::Count ) );
+        SW_CHECK_INDEX( static_cast<size_t>( track ), kEnumCount<ReplayTrack> );
         SW_ASSERT( bytes.size() <= std::numeric_limits<uint32>::max() ); // 바이트 수 칸이 uint32 다
         _listChunk.push_back( ReplayChunk{ std::move( bytes ), tick, track } );
     }

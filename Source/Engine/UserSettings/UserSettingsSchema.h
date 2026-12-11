@@ -39,6 +39,7 @@ namespace sw
         Enum,       ///< 선택지 이름 하나(`<Option value=…>` 또는 `optionsFrom` 공급자)
         KeyBinding, ///< 입력 슬롯 글(`InputSlot`). 빈 글은 "입력 맵의 기본 바인딩" 입니다.
         String,     ///< 자유 텍스트입니다.
+        Count,      ///< 끝 표식(종류 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /** @brief 설정 값을 사용자 파일(JSON)에 적는 모양입니다. */

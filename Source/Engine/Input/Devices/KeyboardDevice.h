@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/InputCore/Key.h"
@@ -53,7 +54,7 @@ namespace sw
         void setKeyDown( Key key, bool bDown );
 
     private:
-        static constexpr size_t kKeyCount  = static_cast<size_t>( Key::Count );
+        static constexpr size_t kKeyCount  = kEnumCount<Key>;
         static constexpr size_t kWordCount = ( kKeyCount + 63 ) / 64;
 
         uint64                 _arrKeyMask[kWordCount];      /**< 이번 프레임의 키 눌림 비트마스크입니다(Key 인덱스 / 64 = 워드, % 64 = 비트). */

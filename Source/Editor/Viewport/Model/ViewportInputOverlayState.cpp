@@ -34,7 +34,7 @@ namespace sw::editor
         outState._leftTrigger           = bConnected ? pGamepad->getLeftTrigger() : 0.0f;
         outState._rightTrigger          = bConnected ? pGamepad->getRightTrigger() : 0.0f;
         outState._faceButtonDownMask    = 0;
-        for ( uint32 index = 0; index < static_cast<uint32>( ViewportOverlayFaceButton::Count ); ++index )
+        for ( uint32 index = 0; index < kEnumCount<ViewportOverlayFaceButton>; ++index )
         {
             if ( pGamepad != nullptr && pGamepad->isButtonDown( kArrPadButton[static_cast<ViewportOverlayFaceButton>( index )] ) )
                 outState._faceButtonDownMask |= static_cast<uint8>( 1u << index );

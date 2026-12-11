@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Task/TaskHandle.h"
@@ -367,7 +368,7 @@ namespace sw
                         if ( bTransparentPass != bTransparentMaterial || filter.shouldDraw( &permutation._listDefine ) == false )
                             return;
                         const uint32 passModeMask = getPassViewModeMask( RenderPassKindInfo::find( passType ), viewModeMask );
-                        for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+                        for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
                         {
                             if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
                                 continue;
@@ -433,7 +434,7 @@ namespace sw
             if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_listDefine : nullptr ) == false )
                 return;
             const uint32 passModeMask = getPassViewModeMask( RenderPassKindInfo::find( passType ), viewModeMask );
-            for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+            for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
             {
                 if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
                     continue;
@@ -610,7 +611,7 @@ namespace sw
                 const bool                        bTransparentPass = passInfo.usesTransparentBatch();
                 const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? _listTransparentPSORequestScratch : _listOpaquePSORequestScratch;
                 const uint32                      passModeMask     = getPassViewModeMask( passInfo, viewModeMask );
-                for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+                for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
                 {
                     if ( ( passModeMask & ( 1u << modeIndex ) ) == 0 )
                         continue;

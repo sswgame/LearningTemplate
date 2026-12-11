@@ -2,6 +2,7 @@
 
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -30,7 +31,7 @@ namespace sw
         constexpr const utf8* kNoModifier        = "None";
         /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
         constexpr const utf8* kArrActionText[] = { InputMapDefaults::kReloadShadersAction, InputMapDefaults::kReloadGameAction, InputMapDefaults::kReloadEditorAction };
-        static_assert( sizeof( kArrActionText ) / sizeof( kArrActionText[0] ) == static_cast<size_t>( DebugKeyAction::Count ), "one name per DebugKeyAction" );
+        static_assert( sizeof( kArrActionText ) / sizeof( kArrActionText[0] ) == kEnumCount<DebugKeyAction>, "one name per DebugKeyAction" );
     } // namespace
 
     DebugKeyActionsSubsystem::DebugKeyActionsSubsystem()
@@ -51,7 +52,7 @@ namespace sw
             _mapDebugAction = createInputMap( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._debugKeyInputMap.get() } );
             _bBound         = SW_TRUE;
             // 이름은 여기서 한 번 intern 한다 — 프레임마다 묻는 이름을 글로 넘기면 묻을 때마다 이름 풀의 샤드 잠금을 지난다. 생성자는 풀보다 먼저 설 수 있어 쓰지 않는다.
-            for ( size_t actionIndex = 0; actionIndex < static_cast<size_t>( DebugKeyAction::Count ); ++actionIndex )
+            for ( size_t actionIndex = 0; actionIndex < kEnumCount<DebugKeyAction>; ++actionIndex )
             {
                 _arrActionName[actionIndex] = hashed_string( kArrActionText[actionIndex] );
             }

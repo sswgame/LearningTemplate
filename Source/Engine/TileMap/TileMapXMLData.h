@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -133,7 +134,7 @@ namespace sw
     };
 
     /** @brief 플래그 레이어 수입니다. */
-    inline constexpr size_t kTileFlagLayerCount = static_cast<size_t>( TileFlagLayer::Count );
+    inline constexpr size_t kTileFlagLayerCount = kEnumCount<TileFlagLayer>;
 
     /** @brief 플래그 레이어 하나의 이름, 저장 위치, 기본값, 에디터 색입니다. */
     struct TileFlagLayerInfo

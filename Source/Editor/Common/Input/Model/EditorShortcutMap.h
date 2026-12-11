@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -48,7 +49,7 @@ namespace sw::editor
      */
     struct EditorPointerState
     {
-        static constexpr size_t kButtonCount = static_cast<size_t>( EditorMouseButton::Count );
+        static constexpr size_t kButtonCount = kEnumCount<EditorMouseButton>;
 
         float2  _position{};              ///< 화면 좌표(ImGui 주 뷰포트 기준)
         float2  _delta{};                 ///< 이번 프레임 이동

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -552,7 +553,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     rig.update();
     system.detachReplayRecorder();
     rig.update();
-    uint32 arrCount[static_cast<size_t>( ReplayTrack::Count )] = {};
+    uint32 arrCount[kEnumCount<ReplayTrack>] = {};
     for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
     {
         SW_EXPECT_TRUE( chunk._tick < 2 );

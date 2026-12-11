@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
@@ -49,7 +50,7 @@ namespace sw
             return false;
         }
 
-        bool arrLoaded[static_cast<size_t>( EmitTemplate::Count )] = {};
+        bool arrLoaded[kEnumCount<EmitTemplate>] = {};
         for ( const AbsolutePath& filePath : listFile )
         {
             // 하나라도 못 읽으면 그 템플릿의 출력이 조용히 빈다 - 읽지 않는다.

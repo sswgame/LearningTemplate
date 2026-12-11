@@ -163,7 +163,7 @@ SW_TEST_CASE( DialogueGraphTest, PinRefusesOffsetsThatWouldOverflowTheNodeID )
 SW_TEST_CASE( DialogueGraphTest, NodeTypeNameRoundTripsForEveryValue )
 {
     DialogueGraphAsset source;
-    for ( uint32 typeIndex = 0; typeIndex < static_cast<uint32>( DialogueAssetNodeKind::Count ); ++typeIndex )
+    for ( uint32 typeIndex = 0; typeIndex < kEnumCount<DialogueAssetNodeKind>; ++typeIndex )
     {
         DialogueAssetNode node{};
         node._id   = static_cast<int32>( typeIndex ) + 1;

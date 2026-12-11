@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -94,7 +95,7 @@ namespace sw
     string ShaderVariableInfo::describeType() const
     {
         static constexpr const utf8* kArrScalarName[] = { "Unknown", "Float", "Int", "Uint", "Bool" };
-        static_assert( sizeof( kArrScalarName ) / sizeof( kArrScalarName[0] ) == static_cast<size_t>( ShaderScalarKind::Count ), "성분 종류마다 이름 하나" );
+        static_assert( sizeof( kArrScalarName ) / sizeof( kArrScalarName[0] ) == kEnumCount<ShaderScalarKind>, "성분 종류마다 이름 하나" );
         const utf8* const pScalar = _scalar < ShaderScalarKind::Count ? kArrScalarName[static_cast<uint32>( _scalar )] : "Unknown";
 
         StringBuilder<constant::buffer::kMax64> nameBuilder;

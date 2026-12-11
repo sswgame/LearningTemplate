@@ -1,6 +1,7 @@
 // ReplayFileTest: `.swreplay` 형식은 모든 트랙 덩이를 그대로 왕복하고(디스크 파일도), 어느 바이트에서 잘리거나 어느 바이트가 바뀌어도, 다른 표 · 판 · 빌드면 거절하며 읽던 파일을 그대로 둔다.
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -19,7 +20,7 @@ namespace
     ReplayFile makeEveryTrackFile()
     {
         ReplayFile file{ kBuildID };
-        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( ReplayTrack::Count ); ++trackIndex )
+        for ( uint32 trackIndex = 0; trackIndex < kEnumCount<ReplayTrack>; ++trackIndex )
         {
             vector<uint8> bytes;
             for ( uint32 index = 0; index < trackIndex * 3; ++index )
@@ -57,7 +58,7 @@ SW_TEST_CASE( ReplayFileTest, EveryTrackRoundTrips )
     ReplayFile read;
     SW_REQUIRE_TRUE( read.read( bytes.data(), bytes.size(), kBuildID, "every-track" ) );
     SW_EXPECT_EQUAL( kBuildID, read.getBuildID() );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( ReplayTrack::Count ), read.getChunks().size() );
+    SW_REQUIRE_EQUAL( kEnumCount<ReplayTrack>, read.getChunks().size() );
     SW_EXPECT_TRUE( read.getChunks() == source.getChunks() );
 
     const ReplayFile empty{ kBuildID };

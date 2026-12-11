@@ -3,6 +3,7 @@
 #include "Engine/UI/Binding/UIBindingValue.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -194,7 +195,7 @@ namespace sw
             }
 
             /** @brief 종류(`ReflectBuiltinClass`)의 수입니다. 종류는 맨 끝에 더하고 여기의 마지막 종류를 바꾼다. 값 변환(`toBool` · `toNumber` · `toText`)은 switch 라 새 종류가 빠지면 -Werror=switch 가 알린다. */
-            static constexpr uint32 kKindCount = static_cast<uint32>( ReflectBuiltinClass::Other ) + 1;
+            static constexpr uint32 kKindCount = static_cast<uint32>( kEnumCount<ReflectBuiltinClass> );
 
             /** @brief 종류 표입니다. 줄 순서는 `ReflectBuiltinClass` 의 값 순서와 같다. 종류를 더하면 여기에 한 줄을 더한다. */
             static const KindOps kArrKindOps[];
@@ -289,6 +290,7 @@ namespace sw
             case ReflectBuiltinClass::Other:
                 return _text.empty() == false;
             case ReflectBuiltinClass::None:
+            case ReflectBuiltinClass::Count:
                 return false;
         }
         return false;
@@ -305,6 +307,7 @@ namespace sw
             case ReflectBuiltinClass::Text:
             case ReflectBuiltinClass::Other:
             case ReflectBuiltinClass::None:
+            case ReflectBuiltinClass::Count:
                 return 0.0;
         }
         return 0.0;
@@ -324,6 +327,7 @@ namespace sw
             case ReflectBuiltinClass::Other:
                 return _text == other._text;
             case ReflectBuiltinClass::None:
+            case ReflectBuiltinClass::Count:
                 return true;
         }
         return false;
@@ -352,6 +356,7 @@ namespace sw
                 return _text;
             }
             case ReflectBuiltinClass::None:
+            case ReflectBuiltinClass::Count:
             {
                 return {};
             }

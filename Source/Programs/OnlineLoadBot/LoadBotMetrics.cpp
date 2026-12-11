@@ -5,6 +5,7 @@
 #include "Core/Algorithm/SampleStatistics.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -22,7 +23,7 @@ namespace sw
     {
         struct LoadBotMetricsInternal
         {
-            static constexpr size_t kActionCount          = static_cast<size_t>( LoadBotAction::Count );
+            static constexpr size_t kActionCount          = kEnumCount<LoadBotAction>;
             static constexpr int32  kJSONIndent           = 2;
             static constexpr int64  kMicrosecondsPerTenth = 100;
             static constexpr int32  kActionColumnWidth    = 22;

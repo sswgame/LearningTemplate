@@ -3,6 +3,7 @@
 #include "Engine/Input/Devices/GamepadDevice.h"
 
 #include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/Input/Feedback/HapticEffectDef.h"
 #include "Engine/InputCore/GamepadButton.h"
@@ -202,7 +203,7 @@ namespace sw
     void GamepadDevice::setButtonDown( GamepadButton button, bool bDown )
     {
         const size_t index = static_cast<size_t>( button );
-        if ( index >= static_cast<size_t>( GamepadButton::Count ) )
+        if ( index >= kEnumCount<GamepadButton> )
             return;
 
         const uint32 bit = 1u << index;

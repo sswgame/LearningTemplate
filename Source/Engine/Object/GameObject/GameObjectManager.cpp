@@ -10,6 +10,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -66,7 +67,7 @@ namespace sw
         template <size_t N>
         constexpr bool isFrameStepTableInOrder( const SceneFrameStepBody ( &arrBody )[N] )
         {
-            if ( N != static_cast<size_t>( SceneFrameStep::Count ) )
+            if ( N != kEnumCount<SceneFrameStep> )
                 return false;
             for ( size_t index = 0; index < N; ++index )
             {

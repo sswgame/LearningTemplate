@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -18,7 +19,7 @@ namespace sw
     namespace
     {
         // 층은 팀 × 종류마다 하나다. 이름이 층의 열쇠라 팀마다 이름이 다르다. 사용자 수 0 — 원천이 셀을 걸면 바로 맞추고, 읽는 쪽은 질의만 한다.
-        const SpatialGridLayerDesc kArrStimulusLayer[AIStimulusSourceComponent::kTeamCount][static_cast<size_t>( AIStimulusKind::Count )] = {
+        const SpatialGridLayerDesc kArrStimulusLayer[AIStimulusSourceComponent::kTeamCount][kEnumCount<AIStimulusKind>] = {
             {{ "AIStimulusSight0", WorldPlane::XZ, 0 }, { "AIStimulusHearing0", WorldPlane::XZ, 0 }},
             {{ "AIStimulusSight1", WorldPlane::XZ, 0 }, { "AIStimulusHearing1", WorldPlane::XZ, 0 }},
             {{ "AIStimulusSight2", WorldPlane::XZ, 0 }, { "AIStimulusHearing2", WorldPlane::XZ, 0 }},
@@ -100,7 +101,7 @@ namespace sw
         {
             if ( team == ownTeam )
                 continue;
-            for ( size_t kindIndex = 0; kindIndex < static_cast<size_t>( AIStimulusKind::Count ); ++kindIndex )
+            for ( size_t kindIndex = 0; kindIndex < kEnumCount<AIStimulusKind>; ++kindIndex )
             {
                 const SpatialGridLayerDesc& layer = kArrStimulusLayer[team][kindIndex];
                 if ( grid.isActive( layer ) == false )

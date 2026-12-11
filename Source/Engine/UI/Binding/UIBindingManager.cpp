@@ -385,6 +385,10 @@ namespace sw
                 outSourceKind = ReflectBuiltinClass::Text;
                 break;
             }
+            case UserSettingKind::Count:
+            {
+                break;
+            }
         }
         return {};
     }
@@ -460,6 +464,10 @@ namespace sw
             {
                 return UIBindingValue::makeText( text );
             }
+            case UserSettingKind::Count:
+            {
+                break;
+            }
         }
         return {};
     }
@@ -507,6 +515,10 @@ namespace sw
             case UserSettingKind::String:
             {
                 (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
+                break;
+            }
+            case UserSettingKind::Count:
+            {
                 break;
             }
         }

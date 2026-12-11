@@ -9,6 +9,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
@@ -96,7 +97,7 @@ namespace sw
                     zoneName.append( "Wait " );
                 zoneName.append( pName );
                 const utf8* const arrFunction[] = { "TaskSubsystem::executeTask", "TaskSubsystem::waitStage", "TaskSubsystem::runParallelRange" }; // 열거자 순서
-                static_assert( sizeof( arrFunction ) / sizeof( arrFunction[0] ) == static_cast<size_t>( TaskProfileZoneKind::Count ), "종류마다 함수 이름 하나" );
+                static_assert( sizeof( arrFunction ) / sizeof( arrFunction[0] ) == kEnumCount<TaskProfileZoneKind>, "종류마다 함수 이름 하나" );
                 entry._key   = key;
                 entry._pSite = ProfilerBackend::registerZoneSite( zoneName.c_str(), arrFunction[static_cast<uint32>( kind )], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
                 return entry._pSite;

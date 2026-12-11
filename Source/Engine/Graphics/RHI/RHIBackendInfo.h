@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 
 #include "Engine/Config/RHIBackend.h"
@@ -302,7 +303,7 @@ namespace sw
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend()
         {
-            if ( SW_COUNT_OF( kArrInfo ) != static_cast<size_t>( RHIBackend::Count ) )
+            if ( SW_COUNT_OF( kArrInfo ) != kEnumCount<RHIBackend> )
                 return false;
             for ( size_t index = 0; index < SW_COUNT_OF( kArrInfo ); ++index )
             {

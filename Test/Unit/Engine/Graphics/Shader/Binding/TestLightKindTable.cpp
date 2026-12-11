@@ -4,6 +4,7 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Container/EnumArray.h"
 
 // LightKindTableTest — 빛 종류마다의 처리 표(LightKindTable)가 종류 수와 맞고, 표로 옮기기 전 손으로 적었던 거르기(`<= SPOT` · 점광 · 스폿 목록)와 같은 답을 낸다.
 // 셰이더는 같은 표에서 나온 마스크(SW_LIGHT_KIND_*_MASK)를 읽는다(ShaderCompiler::appendEngineDefines). nogpu.
@@ -22,7 +23,7 @@ namespace
     using Util = LightKindTableTestUtil;
 
     static_assert( LightKindTable::kArrAbilityBits.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
-    static_assert( LightKindTable::kArrMaskMacroName.size() == static_cast<size_t>( LightAbility::Count ), "처리마다 마스크 매크로 이름이 하나다" );
+    static_assert( LightKindTable::kArrMaskMacroName.size() == kEnumCount<LightAbility>, "처리마다 마스크 매크로 이름이 하나다" );
     static_assert( LightKindTable::computeTypeMask( LightAbility::Lit ) == ( LightKindTableTestUtil::kDirectional | LightKindTableTestUtil::kPoint | LightKindTableTestUtil::kSpot | LightKindTableTestUtil::kRect ),
                    "표는 상수식으로 읽힌다 — 셰이더 마스크와 같은 값을 컴파일 때 맞춘다" );
 } // namespace
@@ -30,7 +31,7 @@ namespace
 /** @brief [LightKindTableTest] 표의 줄은 종류마다 하나이고, 2D 빛은 3D 처리를 하나도 받지 않는다 */
 SW_TEST_CASE( LightKindTableTest, RowsMatchTheKindsAnd2DLightsHaveNoAbility )
 {
-    SW_EXPECT_EQUAL( static_cast<size_t>( LightKind::Count ), LightKindTable::kArrAbilityBits.size() );
+    SW_EXPECT_EQUAL( kEnumCount<LightKind>, LightKindTable::kArrAbilityBits.size() );
     SW_EXPECT_EQUAL( 0u, LightKindTable::kArrAbilityBits[LightKind::Point2D] );
     SW_EXPECT_EQUAL( 0u, LightKindTable::kArrAbilityBits[LightKind::Global2D] );
     SW_EXPECT_EQUAL( 0u, LightKindTable::kArrAbilityBits[LightKind::Freeform2D] );

@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -66,7 +67,7 @@ namespace sw
         void clear();
 
     private:
-        static constexpr size_t kKindCount = static_cast<size_t>( LogOnceKind::Count );
+        static constexpr size_t kKindCount = kEnumCount<LogOnceKind>;
 
         OnceKeySet _arrClaimed[kKindCount];
     };

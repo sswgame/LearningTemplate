@@ -3,6 +3,7 @@
 #include "Editor/Panels/RenderTarget/RenderTargetPanel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -191,7 +192,7 @@ namespace sw::editor
             return;
         }
 
-        for ( uint32 channelIndex = 0; channelIndex < static_cast<uint32>( RenderTargetChannel::Count ); ++channelIndex )
+        for ( uint32 channelIndex = 0; channelIndex < kEnumCount<RenderTargetChannel>; ++channelIndex )
         {
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )

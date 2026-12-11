@@ -161,7 +161,7 @@ namespace sw
                     return false;
                 ++index;
             }
-            return index == static_cast<size_t>( RHIBackend::Count );
+            return index == kEnumCount<RHIBackend>;
         }
     };
     static_assert( ShaderTargetFormatTable::isInEnumOrder(), "ShaderTargetFormatTable needs one row per RHIBackend, in enumerator order" );
