@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/ControlGroup.h"
+#include "Core/Process/JobObjectLimit.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -20,10 +21,9 @@ namespace sw
     {
         struct HardwareDetectionInternal
         {
-            /** @brief 컨트롤 그룹 메모리 한도(도커 `--memory`)가 있으면 그것이 이 프로세스의 메모리다(Windows 의 Job Object 한도와 같은 자리, 컨트롤 그룹이 없는 플랫폼은 그대로). */
-            static void applyControlGroupLimit( HardwareDetectionResult& result )
+            /** @brief OS 가 건 메모리 한도(컨트롤 그룹 · Job Object, 도커 `--memory` · 부하 검증의 하드웨어 흉내) @p limitBytes 가 있으면 그것이 이 프로세스의 메모리다. */
+            static void applyMemoryLimit( HardwareDetectionResult& result, const optional<uint64>& limitBytes )
             {
-                const optional<uint64> limitBytes = ControlGroup::readMemoryLimit();
                 if ( limitBytes.has_value() == false )
                     return;
                 // v1 의 "한도 없음" 은 아주 큰 수라 물리 메모리와 작은 쪽을 고른다
@@ -100,12 +100,6 @@ namespace sw
         memoryStatus.dwLength = sizeof( memoryStatus );
         if ( GlobalMemoryStatusEx( &memoryStatus ) != FALSE )
             result._systemMemoryMb = static_cast<uint32>( memoryStatus.ullTotalPhys / constant::memory::kBytesPerMegabyte );
-        // 메모리 상한이 걸린 Job Object 안이면(부하 검증의 하드웨어 흉내) 그 상한이 이 프로세스의 메모리다.
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION jobLimit{};
-        const bool                           bJobLimited = QueryInformationJobObject( nullptr, JobObjectExtendedLimitInformation, &jobLimit, sizeof( jobLimit ), nullptr ) != FALSE &&
-                                 ( jobLimit.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_PROCESS_MEMORY ) != 0;
-        if ( bJobLimited )
-            result._systemMemoryMb = MathUtil::min( result._systemMemoryMb, static_cast<uint32>( jobLimit.ProcessMemoryLimit / constant::memory::kBytesPerMegabyte ) );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
         // Android 는 bionic 의 sysconf, 웹은 Emscripten 이 힙 상한을 물리 메모리로 답한다(기억).
         const int64 pageCount = static_cast<int64>( sysconf( _SC_PHYS_PAGES ) );
@@ -115,7 +109,9 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        HardwareDetectionInternal::applyControlGroupLimit( result );
+        // 한도를 읽지 않는 플랫폼에서는 둘 다 비어 있다
+        HardwareDetectionInternal::applyMemoryLimit( result, ControlGroup::readMemoryLimit() );
+        HardwareDetectionInternal::applyMemoryLimit( result, JobObjectLimit::readMemoryLimit() );
         HardwareDetectionInternal::probeAdapter( result );
         result._platformName    = build::kPlatformName;
         result._rhiCapabilities = RHIAvailability::query( RHIAvailability::getPlatformDefaultBackend() );
