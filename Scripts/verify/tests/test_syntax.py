@@ -22,7 +22,8 @@ from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PAR
                            add_first_include, borrow_unit, describe_header_problem, find_export_problems, find_material_graph_rebake, find_new_static_declarations, find_owner_binaries,
                            find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_unity_units, make_generated_units,
-                           make_header_units, make_parser_arguments, make_units, prepend_include, read_link_binaries, read_other_platform_folders, read_reflection_folders,
+                           make_header_units, make_parser_arguments, make_units, prepend_include, read_include_dropping_headers, read_link_binaries, read_other_platform_folders,
+                           read_reflection_folders,
                            rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
                            write_tree_config_headers)
 from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
@@ -195,6 +196,45 @@ class SelectUnitsTest(unittest.TestCase):
             selected, unbuilt = select_units(list_file, units, main_root, tree_root)
             self.assertEqual(sorted(selected), ["source/core/fresh.cpp", "source/core/user.cpp"])
             self.assertEqual(unbuilt, ["Source/Core/Orphan.h"])
+
+    def test_pch_users_are_selected_when_the_pch_closure_drops_include(self) -> None:
+        """pch 묶음 헤더가 include 줄을 빼면 그 pch 를 /FI 로 받는 TU 를 모두 고른다(w-perf: 엔진 pch 에서 헤더 다섯을 뺀 변경이 `#include` 로 닿는 TU 만 골랐다).
+        본 트리 TU 는 `cmake_pch.hxx` 를, 워크트리 TU 는 푼 pch 헤더를 강제 포함한다. 선언만 바꾼 변경은 `#include` 로 닿는 TU 만 본다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            source = tree_root / "Source"
+            write(source / "Engine/pch.h", '#include "Engine/Base/SharedPch.h"\n')
+            write(source / "Engine/Base/SharedPch.h", '#include "Core/Map.h"\n')
+            write(source / "Engine/Direct.cpp", '#include "pch.h"\n#include "Engine/Base/SharedPch.h"\n')
+            write(source / "Engine/ViaPch.cpp", '#include "pch.h"\n')
+            write(source / "Engine/MainTree.cpp", '#include "pch.h"\n')
+            write(source / "Core/Plain.cpp")
+            main_pch = write(main_root / "Source/Engine/pch.h")
+            pch_entry = write(main_root / "build/X/Engine.dir/cmake_pch.hxx", f'#include "{main_pch.as_posix()}"\n')
+            units = {"source/engine/direct.cpp": SyntaxUnit(source / "Engine/Direct.cpp", "d", f"cl /FI{(source / 'Engine/pch.h').as_posix()}"),
+                     "source/engine/viapch.cpp": SyntaxUnit(source / "Engine/ViaPch.cpp", "d", f"cl /FI{(source / 'Engine/pch.h').as_posix()}"),
+                     "source/engine/maintree.cpp": SyntaxUnit(source / "Engine/MainTree.cpp", "d", f'cl /FI"{pch_entry.as_posix()}"'),
+                     "source/core/plain.cpp": SyntaxUnit(source / "Core/Plain.cpp", "d", "cl")}
+            changed = [source / "Engine/Base/SharedPch.h"]
+            self.assertEqual(sorted(select_units(changed, units, main_root, tree_root)[0]), ["source/engine/direct.cpp"])
+            dropping = frozenset({"source/engine/base/sharedpch.h"})
+            self.assertEqual(sorted(select_units(changed, units, main_root, tree_root, include_dropping=dropping)[0]),
+                             ["source/engine/direct.cpp", "source/engine/maintree.cpp", "source/engine/viapch.cpp"])
+            # 강제 포함 헤더 자체가 바뀌면 줄을 빼지 않아도 그 TU 를 모두 본다.
+            self.assertEqual(sorted(select_units([source / "Engine/pch.h"], units, main_root, tree_root)[0]),
+                             ["source/engine/direct.cpp", "source/engine/maintree.cpp", "source/engine/viapch.cpp"])
+
+    def test_dropped_include_lines_are_read_from_the_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            run_git_or_raise(["init", "-q"], cwd=root)
+            write(root / "Source/A.h", '#include "Core/X.h"\n#include "Core/Y.h"\n')
+            write(root / "Source/B.h", '#include "Core/X.h"\nint b;\n')
+            run_git_or_raise(["add", "."], cwd=root)
+            run_git_or_raise(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "a"], cwd=root)
+            write(root / "Source/A.h", '#include "Core/Y.h"\n')               # 뺐다
+            write(root / "Source/B.h", 'int b;\n#include "Core/X.h"\n')       # 옮겼을 뿐이다
+            self.assertEqual(read_include_dropping_headers(root, "HEAD"), {"source/a.h"})
 
 
 class HeaderModeTest(unittest.TestCase):

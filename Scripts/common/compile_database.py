@@ -184,12 +184,13 @@ class IncludeIndex:
                     self._map_includer.setdefault(included.replace("\\", "/").lower(), []).append(path)
         return self._map_includer.get(include_key.lower(), [])
 
-    def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path) -> dict[str, tuple[int, str]]:
+    def find_including_units(self, map_start: Mapping[str, tuple[int, str]], tree_root: Path, set_visited: set[str] | None = None) -> dict[str, tuple[int, str]]:
         """@p map_start(헤더 `Source/…` · `Test/…` → (거리, 출발 꼬리표))를 다른 헤더를 거쳐서라도 포함하는 .cpp(@p tree_root 기준 경로) → 가장 가까운 (거리, 꼬리표).
-        포함 하나를 건널 때마다 거리가 1 늘고, 거리 차례로 훑어 처음 닿은 것이 가장 가깝다. 이 표는 @p tree_root 아래 뿌리로 지은 것이어야 한다."""
+        포함 하나를 건널 때마다 거리가 1 늘고, 거리 차례로 훑어 처음 닿은 것이 가장 가깝다. 이 표는 @p tree_root 아래 뿌리로 지은 것이어야 한다.
+        @p set_visited 를 주면 지난 헤더(출발 헤더 포함, 소문자)를 담는다 — `#include` 글이 아니라 강제 포함(/FI, pch)으로 TU 에 닿는 헤더를 부르는 쪽이 가린다."""
         list_heap = [(distance, path, tag) for path, (distance, tag) in map_start.items()]
         heapq.heapify(list_heap)
-        set_visited: set[str] = set()
+        set_visited = set() if set_visited is None else set_visited
         map_unit: dict[str, tuple[int, str]] = {}
         while list_heap:
             distance, current, tag = heapq.heappop(list_heap)
