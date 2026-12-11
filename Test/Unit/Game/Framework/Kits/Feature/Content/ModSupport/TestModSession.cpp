@@ -318,9 +318,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     const ModSessionRequest                  request = Internal::makeRequest( root, { "tide" } );
     const AbsolutePath                       modDir  = request._installFolder.join( "tide" );
     const AbsolutePath                       content = modDir.join( ModPackBuilder::kSourceFolderName );
-    StringBuilder<constant::buffer::kMax256> layerRelative;
-    layerRelative.appendFormat( "%#/%#", ModManifest::makeLayerRoot( "tide" ), basePath );
-    const AbsolutePath                       layerFile     = content.join( layerRelative.view() );
+    const AbsolutePath                       layerFile     = content.join( ModManifest::makeLayerRoot( "tide" ) ).join( basePath );
     const vector<string>                     listLayerBase = engine::getSubsystem<AssetComposition>().getLayers();
     StringBuilder<constant::buffer::kMax512> manifestText;
     manifestText.appendFormat( R"(<Mod id="tide" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Layer path="%#"/></Mod>)", basePath );
@@ -345,9 +343,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 
     // 밝히지 않은 층 파일.
-    StringBuilder<constant::buffer::kMax256> sneakyRelative;
-    sneakyRelative.appendFormat( "%#/testproject/data/welcome.xml", ModManifest::makeLayerRoot( "tide" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( sneakyRelative.view() ), "sneaky" ) );
+    SW_REQUIRE_TRUE( Internal::writeText( content.join( ModManifest::makeLayerRoot( "tide" ) ).join( "testproject/data/welcome.xml" ), "sneaky" ) );
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     ModSession sneaky( assets );
     SW_EXPECT_LOG( "ModSession.UndeclaredLayer" );

@@ -1389,9 +1389,7 @@ namespace sw::editor
         {
             if ( entry._listInput.empty() )
                 continue;
-            StringBuilder<constant::buffer::kMax512> sourceBuilder;
-            sourceBuilder.appendFormat( "%#/%#", rawFolderID, relativePath );
-            const string sourceID = StringUtil::toLower( PathText::normalizeSeparators( sourceBuilder.view() ).c_str() );
+            const string sourceID = AssetPaths::makeAssetID( rawFolderID, relativePath );
             for ( const string& input : entry._listInput )
             {
                 outListRecord.emplace_back( sourceID, input );

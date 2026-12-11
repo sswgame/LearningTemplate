@@ -119,7 +119,7 @@ namespace sw::editor
                 DiskPath _referrerAbs; ///< 옮긴 뒤의 디스크 경로
                 string   _originalText;
                 string   _rewrittenText;
-                bool     _bConfig{ false }; ///< 설정 파일(`Config/…`)이다 — 에셋 색인 · 열린 문서의 줄이 아니다
+                bool     _bConfig{ false }; ///< 설정 파일(`Config/…`) · CMake 파일이다 — 에셋 색인 · 열린 문서의 줄이 아니다
             };
 
             /** @brief 에셋 id 의 도메인입니다(`game/<팩>` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
@@ -209,7 +209,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸과 에셋 id glob 패턴 칸을 같은 규칙으로 고칠 글을 @p outListRewrite 끝에 더합니다.
+             * @brief 설정 파일(`AssetReferenceFields::collectConfigFiles`)의 경로 칸 · 에셋 id glob 패턴 칸과 CMake 파일의 경로 인자를 같은 규칙으로 고칠 글을 @p outListRewrite 끝에 더합니다.
              * @details 에셋 색인(역참조)은 Content 만 보므로 여기서 훑는다 — 산출물 자리를 옮긴 뒤 팩 패턴이 옛 자리를 가리킨 일이 있었다.
              *          `py -3 -m Scripts move-asset` 의 `rewrite_config_patterns` 와 같은 규칙이다.
              * @return 설정 폴더 · 파일을 읽지 못하면 false 입니다(`_failure` 에 이유).
@@ -224,26 +224,43 @@ namespace sw::editor
                     inoutPlan._failure = "could not list the config files";
                     return false;
                 }
-                for ( const string& configFile : *listConfigFile )
+                // 프로젝트 루트 기준 파일 하나를 읽어 @p rewriteText 로 고치고, 고친 곳이 있으면 목록에 더한다.
+                const auto addRewrite = [&]( const string& projectFile, const auto& rewriteText )
                 {
                     PreparedRewrite rewrite{};
-                    rewrite._referrerID  = configFile;
-                    rewrite._referrerAbs = projectRoot.join( configFile );
+                    rewrite._referrerID  = projectFile;
+                    rewrite._referrerAbs = projectRoot.join( projectFile );
                     rewrite._bConfig     = true;
                     if ( FileUtil::readTextFile( rewrite._referrerAbs, rewrite._originalText ).has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
-                        failureBuilder.appendFormat( "could not read the config file '%#'", configFile );
+                        failureBuilder.appendFormat( "could not read the config file '%#'", projectFile );
                         inoutPlan._failure = string( failureBuilder.view() );
                         return false;
                     }
                     rewrite._rewrittenText = rewrite._originalText;
-                    uint32 count           = params.isConfigReferrer( configFile ) ? params.rewrite( rewrite._rewrittenText, AssetReferenceSyntax::JSON, listRule ) : 0u;
-                    count += params.rewriteConfigPatterns( configFile, rewrite._rewrittenText, listRule );
-                    if ( count == 0 )
-                        continue;
-                    inoutPlan._listReferrerID.push_back( configFile );
+                    if ( rewriteText( rewrite._rewrittenText ) == 0 )
+                        return true;
+                    inoutPlan._listReferrerID.push_back( projectFile );
                     outListRewrite.push_back( std::move( rewrite ) );
+                    return true;
+                };
+                for ( const string& configFile : *listConfigFile )
+                {
+                    const bool bRead = addRewrite( configFile, [&]( string& inoutText )
+                    {
+                        const uint32 count = params.isConfigReferrer( configFile ) ? params.rewrite( inoutText, AssetReferenceSyntax::JSON, listRule ) : 0u;
+                        return count + params.rewriteConfigPatterns( configFile, inoutText, listRule );
+                    } );
+                    if ( bRead == false )
+                        return false;
+                }
+                // CMake 파일(`_listCMakeFile`)도 에셋 색인 밖이라 여기서 고친다 — 커밋 전 검사 · move-asset 이 보는 참조 파일과 같은 목록이다.
+                for ( const string& cmakeFile : params.getCMakeFiles() )
+                {
+                    if ( addRewrite( cmakeFile, [&]( string& inoutText )
+                    { return params.rewrite( inoutText, AssetReferenceSyntax::CMake, listRule ); } ) == false )
+                        return false;
                 }
                 return true;
             }

@@ -330,9 +330,7 @@ namespace sw
                     string relative;
                     if ( PathText::tryMakePathUnderRoot( mounted._folder.str(), absolutePath.str(), relative ) == false ) // 대소문자는 OS 규칙
                         continue;
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "%#/%#", mounted._domain, PathText::normalizePath( relative ).str() ); // id 는 소문자다
-                    outID = string( builder.view() );
+                    outID = AssetPaths::makeAssetID( mounted._domain, relative );
                     return true;
                 }
                 return false;
@@ -648,22 +646,16 @@ namespace sw
 
     string AssetPaths::toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath )
     {
-        const auto makeDomainID = []( string_view domain, string_view under )
-        {
-            StringBuilder<constant::buffer::kMax512> idBuilder;
-            idBuilder.appendFormat( "%#/%#", domain, under );
-            return PathText::normalizeSeparators( idBuilder.view() );
-        };
         string              relative;
         const AbsolutePath& scratchFolder = getScratchFolderPath();
         if ( scratchFolder.empty() == false && PathText::tryMakePathUnderRoot( scratchFolder.str(), diskPath, relative ) )
-            return makeDomainID( kScratchDomain, relative );
+            return PathText::joinPath( kScratchDomain, relative );
         if ( contentRoot.empty() )
             return {};
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
             if ( row._domain.empty() == false && PathText::tryMakePathUnderRoot( contentRoot.getParent().join( row._folder ).str(), diskPath, relative ) )
-                return makeDomainID( row._domain, relative );
+                return PathText::joinPath( row._domain, relative );
         }
         // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다. 그 id 는 실행 뿌리의 사본을 가리킨다.
         if ( PathText::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false || isScratchAssetID( relative ) )
@@ -957,15 +949,11 @@ namespace sw
         // 작업 도메인이 먼저다 — 그 폴더는 실행 산출물 폴더 아래라 시나리오가 붙인 `saved` 도메인(`Saved/`)도 품는다.
         string underScratch;
         if ( PathText::tryMakePathUnderRoot( getScratchFolderPath().str(), absolutePath.str(), underScratch ) )
-        {
-            StringBuilder<constant::buffer::kMax256> builder;
-            builder.appendFormat( "%#/%#", kScratchDomain, underScratch );
-            return normalizeAssetID( builder.view() );
-        }
+            return makeAssetID( kScratchDomain, underScratch );
         string domainID;
         // 붙인 디스크 도메인(시나리오의 `Saved/` 등) 아래면 그 도메인의 id 다 — 에셋 입구는 OS 경로를 받지 않는다.
         if ( AssetPathsInternal::findDiskDomainID( *_pState, absolutePath, domainID ) )
-            return normalizeAssetID( domainID );
+            return domainID;
         const AbsolutePath& root = getRootFolderPath();
         string              underRoot;
         if ( root.empty() || FileUtil::makeRelativePath( root, absolutePath, underRoot ) == false )

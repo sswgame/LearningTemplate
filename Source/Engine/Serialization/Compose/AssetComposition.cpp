@@ -7,13 +7,14 @@
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/File/PathText.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 namespace sw
@@ -177,10 +178,7 @@ namespace sw
 
     string AssetLayers::makeLayerAssetID( string_view root, string_view assetID )
     {
-        string layerID{ root };
-        layerID += '/';
-        layerID += assetID;
-        return layerID;
+        return PathText::joinPath( root, assetID );
     }
 
     AssetReadGeneration AssetComposition::beginRead() const
@@ -373,14 +371,12 @@ namespace sw
 
     uint64 AssetComposition::countUnderDomain( string_view domain ) const
     {
-        StringBuilder<constant::buffer::kMax256> prefix;
-        prefix.appendFormat( "%#/", domain );
-        const auto countUnder = [&prefix]( const auto& mapByID )
+        const auto countUnder = [domain]( const auto& mapByID )
         {
             uint64 count = 0;
             for ( const auto& entry : mapByID )
             {
-                count += StringUtil::startsWith( entry.first, prefix.view() ) ? 1u : 0u;
+                count += AssetPaths::isUnderDomain( entry.first, domain ) ? 1u : 0u;
             }
             return count;
         };
@@ -391,10 +387,8 @@ namespace sw
 
     void AssetComposition::removeDomain( string_view domain )
     {
-        StringBuilder<constant::buffer::kMax256> prefix;
-        prefix.appendFormat( "%#/", domain );
-        const auto isUnder = [&prefix]( const string& assetID )
-        { return StringUtil::startsWith( assetID, prefix.view() ); };
+        const auto isUnder = [domain]( const string& assetID )
+        { return AssetPaths::isUnderDomain( assetID, domain ); };
         const auto eraseUnder = [&isUnder]( auto& mapByID )
         {
             for ( auto it = mapByID.begin(); it != mapByID.end(); )

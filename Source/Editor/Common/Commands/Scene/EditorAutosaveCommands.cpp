@@ -244,10 +244,8 @@ namespace sw::editor
                 Scene* pScene = editor::getActiveScene();
                 if ( pScene == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return false;
-                const string                            sourceID = pScene->getSourcePath();
-                StringBuilder<constant::buffer::kMax64> domainPrefix;
-                domainPrefix.appendFormat( "%#/", EditorAutosaveCommands::kDomain );
-                if ( StringUtil::startsWith( sourceID, domainPrefix.view() ) )
+                const string sourceID = pScene->getSourcePath();
+                if ( AssetPaths::isUnderDomain( sourceID, EditorAutosaveCommands::kDomain ) )
                     return false; // 복원 중인 사본 자신이다
                 State& state = getState();
                 if ( state._sessionFolder.empty() )
@@ -473,10 +471,8 @@ namespace sw::editor
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).
         if ( reason == EditorAutosaveSessionEnd::EditorExit && folder.empty() == false )
             EditorAutosaveSession{ FileSession::get().getID() }.removeOwned( folder, FileSession::getDefaultRoot() );
-        AssetPaths*                             pAssetPaths = editor::findSubsystem<AssetPaths>();
-        StringBuilder<constant::buffer::kMax64> sessionID;
-        sessionID.appendFormat( "%#/session", kDomain );
-        if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( sessionID.view() ) )
+        AssetPaths* pAssetPaths = editor::findSubsystem<AssetPaths>();
+        if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( AssetPaths::makeAssetID( kDomain, "session" ) ) )
             (void)pAssetPaths->unmountDiskDomain( kDomain );
     }
 

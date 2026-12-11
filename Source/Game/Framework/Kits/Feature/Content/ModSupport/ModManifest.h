@@ -141,18 +141,16 @@ namespace sw
         vector<ModDependency> _listDependency;
         vector<string>        _listConflict; ///< 함께 켜면 거절하는 모드 id
         vector<string>        _listOverride; ///< 덮어쓰는 기본 에셋 id(정규형). 모드 팩에 그 경로가 있어야 한다
-        vector<string>        _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `makeLayerRoot( id ) + "/" + 경로` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
+        vector<string>        _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetLayers::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
 
         /**
          * @brief id 규칙(소문자 · 숫자 · `_`, 1 ~ `kMaxIDLength` 글자)을 지키면 true 입니다.
          * @details id 는 폴더 이름과 에셋 경로(`mods/<id>/`)가 되므로 구분자 · `.` · 대문자를 받지 않는다 — 경로 탈출과 대소문자가 다른 같은 모드를 형식으로 막는다.
          */
         static bool isValidID( string_view id );
-        /** @brief 모드 @p id 가 새로 더하는 에셋의 경로 접두(`mods/<id>/`)입니다. */
-        static string makeContentPrefix( string_view id );
-        /** @brief 모드 @p id 의 팩 뿌리(`mods/<id>` — 끝 `/` 없음)입니다. 선언 표(`data/tags.xml` · `data/flags.xml`)를 게임 팩처럼 이 아래에서 찾는다(`DeclarationTableSubsystem::declarePack`). */
+        /** @brief 모드 @p id 의 팩 뿌리(`mods/<id>`)입니다. 모드가 새로 더하는 에셋은 이 도메인 아래다(`AssetPaths::isUnderDomain`). 선언 표(`data/tags.xml` · `data/flags.xml`)를 게임 팩처럼 이 아래에서 찾는다(`DeclarationTableSubsystem::declarePack`). */
         static string makePackRoot( string_view id );
-        /** @brief 모드 @p id 의 덮어쓰기 층 뿌리(`mods/<id>/layer` — 끝 `/` 없음, `AssetLayers` 의 뿌리 꼴)입니다. */
+        /** @brief 모드 @p id 의 덮어쓰기 층 뿌리(`mods/<id>/layer`, `AssetLayers` 의 뿌리 꼴)입니다. */
         static string makeLayerRoot( string_view id );
 
         /**

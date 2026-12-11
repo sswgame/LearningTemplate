@@ -8,7 +8,6 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -505,12 +504,10 @@ namespace sw::editor
                 continue;
             }
             // 모르는 이름이 없다 — 사라진 폴더다. 그 아래 줄을 모두 뺀다(폴더 하나라 전체를 한 번 훑는다).
-            StringBuilder<constant::buffer::kMax256> folderPrefix;
-            folderPrefix.appendFormat( "%#/", assetID );
             vector<string> listRemoved;
             for ( const auto& [entryID, entry] : _data._mapEntry )
             {
-                if ( StringUtil::startsWith( entryID, folderPrefix.view() ) )
+                if ( AssetPaths::isUnderDomain( entryID, assetID ) )
                     listRemoved.push_back( entryID );
             }
             for ( const string& removedID : listRemoved )

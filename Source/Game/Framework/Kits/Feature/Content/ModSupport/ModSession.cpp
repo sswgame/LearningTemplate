@@ -54,7 +54,7 @@ namespace sw
              * @brief 모드 팩 색인(`assetindex.xml`)이 모드 자기 에셋만 담는지 봅니다 — 경로는 `mods/<id>/` 아래 팩에 든 파일이고, GUID 는 이미 풀리는 것(기본 · 다른 모드)이 아니어야 한다.
              * @details 색인은 GUID → 경로를 바꾸므로, 검사 없이 받으면 모드가 밝히지 않은 덮어쓰기(`<Override>` 밖)로 기본 에셋을 자기 파일로 돌릴 수 있다.
              */
-            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view contentPrefix, const unordered_set<string>& uniqueEntryPath )
+            static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath )
             {
                 vector<uint8> bytes;
                 if ( reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), bytes ) == false )
@@ -70,9 +70,9 @@ namespace sw
                 }
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
                 {
-                    if ( StringUtil::startsWith( entry._path, contentPrefix ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
+                    if ( AssetPaths::isUnderDomain( entry._path, packRoot ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
                     {
-                        SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#'", packPath, entry._path, contentPrefix );
+                        SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#/'", packPath, entry._path, packRoot );
                         return false;
                     }
                     if ( AssetIndex::resolve( entry._guid ).has_value() )
@@ -90,7 +90,7 @@ namespace sw
              * @details 색인은 도메인 색인 뒤 층이라 같은 참조의 기본 줄을 이긴다(`MaterialTagIndex::loadMounted`). 검사 없이 받으면 밝히지 않은 기본 머티리얼의 태그를 바꿀 수 있다.
              *          GUID 참조는 이 팩의 에셋 색인에 든 것(자기 에셋)이나, 이미 풀리는 GUID 가 가리키는 밝힌 덮어쓰기여야 하고, 경로 참조는 팩에 든 자기 파일 · 밝힌 덮어쓰기여야 한다.
              */
-            static bool isModMaterialIndexOwnContent( const PackReader& reader, string_view packPath, string_view contentPrefix, const unordered_set<string>& uniqueEntryPath,
+            static bool isModMaterialIndexOwnContent( const PackReader& reader, string_view packPath, string_view packRoot, const unordered_set<string>& uniqueEntryPath,
                                                       const unordered_set<string>& uniqueOverride )
             {
                 vector<uint8> bytes;
@@ -128,7 +128,7 @@ namespace sw
                     }
                     else
                     {
-                        bOwned = ContainerUtil::contains( uniqueEntryPath, entry._reference ) && ( StringUtil::startsWith( entry._reference, contentPrefix ) || ContainerUtil::contains( uniqueOverride, entry._reference ) );
+                        bOwned = ContainerUtil::contains( uniqueEntryPath, entry._reference ) && ( AssetPaths::isUnderDomain( entry._reference, packRoot ) || ContainerUtil::contains( uniqueOverride, entry._reference ) );
                     }
                     if ( bOwned == false )
                     {
@@ -585,10 +585,8 @@ namespace sw
         }
         vector<string> listEntryPath;
         reader.collectAllEntryPaths( listEntryPath );
-        const string                             contentPrefix = ModManifest::makeContentPrefix( manifest._id );
-        StringBuilder<constant::buffer::kMax256> layerPrefixBuilder;
-        layerPrefixBuilder.appendFormat( "%#/", ModManifest::makeLayerRoot( manifest._id ) );
-        const string layerPrefix( layerPrefixBuilder.view() );
+        const string packRoot  = ModManifest::makePackRoot( manifest._id );
+        const string layerRoot = ModManifest::makeLayerRoot( manifest._id );
         // 팩 파일마다 밝힌 덮어쓰기 목록을, 밝힌 덮어쓰기 · 층마다 팩 파일 목록을 훑지 않는다(팩 파일 수 × 밝힌 수).
         unordered_set<string> uniqueEntryPath;
         for ( const string& entryPath : listEntryPath )
@@ -604,10 +602,10 @@ namespace sw
         for ( const string& entryPath : listEntryPath )
         {
             // 층 폴더의 파일은 엔진 층이 기본 에셋에 얹으므로 밝힌 층만 둔다(정책을 지나지 않은 차이를 막는다).
-            if ( StringUtil::startsWith( entryPath, layerPrefix ) && VectorUtil::contains( manifest._listLayer, entryPath.substr( layerPrefix.size() ) ) == false )
+            const string_view layerPath = AssetPaths::findUnderDomain( entryPath, layerRoot );
+            if ( layerPath.empty() == false && VectorUtil::contains( manifest._listLayer, string( layerPath ) ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.UndeclaredLayer", "Mod pack '%#': '%#' is in the layer folder but '%#' is not a declared <Layer>", packPath.str(), entryPath,
-                                 entryPath.substr( layerPrefix.size() ) );
+                SW_LOG_ERROR_ID( "ModSession.UndeclaredLayer", "Mod pack '%#': '%#' is in the layer folder but '%#' is not a declared <Layer>", packPath.str(), entryPath, layerPath );
                 return false;
             }
             PackFileEntry entry;
@@ -629,20 +627,19 @@ namespace sw
             }
             if ( entryPath == AssetPackIndex::kFileName )
             {
-                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), contentPrefix, uniqueEntryPath ) == false )
+                if ( ModSessionInternal::isModIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath ) == false )
                     return false;
                 continue;
             }
             if ( entryPath == MaterialTagIndex::kFileName )
             {
-                if ( ModSessionInternal::isModMaterialIndexOwnContent( reader, packPath.str(), contentPrefix, uniqueEntryPath, uniqueOverride ) == false )
+                if ( ModSessionInternal::isModMaterialIndexOwnContent( reader, packPath.str(), packRoot, uniqueEntryPath, uniqueOverride ) == false )
                     return false;
                 continue;
             }
-            const bool bOwnContent = StringUtil::startsWith( entryPath, contentPrefix );
-            if ( bOwnContent == false && ContainerUtil::contains( uniqueOverride, entryPath ) == false )
+            if ( AssetPaths::isUnderDomain( entryPath, packRoot ) == false && ContainerUtil::contains( uniqueOverride, entryPath ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#' nor a declared <Override>", packPath.str(), entryPath, contentPrefix );
+                SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#/' nor a declared <Override>", packPath.str(), entryPath, packRoot );
                 return false;
             }
         }
@@ -662,11 +659,10 @@ namespace sw
         }
         for ( const string& layerPath : manifest._listLayer )
         {
-            StringBuilder<constant::buffer::kMax512> layerEntry;
-            layerEntry.appendFormat( "%#%#", layerPrefix, layerPath );
-            if ( ContainerUtil::contains( uniqueEntryPath, string( layerEntry.view() ) ) == false )
+            const string layerEntry = AssetLayers::makeLayerAssetID( layerRoot, layerPath );
+            if ( ContainerUtil::contains( uniqueEntryPath, layerEntry ) == false )
             {
-                SW_LOG_ERROR_ID( "ModSession.LayerNotInPack", "Mod '%#' declares layer '%#' but its pack does not hold '%#'", manifest._id, layerPath, layerEntry.view() );
+                SW_LOG_ERROR_ID( "ModSession.LayerNotInPack", "Mod '%#' declares layer '%#' but its pack does not hold '%#'", manifest._id, layerPath, layerEntry );
                 return false;
             }
             // 층은 원본을 부모로 삼는다 — 원본이 없으면 얹을 곳이 없다(오타난 층이 조용히 아무것도 바꾸지 않게 두지 않는다).
