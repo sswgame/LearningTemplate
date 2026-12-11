@@ -6,7 +6,7 @@
   ② 수렴: 카메라가 서 있으면 froxel 기록이 모여 이어진 두 사진이 거의 같다(지터 잡음이 남으면 진다).
   ③ 컷: 판을 카메라 뒤로 치운 기록이 남은 채 판을 되돌리고 컷한 사진과, 그 자리에서 다시 컷한 사진이 같아야 한다. 컷이 froxel 기록을 버리지 않으면 판 없는 빛이 잔상으로 남아 다르다.
      씬을 다시 불러 바꾸지 않는다. 씬 전환은 로딩 화면 뒤 검은 페이드를 남겨 컷 바로 뒤 사진(stability none)이 검은 화면이 된다.
-  실행: App -scenario=game/testbed/automation/fogvolumetricshadow.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/fogvolumetricshadow.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.fogvolumetricshadow" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogvolumetricshadow.scene.xml"/>

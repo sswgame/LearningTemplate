@@ -17,12 +17,12 @@
      링의 노멀로 흔들린다), 처음과 마지막 1 은 같아야 한다(멈춘 시간의 두 장이 같다 — 팔 흔들림 · 입자 같은 다른 차이로 거짓 통과하지 않는다).
      날씨는 그대로라 판 상태는 Rain 을 다시 쓰지 않는다(바뀔 때만 쓴다).
   골든은 통합 때 기록한다(-scenario-record-missing-golden).
-  실행: App -scenario=game/testbed/automation/shooter3d_rainyard.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_rainyard.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_rainyard" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d_rainyard"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.x" equals="0" timeoutFrames="60"/>
 

@@ -45,7 +45,7 @@ class AssetReferenceCasesTest(unittest.TestCase):
                 self.assertEqual(actual, [(miss["_keyPath"], miss["_pattern"]) for miss in case["_listMiss"]])
         # 설정 파일도 경로 칸을 훑는다 — 산출물 자리를 옮긴 뒤 스플래시 텍스처 경로가 옛 자리를 가리켰다(8bc0cd635e)
         self.assertTrue(is_referrer("Config/Engine/EngineConfig.json", config))
-        self.assertTrue(is_referrer("Config/Game/Playground.json", config))
+        self.assertTrue(is_referrer("Config/Game/Hub.json", config))
         self.assertFalse(is_referrer("Config/Dev/AssetReferenceFields.json", config))
 
     def test_moves_rewrite_config_patterns(self) -> None:

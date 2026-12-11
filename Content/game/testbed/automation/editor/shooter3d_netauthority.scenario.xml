@@ -9,12 +9,12 @@
      클라이언트의 예측 맞음이 주장으로 가서 서버가 인정한다(ClaimsSent · ClaimsConfirmed). 쏘면서 근접을 기다리면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 판마다 갈렸다.
      쏘지 않으면 적은 공격 자리(멈춤 거리 1.45 m)까지 오고 그 자리는 근접 거리(2.2 m) 안이다.
   자동화 입력(키)은 쓰지 않는다 — AI 조종자가 낸 의도도 사람의 것과 같은 길을 지난다. 월드마다의 값은 감시 값 Editor.NetSimValue(target = 월드, key = 값 이름 — ShooterNetSimGame)다.
-  실행: App -EnableEditor -scenario=game/testbed/automation/editor/shooter3d_netauthority.scenario.xml -unattended (체인: Scenario.playground.editor)
+  실행: App -EnableEditor -scenario=game/testbed/automation/editor/shooter3d_netauthority.scenario.xml -unattended (체인: Scenario.hub.editor)
 -->
 <Scenario name="game.testbed.shooter3d_netauthority" needsModule="GF_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
-	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus multiplayer"/>
@@ -23,7 +23,7 @@
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="multiplayer.tab.inprocess" state="Up"/>
 	<WaitUntil watch="Editor.NetSimRunning" equals="0" timeoutFrames="60"/>
-	<DevCommand line="netsim.start 1 Playground: shooter3d arena"/>
+	<DevCommand line="netsim.start 1 Hub: shooter3d arena"/>
 	<WaitUntil watch="Editor.NetSimRunning" equals="1" timeoutFrames="60"/>
 	<Expect watch="Editor.NetSimWorldCount" equals="2"/>
 	<!-- ① 서버의 적이 클라이언트 월드에 선다 -->
@@ -44,7 +44,7 @@
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="ClaimsSent" atLeast="1" timeoutFrames="2400"/>
 	<WaitUntil watch="Editor.NetSimValue" target="0" key="ClaimsConfirmed" atLeast="1" timeoutFrames="600"/>
 	<!-- 끝: 다음 시나리오에 스위치와 세션을 남기지 않는다 -->
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Variable name="gv_shooterAutoMelee" value="0"/>
 	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->

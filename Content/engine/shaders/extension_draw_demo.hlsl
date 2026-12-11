@@ -1,4 +1,4 @@
-// 모듈 렌더 확장 시연 셰이더(ExtensionRenderPass M4) — 게임 모듈(PlaygroundGame)의 프록시가 낸 메시 요소를 확장 패스 `Playground.DrawDemo` 가 그린다(파이프라인 `_listExtensionShader` 에 선언).
+// 모듈 렌더 확장 시연 셰이더(ExtensionRenderPass M4) — 게임 모듈(HubGame)의 프록시가 낸 메시 요소를 확장 패스 `Testbed.DrawDemo` 가 그린다(파이프라인 `_listExtensionShader` 에 선언).
 // 요소의 월드 행렬은 루트 상수 g_SwDrawMatrix, 색은 요소 상수 0 번(g_SwDrawConstants[0] 의 rgb)으로 온다(C++ FrameRecorder::drawExtensionElements).
 // 인스턴스가 둘 이상인 요소는 SV_InstanceID 로 X 축으로 펼친다(요소 하나의 월드 행렬 · 상수를 모든 인스턴스가 본다). 조명은 없고 고정 방향의 단순 명암이다.
 #include "binding.hlsli"

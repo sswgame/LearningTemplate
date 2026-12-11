@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.testbed.voxelcraft_slice" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 몸이 땅에 내려앉을 때까지(걷기 거리를 그 뒤부터 잰다). -->
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
 	<Expect watch="Voxel.ControllerKind" is="Player"/>
@@ -34,10 +34,10 @@
 	<WaitUntil watch="Voxel.BrokenCount" atLeast="1" timeoutFrames="30"/>
 
 	<!-- 자동 플레이 = AI 조종자의 빙의. 얼마 동안 AI 가 몸을 움직이게 둔 뒤 끄면 플레이어 조종자가 다시 쥐고 키가 먹는다. -->
-	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Voxel.ControllerKind" is="AI" timeoutFrames="30"/>
 	<WaitUntil watch="AI.State" target="VoxelAutoPlay" is="Break" timeoutSeconds="12"/> <!-- AI 가 몸을 움직여 부수기에 들어갔다 -->
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Voxel.ControllerKind" is="Player" timeoutFrames="30"/>
 	<Tap slot="Key.Digit5" hold="1"/>
 	<WaitUntil watch="Voxel.HotbarSlot" equals="4" timeoutFrames="30"/>

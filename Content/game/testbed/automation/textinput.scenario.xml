@@ -4,7 +4,7 @@
   글 입력 칸 — 키보드 탭 순서로 입력 칸(UI 견본의 NameInput)에 포커스를 옮기고, 확정 글과 한글 IME 조합(ㅎ → 하 → 한, 확정 전에는 확정 글에 들지 않는다)을 넣은 뒤
   확정하면 확정 글 뒤에 붙고, 지우기가 음절 하나를 지우는지 본다. 데스크톱 IME 가 창 메시지로 내는 조합 · 확정을 같은 원시 입력(<Text composition="true"> · <Text>)으로 흉내 낸다.
   견본 화면(gv_uiDemo)의 탭 순서: Start · Continue · Options · Credits · Quit · 슬라이더 · 체크 · 콤보 · 입력 칸.
-  실행: ctest -R Scenario.playground (체인)
+  실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.testbed.textinput" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>

@@ -88,7 +88,7 @@
 
 | 항목 | 무엇 |
 |---|---|
-| `Scenario.<팩>` | 게임(Playground 하나)의 `Content/game/<팩>/automation/*.scenario.xml` 체인. 팩 이름은 `Config/Game/<게임>.json` 의 `_packRoot`. 엔진 시나리오(`engine/automation/`)도 이 체인에 든다 |
+| `Scenario.<팩>` | 게임(Hub 하나)의 `Content/game/<팩>/automation/*.scenario.xml` 체인. 팩 이름은 `Config/Game/<게임>.json` 의 `_packRoot`. 엔진 시나리오(`engine/automation/`)도 이 체인에 든다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Net.<세션>.<하위 명령>` | `netpair/`(라벨 `net`) — 실행기(`Scripts/sessions`)의 `CTEST_ITEMS` |
 | `Scenario.<팩>.showcase` | `showcase/`(골든 `showcase/golden/`) |

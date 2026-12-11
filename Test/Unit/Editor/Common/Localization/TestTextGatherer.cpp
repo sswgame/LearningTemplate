@@ -343,7 +343,7 @@ SW_TEST_CASE( TextGathererTest, ActionListArgumentsAreGatheredByTheirSchema )
 {
     sw::TextGatherer gatherer;
     gatherer.gatherReflectedXML( R"xml(<TriggerComponent _onEnter="test.gatherhint(text=&quot;Open the gate, then run; quickly&quot;, style=big plain words); test.gatherhint(Press E to talk)"/>)xml",
-                                 "playground/test.scene.xml" );
+                                 "hub/test.scene.xml" );
     const sw::GatheredText* pQuoted = TextGathererTestInternal::findText( gatherer, "Open the gate, then run; quickly" );
     SW_REQUIRE_NOT_NULL( pQuoted );
     SW_EXPECT_EQUAL( sw::string( "test.gatherhint._text" ), pQuoted->_context );

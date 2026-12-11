@@ -21,11 +21,11 @@ SHA = "a" * 40
 GAME = "game/hub"
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
-CHAIN = CtestItem("Scenario.playground", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
+CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
 EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=engine/automation/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editortest.scene.xml"), "", labels=("hostgpu",))
-PAIR = CtestItem("Scenario.playground.sequence.s", ("cmake", f"-DPAIR={GAME}/automation/sequence/s", "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
+PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DPAIR={GAME}/automation/sequence/s", "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
-LOAD = CtestItem("Scenario.playground.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
+LOAD = CtestItem("Scenario.hub.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
 ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD]
 NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/netpair/n.scenario.xml",)}
 SCENARIO_NAMES = {f"Content/{GAME}/automation/a.scenario.xml": "game.hub.a", f"Content/{GAME}/automation/b.scenario.xml": "game.hub.b",
@@ -55,7 +55,7 @@ class GpuScopeTest(unittest.TestCase):
 
     def test_content_only_runs_units_and_reached_items(self) -> None:
         list_run, list_skip, _ = scope(f"Content/{GAME}/materials/tree.material")
-        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.playground"], "단위 · 임포트는 늘, 시나리오 항목은 닿은 것만, 부하는 빼고")
+        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub"], "단위 · 임포트는 늘, 시나리오 항목은 닿은 것만, 부하는 빼고")
         self.assertEqual(list_skip, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
         list_run, list_skip, _ = scope(f"Content/{GAME}/materials/rock.material")
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
@@ -63,7 +63,7 @@ class GpuScopeTest(unittest.TestCase):
                          "Content/engine/automation/editor/e.scenario.xml", "골든 앞머리는 파일 줄기가 아니라 <Scenario name> 이다")
         list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
                                        f"Content/{GAME}/automation/netpair/n.scenario.xml")
-        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.playground", "Scenario.playground.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
+        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
         self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
         list_run, _, _ = scope("Scripts/verify/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
@@ -73,7 +73,7 @@ class GpuScopeTest(unittest.TestCase):
         list_run, list_skip, _ = scope(f"Content/{GAME}/materials/tree.material", passed=(A,))
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []))
         list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/materials/tree.material", passed=(A,))
-        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.playground"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
 
     def test_unreached_asset_is_noted_not_run_in_full(self) -> None:
         list_run, list_skip, reason = scope(f"Content/{GAME}/ui/theme.json")
@@ -106,21 +106,21 @@ class GpuScopeTest(unittest.TestCase):
         plan = apply_changed_passed(None, [], "r", ["game/b.scenario.xml", "game/a.scenario.xml", "game/b.scenario.xml"])
         self.assertEqual(plan.list_skip_scenario, ("game/a.scenario.xml", "game/b.scenario.xml"))
         self.assertEqual(plan.describe(), "전체 · 뺀 항목 0 · 뺀 단계 2")
-        self.assertEqual(apply_changed_passed(["Scenario.playground"], [], "r", ["game/a.scenario.xml"]).list_skip_scenario, ("game/a.scenario.xml",))
+        self.assertEqual(apply_changed_passed(["Scenario.hub"], [], "r", ["game/a.scenario.xml"]).list_skip_scenario, ("game/a.scenario.xml",))
 
     def test_changed_whole_tests(self) -> None:
         """통째로 돈 항목만 — 체인은 시나리오를 모두 돈 것, 좁힌 단위 실행은 들지 않는다."""
         changed = [ChangedFile("M", "Content/x")]
         a, b = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
-        single = CtestItem("Scenario.playground.desktop.d", ("App", f"-scenario={GAME}/automation/desktop/d.scenario.xml"), "")
+        single = CtestItem("Scenario.hub.desktop.d", ("App", f"-scenario={GAME}/automation/desktop/d.scenario.xml"), "")
         list_batch = [ScenarioBatch(CHAIN, [(a, changed)], [], Path("."), 1),
                       ScenarioBatch(single, [(f"{GAME}/automation/desktop/d.scenario.xml", changed)], [], Path("."), 1)]
         list_run = [ChangedRun("UnitTests", changed, [], "", Path("."), 1),
                     ChangedRun("UnitTests.Editor", changed, [], "", Path("."), 1, whole_test="UnitTests.Editor"),
                     ChangedRun("Net.login.mmo", changed, [], "", Path("."), 1, whole_test="Net.login.mmo")]
-        self.assertEqual(list_whole_tests(list_run, list_batch), ["Net.login.mmo", "Scenario.playground.desktop.d", "UnitTests.Editor"], "체인의 일부만 돈 Scenario.playground 는 남는다")
+        self.assertEqual(list_whole_tests(list_run, list_batch), ["Net.login.mmo", "Scenario.hub.desktop.d", "UnitTests.Editor"], "체인의 일부만 돈 Scenario.hub 는 남는다")
         list_batch.append(ScenarioBatch(CHAIN, [(b, changed)], [], Path("."), 1))
-        self.assertIn("Scenario.playground", list_whole_tests(list_run, list_batch), "묶음 둘이 체인 전부를 돌았다")
+        self.assertIn("Scenario.hub", list_whole_tests(list_run, list_batch), "묶음 둘이 체인 전부를 돌았다")
         self.assertEqual(list_batch_scenarios(list_batch), [a, b, f"{GAME}/automation/desktop/d.scenario.xml"], "묶음이 돈 시나리오는 체인 단계로 넘긴다")
 
 

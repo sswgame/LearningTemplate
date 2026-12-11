@@ -1,0 +1,16 @@
+{
+    "providers": [
+        {
+            "kind": "fcm",
+            "serviceAccountEnvironment": "SW_HUB_FCM_SERVICE_ACCOUNT"
+        },
+        {
+            "kind": "apns",
+            "keyEnvironment": "SW_HUB_APNS_KEY",
+            "keyId": "PLAYGRDKEY",
+            "teamId": "PLAYGRDTEAM",
+            "topic": "com.example.hub",
+            "tokenRefreshMinSeconds": 1200
+        }
+    ]
+}

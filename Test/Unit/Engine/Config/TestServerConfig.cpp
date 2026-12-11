@@ -53,23 +53,23 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
 }
 
 /**
- * @brief [ServerConfigTest] 바깥 판(`Playground.external.json`)이 `_base` 위에 다른 칸만 덮는다 — 바탕의 칸 · 항목은 남고 덮은 항목만 바뀐다
+ * @brief [ServerConfigTest] 바깥 판(`Hub.external.json`)이 `_base` 위에 다른 칸만 덮는다 — 바탕의 칸 · 항목은 남고 덮은 항목만 바뀐다
  * @details 항목 목록이 배열이면 덮어쓰기가 통째로 바꿔 바깥 판이 바탕의 사본이 된다. 표라서 키 단위로 합쳐진다.
  */
 SW_TEST_CASE( ServerConfigTest, BaseLayerMergesStoreTableByKey )
 {
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Playground.external.json" ) );
+    SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Hub.external.json" ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );
-    // 바탕(Playground.json)에서 온 칸
+    // 바탕(Hub.json)에서 온 칸
     SW_EXPECT_EQUAL( 17790, pConfig->_gamePort );
     SW_EXPECT_EQUAL( 64, pConfig->_ops._maxConnections );
     SW_EXPECT_TRUE( pConfig->_mapStore.count( "local" ) == 1 && pConfig->_mapStore.at( "local" )._driver == "memory" );
     // 바깥 판이 더한 항목
     SW_REQUIRE_TRUE( pConfig->_mapStore.count( "main" ) == 1 );
     SW_EXPECT_EQUAL( sw::string( "postgres" ), pConfig->_mapStore.at( "main" )._driver );
-    SW_EXPECT_EQUAL( sw::string( "SW_PLAYGROUND_DB_PASSWORD" ), pConfig->_mapStore.at( "main" )._secretEnvironment );
+    SW_EXPECT_EQUAL( sw::string( "SW_HUB_DB_PASSWORD" ), pConfig->_mapStore.at( "main" )._secretEnvironment );
     SW_REQUIRE_TRUE( pConfig->_mapCache.count( "main" ) == 1 );
     SW_EXPECT_EQUAL( sw::string( "resp" ), pConfig->_mapCache.at( "main" )._driver );
 }
@@ -100,13 +100,13 @@ namespace
     };
 
     const InvalidServerConfig kArrInvalidServerConfig[] = {
-        {                                      R"("_listenAddress": "game.example")",       "ServerConfig.ListenAddressInvalid"},
-        {                                        R"("_listenAddress": "10.0.0.5")",   "ServerConfig.ListenAddressNotBindable"},
-        {         R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")",   "ServerConfig.AdminListenAddressPublic"},
-        {                    R"("_gamePort": 0, "_gamePortShardCount": 4)",        "ServerConfig.ShardsNeedFixedPort"},
-        {                 R"("_gamePort": 65534, "_gamePortShardCount": 4)",        "ServerConfig.ShardsPastPortRange"},
-        {                                         R"("_gameStreamPort": 7778)",        "ServerConfig.StreamLimitsMissing"},
-        {R"("_listGameStreamTrustedProxy": [ "proxy.example" ])",        "ServerConfig.TrustedProxyInvalid"},
+        {                           R"("_listenAddress": "game.example")",     "ServerConfig.ListenAddressInvalid"},
+        {                               R"("_listenAddress": "10.0.0.5")", "ServerConfig.ListenAddressNotBindable"},
+        {R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")", "ServerConfig.AdminListenAddressPublic"},
+        {                   R"("_gamePort": 0, "_gamePortShardCount": 4)",      "ServerConfig.ShardsNeedFixedPort"},
+        {               R"("_gamePort": 65534, "_gamePortShardCount": 4)",      "ServerConfig.ShardsPastPortRange"},
+        {                                    R"("_gameStreamPort": 7778)",      "ServerConfig.StreamLimitsMissing"},
+        {         R"("_listGameStreamTrustedProxy": [ "proxy.example" ])",      "ServerConfig.TrustedProxyInvalid"},
     };
 } // namespace
 

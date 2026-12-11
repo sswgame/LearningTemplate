@@ -109,7 +109,7 @@ class VerifyRecordTest(unittest.TestCase):
         def decide(changed: list[str] | None, record: dict | None = failure, map_stage: dict[str, str] = stages) -> tuple[list[str], str, str]:
             return decide_rerun("gpu-release", record, map_stage, before, changed, prefixes, patterns)
 
-        allowed = ["Scripts/sessions/login_connect_session.py", "Content/playground/a/b.scenario.xml", "Source/Engine/Net/Tests/TestA.cpp", "docs/NEXT.md"]
+        allowed = ["Scripts/sessions/login_connect_session.py", "Content/hub/a/b.scenario.xml", "Source/Engine/Net/Tests/TestA.cpp", "docs/NEXT.md"]
         self.assertEqual(decide(allowed)[:2], (["Scenario.login", "UnitTests.3"], base), "진 것만 고른다")
         self.assertEqual(decide([])[0], ["Scenario.login", "UnitTests.3"], "진 커밋 그대로여도 진 것만")
         for changed in (["Source/Engine/Net/NetDriver.cpp"], [*allowed, "Shaders/a.hlsl"], ["Config/Engine.json"], ["Scripts/generate/engine_abi_digest.py"]):

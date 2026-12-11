@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.testbed.harvestvalley_slice" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
 	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
 	<Expect watch="Farm.FarmerTool" is="Hoe"/>

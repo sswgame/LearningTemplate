@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="b9afa91390ec667bb009d86bc1e26c97"?>
-<!-- Playground 팩의 설정 — 기본 실기동은 마을(maps/hub — 서부 평원 maps/prairie 를 바탕으로 물려받아 말을 타고 돌며 장소 · 사물로 장르 미니게임에 들어간다)을 연다(배포본도 씬 로드 경로 SCN1 · 프리팹 GUID 해석을 거치게). -->
+<!-- Hub 팩의 설정 — 기본 실기동은 마을(maps/hub — 서부 평원 maps/prairie 를 바탕으로 물려받아 말을 타고 돌며 장소 · 사물로 장르 미니게임에 들어간다)을 연다(배포본도 씬 로드 경로 SCN1 · 프리팹 GUID 해석을 거치게). -->
 <GameSettings>
   <!-- 엔진이 읽는 칸(PackEngineSettings) — 창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙 -->
   <!-- 덮어쓰기 층 common/layers/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
@@ -26,9 +26,9 @@
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>
   <autosaveSettings>guid:70b60a0f20789631bcbc0f534d22af0f</autosaveSettings>
-  <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/projectiles.xml)를 PlaygroundAbilities 가, 사격장의 무기 표(common/data/weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
+  <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/projectiles.xml)를 HubAbilities 가, 사격장의 무기 표(common/data/weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
   <gameFeatures>
-    <item>PlaygroundAbilities</item>
+    <item>HubAbilities</item>
     <item>Shooter3D</item>
   </gameFeatures>
   <!-- 장르 키트 시연(maps/kitdemo_*)의 입력 — 걷기 축 · 시연 액션(docs/agents/DataInheritance.md "입력 맵 묶음" 절). 다른 씬은 이 액션을 묻지 않는다. -->
@@ -99,11 +99,11 @@
   <inputMap path="guid:c21f2c53456fa858465fd54daa39e5e2"/>
   <!-- 항구 식당 미니게임(minigames/restaurantsim)의 사기 · 가격 · 열기 — 꺼진 레이어 Restaurant(미니게임이 켠다). -->
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
-  <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Playground.json.
+  <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnectSeconds 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->
   <onlineServerAddress>127.0.0.1:17793</onlineServerAddress>
-  <onlineHubServerID>playground_hub</onlineHubServerID>
+  <onlineHubServerID>hub_server</onlineHubServerID>
   <onlineHubReconnectSeconds>30</onlineHubReconnectSeconds>
   <onlineRegion>local</onlineRegion>
   <onlineOfferCatalog>guid:759168d3d4fb5cdd2b8b822bf095eaf9</onlineOfferCatalog>

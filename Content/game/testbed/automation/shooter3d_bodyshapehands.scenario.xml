@@ -5,11 +5,11 @@
   (ShoulderWidth · ArmLength · LegLength)로 바꾼 뒤에도 손 IK 가 총의 Grip · SupportHand 에 닿고(Shooter.HandReachError ≤ 0.03 m, bodyviews 와 같은 한도)
   발이 땅에 서는지(발 디딤 Feet.sole_gap_peak 가 다리를 바꾸기 전 기준에서 1.5 cm 안) 본다. 손 IK(TwoBoneIK)는 지금 포즈의 마디 길이로 풀고, 발 디딤은 다리 길이 비만큼 골반을 옮긴다(leg_lift).
   소총(1 — 두 손 견착)을 든 채 3인칭(camera.preset thirdperson)에서 걷고, 1인칭(시점 총)에서 다시 걷는다. 값으로 판정한다(사진 없음).
-  실행: App -scenario=game/testbed/automation/shooter3d_bodyshapehands.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_bodyshapehands.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_bodyshapehands" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="600"/>
 	<Tap slot="Key.Digit1" hold="1"/>

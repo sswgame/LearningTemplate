@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="4a40a26d405a4aa082ed206870ebc8f2"?>
 <!--
-  메트로배니아 미니게임(minigames/metroidvania)의 입력 차이 — Playground 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 달리기 · 사다리는 공통 Move 축이다.
+  메트로배니아 미니게임(minigames/metroidvania)의 입력 차이 — Hub 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 달리기 · 사다리는 공통 Move 축이다.
   레이어 Metroidvania 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다. 막기는 누른 순간 패리, 누른 채 가드다.
 -->
 <InputMap>

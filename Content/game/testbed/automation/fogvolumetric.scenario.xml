@@ -7,7 +7,7 @@
   볼륨 상태(Render.FogVolumeState)는 평범한 안개 씬에서 1(설정이 끔), 볼륨 씬에서 6(켜짐)이다 — 볼륨이 못 켜진 화면을 볼륨으로 오인하지 않는다.
   진단 보기(gv_fogDebugView — 에디터 Volumetric Fog 창이 고른다): Compare 는 화면 오른쪽 반을 평범한 안개로 그려 볼륨 그림과 오른쪽 띠에서 달라야 하고,
   Scattering 은 froxel 단면(gv_fogDebugSlice 번째 조각까지의 산란)을 화면 전체에 내 볼륨 그림과 달라야 한다. 그림 fog_compare · fog_slice 를 눈으로 본다(왼쪽 반 = 볼륨, 오른쪽 반 = 평범).
-  실행: App -scenario=game/testbed/automation/fogvolumetric.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/fogvolumetric.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.fogvolumetric" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>

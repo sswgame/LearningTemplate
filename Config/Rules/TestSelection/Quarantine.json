@@ -2,12 +2,12 @@
     "_comment": "격리한 테스트(ctest 이름) — 묶음 검증이 ctest -E 로 빼고 돈다(Scripts/verify/preflight.py). 항목마다 사유(reason)와 만료(expires, YYYY-MM-DD)가 필수이고, 지난 만료는 검사가 실패한다 — 고쳐서 빼거나 사유와 새 만료를 적는다. 흔들림 근거는 `verify-history report`.",
     "_quarantined": [
         {
-            "test": "Scenario.playground.shooter3dreplay",
+            "test": "Scenario.hub.shooter3dreplay",
             "reason": "새로 넣은 사격장 리플레이 결정성 단계(키 복원 뒤 재생)가 아직 기록과 갈린다 — 복원한 적이 첫 재생 틱을 한 번 덜 돈다. 고침 갈래 w-restorespawn 이 들어오면 뺀다",
             "expires": "2026-12-10"
         },
         {
-            "test": "Scenario.playground.desktop.abilityarena_replay_roundtrip",
+            "test": "Scenario.hub.desktop.abilityarena_replay_roundtrip",
             "reason": "새로 넣은 아레나 리플레이 왕복이 틱 8 에 ArenaGameMode 해시로 갈린다 — 틱 5 키 복원에서 DerivedStateOverwritten 은 d6ce4dc7f8(폰 조종 회전)로 사라졌고 ArenaGameMode 해시 갈림이 남았다. 고친 뒤 체인 폴더로 되돌린다",
             "expires": "2026-12-10"
         }

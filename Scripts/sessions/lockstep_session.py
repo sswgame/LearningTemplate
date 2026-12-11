@@ -1,5 +1,5 @@
 """
-락스텝 2 인 대전 실행(ctest `Net.lockstep.run`) — Playground 의 RTS 매치 미니게임(starskirmish)을 리슨 호스트(0 번)와 클라이언트(1 번) 두 프로세스로 띄워, 명령만 나누는 락스텝이 같은 판을 같은 걸음으로 돌리는지 본다(K3).
+락스텝 2 인 대전 실행(ctest `Net.lockstep.run`) — Hub 의 RTS 매치 미니게임(starskirmish)을 리슨 호스트(0 번)와 클라이언트(1 번) 두 프로세스로 띄워, 명령만 나누는 락스텝이 같은 판을 같은 걸음으로 돌리는지 본다(K3).
 
   py -3 -m Scripts lockstep-session run --preset Ninja-Release
 
@@ -33,7 +33,7 @@ def _run(preset: str) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        common = {"gv_firstMinigame": "starskirmish", "gv_playgroundAutoPlay": 1}
+        common = {"gv_firstMinigame": "starskirmish", "gv_hubAutoPlay": 1}
         host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
         client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO,
                                       {**common, "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
@@ -47,7 +47,7 @@ def _run(preset: str) -> int:
 
 class LockstepSessionCommand(Command):
     name = "lockstep-session"
-    help = "락스텝 2 인 대전 — RTS 매치 미니게임(Playground starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"
+    help = "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=("run",), help="호스트와 클라이언트를 띄워 락스텝 대전을 돌리고 판정한다")

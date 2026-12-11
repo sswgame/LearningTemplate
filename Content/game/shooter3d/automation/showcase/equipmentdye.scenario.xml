@@ -12,7 +12,7 @@
 -->
 <Scenario name="game.shooter3d.equipmentdye" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/equipmentdyeshowcase.scene.xml"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightA" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="KnightB" equals="1" timeoutFrames="300"/>

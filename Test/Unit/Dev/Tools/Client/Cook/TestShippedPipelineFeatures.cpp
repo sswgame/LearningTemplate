@@ -22,7 +22,7 @@ namespace
 {
     struct ShippedPipelineFeatureTestUtil
     {
-        static constexpr RenderPipelineFeature kArrDecalPack[] = { RenderPipelineFeature::DBufferDecal }; ///< Playground 팩의 요구(gamesettings.xml)와 같다
+        static constexpr RenderPipelineFeature kArrDecalPack[] = { RenderPipelineFeature::DBufferDecal }; ///< Hub 팩의 요구(gamesettings.xml)와 같다
 
         /** @brief 출처 이름에 @p pText 가 든 층(단계 없는 판)입니다. 없으면 nullptr 입니다. */
         static const ShippedRenderLayer* findLayer( const vector<ShippedRenderLayer>& listLayer, const utf8* pText )

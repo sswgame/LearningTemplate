@@ -5,7 +5,7 @@
   ① 해 질 녘: 골든과 견준다. 다중 산란이 단일 산란보다 밝힌다는 판정은 CPU 거울의 같은 식이 본다(SkyTest.MultiScatteringBrightensTheSunsetSky — 켬 · 끔 스위치를 두지 않는다).
   ①-1 대기 · 해 · 카메라가 그대로면 LUT 를 굽지 않는다(Render.SkyLUTBakedPasses 0). 지난번 구운 LUT 를 읽은 그림도 같은 골든이다.
   ② 같은 대기 · 해 높이만 다른 낮(maps/skyshowcase)으로 갈아타면 하늘 그림이 달라야 한다 — 하늘 보기 LUT 가 해 높이를 읽는다.
-  실행: ctest -R Scenario.game.playground (체인)
+  실행: ctest -R Scenario.game.hub (체인)
 -->
 <Scenario name="game.testbed.skysunset" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/skysunset.scene.xml"/>

@@ -7,7 +7,7 @@
         → 동 1.75 초(x 30.5, 재의 요새에 들어서 게이트가 닫힌다). 도깨비(31.7) 두 번, 파수꾼(32.1) 네 번(공격 34 - 방어 4 = 30).
   감시 값: Velmora.Phase(0 탐험, 1 홀, 2 보스 대기, 3 보스) · Adventure.Region · Adventure.Respawn · Adventure.PlayerX/Z · Adventure.Hearts · Adventure.Health(4분의 1 하트)
           · Velmora.Alive · Adventure.Falls · Quest.Status · Session.Money · Autosave.LastCheckpoint · Save.Written · Save.Loaded.
-  실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/velmora_vale.scenario.xml -unattended
+  실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/velmora_vale.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.velmora_vale" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>

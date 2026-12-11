@@ -391,13 +391,13 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     SW_EXPECT_EQUAL( 1, endpoint._tokenRequestCount );
 }
 
-/** @brief [ReceiptKitAssemblyTest] 저장소에 든 견본(`Playground.external.*`)이 같은 읽기를 지난다 - 견본이 코드와 어긋나 낡지 않게 한다 */
+/** @brief [ReceiptKitAssemblyTest] 저장소에 든 견본(`Hub.external.*`)이 같은 읽기를 지난다 - 견본이 코드와 어긋나 낡지 않게 한다 */
 SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
 {
     ServerConfig       serverConfig;
     OnlineServerConfig onlineConfig;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Playground.external.json" ) ) == ReadResult::Read );
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( onlineConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Playground.external.online.json" ) ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Hub.external.json" ) ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( onlineConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Hub.external.online.json" ) ) == ReadResult::Read );
     const auto iterStore = serverConfig._mapStore.find( onlineConfig._storeName );
     const auto iterCache = serverConfig._mapCache.find( onlineConfig._cacheName );
     SW_REQUIRE_TRUE( iterStore != serverConfig._mapStore.end() );
@@ -405,7 +405,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
     SW_EXPECT_EQUAL( string( "postgres" ), iterStore->second._driver );
     SW_EXPECT_EQUAL( string( "resp" ), iterCache->second._driver );
 
-    const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Playground.receipts.json", ProcessRoots::get()._project );
+    const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Hub.receipts.json", ProcessRoots::get()._project );
     SW_REQUIRE_TRUE( providersFile.has_value() );
     vector<ReceiptProviderConfig> listConfig;
     const expected<void>          read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, sw::nullopt, "receiptProvidersFile", "receiptTrustFile", &ReceiptProviderConfig::readEntry, listConfig );

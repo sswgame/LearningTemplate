@@ -5,7 +5,7 @@
   무대 maps/gimmickshowcase 의 ShowcaseLogic: Timer(2 초) → Toggle → Flag(showcase.flip). 같은 오브젝트에 GameStateComponent 가 플래그 주인이다.
   ① Toggle 이 켜지면 플래그가 1 이 된다. ② 다시 꺼지면 회로가 주인이라 플래그를 지운다(0).
   판정은 감시 값 Session.Flag 다(사진 없음).
-  실행: App -scenario=game/testbed/automation/gimmickflag.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/gimmickflag.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.gimmickflag" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/gimmickshowcase.scene.xml"/>

@@ -44,8 +44,8 @@ class LayerGridTest(unittest.TestCase):
             "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp": "Game.Dev",
             "Game/Framework/Kits/Feature/World/Housing/Editor/X.cpp": "Game.Editor",
             "Game/Framework/Plugin/Editor/X.cpp": "Game.Editor",
-            "Game/Samples/Playground/Dev/X.cpp": "Game.Dev",
-            "Game/Samples/Playground/X.cpp": "Game.Runtime",
+            "Game/Samples/Hub/Dev/X.cpp": "Game.Dev",
+            "Game/Samples/Hub/X.cpp": "Game.Runtime",
             "Host/ModuleAPI/ABI/X.h": "Host.Runtime",
             "Programs/OnlineLoadBot/Main.cpp": "Host.Dev",
         }

@@ -6,11 +6,11 @@
   디렉터는 키트 MonsterHuntGameModeComponent, 입력 · 그리기 · HUD 는 클라이언트 모듈 GF_Client_MonsterHuntRPG 의 MonsterHuntAvatarComponent.
   자리: (0,0)에서 시작, 4 m/s — 단서 x 4 · 8 · 12, 소굴 (16,0). 수치의 근거는 data/monsterhunt.xml 머리말.
   감시 값: MonsterHunt.Phase(0 흥정, 1 조사, 2 사냥) · MonsterHunt.Result(MatchResult) · Reward · FoundClues · Knowledge · MonsterHP · PlayerHP · OilHits · Toxicity · QuestDone · LearnedSkills · SignIntensity · AttackReady · MonsterInReach · PlayerX · Minigame.LastResult.
-  실행: ctest -R Scenario.playground
+  실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.monsterhuntrpg.monsterhuntrpg_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="monsterhuntrpg"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 흥정 — 100 에서 30 을 더 부르면 한도(150) 안이라 받아들여진다 -->
 	<WaitUntil watch="MonsterHunt.Reward" equals="100" timeoutFrames="120"/>
 	<Expect watch="MonsterHunt.Phase" is="Haggle"/>

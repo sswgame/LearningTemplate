@@ -40,13 +40,13 @@ include("${CMAKE_BINARY_DIR}/generated/sw/config/ProcessExitCodes.cmake")
 # ------------------------------------------------------------------------------
 # 3) 게임(`SW_GAME_NAME`, project_constants.py 의 GAME_NAME)의 프리셋(Config/Game/<게임>.json, 팩 루트)과 전용 서버 운영 설정(Config/Server/<게임>.json, ServerConfig)
 #    서버 설정은 굽지 않고 Server 가 디스크에서 읽으며, 서버가 없는 게임은 파일이 없어도 된다.
-#    게임은 Playground 하나다. 새 기능은 Playground 의 장소 · 미니게임으로 더하고 시나리오로 본다(docs/agents/Gameplay.md "게임 기능 · 미니게임").
+#    게임은 Hub 하나다. 새 기능은 Hub 의 장소 · 미니게임으로 더하고 시나리오로 본다(docs/agents/Gameplay.md "게임 기능 · 미니게임").
 #    다른 게임 폴더 · 게임 프리셋은 폴백 없이 구성을 세운다(언리얼 .uproject 하나에 게임 모드 · 맵을 더하는 자리). 게임을 고르는 캐시 옵션은 없다.
 # ------------------------------------------------------------------------------
 file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Game/Samples" "${CMAKE_SOURCE_DIR}/Source/Game/Samples/*")
 foreach(game_folder IN LISTS list_game_folder)
 	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Game/Samples/${game_folder}" AND NOT game_folder STREQUAL SW_GAME_NAME)
-		message(FATAL_ERROR "[Games] Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Playground place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, its own pack Content/game/<name>)")
+		message(FATAL_ERROR "[Games] Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Hub place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, its own pack Content/game/<name>)")
 	endif()
 endforeach()
 file(GLOB list_game_preset RELATIVE "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}" "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/*.json")

@@ -8,11 +8,11 @@
   (전경이 아닐 때 켠 잠금은 클라이언트를 눌러야 잡는다 — InputSubsystem::claimMouseLock).
   데스크톱 전역 상태(커서 클립 · 전경)를 쓰고 프로세스를 끝내므로 체인(백엔드 넷이 동시에 돈다)에 넣지 못한다 — desktop/ 의 시나리오는 CTest 가 하나씩 혼자(RUN_SERIAL) 돌린다.
   잠금 · 포커스가 바뀌기는 감시 값(Input.MouseLockActive · Input.WindowFocused)으로 기다리고, OS 커서 클립은 그 뒤 단계(ExpectCursorClip)가 본다.
-  실행: App -scenario=game/testbed/automation/desktop/closewindow.scenario.xml -unattended (ctest -R Scenario.playground.desktop.closewindow)
+  실행: App -scenario=game/testbed/automation/desktop/closewindow.scenario.xml -unattended (ctest -R Scenario.hub.desktop.closewindow)
 -->
 <Scenario name="game.testbed.closewindow" requireForeground="true" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="mixed">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 1인칭 카메라가 첫 틱에 잠금을 켠다 — 전경이면 바로 잡는다 -->
 	<WaitUntil watch="Input.MouseLockActive" equals="1" timeoutFrames="30"/>
 	<ExpectCursorClip locked="true"/>

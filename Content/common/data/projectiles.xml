@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="205bc24e5aeb8cf8106f6a9acc69929a"?>
-<!-- 공용 탄 표 — 미니게임이 나눠 쓰는 한 표다(게임 기능 PlaygroundAbilities 가 게임 범위 한 곳에서 건다). 속성 이름은 ProjectileDef 의 필드 이름이다(빠진 것은 기본값).
+<!-- 공용 탄 표 — 미니게임이 나눠 쓰는 한 표다(게임 기능 HubAbilities 가 게임 범위 한 곳에서 건다). 속성 이름은 ProjectileDef 의 필드 이름이다(빠진 것은 기본값).
      거리는 m, 시간은 초. 탄은 _base 로 다른 탄을 물려받고 다른 칸만 적는다. id 는 팩에서 하나다 — 아레나는 arena_ 접두, 사격장은 탄 이름 그대로다.
      아레나(minigames/abilityarena): 어빌리티(abilities.xml)의 <Param name="projectile"> 이 이 id 를 가리키고, damage 는 피해 이펙트의 SetByCaller "Damage" 로 간다.
      탄은 디렉터의 발사체 시뮬레이션이 아레나 바닥 평면에서 돌린다 — 중력은 쓰지 않고, 벽이 없어 날아야(speed) 하고 사거리(range)가 있어야 한다. radius 는 맞음 반지름이다(유닛 몸 반지름은 디렉터의 _unitRadius).

@@ -8,7 +8,7 @@
   ⑤ CutB 첫 프레임의 외형 항목이 Actor 를 SkeletonMinion 에서 SkeletonWarrior 로 바꾼다(SequenceAppearanceComponent — 엔진 시퀀서는 이벤트만 내고 대상은 바인딩이 묶인 오브젝트다).
   ⑥ 바인딩 · 재생 기록을 감시 값으로 본다(Sequence.BoundObject · Sequence.History).
   프레임: 시퀀스 30 fps · 고정 60 Hz 라 시퀀스 한 프레임이 틱 둘이다. 시한은 조건 대기로 둔다.
-  실행: App -scenario=game/testbed/automation/cinematic.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/cinematic.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.cinematic" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>

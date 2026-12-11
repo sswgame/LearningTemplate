@@ -98,7 +98,7 @@ class MoveAssetPackRenameTest(unittest.TestCase):
         self.assertTrue(is_pack_string_file("Test/Unit/Engine/Content/Pack/TestPack.cpp"))
         self.assertTrue(is_pack_string_file("Scripts/sessions/login_connect_session.py"))
         self.assertTrue(is_pack_string_file("Test/Integration/Scenario/CMakeLists.txt"))
-        self.assertTrue(is_pack_string_file("Config/Game/Playground.json"))
+        self.assertTrue(is_pack_string_file("Config/Game/Hub.json"))
         self.assertTrue(is_pack_string_file("Content/game/oldpack/data/localization/po/ko.po"))
         self.assertTrue(is_pack_string_file(".gitignore"))
         self.assertFalse(is_pack_string_file("Content/game/oldpack/redirects.xml"))

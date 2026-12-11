@@ -8,7 +8,7 @@
 -->
 <Scenario name="game.testbed.abilityarena_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
-	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Object.Exists" target="ArenaGruntAI[1]" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="AI" timeoutFrames="30"/>
 	<WaitUntil watch="Arena.PlayerShotCount" atLeast="1" timeoutSeconds="15"/> <!-- 나는 탄 · 짐이 첫 키에 든다 -->

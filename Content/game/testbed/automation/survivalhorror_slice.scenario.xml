@@ -5,11 +5,11 @@
   방: 홀 x 0..10(시작 5,4), 복도 x 10..18(어둡다), 서재 x 18..26, 출구 x 26..30. 모두 z 4 를 지나 동쪽으로 간다(4 m/s). 쓸 수 있는 자리는 1.5 m 안의 가장 가까운 것이다.
   좀비는 맷집 1 이고 조사자는 힘 주사위 넷을 굴린다(시드 고정 — 같은 싸움이다).
   감시 값: SurvivalHorror.Result(MatchResult 이름: Ongoing · Win · Lose) · .PlayerX · .Items · .Health · .Sanity · .Flashlight · .Dark · .Fighting · .Monsters.
-  실행: App -scenario=game/testbed/automation/survivalhorror_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/survivalhorror_slice.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.survivalhorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="survivalhorror"/>
-	<Launch variable="gv_playgroundAutoPlay" value="0"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="5" tolerance="0.01" timeoutFrames="120"/>
 	<Expect watch="SurvivalHorror.Items" equals="0"/>
 	<Expect watch="SurvivalHorror.Monsters" equals="1"/>

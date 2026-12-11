@@ -6,7 +6,7 @@
   ② 두 장이 정말 다르다(ExpectImagesDiffer — 같으면 장면이 정렬을 드러내지 못한 것). 주 시점 왼쪽 반(CPU) · 오른쪽 반(GPU)을 따로 견준다. PiP(반대편)는 견주지 않는다 — 풀 순서(생성 순서)가 마침 반대편 시점의 먼 것부터와 같아, 시점마다 정렬이 맞으면 두 장의 PiP 가 같아야 한다. PiP 의 순서는 ③ 골든이 지킨다(시점마다 정렬이 아니면 PiP 가 주 시점 순서로 뒤집혀 골든과 갈린다).
   ③ 정렬한 그림은 골든(통합이 기록)과 견준다 — 두 뷰 모두 먼 퍼프가 먼저 그려졌는지 사람이 한 번 본다.
   결정적: 고정 프레임 시간 · 시드 고정 · 같은 진행 프레임 수, 찍기 전에 시간을 멈춘다(gv_timeScale 0 — 사진 안정 대기 동안 입자가 움직이지 않는다).
-  실행: ctest -R Scenario.playground
+  실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.vfxsort" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxsort_unsorted.scene.xml"/>

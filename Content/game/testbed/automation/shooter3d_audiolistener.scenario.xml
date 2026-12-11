@@ -5,12 +5,12 @@
   (리스너가 없으면 게임 카메라가 듣는다. 언리얼 3인칭 게임이 리스너를 폰에 두는 것과 같다).
   ① 궤도 카메라는 플레이어에서 멀리 떨어져 있다. ② 벽의 전력함 점 소리(PowerBoxHum, -19.95 1.4 6)까지 거리는 플레이어 자리(스폰 0 · -16, 눈 높이)에서 잰 값 약 29.7 m 다.
   카메라가 들었다면 궤도 거리만큼 달라진다. 값으로 판정한다(골든 없음).
-  실행: App -scenario=game/testbed/automation/shooter3d_audiolistener.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_audiolistener.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_audiolistener" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<DevCommand line="camera.preset orbit"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Audio.InstanceCount" atLeast="2" timeoutWallSeconds="10"/>
 	<!-- 궤도 감쇠(0.2 초)가 자리 잡을 때까지 — 환경음과의 거리가 끝자리에 닿는다 -->
 	<WaitUntil watch="Audio.EmitterDistance" target="PowerBoxHum" near="29.7" tolerance="0.6" timeoutSeconds="3"/>

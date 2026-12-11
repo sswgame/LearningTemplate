@@ -47,7 +47,7 @@ namespace sw
 
         /**
          * @brief JSON 데이터 파일의 `_base` 규칙 한 곳입니다. @p layerPath 파일의 글 @p layerJSON 맨 위에 `_base` 가 있으면 바탕 사슬 끝까지 덮은 글을, 없으면 @p layerJSON 그대로를 @p outJSON 에 씁니다.
-         * @details `_base` 는 적은 파일의 폴더 기준 상대 경로이고 확장자까지 쓴다(`"dark.tokens.json"` · `"Playground.online.json"`). 바탕도 `_base` 를 둘 수 있다(사슬).
+         * @details `_base` 는 적은 파일의 폴더 기준 상대 경로이고 확장자까지 쓴다(`"dark.tokens.json"` · `"Hub.online.json"`). 바탕도 `_base` 를 둘 수 있다(사슬).
          *          폴더째 옮겨도(팩 · 모드 · 스크래치 폴더) 사슬이 선다. 언리얼 옛 ini 의 `[Configuration] BasedOn`, 유니티 TSS 의 `@import` 와 같은 꼴이고,
          *          Godot Theme 처럼 엔진이 정한 기본 테마로 떨어지는 길은 두지 않는다(부모는 데이터가 고른다). 합치기는 `apply` 와 같고 `_base` 키는 결과에 남기지 않는다.
          *          이름 붙은 항목 목록은 그래서 배열 대신 이름 → 객체 표로 둔다. 배열은 통째로 바뀌어 자식 판이 사본이 된다.

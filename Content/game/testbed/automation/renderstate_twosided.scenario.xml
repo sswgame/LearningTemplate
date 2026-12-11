@@ -3,7 +3,7 @@
 <!--
   양면 — 뒷면이 카메라를 보는 판이 cullMode="None" 이면 보이고, 기본(뒷면 컬링)이면 땅만 보인다.
   같은 실행의 두 장을 견주는 음성 대조다(`ExpectImagesDiffer`) — 칸이 그림을 바꾸지 않으면 진다. 바뀐 그림은 골든으로도 지킨다.
-  실행: ctest -R Scenario.playground
+  실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.renderstate_twosided" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/renderstate_base.scene.xml"/>

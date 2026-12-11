@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.shooter3d.itemvariant" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/itemvariantshowcase.scene.xml"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Plain" key="Head" is="helmet_knight" timeoutFrames="5"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Gilded" key="Head" is="helmet_knight_gilded" timeoutFrames="5"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Dyed" key="Head" is="helmet_knight_dyeable" timeoutFrames="5"/>

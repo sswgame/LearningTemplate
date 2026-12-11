@@ -220,7 +220,7 @@ class StageTest(PreflightTest):
         app = self.root / "build/Ninja-Release-ASan/Bin/App.exe"
         app.parent.mkdir(parents=True)
         app.write_bytes(b"")
-        for name, count in (("UnitTests.0", 3), ("UnitTests.1", 4), ("UnitTests.Playground", 100), ("UnitTests", 1000)):
+        for name, count in (("UnitTests.0", 3), ("UnitTests.1", 4), ("UnitTests.Hub", 100), ("UnitTests", 1000)):
             (folder / f"{name}.json").write_text(json.dumps(make_test_report(ReportKind.UnitTest, {"runCount": count, "failedCount": 0}, [])), encoding="utf-8")
         built = app.stat().st_mtime
         os.utime(folder / "UnitTests.json", (built - 60, built - 60))   # 몫을 나누기 전 옛 빌드가 남긴 보고 — 빼야 한다

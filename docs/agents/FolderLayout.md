@@ -16,7 +16,7 @@
 | `Core` | 반사 없는 기반(반사 코드 생성기가 링크한다) |
 | `Foundation` | 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들 |
 | `Engine` | 런타임 엔진 기능 |
-| `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Playground, 언리얼 `Samples/Games` 자리) |
+| `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Hub, 언리얼 `Samples/Games` 자리) |
 | `Editor` | 에디터 |
 | `Dev` | `Engine`(EngineDev) · `Tools`(DevTools) · `Game`(GameFrameworkDev). Game 을 include 하는 것은 `Dev/Game` 뿐이다(TargetLayers 가드) |
 | `Host` | App · Server · ModuleManager · ModuleAPI |
@@ -38,7 +38,7 @@
 | `Editor` | 에디터 기능 전부(키트 하나의 에디터 확장은 그 키트 `Editor/`) | 런타임이 쓰는 것 |
 | `Game/Framework` | 장르 공통 틀(`Runtime`) · 키트(`Kits`) · 에디터 플러그인(`Plugin`). 클라이언트 전용은 `Client/` | 범용 수학 · 컨테이너 |
 | `Programs` | 따로 빌드하는 도구 실행 파일 | |
-| `Game/Samples` | 게임 하나(새 게임 폴더를 만들지 않는다 — Playground) | |
+| `Game/Samples` | 게임 하나(새 게임 폴더를 만들지 않는다 — Hub) | |
 
 ## 2 층 표
 

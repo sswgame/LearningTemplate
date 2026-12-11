@@ -4574,7 +4574,6 @@
       "played",
       "player",
       "players",
-      "playground",
       "playing",
       "plays",
       "plosive",
@@ -6393,6 +6392,7 @@
       "tessellation",
       "test",
       "testable",
+      "testbed",
       "tested",
       "tester",
       "testing",
@@ -7658,7 +7658,7 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Kits/Feature/Storage",
-        "Source/Game/Samples/Playground/Hub/Server"
+        "Source/Game/Samples/Hub/Server"
       ],
       "hint": "서비스 저장소 계약(ServiceStore::put · tryPut — 키 값 영속 쓰기, 언리얼 · DynamoDB PutItem · Redis SET 의 put)만 — 그 밖의 쓰기는 write · set · assign · add"
     },
@@ -8170,7 +8170,7 @@
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Server",
         "Test/Unit/Engine/Config/TestServerConfig.cpp",
-        "Source/Game/Samples/Playground/Online",
+        "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",
@@ -8192,7 +8192,7 @@
         "Source/Programs/OnlineLoadBot",
         "Source/Engine/Server",
         "Test/Unit/Engine/Config/TestServerConfig.cpp",
-        "Source/Game/Samples/Playground/Online",
+        "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",

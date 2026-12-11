@@ -4,7 +4,7 @@
   턴 순서(TurnOrder) — 무대 maps/turnorder(속도 10 · 20 · 5). 값으로 판정한다(골든 없음).
   타임라인제: 빠른 쪽(1 번)이 자주 온다 → ① 미리 보기 ② 넘기기 ③ 늦추기(0 번을 한 차례만큼) ④ 세이브 · 불러오기 ⑤ 쓰러진 행위자 빼기.
   라운드제: 한 라운드에 모두 한 번 빠른 순 → ⑥ 라운드 수 ⑦ 우선도가 속도를 이긴다.
-  실행: App -scenario=game/testbed/automation/turnorder.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/turnorder.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.turnorder" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/turnorder.scene.xml"/>
@@ -23,12 +23,12 @@
 	<Expect watch="Object.Property" target="TimelineDemo" key="TurnOrderDemoComponent._currentCombatant" equals="1"/>
 	<!-- ④ 세이브 → 한 차례 더 → 불러오기 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
-	<DevCommand line="game.save playground/turnorder"/>
+	<DevCommand line="game.save testbed/turnorder"/>
 	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWallSeconds="10"/>
 	<DevCommand line="turn.next TimelineDemo"/>
 	<Expect watch="Object.Property" target="TimelineDemo" key="TurnOrderDemoComponent._orderText" is="1,0,1,2,1,0"/> <!-- 차례가 정말 넘어갔다(되돌림을 가리려면) -->
 	<Store watch="Save.Loaded" as="loadedBefore"/>
-	<DevCommand line="game.load playground/turnorder"/>
+	<DevCommand line="game.load testbed/turnorder"/>
 	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Object.Exists" target="TimelineDemo" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Object.Property" target="TimelineDemo" key="TurnOrderDemoComponent._orderText" is="1,1,0,1,2,1" timeoutFrames="30"/>

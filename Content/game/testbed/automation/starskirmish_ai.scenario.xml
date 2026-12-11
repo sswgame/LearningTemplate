@@ -6,11 +6,11 @@
   감시 값은 그 틱에 마지막으로 성공한 작업을 보인다 — 노는 일꾼 보내기는 늘 성공하고, 일꾼 만들기는 광물이 모인 틱에만 성공한다.
   첫 일꾼은 광물 50 이 모이는 13 초 즈음, 보급 건물은 보급이 차는 37 초 즈음에 나온다(DX12 실측). 끝 상태는 보고의 records 에 남긴다.
   시한(timeoutFrames)은 조건 대기 프레임도 세므로 두 대기의 시한(60 초)보다 길다.
-  실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/starskirmish_ai.scenario.xml -unattended
+  실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/starskirmish_ai.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.starskirmish_ai" fixedDelta="0.0166667" timeoutFrames="3900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
-	<Launch variable="gv_playgroundAutoPlay" value="0"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.AITask" key="1" is="GatherIdle" timeoutSeconds="2"/>
 	<!-- 20 초 안에 첫 일꾼을 만들고, 그 뒤 40 초 안에 보급 건물을 건설한다. -->
 	<WaitUntil watch="Skirmish.AITask" key="1" is="TrainWorkers" timeoutSeconds="20"/>

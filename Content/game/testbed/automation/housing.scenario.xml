@@ -6,7 +6,7 @@
   ② 스냅: 문은 벽 끝 소켓에 붙는다(날 자리 1.3 → 1.5). ③ 까닭: 겹침 · 부지 밖 · 자유 배치 불허 · 받침.
   ④ 비용 · 회수: 바닥 5(회수 50 %) · 벽 10 · 문 20 · 탁자 30. ⑤ 되돌리기: 치우기 · 놓기의 역과 값. ⑥ 위층 바닥은 벽 위에 선다.
   ⑦ 저장 · 재로드: 같은 배치 · id · 지갑으로 돌아오고, 부품 뷰가 배치 수와 같다(중복 · 누락 없음).
-  실행: App -scenario=game/testbed/automation/housing.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/housing.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.housing" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/housing.scene.xml"/>

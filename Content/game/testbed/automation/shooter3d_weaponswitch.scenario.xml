@@ -4,11 +4,11 @@
   사격장 무기 교체 — 입력 층(가상 키보드)으로 E/Q 를 짧게 · 길게 · 같은 프레임에 눌러 무기 번호가 정확히 한 칸씩 바뀌는지 본다.
   input-trigger 결함(axis1d 가 trigger 를 버려 누르는 동안 매 프레임 바뀜)과 합성 바인딩 같은 프레임 탭 결함의 회귀 그물. 무기: 0 소총 · 1 산탄총 · 2 권총(3 칸 순환).
   "한 칸보다 더 바뀌지 않았다" 는 WaitUntil 이 아니라 진행(AdvanceSimulation) 뒤의 Expect 로 본다 — WaitUntil 은 매 프레임 도는 결함에서 지나가는 값에 서 버린다.
-  실행: App -scenario=game/testbed/automation/shooter3d_weaponswitch.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_weaponswitch.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_weaponswitch" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>
 	<!-- E 를 한 프레임 -->
 	<AdvanceSimulation frames="20"/> <!-- 자동 플레이를 끈 뒤 조종이 사람 입력으로 넘어오는 간격(볼 상태가 없다) -->

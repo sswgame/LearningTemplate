@@ -6,11 +6,11 @@
   피해는 감시값(Shooter.ShotDamage)으로, 궤적은 그리게 넘긴 탄도선 두께(Shooter.TracerWidth)로 본다. 탄이 궤적을 바꾸지 않으면(궤적 칸을 읽지 않으면) 진다.
   탄도선 시작점은 시점 총의 총구(무기 소켓 에셋의 Muzzle)라 눈에서 총 길이만큼 앞이다(Shooter.TracerStartAhead, 총은 눈 앞 0.42 m · 총구는 그보다 앞).
   총구를 못 찾던 때는 눈 아래(앞 0 m)에서 시작해 총에 가렸다 — 이제 총구가 없으면 오류로 남고 탄도선이 나가지 않아 이 단계가 진다. 끝에 기본 탄으로 되돌린다.
-  실행: App -scenario=game/testbed/automation/shooter3d_projectilecombo.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_projectilecombo.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_projectilecombo" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>
 	<AdvanceSimulation frames="20"/> <!-- 자동 플레이를 끈 뒤 조종이 사람 입력으로 넘어오는 간격(볼 상태가 없다) -->
 	<Expect watch="Shooter.ShotDamage" equals="14"/>

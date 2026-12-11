@@ -8,12 +8,12 @@
   나눈 수는 프레임마다 흔들린다(맞은 적 · 휘두르는 적은 그 프레임에 혼자로 내려간다) — 그래서 WaitUntil 이 선 뒤 같은 값을 다시 단언하거나 기록하지 않는다.
   timeoutFrames 는 조건 대기 프레임도 센다 — 고정 대기(300 + 245)와 WaitUntil 셋의 시한(60 초 = 3600 프레임씩)을 다 담아야 안쪽 시한이 판정한다
   (혼자 수가 0 이 되기까지 자동 플레이의 맞음 반응 · 휘두름 때문에 40 초 남짓 걸린다 — 3000 이면 그 대기 중에 바깥 시한이 먼저 끝났다).
-  실행: App -scenario=game/testbed/automation/shooter3d_crowd.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_crowd.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_crowd" fixedDelta="0.0166667" timeoutFrames="11400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
-	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<!-- 적이 몰려올 때까지 — 아래 조건 대기가 본다 -->
 	<!-- 60 초 안에 둘 이상 나누지 못하면 진다. -->
 	<WaitUntil watch="Animation.CrowdSharedMeshes" atLeast="2" timeoutSeconds="60"/>

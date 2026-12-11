@@ -5,7 +5,7 @@
   ① 120 프레임 뒤와 150 프레임 뒤를 찍어 두 반쪽이 모두 움직였는지 본다(ExpectImagesDiffer — 같으면 회전 · 난류가 그림에 닿지 않은 것).
   ② 뒤 사진은 골든(통합이 기록)과 견준다. 두 반쪽의 입자 무리가 같은 모양인지 사람이 한 번 본다(CPU · GPU 식이 갈리면 무리 모양이 다르다).
   결정적: 고정 프레임 시간 · 시드 고정 · 같은 진행 프레임 수, 찍기 전에 시간을 멈춘다(gv_timeScale 0).
-  실행: ctest -R Scenario.playground
+  실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.vfxmodules" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/vfxmodules.scene.xml"/>

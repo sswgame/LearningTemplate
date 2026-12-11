@@ -6,11 +6,11 @@
   ② meadowvillage 에 들어가 여드레 동안 밭이 돈을 번 뒤, 일시정지 메뉴의 "미니게임 나가기" 로 나온다 — 밭 디렉터가 번 돈(잔고 - 시작 돈)을 결과 값 money 로 내고
      허브 플레이어의 보상 표가 지갑에 얹는다(허브의 돈은 들어가기 전 20).
   ③ 하위 레벨: themepark 에 들어가 minigame.quit(같은 길)으로 나온다 — 하위 레벨이 빠지고 결과 quit 가 온다.
-  실행: 체인 ctest -R Scenario.playground
+  실행: 체인 ctest -R Scenario.hub
 -->
 <Scenario name="game.hub.minigamequit" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/hub/maps/hub.scene.xml"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
 
