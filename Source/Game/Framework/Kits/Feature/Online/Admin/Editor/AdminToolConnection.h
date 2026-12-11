@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminClient.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminClient.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"

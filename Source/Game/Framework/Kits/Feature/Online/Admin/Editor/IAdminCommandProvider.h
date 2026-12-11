@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminClient.h"
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminClient.h"
 
 namespace sw::editor
 {
