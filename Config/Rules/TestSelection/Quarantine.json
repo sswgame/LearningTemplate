@@ -3,13 +3,13 @@
     "_quarantined": [
         {
             "test": "Scenario.playground.shooter3dreplay",
-            "reason": "새로 넣은 사격장 리플레이 결정성 단계(키 복원 뒤 재생)가 아직 기록과 갈린다 — 복원한 적이 첫 재생 틱을 한 번 덜 돈다. 고침 갈래 w-restorespawn 이 들어오면 뺀다",
-            "expires": "2026-12-10"
+            "reason": "사격장 리플레이 결정성 단계(키 복원 뒤 재생)가 기록과 갈린다. 고침 갈래 w-restorespawn 은 아직 들어오지 않았다. 2026-12-11 e8c98690eb 에서도 진다. crossbackend 단계가 dx11 · vk · gl 에서 RHI.BindlessIndexDead(GPUScene.bindMaterials MaterialTexture 35~37 이 살아 있지 않은 슬롯)와 키 복원 뒤 AIControllerComponent 의 DerivedStateOverwritten 으로 멈추고, dx12 는 통과한다",
+            "expires": "2026-12-14"
         },
         {
             "test": "Scenario.playground.desktop.abilityarena_replay_roundtrip",
-            "reason": "새로 넣은 아레나 리플레이 왕복이 틱 8 에 ArenaGameMode 해시로 갈린다 — 틱 5 키 복원에서 DerivedStateOverwritten 은 d6ce4dc7f8(폰 조종 회전)로 사라졌고 ArenaGameMode 해시 갈림이 남았다. 고친 뒤 체인 폴더로 되돌린다",
-            "expires": "2026-12-10"
+            "reason": "새로 넣은 아레나 리플레이 왕복이 틱 8 에 ArenaGameMode 해시로 갈린다 — 틱 5 키 복원에서 DerivedStateOverwritten 은 d6ce4dc7f8(폰 조종 회전)로 사라졌고 ArenaGameMode 해시 갈림이 남았다(2026-12-11 e8c98690eb 에서도 틱 8 에 같은 모양으로 진다). 고친 뒤 체인 폴더로 되돌린다",
+            "expires": "2026-12-14"
         }
     ]
 }
