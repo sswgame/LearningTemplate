@@ -21,6 +21,7 @@
 	<AllowLog id="GPUBreadcrumbs.DeviceLostBackendLeaves" reason="손실을 처음 본 백엔드의 브레드크럼 보고"/>
 	<AllowLog id="RHI.RecordWithoutNativeStream" reason="제거된 장치가 리스트를 내주지 못해 손실 프레임의 남은 기록을 버린다(한 번 알림). 다시 만든 뒤 그리는지는 아래 Screenshot 이 본다"/>
 	<AllowLog id="RHI.CommandListDropped" reason="손실 프레임의 빈 리스트를 제출하지 않고 버린다(한 번 알림)"/>
+	<AllowLog id="AsyncBufferReadback.FailedReadBackSlot" reason="손실 직전 프레임이 끝났다는 통지를 받고 읽으려 했지만 장치가 이미 제거돼 읽지 못한다(손실 뒤 수 ms 에 한 번)"/>
 	<AllowLog id="Render.DeviceLostRecreate" reason="Recreate 정책이 장치를 다시 만든다 — 이 시나리오가 보는 것"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitRenderStable/> <!-- 렌더가 선 뒤에 장치를 잃는다 -->
