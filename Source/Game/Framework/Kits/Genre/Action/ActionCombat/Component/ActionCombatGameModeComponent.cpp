@@ -25,8 +25,6 @@ namespace sw
 
     ActionCombatGameModeComponent::ActionCombatGameModeComponent()
         : _room{}
-        , _bossDelay{}
-        , _facing{ FacingDirection::Right }
         , _commandMove{ 0.0f, 0.0f }
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }
@@ -178,9 +176,7 @@ namespace sw
         } );
         if ( bRoom == false )
             return;
-        // 자리 · HP · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 손 본문은 룸 · 보스 지연 · 방향(리플렉션 열거가 아니다)만.
-        io.value( _bossDelay );
-        io.enumValue( _facing, FacingDirection::Up );
+        // 보스 지연 · 자리 · 방향 · HP · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 손 본문은 룸만.
         io.end();
     }
 } // namespace sw

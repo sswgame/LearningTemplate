@@ -279,36 +279,39 @@ namespace sw
 
         /**
          * @brief 종류, 클리어, 공격, 대시, 무적 남은 시간, 이번 싸움의 종 id를 씁니다(보스 최대 체력 같은 수치는 정의가 가지고 있습니다). 적(위치, 체력, 사격 시간, 종 인덱스, 생존)과 투사체도 씁니다.
-         *        종류 · 클리어는 리플렉션 상태 칸이고, 나머지(`Countdown`, 종 id 로 다시 찾는 정의, 적 목록, 투사체)는 손 본문이 싣습니다.
+         *        종 id 로 다시 찾는 정의만 손 본문이 싣고, 나머지는 리플렉션 상태 칸이다. 적의 종 인덱스 · 체력 범위와 탄의 룸 평면 · 피해는 정의를 다시 찾은 뒤 손 본문이 본다.
          *        위치 정보(`ActionCombatRoomSite`)는 게임이 `setSite` 로 설정하는 값이고 충돌 레이어는 생성자에서 정하는 값이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 종 정의는 지금의 카탈로그 서비스에서 다시 찾습니다. 카탈로그에 없는 종이거나 체력이 그 종의 최대를 넘거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          *        상태를 바꿔도 룸 이벤트(게이트, 클리어)는 내지 않습니다.
          */
         SW_DECLARE_STATE_IO();
 
-    private:
-        /** @brief 룸에 있는 적 하나입니다. 수치는 그 종의 정의(`_listMonsterDef[_defIndex]`)에서 읽습니다. */
+        /** @brief 룸에 있는 적 하나입니다. 수치는 그 종의 정의(`_listMonsterDef[_defIndex]`)에서 읽습니다. 상태 칸(`_listCombatant`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        REFLECT()
         struct Combatant
         {
-            float2                 _position;
-            float32                _hp;
-            Countdown              _attackTimer; ///< 다음 사격까지 남은 시간(쏘는 종만)
-            uint16                 _defIndex;    ///< `_listMonsterDef` 의 인덱스
+            REFLECT_BODY();
+            PROPERTY()
+            float2 _position{};
+            PROPERTY()
+            float32 _hp{ 1.0f };
+            PROPERTY()
+            Countdown _attackTimer{}; ///< 다음 사격까지 남은 시간(쏘는 종만)
+            PROPERTY()
+            uint16 _defIndex{ 0 }; ///< `_listMonsterDef` 의 인덱스
+            PROPERTY()
             uint8                  _bAlive   : 1;
             [[maybe_unused]] uint8 _reserved : 7;
 
             /** @brief 살아 있는 상태로 초기화합니다. */
             Combatant()
-                : _position{}
-                , _hp{ 1.0f }
-                , _attackTimer{}
-                , _defIndex{ 0 }
-                , _bAlive{ SW_TRUE }
+                : _bAlive{ SW_TRUE }
                 , _reserved{ 0 }
             {
             }
         };
 
+    private:
         static constexpr uint8 kLayerPlayer     = 0; ///< 플레이어 히트
         static constexpr uint8 kLayerEnemy      = 1; ///< 적 히트
         static constexpr uint8 kLayerPlayerAtk  = 2; ///< 플레이어 공격
@@ -351,13 +354,18 @@ namespace sw
         PROPERTY( RuntimeState )
         ActionCombatRoomKind         _kind{ ActionCombatRoomKind::None };
         SW_TRANSIENT CollisionLayers _layers;
-        SW_CODEC_STATE vector<Combatant>    _listCombatant;
-        SW_CODEC_STATE ProjectileSimulation _projectiles;
-        SW_CODEC_STATE vector<MonsterDef> _listMonsterDef;          ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다)
+        PROPERTY( RuntimeState )
+        vector<Combatant> _listCombatant{};
+        PROPERTY( RuntimeState )
+        ProjectileSimulation _projectiles{};
+        SW_CODEC_STATE vector<MonsterDef> _listMonsterDef;          ///< 이번 싸움에 나온 종의 정의 복사본(`Combatant::_defIndex` 가 가리킨다). 손 본문이 종 id 로 싣고 지금 카탈로그에서 다시 찾는다
         SW_TRANSIENT vector<vector<ResolvedShot>> _listMonsterShot; ///< `_listMonsterDef` 와 같은 순서로, 그 종의 사격 줄마다 푼 탄(싸움 도중 탄 카탈로그를 다시 읽어도 그대로다)
-        SW_CODEC_STATE Countdown                  _attackCooldown;
-        SW_CODEC_STATE Countdown                  _dashCooldown;
-        SW_CODEC_STATE Countdown                  _invulnerable; ///< 피격 후 무적 시간
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _dashCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _invulnerable{}; ///< 피격 후 무적 시간
         PROPERTY( RuntimeState )
         uint8                  _bCleared : 1;
         [[maybe_unused]] uint8 _reserved : 7;

@@ -69,13 +69,8 @@ namespace sw
         , _settings{}
         , _layout{}
         , _layers{}
-        , _listCombatant{}
-        , _projectiles{}
         , _listMonsterDef{}
         , _listMonsterShot{}
-        , _attackCooldown{}
-        , _dashCooldown{}
-        , _invulnerable{}
         , _bCleared{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -445,9 +440,6 @@ namespace sw
     void ActionCombatRoom::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.value( _attackCooldown ); // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
-        io.value( _dashCooldown );
-        io.value( _invulnerable );
 
         // 종 정의는 id 로 다시 찾는다. 같은 순서로 추가하므로 적의 종 인덱스가 그대로 맞는다.
         uint32 defCount = static_cast<uint32>( _listMonsterDef.size() );
@@ -467,26 +459,18 @@ namespace sw
                 return;
         }
 
-        // 적마다 위치(8) + 체력(4) + 사격 시간(4) + 종 인덱스(2) + 생존(1) 바이트
-        io.list( _listCombatant, 19, [&]( Combatant& combatant )
+        if ( io.isReading() == false )
+            return;
+        // 적 · 탄은 리플렉션 칸으로 이미 읽었다. 종 인덱스와 체력 범위는 다시 찾은 정의로 본다.
+        for ( const Combatant& combatant : _listCombatant )
         {
-            io.value( combatant._position );
-            io.value( combatant._hp );
-            io.value( combatant._attackTimer );
-            io.value( combatant._defIndex );
-            SW_STATE_BITFLAG( io, combatant._bAlive );
             if ( io.check( combatant._defIndex < defCount ) )
                 io.check( 0.0f <= combatant._hp && combatant._hp <= static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP ) );
-        } );
-
+        }
         // 탄 수치(유한 · 음수 아닌 반지름 · 수명)는 시뮬레이션이 보고, 룸 평면과 피해는 여기서 본다.
-        io.value( _projectiles );
-        if ( io.isReading() )
+        for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
-            for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
-            {
-                io.check( 0.0f <= projectile._damage && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
-            }
+            io.check( 0.0f <= projectile._damage && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
         }
     }
 

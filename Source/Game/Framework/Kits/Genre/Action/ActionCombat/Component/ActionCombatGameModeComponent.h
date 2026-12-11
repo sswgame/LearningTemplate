@@ -108,11 +108,13 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
         int32 _victoryHeal{ 25 };
 
-        SW_CODEC_STATE ActionCombatRoom _room;
-        SW_CODEC_STATE Countdown        _bossDelay;
+        SW_CODEC_STATE ActionCombatRoom _room; ///< 손 본문이 싣는다. 설정 · 배치를 먼저 넣고 읽어야 하고, 종 정의를 지금 카탈로그에서 다시 찾는다
         PROPERTY( RuntimeState )
-        float2                         _playerPosition{ 0.0f, 0.0f };
-        SW_CODEC_STATE FacingDirection _facing; ///< 손 본문(`serializeGameState`)이 싣는다
+        Countdown _bossDelay{};
+        PROPERTY( RuntimeState )
+        float2 _playerPosition{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        FacingDirection _facing{ FacingDirection::Right };
         PROPERTY( RuntimeState )
         int32 _playerHP{ 100 };
         PROPERTY( RuntimeState )
