@@ -415,7 +415,7 @@ namespace sw
 
     optional<bool> JSONValue::readSecretField( const hashed_string& fieldTypeName, void* pField ) const
     {
-        if ( fieldTypeName != SecretText::StaticType()->_name )
+        if ( SecretShape::isSecretType( fieldTypeName ) == false )
             return nullopt;
         return readSecret( *static_cast<SecretText*>( pField ) );
     }
