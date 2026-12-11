@@ -7,12 +7,12 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Config/EditorDefaultAssets.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/UndoRecorder.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -172,15 +172,9 @@ namespace sw::editor
     {
         if ( _bResolutionTableAttempted == false )
         {
-            // 테이블 경로는 엔진 기본 에셋 테이블이 원본이다. 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
-            _bResolutionTableAttempted                = SW_TRUE;
-            const EngineDefaultAssets* pDefaultAssets = editor::findSubsystem<const EngineDefaultAssets>();
-            if ( pDefaultAssets == nullptr )
-            {
-                SW_LOG_ERROR_ID( "UIPreviewViewModel.UIPreviewNeedsEngine", "UI preview needs the engine default assets for its resolution table - the preview stays empty" );
-                return nullptr;
-            }
-            if ( _resolutionTable.loadFromAsset( AssetID{ pDefaultAssets->_uiResolutionPresets.get() } ) == false )
+            // 테이블 경로는 에디터 기본 에셋 테이블이 원본이다. 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
+            _bResolutionTableAttempted = SW_TRUE;
+            if ( _resolutionTable.loadFromAsset( AssetID{ editor::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() } ) == false )
                 return nullptr;
             _resolutionIndex = _resolutionTable.findDefaultIndex();
         }
@@ -243,7 +237,7 @@ namespace sw::editor
         const UIResolutionPreset* pResolution = findSelectedResolution();
         if ( pResolution == nullptr )
         {
-            _error = "UI preview resolutions could not be read (EngineDefaultAssets _uiResolutionPresets - see the log)";
+            _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
             return;
         }
         const UIResolutionPreset resolution = _bRotated ? UIPreviewLogic::rotatePreset( *pResolution ) : *pResolution;

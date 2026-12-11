@@ -33,6 +33,8 @@ namespace sw::editor
         DataPath _panelNames; ///< 패널 · 팝업 창의 보이는 이름 표(`EditorPanelTitleTable`)
         PROPERTY( Required )
         DataPath _contentBrowserFavorites; ///< 콘텐츠 브라우저의 즐겨찾기 폴더 표(`ContentBrowserFavoriteTable`)
+        PROPERTY( Required )
+        DataPath _uiResolutionPresets; ///< UI 미리보기 패널의 해상도 견본 표(`UIResolutionPresetTable`)
 
         /** @brief 표를 읽고 칸마다 파일이 있는지 봅니다(`DefaultAssetTable::load`). 실패하면 이유를 남기고 false 입니다 — 대신 쓸 값은 없다. */
         [[nodiscard]] static bool load( EditorDefaultAssets& outAssets );

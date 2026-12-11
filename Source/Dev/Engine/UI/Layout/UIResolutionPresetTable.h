@@ -64,7 +64,7 @@ namespace sw
 
         /**
          * @brief 빈 표면 오류입니다(`ReflectedXMLFile::finishAsset`). 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
-         * @details 엔진 팩의 표 경로는 엔진 기본 에셋 표(`EngineDefaultAssets::_uiResolutionPresets`)가 정한다. 코드에 경로를 두지 않는다.
+         * @details 표 경로는 에디터 기본 에셋 표(`editor::EditorDefaultAssets::_uiResolutionPresets`)가 정한다. 코드에 경로를 두지 않는다.
          */
         void validate( ValidationContext& context ) const;
     };
