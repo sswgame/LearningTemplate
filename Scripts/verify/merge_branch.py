@@ -21,7 +21,8 @@ from common.command import Command, ScriptContext
 from common.compile_database import IncludeIndex
 from common.exit_code import ExitCode
 from common.git import run_git, run_git_or_raise
-from common.run_process import run_process
+from common.run_process import ProcessResult, run_process
+from common.time_limits import read_script_time_limit
 from verify.dependent_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, select_nearest
 from verify.syntax import make_include_index
 
@@ -50,6 +51,14 @@ def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: Inclu
 
 def read_result_line(stdout: str) -> str:
     return next((line for line in reversed(stdout.splitlines()) if "TEST_RESULT=" in line), "TEST_RESULT=?")
+
+
+def evaluate_run(run: ProcessResult, list_accepted: Sequence[str], seconds: float) -> str | None:
+    """진 까닭 한 줄, 통과면 None. 시한을 넘긴 실행은 진다. 시한이 없을 때 기동에서 교착한 App 을 2 시간 반 동안 말없이 기다렸다(2026-12-11)."""
+    if run.timed_out:
+        return f"FAIL: timed out after {seconds:.0f} s - 멈춘 자리는 덤프로 본다(scenario-debug)"
+    line = read_result_line(run.stdout)
+    return None if any(word in line for word in list_accepted) else line
 
 
 def report_failures(stdout: str) -> None:
@@ -99,29 +108,32 @@ class MergeBranchCommand(Command):
                     return ExitCode.FAILURE
             list_changed = run_git_or_raise(["diff", "--name-only", before, "HEAD"], cwd=root).split()
             selection, editor = select_suite_list(list_changed, root, make_include_index(root))   # 병합마다 새로 짓는다(앞 병합이 포함을 바꿨다)
-            print(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}")
+            print(f"[{ref}] 바뀐 파일 {len(list_changed)} · 테스트 묶음: {selection.describe()}", flush=True)
             if any(name.startswith(BUILD_INPUT_PREFIXES) or name.endswith("CMakeLists.txt") for name in list_changed):
                 build = run_process(["cmake", "--build", "--preset", "Ninja-Release", "-j", str(args.jobs)], cwd=root, capture=False, log=log_path)
                 if not build.succeeded:
                     print(f"[{ref}] 빌드 실패 — {log_path}")
                     return ExitCode.FAILURE
-                print(f"[{ref}] 빌드 통과")
+                print(f"[{ref}] 빌드 통과", flush=True)
             failed = 0
+            seconds = read_script_time_limit("_mergeBranchRunSeconds")
             for suite in selection.list_run():
-                run = run_process([app, "--test", f"--test-filter={suite}.*", "-unattended"], cwd=app.parent)
-                line = read_result_line(run.stdout)
-                if "PASSED" not in line and "NO_TESTS" not in line:
+                print(f"  {suite} ...", flush=True)   # 로그를 파일로 돌려도 멈춘 묶음이 보이게 바로 내린다
+                run = run_process([app, "--test", f"--test-filter={suite}.*", "-unattended"], cwd=app.parent, timeout_seconds=seconds)
+                problem = evaluate_run(run, ("PASSED", "NO_TESTS"), seconds)
+                if problem is not None:
                     failed += 1
-                    print(f"  {suite}: {line}")
+                    print(f"  {suite}: {problem}", flush=True)
                     report_failures(run.stdout)
             if editor:
-                run = run_process([app, "--test-editor", "-unattended"], cwd=app.parent)
-                line = read_result_line(run.stdout)
-                print(f"  editor: {line}")
-                if "PASSED" not in line:
+                print("  editor ...", flush=True)
+                run = run_process([app, "--test-editor", "-unattended"], cwd=app.parent, timeout_seconds=seconds)
+                problem = evaluate_run(run, ("PASSED",), seconds)
+                print(f"  editor: {problem or read_result_line(run.stdout)}", flush=True)
+                if problem is not None:
                     failed += 1
                     report_failures(run.stdout)
-            print(f"[{ref}] 진 테스트 묶음 {failed}")
+            print(f"[{ref}] 진 테스트 묶음 {failed}", flush=True)
             if failed:
                 return ExitCode.FAILURE
             if not ref.startswith("@"):
