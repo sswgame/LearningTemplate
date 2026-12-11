@@ -25,10 +25,7 @@ namespace sw
     AsymmetricHorrorGameModeComponent::AsymmetricHorrorGameModeComponent()
         : _pCatalog{}
         , _match{}
-        , _bot{}
-        , _listCommand{}
         , _listEvent{}
-        , _killerRelease{}
     {
     }
 
@@ -267,7 +264,8 @@ namespace sw
         io.header( Internal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 판은 같은 카탈로그 · 설정으로 `initialize` 한 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다. 사람 비트 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
+        // 판은 같은 카탈로그 · 설정으로 `initialize` 한 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다.
+        // 사람 비트 · 봇의 기억 · 받아 둔 입력 · 살인마 풀림 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
         const bool bMatch = io.valueInitialized( _match, [this]( AsymmetricHorrorMatch& match )
         {
             if ( _pCatalog != nullptr && match.initialize( makeSettings(), *_pCatalog ) )
@@ -277,15 +275,6 @@ namespace sw
         } );
         if ( bMatch == false )
             return;
-        io.value( _killerRelease );
-        io.value( _bot ); // 수치는 `startGame` 이 넣었다(복원은 판이 열린 뒤에만 온다)
-        // 받아 둔 입력은 다음 걸음이 쓴다(누름은 쓸 때까지 모인다) — 키 틱에 남은 누름도 싣는다.
-        io.list( _listCommand, static_cast<uint32>( sizeof( float2 ) + 2 ), [&io]( AsymmetricHorrorCommand& command )
-        {
-            io.value( command._move );
-            SW_STATE_BITFLAG( io, command._bUseTriggered );
-            SW_STATE_BITFLAG( io, command._bUseHeld );
-        } );
         io.check( _match.getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
         io.end();
     }

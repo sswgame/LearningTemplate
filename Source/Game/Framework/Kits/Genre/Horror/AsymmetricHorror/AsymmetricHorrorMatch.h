@@ -426,11 +426,9 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         SW_TRANSIENT vector<InteractionEvent> _listInteractionScratch;
         SW_CODEC_STATE MatchState             _match;
-        SW_CODEC_STATE FixedStepTimer         _timer;
         PROPERTY( RuntimeState )
         float3                              _hatchPosition{};
         const AsymmetricHorrorRulesCatalog* _pCatalog;
-        SW_CODEC_STATE Countdown            _collapseRemaining;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _completedGeneratorCount{ 0 };
         PROPERTY( RuntimeState )
@@ -439,7 +437,7 @@ namespace sw
         int32 _killerTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
         uint32               _tick{ 0 };
-        SW_CODEC_STATE uint8 _bStarted;
+        SW_CODEC_STATE uint8 _bStarted; ///< `addSurvivor` 가 시작한 판을 거절하므로 손 본문이 생존자를 다시 세운 뒤에 옮긴다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGatesPowered{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
@@ -452,5 +450,9 @@ namespace sw
         uint8 _bCollapseStarted{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bEndReported{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
+        PROPERTY( RuntimeState )
+        Countdown _collapseRemaining{};
     };
 } // namespace sw
