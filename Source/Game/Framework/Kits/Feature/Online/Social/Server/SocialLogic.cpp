@@ -413,9 +413,32 @@ namespace sw
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
         }
+        vector<SocialLinkChanged> listDeletedLink;
+        {
+            ScopedLock<mutex> lock{ _deletedLinkMutex };
+            listDeletedLink.swap( _listDeletedLink );
+        }
+        // 탈퇴 정리가 지운 관계다. 관계를 바꾼 뒤(`applyLinkChange`)와 같이 이 서버의 상대를 다시 읽고 다른 서버에는 버스로 알린다
+        for ( const SocialLinkChanged& changed : listDeletedLink )
+        {
+            reloadIfLocal( changed._secondID );
+            if ( _dependencies._pBus != nullptr )
+                (void)SocialBus::kLinksTopic.publish( *_dependencies._pBus, changed ); // 실패는 발행이 로그로 남겼다. 다른 서버의 상대는 다음 로그인에 다시 읽는다
+        }
     }
 
-    ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    void SocialLogic::queueDeletedLinks( AccountID deletedID, const vector<AccountID>& listCounterpart ) const
+    {
+        if ( listCounterpart.empty() )
+            return;
+        ScopedLock<mutex> lock{ _deletedLinkMutex };
+        for ( const AccountID counterpartID : listCounterpart )
+        {
+            _listDeletedLink.push_back( SocialLinkChanged{ deletedID, counterpartID } );
+        }
+    }
+
+    ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/, vector<AccountID>* pOutListCounterpart )
     {
         using Internal           = SocialLogicInternal;
         constexpr int32 kPage    = 64;
@@ -445,6 +468,8 @@ namespace sw
                 const ServiceStoreResult erased = SocialDeleteAccountInternal::removePair( connection, accountID, otherID, &link );
                 if ( erased != ServiceStoreResult::Ok )
                     return erased;
+                if ( pOutListCounterpart != nullptr )
+                    pOutListCounterpart->push_back( otherID );
             }
         }
         // 나를 막은 사람 — 내 쪽 줄이 없어 역색인으로 찾는다
@@ -472,6 +497,8 @@ namespace sw
                 const ServiceStoreResult erased = SocialDeleteAccountInternal::removePair( connection, accountID, blockerID, nullptr );
                 if ( erased != ServiceStoreResult::Ok )
                     return erased;
+                if ( pOutListCounterpart != nullptr )
+                    pOutListCounterpart->push_back( blockerID );
             }
         }
         ServiceTransaction counts;

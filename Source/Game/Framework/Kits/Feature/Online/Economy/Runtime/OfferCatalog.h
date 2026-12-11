@@ -26,6 +26,7 @@
 namespace sw
 {
     class CurrencyCatalog;
+    class ItemCatalog;
     class XMLNode;
 
     /** @brief 가격 항목 하나입니다. 화폐(가상이면 재원 순서로)와 양을 가집니다. 양의 상한은 원장 다리 하나(`LedgerConstant::kMaxAmount`, 읽는 쪽이 확인한다)입니다. */
@@ -118,10 +119,13 @@ namespace sw
         const OfferDef*         findOfferByProduct( string_view storeName, string_view productID ) const;
         const vector<OfferDef>& getOffers() const { return _listOffer; }
         /**
-         * @brief 가격 · 지급 자산 중 화폐 이름(`cur.`)인데 @p currencies 에 정의가 없는 첫 것을 찾습니다. 찾으면 상품과 자산을 적은 글이고, 없으면 비어 있습니다.
-         * @details 정의 없는 화폐는 원장에서 상한 0 · 양도 가능으로 읽혀(유료 화폐도) 상품이 그런 자산을 발행하면 거래로 빠져나간다. 기동이 두 카탈로그를 읽은 뒤 부른다.
+         * @brief 가격 · 지급 자산 중 정의가 없는 첫 것을 찾습니다. 화폐(`cur.`)는 @p currencies 에서, 아이템(`item.`, 인스턴스는 그 정의)은 @p pItems 에서 찾습니다.
+         *        찾으면 상품과 자산을 적은 글이고, 없으면 비어 있습니다.
+         * @details 정의 없는 화폐는 원장에서 상한 0 · 양도 가능으로 읽혀(유료 화폐도) 상품이 그런 자산을 발행하면 거래로 빠져나간다. 정의 없는 아이템은 인벤토리에 비출 수 없는 잔액만 남긴다.
+         *          @p pItems 가 null 이면(키트 설정에 아이템 카탈로그가 없다) 아이템을 주는 상품은 모두 정의가 없는 것으로 본다. 대조하지 못한 채로 뜨지 않게 하려는 것이다.
+         *          `Custom` 자산은 게임 고유라 대조할 카탈로그가 없다. 기동이 카탈로그를 읽은 뒤 부른다.
          */
-        [[nodiscard]] optional<string> findUndefinedCurrency( const CurrencyCatalog& currencies ) const;
+        [[nodiscard]] optional<string> findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "OfferCatalog";

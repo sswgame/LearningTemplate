@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -11,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 
 namespace sw
@@ -90,10 +92,16 @@ namespace sw
         return nullptr;
     }
 
-    optional<string> OfferCatalog::findUndefinedCurrency( const CurrencyCatalog& currencies ) const
+    optional<string> OfferCatalog::findUndefinedAsset( const CurrencyCatalog& currencies, const ItemCatalog* pItems ) const
     {
-        auto isUndefined = [&currencies]( const LedgerAssetID& assetID )
-        { return assetID.getKind() == LedgerAssetKind::Currency && currencies.findCurrency( assetID.getText() ) == nullptr; };
+        auto isUndefined = [&currencies, pItems]( const LedgerAssetID& assetID )
+        {
+            const LedgerAssetKind kind = assetID.getKind();
+            if ( kind == LedgerAssetKind::Currency )
+                return currencies.findCurrency( assetID.getText() ) == nullptr;
+            const bool bItem = kind == LedgerAssetKind::Item || kind == LedgerAssetKind::ItemInstance;
+            return bItem && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
+        };
         for ( const OfferDef& def : _listOffer )
         {
             const LedgerAssetID* pUndefined = nullptr;

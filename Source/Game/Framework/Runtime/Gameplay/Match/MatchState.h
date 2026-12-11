@@ -13,6 +13,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -24,6 +25,10 @@
 
 namespace sw
 {
+    struct MatchStepTag;
+    /** @brief 점수판이 진행 중에 돈 고정 걸음 수입니다. 한 걸음 길이는 주인 시뮬레이션이 `MatchState::initialize` 에 준다. */
+    using MatchStep = StepCount<MatchStepTag>;
+
     class Archive;
 
     /** @brief 판 설정입니다. 0 은 "없음" 입니다. */
@@ -149,13 +154,15 @@ namespace sw
 
         MatchState();
 
-        void initialize( const MatchRules& settings );
+        /** @brief 규칙과 한 걸음 길이 @p step(주인 시뮬레이션의 고정 걸음)으로 비웁니다. 경과 · 단계 시간은 걸음 수로 세고 초는 이 길이로 낸다. */
+        void initialize( const MatchRules& settings, StepSeconds step );
         /** @brief 팀을 추가합니다. @p costPool 이 0 이면 부활 비용이 없습니다. */
         int32 addTeam( const hashed_string& name, int32 costPool = 0 );
         /** @brief 참가자를 추가하고 번호를 돌려줍니다. 없는 팀이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addParticipant( int32 team, const hashed_string& role, int32 respawnCost = 0 );
         void                          start();
-        void                          update( GameSeconds frameTime );
+        /** @brief 한 걸음(`initialize` 의 길이) 진행합니다. 주인의 고정 걸음마다 한 번 부른다. */
+        void update();
 
         /** @brief 피해를 기록합니다. 도움 판정과 통계에 씁니다. @p attacker 가 없으면(환경) 기록하지 않습니다. */
         void reportDamage( optional<int32> attacker, int32 victim, float32 amount );
@@ -169,7 +176,7 @@ namespace sw
         void finishMatch( optional<int32> winningTeam );
 
         MatchPhase getPhase() const { return _phase; }
-        float32    getElapsed() const { return _elapsed; }
+        float32    getElapsed() const { return _elapsedStep.getElapsed( _step ).count(); }
         float32    getRemaining() const;
         /** @brief 이긴 팀입니다. 무승부이거나 아직 끝나지 않았으면 없습니다. */
         optional<int32>         getWinningTeam() const;
@@ -197,6 +204,8 @@ namespace sw
         void resolveEndConditions();
         void finishByScore();
         void pushEvent( MatchEvent::Kind kind, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value );
+        /** @brief 지금 단계에 들어온 뒤 지난 초입니다. */
+        float32 computePhaseSeconds() const { return _elapsedStep.getElapsedSince( _phaseStartStep, _step ).count(); }
 
     private:
         PROPERTY( RuntimeState )
@@ -205,10 +214,11 @@ namespace sw
         vector<MatchParticipant> _listParticipant{};
         SW_TRANSIENT NotificationBuffer<MatchEvent> _eventBuffer;
         SW_TRANSIENT MatchRules                     _settings;
+        SW_TRANSIENT StepSeconds                    _step{}; ///< 한 걸음 길이. 설정처럼 `initialize` 가 받으므로 싣지 않는다
         PROPERTY( RuntimeState )
-        float32 _elapsed{ 0.0f };
+        MatchStep _elapsedStep{}; ///< 시작(대기 뒤)부터 돈 걸음 수
         PROPERTY( RuntimeState )
-        float32 _phaseTime{ 0.0f };
+        MatchStep _phaseStartStep{};       ///< 지금 단계에 들어온 걸음. 읽기가 `_elapsedStep` 이하인지 본다
         PROPERTY( RuntimeState, Min = -1 ) // 승리 팀 없음은 팀 정본의 `kNoTeam`(-1, `TeamAttitude.h`)이다. 밖으로는 `getWinningTeam` 이 optional 로 낸다
         int32 _winningTeam;
         PROPERTY( RuntimeState )

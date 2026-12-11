@@ -96,7 +96,7 @@ namespace sw
         , _pTrack{ nullptr }
         , _distance{ 0.0f }
         , _speed{ 0.0f }
-        , _elapsedTime{ 0.0f }
+        , _stepCount{}
         , _stepTimer{}
         , _lapCount{ 0 }
         , _bHasPreviousVelocity{ SW_FALSE }
@@ -112,7 +112,7 @@ namespace sw
         _gForce               = CoasterGForce{};
         _previousVelocity     = float3{};
         _speed                = 0.0f;
-        _elapsedTime          = 0.0f;
+        _stepCount            = CoasterStep{};
         _stepTimer            = FixedStepTimer( _params._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _lapCount             = 0;
         _bHasPreviousVelocity = SW_FALSE;
@@ -196,7 +196,7 @@ namespace sw
         }
         _distance = newDistance;
         _speed    = speed;
-        _elapsedTime += deltaTime;
+        _stepCount.advance();
 
         // G: 속도 벡터의 변화(가속도)에 중력을 되돌려 더한 것이 탑승자가 느끼는 힘이다(서 있으면 위로 1G).
         const float32           gravity  = _params._gravity;

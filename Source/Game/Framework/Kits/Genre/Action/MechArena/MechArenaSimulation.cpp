@@ -324,7 +324,7 @@ namespace sw
         _projectiles = ProjectileSimulation{};
         _listTeamName.clear();
         _eventBuffer.clear();
-        _match.initialize( MatchRules{} );
+        _match.initialize( MatchRules{}, StepSeconds{ _settings._fixedStep } );
         _timer        = FixedStepTimer( _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds );
         _tick         = 0;
         _bStarted     = SW_FALSE;
@@ -388,7 +388,7 @@ namespace sw
     {
         if ( _bStarted == SW_TRUE )
             return;
-        _match.initialize( makeMatchRules() );
+        _match.initialize( makeMatchRules(), StepSeconds{ _settings._fixedStep } );
         for ( size_t team = 0; team < _listTeamName.size(); ++team )
         {
             int32 gauge = _settings._teamGauge;
@@ -523,12 +523,12 @@ namespace sw
             }
             stepProjectiles( deltaTime );
         }
-        stepMatch( step );
+        stepMatch();
     }
 
-    void MechArenaSimulation::stepMatch( StepSeconds step )
+    void MechArenaSimulation::stepMatch()
     {
-        _match.update( step );
+        _match.update();
         for ( const MatchEvent& event : _match.takeEvents() )
         {
             if ( event._kind == MatchEvent::Kind::Respawned )
@@ -1067,7 +1067,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-            _match.initialize( _bStarted == SW_TRUE ? makeMatchRules() : MatchRules{} );
+            _match.initialize( _bStarted == SW_TRUE ? makeMatchRules() : MatchRules{}, StepSeconds{ _settings._fixedStep } );
         io.value( _match );
         if ( io.check( _bStarted != SW_TRUE || _match.getTeamCount() == static_cast<int32>( _listTeamName.size() ) ) == false )
             return;

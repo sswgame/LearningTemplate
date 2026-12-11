@@ -53,14 +53,14 @@ namespace sw
         _eventBuffer.clear();
         _random.setSeed( seed );
         _stepTimer.reset();
-        _time           = 0.0f;
+        _stepCount      = BattleRoyaleStep{};
         _nextSupplyDrop = 0;
 
         MatchRules settings;
         settings._bRespawn              = SW_FALSE;
         settings._bLastTeamStandingWins = SW_TRUE;
         settings._scorePerKill          = 0;
-        _matchState.initialize( settings );
+        _matchState.initialize( settings, StepSeconds{ kFixedStep } );
         return true;
     }
 
@@ -234,8 +234,8 @@ namespace sw
         const float32 deltaTime = step.count();
         if ( _matchState.getPhase() != MatchPhase::InProgress )
             return;
-        _time += deltaTime;
-        _matchState.update( step );
+        _stepCount.advance();
+        _matchState.update();
         _zone.update( deltaTime );
 
         // 판이 끝난 틱에는 남은 사람을 더 깎지 않는다. 이긴 팀이 끝난 뒤에 죽는 킬 피드가 나오면 안 된다.
@@ -280,7 +280,8 @@ namespace sw
             }
         }
         const vector<float32>& listTime = _pCatalog->getSupplyDropSettings()._listTime;
-        while ( _nextSupplyDrop < static_cast<int32>( listTime.size() ) && _time >= listTime[static_cast<size_t>( _nextSupplyDrop )] )
+        const float32          elapsed  = _stepCount.getElapsed( step ).count();
+        while ( _nextSupplyDrop < static_cast<int32>( listTime.size() ) && elapsed >= listTime[static_cast<size_t>( _nextSupplyDrop )] )
         {
             dropSupply();
             ++_nextSupplyDrop;
@@ -393,7 +394,6 @@ namespace sw
     void BattleRoyaleMatch::dropSupply()
     {
         BattleRoyaleSupplyDrop drop;
-        drop._time = _time;
         (void)_zone.pickPointInside( _random, drop._position );
         (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._listItem );
         _listSupplyDrop.push_back( drop );

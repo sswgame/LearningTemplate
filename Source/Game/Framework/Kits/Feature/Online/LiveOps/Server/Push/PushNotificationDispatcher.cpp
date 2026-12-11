@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -308,6 +309,15 @@ namespace sw
         return ServiceCommitRunner::erasePrefix( connection, PushNotificationDispatcher::getDeviceTable(), makeAccountPrefix( accountID ) );
     }
 
+    ServiceStoreResult PushNotificationDispatcher::deleteAccountWithDeliveries( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
+    {
+        {
+            ScopedLock<mutex> lock{ _deletedAccountMutex }; // 기기 표를 다 못 지운 회차에도 배달은 버린다. 다음 회차가 다시 넣어도 버릴 것이 없을 뿐이다
+            _listDeletedAccount.push_back( accountID );
+        }
+        return deleteAccount( connection, accountID, now );
+    }
+
     IPushNotificationProvider* PushNotificationDispatcher::findProvider( string_view providerID ) const
     {
         for ( IPushNotificationProvider* pProvider : _listProvider )
@@ -406,6 +416,22 @@ namespace sw
 
     void PushNotificationDispatcher::update( UnixMilliseconds now )
     {
+        vector<AccountID> listDeletedAccount;
+        {
+            ScopedLock<mutex> lock{ _deletedAccountMutex };
+            listDeletedAccount.swap( _listDeletedAccount );
+        }
+        if ( listDeletedAccount.empty() == false ) // 보내는 중인 배달도 뺀다. 늦게 온 결과는 배달 id 를 찾지 못해 버려진다
+        {
+            for ( auto deliveryIt = _mapDelivery.begin(); deliveryIt != _mapDelivery.end(); )
+            {
+                const Delivery& delivery = deliveryIt->second;
+                if ( delivery._bTopic == SW_FALSE && VectorUtil::contains( listDeletedAccount, delivery._accountID ) )
+                    deliveryIt = _mapDelivery.erase( deliveryIt );
+                else
+                    ++deliveryIt;
+            }
+        }
         for ( IPushNotificationProvider* pProvider : _listProvider )
         {
             pProvider->update( now );

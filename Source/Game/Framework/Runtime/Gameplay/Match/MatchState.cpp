@@ -23,16 +23,18 @@ namespace sw
     {
     }
 
-    void MatchState::initialize( const MatchRules& settings )
+    void MatchState::initialize( const MatchRules& settings, StepSeconds step )
     {
+        SW_ASSERT( step.count() > 0.0f && "the owner simulation passes its fixed step" );
         _settings = settings;
+        _step     = step;
         _listTeam.clear();
         _listParticipant.clear();
         _eventBuffer.clear();
-        _elapsed     = 0.0f;
-        _phaseTime   = 0.0f;
-        _winningTeam = kNoTeam;
-        _phase       = MatchPhase::Waiting;
+        _elapsedStep    = MatchStep{};
+        _phaseStartStep = MatchStep{};
+        _winningTeam    = kNoTeam;
+        _phase          = MatchPhase::Waiting;
     }
 
     int32 MatchState::addTeam( const hashed_string& name, int32 costPool )
@@ -61,8 +63,8 @@ namespace sw
     {
         if ( _phase == phase )
             return;
-        _phase     = phase;
-        _phaseTime = 0.0f;
+        _phase          = phase;
+        _phaseStartStep = _elapsedStep;
         pushEvent( MatchEvent::Kind::PhaseChanged, nullopt, nullopt, nullopt, static_cast<int32>( phase ) );
     }
 
@@ -77,20 +79,19 @@ namespace sw
     {
         if ( _settings._timeLimitSeconds <= Duration::zero() )
             return 0.0f;
-        return MathUtil::max( 0.0f, _settings._timeLimitSeconds.toSecondsFloat32() - ( _phase == MatchPhase::InProgress ? _phaseTime : 0.0f ) );
+        return MathUtil::max( 0.0f, _settings._timeLimitSeconds.toSecondsFloat32() - ( _phase == MatchPhase::InProgress ? computePhaseSeconds() : 0.0f ) );
     }
 
-    void MatchState::update( GameSeconds frameTime )
+    void MatchState::update()
     {
-        const float32 deltaTime   = frameTime.count();
-        const bool    bNotRunning = deltaTime <= 0.0f || _phase == MatchPhase::Waiting || _phase == MatchPhase::Ended;
+        const bool bNotRunning = _phase == MatchPhase::Waiting || _phase == MatchPhase::Ended;
         if ( bNotRunning )
             return;
-        _elapsed += deltaTime;
-        _phaseTime += deltaTime;
+        _elapsedStep.advance();
+        const float32 phaseSeconds = computePhaseSeconds();
         if ( _phase == MatchPhase::Warmup )
         {
-            if ( _phaseTime >= _settings._warmupSeconds.toSecondsFloat32() )
+            if ( phaseSeconds >= _settings._warmupSeconds.toSecondsFloat32() )
                 setPhase( MatchPhase::InProgress );
             return;
         }
@@ -99,14 +100,14 @@ namespace sw
             MatchParticipant& participant = _listParticipant[index];
             if ( participant._bAlive || participant._bEliminated )
                 continue;
-            participant._respawnTimer.update( frameTime );
+            participant._respawnTimer.update( _step );
             if ( participant._respawnTimer.isActive() == false )
             {
                 participant._bAlive = SW_TRUE;
                 pushEvent( MatchEvent::Kind::Respawned, static_cast<int32>( index ), nullopt, participant._team, 0 );
             }
         }
-        if ( _settings._timeLimitSeconds > Duration::zero() && _phaseTime >= _settings._timeLimitSeconds.toSecondsFloat32() )
+        if ( _settings._timeLimitSeconds > Duration::zero() && phaseSeconds >= _settings._timeLimitSeconds.toSecondsFloat32() )
             finishByScore();
     }
 
@@ -122,11 +123,11 @@ namespace sw
         {
             if ( record._attacker == source )
             {
-                record._time = _elapsed;
+                record._time = getElapsed();
                 return;
             }
         }
-        listDamage.push_back( MatchParticipant::DamageRecord{ source, _elapsed } );
+        listDamage.push_back( MatchParticipant::DamageRecord{ source, getElapsed() } );
     }
 
     void MatchState::reportKill( int32 victim, optional<int32> killer )
@@ -150,7 +151,7 @@ namespace sw
         }
         for ( const MatchParticipant::DamageRecord& record : dead._listDamage )
         {
-            if ( killer == record._attacker || _elapsed - record._time > _settings._assistWindowSeconds.toSecondsFloat32() )
+            if ( killer == record._attacker || getElapsed() - record._time > _settings._assistWindowSeconds.toSecondsFloat32() )
                 continue;
             MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
             if ( isHostileTeam( helper._team, dead._team ) == false )
@@ -342,6 +343,9 @@ namespace sw
             io.value( participant._respawnTimer );
         }
         if ( io.isReading() == false )
+            return;
+        // 단계에 들어온 걸음이 지금 걸음보다 뒤면 단계 시간 셈(`getStepsSince`)이 멈춘다
+        if ( io.check( _phaseStartStep <= _elapsedStep ) == false )
             return;
         // 칸 사이 검사 — 번호는 목록 안이다
         const int32 participantCount = static_cast<int32>( _listParticipant.size() );

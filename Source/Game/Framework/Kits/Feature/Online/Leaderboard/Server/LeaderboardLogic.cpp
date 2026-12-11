@@ -180,6 +180,42 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief 캐시 순위 집합이 아직 남아 있을 수 있는 기간 id 를 @p outListPeriodID 에 담습니다. 지금 기간 @p currentPeriodID 와, 끝났어도 `kRankRetentionGrace` 동안 남는 지난 기간이다.
+             * @details 탈퇴한 계정을 순위에서 뺄 때 쓴다. 지금 기간만 빼면 경계 직후 읽기가 지난 기간 집합에서 그 계정을 하루 동안 더 본다(`computeRankRetention`).
+             */
+            static void collectLiveRankPeriodID( const LeaderboardDef& definition, uint64 currentPeriodID, UnixMilliseconds now, vector<uint64>& outListPeriodID )
+            {
+                outListPeriodID.clear();
+                outListPeriodID.push_back( currentPeriodID );
+                switch ( definition._reset )
+                {
+                    case LeaderboardReset::Daily:
+                    case LeaderboardReset::Weekly:
+                    {
+                        // 여유가 가장 짧은 기간(하루)을 넘지 않으니 남는 지난 기간은 바로 앞 하나다
+                        static_assert( kRankRetentionGrace <= kDay, "only the previous period can outlive its end" );
+                        const uint64 period = static_cast<uint64>( ( definition._reset == LeaderboardReset::Daily ? kDay : kWeek ).toMilliseconds() );
+                        if ( currentPeriodID > period )
+                            outListPeriodID.push_back( currentPeriodID - period ); // 기간 id 는 기간 시작 시각이다
+                        break;
+                    }
+                    case LeaderboardReset::Season:
+                    {
+                        for ( const LeaderboardSeason& season : definition._listSeason )
+                        {
+                            if ( season._seasonID != currentPeriodID && season._start <= now && now < season._end + kRankRetentionGrace )
+                                outListPeriodID.push_back( season._seasonID );
+                        }
+                        break;
+                    }
+                    default:
+                    {
+                        break; // 초기화 없는 보드의 순위는 하나뿐이다
+                    }
+                }
+            }
+
             /** @brief 점수 값의 갱신 시각을 읽습니다(보존 쓸기). 기간 끝보다 늦을 수 없으므로 색인 줄이 기간을 넘기면 레코드도 넘긴다. */
             [[nodiscard]] static bool readScoreTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
@@ -1074,21 +1110,26 @@ namespace sw
             uniquePending = std::move( _uniqueCacheErasePending );
             _uniqueCacheErasePending.clear();
         }
+        vector<uint64> listPeriodID;
         for ( const AccountID accountID : uniquePending )
         {
             const string member = LeaderboardLogicInternal::makeRankMember( accountID );
             for ( const LeaderboardDef& board : _boardCatalog.getAll() )
             {
-                const optional<LeaderboardRankKey> rankKeyMade = LeaderboardRankKey::tryMake( board._boardID, computePeriodID( board, now ) );
-                if ( rankKeyMade.has_value() == false )
-                    continue; // 등록한 보드 id 는 '/' 가 없다(`registerBoard`)
-                const string& rankKey = rankKeyMade->str();
-                _dependencies._pRouter->submit( CacheRequest::makeScoreRemove( rankKey, member ) );
-                const auto lateIt = _mapRankKeyToLateWrite.find( rankKey ); // 다시 채우는 중이면 채운 뒤 다시 싣는 줄에서도 뺀다
-                if ( lateIt == _mapRankKeyToLateWrite.end() )
-                    continue;
-                (void)VectorUtil::removeIf( lateIt->second, [accountID]( const LeaderboardScoreRow& row )
-                { return row._accountID == accountID; } );
+                LeaderboardLogicInternal::collectLiveRankPeriodID( board, computePeriodID( board, now ), now, listPeriodID );
+                for ( const uint64 periodID : listPeriodID )
+                {
+                    const optional<LeaderboardRankKey> rankKeyMade = LeaderboardRankKey::tryMake( board._boardID, periodID );
+                    if ( rankKeyMade.has_value() == false )
+                        continue; // 등록한 보드 id 는 '/' 가 없다(`registerBoard`)
+                    const string& rankKey = rankKeyMade->str();
+                    _dependencies._pRouter->submit( CacheRequest::makeScoreRemove( rankKey, member ) );
+                    const auto lateIt = _mapRankKeyToLateWrite.find( rankKey ); // 다시 채우는 중이면 채운 뒤 다시 싣는 줄에서도 뺀다
+                    if ( lateIt == _mapRankKeyToLateWrite.end() )
+                        continue;
+                    (void)VectorUtil::removeIf( lateIt->second, [accountID]( const LeaderboardScoreRow& row )
+                    { return row._accountID == accountID; } );
+                }
             }
             _dependencies._pRouter->submit( CacheRequest::makeErase( LeaderboardNameKey{ accountID }.view() ) );
         }

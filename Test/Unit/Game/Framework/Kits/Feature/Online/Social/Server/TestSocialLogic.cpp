@@ -515,3 +515,32 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     SW_EXPECT_TRUE( rig.links( kBlocker ).empty() );
     SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
 }
+
+/**
+ * @brief [SocialLogicTest] 계정 삭제 뒤 접속해 있는 상대의 메모리 관계도 지운 계정을 놓는다. 이 서버는 다음 틱에 다시 읽고 다른 서버는 버스로 다시 읽는다
+ * @details 변이: `update` 가 탈퇴 정리의 상대 목록을 비우지 않거나 버스로 알리지 않으면 서버 B 의 밥은 다음 로그인까지 지운 계정을 막은 채로 남는다.
+ */
+SW_TEST_CASE( SocialLogicTest, AccountDeletionReloadsOnlineCounterparts )
+{
+    constexpr AccountID kBlocker = 15;
+    SocialWorld         world( true );
+    SocialFixture       rigB( world._database, world._cacheData, &world._hub, kServerB );
+    SocialFixture&      rigA = world._rig;
+    SW_REQUIRE_TRUE( rigA.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rigB.change( SocialLinkOperation::Block, kBob, kAlice ) == SocialResult::Ok );
+    (void)rigA.links( kBlocker );
+    (void)rigB.links( kBob );
+    rigA.poll();
+    SW_REQUIRE_TRUE( rigA._service.queryBlockLocal( kBlocker, kAlice ) == AccountBlockState::Blocked );
+    SW_REQUIRE_TRUE( rigB._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::Blocked );
+
+    vector<AccountID> listCounterpart;
+    SW_REQUIRE_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow, &listCounterpart ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), listCounterpart.size() );
+    rigA._service.queueDeletedLinks( kAlice, listCounterpart );
+    rigA._service.update( kNow );
+    rigA.poll();
+    rigB.poll();
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kBlocker, kAlice ) == AccountBlockState::NotBlocked );
+    SW_EXPECT_TRUE( rigB._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::NotBlocked );
+}
