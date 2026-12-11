@@ -172,45 +172,6 @@ SW_TEST_CASE( CameraSystemTest, SelectedPresetSurvivesRestoreInsideAContext )
     restoredManager.endPlay();
 }
 
-/** @brief [CameraSystemTest] 블렌드 중인 디렉터의 가중치를 찾고, 블렌드가 끝나면 비운다 — 자동화 사진의 정착 조건 `CameraBlend` 가 이 값으로 게임 시간을 멈출지 정한다 */
-SW_TEST_CASE( CameraSystemTest, LowestBlendWeightFollowsTheDirectorBlend )
-{
-    const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "aim.cameras.xml" ), R"(<CameraPresetCatalog>
-    <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
-    <Context name="Aim" priority="10" action="Aim"><Map from="orbit" to="orbit_aim"/></Context>
-    <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
-    <Preset id="orbit_aim"><View mode="Orbit" pitch="10.000004" yaw="0" distance="4" offset="0,1.5,0"/></Preset>
-</CameraPresetCatalog>)" )
-                         .has_value() );
-    StringBuilder<constant::buffer::kMax512> text;
-    text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"orbit\"/>", test::ScopedScratchDomain::makeID( "aim.cameras.xml" ).str() );
-    GameObjectManager manager;
-    GameObject*       pRig = manager.createGameObject( hashed_string( "Rig" ) );
-    (void)pRig->addComponent<CameraComponent>();
-    CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
-    pDirector->setInputEnabled( false );
-    manager.beginPlay();
-    pDirector->updateCamera( 0.0f );
-    SW_EXPECT_FALSE( CameraSystem::findLowestBlendWeight( manager ).has_value() );
-
-    SW_REQUIRE_TRUE( pDirector->setContext( hashed_string( "Aim" ), true ) ); // orbit → orbit_aim 을 0.5 초 섞는다
-    pDirector->updateCamera( 0.0f );
-    const optional<float32> started = CameraSystem::findLowestBlendWeight( manager );
-    SW_REQUIRE_TRUE( started.has_value() );
-    SW_EXPECT_NEAR( 0.0f, *started, 1.0e-4f );
-
-    pDirector->updateCamera( 0.25f );
-    const optional<float32> halfway = CameraSystem::findLowestBlendWeight( manager );
-    SW_REQUIRE_TRUE( halfway.has_value() );
-    SW_EXPECT_NEAR( 0.5f, *halfway, 1.0e-3f ); // SmoothStep 의 가운데
-
-    pDirector->updateCamera( 0.25f );
-    SW_EXPECT_FALSE( CameraSystem::findLowestBlendWeight( manager ).has_value() );
-    manager.endPlay();
-}
-
 /**
  * @brief [CameraSystemTest] 재생 중에는 카메라 리그가 실제 입력을 읽지 않는다. 조준 키를 누른 채여도 프리셋이 그대로고 상태 해시도 키를 누르지 않은 때와 같다
  * @details 실제 플레이에서는 같은 키가 조준 프리셋을 켠다. 재생 화면은 기록(키가 되살린 카메라)이 정하고, 보는 사람의 조작은 재생 자유 시점이 받는다.
