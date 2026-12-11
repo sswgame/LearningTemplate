@@ -27,7 +27,7 @@
 - **에디터 기능은 모두 `Source/Editor` 나 키트의 `Editor/` 에 둔다.** Engine · Core 는 에디터만 부르는 함수를 두지 않는다(`WITH_EDITOR` 없음). 에디터는 데이터 사본을 고쳐 엔진 직렬화기로 쓰고, 런타임이 다시 읽는다. 모듈을 다시 읽어도 살아야 하는 상태는 바이트로 `IModuleStateTable` 을 지나고, 되돌리기 단계는 데이터다(`SW_UNDO_STEP`).
 - 게임은 Playground 하나다: `Scripts/common/project_constants.py` 의 `GAME_NAME`(CMake 는 `SW_GAME_NAME` 으로 읽는다). 게임을 고르는 명령 · 캐시 옵션은 없다.
 
-- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋은 CC0 만 쓴다(`Content/common/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
+- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋 라이선스는 [FolderLayout](docs/agents/FolderLayout.md) "5 콘텐츠" 를 따른다(CC0 우선, MIT 류는 고지. 출처는 `Content/common/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
 - 에셋 정체성은 GUID 다(글 칸은 `guid:`). 에셋은 `move-asset` 으로 옮긴다. 판 번호는 모두 0 이다(배포 전).
 - 모바일 · Vulkan 하한은 [Platform](docs/agents/Platform.md).
 - 네이버 액세스 토큰 로그인은 설정에서 거절한 채 둔다. 실제 서비스 테스트 때 공식 문서로 검증 방식을 확인하고 푼다.

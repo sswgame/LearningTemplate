@@ -2,7 +2,7 @@
 C++ 표(Source/Engine/Renderer/Lighting/LTCTableData.generated.inl)로 쓴다. 엔진은 이 표를 프로브 버퍼(t13)에 붙이고 셰이더(lighting.hlsli RectLight)가 읽는다.
 
 출처: Heitz · Dupuy · Hill · Neubelt 2016 "Real-Time Polygonal-Light Shading with Linearly Transformed Cosines" 의 식만 보고 새로 짰다(클린룸).
-저자 공개 피팅 데이터(selfshadow/ltc_code)는 BSD 계열 조건(논문 인용 · 저작권 고지 유지)이 붙어 CC0 규칙에 맞지 않으므로 쓰지 않는다.
+저자 공개 피팅 데이터(selfshadow/ltc_code)는 BSD 계열 조건(논문 인용 · 저작권 고지 유지)이 붙어 쓰지 않는다.
 
 칸 (열 = 지각 거칠기 r, 행 = sqrt(1 - cos θv)) 하나는 float4 둘이다.
   [0] 역행렬 M⁻¹ 의 (m00, m02, m20, m22). m11 로 나눈 값이고, 시선 틀(x = 시선을 면에 내린 방향, z = 노멀)에서 M⁻¹ = [[m00, 0, m02], [0, 1, 0], [m20, 0, m22]] 이다.

@@ -522,7 +522,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
     return KitPlan({place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
 
 
-SKELETON_TEST_FOLDER = "Tests"   # 뼈대 파일 표에서 테스트 자리 표시. 놓을 때는 키트 경로를 비춘 `Test/Unit/<키트 경로>/` 로 간다(FolderLayout "테스트")
+SKELETON_TEST_FOLDER = "Tests"   # 뼈대 파일 표에서 테스트 자리 표시. 놓을 때는 키트 경로를 비춘 `Test/Unit/<키트 경로>/` 로 간다(FolderLayout "3 CMake · 테스트 경로")
 
 
 def place_kit_file(kit_path: str, relative: str) -> str:

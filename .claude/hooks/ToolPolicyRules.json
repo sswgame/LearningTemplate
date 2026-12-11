@@ -301,7 +301,7 @@
       "requiresAny": [
         "never"
       ],
-      "hint": "린트 기준선(MagicLiterals · NamingWords · FolderLayout Baseline.json)은 손으로 고치지 않는다 — 내리는 것은 `py -3 -m Scripts lint <규칙> --ratchet`, 올리는 것은 통합에서만 `--accept <파일 · 폴더…>`(docs/agents/CppStyle.md Constants The ratchet)."
+      "hint": "린트 기준선(MagicLiterals · NamingWords · FolderLayout Baseline.json)은 손으로 고치지 않는다 — 내리는 것은 `py -3 -m Scripts lint <규칙> --ratchet`, 올리는 것은 통합에서만 `--accept <파일 · 폴더…>`(docs/agents/CppStyle.md \"Constants\" 의 래칫)."
     },
     {
       "name": "no-per-folder-constants-header",
