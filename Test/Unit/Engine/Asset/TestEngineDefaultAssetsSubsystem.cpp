@@ -5,7 +5,6 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
@@ -40,7 +39,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
 
 /**
  * @brief [EngineDefaultSettingsTest] 고정 자리의 기동 설정(`EngineStartupSettings`)도 같은 기동이 읽어 칸에 걸었고, 디스크 IO 를 막은 구간에서 처음 불러도 단언이 없다
- * @details 단위 테스트는 소스 트리에서 돌아 개발 정책 표(정체성 규칙 · 참조 칸)도 읽혀 있다. 블렌드 프리셋 표(층 4, `TestMaterialRenderState` 가 부른다) · 셰이더 DDC · 경고 목록은 모든 프로세스가 읽는다.
+ * @details 단위 테스트는 소스 트리에서 돌아 개발 정책 표(정체성 규칙)도 읽혀 있다. 참조 칸 표는 EngineDev 의 것이라 `AssetReferenceFieldsTest` 가 본다. 블렌드 프리셋 표(층 4, `TestMaterialRenderState` 가 부른다) · 셰이더 DDC · 경고 목록은 모든 프로세스가 읽는다.
  *          변이: 등록자의 `_pIsNeeded` 를 거꾸로 보거나, 기동이 사슬을 읽지 않거나, 표를 처음 부르는 쪽이 디스크를 읽으면 진다.
  */
 SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
@@ -54,11 +53,10 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
     {
         hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
     }
-    SW_EXPECT_TRUE( hostCount >= 8u ); // 기본 설정 셋 + 정체성 규칙 · 참조 칸 · 블렌드 프리셋 · 셰이더 DDC · 경고 목록
+    SW_EXPECT_TRUE( hostCount >= 7u ); // 기본 설정 셋 + 정체성 규칙 · 블렌드 프리셋 · 셰이더 DDC · 경고 목록
     {
         const DiskIOForbiddenScope forbidden;
         SW_EXPECT_FALSE( AssetIdentityRules::getProjectRules()._listImportedFolder.empty() );
-        SW_EXPECT_FALSE( AssetReferenceFields::getProjectRules().getDomains().empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

@@ -10,10 +10,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/AssetIndex.h"

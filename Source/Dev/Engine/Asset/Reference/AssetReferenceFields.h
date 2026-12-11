@@ -6,11 +6,11 @@
  *          참조 글은 GUID(`guid:<32자>`)이거나 경로다(정체성이 없는 폴더 · 작업 사본 · 임포트 산출물끼리 · 코드 · CMake). 둘 다 끊어지면 여기서 잡고, 같은 데이터 파일을
  *          다섯 곳이 읽는다: 커밋 전 검사(`Scripts/lint/asset_reference_scan.py`), `py -3 -m Scripts move-asset`, 헤드리스 검사(`App --check-asset-refs` — ctest
  *          `ToolCheckAssetRefs`), 에디터 이름 바꾸기 · 옮기기(`EditorAssetFileCommands::moveAsset`), 팩 쿠킹의 참조 따라가기(`PackReachableSet` — 쓰는 것만 담는다).
- *          뽑기 규칙은 파이썬 쪽(`asset_reference_scan.py` 의 `_extract*`)과 같은 것이다 — 두 쪽이 같은 답을 내는지 공통 사례(`Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json`)를 두 언어의 테스트가 읽어 본다(언어가 달라 코드를 나눌 수 없는 자리라 둘이다).
+ *          뽑기 규칙은 파이썬 쪽(`asset_reference_scan.py` 의 `_extract*`)과 같은 것이다 — 두 쪽이 같은 답을 내는지 공통 사례(`Test/Unit/Dev/Engine/Asset/Reference/AssetReferenceCases.json`)를 두 언어의 테스트가 읽어 본다(언어가 달라 코드를 나눌 수 없는 자리라 둘이다).
  *          임포트 산출물 폴더는 정체성 규칙(`AssetIdentityRules` — `Config/Dev/AssetIdentity.json`)의 것을 쓴다.
  *          글 모양을 짐작해 찾지 않는다: 목록에 든 이름의 XML 속성 · XML 요소 글(`<_listX><item>…</item></_listX>` 포함) · JSON 키 · CMake 인자의 값만 보고,
- *          그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다. 팩 쿠커가 쓰므로 엔진(`Engine/Asset/Reference`)에 둔다 — 배포 실행 파일도 패키징 때
- *          쿠커다(`package.py` 의 `--cook-all`). 예전에는 에디터 모듈에 있어 쿠커가 참조를 볼 수 없었다.
+ *          그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다. 쓰는 곳이 팩 쿠커(DevTools — 패키징도 호스트 개발 빌드의 `--cook-all` 이다) · 에디터뿐이라
+ *          EngineDev 에 있다. 규칙 표는 소스 트리 프로세스만 기동 때 읽는다(`ProjectDevSettings`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -20,6 +20,8 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+
+#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
@@ -62,7 +64,7 @@ namespace sw
     };
 
     /** @brief 있는 에셋 id(소문자)와 그 폴더들입니다 — 파일 또는 폴더를 가리키는 참조가 있는지 봅니다. */
-    class SW_API AssetIDSet
+    class SW_DEV_ENGINE_API AssetIDSet
     {
     public:
         /** @brief 파일 에셋 id 하나를 넣고 그 위 폴더들도 넣습니다. */
@@ -95,7 +97,7 @@ namespace sw
      *          자리를 가리키지 않는 칸(`FileName`)도 적는다 — 선언 밖 경로 모양 칸 검사(`findUndeclaredPathValues`)가 남기지 않게 한다.
      */
     REFLECT()
-    struct SW_API AssetReferenceConfigPattern
+    struct SW_DEV_ENGINE_API AssetReferenceConfigPattern
     {
         REFLECT_BODY();
 
@@ -131,7 +133,7 @@ namespace sw
 
     /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
     REFLECT()
-    struct SW_API AssetReferenceFieldsConfig
+    struct SW_DEV_ENGINE_API AssetReferenceFieldsConfig
     {
         REFLECT_BODY();
 
@@ -165,7 +167,7 @@ namespace sw
      * @class AssetReferenceFields
      * @brief 칸 목록 하나를 읽어 든 값 타입입니다. 상태는 읽은 목록뿐이라 여러 스레드가 함께 읽어도 된다.
      */
-    class SW_API AssetReferenceFields
+    class SW_DEV_ENGINE_API AssetReferenceFields
     {
     public:
         /** @brief 칸 목록 파일(프로젝트 루트 기준)입니다. 개발 정책이라 `Config/Dev` 에 둔다. */

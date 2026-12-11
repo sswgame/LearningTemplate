@@ -3,16 +3,34 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
+
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
+
+/**
+ * @brief [AssetReferenceFieldsTest] 소스 트리 기동이 EngineDev 의 참조 칸 표(`ProjectDevSettings`)도 읽어 두어, 디스크 IO 를 막은 구간에서 처음 불러도 단언이 없다
+ * @details 변이: 표의 기동 등록자가 사슬에 붙지 않거나(EngineDev 이미지의 정적 초기화가 엔진 기동 뒤) `getProjectRules` 가 디스크를 읽으면 진다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
+{
+    SW_REQUIRE_TRUE( ProcessRoots::get()._bSourceTree != 0 );
+    const test::ScopedAssertCapture capture;
+    {
+        const DiskIOForbiddenScope forbidden;
+        SW_EXPECT_FALSE( AssetReferenceFields::getProjectRules().getDomains().empty() );
+    }
+    SW_EXPECT_EQUAL( 0u, capture.getCount() );
+}
 
 namespace
 {
@@ -105,9 +123,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     assets.addFile( "imported/common/models/kaykit/knight.mesh" );
     assets.addFile( "imported/common/models/kaykit/knight/clips/idle.animclip" );
     SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight.mesh", assets ) );
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight/clips", assets ) ); // 옆 폴더
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models", assets ) );                      // 파생 뿌리의 폴더
-    SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) );                           // 원본 폴더
+    SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight/clips", assets ) );          // 옆 폴더
+    SW_EXPECT_TRUE( params.canResolve( "imported/common/models", assets ) );                              // 파생 뿌리의 폴더
+    SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) );                                   // 원본 폴더
     SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight/typo.material", assets ) ); // 원본은 있지만 산출물이 없다
     SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight/knight.skeleton.xml", assets ) );
     SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight.mesh", assets ) ); // 옛 배치의 산출물 자리
@@ -198,7 +216,8 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     string                                  mesh     = "imported/"; // 산출물은 파생 뿌리의 같은 콘텐츠 경로다
     mesh += join( "/models/stone" );
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule )
+    { return rule._newPath == mesh; } ) );
 }
 
 /**
@@ -239,7 +258,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
     const JSONValue listCase = document.getRoot().get( "_listCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
@@ -283,7 +302,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternCasesMatchThePythonTool )
     SW_EXPECT_TRUE( params.isConfigReferrer( "Config/Engine/EngineConfig.json" ) );
     SW_EXPECT_FALSE( params.isConfigReferrer( "Config/Dev/AssetReferenceFields.json" ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
     const JSONValue listCase = document.getRoot().get( "_listPatternCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
@@ -316,7 +335,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedPatternRewriteCasesMatchThePythonT
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
     const JSONValue listCase = document.getRoot().get( "_listPatternRewriteCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
@@ -345,7 +364,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
+    SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Asset/Reference/AssetReferenceCases.json" ) ) );
     const JSONValue listCase = document.getRoot().get( "_listUndeclaredCase" );
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
