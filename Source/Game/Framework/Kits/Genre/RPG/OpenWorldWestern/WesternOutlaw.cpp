@@ -33,9 +33,7 @@ namespace sw
 
     WesternOutlaw::WesternOutlaw()
         : _honor{}
-        , _law{}
         , _lawEventBuffer{}
-        , _survival{}
         , _sight{ AIPerceptionSettings{}, nullptr }
         , _pWallet{ nullptr }
         , _pReputation{ nullptr }
@@ -314,9 +312,7 @@ namespace sw
             if ( io.check( _survival.initialize( *_pCatalog, *_pItemCatalog ) ) == false )
                 return;
         }
-        io.value( _law ); // 법 · 생존은 제 본문(리플렉션 칸 + 손 값)으로 싣는다
-        io.value( _survival );
-        // 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
+        // 법 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;

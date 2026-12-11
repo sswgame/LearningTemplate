@@ -172,11 +172,13 @@ namespace sw
         void logLawEvents();
 
     private:
-        SW_TRANSIENT WesternHonor      _honor;
-        SW_CODEC_STATE WesternLawState _law;                              ///< 읽을 때 카탈로그로 새로 연 뒤 제 손 본문(카탈로그 검사)으로 싣는다
+        SW_TRANSIENT WesternHonor _honor;
+        PROPERTY( RuntimeState )
+        WesternLawState _law{};                                           ///< 읽기 전에 카탈로그로 새로 연다. 카탈로그 검사는 그 형식의 `validateRead` 다
         SW_TRANSIENT NotificationBuffer<WesternLawEvent> _lawEventBuffer; ///< `pollLawEvents`
-        SW_CODEC_STATE WesternSurvival                   _survival;       ///< 법과 같다. 게이지는 손 검사가 있는 Runtime 형식이다
-        SW_TRANSIENT WesternPerceptionSight              _sight;
+        PROPERTY( RuntimeState )
+        WesternSurvival                     _survival{}; ///< 법과 같다
+        SW_TRANSIENT WesternPerceptionSight _sight;
         PROPERTY( RuntimeState )
         GameRandom _random{}; ///< 전리품 난수
         PROPERTY( RuntimeState )
