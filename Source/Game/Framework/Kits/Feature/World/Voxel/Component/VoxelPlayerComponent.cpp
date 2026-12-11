@@ -223,12 +223,6 @@ namespace sw
             scheduleFlush();
     }
 
-    float32 VoxelPlayerComponent::computeWalkedDistance() const
-    {
-        const float3 delta = _body.getPosition() - _startPosition._value;
-        return MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z );
-    }
-
     bool VoxelPlayerComponent::findTarget( VoxelCoord& outBlock ) const
     {
         if ( _bHasTarget == SW_FALSE )

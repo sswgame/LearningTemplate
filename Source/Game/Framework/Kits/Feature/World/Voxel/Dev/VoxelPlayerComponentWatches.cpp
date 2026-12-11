@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -30,9 +32,16 @@ namespace sw
 {
     namespace
     {
-        // 아래 셋은 폰이 없으면 값이 없어야 한다. 반사 감시 값은 "값 없음" 을 낼 길이 없어 여기 남는다.
+        // 걸은 거리는 테스트 · 감시 값만 쓰는 계산이라 배포 구성에 두지 않는다. 나머지 셋은 폰이 없으면 값이 없어야 하는데, 반사 감시 값은 "값 없음" 을 낼 길이 없다.
         struct VoxelPlayerComponentWatchesInternal
         {
+            [[nodiscard]] static bool tryGetWalkedDistance( const VoxelPlayerComponent& player, float64& outValue )
+            {
+                const float3 delta = player.getBody().getPosition() - player.getStartPosition()._value;
+                outValue           = static_cast<float64>( MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z ) );
+                return true;
+            }
+
             [[nodiscard]] static bool tryGetControlYaw( const VoxelPlayerComponent& player, float64& outValue )
             {
                 const GameObject*    pOwner = player.getOwner();
@@ -67,6 +76,7 @@ namespace sw
         };
     } // namespace
 
+    SW_AUTOMATION_COMPONENT_WATCH( voxelWalkedDistance, "Voxel.WalkedDistance", "Horizontal distance of the player body from where it was first placed", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::tryGetWalkedDistance, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( voxelControlPitch, "Voxel.ControlPitch", "Control pitch of the player pawn (radians, up is +)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::tryGetControlPitch, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( voxelControlYaw, "Voxel.ControlYaw", "Control yaw of the player pawn (radians)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::tryGetControlYaw, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( voxelControllerKind, "Voxel.ControllerKind", "PawnControllerKind name of who possesses the player pawn (AI is the auto play controller)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::tryGetControllerKind, Simulation );

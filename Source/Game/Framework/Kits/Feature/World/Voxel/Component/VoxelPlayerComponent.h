@@ -85,9 +85,6 @@ namespace sw
         uint32 getPlacedCount() const { return _placedCount; }
         /** @brief 몸을 처음 놓은 위치입니다. 테스트와 감시 값이 걸은 거리를 측정할 때 기준으로 씁니다. */
         const AbsolutePosition& getStartPosition() const { return _startPosition; }
-        /** @brief 몸이 처음 놓인 자리에서 수평으로 떨어진 거리(m)입니다. */
-        FUNCTION( Watch = "Voxel.WalkedDistance", Tooltip = "Horizontal distance of the player body from where it was first placed" )
-        float32 computeWalkedDistance() const;
         FUNCTION( Watch = "Voxel.HotbarSlot", Tooltip = "Selected hotbar slot (0-based)" )
         int32 getHotbarSlot() const { return _hotbar.getSelectedIndex(); }
         /** @brief 몸이 땅을 딛고 있으면 true 입니다(첫 놓기 뒤 떨어져 자리를 잡았다). */
