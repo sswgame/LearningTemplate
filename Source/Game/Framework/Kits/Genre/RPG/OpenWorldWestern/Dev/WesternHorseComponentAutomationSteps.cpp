@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"

@@ -27,6 +27,7 @@
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -451,9 +452,14 @@ namespace sw
         return _pState->_registry.destroyComponentsOfModule( moduleName );
     }
 
-    const GameObjectRegistry& GameObjectManager::getObjectStore() const
+    void GameObjectManager::visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const
     {
-        return _pState->_registry;
+        _pState->_registry.visitGameObjects( pVisit, pContext );
+    }
+
+    void GameObjectManager::visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const
+    {
+        _pState->_registry.visitComponentsOfType( pToType, pVisit, pContext );
     }
 
     GameObject* GameObjectManager::createGameObjectWithID( hashed_string name, uint64 objectID )

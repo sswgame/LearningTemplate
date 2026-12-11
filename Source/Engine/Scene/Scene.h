@@ -1,10 +1,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/StopToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -19,6 +17,7 @@ namespace sw
 {
     struct PrefabPartOverride;
 
+    class StopToken; // const& 인자에만 쓴다. 기본 인자 `= {}` 는 완전한 형식이 필요해 오버로드로 나눴다
     class CameraComponent;
     class GameObject;
     class GameObjectManager;
@@ -61,11 +60,10 @@ namespace sw
         const ObjectSavedIDMap& getFileIDs() const { return _mapObjectIDToFileID; }
 
     private:
-        ObjectSavedIDMap      _mapObjectIDToFileID;
-        ObjectSavedIDMap      _mapFileIDToObjectID;
-        unordered_set<uint64> _uniqueWideFileID;
-        unordered_set<uint64> _uniqueHeldFileID;
-        uint64                _maxUsedFileID{ 0 };
+        ObjectSavedIDMap             _mapObjectIDToFileID;
+        ObjectSavedIDMap             _mapFileIDToObjectID;
+        unordered_map<uint64, uint8> _mapFileIDMark; ///< 파일 id → 넓은 id · 든 id 표시 비트(Scene.cpp `SceneFileIDMark`). 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
+        uint64                       _maxUsedFileID{ 0 };
     };
 
     /**
@@ -99,7 +97,9 @@ namespace sw
          *          전체 상태가 실린 프리팹 씬 오브젝트는 그 상태가 기준입니다. 프리팹 씬 오브젝트를 만든 뒤 그 프리팹의 중첩 인스턴스를 부품으로 스폰합니다
          *          (`PrefabCache::spawnNestedInstances`) — 부품은 씬 파일에 없고 로드할 때마다 원본에서 다시 만듭니다.
          */
-        [[nodiscard]] bool instantiate( const SceneDocument& doc, const StopToken& stopToken = {} );
+        [[nodiscard]] bool instantiate( const SceneDocument& doc );
+        /** @brief `instantiate` 를 @p stopToken 이 멈추라고 하면 도중에 그만두는 판입니다(배경 로드). */
+        [[nodiscard]] bool instantiate( const SceneDocument& doc, const StopToken& stopToken );
         /** @brief 여러 프레임에 나눠 짓는 스트리밍 셀 하나의 진행입니다(`beginCellBuild`). 정의는 Scene.cpp — 배치 · 커서 · 셀이 따로 든 등록 줄입니다. 버리면 배치를 연결하지 않고 놓습니다(지은 오브젝트는 부르는 쪽이 `unloadCell` 로 내린다). */
         struct CellBuild;
         /** @brief `continueCellBuild` 의 결과입니다. */
@@ -369,7 +369,7 @@ namespace sw
          * @brief 씬 오브젝트 목록을 한 배치로 지어 이 씬에 더합니다(`instantiate` · `instantiateLayerNodes` 의 본문). 문서 · 레이어 묶음 · 펼친 인스턴스가 이 길이고, 셀은 같은 단계(`buildSceneObjectNode` · `finishNodeBuild`)를 프레임에 나눈다(`continueCellBuild`).
          * @param pOutListObjectID 주면 지은 오브젝트 id 를 더합니다(씬 오브젝트마다 하나, 중첩 프리팹 부품 제외).
          */
-        [[nodiscard]] bool instantiateNodes( const vector<SceneDocument::SceneObjectNode>& listNode, NodeBuild build, vector<uint64>* pOutListObjectID, const StopToken& stopToken = {} );
+        [[nodiscard]] bool instantiateNodes( const vector<SceneDocument::SceneObjectNode>& listNode, NodeBuild build, vector<uint64>* pOutListObjectID, const StopToken& stopToken );
         /** @brief 짓는 배치 하나의 상태입니다(배치 · 프리팹 원형 · 프리팹 씬 오브젝트). 정의는 Scene.cpp. */
         struct NodeBuildContext;
         /**

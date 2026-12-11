@@ -11,14 +11,16 @@
  *          판 올림은 `FormatUpgradeStep::raise` 다. 이 헤더가 선언만 하고 정의를 위 층에 두면, 이 헤더만 본 아래 층 코드가 링크 오류로만 막힌다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
-#include "Core/String/fixed_string.h"
 
 namespace sw
 {
+    template <typename T, uint32 N>
+    class basic_fixed_string; // `makeTagText` 의 반환형에만 쓴다. 부르는 .cpp 가 fixed_string.h 를 include 한다
     class Archive;
     class BitReader;
     class BitWriter;
@@ -84,7 +86,7 @@ namespace sw
         static bool report( const expected<void>& checked, string_view sourceName );
 
         /** @brief 표의 네 글자입니다(파일 앞의 글자 순서). 거절 · 판 올림 로그가 쓴다. */
-        fixed_string<constant::buffer::kMax16> makeTagText() const;
+        basic_fixed_string<utf8, constant::buffer::kMax16> makeTagText() const;
 
     private:
         /** @brief `ByteOrderCodec::makeFourCC` 와 같은 값입니다(파일 앞의 글자 순서) — 형식을 선언하는 헤더마다 그 헤더를 끌지 않게 여기 둔다. */

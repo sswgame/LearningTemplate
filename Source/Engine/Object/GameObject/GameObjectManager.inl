@@ -3,12 +3,12 @@
  * @brief `GameObjectManager` 의 순회 템플릿 몸체입니다. 이 템플릿을 부르는 파일만 포함합니다(타입 핸들 찾기 · 틱 뒤 컴포넌트 작업은 `GameObjectManagerResolve.inl` — 둘 다 부르면 둘 다 포함한다).
  * @details 매니저 헤더를 포함하는 TU 는 400 여 개이고 그중 이 템플릿을 부르는 것은 일부다. 몸체를 헤더에 두면 몸체가 보는 형식(저장소 · 레지스트리 · 범위 · GameObject)의
  *          헤더를 모든 TU 가 다시 읽는다(W-S4 허브 해체, 언리얼 `UWorld` 가 `World.h` 에 템플릿 몸체 대신 앞 선언을 두는 자리).
+ *          저장소 순회는 매니저의 형식 지운 몸체(`visitGameObjects` · `visitComponentsOfType`)를 부르므로 저장소 헤더(`GameObjectRegistry.h`)는 읽지 않는다.
  *          포함을 잊으면 clang 은 컴파일에서(`-Werror=undefined-func-template`, `sw_enable_undefined_template_error`), MSVC 는 링크에서 정의 없는 템플릿 심볼로 멈춘다 — 그 이름(`GameObjectManager::forEach…`)이 이 파일을 가리킨다.
  */
 #pragma once
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
@@ -17,16 +17,16 @@ namespace sw
     template <typename Func>
     void GameObjectManager::forEachGameObject( const SceneIterationKey& /*key*/, Func&& func )
     {
-        getObjectStore().forEachGameObject( std::forward<Func>( func ) );
+        visitGameObjects( []( void* pContext, GameObject* pTarget )
+        { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pTarget ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
     template <typename Func>
     void GameObjectManager::forEachGameObject( const SceneIterationKey& /*key*/, Func&& func ) const
     {
-        getObjectStore().forEachGameObject( [&func]( const GameObject* pVisited )
-        {
-            func( pVisited );
-        } );
+        visitGameObjects( []( void* pContext, GameObject* pTarget )
+        { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( static_cast<const GameObject*>( pTarget ) ); },
+                          const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
     template <typename Func>
@@ -54,35 +54,33 @@ namespace sw
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, Func&& func )
     {
         static_assert( std::is_base_of_v<Component, TComponent>, "TComponent must derive from sw::Component" );
-        getObjectStore().forEachComponentOfType( findStaticType<TComponent>(), [&func]( Component* pComp )
-        {
-            func( static_cast<TComponent*>( pComp ) );
-        } );
+        visitComponentsOfType( findStaticType<TComponent>(), []( void* pContext, Component* pComp )
+        { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( static_cast<TComponent*>( pComp ) ); },
+                               const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
     template <typename TComponent, typename Func>
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, Func&& func ) const
     {
         static_assert( std::is_base_of_v<Component, TComponent>, "TComponent must derive from sw::Component" );
-        getObjectStore().forEachComponentOfType( findStaticType<TComponent>(), [&func]( const Component* pComp )
-        {
-            func( static_cast<const TComponent*>( pComp ) );
-        } );
+        visitComponentsOfType( findStaticType<TComponent>(), []( void* pContext, Component* pComp )
+        { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( static_cast<const TComponent*>( pComp ) ); },
+                               const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
     template <typename Func>
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, const TypeInfo* pToType, Func&& func )
     {
-        getObjectStore().forEachComponentOfType( pToType, std::forward<Func>( func ) );
+        visitComponentsOfType( pToType, []( void* pContext, Component* pComp )
+        { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pComp ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
     template <typename Func>
     void GameObjectManager::forEachComponentOfType( const SceneIterationKey& /*key*/, const TypeInfo* pToType, Func&& func ) const
     {
-        getObjectStore().forEachComponentOfType( pToType, [&func]( const Component* pComp )
-        {
-            func( pComp );
-        } );
+        visitComponentsOfType( pToType, []( void* pContext, Component* pComp )
+        { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( static_cast<const Component*>( pComp ) ); },
+                               const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
     }
 
     template <typename T>

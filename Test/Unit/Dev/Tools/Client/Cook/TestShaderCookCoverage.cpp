@@ -3,6 +3,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Client/Cook/ShaderCookRequestCollector.h"
 

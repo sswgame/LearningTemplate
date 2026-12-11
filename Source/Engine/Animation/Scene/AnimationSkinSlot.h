@@ -12,10 +12,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/SpinLock.h"
-#include "Core/Container/vector.h"
-#include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
@@ -33,30 +29,9 @@ namespace sw
     };
 
     /**
-     * @class AnimationSkinSlotRegistrySubsystem
-     * @brief 칸 번호 목록입니다(엔진 서비스 범위가 소유한다 — 컴포넌트 기본값 객체보다 오래 산다). 놓은 번호를 먼저 다시 준다.
-     */
-    class SW_API AnimationSkinSlotRegistrySubsystem final : public Subsystem
-    {
-    public:
-        SpinLock                       _spinLock;
-        vector<uint32> _listFree       SW_GUARDED_BY( _spinLock ){};
-        vector<uint32> _listGeneration SW_GUARDED_BY( _spinLock ){}; ///< 칸 번호 → 세대(놓을 때 올린다)
-        uint32 _nextSlot               SW_GUARDED_BY( _spinLock ){ 0 };
-
-        static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Animation; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
-        static constexpr const utf8* kSubsystemName      = "AnimationSkinSlotRegistrySubsystem";
-
-        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override {}
-        const utf8*         getSubsystemName() const override { return kSubsystemName; }
-
-        SW_SUBSYSTEM_SLOT( AnimationSkinSlotRegistrySubsystem, Required );
-    };
-
-    /**
      * @class AnimationSkinSlot
      * @brief 만들 때 칸 번호를 받고 사라질 때 돌려주는 값입니다(복사 · 이동하지 않는다 — 번호는 주인 하나의 것이다).
+     * @details 번호 목록(`AnimationSkinSlotRegistrySubsystem`)은 AnimationSkinSlot.cpp 에만 둔다. GPU 장면 스냅숏 · 프레임 기록기가 이 헤더를 읽으므로 잠금 · 서브시스템 헤더를 끌지 않게 한다.
      */
     class SW_API AnimationSkinSlot
     {

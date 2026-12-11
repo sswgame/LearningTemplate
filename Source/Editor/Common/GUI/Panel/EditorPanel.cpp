@@ -6,6 +6,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -85,6 +86,11 @@ namespace sw::editor
     EditorPanelFlags EditorPanel::getPanelFlags() const
     {
         return EditorPanelFlags::None;
+    }
+
+    EditorAssetType EditorPanel::getDocumentKind() const
+    {
+        return EditorAssetType{};
     }
 
     void EditorPanel::requestAnimationFrame()

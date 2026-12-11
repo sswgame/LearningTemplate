@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackReachableSet.h"

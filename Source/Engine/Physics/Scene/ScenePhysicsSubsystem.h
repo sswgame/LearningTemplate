@@ -16,6 +16,7 @@
  *          만든 바디도 사용자 값에 오브젝트 id 를 실으면 그 오브젝트가 이벤트를 받습니다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
@@ -25,7 +26,7 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Object/Component/SceneTransformHierarchy.h"
+#include "Engine/Object/Component/SceneTransformWrite.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/Collision/PhysicsContactTracker.h"

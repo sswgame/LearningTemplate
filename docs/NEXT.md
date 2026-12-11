@@ -107,10 +107,6 @@
 
 - 다른 CRT(MSVC · glibc) 수학 확인: Windows 에서 기록한 `.swreplay` 를 Linux(WSL) 에서 재생해 끝까지 갈라지지 않는지 본다(같은 기계의 워커 수 · 키 복원은 `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 가 본다). ARM 기기 대조는 8 절 실기기 몫이다.
 
-## 5. 성능
-
-- 엔진 pch 줄이기: `Engine/Base/EngineSharedPch.h` 에 남은 다섯은 그 형식을 값 멤버로 쥔 다이어트 헤더가 막는다(빼면 header-include-limits 를 넘는다). SpinLock: GameObject.h · GameObjectManager.inl · GameObjectRegistry.h(PoolAllocator) · HasSerializeState.h · FrameRecorder.h · GameInstance.h. map: GameInstance.h(`GamePack::_data` 의 `GameSettings::_mapRequiredDataPack`). unordered_set: ScenePhysicsSubsystem.h · FrameRecorder.h · Scene.h · TypeRegistry.h. FileUtil: ConfigSubsystem.h(+10) · FrameRecorder.h · Scene.h · StateIO.h · Wallet.h. fixed_string: EditorPanel.h(EditorAssetType.h) · Wallet.h(FormatDesc.h). 멤버를 .cpp · 전방 선언 뒤로 옮긴 헤더부터 뺀다.
-
 ## 7. Linux
 
 - `.linux` 골든을 다시 뜬다(빈 장면까지 거의 모두 100 % 차이, 기록 없는 골든 30 개 남짓). WSL D3D12 드라이버가 바뀐 뒤 GL 체인 editor.flowterrain 이 `libd3d12core.so` 안에서 죽는 것도 본다.

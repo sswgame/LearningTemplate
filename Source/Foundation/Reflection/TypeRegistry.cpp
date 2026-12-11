@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -167,8 +168,14 @@ namespace sw
         void forceLinkBuiltinTypes();
     } // namespace generated
 
+    struct TypeRegistry::TypeRootSet
+    {
+        unordered_set<const TypeInfo*> _uniqueType;
+    };
+
     TypeRegistry::TypeRegistry()
         : _bAllModuleTypesRegistered{ false }
+        , _pBatchRoot{ make_unique<TypeRootSet>() }
     {
         generated::forceLinkBuiltinTypes();
     }
@@ -285,7 +292,7 @@ namespace sw
         {
             unique_ptr<TypeInfo>& pSlot = existingIt->second;
             pSlot->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
-            _uniqueBatchRoot.erase( pSlot.get() ); // 배치 안 재등록 — 물러난 판은 자손 찾기의 뿌리가 아니다(새 판을 아래에서 넣는다)
+            _pBatchRoot->_uniqueType.erase( pSlot.get() ); // 배치 안 재등록 — 물러난 판은 자손 찾기의 뿌리가 아니다(새 판을 아래에서 넣는다)
             _listRetiredClassType.push_back( std::move( pSlot ) );
             pSlot = make_unique<TypeInfo>( std::move( stored ) );
         }
@@ -325,11 +332,11 @@ namespace sw
         vector<TypeInfo*> listAffected;
         if ( _batchDepth != 0 )
         {
-            _uniqueBatchRoot.insert( pRegistered );
+            _pBatchRoot->_uniqueType.insert( pRegistered );
         }
         else
         {
-            collectAffectedLocked( unordered_set<const TypeInfo*>{ pRegistered }, listAffected );
+            collectAffectedLocked( TypeRootSet{ { pRegistered } }, listAffected );
             relinkAffectedLocked( listAffected );
         }
 
@@ -525,9 +532,9 @@ namespace sw
             --_batchDepth;
             if ( _batchDepth == 0 )
             {
-                collectAffectedLocked( _uniqueBatchRoot, listAffected );
+                collectAffectedLocked( *_pBatchRoot, listAffected );
                 relinkAffectedLocked( listAffected );
-                _uniqueBatchRoot.clear();
+                _pBatchRoot->_uniqueType.clear();
             }
         }
         rebuildAffected( listAffected );
@@ -553,8 +560,9 @@ namespace sw
         return bIncludeDead || it->second->isAlive() ? it->second.get() : nullptr;
     }
 
-    void TypeRegistry::collectAffectedLocked( const unordered_set<const TypeInfo*>& uniqueRoot, vector<TypeInfo*>& outListType ) const
+    void TypeRegistry::collectAffectedLocked( const TypeRootSet& roots, vector<TypeInfo*>& outListType ) const
     {
+        const unordered_set<const TypeInfo*>& uniqueRoot = roots._uniqueType;
         if ( uniqueRoot.empty() )
             return;
         for ( const auto& [fqn, pInfo] : _mapFqnToClassType )
@@ -870,7 +878,8 @@ namespace sw
         hashed_string            hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
 
         // 내려가는 타입의 자손(다른 모듈)을 묘비로 바꾸기 전에 찾는다 — 그 자손만 상속 캐시(내려가는 모듈의 접근자를 가리킨다)를 버리고 다시 짓는다.
-        unordered_set<const TypeInfo*> uniqueUnloading;
+        TypeRootSet                     unloading;
+        unordered_set<const TypeInfo*>& uniqueUnloading = unloading._uniqueType;
         for ( const auto& [fqn, pInfo] : _mapFqnToClassType )
         {
             (void)fqn;
@@ -878,7 +887,7 @@ namespace sw
                 uniqueUnloading.insert( pInfo.get() );
         }
         vector<TypeInfo*> listAffected;
-        collectAffectedLocked( uniqueUnloading, listAffected );
+        collectAffectedLocked( unloading, listAffected );
         (void)VectorUtil::removeIf( listAffected, [&]( const TypeInfo* pType )
         { return ContainerUtil::contains( uniqueUnloading, pType ); } );
 
@@ -1022,11 +1031,11 @@ namespace sw
         vector<TypeInfo*> listAffected;
         if ( _batchDepth != 0 )
         {
-            _uniqueBatchRoot.insert( &stored );
+            _pBatchRoot->_uniqueType.insert( &stored );
         }
         else
         {
-            collectAffectedLocked( unordered_set<const TypeInfo*>{ &stored }, listAffected );
+            collectAffectedLocked( TypeRootSet{ { &stored } }, listAffected );
             relinkAffectedLocked( listAffected );
         }
         lock.unlock();

@@ -782,8 +782,12 @@ namespace sw
 
         /** @brief 이 매니저가 만든 씬 서브시스템 하나입니다(정의는 .cpp — `State` 가 든다). */
         struct SceneSubsystemEntry;
-        /** @brief 오브젝트 저장소입니다(`GameObjectManager.inl` 의 순회가 지난다). */
-        const GameObjectRegistry& getObjectStore() const;
+        /**
+         * @brief `GameObjectManager.inl` 의 순회 몸체입니다(`GameObjectRegistry::visitGameObjects` · `visitComponentsOfType` 를 그대로 부른다).
+         * @details .inl 이 저장소 헤더(풀 할당자 · 잠금 · 칸 표)를 읽지 않게 매니저의 .cpp 를 한 번 지난다. 원소마다의 비용은 그대로 함수 포인터 호출 하나다.
+         */
+        void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const;
+        void visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const;
 
         /** @brief @p TSystem 의 프레임 시스템 키 이름입니다(형식마다 한 번 만든다). */
         template <typename TSystem>
@@ -850,7 +854,7 @@ namespace sw
         /**
          * @brief 씬 부품(트랜스폼 계층 · 프리미티브 · 카메라 · 컴포넌트 레지스트리 · 태그 색인 · 틱 스케줄러 · 오브젝트 저장소 · 씬 범위와 서비스 목록)입니다 — .cpp 에만 형식이 보인다(W-S4 허브 해체).
          * @details 매니저 헤더를 포함하는 TU 400 여 개가 이 부품의 헤더를 다시 컴파일하지 않게 한다(언리얼 `UWorld` 가 서브시스템을 앞 선언 포인터로 드는 자리).
-         *          템플릿이 부품을 보는 곳은 `GameObjectManager.inl` 이고 접근자(`getObjectStore` · `getComponentRegistry` · `getSceneScope`)를 지난다.
+         *          템플릿이 부품을 보는 곳은 `GameObjectManager.inl` 이고 형식 지운 순회(`visitGameObjects` · `visitComponentsOfType`)와 접근자(`getComponentRegistry` · `getSceneScope`)를 지난다.
          *          프리미티브 · 카메라 레지스트리는 2026-10-21 판정(레지스트리 헤더가 Core 만 포함해 빼도 이득이 없다)과 달리 여기로 옮겼다 — 카메라 쪽이 흔들림 채널 · 구독 ·
          *          등록 목록을 끌어와 포함 TU 마다 다시 읽혔고, 접근은 패스마다 참조 한 번이라 간접 참조 비용이 프레임 경로에 없다. 저장소의 찾기(`findGameObjectByID` ·
          *          `resolveComponent`)는 호출 하나가 더 붙는다 — 언리얼 `UWorld` 의 찾기도 .cpp 몸체다.

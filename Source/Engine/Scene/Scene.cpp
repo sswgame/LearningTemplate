@@ -3,6 +3,7 @@
 #include "Engine/Scene/Scene.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/ScopedTimer.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -496,6 +497,11 @@ namespace sw
         return true;
     }
 
+    bool Scene::instantiate( const SceneDocument& doc )
+    {
+        return instantiate( doc, StopToken{} );
+    }
+
     bool Scene::instantiate( const SceneDocument& doc, const StopToken& stopToken )
     {
         if ( _objectManager == nullptr )
@@ -627,7 +633,7 @@ namespace sw
     {
         if ( _objectManager == nullptr )
             return false;
-        return instantiateNodes( listNode, NodeBuild::DataLayer, &outListObjectID );
+        return instantiateNodes( listNode, NodeBuild::DataLayer, &outListObjectID, StopToken{} );
     }
 
     void Scene::collectCellGroup( const vector<uint64>& listObjectID, vector<uint64>& outListObjectID ) const
@@ -1382,36 +1388,59 @@ namespace sw
         }
     }
 
+    namespace
+    {
+        /** @brief `SceneFileIDTable::_mapFileIDMark` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
+        struct SceneFileIDMark
+        {
+            static constexpr uint8 kWide = 1 << 0; ///< 앵커 범위에서 온 넓은 id(`recordWide`) — 가장 큰 id 로 세지 않는다
+            static constexpr uint8 kHeld = 1 << 1; ///< 오브젝트 없이 든 id(`recordHeld`) — `set` 이 지운다
+
+            /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
+            static bool has( const unordered_map<uint64, uint8>& mapMark, uint64 fileID, uint8 mark )
+            {
+                const auto iter = mapMark.find( fileID );
+                return iter != mapMark.end() && ( iter->second & mark ) != 0;
+            }
+        };
+    } // namespace
+
     void SceneFileIDTable::set( uint64 objectID, uint64 fileID )
     {
         SW_ASSERT( objectID != 0 && fileID != 0 );
         erase( objectID );
         _mapObjectIDToFileID.emplace( objectID, fileID );
         _mapFileIDToObjectID[fileID] = objectID;
-        _uniqueHeldFileID.erase( fileID );
+        const auto markIter          = _mapFileIDMark.find( fileID );
+        if ( markIter != _mapFileIDMark.end() )
+        {
+            markIter->second &= static_cast<uint8>( ~SceneFileIDMark::kHeld );
+            if ( markIter->second == 0 )
+                _mapFileIDMark.erase( markIter );
+        }
         recordUsed( fileID );
     }
 
     void SceneFileIDTable::recordUsed( uint64 fileID )
     {
-        if ( fileID > _maxUsedFileID && _uniqueWideFileID.find( fileID ) == _uniqueWideFileID.end() )
+        if ( fileID > _maxUsedFileID && SceneFileIDMark::has( _mapFileIDMark, fileID, SceneFileIDMark::kWide ) == false )
             _maxUsedFileID = fileID;
     }
 
     void SceneFileIDTable::recordWide( uint64 fileID )
     {
-        _uniqueWideFileID.insert( fileID );
+        _mapFileIDMark[fileID] |= SceneFileIDMark::kWide;
     }
 
     void SceneFileIDTable::recordHeld( uint64 fileID )
     {
         if ( fileID != 0 )
-            _uniqueHeldFileID.insert( fileID );
+            _mapFileIDMark[fileID] |= SceneFileIDMark::kHeld;
     }
 
     bool SceneFileIDTable::isHeld( uint64 fileID ) const
     {
-        return fileID != 0 && _uniqueHeldFileID.find( fileID ) != _uniqueHeldFileID.end();
+        return fileID != 0 && SceneFileIDMark::has( _mapFileIDMark, fileID, SceneFileIDMark::kHeld );
     }
 
     void SceneFileIDTable::erase( uint64 objectID )
@@ -1429,8 +1458,7 @@ namespace sw
     {
         _mapObjectIDToFileID.clear();
         _mapFileIDToObjectID.clear();
-        _uniqueWideFileID.clear();
-        _uniqueHeldFileID.clear();
+        _mapFileIDMark.clear();
         _maxUsedFileID = 0;
     }
 

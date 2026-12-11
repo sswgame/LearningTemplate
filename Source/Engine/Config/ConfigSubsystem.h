@@ -16,16 +16,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Config/IConfig.h"
-#include "Engine/Serialization/Serializer/ReloadResult.h"
 
 #include "Foundation/Reflection/ReflectionFwd.h"
 
@@ -34,6 +32,8 @@
 
 namespace sw
 {
+    enum class ReloadResult : uint8; // 선언에만 쓴다(`reloadConfigFile`) — 값을 보는 쪽이 `ReloadResult.h` 를 포함한다
+
     class ValidationContext;
     class XMLNode;
 
@@ -375,12 +375,9 @@ namespace sw
          * @brief 설정 파일의 경로입니다. 절대 경로면 그대로, 상대 경로면 프로젝트 루트(`ProcessRoots::_project`) 아래다 - 한 곳이다.
          * @details 예전에는 작업 폴더 → 프로젝트 → 실행 파일 폴더를 차례로 찾았다(띄운 자리에 따라 다른 설정 파일을 읽었다). 있는지는 묻지 않는다 - 읽기가 답한다.
          */
-        [[nodiscard]] static AbsolutePath resolveConfigPath( const string& filePath )
-        {
-            if ( PathText::isAbsolutePath( filePath ) )
-                return FileUtil::toDiskPath( filePath );
-            return ProcessRoots::get()._project.join( filePath );
-        }
+        [[nodiscard]] static AbsolutePath resolveConfigPath( const string& filePath );
+        /** @brief 프로젝트 루트(`ProcessRoots::_project`) 아래의 @p relativePath 입니다(`readConfig`). 루트 표 헤더를 이 헤더에 들이지 않으려고 .cpp 에 둔다. */
+        [[nodiscard]] static AbsolutePath resolveProjectPath( string_view relativePath );
 
         /**
          * @brief 자리가 정해진 설정(`ConfigFileID` — 파일 하나 또는 파일 안의 섹션 하나)을 읽습니다. 자리가 곧 형식이라 모르는 키 · 빠진 필수 칸 · 범위 밖 값 · 형식의 규칙(`validate`)이 모두 오류입니다(`parseConfig`).
@@ -389,7 +386,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] static expected<T> readConfig( const ConfigFileID<T>& file )
         {
-            return readConfigAt<T>( ProcessRoots::get()._project.join( file.getPath() ), file.getPath(), file.getSection() );
+            return readConfigAt<T>( resolveProjectPath( file.getPath() ), file.getPath(), file.getSection() );
         }
         /** @brief 디스크 경로를 받는 `readConfig` 입니다(테스트). @p pPathLabel 은 오류 대상 · 로그에 적을 경로 글입니다. */
         template <typename T>

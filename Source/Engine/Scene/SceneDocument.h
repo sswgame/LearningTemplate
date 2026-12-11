@@ -14,7 +14,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
 #include "Engine/Content/AssetID.h"
@@ -37,6 +36,7 @@ namespace sw
     };
 
     struct SceneDocument;
+    class AbsolutePath; // 읽기 · 쓰기 함수의 const& 인자에만 쓴다
 
     /**
      * @brief 씬 오브젝트(`<sceneObjects><sceneObject id name prefab>`)의 칸입니다. 상태(`<GameObject>`)와 프리팹 덮어쓰기는 자식 원소라 서브트리째 둔다.

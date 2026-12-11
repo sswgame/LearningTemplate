@@ -14,7 +14,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/Tick/TickRegistry.h"
+#include "Engine/Object/GameObject/Tick/TickItem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/HasStaticType.h"
@@ -626,7 +626,7 @@ namespace sw
         /** @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순이며, `TickRegistry` 만 만듭니다. 틱할 것이 없는 오브젝트는 비어 있습니다. */
         TickItemList _listTickItem;
         /** @brief 레지스트리의 그룹 목록에서 자기가 있는 인덱스입니다. 없으면 `TickRegistry::kNotInList` 입니다. */
-        uint32 _arrTickIndex[TickRegistry::kGroupCount];
+        uint32 _arrTickIndex[static_cast<uint32>( TickGroup::Count )];
         /** @brief 이 오브젝트의 서브틱에 등록된 선행 조건 수입니다. 레지스트리가 총수를 유지하는 데 씁니다. */
         uint32 _tickPrerequisiteCount;
         /** @brief 틱 멤버십이 바뀌어 레지스트리의 더티 목록에 올라 있는지 나타냅니다. 워커에서 표시하므로 원자값입니다. */

@@ -8,6 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
