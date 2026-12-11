@@ -178,8 +178,6 @@ namespace sw
         UIScreen* findScreen( UIScreenHandle handle ) const;
         /** @brief 지금 활성 화면(맨 위에서 포커스를 받는 화면)을 반환합니다. 입력을 막는 화면 아래로는 내려가지 않습니다. 없으면 nullptr 입니다. */
         UIScreen* getActiveScreen() const;
-        /** @brief 게임 화면 수입니다 — 개발 겹치기 화면(`UIScreen::isDevOverlay`)은 세지 않아 HUD 를 띄운 실행과 아닌 실행의 값이 같다. */
-        uint32 getGameScreenCount() const;
         /**
          * @brief 메뉴 스택 깊이: 닫히는 중이 아니고 포커스를 받을 수 있는 화면(`UIScreen::canTakeFocus`, HUD · Overlay 제외) 수입니다. 시나리오 감시 값(`UI.MenuStackDepth`)이 쓴다.
          * @details HUD · 알림 · 로딩 뒤 검은 페이드(Overlay)와 닫기 애니메이션 중인 화면을 세면 값이 게임 · 프레임 타이밍에 달린다(일시정지 → 옵션이 2 가 아니라 3 이었다).
@@ -422,10 +420,8 @@ namespace sw
         const LocalizationSubsystem* findLocalization() const;
         /** @brief 화면마다 `_bHiddenByLayer` 를 `_paintState` 의 숨긴 레이어 집합에 맞춥니다. */
         void refreshHiddenLayers();
-        /** @brief 화면을 그리기 순서로 칠해 그리기 목록을 만들고, 내용이 바뀌었으면 번호를 올립니다. */
+        /** @brief 화면 스택을 칠합니다(`UIScreenStackPainter`). */
         void paintScreens();
-        /** @brief 개발 겹치기 화면(`UIScreen::isDevOverlay`)만 따로 칠해 개발 겹치기 목록(`UICanvasPaintState::getDevOverlay`)을 냅니다. */
-        void paintDevOverlayScreens( const UIPaintContext& context );
         /** @brief 등록된 화면 스위치(`UIScreenSwitches`, 견본 · 벤치 · 옵션 메뉴 등)를 순서대로 돌려 개발 스위치에 맞게 화면을 열고 닫습니다. */
         void syncScreenSwitches();
         /**
