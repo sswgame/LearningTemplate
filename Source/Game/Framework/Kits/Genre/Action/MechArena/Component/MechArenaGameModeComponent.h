@@ -35,6 +35,18 @@
 
 namespace sw
 {
+    /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_listBotHand`) 원소로 실린다. */
+    REFLECT()
+    struct MechArenaBotHand
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        Countdown _think{};
+        PROPERTY( Min = -1, Max = 1 )
+        float32 _strafeSign{ 1.0f };
+    };
+
     /**
      * @class MechArenaGameModeComponent
      * @brief 출격 → 전투(격추 · 리스폰 · 기체 교체) → 팀 게이지나 시간으로 결과를 진행합니다.
@@ -89,13 +101,6 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. */
-        struct BotHand
-        {
-            Countdown _think{};
-            float32   _strafeSign{ 1.0f };
-        };
-
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeWorld( MechArenaSimulation& outWorld ) const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */
@@ -153,10 +158,13 @@ namespace sw
         BoundAssetRef<WeaponCatalog>       _pWeapons;
         BoundAssetRef<ProjectileCatalog>   _pProjectiles;
         BoundAssetRef<MoveCatalog>         _pMoves;
-        SW_CODEC_STATE MechArenaSimulation _world;
-        SW_CODEC_STATE FixedStepTimer      _timer; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
-        SW_CODEC_STATE GameRandom          _random;
-        SW_CODEC_STATE vector<BotHand> _listBotHand;
+        SW_CODEC_STATE MechArenaSimulation _world; ///< 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        vector<MechArenaBotHand> _listBotHand{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
         SW_TRANSIENT vector<MechArenaEvent> _listEvent;
         SW_TRANSIENT MechInput              _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
     };

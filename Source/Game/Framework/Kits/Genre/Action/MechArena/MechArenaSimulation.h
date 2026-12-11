@@ -357,15 +357,14 @@ namespace sw
         void pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
 
     private:
-        SW_CODEC_STATE MechArenaRules _settings; ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
-        SW_CODEC_STATE vector<MechPilot>    _listPilot;
-        SW_CODEC_STATE ProjectileSimulation _projectiles;
+        SW_CODEC_STATE MechArenaRules _settings;          ///< 규칙은 열 때 데이터에서 받고, 상태 본문은 그 가운데 씨앗만 싣는다
+        SW_CODEC_STATE vector<MechPilot>    _listPilot;   ///< 덱 · 스킬 정의 포인터 ↔ id 와 Runtime 형식(체력 기계 · 무기 상태)이 들어 손 본문이 싣는다
+        SW_CODEC_STATE ProjectileSimulation _projectiles; ///< Runtime 형식이고, 탄마다 조종사 수 · 슬롯과 견주는 칸 사이 검사가 있다
         PROPERTY( RuntimeState )
         vector<hashed_string> _listTeamName{};
         SW_TRANSIENT NotificationBuffer<MechArenaEvent> _eventBuffer;
         SW_TRANSIENT vector<LockOnCandidate> _listCandidateScratch;
-        SW_CODEC_STATE MatchState            _match;
-        SW_CODEC_STATE FixedStepTimer        _timer;
+        SW_CODEC_STATE MatchState            _match;        ///< 읽기 전에 설정으로 다시 여는 Runtime 형식이라 손 본문이 싣는다
         const MechCatalog*                   _pMechCatalog; ///< 빌린 카탈로그 — 넷은 `initialize` 가 함께 정한다(조종사는 그 뒤에만 들어와 조종사가 있으면 늘 있다)
         const WeaponCatalog*                 _pWeaponCatalog;
         const ProjectileCatalog*             _pProjectileCatalog;
@@ -376,5 +375,7 @@ namespace sw
         uint8 _bStarted{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bEndReported{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{}; ///< 걸음은 `initialize` 가 설정에서 정하고, 상태는 남은 시간만 싣는다
     };
 } // namespace sw
