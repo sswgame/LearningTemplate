@@ -29,7 +29,6 @@ namespace sw
 
     SinkOffsetComponent::SinkOffsetComponent()
         : _listVisual{}
-        , _appliedDepth{ 0.0f }
     {
         setCanEverTick( true );
     }

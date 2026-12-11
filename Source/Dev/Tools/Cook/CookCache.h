@@ -203,7 +203,7 @@ namespace sw
          */
         static CookJobDesc makeJobDesc( const CookJobDesc& desc, string_view output );
         /** @brief `cookEachSource` 의 루트 검사와 소스 훑기입니다(출력 루트 → 소스 루트 → 훑기 차례). */
-        [[nodiscard]] static CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource );
+        [[nodiscard]] CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource ) const;
         /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. 읽지 못하면 오류입니다. */
         [[nodiscard]] expected<uint64> hashOutputFile( const AbsolutePath& outputPath ) const;
 
@@ -221,8 +221,10 @@ namespace sw
         CookResult record( string_view outputID, CookResult result ) const;
 
     private:
-        AbsolutePath                  _recordRootPath;
-        DerivedDataCache              _derivedDataCache;
+        AbsolutePath     _recordRootPath;
+        DerivedDataCache _derivedDataCache;
+        /// 구울 게임 팩(`collectActivePackRoots`)이다. 쿠킹 세션 안에서 매니페스트를 읽으면 `CookJob` 밖 읽기라 지므로 만들 때 한 번 읽는다. 읽지 못했으면 비었다(오류는 남겼다)
+        optional<vector<string>>      _listActivePackRoot;
         mutable CookStats             _stats;           ///< 결과 수만 센다 — 출력을 만드는 일은 저장소의 상태를 바꾸지 않는다
         mutable unordered_set<string> _setRequestedID;  ///< 이 저장소로 `cookFile` 한 출력 id(`removeUnrequestedOutputs` 의 기준)
         mutable int64                 _outputHashNanos; ///< `hashOutputFile` 에 쓴 시간(ns) — `_tally` 처럼 `cookFile` 을 부르는 스레드에서만 바뀐다
