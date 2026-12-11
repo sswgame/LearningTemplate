@@ -245,11 +245,10 @@ namespace sw
         const SpawnTable*                               _pThreatTable;    ///< 빌린 위협 표
         SW_CODEC_STATE SpawnDirector                    _indoorDirector;  ///< 내린 단계 · 위성으로 위협 표를 다시 걸고(`initialize`) 손 본문이 읽는다
         SW_CODEC_STATE SpawnDirector                    _outdoorDirector; ///< 위와 같다
-        SW_CODEC_STATE ShopManager                      _shop;
-        Inventory*                                      _pShipStorage; ///< 우주선 창고(빌림)
-        Wallet*                                         _pWallet;      ///< 빌린 지갑(회사 돈)
-        WorldClock*                                     _pClock;       ///< 빌린 시계이다. 떠나면 다음 날 도착 시각으로 넘긴다
-        WeatherState*                                   _pWeather;     ///< 빌린 날씨이다. 내리면 그 위성의 날씨로 바꾼다
+        Inventory*                                      _pShipStorage;    ///< 우주선 창고(빌림)
+        Wallet*                                         _pWallet;         ///< 빌린 지갑(회사 돈)
+        WorldClock*                                     _pClock;          ///< 빌린 시계이다. 떠나면 다음 날 도착 시각으로 넘긴다
+        WeatherState*                                   _pWeather;        ///< 빌린 날씨이다. 내리면 그 위성의 날씨로 바꾼다
         const ScavengerMoonDef*                         _pMoon;
         PROPERTY( RuntimeState )
         uint32 _seed{ 1u };
@@ -265,5 +264,7 @@ namespace sw
         ScavengerFacility _facility{}; ///< 읽기 검사 · 지도 다시 만들기는 시설 형식의 `ReadValidate` · 읽은 뒤 처리기가 맡는다
         PROPERTY( RuntimeState )
         GameRandom _random{};
+        PROPERTY( RuntimeState )
+        ShopManager _shop{}; ///< 값 코덱(`ShopManager::serializeState`)으로 실려 제 읽기 검사를 그대로 지닌다. 맨 끝이라 앞 칸의 바이트 자리는 그대로다
     };
 } // namespace sw

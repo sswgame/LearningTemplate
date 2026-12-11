@@ -123,21 +123,35 @@ namespace sw
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
-        ScavengerPhase   getPhase() const { return _expedition.getPhase(); }
-        int32            getQuota() const { return _expedition.getQuota().getQuota(); }
-        int32            getFulfilled() const { return _expedition.getQuota().getFulfilled(); }
-        int32            getDaysLeft() const { return _expedition.getQuota().getDaysLeft(); }
-        int32            getShipValue() const { return _expedition.computeShipValue(); }
-        int32            getCredits() const { return static_cast<int32>( _expedition.getCredits() ); }
-        int32            getGroundScrapCount() const { return static_cast<int32>( _expedition.getFacility().getGroundScrap().size() ); }
-        int32            getThreatCount() const { return static_cast<int32>( _listThreat.size() ); }
+        /** @brief 원정의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
+        FUNCTION( Watch = "Scavenger.Result", Tooltip = "MatchResult name of the expedition" )
+        MatchResult getResult() const { return getMatchResult(); }
+        FUNCTION( Watch = "Scavenger.Phase", Tooltip = "ScavengerPhase name of the expedition" )
+        ScavengerPhase getPhase() const { return _expedition.getPhase(); }
+        FUNCTION( Watch = "Scavenger.Quota", Tooltip = "Quota of this cycle" )
+        int32 getQuota() const { return _expedition.getQuota().getQuota(); }
+        FUNCTION( Watch = "Scavenger.Fulfilled", Tooltip = "Credits sold towards the quota" )
+        int32 getFulfilled() const { return _expedition.getQuota().getFulfilled(); }
+        FUNCTION( Watch = "Scavenger.DaysLeft", Tooltip = "Days before the deadline day" )
+        int32 getDaysLeft() const { return _expedition.getQuota().getDaysLeft(); }
+        FUNCTION( Watch = "Scavenger.ShipValue", Tooltip = "Value of the scrap on the ship" )
+        int32 getShipValue() const { return _expedition.computeShipValue(); }
+        FUNCTION( Watch = "Scavenger.Credits", Tooltip = "Credits of the crew" )
+        int32 getCredits() const { return static_cast<int32>( _expedition.getCredits() ); }
+        FUNCTION( Watch = "Scavenger.GroundScrap", Tooltip = "Scrap left on the moon" )
+        int32 getGroundScrapCount() const { return static_cast<int32>( _expedition.getFacility().getGroundScrap().size() ); }
+        FUNCTION( Watch = "Scavenger.Threats", Tooltip = "Threats on the moon" )
+        int32 getThreatCount() const { return static_cast<int32>( _listThreat.size() ); }
         /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
+        FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
         bool isPlayerInShip() const;
         /** @brief 모든 승무원이 든 것의 수입니다. */
+        FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
         int32 countCarried() const;
         /** @brief 지금 위성에 내려 흐른 하루의 비율(0 도착, 1 자동 이륙)입니다. */
         float32 computeDayRatio() const;
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
+        FUNCTION( Watch = "Scavenger.CanUnlock", Tooltip = "1 while the ship holds a lockpick" )
         bool canUnlockDoor() const { return _storage.hasItem( _unlockItem.key() ); }
         /** @brief 이 판의 터미널 가게입니다. 열기 전이면 nullptr 입니다. */
         const ShopDef* findTerminal() const;

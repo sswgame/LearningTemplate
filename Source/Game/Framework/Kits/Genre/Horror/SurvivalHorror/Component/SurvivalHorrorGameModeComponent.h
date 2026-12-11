@@ -94,7 +94,11 @@ namespace sw
         const SurvivalHorrorCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
+        /** @brief 이 판의 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
+        FUNCTION( Watch = "SurvivalHorror.Result", Tooltip = "MatchResult name of the game" )
+        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 전투 중이면 true 입니다. */
+        FUNCTION( Watch = "SurvivalHorror.Fighting", Tooltip = "1 during a fight" )
         bool isFighting() const { return _encounterSpot >= 0; }
         /** @brief 이미 줍거나 쓰러뜨린 자리이면 true 입니다. */
         bool isSpotUsed( size_t spot ) const { return spot < _listUsedSpot.size() && _listUsedSpot[spot] == SW_TRUE; }
@@ -105,17 +109,24 @@ namespace sw
             float3{ mapPosition._x, 0.0f, mapPosition._y }
  }; }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
-        bool    isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
-        bool    isInDarkness() const;
+        bool isLinkOpen( const AreaLink& link ) const { return _graph.canTraverse( link._from, link._to, _flags ); }
+        FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )
+        bool isInDarkness() const;
+        FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
         float32 getHealth() const { return _session.getHealth(); }
         float32 getHealthRatio() const;
+        FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
         float32 getSanity() const { return _session.getSanity().getValue(); }
         float32 getSanityRatio() const { return _session.getSanity().getRatio(); }
         float32 getBatteryRatio() const { return _session.getBattery().getRatio(); }
-        bool    isFlashlightOn() const { return _session.isFlashlightOn(); }
-        int32   getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
+        FUNCTION( Watch = "SurvivalHorror.Flashlight", Tooltip = "1 while the flashlight is on" )
+        bool isFlashlightOn() const { return _session.isFlashlightOn(); }
+        FUNCTION( Watch = "SurvivalHorror.Items", Tooltip = "Stacks in the bag" )
+        int32 getItemCount() const { return static_cast<int32>( _bag.getItems().size() ); }
         /** @brief 아직 쓰러뜨리지 않은 괴물 수입니다. */
-        int32   countMonsters() const;
+        FUNCTION( Watch = "SurvivalHorror.Monsters", Tooltip = "Monsters left" )
+        int32 countMonsters() const;
+        FUNCTION( Watch = "SurvivalHorror.PlayerX", Tooltip = "Absolute X of the player (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
 
     protected:

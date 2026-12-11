@@ -253,6 +253,7 @@ namespace
             ScavengerStateBytes::writeBody( written, _expedition.getQuota() );    // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
             ScavengerStateBytes::writeBody( written, _expedition.getFacility() );
             sw::StateIO::writeRandom( written, random );
+            shop.writeState( written ); // 가게는 반사 칸의 끝이고 값 코덱이라 제 바이트 그대로 놓인다
             written << static_cast<uint32>( 2 );
             for ( int32 player = 0; player < 2; ++player )
             {
@@ -264,7 +265,6 @@ namespace
             sw::StateIO::writeName( written, "rust" );
             director.writeState( written );
             director.writeState( written );
-            shop.writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _expedition.readState( reading );
         }

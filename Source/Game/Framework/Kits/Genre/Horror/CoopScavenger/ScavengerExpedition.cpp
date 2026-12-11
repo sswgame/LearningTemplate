@@ -39,7 +39,6 @@ namespace sw
         , _pThreatTable{ nullptr }
         , _indoorDirector{}
         , _outdoorDirector{}
-        , _shop{}
         , _pShipStorage{ nullptr }
         , _pWallet{ nullptr }
         , _pClock{ nullptr }
@@ -587,7 +586,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 우주선 고철 · 시드 · 내린 시간 · 단계 · 해 질 녘 알림 · 할당량 · 시설(지도는 읽은 뒤 다시 만든다) · 난수
+        io.reflected( *this ); // 우주선 고철 · 시드 · 내린 시간 · 단계 · 해 질 녘 알림 · 할당량 · 시설(지도는 읽은 뒤 다시 만든다) · 난수 · 가게
         io.expect( static_cast<uint32>( _listCrew.size() ) );
         if ( io.isOk() == false )
             return;
@@ -613,7 +612,6 @@ namespace sw
         }
         io.value( _indoorDirector );
         io.value( _outdoorDirector );
-        io.value( _shop );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 시신 번호는 나중에 `_listCrew` 를 그대로 가리킨다. 사람 수 밖이면 시신을 싣는 순간 범위 밖을 쓴다.
