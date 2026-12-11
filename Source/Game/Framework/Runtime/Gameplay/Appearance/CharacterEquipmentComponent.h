@@ -86,6 +86,9 @@ namespace sw
 
         const Equipment& getEquipment() const { return _equipment; }
         const Inventory& getBag() const { return _bag; }
+        /** @brief 가방에서 아이템이 든 칸 수입니다. */
+        FUNCTION( Watch = "Equipment.BagUsedSlots", Tooltip = "Equipment bag slots that hold an item" )
+        int32 countUsedBagSlots() const { return _bag.getSlotCount() - _bag.countEmptySlots(); }
         /**
          * @brief 명령 입구를 지난 바깥 거래(제작 대기열 · 가게 사기)에 가방을 빌려 줍니다. 시작 전이면 nullptr 입니다.
          * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.

@@ -478,6 +478,13 @@ namespace sw
         return pAppearance != nullptr && pAppearance->hasSurfaceState() ? &pAppearance->getSurfaceState() : nullptr;
     }
 
+    uint32 SkeletalDismembermentComponent::getBodyMeshLODCount() const
+    {
+        const GameObject*            pOwner = getOwner();
+        const SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        return pUnit != nullptr && pUnit->getMesh() != nullptr ? pUnit->getMesh()->getLODCount() : 0u;
+    }
+
     const vector<BodyRegionDef>& SkeletalDismembermentComponent::getRegions() const
     {
         static const vector<BodyRegionDef> s_noRegion{}; // 표를 받기 전 · 못 받았을 때는 영역 없음이다(자를 곳이 없다)

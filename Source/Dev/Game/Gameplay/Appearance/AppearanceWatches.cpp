@@ -1,8 +1,10 @@
 /**
  * @file AppearanceWatches.cpp
- * @brief 외형의 자동화 감시 값(`Appearance.Preset` · `Appearance.MergedSections` · `Appearance.MergedCharacters` · `Appearance.SlotItem` · `Appearance.SurfaceChannel` ·
- *        꾸미기 시나리오의 `Appearance.Idle` · `AssembleCount` · `PartCount` · `Value` · `SocketOffset` · `SlotPartOffset` · `PartRigOutput` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
- * @details 시나리오만 읽는 감시 값이라 컴포넌트 파일이 아니라 이 파일에 둔다(`VehicleWatches` · `PawnWatches` 와 같은 자리). 컴포넌트의 공개 읽기만 쓴다.
+ * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · `Appearance.SlotItem` · `Appearance.SurfaceChannel` · 꾸미기 시나리오의 `PartCount` · `Value` · `SocketOffset` ·
+ *        `SlotPartOffset` · `PartRigOutput` · `PartMaterial` · `HiddenBy` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
+ * @details 반사 감시 값(`FUNCTION( Watch )`)으로 못 옮긴 것만 남았다. 키를 받는 감시 값은 반사 감시 값이 키를 넘기지 않고, `MergedCharacters` 는 씬 전체를 돌며,
+ *          `BakedMeshHits` · `BakedMeshEntries` 는 .cpp 안 캐시 표의 개발 전용 수(배포는 0)라 형식 이름으로 찾을 인스턴스가 없다.
+ *          대상 하나의 값만 읽던 `Preset` · `MergedSections` · `Idle` · `AssembleCount` 는 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
  */
 #include "pch.h"
 
@@ -31,26 +33,6 @@ namespace sw
             static const CharacterAppearanceComponent* findWatchTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 return query.findTargetComponent<CharacterAppearanceComponent>( "CharacterAppearanceComponent", outValue );
-            }
-
-            /** @brief 조립한 외형의 프리셋 id 입니다. 아직 조립하지 않았으면 빈 글입니다. */
-            [[nodiscard]] static bool tryGetPreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                outValue.setText( pAppearance->getResolvedAppearance()._presetID.c_str() );
-                return true;
-            }
-
-            /** @brief 합친 메시의 구간 수입니다(몸 구간 + 합친 부품). 합치지 않았으면 0 입니다. */
-            [[nodiscard]] static bool tryGetMergedSections( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pAppearance->getMergedSectionCount() ) );
-                return true;
             }
 
             /** @brief 씬에서 부품을 몸 메시 하나로 합친 외형 수입니다. 합친 캐릭터를 재는 부하 시나리오가 합치기 경로를 탔는지 본다. */
@@ -99,26 +81,6 @@ namespace sw
                     return false;
                 }
                 outValue.setNumber( static_cast<float64>( state.computeMaxValue( channel ) ) );
-                return true;
-            }
-
-            /** @brief 조립했고 예약한 조립도, 기다리는 메시 조립도 없으면 1 입니다 — 바꾼 외형이 다 걸렸다(`isAssemblyIdle`). 소켓 프리팹 로드는 `Assets.Pending` 이 본다. */
-            [[nodiscard]] static bool tryGetIdle( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                outValue.setNumber( pAppearance->isAssemblyIdle() && pAppearance->getAssembleCount() > 0 ? 1.0 : 0.0 );
-                return true;
-            }
-
-            /** @brief 조립한 횟수(누적)입니다 — 바꾸기가 실제로 다시 조립했는지(`increaseFrom`) 본다. */
-            [[nodiscard]] static bool tryGetAssembleCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pAppearance->getAssembleCount() ) );
                 return true;
             }
 
@@ -377,19 +339,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( appearancePreset, "Appearance.Preset", "Preset id the object's CharacterAppearanceComponent last assembled",
-                               &AppearanceWatchesInternal::tryGetPreset, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearanceMergedSections, "Appearance.MergedSections",
-                               "Sections of the merged body mesh (the body's own plus one per merged part); 0 when the parts are not merged",
-                               &AppearanceWatchesInternal::tryGetMergedSections, true, false, Simulation );
     SW_AUTOMATION_SCENE_WATCH( appearanceMergedCharacters, "Appearance.MergedCharacters", "Appearances in the scene whose parts are merged into the body mesh",
                                &AppearanceWatchesInternal::tryGetMergedCharacters, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSlotItem, "Appearance.SlotItem", "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)",
                                &AppearanceWatchesInternal::tryGetSlotItem, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearanceIdle, "Appearance.Idle", "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight",
-                               &AppearanceWatchesInternal::tryGetIdle, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearanceAssembleCount, "Appearance.AssembleCount", "Times the appearance assembled (cumulative)", &AppearanceWatchesInternal::tryGetAssembleCount, true,
-                               false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearancePartCount, "Appearance.PartCount", "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted",
                                &AppearanceWatchesInternal::tryGetPartCount, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceHiddenBy, "Appearance.HiddenBy", "Rule that hid the part named by key '<owner>.<part>' ('(visible)' when shown, '(absent)' when not worn)",

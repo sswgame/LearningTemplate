@@ -66,12 +66,16 @@ namespace sw
         float32 getEyeLuminance() const { return _eyeLuminance; }
         float32 getMotionScale() const { return _motionScale; }
         /** @brief 지글 노드 끝 입자가 애니메이션 자세에서 벗어난 가장 큰 거리(m)입니다(감시 값). */
+        FUNCTION( Watch = "Body.JiggleDisplacement", Tooltip = "Largest distance (m) a jiggle tip is away from its animated pose" )
         float32 computeJiggleDisplacement() const;
         /** @brief 체액 채널 마스크의 가장 큰 값입니다(감시 값 — 울면 오르고 마르면 내린다). */
+        FUNCTION( Watch = "Body.FluidWetness", Tooltip = "Largest tear / saliva mask value on the target" )
         float32 computeFluidWetness() const;
         /** @brief 피부 층 번짐의 가장 큰 묽음(0..1)입니다(감시 값 — 눈물 길 아래 마스카라가 묽어진다). */
+        FUNCTION( Watch = "Body.SmearDilution", Tooltip = "Largest makeup smear dilution (0..1) on the target" )
         float32 computeMaxSmearDilution() const;
         /** @brief 지금 방울 · 가닥을 내는 체액 효과 수입니다(감시 값 — 눈물이 턱에 닿으면 방울, 침 방아쇠가 켜진 동안 가닥). */
+        FUNCTION( Watch = "Body.FluidEffects", Tooltip = "Tear drip / saliva strand effects emitting on the target" )
         float32 computeActiveFluidEffects() const;
         /** @brief 해석 순서의 피부 층 번짐 상태입니다(굽기가 읽는다). */
         const vector<SkinLayerSmearState>& getSmearStates() const { return _listSmear; }
@@ -142,11 +146,14 @@ namespace sw
         SW_TRANSIENT float3          _pendingImpulse;
         SW_TRANSIENT uint64          _appliedHash;
         SW_TRANSIENT float32         _pendingSeconds;
-        SW_TRANSIENT float32         _footLift;
-        SW_TRANSIENT float32         _pupilSize;
-        SW_TRANSIENT float32         _eyeLuminance;
-        SW_TRANSIENT float32         _motionScale;
-        SW_TRANSIENT float32         _pendingWipe;
-        SW_TRANSIENT uint8           _bJiggleApplied;
+        PROPERTY( Transient, ReadOnly, Watch = "Body.FootLift", Tooltip = "Heel foot lift (m) the target's body dynamics hands to foot IK" )
+        float32 _footLift;
+        PROPERTY( Transient, ReadOnly, Watch = "Body.PupilSize", Tooltip = "Pupil size (0..1) after light adaptation and emotion" )
+        float32 _pupilSize;
+        PROPERTY( Transient, ReadOnly, Watch = "Body.EyeLuminance", Tooltip = "Light measured at the eye (sun when unoccluded, ambient, point lights)" )
+        float32              _eyeLuminance;
+        SW_TRANSIENT float32 _motionScale;
+        SW_TRANSIENT float32 _pendingWipe;
+        SW_TRANSIENT uint8   _bJiggleApplied;
     };
 } // namespace sw

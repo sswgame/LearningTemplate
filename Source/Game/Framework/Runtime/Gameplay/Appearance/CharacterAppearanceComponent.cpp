@@ -2163,6 +2163,23 @@ namespace sw
         return static_cast<uint32>( count );
     }
 
+    string CharacterAppearanceComponent::getAssembledPresetID() const
+    {
+        return string( _state.getResolved()._presetID.view() );
+    }
+
+    bool CharacterAppearanceComponent::setSurfaceChannel( const hashed_string& channel, float32 value )
+    {
+        if ( hasSurfaceState() == false )
+            return false;
+        bool bSet = true;
+        for ( uint32 region = 0; region < _surface.getRegionCount(); ++region )
+        {
+            bSet = _surface.setRegionValue( region, channel, value ) && bSet;
+        }
+        return bSet;
+    }
+
     GameObjectManager* CharacterAppearanceComponent::findManager() const
     {
         GameObject* pOwner = getOwner();

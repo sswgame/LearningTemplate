@@ -1,6 +1,7 @@
 /**
  * @file CharacterEquipmentComponentWatches.cpp
  * @brief 장비(`CharacterEquipmentComponent`)의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @details 모두 키(칸 · 아이템 · 능력치)를 받는다. 반사 감시 값(`FUNCTION( Watch )`)은 키를 넘기지 않아 여기 남는다. 키 없는 `Equipment.BagUsedSlots` 는 컴포넌트의 FUNCTION( Watch ) 다.
  */
 #include "pch.h"
 
@@ -82,17 +83,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Equipment.BagUsedSlots` — 가방에서 아이템이 든 칸 수입니다. */
-            [[nodiscard]] static bool tryGetBagUsedSlots( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
-                if ( pEquipment == nullptr )
-                    return false;
-                const Inventory& bag = pEquipment->getBag();
-                outValue.setNumber( static_cast<float64>( bag.getSlotCount() - bag.countEmptySlots() ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Equipment.BagCount` — 가방 칸(key, 0 부터)에 든 개수입니다(빈 칸은 0). */
             [[nodiscard]] static bool tryGetBagCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -137,7 +127,6 @@ namespace sw
                                &CharacterEquipmentComponentWatchesInternal::tryGetWorn, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( equipmentBagItem, "Equipment.BagItem", "Item in the equipment bag slot key ('<id>' or '<id> +N' with N instance values, '(empty)')",
                                &CharacterEquipmentComponentWatchesInternal::tryGetBagItem, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( equipmentBagUsedSlots, "Equipment.BagUsedSlots", "Equipment bag slots that hold an item", &CharacterEquipmentComponentWatchesInternal::tryGetBagUsedSlots, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( equipmentBagCount, "Equipment.BagCount", "How many items the equipment bag slot key holds (0 when empty)", &CharacterEquipmentComponentWatchesInternal::tryGetBagCount, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( equipmentItemCount, "Equipment.ItemCount", "How many of the item key the equipment bag holds", &CharacterEquipmentComponentWatchesInternal::tryGetItemCount, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( equipmentStat, "Equipment.Stat", "Sum of the stat key over the worn equipment (suppressed slots excluded)", &CharacterEquipmentComponentWatchesInternal::tryGetStat, true, true, Simulation );

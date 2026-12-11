@@ -101,6 +101,12 @@ namespace sw
         hashed_string findRegionOfBone( const hashed_string& bone ) const;
         /** @brief 잘린 영역들입니다. */
         const vector<hashed_string>& getSeveredRegions() const { return _listSeveredRegion; }
+        /** @brief 잘린 영역 수입니다. */
+        FUNCTION( Watch = "SkeletalDismemberment.SeveredCount", Tooltip = "Body regions severed from the target" )
+        uint32 getSeveredCount() const { return static_cast<uint32>( _listSeveredRegion.size() ); }
+        /** @brief 같은 오브젝트 몸 메시(`SkeletalMeshComponent`)의 LOD 단계 수(LOD 0 포함)입니다. 자른 뒤에도 원본과 같아야 한다. 몸 메시가 아직 없으면 0 입니다. */
+        FUNCTION( Watch = "SkeletalDismemberment.MeshLODCount", Tooltip = "LOD levels of the target's body mesh (LOD 0 included; 0 when it has none yet); a cut keeps the count" )
+        uint32 getBodyMeshLODCount() const;
         /** @brief 띄운 조각들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
         const vector<SeveredPiece>& getPieces() const { return _listPiece; }
         /** @brief 피를 올리는 표면 상태 — 같은 오브젝트 외형의 것입니다. 외형이 없거나 표면 상태가 꺼져 있으면 nullptr 입니다. */

@@ -71,8 +71,10 @@ namespace sw
         float32 _bodyHeight{ 1.8f };
 
         SW_TRANSIENT float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 적용이 쓰는 게임 초
-        SW_TRANSIENT float32 _submersion;
-        SW_TRANSIENT float32 _rainExposure;
+        PROPERTY( Transient, ReadOnly, Watch = "Surface.Submersion", Tooltip = "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last" )
+        float32 _submersion;
+        PROPERTY( Transient, ReadOnly, Watch = "Surface.RainExposure", Tooltip = "Rain strength on the target (weather value; 0 under a roof)" )
+        float32              _rainExposure;
         SW_TRANSIENT float32 _waterDepth;
     };
 } // namespace sw
