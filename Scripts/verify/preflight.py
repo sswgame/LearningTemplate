@@ -7,6 +7,7 @@
 - 시작에 작업 트리가 깨끗해야 하고(검증한 것이 커밋 그 자체), 끝에 HEAD 가 그대로이고 추적 파일이 바뀌지 않았어야 한다. Windows 가 모두 통과하면 build/verify.ok 에 sha 를 적고
   끝 줄 WINDOWS_OK=<sha> 를 찍는다 — git pre-push 훅(`verify-history pre-push`)이 main 으로 가는 sha 가 그것인지 본다. Linux 까지 돌면 VERIFIED=<sha> 가 마지막 줄이다.
   실제 실행은 시작에서 git 훅을 다시 깐다(`setup` 이 까는 것과 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
+- 하위 명령 `startup-check`: 지어 둔 Ninja-Release App 을 짧은 시한으로 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다. build 단계가 Release 빌드 바로 뒤에 부르고, 지면 뒤 빌드 · 테스트를 돌리지 않는다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다).
@@ -94,7 +95,8 @@ class PreflightCommand(Command):
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
         parser.add_argument("--dry-run", action="store_true", help="돌릴 명령만 차례대로 찍는다")
-        sub = parser.add_subparsers(dest="mode", metavar="shipping-check | tidy")
+        sub = parser.add_subparsers(dest="mode", metavar="startup-check | shipping-check | tidy")
+        sub.add_parser("startup-check", help="지어 둔 Ninja-Release App 을 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다(시한 TimeLimits.json _appStartupSeconds, build 단계 · merge-branch 가 부른다)")
         shipping = sub.add_parser("shipping-check", help="배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료만 본다(build 단계가 부른다)")
         shipping.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
         tidy = sub.add_parser("tidy", help="바뀐 파일 clang-tidy 를 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록 tidy 에만 남긴다(묶음 검증이 떼어 띄운다)")
@@ -106,6 +108,9 @@ class PreflightCommand(Command):
         if args.mode is not None and (args.dry_run or args.no_linux or args.record or args.show or args.rerun_failed or args.full
                                       or args.start != self.parser.get_default("start")):
             self.parser.error(f"{args.mode} 는 --from · --rerun-failed · --full · --no-linux · --record · --show · --dry-run 을 받지 않는다")
+        if args.mode == "startup-check":
+            from verify.shipping_check import run_startup_check
+            return run_startup_check(root)
         if args.mode == "shipping-check":
             from verify.shipping_check import run_shipping_check   # 배포 확인만 쓰는 모듈(팩 읽기 · 시한 설정)을 묶음 검증이 import 하지 않게
             return run_shipping_check(root, args.skip_build)

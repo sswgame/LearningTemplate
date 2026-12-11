@@ -32,7 +32,7 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    AppStartup, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerBuildJob, TidyStage, TreeStage, list_records_before, list_stages,
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
@@ -168,6 +168,13 @@ class StageTest(PreflightTest):
         self.assertIn("ctest -j6 --output-on-failure -L import", shell.list_call)
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release import$"):
             ImportedAssets().prepare(self.shell("-L import"))
+
+    def test_app_startup_stops_the_stage(self) -> None:
+        shell = self.shell()
+        AppStartup().prepare(shell)
+        self.assertEqual(self.commands(shell), ["py -3 -m Scripts preflight startup-check"])
+        with self.assertRaisesRegex(StageFailedError, "^Ninja-Release App 기동$"):
+            AppStartup().prepare(self.shell("startup-check"))
 
     def test_jobs(self) -> None:
         (self.root / ShaderWarmJob.folder).mkdir(parents=True)
@@ -493,11 +500,11 @@ class StageTest(PreflightTest):
 class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
-    BUILD = ["lint --all", "cache-evict", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
+    BUILD = ["lint --all", "cache-evict", "--preset Ninja-Release", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
     CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
     def order(self, **options: object) -> list[str]:
