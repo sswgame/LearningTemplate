@@ -8,8 +8,10 @@
 
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -40,13 +42,25 @@ namespace sw
 
 namespace sw
 {
+    SW_SERIALIZE_POST_READ( sw::BattleRoyaleZone, BattleRoyaleZone, &BattleRoyaleZone::discardEventsAfterRead );
+
     BattleRoyaleZone::BattleRoyaleZone()
         : _settings{}
         , _eventBuffer{}
         , _pTerrain{ nullptr }
-        , _random{}
         , _mapSize{ 1.0f }
     {
+    }
+
+    void BattleRoyaleZone::validateRead( ValidationContext& context ) const
+    {
+        if ( isPhaseValid() == false )
+            context.addError( "zone phase is not in the zone settings" );
+    }
+
+    void BattleRoyaleZone::discardEventsAfterRead( void* pZone )
+    {
+        static_cast<BattleRoyaleZone*>( pZone )->_eventBuffer.clear();
     }
 
     bool BattleRoyaleZone::initialize( const BattleRoyaleZoneDef& settings, float32 mapSize, uint32 seed, const IBrZoneTerrain& terrain )
@@ -164,13 +178,7 @@ namespace sw
 
     void BattleRoyaleZone::serializeState( StateIO& io )
     {
-        io.reflected( *this );
-        io.value( _random );
-        if ( io.isReading() && io.isOk() )
-        {
-            io.check( isPhaseValid() );
-            _eventBuffer.clear();
-        }
+        io.reflected( *this ); // 단계 검사는 `validateRead`, 알림 비우기는 `discardEventsAfterRead` 가 한다
     }
 
     bool BattleRoyaleZone::isCenterAllowed( const float2& center, float32 radius ) const

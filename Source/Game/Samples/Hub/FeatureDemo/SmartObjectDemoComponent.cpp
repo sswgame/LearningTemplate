@@ -50,18 +50,28 @@ namespace sw
         }
         _locator.initialize( pScene );
         _schedule.setActivityLocator( &_locator );
-        if ( _schedule.initialize( *_pCatalog, ScheduleSimulationRules{}, _startMinute ) == false )
+        if ( restartSchedule() == false )
             return false; // 일정 시스템이 까닭을 남겼다
         _minute = _startMinute;
         _listClaim.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0 );
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {
-            _schedule.setNPCLOD( npcIndex, ScheduleLOD::Near );
             if ( findBody( npcIndex ) == nullptr )
             {
                 SW_LOG_ERROR_ID( "FeatureDemo.SmartObjectNoBody", "Smart object demo: the scene has no object named '%#' for its schedule NPC", _schedule.getNPCID( npcIndex ).c_str() );
                 return false;
             }
+        }
+        return true;
+    }
+
+    bool SmartObjectDemoComponent::restartSchedule()
+    {
+        if ( _schedule.initialize( *_pCatalog, ScheduleSimulationRules{}, _startMinute ) == false )
+            return false;
+        for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
+        {
+            _schedule.setNPCLOD( npcIndex, ScheduleLOD::Near );
         }
         return true;
     }
@@ -145,6 +155,9 @@ namespace sw
         // 슬롯 점유는 스마트 오브젝트가, 시각 · 셈은 상태 칸이 싣는다. 일정은 시각의 함수라 그 시각으로 건너뛰고(이벤트는 버린다), 점유를 잇는 예약 번호만 다시 찾는다.
         io.header( SmartObjectDemoComponentInternal::kStateFormat );
         if ( io.isWriting() || io.isOk() == false )
+            return;
+        // `skipTo` 는 앞으로만 간다. 돌던 판에 앞 시각을 읽으면(되감기) 시작 시각부터 다시 세운 뒤 건너뛴다.
+        if ( _schedule.getMinute() > _minute && io.check( restartSchedule() ) == false )
             return;
         _schedule.skipTo( _minute );
         vector<ScheduleEvent> listSkipped;

@@ -65,9 +65,12 @@ namespace sw
         // ---- 읽기(클라이언트 · 감시 값) ----
         const ActionCombatRoom& getRoom() const { return _room; }
         bool                    isFighting() const { return _phase == VelmoraPhase::Hall || _phase == VelmoraPhase::Boss; }
-        VelmoraPhase            getPhase() const { return _phase; }
-        int32                   getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        FUNCTION( Watch = "Velmora.Phase", Tooltip = "VelmoraPhase name of the region fight" )
+        VelmoraPhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "Velmora.Alive", Tooltip = "Living enemies in the Velmora region fight" )
+        int32 getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
         /** @brief 다음 공격 입력이 먹으면 true 입니다 — 쿨다운이 끝났고 걸음을 기다리는 공격도 없다. */
+        FUNCTION( Watch = "Velmora.AttackReady", Tooltip = "1 once the Velmora player's attack cooldown has run out (the next attack press lands)" )
         bool isAttackReady() const { return _room.isAttackReady() && _bAttackQueued == SW_FALSE; }
 
     protected:
@@ -91,12 +94,17 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
 
-        SW_CODEC_STATE ActionCombatRoom _room;
-        SW_CODEC_STATE Countdown        _bossDelay;
-        SW_CODEC_STATE hashed_string    _region; ///< 싸움을 연 지역(룸 배치를 다시 세우는 정체). 탐험으로 돌아가도 다음 싸움까지 남는다
-        SW_CODEC_STATE VelmoraPhase     _phase;
-        SW_CODEC_STATE uint8            _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
-        SW_CODEC_STATE uint8            _bDashQueued   : 1; ///< 다음 걸음이 쓸 대시 누름
-        [[maybe_unused]] uint8          _reserved      : 6;
+        SW_CODEC_STATE ActionCombatRoom _room; ///< 지역 배치로 초기화한 새 룸에 읽는다(`valueInitialized`) — 반사 구조체 칸이면 자기 손 본문의 적 · 투사체가 빠진다
+        PROPERTY( RuntimeState )
+        Countdown _bossDelay{};
+        PROPERTY( RuntimeState )
+        hashed_string _region{}; ///< 싸움을 연 지역(룸 배치를 다시 세우는 정체). 탐험으로 돌아가도 다음 싸움까지 남는다
+        PROPERTY( RuntimeState )
+        VelmoraPhase _phase{ VelmoraPhase::Explore };
+        PROPERTY( RuntimeState )
+        uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
+        PROPERTY( RuntimeState )
+        uint8                  _bDashQueued : 1; ///< 다음 걸음이 쓸 대시 누름
+        [[maybe_unused]] uint8 _reserved    : 6;
     };
 } // namespace sw

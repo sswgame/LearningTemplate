@@ -39,7 +39,6 @@ namespace sw
         , _storage{}
         , _expedition{}
         , _listCommand{}
-        , _listStep{}
         , _listEvent{}
     {
     }
@@ -538,11 +537,8 @@ namespace sw
         io.value( _wallet );
         io.value( _flags );
         io.value( _storage );
-        io.value( _expedition ); // 위협 · 사람 비트 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
-        for ( Countdown& step : _listStep )
-        {
-            io.value( step );
-        }
+        io.value( _expedition );                                                                                   // 위협 · 사람 비트 · 승무원 걸음 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
+        io.check( isStarted() == false || _listStep.size() == static_cast<size_t>( _expedition.getCrewCount() ) ); // 연 판의 걸음은 승무원 번호로 짚는다(`startGame` 이 수를 맞춘다)
         io.end();
     }
 } // namespace sw

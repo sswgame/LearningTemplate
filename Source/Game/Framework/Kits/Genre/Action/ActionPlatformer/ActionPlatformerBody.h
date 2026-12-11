@@ -139,6 +139,8 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 기반 몸의 설정을 읽은 모드로 다시 걸고 사건 비트를 비운다. */
+        void finishStateRead();
 
     private:
         /** @brief 기반 몸에 적용할 설정을 만듭니다. 활공이면 낙하 속도 상한과 중력을 줄인 설정입니다. */
@@ -154,9 +156,8 @@ namespace sw
         void returnToMotor( const float2& velocity );
 
     private:
-        SW_CODEC_STATE PlatformerMotor2D _motor;
-        SW_TRANSIENT PlatformerSettings  _motorSettings;
-        SW_TRANSIENT ActionBodyDef       _settings;
+        SW_TRANSIENT PlatformerSettings _motorSettings;
+        SW_TRANSIENT ActionBodyDef      _settings;
         PROPERTY( RuntimeState )
         float2 _position{}; ///< 갈고리와 드릴 모드의 위치
         PROPERTY( RuntimeState )
@@ -164,12 +165,15 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _anchor{};
         PROPERTY( RuntimeState, Min = 0 )
-        float32                  _ropeLength{ 0.0f };
-        SW_CODEC_STATE Countdown _drillSearchTimer;
-        SW_TRANSIENT uint32      _events;
+        float32 _ropeLength{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown           _drillSearchTimer{};
+        SW_TRANSIENT uint32 _events;
         PROPERTY( RuntimeState )
         ActionMoveMode _mode{ ActionMoveMode::Normal };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bInsideDirt{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        PlatformerMotor2D _motor{}; ///< 설정은 읽은 모드로 읽은 뒤 처리가 다시 건다(`finishStateRead`)
     };
 } // namespace sw

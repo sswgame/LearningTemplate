@@ -7,6 +7,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -16,8 +18,7 @@ namespace sw
     } // namespace
 
     WalletComponent::WalletComponent()
-        : _wallet{}
-        , _restore{}
+        : _restore{}
     {
         (void)_restore.open( *this ); // 카탈로그가 없어 늘 열려 있다 — 들고 있던 바이트가 없으니 새 판이다
     }
@@ -26,6 +27,19 @@ namespace sw
 
     void WalletComponent::serializeState( StateIO& io )
     {
-        _restore.serialize( io, kStateFormat, _wallet, "the wallet" );
+        if ( _restore.writeHeldBytes( io ) )
+            return;
+        io.reflected( *this );
+        io.end();
+    }
+
+    optional<int64> WalletComponent::findSoleDefaultBalance() const
+    {
+        // 반사 감시 값은 번호가 가장 작은 지갑을 고른다. 플레이어가 둘이면 그 하나를 조용히 읽지 않게 씬의 열린 지갑을 다시 찾는다.
+        const GameObject* const      pOwner  = getOwner();
+        const WalletComponent* const pWallet = pOwner != nullptr ? PlayerComponentUtil::findOpen<WalletComponent>( pOwner->getManager() ) : nullptr;
+        if ( pWallet == nullptr )
+            return nullopt;
+        return pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() );
     }
 } // namespace sw

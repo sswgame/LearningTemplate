@@ -65,6 +65,7 @@ namespace sw
         float32                        getLinearDrag() const { return _linearDrag; }
         void                           setLinearDrag( float32 drag ) { _linearDrag = drag; }
         /** @brief 마지막 스텝에서 물에 조금이라도 잠긴 폰툰 수입니다. */
+        FUNCTION( Watch = "Buoyancy.SubmergedPontoons", Tooltip = "Pontoons of the first buoyancy component that touched water in the last step" )
         uint32 getSubmergedPontoonCount() const { return _submergedPontoonCount; }
         /** @brief 마지막 스텝에서 폰툰 하나라도 물에 잠겼으면 true 입니다. */
         bool isInWater() const { return _submergedPontoonCount > 0; }

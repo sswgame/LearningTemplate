@@ -59,12 +59,8 @@ namespace sw
 namespace sw
 {
     SheddingCardGame::SheddingCardGame()
-        : _listHand{}
-        , _eventBuffer{}
-        , _drawPile{}
-        , _discardPile{}
+        : _eventBuffer{}
         , _settings{}
-        , _random{}
         , _shuffleKey{}
     {
     }
@@ -395,18 +391,9 @@ namespace sw
 
     void SheddingCardGame::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 차례 · 방향 · 쌓인 벌칙 · 선언 누락 대상 · 이긴 사람 · 색 — 바닥은 칸의 `PROPERTY( Min · Max )`
-        io.expect( static_cast<uint32>( _listHand.size() ) );
-        if ( io.isOk() == false )
-            return;
-        for ( CardPile& hand : _listHand )
-        {
-            io.value( hand ); // 리플렉션 밖 값 — 더미는 자기 `serializeState` 가 빈 카드 · 겹침을 본다, 난수
-        }
-        io.value( _drawPile );
-        io.value( _discardPile );
-        io.value( _random );
-        if ( io.isWriting() || io.isOk() == false )
+        const size_t savedHandCount = _listHand.size(); // 사람 수는 설정이 정한다
+        io.reflected( *this );                          // 차례 · 방향 · 쌓인 벌칙 · 선언 누락 대상 · 이긴 사람 · 색 · 손패 · 더미 · 난수 — 바닥은 칸의 `PROPERTY( Min · Max )`
+        if ( io.isWriting() || io.isOk() == false || io.check( _listHand.size() == savedHandCount ) == false )
             return;
         const int32 handCount = static_cast<int32>( _listHand.size() );
         // 쌓인 벌칙은 덱을 넘지 못한다 — 쌓는 동안에는 뽑지 않아 카드가 돌아오지 않는다. 터무니없는 값은 `_pendingDraw += amount` 를 넘친다.

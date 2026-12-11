@@ -116,7 +116,7 @@ namespace
         hashed_string _room{ "foyer" };
         hashed_string _furniture{ "dresser" };
         float32       _hp{ 30.0f };
-        uint8         _state{ static_cast<uint8>( HidingGhostState::Hiding ) };
+        int64         _state{ static_cast<int64>( HidingGhostState::Hiding ) }; ///< 리플렉션은 열거를 int64 로 싣는다
 
         void write( Archive& outArchive ) const
         {
@@ -228,7 +228,6 @@ namespace
             written << static_cast<uint32>( 0 ); // 동전을 준 유령
             StateIO::writeName( written, currentRoom );
             written << static_cast<uint32>( 5 ); // 씨앗
-            _mansion.getEncounter().writeState( written );
             const GameRandom random;
             StateIO::writeRandom( written, random );
             written << booCount;
@@ -246,6 +245,7 @@ namespace
             {
                 written << searched;
             }
+            _mansion.getEncounter().writeState( written ); // 리플렉션 칸 뒤에 싸움을 싣는다
             Archive reading( written.getData(), written.getSize() );
             return _mansion.readState( reading );
         }
@@ -1008,7 +1008,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, BooEscapesToNeighbourRoom )
     SW_EXPECT_TRUE( _mansion.findBoo( "booB" )->_state == HidingGhostState::Revealed );
     _mansion.update( GameSeconds{ 1.0f } );
 
-    const HidingGhostRuntime* pBoo = _mansion.findBoo( "booB" );
+    const HidingGhostInstance* pBoo = _mansion.findBoo( "booB" );
     SW_EXPECT_TRUE( pBoo->_state == HidingGhostState::Hiding );
     SW_EXPECT_TRUE( pBoo->_room == hashed_string( "foyer" ) );        // 이웃은 현관 하나이다
     SW_EXPECT_TRUE( pBoo->_furniture == hashed_string( "curtain" ) ); // 서랍장에는 booA 가 있다
@@ -1068,7 +1068,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, MansionReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( readFixture( fixture, "foyer" ) );
 
     fixture        = good;
-    fixture._state = static_cast<uint8>( HidingGhostState::Caught ); // 체력이 남았는데 잡혔다
+    fixture._state = static_cast<int64>( HidingGhostState::Caught ); // 체력이 남았는데 잡혔다
     SW_EXPECT_FALSE( readFixture( fixture, "foyer" ) );
     fixture._state = 9;
     SW_EXPECT_FALSE( readFixture( fixture, "foyer" ) );

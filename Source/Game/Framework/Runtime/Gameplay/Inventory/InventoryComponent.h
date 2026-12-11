@@ -50,7 +50,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( InventoryComponent );
         REFLECT_INTERFACE( IItemReceiver, _itemReceiverPort );
 
-        static constexpr FormatDesc kStateFormat{ "INVC" };
+        /** @brief 가방을 코덱 상태 바이트로도 싣습니다(`io.reflected`, 가방은 제 값 코덱 `Inventory::serializeState` 로 실린다). */
+        static constexpr bool kStateBytesRoot = true;
 
         InventoryComponent();
         ~InventoryComponent() override;
@@ -66,8 +67,8 @@ namespace sw
         /** @brief 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다(배포는 다시 읽지 않아 틱하지 않는다). */
         void onTick( TickContext& context ) override;
 
-        /** @brief 가방 구간 하나를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 가방을 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. 읽기가 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
@@ -76,15 +77,19 @@ namespace sw
         bool             isFreshGame() const { return _restore.isFreshGame(); }
         Inventory&       getInventory() { return _inventory; }
         const Inventory& getInventory() const { return _inventory; }
+        /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). */
+        FUNCTION( Watch = "Inventory.ItemCount", Tooltip = "Count of the item (key) in the bag of the InventoryComponent on target" )
+        int32 countItem( const hashed_string& itemID ) const { return _inventory.getItemCount( itemID ); }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkCatalog();
 
     private:
-        SharedAssetRef<ItemCatalog>         _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다)
-        shared_ptr<const ItemCatalog>       _pBoundCatalog; ///< 가방이 가리키는 판
-        SW_CODEC_STATE Inventory            _inventory;
+        SharedAssetRef<ItemCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다)
+        shared_ptr<const ItemCatalog> _pBoundCatalog; ///< 가방이 가리키는 판
+        PROPERTY( RuntimeState )
+        Inventory                           _inventory{};
         SW_CODEC_STATE DeferredStateRestore _restore;
 
         /** @brief 아이템 받기 계약을 가방으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

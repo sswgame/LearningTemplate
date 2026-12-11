@@ -28,9 +28,6 @@ namespace sw
 {
     WesternHorse::WesternHorse()
         : _eventBuffer{}
-        , _health{}
-        , _stamina{}
-        , _random{}
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
         , _pDef{ nullptr }
@@ -206,10 +203,7 @@ namespace sw
         // 품종이 다르면 그 품종으로 열어 게이지 설정을 맞춘다(값은 아래에서 덮어쓴다).
         if ( io.isReading() && ( _pDef == nullptr || _pDef->_id != horseID ) && io.check( initialize( *_pCatalog, *_pItemCatalog, horseID, 1 ) ) == false )
             return;
-        io.reflected( *this );
-        io.value( _health ); // 리플렉션 밖 값 — 게이지는 제 본문(남은 과열 시간), 난수는 손 코덱이다
-        io.value( _stamina );
-        io.value( _random );
+        io.reflected( *this ); // 난수 · 체력 · 스태미나 게이지도 반사 칸이다
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위(코어, 공포, 솔질, 깃발)는 `PROPERTY( Min · Max )` 가 지킨다. 유대는 안쪽 구조체 칸이라 그 형식의 칸 사이 검사를 여기서 한다.

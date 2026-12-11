@@ -121,9 +121,14 @@ namespace sw
     void StatBlock::serializeState( StateIO& io )
     {
         io.reflected( *this );
+    }
+
+    void StatBlock::validateRead( ValidationContext& context ) const
+    {
         for ( const StatValue& value : _listValue )
         {
-            io.check( value._name.empty() == false );
+            if ( value._name.empty() )
+                context.addError( "stat block holds a value without a name" );
         }
     }
 

@@ -4,8 +4,10 @@
  * @details 런타임 형식은 메타데이터 한 줄만 적고 Dev 는 그 형식의 헤더를 include 하지 않는다. 형식 이름과 메서드 · 필드 이름으로 찾는다. 필드 감시 값은 getter 없이 private 필드를 읽는다.
  *          모듈이 오르면 그 모듈의 형식을 훑어 줄을 짓고(`TypeRegistry::subscribeModuleTypesRegistered`), 내리기 전에 뺀다(`subscribeModuleUnloading`).
  *          줄은 `FunctionInfo` · `PropertyInfo` 를 쥐지 않고 부를 때마다 이름으로 찾는다. 내려간 모듈의 줄이 남아도 "형식이 없다" 로 진다.
- *          대상: 컴포넌트는 이름 붙은 오브젝트의 그 형식 컴포넌트(명령은 첫 낱말, 감시 값은 단계의 `target`), 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName` — 생성 코드가
- *          컴파일에서 본다). 인스턴스 주소는 기반을 `void*` 로 넘긴다 — 기반이 객체 맨 앞이라는 것은 `SubsystemCollection::add` · `GameObject::addComponent` 가 지킨다.
+ *          대상: 컴포넌트는 이름 붙은 오브젝트의 그 형식 컴포넌트(명령은 첫 낱말, 감시 값은 단계의 `target`. 감시 값 단계에 `target` 이 없으면 활성 씬에서 그 형식의
+ *          컴포넌트 가운데 오브젝트 번호가 가장 작은 것 — `GameplayDebugTarget` 과 같은 규칙), 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`, 생성 코드가 컴파일에서 본다). 인스턴스 주소는 기반을 `void*` 로 넘긴다 — 기반이 객체 맨 앞이라는 것은 `SubsystemCollection::add` · `GameObject::addComponent` 가 지킨다.
+ *          정적 감시 함수는 인스턴스 없이 부르고 `target` 을 받지 않는다(씬에서 하나를 고르는 검사를 함수가 지닌다).
+ *          감시 함수의 인자는 단계의 `key` 하나다(글에서 바꾼다). `optional<T>` 를 돌려주면 비었을 때 값이 없다. 개발 명령이 `expected<void>` 를 돌려주면 오류 글이 실패 까닭이다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -48,7 +50,9 @@ namespace sw
             uint8                       _bWatch      : 1; ///< 감시 값 줄이다(아니면 명령 줄)
             uint8                       _bProperty   : 1; ///< 필드 감시 값이다(`PROPERTY( Watch )`, 아니면 메서드)
             uint8                       _bRegistered : 1; ///< 레지스트리에 올랐다(이름이 겹치면 오르지 않는다)
-            [[maybe_unused]] uint8      _reserved    : 4;
+            uint8                       _bWallClock  : 1; ///< 벽시계 감시 값이다(`FUNCTION( Watch, Clock = Wall )`)
+            uint8                       _bTakesKey   : 1; ///< 감시 함수가 인자 하나를 받는다 — 단계의 `key` 글을 넘긴다
+            [[maybe_unused]] uint8      _reserved    : 2;
 
             Entry() noexcept;
         };

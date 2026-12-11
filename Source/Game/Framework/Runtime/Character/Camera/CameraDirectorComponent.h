@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -80,6 +81,8 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CameraDirectorComponent );
+        /** @brief 고른 프리셋 · 켜진 상황을 코덱 상태 바이트로도 싣습니다(`io.reflected`). 디렉터 스택은 손 본문이다. */
+        static constexpr bool kStateBytesRoot = true;
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 대상이 앞 그룹에서 움직인 뒤 입력을 읽고, 포즈는 틱 뒤에 쓴다. 뷰 타깃으로 읽는 매니저(PostUpdate)보다 앞 그룹이다.
 
@@ -152,7 +155,7 @@ namespace sw
          * @brief `ComponentStateCodec` 계약입니다. 켠 프리셋과 블렌드 스택을 디렉터의 본문(`CameraDirector::serializeState`)으로 놓습니다.
          * @details 읽기는 프리셋을 id 로 다시 찾으므로 카탈로그가 선 뒤(`onBeginPlay`)에만 된다. 그 전 바이트는 `_restore` 가 들고 있다가 카탈로그를 읽은 뒤 연다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 시작 뒤에 되돌린 스택으로 카메라를 바로 맞춥니다. */
         void onStateApplied( bool bRestored ) override;
@@ -197,13 +200,35 @@ namespace sw
 
         const hashed_string& getActivePresetID() const { return _director.getActivePresetID(); }
         bool                 isBlending() const { return _director.isBlending(); }
+        /** @brief 보이는 프리셋 id 의 글입니다(없으면 `none`). */
+        FUNCTION( Watch = "CameraDirector.ActivePreset", Tooltip = "Preset the target's camera director shows (selected preset with contexts applied); none without one" )
+        string describeActivePreset() const;
+        /** @brief 고른 프리셋 id 의 글입니다(없으면 `none`). */
+        FUNCTION( Watch = "CameraDirector.SelectedPreset", Tooltip = "Preset the player or code chose on the target's camera director (before contexts); none without one" )
+        string describeSelectedPreset() const;
         /** @brief 맨 위 층(보이는 프리셋)의 블렌드 가중치입니다(`CameraDirector::getBlendWeight`). 블렌드 중이 아니면 1 입니다. */
+        FUNCTION( Watch = "CameraDirector.BlendWeight", Tooltip = "Blend weight of the target's camera director toward its active preset (1 when not blending)" )
         float32           getBlendWeight() const { return _director.getBlendWeight(); }
         const CameraPose& getPose() const { return _director.getPose(); }
+        /** @brief 지금 포즈(블렌드 중이면 섞인 포즈)의 세로 시야각(도)입니다. */
+        FUNCTION( Watch = "CameraDirector.FieldOfView", Tooltip = "Vertical field of view of the target's camera director pose in degrees (blended)" )
+        float32 getFieldOfViewDegrees() const;
         /** @brief 켠 프리셋의 모드 상태입니다. 입력이 돌린 각, 줌, 팬, 암 길이를 담으며 테스트와 진단이 씁니다. */
         const CameraModeState& getModeState() const { return _director.getModeState(); }
-        /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도를 테스트 · 감시 값이 읽습니다. */
+        /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도를 테스트가 읽습니다. */
         const CameraOcclusionFader& getOcclusionFader() const { return _occlusionFader; }
+        /** @brief 지금 흐린(불투명도 1 미만) 가린 물체 수입니다. 자식 계층은 세지 않는다(가림 질의에 닿은 물체만). */
+        FUNCTION( Watch = "CameraDirector.OccluderCount", Tooltip = "Objects the target's camera director fades because they hide its target (opacity below 1)" )
+        uint32 countFadedOccluders() const;
+        /** @brief 가린 물체 중 가장 낮은 불투명도입니다. 흐린 물체가 없으면 1 입니다. */
+        FUNCTION( Watch = "CameraDirector.OccluderOpacity", Tooltip = "Lowest opacity among the objects the target's camera director fades (1 when none)" )
+        float32 findLowestOccluderOpacity() const;
+        /** @brief 포즈 자리에서 따라가는 오브젝트 자리까지의 거리(m)입니다. 1인칭은 0 에 가깝고 3인칭은 암 길이다. 대상이 없거나 씬 컴포넌트가 없으면 값이 없다. */
+        FUNCTION( Watch = "CameraDirector.TargetDistance", Tooltip = "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)" )
+        optional<float32> findTargetDistance() const;
+        /** @brief 같은 오브젝트의 카메라에 건 가림 구멍의 반지름(화면 높이 비율, 구멍이 없으면 0)입니다. 카메라 컴포넌트가 없으면 값이 없다. */
+        FUNCTION( Watch = "CameraDirector.OcclusionHoleRadius", Tooltip = "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)" )
+        optional<float32> findOcclusionHoleRadius() const;
         /** @brief 프리셋 카탈로그입니다(공유 캐시의 한 벌, 경로가 없거나 읽지 못했으면 빈 표). */
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
 
@@ -317,13 +342,15 @@ namespace sw
         SW_TRANSIENT vector<CameraOccluderObject> _listOccluderObject;    ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
         SW_TRANSIENT uint32                       _occluderObjectVersion; ///< `_listOccluderObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
         SW_TRANSIENT hashed_string                _inputCheckedPresetID;  ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
-        SW_CODEC_STATE hashed_string              _selectedPreset;        ///< 플레이어 · 코드가 고른 프리셋(상황 적용 전)
-        SW_TRANSIENT hashed_string                _contextPreset;         ///< 상황을 적용해 마지막으로 켠 프리셋. 바뀔 때만 켠다(직접 켠 프리셋과 다투지 않는다)
-        SW_CODEC_STATE vector<hashed_string> _listContext;                ///< 코드가 켠 상황(`setContext`)
-        SW_TRANSIENT vector<hashed_string> _listHeldContext;              ///< 이번 프레임 액션을 누르고 있는 상황
-        SW_TRANSIENT GameObjectHandle      _teleportTarget;               ///< `_targetTeleport` 이 마지막에 본 대상
-        SW_TRANSIENT SceneTeleportCursor   _targetTeleport;               ///< 대상이 순간이동했는지 읽는 자리
-        SW_TRANSIENT float32               _pendingDeltaTime;             ///< 틱이 모은 시간. 미룬 계산이 쓴다
+        PROPERTY( RuntimeState )
+        hashed_string              _selectedPreset{}; ///< 플레이어 · 코드가 고른 프리셋(상황 적용 전)
+        SW_TRANSIENT hashed_string _contextPreset;    ///< 상황을 적용해 마지막으로 켠 프리셋. 바뀔 때만 켠다(직접 켠 프리셋과 다투지 않는다)
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listContext{};                 ///< 코드가 켠 상황(`setContext`)
+        SW_TRANSIENT vector<hashed_string> _listHeldContext;  ///< 이번 프레임 액션을 누르고 있는 상황
+        SW_TRANSIENT GameObjectHandle      _teleportTarget;   ///< `_targetTeleport` 이 마지막에 본 대상
+        SW_TRANSIENT SceneTeleportCursor   _targetTeleport;   ///< 대상이 순간이동했는지 읽는 자리
+        SW_TRANSIENT float32               _pendingDeltaTime; ///< 틱이 모은 시간. 미룬 계산이 쓴다
         PROPERTY( Category = "Camera", DisplayName = "Read Input", Tooltip = "Feed the look, zoom, pan and rotate actions to presets with an <Input> section" )
         uint8              _bReadInput      : 1;
         SW_TRANSIENT uint8 _bViewRequested  : 1; ///< 지난 틱 뒤에 시점 요청이 왔다

@@ -234,7 +234,7 @@ namespace sw
         /** @brief 어트리뷰트가 있으면 true 입니다. */
         bool hasAttribute( const hashed_string& name ) const;
         /** @brief current 값입니다. 이 컴포넌트에 없는 어트리뷰트면 비어 있습니다 — 부르는 쪽이 없음을 정한다(0 을 지어내지 않는다). */
-        [[nodiscard]] optional<float32> getAttributeValue( const hashed_string& name ) const;
+        [[nodiscard]] FUNCTION( Watch = "Ability.Attribute", Tooltip = "Current value of the attribute named key on the target's ability system" ) optional<float32> getAttributeValue( const hashed_string& name ) const;
         /** @brief base 값입니다. 없는 어트리뷰트면 비어 있습니다. */
         [[nodiscard]] optional<float32> getAttributeBaseValue( const hashed_string& name ) const;
         /**
@@ -258,6 +258,9 @@ namespace sw
          */
         TagCountContainer&       getOwnedTagCounts() { return _ownedTagCounts; }
         const TagCountContainer& getOwnedTagCounts() const { return _ownedTagCounts; }
+        /** @brief 태그 @p tag(하위 태그 포함)를 가졌는지입니다. 태그 표에 선언되지 않은 이름이면 값이 없다. */
+        FUNCTION( Watch = "Ability.HasTag", Tooltip = "1 when the target's ability system owns the tag named key (child tags count)" )
+        optional<bool> findOwnsTag( string_view tag ) const;
         /** @brief 지금 적용 중인 즉시 이펙트를 건 쪽입니다. 이펙트 밖(코드가 쓴 값 · 지속 이펙트 해제)이면 빈 핸들입니다. */
         GameObjectHandle getExecutingInstigator() const { return _pExecutingContext != nullptr ? _pExecutingContext->_instigator : GameObjectHandle{}; }
         /**
@@ -347,6 +350,9 @@ namespace sw
         float32 getActiveEffectRemainingTime( ActiveEffectHandle handle ) const;
         /** @brief 적용된 이펙트의 스택 수입니다. 없으면 0 입니다. */
         int32 getActiveEffectStackCount( ActiveEffectHandle handle ) const;
+        /** @brief 정의 id 가 @p effectID 인 활성 이펙트(`findActiveEffectByID`)의 스택 수입니다. 걸려 있지 않으면 0 입니다. */
+        FUNCTION( Watch = "Ability.StackCount", Tooltip = "Stacks of the active effect whose definition id is key on the target (0 when not applied)" )
+        int32 countEffectStacks( const hashed_string& effectID ) const { return getActiveEffectStackCount( findActiveEffectByID( effectID ) ); }
         /** @brief 부여 태그가 @p tags 와 일치하는 지속 이펙트 중 가장 늦게 끝나는 것의 남은 시간입니다. 쿨다운 표시에 씁니다. 해당하는 이펙트가 없으면 0 입니다. */
         float32 findLongestRemainingTimeWithGrantedTags( const TagContainer& tags ) const;
         /**

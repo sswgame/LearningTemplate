@@ -1,7 +1,7 @@
 /**
  * @file InventoryShopDemoComponent.h
  * @brief 인벤토리 · 오프라인 상점 시연입니다. 같은 씬의 캐릭터(장비 컴포넌트 — 가방 · 장비 칸 · 외형)에 지갑과 가게를 붙여, 엔진 런타임 UI 의 인벤토리 화면 · 상점 화면을 엽니다.
- * @details 시나리오: `game/testbed/automation/inventory.scenario.xml` · `shopoffline.scenario.xml`. 지갑 · 가게 상태는 게임 세이브에 싣고(`serializeGameState`), 가방 · 장비는 장비 컴포넌트가 싣는다.
+ * @details 시나리오: `game/testbed/automation/inventory.scenario.xml` · `shopoffline.scenario.xml`. 지갑(상태 칸)과 가게(`serializeGameState`)는 게임 세이브에 싣고, 가방 · 장비는 장비 컴포넌트가 싣는다.
  *          허브 게임(Hub)으로 옮길 때 이 컴포넌트를 그대로 옮긴다.
  */
 #pragma once
@@ -85,8 +85,9 @@ namespace sw
         BoundAssetRef<ShopCatalog> _pShops;
         SW_CODEC_STATE ShopManager _shop;
         SW_TRANSIENT vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
-        SW_CODEC_STATE Wallet          _wallet;
-        SW_TRANSIENT hashed_string     _currency;
+        PROPERTY( RuntimeState )
+        Wallet                     _wallet{}; ///< 공급자가 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
+        SW_TRANSIENT hashed_string _currency;
         SW_TRANSIENT unique_ptr<LocalShopPurchaseProvider> _provider;
         SW_TRANSIENT UIOwnedScreen                         _inventoryScreen;
         SW_TRANSIENT UIOwnedScreen                         _shopScreen;

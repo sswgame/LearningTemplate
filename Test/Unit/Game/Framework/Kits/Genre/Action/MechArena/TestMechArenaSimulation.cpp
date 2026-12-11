@@ -202,8 +202,7 @@ namespace
         size_t computePilotHead() const
         {
             Archive prefix;
-            prefix << 0.0f;            // 고정 걸음 타이머
-            prefix << _settings._seed; // 판의 씨앗
+            prefix << _settings._seed; // 판의 씨앗(고정 걸음 타이머는 리플렉션 본문에 든다)
             _world.getMatch().writeState( prefix );
             prefix << static_cast<uint32>( _world.getPilotCount() );
             const MechPilot& first = pilot( 0 );
@@ -985,7 +984,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedProjectileIsRefused )
     _world.setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
-    const size_t projectile = writeBytes( _world ).size() - kMechProjectileSize;
+    const size_t projectile = StateIOTestUtil::computeReflectedBytes( _world ) - kMechProjectileSize; // 탄은 반사 본문의 끝 칸이다
     SW_REQUIRE_TRUE( readInFreshWorld( writeBytes( _world ) ) );
     SW_EXPECT_FALSE( readPatched<float3>( projectile + kMechProjectileVelocity, float3{} ) ); // 날지 않는 탄
     SW_EXPECT_FALSE( readPatched<float32>( projectile + kMechProjectileRange, 0.0f ) );

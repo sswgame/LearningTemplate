@@ -14,6 +14,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -25,7 +27,6 @@ namespace sw
     InventoryComponent::InventoryComponent()
         : _catalog{}
         , _pBoundCatalog{}
-        , _inventory{}
         , _restore{}
         , _itemReceiverPort{}
         , _slotCount{ 0 }
@@ -91,7 +92,10 @@ namespace sw
 
     void InventoryComponent::serializeState( StateIO& io )
     {
-        _restore.serialize( io, kStateFormat, _inventory, "the inventory" );
+        if ( _restore.writeHeldBytes( io ) )
+            return;
+        io.reflected( *this );
+        io.end();
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )

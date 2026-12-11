@@ -31,6 +31,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 낼 수 있는 것 하나입니다. */
@@ -220,7 +221,7 @@ namespace sw
         int32 _entryIndex{}; ///< 낳을 때 채운다(상태 읽기는 범위를 검사한다)
     };
 
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API SpawnDirector
     {
     public:
@@ -269,10 +270,12 @@ namespace sw
         /** @brief 살아 있는 개체의 스폰 id 를 낸 순서로 @p outListSpawnID 에 채웁니다. */
         void collectAliveSpawnIDs( vector<uint32>& outListSpawnID ) const;
         /**
-         * @brief 살아 있는 것, 항목별 수, 허용 태그, 예산, 시간, 골라 둔 것, 다음 id, 환불(리플렉션 상태 칸)과 난수 · 간격 타이머(손 본문)를 씁니다. 표는 `initialize` 의 것이라 싣지 않으며, 읽을 때 항목 수가 지금 표와 다르면 거절합니다. 알림은 읽을 때 비웁니다.
+         * @brief 살아 있는 것, 항목별 수, 허용 태그, 난수, 간격 타이머, 예산, 시간, 골라 둔 것, 다음 id, 환불(리플렉션 상태 칸)을 씁니다. 표는 `initialize` 의 것이라 싣지 않으며, 읽을 때 항목 수가 지금 표와 다르면 거절합니다. 알림은 읽을 때 비웁니다(읽은 뒤 처리기).
          *        `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 테이블의 항목 수 · 동시 상한과 맞지 않거나 끝까지 읽지 못하면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(표의 항목 수 · 동시 상한, 항목별 수와 살아 있는 목록). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         bool isEligible( int32 entryIndex ) const;
@@ -293,8 +296,10 @@ namespace sw
         vector<TagID> _listAllowedTag{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
         SW_TRANSIENT NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*                           _pTable;
-        SW_CODEC_STATE GameRandom                   _random;
-        SW_CODEC_STATE Countdown                    _intervalTimer; ///< 간격 방식에서 다음 것까지
+        PROPERTY( RuntimeState )
+        GameRandom _random;
+        PROPERTY( RuntimeState )
+        Countdown _intervalTimer{}; ///< 간격 방식에서 다음 것까지
         PROPERTY( RuntimeState )
         float32 _budget{ 0.0f };
         PROPERTY( RuntimeState )

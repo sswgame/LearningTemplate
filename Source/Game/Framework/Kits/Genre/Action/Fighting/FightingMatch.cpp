@@ -33,7 +33,7 @@ namespace sw
             static bool isCrouchDirection( uint8 relativeDirection ) { return 1 <= relativeDirection && relativeDirection <= 3; }
 
             /** @brief 재생 중인 타임라인에 지금 기술의 정의를 다시 붙입니다. 기술이 없거나 프레임이 그 기술 밖이면 false 이고 타임라인은 그대로입니다. */
-            [[nodiscard]] static bool relinkTimeline( FighterRuntime& fighter )
+            [[nodiscard]] static bool relinkTimeline( FighterInstance& fighter )
             {
                 MoveTimeline& timeline = fighter._timeline;
                 if ( timeline.isPlaying() == false )
@@ -60,9 +60,9 @@ namespace sw
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // FighterRuntime
+    // FighterInstance
     // ------------------------------------------------------------------------------
-    const FighterMove* FighterRuntime::findCurrentMove() const
+    const FighterMove* FighterInstance::findCurrentMove() const
     {
         const bool bMoveIndexInvalid = _pDef == nullptr || _moveIndex < 0 || _moveIndex >= static_cast<int32>( _pDef->_listMove.size() );
         if ( bMoveIndexInvalid )
@@ -93,7 +93,7 @@ namespace sw
         const FighterDef* arrDef[kPlayerCount] = { &fighter0, &fighter1 };
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
-            _arrFighter[player]                = FighterRuntime{};
+            _arrFighter[player]                = FighterInstance{};
             _arrFighter[player]._pDef          = arrDef[player];
             _arrFighter[player]._fighterIDHash = arrDef[player]->_id.getHash();
             _arrFighter[player]._side          = player == 0 ? 1 : -1;
@@ -114,7 +114,7 @@ namespace sw
 
     void FightingMatch::resetFighter( int32 player )
     {
-        FighterRuntime& fighter = _arrFighter[player];
+        FighterInstance& fighter = _arrFighter[player];
         fighter._timeline.cancel();
         const float32 halfDistance = _settings._startDistance * 0.5f;
         fighter._x                 = player == 0 ? -halfDistance : halfDistance;
@@ -165,9 +165,9 @@ namespace sw
         uint16           arrPressed[kPlayerCount] = { 0, 0 };
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
-            FighterRuntime& fighter  = _arrFighter[player];
-            const uint16    previous = fighter._inputBuffer.getFrameCount() > 0 ? fighter._inputBuffer.getFrame( 0 )._buttons : 0;
-            arrPressed[player]       = static_cast<uint16>( arrInput[player]._buttons & ~previous );
+            FighterInstance& fighter  = _arrFighter[player];
+            const uint16     previous = fighter._inputBuffer.getFrameCount() > 0 ? fighter._inputBuffer.getFrame( 0 )._buttons : 0;
+            arrPressed[player]        = static_cast<uint16>( arrInput[player]._buttons & ~previous );
             fighter._inputBuffer.push( arrInput[player] );
         }
 
@@ -196,9 +196,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     void FightingMatch::enterState( int32 player, FighterState state, int32 frames )
     {
-        FighterRuntime& fighter = _arrFighter[player];
-        fighter._state          = state;
-        fighter._stateFrames    = frames;
+        FighterInstance& fighter = _arrFighter[player];
+        fighter._state           = state;
+        fighter._stateFrames     = frames;
         if ( state != FighterState::Attacking )
         {
             fighter._timeline.cancel();
@@ -210,18 +210,18 @@ namespace sw
 
     void FightingMatch::resetCombo( int32 player )
     {
-        FighterRuntime& fighter = _arrFighter[player];
-        fighter._comboHits      = 0;
-        fighter._airHits        = 0;
-        fighter._bScrewUsed     = SW_FALSE;
-        fighter._bBoundUsed     = SW_FALSE;
-        fighter._bWallSplatUsed = SW_FALSE;
+        FighterInstance& fighter = _arrFighter[player];
+        fighter._comboHits       = 0;
+        fighter._airHits         = 0;
+        fighter._bScrewUsed      = SW_FALSE;
+        fighter._bBoundUsed      = SW_FALSE;
+        fighter._bWallSplatUsed  = SW_FALSE;
     }
 
     void FightingMatch::updateFighter( int32 player, uint16 pressedButtons )
     {
-        FighterRuntime& fighter  = _arrFighter[player];
-        const int32     opponent = 1 - player;
+        FighterInstance& fighter  = _arrFighter[player];
+        const int32      opponent = 1 - player;
         if ( fighter._state == FighterState::Knockout )
             return;
         if ( fighter._hitstop > 0 )
@@ -334,8 +334,8 @@ namespace sw
 
     void FightingMatch::updateAttack( int32 player )
     {
-        FighterRuntime& fighter   = _arrFighter[player];
-        const bool      bAdvanced = fighter._timeline.advanceFrame();
+        FighterInstance& fighter   = _arrFighter[player];
+        const bool       bAdvanced = fighter._timeline.advanceFrame();
         if ( fighter._bAirborne == SW_TRUE && fighter._timeline.isInHitstop() == false )
             updateAirMotion( player );
         if ( fighter._timeline.isPlaying() == false )
@@ -352,16 +352,16 @@ namespace sw
     void FightingMatch::updateSidestep( int32 player )
     {
         // 상대를 축으로 돈다. 상대의 직선 기술은 시작 방향에 묶여 있어서 옆으로 벌어진 각도만큼 빗나간다.
-        FighterRuntime&       fighter = _arrFighter[player];
-        const FighterRuntime& other   = _arrFighter[1 - player];
-        const float32         step    = fighter._pDef->_sidestepAngle.radians() / static_cast<float32>( fighter._pDef->_sidestepFrames );
-        const float32         angle   = step * static_cast<float32>( fighter._sidestepSign );
-        const float32         relX    = fighter._x - other._x;
-        const float32         relZ    = fighter._z - other._z;
-        const float32         cosA    = MathUtil::cos( angle );
-        const float32         sinA    = MathUtil::sin( angle );
-        fighter._x                    = other._x + relX * cosA - relZ * sinA;
-        fighter._z                    = other._z + relX * sinA + relZ * cosA;
+        FighterInstance&       fighter = _arrFighter[player];
+        const FighterInstance& other   = _arrFighter[1 - player];
+        const float32          step    = fighter._pDef->_sidestepAngle.radians() / static_cast<float32>( fighter._pDef->_sidestepFrames );
+        const float32          angle   = step * static_cast<float32>( fighter._sidestepSign );
+        const float32          relX    = fighter._x - other._x;
+        const float32          relZ    = fighter._z - other._z;
+        const float32          cosA    = MathUtil::cos( angle );
+        const float32          sinA    = MathUtil::sin( angle );
+        fighter._x                     = other._x + relX * cosA - relZ * sinA;
+        fighter._z                     = other._z + relX * sinA + relZ * cosA;
         --fighter._stateFrames;
         if ( fighter._stateFrames <= 0 )
             enterState( player, FighterState::Neutral, 0 );
@@ -369,7 +369,7 @@ namespace sw
 
     void FightingMatch::updateJuggle( int32 player )
     {
-        FighterRuntime& fighter = _arrFighter[player];
+        FighterInstance& fighter = _arrFighter[player];
         updateAirMotion( player );
         const float32 limit   = _settings._stageHalfSize - fighter._pDef->_pushRadius;
         const bool    bAtWall = MathUtil::abs( fighter._x ) >= limit || MathUtil::abs( fighter._z ) >= limit;
@@ -393,9 +393,9 @@ namespace sw
 
     void FightingMatch::updateThrowBreak( int32 player, uint16 pressedButtons )
     {
-        FighterRuntime& fighter  = _arrFighter[player];
-        const int32     opponent = 1 - player;
-        const uint16    pressed  = static_cast<uint16>( pressedButtons & FightingMatchInternal::kButtonMask );
+        FighterInstance& fighter  = _arrFighter[player];
+        const int32      opponent = 1 - player;
+        const uint16     pressed  = static_cast<uint16>( pressedButtons & FightingMatchInternal::kButtonMask );
         if ( pressed != 0 && fighter._bThrowAttempted == SW_FALSE )
         {
             fighter._bThrowAttempted = SW_TRUE; // 첫 시도만 인정한다. 틀린 버튼을 눌렀으면 더 풀 수 없다
@@ -419,7 +419,7 @@ namespace sw
 
     void FightingMatch::updateAirMotion( int32 player )
     {
-        FighterRuntime& fighter = _arrFighter[player];
+        FighterInstance& fighter = _arrFighter[player];
         if ( fighter._bAirborne == SW_FALSE )
             return;
         fighter._x += fighter._carryX;
@@ -441,7 +441,7 @@ namespace sw
 
     void FightingMatch::finishMove( int32 player )
     {
-        FighterRuntime&    fighter = _arrFighter[player];
+        FighterInstance&   fighter = _arrFighter[player];
         const FighterMove* pMove   = fighter.findCurrentMove();
         // 들어갈 자세는 읽기 때 자세 목록에 넣었다(`FighterCatalogInternal::addStance`) — 없으면 결함으로 멈춘다.
         const int32 stanceIndex = pMove != nullptr && pMove->_enterStance.empty() == false ? fighter._pDef->findStanceIndex( pMove->_enterStance ).value() : constant::invalid_index::kInt32;
@@ -457,7 +457,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool FightingMatch::isUpcomingCancelTarget( int32 player, int32 moveIndex ) const
     {
-        const FighterRuntime& fighter = _arrFighter[player];
+        const FighterInstance& fighter = _arrFighter[player];
         if ( fighter._state != FighterState::Attacking || fighter._timeline.isPlaying() == false )
             return false;
         const hashed_string& moveID = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )]._frame._id;
@@ -476,9 +476,9 @@ namespace sw
 
     bool FightingMatch::isMoveAllowed( int32 player, int32 moveIndex, bool bAsIfFree ) const
     {
-        const FighterRuntime& fighter = _arrFighter[player];
-        const FighterRuntime& other   = _arrFighter[1 - player];
-        const FighterMove&    move    = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )];
+        const FighterInstance& fighter = _arrFighter[player];
+        const FighterInstance& other   = _arrFighter[1 - player];
+        const FighterMove&     move    = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )];
 
         if ( fighter._state == FighterState::Attacking && bAsIfFree == false )
         {
@@ -516,8 +516,8 @@ namespace sw
 
     optional<int32> FightingMatch::findCompletedMove( int32 player, bool bBufferCandidates ) const
     {
-        const FighterRuntime& fighter = _arrFighter[player];
-        optional<int32>       bestIndex;
+        const FighterInstance& fighter = _arrFighter[player];
+        optional<int32>        bestIndex;
         for ( size_t index = 0; index < fighter._pDef->_listMove.size(); ++index )
         {
             const int32        moveIndex = static_cast<int32>( index );
@@ -542,7 +542,7 @@ namespace sw
 
     void FightingMatch::startMove( int32 player, int32 moveIndex )
     {
-        FighterRuntime&    fighter = _arrFighter[player];
+        FighterInstance&   fighter = _arrFighter[player];
         const FighterMove& move    = fighter._pDef->_listMove[static_cast<size_t>( moveIndex )];
         if ( fighter._timeline.start( move._frame ) == false )
             return;
@@ -577,7 +577,7 @@ namespace sw
 
     void FightingMatch::updateControl( int32 player, const InputFrame& input )
     {
-        FighterRuntime& fighter = _arrFighter[player];
+        FighterInstance& fighter = _arrFighter[player];
         if ( fighter._state == FighterState::Knockout || fighter._hitstop > 0 )
             return;
 
@@ -674,11 +674,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     void FightingMatch::aimAtOpponent( int32 player )
     {
-        FighterRuntime&       fighter = _arrFighter[player];
-        const FighterRuntime& other   = _arrFighter[1 - player];
-        const float32         deltaX  = other._x - fighter._x;
-        const float32         deltaZ  = other._z - fighter._z;
-        const float32         length  = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        FighterInstance&       fighter = _arrFighter[player];
+        const FighterInstance& other   = _arrFighter[1 - player];
+        const float32          deltaX  = other._x - fighter._x;
+        const float32          deltaZ  = other._z - fighter._z;
+        const float32          length  = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
         if ( length < 1.0e-5f )
             return;
         fighter._dirX = deltaX / length;
@@ -687,21 +687,21 @@ namespace sw
 
     void FightingMatch::clampToStage( int32 player )
     {
-        FighterRuntime& fighter = _arrFighter[player];
-        const float32   radius  = fighter._pDef != nullptr ? fighter._pDef->_pushRadius : 0.0f;
-        const float32   limit   = MathUtil::max( 0.0f, _settings._stageHalfSize - radius );
-        fighter._x              = MathUtil::clamp( fighter._x, -limit, limit );
-        fighter._z              = MathUtil::clamp( fighter._z, -limit, limit );
+        FighterInstance& fighter = _arrFighter[player];
+        const float32    radius  = fighter._pDef != nullptr ? fighter._pDef->_pushRadius : 0.0f;
+        const float32    limit   = MathUtil::max( 0.0f, _settings._stageHalfSize - radius );
+        fighter._x               = MathUtil::clamp( fighter._x, -limit, limit );
+        fighter._z               = MathUtil::clamp( fighter._z, -limit, limit );
     }
 
     void FightingMatch::resolveSpacing()
     {
-        FighterRuntime& first   = _arrFighter[0];
-        FighterRuntime& second  = _arrFighter[1];
-        const float32   minimum = first._pDef->_pushRadius + second._pDef->_pushRadius;
-        float32         deltaX  = second._x - first._x;
-        float32         deltaZ  = second._z - first._z;
-        float32         length  = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        FighterInstance& first   = _arrFighter[0];
+        FighterInstance& second  = _arrFighter[1];
+        const float32    minimum = first._pDef->_pushRadius + second._pDef->_pushRadius;
+        float32          deltaX  = second._x - first._x;
+        float32          deltaZ  = second._z - first._z;
+        float32          length  = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
         if ( length < minimum )
         {
             if ( length < 1.0e-5f )
@@ -735,7 +735,7 @@ namespace sw
 
     bool FightingMatch::isNearWall( int32 player ) const
     {
-        const FighterRuntime& fighter = _arrFighter[player];
+        const FighterInstance& fighter = _arrFighter[player];
         if ( fighter._pDef == nullptr )
             return false;
         const float32 limit = _settings._stageHalfSize - fighter._pDef->_pushRadius;
@@ -771,9 +771,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool FightingMatch::testHit( int32 attacker )
     {
-        const FighterRuntime& fighter    = _arrFighter[attacker];
-        const FighterRuntime& other      = _arrFighter[1 - attacker];
-        const bool            bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitstop() || fighter._timeline.hasContact() ||
+        const FighterInstance& fighter    = _arrFighter[attacker];
+        const FighterInstance& other      = _arrFighter[1 - attacker];
+        const bool             bCannotHit = fighter._state != FighterState::Attacking || fighter._timeline.isInHitstop() || fighter._timeline.hasContact() ||
                                 fighter._timeline.getPhase() != MovePhase::Active;
         if ( bCannotHit )
             return false;
@@ -843,9 +843,9 @@ namespace sw
     {
         if ( baseDamage <= 0.0f )
             return 0;
-        const FighterRuntime& fighter  = _arrFighter[attacker];
-        const FighterRuntime& defender = _arrFighter[1 - attacker];
-        float32               scale    = 1.0f;
+        const FighterInstance& fighter  = _arrFighter[attacker];
+        const FighterInstance& defender = _arrFighter[1 - attacker];
+        float32                scale    = 1.0f;
         if ( bComboScaled )
             scale = MathUtil::max( _settings._juggleMinScale, 1.0f - _settings._juggleDecayPerHit * static_cast<float32>( defender._airHits ) );
         if ( fighter._bRage == SW_TRUE )
@@ -857,7 +857,7 @@ namespace sw
 
     void FightingMatch::applyDamage( int32 defender, int32 damage )
     {
-        FighterRuntime& fighter = _arrFighter[defender];
+        FighterInstance& fighter = _arrFighter[defender];
         DepletingValue::take( fighter._health, damage );
     }
 
@@ -891,8 +891,8 @@ namespace sw
 
     void FightingMatch::applyHit( int32 attacker, const FighterMove& move )
     {
-        FighterRuntime&      fighter   = _arrFighter[attacker];
-        FighterRuntime&      other     = _arrFighter[1 - attacker];
+        FighterInstance&     fighter   = _arrFighter[attacker];
+        FighterInstance&     other     = _arrFighter[1 - attacker];
         const int32          defender  = 1 - attacker;
         const MoveFrameData& frameData = move._frame;
         const bool           bInCombo =
@@ -981,9 +981,9 @@ namespace sw
     void FightingMatch::grabOpponent( int32 attacker, const FighterMove& move )
     {
         // 잡기에 성공했다. 풀기 입력 창을 열고, 피해는 창이 닫힐 때 준다.
-        FighterRuntime&      fighter   = _arrFighter[attacker];
+        FighterInstance&     fighter   = _arrFighter[attacker];
         const int32          defender  = 1 - attacker;
-        FighterRuntime&      other     = _arrFighter[defender];
+        FighterInstance&     other     = _arrFighter[defender];
         const MoveFrameData& frameData = move._frame;
         enterState( defender, FighterState::ThrowBreak, _settings._throwBreakFrames );
         other._breakButtons    = move._breakButtons;
@@ -998,9 +998,9 @@ namespace sw
 
     void FightingMatch::hitAirborneOpponent( int32 attacker, const FighterMove& move )
     {
-        const FighterRuntime& fighter   = _arrFighter[attacker];
-        FighterRuntime&       other     = _arrFighter[1 - attacker];
-        const MoveFrameData&  frameData = move._frame;
+        const FighterInstance& fighter   = _arrFighter[attacker];
+        FighterInstance&       other     = _arrFighter[1 - attacker];
+        const MoveFrameData&   frameData = move._frame;
         if ( move._bScrew && other._bScrewUsed == SW_FALSE )
         {
             // 스크류는 상대를 다시 띄워 멀리 밀어낸다. 한 콤보에 한 번만 쓸 수 있다.
@@ -1028,8 +1028,8 @@ namespace sw
 
     void FightingMatch::landThrow( int32 defender )
     {
-        const int32     attacker = 1 - defender;
-        FighterRuntime& fighter  = _arrFighter[attacker];
+        const int32      attacker = 1 - defender;
+        FighterInstance& fighter  = _arrFighter[attacker];
         // 잡은 쪽은 `Throwing` 상태에서 기술 인덱스를 버렸으므로, 피해는 잡힐 때 기억해 둔 기술(잡은 쪽 타임라인의 기술)에서 가져온다.
         const MoveFrameData& frameData = fighter._timeline.getMove();
         const int32          damage    = computeDamage( attacker, frameData._damage, false );
@@ -1057,9 +1057,9 @@ namespace sw
 
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
-            FighterRuntime& fighter          = _arrFighter[player];
-            const float32   ratio            = static_cast<float32>( fighter._health ) / static_cast<float32>( MathUtil::max( 1, fighter._pDef->_health ) );
-            const bool      bShouldEnterRage = fighter._bRage == SW_FALSE && fighter._bRageUsed == SW_FALSE && ratio <= _settings._rageThreshold;
+            FighterInstance& fighter          = _arrFighter[player];
+            const float32    ratio            = static_cast<float32>( fighter._health ) / static_cast<float32>( MathUtil::max( 1, fighter._pDef->_health ) );
+            const bool       bShouldEnterRage = fighter._bRage == SW_FALSE && fighter._bRageUsed == SW_FALSE && ratio <= _settings._rageThreshold;
             if ( bShouldEnterRage )
             {
                 fighter._bRage = SW_TRUE;
@@ -1178,7 +1178,7 @@ namespace sw
     {
         for ( int32 player = 0; player < kPlayerCount; ++player )
         {
-            const FighterRuntime& fighter = _arrFighter[player];
+            const FighterInstance& fighter = _arrFighter[player];
             if ( fighter._pDef == nullptr )
             {
                 context.addError( "fighter has no definition - initialize the match before loading a state" );
@@ -1197,7 +1197,7 @@ namespace sw
             const bool  bBadIndex   = fighter._moveIndex >= moveCount || fighter._bufferedMove >= moveCount || fighter._stanceIndex >= stanceCount;
             if ( bBadIndex )
                 context.addError( "move or stance index is outside the fighter definition" );
-            FighterRuntime relinked = fighter; // 붙여 볼 수 있는지만 본다
+            FighterInstance relinked = fighter; // 붙여 볼 수 있는지만 본다
             if ( FightingMatchInternal::relinkTimeline( relinked ) == false )
                 context.addError( "playing timeline does not fit the current move" );
         }
@@ -1207,7 +1207,7 @@ namespace sw
 
     void FightingMatch::completeLoad()
     {
-        for ( FighterRuntime& fighter : _arrFighter )
+        for ( FighterInstance& fighter : _arrFighter )
         {
             const bool bRelinked = FightingMatchInternal::relinkTimeline( fighter );
             SW_ASSERT( bRelinked ); // validateState 가 같은 함수로 미리 봤다

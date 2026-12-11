@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 #include <algorithm>
 
 namespace sw
@@ -41,11 +43,9 @@ namespace sw
 {
     RTSCommandInputComponent::RTSCommandInputComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
-        , _selection{}
         , _dragStart{}
         , _dragPoint{}
         , _appliedMatchID{ 0 }
-        , _selectionMatchID{ 0 }
         , _bNamesValid{ SW_FALSE }
         , _bDragging{ SW_FALSE }
         , _bDragPointValid{ SW_FALSE }
@@ -62,20 +62,27 @@ namespace sw
         return pOwner != nullptr ? pOwner->getComponent<SkirmishGameModeComponent>() : nullptr;
     }
 
+    optional<int32> RTSCommandInputComponent::countSelectedMoving() const
+    {
+        const SkirmishGameModeComponent* const pDirector = findGameMode();
+        if ( pDirector == nullptr )
+            return nullopt;
+        int32 count = 0;
+        for ( const RTSUnitID unitID : _selection.getSelected() )
+        {
+            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
+            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
+            if ( pOrder != nullptr && pOrder->_type == RTSOrderKind::Move )
+                ++count;
+        }
+        return count;
+    }
+
     void RTSCommandInputComponent::serializeState( StateIO& io )
     {
-        io.header( kStateFormat );
-        uint64       matchID   = _selectionMatchID;
-        RTSSelection selection = _selection;
         if ( io.isReading() )
-            selection.setMaxCount( _maxSelectionCount ); // 상한을 넘는 고르기(꾸민 바이트)는 읽기가 거절한다
-        io.value( matchID );
-        io.value( selection );
-        io.end();
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        _selectionMatchID = matchID;
-        _selection        = std::move( selection );
+            _selection.setMaxCount( _maxSelectionCount ); // 상한을 넘는 고르기(꾸민 바이트)는 읽기가 거절한다
+        io.reflected( *this );
     }
 
     void RTSCommandInputComponent::onStateApplied( bool bRestored )

@@ -59,6 +59,7 @@ namespace sw
     };
 
     /** @brief 부의 상태입니다. */
+    ENUM()
     enum class HidingGhostState : uint8
     {
         Hiding = 0, ///< 가구 속에 있다(가구가 없는 방이면 방 어딘가에 있고, 그 방에 들어가면 나온다)
@@ -66,13 +67,20 @@ namespace sw
         Caught
     };
 
-    /** @brief 부 하나의 지금 상태입니다. */
-    struct HidingGhostRuntime
+    /** @brief 부 하나의 지금 상태입니다. 저택의 상태 칸(`GhostMansion::_listBoo`) 원소로 실린다. */
+    REFLECT()
+    struct SW_KIT_API HidingGhostInstance
     {
-        hashed_string    _room{};
-        hashed_string    _furniture{};
-        float32          _hp{ 0.0f };
-        Countdown        _timer{};
+        REFLECT_BODY();
+        PROPERTY()
+        hashed_string _room{};
+        PROPERTY()
+        hashed_string _furniture{};
+        PROPERTY( Min = 0 )
+        float32 _hp{ 0.0f };
+        PROPERTY()
+        Countdown _timer{};
+        PROPERTY()
         HidingGhostState _state{ HidingGhostState::Hiding };
     };
 } // namespace sw
@@ -146,13 +154,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        GhostEncounter&           getEncounter() { return _encounter; }
-        const GhostEncounter&     getEncounter() const { return _encounter; }
-        const hashed_string&      getCurrentRoom() const { return _currentRoom; }
-        bool                      isRoomLit( const hashed_string& roomID ) const;
-        const HidingGhostRuntime* findBoo( const hashed_string& booID ) const;
-        int32                     countCaughtBoos() const;
-        bool                      isSearched( const hashed_string& furnitureID ) const;
+        GhostEncounter&            getEncounter() { return _encounter; }
+        const GhostEncounter&      getEncounter() const { return _encounter; }
+        const hashed_string&       getCurrentRoom() const { return _currentRoom; }
+        bool                       isRoomLit( const hashed_string& roomID ) const;
+        const HidingGhostInstance* findBoo( const hashed_string& booID ) const;
+        int32                      countCaughtBoos() const;
+        bool                       isSearched( const hashed_string& furnitureID ) const;
 
     private:
         [[nodiscard]] optional<int32> findFurnitureIndex( const hashed_string& furnitureID ) const;
@@ -168,10 +176,7 @@ namespace sw
         void pushEvent( GhostMansionEventKind type, const hashed_string& id, const hashed_string& room = hashed_string{}, int32 count = 0 );
 
     private:
-        SW_CODEC_STATE GhostEncounter _encounter;
-        SW_CODEC_STATE GameRandom     _random;
-        SW_CODEC_STATE vector<HidingGhostRuntime> _listBoo; ///< 카탈로그의 부 순서를 따른다
-        SW_CODEC_STATE vector<uint8> _listSearched;         ///< 카탈로그의 가구 순서를 따른다
+        SW_CODEC_STATE GhostEncounter _encounter; ///< 정의 포인터 ↔ id 가 든 유령 목록이 있어 자기 손 코덱으로 싣는다(반사 구조체 칸이면 그 목록이 빠진다)
         PROPERTY( RuntimeState )
         vector<hashed_string> _listPendingKeyRoom{}; ///< 가방이 차서 아직 주지 못한 열쇠의 방이다
         PROPERTY( RuntimeState )
@@ -188,5 +193,11 @@ namespace sw
         Wallet*             _pWallet;    ///< 빌린 지갑(동전이며 카탈로그 통화를 쓴다)
         PROPERTY( RuntimeState )
         uint32 _seed{ 0 };
+        PROPERTY( RuntimeState )
+        GameRandom _random;
+        PROPERTY( RuntimeState )
+        vector<HidingGhostInstance> _listBoo{}; ///< 카탈로그의 부 순서를 따른다
+        PROPERTY( RuntimeState )
+        vector<uint8> _listSearched{}; ///< 카탈로그의 가구 순서를 따른다(0 · 1)
     };
 } // namespace sw

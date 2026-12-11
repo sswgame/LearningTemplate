@@ -58,8 +58,6 @@ namespace sw
         , _pMoves{ nullptr }
         , _pCombo{ nullptr }
         , _timeline{}
-        , _gun{}
-        , _projectiles{}
         , _eventBuffer{}
         , _bGunEquipped{ SW_FALSE }
     {
@@ -293,7 +291,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr && _pMoves != nullptr ) == false )
             return;
-        io.reflected( *this ); // 콤보 인덱스 · 버퍼 · 패리 · 히트스톱 — 바닥은 칸의 `PROPERTY( Min )`
+        io.reflected( *this ); // 투사체 · 총 · 콤보 인덱스 · 버퍼 · 패리 · 히트스톱 — 바닥은 칸의 `PROPERTY( Min )`, 탄 수치 · id 는 시뮬레이션의 값 코덱이 본다
         io.reference( _pCombo, [this]( const hashed_string& comboID )
         { return _pCatalog->findCombo( comboID ); } );
         _timeline.serializeState( io, _pMoves );
@@ -301,9 +299,7 @@ namespace sw
         const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_listMove.size() ) : 0;
         if ( io.check( _comboIndex < comboMoveCount ) == false ) // 칸 사이 검사 — 상한은 읽은 콤보가 정한다
             return;
-        io.value( _gun );
-        // 탄 수치 · id(다음 id 아래여야 새 탄과 겹치지 않는다)는 시뮬레이션이 보고, 편은 여기서 본다.
-        io.value( _projectiles );
+        // 탄의 편과 화면 평면은 여기서 본다.
         if ( io.isWriting() || io.isOk() == false )
             return;
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )

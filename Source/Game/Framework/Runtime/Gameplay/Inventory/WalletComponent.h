@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -33,13 +34,14 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( WalletComponent );
 
-        static constexpr FormatDesc kStateFormat{ "WLTC" };
+        /** @brief 지갑을 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        static constexpr bool kStateBytesRoot = true;
 
         WalletComponent();
         ~WalletComponent() override;
 
-        /** @brief 지갑 구간 하나를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 지갑을 씁니다. 읽기는 멤버에 바로 읽으므로 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
@@ -48,9 +50,13 @@ namespace sw
         bool          isFreshGame() const { return _restore.isFreshGame(); }
         Wallet&       getWallet() { return _wallet; }
         const Wallet& getWallet() const { return _wallet; }
+        /** @brief 이 지갑이 있는 씬의 하나뿐인 열린 지갑(`PlayerComponentUtil::findOpen`)의 기본 화폐 잔액입니다. 없거나 둘 이상이면(오류) 값이 없다. */
+        FUNCTION( Watch = "Session.Money", Tooltip = "Default-currency balance of the active scene's player wallet (WalletComponent)" )
+        optional<int64> findSoleDefaultBalance() const;
 
     private:
-        SW_CODEC_STATE Wallet               _wallet;
+        PROPERTY( RuntimeState )
+        Wallet                              _wallet{};
         SW_CODEC_STATE DeferredStateRestore _restore;
     };
 } // namespace sw

@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
@@ -96,21 +97,24 @@ namespace sw
 
         /**
          * @brief 표적 선택 상태(표적, 숨은 시간), 표적 위치, 회피, 무적 남은 시간, 몸놀림 상태, 버튼 누름 여부를 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다.
-         *        표적 위치 · 상태 · 누름은 리플렉션 상태 칸이고, 표적 선택과 두 `Countdown` 은 손 본문이 싣습니다(리플렉션 형식이 아니다).
+         *        모두 리플렉션 상태 칸이다(표적 선택은 안쪽 구조체, 두 `Countdown` 은 값 형식의 상태 코덱).
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
         void refreshTargetPosition( const vector<LockOnCandidate>& listCandidate );
 
     private:
         SW_TRANSIENT AdventureTargetingRules _settings;
-        SW_CODEC_STATE LockOnSelector        _selector;
         PROPERTY( RuntimeState )
-        float3                   _targetPosition{};
-        SW_CODEC_STATE Countdown _evade;
-        SW_CODEC_STATE Countdown _invulnerable;
+        LockOnSelector _selector{};
+        PROPERTY( RuntimeState )
+        float3 _targetPosition{};
+        PROPERTY( RuntimeState )
+        Countdown _evade{};
+        PROPERTY( RuntimeState )
+        Countdown _invulnerable{};
         PROPERTY( RuntimeState )
         AdventureTargetingState _state{ AdventureTargetingState::Free };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

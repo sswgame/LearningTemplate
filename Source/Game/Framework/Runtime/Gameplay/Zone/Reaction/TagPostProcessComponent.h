@@ -64,6 +64,7 @@ namespace sw
         PROPERTY( Category = "Reaction", DisplayName = "Fade Out Time", Min = 0.0, Tooltip = "Seconds from full look to none after the tag goes (0 = at once)" )
         Duration _fadeOutTimeSeconds{ Duration::fromSeconds( 1 ) };
 
-        SW_TRANSIENT float32 _weight;
+        PROPERTY( Transient, ReadOnly, Watch = "Zone.ScreenWeight", Tooltip = "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it" )
+        float32 _weight;
     };
 } // namespace sw

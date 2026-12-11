@@ -102,9 +102,7 @@ namespace sw
 namespace sw
 {
     SurvivalHorrorSession::SurvivalHorrorSession()
-        : _sanity{}
-        , _battery{}
-        , _uniqueSeenMonster{}
+        : _uniqueSeenMonster{}
         , _uniqueReadDocument{}
         , _uniqueClue{}
         , _uniqueSolvedPuzzle{}
@@ -610,9 +608,8 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 단서 연결 · 지금 구역 · 체력 · 저장 수 · 틀린 추리 수 · 손전등 · 환각
-        io.value( _sanity );   // 리플렉션 밖 값 — 게이지와 해시 집합 · 맵(리플렉션 시퀀스가 아니다)
-        io.value( _battery );
+        io.reflected( *this ); // 단서 연결 · 지금 구역 · 체력 · 저장 수 · 틀린 추리 수 · 손전등 · 환각 · 정신력 · 배터리
+        // 리플렉션 밖 값: 해시 집합 · 맵(리플렉션 시퀀스가 아니다)과 순서 퍼즐 회로
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSeenMonster );
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueReadDocument );
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueClue );

@@ -262,9 +262,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<PokerPot> _listLastPot{};
         SW_TRANSIENT NotificationBuffer<PokerEvent> _eventBuffer;
-        SW_CODEC_STATE CardPile                     _deck;
-        SW_CODEC_STATE CardPile                     _board;
-        SW_CODEC_STATE PokerRules                   _settings;
+        SW_TRANSIENT PokerRules                     _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = -1 )
         int32 _button{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = -1 )
@@ -275,5 +273,9 @@ namespace sw
         int32 _lastRaiseSize{ 0 };
         PROPERTY( RuntimeState )
         PokerStreet _street{ PokerStreet::HandOver };
+        PROPERTY( RuntimeState )
+        CardPile _deck{};
+        PROPERTY( RuntimeState )
+        CardPile _board{};
     };
 } // namespace sw

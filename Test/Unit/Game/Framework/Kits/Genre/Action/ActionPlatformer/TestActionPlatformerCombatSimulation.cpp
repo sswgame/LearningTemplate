@@ -503,17 +503,21 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     sw::Archive written;
     source.writeState( written );
 
-    // 탄 하나는 맨 끝 줄이다(빈 정의 이름). 칸 자리는 끝에서 잰 `StateOffsetFromEnd` 를 쓴다.
-    using ProjectileAt = sw::ProjectileSimulation::StateOffsetFromEnd;
-    const size_t size  = static_cast<size_t>( written.getSize() );
-    SW_REQUIRE_TRUE( size > ProjectileAt::kNameLength );
+    // 투사체는 리플렉션 머리 바로 뒤 첫 칸이다: 다음 id(4) 수(4), 탄 한 줄(빈 정의 이름이라 `kNameLength` 바이트). 칸 자리는 탄 끝에서 잰 `StateOffsetFromEnd` 를 쓴다.
+    using ProjectileAt         = sw::ProjectileSimulation::StateOffsetFromEnd;
+    const size_t size          = static_cast<size_t>( written.getSize() );
+    const size_t projectileEnd = sw::StateIO::kReflectedHeaderBytes + 4 + 4 + ProjectileAt::kNameLength;
+    SW_REQUIRE_TRUE( size > projectileEnd );
+    uint32 writtenID = 0;
+    std::memcpy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
+    SW_REQUIRE_EQUAL( uint32( 1 ), writtenID ); // 자리 계산이 맞는지 본다 — 틀리면 아래 거절이 다른 까닭으로 거짓 통과한다
 
     sw::ActionPlatformerCombatSimulation target;
     SW_REQUIRE_TRUE( target.initialize( catalog, moves, kSword ) );
     const auto expectRejected = [&]( size_t offsetFromEnd, const void* pValue, size_t valueSize )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + size - offsetFromEnd, pValue, valueSize );
+        std::memcpy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getProjectiles().empty() );

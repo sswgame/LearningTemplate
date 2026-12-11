@@ -74,6 +74,8 @@ namespace sw
         const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }
         /** @brief 튜닝 · 땅 · 레일을 갖춰 달리는 중인지입니다(시작이 오류였으면 false). */
         bool isReady() const { return _bReady; }
+        FUNCTION( Watch = "Vehicle.RailDistance", Tooltip = "Distance (m) the kinematic vehicle on target has run along its rail" )
+        float32 getRailDistance() const { return _motor.getRailDistance(); }
 
     private:
         /** @brief 씬 물리의 아래 방향 광선으로 높이를, 표면 질의로 표면 종류를 답하는 땅입니다. 광선이 맞지 않으면 시작 높이의 평면(표면 없음)입니다. */

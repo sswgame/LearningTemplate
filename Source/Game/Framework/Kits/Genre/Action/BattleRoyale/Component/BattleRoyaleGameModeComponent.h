@@ -106,13 +106,18 @@ namespace sw
         bool    isPlayerDowned() const;
         /** @brief 플레이어가 든 총의 아이템입니다(표시 이름의 원본). 판이 열리기 전이면 nullptr 입니다. */
         const ItemDef* findPlayerWeaponItem() const;
-        int32          getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
+        FUNCTION( Watch = "BattleRoyale.PlayerMagazine", Tooltip = "Rounds in the player weapon" )
+        int32 getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
         /** @brief 플레이어가 든 총에 더 넣을 탄(예비탄과 인벤토리)입니다. */
-        int32                 getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
-        BattleRoyalePhase     getMatchPhase() const { return _phase; }
-        BattleRoyalePhase     getPhase() const { return _phase; }
-        int32                 getRemaining() const { return _match.countRemainingPlayers(); }
-        float32               getZoneRadius() const { return _match.getZone().getRadius(); }
+        int32             getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
+        BattleRoyalePhase getMatchPhase() const { return _phase; }
+        FUNCTION( Watch = "BattleRoyale.Phase", Tooltip = "BattleRoyalePhase name of the battle royale match" )
+        BattleRoyalePhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "BattleRoyale.Remaining", Tooltip = "People not dead (downed included)" )
+        int32 getRemaining() const { return _match.countRemainingPlayers(); }
+        FUNCTION( Watch = "BattleRoyale.ZoneRadius", Tooltip = "Radius of the safe zone (m)" )
+        float32 getZoneRadius() const { return _match.getZone().getRadius(); }
+        FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropStage name of the player" )
         BattleRoyaleDropStage getPlayerDropStage() const;
 
     protected:
@@ -195,8 +200,9 @@ namespace sw
         PROPERTY( Category = "Squads", DisplayName = "Squad Size", Min = 1 )
         int32 _squadSize{ 2 };
         PROPERTY( Category = "Match", DisplayName = "Seed", Tooltip = "Seed of the zone, the flight, the loot and the computer people (not 0)", Min = 1 )
-        uint32                _seed{ 7 };
-        SW_CODEC_STATE uint32 _matchSeed; ///< 이 판의 씨앗(`startGame` 이 `_seed` 에서 정한다 — 서버 월드는 난수라 싣는다: 다시 읽은 판이 같은 비행 경로 · 구역으로 열린다)
+        uint32 _seed{ 7 };
+        PROPERTY( RuntimeState )
+        uint32 _matchSeed{ 1 }; ///< 이 판의 씨앗(`startGame` 이 `_seed` 에서 정한다 — 서버 월드는 난수라 싣는다: 다시 읽은 판이 같은 비행 경로 · 구역으로 열린다)
         PROPERTY( Category = "Match", DisplayName = "Ground Height", Units = m )
         float32 _groundHeight{ 0.0f };
         PROPERTY( Category = "People", DisplayName = "Player Speed", Min = 0.1, Units = "m/s" )
@@ -264,20 +270,23 @@ namespace sw
         BoundAssetRef<ItemCatalog>            _pItemCatalog;
         BoundAssetRef<LootCatalog>            _pLootCatalog; ///< 전리품 지점 · 보급 상자가 있을 때만 있다
         SW_TRANSIENT BattleRoyaleSceneTerrain _terrain;      ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
-        SW_CODEC_STATE BattleRoyaleMatch      _match;
-        SW_TRANSIENT BattleRoyaleFlightPath   _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
-        SW_CODEC_STATE FixedStepTimer         _timer;
-        SW_CODEC_STATE GameRandom             _random;
-        SW_CODEC_STATE vector<Person> _listPerson;
-        SW_CODEC_STATE vector<BattleRoyaleGroundItem> _listGroundItem;
+        SW_CODEC_STATE BattleRoyaleMatch      _match;        ///< 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        SW_TRANSIENT BattleRoyaleFlightPath   _flightPath;   ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
+        PROPERTY( RuntimeState )
+        GameRandom     _random{};
+        SW_CODEC_STATE vector<Person> _listPerson; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
+        PROPERTY( RuntimeState )
+        vector<BattleRoyaleGroundItem> _listGroundItem{}; ///< 개수 바닥 1 은 `BattleRoyaleGroundItem::_count` 의 `PROPERTY( Min )` 이 본다
         SW_TRANSIENT vector<BattleRoyaleEvent> _listEvent;
         SW_TRANSIENT vector<BattleRoyaleZoneEvent> _listZoneEvent;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _flightTime{ 0.0f };
         PROPERTY( RuntimeState )
         BattleRoyalePhase      _phase{ BattleRoyalePhase::Drop };
-        SW_CODEC_STATE uint32  _groundItemRevision;
-        SW_TRANSIENT float2    _commandMove; ///< 마지막 입력 명령 — 클라이언트 입력이라 싣지 않는다(아래 깃발도)
+        SW_TRANSIENT uint32    _groundItemRevision; ///< 뷰가 다시 세울지 정하는 번호라 싣지 않고, 읽으면 하나 올린다
+        SW_TRANSIENT float2    _commandMove;        ///< 마지막 입력 명령 — 클라이언트 입력이라 싣지 않는다(아래 깃발도)
         SW_TRANSIENT uint8     _bFireHeld   : 1;
         SW_TRANSIENT uint8     _bUseHeld    : 1;
         SW_TRANSIENT uint8     _bUseQueued  : 1; ///< 다음 걸음이 쓸 쓰기 누름

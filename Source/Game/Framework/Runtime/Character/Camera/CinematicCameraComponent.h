@@ -60,6 +60,9 @@ namespace sw
         bool isCinematicActive() const { return _currentCutCamera.isValid(); }
         /** @brief 지금 화면을 덮는 컷 카메라 오브젝트입니다. 없으면 빈 핸들입니다. */
         const GameObjectHandle& getCurrentCutCamera() const { return _currentCutCamera; }
+        /** @brief 지금 화면을 덮는 컷 카메라 오브젝트의 이름입니다. 시네마틱 사이거나 그 오브젝트가 사라졌으면 `none` 입니다. */
+        FUNCTION( Watch = "Cinematic.CutCamera", Tooltip = "Name of the cut camera the target's cinematic component knows covers the screen; none between cinematics" )
+        string describeCurrentCutCamera() const;
         /** @brief 대기 뷰 · 끝 블렌드를 받는 지역 플레이어 번호입니다. */
         uint32 getLocalPlayerIndex() const { return _localPlayerIndex; }
 

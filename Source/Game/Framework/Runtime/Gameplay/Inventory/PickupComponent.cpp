@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -15,15 +14,12 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
     {
-        struct PickupComponentInternal
-        {
-            static constexpr FormatDesc kStateFormat{ "PICK" };
-        };
-
         const StatefulComponentRegistrar<PickupComponent> s_pickupComponentStateRegistration{ "PickupComponent" };
     } // namespace
 } // namespace sw
@@ -32,7 +28,6 @@ namespace sw
 {
     PickupComponent::PickupComponent()
         : TriggerComponent( GameplayAuthority::Local ) // 상자(`ItemBoxComponent`)와 같이 닿은 월드마다 줍는다
-        , _item{}
         , _bPickUpOnTouch{ SW_FALSE }
     {
     }
@@ -64,16 +59,10 @@ namespace sw
 
     void PickupComponent::serializeState( StateIO& io )
     {
-        if ( io.isWriting() && _item.isEmpty() )
-            return; // 시작 전 — 씬 데이터가 곧 상태다
-        io.header( PickupComponentInternal::kStateFormat );
-        InventorySlot item = _item;
-        Inventory::serializeSlot( io, item );
-        if ( io.isWriting() )
-            return;
+        io.reflected( *this );
         io.end();
-        if ( io.isOk() )
-            setItem( item );
+        if ( io.isReading() && io.isOk() && _item.isEmpty() == false )
+            setItem( _item ); // 빈 조각은 시작 전이다 — 씬 데이터(id · 수)를 그대로 두고 `onBeginPlay` 가 세운다
     }
 
     bool PickupComponent::onVolumeActivated( const GameObject& activator )

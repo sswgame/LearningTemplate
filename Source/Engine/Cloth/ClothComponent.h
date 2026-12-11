@@ -96,13 +96,13 @@ namespace sw
         /** @brief LOD 등급 @p lodGrade 의 반복 수입니다. 등급 0 은 `_iterationCount`, 등급 g 는 `_listLODIterationCount[g - 1]`(목록 끝을 넘으면 마지막 값)이고 1..32 로 자릅니다. */
         uint32 computeLODIterationCount( uint8 lodGrade ) const;
         /** @brief 조상 스켈레탈 메시의 LOD 등급입니다. 스켈레탈 메시 조상이 없으면 0 입니다. */
+        FUNCTION( Watch = "Cloth.LODGrade", Tooltip = "Animation LOD grade the first cloth reads from its ancestor skeletal mesh" )
         uint8 readLODGrade() const;
         /** @brief 천을 내린 LOD 에서 쓰는 정점입니다 — 격자의 쉬는 자세(`makeSoftBodyDesc` 의 정점)를 월드 자세 @p position · @p rotation 으로 옮긴 것(`getVertices` 순서)입니다. */
         void makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) const;
         /** @brief LOD 로 천을 내려 쉬는 격자를 그리고 있는지입니다. */
+        FUNCTION( Watch = "Cloth.LODSuspended", Tooltip = "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid" )
         bool isLODSuspended() const { return _bLODSuspended == SW_TRUE; }
-        /** @brief 지금 소프트 바디에 준 반복 수입니다(천이 없으면 0). */
-        uint32 getAppliedIterationCount() const { return _appliedIterationCount; }
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -190,10 +190,12 @@ namespace sw
         SW_TRANSIENT vector<float3> _listVertex;              ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         SW_TRANSIENT vector<float4x4>      _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         SW_TRANSIENT PhysicsSoftBodyHandle _softBody;
-        SW_TRANSIENT float32               _windTime;                  ///< 돌풍의 시각(고정 스텝으로 흐른다 — 저장하지 않는다)
-        SW_TRANSIENT uint32                _appliedIterationCount;     ///< 지금 소프트 바디에 준 반복 수(천이 없으면 0)
-        SW_TRANSIENT uint8                 _bPinBoneErrorReported : 1; ///< 설정 오류(본 없음 · 스켈레탈 메시 덮어쓰기)를 이미 냈다(본을 바꾸면 다시 낸다)
-        SW_TRANSIENT uint8                 _bLODSuspended         : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다
-        [[maybe_unused]] uint8             _reserved              : 6;
+        SW_TRANSIENT float32               _windTime; ///< 돌풍의 시각(고정 스텝으로 흐른다 — 저장하지 않는다)
+        // 지금 소프트 바디에 준 반복 수다(천이 없으면 0). 감시 값만 읽어 getter 없이 올린다.
+        PROPERTY( Transient, ReadOnly, Watch = "Cloth.IterationCount", Tooltip = "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)" )
+        uint32                 _appliedIterationCount;
+        SW_TRANSIENT uint8     _bPinBoneErrorReported : 1; ///< 설정 오류(본 없음 · 스켈레탈 메시 덮어쓰기)를 이미 냈다(본을 바꾸면 다시 낸다)
+        SW_TRANSIENT uint8     _bLODSuspended         : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다
+        [[maybe_unused]] uint8 _reserved              : 6;
     };
 } // namespace sw

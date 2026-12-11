@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
@@ -65,9 +66,13 @@ namespace sw
         const vector<CityEvent>& getStepEvents() const { return _listStepEvent; }
         /** @brief 도시가 쓰는 금고입니다. 없으면 nullptr 입니다. */
         virtual const Wallet* findCityWallet() const = 0;
+        /** @brief 금고의 도시 통화 잔고입니다. 금고가 없으면 값이 없다. */
+        FUNCTION( Watch = "City.Money", Tooltip = "Money in the city treasury" )
+        optional<int64> findMoney() const;
         /** @brief 도시 현황을 로그로 남깁니다(현황 키). */
         void logStatus() const override;
         /** @brief 도시의 인구입니다. */
+        FUNCTION( Watch = "City.Population", Tooltip = "Population of the city" )
         int32             getPopulation() const { return _city.getPopulation(); }
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
@@ -103,12 +108,13 @@ namespace sw
         GameSpeedRange _speedRange{};
 
         BoundAssetRef<CityCatalog>    _pCatalog;
-        SW_CODEC_STATE CitySimulation _city;             ///< 파생의 상태 본문(`serializeGameState`)이 싣는다
-        ConsumerLease                 _cityEventLease;   ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
-        SW_TRANSIENT vector<CityEvent>  _listStepEvent;  ///< `getStepEvents`
-        SW_CODEC_STATE GameSpeedControl _speed;          ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). Nile 은 상태 본문이 싣고, City 는 틱마다 읽기 전에 빨리 감기 입력으로 다시 쓴다
-        SW_TRANSIENT uint32             _layoutRevision; ///< `getLayoutRevision`
-        DevCounter                      _buildCount;     ///< 감시 값 `City.BuildCount` — 저장하지 않는 이번 판 수
-        DevCounter                      _demolishCount;  ///< 감시 값 `City.DemolishCount` — 저장하지 않는 이번 판 수
+        SW_CODEC_STATE CitySimulation _city;           ///< 파생의 상태 본문(`serializeGameState`)이 싣는다
+        ConsumerLease                 _cityEventLease; ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
+        SW_TRANSIENT vector<CityEvent> _listStepEvent; ///< `getStepEvents`
+        PROPERTY( RuntimeState )
+        GameSpeedControl    _speed{};        ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
+        SW_TRANSIENT uint32 _layoutRevision; ///< `getLayoutRevision`
+        DevCounter          _buildCount;     ///< 감시 값 `City.BuildCount` — 저장하지 않는 이번 판 수
+        DevCounter          _demolishCount;  ///< 감시 값 `City.DemolishCount` — 저장하지 않는 이번 판 수
     };
 } // namespace sw

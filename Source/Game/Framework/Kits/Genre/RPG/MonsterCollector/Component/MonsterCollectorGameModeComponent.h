@@ -81,24 +81,30 @@ namespace sw
         const MonsterStorage&          getStorage() const { return _storage; }
         const MonsterBattle&           getBattle() const { return _battle; }
         MonsterCollectorPhase          getGamePhase() const { return _phase; }
-        MonsterCollectorPhase          getPhase() const { return _phase; }
+        FUNCTION( Watch = "MonsterCollector.Phase", Tooltip = "MonsterCollectorPhase name of the monster collector game" )
+        MonsterCollectorPhase getPhase() const { return _phase; }
+        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
+        FUNCTION( Watch = "MonsterCollector.Result", Tooltip = "MatchResult name of the monster collector game" )
+        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
         bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && _battle.needsSwitch( MonsterBattle::kPlayerTeam ); }
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }
         int32 getCaptureCount() const { return _captureCount; }
         int32 getCaptureGoal() const { return _captureGoal; }
-        /** @brief 이 판에서 연 전투 수입니다. */
-        int32 getBattleCount() const { return _battleCount; }
+        FUNCTION( Watch = "MonsterCollector.PartySize", Tooltip = "Monsters in the party" )
         int32 getPartySize() const { return static_cast<int32>( _storage.getParty().size() ); }
         /** @brief 파티 맨 앞 개체의 총 경험치입니다(감시 값). 판이 열리기 전이면 0 입니다. */
+        FUNCTION( Watch = "MonsterCollector.LeaderXP", Tooltip = "Total experience of the first party monster" )
         int32            getLeaderXP() const;
         AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
         AbsolutePosition getRestPosition() const { return toAbsolute( _restPosition ); }
-        float32          getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )
+        float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
         bool isNearRest() const;
 
@@ -194,21 +200,23 @@ namespace sw
         BoundAssetRef<ElementChart>            _pChart;
         SW_CODEC_STATE MonsterStorage          _storage;
         SW_CODEC_STATE MonsterBattle           _battle;
-        SW_CODEC_STATE StepEncounterCounter    _encounterCounter;
-        SW_CODEC_STATE GameRandom              _random;
+        PROPERTY( RuntimeState )
+        StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
         SW_TRANSIENT vector<MonsterBattleEvent> _listBattleEvent;
         PROPERTY( RuntimeState )
         float2              _playerPosition{ 0.0f, 0.0f };
         SW_TRANSIENT float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
         RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BallCount", Tooltip = "Balls left" )
         int32 _remainingBallCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
         MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
     };
 } // namespace sw

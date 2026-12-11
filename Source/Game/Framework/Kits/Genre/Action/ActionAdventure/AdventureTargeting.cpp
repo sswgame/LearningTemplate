@@ -5,17 +5,11 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
     AdventureTargeting::AdventureTargeting()
         : _settings{}
-        , _selector{}
-        , _evade{}
-        , _invulnerable{}
     {
     }
 
@@ -119,14 +113,6 @@ namespace sw
             if ( candidate._id == _selector.getTarget() )
                 _targetPosition = candidate._position;
         }
-    }
-
-    void AdventureTargeting::serializeState( StateIO& io )
-    {
-        io.reflected( *this );
-        io.value( _selector ); // 리플렉션 밖 값 — 자기 `serializeState` 와 `Countdown` 코덱이 있다
-        io.value( _evade );
-        io.value( _invulnerable );
     }
 
 } // namespace sw

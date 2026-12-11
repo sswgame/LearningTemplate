@@ -6,6 +6,7 @@
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
@@ -23,6 +24,8 @@ namespace sw
             static constexpr float32 kStopEpsilon = 0.05f; ///< 이보다 느리면 멈춘 것으로 본다(브레이크 → 후진 전환)
 
             static int32 getSignOf( float32 value ) { return value > 0.0f ? 1 : ( value < 0.0f ? -1 : 0 ); }
+
+            static void finishRead( void* pValuePointer ) { static_cast<KinematicVehicleMotor*>( pValuePointer )->finishStateRead(); }
         };
     } // namespace
 } // namespace sw
@@ -54,10 +57,8 @@ namespace sw
     KinematicVehicleMotor::KinematicVehicleMotor()
         : _settings{}
         , _eventBuffer{}
-        , _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f }
         , _pGround{ nullptr }
         , _pRail{ nullptr }
-        , _boost{}
         , _bBoostQueued{ SW_FALSE }
         , _bJumpQueued{ SW_FALSE }
         , _reserved{ 0 }
@@ -503,14 +504,14 @@ namespace sw
     void KinematicVehicleMotor::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
-        io.value( _timer );    // 리플렉션 밖 값 — `FixedStepTimer` · `Countdown` 은 손 코덱이 있다
-        io.value( _boost );
-        if ( io.isReading() )
-        {
-            _eventBuffer.clear();
-            _bBoostQueued = SW_FALSE; // 앞 시간의 눌림이다
-            _bJumpQueued  = SW_FALSE;
-        }
     }
 
+    void KinematicVehicleMotor::finishStateRead()
+    {
+        _eventBuffer.clear();
+        _bBoostQueued = SW_FALSE; // 앞 시간의 눌림이다
+        _bJumpQueued  = SW_FALSE;
+    }
+
+    SW_SERIALIZE_POST_READ( sw::KinematicVehicleMotor, KinematicVehicleMotor, &KinematicVehicleMotorInternal::finishRead );
 } // namespace sw

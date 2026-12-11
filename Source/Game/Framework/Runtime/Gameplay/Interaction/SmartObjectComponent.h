@@ -99,8 +99,9 @@ namespace sw
         /** @brief 그 쪽이 차지한 슬롯을 비웁니다. */
         bool            releaseSlot( const GameObject& claimant );
         optional<int32> findSlotOf( const GameObject& claimant ) const;
-        int32           countFreeSlots() const;
-        int32           getSlotCount() const;
+        FUNCTION( Watch = "SmartObject.FreeSlots", Tooltip = "Free slots of the smart object on target" )
+        int32 countFreeSlots() const;
+        int32 getSlotCount() const;
         /** @brief 슬롯의 월드 위치와 방향(요, 라디안)입니다. 앉거나 숨을 위치로 걸어가서 맞출 때 씁니다. */
         bool computeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
 

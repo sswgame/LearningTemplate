@@ -26,6 +26,7 @@ namespace sw
 
     class Archive;
     class TileMap;
+    class ValidationContext;
 
     // ------------------------------------------------------------------------------
     // 1) OverworldTileMover. 의도를 받아 한 칸 이동하고, 워프, 조우, 상호작용 플래그를 세운다
@@ -50,9 +51,9 @@ namespace sw
     /**
      * @brief 타일 스텝 이동을 하고 워프, 조우, 상호작용 요청을 만듭니다.
      * @details 폰 쪽 코드이다. InputMap 이나 InputSubsystem 를 읽지 않고, 그 오브젝트의 폰 의도(`PawnComponent::getIntent`)를 받는다.
-     *          플레이어, AI, 기록 재생이 같은 방식으로 걷는다.
+     *          플레이어, AI, 기록 재생이 같은 방식으로 걷는다. 디렉터의 상태 칸(`OverworldGameModeComponent::_mover`)으로 실려도 칸 사이 검사가 돌도록 읽기 검사(`validateRead`)에 둔다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API OverworldTileMover
     {
     public:
@@ -112,6 +113,8 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 바이트가 손상됐으면 false 를 반환하고 상태는 그대로 둡니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 워프 대기인데 갈 맵이 비었으면 오류를 적어 읽기를 거절합니다(빈 경로로 맵을 옮기려 한다). */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         /** @brief 한 칸 이동을 시도합니다. */
@@ -120,12 +123,16 @@ namespace sw
     private:
         TileMap* _pTileMap;
         PROPERTY( RuntimeState )
-        string                               _pendingWarpMap{};
-        SW_CODEC_STATE TileStepLocomotion    _loco;
-        SW_CODEC_STATE int2                  _tile;             ///< 현재 타일 좌표
-        SW_CODEC_STATE int2                  _pendingWarpSpawn; ///< 워프 후 배치될 타일 좌표
+        string _pendingWarpMap{};
+        PROPERTY( RuntimeState )
+        TileStepLocomotion _loco{};
+        PROPERTY( RuntimeState )
+        int2 _tile{ 1, 1 }; ///< 현재 타일 좌표
+        PROPERTY( RuntimeState )
+        int2                                 _pendingWarpSpawn{ 1, 1 }; ///< 워프 후 배치될 타일 좌표
         SW_TRANSIENT OverworldTileMoverRules _settings;
-        SW_CODEC_STATE StepEncounterCounter  _encounterSteps; ///< 조우 칸 걸음만 센다
+        PROPERTY( RuntimeState )
+        StepEncounterCounter _encounterSteps{}; ///< 조우 칸 걸음만 센다
         PROPERTY( RuntimeState )
         uint8 _bMoved : 1;
         PROPERTY( RuntimeState )

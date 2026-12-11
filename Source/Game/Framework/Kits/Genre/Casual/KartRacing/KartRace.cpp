@@ -145,22 +145,15 @@ namespace sw
 {
     KartRace::KartRace()
         : _listRacer{}
-        , _projectiles{}
         , _eventBuffer{}
         , _listVehicleEvent{}
-        , _listItemBoxTimer{}
-        , _listPlaceOrder{}
         , _settings{}
-        , _random{}
-        , _timer{}
         , _pTrack{ nullptr }
         , _pItemCatalog{ nullptr }
         , _pRankTableCatalog{ nullptr }
         , _pProjectileCatalog{ nullptr }
         , _pGhost{ nullptr }
-        , _countdown{}
         , _ghostRacer{ constant::invalid_index::kInt32 }
-        , _phase{ MatchPhase::Waiting }
     {
     }
 
@@ -964,15 +957,29 @@ namespace sw
 
     void KartRace::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 경기 걸음 수 · 들어온 수
-        io.value( _bestLapTime );
-        io.value( _firstFinishStep );
-        if ( io.isReading() )
-            io.check( ( _bestLapTime.has_value() == false || 0.0f <= *_bestLapTime ) && ( _firstFinishStep.has_value() == false || *_firstFinishStep <= _raceStep ) );
+        const size_t savedBoxCount = _listItemBoxTimer.size(); // 상자 수는 트랙이 정한다
+        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 타이머 · 카운트다운 · 단계 · 탄
+        io.reflected( *this );
+        const int32 racerCount = static_cast<int32>( _listRacer.size() ); // 차 수는 설정이 정해 읽어도 그대로다(아래 expect)
+        if ( io.isReading() && io.isOk() )
+        {
+            // 첫 결승이 경기 걸음보다 뒤면 시한 셈이 멈춘다. 순위 · 들어온 수의 상한은 차 수가 정한다.
+            io.check( _listItemBoxTimer.size() == savedBoxCount && ( _listPlaceOrder.empty() || _listPlaceOrder.size() == static_cast<size_t>( racerCount ) ) &&
+                      ( _firstFinishStep.has_value() == false || *_firstFinishStep <= _raceStep ) && _finishedCount <= racerCount );
+            for ( const int32 racer : _listPlaceOrder )
+            {
+                io.check( racer < racerCount );
+            }
+            for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
+            {
+                // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
+                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
+                          projectile._target.toIndex() < racerCount );
+            }
+        }
         io.expect( static_cast<uint32>( _listRacer.size() ) );
         if ( io.isOk() == false )
             return;
-        const int32 racerCount = static_cast<int32>( _listRacer.size() );
         for ( KartRacer& kart : _listRacer )
         {
             KartRaceInternal::serializeRacer( io, racerCount, _pTrack, _raceStep, kart );
@@ -985,40 +992,6 @@ namespace sw
             settings._maxSpeed *= kart._speedScale;
             kart._motor.setSettings( settings );
         }
-        io.value( _projectiles );
-        if ( io.isReading() && io.isOk() )
-        {
-            for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
-            {
-                // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
-                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
-                          projectile._target.toIndex() < racerCount );
-            }
-        }
-        io.expect( static_cast<uint32>( _listItemBoxTimer.size() ) );
-        if ( io.isOk() == false )
-            return;
-        for ( Countdown& boxTimer : _listItemBoxTimer )
-        {
-            io.value( boxTimer );
-        }
-        uint32 placeCount = static_cast<uint32>( _listPlaceOrder.size() );
-        io.value( placeCount );
-        if ( io.check( placeCount == 0 || placeCount == static_cast<uint32>( racerCount ) ) == false )
-            return;
-        if ( io.isReading() )
-            _listPlaceOrder.assign( placeCount, constant::invalid_index::kInt32 );
-        for ( int32& racer : _listPlaceOrder )
-        {
-            io.value( racer );
-            io.check( 0 <= racer && racer < racerCount );
-        }
-        io.value( _random );
-        io.value( _timer );
-        io.value( _countdown );
-        io.enumValue( _phase, MatchPhase::Ended ); // 공용 `MatchPhase` 는 리플렉션 열거가 아니다
-        // 실수의 NaN 은 아카이브 읽기가 거절한다(시한이 영영 끝나지 않는 값). 상한은 사람 수가 정한다.
-        io.check( _finishedCount <= racerCount );
         if ( io.isReading() )
             _eventBuffer.clear();
     }

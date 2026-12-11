@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -61,6 +62,27 @@ namespace sw
         const ItemCatalog* findItemCatalog() const { return isStarted() ? _pItemCatalog.get() : nullptr; }
         /** @brief 판이 열렸으면 플레이어의 명예 · 법 · 생존 · 사냥이고, 아니면 nullptr 입니다(클라이언트 모듈 · 감시 값이 읽는다). */
         const WesternOutlaw* findOutlaw() const { return isStarted() ? &_outlaw : nullptr; }
+
+        // 감시 값입니다. 판을 열기 전에는 값이 없다.
+        FUNCTION( Watch = "Western.Honor", Tooltip = "Honor of the western game mode on target" )
+        optional<int32> findHonor() const { return isStarted() ? optional<int32>( _outlaw.getHonorValue() ) : nullopt; }
+        FUNCTION( Watch = "Western.Bounty", Tooltip = "Bounty in the region of the western game mode on target" )
+        optional<int32> findBounty() const { return isStarted() ? optional<int32>( _outlaw.getBounty() ) : nullopt; }
+        FUNCTION( Watch = "Western.Wanted", Tooltip = "Wanted level in the region of the western game mode on target" )
+        optional<int32> findWantedLevel() const { return isStarted() ? optional<int32>( _outlaw.getWantedLevel() ) : nullopt; }
+        FUNCTION( Watch = "Western.PendingReports", Tooltip = "Witnesses waiting to report on the western game mode on target" )
+        optional<int32> countPendingReports() const { return isStarted() ? optional<int32>( _outlaw.countPendingReports() ) : nullopt; }
+        FUNCTION( Watch = "Western.Money", Tooltip = "Money in the catalog currency of the western game mode on target" )
+        optional<int64> findMoney() const { return isStarted() ? optional<int64>( _outlaw.getMoney() ) : nullopt; }
+        FUNCTION( Watch = "Western.Carcasses", Tooltip = "Carcasses held by the western game mode on target" )
+        optional<int32> countCarcasses() const { return isStarted() ? optional<int32>( _outlaw.getCarcassCount() ) : nullopt; }
+        FUNCTION( Watch = "Western.Pelts", Tooltip = "Pelts held by the western game mode on target" )
+        optional<int32> countPelts() const { return isStarted() ? optional<int32>( _outlaw.getPeltCount() ) : nullopt; }
+        FUNCTION( Watch = "Western.StaminaCore", Tooltip = "Stamina core (0..100) of the western game mode on target" )
+        optional<float32> findStaminaCore() const { return isStarted() ? optional<float32>( _outlaw.getSurvival().getCore( WesternCore::Stamina ) ) : nullopt; }
+        FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
+        optional<float32> findWarmth() const { return isStarted() ? optional<float32>( _outlaw.getSurvival().computeWarmth() ) : nullopt; }
+
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
 

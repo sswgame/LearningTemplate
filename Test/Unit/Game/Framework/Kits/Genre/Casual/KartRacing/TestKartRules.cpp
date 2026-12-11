@@ -1685,20 +1685,28 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     sw::Archive written;
     _race.writeState( written );
     const sw::vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수(4), 이어서 최고 기록 · 첫 결승의 있음 깃발(아직 둘 다 없음)
-    const size_t bestLapFlagAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( int32 );
-    const size_t firstFinishFlagAt = bestLapFlagAt + 1;
-    SW_REQUIRE_EQUAL( uint8{ 0 }, bytes[bestLapFlagAt] );
-    SW_REQUIRE_EQUAL( uint8{ 0 }, bytes[firstFinishFlagAt] );
-
-    // 없음 깃발 한 바이트를 있음 깃발과 값으로 바꿔 끼운다.
-    const auto readInserted = [this, &bytes]( size_t flagAt, const void* pValue, size_t valueSize )
+    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수(4), 이어서 최고 기록 · 첫 결승의 원소 수(uint32, 아직 둘 다 0)
+    const size_t bestLapCountAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( int32 );
+    const size_t firstFinishCountAt = bestLapCountAt + sizeof( uint32 );
+    const auto   readCount          = [&bytes]( size_t countAt )
     {
-        sw::vector<uint8> patched( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( flagAt ) );
-        patched.push_back( uint8{ 1 } );
+        uint32 count = 0;
+        std::memcpy( &count, bytes.data() + countAt, sizeof( count ) );
+        return count;
+    };
+    SW_REQUIRE_EQUAL( uint32{ 0 }, readCount( bestLapCountAt ) );
+    SW_REQUIRE_EQUAL( uint32{ 0 }, readCount( firstFinishCountAt ) );
+
+    // 원소 수 0 을 원소 수 1 과 값으로 바꿔 끼운다.
+    const auto readInserted = [this, &bytes]( size_t countAt, const void* pValue, size_t valueSize )
+    {
+        sw::vector<uint8> patched( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( countAt ) );
+        const uint32      one         = 1;
+        const uint8* const pCountBytes = reinterpret_cast<const uint8*>( &one );
+        patched.insert( patched.end(), pCountBytes, pCountBytes + sizeof( one ) );
         const uint8* const pValueBytes = static_cast<const uint8*>( pValue );
         patched.insert( patched.end(), pValueBytes, pValueBytes + valueSize );
-        patched.insert( patched.end(), bytes.begin() + static_cast<ptrdiff_t>( flagAt ) + 1, bytes.end() );
+        patched.insert( patched.end(), bytes.begin() + static_cast<ptrdiff_t>( countAt + sizeof( uint32 ) ), bytes.end() );
         sw::Archive reading( patched.data(), patched.size() );
         return _race.readState( reading );
     };
@@ -1707,14 +1715,14 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     const float32 nan       = std::numeric_limits<float32>::quiet_NaN();
     const float32 goodLap   = 1.0f;
     const float32 negative  = -1.0f;
-    SW_EXPECT_TRUE( readInserted( bestLapFlagAt, &goodLap, sizeof( goodLap ) ) ); // 맞는 기록이면 읽힌다
-    SW_EXPECT_FALSE( readInserted( bestLapFlagAt, &nan, sizeof( nan ) ) );
-    SW_EXPECT_FALSE( readInserted( bestLapFlagAt, &negative, sizeof( negative ) ) );
+    SW_EXPECT_TRUE( readInserted( bestLapCountAt, &goodLap, sizeof( goodLap ) ) ); // 맞는 기록이면 읽힌다
+    SW_EXPECT_FALSE( readInserted( bestLapCountAt, &nan, sizeof( nan ) ) );
+    SW_EXPECT_FALSE( readInserted( bestLapCountAt, &negative, sizeof( negative ) ) );
 
     const uint64 sameStep  = raceTicks;
     const uint64 laterStep = raceTicks + 1;
-    SW_EXPECT_TRUE( readInserted( firstFinishFlagAt, &sameStep, sizeof( sameStep ) ) );
-    SW_EXPECT_FALSE( readInserted( firstFinishFlagAt, &laterStep, sizeof( laterStep ) ) );
+    SW_EXPECT_TRUE( readInserted( firstFinishCountAt, &sameStep, sizeof( sameStep ) ) );
+    SW_EXPECT_FALSE( readInserted( firstFinishCountAt, &laterStep, sizeof( laterStep ) ) );
     SW_EXPECT_NEAR( raceTime, _race.getRaceTime(), kKartTolerance );
 }
 

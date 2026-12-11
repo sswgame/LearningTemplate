@@ -8,13 +8,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
@@ -27,12 +28,16 @@ namespace sw
         {
             static constexpr const utf8* kArrBlockName[] = { "weight", "pacing", "cooldown", "maxCount", "cycle", "minTime", "intensity", "area", "condition", "cost" };
             /** @brief 스폰 감독의 씨앗을 감독 씨앗에서 떼어 낼 때 섞는 값입니다(같은 씨앗이 두 수열에서 같은 수를 내지 않게). */
-            static constexpr uint32     kSpawnSeedSalt = 0x5bd1e995u;
-            static constexpr FormatDesc kStateFormat{ "AIDR" };
+            static constexpr uint32 kSpawnSeedSalt = 0x5bd1e995u;
 
             static float32 identityWeight( float32 weight ) { return weight; }
+
+            static void finishRead( void* pValuePointer ) { static_cast<AIDirector*>( pValuePointer )->finishStateRead(); }
         };
     } // namespace
+
+    // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림 · 추적을 버리게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::AIDirector, AIDirector, &AIDirectorInternal::finishRead );
 } // namespace sw
 
 namespace sw
@@ -52,24 +57,22 @@ namespace sw
 
     AIDirector::AIDirector()
         : _context{}
-        , _builtinModel{}
-        , _spawnDirector{}
         , _eventBuffer{}
         , _listTrace{}
         , _listScratchWeight{}
         , _pProfile{ nullptr }
         , _pSpawnTable{ nullptr }
         , _pCustomModel{ nullptr }
-        , _random{}
         , _seed{ GameRandom::kDefaultSeed }
     {
     }
 
     void AIDirector::initialize( const AIDirectorProfile* pProfile, const SpawnTable* pSpawnTable, uint32 seed )
     {
-        _pProfile    = pProfile;
-        _pSpawnTable = pSpawnTable;
-        _seed        = seed;
+        _pProfile          = pProfile;
+        _pSpawnTable       = pSpawnTable;
+        _seed              = seed;
+        _profilePhaseCount = pProfile != nullptr ? static_cast<int32>( pProfile->getPhases().size() ) : 0;
         _builtinModel.initialize( pProfile != nullptr ? &pProfile->getIntensity() : nullptr );
         restart();
     }
@@ -466,41 +469,33 @@ namespace sw
 
     void AIDirector::serializeState( StateIO& io )
     {
-        using Internal = AIDirectorInternal;
-        if ( io.check( _pProfile != nullptr ) == false )
-            return;
-        io.header( Internal::kStateFormat );
-        if ( io.isOk() == false )
-            return;
-        io.reflected( *this ); // 시계 · 단계 · 풀 · 항목 칸의 하한은 칸의 `PROPERTY( Min )` 이 지킨다
-        // 리플렉션 밖 값 — `GameRandom` 은 손 코덱이 있고, 단계 수는 프로필 구조를 대조하려고 싣는다
-        io.value( _random );
-        int32 phaseCount = static_cast<int32>( _pProfile->getPhases().size() );
-        io.value( phaseCount );
-        if ( io.isOk() == false )
-            return;
-        if ( io.isReading() )
+        io.reflected( *this ); // 시계 · 단계 · 풀 · 항목 칸의 하한은 칸의 `PROPERTY( Min )` 이 지킨다. 스폰 감독의 허용 태그도 그 칸으로 실린다
+    }
+
+    void AIDirector::validateRead( ValidationContext& context ) const
+    {
+        if ( _pProfile == nullptr )
         {
-            // 칸 사이 검사 — 단계 · 풀 · 항목 수와 예산 상한은 프로필이 정한다
-            bool bShape = phaseCount == static_cast<int32>( _pProfile->getPhases().size() ) && _phaseIndex < phaseCount && _listPoolState.size() == _pProfile->getPools().size();
-            for ( size_t poolIndex = 0; bShape && poolIndex < _listPoolState.size(); ++poolIndex )
-            {
-                const PoolState& state = _listPoolState[poolIndex];
-                bShape                 = state._listEncounter.size() == _pProfile->getPools()[poolIndex]._listEncounter.size() && state._budget <= _pProfile->getPools()[poolIndex]._maxBudget &&
-                         state._pendingIndex < static_cast<int32>( state._listEncounter.size() );
-            }
-            if ( io.check( bShape ) == false )
-                return;
+            context.addError( "AI director has no profile - initialize it before loading a state" );
+            return;
         }
-        // 태그 거르기는 단계가 정한다(싣지 않았다) — 읽기 전에 걸어야 실린 골라 둔 것을 그대로 받는다(뒤에 걸면 상한에 걸린 것을 비워 원본과 갈린다).
-        if ( io.isReading() )
+        // 칸 사이 검사 — 단계 · 풀 · 항목 수와 예산 상한은 프로필이 정한다
+        const int32 phaseCount = static_cast<int32>( _pProfile->getPhases().size() );
+        bool        bShape     = _profilePhaseCount == phaseCount && _phaseIndex < phaseCount && _listPoolState.size() == _pProfile->getPools().size();
+        for ( size_t poolIndex = 0; bShape && poolIndex < _listPoolState.size(); ++poolIndex )
         {
-            _spawnDirector.setAllowedTags( _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )]._listSpawnTag );
-            _eventBuffer.clear();
-            _listTrace.clear();
+            const PoolState&         state = _listPoolState[poolIndex];
+            const AIDirectorPoolDef& pool  = _pProfile->getPools()[poolIndex];
+            bShape                         = state._listEncounter.size() == pool._listEncounter.size() && state._budget <= pool._maxBudget && state._pendingIndex < static_cast<int32>( state._listEncounter.size() );
         }
-        io.value( _builtinModel );
-        io.value( _spawnDirector );
+        if ( bShape == false )
+            context.addError( "AI director state does not match the phases, pools or encounters of its profile" );
+    }
+
+    void AIDirector::finishStateRead()
+    {
+        _eventBuffer.clear();
+        _listTrace.clear();
     }
 
     bool AIDirector::rebindProfile( const AIDirectorProfile* pProfile )

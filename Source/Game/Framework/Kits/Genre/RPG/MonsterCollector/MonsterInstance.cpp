@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -64,9 +65,13 @@ namespace sw
 
     void MonsterInstance::serializeState( StateIO& io )
     {
-        io.reflected( *this );
-        if ( io.isReading() && io.isOk() )
-            io.check( isStateConsistent() ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
+        io.reflected( *this ); // 칸 사이 검사는 읽기 검사(`validateRead`)가 한다
+    }
+
+    void MonsterInstance::validateRead( ValidationContext& context ) const
+    {
+        if ( isStateConsistent() == false )
+            context.addError( "monster PP exceeds its max PP, effort values exceed the total cap, or HP exceeds max HP" );
     }
 
     bool MonsterInstance::isStateConsistent() const
@@ -394,15 +399,15 @@ namespace sw
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        // 개체는 안쪽 구조체 칸이라 개체의 칸 사이 검사와 카탈로그 검사를 여기서 한다. 박스 정원은 설정이다.
+        // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 여기서 한다. 박스 정원은 설정이다.
         io.check( _listParty.size() <= static_cast<size_t>( kPartySize ) && _listBox.size() <= static_cast<size_t>( _boxCapacity ) );
         for ( const MonsterInstance& monster : _listParty )
         {
-            io.check( monster.isStateConsistent() && monster.isKnownTo( *_pCatalog ) );
+            io.check( monster.isKnownTo( *_pCatalog ) );
         }
         for ( const MonsterInstance& monster : _listBox )
         {
-            io.check( monster.isStateConsistent() && monster.isKnownTo( *_pCatalog ) );
+            io.check( monster.isKnownTo( *_pCatalog ) );
         }
     }
 

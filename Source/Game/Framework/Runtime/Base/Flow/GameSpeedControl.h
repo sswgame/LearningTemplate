@@ -34,6 +34,8 @@ namespace sw
 
 namespace sw
 {
+    class ValidationContext;
+
     /** @brief 배속 입력 하나입니다. 입력 컴포넌트가 눌린 액션마다 하나씩 넘긴다(언리얼 `SetGlobalTimeDilation` · 유니티 `Time.timeScale` 을 바꾸는 명령 자리). */
     enum class GameSpeedCommand : uint8
     {
@@ -46,11 +48,15 @@ namespace sw
      * @class GameSpeedControl
      * @brief 배속(범위 · 단계는 `GameSpeedRange` 데이터)과 일시정지입니다. 게임마다 따로 들던 배속 · 일시정지 코드(Nile · Skirmish 의 같은 코드, 개척 마을의 시계 배율)를 하나로 모은다(감사 K-10).
      * @details 유니티 `Time.timeScale` · 언리얼 `SetGlobalTimeDilation` 과 같은 자리지만 엔진 전역이 아니라 디렉터 하나가 쥔다 — 시뮬레이션만 느려지고 UI · 카메라는 그대로다.
-     *          범위 밖 배율은 자르지 않고 거절한다(폴백 금지). 저장은 쓰는 디렉터가 자기 상태 순서대로 `getTimeScale` · `isPaused` 를 싣고 `restore` 로 되돌린다.
+     *          범위 밖 배율은 자르지 않고 거절한다(폴백 금지). 배속 · 일시정지는 리플렉션 상태 칸이라 디렉터가 `PROPERTY( RuntimeState )` 칸으로 싣는다.
+     *          범위는 `initialize` 가 넣는 설정이라 싣지 않고, 읽은 배속이 범위 안인지는 읽기 검사(`validateRead`)가 본다.
      */
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API GameSpeedControl
     {
     public:
+        REFLECT_BODY();
+
         GameSpeedControl();
 
         /** @brief 배속 범위를 정합니다(판을 열 때). 빠졌거나 뒤집힌 범위면 오류를 남기고 false 이며 앞 범위 그대로다. 지금 배속이 새 범위 밖이면 1 로 둔다. */
@@ -66,10 +72,17 @@ namespace sw
         [[nodiscard]] bool setTimeScale( float32 timeScale );
         /** @brief 저장한 값으로 되돌립니다. 배속이 범위 밖이면 false 이고 아무것도 바꾸지 않는다(신뢰 경계 — 세이브 바이트). */
         [[nodiscard]] bool restore( float32 timeScale, bool bPaused );
+        /**
+         * @brief 읽기 검사입니다. 배속은 0 보다 크고, 범위가 정해졌으면 그 안이어야 한다. 배속을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다.
+         * @details 범위가 없으면(판을 열기 전, 편집 중 오브젝트 상태) 범위는 보지 않는다. 그 뒤의 `initialize` 가 범위 밖 배속을 1 로 둔다.
+         */
+        void validateRead( ValidationContext& context ) const;
 
     private:
-        GameSpeedRange         _range;
-        float32                _timeScale;
+        SW_TRANSIENT GameSpeedRange _range;
+        PROPERTY( RuntimeState )
+        float32 _timeScale{ 1.0f };
+        PROPERTY( RuntimeState )
         uint8                  _bPaused  : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

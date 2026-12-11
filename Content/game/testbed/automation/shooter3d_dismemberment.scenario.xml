@@ -15,6 +15,7 @@
 	<WaitUntil watch="Object.Exists" target="SkeletonMinion" equals="1" timeoutSeconds="30"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="SkeletonMinion" equals="0"/>
+	<Expect watch="SkeletalDismemberment.MeshLODCount" target="SkeletonMinion" atLeast="1"/> <!-- 0 은 몸 메시가 아직 없다는 뜻이다 — 0 끼리 sameAs 로 거짓 통과하지 않게 막는다 -->
 	<Store watch="SkeletalDismemberment.MeshLODCount" target="SkeletonMinion" as="bodyLODs"/>
 
 	<DevCommand line="combat.hit SkeletonMinion upperarm.l 1"/>

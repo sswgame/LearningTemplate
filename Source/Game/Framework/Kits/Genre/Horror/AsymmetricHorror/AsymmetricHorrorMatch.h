@@ -119,23 +119,38 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 살인마입니다. */
-    struct AsymmetricHorrorKiller
+    /** @brief 살인마입니다. 든 생존자 · 부수는 판자 번호의 범위는 무대 · 생존자를 다시 세운 뒤 `AsymmetricHorrorMatch::serializeState` 가 봅니다. */
+    REFLECT()
+    struct SW_KIT_API AsymmetricHorrorKiller
     {
-        StatBlock                        _score{};
-        float3                           _position{};
-        float3                           _forward{ 0.0f, 0.0f, 1.0f };
-        float3                           _busyExit{}; ///< 넘기가 끝나면 설 위치
-        const AsymmetricHorrorKillerDef* _pDef{ nullptr };
-        Countdown                        _attackCooldown{};
-        Countdown                        _stunRemaining{};
-        Countdown                        _busyRemaining{}; ///< 판자 부수기, 넘기, 사물함 뒤지기 중이다
-        Countdown                        _abilityCooldown{};
-        Countdown                        _abilityRemaining{}; ///< 능력의 효과가 남은 시간이다
-        int32                            _carrying{ constant::invalid_index::kInt32 };
-        int32                            _breakingPallet{ constant::invalid_index::kInt32 };
-        int32                            _participant{ constant::invalid_index::kInt32 };
-        uint8                            _bVaulting{ SW_FALSE };
+        REFLECT_BODY();
+        PROPERTY( RuntimeState )
+        StatBlock _score{};
+        PROPERTY( RuntimeState )
+        float3 _position{};
+        PROPERTY( RuntimeState )
+        float3 _forward{ 0.0f, 0.0f, 1.0f };
+        PROPERTY( RuntimeState )
+        float3                           _busyExit{};      ///< 넘기가 끝나면 설 위치
+        const AsymmetricHorrorKillerDef* _pDef{ nullptr }; ///< 카탈로그에서 빌린 정의(`initialize` 가 세운다)
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _stunRemaining{};
+        PROPERTY( RuntimeState )
+        Countdown _busyRemaining{}; ///< 판자 부수기, 넘기, 사물함 뒤지기 중이다
+        PROPERTY( RuntimeState )
+        Countdown _abilityCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _abilityRemaining{}; ///< 능력의 효과가 남은 시간이다
+        PROPERTY( RuntimeState )
+        int32 _carrying{ constant::invalid_index::kInt32 };
+        PROPERTY( RuntimeState )
+        int32 _breakingPallet{ constant::invalid_index::kInt32 };
+        PROPERTY( RuntimeState )
+        int32 _participant{ constant::invalid_index::kInt32 };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bVaulting{ SW_FALSE };
 
         bool canAct() const { return _stunRemaining.isActive() == false && _busyRemaining.isActive() == false; }
     };
@@ -401,8 +416,6 @@ namespace sw
         void serializeSurvivor( StateIO& io, AsymmetricHorrorSurvivor& survivor ) const;
         /** @brief 무대(갈고리, 판자, 사물함, 창문, 발전기, 탈출문)를 놓습니다. 읽을 때는 위치로 다시 만들고 그 위에 상태를 덮습니다. 판자 수를 @p inoutPalletCount 에 적습니다. */
         void serializeStage( StateIO& io, uint32& inoutPalletCount );
-        /** @brief 살인마 상태를 놓습니다. 든 생존자 · 부수는 판자 번호가 @p survivorCount · @p palletCount 밖이면 거절합니다. */
-        void serializeKiller( StateIO& io, uint32 survivorCount, uint32 palletCount );
         /**
          * @brief 읽은 상태가 스스로 맞는지 봅니다. 판과 팀 번호, 완료 수와 전원, 해치, 창틀, 생존자의 상태와 체력과 갈고리 단계, 하던 일과 그 진행의 참가자,
          *        사물함 짝, 들린 생존자 짝, 부수는 판자를 봅니다. 어긋난 짝은 범위 안 번호여도 판을 멈추거나(들린 채 내려오지 못함) 없는 사람이 일을 잇게 합니다.
@@ -413,7 +426,6 @@ namespace sw
 
     private:
         SW_CODEC_STATE AsymmetricHorrorMatchRules _settings;
-        SW_CODEC_STATE AsymmetricHorrorKiller     _killer;
         SW_CODEC_STATE vector<AsymmetricHorrorSurvivor> _listSurvivor;
         SW_CODEC_STATE vector<AsymmetricHorrorGenerator> _listGenerator;
         SW_CODEC_STATE vector<AsymmetricHorrorGate> _listGate;
@@ -426,11 +438,9 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<AsymmetricHorrorEvent> _eventBuffer;
         SW_TRANSIENT vector<InteractionEvent> _listInteractionScratch;
         SW_CODEC_STATE MatchState             _match;
-        SW_CODEC_STATE FixedStepTimer         _timer;
         PROPERTY( RuntimeState )
         float3                              _hatchPosition{};
         const AsymmetricHorrorRulesCatalog* _pCatalog;
-        SW_CODEC_STATE Countdown            _collapseRemaining;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _completedGeneratorCount{ 0 };
         PROPERTY( RuntimeState )
@@ -439,7 +449,7 @@ namespace sw
         int32 _killerTeam{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
         uint32               _tick{ 0 };
-        SW_CODEC_STATE uint8 _bStarted;
+        SW_CODEC_STATE uint8 _bStarted; ///< `addSurvivor` 가 시작한 판을 거절하므로 손 본문이 생존자를 다시 세운 뒤에 옮긴다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGatesPowered{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
@@ -452,5 +462,11 @@ namespace sw
         uint8 _bCollapseStarted{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bEndReported{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
+        PROPERTY( RuntimeState )
+        Countdown _collapseRemaining{};
+        PROPERTY( RuntimeState )
+        AsymmetricHorrorKiller _killer{};
     };
 } // namespace sw

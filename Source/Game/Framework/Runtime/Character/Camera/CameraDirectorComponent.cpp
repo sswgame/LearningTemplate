@@ -8,7 +8,6 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
@@ -33,13 +32,14 @@
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
     {
         struct CameraDirectorComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CAMC" };
             /** @brief 덮어쓴 시점 프리셋의 id 입니다. 카탈로그에 없으므로 저장하면 고정 포즈로 돌아온다. */
             static constexpr const utf8* kOverridePresetID = "__viewOverride";
             /** @brief 덮어쓴 원근 시점의 가까운 면(m)입니다. 탑승 카메라가 바로 앞 레일을 자르지 않게 짧게 둔다. */
@@ -132,9 +132,7 @@ namespace sw
         , _listOccluderObject{}
         , _occluderObjectVersion{ 0 }
         , _inputCheckedPresetID{}
-        , _selectedPreset{}
         , _contextPreset{}
-        , _listContext{}
         , _listHeldContext{}
         , _teleportTarget{}
         , _targetTeleport{}
@@ -164,6 +162,61 @@ namespace sw
             const CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
             return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, pOwner->getHandle() ) );
         } );
+    }
+
+    string CameraDirectorComponent::describeActivePreset() const
+    {
+        const hashed_string& id = getActivePresetID();
+        return id.empty() ? string( "none" ) : string( id.c_str() );
+    }
+
+    string CameraDirectorComponent::describeSelectedPreset() const
+    {
+        return _selectedPreset.empty() ? string( "none" ) : string( _selectedPreset.c_str() );
+    }
+
+    float32 CameraDirectorComponent::getFieldOfViewDegrees() const
+    {
+        return MathUtil::toDegree( getPose()._fieldOfViewY );
+    }
+
+    uint32 CameraDirectorComponent::countFadedOccluders() const
+    {
+        uint32 count = 0;
+        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        {
+            count += occluder._opacity < 1.0f ? 1u : 0u;
+        }
+        return count;
+    }
+
+    float32 CameraDirectorComponent::findLowestOccluderOpacity() const
+    {
+        float32 opacity = 1.0f;
+        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        {
+            opacity = MathUtil::min( opacity, occluder._opacity );
+        }
+        return opacity;
+    }
+
+    optional<float32> CameraDirectorComponent::findTargetDistance() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
+        const SceneComponent* const    pScene   = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
+        if ( pScene == nullptr )
+            return nullopt;
+        return ( getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength();
+    }
+
+    optional<float32> CameraDirectorComponent::findOcclusionHoleRadius() const
+    {
+        const CameraComponent* const pCamera = getOwner() != nullptr ? getOwner()->getComponent<CameraComponent>() : nullptr;
+        if ( pCamera == nullptr )
+            return nullopt;
+        return pCamera->getOcclusionHole()._z;
     }
 
     void CameraDirectorComponent::onUnregister( GameObjectManager& manager )
@@ -337,24 +390,20 @@ namespace sw
         if ( io.isReading() && io.check( _pCatalog != nullptr ) == false )
             return; // 카탈로그 전에는 프리셋을 찾을 수 없다. `_restore` 는 카탈로그를 읽은 뒤에 연다
         // 고른 프리셋과 켜진 상황은 카메라 스택에서 되짚을 수 없다 — 상황(조준) 중에 뜬 스택의 활성 프리셋은 고른 것이 아니라 상황의 것이다.
-        hashed_string         selectedPreset = _selectedPreset;
-        vector<hashed_string> listContext    = _listContext;
-        io.header( CameraDirectorComponentInternal::kStateFormat );
-        io.value( selectedPreset );
-        io.list( listContext );
-        io.check( io.isWriting() || selectedPreset.empty() || _pCatalog->find( selectedPreset ) != nullptr );
-        for ( const hashed_string& context : listContext )
+        // 반사는 멤버에 바로 읽는다. 카탈로그에 없는 이름이나 스택을 못 읽으면 거절하고 OR_REVERT 가 앞 상태로 되돌린다.
+        io.reflected( *this );
+        io.check( io.isWriting() || _selectedPreset.empty() || _pCatalog->find( _selectedPreset ) != nullptr );
+        for ( const hashed_string& context : _listContext )
         {
             io.check( io.isWriting() || _pCatalog->findContext( context ) != nullptr );
         }
         if ( io.isOk() == false )
             return;
+        // 디렉터 스택은 카탈로그를 받는 손 본문이다(`CameraDirector::serializeState( io, pCatalog )` — 반사 칸이 인자를 받지 못한다).
         _director.serializeState( io, io.isReading() ? _pCatalog.get() : nullptr );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _selectedPreset = selectedPreset;
-        _listContext    = std::move( listContext );
-        _contextPreset  = _director.getActivePresetID();
+        _contextPreset = _director.getActivePresetID();
     }
 
     void CameraDirectorComponent::onStateApplied( bool bRestored )

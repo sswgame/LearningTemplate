@@ -496,7 +496,11 @@ namespace sw
                 for ( uint32 index = 0; index < elementCount && isOk(); ++index )
                 {
                     if ( bGrowWhileReading )
+                    {
                         pSequence->addElementDefault( pContainer );
+                        if ( check( index < pSequence->getSize( pContainer ) ) == false ) // optional 은 둘째 원소를 담을 곳이 없다(getElement 가 nullptr)
+                            break;
+                    }
                     valueLeaf( prop, elementFacts, elementKind, pSequence->getElement( pContainer, index ) );
                 }
             }

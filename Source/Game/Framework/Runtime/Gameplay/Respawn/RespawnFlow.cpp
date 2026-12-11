@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -35,8 +36,6 @@ namespace sw
 
     RespawnFlow::RespawnFlow()
         : _rules{}
-        , _delay{}
-        , _choice{}
     {
     }
 
@@ -357,11 +356,13 @@ namespace sw
 
     void RespawnFlow::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 단계 · 자리 · 횟수 · 커서 — 칸 바닥은 `PROPERTY( Min )`
-        io.value( _delay );    // 리플렉션 밖 값 — 남은 시간은 손 코덱이다
-        io.value( _choice );
+        io.reflected( *this ); // 단계 · 자리 · 횟수 · 커서 · 남은 시간 — 칸 바닥은 `PROPERTY( Min )`
+    }
+
+    void RespawnFlow::validateRead( ValidationContext& context ) const
+    {
         // 규칙은 `initialize` 의 것이다 — 다른 규칙(정책 수)으로 쓴 바이트나 단계와 어긋난 자리는 다음 `update` 가 목록 밖을 읽게 한다.
-        if ( io.isReading() && io.isOk() )
-            io.check( isStateConsistent() );
+        if ( isStateConsistent() == false )
+            context.addError( "respawn state does not match its rules or phase" );
     }
 } // namespace sw

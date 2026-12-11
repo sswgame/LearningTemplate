@@ -106,33 +106,47 @@ namespace sw
         const MonsterHuntCombat&        getCombat() const { return _combat; }
         const MonsterHuntAlchemy&       getAlchemy() const { return _alchemy; }
         MonsterHuntPhase                getGamePhase() const { return _phase; }
-        MonsterHuntPhase                getPhase() const { return _phase; }
+        FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
+        MonsterHuntPhase getPhase() const { return _phase; }
+        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
+        FUNCTION( Watch = "MonsterHunt.Result", Tooltip = "MatchResult name of the monster hunt" )
+        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. */
+        FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
         int32 getReward() const { return _haggle.isClosed() ? _haggle.getFinalReward() : _haggle.getOffer(); }
         /** @brief 사냥하는 괴물의 도감 지식 단계입니다. */
+        FUNCTION( Watch = "MonsterHunt.Knowledge", Tooltip = "Bestiary knowledge level of the hunted monster" )
         int32 getKnowledge() const { return _bestiary.getKnowledge( _monster.key() ); }
         /** @brief 조사한 단서 수입니다. */
         int32                      getFoundClueCount() const { return _foundClueCount; }
         const MonsterHuntMutagens& getMutagens() const { return _mutagens; }
         const SkillTreeState&      getSkills() const { return _skills; }
         /** @brief 계약 퀘스트를 마쳤으면 1 입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.QuestDone", Tooltip = "1 when the quest of the contract is completed" )
         int32 getQuestDone() const;
         /** @brief 배운 스킬 랭크 수입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
         int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
         /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. */
-        int32   getSignIntensity() const;
-        int32   getPlayerHP() const { return _playerHP; }
-        int32   getPlayerMaxHP() const { return _playerMaxHP; }
-        int32   getMonsterHP() const { return _monsterHP; }
-        int32   getOilHits() const { return _alchemy.getOilHits(); }
+        FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
+        int32 getSignIntensity() const;
+        int32 getPlayerHP() const { return _playerHP; }
+        int32 getPlayerMaxHP() const { return _playerMaxHP; }
+        int32 getMonsterHP() const { return _monsterHP; }
+        FUNCTION( Watch = "MonsterHunt.OilHits", Tooltip = "Hits left on the blade oil" )
+        int32 getOilHits() const { return _alchemy.getOilHits(); }
+        FUNCTION( Watch = "MonsterHunt.Toxicity", Tooltip = "Potion toxicity" )
         float32 getToxicity() const { return _alchemy.getToxicity(); }
         /** @brief 공격 쿨다운이 끝났으면 1 입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.AttackReady", Tooltip = "1 when the attack cooldown is over" )
         int32 getAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
         /** @brief 괴물이 칼에 닿는 거리면 1 입니다(감시 값). */
+        FUNCTION( Watch = "MonsterHunt.MonsterInReach", Tooltip = "1 when the monster is within the attack reach" )
         int32            getMonsterInReach() const { return _phase == MonsterHuntPhase::Hunt && computeMonsterDistance() <= _attackReach ? 1 : 0; }
         AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
         AbsolutePosition getMonsterPosition() const { return toAbsolute( _monsterPosition ); }
-        float32          getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "MonsterHunt.PlayerX", Tooltip = "Absolute ground-plane X (m) of the hunter" )
+        float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
         void collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const;
         /** @brief 지금 지식으로 약점이 하나라도 보이면 true 입니다. */
@@ -295,7 +309,7 @@ namespace sw
         SW_TRANSIENT vector<QuestEvent>         _listQuestEvent;
         BoundAssetRef<SkillTreeCatalog>         _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
         SW_CODEC_STATE MonsterHuntMutagens      _mutagens;
-        SW_CODEC_STATE SkillTreeState           _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다 — 복원은 차례대로 다시 배운다
+        SW_TRANSIENT SkillTreeState             _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
         SW_CODEC_STATE MonsterHuntHaggle        _haggle;
         SW_CODEC_STATE MonsterHuntInvestigation _investigation;
         SW_CODEC_STATE MonsterHuntBestiary      _bestiary;
@@ -304,9 +318,6 @@ namespace sw
         SW_CODEC_STATE Inventory                _bag;
         SW_TRANSIENT vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;
         SW_TRANSIENT vector<MonsterHuntBestiaryEvent> _listBestiaryEvent;
-        SW_CODEC_STATE Countdown                      _attackCooldown;
-        SW_CODEC_STATE Countdown                      _dodge;
-        SW_CODEC_STATE Countdown                      _monsterAttack;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
@@ -316,13 +327,19 @@ namespace sw
         vector<hashed_string> _listLearnedSkill{}; ///< 랭크를 올린 스킬(차례대로)
         PROPERTY( RuntimeState, Min = 0 )
         float32 _healProgress{ 0.0f }; ///< 물약이 채운 1 HP 에 못 미친 몫
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.FoundClues", Tooltip = "Clues investigated" )
         int32 _foundClueCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.PlayerHP", Tooltip = "HP of the hunter" )
         int32 _playerHP{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterHunt.MonsterHP", Tooltip = "HP of the monster" )
         int32 _monsterHP{ 0 };
         PROPERTY( RuntimeState )
         MonsterHuntPhase _phase{ MonsterHuntPhase::Haggle };
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _dodge{};
+        PROPERTY( RuntimeState )
+        Countdown _monsterAttack{};
     };
 } // namespace sw

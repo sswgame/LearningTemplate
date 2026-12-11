@@ -61,7 +61,7 @@ namespace sw
         ParkGameModeComponent();
         ~ParkGameModeComponent() override;
 
-        /** @brief 공원 상태(시뮬레이션, 건설한 배치, 열차 위치, 금고)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        /** @brief 공원 상태(시뮬레이션, 건설한 배치, 열차 위치)를 씁니다. 금고는 상태 칸이다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
@@ -77,7 +77,9 @@ namespace sw
         [[nodiscard]] bool submitEntryFeeChange( int32 delta );
 
         // ---- 읽기(클라이언트 모듈. 디렉터는 틱 뒤에만 쓴다) ----
-        const ThemeParkSimulation&   getSimulation() const { return _simulation; }
+        const ThemeParkSimulation& getSimulation() const { return _simulation; }
+        FUNCTION( Watch = "ThemePark.GuestCount", Tooltip = "Guests in the park of the first park game mode" )
+        uint32                       getGuestCount() const { return _simulation.getGuestCount(); }
         const vector<RidePlacement>& getPlacements() const { return _listPlacement; }
         /** @brief 공원 원점의 요(라디안)입니다 — 놀이기구 모습이 공원과 함께 돈다. */
         float32 getParkYaw() const { return _parkYaw; }
@@ -145,17 +147,18 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
         hashed_string _builtSound;
 
-        SW_CODEC_STATE NavGrid                 _walkGrid; ///< 시뮬레이션이 빌린다 — 먼저 만들고 나중에 사라진다
-        SW_CODEC_STATE ThemeParkSimulation     _simulation;
-        SW_CODEC_STATE Wallet                  _wallet;         ///< 공원 금고. 한 판 임시 상태라 디렉터가 보관하고 빌려 준다(디렉터 계약 ③).
-        SW_TRANSIENT int32                     _startingCash;   ///< 이 판을 연 돈(배치 데이터) — 나갈 때 번 돈을 센다
-        shared_ptr<const CoasterLayoutCatalog> _pLayoutCatalog; ///< 연 배치가 쥔 판 그대로(다시 읽힌 판은 다음 판이 쓴다)
-        SW_CODEC_STATE ThemeParkRules          _settings;
-        SW_CODEC_STATE vector<RidePlacement> _listPlacement;
-        SW_CODEC_STATE vector<unique_ptr<CoasterState>> _listCoaster;
+        SW_TRANSIENT NavGrid               _walkGrid;   ///< 시뮬레이션이 빌린다(먼저 만들고 나중에 사라진다). 배치 데이터로 `startGame` 이 다시 세워 싣지 않는다
+        SW_CODEC_STATE ThemeParkSimulation _simulation; ///< 리플렉션 읽기 뒤 `valueInitialized` 가 설정으로 연 다음에 읽는다
         PROPERTY( RuntimeState )
-        Countdown             _autoBuildTimer{}; ///< 다음 자동 건설까지 남은 시간
-        SW_TRANSIENT float32  _parkYaw;          ///< `getParkYaw`
-        SW_CODEC_STATE uint32 _parkRevision;     ///< `getParkRevision`
+        Wallet                                 _wallet{};             ///< 공원 금고. 한 판 임시 상태라 디렉터가 보관하고 빌려 준다(디렉터 계약 ③). 시뮬레이션은 빌리기만 한다
+        SW_TRANSIENT int32                     _startingCash;         ///< 이 판을 연 돈(배치 데이터) — 나갈 때 번 돈을 센다
+        shared_ptr<const CoasterLayoutCatalog> _pLayoutCatalog;       ///< 연 배치가 쥔 판 그대로(다시 읽힌 판은 다음 판이 쓴다)
+        SW_TRANSIENT ThemeParkRules            _settings;             ///< 배치 데이터의 규칙이라 싣지 않는다(입장료는 시뮬레이션이 싣는다)
+        SW_CODEC_STATE vector<RidePlacement> _listPlacement;          ///< 배치 데이터로 서고, 손 본문은 건설한 놀이기구 번호만 싣는다
+        SW_CODEC_STATE vector<unique_ptr<CoasterState>> _listCoaster; ///< 트랙은 배치에서 다시 만들고 열차 거리 · 속도만 손으로 싣는다
+        PROPERTY( RuntimeState )
+        Countdown            _autoBuildTimer{}; ///< 다음 자동 건설까지 남은 시간
+        SW_TRANSIENT float32 _parkYaw;          ///< `getParkYaw`
+        SW_TRANSIENT uint32  _parkRevision;     ///< `getParkRevision`. 열 때 · 읽을 때마다 오르는 화면용 값이라 싣지 않는다
     };
 } // namespace sw

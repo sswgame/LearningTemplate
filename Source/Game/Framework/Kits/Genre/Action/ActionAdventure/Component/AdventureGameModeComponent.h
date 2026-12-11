@@ -9,7 +9,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -95,13 +97,24 @@ namespace sw
         const AdventureCampaign&      getCampaign() const { return _campaign; }
         const float2&                 getPlayerPosition() const { return _playerPosition; }
         FacingDirection               getFacing() const { return _facing; }
-        float32                       getPlayerX() const { return _playerPosition._x; }
-        float32                       getPlayerZ() const { return _playerPosition._y; }
-        int32                         getHealthQuarters() const { return _campaign.getVitals().computeHealthQuarters(); }
-        int32                         getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
-        int32                         getFallCount() const { return _fallCount; }
-        const hashed_string&          getCurrentRegion() const { return _currentRegion; }
-        const hashed_string&          getRespawnRegion() const { return _campaign.getRespawnRegion(); }
+        FUNCTION( Watch = "Adventure.PlayerX", Tooltip = "Adventure player plane X (m)" )
+        float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "Adventure.PlayerZ", Tooltip = "Adventure player plane Z (m)" )
+        float32 getPlayerZ() const { return _playerPosition._y; }
+        FUNCTION( Watch = "Adventure.Health", Tooltip = "Adventure player health in quarter hearts" )
+        int32 getHealthQuarters() const { return _campaign.getVitals().computeHealthQuarters(); }
+        FUNCTION( Watch = "Adventure.Hearts", Tooltip = "Adventure player heart containers" )
+        int32 getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
+        FUNCTION( Watch = "Adventure.Falls", Tooltip = "Times the adventure player fell this game" )
+        int32                getFallCount() const { return _fallCount; }
+        const hashed_string& getCurrentRegion() const { return _currentRegion; }
+        const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
+        /** @brief 지금 지역 id 입니다. 디렉터는 씬에 하나라 씬에 둘이면 값이 없다(번호가 작은 쪽을 고르지 않는다, `findUnique`). */
+        FUNCTION( Watch = "Adventure.Region", Tooltip = "Region id the adventure player stands in" )
+        optional<string> findUniqueCurrentRegion() const;
+        /** @brief 쓰러진 뒤 일어설 지역 id 입니다. 씬에 디렉터가 둘이면 값이 없다(`findUniqueCurrentRegion` 과 같다). */
+        FUNCTION( Watch = "Adventure.Respawn", Tooltip = "Region id the adventure player rises in after a fall" )
+        optional<string> findUniqueRespawnRegion() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -123,6 +136,8 @@ namespace sw
         void handlePlayerDowned( const AdventureRegionCatalog& regions );
         /** @brief 불러온 판이 지금 표에 없는 지역을 가리키면 일어설 자리로 옮깁니다. */
         void reconcileWithRegions( const AdventureRegionCatalog& regions );
+        /** @brief 씬의 디렉터가 이것 하나뿐이면 true 입니다(둘이면 `findUnique` 가 오류를 남긴다). */
+        bool isUniqueInScene() const;
 
     private:
         PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (regions.xml) a new game starts in, at its respawn point" )
@@ -142,23 +157,30 @@ namespace sw
 
         BoundAssetRef<AdventureRegionCatalog> _pRegions;
         shared_ptr<const QuestCatalog>        _pQuests; ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
-        SW_CODEC_STATE AdventureCampaign      _campaign;
         PROPERTY( RuntimeState )
-        float2                         _playerPosition{ 0.0f, 0.0f };
-        SW_CODEC_STATE float2          _commandMove;       ///< 마지막 입력 명령의 이동 축(다음 걸음이 덮기 전에 읽는다)
-        SW_CODEC_STATE FacingDirection _facing;            ///< 손 본문(`serializeGameState`)이 싣는다
-        SW_CODEC_STATE hashed_string   _currentRegion;     ///< 지금 서 있는 지역(비면 다음 틱이 진입을 처리한다)
-        SW_CODEC_STATE hashed_string   _pendingEncounter;  ///< 지금 지역에 들어서며 기다리게 된 전투(열리면 비운다)
-        SW_CODEC_STATE hashed_string   _encounterRegion;   ///< 전투가 열린 지역(탐험 중이면 비었다)
-        SW_TRANSIENT hashed_string     _pendingArea;       ///< 게임 스레드에서 자동 저장에 알릴 지역 이동 — 아래 둘과 함께 같은 프레임의 `onFlush` 가 비우는 알림이라 싣지 않는다
-        SW_TRANSIENT hashed_string     _pendingBoss;       ///< 보스 앞
-        SW_TRANSIENT hashed_string     _pendingCheckpoint; ///< 체크포인트(야영지)
-        SW_TRANSIENT vector<QuestEvent> _listQuestEvent;   ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
+        AdventureCampaign _campaign{};
+        PROPERTY( RuntimeState )
+        float2 _playerPosition{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        float2 _commandMove{ 0.0f, 0.0f }; ///< 마지막 입력 명령의 이동 축(다음 걸음이 덮기 전에 읽는다)
+        PROPERTY( RuntimeState )
+        FacingDirection _facing{ FacingDirection::Right };
+        PROPERTY( RuntimeState )
+        hashed_string _currentRegion{}; ///< 지금 서 있는 지역(비면 다음 틱이 진입을 처리한다)
+        PROPERTY( RuntimeState )
+        hashed_string _pendingEncounter{}; ///< 지금 지역에 들어서며 기다리게 된 전투(열리면 비운다)
+        PROPERTY( RuntimeState )
+        hashed_string              _encounterRegion{};   ///< 전투가 열린 지역(탐험 중이면 비었다)
+        SW_TRANSIENT hashed_string _pendingArea;         ///< 게임 스레드에서 자동 저장에 알릴 지역 이동 — 아래 둘과 함께 같은 프레임의 `onFlush` 가 비우는 알림이라 싣지 않는다
+        SW_TRANSIENT hashed_string _pendingBoss;         ///< 보스 앞
+        SW_TRANSIENT hashed_string _pendingCheckpoint;   ///< 체크포인트(야영지)
+        SW_TRANSIENT vector<QuestEvent> _listQuestEvent; ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         SW_TRANSIENT vector<WalletEvent> _listWalletEvent;
         SW_TRANSIENT vector<HealthEvent> _listHealthEvent;
         PROPERTY( RuntimeState, Min = 0 )
-        int32                  _fallCount{ 0 };
-        SW_CODEC_STATE uint8   _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
+        int32 _fallCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint8                  _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
         [[maybe_unused]] uint8 _reserved   : 7;
     };
 } // namespace sw

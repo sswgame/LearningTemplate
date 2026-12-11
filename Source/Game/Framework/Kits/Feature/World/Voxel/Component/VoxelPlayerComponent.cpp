@@ -231,6 +231,32 @@ namespace sw
         return true;
     }
 
+    optional<float32> VoxelPlayerComponent::findControlPitch() const
+    {
+        const PawnComponent* const pPawn = getOwner() != nullptr ? getOwner()->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn == nullptr )
+            return nullopt;
+        return pPawn->getIntent()._controlPitch;
+    }
+
+    optional<float32> VoxelPlayerComponent::findControlYaw() const
+    {
+        const PawnComponent* const pPawn = getOwner() != nullptr ? getOwner()->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn == nullptr )
+            return nullopt;
+        return pPawn->getIntent()._controlYaw;
+    }
+
+    optional<PawnControllerKind> VoxelPlayerComponent::findControllerKind() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const PawnComponent* const     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn == nullptr || pManager == nullptr )
+            return nullopt;
+        return ControlSystem::findControllerKind( *pManager, *pPawn );
+    }
+
     // ------------------------------------------------------------------------------
     // 몸과 손(DuringPhysics): 자기 오브젝트를 바꾸고, 월드는 읽기만 합니다.
     // ------------------------------------------------------------------------------

@@ -69,12 +69,7 @@ namespace sw
         : _listMenu{}
         , _eventBuffer{}
         , _listSpoilageScratch{}
-        , _stock{}
-        , _crafter{}
-        , _market{}
         , _settings{}
-        , _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) }
-        , _random{}
         , _pCatalog{ nullptr }
         , _pPantry{ nullptr }
         , _pWallet{ nullptr }
@@ -84,7 +79,6 @@ namespace sw
         , _pItemCatalog{ nullptr }
         , _pShopCatalog{ nullptr }
         , _pStaffCurve{ nullptr }
-        , _arrival{}
     {
     }
 
@@ -327,7 +321,7 @@ namespace sw
 
     void RestaurantSimulation::serializeState( StateIO& io )
     {
-        // 직원 · 손님 · 주문 · 스테이션 · 만족 · 결산 · 날씨 · 시각 · 버린 재료 · 다음 손님 번호 · 영업은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
+        // 직원 · 손님 · 주문 · 스테이션 · 만족 · 결산 · 날씨 · 시각 · 버린 재료 · 다음 손님 번호 · 영업 · 조리 · 시장 · 재고 · 걸음 타이머 · 난수 · 도착 누적은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
         io.reflected( *this );
         // 메뉴는 카탈로그의 요리마다 하나이다 — 저장한 항목은 요리 id 로 짝짓는다(감사 A-6: 요리를 더하거나 순서를 바꾼 패치 뒤에도 가격 · 켜짐이 남는다).
         // 카탈로그에서 빠진 요리의 항목은 버리고(아이템이 아니라 그 요리의 설정이다), 새 요리는 지금 값 그대로다. 이름(4) + 가격(8) + 켜짐(1)
@@ -358,12 +352,6 @@ namespace sw
                 }
             }
         }
-        io.value( _stock ); // 리플렉션 밖 값 — 재고 · 조리 · 시장은 제 본문, 걸음 타이머 · 난수 · 도착 누적은 손 코덱이다
-        io.value( _crafter );
-        io.value( _market );
-        io.value( _stepTimer );
-        io.value( _random );
-        io.value( _arrival );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 설정 · 칸 사이 검사만 손으로

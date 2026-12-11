@@ -39,7 +39,6 @@ namespace sw
     HousingPlotComponent::HousingPlotComponent()
         : _pCatalog{}
         , _layout{}
-        , _wallet{}
         , _listView{}
         , _ghostCandidate{}
         , _ghostCheck{}
@@ -132,12 +131,11 @@ namespace sw
             _layout.relinkCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         uint64 owner = _ownerID;
         io.value( owner );
-        io.value( _layout );
-        io.value( _wallet );
+        io.value( _layout ); // 지갑은 상태 칸이라 `reflectedAs` 가 먼저 읽었다
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 세션 주체(계정 없는 연결)는 그 세션에만 뜻이 있다 — 지금 주인이 아니면 잇지 않는다(불러온 판에서 아무도 열지 못하는 부지가 된다).
-        _ownerID = HousingOwnerID::isPersistent( owner ) || owner == _ownerID ? owner : HousingOwnerID::kNone; // 레이아웃이 빌린 지갑의 주소는 그대로다
+        _ownerID = HousingOwnerID::isPersistent( owner ) || owner == _ownerID ? owner : HousingOwnerID::kNone;
     }
 
     int64 HousingPlotComponent::getFunds() const

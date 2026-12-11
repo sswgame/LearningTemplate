@@ -151,8 +151,9 @@ namespace sw
         SW_TRANSIENT RTSCommanderAIRules _settings;
         SW_TRANSIENT RTSCommanderUnits   _units;
         RTSSimulation*                   _pWorld;
-        SW_CODEC_STATE Countdown         _thinkTimer;
-        SW_TRANSIENT int32               _player;
+        PROPERTY( RuntimeState )
+        Countdown          _thinkTimer{}; ///< 무한대 타이머는 AI 를 영영 세우는데, 아카이브의 실수 읽기가 유한만 받는다
+        SW_TRANSIENT int32 _player;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackWaveCount{ 0 };
     };

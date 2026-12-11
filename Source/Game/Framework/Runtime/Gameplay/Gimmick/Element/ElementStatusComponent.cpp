@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementStatusComponent.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
@@ -12,21 +11,17 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
     {
-        struct ElementStatusComponentInternal
-        {
-            static constexpr FormatDesc kStateFormat{ "ELST" };
-        };
-
         const StatefulComponentRegistrar<ElementStatusComponent> s_elementStatusComponentStateRegistration{ "ElementStatusComponent" };
     } // namespace
 
     ElementStatusComponent::ElementStatusComponent()
-        : _grid{}
-        , _restore{}
+        : _restore{}
         , _pTable{}
         , _tableReload{}
     {
@@ -81,8 +76,7 @@ namespace sw
         const bool bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
         if ( bNothingToWrite )
             return; // 들고 있던 바이트를 썼거나, 아직 테이블을 읽지 않았다
-        io.header( ElementStatusComponentInternal::kStateFormat );
-        io.valueAtomic( _grid );
+        io.reflected( *this );
         io.end();
     }
 

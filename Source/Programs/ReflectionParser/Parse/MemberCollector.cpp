@@ -298,6 +298,31 @@ namespace sw
             }
 
             /**
+             * @brief 반환 형식 @p type 이 `expected` 면 그 꼴을 @p method 에 적습니다. `optional<T>`(오류 형식 `Absent`)는 T 의 정규 이름, 그 밖은 `_bReturnsExpected` 다.
+             * @details T 는 적힌 철자(`optional<float32>`)의 인자를 먼저 쓴다. 정규 형식의 인자는 별칭이 벗겨진 철자(`float`)라 다른 별칭을 거쳐 적었을 때만 쓴다.
+             */
+            static void classifyExpectedReturn( const CXType type, ParsedFunctionInfo& method, const ParserSession& session )
+            {
+                const CXType canonical = clang_getCanonicalType( clang_getNonReferenceType( type ) );
+                if ( CursorReader::getTypeIdentity( canonical ) != typeidentity::kExpected )
+                    return;
+                const CXType valueType = clang_Type_getTemplateArgumentAsType( canonical, 0 );
+                if ( CursorReader::getTypeIdentity( clang_Type_getTemplateArgumentAsType( canonical, 1 ) ) != typeidentity::kAbsent )
+                {
+                    method._bReturnsExpected     = SW_TRUE;
+                    method._bReturnsExpectedVoid = clang_getCanonicalType( valueType ).kind == CXType_Void ? SW_TRUE : SW_FALSE;
+                    return;
+                }
+                const string_view written    = method._returnTypeName;
+                const size_t      openAngle  = written.find( '<' );
+                const size_t      closeAngle = written.rfind( '>' );
+                if ( openAngle != string_view::npos && closeAngle != string_view::npos && TypeSpelling::scopeLeaf( StringUtil::trim( written.substr( 0, openAngle ) ) ) == "optional" )
+                    method._optionalValueTypeName = session._typeNameMap.normalize( string( written.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) );
+                else
+                    method._optionalValueTypeName = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( valueType ) ) );
+            }
+
+            /**
              * @brief 인자 이름 · 정규 타입 · 기본 인자를 채웁니다.
              * @details 반사 인자로 만들 수 없는 형식(`typeidentity::kArrNonArgumentType`)은 기본값이 있으면 목록에서 빼고, 호출기는 그 자리를 비워 C++ 기본값이 들어가게 한다.
              *          그래서 빠진 인자 뒤에는 반사 인자가 올 수 없다(자리가 밀린다).
@@ -769,6 +794,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
+        MemberCollectorInternal::classifyExpectedReturn( clang_getCursorResultType( cursor ), method, session );
         if ( MemberCollectorInternal::fillParameters( cursor, method, session, owner ) == false )
         {
             _bHasError = SW_TRUE;

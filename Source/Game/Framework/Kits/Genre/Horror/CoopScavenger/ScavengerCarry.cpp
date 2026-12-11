@@ -8,6 +8,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -89,10 +90,11 @@ namespace sw
         return VectorUtil::containsBy<&ScavengerScrap::_bTwoHanded>( _listScrap, SW_TRUE );
     }
 
-    void ScavengerCarry::serializeState( StateIO& io )
+    void ScavengerCarry::validateRead( ValidationContext& context ) const
     {
-        io.reflected( *this ); // 고철마다의 범위는 `ScavengerScrap` 칸의 `PROPERTY( Min · Max )`
-        io.check( static_cast<int32>( _listScrap.size() ) <= _settings._slotCount );
+        // 고철마다의 범위는 `ScavengerScrap` 칸의 `PROPERTY( Min · Max )` 다.
+        if ( static_cast<int32>( _listScrap.size() ) > _settings._slotCount )
+            context.addError( "ScavengerCarry.TooManyScraps", "carrying %# scraps in %# slots", _listScrap.size(), _settings._slotCount );
     }
 
 } // namespace sw

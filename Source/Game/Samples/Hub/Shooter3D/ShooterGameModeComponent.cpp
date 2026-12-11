@@ -46,8 +46,6 @@ namespace sw
             static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint8 );
             /** @brief 플레이어 보기 하나의 바이트입니다(발 · 생사). */
             static constexpr uint32 kPlayerViewBytes = sizeof( float3 ) + sizeof( uint8 );
-            /** @brief 바닥 걸음 하나의 바이트입니다(앞뒤 자리 · 반 크기 · 앞뒤 요). */
-            static constexpr uint32 kFloorStepBytes = 3 * sizeof( float3 ) + 2 * sizeof( float32 );
             /** @brief 감독 프로필의 항목이 고르는 일(`effect`)의 낱말입니다 — 항목 id 는 데이터가 마음대로 짓고, 무엇을 할지만 이 낱말로 적는다. */
             static constexpr const utf8* kEffectElite  = "Elite";  ///< 조우: 정예 종류로 낸다(비우면 보통 종류)
             static constexpr const utf8* kEffectAmmo   = "Ammo";   ///< 보상: 탄약 상자
@@ -130,7 +128,6 @@ namespace sw
         , _statusLogIntervalSeconds{ Duration::fromSeconds( 5 ) }
         , _listBox{}
         , _listFloor{}
-        , _listFloorStep{}
         , _floorSeconds{ 0.0 }
         , _listEnemyView{}
         , _pProfile{}
@@ -215,21 +212,10 @@ namespace sw
             io.value( view._feet._value );
             io.flag( view._bAlive );
         } );
-        // 움직이는 바닥의 걸음도 규칙이 적고 다음 틱의 몸 이동이 읽는다. 지난 바닥 시각은 다음 걸음의 시작이다 — 둘 다 없으면 복원 뒤 첫 걸음이 엉뚱한 구간을 싣는다.
-        float64                  floorSeconds = _floorSeconds;
-        vector<ShooterFloorStep> listFloorStep;
-        if ( io.isWriting() )
-            listFloorStep = _listFloorStep;
+        // 지난 바닥 시각은 다음 걸음의 시작이다 — 없으면 복원 뒤 첫 걸음이 엉뚱한 구간을 싣는다. 이번 걸음(`_listFloorStep`)은 상태 칸이다.
+        float64 floorSeconds = _floorSeconds;
         io.value( floorSeconds );
         io.check( floorSeconds >= 0.0 ); // NaN 도 거절한다
-        io.list( listFloorStep, ShooterGameModeComponentInternal::kFloorStepBytes, [&io]( ShooterFloorStep& step )
-        {
-            io.value( step._fromPosition );
-            io.value( step._toPosition );
-            io.value( step._halfSize );
-            io.value( step._fromYaw );
-            io.value( step._toYaw );
-        } );
         // 적은 복원 뒤 걷히고(`onViewsDespawned`) 다음 플러시가 이 기록대로 다시 세운다. 무리 · 정예와 쓰러져 시체 시간을 기다리는 적도 싣는다.
         // 적 몸의 상태(규칙 · 래그돌 · 폰)는 베이스가 복제 번호 열쇠로 싣는다 — 여기는 어느 적을 왜 세웠는지만 싣는다.
         vector<RestoredEnemy> listEnemy;
@@ -279,7 +265,6 @@ namespace sw
         }
         _listPlayerView = std::move( listPlayerView );
         _floorSeconds   = floorSeconds;
-        _listFloorStep  = std::move( listFloorStep );
     }
 
     void ShooterGameModeComponent::applyReloadedProfile()

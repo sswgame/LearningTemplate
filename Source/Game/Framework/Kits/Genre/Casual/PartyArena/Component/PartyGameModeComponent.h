@@ -32,7 +32,7 @@ namespace sw
 {
     struct AbsolutePosition;
 
-    /** @brief 판의 단계입니다(감시 값 `PartyArena.Phase` 의 수). */
+    /** @brief 판의 단계입니다(감시 값 `PartyArena.Phase` 는 열거자 이름을 낸다). */
     ENUM()
     enum class PartyGamePhase : uint8
     {
@@ -74,14 +74,16 @@ namespace sw
         const PartyRoundSeries& getSeries() const { return _series; }
         /** @brief 사람 @p player 의 절대 자리입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPlayerPosition( int32 player ) const;
-        PartyGamePhase   getGamePhase() const { return _phase; }
-        PartyGamePhase   getPhase() const { return _phase; }
-        int32            getRound() const { return _series.getRoundNumber(); }
-        int32            getWinner() const { return _winner; }
-        int32            getPlayerRoundScore() const;
-        int32            getPlayerTotal() const;
-        int32            getPlayerRingOutCount() const { return _playerRingOutCount; }
-        float32          getPlayerX() const;
+        FUNCTION( Watch = "PartyArena.Phase", Tooltip = "PartyGamePhase name of the party game" )
+        PartyGamePhase getGamePhase() const { return _phase; }
+        FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
+        int32 getRound() const { return _series.getRoundNumber(); }
+        int32 getWinner() const { return _winner; }
+        int32 getPlayerRoundScore() const;
+        FUNCTION( Watch = "PartyArena.PlayerTotal", Tooltip = "Placement points of the local player" )
+        int32   getPlayerTotal() const;
+        int32   getPlayerRingOutCount() const { return _playerRingOutCount; }
+        float32 getPlayerX() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -133,17 +135,18 @@ namespace sw
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
         BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
-        SW_CODEC_STATE PartyRoundSeries _series;
-        SW_CODEC_STATE TrampolineArena  _arena;
+        SW_CODEC_STATE PartyRoundSeries _series;       ///< 카탈로그 · 사람 수로 연 뒤에 읽는다(valueInitialized)
+        SW_CODEC_STATE TrampolineArena  _arena;        ///< 읽은 시리즈의 라운드로 연 뒤에 읽는다(valueInitialized)
         SW_TRANSIENT vector<TrampolineEvent> _listArenaEvent;
         SW_TRANSIENT vector<PartyItemEvent> _listItemEvent;
         SW_TRANSIENT vector<PartySeriesEvent> _listSeriesEvent;
-        SW_CODEC_STATE Countdown              _phaseTimer; ///< 쉬는 시간
+        PROPERTY( RuntimeState )
+        Countdown _phaseTimer{}; ///< 쉬는 시간
         PROPERTY( RuntimeState )
         PartyGamePhase _phase{ PartyGamePhase::Round };
         PROPERTY( RuntimeState, Min = -1 )
         int32 _winner{ kNoWinner };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "PartyArena.PlayerRingOuts", Tooltip = "Times the local player fell off the arena" )
         int32 _playerRingOutCount{ 0 }; ///< 사람이 떨어진 수(모든 라운드)
     };
 } // namespace sw

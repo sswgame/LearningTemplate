@@ -39,10 +39,9 @@ namespace sw
                 const GameObjectManager*        pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
                 if ( pCinematic == nullptr || pManager == nullptr )
                     return false;
-                const GameObject*                        pCut           = pCinematic->isCinematicActive() ? pManager->resolveGameObject( pCinematic->getCurrentCutCamera() ) : nullptr;
                 const CameraManagerComponent*            pCameraManager = CameraManagerComponent::findForPlayer( *pManager, pCinematic->getLocalPlayerIndex() );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "Cut camera: %#", pCut != nullptr ? pCut->getName().c_str() : "none" );
+                textBuilder.appendFormat( "Cut camera: %#", pCinematic->describeCurrentCutCamera() );
                 if ( pCameraManager != nullptr )
                     textBuilder.appendFormat( "\nPlayer camera blend: %# (weight %#)", pCameraManager->isBlending() ? "blending" : "settled", pCameraManager->getBlendWeight() );
                 outText = string( textBuilder.view() );
@@ -123,6 +122,14 @@ namespace sw
                 break;
             }
         }
+    }
+
+    string CinematicCameraComponent::describeCurrentCutCamera() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr && isCinematicActive() ? pOwner->getManager() : nullptr;
+        const GameObject* const        pCut     = pManager != nullptr ? pManager->resolveGameObject( _currentCutCamera ) : nullptr;
+        return pCut != nullptr ? string( pCut->getName().c_str() ) : string( "none" );
     }
 
     GameObject* CinematicCameraComponent::findSignalTarget( const SequenceCameraSignal& signal ) const

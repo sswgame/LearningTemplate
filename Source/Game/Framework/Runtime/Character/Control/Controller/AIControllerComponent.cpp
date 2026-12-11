@@ -447,4 +447,12 @@ namespace sw
     {
         return _moveStatus;
     }
+
+    optional<float32> AIControllerComponent::readBlackboardNumber( const hashed_string& key ) const
+    {
+        const BlackboardValue* const pValue = _blackboard.findValue( key );
+        if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
+            return nullopt;
+        return pValue->_type == BlackboardValueKind::Vector ? pValue->_vector.getLength() : pValue->computeNumeric();
+    }
 } // namespace sw

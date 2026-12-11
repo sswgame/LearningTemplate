@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -38,10 +39,14 @@ namespace sw
     /**
      * @class OnlineSessionSubsystem
      * @brief 게임의 온라인 세션입니다. 게임 스레드에서 씁니다.
+     * @details 반사는 개발 도구가 감시 값 · 개발 명령을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch | DevCommand )`, `ReflectedDevEntrySubsystem`). 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
+    REFLECT()
     class SW_GAME_API OnlineSessionSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 온라인 연결(플랫폼)
         static constexpr const utf8*              kSubsystemName   = "OnlineSessionSubsystem";
 
@@ -61,15 +66,16 @@ namespace sw
          * @brief gamesettings 의 서버(개발 구성은 `-gv_onlineServerAddress` 가 덮어쓴 값 — `IGameSettingsOverride`)에 TLS 로 연결을 겁니다. 결과는 `getState` 입니다.
          * @return 주소 · 빌드 글이 없거나 TLS 문맥을 만들지 못하면 오류입니다. 평문이나 다른 서버로 대신하지 않습니다.
          */
-        [[nodiscard]] expected<void> connect();
+        [[nodiscard]] FUNCTION( DevCommand = "online.connect", Tooltip = "Connect the online session to the server in gamesettings" ) expected<void> connect();
         /** @brief 전송과 보안을 직접 골라 연결합니다(테스트 · `startLocalServer`). @p pTransport 는 빌려 쓰고 세션보다 오래 삽니다. */
         [[nodiscard]] expected<void> connectTo( IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address );
         /**
          * @brief 이 프로세스 안에 서버 조립을 세우고 평문 루프백으로 붙습니다(개발 구성만). @p serverConfigPath 는 전용 서버의 `-server-config` 와 같은 파일이고 옆의 온라인 설정을 함께 읽습니다.
          * @return 배포 구성이거나, 서버 코드가 없는 구성(Client)이거나, 설정을 읽지 못하거나, 키트가 서지 못하면 오류입니다.
          */
-        [[nodiscard]] expected<void> startLocalServer( string_view serverConfigPath );
+        [[nodiscard]] FUNCTION( DevCommand = "online.local.start", Tooltip = "Start an in-process online server from that server config and connect the session to it (development only)" ) expected<void> startLocalServer( string_view serverConfigPath );
         /** @brief 연결을 닫고 안에 세운 서버가 있으면 내립니다. 두 번 불러도 됩니다. */
+        FUNCTION( DevCommand = "online.disconnect", Tooltip = "Close the online session and stop its in-process server" )
         void disconnect();
 
         /** @brief 지금 시각으로 `updateAt` 을 부릅니다. 연결이 없으면 바로 돌아옵니다. `GameInstance::update` 가 프레임마다 부릅니다. */
@@ -104,10 +110,12 @@ namespace sw
         const GameSettings& getGameSettings() const { return _settings; }
 
         OnlineServiceClient& getServiceClient() { return _client; }
-        OnlineClientState    getState() const { return _client.getState(); }
-        bool                 isReady() const { return _client.isReady(); }
-        bool                 hasLocalServer() const { return _localServer != nullptr; }
-        int32                getClientCount() const { return static_cast<int32>( _listClient.size() ); }
+        FUNCTION( Watch = "Online.SessionState", Tooltip = "OnlineClientState name of the online session" )
+        OnlineClientState getState() const { return _client.getState(); }
+        bool              isReady() const { return _client.isReady(); }
+        bool              hasLocalServer() const { return _localServer != nullptr; }
+        FUNCTION( Watch = "Online.SessionClientCount", Tooltip = "Kit clients the online session built from the loaded kits" )
+        int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }
 
     private:
         struct ClientEntry

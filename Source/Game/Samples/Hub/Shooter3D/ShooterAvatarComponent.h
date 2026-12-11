@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -96,12 +97,10 @@ namespace sw
         /** @brief 보폭 워핑 노드에 마지막으로 넣은 배율입니다(1 = 클립 그대로). 시나리오 프로브 `Shooter.StrideScale` 이 읽습니다. */
         float32 getLastStrideScale() const { return _lastStrideScale; }
         /** @brief 리그가 준비돼 보폭 워핑 값을 실제로 넣은 프레임 수입니다. 0 이면 리그가 메시에 아직 묶이지 않았다(`isRigReady` 전 프레임은 넣지 않는다). */
+        FUNCTION( Watch = "Shooter.StrideAppliedCount", Tooltip = "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)" )
         uint32 getStrideAppliedCount() const { return _strideAppliedCount; }
-        /**
-         * @brief 이번 걸음 동안(서면 비운다) 몸 무기(외형 `MainHand` 부품)의 몸 공간 위치 2 차 차분 |p(t) - 2p(t-1) + p(t-2)| 의 최댓값입니다(미터). 시나리오 감시 `Shooter.GunJerkMax` 가 읽습니다.
-         * @details 걷기 클립 · 리그가 주는 매끄러운 흔들림은 프레임당 수 mm 아래이고, 프레임마다 오가는 떨림은 진폭의 4 배로 드러난다. 몸 공간이라 몸이 걷는 속도는 들지 않는다.
-         */
-        float32 getGunJerkMax() const { return _gunJerkMax; }
+        FUNCTION( Watch = "Shooter.StrideScale", Tooltip = "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound" )
+        optional<float32> findStrideScale() const { return _strideAppliedCount != 0 ? optional<float32>( _lastStrideScale ) : nullopt; }
 
     private:
         /** @brief 지금 상태 클립의 발 속도(m/s)입니다. 서 있거나 공중이거나 이동 클립이 아니면 0 입니다(재생 속도 · 보폭을 바꾸지 않는다). */
@@ -152,18 +151,22 @@ namespace sw
         SW_TRANSIENT LocomotionDirectionFilter _locomotion;
         SW_TRANSIENT unordered_map<const AnimationClip*, float32> _mapClipFootSpeed; ///< 클립마다 한 번 측정한 레퍼런스 스켈레톤의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
 
-        SW_TRANSIENT float32           _aimWeight;
-        SW_TRANSIENT float32           _shootWeight;
-        SW_TRANSIENT Countdown         _hitTimer;
-        SW_TRANSIENT float32           _bodyYaw; ///< 몸이 보는 요 — 시점을 각속도 상한으로 따라간다
-        SW_TRANSIENT float32           _lastStrideScale;
-        SW_TRANSIENT uint32            _strideAppliedCount;
-        SW_TRANSIENT uint32            _lastHitReaction;
-        SW_TRANSIENT float3            _gunPrevious;       ///< 지난 표본의 몸 무기 위치(몸 공간)
-        SW_TRANSIENT float3            _gunBeforePrevious; ///< 그 앞 표본
-        SW_TRANSIENT uint32            _gunSampleCount;    ///< 이번 걸음의 표본 수(2 차 차분은 셋째부터)
-        SW_TRANSIENT float32           _gunJerkMax;        ///< 이번 걸음의 2 차 차분 최댓값(`getGunJerkMax`)
-        SW_TRANSIENT ShooterAvatarPose _replicatedPose;    ///< 남의 몸이면 따르는 자세(`_bReplicated`)
+        SW_TRANSIENT float32   _aimWeight;
+        SW_TRANSIENT float32   _shootWeight;
+        SW_TRANSIENT Countdown _hitTimer;
+        SW_TRANSIENT float32   _bodyYaw; ///< 몸이 보는 요 — 시점을 각속도 상한으로 따라간다
+        SW_TRANSIENT float32   _lastStrideScale;
+        SW_TRANSIENT uint32    _strideAppliedCount;
+        SW_TRANSIENT uint32    _lastHitReaction;
+        SW_TRANSIENT float3    _gunPrevious;       ///< 지난 표본의 몸 무기 위치(몸 공간)
+        SW_TRANSIENT float3    _gunBeforePrevious; ///< 그 앞 표본
+        SW_TRANSIENT uint32    _gunSampleCount;    ///< 이번 걸음의 표본 수(2 차 차분은 셋째부터)
+        // 이번 걸음 동안(서면 비운다) 몸 무기(외형 `MainHand` 부품)의 몸 공간 위치 2 차 차분 |p(t) - 2p(t-1) + p(t-2)| 의 최댓값(m)이다. 감시 값만 읽어 getter 없이 올린다.
+        // 걷기 클립 · 리그가 주는 매끄러운 흔들림은 프레임당 수 mm 아래이고, 프레임마다 오가는 떨림은 진폭의 4 배로 드러난다. 몸 공간이라 몸이 걷는 속도는 들지 않는다.
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.GunJerkMax", Units = m,
+                  Tooltip = "Largest frame-to-frame second difference of the first shooter body's weapon position in body space during the current walk (m; 0 while standing)" )
+        float32                        _gunJerkMax;
+        SW_TRANSIENT ShooterAvatarPose _replicatedPose; ///< 남의 몸이면 따르는 자세(`_bReplicated`)
         SW_TRANSIENT uint8             _bYawReady         : 1;
         SW_TRANSIENT uint8             _bStrideErrorShown : 1; ///< 노드가 없다는 오류를 한 번만 남긴다
         SW_TRANSIENT uint8             _bReplicated       : 1; ///< 플레이어 대신 `_replicatedPose` 를 따른다

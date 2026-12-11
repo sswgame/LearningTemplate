@@ -234,16 +234,12 @@ namespace sw
         void applyEffect( const CardBattleEffect& effect );
 
     private:
-        SW_CODEC_STATE vector<int32> _listDefIndex; ///< 카드 번호에서 카탈로그 index 로 가는 매핑이다
-        SW_CODEC_STATE CardPile      _drawPile;
-        SW_CODEC_STATE CardPile      _hand;
-        SW_CODEC_STATE CardPile      _discardPile;
-        SW_CODEC_STATE CardPile      _exhaustPile;
+        /// 카드 번호에서 카탈로그 index 로 가는 매핑이다. 손 본문이 정의 id 로 싣고 읽을 때 지금 카탈로그의 index 로 다시 찾는다.
+        SW_CODEC_STATE vector<int32> _listDefIndex;
         PROPERTY( RuntimeState )
-        CardBattleEnemy                _enemy{};
-        SW_CODEC_STATE CardBattleRules _settings;
-        SW_CODEC_STATE GameRandom      _random;
-        const CardBattleCatalog*       _pCatalog;
+        CardBattleEnemy              _enemy{};
+        SW_TRANSIENT CardBattleRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
+        const CardBattleCatalog*     _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
@@ -254,5 +250,15 @@ namespace sw
         int32 _turn{ 0 };
         PROPERTY( RuntimeState )
         MatchResult _phase{ MatchResult::Lose };
+        PROPERTY( RuntimeState )
+        CardPile _drawPile{};
+        PROPERTY( RuntimeState )
+        CardPile _hand{};
+        PROPERTY( RuntimeState )
+        CardPile _discardPile{};
+        PROPERTY( RuntimeState )
+        CardPile _exhaustPile{};
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
     };
 } // namespace sw

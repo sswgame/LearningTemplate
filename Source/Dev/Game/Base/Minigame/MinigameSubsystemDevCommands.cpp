@@ -1,53 +1,23 @@
 /**
  * @file MinigameSubsystemDevCommands.cpp
  * @brief 미니게임 흐름(`MinigameSubsystem`)의 개발 명령입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @details `minigame.switch` · `minigame.quit` 는 `MinigameSubsystem` 의 `FUNCTION( DevCommand )` 다. 여기 남은 둘은 인자를 손으로 푼다.
+ *          enter 는 얹을 사물 이름을 활성 씬에서 찾아 하위 레벨 자리(`SubLevelPlacement`)로 바꾸고, leave 는 `이름=수` 토큰을 결과 값 목록으로 푼다.
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/File/FileUtil.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubLevelSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
-#include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Instance/GameInstance.h"
-
-#include <type_traits>
 
 namespace sw
 {
@@ -84,22 +54,6 @@ namespace sw
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            /** @brief `minigame.switch <이름>` 의 몸통입니다 — 맨 위 미니게임을 바꾼다(돌아올 자리는 그대로). */
-            static DevCommandResult runSwitchCommand( const vector<string>& listArgument )
-            {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
-                MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                    return DevCommandFailure::make( "minigame.switch: no game is running" );
-                const bool                               bSwitching = pFlow->switchTo( listArgument[0] );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "minigame.switch: %# '%#'", bSwitching ? "switching" : "refused", listArgument[0].c_str() );
-                if ( bSwitching == false )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( string( replyBuilder.view() ) );
-            }
-
             /**
              * @brief `minigame.leave [결과] [이름=수 ...]` 의 몸통입니다 — 맨 위 미니게임을 끄고 돌아올 자리로 간다(돌아왔는지는 감시 값 `Minigame.Active` · `Minigame.RestoreCount` · `Minigame.LastResult`).
              * @details 뒤의 `이름=수` 는 결과 값(`MinigameResultValue`)이다 — 디렉터 없이 결과를 받는 쪽(허브의 `MinigameRewardComponent`)을 시나리오가 볼 때 쓴다. 꼴이 틀리면 거절한다.
@@ -125,27 +79,13 @@ namespace sw
                     return DevCommandFailure::make( "minigame.leave: refused" );
                 return DevCommandReply::ok( "minigame.leave: leaving" );
             }
-
-            /** @brief `minigame.quit` 의 몸통입니다 — 일시정지 메뉴의 "미니게임 나가기" 와 같은 길이다(디렉터들이 모은 값을 결과 `quit` 로 넘긴다). */
-            static DevCommandResult runQuitCommand( const vector<string>& listArgument )
-            {
-                (void)listArgument;
-                MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                    return DevCommandFailure::make( "minigame.quit: no game is running" );
-                pFlow->requestQuit();
-                return DevCommandReply::ok( "minigame.quit: requested" );
-            }
         };
     } // namespace
 
     // 시나리오 · 개발용 입구 — 맵의 진입 자리는 `MinigameTriggerComponent` 다.
     SW_DEV_COMMAND( MinigameEnter, "minigame.enter", "minigame.enter <name> [anchor object]",
                     "Stack a minigame (<pack>/minigames/<name>.minigame.xml); a sub-level minigame is placed at the anchor object's transform", &MinigameSubsystemDevCommandsInternal::runEnterCommand );
-    SW_DEV_COMMAND( MinigameSwitch, "minigame.switch", "minigame.switch <name>", "Replace the top scene-switch minigame and keep its scene to return to", &MinigameSubsystemDevCommandsInternal::runSwitchCommand );
     SW_DEV_COMMAND( MinigameLeave, "minigame.leave", "minigame.leave [result] [name=amount ...]",
                     "Leave the top minigame and return to the scene it was entered from (restored from the capture on a scene switch; the entrance scene without one), then hand over the result and its values",
                     &MinigameSubsystemDevCommandsInternal::runLeaveCommand );
-    SW_DEV_COMMAND( MinigameQuit, "minigame.quit", "minigame.quit", "Quit the top minigame like the pause menu's Leave Minigame - its game modes hand over their result values with the result 'quit'",
-                    &MinigameSubsystemDevCommandsInternal::runQuitCommand );
 } // namespace sw

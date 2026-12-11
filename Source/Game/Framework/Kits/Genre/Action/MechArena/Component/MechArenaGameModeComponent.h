@@ -35,6 +35,18 @@
 
 namespace sw
 {
+    /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_listBotHand`) 원소로 실린다. */
+    REFLECT()
+    struct MechArenaBotHand
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        Countdown _think{};
+        PROPERTY( Min = -1, Max = 1 )
+        float32 _strafeSign{ 1.0f };
+    };
+
     /**
      * @class MechArenaGameModeComponent
      * @brief 출격 → 전투(격추 · 리스폰 · 기체 교체) → 팀 게이지나 시간으로 결과를 진행합니다.
@@ -73,12 +85,16 @@ namespace sw
         /** @brief 조종사의 체력 비율(0..1)입니다. 격추됐으면 0 입니다. */
         float32 computeHealthRatio( int32 pilot ) const;
         /** @brief 플레이어가 지금 든 주무기의 탄창입니다. 주무기가 없으면 0 입니다. */
+        FUNCTION( Watch = "MechArena.PlayerAmmo", Tooltip = "Magazine of the player's main weapon" )
         int32 getPlayerAmmo() const;
         /** @brief 플레이어 조종사의 상태입니다(`MechPilotState` — 0 출격 전, 1 움직임, 2 다운, 3 격추, 4 판 끝). */
+        FUNCTION( Watch = "MechArena.PlayerState", Tooltip = "MechPilotState name of the player pilot" )
         MechPilotState getPlayerState() const;
         int32          getPlayerGauge() const { return _world.getTeamGauge( kPlayerTeam ); }
-        int32          getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
+        FUNCTION( Watch = "MechArena.EnemyGauge", Tooltip = "Cost gauge left for the enemy team" )
+        int32 getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
         /** @brief 판이 끝났으면 1 입니다. */
+        FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
         int32 getEnded() const { return _world.isEnded() ? 1 : 0; }
 
     protected:
@@ -89,13 +105,6 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. */
-        struct BotHand
-        {
-            Countdown _think{};
-            float32   _strafeSign{ 1.0f };
-        };
-
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeWorld( MechArenaSimulation& outWorld ) const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */
@@ -153,10 +162,13 @@ namespace sw
         BoundAssetRef<WeaponCatalog>       _pWeapons;
         BoundAssetRef<ProjectileCatalog>   _pProjectiles;
         BoundAssetRef<MoveCatalog>         _pMoves;
-        SW_CODEC_STATE MechArenaSimulation _world;
-        SW_CODEC_STATE FixedStepTimer      _timer; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
-        SW_CODEC_STATE GameRandom          _random;
-        SW_CODEC_STATE vector<BotHand> _listBotHand;
+        SW_CODEC_STATE MechArenaSimulation _world; ///< 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`valueInitialized`)
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{}; ///< 걸음 하나가 판의 고정 걸음 하나다 — 누름은 걸음에 한 번만 든다
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        vector<MechArenaBotHand> _listBotHand{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
         SW_TRANSIENT vector<MechArenaEvent> _listEvent;
         SW_TRANSIENT MechInput              _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다
     };

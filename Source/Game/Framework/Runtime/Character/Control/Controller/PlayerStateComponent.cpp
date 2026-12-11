@@ -9,6 +9,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -17,16 +19,11 @@ namespace sw
         const StatefulComponentRegistrar<PlayerStateComponent> s_playerStateComponentStateRegistration{ "PlayerStateComponent" };
     } // namespace
 
-    PlayerStateComponent::PlayerStateComponent()
-        : _progressFlags{}
-    {
-    }
+    PlayerStateComponent::PlayerStateComponent() = default;
 
     void PlayerStateComponent::serializeState( StateIO& io )
     {
-        io.header( kStateFormat );
-        if ( io.isOk() == false )
-            return;
-        _progressFlags.serializeState( io );
+        io.reflected( *this );
+        io.end();
     }
 } // namespace sw

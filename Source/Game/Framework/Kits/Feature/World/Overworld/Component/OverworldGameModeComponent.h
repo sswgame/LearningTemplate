@@ -65,17 +65,18 @@ namespace sw
         /** @brief 주인공 발의 월드 자리입니다. 걷는 동안은 두 칸 사이를 걸음 시간에 맞춰 잇습니다. 뷰는 PostUpdate 에서 이것만 읽습니다. */
         const float3& getHeroPosition() const { return _heroPosition; }
         /** @brief 주인공이 바라보는 방향입니다. */
+        FUNCTION( Watch = "Overworld.HeroFacing", Tooltip = "FacingDirection name of the hero" )
         FacingDirection getHeroFacing() const { return _mover.getLocomotion().getFacing(); }
         /** @brief 주인공이 지금 한 칸을 걷는 중이면 true 입니다. */
-        bool  isHeroWalking() const { return _mover.getLocomotion().getState() == LocomotionState::Walk; }
+        FUNCTION( Watch = "Overworld.HeroWalking", Tooltip = "1 while the hero walks between tiles (0 once it stands on a tile)" )
+        bool isHeroWalking() const { return _mover.getLocomotion().getState() == LocomotionState::Walk; }
+        FUNCTION( Watch = "Overworld.HeroTileX", Tooltip = "Tile column of the hero" )
         int32 getHeroTileX() const { return _mover.getTileX(); }
+        FUNCTION( Watch = "Overworld.HeroTileY", Tooltip = "Tile row of the hero (rows grow down)" )
         int32 getHeroTileY() const { return _mover.getTileY(); }
         /** @brief 대화가 열려 있으면 true 입니다(줄을 보이는 중이거나 선택을 기다리는 중). */
+        FUNCTION( Watch = "Overworld.Talking", Tooltip = "1 while a talk with a villager is open" )
         bool isTalking() const { return _talkTarget.isValid(); }
-        /** @brief 이번 판에 보인 대화 줄 수입니다(시나리오 감시 값). */
-        int32 getShownLineCount() const { return _shownLineCount; }
-        /** @brief 이번 판에 끝까지 마친 대화 수입니다(시나리오 감시 값). */
-        int32 getFinishedTalkCount() const { return _finishedTalkCount; }
         /**
          * @brief 다른 맵에서 워프해 온 주인공을 칸 @p tile 에 세웁니다. 워프한 씬의 로드 끝(`GameSceneSubsystem::requestSceneThen`)이 부릅니다.
          * @details 이 판의 땅 맵이 @p mapPath 가 아니거나, 판이 열리지 않았거나, 칸이 걸을 수 없으면 데이터 오류로 알리고 false 입니다(주인공은 스폰 칸에 남는다).
@@ -157,19 +158,24 @@ namespace sw
         OverworldTileMoverRules _moverSettings{};
         PROPERTY( Category = "Overworld", DisplayName = "Encounter Minigame", Tooltip = "Minigame a wild encounter enters (the battle); required when the encounter rate is above 0" )
         hashed_string _encounterMinigame{};
+        PROPERTY( RuntimeState )
+        int2 _stepFromTile{ 0, 0 }; ///< 걷는 중인 걸음의 출발 칸
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _stepElapsed{ 0.0f }; ///< 걷는 중인 걸음의 지난 시간. 위 끝(걸음 시간)은 씬 설정이라 손 본문이 줄인다
+        PROPERTY( RuntimeState, Min = 0, Watch = "Overworld.ShownLines", Tooltip = "Dialogue lines shown this session" )
+        int32 _shownLineCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "Overworld.FinishedTalks", Tooltip = "Talks finished this session" )
+        int32 _finishedTalkCount{ 0 };
 
-        SW_CODEC_STATE TileMap            _tileMap;
-        SW_CODEC_STATE OverworldTileMover _mover;
+        SW_TRANSIENT TileMap _tileMap; ///< `startGame` 이 땅 · 소품 레이어와 주민 칸으로 다시 지어 싣지 않는다
+        PROPERTY( RuntimeState )
+        OverworldTileMover _mover{}; ///< 칸 사이 검사(워프 대기 ↔ 맵)는 그 형식의 `validateRead`
         SW_TRANSIENT vector<Villager> _listVillager;
         SW_TRANSIENT float3           _mapOrigin;     ///< 땅 레이어의 왼위 모서리(월드)
         SW_TRANSIENT float3           _heroPosition;  ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
-        SW_CODEC_STATE int2           _stepFromTile;  ///< 걷는 중인 걸음의 출발 칸
         SW_TRANSIENT float32          _tileSize;      ///< 땅 타일셋의 한 칸 크기
-        SW_CODEC_STATE float32        _stepElapsed;   ///< 걷는 중인 걸음의 지난 시간
         SW_TRANSIENT GameObjectHandle _talkTarget;    ///< 열린 대화의 주민(없으면 무효)
         SW_TRANSIENT GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
-        SW_CODEC_STATE int32          _shownLineCount;
-        SW_CODEC_STATE int32          _finishedTalkCount;
         SW_TRANSIENT TalkRequest      _pendingTalk;
         SW_TRANSIENT TravelRequest    _pendingTravel;
         SW_TRANSIENT int2             _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸

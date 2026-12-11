@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
 #include <cstring>
 #include <limits>
@@ -595,7 +596,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
 }
 
 /**
- * @brief [MetroidvaniaDuelistTest] 쓰고 읽으면 체력 · 스태미나 · 패리 누름 · 반격 창이 이어진다. 결함: NaN 패리 시각 · 무한 배율을 받았다. 음수 · NaN 누른 뒤 시간 · 표시 · 잘린 바이트까지 거절하고 그대로 둔다
+ * @brief [MetroidvaniaDuelistTest] 쓰고 읽으면 체력 · 스태미나 · 패리 누름 · 반격 창이 이어진다. 결함: NaN 패리 시각 · 무한 배율을 받았고, 원소 수 2 인 패리 시각은 둘째 원소를 nullptr 에 썼다. 음수 · NaN 누른 뒤 시간 · 표시 · 잘린 바이트까지 거절하고 그대로 둔다
  */
 SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
 {
@@ -613,10 +614,13 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 배율(4) 막기(1), 패리를 누른 뒤 시간(있음 깃발 1 + 4), 손 본문의 체력 · 지구력 다음 맨 끝이 반격 창(4)이다.
-    const size_t            size    = static_cast<size_t>( written.getSize() );
-    const size_t            scaleAt = sw::StateIO::kReflectedHeaderBytes;
-    const size_t            sinceAt = scaleAt + 4 + 1 + 1;
+    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 배율(4) 막기(1) 반격 창(4), 패리를 누른 뒤 시간(원소 수 4 + 값 4)이 끝이다.
+    const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
+                               2 * sw::StateIO::kReflectedHeaderBytes;
+    const size_t            size      = static_cast<size_t>( written.getSize() );
+    const size_t            scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
+    const size_t            riposteAt = scaleAt + 4 + 1;
+    const size_t            sinceAt   = sw::StateIOTestUtil::computeReflectedBytes( original ) - 4;
     sw::MetroidvaniaDuelist target;
     SW_REQUIRE_TRUE( target.initialize( catalog ) );
     const auto expectRejected = [&]( size_t offset, auto value )
@@ -629,10 +633,13 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     };
     const float32 nan      = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity = std::numeric_limits<float32>::infinity();
-    SW_REQUIRE_EQUAL( uint8{ 1 }, written.getData()[sinceAt - 1] ); // 눌러 둔 패리가 있다
+    uint32 sinceCount = 0;
+    std::memcpy( &sinceCount, written.getData() + sinceAt - 4, sizeof( sinceCount ) );
+    SW_REQUIRE_EQUAL( uint32{ 1 }, sinceCount ); // 눌러 둔 패리가 있다
     expectRejected( sinceAt, -1.0f );
     expectRejected( sinceAt, nan );
-    expectRejected( size - 4, nan ); // 반격 창
+    expectRejected( sinceAt - 4, uint32{ 2 } ); // 결함: optional 의 둘째 원소를 담을 곳 없이 nullptr 에 썼다
+    expectRejected( riposteAt, nan ); // 반격 창
     expectRejected( scaleAt, 0.0f );
     expectRejected( scaleAt, -1.0f );
     expectRejected( scaleAt, infinity );

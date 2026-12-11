@@ -303,4 +303,11 @@ namespace sw
             pController = manager.resolveComponent( pPawn->_ridingController );
         return pController != nullptr ? pController->getOwner() : nullptr;
     }
+
+    string PawnComponent::describeController() const
+    {
+        const ControllerComponent* const pController = PawnComponentInternal::findController( *this );
+        const GameObject* const          pOwner      = pController != nullptr ? pController->getOwner() : nullptr;
+        return pOwner != nullptr ? string( pOwner->getName().c_str() ) : string( "none" );
+    }
 } // namespace sw

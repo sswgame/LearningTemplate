@@ -67,6 +67,7 @@ namespace sw
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /** @brief 지금 스태미나를 쓰는 행동입니다. */
     enum class AdventureStaminaAction : uint8
@@ -92,9 +93,9 @@ namespace sw
      * @class AdventureVitals
      * @brief 플레이어 한 명의 하트, 마법, 스태미나입니다. 시간은 `updateStamina` 로만 흐릅니다(결정적).
      * @details 하트 그릇이 늘면 하트가 가득 찬다(젤다의 그릇 획득). 그 밖의 회복은 `heal` 로 한다.
-     *          상태는 리플렉션 상태 칸(하트 수 · 조각 · 두 배 마법)과 손 본문의 체력 · 마력 · 지구력(자기 `serializeState` 가 있는 형식)이다.
+     *          상태는 리플렉션 상태 칸(하트 수 · 조각 · 두 배 마법 · 체력 · 마력 · 지구력)이다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API AdventureVitals
     {
     public:
@@ -151,21 +152,31 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 하트 수가 설정 범위 밖이거나, 체력 · 마력 · 지구력이 그 최대를 넘거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(하트 수 · 조각은 설정 안, 체력 · 마력 · 지구력은 최대 이하, 보너스는 받은 만큼). 몸을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
+        /**
+         * @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 체력 최대값을 읽은 하트 수로 다시 세운다(체력 값은 그대로).
+         * @details 하트 수가 설정 밖이거나 체력이 새 최대를 넘으면 설정을 두고, 읽기 검사가 거절한다(처리기는 읽기 검사보다 먼저 돈다).
+         */
+        void finishStateRead();
 
     private:
         /** @brief 하트 수에 맞춰 체력 최대값을 다시 설정하고 체력을 가득 채웁니다. 하트 수가 범위 안이면 실패하지 않습니다. */
         [[nodiscard]] bool resetHealth();
 
     private:
-        SW_CODEC_STATE AdventureVitalsRules _settings;
-        SW_CODEC_STATE HealthStateMachine   _health;
-        SW_CODEC_STATE RegenGauge           _magic;
-        SW_CODEC_STATE RegenGauge           _stamina;
+        SW_TRANSIENT AdventureVitalsRules _settings; ///< 규칙이다. `initialize` 가 넣고 상태 바이트에는 싣지 않는다(읽기 검사가 이 값을 본다)
         PROPERTY( RuntimeState, Min = 1 )
         int32 _heartCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _heartPieceCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bMagicUpgraded{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        HealthStateMachine _health{}; ///< 최대값은 읽은 하트 수로 읽은 뒤 처리가 다시 세운다(`finishStateRead`)
+        PROPERTY( RuntimeState )
+        RegenGauge _magic{};
+        PROPERTY( RuntimeState )
+        RegenGauge _stamina{};
     };
 } // namespace sw

@@ -1,6 +1,7 @@
 /**
  * @file ZoneWatches.cpp
- * @brief 지역 효과의 감시 값입니다(진단 HUD 섹션 `zone` 은 ZoneDebugSections.cpp) — 대상이 든 지역(출처) · 위치 값 · 반응(탈출 수 · 화면 가중치, 내린 깊이 `Zone.SinkVisual` 은 `SinkOffsetComponent` 의 `PROPERTY( Watch )`) · 이동 방식 · 물리 필드.
+ * @brief 지역 효과의 감시 값입니다(진단 HUD 섹션 `zone` 은 ZoneDebugSections.cpp) — 대상이 든 지역(출처) · 위치 값 · 볼륨 모듈 · 이동 방식 · 물리 필드. 반응 컴포넌트의 값(탈출 수 `Zone.EscapeCount` ·
+ *        화면 가중치 `Zone.ScreenWeight` · 내린 깊이 `Zone.SinkVisual`)은 그 컴포넌트의 `PROPERTY( Watch )` 다.
  * @details 값 시나리오(늪 · 모래 · 용암 · 바다 · 유황 · 버프 샘 · 스킬 영역 · 즉사 · 무중력 · 빙판 · 가시덩굴)가 이 값으로 판정한다(골든 없음). 읽기만 하고 상태를 바꾸지 않는다.
  */
 #include "pch.h"
@@ -22,8 +23,6 @@
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Gameplay/Zone/Reaction/RemoveStacksOnJumpComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneContactComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
 
@@ -176,26 +175,6 @@ namespace sw
                 return false;
             }
 
-            /** @brief 감시 값 `Zone.ScreenWeight` 입니다. 대상의 화면 반응 가중치(0..1)입니다. */
-            [[nodiscard]] static bool tryGetScreenWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const TagPostProcessComponent* pReaction = query.findTargetComponent<TagPostProcessComponent>( "TagPostProcessComponent", outValue );
-                if ( pReaction == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pReaction->getWeight() ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Zone.EscapeCount` 입니다. 대상이 뛰어서 스택을 줄인 수입니다. */
-            [[nodiscard]] static bool tryGetEscapeCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const RemoveStacksOnJumpComponent* pReaction = query.findTargetComponent<RemoveStacksOnJumpComponent>( "RemoveStacksOnJumpComponent", outValue );
-                if ( pReaction == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pReaction->getEscapeCount() ) );
-                return true;
-            }
-
             /** @brief 감시 값 `Character.MovementMode` 입니다. 대상 캐릭터(3D · 2D)의 이동 방식(`Walking` · `Falling` · `Swimming` · `Floating` · `Climbing`)입니다. */
             [[nodiscard]] static bool tryGetMovementMode( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -266,9 +245,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( zoneModules, "Zone.Modules", "Modules the target zone volume runs (preset, variant and placement overrides merged) joined by ','", &ZoneWatchesInternal::tryGetModules,
                                true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( zoneParam, "Zone.Param", "Text of a module parameter the target zone volume runs (key = <module>.<parameter>)", &ZoneWatchesInternal::tryGetParam, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneScreenWeight, "Zone.ScreenWeight", "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it",
-                               &ZoneWatchesInternal::tryGetScreenWeight, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( zoneEscapeCount, "Zone.EscapeCount", "Jumps that removed stacks through the target's RemoveStacksOnJumpComponent", &ZoneWatchesInternal::tryGetEscapeCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( characterMovementMode, "Character.MovementMode", "Movement mode the target's character controller picked from its physics field (Walking, Falling, Swimming, Floating)",
                                &ZoneWatchesInternal::tryGetMovementMode, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( physicsField, "Physics.Field", "Physics field the target received last physics frame (key: gravityScale, drag, fluidDensity, friction, immersion, flowSpeed)",

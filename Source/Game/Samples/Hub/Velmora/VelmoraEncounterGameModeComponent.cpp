@@ -41,9 +41,6 @@ namespace sw
 
     VelmoraEncounterGameModeComponent::VelmoraEncounterGameModeComponent()
         : _room{}
-        , _bossDelay{}
-        , _region{}
-        , _phase{ VelmoraPhase::Explore }
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }
         , _reserved{ 0 }
@@ -208,13 +205,9 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::serializeGameState( StateIO& io )
     {
-        // 다음 걸음이 읽는 싸움을 모두 싣는다(클래스 설명). 룸은 지역 배치로 초기화한 새 룸에 읽는다(ActionCombatGameModeComponent 와 같은 길).
+        // 단계 · 보스 지연 · 모인 누름 · 지역은 상태 칸이다(`GameModeComponent::serializeState`, 열거자 밖 단계는 ENUM() 이 거절한다).
+        // 룸은 지역 배치로 초기화한 새 룸에 읽는다(ActionCombatGameModeComponent 와 같은 길).
         io.header( kStateFormat );
-        io.enumValue( _phase, VelmoraPhase::Boss );
-        io.value( _bossDelay );
-        SW_STATE_BITFLAG( io, _bAttackQueued );
-        SW_STATE_BITFLAG( io, _bDashQueued );
-        io.value( _region );
         if ( io.isOk() == false )
             return;
         const AdventureRegionDef* pRegion = nullptr;

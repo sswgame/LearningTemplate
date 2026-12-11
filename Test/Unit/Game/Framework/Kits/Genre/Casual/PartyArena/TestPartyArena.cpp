@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
 #include <cstring>
 #include <limits>
@@ -44,8 +45,7 @@ namespace
     // 상한 1000 초 간격이라 둘째 아이템은 테스트 안에 나오지 않는다.
     constexpr const utf8* kPartyShieldXML = R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="shield"/></PartyItems>)";
 
-    // `writePlayer` 의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다.
-    constexpr size_t kPartyFirstPlayer     = StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( uint32 ); ///< 리플렉션 머리 · 판 걸음 수 · 사람 수 뒤
+    // `writePlayer` 의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다. 첫 사람의 자리는 `computeFirstPlayer` 가 센다(경기 칸의 길이가 판마다 다르다).
     constexpr size_t kPartyFieldPosition   = 0;
     constexpr size_t kPartyFieldInputFlag  = 44;
     constexpr size_t kPartyFieldLandStep   = 47;
@@ -194,6 +194,9 @@ namespace
             Archive reading( listByte.data(), listByte.size() );
             return target.readState( reading );
         }
+
+        /** @brief 첫 사람 머리의 자리입니다. 리플렉션 본문(머리 · 판 걸음 수 · 고정 걸음 타이머 · 경기) 뒤 사람 수(4) 다음이다. */
+        size_t computeFirstPlayer() const { return StateIOTestUtil::computeReflectedBytes( _arena ) + sizeof( uint32 ); }
 
         template <typename T>
         bool readPatched( size_t offset, T value )
@@ -718,7 +721,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, CraftedBytesAreRefused )
 {
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( readInFreshArena( writeBytes( _arena ) ) );
-    const size_t head = kPartyFirstPlayer;
+    const size_t head = computeFirstPlayer();
     SW_EXPECT_FALSE( readPatched<int32>( head + kPartyFieldCombo, -1 ) );
     SW_EXPECT_FALSE( readPatched<int32>( head + kPartyFieldCombo, _settings._maxCombo + 1 ) );
     SW_EXPECT_TRUE( readPatched<int32>( head + kPartyFieldCombo, _settings._maxCombo ) );
@@ -739,11 +742,11 @@ SW_TEST_CASE_F( PartyArenaRulesTest, CraftedBytesAreRefused )
 SW_TEST_CASE_F( PartyArenaRulesTest, CraftedRespawnStateMustMatchTheMatch )
 {
     SW_REQUIRE_TRUE( open() );
-    SW_EXPECT_FALSE( readPatched<uint8>( kPartyFirstPlayer + kPartyFieldState, static_cast<uint8>( TrampolinePlayerState::Respawning ) ) );
+    SW_EXPECT_FALSE( readPatched<uint8>( computeFirstPlayer() + kPartyFieldState, static_cast<uint8>( TrampolinePlayerState::Respawning ) ) );
 
     SW_REQUIRE_TRUE( dashIntoOther() );
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
-    const size_t second = kPartyFirstPlayer + kPartyNoStepPlayer;                                                         // 0 번은 누르지도 맞지도 않았다
+    const size_t second = computeFirstPlayer() + kPartyNoStepPlayer;                                                        // 0 번은 누르지도 맞지도 않았다
     SW_EXPECT_FALSE( readPatched<uint8>( second + kPartyFieldState, static_cast<uint8>( TrampolinePlayerState::Air ) ) ); // 경기는 탈락인데 몸은 공중이다
 }
 

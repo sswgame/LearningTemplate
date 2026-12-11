@@ -36,6 +36,7 @@ namespace sw
 
     class AIDirectorProfile;
     class Archive;
+    class ValidationContext;
     class WorldClock;
 
     /** @brief 조우 조건을 판정할 때의 세계와 플레이어 상태입니다. 게임이 바뀔 때 `AIDirector::setContext` 로 넘깁니다. */
@@ -147,7 +148,7 @@ namespace sw
         int32 _pendingIndex{ kNoPending }; ///< 예산 풀이 미리 골라 둔 항목
     };
 
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API AIDirector
     {
     public:
@@ -210,15 +211,18 @@ namespace sw
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;
         /**
-         * @brief 감독 상태를 씁니다. 태그는 'AIDR', 버전은 2 입니다(판 2 부터 리플렉션 상태 칸 — 판 1 바이트는 올리지 않고 거절한다).
-         *        시간, 단계, 순환, 긴장도, 고른 횟수, 풀, 항목(리플렉션 상태 칸)과 난수, 프로필 구조, 기본 긴장도 모델, 스폰 감독(손 본문)을 싣는다.
+         * @brief 감독 상태를 씁니다. 시간, 단계, 순환, 긴장도, 고른 횟수, 풀, 항목, 난수, 프로필 단계 수, 기본 긴장도 모델, 스폰 감독(리플렉션 상태 칸)을 싣는다.
          *        핫 리로드와 세이브가 웨이브를 이어 가는 데 쓴다.
          *        게임 긴장도 모델(`setIntensityModel`)과 추적과 쌓인 이벤트는 싣지 않는다.
          *        `writeState` 의 바이트로 이어 갑니다. 먼저 같은 프로필과 테이블로 `initialize` 한 감독에 부릅니다.
-         *        프로필 구조(단계, 풀, 항목, 신호 수)가 다르거나 끝까지 읽지 못하면 false 를 반환하고 감독은 그대로이다. 이때 부른 쪽은 처음부터 돈다.
-         *        쌓인 이벤트와 추적은 비운다.
+         *        프로필 구조(단계, 풀, 항목, 신호 수)가 다르거나 끝까지 읽지 못하면 false 를 반환하고 감독은 그대로이다(`validateRead`). 이때 부른 쪽은 처음부터 돈다.
+         *        쌓인 이벤트와 추적은 비운다(`finishStateRead`).
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(프로필이 묶였는지, 단계 · 풀 · 항목 수와 예산 상한). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 쌓인 이벤트와 추적을 비운다. */
+        void finishStateRead();
         /**
          * @brief 판을 이어 가며 프로필을 @p pProfile 로 바꿉니다(핫 리로드 — 다시 읽어 떼어 낸 새 객체). 지금 상태를 쓰고 새 프로필로 묶은 뒤 그 상태를 읽는다(`writeState` · `readState`).
          * @details 국면 · 풀 · 항목 번호가 그대로 이어지므로 구조(국면 · 풀 · 항목 · 신호 수)가 같은 변경(수치 · 조건)만 받는다. 구조가 다르면 옛 프로필로 되돌리고 false 이며, 부른 쪽은 다음 시작에서 새 프로필을 쓴다.
@@ -244,9 +248,11 @@ namespace sw
         uint32          computeChanceKey( int32 poolIndex, int32 encounterIndex ) const;
 
     private:
-        SW_TRANSIENT AIDirectorContext          _context;
-        SW_CODEC_STATE AIDirectorIntensityModel _builtinModel;
-        SW_CODEC_STATE SpawnDirector            _spawnDirector;
+        SW_TRANSIENT AIDirectorContext _context;
+        PROPERTY( RuntimeState )
+        AIDirectorIntensityModel _builtinModel{};
+        PROPERTY( RuntimeState )
+        SpawnDirector _spawnDirector{};
         PROPERTY( RuntimeState )
         vector<PoolState> _listPoolState{};
         SW_TRANSIENT NotificationBuffer<AIDirectorEvent> _eventBuffer;
@@ -255,7 +261,8 @@ namespace sw
         const AIDirectorProfile*     _pProfile;
         const SpawnTable*            _pSpawnTable;
         IAIDirectorIntensityModel*   _pCustomModel;
-        SW_CODEC_STATE GameRandom    _random;
+        PROPERTY( RuntimeState )
+        GameRandom _random;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
@@ -269,5 +276,7 @@ namespace sw
         int32 _phaseIndex{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cycle{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _profilePhaseCount{ 0 }; ///< 상태를 쓴 프로필의 단계 수(`initialize`). 읽기 검사가 지금 프로필과 대조한다
     };
 } // namespace sw

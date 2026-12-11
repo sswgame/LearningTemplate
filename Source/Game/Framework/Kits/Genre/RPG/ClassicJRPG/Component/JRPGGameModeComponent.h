@@ -92,36 +92,46 @@ namespace sw
         /** @brief 전투 중(명령 · 타이밍)이면 true 입니다. */
         bool isInBattle() const { return _phase == JRPGGamePhase::Battle || _phase == JRPGGamePhase::Timing; }
         /** @brief 판이 열렸고 자동 플레이가 아니라 플레이어의 명령을 받으면 true 입니다. */
-        bool          isAcceptingInput() const override { return isMatchInProgress() && isAutoPlayOn() == false; }
+        bool isAcceptingInput() const override { return isMatchInProgress() && isAutoPlayOn() == false; }
+        FUNCTION( Watch = "JRPG.Phase", Tooltip = "JRPGGamePhase name of the JRPG game" )
         JRPGGamePhase getPhase() const { return _phase; }
+        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
+        FUNCTION( Watch = "JRPG.Result", Tooltip = "MatchResult name of the JRPG game" )
+        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 명령을 기다리는 멤버 번호입니다. 전투 중이 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findCommandMember() const;
         /** @brief 명령을 기다리는 멤버 번호입니다(감시 값). 기다리지 않으면 -1 입니다. */
+        FUNCTION( Watch = "JRPG.CommandMember", Tooltip = "Party member whose battle command is awaited (-1 = none)" )
         int32 getCommandMember() const;
         /** @brief 지금 전투에서 살아 있는 적 수입니다. 전투 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "JRPG.EnemiesAlive", Tooltip = "Living enemies of the current battle (0 outside a battle)" )
         int32 getEnemiesAlive() const;
+        FUNCTION( Watch = "JRPG.BattleRound", Tooltip = "Rounds resolved in the current or last battle" )
         int32 getBattleRound() const { return _battle.getRound(); }
         /** @brief 타이밍 단계의 차례(멤버 번호, 멤버 수와 같으면 막기)입니다(감시 값). 타이밍 단계가 아니면 -1 입니다. */
-        int32   getTimingStep() const;
-        float32 getTimingElapsed() const { return _timingElapsed; }
+        FUNCTION( Watch = "JRPG.TimingStep", Tooltip = "Timed swing awaited (member index, member count = block, -1 = none)" )
+        int32 getTimingStep() const;
         /** @brief 누를 때까지의 비율입니다(1 이면 지금 누른다). */
         float32 computeTimingRatio() const;
-        /** @brief 이 판에서 맞힌 타이밍 공격 · 방어 수입니다(감시 값). */
+        /** @brief 이 판에서 맞힌 타이밍 공격 · 방어 수입니다. */
         int32 getTimedCount() const { return _timedCount; }
         /** @brief 맨 앞 멤버의 공격력(힘 + 장비)입니다(감시 값). */
+        FUNCTION( Watch = "JRPG.LeaderAttack", Tooltip = "Attack of the first party member (strength and gear)" )
         int32 getLeaderAttack() const { return _party.computeAttack( 0 ); }
-        /** @brief 이 판에서 전직한 수입니다(감시 값). */
+        /** @brief 이 판에서 전직한 수입니다. */
         int32 getClassChangeCount() const { return _classChangeCount; }
-        /** @brief 이 판에서 연 전투 수입니다. */
-        int32 getBattleCount() const { return _battleCount; }
+        FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
         int32 getGold() const;
         /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다(감시 값). 판이 열리기 전이면 0 입니다. */
-        int32            getLeaderHP() const;
+        FUNCTION( Watch = "JRPG.LeaderHP", Tooltip = "HP of the first party member" )
+        int32 getLeaderHP() const;
+        FUNCTION( Watch = "JRPG.LeaderXP", Tooltip = "Experience of the first party member" )
         int32            getLeaderXP() const;
         AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
         AbsolutePosition getGoalPosition() const { return toAbsolute( _goalPosition ); }
         AbsolutePosition getRestPosition() const { return toAbsolute( _restPosition ); }
-        float32          getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "JRPG.PlayerX", Tooltip = "Absolute ground-plane X (m) of the party" )
+        float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
         bool isNearRest() const { return isNear( _restPosition ); }
 
@@ -243,12 +253,13 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
         hashed_string _lostSound;
 
-        BoundAssetRef<JRPGCatalog>         _pCatalog;
-        BoundAssetRef<ItemCatalog>         _pItemCatalog;
-        SW_CODEC_STATE Inventory           _bag;   ///< 이 판의 가방(파티가 빌린다)
-        SW_CODEC_STATE TimingJudge         _judge; ///< 판정 창(전투가 빌린다)
-        SW_CODEC_STATE JRPGParty           _party;
-        SW_CODEC_STATE Wallet              _wallet; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
+        BoundAssetRef<JRPGCatalog> _pCatalog;
+        BoundAssetRef<ItemCatalog> _pItemCatalog;
+        SW_CODEC_STATE Inventory   _bag;   ///< 이 판의 가방(파티가 빌린다)
+        SW_TRANSIENT TimingJudge   _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
+        SW_CODEC_STATE JRPGParty   _party;
+        PROPERTY( RuntimeState )
+        Wallet                             _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
         SW_CODEC_STATE JRPGEncounterWalker _walker;
         SW_CODEC_STATE JRPGBattle          _battle;
         SW_TRANSIENT vector<JRPGBattleEvent> _listBattleEvent;
@@ -260,19 +271,19 @@ namespace sw
         RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _commandMember{ 0 }; ///< 전투 중 명령을 기다리는 멤버
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.BattleCount", Tooltip = "Battles opened in this run" )
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
         vector<float32> _listTimingOffset{}; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _listTimingPressed{}; ///< 그 차례에 눌렀다
-        PROPERTY( RuntimeState, Min = 0.0 )
+        PROPERTY( RuntimeState, Min = 0.0, Watch = "JRPG.TimingElapsed", Tooltip = "Seconds since the awaited swing started" )
         float32 _timingElapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _timingStep{ 0 }; ///< 지금 차례(멤버 번호, 멤버 수와 같으면 막기)
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.TimedCount", Tooltip = "Timed hits and blocks landed in this run" )
         int32 _timedCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.ClassChanges", Tooltip = "Class changes in this run" )
         int32 _classChangeCount{ 0 };
         PROPERTY( RuntimeState )
         JRPGGamePhase _phase{ JRPGGamePhase::Explore };

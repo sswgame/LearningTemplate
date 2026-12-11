@@ -93,6 +93,11 @@ namespace sw
         _brokenRestoreBlock.reset();
     }
 
+    bool SaveGameSubsystem::isSaveBlocked() const
+    {
+        return _saveLock.isBlocked();
+    }
+
     void SaveGameSubsystem::reopenBrokenScene()
     {
         const string scenePath = SaveGameSubsystemInternal::findActiveSceneID();

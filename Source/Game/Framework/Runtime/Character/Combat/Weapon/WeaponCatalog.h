@@ -39,6 +39,7 @@ namespace sw
     class Archive;
     class GameSoundQueue;
     struct ItemDef;
+    class ValidationContext;
     class XMLNode;
 
     /**
@@ -202,7 +203,7 @@ namespace sw
      *          멈춘 프레임 뒤에 몰아서 쏘지 않으며, CS 의 "한 틱 안의 늦음만 이어 준다"와 같은 규칙이다.
      *          쉬다가 당긴 첫 발은 쉰 시간을 이어 주지 않는다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API WeaponState
     {
     public:
@@ -253,16 +254,29 @@ namespace sw
         bool    isCoolingDown() const { return _cooldown.isActive(); }
         float32 getReloadRemaining() const { return _reload.getRemaining(); }
 
+        /** @brief 읽기 전에 쌓인 소리를 버립니다. `queueSound` 와 상태를 읽은 뒤 처리기가 부른다. */
+        void discardQueuedSound();
+
         /**
-         * @brief 상태 칸(탄창, 예비탄, 난수, 쿨다운, 장전, 퍼짐)과 무기 정의 id, 장전한 탄 id 를 씁니다. 정의와 조합은 `equip` · `loadProjectile` 의 것이라 id 만 싣고, 읽을 때 지금 것과 id 가 다르면 거절합니다.
-         *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
+         * @brief 상태 칸(무기 정의 id, 장전한 탄 id, 탄창, 예비탄, 난수, 쿨다운, 장전, 퍼짐)을 씁니다. 정의와 조합은 `equip` · `loadProjectile` 의 것이라 id 만 싣습니다.
+         *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌거나 지금 무기 · 탄과 id 가 다르면(`validateRead`) false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /**
+         * @brief 읽기 검사입니다. 정의가 묶였으면 읽은 무기 · 탄 id 가 지금 것과 같아야 한다. 무기를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다.
+         * @details 정의가 없는 총(빈 id)은 id 만 받는다 — 오브젝트 스냅숏으로 되살린 주인은 읽은 뒤에 정의를 묶는다(`replaceDefinition`).
+         */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).
-        SW_CODEC_STATE WeaponDef    _def;
-        SW_CODEC_STATE ResolvedShot _shot;
+        // 정의와 조합은 데이터라 싣지 않고, 묶은 id 만 싣는다(언리얼 Lyra 의 무기 인스턴스가 정의 클래스를 참조로 드는 자리).
+        SW_TRANSIENT WeaponDef    _def;
+        SW_TRANSIENT ResolvedShot _shot;
+        PROPERTY( RuntimeState )
+        hashed_string _boundWeaponID{}; ///< `_def._id` 와 같다(`replaceDefinition` 이 맞춘다)
+        PROPERTY( RuntimeState )
+        hashed_string _boundProjectileID{}; ///< `_shot._projectileID` 와 같다(`replaceDefinition` · `loadProjectile` 이 맞춘다)
         PROPERTY( RuntimeState )
         GameRandom _random{ 1u };
         PROPERTY( RuntimeState )

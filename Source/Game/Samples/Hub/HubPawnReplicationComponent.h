@@ -149,8 +149,10 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 클라이언트가 자기 폰을 예측하고 있으면 1 입니다. */
+        FUNCTION( Watch = "Hub.PawnPredicted", Tooltip = "1 while this client predicts its own pawn" )
         int32 getPredictedValue() const { return _localAvatarID != 0 ? 1 : 0; }
         /** @brief 예측이 서버와 달라 되감아 다시 돌린 횟수입니다. */
+        FUNCTION( Watch = "Hub.PawnCorrections", Tooltip = "Times the server state rewound the predicted pawn" )
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /** @brief 소유자 상태를 바이트로 씁니다. 칸이 선언 범위 밖(NaN 포함)이면 false 입니다. */
@@ -163,16 +165,25 @@ namespace sw
         [[nodiscard]] static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state );
         /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다 — 같은 몸(탈것 번호)이고 자리가 @p tolerance 안이며 이동 방식 · 걸음새가 같다. */
         static bool isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance );
-        /** @brief 지금 디딘 바닥에서 자기 폰이 밀린 거리(m)입니다 — 바닥 위에서 걷지 않는데 이 값이 자라면 실려 가지 못한 것이다(감시 값). 바닥 위가 아니면 0 입니다. */
-        float32 getFloorSlip() const { return _floorSlip; }
         /** @brief 자기 폰이 디딘 움직이는 바닥의 번호입니다(0 이면 없다). */
+        FUNCTION( Watch = "Hub.PawnFloor", Tooltip = "Number of the moving floor the own pawn stands on (0 none)" )
         int32 getFloorNumber() const { return static_cast<int32>( _floorNumber ); }
         /** @brief 그 바닥 기준의 자기 폰 자리입니다(`getFloorNumber` 가 0 이면 뜻이 없다). */
         const float3& getFloorLocalPosition() const { return _floorLocalPosition; }
         /** @brief 움직이는 바닥 위에 보이는 첫 남의 폰이 디딘 바닥의 번호입니다(0 이면 없다). */
+        FUNCTION( Watch = "Hub.RemotePawnFloor", Tooltip = "Number of the moving floor another player's pawn is shown standing on (0 none)" )
         int32 getRemoteFloorNumber() const;
         /** @brief 그 남의 폰을 그린 자리입니다(바닥 기준). */
         float3 getRemoteFloorLocalPosition() const;
+        // 바닥 기준 자리의 감시 값입니다. 두 클라이언트 시나리오가 `<Record>` 로 남기고 `Scripts login-connect-session mmo` 가 견준다. 바닥 위가 아니면 값이 없다.
+        FUNCTION( Watch = "Hub.PawnFloorX", Tooltip = "Own pawn's X on the moving floor it stands on (floor space; no value off the floor)" )
+        optional<float32> findFloorX() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._x ) : nullopt; }
+        FUNCTION( Watch = "Hub.PawnFloorZ", Tooltip = "Own pawn's Z on the moving floor it stands on (floor space; no value off the floor)" )
+        optional<float32> findFloorZ() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._z ) : nullopt; }
+        FUNCTION( Watch = "Hub.RemotePawnFloorX", Tooltip = "Another player's shown X on the moving floor (floor space; no value off the floor)" )
+        optional<float32> findRemoteFloorX() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._x ) : nullopt; }
+        FUNCTION( Watch = "Hub.RemotePawnFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
+        optional<float32> findRemoteFloorZ() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._z ) : nullopt; }
 
     private:
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
@@ -293,10 +304,12 @@ namespace sw
         SW_TRANSIENT vector<HubAvatarSession> _listSession;        ///< 서버 — 이번 프레임의 들인 아바타(다시 쓴다)
         SW_TRANSIENT vector<MeleeHitClaim> _listClaimScratch;      ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
         SW_TRANSIENT vector<uint32> _listNetObjectScratch;         ///< 클라이언트 — 보이는 복제 객체
-        SW_TRANSIENT vector<uint8>    _bytesScratch;
-        TickedFloorStep*              _pFloorStep;             ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
-        SW_TRANSIENT float3           _floorLocalPosition;     ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
-        SW_TRANSIENT float32          _floorSlip;              ///< 클라이언트 — 디딘 바닥에서 밀린 거리
+        SW_TRANSIENT vector<uint8> _bytesScratch;
+        TickedFloorStep*           _pFloorStep;         ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
+        SW_TRANSIENT float3        _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
+        // 감시 값만 읽는 칸이라 getter 없이 올린다. 바닥 위에서 걷지 않는데 자라면 실려 가지 못한 것이다(클라이언트, 바닥 위가 아니면 0).
+        PROPERTY( Transient, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
+        float32                       _floorSlip;
         SW_TRANSIENT int32            _floorTickOffset;        ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         SW_TRANSIENT AbsolutePosition _previousPosition;       ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
         SW_TRANSIENT float32          _pendingFrameSeconds;    ///< 틱이 모은 게임 시간(초). 다음 넷 걸음 프레임이 가져간다(ShooterNetPawnComponent 처럼 틱의 게임 시간 하나로 돈다)

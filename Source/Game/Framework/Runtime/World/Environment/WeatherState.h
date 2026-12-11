@@ -254,10 +254,11 @@ namespace sw
         Duration          pickDuration( const WeatherDef& weather, GameRandom& random ) const;
 
     private:
-        const WeatherCatalog*     _pCatalog;
-        const WeatherDef*         _pCurrent;
-        const WeatherDef*         _pPrevious;
-        SW_CODEC_STATE GameRandom _random;
+        const WeatherCatalog* _pCatalog;
+        const WeatherDef*     _pCurrent;
+        const WeatherDef*     _pPrevious;
+        PROPERTY( RuntimeState )
+        GameRandom _random;
         PROPERTY( RuntimeState )
         float32 _remaining{ 0.0f };
         PROPERTY( RuntimeState )

@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
@@ -117,7 +118,10 @@ namespace sw
         GameObjectHandle getHeld() const { return _held; }
         /** @brief 살아 있는 것을 들고 있으면 true 입니다(들고 있던 것이 지워졌으면 빈손이다). */
         bool isHolding() const { return findHeld() != nullptr; }
-        void setHoldOffset( const float3& offset ) { _holdOffset = offset; }
+        /** @brief 살아 있는 든 것의 이름입니다. 빈손이면 `none` 입니다. */
+        FUNCTION( Watch = "Grab.Held", Tooltip = "Name of the object the target's GrabberComponent holds; none when it holds nothing" )
+        string describeHeld() const;
+        void   setHoldOffset( const float3& offset ) { _holdOffset = offset; }
         /** @brief @p object 를 쥔 집는 쪽입니다. 아무도 쥐지 않았으면 nullptr 입니다(집는 쪽 목록 — 씬을 훑지 않는다). */
         [[nodiscard]] static const GrabberComponent* findHolderOf( const GameObject& object );
 

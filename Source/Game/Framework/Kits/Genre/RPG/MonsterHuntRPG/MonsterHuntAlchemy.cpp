@@ -17,9 +17,7 @@
 namespace sw
 {
     MonsterHuntAlchemy::MonsterHuntAlchemy()
-        : _crafter{}
-        , _listEffect{}
-        , _pCatalog{ nullptr }
+        : _pCatalog{ nullptr }
         , _pRecipeCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
     {
@@ -256,17 +254,12 @@ namespace sw
             return;
         const auto isKnownItem = [&]( const hashed_string& itemID )
         { return io.isWriting() || findDef( itemID ) != nullptr; };
-        io.reflected( *this );
-        io.value( _crafter ); // 리플렉션 밖 값 — 제작기는 제 본문, 효과는 남은 시간(`Countdown`)이 손 코덱이다
-        // 효과마다 이름(4) + 남은 시간(4) + 묶인 독성(4) 바이트
-        io.list( _listEffect, 12, [&]( MonsterHuntActiveEffect& effect )
-        {
-            io.value( effect._itemID );
-            io.value( effect._remaining );
-            io.value( effect._lockedToxicity );
-            io.check( isKnownItem( effect._itemID ) && 0.0f <= effect._lockedToxicity ); // 음수는 총 독성을 깎고, NaN 은 독성 판정을 모두 통과시킨다
-        } );
+        io.reflected( *this ); // 제작기 · 충전 · 도는 효과 · 오일 · 독성. 묶인 독성의 음수는 칸의 Min, NaN 은 실수 읽기가 거절한다
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
+        for ( const MonsterHuntActiveEffect& effect : _listEffect )
+        {
+            io.check( isKnownItem( effect._itemID ) );
+        }
         for ( const ChargeEntry& charge : _listCharge )
         {
             io.check( isKnownItem( charge._itemID ) );

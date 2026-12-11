@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -135,10 +136,8 @@ namespace sw
     // ActionPlatformerBody
     // ------------------------------------------------------------------------------
     ActionPlatformerBody::ActionPlatformerBody()
-        : _motor{}
-        , _motorSettings{}
+        : _motorSettings{}
         , _settings{}
-        , _drillSearchTimer{}
         , _events{ 0 }
     {
     }
@@ -397,17 +396,24 @@ namespace sw
 
     void ActionPlatformerBody::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 모드 · 위치 · 속도 · 닻 · 줄 길이 · 흙 속 — 줄 길이 바닥은 칸의 `PROPERTY( Min )`
-        if ( io.isOk() == false )
-            return;
-        // 기반 몸의 설정은 모드가 정하므로(활공이면 활공 설정) 설정을 먼저 적용한 뒤 몸의 값을 읽는다.
-        if ( io.isReading() )
-        {
-            _motor.setSettings( makeMotorSettings( _mode == ActionMoveMode::Glide ) );
-            _events = 0;
-        }
-        io.value( _motor );            // 리플렉션 밖 값 — 기반 몸은 자기 `serializeState` 가 있다
-        io.value( _drillSearchTimer ); // `Countdown` 은 늦음까지 싣는 손 코덱이 있다
+        io.reflected( *this ); // 위치 · 속도 · 닻 · 줄 길이 · 드릴 시간 · 모드 · 흙 속 · 기반 몸 — 줄 길이 바닥은 칸의 `PROPERTY( Min )`, 기반 몸의 설정은 `finishStateRead`
     }
 
+    void ActionPlatformerBody::finishStateRead()
+    {
+        // 기반 몸의 설정은 모드가 정한다(활공이면 활공 설정). 공중 점프 · 대시 남은 수는 읽은 값을 두므로 `setSettings` 가 아니라 `changeTuning` 으로 건다.
+        _motor.changeTuning( makeMotorSettings( _mode == ActionMoveMode::Glide ) );
+        _events = 0;
+    }
+
+    namespace
+    {
+        struct ActionPlatformerBodyPostRead
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<ActionPlatformerBody*>( pValuePointer )->finishStateRead(); }
+        };
+    } // namespace
+
+    // 몸을 칸으로 든 형식의 상태 읽기도 기반 몸의 설정을 모드에 맞추게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::ActionPlatformerBody, ActionPlatformerBody, &ActionPlatformerBodyPostRead::finishRead );
 } // namespace sw

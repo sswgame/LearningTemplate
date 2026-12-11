@@ -23,6 +23,7 @@ namespace sw
 {
     class Archive;
     class GameRandom;
+    class ValidationContext;
 
     /** @brief 기술 슬롯 하나입니다. */
     REFLECT()
@@ -46,7 +47,7 @@ namespace sw
     struct MonsterGrowthEvent;
 
     /** @brief 개체 하나(잡은 몬스터, 야생, 트레이너의 몬스터)입니다. 능력치 `_arrStat` 는 `MonsterInstance::computeStats` 가 채웁니다. */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     struct SW_KIT_API MonsterInstance
     {
         REFLECT_BODY();
@@ -93,8 +94,10 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌거나 값이 범위 밖이면 상태를 바꾸지 않고 false 를 반환합니다(id 가 카탈로그에 있는지는 `isKnownTo` 입니다).
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 칸 사이 규칙(PP ≤ 최대 PP, 노력치 합, HP ≤ 최대 HP)을 지키는지입니다. 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지키고, 이 개체를 안쪽 구조체 칸으로 싣는 쪽(보관함)도 읽은 뒤에 봅니다. */
+        /** @brief 칸 사이 규칙(PP ≤ 최대 PP, 노력치 합, HP ≤ 최대 HP)을 지키는지입니다. 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. */
         [[nodiscard]] bool isStateConsistent() const;
+        /** @brief 칸 사이 규칙(`isStateConsistent`)을 어기면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). 이 개체를 안쪽 구조체 칸으로 싣는 보관함 · 전투에서도 원소마다 돈다. */
+        void validateRead( ValidationContext& context ) const;
         /** @brief 종, 성격, 기술이 모두 카탈로그에 있는지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */
         [[nodiscard]] bool isKnownTo( const MonsterCollectorCatalog& catalog ) const;
 
@@ -210,6 +213,6 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<MonsterInstance>        _listBox{};
         const MonsterCollectorCatalog* _pCatalog;
-        SW_CODEC_STATE int32           _boxCapacity;
+        SW_TRANSIENT int32             _boxCapacity; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
     };
 } // namespace sw

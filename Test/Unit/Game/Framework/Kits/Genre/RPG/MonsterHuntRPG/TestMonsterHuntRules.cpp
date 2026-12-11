@@ -124,24 +124,23 @@ namespace
         /** @brief 묶음 하나씩(충전 · 효과)을 쓴 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다. */
         bool readFixture( int32 charges, float32 lockedToxicity, const sw::hashed_string& oilID, int32 oilHits )
         {
-            // 판 수 칸(충전, 오일, 묶이지 않은 독성, 오일 적중)은 연금술 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
+            // 상태는 전부 리플렉션 칸(빈 제작기, 충전, 도는 효과, 오일, 묶이지 않은 독성, 오일 적중)이라 연금술 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
             sw::MonsterHuntAlchemy::ChargeEntry entry;
             entry._itemID  = "swallow";
             entry._charges = charges;
+            sw::MonsterHuntActiveEffect effect;
+            effect._itemID = "decoct";
+            effect._remaining      = sw::Countdown( sw::Duration::fromSeconds( 5 ) );
+            effect._lockedToxicity = lockedToxicity;
             sw::MonsterHuntAlchemy    reflected;
             const sw::TypeInfo* const pType = sw::MonsterHuntAlchemy::StaticType();
             pType->findProperty( "_listCharge" )->getValuePointer<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( &reflected )->push_back( entry );
+            pType->findProperty( "_listEffect" )->getValuePointer<sw::vector<sw::MonsterHuntActiveEffect>>( &reflected )->push_back( effect );
             *pType->findProperty( "_oilID" )->getValuePointer<sw::hashed_string>( &reflected ) = oilID;
             *pType->findProperty( "_oilHits" )->getValuePointer<int32>( &reflected )           = oilHits;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 제작기 · 도는 효과는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 테스트가 바꿀 길이 없어 손 본문으로 남긴다
-            _alchemy.getCrafter().writeState( written );
-            written << static_cast<uint32>( 1 );
-            sw::StateIO::writeName( written, "decoct" );
-            sw::StateIO::writeCountdown( written, sw::Countdown( sw::Duration::fromSeconds( 5 ) ) );
-            written << lockedToxicity;
             sw::Archive reading( written.getData(), written.getSize() );
             return _alchemy.readState( reading );
         }
@@ -169,16 +168,14 @@ namespace
 
         bool readFixture( float32 adrenaline )
         {
-            sw::GameRandom random;
-            random.setSeed( 7 );
-            sw::MonsterHuntCombat reflected;
-            *sw::MonsterHuntCombat::StaticType()->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
+            sw::MonsterHuntCombat     reflected;
+            const sw::TypeInfo* const pType = sw::MonsterHuntCombat::StaticType();
+            *pType->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
+            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
+            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat.getStamina();
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 스태미나 · 난수는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
-            _combat.getStamina().writeState( written );
-            sw::StateIO::writeRandom( written, random );
             sw::Archive reading( written.getData(), written.getSize() );
             return _combat.readState( reading );
         }

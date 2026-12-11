@@ -37,7 +37,6 @@ namespace sw
     ParkGameModeComponent::ParkGameModeComponent()
         : _walkGrid{}
         , _simulation{}
-        , _wallet{}
         , _startingCash{ 0 }
         , _pLayoutCatalog{}
         , _settings{}
@@ -393,8 +392,7 @@ namespace sw
             pCoaster->_train.setSpeed( speed );
             listCoaster.push_back( std::move( pCoaster ) );
         }
-        io.value( _wallet ); // 두 시계는 상태 칸이다(`GameModeComponent::serializeState`)
-        io.end();
+        io.end(); // 금고 · 자동 건설 시계는 상태 칸이다(`GameModeComponent::serializeState`)
         if ( io.isWriting() || io.isOk() == false )
             return;
         _listCoaster = std::move( listCoaster );

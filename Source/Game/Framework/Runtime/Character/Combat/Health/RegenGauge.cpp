@@ -9,13 +9,13 @@
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
     RegenGauge::RegenGauge()
         : _settings{}
-        , _overheatPenalty{}
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `RegenGaugeRefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다) — 검사하지 않고 바로 쓴다.
         applySettings( RegenGaugeRules{} );
@@ -213,8 +213,12 @@ namespace sw
     void RegenGauge::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.value( _overheatPenalty );   // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
-        io.check( _value <= getMax() ); // 칸 사이 검사 — 최대는 설정 + 보너스다
+    }
+
+    void RegenGauge::validateRead( ValidationContext& context ) const
+    {
+        if ( ( _value <= getMax() ) == false ) // 칸 사이 검사 — 최대는 설정 + 보너스다
+            context.addError( "regen gauge value is above its max" );
     }
 
 } // namespace sw

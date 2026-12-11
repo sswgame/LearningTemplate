@@ -19,6 +19,7 @@ namespace sw
 {
     class Archive;
     class GameRandom;
+    class ValidationContext;
 
     /** @brief 노드 종류의 규칙입니다. */
     REFLECT()
@@ -97,8 +98,9 @@ namespace sw
     /**
      * @class RunMap
      * @brief 길은 아래층 노드에서 위층의 같은 열이나 옆 열의 노드로 그어지고, 이미 그은 길과 엇갈리면 다른 쪽으로 꺾습니다. 마지막 층은 노드 하나(보스)로 모입니다.
+     * @details 상태는 리플렉션 상태 칸이고 칸 사이 검사는 읽기 검사(`validateRead`)라, 지도를 `PROPERTY( RuntimeState )` 칸으로 든 형식도 같은 검사를 받는다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API RunMap
     {
     public:
@@ -128,6 +130,8 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(셀 표 크기 = 층 × 열, 셀 · 이어진 노드 · 현재 위치는 노드 안, 노드의 층 · 열은 지도 안). */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         int32         getOrCreateNode( int32 floor, int32 column );

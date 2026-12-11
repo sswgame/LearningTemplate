@@ -617,14 +617,15 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     source.writeState( written );
     const size_t size = static_cast<size_t>( written.getSize() );
 
-    // 리플렉션 머리 뒤 종류(열거는 int64, 8) 클리어(1), 손 본문의 쿨다운 셋(12), 종 수(4), 이름 길이(4) + "gunner"(6), 적 수(4).
-    // 적: 위치(8) 체력(4) 사격(4) 종 인덱스(2) 생존(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 맨 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 `StateOffsetFromEnd`).
+    // 리플렉션 머리 뒤 종류(열거는 int64, 8), 적 수(4)와 적 하나, 탄, 쿨다운 셋(12), 클리어(1). 다음이 손 본문의 종 수(4), 이름 길이(4) + "gunner"(6).
+    // 적: 위치(8) 체력(4) 사격(4) 종 인덱스(2) 생존(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `StateOffsetFromEnd`).
     using ProjectileAt            = sw::ProjectileSimulation::StateOffsetFromEnd;
     const size_t     kindAt       = sw::StateIO::kReflectedHeaderBytes;
-    const size_t     clearedAt    = kindAt + sizeof( int64 );
-    const size_t     kCombatantAt = clearedAt + 1 + 12 + 4 + 4 + 6 + 4;
+    const size_t     kCombatantAt = kindAt + sizeof( int64 ) + 4;
     constexpr size_t kProjectile  = ProjectileAt::kNameLength + 4;
-    SW_REQUIRE_EQUAL( kCombatantAt + 19 + 4 + 4 + kProjectile, size );
+    const size_t     projectileEnd = kCombatantAt + 19 + 4 + 4 + kProjectile;
+    const size_t     clearedAt     = projectileEnd + 12;
+    SW_REQUIRE_EQUAL( clearedAt + 1 + 4 + 4 + 6, size );
 
     sw::ActionCombatRoom target;
     const auto           expectRejected = [&]( size_t offset, auto value )
@@ -646,12 +647,12 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     expectRejected( kCombatantAt + 8, 11.0f );                              // 최대 10 초과
     expectRejected( kCombatantAt + 16, static_cast<uint16>( 1 ) );          // 종 인덱스 범위 밖
     expectRejected( kCombatantAt + 18, static_cast<uint8>( 2 ) );           // 생존 표시
-    expectRejected( size - ProjectileAt::kPosition, nan );                  // 탄 위치
-    expectRejected( size - ProjectileAt::kPosition + 8, 1.0f );             // 탄 위치 Z(룸 평면 밖)
-    expectRejected( size - ProjectileAt::kVelocity, infinity );             // 탄 속도
-    expectRejected( size - ProjectileAt::kDamage, -1.0f );                  // 탄 피해
-    expectRejected( size - ProjectileAt::kRadius, -1.0f );                  // 탄 반지름
-    expectRejected( size - ProjectileAt::kFlags, static_cast<uint8>( 2 ) ); // 탄 깃발(살아 있지 않다)
+    expectRejected( projectileEnd - ProjectileAt::kPosition, nan );                  // 탄 위치
+    expectRejected( projectileEnd - ProjectileAt::kPosition + 8, 1.0f );             // 탄 위치 Z(룸 평면 밖)
+    expectRejected( projectileEnd - ProjectileAt::kVelocity, infinity );             // 탄 속도
+    expectRejected( projectileEnd - ProjectileAt::kDamage, -1.0f );                  // 탄 피해
+    expectRejected( projectileEnd - ProjectileAt::kRadius, -1.0f );                  // 탄 반지름
+    expectRejected( projectileEnd - ProjectileAt::kFlags, static_cast<uint8>( 2 ) ); // 탄 깃발(살아 있지 않다)
 
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target.readState( truncated ) );
@@ -676,8 +677,8 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsUnknownMonster )
     source.writeState( written );
 
     sw::vector<uint8> listByte( written.getData(), written.getData() + static_cast<size_t>( written.getSize() ) );
-    // 이름 "grunt" 의 첫 글자: 리플렉션 머리 뒤 종류(int64) 클리어(1), 손 본문의 쿨다운 셋(12) 종 수(4) 이름 길이(4) 다음
-    listByte[sw::StateIO::kReflectedHeaderBytes + sizeof( int64 ) + 1 + 12 + 4 + 4] = static_cast<uint8>( 'x' );
+    // 이름 "grunt" 의 첫 글자: 손 본문의 종 목록이 맨 끝이고 종은 하나다
+    listByte[listByte.size() - ( sizeof( "grunt" ) - 1 )] = static_cast<uint8>( 'x' );
     sw::ActionCombatRoom target;
     sw::Archive          reading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( target.readState( reading ) );

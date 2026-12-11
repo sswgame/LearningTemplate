@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @class AdventureCampaign
-     * @brief 한 판의 진행 규칙과 플레이어의 몸 · 일어설 지역입니다. 일어설 지역은 리플렉션 상태 칸(`StateIO::reflected` — 머리가 타입 판 · 칸 배치 해시)이고 몸은 손 본문이 싣는다.
+     * @brief 한 판의 진행 규칙과 플레이어의 몸 · 일어설 지역입니다. 몸과 일어설 지역은 리플렉션 상태 칸(`StateIO::reflected` — 머리가 타입 판 · 칸 배치 해시)이다.
      */
     REFLECT()
     class SW_KIT_API AdventureCampaign
@@ -86,7 +86,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        SW_CODEC_STATE AdventureVitals _vitals; ///< 리플렉션 형식이 아니다 — 손 본문이 그 형식의 `serializeState` 로 싣는다
+        PROPERTY( RuntimeState )
+        AdventureVitals _vitals{}; ///< 설정 상한 검사 · 체력 최대값 다시 세우기는 그 형식의 읽기 검사 · 읽은 뒤 처리가 맡는다
         PROPERTY( RuntimeState )
         hashed_string _respawnRegion{};
     };

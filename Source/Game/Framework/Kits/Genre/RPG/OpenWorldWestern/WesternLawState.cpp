@@ -6,11 +6,13 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -27,11 +29,47 @@ namespace sw
         return _perception.canSee( witness._position, witness._forward, crimePosition, _pGrid, false );
     }
 
+    SW_SERIALIZE_POST_READ( sw::WesternLawState, WesternLawState, &WesternLawState::discardEventsAfterRead );
+
     WesternLawState::WesternLawState()
-        : _listPending{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
     {
+    }
+
+    void WesternLawState::validateRead( ValidationContext& context ) const
+    {
+        // 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 여기서는 카탈로그 · 칸 사이만 본다
+        if ( _pCatalog == nullptr )
+        {
+            context.addError( "law state was read without a catalog" );
+            return;
+        }
+        for ( size_t recordIndex = 0; recordIndex < _listRecord.size(); ++recordIndex )
+        {
+            const RegionRecord&     record  = _listRecord[recordIndex];
+            const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
+            if ( pRegion == nullptr || record._wantedLevel > pRegion->_maxWanted )
+                context.addError( "law record names an unknown region or is above its wanted cap" );
+            for ( size_t earlier = 0; earlier < recordIndex; ++earlier )
+            {
+                if ( _listRecord[earlier]._regionID == record._regionID ) // 찾기는 앞의 것만 돌려주어 뒤의 것은 조회되지 않은 채 식는다
+                    context.addError( "law has two records for one region" );
+            }
+        }
+        for ( const PendingReport& report : _listPending )
+        {
+            if ( _pCatalog->findCrime( report._crimeID ) == nullptr || _pCatalog->findRegion( report._regionID ) == nullptr )
+                context.addError( "pending report names an unknown crime or region" );
+            // 앞으로 붙일 번호와 같은 대기는 새 사건과 한 사건으로 묶여 함께 지워진다
+            if ( report._incidentID == 0 || report._incidentID >= _incidentIDAllocator.getNextValue() )
+                context.addError( "pending report incident is outside the issued numbers" );
+        }
+    }
+
+    void WesternLawState::discardEventsAfterRead( void* pLaw )
+    {
+        static_cast<WesternLawState*>( pLaw )->_eventBuffer.clear();
     }
 
     void WesternLawState::initialize( const WesternCatalog& catalog )
@@ -219,39 +257,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this );
-        // 신고 대기는 리플렉션 밖 값(남은 시간 `Countdown`)을 든다. 대기마다 범죄와 지역(8) + 목격자(8) + 사건(4) + 남은 시간(4) + 가렸는지(1) 바이트
-        io.list( _listPending, 25, [&]( PendingReport& report )
-        {
-            io.value( report._crimeID );
-            io.value( report._regionID );
-            io.value( report._witnessID );
-            io.value( report._incidentID );
-            io.value( report._remaining );
-            io.flag( report._bMasked );
-            if ( io.isReading() )
-                io.check( _pCatalog->findCrime( report._crimeID ) != nullptr && _pCatalog->findRegion( report._regionID ) != nullptr );
-        } );
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
-        for ( size_t recordIndex = 0; recordIndex < _listRecord.size(); ++recordIndex )
-        {
-            const RegionRecord&     record  = _listRecord[recordIndex];
-            const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
-            if ( io.check( pRegion != nullptr && record._wantedLevel <= pRegion->_maxWanted ) == false )
-                return;
-            for ( size_t earlier = 0; earlier < recordIndex; ++earlier )
-            {
-                io.check( _listRecord[earlier]._regionID != record._regionID ); // 찾기는 앞의 것만 돌려주어 뒤의 것은 조회되지 않은 채 식는다
-            }
-        }
-        for ( const PendingReport& report : _listPending )
-        {
-            // 앞으로 붙일 번호와 같은 대기는 새 사건과 한 사건으로 묶여 함께 지워진다
-            io.check( report._incidentID != 0 && report._incidentID < _incidentIDAllocator.getNextValue() );
-        }
-        _eventBuffer.clear();
+        io.reflected( *this ); // 지역 기록 · 신고 대기 · 다음 사건 번호 · 변장. 카탈로그 검사는 `validateRead`, 알림 비우기는 `discardEventsAfterRead` 가 한다
     }
 
     WesternLawState::RegionRecord* WesternLawState::findRecordMutable( const hashed_string& regionID )

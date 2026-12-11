@@ -66,12 +66,18 @@ namespace sw
         bool                    isAcceptingInput() const override;
         const ActionCombatRoom& getRoom() const { return _room; }
         ActionCombatPhase       getCombatPhase() const { return _phase; }
-        ActionCombatPhase       getPhase() const { return _phase; }
-        int32                   getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
-        int32                   getPlayerHP() const { return _playerHP; }
-        int32                   getPlayerMaxHP() const { return _playerMaxHP; }
-        const float2&           getPlayerPosition() const { return _playerPosition; }
-        float32                 getPlayerX() const { return _playerPosition._x; }
+        /** @brief 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
+        FUNCTION( Watch = "ActionCombat.Result", Tooltip = "MatchResult name of the action combat game" )
+        MatchResult getResult() const { return getMatchResult(); }
+        FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )
+        ActionCombatPhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "ActionCombat.Alive", Tooltip = "Living enemies in the action combat room" )
+        int32         getAliveEnemyCount() const { return _room.getAliveEnemyCount(); }
+        int32         getPlayerHP() const { return _playerHP; }
+        int32         getPlayerMaxHP() const { return _playerMaxHP; }
+        const float2& getPlayerPosition() const { return _playerPosition; }
+        FUNCTION( Watch = "ActionCombat.PlayerX", Tooltip = "Player room-plane X (m) in the action combat run" )
+        float32 getPlayerX() const { return _playerPosition._x; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -108,12 +114,14 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
         int32 _victoryHeal{ 25 };
 
-        SW_CODEC_STATE ActionCombatRoom _room;
-        SW_CODEC_STATE Countdown        _bossDelay;
+        SW_CODEC_STATE ActionCombatRoom _room; ///< 손 본문이 싣는다. 설정 · 배치를 먼저 넣고 읽어야 하고, 종 정의를 지금 카탈로그에서 다시 찾는다
         PROPERTY( RuntimeState )
-        float2                         _playerPosition{ 0.0f, 0.0f };
-        SW_CODEC_STATE FacingDirection _facing; ///< 손 본문(`serializeGameState`)이 싣는다
+        Countdown _bossDelay{};
         PROPERTY( RuntimeState )
+        float2 _playerPosition{ 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        FacingDirection _facing{ FacingDirection::Right };
+        PROPERTY( RuntimeState, Watch = "ActionCombat.PlayerHP", Tooltip = "Player HP in the action combat run" )
         int32 _playerHP{ 100 };
         PROPERTY( RuntimeState )
         ActionCombatPhase      _phase{ ActionCombatPhase::Hall };

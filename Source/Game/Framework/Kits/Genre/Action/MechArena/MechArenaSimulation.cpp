@@ -295,11 +295,9 @@ namespace sw
     MechArenaSimulation::MechArenaSimulation()
         : _settings{}
         , _listPilot{}
-        , _projectiles{}
         , _eventBuffer{}
         , _listCandidateScratch{}
         , _match{}
-        , _timer{}
         , _pMechCatalog{ nullptr }
         , _pWeaponCatalog{ nullptr }
         , _pProjectileCatalog{ nullptr }
@@ -1060,8 +1058,7 @@ namespace sw
     {
         if ( io.check( _pMechCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 팀 이름 · 걸음 수 · 시작 · 끝 알림
-        io.value( _timer );    // 리플렉션 밖 값 — 고정 걸음 타이머는 설정된 걸음으로 읽는다
+        io.reflected( *this ); // 팀 이름 · 걸음 수 · 시작 · 끝 알림 · 고정 걸음 타이머(설정된 걸음으로 읽는다) · 탄(조종사 수와 견주는 검사는 조종사를 읽은 뒤 아래에서 한다)
         // 판의 씨앗 — 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판에서 기체를 바꿀 때 든 총의 퍼짐이 쓴 판과 갈린다(`equipMech`).
         io.value( _settings._seed );
         if ( io.isOk() == false )
@@ -1088,7 +1085,6 @@ namespace sw
         {
             io.check( pilot._lockOn.getTarget() <= static_cast<uint64>( pilotCount ) ); // 대상 id 는 `toLockOnID` 꼴이다(0 은 대상 없음)
         }
-        io.value( _projectiles );
         if ( io.isWriting() || io.isOk() == false )
             return;
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )

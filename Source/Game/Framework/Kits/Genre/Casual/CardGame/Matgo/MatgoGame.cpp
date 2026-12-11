@@ -75,11 +75,7 @@ namespace sw
 namespace sw
 {
     MatgoGame::MatgoGame()
-        : _listPlayer{}
-        , _eventBuffer{}
-        , _listSettlement{}
-        , _floor{}
-        , _drawPile{}
+        : _eventBuffer{}
         , _settings{}
     {
     }
@@ -460,26 +456,19 @@ namespace sw
 
     void MatgoGame::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 차례 · 이긴 사람 · 단계 — 바닥은 칸의 `PROPERTY( Min )`
-        io.expect( static_cast<uint32>( _listPlayer.size() ) );
-        if ( io.isOk() == false )
-            return;
-        for ( size_t player = 0; player < _listPlayer.size(); ++player )
-        {
-            MatgoPlayer& entry = _listPlayer[player];
-            io.value( entry._hand );
-            io.value( entry._captured );
-            io.value( entry._goCount );
-            io.value( entry._scoreAtLastGo );
-            io.value( _listSettlement[player] );
-            // 고는 한 차례에 한 번이라 손패 수를 넘지 못한다. 터무니없는 고 횟수는 `computePayout` 의 시프트를 넘친다.
-            if ( io.check( 0 <= entry._goCount && entry._goCount <= _settings._handSize && 0 <= entry._scoreAtLastGo ) == false )
-                return;
-        }
-        io.value( _floor );
-        io.value( _drawPile );
+        const size_t savedPlayerCount = _listPlayer.size(); // 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
+        io.reflected( *this );                              // 차례 · 이긴 사람 · 단계 · 사람마다 패 · 고 · 정산 · 바닥 · 더미 — 바닥은 칸의 `PROPERTY( Min )`
         if ( io.isWriting() || io.isOk() == false )
             return;
+        // 정산은 사람 번호로 꺼낸다(`_listSettlement[player]`).
+        if ( io.check( _listPlayer.size() == savedPlayerCount && _listSettlement.size() == savedPlayerCount ) == false )
+            return;
+        for ( const MatgoPlayer& entry : _listPlayer )
+        {
+            // 고는 한 차례에 한 번이라 손패 수를 넘지 못한다. 터무니없는 고 횟수는 `computePayout` 의 시프트를 넘친다.
+            if ( io.check( entry._goCount <= _settings._handSize ) == false )
+                return;
+        }
         const int32 playerCount = static_cast<int32>( _listPlayer.size() );
         io.check( _currentPlayer < playerCount && _winner < playerCount ); // 상한은 사람 수가 정한다
 

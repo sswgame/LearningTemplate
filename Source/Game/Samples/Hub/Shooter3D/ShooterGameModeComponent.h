@@ -236,6 +236,7 @@ namespace sw
         const AIDirector& getPacingDirector() const { return _director; }
         uint32            getKillCount() const { return _killCount; }
         /** @brief 효과 풀 둘이 지금까지 새로 만든 인스턴스 수입니다(재사용하면 늘지 않는다 — 감시 값). */
+        FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
         uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
 
     protected:
@@ -382,9 +383,10 @@ namespace sw
         hashed_string _enemyDownSound{};
 
         SW_TRANSIENT vector<ShooterArenaBox> _listBox;
-        SW_TRANSIENT vector<ArenaFloor> _listFloor;             ///< 움직이는 바닥(번호 차례)
-        SW_CODEC_STATE vector<ShooterFloorStep> _listFloorStep; ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
-        SW_CODEC_STATE float64                  _floorSeconds;  ///< 지난 프레임의 바닥 시각(다음 걸음의 시작)
+        SW_TRANSIENT vector<ArenaFloor> _listFloor; ///< 움직이는 바닥(번호 차례)
+        PROPERTY( RuntimeState )
+        vector<ShooterFloorStep> _listFloorStep{};              ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
+        SW_CODEC_STATE float64   _floorSeconds;                 ///< 지난 프레임의 바닥 시각(다음 걸음의 시작). 바닥 장치의 씬 시각이라 판을 다시 열 때(`resetRuntimeState`) 0 으로 되돌리면 안 된다
         SW_CODEC_STATE vector<ShooterEnemyView> _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
         shared_ptr<const AIDirectorProfile>     _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
         BoundAssetRef<SpawnTable>               _pTable;
@@ -409,7 +411,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32       _killCount{ 0 };
         SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
-        SW_CODEC_STATE IDAllocator<uint32> _enemyNetIDAllocator;         ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터)
+        SW_CODEC_STATE IDAllocator<uint32> _enemyNetIDAllocator;         ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터). 짝 열쇠라 판을 다시 열어도(`resetRuntimeState`) 되돌리지 않는다
         SW_TRANSIENT int8                  _appliedAutoPlay;             ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
         uint8                  _bSpawnEnemies : 1;

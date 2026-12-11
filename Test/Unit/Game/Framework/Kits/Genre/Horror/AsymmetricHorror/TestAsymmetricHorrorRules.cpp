@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
 
 #include <cstring>
 
@@ -76,12 +77,9 @@ namespace
     /** @brief 정상 상태 바이트입니다. 칸 하나를 바꿔 읽어 봅니다. */
     struct AsymmetricFixtureBytes
     {
-        // 살인마 칸은 점수(`StatBlock`, 길이는 그 writeState 로 잰다) 뒤 위치 · 앞 · 넘기 끝(36) 타이머 다섯(20) 든 사람 · 부수는 판자 · 참가자(12) 넘기(1)이다.
-        static constexpr size_t kKillerBytesAfterScore = 69;
-        vector<uint8>           _listByte{};
-        size_t                  _completedAt{ 0 }; ///< 리플렉션 칸의 완료 수 자리이다(해치 자리 다음)
-        size_t                  _stageBase{ 0 };   ///< 무대(갈고리 수)가 시작하는 자리이다
-        size_t                  _killerBytes{ 0 };
+        vector<uint8> _listByte{};
+        size_t        _completedAt{ 0 }; ///< 리플렉션 칸의 완료 수 자리이다(해치 자리 다음)
+        size_t        _stageBase{ 0 };   ///< 무대(갈고리 수)가 시작하는 자리이다
 
         explicit AsymmetricFixtureBytes( const AsymmetricHorrorMatch& match )
         {
@@ -92,21 +90,21 @@ namespace
             StateIO::writeName( name, AsymmetricHorrorTestUtil::makeSettings()._killerID );
             Archive matchBytes;
             match.getMatch().writeState( matchBytes );
-            Archive scoreBytes;
-            match.getKiller()._score.writeState( scoreBytes );
-            _killerBytes = static_cast<size_t>( scoreBytes.getSize() ) + kKillerBytesAfterScore;
-            // 살인마 id, 리플렉션 머리, 해치 자리(12) 다음이 완료 수다. 그 뒤 팀 둘 · 걸음(12) 깃발 여섯(6), 손 본문의 시작(1) 시간(4) 판 · 붕괴 남은 시간(4) 다음이 무대다.
+            // 안쪽 반사 구조체(살인마)는 머리 없이 실린다.
+            const size_t killerBytes = StateIOTestUtil::computeReflectedBytes( match.getKiller() ) - StateIO::kReflectedHeaderBytes;
+            // 살인마 id, 리플렉션 머리, 해치 자리(12) 다음이 완료 수다. 그 뒤 팀 둘 · 걸음(12) 깃발 여섯(6) 걸음 시계(4) 붕괴 남은 시간(4) 살인마가 리플렉션 칸이고,
+            // 손 본문의 시작(1) 판 다음이 무대다. 생존자가 바이트의 끝이다.
             _completedAt = static_cast<size_t>( name.getSize() ) + StateIO::kReflectedHeaderBytes + sizeof( float3 );
-            _stageBase   = _completedAt + 4 + 12 + 6 + 1 + 4 + static_cast<size_t>( matchBytes.getSize() ) + 4;
+            _stageBase   = _completedAt + 4 + 12 + 6 + 4 + 4 + killerBytes + 1 + static_cast<size_t>( matchBytes.getSize() );
         }
 
         size_t getSize() const { return _listByte.size(); }
         /** @brief 깃발 여섯(전원 · 해치 놓임 · 열림 · 닫힘 · 붕괴 · 끝 알림) 중 @p index 번째 자리입니다. */
         size_t flagAt( size_t index ) const { return _completedAt + 16 + index; }
-        /** @brief 붕괴 남은 시간의 자리입니다(무대 바로 앞). */
-        size_t collapseAt() const { return _stageBase - 4; }
+        /** @brief 붕괴 남은 시간의 자리입니다(리플렉션 칸의 끝, 깃발 · 걸음 시계 다음). */
+        size_t collapseAt() const { return _completedAt + 16 + 6 + 4; }
         /** @brief 마지막 생존자의 칸 자리입니다. @p fromEnd 는 그 생존자 칸 끝에서 센 바이트입니다. */
-        size_t lastSurvivor( size_t fromEnd ) const { return getSize() - _killerBytes - fromEnd; }
+        size_t lastSurvivor( size_t fromEnd ) const { return getSize() - fromEnd; }
 
         template <typename TValue>
         TValue readAt( size_t offset ) const

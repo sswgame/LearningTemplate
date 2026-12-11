@@ -41,6 +41,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -137,11 +138,16 @@ namespace sw
         uint32  getWave() const { return _wave; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpanSeconds; }
-        uint32   getKillCount() const { return _killCount; }
-        /** @brief 이 판에서 플레이어 편이 쏜 투사체 수입니다(시나리오 프로브). */
-        uint32 getPlayerShotCount() const { return _playerShotCount; }
         /** @brief 플레이어 폰을 지금 자동 전투 AI 가 조종하고 있으면 true 를 반환합니다(시나리오 프로브). */
         bool isPlayerDrivenByAI() const;
+        /** @brief 플레이어를 쥔 쪽입니다. 자동 전투 AI 면 `AI`, 아니면 `Player` 입니다. */
+        FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
+        PawnControllerKind getPlayerControllerKind() const { return isPlayerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player; }
+        /** @brief 플레이어 몸의 월드 X · Z 입니다(`findUnitPosition`). 몸이 없으면 값이 없다. */
+        FUNCTION( Watch = "Arena.PlayerX", Tooltip = "World X of the arena player" )
+        optional<float32> findPlayerX() const;
+        FUNCTION( Watch = "Arena.PlayerZ", Tooltip = "World Z of the arena player" )
+        optional<float32> findPlayerZ() const;
 
         /**
          * @brief 유닛(어빌리티 시스템)이 따르는 디렉터를 반환합니다. 같은 오브젝트의 `ArenaUnitComponent` 가 가진 핸들로 씬에서 찾으며, 없으면 nullptr 입니다.
@@ -160,16 +166,23 @@ namespace sw
         void               onViewsDespawned() override;
         bool               hasPendingSpawn() const override { return _listPendingUnit.empty() == false || _bPossessionDirty == SW_TRUE; }
 
-    private:
-        /** @brief 스폰할 유닛 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰합니다. */
+    public:
+        /** @brief 스폰할 유닛 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰합니다. 상태 칸(`_listPendingUnit`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        REFLECT()
         struct SpawnRequest
         {
-            float3        _position{};
-            int32         _level{ 1 };
-            uint32        _unitID{ IDAllocator<uint32>::kInvalid }; ///< 복원한 유닛의 번호(짝 열쇠). 없으면 스폰할 때 새로 받는다
-            ArenaUnitKind _kind{ ArenaUnitKind::Grunt };
+            REFLECT_BODY();
+            PROPERTY()
+            float3 _position{};
+            PROPERTY()
+            int32 _level{ 1 };
+            PROPERTY()
+            uint32 _unitID{ IDAllocator<uint32>::kInvalid }; ///< 복원한 유닛의 번호(짝 열쇠). 없으면 스폰할 때 새로 받는다
+            PROPERTY()
+            ArenaUnitKind _kind{ ArenaUnitKind::Grunt }; ///< 표식 `Count` 는 손 본문이 거절한다
         };
 
+    private:
         /**
          * @brief 상태에서 읽은 유닛 하나입니다. 다음 플러시가 같은 번호로 다시 세웁니다. 핸들은 월드마다 달라 싣지 않는다.
          * @details 몸 · 조종자의 컴포넌트 상태는 베이스(`GameModeComponent`)가 짝 열쇠(유닛 번호)로 싣고 세울 때 입힌다. 이 기록은 어느 유닛을 어디 세웠는지만 든다.
@@ -284,25 +297,32 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Fell Sound" )
         hashed_string _enemyFellSound;
 
-        SW_CODEC_STATE vector<ArenaUnit> _listUnit;
-        SW_CODEC_STATE vector<ArenaUnitView> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다
-        SW_CODEC_STATE ProjectileSimulation  _projectiles;
-        SW_CODEC_STATE vector<ProjectileCargo> _listProjectileCargo;
-        SW_CODEC_STATE vector<SpawnRequest> _listPendingUnit;
-        SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
-        SW_CODEC_STATE float3             _playerFocus;
-        SW_TRANSIENT GameObjectHandle     _playerObject;     ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
-        SW_TRANSIENT GameObjectHandle     _autoBattleObject; ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
-        SW_CODEC_STATE optional<Countdown> _playerRespawn;   ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
+        SW_CODEC_STATE vector<ArenaUnit> _listUnit;                  ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
+        SW_CODEC_STATE vector<ArenaUnitView> _listUnitView;          ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
+        SW_CODEC_STATE vector<ProjectileCargo> _listProjectileCargo; ///< 이펙트 정의 포인터 ↔ id 라 손 본문이 싣는다
+        SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit;         ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
+        SW_TRANSIENT GameObjectHandle     _playerObject;             ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
+        SW_TRANSIENT GameObjectHandle     _autoBattleObject;         ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
+        PROPERTY( RuntimeState )
+        optional<Countdown> _playerRespawn{}; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
         uint32 _wave{ 0 };
+        PROPERTY( RuntimeState, Watch = "Arena.KillCount", Tooltip = "Enemies felled this game" )
+        uint32 _killCount{ 0 };
         PROPERTY( RuntimeState )
-        uint32                _killCount{ 0 };
-        SW_CODEC_STATE uint32 _playerShotCount;
-        SW_CODEC_STATE IDAllocator<uint32> _unitIDs;              ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
-        SW_CODEC_STATE uint8               _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
-        SW_TRANSIENT uint8                 _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        SW_TRANSIENT uint8                 _bStateRestored   : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
-        [[maybe_unused]] uint8             _reserved         : 5;
+        ProjectileSimulation _projectiles{};
+        PROPERTY( RuntimeState )
+        vector<SpawnRequest> _listPendingUnit{};
+        PROPERTY( RuntimeState )
+        float3 _playerFocus{ 0.0f, 0.0f, 0.0f };
+        PROPERTY( RuntimeState, Watch = "Arena.PlayerShotCount", Tooltip = "Projectiles the player team fired this game" )
+        uint32 _playerShotCount{ 0 };
+        PROPERTY( RuntimeState )
+        IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
+        PROPERTY( RuntimeState )
+        uint8                  _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
+        SW_TRANSIENT uint8     _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
+        SW_TRANSIENT uint8     _bStateRestored   : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
+        [[maybe_unused]] uint8 _reserved         : 5;
     };
 } // namespace sw

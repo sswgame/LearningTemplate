@@ -282,7 +282,7 @@ namespace sw
         [[nodiscard]] bool tryFlee();
         void               pollEvents( vector<JRPGBattleEvent>& outListEvent );
         /**
-         * @brief 적, 이번 라운드 명령, 방어, 보상, 콤보, 라운드, 도망 횟수, 결과(리플렉션 상태 칸)와 턴 순서, 난수(손 본문)를 씁니다. 파티, 카탈로그, 판정, 타이밍 입력, 설정은 싣지 않습니다.
+         * @brief 적, 이번 라운드 명령, 방어, 보상, 콤보, 라운드, 도망 횟수, 결과, 난수(리플렉션 상태 칸)와 턴 순서(손 본문)를 씁니다. 파티, 카탈로그, 판정, 타이밍 입력, 설정은 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 적이거나, 명령 수가 연결한 파티의 멤버 수와 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          *        시작 전 전투는 파티를 연결하지 않아도 됩니다.
          */
@@ -336,9 +336,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _listDefending{}; ///< 이번 라운드에 방어 중인지(멤버 인덱스마다)
         SW_TRANSIENT NotificationBuffer<JRPGBattleEvent> _eventBuffer;
-        SW_CODEC_STATE TurnOrder                         _turnOrder;
-        SW_CODEC_STATE GameRandom                        _random;
-        SW_CODEC_STATE JRPGBattleRules                   _settings;
+        SW_TRANSIENT JRPGBattleRules                     _settings; ///< `initialize` 가 넣는 설정이다(게임 모드가 읽기 전에 연다)
         const JRPGCatalog*                               _pCatalog;
         const TimingJudge*                               _pJudge;
         const IJRPGTimingInput*                          _pTimingInput;
@@ -355,5 +353,9 @@ namespace sw
         int32 _fleeAttempts{ 0 };
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        TurnOrder _turnOrder{};
     };
 } // namespace sw

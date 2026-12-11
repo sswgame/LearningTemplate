@@ -112,16 +112,24 @@ namespace sw
 
         bool isClient() const { return _role == NetSessionRole::Client; }
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
+        FUNCTION( Watch = "Hub.CardsSeat", Tooltip = "Seat at the card table (-1 without one)" )
         int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
+        FUNCTION( Watch = "Hub.CardsStarted", Tooltip = "1 once both seats of the card table are taken" )
         int32 getStartedValue() const { return _role == NetSessionRole::Client && _client.isStarted() ? 1 : 0; }
+        FUNCTION( Watch = "Hub.CardsMyTurn", Tooltip = "1 while it is this client's turn at the card table" )
         int32 getMyTurnValue() const;
+        FUNCTION( Watch = "Hub.CardsHand", Tooltip = "Cards in this client's hand as dealt by the server" )
         int32 getHandCount() const { return static_cast<int32>( _view._listHandCardID.size() ); }
+        FUNCTION( Watch = "Hub.CardsOpponentHand", Tooltip = "Number of cards the other seat holds (the cards themselves never reach this client)" )
         int32 getOpponentCardCount() const { return _view._opponentCardCount; }
+        FUNCTION( Watch = "Hub.CardsActions", Tooltip = "Actions the server applied at this client's card table" )
         int32 getActionCount() const { return static_cast<int32>( _client.getActions().size() ); }
         /** @brief HUD 화면에 걸려 탁자 값이 보이면 1 입니다. */
+        FUNCTION( Watch = "Hub.CardsHUDShown", Tooltip = "1 while the HUD shows the hand dealt by the server" )
         int32                  getHUDShownValue() const { return _bHUDShown != SW_FALSE ? 1 : 0; }
         const HubCardSeatView& getView() const { return _view; }
-        int32                  getRejectedCount() const { return _rejectedCount; }
+        FUNCTION( Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
+        int32 getRejectedCount() const { return _rejectedCount; }
 
     private:
         void startRole( const NetLinkValue& link );

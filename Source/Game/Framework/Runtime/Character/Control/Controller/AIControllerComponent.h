@@ -5,6 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -92,6 +94,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 이동 상태입니다. 내비 에이전트가 있으면 그 상태이고, 없으면 목적지가 있을 때 Moving, 닿았을 때 Arrived 입니다. */
+        FUNCTION( Watch = "AI.MoveStatus", Tooltip = "Idle, Moving, Arrived or Failed for the AI controller on target" )
         NavMoveStatus getMoveStatus() const;
         bool          hasDestination() const { return _bHasDestination == SW_TRUE; }
         const float3& getDestination() const { return _destination; }
@@ -108,12 +111,18 @@ namespace sw
          */
         void                 setStateName( const hashed_string& stateName ) { _stateName = stateName; }
         const hashed_string& getStateName() const { return _stateName; }
+        /** @brief 판단 상태 이름의 글입니다(없으면 `none`). */
+        FUNCTION( Watch = "AI.State", Tooltip = "State name the AI controller on target reports (setStateName), none when unset" )
+        string describeStateName() const { return _stateName.empty() ? string( "none" ) : string( _stateName.c_str() ); }
         /** @brief 판단(감각 + 트리)을 도는 조종 프레임 간격입니다. 1 이면 매 프레임, N 이면 N 프레임에 한 번 그 사이 시간을 모아 돕니다. */
         uint32 getThinkInterval() const { return _thinkInterval; }
         void   setThinkInterval( uint32 interval ) { _thinkInterval = interval; }
         /** @brief 이 조종자의 블랙보드입니다(언리얼 `AAIController` 의 Blackboard 컴포넌트). 행동 트리 · 판단이 쓰고 감시 값 `AI.Blackboard` 가 읽습니다. */
         Blackboard&       getBlackboard() { return _blackboard; }
         const Blackboard& getBlackboard() const { return _blackboard; }
+        /** @brief 블랙보드 키 @p key 의 수치입니다(실수 · 정수, 참거짓 · 오브젝트는 0/1, 벡터는 길이). 적힌 적 없는 키면 값이 없다. */
+        FUNCTION( Watch = "AI.Blackboard", Tooltip = "Numeric value of blackboard key on the AI controller on target (vector: length)" )
+        optional<float32> readBlackboardNumber( const hashed_string& key ) const;
         /** @brief 판단이 도는 행동 트리 실행기입니다. 트리가 없으면 nullptr 입니다. 행동 트리 창 · 디버그 HUD 가 읽습니다. */
         const BehaviorTreeRunner* getBehaviorTreeRunner() const { return _pBehaviorTree != nullptr ? &_runner : nullptr; }
 

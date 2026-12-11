@@ -133,6 +133,9 @@ namespace sw
         /** @brief 지금 쥔 조종자 컴포넌트입니다. 없으면 무효 핸들입니다. */
         const TComponentHandle<ControllerComponent>& getController() const { return _controller; }
         bool                                         isPossessed() const { return _controller.isValid(); }
+        /** @brief 이 폰을 쥔 조종자 오브젝트의 이름입니다. 아무도 쥐지 않았으면 `none` 입니다(탈것을 모는 동안의 조종자는 보지 않는다). */
+        FUNCTION( Watch = "Pawn.Controller", Tooltip = "Name of the object whose controller possesses the pawn on target, none when free" )
+        string describeController() const;
         /**
          * @brief 탈것을 모는 동안 이 폰 대신 탈것을 쥔 조종자를 적습니다(무효면 내렸다). 좌석만 부릅니다.
          * @details 빙의는 탈것으로 옮겨 가도 이 몸의 플레이어는 그대로다(언리얼은 탈것을 모는 동안에도 폰의 `PlayerState` 가 남는다). 이것이 없으면 탄 사람이 준 피해 · 받은 물건의 주인을

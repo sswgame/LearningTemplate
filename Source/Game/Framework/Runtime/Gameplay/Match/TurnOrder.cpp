@@ -10,17 +10,13 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
 
 namespace sw
 {
-    TurnOrder::TurnOrder()
-        : _random{}
-    {
-    }
-
     void TurnOrder::initialize( TurnOrderMode mode, uint32 seed )
     {
         _mode = mode;
@@ -166,14 +162,17 @@ namespace sw
     void TurnOrder::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 속도 · 게이지 · 라운드의 범위와 모드 열거자는 칸이 지킨다
-        io.value( _random );   // 리플렉션 밖 값 — `GameRandom` 은 손 코덱이 있다
-        if ( io.isReading() == false )
-            return;
+    }
+
+    void TurnOrder::validateRead( ValidationContext& context ) const
+    {
         // 칸 사이 검사 — 번호는 겹치지 않고 대기열은 있는 행위자만 가리킨다
-        io.check( VectorUtil::findDuplicateBy<&Combatant::_combatantID>( _listCombatant ) == nullptr );
+        if ( VectorUtil::findDuplicateBy<&Combatant::_combatantID>( _listCombatant ) != nullptr )
+            context.addError( "turn order holds the same combatant twice" );
         for ( const int32 combatantID : _listRoundQueue )
         {
-            io.check( hasCombatant( combatantID ) );
+            if ( hasCombatant( combatantID ) == false )
+                context.addError( "turn order round queue names a combatant it does not hold" );
         }
     }
 

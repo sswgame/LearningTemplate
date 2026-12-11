@@ -189,6 +189,12 @@ namespace sw
         return pHeld != nullptr && pHeld->isPendingDestroy() == false ? pHeld : nullptr;
     }
 
+    string GrabberComponent::describeHeld() const
+    {
+        const GameObject* const pHeld = findHeld();
+        return pHeld != nullptr ? string( pHeld->getName().c_str() ) : string( "none" );
+    }
+
     bool GrabberComponent::grab( GameObject& target )
     {
         GameObject* pOwner      = getOwner();

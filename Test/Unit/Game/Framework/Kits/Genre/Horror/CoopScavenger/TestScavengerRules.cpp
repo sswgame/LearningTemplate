@@ -79,6 +79,14 @@ namespace
             state.writeState( stateBytes );
             outArchive.writeBytes( stateBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
         }
+        /** @brief @p state 의 `writeState` 바이트에서 리플렉션 머리를 뺀 안쪽 칸입니다. 바깥의 반사 구조체 칸으로 실릴 때의 바이트다. */
+        template <typename TState>
+        static void writeBody( sw::Archive& outArchive, const TState& state )
+        {
+            sw::Archive stateBytes;
+            state.writeState( stateBytes );
+            outArchive.writeBytes( stateBytes.getData() + sw::StateIO::kReflectedHeaderBytes, stateBytes.getSize() - sw::StateIO::kReflectedHeaderBytes );
+        }
 
         /** @brief 고철 목록입니다(리플렉션 칸 `ScavengerScrap` 의 선언 순서: 이름 둘, 무게, 번호, 가치, 시신, 날, 양손). */
         static void writeScraps( sw::Archive& outArchive, const sw::vector<sw::ScavengerScrap>& listScrap )
@@ -242,6 +250,10 @@ namespace
             written << hoursOnMoon;
             written << static_cast<int64>( sw::ScavengerPhase::InOrbit ); // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint8>( SW_FALSE );                    // 해 질 녘 알림
+            ScavengerStateBytes::writeBody( written, _expedition.getQuota() );    // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
+            ScavengerStateBytes::writeBody( written, _expedition.getFacility() );
+            sw::StateIO::writeRandom( written, random );
+            shop.writeState( written ); // 가게는 반사 칸의 끝이고 값 코덱이라 제 바이트 그대로 놓인다
             written << static_cast<uint32>( 2 );
             for ( int32 player = 0; player < 2; ++player )
             {
@@ -251,12 +263,8 @@ namespace
                 written << static_cast<uint8>( SW_FALSE );
             }
             sw::StateIO::writeName( written, "rust" );
-            sw::StateIO::writeRandom( written, random );
-            _expedition.getQuota().writeState( written );
-            _expedition.getFacility().writeState( written );
             director.writeState( written );
             director.writeState( written );
-            shop.writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _expedition.readState( reading );
         }

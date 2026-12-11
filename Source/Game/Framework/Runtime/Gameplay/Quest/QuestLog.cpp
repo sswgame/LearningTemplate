@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
@@ -369,10 +370,12 @@ namespace sw
 
     void QuestLog::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 단계 시간 · 완료 횟수의 하한과 상태 열거자는 칸이 지킨다
-        if ( io.isReading() == false || io.isOk() == false )
-            return;
-        // 읽은 진행을 지금 카탈로그에 맞춘다 — 리플렉션 밖 일(정의 대조)이다
+        io.reflected( *this ); // 단계 시간 · 완료 횟수의 하한과 상태 열거자는 칸이 지킨다. 정의 대조는 읽은 뒤 처리기(`finishStateRead`)가 한다
+    }
+
+    void QuestLog::finishStateRead()
+    {
+        // 읽은 진행을 지금 카탈로그에 맞춘다 — 리플렉션 밖 일(정의 대조)이다. 일지를 칸으로 든 형식의 상태 읽기도 이 처리기를 탄다
         vector<QuestProgress> listRestored;
         for ( QuestProgress& progress : _listProgress )
         {
@@ -390,4 +393,13 @@ namespace sw
         _eventBuffer.clear();
     }
 
+    namespace
+    {
+        struct QuestLogInternal
+        {
+            static void finishRead( void* pValue ) { static_cast<QuestLog*>( pValue )->finishStateRead(); }
+        };
+    } // namespace
+
+    SW_SERIALIZE_POST_READ( sw::QuestLog, QuestLog, &QuestLogInternal::finishRead );
 } // namespace sw

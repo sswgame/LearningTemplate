@@ -42,15 +42,14 @@ namespace sw
         NileGameModeComponent();
         ~NileGameModeComponent() override;
 
-        /** @brief 도시 상태(시뮬레이션, 자동 계획 진행, 금고, 달력, 배속)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        /** @brief 도시 상태(시뮬레이션, 자동 계획 진행, 달력)를 씁니다. 금고 · 배속은 상태 칸이다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;
         /** @brief 자동 계획을 켜고 끕니다(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다). 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] bool submitAutoPlanToggle() override;
 
         const Wallet* findCityWallet() const override { return &_wallet; }
         /** @brief 해 · 달 · 자동 계획 진행을 더한 도시 현황입니다. */
-        void  logStatus() const override;
-        int32 getMonthCount() const { return _monthCount; } ///< 감시 값 `Nile.Month`
+        void logStatus() const override;
 
     protected:
         /** @brief 도시 데이터를 읽고 땅을 칠한 새 도시를 엽니다. */
@@ -86,11 +85,12 @@ namespace sw
         PROPERTY( Category = "Auto Plan", DisplayName = "Third Block Population", Tooltip = "Population at which the auto plan starts the third block", Min = 0 )
         int32 _thirdBlockPeople{ 160 };
 
-        SW_CODEC_STATE Wallet          _wallet; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다.
-        SW_CODEC_STATE WorldClock      _clock;  ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
+        PROPERTY( RuntimeState )
+        Wallet                         _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).
+        SW_CODEC_STATE WorldClock      _clock;    ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
         SW_CODEC_STATE NileCityPlanner _planner;
         SW_TRANSIENT vector<WorldClockEvent> _listClockEvent; ///< 이번 틱의 달력 알림(스크래치).
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Nile.Month", Tooltip = "Months the city has run" )
         int32 _monthCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _evolvedCount{ 0 }; ///< 이번 달 올라간 집 수(월말 로그).

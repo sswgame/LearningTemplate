@@ -29,6 +29,7 @@ namespace sw
     class Archive;
     class CheckpointState;
     class HealthStateMachine;
+    class ValidationContext;
     class Wallet;
 
     /** @brief 스폰 지점 하나입니다(언리얼 `APlayerStart`). 팀이 −1 이면 모든 팀의 지점입니다. 씬 · 카탈로그 데이터에 그대로 둘 수 있다. */
@@ -125,7 +126,7 @@ namespace sw
      * @class RespawnFlow
      * @brief 캐릭터 하나의 부활 흐름입니다. 규칙은 `initialize` 가 받고(상태 바이트에 싣지 않는다), 나머지는 상태입니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API RespawnFlow
     {
     public:
@@ -172,6 +173,8 @@ namespace sw
          *        읽기 전에 같은 규칙으로 `initialize` 해야 합니다. 정책 수가 다르거나 자리 · 단계가 어긋난 바이트는 거절하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(정책 수 · 단계와 자리). 흐름을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         /** @brief 항목 @p entryIndex 의 횟수 · 비용 · 자리를 봅니다. 자리를 내면 `Accepted` 와 @p outCandidate 입니다. */
@@ -197,9 +200,11 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _deathYaw{ 0.0f };
         PROPERTY( RuntimeState )
-        float32                  _pendingYaw{ 0.0f };
-        SW_CODEC_STATE Countdown _delay;  ///< 손 본문
-        SW_CODEC_STATE Countdown _choice; ///< 손 본문
+        float32 _pendingYaw{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown _delay{};
+        PROPERTY( RuntimeState )
+        Countdown _choice{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cursor{ 0 }; ///< 다음에 시도할 정책 항목 자리
         PROPERTY( RuntimeState, Min = -1 )

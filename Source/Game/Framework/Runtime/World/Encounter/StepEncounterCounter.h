@@ -12,6 +12,8 @@
 
 #include "Game/Framework/GameFrameworkExports.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameRandom;
@@ -40,11 +42,15 @@ namespace sw
     /**
      * @class StepEncounterCounter
      * @brief 걸음 수와 조우 뒤 걸음 수를 세고 규칙으로 이번 걸음의 조우를 정합니다. 시드 · 걸음이 같으면 같은 걸음에서 조우합니다.
-     * @details 셈은 부르는 쪽이 걸음으로 치는 것만 `advance` 한다(오버월드는 조우 타일의 걸음만, JRPG 는 모든 걸음). 세이브 바이트는 소유자가 쓴다 — 값만 내고 받는다.
+     * @details 셈은 부르는 쪽이 걸음으로 치는 것만 `advance` 한다(오버월드는 조우 타일의 걸음만, JRPG 는 모든 걸음).
+     *          두 셈은 리플렉션 상태 칸이라 소유자가 `PROPERTY( RuntimeState )` 칸으로 싣는다. 칸의 Min · Max 는 `restore` 의 범위와 같다.
      */
+    REFLECT()
     class SW_GAME_API StepEncounterCounter
     {
     public:
+        REFLECT_BODY();
+
         /** @brief 아직 조우한 적이 없음을 뜻하는 조우 뒤 걸음 수입니다(유예에 걸리지 않는다). */
         static constexpr int32 kNoEncounterYet = 0x3fffffff;
 
@@ -73,7 +79,9 @@ namespace sw
         static bool isPeriodicEncounter( float32 rate, uint32 stepCount );
 
     private:
+        PROPERTY( RuntimeState, Min = 0, Max = StepEncounterCounter::kNoEncounterYet )
         int32 _stepsSinceEncounter{ kNoEncounterYet };
+        PROPERTY( RuntimeState, Min = 0 )
         int32 _totalSteps{ 0 };
     };
 } // namespace sw

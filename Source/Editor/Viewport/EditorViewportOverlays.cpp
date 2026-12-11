@@ -274,27 +274,27 @@ namespace sw::editor
 
     EditorViewportOverlays::EditorViewportOverlays()
         : _listBarState{}
-        , _listRuntime{}
+        , _listBarInstance{}
         , _listPlaced{}
     {
     }
 
-    EditorOverlayBarRuntime& EditorViewportOverlays::getRuntime( string_view barID )
+    EditorOverlayBarInstance& EditorViewportOverlays::getBarInstance( string_view barID )
     {
-        for ( EditorOverlayBarRuntime& runtime : _listRuntime )
+        for ( EditorOverlayBarInstance& instance : _listBarInstance )
         {
-            if ( runtime._id == barID )
-                return runtime;
+            if ( instance._id == barID )
+                return instance;
         }
-        EditorOverlayBarRuntime runtime{};
-        runtime._id = string{ barID };
-        _listRuntime.push_back( runtime );
-        return _listRuntime.back();
+        EditorOverlayBarInstance instance{};
+        instance._id = string{ barID };
+        _listBarInstance.push_back( instance );
+        return _listBarInstance.back();
     }
 
-    const EditorOverlayBarRuntime* EditorViewportOverlays::findRuntime( string_view barID ) const
+    const EditorOverlayBarInstance* EditorViewportOverlays::findBarInstance( string_view barID ) const
     {
-        return VectorUtil::findBy<&EditorOverlayBarRuntime::_id>( _listRuntime, barID );
+        return VectorUtil::findBy<&EditorOverlayBarInstance::_id>( _listBarInstance, barID );
     }
 
     void EditorViewportOverlays::drawBarMenuItems()
@@ -387,20 +387,20 @@ namespace sw::editor
     void EditorViewportOverlays::drawBar( const EditorOverlayBarState& state, const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars,
                                           const EditorViewportOverlayViewState& toolbarState )
     {
-        const SceneViewOverlayBarDesc* pDesc   = SceneViewOverlayLayoutSubsystem::findBarDesc( state._id );
-        EditorOverlayBarRuntime&       runtime = getRuntime( state._id );
+        const SceneViewOverlayBarDesc* pDesc    = SceneViewOverlayLayoutSubsystem::findBarDesc( state._id );
+        EditorOverlayBarInstance&      instance = getBarInstance( state._id );
         // 가장자리에 붙은 바는 테두리에서 조금 띄운다 — 뷰포트 안쪽 영역(여백을 뺀 크기)에서 위치를 계산한다.
         const float32 margin = EditorViewportOverlaysInternal::kEdgeMargin.toScreen();
         const float2  innerSize{ MathUtil::max( canvasSize._x - margin * 2.0f, 1.0f ), MathUtil::max( canvasSize._y - margin * 2.0f, 1.0f ) };
-        float2        position = EditorViewportOverlayLayout::computePosition( state, runtime._lastSize, innerSize );
+        float2        position = EditorViewportOverlayLayout::computePosition( state, instance._lastSize, innerSize );
         position               = float2{ position._x + margin, position._y + margin };
         // 같은 가장자리에 붙은 바끼리 겹치면 가장자리에서 먼 쪽으로 한 줄씩 밀어 낸다(유니티 Overlays 가 같은 쪽 바를 줄 세우듯).
-        if ( state._dock != EditorOverlayDock::Free && runtime._bDragging == false )
-            position = pushOutOfPlacedBars( state._dock, position, runtime._lastSize );
-        if ( runtime._bDragging )
-            position = runtime._dragPosition;
-        runtime._lastPosition = position;
-        _listPlaced.push_back( PlacedBar{ state._dock, position, runtime._lastSize } );
+        if ( state._dock != EditorOverlayDock::Free && instance._bDragging == false )
+            position = pushOutOfPlacedBars( state._dock, position, instance._lastSize );
+        if ( instance._bDragging )
+            position = instance._dragPosition;
+        instance._lastPosition = position;
+        _listPlaced.push_back( PlacedBar{ state._dock, position, instance._lastSize } );
 
         const bool bVertical = EditorViewportOverlayLayout::isVertical( state );
         ImGui::SetCursorScreenPos( ImVec2{ canvasMin._x + position._x, canvasMin._y + position._y } );
@@ -416,7 +416,7 @@ namespace sw::editor
             const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), EditorSize::inherit(),
                                                                            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
                                                                            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings );
-            drawBarGrip( state, runtime, position, canvasSize, innerSize, margin );
+            drawBarGrip( state, instance, position, canvasSize, innerSize, margin );
 
             // 접기 · 펴기(접으면 손잡이와 이름만)
             ImGui::SameLine();
@@ -452,12 +452,12 @@ namespace sw::editor
                     EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );
             }
 
-            const ImVec2 size = ImGui::GetWindowSize();
-            runtime._lastSize = float2{ size.x, size.y };
+            const ImVec2 size  = ImGui::GetWindowSize();
+            instance._lastSize = float2{ size.x, size.y };
         }
     }
 
-    void EditorViewportOverlays::drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarRuntime& runtime, const float2& position, const float2& canvasSize,
+    void EditorViewportOverlays::drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarInstance& instance, const float2& position, const float2& canvasSize,
                                               const float2& innerSize, float32 margin )
     {
         using Internal = EditorViewportOverlaysInternal;
@@ -482,21 +482,21 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlayGrip" ) );
         if ( ImGui::IsItemActivated() )
         {
-            runtime._bDragging    = SW_TRUE;
-            runtime._dragPosition = position;
+            instance._bDragging    = SW_TRUE;
+            instance._dragPosition = position;
         }
-        if ( runtime._bDragging && ImGui::IsItemActive() )
+        if ( instance._bDragging && ImGui::IsItemActive() )
         {
             // 끄는 동안에도 뷰포트 밖으로는 나가지 않는다.
-            const ImVec2 delta    = ImVec2{ EditorInputGUI::readPointer()._delta._x, EditorInputGUI::readPointer()._delta._y };
-            runtime._dragPosition = float2{ MathUtil::clamp( runtime._dragPosition._x + delta.x, 0.0f, MathUtil::max( canvasSize._x - runtime._lastSize._x, 0.0f ) ),
-                                            MathUtil::clamp( runtime._dragPosition._y + delta.y, 0.0f, MathUtil::max( canvasSize._y - runtime._lastSize._y, 0.0f ) ) };
+            const ImVec2 delta     = ImVec2{ EditorInputGUI::readPointer()._delta._x, EditorInputGUI::readPointer()._delta._y };
+            instance._dragPosition = float2{ MathUtil::clamp( instance._dragPosition._x + delta.x, 0.0f, MathUtil::max( canvasSize._x - instance._lastSize._x, 0.0f ) ),
+                                             MathUtil::clamp( instance._dragPosition._y + delta.y, 0.0f, MathUtil::max( canvasSize._y - instance._lastSize._y, 0.0f ) ) };
         }
-        if ( runtime._bDragging && ImGui::IsItemDeactivated() )
+        if ( instance._bDragging && ImGui::IsItemDeactivated() )
         {
-            runtime._bDragging = SW_FALSE;
+            instance._bDragging = SW_FALSE;
             // 놓은 위치(여백 안쪽 기준)로 붙은 쪽 · 비율을 정한다.
-            EditorViewportOverlaysViewModel::dropBar( state._id, float2{ runtime._dragPosition._x - margin, runtime._dragPosition._y - margin }, runtime._lastSize, innerSize,
+            EditorViewportOverlaysViewModel::dropBar( state._id, float2{ instance._dragPosition._x - margin, instance._dragPosition._y - margin }, instance._lastSize, innerSize,
                                                       EditorViewportOverlaysInternal::kSnapDistance.toScreen() );
         }
         if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
@@ -508,13 +508,13 @@ namespace sw::editor
         float2 inset{};
         for ( const EditorOverlayBarState& state : _listBarState ) // 지난 프레임에 모은 배치(위치도 지난 프레임 값이다)
         {
-            const EditorOverlayBarRuntime* pRuntime = findRuntime( state._id );
-            if ( state._bVisible == false || pRuntime == nullptr )
+            const EditorOverlayBarInstance* pInstance = findBarInstance( state._id );
+            if ( state._bVisible == false || pInstance == nullptr )
                 continue;
             if ( state._dock == EditorOverlayDock::Top )
-                inset._y = MathUtil::max( inset._y, pRuntime->_lastPosition._y + pRuntime->_lastSize._y );
+                inset._y = MathUtil::max( inset._y, pInstance->_lastPosition._y + pInstance->_lastSize._y );
             else if ( state._dock == EditorOverlayDock::Right )
-                inset._x = MathUtil::max( inset._x, pRuntime->_lastSize._x );
+                inset._x = MathUtil::max( inset._x, pInstance->_lastSize._x );
         }
         return inset;
     }

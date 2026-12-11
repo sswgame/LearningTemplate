@@ -34,7 +34,6 @@ namespace sw
         : GameModeViewComponent( GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
         , _cursorTile{}
         , _cursorSize{ 1 }
-        , _selectedTool{ 0 }
         , _bCursorValid{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -56,12 +55,7 @@ namespace sw
 
     void CityBuildInputComponent::serializeState( StateIO& io )
     {
-        io.header( kStateFormat );
-        int32 selectedTool = _selectedTool;
-        io.value( selectedTool );
-        io.end();
-        if ( io.isReading() && io.isOk() )
-            _selectedTool = selectedTool; // 카탈로그 밖 번호는 다음 입력이 도로로 되돌린다
+        io.reflected( *this );
     }
 
     bool CityBuildInputComponent::findCursor( int2& outTile, int32& outSize ) const
@@ -71,6 +65,20 @@ namespace sw
         outTile = _cursorTile;
         outSize = _cursorSize;
         return true;
+    }
+
+    optional<int32> CityBuildInputComponent::findCursorCellX() const
+    {
+        if ( _bCursorValid == SW_FALSE )
+            return nullopt;
+        return _cursorTile._x;
+    }
+
+    optional<int32> CityBuildInputComponent::findCursorCellZ() const
+    {
+        if ( _bCursorValid == SW_FALSE )
+            return nullopt;
+        return _cursorTile._y;
     }
 
     void CityBuildInputComponent::updateInput( GameObjectManager& manager, CityBuilderGameModeComponent& director )

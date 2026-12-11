@@ -105,18 +105,28 @@ namespace sw
  }; }
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
         float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
-        int32  getRemainingGhosts() const { return _mansion.getEncounter().countRemaining(); }
-        int32  getCaughtBoos() const { return _mansion.countCaughtBoos(); }
+        /** @brief 사냥의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
+        FUNCTION( Watch = "GhostHunt.Result", Tooltip = "MatchResult name of the hunt" )
+        MatchResult getResult() const { return getMatchResult(); }
+        FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
+        int32 getRemainingGhosts() const { return _mansion.getEncounter().countRemaining(); }
+        int32 getCaughtBoos() const { return _mansion.countCaughtBoos(); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
-        int32   countLitRooms() const;
-        int32   countRooms() const;
-        int32   getCoins() const;
+        FUNCTION( Watch = "GhostHunt.LitRooms", Tooltip = "Rooms whose light is on" )
+        int32 countLitRooms() const;
+        int32 countRooms() const;
+        FUNCTION( Watch = "GhostHunt.Coins", Tooltip = "Coins collected" )
+        int32 getCoins() const;
+        FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
         int32   getKeyCount() const { return _bag.getSlotCount() - _bag.countEmptySlots(); }
         float32 getHealth() const { return _health; }
         float32 getHealthRatio() const;
+        FUNCTION( Watch = "GhostHunt.PlayerX", Tooltip = "Absolute X of the player (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }
+        FUNCTION( Watch = "GhostHunt.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
         float32 getPlayerZ() const { return _playerPosition._y; }
-        bool    isSucking() const { return _mansion.getEncounter().getSuctionTarget() != 0; }
+        FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
+        bool isSucking() const { return _mansion.getEncounter().getSuctionTarget() != 0; }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -193,7 +203,7 @@ namespace sw
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
         float2 _facing{ 0.0f, 1.0f };
-        PROPERTY( RuntimeState, Min = 0.0 )
+        PROPERTY( RuntimeState, Min = 0.0, Watch = "GhostHunt.Health", Tooltip = "Player health" )
         float32 _health{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)

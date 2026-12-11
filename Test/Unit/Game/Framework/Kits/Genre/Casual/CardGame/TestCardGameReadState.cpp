@@ -49,6 +49,14 @@ namespace
             outArchive.writeBytes( stateBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
         }
 
+        /** @brief 다른 상태 형식의 안쪽 칸으로 실린 더미(머리 없이 칸만)를 씁니다. 바이트는 정상 `writeState` 에서 머리만 뗀다. */
+        static void writePileBody( sw::Archive& outArchive, const sw::CardPile& pile )
+        {
+            sw::Archive pileBytes;
+            pile.writeState( pileBytes );
+            outArchive.writeBytes( pileBytes.getData() + sw::StateIO::kReflectedHeaderBytes, pileBytes.getSize() - sw::StateIO::kReflectedHeaderBytes );
+        }
+
         template <typename TGame>
         static bool readInto( TGame& inoutGame, const sw::Archive& written )
         {
@@ -110,10 +118,10 @@ namespace
             written << _winner;
             written << static_cast<int64>( _color ); // 리플렉션 열거는 int64 로 놓인다
             written << static_cast<uint32>( 2 );
-            _hand0.writeState( written );
-            _hand1.writeState( written );
-            _drawPile.writeState( written );
-            _discardPile.writeState( written );
+            CardGameReadStateTestUtil::writePileBody( written, _hand0 );
+            CardGameReadStateTestUtil::writePileBody( written, _hand1 );
+            CardGameReadStateTestUtil::writePileBody( written, _drawPile );
+            CardGameReadStateTestUtil::writePileBody( written, _discardPile );
             sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
             return CardGameReadStateTestUtil::readInto( inoutGame, written );
         }
@@ -141,19 +149,20 @@ namespace
             written << _currentPlayer;
             written << _winner;
             written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
-            written << static_cast<uint32>( 2 );
-            _hand0.writeState( written );
-            _captured0.writeState( written );
+            written << static_cast<uint32>( 2 ); // 사람마다 손패 · 먹은 패 · 고 · 고 때 점수
+            CardGameReadStateTestUtil::writePileBody( written, _hand0 );
+            CardGameReadStateTestUtil::writePileBody( written, _captured0 );
             written << _goCount0;
             written << _scoreAtLastGo0;
+            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
+            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
+            written << static_cast<int32>( 0 );
+            written << static_cast<int32>( 0 );
+            written << static_cast<uint32>( 2 ); // 사람마다 정산
             written << _settlement0;
-            sw::CardPile{}.writeState( written );
-            sw::CardPile{}.writeState( written );
-            written << static_cast<int32>( 0 );
-            written << static_cast<int32>( 0 );
             written << _settlement1;
-            _floor.writeState( written );
-            _drawPile.writeState( written );
+            CardGameReadStateTestUtil::writePileBody( written, _floor );
+            CardGameReadStateTestUtil::writePileBody( written, _drawPile );
             return CardGameReadStateTestUtil::readInto( inoutGame, written );
         }
     };
@@ -213,8 +222,8 @@ namespace
             written << _currentBet;
             written << _lastRaiseSize;
             written << static_cast<int64>( _street ); // 리플렉션 열거는 int64 로 놓인다
-            _deck.writeState( written );
-            _board.writeState( written );
+            CardGameReadStateTestUtil::writePileBody( written, _deck );
+            CardGameReadStateTestUtil::writePileBody( written, _board );
             return CardGameReadStateTestUtil::readInto( inoutTable, written );
         }
     };
@@ -259,14 +268,14 @@ namespace
             written << _energy;
             written << _turn;
             written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
-            written << static_cast<uint32>( 2 );
-            sw::StateIO::writeName( written, "strike" );
-            sw::StateIO::writeName( written, "strike" );
-            _drawPile.writeState( written );
-            _hand.writeState( written );
-            sw::CardPile{}.writeState( written );
-            sw::CardPile{}.writeState( written );
+            CardGameReadStateTestUtil::writePileBody( written, _drawPile );
+            CardGameReadStateTestUtil::writePileBody( written, _hand );
+            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
+            CardGameReadStateTestUtil::writePileBody( written, sw::CardPile{} );
             sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
+            written << static_cast<uint32>( 2 ); // 리플렉션 본문 뒤 손 본문: 카드마다 정의 id
+            sw::StateIO::writeName( written, "strike" );
+            sw::StateIO::writeName( written, "strike" );
             return CardGameReadStateTestUtil::readInto( inoutBattle, written );
         }
     };

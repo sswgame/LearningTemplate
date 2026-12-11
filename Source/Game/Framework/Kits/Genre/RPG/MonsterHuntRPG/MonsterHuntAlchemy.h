@@ -42,12 +42,18 @@ namespace sw
         AlreadyActive   ///< 같은 변이 혼합물이 이미 돌고 있다
     };
 
-    /** @brief 지금 돌고 있는 효과 하나입니다. */
+    /** @brief 지금 돌고 있는 효과 하나입니다(연금술의 상태 칸 `_listEffect` 원소 — 아이템이 카탈로그에 있는지는 연금술의 손 본문이 본다). */
+    REFLECT()
     struct MonsterHuntActiveEffect
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         hashed_string _itemID{};
-        Countdown     _remaining{};
-        float32       _lockedToxicity{ 0.0f }; ///< 변이 혼합물이 가진 독성으로, 효과가 끝날 때까지 줄지 않는다
+        PROPERTY()
+        Countdown _remaining{};
+        PROPERTY( Min = 0 )
+        float32 _lockedToxicity{ 0.0f }; ///< 변이 혼합물이 가진 독성으로, 효과가 끝날 때까지 줄지 않는다. 음수는 총 독성을 깎는다
     };
 } // namespace sw
 
@@ -121,13 +127,15 @@ namespace sw
         void                              spendCharge( const hashed_string& itemID );
 
     private:
-        SW_CODEC_STATE Crafter _crafter;
+        PROPERTY( RuntimeState )
+        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 바깥이 읽기 전에 `initialize` 로 레시피 카탈로그를 묶어 둔다
         PROPERTY( RuntimeState )
         vector<ChargeEntry> _listCharge{};
-        SW_CODEC_STATE vector<MonsterHuntActiveEffect> _listEffect;
-        const MonsterHuntCatalog*                      _pCatalog;
-        const RecipeCatalog*                           _pRecipeCatalog;
-        const ItemCatalog*                             _pItemCatalog;
+        PROPERTY( RuntimeState )
+        vector<MonsterHuntActiveEffect> _listEffect{};
+        const MonsterHuntCatalog*       _pCatalog;
+        const RecipeCatalog*            _pRecipeCatalog;
+        const ItemCatalog*              _pItemCatalog;
         PROPERTY( RuntimeState )
         hashed_string _oilID{};
         PROPERTY( RuntimeState, Min = 0 )

@@ -26,6 +26,7 @@ namespace sw
 
     class Archive;
     class NavGrid;
+    class ValidationContext;
     class Wallet;
     class WesternCatalog;
 
@@ -128,13 +129,18 @@ namespace sw
      *          사건의 목격자가 모두 사라지면 그 범죄는 없던 일이 된다. 수배 단계는 법에 보이지 않는 동안(`setSeenByLaw( false )`) 지역의 식는 시간마다
      *          하나씩 내려가고, 변장하면 그만큼 빨리 식는다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API WesternLawState
     {
     public:
         REFLECT_BODY();
 
         WesternLawState();
+
+        /** @brief 읽은 칸이 빌린 카탈로그 · 서로와 맞는지 봅니다. 모르는 지역 · 범죄, 지역 수배 상한 위, 같은 지역의 두 기록, 다음 사건 번호 밖의 신고 대기를 거절합니다. */
+        void validateRead( ValidationContext& context ) const;
+        /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 읽기 전의 알림을 비웁니다. */
+        static void discardEventsAfterRead( void* pLaw );
 
         void initialize( const WesternCatalog& catalog );
         /**
@@ -169,7 +175,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 지역 하나의 현상금 · 수배 기록입니다(리플렉션 상태 칸의 원소 — 수배 상한은 카탈로그라 손 본문이 본다). */
+        /** @brief 지역 하나의 현상금 · 수배 기록입니다(리플렉션 상태 칸의 원소 — 수배 상한은 카탈로그라 `WesternLawState::validateRead` 가 본다). */
         REFLECT()
         struct RegionRecord
         {
@@ -187,17 +193,27 @@ namespace sw
             uint8 _bSeenByLaw{ SW_FALSE };
         };
 
-    private:
+        /** @brief 신고를 기다리는 목격 하나입니다(리플렉션 상태 칸의 원소 — 범죄 · 지역이 카탈로그에 있는지와 사건 번호는 `WesternLawState::validateRead` 가 본다). */
+        REFLECT()
         struct PendingReport
         {
+            REFLECT_BODY();
+
+            PROPERTY()
             hashed_string _crimeID{};
+            PROPERTY()
             hashed_string _regionID{};
-            uint64        _witnessID{ 0 };
-            uint32        _incidentID{ 0 };
-            Countdown     _remaining{};
-            uint8         _bMasked{ SW_FALSE };
+            PROPERTY()
+            uint64 _witnessID{ 0 };
+            PROPERTY()
+            uint32 _incidentID{ 0 };
+            PROPERTY()
+            Countdown _remaining{};
+            PROPERTY( Min = 0, Max = 1 )
+            uint8 _bMasked{ SW_FALSE };
         };
 
+    private:
         RegionRecord*       findRecordMutable( const hashed_string& regionID );
         const RegionRecord* findRecord( const hashed_string& regionID ) const;
         RegionRecord&       acquireRecord( const hashed_string& regionID );
@@ -209,7 +225,8 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<RegionRecord> _listRecord{};
-        SW_CODEC_STATE vector<PendingReport> _listPending;
+        PROPERTY( RuntimeState )
+        vector<PendingReport> _listPending{};
         SW_TRANSIENT NotificationBuffer<WesternLawEvent> _eventBuffer;
         const WesternCatalog*                            _pCatalog;
         PROPERTY( RuntimeState )

@@ -63,17 +63,21 @@ namespace sw
 
     class AsymmetricHorrorMatch;
 
-    /** @brief 생존자 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. */
-    struct AsymmetricHorrorCommand
+    /** @brief 생존자 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. 디렉터의 상태 칸(받아 둔 입력) 원소로 실린다. */
+    REFLECT()
+    struct SW_KIT_API AsymmetricHorrorCommand
     {
-        float2                 _move;
-        uint8                  _bUseTriggered : 1; ///< 이번에 눌렀다 — 곁의 일(스킬 체크 응답, 구출, 문, 치료, 수리, 판자, 창틀, 사물함)을 한다
-        uint8                  _bUseHeld      : 1; ///< 누르고 있다 — 들렸거나 걸렸으면 몸부림이다
-        [[maybe_unused]] uint8 _reserved      : 6;
+        REFLECT_BODY();
+        PROPERTY()
+        float2 _move{ 0.0f, 0.0f };
+        PROPERTY()
+        uint8 _bUseTriggered : 1; ///< 이번에 눌렀다 — 곁의 일(스킬 체크 응답, 구출, 문, 치료, 수리, 판자, 창틀, 사물함)을 한다
+        PROPERTY()
+        uint8                  _bUseHeld : 1; ///< 누르고 있다 — 들렸거나 걸렸으면 몸부림이다
+        [[maybe_unused]] uint8 _reserved : 6;
 
         AsymmetricHorrorCommand()
-            : _move{ 0.0f, 0.0f }
-            , _bUseTriggered{ SW_FALSE }
+            : _bUseTriggered{ SW_FALSE }
             , _bUseHeld{ SW_FALSE }
             , _reserved{ 0 }
         {

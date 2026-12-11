@@ -53,7 +53,6 @@ namespace sw
 
     AsymmetricHorrorMatch::AsymmetricHorrorMatch()
         : _settings{}
-        , _killer{}
         , _listSurvivor{}
         , _listGenerator{}
         , _listGate{}
@@ -66,9 +65,7 @@ namespace sw
         , _eventBuffer{}
         , _listInteractionScratch{}
         , _match{}
-        , _timer{}
         , _pCatalog{ nullptr }
-        , _collapseRemaining{}
         , _bStarted{ SW_FALSE }
     {
     }
@@ -1211,17 +1208,15 @@ namespace sw
                 return;
             *this = std::move( restored );
         }
-        // 리플렉션 상태 칸(해치 자리 · 완료 수 · 팀 · 걸음 수 · 깃발)은 새 판으로 덮은 뒤에 읽는다 — 앞에 읽으면 덮기가 지운다.
+        // 리플렉션 상태 칸(해치 자리 · 완료 수 · 팀 · 걸음 수 · 깃발 · 걸음 시계 · 붕괴 남은 시간 · 살인마)은 새 판으로 덮은 뒤에 읽는다. 앞에 읽으면 덮기가 지운다.
         io.reflected( *this );
-        uint8 bStarted = _bStarted; // 판을 열지 정하는 값이라 끝까지 맞을 때만 옮긴다
+        uint8 bStarted = _bStarted; // 시작한 판이면 `addSurvivor` 가 거절하므로 생존자를 다시 세운 끝에 옮긴다
         io.flag( bStarted );
-        io.value( _timer );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
             _match.initialize( bStarted == SW_TRUE ? makeMatchRules() : MatchRules{}, StepSeconds{ _settings._fixedStep } );
         io.value( _match );
-        io.value( _collapseRemaining ); // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
         if ( io.isOk() == false )
             return;
 
@@ -1250,7 +1245,9 @@ namespace sw
             }
             serializeSurvivor( io, _listSurvivor[static_cast<size_t>( survivor )] );
         }
-        serializeKiller( io, survivorCount, palletCount );
+        // 살인마는 리플렉션 칸으로 실렸다. 든 생존자 · 부수는 판자 번호는 무대 · 생존자를 다시 세운 지금에야 범위를 안다.
+        io.check( constant::invalid_index::kInt32 <= _killer._carrying && _killer._carrying < static_cast<int32>( survivorCount ) &&
+                  constant::invalid_index::kInt32 <= _killer._breakingPallet && _killer._breakingPallet < static_cast<int32>( palletCount ) );
         if ( io.isWriting() || io.isOk() == false )
             return;
         _bStarted = bStarted;
@@ -1533,25 +1530,6 @@ namespace sw
             }
             io.value( _listGate[static_cast<size_t>( gate )]._progress );
         }
-    }
-
-    void AsymmetricHorrorMatch::serializeKiller( StateIO& io, uint32 survivorCount, uint32 palletCount )
-    {
-        AsymmetricHorrorKiller& killer = _killer;
-        io.value( killer._score );
-        io.value( killer._position );
-        io.value( killer._forward );
-        io.value( killer._busyExit );
-        io.value( killer._attackCooldown );
-        io.value( killer._stunRemaining );
-        io.value( killer._busyRemaining );
-        io.value( killer._abilityCooldown );
-        io.value( killer._abilityRemaining );
-        io.value( killer._carrying );
-        io.value( killer._breakingPallet );
-        io.value( killer._participant );
-        io.flag( killer._bVaulting );
-        io.check( constant::invalid_index::kInt32 <= killer._carrying && killer._carrying < static_cast<int32>( survivorCount ) && constant::invalid_index::kInt32 <= killer._breakingPallet && killer._breakingPallet < static_cast<int32>( palletCount ) );
     }
 
     void AsymmetricHorrorMatch::step( StepSeconds step )

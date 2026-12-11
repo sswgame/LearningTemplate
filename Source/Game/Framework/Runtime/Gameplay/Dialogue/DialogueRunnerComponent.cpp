@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Dialogue/DialogueCursor.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -20,17 +19,14 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 #include <utility>
 
 namespace sw
 {
     namespace
     {
-        struct DialogueRunnerComponentInternal
-        {
-            static constexpr FormatDesc kStateFormat{ "DLGR" };
-        };
-
         const StatefulComponentRegistrar<DialogueRunnerComponent> s_dialogueRunnerComponentStateRegistration{ "DialogueRunnerComponent" };
     } // namespace
 
@@ -49,10 +45,7 @@ namespace sw
         , _onEvent{}
         , _onFinished{}
         , _restore{}
-        , _state{ DialogueRunnerState::Idle }
-        , _currentNodeID{ 0 }
         , _currentSpeakerID{ kDialogueNoSpeaker }
-        , _transitionSerial{ 0 }
         , _postedSubtitleID{ 0 }
     {
         setCanEverTick( false ); // 대화는 입력 · 이벤트로만 넘어간다 — 빈 틱에 워커를 쓰지 않는다
@@ -70,27 +63,17 @@ namespace sw
     {
         if ( _restore.writeHeldBytes( io ) )
             return;
-        DialogueRunnerState state            = _state;
-        uint32              currentNodeID    = _currentNodeID;
-        uint32              transitionSerial = _transitionSerial;
-        io.header( DialogueRunnerComponentInternal::kStateFormat );
-        io.enumValue( state, DialogueRunnerState::Finished );
-        io.value( currentNodeID );
-        io.value( transitionSerial );
+        io.reflected( *this );
         if ( io.isWriting() )
             return;
         io.end();
-        const bool               bWaiting = state == DialogueRunnerState::ShowingDialogue || state == DialogueRunnerState::WaitingForChoice;
-        const DialogueAssetNode* pNode    = bWaiting ? _graph.findNode( currentNodeID ) : nullptr;
-        // 기다리던 노드가 그래프에서 사라졌거나 종류가 바뀌었으면 이어 갈 수 없다.
-        const DialogueAssetNodeKind expectedKind = state == DialogueRunnerState::WaitingForChoice ? DialogueAssetNodeKind::Choice : DialogueAssetNodeKind::Dialogue;
-        io.check( bWaiting == false || ( pNode != nullptr && pNode->_type == expectedKind ) );
-        if ( io.isOk() == false )
+        const bool               bWaiting = _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice;
+        const DialogueAssetNode* pNode    = bWaiting && io.isOk() ? _graph.findNode( _currentNodeID ) : nullptr;
+        // 기다리던 노드가 그래프에서 사라졌거나 종류가 바뀌었으면 이어 갈 수 없다(거절하면 OR_REVERT 가 앞 상태로 되돌린다).
+        const DialogueAssetNodeKind expectedKind = _state == DialogueRunnerState::WaitingForChoice ? DialogueAssetNodeKind::Choice : DialogueAssetNodeKind::Dialogue;
+        if ( io.check( bWaiting == false || ( pNode != nullptr && pNode->_type == expectedKind ) ) == false )
             return;
         removePostedSubtitle();
-        _state            = state;
-        _currentNodeID    = currentNodeID;
-        _transitionSerial = transitionSerial;
         _currentSpeakerID = kDialogueNoSpeaker;
         _currentSpeaker.clear();
         _currentText.clear();

@@ -14,6 +14,8 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Component;
@@ -31,10 +33,14 @@ namespace sw
     /**
      * @class GameFeatureComponentSubsystem
      * @brief 규칙과 시작한 받는 쪽의 목록입니다. 게임 스레드 전용입니다. 받는 쪽은 시작할 때 들고 등록이 풀릴 때 빠진다(소유하지 않는다).
+     * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`). 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
+    REFLECT()
     class SW_GAME_API GameFeatureComponentSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 게임 기능이 붙이는 컴포넌트 규칙은 기능 범위에서 다시 건다
         static constexpr const utf8*              kSubsystemName   = "GameFeatureComponentSubsystem";
 
@@ -54,7 +60,8 @@ namespace sw
         /** @brief 받는 쪽이 사라집니다(붙인 컴포넌트는 오브젝트와 함께 사라진다). */
         void removeReceiver( const GameFeatureReceiverComponent& receiver );
 
-        /** @brief 지금 받는 쪽들에 붙어 있는 기능 컴포넌트 수입니다(감시 값 `GameFeature.AddedComponents`). */
+        /** @brief 지금 받는 쪽들에 붙어 있는 기능 컴포넌트 수입니다. */
+        FUNCTION( Watch = "GameFeature.AddedComponents", Tooltip = "Components the active game features added to their receivers" )
         uint32 countAddedComponents() const;
 
     private:

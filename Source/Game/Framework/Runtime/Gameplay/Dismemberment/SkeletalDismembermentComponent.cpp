@@ -478,6 +478,13 @@ namespace sw
         return pAppearance != nullptr && pAppearance->hasSurfaceState() ? &pAppearance->getSurfaceState() : nullptr;
     }
 
+    uint32 SkeletalDismembermentComponent::getBodyMeshLODCount() const
+    {
+        const GameObject*            pOwner = getOwner();
+        const SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        return pUnit != nullptr && pUnit->getMesh() != nullptr ? pUnit->getMesh()->getLODCount() : 0u;
+    }
+
     const vector<BodyRegionDef>& SkeletalDismembermentComponent::getRegions() const
     {
         static const vector<BodyRegionDef> s_noRegion{}; // 표를 받기 전 · 못 받았을 때는 영역 없음이다(자를 곳이 없다)
@@ -489,6 +496,15 @@ namespace sw
         if ( _pRegionTable == nullptr )
             return nullopt; // 표를 받기 전 · 못 받았을 때는 영역이 없다(`getRegions` 와 같다)
         return _pRegionTable->findRegionIndex( region );
+    }
+
+    optional<float32> SkeletalDismembermentComponent::findRegionSurfaceValue( const hashed_string& region ) const
+    {
+        const optional<uint32>             regionIndex = findRegionIndex( region );
+        const CharacterSurfaceState* const pSurface    = findSurfaceState();
+        if ( regionIndex.has_value() == false || pSurface == nullptr )
+            return nullopt;
+        return pSurface->getRegionValue( *regionIndex, _severedSurfaceChannel );
     }
 
     hashed_string SkeletalDismembermentComponent::findRegionOfBone( const hashed_string& bone ) const

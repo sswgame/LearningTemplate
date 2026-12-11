@@ -50,6 +50,26 @@ namespace sw
 
     CharacterEquipmentComponent::~CharacterEquipmentComponent() = default;
 
+    optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
+    {
+        if ( bagSlot < 0 || bagSlot >= _bag.getSlotCount() )
+            return nullopt;
+        return _bag.getSlot( bagSlot )._count;
+    }
+
+    string CharacterEquipmentComponent::describeWornItem( const hashed_string& slot ) const
+    {
+        const InventorySlot* const pWorn = _equipment.findEquipped( slot );
+        return pWorn != nullptr && pWorn->isEmpty() == false ? string( pWorn->_itemID.c_str() ) : string( "(empty)" );
+    }
+
+    float32 CharacterEquipmentComponent::computeEquippedStat( const hashed_string& stat ) const
+    {
+        StatBlock stats;
+        _equipment.computeStats( stats );
+        return stats.getValue( stat );
+    }
+
     void CharacterEquipmentComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );

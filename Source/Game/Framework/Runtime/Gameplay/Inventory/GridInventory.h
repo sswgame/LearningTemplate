@@ -112,7 +112,7 @@ namespace sw
         uint32                  getRevision() const { return _revision; }
 
         /**
-         * @brief 아이템(id, 번호, 개수, 위치, 회전 여부), 다음 번호(리플렉션 상태 칸)와 크기(손 본문 — 격자 형식이 리플렉션 밖이다)를 씁니다. 모양 조회 함수는 `initialize` 가 받은 것이므로 저장하지 않습니다.
+         * @brief 아이템(id, 번호, 개수, 위치, 회전 여부), 다음 번호, 크기를 리플렉션 상태 칸으로 씁니다. 모양 조회 함수는 `initialize` 가 받은 것이므로 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 셀은 싣지 않고 아이템을 다시 놓아 만듭니다 — 모르는 아이템 · 격자 밖 · 겹침 · 같은 번호면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
@@ -129,7 +129,8 @@ namespace sw
         vector<GridItem> _listItem{};          ///< 놓은 순서
         SW_TRANSIENT vector<uint32> _listCell; ///< 셀마다 차지한 번호(`kNoInstance` 면 빔), 줄 단위로 나열. 아이템에서 나오는 값이라 싣지 않는다
         ShapeDelegate               _shapeLookup;
-        SW_CODEC_STATE GridTopology _topology; ///< 격자의 너비, 높이, 셀 번호 계산
+        PROPERTY( RuntimeState )
+        GridTopology _topology{}; ///< 격자의 너비, 높이, 셀 번호 계산(상태는 제 값 코덱 `GridTopology::serializeState` 로 크기만 싣는다)
         PROPERTY( RuntimeState, Min = 1 )
         uint32              _nextInstanceID{ 1 }; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
         SW_TRANSIENT uint32 _revision;

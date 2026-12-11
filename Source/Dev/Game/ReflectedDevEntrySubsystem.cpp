@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/PassKey.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -11,8 +12,10 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -32,7 +35,7 @@ namespace sw
 {
     namespace
     {
-        struct ReflectedDevEntryInternal
+        struct ReflectedDevEntryInternal : private KeyIssuer<SceneIterationKey> // 대상 없는 컴포넌트 감시 값이 씬을 돈다 — 감시 값 레지스트리의 씬 감시 값과 같은 자리
         {
             using Entry = ReflectedDevEntrySubsystem::Entry;
 
@@ -73,8 +76,29 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief @p entry 의 형식과 메서드 · 필드를 이름으로 찾고, 컴포넌트면 @p pObject 에서 그 형식의 컴포넌트를, 서브시스템이면 같은 이름의 서브시스템을 고릅니다. */
-            static Target findTarget( const Entry& entry, const GameObject* pObject )
+            /** @brief 씬 @p pScene 에서 @p type(파생 포함) 컴포넌트를 가진 오브젝트 가운데 번호가 가장 작은 것입니다. 씬이 없거나 하나도 없으면 nullptr 입니다. */
+            static const GameObject* findLowestIDOwner( const GameObjectManager* pScene, const TypeInfo& type )
+            {
+                const GameObject* pLowest = nullptr;
+                if ( pScene == nullptr )
+                    return nullptr;
+                // 버킷 순회는 차례를 약속하지 않는다 — 실행마다 같은 것을 고르게 오브젝트 번호로 정한다.
+                pScene->forEachComponentOfType( issueKey(), &type, [&pLowest]( const Component* pComponent )
+                {
+                    const GameObject* const pOwner = pComponent->getOwner();
+                    if ( pComponent->isPendingDestroy() || pOwner == nullptr )
+                        return;
+                    if ( pLowest == nullptr || pOwner->getObjectID() < pLowest->getObjectID() )
+                        pLowest = pOwner;
+                } );
+                return pLowest;
+            }
+
+            /**
+             * @brief @p entry 의 형식과 메서드 · 필드를 이름으로 찾고 인스턴스를 고릅니다. 컴포넌트면 @p pObject 의 그 형식 컴포넌트, @p pObject 가 없으면 씬 @p pScene 에서
+             *        오브젝트 번호가 가장 작은 그 형식 컴포넌트입니다. 서브시스템이면 같은 이름의 서브시스템입니다.
+             */
+            static Target findTarget( const Entry& entry, const GameObject* pObject, const GameObjectManager* pScene )
             {
                 Target          target;
                 const TypeInfo* pType = TypeRegistry::getBound().findType( entry._typeName );
@@ -103,13 +127,17 @@ namespace sw
                     if ( target._pFunction->_metadata->_bStatic != SW_FALSE )
                         return target; // 정적 메서드는 인스턴스가 없다
                 }
-                if ( entry._bComponent )
+                if ( entry._bComponent && pObject == nullptr )
                 {
+                    pObject = findLowestIDOwner( pScene, *pType );
                     if ( pObject == nullptr )
                     {
-                        target._problem = "no object is given";
+                        target._problem = makeProblem( "the active scene has no %#", entry._typeName.c_str() );
                         return target;
                     }
+                }
+                if ( entry._bComponent )
+                {
                     for ( Component* const pComponent : pObject->getComponents() )
                     {
                         const TypeInfo* const pComponentType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->findCachedTypeInfo() : nullptr;
@@ -132,7 +160,7 @@ namespace sw
                 return target;
             }
 
-            /** @brief 개발 명령 본문입니다(`DevCommandRegistration::_pBoundFunc`). 컴포넌트 명령의 첫 낱말은 오브젝트 이름이다. bool 을 돌려주는 메서드의 false 는 실패다(`exec` 와 같다). */
+            /** @brief 개발 명령 본문입니다(`DevCommandRegistration::_pBoundFunc`). 컴포넌트 명령의 첫 낱말은 오브젝트 이름이다. bool 을 돌려주는 메서드의 false 는 실패다(`exec` 와 같다). `expected<void>` 면 그 오류 글이 실패 까닭이다. */
             static DevCommandResult runCommand( const DevCommandRegistration& command, const vector<string>& listArgument )
             {
                 const Entry&      entry   = *static_cast<const Entry*>( command._pContext );
@@ -147,7 +175,7 @@ namespace sw
                         return DevCommandFailure::make( makeProblem( "no object named '%#' in the active scene", listArgument[0] ) );
                     first = 1;
                 }
-                const Target target = findTarget( entry, pObject );
+                const Target target = findTarget( entry, pObject, nullptr ); // 컴포넌트 명령은 오브젝트를 꼭 받았다
                 if ( target._problem.empty() == false )
                     return DevCommandFailure::make( target._problem );
                 ReflectedValue                           returned;
@@ -158,6 +186,13 @@ namespace sw
                     reply.appendFormat( "%#: %#", entry._name, getEnumName( result ) );
                     return DevCommandFailure::make( reply.view() );
                 }
+                if ( const expected<void>* const pDone = returned.findValue<expected<void>>() )
+                {
+                    if ( pDone->has_value() )
+                        return DevCommandReply::ok( entry._name );
+                    reply.appendFormat( "%#: %# (%#)", entry._name, pDone->error().message(), pDone->error().detail() );
+                    return DevCommandFailure::make( reply.view() );
+                }
                 reply.appendFormat( "%# %#", entry._name, returned.toText() );
                 const bool* const pbReturned = returned.findValue<bool>();
                 if ( pbReturned != nullptr && *pbReturned == false )
@@ -165,16 +200,65 @@ namespace sw
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 
-            /** @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(생성 코드가 본다). */
+            /**
+             * @brief 감시 함수를 부릅니다. 인자 하나를 받는 함수면 단계의 `key` 글 @p key 를 넘긴다(인자 형식으로 바꾸지 못하면 진다).
+             *        부르지 못했거나 `optional` 이 비어 값이 없으면 @p outValue 에 까닭을 적고 false 입니다.
+             */
+            static bool callWatchFunction( const Entry& entry, const Target& target, string_view key, ReflectedValue& outReturned, AutomationWatchValue& outValue )
+            {
+                const bool bKeyGiven = key.empty() == false;
+                if ( ( entry._bTakesKey == SW_TRUE ) != bKeyGiven )
+                {
+                    outValue.setText( makeProblem( bKeyGiven ? "%# takes no key" : "%# needs a key", entry._name ) );
+                    return false;
+                }
+                vector<string> listArgument;
+                if ( bKeyGiven )
+                    listArgument.push_back( string( key ) );
+                const ReflectCallResult result = ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, listArgument, &outReturned );
+                if ( result != ReflectCallResult::Ok )
+                {
+                    outValue.setText( makeProblem( "%# could not be called: %#", entry._name, getEnumName( result ) ) );
+                    return false;
+                }
+                if ( outReturned.isEmpty() )
+                {
+                    outValue.setText( bKeyGiven ? makeProblem( "%# has no value for key '%#'", entry._name, key ) : makeProblem( "%# has no value", entry._name ) );
+                    return false;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(생성 코드가 본다).
+             * @details 컴포넌트 감시 값은 `target` 을 적으면 그 오브젝트를 읽고(못 찾으면 값이 없다), 적지 않으면 씬의 첫 컴포넌트를 읽는다(`SW_AUTOMATION_GETTER_WATCH` 자리).
+             *          서브시스템 감시 값과 정적 감시 함수는 대상을 받지 않는다 — 실행기는 항목 함수 감시 값의 `target` 을 여기에 맡긴다.
+             */
             static bool readWatch( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const Entry& entry = *static_cast<const Entry*>( registration._pContext );
-                if ( entry._bComponent && query.findTargetObject( outValue ) == nullptr )
-                    return false; // 까닭은 질의가 적었다
-                const Target target = findTarget( entry, query.findTargetObject() );
+                const Entry&      entry      = *static_cast<const Entry*>( registration._pContext );
+                const bool        bTargetSet = query.getTargetLookup() != AutomationTargetLookup::NotGiven;
+                const GameObject* pObject    = nullptr;
+                if ( bTargetSet && entry._bComponent == SW_FALSE )
+                {
+                    outValue.setText( makeProblem( "%# reads a subsystem and takes no target", entry._name ) );
+                    return false;
+                }
+                if ( bTargetSet )
+                {
+                    pObject = query.findTargetObject( outValue );
+                    if ( pObject == nullptr )
+                        return false; // 까닭은 질의가 적었다
+                }
+                const Target target = findTarget( entry, pObject, query._pManager );
                 if ( target._problem.empty() == false )
                 {
                     outValue.setText( target._problem );
+                    return false;
+                }
+                if ( bTargetSet && target._pInstance == nullptr )
+                {
+                    outValue.setText( makeProblem( "%# is static - it picks its own instance and takes no target", entry._name ) );
                     return false;
                 }
                 if ( target._pProperty != nullptr )
@@ -190,13 +274,13 @@ namespace sw
                     return true;
                 }
                 ReflectedValue returned;
-                if ( ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, {}, &returned ) != ReflectCallResult::Ok || returned.isEmpty() )
-                {
-                    outValue.setText( "the watch function could not be called" );
+                if ( callWatchFunction( entry, target, query._key, returned, outValue ) == false )
                     return false;
-                }
-                float64 number = 0.0;
-                if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
+                float64           number     = 0.0;
+                const bool* const pbReturned = returned.findValue<bool>();
+                if ( pbReturned != nullptr )
+                    outValue.setNumber( *pbReturned ? 1.0 : 0.0 ); // 내장 표의 수 읽기는 bool 을 받지 않는다. 필드 감시 값(`readObjectNumber`) · 손 등록과 같이 1 · 0 이다
+                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
                     outValue.setNumber( number );
                 else
                     outValue.setText( returned.toText() );
@@ -233,6 +317,8 @@ namespace sw
         , _bWatch{ SW_FALSE }
         , _bProperty{ SW_FALSE }
         , _bRegistered{ SW_FALSE }
+        , _bWallClock{ SW_FALSE }
+        , _bTakesKey{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -254,6 +340,8 @@ namespace sw
                 entry->_memberName      = function._hashName;
                 entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
                 entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
+                entry->_bWallClock      = index == 1 && editor._bWallClock == SW_TRUE ? SW_TRUE : SW_FALSE;
+                entry->_bTakesKey       = index == 1 && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
                 entry->_usage           = ReflectedDevEntryInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
@@ -324,9 +412,12 @@ namespace sw
             Entry& entry = *pEntry;
             if ( entry._bWatch )
             {
-                entry._watch._pName          = entry._name.c_str();
-                entry._watch._pTooltip       = entry._help.c_str();
-                entry._watch._bNeedsTarget   = entry._bComponent;
+                entry._watch._pName        = entry._name.c_str();
+                entry._watch._pTooltip     = entry._help.c_str();
+                entry._watch._bNeedsTarget = false; // 컴포넌트 감시 값도 대상 없이 씬의 첫 컴포넌트를 읽는다(`readWatch`)
+                entry._watch._bNeedsKey    = entry._bTakesKey == SW_TRUE;
+                // 벽시계 감시 값은 활동 수가 없다 — 반사 함수 하나로는 진척 수를 낼 수 없어 그 대기는 시한(`timeoutWallSeconds`)만 본다.
+                entry._watch._bWallClock     = entry._bWallClock == SW_TRUE;
                 entry._watch._source         = AutomationReadSource::Simulation;
                 entry._watch._pBoundFunction = &ReflectedDevEntryInternal::readWatch;
                 entry._watch._pContext       = &entry;

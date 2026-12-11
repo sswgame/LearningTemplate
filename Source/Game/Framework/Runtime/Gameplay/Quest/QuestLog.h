@@ -161,6 +161,8 @@ namespace sw
          *        카탈로그(`initialize`)에 없는 퀘스트는 경고를 남기고 버린다. 데이터에서 지운 퀘스트 하나가 일지 전체를 막지 않게 하기 위해서이다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 읽은 진행을 지금 카탈로그에 맞추고(없는 퀘스트는 버린다) 알림을 비운다. */
+        void finishStateRead();
 
     private:
         QuestProgress* findProgressMutable( const hashed_string& questID );

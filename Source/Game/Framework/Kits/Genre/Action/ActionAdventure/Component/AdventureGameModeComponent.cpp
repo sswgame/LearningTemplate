@@ -32,12 +32,6 @@ namespace sw
     AdventureGameModeComponent::AdventureGameModeComponent()
         : _pRegions{}
         , _pQuests{}
-        , _campaign{}
-        , _commandMove{ 0.0f, 0.0f }
-        , _facing{ FacingDirection::Right }
-        , _currentRegion{}
-        , _pendingEncounter{}
-        , _encounterRegion{}
         , _pendingArea{}
         , _pendingBoss{}
         , _pendingCheckpoint{}
@@ -299,6 +293,26 @@ namespace sw
         return isStarted();
     }
 
+    bool AdventureGameModeComponent::isUniqueInScene() const
+    {
+        const GameObjectManager* const pManager = getObjectManager();
+        return pManager != nullptr && pManager->getComponentRegistry().findUnique<AdventureGameModeComponent>() == this;
+    }
+
+    optional<string> AdventureGameModeComponent::findUniqueCurrentRegion() const
+    {
+        if ( isUniqueInScene() == false )
+            return nullopt;
+        return string( _currentRegion.c_str() );
+    }
+
+    optional<string> AdventureGameModeComponent::findUniqueRespawnRegion() const
+    {
+        if ( isUniqueInScene() == false )
+            return nullopt;
+        return string( getRespawnRegion().c_str() );
+    }
+
     bool AdventureGameModeComponent::hasPendingSpawn() const
     {
         return _pendingArea.empty() == false || _pendingBoss.empty() == false || _pendingCheckpoint.empty() == false;
@@ -328,14 +342,7 @@ namespace sw
         // 다음 걸음이 읽는 지역 · 전투 · 남은 입력까지 싣는다. 키 복원 · 리플레이가 전투 중간에서 기록과 같게 잇는다(전투 쪽 상태는 전투를 도는 컴포넌트가 싣는다).
         // 판 상태(퀘스트 · 깃발 · 지갑)는 같은 오브젝트의 판 상태가 싣는다. 지금 표에 없는 지역(확장 팩을 끈 판)은 `reconcileWithRegions` 가 닫는다.
         io.header( kStateFormat );
-        // 자리 · 쓰러진 수는 상태 칸이다(`GameModeComponent::serializeState`). 판 진행(리플렉션 칸이 아닌 멤버) · 방향(리플렉션 열거가 아니다)은 손 본문이 싣는다.
-        io.value( _campaign );
-        io.enumValue( _facing, FacingDirection::Up );
-        io.value( _commandMove );
-        io.value( _currentRegion );
-        io.value( _pendingEncounter );
-        io.value( _encounterRegion );
-        SW_STATE_BITFLAG( io, _bUseQueued );
+        // 판 진행 · 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 쓰기 누름은 상태 칸이다(`GameModeComponent::serializeState`).
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;

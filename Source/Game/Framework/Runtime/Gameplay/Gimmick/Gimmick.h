@@ -198,7 +198,7 @@ namespace sw
 
     private:
         /** @brief 노드 하나의 실행 정보입니다. */
-        struct NodeRuntime
+        struct NodeInstance
         {
             hashed_string          _id{};
             const GimmickNodeKind* _pKind{ nullptr };
@@ -224,8 +224,8 @@ namespace sw
             uint8  _bInvert{ SW_FALSE };
         };
 
-        uint32             gatherInputs( const NodeRuntime& node ) const;
-        GimmickNodeContext makeContext( NodeRuntime& node );
+        uint32             gatherInputs( const NodeInstance& node ) const;
+        GimmickNodeContext makeContext( NodeInstance& node );
         /** @brief `populate` 1 단계입니다. 노드의 id, 종류, 매개변수를 읽고 상태 슬롯을 나눠 줍니다. */
         void populateNodes( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context );
         /** @brief `populate` 2 단계입니다. 배선을 받는 노드 순서대로 모읍니다. 같은 입력에 여러 배선이 오면 OR 로 처리합니다. */
@@ -244,7 +244,7 @@ namespace sw
         void copyState( const GimmickState& state );
 
     private:
-        vector<NodeRuntime>       _listNode;
+        vector<NodeInstance>      _listNode;
         vector<InputWire>         _listInputWire;
         vector<GimmickParamValue> _listParam;
         vector<float32>           _listFloatState;

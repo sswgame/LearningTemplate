@@ -23,6 +23,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /** @brief 턴 순서 방식입니다. 리플렉션 열거(상태 칸이 값으로 싣는다)입니다. */
     ENUM()
@@ -55,7 +56,7 @@ namespace sw
      * @brief 게임이 정한 번호(`combatantID`)로 행위자를 넣고 차례를 꺼냅니다.
      * @details 행위자가 쓰러지면 `removeCombatant`, 속도가 바뀌면 `setSpeed` 를 부릅니다. 타임라인제에서는 남은 양을 새 속도의 비율로 옮깁니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API TurnOrder
     {
     public:
@@ -63,8 +64,6 @@ namespace sw
 
         static constexpr float32 kTimelineThreshold = 100.0f; ///< 타임라인제에서 게이지가 이만큼 차면 차례가 온다
         static constexpr float32 kMinSpeed          = 0.01f;  ///< 속도의 하한이다(타임라인제가 속도로 나눈다)
-
-        TurnOrder();
 
         void initialize( TurnOrderMode mode, uint32 seed );
         void addCombatant( int32 combatantID, float32 speed );
@@ -90,10 +89,12 @@ namespace sw
         [[nodiscard]] bool hasCombatant( int32 combatantID ) const;
 
         /**
-         * @brief 행위자 목록, 라운드 대기열, 라운드 번호, 모드(리플렉션 상태 칸)와 난수(손 본문)를 씁니다. 행위자마다 속도, 게이지, id, 우선도, 동률 깨기 값을 씁니다.
+         * @brief 행위자 목록, 라운드 대기열, 난수, 라운드 번호, 모드(리플렉션 상태 칸)를 씁니다. 행위자마다 속도, 게이지, id, 우선도, 동률 깨기 값을 씁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 데이터가 깨졌거나 번호가 겹치거나 대기열에 없는 행위자가 있으면 false 를 돌려주고 상태는 그대로 둡니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(겹친 번호 · 대기열의 없는 행위자). 턴 순서를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         using Combatant = TurnOrderCombatant;
@@ -106,8 +107,9 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<Combatant> _listCombatant{};
         PROPERTY( RuntimeState )
-        vector<int32>             _listRoundQueue{}; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
-        SW_CODEC_STATE GameRandom _random;
+        vector<int32> _listRoundQueue{}; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
+        PROPERTY( RuntimeState )
+        GameRandom _random;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _round{ 0 };
         PROPERTY( RuntimeState )

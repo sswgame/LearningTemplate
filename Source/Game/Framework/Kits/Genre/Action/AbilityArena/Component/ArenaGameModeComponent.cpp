@@ -41,7 +41,6 @@ namespace sw
             static constexpr uint32 kAutoBattleSpawnKind = 2; ///< 자동 플레이 조종자(한 번에 하나)
 
             // 상태 바이트에서 원소 하나가 차지하는 가장 작은 크기(`StateIO::list` 가 위조된 개수를 거른다).
-            static constexpr uint32 kPendingUnitBytes     = 12 + 4 + 4 + 1;     ///< 자리 · 레벨 · 번호 · 종류
             static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;      ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘
             static constexpr uint32 kAttributeValueBytes  = 4 + 4;              ///< 빈 이름 · 값
             static constexpr uint32 kMinRestoredUnitBytes = 4 + 1 + 12 + 1 + 1; ///< 번호 · 종류 · 자리 · 쓰러짐 깃발 · 보기 깃발
@@ -156,16 +155,10 @@ namespace sw
     ArenaGameModeComponent::ArenaGameModeComponent()
         : _listUnit{}
         , _listUnitView{}
-        , _projectiles{}
         , _listProjectileCargo{}
-        , _listPendingUnit{}
         , _listRestoredUnit{}
-        , _playerFocus{ 0.0f, 0.0f, 0.0f }
         , _playerObject{}
         , _autoBattleObject{}
-        , _playerRespawn{}
-        , _playerShotCount{ 0 }
-        , _unitIDs{}
         , _bUnitsRequested{ SW_FALSE }
         , _bPossessionDirty{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
@@ -211,10 +204,13 @@ namespace sw
     void ArenaGameModeComponent::serializeGameState( StateIO& io )
     {
         using Internal = ArenaGameModeComponentInternal;
-        // 웨이브 · 처치 수는 상태 칸이다(`GameModeComponent::serializeState` 가 싣는다). 여기는 다음 틱을 바꾸는 나머지 — 유닛 · 탄 · 짐 · 대기 · 시계 · 보기다.
+        // 웨이브 · 처치 수 · 탄 · 대기 유닛 · 초점 · 사격 수 · 유닛 번호 · 스폰 요청 깃발 · 다시 등장 시계는 상태 칸이다(`GameModeComponent::serializeState` 가 싣는다).
+        // 여기는 리플렉션 밖 값인 짐(이펙트 정의 ↔ id)과 유닛 기록(파생 오브젝트)이다.
         io.header( Internal::kStateFormat );
-        io.value( _unitIDs );
-        io.value( _projectiles );
+        for ( const SpawnRequest& request : _listPendingUnit )
+        {
+            io.check( request._kind < ArenaUnitKind::Count ); // 열거자 검사는 표식 `Count` 를 지나보낸다
+        }
         io.list( _listProjectileCargo, Internal::kMinCargoBytes, [&io]( ProjectileCargo& cargo )
         {
             io.value( cargo._projectileID );
@@ -222,18 +218,6 @@ namespace sw
             Internal::serializeEffect( io, cargo._damageEffect );
             Internal::serializeEffect( io, cargo._extraEffect );
         } );
-        io.list( _listPendingUnit, Internal::kPendingUnitBytes, [&io]( SpawnRequest& request )
-        {
-            io.value( request._position );
-            io.value( request._level );
-            io.value( request._unitID );
-            io.enumValue( request._kind, ArenaUnitKind::Caster );
-        } );
-        Internal::serializeOptionalCountdown( io, _playerRespawn );
-        io.value( _playerShotCount );
-        io.value( _playerFocus );
-        uint8 bUnitsRequested = _bUnitsRequested;
-        io.flag( bUnitsRequested );
 
         // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 상태 코덱이 짝 열쇠(유닛 번호)로 싣는다(`ComponentStateCodec::captureObject`).
         vector<RestoredUnit> listUnit;
@@ -279,7 +263,6 @@ namespace sw
         io.end();
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        _bUnitsRequested  = bUnitsRequested;
         _listRestoredUnit = std::move( listUnit );
         _bStateRestored   = SW_TRUE; // 이어서 걷기(`despawnViews`)가 오고 다음 플러시가 이 기록대로 다시 세운다
     }
@@ -377,6 +360,22 @@ namespace sw
             return false;
         outPosition = pMesh->getWorldPosition();
         return true;
+    }
+
+    optional<float32> ArenaGameModeComponent::findPlayerX() const
+    {
+        float3 position{};
+        if ( findUnitPosition( _playerObject, position ) == false )
+            return nullopt;
+        return position._x;
+    }
+
+    optional<float32> ArenaGameModeComponent::findPlayerZ() const
+    {
+        float3 position{};
+        if ( findUnitPosition( _playerObject, position ) == false )
+            return nullopt;
+        return position._z;
     }
 
     bool ArenaGameModeComponent::findNearestHostilePosition( GameObjectHandle from, float3& outPosition ) const

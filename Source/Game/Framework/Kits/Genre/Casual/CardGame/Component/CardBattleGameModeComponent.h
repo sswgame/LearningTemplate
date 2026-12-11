@@ -56,12 +56,18 @@ namespace sw
         bool isPlayable( int32 handIndex ) const;
         /** @brief 상대가 이번 턴 끝에 할 일입니다. 할 일이 없으면 nullptr 입니다. */
         const CardBattleEffect* findEnemyIntent() const;
-        MatchResult             getPhase() const { return _battle.getPhase(); }
-        int32                   getTurn() const { return _battle.getTurn(); }
-        int32                   getPlayerHP() const { return _battle.getPlayerHP(); }
-        int32                   getEnemyHP() const { return _battle.getEnemy()._hp; }
-        int32                   getHandCount() const { return _battle.getHand().getCount(); }
-        int32                   getEnergy() const { return _battle.getEnergy(); }
+        FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
+        MatchResult getPhase() const { return _battle.getPhase(); }
+        FUNCTION( Watch = "CardBattle.Turn", Tooltip = "Deck battle turn (1 = first)" )
+        int32 getTurn() const { return _battle.getTurn(); }
+        FUNCTION( Watch = "CardBattle.PlayerHP", Tooltip = "Player HP" )
+        int32 getPlayerHP() const { return _battle.getPlayerHP(); }
+        FUNCTION( Watch = "CardBattle.EnemyHP", Tooltip = "Enemy HP" )
+        int32 getEnemyHP() const { return _battle.getEnemy()._hp; }
+        FUNCTION( Watch = "CardBattle.HandCount", Tooltip = "Cards in hand" )
+        int32 getHandCount() const { return _battle.getHand().getCount(); }
+        FUNCTION( Watch = "CardBattle.Energy", Tooltip = "Energy left this turn" )
+        int32 getEnergy() const { return _battle.getEnergy(); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -111,7 +117,8 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
-        SW_CODEC_STATE CardBattle        _battle;
-        SW_CODEC_STATE Countdown         _autoPlayTimer; ///< 자동 플레이의 다음 수
+        SW_CODEC_STATE CardBattle        _battle; ///< 카탈로그 · 덱으로 연 뒤에 읽는다(valueInitialized)
+        PROPERTY( RuntimeState )
+        Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수
     };
 } // namespace sw

@@ -34,7 +34,6 @@ namespace sw
         , _pShops{}
         , _shop{}
         , _listShopEvent{}
-        , _wallet{}
         , _currency{}
         , _provider{}
         , _inventoryScreen{}
@@ -115,8 +114,7 @@ namespace sw
 
     void InventoryShopDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( InventoryShopDemoInternal::kStateFormat );
-        io.value( _wallet );
+        io.header( InventoryShopDemoInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
         if ( io.valueInitialized( _shop, [this]( ShopManager& shop )
         {
             const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();

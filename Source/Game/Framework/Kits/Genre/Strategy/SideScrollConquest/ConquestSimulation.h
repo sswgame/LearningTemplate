@@ -106,16 +106,25 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawnSeconds`)가 정합니다. */
-    struct ConquestCommander
+    /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawnSeconds`)가 정합니다. 체력 상한 · 생사와 부활 단계의 대조는 `ConquestSimulation::isStateConsistent` 가 봅니다. */
+    REFLECT()
+    struct SW_KIT_API ConquestCommander
     {
-        float32     _x{ 0.0f };
-        float32     _health{ 0.0f };
-        Countdown   _attackCooldown{};
-        RespawnFlow _respawn{};
-        float32     _moveAxis{ 0.0f };
-        float32     _facing{ 1.0f }; ///< +1 이면 오른쪽을 본다
-        uint8       _bAlive{ SW_TRUE };
+        REFLECT_BODY();
+        PROPERTY( RuntimeState )
+        float32 _x{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _health{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        RespawnFlow _respawn{}; ///< 규칙은 판을 열 때 걸고, 읽기는 제자리에서 상태만 덮는다
+        PROPERTY( RuntimeState )
+        float32 _moveAxis{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _facing{ 1.0f }; ///< +1 이면 오른쪽을 본다
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bAlive{ SW_TRUE };
     };
 } // namespace sw
 
@@ -267,10 +276,9 @@ namespace sw
         SW_CODEC_STATE vector<ConquestBuilding> _listBuilding;
         SW_CODEC_STATE vector<ConquestUnit> _listUnit;
         SW_TRANSIENT NotificationBuffer<ConquestEvent> _eventBuffer;
-        SW_CODEC_STATE StatBlock                       _resource;
-        SW_CODEC_STATE ConquestCommander               _commander;
-        SW_CODEC_STATE FixedStepTimer                  _timer;
         const ConquestCatalog*                         _pCatalog;
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
@@ -281,5 +289,9 @@ namespace sw
         uint32 _nextUnitID{ 1 }; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
+        PROPERTY( RuntimeState )
+        StatBlock _resource{}; ///< 음수 자원은 `isStateConsistent` 가 거절한다
+        PROPERTY( RuntimeState )
+        ConquestCommander _commander{};
     };
 } // namespace sw

@@ -1,7 +1,9 @@
 #include "pch.h"
 
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/SlotHandle.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Spatial/GridTopology.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/StepCount.h"
@@ -111,6 +113,54 @@ SW_TEST_CASE( StateIOTest, IDAllocatorRoundTripsNextID )
         SW_EXPECT_FALSE( io.isOk() );
     }
     SW_EXPECT_EQUAL( 5u, kept.getNextValue() );
+}
+
+/**
+ * @brief [StateIOTest] 격자 크기와 슬롯 핸들은 Core 형식이라 손 본문이 칸마다 따로 실었다. 두 형식의 코덱이 같은 바이트(너비 · 높이 int32 둘, packed uint64)로 왕복하고,
+ *        격자는 음수와 셀 수가 int32 를 넘는 크기를 거절해 값을 둔다
+ */
+SW_TEST_CASE( StateIOTest, GridTopologyAndSlotHandleRoundTrip )
+{
+    static_assert( sw::StateIO::findStateValue<sw::GridTopology>() != nullptr, "리플렉션 상태 칸이 GridTopology 코덱을 찾아야 한다" );
+    static_assert( sw::StateIO::findStateValue<sw::SlotHandle>() != nullptr, "리플렉션 상태 칸이 SlotHandle 코덱을 찾아야 한다" );
+
+    sw::GridTopology saved( 7, 3 );
+    sw::SlotHandle   savedHandle = sw::SlotHandle::make( 12, 5 );
+    sw::Archive      written;
+    {
+        sw::StateIO io( written );
+        io.value( saved );
+        io.value( savedHandle );
+    }
+    SW_EXPECT_EQUAL( size_t{ 16 }, static_cast<size_t>( written.getSize() ) ); // int32 둘 + uint64 하나
+
+    sw::Archive      reading( written.getData(), written.getSize() );
+    sw::GridTopology restored;
+    sw::SlotHandle   restoredHandle;
+    {
+        sw::StateIO io( reading );
+        io.value( restored );
+        io.value( restoredHandle );
+        SW_REQUIRE_TRUE( io.isOk() );
+    }
+    SW_EXPECT_EQUAL( 7, restored._width );
+    SW_EXPECT_EQUAL( 3, restored._height );
+    SW_EXPECT_TRUE( restoredHandle == savedHandle );
+
+    const auto readCrafted = []( int32 width, int32 height, sw::GridTopology& inoutTopology )
+    {
+        sw::Archive crafted;
+        crafted << width;
+        crafted << height;
+        sw::Archive cutReading( crafted.getData(), crafted.getSize() );
+        sw::StateIO io( cutReading );
+        io.value( inoutTopology );
+        return io.isOk();
+    };
+    SW_EXPECT_FALSE( readCrafted( -1, 3, restored ) );
+    SW_EXPECT_FALSE( readCrafted( 65536, 65536, restored ) ); // 셀 수가 int32 를 넘는다
+    SW_EXPECT_EQUAL( 7, restored._width );
+    SW_EXPECT_EQUAL( 3, restored._height );
 }
 
 /** @brief [StateIOTest] 걸음 수는 uint64 한 칸으로 놓이고 uint64 끝까지 그대로 왕복한다. 리플렉션 상태 칸도 같은 코덱을 찾는다 */

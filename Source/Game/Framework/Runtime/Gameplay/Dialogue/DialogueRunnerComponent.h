@@ -85,6 +85,8 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( DialogueRunnerComponent );
+        /** @brief 대화 진행(상태 · 노드 · 진행 번호)을 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        static constexpr bool kStateBytesRoot = true;
 
         PROPERTY( Category = "Dialogue", DisplayName = "Graph", Tooltip = "Dialogue graph asset" )
         AssetRef<DialogueGraphAsset> _graphPath;
@@ -112,7 +114,7 @@ namespace sw
         /** @brief `_graphPath` 가 바뀌면 그 그래프를 다시 엽니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
         /** @brief 대화의 진행(상태 · 지금 노드 · 진행 번호)입니다. 줄 · 선택지는 노드에서 다시 선다. 그래프를 연 뒤(`onBeginPlay`)에 되돌린다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         [[nodiscard]] bool loadGraphFile( const AssetID& assetID );
@@ -210,11 +212,14 @@ namespace sw
         DelegateSlot<OnDialogueEventFunc>    _onEvent;
         DelegateSlot<OnDialogueFinishedFunc> _onFinished;
         SW_CODEC_STATE DeferredStateRestore  _restore; ///< 그래프를 열기 전에 받은 복원 바이트
-        SW_CODEC_STATE DialogueRunnerState   _state;
-        SW_CODEC_STATE uint32                _currentNodeID;
-        SW_TRANSIENT uint32                  _currentSpeakerID;
+        PROPERTY( RuntimeState )
+        DialogueRunnerState _state{ DialogueRunnerState::Idle };
+        PROPERTY( RuntimeState )
+        uint32              _currentNodeID{ 0 };
+        SW_TRANSIENT uint32 _currentSpeakerID;
         /** @brief 노드에 들어가거나 대화를 멈출 때마다 늘어납니다. Action 핸들러가 그 안에서 대화를 옮겼는지 봅니다. */
-        SW_CODEC_STATE uint32 _transitionSerial;
-        SW_TRANSIENT uint32   _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
+        PROPERTY( RuntimeState )
+        uint32              _transitionSerial{ 0 };
+        SW_TRANSIENT uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
     };
 } // namespace sw

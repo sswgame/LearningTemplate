@@ -74,11 +74,16 @@ namespace sw
         RhythmClock              getClock() const { return _clock; }
         float32                  getMusicTime() const { return _musicTime; }
         float32                  getMaxLife() const { return _playSettings._maxLife; }
-        MatchResult              getState() const { return _session.getState(); }
-        int32                    getJudged() const { return _session.getJudgedCount(); }
-        int32                    getMissed() const { return _session.getMissCount(); }
-        int32                    getMaxCombo() const { return _session.getMaxCombo(); }
-        int32                    getScore() const { return static_cast<int32>( _session.getScore() ); }
+        FUNCTION( Watch = "Rhythm.State", Tooltip = "MatchResult name of the song" )
+        MatchResult getState() const { return _session.getState(); }
+        FUNCTION( Watch = "Rhythm.Judged", Tooltip = "Judgments so far (long notes count twice)" )
+        int32 getJudged() const { return _session.getJudgedCount(); }
+        FUNCTION( Watch = "Rhythm.Missed", Tooltip = "Missed judgments" )
+        int32 getMissed() const { return _session.getMissCount(); }
+        FUNCTION( Watch = "Rhythm.MaxCombo", Tooltip = "Longest combo" )
+        int32 getMaxCombo() const { return _session.getMaxCombo(); }
+        FUNCTION( Watch = "Rhythm.Score", Tooltip = "Score" )
+        int32 getScore() const { return static_cast<int32>( _session.getScore() ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -108,10 +113,10 @@ namespace sw
         hashed_string _emptyPressSound;
 
         BoundAssetRef<RhythmChart>       _pChart;
-        SW_TRANSIENT TimingJudge         _judge; ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다
-        SW_CODEC_STATE RhythmPlaySession _session;
+        SW_TRANSIENT TimingJudge         _judge;   ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다
+        SW_CODEC_STATE RhythmPlaySession _session; ///< 채보 · 판정 창으로 연 뒤에 읽는다(valueInitialized)
         SW_TRANSIENT vector<RhythmEvent> _listEvent;
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "Rhythm.MusicTime", Tooltip = "Music time the song is judged at (s)" )
         float32 _musicTime{ 0.0f }; ///< 지금 곡 시각(초)
     };
 } // namespace sw

@@ -172,12 +172,15 @@ namespace sw
         void logLawEvents();
 
     private:
-        SW_TRANSIENT WesternHonor      _honor;
-        SW_CODEC_STATE WesternLawState _law;
+        SW_TRANSIENT WesternHonor _honor;
+        PROPERTY( RuntimeState )
+        WesternLawState _law{};                                           ///< 읽기 전에 카탈로그로 새로 연다. 카탈로그 검사는 그 형식의 `validateRead` 다
         SW_TRANSIENT NotificationBuffer<WesternLawEvent> _lawEventBuffer; ///< `pollLawEvents`
-        SW_CODEC_STATE WesternSurvival                   _survival;
-        SW_TRANSIENT WesternPerceptionSight              _sight;
-        SW_CODEC_STATE GameRandom                        _random;
+        PROPERTY( RuntimeState )
+        WesternSurvival                     _survival{}; ///< 법과 같다
+        SW_TRANSIENT WesternPerceptionSight _sight;
+        PROPERTY( RuntimeState )
+        GameRandom _random{}; ///< 전리품 난수
         PROPERTY( RuntimeState )
         vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
@@ -190,12 +193,14 @@ namespace sw
         Inventory*                 _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         SW_TRANSIENT hashed_string _regionID;
         const WesternCatalog*      _pCatalog;
-        const ItemCatalog*         _pItemCatalog;   ///< 빌린 아이템 카탈로그(음식 · 옷 · 사냥 무기 조각)
-        const LootCatalog*         _pLoot;          ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
-        SW_CODEC_STATE float64     _lastClockHours; ///< 지난 `update` 의 시계(날 × 24 + 시)
-        SW_TRANSIENT float32       _regionBaseTemperature;
+        const ItemCatalog*         _pItemCatalog; ///< 빌린 아이템 카탈로그(음식 · 옷 · 사냥 무기 조각)
+        const LootCatalog*         _pLoot;        ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
+        PROPERTY( RuntimeState, Min = 0 )
+        float64              _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
+        SW_TRANSIENT float32 _regionBaseTemperature;
         PROPERTY( RuntimeState )
-        int32                _centsCarry{ 0 }; ///< 팔고 남은 센트(1 달러 아래)
-        SW_CODEC_STATE uint8 _bClockSeen : 1;  ///< `_lastClockHours` 를 잡았다(불러온 뒤에는 다시 잡는다)
+        int32 _centsCarry{ 0 }; ///< 팔고 남은 센트(1 달러 아래)
+        PROPERTY( RuntimeState )
+        uint8 _bClockSeen : 1; ///< `_lastClockHours` 를 잡았다
     };
 } // namespace sw

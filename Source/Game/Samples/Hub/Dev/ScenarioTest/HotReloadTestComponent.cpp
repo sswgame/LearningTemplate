@@ -4,8 +4,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
-
 #include "Engine/Object/Component/Component.h"
 
 #include "sw/dev/HotReloadProbeVariant.h" // 빌드 트리의 판 머리(`SW_HOTRELOAD_PROBE_STEP`) — 시나리오 단계 `<RebuildModule variant>` 가 덮는다(Config/Dev/DevConfig.json)
@@ -28,14 +26,15 @@ namespace sw
         ~HotReloadTestComponent() override = default;
 
         /** @brief 이 모듈 판의 숫자입니다. 디버거가 여기에 브레이크포인트를 건다(인라인되지 않게 — 리로드 전후 두 모듈에 같은 자리가 있다). */
+        FUNCTION( Watch = "HotReload.TestVersion", Tooltip = "Module version number the probe component's code returns (changes when the hot reload check relinks it)" )
         SW_NOINLINE int32 computeVersion() const;
-        /** @brief 씬이 정한 값입니다 — 리로드가 리플렉션 칸으로 옮겨야 같다. */
-        int32 getKeptValue() const { return _keptValue; }
         /** @brief 헤더 변형(칸 추가)에서 더한 칸의 값입니다. 칸이 없으면 0 입니다 — 스크립트가 이 함수 몸도 함께 바꾼다. */
+        FUNCTION( Watch = "HotReload.TestAdded", Tooltip = "Field the layout variant of the hot reload check adds (0 when absent, its constructor value after the reload)" )
         int32 getAddedValue() const;
 
     private:
-        PROPERTY( Category = "Probe", Tooltip = "Value the scene sets; a hot reload must carry it over" )
+        // 씬이 정한 값이다. 리로드가 리플렉션 칸으로 옮겨야 같다.
+        PROPERTY( Category = "Probe", Watch = "HotReload.TestKept", Tooltip = "Scene-set value on the probe component (a hot reload must carry it over)" )
         int32 _keptValue{ 0 };
         // HOTRELOAD-LAYOUT
     };
@@ -73,13 +72,6 @@ namespace sw
     {
         return 0; // HOTRELOAD-LAYOUT-READ
     }
-
-    SW_AUTOMATION_GETTER_WATCH( hotReloadTestVersion, "HotReload.TestVersion", "Module version number the probe component's code returns (changes when the hot reload check relinks it)",
-                                HotReloadTestComponent, &HotReloadTestComponent::computeVersion, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( hotReloadTestKept, "HotReload.TestKept", "Scene-set value on the probe component (a hot reload must carry it over)", HotReloadTestComponent,
-                                &HotReloadTestComponent::getKeptValue, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( hotReloadTestAdded, "HotReload.TestAdded", "Field the layout variant of the hot reload check adds (0 when absent, its constructor value after the reload)",
-                                HotReloadTestComponent, &HotReloadTestComponent::getAddedValue, Simulation );
 } // namespace sw
 
 #include "HotReloadTestComponent.cpp.gen.inl"

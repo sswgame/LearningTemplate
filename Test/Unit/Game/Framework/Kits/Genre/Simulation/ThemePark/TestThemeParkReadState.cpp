@@ -56,8 +56,8 @@ namespace
         bool readInto( sw::ThemeParkSimulation& inoutPark ) const
         {
             sw::Archive written;
-            // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
-            // 그 뒤 손 본문(입장료, 남은 운행 시간, 걸음 타이머, 난수, 누적)은 private 이고 리플렉션 밖이라 남긴다
+            // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수 · 운영비 누적 · 걸음 타이머 · 난수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
+            // 그 뒤 손 본문(입장료, 도착 누적)은 리플렉션 밖이라 남긴다
             sw::ThemeParkSimulation   reflected;
             const sw::TypeInfo* const pType                                                                = sw::ThemeParkSimulation::StaticType();
             *pType->findProperty( "_listRide" )->getValuePointer<sw::vector<sw::ParkRide>>( &reflected )   = _listRide;
@@ -66,17 +66,12 @@ namespace
             *pType->findProperty( "_parkRating" )->getValuePointer<int32>( &reflected )                    = _parkRating;
             pType->findProperty( "_guestIDAllocator" )->getValuePointer<sw::IDAllocator<uint32>>( &reflected )->restore( _nextGuestID );
             *pType->findProperty( "_totalVisitorCount" )->getValuePointer<uint32>( &reflected ) = _totalVisitorCount;
+            pType->findProperty( "_runningCost" )->getValuePointer<sw::RateAccumulator>( &reflected )->_fraction = _runningCost;
+            *pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )                     = sw::GameRandom( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
             written << _entryFee;
-            for ( const sw::ParkRide& ride : _listRide )
-            {
-                written << ride._cycleTimer._remaining;
-            }
-            sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{} );
-            sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
             written << _arrival;
-            written << _runningCost;
             sw::Archive reading( written.getData(), written.getSize() );
             return inoutPark.readState( reading );
         }

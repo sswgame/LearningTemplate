@@ -89,9 +89,6 @@ namespace sw
     ThemeParkSimulation::ThemeParkSimulation()
         : _settings{}
         , _arrival{}
-        , _runningCost{}
-        , _stepTimer{}
-        , _random{ 12345u }
         , _pWallet{ nullptr }
         , _pLand{ nullptr }
         , _pWalkGrid{ nullptr }
@@ -686,18 +683,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ThemeParkSimulation::serializeState( StateIO& io )
     {
-        // 놀이기구 · 손님 · 경과 · 평가 · 다음 손님 번호 · 누적 방문은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
+        // 놀이기구(남은 운행 시간 포함) · 손님 · 경과 · 평가 · 다음 손님 번호 · 누적 방문 · 운영비 누적 · 걸음 타이머 · 난수는 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min · Max )`).
         io.reflected( *this );
-        io.value( _settings._entryFee ); // 리플렉션 밖 값 — 입장료(설정 칸), 놀이기구의 남은 운행 시간(`Countdown`), 걸음 타이머 · 난수 · 누적의 소수 부분
+        io.value( _settings._entryFee ); // 리플렉션 밖 값 — 입장료(설정 칸)와 1 위로 쌓일 수 있는 도착 누적
         io.check( 0 <= _settings._entryFee );
-        for ( ParkRide& ride : _listRide )
-        {
-            io.value( ride._cycleTimer._remaining );
-        }
-        io.value( _stepTimer );
-        io.value( _random );
         io.value( _arrival._fraction );
-        io.value( _runningCost._fraction );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 설정 · 칸 사이 검사만 손으로

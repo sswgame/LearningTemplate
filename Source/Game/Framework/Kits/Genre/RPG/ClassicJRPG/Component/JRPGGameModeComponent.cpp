@@ -30,7 +30,6 @@ namespace sw
         , _bag{}
         , _judge{}
         , _party{}
-        , _wallet{}
         , _walker{}
         , _battle{}
         , _listBattleEvent{}
@@ -587,7 +586,7 @@ namespace sw
         io.header( JRPGGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 자리 · 걸음 · 명령 멤버 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
+        // 자리 · 걸음 · 명령 멤버 · 단계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
         if ( io.isReading() && ( _pCatalog == nullptr || _pItemCatalog == nullptr ) )
         {
@@ -595,7 +594,6 @@ namespace sw
             io.fail();
             return;
         }
-        io.value( _wallet );
         const bool bRead = io.valueInitialized( _bag, [this]( Inventory& bag )
         { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) &&
                            io.valueInitialized( _party, [this]( JRPGParty& party )

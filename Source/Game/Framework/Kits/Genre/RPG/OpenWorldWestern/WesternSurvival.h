@@ -40,7 +40,7 @@ namespace sw
      *        높으면 스태미나 코어가 벗어난 만큼 더 줄어듭니다. 게이지 회복 속도는 그 코어에 비례합니다. 데드아이는 켜 둔 동안 게이지를 쓰고,
      *        바닥나면 저절로 꺼집니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API WesternSurvival
     {
     public:
@@ -49,6 +49,9 @@ namespace sw
         static constexpr float32 kCoreMax = 100.0f;
 
         WesternSurvival();
+
+        /** @brief 표시가 켜 둔 동안 단계의 개수까지만 있는지 봅니다. 단계를 읽은 뒤라야 상한을 아는 칸 사이 검사입니다(칸마다의 범위는 `PROPERTY( Min · Max )`). */
+        void validateRead( ValidationContext& context ) const;
 
         /**
          * @brief 카탈로그의 생존 수치로 시작합니다. 카탈로그가 없거나(대신 쓸 기본 수치는 없다) 게이지 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다.
@@ -103,8 +106,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<hashed_string> _listClothing{};
         PROPERTY( RuntimeState )
-        vector<uint64>            _listMark{};
-        SW_CODEC_STATE RegenGauge _arrGauge[kCoreCount];
+        vector<uint64> _listMark{};
         PROPERTY( RuntimeState, Min = 0, Max = WesternSurvival::kCoreMax )
         float32               _arrCore[kCoreCount]{};
         const WesternCatalog* _pCatalog;
@@ -113,5 +115,7 @@ namespace sw
         int32 _deadEyeLevel{ 1 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bDeadEyeActive{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        RegenGauge _arrGauge[kCoreCount]{};
     };
 } // namespace sw

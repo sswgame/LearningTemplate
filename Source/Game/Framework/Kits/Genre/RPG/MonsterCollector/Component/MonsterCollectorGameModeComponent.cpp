@@ -28,8 +28,6 @@ namespace sw
         , _pChart{}
         , _storage{}
         , _battle{}
-        , _encounterCounter{}
-        , _random{}
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
     {
@@ -320,7 +318,7 @@ namespace sw
         io.header( MonsterCollectorGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 자리 · 볼 · 잡은 수 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
+        // 자리 · 볼 · 잡은 수 · 단계 · 난수는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
         const bool bStorage = io.valueInitialized( _storage, [this]( MonsterStorage& storage )
         {
@@ -348,11 +346,6 @@ namespace sw
             (void)startBattle( battle ); // 늘 열린다
             _battle = std::move( battle );
         }
-        int32 stepsSinceEncounter = _encounterCounter.getStepsSinceEncounter();
-        int32 totalSteps          = _encounterCounter.getTotalSteps();
-        io.value( _random );
-        io.value( stepsSinceEncounter );
-        io.value( totalSteps );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -360,6 +353,6 @@ namespace sw
                                  _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField = _fieldMin._x <= _playerPosition._x && _playerPosition._x <= _fieldMax._x && _fieldMin._y <= _playerPosition._y && _playerPosition._y <= _fieldMax._y;
-        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField && _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
+        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField );
     }
 } // namespace sw

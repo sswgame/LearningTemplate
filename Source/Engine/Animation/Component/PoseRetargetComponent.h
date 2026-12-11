@@ -60,6 +60,7 @@ namespace sw
         /** @brief 지금 묶인 리타기터입니다(테스트 · 진단). */
         const PoseRetargeter& getRetargeter() const { return _retargeter; }
         /** @brief 이번 기본 포즈 단계가 원본을 옮겨 쓸지 반환합니다(프로필이 준비되고 원본을 찾을 수 있다). 포즈 접근 선언과 `populateBasePose` 가 같은 판정을 쓴다. 감시 값도 읽는다. */
+        FUNCTION( Watch = "PoseRetarget.Retargeting", Tooltip = "1 while the first pose retarget component copies its source's pose through its profile" )
         bool isRetargeting() const;
 
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.

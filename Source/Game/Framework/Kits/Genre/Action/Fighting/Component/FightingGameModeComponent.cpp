@@ -61,9 +61,6 @@ namespace sw
     FightingGameModeComponent::FightingGameModeComponent()
         : _pCatalog{}
         , _match{}
-        , _timer{}
-        , _random{}
-        , _arrCPUHand{}
         , _listEvent{}
         , _queuedButtons{ 0 }
         , _commandDirection{ FightingGameModeComponentInternal::kNeutral }
@@ -90,9 +87,9 @@ namespace sw
             return false;
         _timer.reset();
         _random = GameRandom( _seed );
-        for ( CPUHand& hand : _arrCPUHand )
+        for ( FightingCPUHand& hand : _arrCPUHand )
         {
-            hand = CPUHand{};
+            hand = FightingCPUHand{};
         }
         _queuedButtons    = 0;
         _commandDirection = FightingGameModeComponentInternal::kNeutral;
@@ -122,13 +119,13 @@ namespace sw
 
     AbsolutePosition FightingGameModeComponent::getFighterPosition( int32 player ) const
     {
-        const FighterRuntime& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = _match.getFighter( player );
         return AbsolutePosition{ float3( fighter._x, fighter._y, fighter._z ) };
     }
 
     float32 FightingGameModeComponent::computeHealthRatio( int32 player ) const
     {
-        const FighterRuntime& fighter = _match.getFighter( player );
+        const FighterInstance& fighter = _match.getFighter( player );
         return fighter._pDef != nullptr ? DepletingValue::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
     }
 
@@ -148,10 +145,10 @@ namespace sw
 
     InputFrame FightingGameModeComponent::makeCPUInput( int32 player )
     {
-        using Internal                = FightingGameModeComponentInternal;
-        CPUHand&              hand    = _arrCPUHand[player];
-        const FighterRuntime& fighter = _match.getFighter( player );
-        InputFrame            frame;
+        using Internal                 = FightingGameModeComponentInternal;
+        FightingCPUHand&       hand    = _arrCPUHand[player];
+        const FighterInstance& fighter = _match.getFighter( player );
+        InputFrame             frame;
         frame._direction = hand._direction == 0 ? Internal::kNeutral : hand._direction;
         if ( hand._thinkFramesLeft > 0 )
         {
@@ -238,18 +235,10 @@ namespace sw
         io.header( FightingGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 입력 명령은 싣지 않는다.
+        // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingCPUHand` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
         if ( io.valueInitialized( _match, [this]( FightingMatch& match )
         { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
             return;
-        io.value( _timer );
-        io.value( _random );
-        for ( CPUHand& hand : _arrCPUHand )
-        {
-            io.value( hand._thinkFramesLeft );
-            io.value( hand._direction );
-            io.check( hand._thinkFramesLeft >= 0 && hand._direction <= FightingGameModeComponentInternal::kLast );
-        }
         io.end();
     }
 } // namespace sw

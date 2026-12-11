@@ -101,6 +101,7 @@ namespace sw
         /** @brief 네트가 움직이는 동안의 시뮬레이션 자리를 옮깁니다(트랜스폼은 씬이 옮긴다). */
         void onWorldOriginShifted( const float3& delta ) override;
 
+        FUNCTION( Watch = "Mount.Gait", Tooltip = "MountGait name of the mount on target" )
         MountGait getGait() const { return _gait; }
         /** @brief 몸이 향한 방향의 속도입니다(m/s). */
         float32 getForwardSpeed() const { return _forwardSpeed; }
@@ -169,7 +170,7 @@ namespace sw
         PROPERTY( Category = "Mount", DisplayName = "Inertia", Tooltip = "Slope pull and air drag on top of the gait speed (same model as kinematic vehicles)" )
         InertiaSettings _inertia{};
 
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Mount.Speed", Tooltip = "Forward speed (m/s) of the mount on target" )
         float32 _forwardSpeed{ 0.0f };
         PROPERTY( RuntimeState )
         float32      _facingYaw{ 0.0f };

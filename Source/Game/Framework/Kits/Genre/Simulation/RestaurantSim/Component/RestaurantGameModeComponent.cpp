@@ -38,10 +38,8 @@ namespace sw
         , _pRecipes{}
         , _pShops{}
         , _pItemCatalog{}
-        , _clock{}
         , _pReputationCatalog{}
         , _reputation{}
-        , _wallet{}
         , _pantry{}
         , _simulation{}
         , _listEvent{}
@@ -252,14 +250,13 @@ namespace sw
         io.header( RestaurantGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 날 · 이익 합 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 지갑 · 창고 · 평판을 먼저 읽는다.
+        // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
         if ( io.isReading() && ( _pCatalog == nullptr || _pRecipes == nullptr || _pShops == nullptr || _pItemCatalog == nullptr ) )
         {
             SW_LOG_ERROR_ID( "Restaurant.StateNeedsCatalog", "Restaurant game mode: state read before the restaurant, recipe, shop and item catalogs are loaded - refused" );
             io.fail();
             return;
         }
-        io.value( _wallet );
         const bool bBorrowed = io.valueInitialized( _pantry, [this]( Inventory& pantry )
         { return pantry.initialize( *_pItemCatalog, _pantrySlotCount ); } ) &&
                                io.valueInitialized( _reputation, [this]( ReputationState& reputation )
@@ -269,7 +266,6 @@ namespace sw
         } );
         if ( bBorrowed == false )
             return;
-        io.value( _clock ); // 설정은 이 판의 것이다
         if ( io.valueInitialized( _simulation, [this]( RestaurantSimulation& simulation )
         {
             initializeSimulation( simulation );

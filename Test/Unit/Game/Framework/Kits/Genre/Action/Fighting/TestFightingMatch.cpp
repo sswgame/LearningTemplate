@@ -135,8 +135,8 @@ namespace
             _match.advanceFrame( input0, input1 );
         }
 
-        const FighterRuntime& fighter( int32 player ) const { return _match.getFighter( player ); }
-        bool                  isState( int32 player, FighterState state ) const { return fighter( player )._state == state; }
+        const FighterInstance& fighter( int32 player ) const { return _match.getFighter( player ); }
+        bool                   isState( int32 player, FighterState state ) const { return fighter( player )._state == state; }
 
         int32 countEvents( FightingEvent::Kind kind )
         {

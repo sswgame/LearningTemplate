@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -28,6 +29,7 @@
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 
@@ -160,22 +162,31 @@ namespace sw
         /** @brief 발 위치입니다(절대 — 몸 이동의 위치이며, 없으면 처음 위치). */
         AbsolutePosition getFeetPosition() const;
         /** @brief 그릴 발 자리입니다 — 시뮬레이션 자리에 예측 보정을 녹이는 오프셋을 더한 것(몸 · 카메라). 판정(사격 · 감독)은 `getFeetPosition` 입니다. */
-        AbsolutePosition   getDisplayFeetPosition() const;
-        float32            getHealth() const { return _healthMachine.getHealth(); }
-        float32            getMaxHealth() const { return _maxHealth; }
+        AbsolutePosition getDisplayFeetPosition() const;
+        float32          getHealth() const { return _healthMachine.getHealth(); }
+        float32          getMaxHealth() const { return _maxHealth; }
+        FUNCTION( Watch = "Shooter.PlayerAlive", Tooltip = "1 while the first shooter player is alive" )
         bool               isAlive() const { return _healthMachine.isAlive(); }
         const WeaponState& getCurrentWeapon() const { return _arrWeapon[_weaponIndex]; }
+        /** @brief 지금 무기에 장전한 탄의 한 알 피해입니다(무기 · 탄 · 수정자 조합의 결과). */
+        FUNCTION( Watch = "Shooter.ShotDamage", Tooltip = "Damage of one pellet of the projectile loaded in the first shooter player's weapon" )
+        float32 getShotDamage() const { return getCurrentWeapon().getShot()._damage; }
         /** @brief 무기 슬롯 @p weaponIndex(0 소총, 1 산탄총, 2 권총)의 무기입니다. */
         const WeaponState& getWeapon( int32 weaponIndex ) const { return _arrWeapon[weaponIndex]; }
         int32              getWeaponIndex() const { return _weaponIndex; }
         /** @brief 무기의 외형 아이템(외형의 MainHand 슬롯)입니다. 무기 표의 `item` 이며, 범위 밖 슬롯이면 빈 이름입니다. */
         hashed_string getWeaponItem( int32 weaponIndex ) const;
+        /** @brief 이 몸의 폰을 가진 조종자 종류입니다. 폰이 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Shooter.PlayerControllerKind", Tooltip = "PawnControllerKind name of who possesses the first shooter player" )
+        optional<PawnControllerKind> findControllerKind() const;
         /** @brief 지금 보는 요(라디안, +Z 에서 +X 쪽)입니다. */
         float32 getLookYaw() const { return _lookYaw; }
         /** @brief 지난 틱의 수평 속도(월드, m/s)입니다. */
         float3 getMoveVelocity() const;
-        bool   isOnGround() const;
-        /** @brief 지금 무기가 다음 발을 쏠 수 있으면 true 입니다 — 연사 쿨다운 · 재장전이 끝났고 탄창에 탄이 있다(시나리오 감시 값 `Shooter.FireReady`). */
+        FUNCTION( Watch = "Shooter.OnGround", Tooltip = "1 while the first shooter player stands on the ground" )
+        bool isOnGround() const;
+        /** @brief 지금 무기가 다음 발을 쏠 수 있으면 true 입니다 — 연사 쿨다운 · 재장전이 끝났고 탄창에 탄이 있다. */
+        FUNCTION( Watch = "Shooter.FireReady", Tooltip = "1 while the first shooter player's weapon can fire its next shot (cooldown and reload over, ammo in the magazine)" )
         bool isFireReady() const { return getCurrentWeapon().isCoolingDown() == false && getCurrentWeapon().isReloading() == false && getCurrentWeapon().getMagazineAmmo() > 0; }
         /** @brief 마지막으로 쏜 뒤 지난 시간(s)입니다. */
         float32 getTimeSinceShot() const { return _timeSinceShot; }
@@ -186,18 +197,13 @@ namespace sw
         /** @brief 지금 무기의 탄(탄창과 예비)이 탄창 네 개에 비해 얼마나 모자란지 반환합니다. 0(넉넉)부터 1(없음)까지이며 디렉터의 "탄 부족" 신호입니다. */
         float32 computeAmmoShortage() const;
         uint32  getShotCount() const { return _shotCount; }
-        /** @brief 마지막으로 그리게 넘긴 탄도선의 두께입니다(탄의 궤적 칸). 쏜 적이 없으면 0 입니다. */
-        float32 getLastTracerWidth() const { return _lastTracerWidth; }
-        /** @brief 마지막 탄도선의 시작점이 눈에서 조준 방향으로 얼마나 앞인지(m)입니다. 1인칭이면 시점 총의 총구라 총 앞이고, 쏜 적이 없으면 0 입니다. */
-        float32 getLastTracerStartAhead() const { return _lastTracerStartAhead; }
         /** @brief 스폰해 둔 몸 오브젝트입니다. 없으면 nullptr 입니다. */
         const GameObject* findBodyObject() const;
         /** @brief 위와 같되 쓰기 가능한 몸입니다 — 틱 밖 · 틱 뒤(`flushPending`)에서만 부른다(쓰기 가능한 매니저를 꺼낸다). */
         GameObject* findMutableBodyObject();
         uint32      getHitCount() const { return _hitCount; }
-        /** @brief 매치 서버가 알려 준 이 판의 처치 수입니다(접속하지 않았으면 0). */
-        uint32 getServerKillCount() const { return _serverKillCount; }
         /** @brief 매치 서버가 알려 준 체력입니다(아직 받지 않았으면 -1). */
+        FUNCTION( Watch = "Shooter.ServerHealth", Tooltip = "Health the match server last reported to the first shooter player (-1 before the first report)" )
         float32 getServerHealth() const { return _bServerHealth == SW_TRUE ? _serverHealth : -1.0f; }
         /** @brief 매치 서버가 이 사람을 쓰러뜨려 다시 태어나기를 기다리면 true 입니다(클라이언트). 걷지도 쏘지도 않는다. */
         bool isServerDown() const { return _bServerHealth == SW_TRUE && _serverHealth <= 0.0f; }
@@ -400,30 +406,37 @@ namespace sw
         float32             _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
         SW_TRANSIENT float3 _bodyMuzzle;          ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
         PROPERTY( RuntimeState )
-        float32              _lookYaw{ 0.0f };                      ///< 몸이 다음 틱까지 읽는 요
-        SW_TRANSIENT float32 _lastTracerWidth;                      ///< 마지막 탄도선 두께(감시 값 `Shooter.TracerWidth`)
-        SW_TRANSIENT float32 _lastTracerStartAhead;                 ///< 마지막 탄도선 시작점의 눈 앞 거리(감시 값 `Shooter.TracerStartAhead`)
+        float32 _lookYaw{ 0.0f }; ///< 몸이 다음 틱까지 읽는 요
+        // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 탄도선이 다시 쓴다). 쏜 적이 없으면 0 이다.
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerWidth", Tooltip = "Width of the last tracer the first shooter player drew (the projectile's trail)" )
+        float32 _lastTracerWidth{ 0.0f };
+        // 1인칭이면 시점 총의 총구라 총 앞이다.
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerStartAhead", Units = m,
+                  Tooltip = "How far ahead of the eye along the aim the last tracer started (m; in first person the muzzle of the view gun, in front of the gun)" )
+        float32              _lastTracerStartAhead{ 0.0f };
         SW_TRANSIENT float32 _serverHealth;                         ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         SW_TRANSIENT unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
         PROPERTY( RuntimeState )
         float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "Shooter.WeaponIndex", Tooltip = "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)" )
         int32 _weaponIndex{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Shooter.ShotCount", Tooltip = "Shots the first shooter player fired" )
         uint32 _shotCount{ 0 }; ///< 반동 방향과 한 방아쇠의 광선 묶음 번호도 이 수다
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Watch = "Shooter.EnemyHitCount", Tooltip = "Shots of the first shooter player that hit an enemy" )
         uint32 _hitCount{ 0 };
         PROPERTY( RuntimeState )
         uint32 _hitReactionCount{ 0 };
         PROPERTY( RuntimeState )
         uint32 _killCount{ 0 }; ///< 이 사람의 처치 수
         PROPERTY( RuntimeState, Min = 0 )
-        int32               _downCount{ 0 };          ///< 매치에서 쓰러진 횟수(서버)
-        SW_TRANSIENT uint32 _serverKillCount;         ///< 서버가 알려 준 이 판의 처치 수(`_bServerHealth` 일 때만 뜻이 있다 — 접속한 매치의 결과)
-        SW_TRANSIENT uint8  _bWeaponModelDirty   : 1; ///< 틱이 끝난 뒤 몸의 무기(MainHand 칸)를 바꾼다.
-        SW_TRANSIENT uint8  _bViewWeaponSynced   : 1; ///< 1인칭 총이 몸의 MainHand 부품을 따랐다. 아니면 틱이 끝날 때마다 다시 본다(몸 조립은 틱 뒤에 미뤄진다)
-        SW_TRANSIENT uint8  _bFlushScheduled     : 1;
-        SW_TRANSIENT uint8  _bRoundJustRestarted : 1; ///< 쓰러져 다시 시작한 프레임. 같은 틱이 끝난 뒤에 남은 공격은 무시한다(다음 틱 첫머리가 지운다).
+        int32 _downCount{ 0 }; ///< 매치에서 쓰러진 횟수(서버)
+        // 감시 값만 읽는 칸이라 getter 없이 올린다. `_bServerHealth` 일 때만 뜻이 있다(접속한 매치의 결과, 접속하지 않았으면 0).
+        PROPERTY( Transient, ReadOnly, Watch = "Shooter.ServerKillCount", Tooltip = "Kills the match server last reported to the first shooter player (0 without a server)" )
+        uint32             _serverKillCount{ 0 };
+        SW_TRANSIENT uint8 _bWeaponModelDirty   : 1; ///< 틱이 끝난 뒤 몸의 무기(MainHand 칸)를 바꾼다.
+        SW_TRANSIENT uint8 _bViewWeaponSynced   : 1; ///< 1인칭 총이 몸의 MainHand 부품을 따랐다. 아니면 틱이 끝날 때마다 다시 본다(몸 조립은 틱 뒤에 미뤄진다)
+        SW_TRANSIENT uint8 _bFlushScheduled     : 1;
+        SW_TRANSIENT uint8 _bRoundJustRestarted : 1; ///< 쓰러져 다시 시작한 프레임. 같은 틱이 끝난 뒤에 남은 공격은 무시한다(다음 틱 첫머리가 지운다).
         // 되살린 직후 몸을 세울 때부터 기록과 같은 시점(1인칭 여부)이어야 해서 싣는다. 틱마다 시점 카메라에서 다시 묻는다.
         PROPERTY( RuntimeState )
         uint8              _bFirstPerson   : 1;

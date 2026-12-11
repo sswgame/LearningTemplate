@@ -45,7 +45,9 @@ namespace sw
         void destroyViews( GameObjectManager& manager ) override;
 
         // ---- 자동화 감시 값이 읽는 것 ----
+        FUNCTION( Watch = "SRPG.CursorX", Tooltip = "Cursor cell X" )
         int32 getCursorX() const { return _cursor._x; }
+        FUNCTION( Watch = "SRPG.CursorY", Tooltip = "Cursor cell Y" )
         int32 getCursorY() const { return _cursor._y; }
 
     private:

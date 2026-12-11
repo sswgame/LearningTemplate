@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -174,8 +175,14 @@ namespace sw
          *        프리셋 길이면 지난 조립의 펼친 프리셋(덮어쓰기 포함)이라 아직 조립하지 않았으면 빈 선택입니다.
          */
         void captureSelection( AppearanceSelection& outSelection ) const;
-        /** @brief 예약한 조립도, 읽거나 짓거나 걸기를 기다리는 메시 조립도 없으면 true 입니다 — 바꾼 외형이 다 걸렸다(시나리오의 조건 대기 · 감시 값). */
-        [[nodiscard]] bool isAssemblyIdle() const { return _bAssembleScheduled == SW_FALSE && _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE; }
+        /**
+         * @brief 한 번 이상 조립했고 예약한 조립도, 읽거나 짓거나 걸기를 기다리는 메시 조립도 없으면 true 입니다. 바꾼 외형이 다 걸렸다(시나리오의 조건 대기 · 감시 값).
+         * @details 조립 횟수를 함께 본다. 스폰 직후(첫 조립 전)에도 예약 표시는 모두 꺼져 있어, 그것만 보면 기다림이 조립 전에 풀린다.
+         */
+        [[nodiscard]] FUNCTION( Watch = "Appearance.Idle", Tooltip = "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight" ) bool isAssemblyIdle() const
+        {
+            return _assembleCount > 0 && _bAssembleScheduled == SW_FALSE && _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE;
+        }
         /**
          * @brief 장비를 빌립니다. 그 슬롯이 프리셋의 장비 구성을 덮어씁니다(슬롯 덮어쓰기 `setSlotItem` 은 그 위에 다시 덮는다). 다시 조립을 예약합니다.
          * @details 소유하지 않습니다 — 장비가 사라지기 전에 nullptr 로 부릅니다. 끼기 · 벗기 뒤에 같은 포인터로 다시 부르면 다시 조립하고, 장비의 버전이 그대로이면 해석은 건너뜁니다.
@@ -223,6 +230,9 @@ namespace sw
         [[nodiscard]] bool findBindSocketTransform( const hashed_string& fullName, float4x4& outUnitTransform ) const;
         /** @brief 지난 해석 결과입니다. */
         const ResolvedAppearance& getResolvedAppearance() const { return _state.getResolved(); }
+        /** @brief 마지막으로 조립한 프리셋 id 입니다(`getPresetID` 는 입히려는 값이라 조립 전에도 바뀐다). 조립 전이면 빈 글입니다. */
+        FUNCTION( Watch = "Appearance.Preset", Tooltip = "Preset id the object's CharacterAppearanceComponent last assembled" )
+        string getAssembledPresetID() const;
         /** @brief 소켓 테이블입니다. */
         const AppearanceSocketRig& getSocketRig() const { return _rig; }
         /**
@@ -233,9 +243,22 @@ namespace sw
         const CharacterSurfaceState& getSurfaceState() const { return _surface; }
         /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
         bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
+        /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */
+        FUNCTION( Watch = "Appearance.SurfaceChannel", Tooltip = "Largest value of the body surface channel named key (Wet, Dirt, Blood...) over all regions" )
+        optional<float32> findSurfaceChannelMax( string_view channel ) const;
+        /** @brief 해석한 외형에서 주인 @p owner(칸 · 꾸미기 매개변수, 예: `Hair` · `Head`)의 부품 수입니다. 규칙의 숨김(투구가 머리카락을 감춤)이 뺀 부품은 세지 않는다. */
+        FUNCTION( Watch = "Appearance.PartCount", Tooltip = "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted" )
+        uint32 countResolvedParts( string_view owner ) const;
+        /** @brief 해석한 외형이 칸 @p slot 에 입힌 아이템 id 입니다(부품을 내지 않는 아이템도 든다). 빈 칸이면 `(empty)` 입니다. */
+        FUNCTION( Watch = "Appearance.SlotItem", Tooltip = "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)" )
+        string describeSlotItem( const hashed_string& slot ) const;
+        /** @brief 몸 표면 채널 @p channel 을 모든 영역에서 @p value 로 정합니다(0..최댓값으로 자른다). 표면 상태가 꺼졌거나 모르는 채널이면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "surface.set", Tooltip = "Set a body surface channel (Wet, Dirt, Blood...) of an object's appearance in every region" ) bool setSurfaceChannel( const hashed_string& channel, float32 value );
         /** @brief 조립한 횟수입니다. 진단과 테스트에 씁니다. */
+        FUNCTION( Watch = "Appearance.AssembleCount", Tooltip = "Times the appearance assembled (cumulative)" )
         uint32 getAssembleCount() const { return _assembleCount; }
         /** @brief 합친 메시의 구간 수입니다(몸 구간 + 합친 부품 하나씩). 합치지 않았으면 0 입니다. 진단과 감시 값에 씁니다. */
+        FUNCTION( Watch = "Appearance.MergedSections", Tooltip = "Sections of the merged body mesh (the body's own plus one per merged part); 0 when the parts are not merged" )
         uint32 getMergedSectionCount() const;
         /**
          * @brief 지난 조립이 푼 피팅 결과입니다(캐릭터 편집 창의 피팅 확인 표시). 미리보기 입히기(`previewSelection`)만 남깁니다 — 게임의 조립은 같은 차림이 구운 메시를 나누므로

@@ -26,9 +26,7 @@
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 43 곳 · DelegateSlot 23 · MulticastDelegate 82 · SubscriptionList 115 · RegistrationSlot 19)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
 
 바. 반사로 바꾸기(폴더별 병렬)
-- `Source/Dev/Game` 의 등록 약 180 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더로 옮기고 Dev 파일을 지운다. 필드 하나면 `PROPERTY( Watch )`(getter 도 지운다), 계산하면 `FUNCTION( Watch )`, 명령은 `FUNCTION( DevCommand )` 다(장치 `ReflectedDevEntrySubsystem`, 옮긴 것 `Save.Written` · `Save.Loaded` · `Minigame.LeakCount` · `Minigame.RestoreCount` · `Zone.SinkVisual` · `game.save` · `game.load`). 남은 `SW_AUTOMATION_GETTER_WATCH` 287 줄은 대상 없이 씬의 첫 컴포넌트를 읽으므로, 옮기려면 반사 감시 값에 "대상이 없으면 활성 씬의 첫 컴포넌트" 규칙을 먼저 더한다(매크로 모양은 갈래 w-macros 가 고친다). 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 359 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다.
-- 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
-- 이름 정리 남은 몫: `…Runtime` 4 형식(`EditorOverlayBarRuntime` · `FighterRuntime` · `HidingGhostRuntime` · `NodeRuntime`)은 `…State` 형식이 이미 있어 겹친다. 뜻을 가려 합치거나 다른 꼬리(`…Live` 가 아닌 업계 용어)로 바꾼다.
+- `Source/Dev/Game` 의 `#include "Game/…"` 는 56 파일 230 줄이다(남은 것은 디버그 섹션 · 자동화 단계 · 인자를 손으로 읽는 명령 · 여러 형식을 훑는 감시 값). 이 수를 기준선으로 두어 늘지 않게 막는다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 

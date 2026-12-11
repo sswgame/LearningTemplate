@@ -98,6 +98,14 @@ namespace
             }
         }
 
+        /** @brief 안쪽 반사 구조체인 게이지를 머리 없이 씁니다. */
+        static void writeGauge( Archive& outArchive, const RegenGauge& gauge )
+        {
+            Archive gaugeBytes;
+            gauge.writeState( gaugeBytes );
+            outArchive.writeBytes( gaugeBytes.getData() + StateIO::kReflectedHeaderBytes, gaugeBytes.getSize() - StateIO::kReflectedHeaderBytes );
+        }
+
         static void writeCounts( Archive& outArchive, const vector<std::pair<hashed_string, int32>>& listEntry )
         {
             outArchive << static_cast<uint32>( listEntry.size() );
@@ -126,8 +134,8 @@ namespace
             written << _wrongCount;
             written << _flashlight;
             written << static_cast<uint8>( SW_FALSE );
-            inoutSession.getSanity().writeState( written );
-            inoutSession.getBattery().writeState( written );
+            writeGauge( written, inoutSession.getSanity() ); // 정신력 · 배터리가 리플렉션 칸의 끝이다
+            writeGauge( written, inoutSession.getBattery() );
             writeNames( written, _listMonster );
             writeNames( written, _listDocument );
             writeNames( written, _listClue );
@@ -249,10 +257,12 @@ namespace
             written << toughness;
             written << static_cast<int32>( 0 );
             written << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
-            StateIO::writeName( written, monsterID );
-            order.writeState( written );
             const GameRandom random;
             StateIO::writeRandom( written, random );
+            Archive orderBytes; // 차례는 리플렉션 칸의 끝이고, 안쪽 반사 구조체라 머리 없이 실린다
+            order.writeState( orderBytes );
+            written.writeBytes( orderBytes.getData() + StateIO::kReflectedHeaderBytes, orderBytes.getSize() - StateIO::kReflectedHeaderBytes );
+            StateIO::writeName( written, monsterID );
             Archive reading( written.getData(), written.getSize() );
             return inoutEncounter.readState( reading );
         }

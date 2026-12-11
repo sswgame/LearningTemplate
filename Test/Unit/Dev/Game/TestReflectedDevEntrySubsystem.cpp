@@ -23,7 +23,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
     SW_REQUIRE_NOT_NULL( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
     ReflectedDevEntrySubsystem::collectEntries( *pType, true, listEntry );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t{ 7 }, listEntry.size() );
     uint32 commandCount = 0;
     uint32 watchCount   = 0;
     for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
@@ -35,13 +35,24 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
             ++watchCount;
             // 필드 감시 값은 필드에서, 계산하는 감시 값은 함수에서 지었다
             const bool bField = pEntry->_name == "Test.ReflectedCount";
-            SW_EXPECT_TRUE( bField || pEntry->_name == "Test.ReflectedLabelLength" );
+            const bool bWall  = pEntry->_name == "Test.ReflectedLabelLength";
+            const bool bKey   = pEntry->_name == "Test.ReflectedLabelFind";
+            SW_EXPECT_TRUE( bField || bWall || bKey || pEntry->_name == "Test.ReflectedHasLabel" );
             SW_EXPECT_EQUAL( bField, pEntry->_bProperty == SW_TRUE );
+            // `Clock = Wall` 은 글 길이 감시 값에만 적었다
+            SW_EXPECT_EQUAL( bWall, pEntry->_bWallClock == SW_TRUE );
+            // 인자 하나를 받는 감시 함수만 단계의 key 를 받는다
+            SW_EXPECT_EQUAL( bKey, pEntry->_bTakesKey == SW_TRUE );
         }
         else if ( pEntry->_name == "test.reflected.add" )
         {
             ++commandCount;
             SW_EXPECT_EQUAL( string( "test.reflected.add <object> <amount> [times]" ), pEntry->_usage );
+        }
+        else if ( pEntry->_name == "test.reflected.require" )
+        {
+            ++commandCount;
+            SW_EXPECT_EQUAL( string( "test.reflected.require <object>" ), pEntry->_usage );
         }
         else
         {
@@ -51,8 +62,8 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
             SW_EXPECT_EQUAL( string( "test.reflected.label <object> <label> [suffix]" ), pEntry->_usage );
         }
     }
-    SW_EXPECT_EQUAL( 2u, commandCount );
-    SW_EXPECT_EQUAL( 2u, watchCount );
+    SW_EXPECT_EQUAL( 3u, commandCount );
+    SW_EXPECT_EQUAL( 4u, watchCount );
 }
 
 /**
@@ -82,6 +93,50 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     SW_EXPECT_FALSE( value._bText );
     SW_EXPECT_EQUAL( 6.0, value._number );
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, "NoSuchObject", {} ), value ) );
+    SW_EXPECT_FALSE( pWatch->_bNeedsTarget );
+
+    // 대상을 적지 않으면 그 형식을 가진 오브젝트 가운데 번호가 가장 작은 것(먼저 만든 것)을 읽는다 — 나중 것의 값이 나오면 진다
+    GameObject* const pLater = manager.createGameObject( hashed_string( "ReflectedLater" ) );
+    SW_REQUIRE_NOT_NULL( pLater );
+    ReflectedDevEntryTestComponent* const pLaterComponent = pLater->addComponent<ReflectedDevEntryTestComponent>();
+    SW_REQUIRE_NOT_NULL( pLaterComponent );
+    pLaterComponent->add( 10 );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, {}, {} ), value ) );
+    SW_EXPECT_EQUAL( 6.0, value._number );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &manager, "ReflectedLater", {} ), value ) );
+    SW_EXPECT_EQUAL( 10.0, value._number );
+    // 씬에 그 형식이 없으면 값이 없다
+    GameObjectManager emptyManager;
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &emptyManager, {}, {} ), value ) );
+
+    // 함수 감시 값의 `Clock = Wall` 은 등록의 벽시계 칸으로 간다
+    const AutomationWatchRegistration* const pWallWatch = AutomationWatchRegistry::find( "Test.ReflectedLabelLength" );
+    SW_REQUIRE_NOT_NULL( pWallWatch );
+    SW_EXPECT_TRUE( pWallWatch->_bWallClock );
+    SW_EXPECT_FALSE( pWatch->_bWallClock );
+
+    // bool 을 돌려주는 함수 감시 값은 글 `true` 가 아니라 수 1 · 0 이다 — 시나리오가 `equals="1"` 로 본다
+    const AutomationWatchRegistration* const pBoolWatch = AutomationWatchRegistry::find( "Test.ReflectedHasLabel" );
+    SW_REQUIRE_NOT_NULL( pBoolWatch );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pBoolWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_FALSE( value._bText );
+    SW_EXPECT_EQUAL( 0.0, value._number );
+    pComponent->setLabel( "named" );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pBoolWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_FALSE( value._bText );
+    SW_EXPECT_EQUAL( 1.0, value._number );
+
+    // key 를 받는 감시 함수는 단계의 key 를 인자로 받고, optional 이 비면 값이 없다. key 를 빠뜨리거나 key 를 받지 않는 감시 값에 주면 진다
+    const AutomationWatchRegistration* const pKeyWatch = AutomationWatchRegistry::find( "Test.ReflectedLabelFind" );
+    SW_REQUIRE_NOT_NULL( pKeyWatch );
+    SW_EXPECT_TRUE( pKeyWatch->_bNeedsKey );
+    SW_EXPECT_FALSE( pBoolWatch->_bNeedsKey );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pKeyWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", "med" ), value ) );
+    SW_EXPECT_FALSE( value._bText );
+    SW_EXPECT_EQUAL( 2.0, value._number );
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pKeyWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", "absent" ), value ) );
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pKeyWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pBoolWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", "med" ), value ) );
 
     if ( pOwnIndex != nullptr )
     {

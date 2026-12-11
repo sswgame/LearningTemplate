@@ -173,6 +173,8 @@ REGISTER_ANNOTATION_FIELD( Function, Exec, _bExec, Editor )
 REGISTER_ANNOTATION_FIELD( Function, DevCommand, _devCommand, Editor )
 // 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Function, Watch, _watch, Editor )
+// 감시 값이 엔진 프레임 대신 바깥 일(씬 로드 워커 · 저장소)을 따라 바뀐다(`Clock = Wall`, `SW_AUTOMATION_WALL_WATCH` 자리). `Wall` 하나만 받고 Watch 와만 쓴다. 에디터 메타데이터라 배포에는 없다
+REGISTER_ANNOTATION_FIELD( Function, Clock, _clock, Editor )
 // 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
 REGISTER_ANNOTATION_FIELD( Function, EditorPreview, _editorPreview, Editor )
 REGISTER_ANNOTATION_FIELD_FN( Function, Meta, _listCustomMeta, appendCustomMeta, Display )

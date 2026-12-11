@@ -1,6 +1,6 @@
 /**
  * @file SRPGCursorComponentDebugSections.cpp
- * @brief `SRPGCursorComponent` 의 디버그 HUD 섹션(`tacticsgrowth` — 성장 디버거)과 자동화 감시 값입니다. 개발 기능 DLL 이라 배포 구성은 짓지 않는다.
+ * @brief `SRPGCursorComponent` 의 디버그 HUD 섹션(`tacticsgrowth` — 성장 디버거)입니다. 개발 기능 DLL 이라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
@@ -8,8 +8,6 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 #include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
@@ -71,7 +69,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( srpgCursorX, "SRPG.CursorX", "Cursor cell X", SRPGCursorComponent, &SRPGCursorComponent::getCursorX, Simulation );
-    SW_AUTOMATION_GETTER_WATCH( srpgCursorY, "SRPG.CursorY", "Cursor cell Y", SRPGCursorComponent, &SRPGCursorComponent::getCursorY, Simulation );
     SW_DEBUG_HUD_SECTION( tacticsGrowth, "tacticsgrowth", "Tactics growth (levels, xp, sources)", SRPGCursorComponentDebugSectionsInternal::kGrowthSectionOrder, DebugHUDSectionFlag::kNone, &SRPGCursorComponentDebugSectionsInternal::writeGrowth );
 } // namespace sw

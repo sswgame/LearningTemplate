@@ -32,7 +32,6 @@ namespace sw
         , _listArenaEvent{}
         , _listItemEvent{}
         , _listSeriesEvent{}
-        , _phaseTimer{}
     {
     }
 
@@ -268,7 +267,6 @@ namespace sw
         { return startRound( _series, arena ); } );
         if ( bRead == false )
             return;
-        io.value( _phaseTimer );
         io.end();
     }
 } // namespace sw

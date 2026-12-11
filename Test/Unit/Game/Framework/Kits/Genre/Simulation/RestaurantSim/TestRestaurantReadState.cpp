@@ -21,7 +21,7 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 // RestaurantReadStateTest — 식당 상태 바이트의 신뢰 경계: 음수 값, 없는 손님 · 요리 · 직원, 겹친 줄과 자리, 규칙으로 나올 수 없는 주문을 거절하고 상태를 그대로 둔다.
-// 꾸민 바이트의 리플렉션 칸은 식당 하나의 칸을 바꿔 코덱으로 쓰고, 메뉴 · 재고 · 조리 · 시장 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다. 키트 Game_RestaurantSim(nogpu).
+// 꾸민 바이트의 리플렉션 칸은 식당 하나의 칸을 바꿔 코덱으로 쓰고, 메뉴 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다. 키트 Game_RestaurantSim(nogpu).
 
 namespace
 {
@@ -87,10 +87,10 @@ namespace
             _listBatch.push_back( batch );
         }
 
-        void write( sw::Archive& outArchive, const sw::ShopManager& market ) const
+        void write( sw::Archive& outArchive ) const
         {
             // 리플렉션 상태 칸(직원 · 손님 · 주문 · 스테이션 · 만족도 · 오늘 결산 · 날씨 · 분 · 폐기비 · 손님 번호 · 영업 중)은 식당 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다.
-            // 머리 · 칸 순서 · 열거 폭을 베끼지 않는다. 그 뒤 손 본문(메뉴, 재고, 조리, 시장, 걸음 타이머, 난수, 도착 누적)은 private 이고 리플렉션 밖이라 남긴다
+            // 머리 · 칸 순서 · 열거 폭을 베끼지 않는다. 조리 · 시장은 빈 새 값이다(테스트 식당의 가게 카탈로그가 비었다). 그 뒤 손 본문(메뉴)은 리플렉션 밖이라 남긴다
             sw::RestaurantSimulation  reflected;
             const sw::TypeInfo* const pType                                                                                          = sw::RestaurantSimulation::StaticType();
             *pType->findProperty( "_listStaff" )->getValuePointer<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
@@ -104,6 +104,10 @@ namespace
             *pType->findProperty( "_pendingSpoilageCost" )->getValuePointer<int64>( &reflected )                                     = _pendingSpoilageCost;
             *pType->findProperty( "_nextCustomerID" )->getValuePointer<uint32>( &reflected )                                         = _nextCustomerID;
             *pType->findProperty( "_bOpen" )->getValuePointer<uint8>( &reflected )                                                   = SW_TRUE;
+            *pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )                                         = sw::GameRandom( 9u );
+            // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 그 칸을 바꾼다. 걸음 타이머 · 도착 누적은 새 식당의 값이다
+            sw::IngredientStock& stock = *pType->findProperty( "_stock" )->getValuePointer<sw::IngredientStock>( &reflected );
+            *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePointer<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
             sw::StateIO io( outArchive );
             io.reflected( reflected );
 
@@ -114,19 +118,6 @@ namespace
                 outArchive << entry._price;
                 outArchive << entry._bOnMenu;
             }
-            // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 같은 방식으로 쓴다
-            sw::IngredientStock stock;
-            *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePointer<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
-            sw::StateIO stockIO( outArchive );
-            stockIO.reflected( stock );
-            // 조리(`Crafter`): 머리표, 배운 레시피 수, 작업 수
-            outArchive.writeFormatHead( sw::Crafter::kStateFormat );
-            outArchive << static_cast<uint32>( 0 );
-            outArchive << static_cast<uint32>( 0 );
-            market.writeState( outArchive );
-            sw::StateIO::writeStepTimer( outArchive, sw::FixedStepTimer( sw::RestaurantSimulation::kStepMinutes, 24.0f * 60.0f ) );
-            sw::StateIO::writeRandom( outArchive, sw::GameRandom( 9u ) );
-            sw::StateIO::writeRateAccumulator( outArchive, sw::RateAccumulator{} );
         }
     };
 
@@ -174,7 +165,7 @@ namespace
         bool read( const RestaurantFixture& fixture )
         {
             sw::Archive written;
-            fixture.write( written, _simulation.getMarket() );
+            fixture.write( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _simulation.readState( reading );
         }

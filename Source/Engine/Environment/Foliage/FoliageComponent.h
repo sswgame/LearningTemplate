@@ -15,7 +15,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Environment/Placement/PlacementRule.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -157,6 +156,8 @@ namespace sw
 
         /** @brief 지형 세대가 이만큼(프레임) 그대로여야 배치를 다시 계산합니다(60 Hz 에서 0.3 초). */
         static constexpr uint32 kTerrainStabilityFrames = 18;
+        /** @brief 벤 자리를 코덱 상태 바이트로 싣습니다(`io.reflected`). 스트리밍 셀 · 핫 리로드가 이 코덱으로 되돌린다. */
+        static constexpr bool kStateBytesRoot = true;
 
         FoliageComponent();
         ~FoliageComponent() override;
@@ -197,7 +198,7 @@ namespace sw
         /**
          * @brief 구 @p center · @p radius 에 닿는 인스턴스를 벱니다(벨 수 있는 레이어만 — `FoliageLayer::_bAllowCut`). 게임 스레드, 틱 밖에서 부릅니다.
          * @details 벤 인스턴스는 숨긴다(인스턴스 배치의 항목 하나씩 — 배치를 다시 만들지 않는다). `_regrowSeconds` 뒤에 다시 자라고, 배치를 다시 계산해도(지형 편집) 벤 자리는 벤 채다.
-         *          벤 자리는 PROPERTY 밖 상태라 상태 스냅샷(세이브 · 핫 리로드 · 스트리밍 셀)이 싣는다(`serializeState`). 언리얼 폴리지의 인스턴스 제거, 유니티 지형 디테일 맵 지우기 자리다.
+         *          벤 자리는 상태 칸이라 상태 스냅샷(세이브 · 핫 리로드 · 스트리밍 셀)이 싣는다(`serializeState`). 언리얼 폴리지의 인스턴스 제거, 유니티 지형 디테일 맵 지우기 자리다.
          * @return 이번에 새로 벤 인스턴스 수입니다.
          */
         uint32 cut( const float3& center, float32 radius );
@@ -209,10 +210,11 @@ namespace sw
          * @brief 벤 자리들(이 컴포넌트 기준 자리 · 반지름 · 남은 시간)을 씁니다 · 읽습니다(`TerrainComponent` 의 편집과 같은 자리 — 등록은 GameFramework 의 `StatefulComponentRegistrar`).
          * @details 컴포넌트 기준이라 월드 원점 옮기기 · 다른 판 번호의 배치에서도 맞는다. 배치는 규칙에서 다시 계산하므로 싣지 않는다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 되돌린 벤 자리로 셀 보이기를 맞춥니다(상태 코덱, 게임 스레드, 틱 밖). */
         void onStateApplied( bool bRestored ) override;
         /** @brief 지금 베여 숨은 인스턴스 수입니다. */
+        FUNCTION( Watch = "Foliage.CutCount", Tooltip = "Instances of the first foliage component hidden by cuts now" )
         uint32 getCutInstanceCount() const { return _cutInstanceCount; }
 
         /** @brief 만든 인스턴스 수(모든 레이어)를 반환합니다. */
@@ -244,6 +246,19 @@ namespace sw
         void                setRegionSize( const float2& size ) { _regionSize = size; }
         void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
+        /** @brief 벤 자리 하나입니다. 상태 칸(`_listCutArea`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        REFLECT()
+        struct CutArea
+        {
+            REFLECT_BODY();
+            PROPERTY()
+            float3 _offset{}; ///< 이 컴포넌트의 월드 자리에서 잰 구 중심
+            PROPERTY()
+            float32 _radius{ 0.0f };
+            PROPERTY()
+            float32 _remaining{ 0.0f }; ///< 다시 자라기까지 남은 시간(초, `_regrowSeconds` 가 0 이면 쓰지 않는다)
+        };
+
     private:
         friend class FoliageTerrainFollowerSubsystem;
 
@@ -263,7 +278,6 @@ namespace sw
             uint8                                 _bHasImpostor{ SW_FALSE };  ///< `_listBatch` 의 마지막이 임포스터 배치다
             uint8                                 _bShowImpostor{ SW_FALSE }; ///< 지금 임포스터를 그린다(바꾸는 거리에 여유를 두는 상태)
         };
-        static constexpr FormatDesc kStateFormat{ "FOLC" };
 
         /**
          * @brief 레이어 하나의 머티리얼들입니다. 바람 · 페이드 값이 레이어 값이라 레이어마다 자기 인스턴스를 가진다.
@@ -278,14 +292,6 @@ namespace sw
             vector<unique_ptr<EnvironmentMaterial>>         _listMeshImpostor;
             vector<shared_ptr<Mesh>>                        _listImpostorCard;
             vector<MeshImpostor>                            _listBuiltImpostor;
-        };
-
-        /** @brief 벤 자리 하나입니다. */
-        struct CutArea
-        {
-            float3  _offset{}; ///< 이 컴포넌트의 월드 자리에서 잰 구 중심
-            float32 _radius{ 0.0f };
-            float32 _remaining{ 0.0f }; ///< 다시 자라기까지 남은 시간(초, `_regrowSeconds` 가 0 이면 쓰지 않는다)
         };
 
         /** @brief 셀 @p cell 의 항목 보이기를 지금 벤 자리들에 맞춥니다. 새로 만든 셀과 다시 자란 뒤에 부릅니다. */
@@ -359,7 +365,8 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;
 
-        SW_CODEC_STATE vector<CutArea> _listCutArea; ///< 벤 자리들(상태 스냅샷이 싣는다)
+        PROPERTY( RuntimeState )
+        vector<CutArea> _listCutArea{}; ///< 벤 자리들(상태 스냅샷이 싣는다)
         SW_TRANSIENT vector<Cell> _listCell;
         SW_TRANSIENT vector<LayerMaterials> _listLayerMaterial;              ///< 레이어마다 하나다(바람 값을 레이어마다 싣는다).
         SW_TRANSIENT vector<vector<PlacementCandidate>> _listLayerCandidate; ///< 레이어마다 후보의 표면 판정(지형 위일 때만, 지형 편집 뒤 부분 계산용)

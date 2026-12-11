@@ -252,24 +252,28 @@ namespace sw
 
     void RunMap::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        // 칸 사이 검사만 손으로 — 칸의 번호는 고를 수 있는 노드가 되어 `_current` 로 들어간다. 노드 밖이면 다음 조회가 범위 밖을 읽는다.
+        io.reflected( *this ); // 칸마다의 범위는 `PROPERTY( Min )` 이, 칸 사이는 읽기 검사(`validateRead`)가 지킨다
+    }
+
+    void RunMap::validateRead( ValidationContext& context ) const
+    {
+        // 칸의 번호는 고를 수 있는 노드가 되어 `_current` 로 들어간다. 노드 밖이면 다음 조회가 범위 밖을 읽는다.
         const int32 nodeCount = static_cast<int32>( _listNode.size() );
-        io.check( static_cast<int64>( _floorCount ) * _columnCount == static_cast<int64>( _listCell.size() ) && _current < nodeCount );
+        bool        bValid    = static_cast<int64>( _floorCount ) * _columnCount == static_cast<int64>( _listCell.size() ) && _current < nodeCount;
         for ( const int32 cell : _listCell )
         {
-            io.check( cell < nodeCount );
+            bValid = bValid && cell < nodeCount;
         }
         for ( const RunNode& node : _listNode )
         {
-            io.check( node._floor < _floorCount && node._column < _columnCount );
+            bValid = bValid && node._floor < _floorCount && node._column < _columnCount;
             for ( const int32 next : node._listNext )
             {
-                io.check( next < nodeCount );
+                bValid = bValid && next < nodeCount;
             }
         }
+        if ( bValid == false )
+            context.addError( "run map cell table, node or current index is outside the map" );
     }
 
 } // namespace sw

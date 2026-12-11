@@ -3,12 +3,14 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -45,8 +47,8 @@ SW_TEST_CASE( FoliageCutTest, CutAreasRoundTrip )
     SW_REQUIRE_NOT_NULL( pObject );
     FoliageComponent* pFoliage = pObject->addComponent<FoliageComponent>();
     SW_REQUIRE_NOT_NULL( pFoliage );
-    Archive source; // 머리, 벤 자리 하나(기준 자리 1 2 3, 반지름 0.5, 남은 2 초)
-    source.writeFormatHead( FormatDesc{ "FOLC" } );
+    Archive source; // 리플렉션 머리, 벤 자리 하나(기준 자리 1 2 3, 반지름 0.5, 남은 2 초)
+    sw::StateIO::writeReflectedHeader<FoliageComponent>( source );
     source << uint32{ 1 } << float3{ 1.0f, 2.0f, 3.0f } << 0.5f << 2.0f;
     const vector<uint8> bytes( source.getData(), source.getData() + source.getSize() );
     sw::ComponentStateCodec::restoreComponent( *pFoliage, vector<uint8>( bytes ) );

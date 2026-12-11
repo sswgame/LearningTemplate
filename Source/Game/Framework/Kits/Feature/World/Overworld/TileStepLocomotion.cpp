@@ -5,15 +5,12 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
-    TileStepLocomotion::TileStepLocomotion()
-        : _facing{ FacingDirection::Down }
-        , _stateTimer{}
-    {
-    }
+    TileStepLocomotion::TileStepLocomotion() = default;
 
     void TileStepLocomotion::setState( LocomotionState state )
     {
@@ -71,10 +68,14 @@ namespace sw
 
     void TileStepLocomotion::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 상태(열거자 밖은 거절)
-        io.enumValue( _facing, FacingDirection::Up );
-        io.value( _stateTimer );                                               // 리플렉션 밖 값 — 남은 시간(`Countdown`)은 손 코덱이다
-        io.check( _state == LocomotionState::Idle || _stateTimer.isActive() ); // 남은 시간 없는 걸음은 깨어날 길이 없다
+        io.reflected( *this ); // 상태 · 방향(열거자 밖은 거절) · 남은 시간. 칸 사이 검사는 `validateRead`
+    }
+
+    void TileStepLocomotion::validateRead( ValidationContext& context ) const
+    {
+        if ( _state == LocomotionState::Idle || _stateTimer.isActive() )
+            return;
+        context.addError( "TileStepLocomotion.BusyWithoutTimer", "locomotion state %# has no time left - it would never go back to Idle", static_cast<int32>( _state ) );
     }
 
 } // namespace sw

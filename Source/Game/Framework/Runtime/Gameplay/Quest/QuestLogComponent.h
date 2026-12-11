@@ -43,7 +43,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( QuestLogComponent );
 
-        static constexpr FormatDesc kStateFormat{ "QLGC" };
+        /** @brief 일지를 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        static constexpr bool kStateBytesRoot = true;
 
         QuestLogComponent();
         ~QuestLogComponent() override;
@@ -63,8 +64,8 @@ namespace sw
         /** @brief 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다(배포는 다시 읽지 않아 틱하지 않는다). */
         void onTick( TickContext& context ) override;
 
-        /** @brief 일지 구간 하나를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 일지를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. 읽기가 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
@@ -87,9 +88,10 @@ namespace sw
         bool isOwnedPawn( GameObjectHandle pawn ) const;
 
     private:
-        SharedAssetRef<QuestCatalog>        _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다
-        shared_ptr<const QuestCatalog>      _pBoundCatalog; ///< 일지가 가리키는 판
-        SW_CODEC_STATE QuestLog             _questLog;
+        SharedAssetRef<QuestCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다
+        shared_ptr<const QuestCatalog> _pBoundCatalog; ///< 일지가 가리키는 판
+        PROPERTY( RuntimeState )
+        QuestLog                            _questLog{};
         SW_CODEC_STATE DeferredStateRestore _restore;
         Subscription                        _ownerDiedSubscription;            ///< "game" 채널 쓰러짐 구독(`onRegister` 가 걸고 `onUnregister` 가 푼다)
         Subscription                        _interactionCompletedSubscription; ///< "game" 채널 상호작용 완료 구독

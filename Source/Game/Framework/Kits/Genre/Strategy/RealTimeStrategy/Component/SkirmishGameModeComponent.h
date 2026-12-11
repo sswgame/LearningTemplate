@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -36,7 +37,7 @@ namespace sw
     /**
      * @class SkirmishGameModeComponent
      * @brief 1 대 1 한 판을 진행합니다. 플레이가 시작되면 유닛 데이터를 읽고 판을 엽니다. 사람(파랑) 대 컴퓨터이며, 자동 플레이면 컴퓨터 대 컴퓨터입니다.
-     * @details 판(월드, AI 진행, 속도)은 PROPERTY 가 아니라 `writeState` 로 게임 상태 스냅샷의 컴포넌트 섹션에 실려 핫 리로드와 세이브를 넘긴다.
+     * @details 판(월드, AI 진행)은 손 본문, 배속 · 판 정체는 리플렉션 상태 칸으로 게임 상태 스냅샷의 컴포넌트 섹션에 실려 핫 리로드와 세이브를 넘긴다.
      *          움직이던 유닛은 앞 명령의 경로를 다시 구한다. 고른 유닛 · 부대는 판 상태가 아니다 — 이 화면 사람의 것이라 클라이언트의 명령 입력 컴포넌트가 자기 구간에 싣는다
      *          (락스텝 체크섬 · 서버의 판 상태에 화면 상태가 섞이지 않는다).
      */
@@ -54,13 +55,25 @@ namespace sw
         /** @brief @p manager 의 스커미시 디렉터(씬에 하나)입니다. 없으면 nullptr, 둘 이상이면 오류를 남기고 nullptr 입니다(감시 값 · 개발 명령이 등록 순서로 고르지 않는다). */
         static SkirmishGameModeComponent* findInScene( const GameObjectManager& manager );
 
-        /** @brief 판(월드, AI 진행, 속도, 일시정지)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        /** @brief 판(월드, AI 진행)을 씁니다. 배속 · 일시정지는 리플렉션 칸 `_speed` 다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;
 
         // ---- 읽기(클라이언트 모듈) ----
         const RTSSimulation& getWorld() const override { return _match.getWorld(); }
         const SkirmishMatch& getMatch() const { return _match; }
         bool                 isLocalPlayerHuman() const override { return _match.isHumanPlayer( getLocalPlayer() ); }
+        /** @brief 두 진영의 유닛 · 건물 수의 합입니다(AI 가 일꾼 · 군대를 늘리는지 본다). */
+        FUNCTION( Watch = "Skirmish.UnitCount", Tooltip = "Units and buildings of both players" )
+        uint32 countUnits() const;
+        /** @brief 컴퓨터가 맡은 플레이어 수입니다. 자동 플레이로 열렸으면 지도의 플레이어 수다. */
+        FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
+        int32 countAIPlayers() const;
+        /**
+         * @brief 플레이어 @p player 를 맡은 컴퓨터 상대의 행동 트리가 도는 잎(`GatherIdle` · `TrainWorkers` · `Defend` …)이고, 도는 잎이 없으면 `none` 입니다.
+         *        그 플레이어를 컴퓨터가 맡지 않았거나 씬에 디렉터가 둘이면(`findInScene`) 값이 없다.
+         */
+        FUNCTION( Watch = "Skirmish.AITask", Tooltip = "Active behavior tree task of the AI commander playing player key (0 or 1)" )
+        optional<string> findAITaskName( int32 player ) const;
         /** @brief 마지막 걸음(`updateGame`)에 나온 알림입니다. 다음 걸음이 비운다(시간이 멈춘 걸음도 비운다). */
         const vector<RTSEvent>& getStepEvents() const { return _listStepEvent; }
         /**
@@ -125,10 +138,12 @@ namespace sw
         BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
         CommanderDebugSource             _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
         SW_CODEC_STATE SkirmishMatch     _match;
-        SW_CODEC_STATE vector<RTSEvent> _listStepEvent;
-        SW_CODEC_STATE GameSpeedControl _speed;                       ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다)
-        SW_CODEC_STATE uint64           _matchID;                     ///< `getMatchID`
-        SW_TRANSIENT uint8              _bAutoPlayChangeReported : 1; ///< 판이 열린 뒤 자동 플레이가 바뀐 것을 한 번 알렸다
-        [[maybe_unused]] uint8          _reserved                : 7;
+        SW_TRANSIENT vector<RTSEvent> _listStepEvent; ///< 이번 걸음의 알림 — 읽으면 비운다
+        PROPERTY( RuntimeState )
+        GameSpeedControl _speed{}; ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다
+        PROPERTY( RuntimeState )
+        uint64                 _matchID{ 0 };                ///< `getMatchID`. 0 은 판이 없다는 뜻이라 읽기가 거절한다
+        SW_TRANSIENT uint8     _bAutoPlayChangeReported : 1; ///< 판이 열린 뒤 자동 플레이가 바뀐 것을 한 번 알렸다
+        [[maybe_unused]] uint8 _reserved                : 7;
     };
 } // namespace sw

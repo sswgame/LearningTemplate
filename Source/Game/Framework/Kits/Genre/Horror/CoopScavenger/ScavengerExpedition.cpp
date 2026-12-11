@@ -37,12 +37,8 @@ namespace sw
         , _pCatalog{ nullptr }
         , _pWeatherCatalog{ nullptr }
         , _pThreatTable{ nullptr }
-        , _quota{}
-        , _facility{}
         , _indoorDirector{}
         , _outdoorDirector{}
-        , _shop{}
-        , _random{}
         , _pShipStorage{ nullptr }
         , _pWallet{ nullptr }
         , _pClock{ nullptr }
@@ -590,7 +586,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 우주선 고철 · 시드 · 내린 시간 · 단계 · 해 질 녘 알림
+        io.reflected( *this ); // 우주선 고철 · 시드 · 내린 시간 · 단계 · 해 질 녘 알림 · 할당량 · 시설(지도는 읽은 뒤 다시 만든다) · 난수 · 가게
         io.expect( static_cast<uint32>( _listCrew.size() ) );
         if ( io.isOk() == false )
             return;
@@ -604,7 +600,6 @@ namespace sw
         }
         io.reference( _pMoon, [this]( const hashed_string& moonID )
         { return _pCatalog->findMoon( moonID ); } );
-        io.value( _random );
         // 내린 시간이 NaN 이면 자정 비교가 늘 거짓이라 우주선이 뜨지 않는다 — 바닥 · NaN 은 칸이 거절하고, 내린 단계의 위성만 손으로 본다
         if ( io.check( _phase != ScavengerPhase::Landed || _pMoon != nullptr ) == false )
             return;
@@ -615,11 +610,8 @@ namespace sw
             _indoorDirector.initialize( bThreatActive ? _pThreatTable : nullptr, 1u );
             _outdoorDirector.initialize( bThreatActive ? _pThreatTable : nullptr, 1u );
         }
-        io.value( _quota );
-        io.value( _facility );
         io.value( _indoorDirector );
         io.value( _outdoorDirector );
-        io.value( _shop );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 시신 번호는 나중에 `_listCrew` 를 그대로 가리킨다. 사람 수 밖이면 시신을 싣는 순간 범위 밖을 쓴다.

@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -320,6 +321,14 @@ namespace sw
             }
         }
         return false;
+    }
+
+    optional<bool> AbilitySystemComponent::findOwnsTag( string_view tag ) const
+    {
+        const optional<TagID> tagID = TagRegistry::find( tag );
+        if ( tagID.has_value() == false )
+            return nullopt; // 태그 표에 없는 이름이다 — 없는 태그를 "안 가짐" 으로 답하면 철자 실수가 통과한다
+        return _ownedTagCounts.hasMatchingTag( *tagID );
     }
 
     void AbilitySystemComponent::onOwnedTagChanged( TagID tag, int32 newCount )

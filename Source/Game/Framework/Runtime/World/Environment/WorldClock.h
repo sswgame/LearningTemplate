@@ -21,6 +21,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 } // namespace sw
 
 namespace sw
@@ -88,7 +89,7 @@ namespace sw
      * @brief 오픈월드, 농장, 생활 장르의 시계입니다. 시간은 `update` 로만 흐르며, 한 번에 많이 흘러도 넘은 시와 날의 경계를 모두 알립니다. 잠과 빨리 감기가 그 경우입니다.
      * @details 설정을 받기 전(`isInitialized` 가 false)에는 달력이 없다 — 시간을 흘리거나 시각을 옮기거나 계절 · 해를 물으면 오류를 남기고 아무것도 하지 않는다. 소유자(컴포넌트)가 값 멤버로 들고 나중에 여는 자리라 기본 생성은 남긴다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API WorldClock
     {
     public:
@@ -131,11 +132,15 @@ namespace sw
         const WorldClockRules& getSettings() const { return _settings; }
         bool                   isPaused() const { return _bPaused != SW_FALSE; }
         void                   pollEvents( vector<WorldClockEvent>& outListEvent );
+        /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
+        void discardEvents() { _eventBuffer.clear(); }
         /**
          * @brief 날, 하루 안의 초, 배율, 멈춤을 씁니다(리플렉션 상태 칸 — 판 2 손 본문과 같은 순서 · 폭이라 칸 선언 순서를 바꾸지 않는다). 설정(하루 길이와 계절)은 `initialize` 의 것이라 싣지 않습니다.
          *        `writeState` 의 바이트로 상태를 바꿉니다. 알림은 없습니다. 날이 음수이거나 시각이 지금 설정의 하루 밖이면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(하루 안의 초는 설정의 하루 길이 미만). 시계를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
         /** @brief @p settings 의 시계에서 @p hour 시의 때를 반환합니다. 시계가 그 시각에 있을 때의 `getDayPhase` 와 같으며, 일정이 미래 시각을 판정할 때 씁니다. */
         static DayPhase computePhaseAt( const WorldClockRules& settings, float32 hour );
@@ -147,7 +152,7 @@ namespace sw
         bool validateInitialized( const utf8* pAction ) const;
 
     private:
-        SW_CODEC_STATE WorldClockRules _settings;
+        SW_TRANSIENT WorldClockRules _settings;
         SW_TRANSIENT NotificationBuffer<WorldClockEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _day{ 0 };

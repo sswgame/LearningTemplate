@@ -38,6 +38,8 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr const utf8* kSpawnedName = "Pickup"; ///< `spawn` 이 만든 오브젝트의 이름(같은 이름이면 저장소가 `_2` 를 붙인다)
+        /** @brief 든 조각을 코덱 상태 바이트로도 싣습니다(`io.reflected`, 조각은 값 코덱 `InventorySlot::serializeState`). */
+        static constexpr bool kStateBytesRoot = true;
 
         PickupComponent();
         ~PickupComponent() override;
@@ -65,7 +67,7 @@ namespace sw
         const InventorySlot& getItem() const { return _item; }
 
         /** @brief 든 조각의 개체 상태(내구도 · 꾸미기 · 뗀 부품)까지입니다(`Inventory::serializeSlot`). id · 수만 실리면 주운 물건이 새것이 된다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO_OR_REVERT();
 
     protected:
         /** @brief 닿은 몸이 줍습니다(`_bPickUpOnTouch`, 받을 가방이 있는 몸만 — 없는 몸은 조용히 지나간다). */
@@ -78,8 +80,9 @@ namespace sw
         void consume();
 
     private:
-        Subscription                 _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        SW_CODEC_STATE InventorySlot _item;             ///< 든 조각(개체 상태째)
+        Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
+        PROPERTY( RuntimeState )
+        InventorySlot _item{}; ///< 든 조각(개체 상태째)
         PROPERTY( DisplayName = "Item", Tooltip = "Item id of the stack (scene data; a dropped stack keeps its own instance)" )
         CatalogKey<ItemDef> _itemID{};
         PROPERTY( DisplayName = "Count", Min = 1 )

@@ -1,7 +1,7 @@
 /**
  * @file GridTopology.h
  * @brief 2D 셀 격자의 모양(셀 번호, 경계, 이웃 순서)과, 너비 우선 탐색과 표시에 쓰는 재사용 스크래치, A* · 다익스트라의 열린 목록 항목(`GridOpenEntry`)을 정의합니다.
- * @details 저장(`StateIO`)은 Engine 의 `GridTopologyIO.h` 가 맡는다(Core 는 Engine 을 모른다).
+ * @details 크기의 상태 코덱은 `GridTopology::serializeState`(형식 인자로 받는다 — Core 는 Engine 을 모른다)이고, 저장된 크기로 셀을 옮기는 일은 Engine 의 `GridTopologyIO.h` 가 맡는다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -99,6 +99,26 @@ namespace sw
             return int2{ index % _width, index / _width };
         }
         constexpr int32 getCellCount() const { return _width * _height; }
+
+        /**
+         * @brief 상태 코덱입니다. 너비 · 높이 두 칸(int32)을 놓는다(`GridTopologyIO::serializeSize` 와 같은 바이트). 음수와 셀 수가 int32 를 넘는 크기는 거절한다(생성자의 단언까지 가지 않게).
+         * @details Core 는 StateIO 아래 층이라 형식 인자로 받는다(`StateIO::findStateValue` 가 `serializeState` 로 찾는다 — `IDAllocator` 와 같다).
+         *          크기에 맞춰 셀을 다시 세우는 일은 격자를 든 쪽의 몫이다. 격자를 상태 칸으로 든 쪽은 읽은 뒤 처리(`SW_SERIALIZE_POST_READ`)나 손 본문에서 셀을 맞춘다.
+         */
+        template <typename TStateIO>
+        void serializeState( TStateIO& io )
+        {
+            int32 width  = _width;
+            int32 height = _height;
+            io.value( width );
+            io.value( height );
+            const bool bValid = 0 <= width && 0 <= height && static_cast<int64>( width ) * static_cast<int64>( height ) <= static_cast<int64>( MathUtil::kMaxInt32 );
+            if ( io.isReading() && io.check( bValid ) )
+            {
+                _width  = width;
+                _height = height;
+            }
+        }
     };
 } // namespace sw
 

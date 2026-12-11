@@ -187,11 +187,8 @@ namespace sw
         , _body{}
         , _restore{}
         , _bodyMuzzle{ 0.0f, 0.0f, 0.0f }
-        , _lastTracerWidth{ 0.0f }
-        , _lastTracerStartAhead{ 0.0f }
         , _serverHealth{ 0.0f }
         , _hudViewModel{}
-        , _serverKillCount{ 0 }
         , _bWeaponModelDirty{ SW_FALSE }
         , _bViewWeaponSynced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
@@ -211,6 +208,16 @@ namespace sw
     }
 
     ShooterPlayerComponent::~ShooterPlayerComponent() = default;
+
+    optional<PawnControllerKind> ShooterPlayerComponent::findControllerKind() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const PawnComponent* const     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn == nullptr || pManager == nullptr )
+            return nullopt;
+        return ControlSystem::findControllerKind( *pManager, *pPawn );
+    }
 
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
     {

@@ -81,8 +81,9 @@ namespace sw
         vector<uint32> _listQueue{};      ///< 줄 선 손님 id(앞에서부터)
         vector<float3> _listQueuePoint{}; ///< 줄이 늘어서는 길의 점(입구에서 정문까지)이다. 처음 줄을 설 때 걷는 격자에서 구하는 사본이라 상태 바이트에 싣지 않는다
         PROPERTY()
-        vector<uint32> _listRider{};  ///< 지금 탄 손님 id
-        Countdown      _cycleTimer{}; ///< 리플렉션 밖 값 — 남은 시간은 시뮬레이션 본문이 손으로 싣는다
+        vector<uint32> _listRider{}; ///< 지금 탄 손님 id
+        PROPERTY()
+        Countdown _cycleTimer{}; ///< 이번 운행의 남은 시간
         PROPERTY()
         uint32 _totalRiders{ 0 };
         PROPERTY( Min = 0 )
@@ -397,21 +398,18 @@ namespace sw
         float32    nextRandom() { return _random.nextFloat(); }
 
     private:
-        SW_CODEC_STATE ThemeParkRules _settings;
+        SW_CODEC_STATE ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )
         vector<ParkGuest>              _listGuest{};
-        SW_CODEC_STATE RateAccumulator _arrival;     ///< 손님 도착(명)
-        SW_CODEC_STATE RateAccumulator _runningCost; ///< 운영비(돈)
+        SW_CODEC_STATE RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        ParkStep                      _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
-        SW_CODEC_STATE FixedStepTimer _stepTimer;
-        SW_CODEC_STATE GameRandom     _random;
-        Wallet*                       _pWallet;    ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
-        LandRegistry*                 _pLand;      ///< 빌린 공유 땅(없으면 단독 동작)
-        const NavGrid*                _pWalkGrid;  ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
-        SW_TRANSIENT GridPathfinder   _pathfinder; ///< 길 찾기의 작업 배열 — 싣지 않는다
+        ParkStep                    _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
+        Wallet*                     _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
+        LandRegistry*               _pLand;       ///< 빌린 공유 땅(없으면 단독 동작)
+        const NavGrid*              _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
+        SW_TRANSIENT GridPathfinder _pathfinder;  ///< 길 찾기의 작업 배열 — 싣지 않는다
         PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
         int32               _parkRating{ 0 };
         SW_TRANSIENT uint16 _landOwner;
@@ -419,5 +417,11 @@ namespace sw
         IDAllocator<uint32> _guestIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
         PROPERTY( RuntimeState )
         uint32 _totalVisitorCount{ 0 };
+        PROPERTY( RuntimeState )
+        RateAccumulator _runningCost{}; ///< 운영비(돈). 정수 부분은 걸음마다 빼 가 1 아래이다
+        PROPERTY( RuntimeState )
+        FixedStepTimer _stepTimer{}; ///< 걸음 · 상한은 `initialize` 가 설정으로 정하고 쌓인 시간만 싣는다
+        PROPERTY( RuntimeState )
+        GameRandom _random{ 12345u };
     };
 } // namespace sw

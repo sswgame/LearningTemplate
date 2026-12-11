@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
@@ -69,7 +70,7 @@ namespace sw
      *          - 알림: 시계 알림은 이 컴포넌트가 틱마다 꺼내서 `getClockEvents` 로 내준다. 다음 틱 처음에 비운다(`ReputationComponent` 가 날이 넘어갈 때 평판을 식히며 읽는다).
      *          - 여는 쪽: 같은 오브젝트의 첫 디렉터가 `startGame` 에서 `initialize` 를 부른다. 디렉터가 없는 씬(시연 · 테스트)은 `_bOpenAtBeginPlay` 로 기본 설정으로 연다. 시작값(공유 상태를 건드리는 시작 배치 포함)은
      *            `isFreshGame()` 일 때만 넣는다. 복원한 판 위에 시작값이 중복으로 쌓이지 않게 하기 위해서다.
-     *          - 세이브: `writeState` 는 상태마다 구간 하나(`StateIO::writeSection`)를 쓴다. 알 수 없는 구간은 건너뛰고, 빠진 구간은 새 판으로 둔다. 읽지 못한 구간이 있으면 로드 전체가 실패하고 상태는 그대로다(조용히 새 판으로 두지 않는다).
+     *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨는 카탈로그 id 로 다시 찾는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
      *            정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game State", Tooltip = "World state, one per scene (flags, clock, weather, land) used by the kit directors on the same object" )
@@ -82,7 +83,8 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 디렉터와 같은 그룹이다. 같은 오브젝트 안에서는 붙은 순서대로 처리하며, 이 컴포넌트가 맨 앞이다.
         REFLECT_INTERFACE( IGameFlagsOwner, _gameFlagsOwnerPort );
 
-        static constexpr FormatDesc kStateFormat{ "GTST" };
+        /** @brief 플래그 · 시계 · 땅을 코덱 상태 바이트로도 싣습니다(`io.reflected`). 날씨는 손 줄이다. */
+        static constexpr bool kStateBytesRoot = true;
 
         GameStateComponent();
         ~GameStateComponent() override;
@@ -112,8 +114,8 @@ namespace sw
         /** @brief 날씨가 쓴 머티리얼 칸과 씬 배율을 되돌리고 날씨 소리를 멈춥니다. */
         void onEndPlay() override;
 
-        /** @brief 구간 넷(플래그, 시계, 날씨, 땅)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 열리기 전이면 보관하고 있던 바이트를 그대로 씁니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 플래그 · 시계 · 땅(반사 칸)과 날씨를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 열리기 전이면 보관하고 있던 바이트를 그대로 씁니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
@@ -160,20 +162,37 @@ namespace sw
          */
         [[nodiscard]] static float32 readWeather( const GameObjectManager& manager, const hashed_string& valueName );
 
+        // 감시 값은 이 컴포넌트가 있는 씬의 열린 판 상태(`findOpen`)를 읽는다. 반사가 고른 인스턴스가 거절된 둘째여도 열린 것을 읽고, 열린 것이 없으면 값이 없다.
+        FUNCTION( Watch = "Clock.Hour", Tooltip = "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)" )
+        optional<float32> findOpenHour() const;
+        FUNCTION( Watch = "Clock.Day", Tooltip = "Day counted from 0 of the active scene's game clock (GameStateComponent)" )
+        optional<int32> findOpenDay() const;
+        FUNCTION( Watch = "Session.Flag", Tooltip = "Value of the flag named by key in the active scene's shared flags (0 when never set); no value for an undeclared flag" )
+        optional<int32> findOpenFlag( string_view flag ) const;
+        FUNCTION( Watch = "Weather.SoundPlaying", Tooltip = "1 while the weather sound event named key plays" )
+        optional<bool> findOpenSoundPlaying( string_view event ) const;
+        FUNCTION( Watch = "Weather.SkyOpenness", Tooltip = "Share of the sky open above the listener while a weather sound plays (0 indoors, 1 open)" )
+        optional<float32> findOpenSkyOpenness() const;
+
     private:
+        /** @brief 이 컴포넌트가 있는 씬의 열린 판 상태입니다(`findOpen`). 없으면 nullptr 입니다. */
+        const GameStateComponent* findOpenInOwnScene() const;
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkWeatherCatalog();
 
     private:
-        SW_CODEC_STATE GameFlags           _flags;
-        SW_CODEC_STATE WorldClock          _clock;
+        PROPERTY( RuntimeState )
+        GameFlags _flags{};
+        PROPERTY( RuntimeState )
+        WorldClock                         _clock{};
         SharedAssetRef<WeatherCatalog>     _weatherCatalog;  ///< 날씨를 연 카탈로그(다시 읽히면 새 판을 가리킨다)
         SW_TRANSIENT uint32                _weatherSeed;     ///< 날씨를 연 씨앗(다시 묶을 때 같은 씨앗으로 연다)
         shared_ptr<const WeatherCatalog>   _pWeatherCatalog; ///< 날씨가 가리키는 카탈로그의 판(열 때의 스냅숏 — 다시 읽기 정리가 놓아도 날씨의 항목 포인터가 끊기지 않는다)
-        SW_CODEC_STATE WeatherState        _weather;
+        SW_CODEC_STATE WeatherState        _weather;         ///< 손 줄로 싣는다 — 지금 · 이전 날씨를 카탈로그 id 로 다시 찾는다(`WeatherState::serializeState`, 반사는 안쪽 칸만 싣는다)
         SW_TRANSIENT WeatherMaterialWriter _weatherMaterial; ///< 날씨 → 지면 머티리얼 묶음(카탈로그의 바인딩). `_pWeatherCatalog` 뒤에 둔다 — 먼저 사라진다
         SW_TRANSIENT WeatherSceneWriter    _weatherScene;    ///< 날씨 → 빛 · 하늘 · 안개 · 바람 · 소리(카탈로그의 바인딩). 카탈로그보다 먼저 사라진다
-        SW_CODEC_STATE LandRegistry        _land;            ///< 공유 땅. 격자와 배치 키트가 셀을 얻어 쓴다
+        PROPERTY( RuntimeState )
+        LandRegistry _land{}; ///< 공유 땅. 격자와 배치 키트가 셀을 얻어 쓴다(상태는 제 값 코덱 `LandRegistry::serializeState`)
         SW_TRANSIENT vector<WorldClockEvent> _listClockEvent;
         SW_CODEC_STATE DeferredStateRestore  _restore;      ///< 열리기 전에 받은 복원 바이트 · 열림 · 새 판
         SW_TRANSIENT uint8                   _bWeather : 1; ///< 날씨 카탈로그로 열었는지 여부

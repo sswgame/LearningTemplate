@@ -114,12 +114,7 @@ namespace sw
 
     CardBattle::CardBattle()
         : _listDefIndex{}
-        , _drawPile{}
-        , _hand{}
-        , _discardPile{}
-        , _exhaustPile{}
         , _settings{}
-        , _random{}
         , _pCatalog{ nullptr }
     {
     }
@@ -282,7 +277,7 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 적(의도 · 체력 · 방어) · 플레이어 체력 · 방어 · 기력 · 턴 · 단계 — 바닥은 칸의 `PROPERTY( Min )`
+        io.reflected( *this ); // 적(의도 · 체력 · 방어) · 플레이어 체력 · 방어 · 기력 · 턴 · 단계 · 더미 넷 · 난수 — 바닥은 칸의 `PROPERTY( Min )`
         // 카드마다 정의 id 이름(4) 이상
         io.list( _listDefIndex, 4, [&]( int32& defIndex )
         {
@@ -295,11 +290,6 @@ namespace sw
                     defIndex = *found;
             }
         } );
-        io.value( _drawPile );
-        io.value( _hand );
-        io.value( _discardPile );
-        io.value( _exhaustPile );
-        io.value( _random );
         if ( io.isWriting() || io.isOk() == false )
             return;
         io.check( _playerHP <= _settings._playerHP ); // 상한은 설정이 정한다

@@ -81,23 +81,34 @@ namespace sw
         const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
         RestaurantPhase                    getGamePhase() const { return _phase; }
-        RestaurantPhase                    getPhase() const { return _phase; }
+        FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )
+        RestaurantPhase getPhase() const { return _phase; }
+        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
+        FUNCTION( Watch = "Restaurant.Result", Tooltip = "MatchResult name of the restaurant" )
+        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 오늘이 몇째 날인지입니다(1 부터). */
         int32 getDay() const { return _day; }
         int32 getDayCount() const { return _dayCount; }
+        FUNCTION( Watch = "Restaurant.Gold", Tooltip = "Gold of the restaurant" )
         int32 getGold() const;
         /** @brief 오늘 계산한 손님 수입니다. */
+        FUNCTION( Watch = "Restaurant.Served", Tooltip = "Customers who paid today" )
         int32 getServed() const { return _simulation.getToday()._served; }
         /** @brief 지난 결산까지의 이익 합입니다. */
+        FUNCTION( Watch = "Restaurant.TotalProfit", Tooltip = "Profit of the closed days" )
         int32 getTotalProfit() const { return static_cast<int32>( _totalProfit ); }
         int32 getTargetProfit() const { return _targetProfit; }
         /** @brief 손님 평판(공유 평판의 세력 `_settings._reputationFaction`)입니다. */
+        FUNCTION( Watch = "Restaurant.Reputation", Tooltip = "Reputation among the guests" )
         int32 getReputation() const { return _simulation.getReputation(); }
         /** @brief 요리사 가운데 가장 높은 레벨입니다. */
+        FUNCTION( Watch = "Restaurant.BestCookLevel", Tooltip = "Highest level among the cooks" )
         int32 getBestCookLevel() const { return _simulation.findBestCookLevel(); }
         /** @brief 첫 요리의 조리 스테이션 수입니다(감시 값). 판이 열리기 전이면 0 입니다. */
+        FUNCTION( Watch = "Restaurant.Stations", Tooltip = "Cooking stations for the first dish" )
         int32 getFirstStationCount() const;
         /** @brief 카탈로그의 첫 요리 가격입니다(감시 값). 판이 열리기 전이면 0 입니다. */
+        FUNCTION( Watch = "Restaurant.MenuPrice", Tooltip = "Menu price of the first dish" )
         int32 getFirstMenuPrice() const;
 
     protected:
@@ -171,20 +182,22 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
         hashed_string _lostSound;
 
-        BoundAssetRef<RestaurantCatalog>    _pCatalog;
-        BoundAssetRef<RecipeCatalog>        _pRecipes;
-        BoundAssetRef<ShopCatalog>          _pShops;
-        BoundAssetRef<ItemCatalog>          _pItemCatalog;
-        SW_CODEC_STATE WorldClock           _clock;              ///< 이 판의 날(식당이 빌린다 — 시세의 시드). 하루를 덮을 때 다음 날로 넘긴다
-        BoundAssetRef<ReputationCatalog>    _pReputationCatalog; ///< 단계를 적지 않은 판이면 비었다
-        SW_CODEC_STATE ReputationState      _reputation;         ///< 손님 평판(식당이 빌린다)
-        SW_CODEC_STATE Wallet               _wallet;             ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
-        SW_CODEC_STATE Inventory            _pantry;             ///< 이 판의 창고(식당이 빌린다)
+        BoundAssetRef<RestaurantCatalog> _pCatalog;
+        BoundAssetRef<RecipeCatalog>     _pRecipes;
+        BoundAssetRef<ShopCatalog>       _pShops;
+        BoundAssetRef<ItemCatalog>       _pItemCatalog;
+        PROPERTY( RuntimeState )
+        WorldClock                       _clock{};            ///< 이 판의 날(식당이 빌린다 — 시세의 시드). 하루를 덮을 때 다음 날로 넘긴다
+        BoundAssetRef<ReputationCatalog> _pReputationCatalog; ///< 단계를 적지 않은 판이면 비었다
+        SW_CODEC_STATE ReputationState   _reputation;         ///< 손님 평판(식당이 빌린다)
+        PROPERTY( RuntimeState )
+        Wallet                              _wallet{}; ///< 이 판의 돈(식당이 빌린다) — 결과 값으로만 바탕 판에 나간다
+        SW_CODEC_STATE Inventory            _pantry;   ///< 이 판의 창고(식당이 빌린다)
         SW_CODEC_STATE RestaurantSimulation _simulation;
         SW_TRANSIENT vector<RestaurantEvent> _listEvent;
         PROPERTY( RuntimeState )
         int64 _totalProfit{ 0 };
-        PROPERTY( RuntimeState, Min = 1 )
+        PROPERTY( RuntimeState, Min = 1, Watch = "Restaurant.Day", Tooltip = "Business day (1 = first)" )
         int32 _day{ 1 };
         PROPERTY( RuntimeState )
         RestaurantPhase _phase{ RestaurantPhase::Prepare };

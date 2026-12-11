@@ -90,53 +90,38 @@ namespace
 
         void write( sw::Archive& written ) const
         {
-            sw::TurnOrder  order;
-            sw::GameRandom random;
-            random.setSeed( 3 );
-            // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle         reflected;
-            const sw::TypeInfo* const pType                                                        = sw::MonsterBattle::StaticType();
-            *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected ) = _weatherID;
-            *pType->findProperty( "_weatherTurns" )->getValuePointer<int32>( &reflected )          = _weatherTurns;
-            *pType->findProperty( "_escapeAttempts" )->getValuePointer<int32>( &reflected )        = _escapeAttempts;
-            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )      = _result;
-            sw::Archive reflectedBytes;
-            sw::StateIO io( reflectedBytes );
-            io.reflected( reflected );
-            // 리플렉션 코덱은 bool 을 0 · 1 로 맞춰 쓴다. 마지막 칸 `_bWild` 의 한 바이트만 깨진 값(2)을 실으려고 직접 쓴다
-            written.writeBytes( reflectedBytes.getData(), reflectedBytes.getSize() - sizeof( uint8 ) );
-            written << _wild;
-            // 양쪽 · 턴 순서 · 난수 · 잡은 개체는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 테스트가 바꿀 길이 없어 손 본문으로 남긴다
-            written << static_cast<uint32>( _listPlayer.size() );
-            for ( const sw::MonsterInstance& monster : _listPlayer )
+            const sw::TypeInfo* const pType = sw::MonsterBattle::StaticType();
+            sw::MonsterBattle::TeamState* const pTeam = pType->findProperty( "_arrTeam" )->getValuePointer<sw::MonsterBattle::TeamState>( &reflected );
+            pTeam[0]._listMonster                     = _listPlayer;
+            pTeam[0]._arrStage[0]                     = _stage;
+            pTeam[0]._action                          = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ) };
+            pTeam[0]._activeIndex                     = _activeIndex;
+            pTeam[1]._listMonster.push_back( _foe );
+            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 3 );
+            *pType->findProperty( "_captured" )->getValuePointer<sw::MonsterInstance>( &reflected ) = _captured;
+            *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected )  = _weatherID;
+            *pType->findProperty( "_weatherTurns" )->getValuePointer<int32>( &reflected )           = _weatherTurns;
+            *pType->findProperty( "_escapeAttempts" )->getValuePointer<int32>( &reflected )         = _escapeAttempts;
+            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )       = _result;
+            const auto writeReflected = [&]( bool bNeedsSwitch )
             {
-                monster.writeState( written );
-            }
-            for ( int32 stat = 0; stat < sw::kMonsterStatCount; ++stat )
-            {
-                written << ( stat == 0 ? _stage : 0 );
-            }
-            written << _ballMultiplier;
-            written << _actionIndex;
-            written << _actionKind;
-            written << _activeIndex;
-            written << _needsSwitch;
-
-            written << static_cast<uint32>( 1 );
-            _foe.writeState( written );
-            for ( int32 stat = 0; stat < sw::kMonsterStatCount; ++stat )
-            {
-                written << static_cast<int32>( 0 );
-            }
-            written << 1.0f;
-            written << static_cast<int32>( 0 );
-            written << static_cast<uint8>( 0 );
-            written << static_cast<int32>( 0 );
-            written << static_cast<uint8>( 0 );
-
-            order.writeState( written );
-            sw::StateIO::writeRandom( written, random );
-            _captured.writeState( written );
+                pTeam[0]._bNeedsSwitch = bNeedsSwitch;
+                sw::Archive bytes;
+                sw::StateIO io( bytes );
+                io.reflected( reflected );
+                return bytes;
+            };
+            // 리플렉션 코덱은 bool 을 0 · 1 로 맞춰 쓴다. 깨진 값(2)은 바이트를 고쳐 싣는다 — 교체 대기는 거짓 · 참으로 쓴 두 바이트열이 갈리는 자리, 야생 여부는 마지막 바이트다
+            const sw::Archive reflectedBytes = writeReflected( _needsSwitch != 0 );
+            const sw::Archive flipped        = writeReflected( _needsSwitch == 0 );
+            sw::vector<uint8> listByte( reflectedBytes.getData(), reflectedBytes.getData() + reflectedBytes.getSize() );
+            const auto        mismatch = std::mismatch( listByte.begin(), listByte.end(), flipped.getData() );
+            SW_REQUIRE_TRUE( mismatch.first != listByte.end() );
+            *mismatch.first = _needsSwitch;
+            listByte.back() = _wild;
+            written.writeBytes( listByte.data(), listByte.size() );
         }
     };
 

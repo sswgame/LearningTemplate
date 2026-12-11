@@ -25,6 +25,8 @@
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AbsolutePath;
@@ -46,10 +48,14 @@ namespace sw
     /**
      * @class ReplaySubsystem
      * @brief 게임 인스턴스 하나의 리플레이 기록 세션입니다(`game::findSubsystem<ReplaySubsystem>()`).
+     * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
+    REFLECT()
     class SW_GAME_API ReplaySubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
         static constexpr const utf8*              kSubsystemName   = "ReplaySubsystem";
 
@@ -81,12 +87,14 @@ namespace sw
          *          시나리오 단계 `ReplayStopRecording` 은 경로 파일로 쓰고, 플레이어가 남기는 리플레이는 `ILocalStore` 슬롯(`LocalStoreSubsystem::submitWrite`)으로 둔다.
          */
         [[nodiscard]] expected<ReplayFile> finishRecording();
-        bool                               isRecording() const { return _pRecording != nullptr; }
+        FUNCTION( Watch = "Replay.Recording", Tooltip = "1 while a replay is being recorded (also during a killcam), else 0" )
+        bool isRecording() const { return _pRecording != nullptr; }
         /** @brief 기록을 시작한 틱입니다. 기록 중이 아니면 0 입니다. */
         uint32 getRecordingStartTick() const;
         /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
         size_t getRecordedChunkCount() const;
-        /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다(감시 값 `Replay.RecordedTicks`). */
+        /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "Replay.RecordedTicks", Tooltip = "Control ticks recorded since the replay recording started (0 when not recording)" )
         uint32 getRecordedTickCount() const;
 
         /**
@@ -113,10 +121,15 @@ namespace sw
         [[nodiscard]] expected<void> setFreeCamera( bool bFreeCamera );
         /** @brief 재생 카메라를 씬 자리 @p position · 회전(라디안, 피치 · 요 · 롤) @p rotation 으로 옮깁니다. 자유 시점이 꺼져 있으면 실패입니다. */
         [[nodiscard]] expected<void> setFreeCameraPose( const float3& position, const float3& rotation );
-        bool                         isFreeCamera() const;
+        FUNCTION( Watch = "Replay.FreeCamera", Tooltip = "1 while the playing replay looks through its free camera, else 0" )
+        bool isFreeCamera() const;
         /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 킬캠이었으면 죽은 자리로 돌아가 기록을 잇는다(`startKillcam`). 틀고 있지 않으면 할 일이 없습니다. */
         void stopPlayback();
+        FUNCTION( Watch = "Replay.Playing", Tooltip = "1 while a replay or a killcam plays, else 0" )
         bool isPlaying() const { return _pPlayback != nullptr; }
+        /** @brief 트는 기록을 탐색하는 중이면 true 입니다(`ReplayPlayer::isSeeking`). 틀고 있지 않으면 false 입니다. */
+        FUNCTION( Watch = "Replay.Seeking", Tooltip = "1 while the playing replay seeks to a tick" )
+        bool isSeeking() const;
         /**
          * @brief 게임 범위의 리플레이 세션이 트는 중이면 true 입니다(언리얼 `UWorld::IsPlayingReplay` 자리). 세션이 없으면 false 다.
          * @details 트는 동안 UI 는 읽기 전용이다. 게임 상태를 바꾸는 화면 명령(인벤토리 · 상점)은 이 값을 보고 내지 않는다. 그 명령은 기록에 실리지 않아 재생이 기록과 갈린다.
@@ -124,6 +137,9 @@ namespace sw
         static bool isPlayingInGame();
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
+        /** @brief 트는 기록의 시작 틱부터 센 지금 틱입니다(`replay.seek 0s` 뒤 0). 틀고 있지 않으면 값이 없다. */
+        FUNCTION( Watch = "Replay.PlaybackTick", Tooltip = "Tick of the playing replay counted from its recording start (no value when nothing plays)" )
+        optional<uint32> findPlaybackTick() const;
         /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
         ReplayPlaybackEnd getLastPlaybackEnd() const { return _lastPlaybackEnd; }
         /** @brief 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`)입니다. 시나리오 `<ExpectReplayFinished>` 가 실패 글에 싣는다. 아니면 빈 글입니다. */

@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -27,6 +28,8 @@ namespace sw
                 const float32 clampedX = MathUtil::clamp( localX, 0.0f, 1.0f );
                 return tile == PlatformTile::SlopeUp ? clampedX : 1.0f - clampedX;
             }
+
+            static void finishRead( void* pValuePointer ) { static_cast<PlatformerMotor2D*>( pValuePointer )->clearEvents(); }
         };
     } // namespace
 } // namespace sw
@@ -133,12 +136,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     PlatformerMotor2D::PlatformerMotor2D()
         : _settings{}
-        , _coyote{}
-        , _jumpBuffer{}
-        , _wallLock{}
-        , _dash{}
-        , _dashCooldown{}
-        , _dropThrough{}
         , _events{ 0 }
     {
     }
@@ -541,15 +538,8 @@ namespace sw
 
     void PlatformerMotor2D::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 깃발의 0 · 1 은 칸의 `PROPERTY( Min · Max )` 가 지킨다
-        io.value( _coyote );   // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있다
-        io.value( _jumpBuffer );
-        io.value( _wallLock );
-        io.value( _dash );
-        io.value( _dashCooldown );
-        io.value( _dropThrough );
-        if ( io.isReading() )
-            _events = 0;
+        io.reflected( *this ); // 깃발의 0 · 1 은 칸의 `PROPERTY( Min · Max )` 가 지킨다. `Countdown` 칸은 값 형식의 상태 코덱으로 늦음까지 실린다
     }
 
+    SW_SERIALIZE_POST_READ( sw::PlatformerMotor2D, PlatformerMotor2D, &PlatformerMotor2DInternal::finishRead );
 } // namespace sw

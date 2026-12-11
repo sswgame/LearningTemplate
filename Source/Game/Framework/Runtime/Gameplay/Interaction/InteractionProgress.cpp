@@ -6,10 +6,12 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -28,8 +30,6 @@ namespace sw
         : _config{}
         , _eventBuffer{}
         , _pJudge{ nullptr }
-        , _random{}
-        , _skillCheckCountdown{}
     {
     }
 
@@ -224,11 +224,22 @@ namespace sw
     void InteractionProgress::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 진행량 0..1 과 깃발은 칸의 `PROPERTY( Min · Max )` 가 지킨다
-        io.value( _random );   // 리플렉션 밖 값 — `GameRandom` · `Countdown` 은 손 코덱이 있다
-        io.value( _skillCheckCountdown );
-        io.check( _listParticipant.size() <= static_cast<size_t>( _config._maxParticipants ) ); // 칸 사이 검사 — 상한은 규칙이다
-        if ( io.isReading() )
-            _eventBuffer.clear();
     }
 
+    void InteractionProgress::validateRead( ValidationContext& context ) const
+    {
+        if ( _listParticipant.size() > static_cast<size_t>( _config._maxParticipants ) ) // 칸 사이 검사 — 상한은 규칙이다
+            context.addError( "interaction holds more participants than its rules allow" );
+    }
+
+    namespace
+    {
+        struct InteractionProgressInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<InteractionProgress*>( pValuePointer )->discardEvents(); }
+        };
+    } // namespace
+
+    // 상호작용을 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::InteractionProgress, InteractionProgress, &InteractionProgressInternal::finishRead );
 } // namespace sw

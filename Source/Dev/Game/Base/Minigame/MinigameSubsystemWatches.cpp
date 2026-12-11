@@ -1,54 +1,21 @@
 /**
  * @file MinigameSubsystemWatches.cpp
  * @brief 미니게임 흐름(`MinigameSubsystem`)의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @details `Minigame.Active` · `Minigame.LastResult` · `Minigame.Depth` · `Minigame.LeakCount` · `Minigame.RestoreCount` 는 `MinigameSubsystem` 의 `FUNCTION( Watch )` · `PROPERTY( Watch )` 다.
+ *          여기 남은 둘은 나온 뒤의 메모리를 재는 개발 전용 측정 값(에셋 캐시 합 · 메모리 프로파일러)이라 런타임 형식에 두지 않는다.
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/File/FileUtil.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Base/WorldOrigin.h"
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubLevelSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
-#include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Instance/GameInstance.h"
-
-#include <type_traits>
 
 namespace sw
 {
@@ -56,41 +23,11 @@ namespace sw
     {
         struct MinigameSubsystemWatchesInternal
         {
-            /** @brief 감시 값 `Minigame.Active` 입니다. 켜진 미니게임 이름이고, 없으면 `none` 입니다(맵을 기다리는 중도 `none`). */
-            [[nodiscard]] static bool tryGetActive( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                (void)query;
-                const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                {
-                    outValue.setText( "no game is running" );
-                    return false;
-                }
-                const MinigameDefinition* const pActive = pFlow->isEntering() ? nullptr : pFlow->findActiveDefinition();
-                outValue.setText( pActive != nullptr ? pActive->_name.c_str() : "none" );
-                return true;
-            }
-
-            /** @brief 감시 값 `Minigame.LastResult` 입니다. 마지막으로 넘긴 결과 이름이고, 없으면 `none` 입니다(결과 없이 나왔으면 빈 글). */
-            [[nodiscard]] static bool tryGetLastResult( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                (void)query;
-                const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                {
-                    outValue.setText( "no game is running" );
-                    return false;
-                }
-                const MinigameResult& result = pFlow->getLastResult();
-                outValue.setText( result._minigame.empty() ? "none" : result._resultName.c_str() );
-                return true;
-            }
-
             /** @brief 미니게임에서 나와 바탕 판에 있으면(켜진 · 나가는 미니게임이 없다) 흐름을, 아니면 nullptr 입니다 — 나온 뒤 메모리 감시 값의 조건. */
             static const MinigameSubsystem* findLeftFlow()
             {
                 const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr || pFlow->getStack().getDepth() != 0 || pFlow->isLeaving() )
+                if ( pFlow == nullptr || pFlow->getDepth() != 0 || pFlow->isLeaving() )
                     return nullptr;
                 return pFlow;
             }
@@ -129,27 +66,9 @@ namespace sw
                 outValue                        = static_cast<float64>( pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : MemoryProfiler::getPlatformHeapBytes() );
                 return true;
             }
-
-            /** @brief 감시 값 `Minigame.Depth` 입니다 — 쌓인 칸 수(켜진 미니게임 + 덮인 미니게임). */
-            [[nodiscard]] static bool tryGetDepth( const GameObjectManager* pObjects, float64& outValue )
-            {
-                (void)pObjects;
-                const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pFlow->getStack().getDepth() );
-                return true;
-            }
         };
     } // namespace
 
-    // 시나리오 · 개발용 입구 — 맵의 진입 자리는 `MinigameTriggerComponent` 다.
-    SW_AUTOMATION_QUERY_WATCH( minigameActive, "Minigame.Active", "Name of the active (top) minigame; none without one (also while it waits for its map)", &MinigameSubsystemWatchesInternal::tryGetActive, false,
-                               false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( minigameLastResult, "Minigame.LastResult", "Result handed over by the last finished minigame (after its scene was restored); none before one finished",
-                               &MinigameSubsystemWatchesInternal::tryGetLastResult, false, false, Simulation );
-    // `Minigame.LeakCount` · `Minigame.RestoreCount` 는 `MinigameSubsystem` 의 `PROPERTY( Watch )` 다.
-    SW_AUTOMATION_WATCH( minigameDepth, "Minigame.Depth", "Stacked minigames (the active one and the ones it covers)", &MinigameSubsystemWatchesInternal::tryGetDepth, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( minigameLeaveAssetCacheBytes, "Minigame.LeaveAssetCacheBytes",
                                   "Estimated bytes held by the asset caches now, read after leaving a minigame (no value inside one; repeat enter and leave to see whether it grows)", &MinigameSubsystemWatchesInternal::tryGetLeaveAssetCacheBytes, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( minigameLeaveHeapBytes, "Minigame.LeaveHeapBytes",

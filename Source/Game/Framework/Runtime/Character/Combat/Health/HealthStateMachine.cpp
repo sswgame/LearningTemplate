@@ -6,11 +6,13 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
@@ -362,15 +364,24 @@ namespace sw
 
     void HealthStateMachine::serializeState( StateIO& io )
     {
-        if ( io.isReading() )
-        {
-            HealthStateMachine restored;
-            restored._settings      = _settings;
-            restored._bDamageImmune = _bDamageImmune; // 개발 스위치는 상태가 아니다
-            *this                   = std::move( restored );
-        }
-        io.reflected( *this );                                                                                                      // 칸마다의 범위 · 열거자는 `PROPERTY( Min · Max )` 와 열거 리플렉션이, 남은 시간은 `Countdown` 의 코덱이 지킨다
-        io.check( _health <= _settings._maxHealth && _shield <= _settings._maxShield && _downedHealth <= _settings._downedHealth ); // 칸 사이 검사 — 상한은 설정이다
+        io.reflected( *this ); // 칸마다의 범위 · 열거자는 `PROPERTY( Min · Max )` 와 열거 리플렉션이, 남은 시간은 `Countdown` 의 코덱이 지킨다
     }
 
+    void HealthStateMachine::validateRead( ValidationContext& context ) const
+    {
+        const bool bWithinSettings = _health <= _settings._maxHealth && _shield <= _settings._maxShield && _downedHealth <= _settings._downedHealth; // 칸 사이 검사 — 상한은 설정이다
+        if ( bWithinSettings == false )
+            context.addError( "health state is above its settings" );
+    }
+
+    namespace
+    {
+        struct HealthStateMachineInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<HealthStateMachine*>( pValuePointer )->discardEvents(); }
+        };
+    } // namespace
+
+    // 체력을 칸으로 든 형식의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다. 설정 · 피해 면역(개발 스위치)은 칸이 아니라 그대로 남는다.
+    SW_SERIALIZE_POST_READ( sw::HealthStateMachine, HealthStateMachine, &HealthStateMachineInternal::finishRead );
 } // namespace sw

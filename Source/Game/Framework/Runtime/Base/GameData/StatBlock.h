@@ -43,7 +43,7 @@ namespace sw
      * @brief 넣은 순서를 지키는 작은 이름 → 값 목록입니다(보통 열 개 안팎이라 선형 조회가 맵보다 빠르다).
      * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다(`MonsterDef::_mapDrop` 과 같은 방식).
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API StatBlock
     {
     public:
@@ -78,10 +78,12 @@ namespace sw
         size_t                   getCount() const { return _listValue.size(); }
 
         /**
-         * @brief 이름 → 값 목록(넣은 순서)을 씁니다(리플렉션 상태 칸 — 빈 이름만 손으로 거절한다).
+         * @brief 이름 → 값 목록(넣은 순서)을 씁니다(리플렉션 상태 칸 — 빈 이름은 읽기 검사가 거절한다).
          *        `writeState` 의 바이트로 바꿉니다. 깨졌으면 false 이고 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(이름이 빈 값). 블록을 칸으로 든 형식의 상태 · 데이터 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         /** @brief 고칠 값 칸입니다. 공개 `findValue`(읽기 전용, 없음은 nullopt)와 이름을 달리해 비 const 호출이 이쪽으로 잘못 가지 않게 한다. */

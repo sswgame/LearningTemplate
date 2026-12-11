@@ -2163,6 +2163,52 @@ namespace sw
         return static_cast<uint32>( count );
     }
 
+    string CharacterAppearanceComponent::getAssembledPresetID() const
+    {
+        return string( _state.getResolved()._presetID.view() );
+    }
+
+    optional<float32> CharacterAppearanceComponent::findSurfaceChannelMax( string_view channel ) const
+    {
+        const hashed_string channelName( channel );
+        for ( const SurfaceChannelDef& def : _surface.getChannels() )
+        {
+            if ( def._name == channelName )
+                return _surface.computeMaxValue( channelName );
+        }
+        return nullopt; // 표면 상태가 꺼졌거나(채널 없음) 모르는 채널이다
+    }
+
+    uint32 CharacterAppearanceComponent::countResolvedParts( string_view owner ) const
+    {
+        const hashed_string ownerName( owner );
+        uint32              count = 0;
+        for ( const ResolvedPart& part : _state.getResolved()._listPart )
+        {
+            count += part._owner == ownerName ? 1u : 0u;
+        }
+        return count;
+    }
+
+    string CharacterAppearanceComponent::describeSlotItem( const hashed_string& slot ) const
+    {
+        // 부품이 아니라 해석의 슬롯 목록을 본다. 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 낀 것이다.
+        const hashed_string itemID = _state.getResolved().findSlotItem( slot );
+        return itemID.empty() ? string( "(empty)" ) : string( itemID.c_str() );
+    }
+
+    bool CharacterAppearanceComponent::setSurfaceChannel( const hashed_string& channel, float32 value )
+    {
+        if ( hasSurfaceState() == false )
+            return false;
+        bool bSet = true;
+        for ( uint32 region = 0; region < _surface.getRegionCount(); ++region )
+        {
+            bSet = _surface.setRegionValue( region, channel, value ) && bSet;
+        }
+        return bSet;
+    }
+
     GameObjectManager* CharacterAppearanceComponent::findManager() const
     {
         GameObject* pOwner = getOwner();

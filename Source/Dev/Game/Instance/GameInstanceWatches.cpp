@@ -1,51 +1,18 @@
 /**
  * @file GameInstanceWatches.cpp
- * @brief `GameInstance` 의 개발 명령 · 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @brief `GameInstance` 의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @details 세이브 찍기 시간은 프레임 프로파일러 구간을 읽는 개발 전용 측정 값이라 런타임 형식에 두지 않는다.
  */
 #include "pch.h"
 
-#include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Memory/Memory.h"
+#include "Core/Base/Constants.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Map/InputMapSourceList.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
-#include "Game/Framework/Runtime/Base/Flow/IGame.h"
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
-#include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
-#include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
-#include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDataWatcher.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
-#include "Game/Framework/Runtime/Online/HTTP/TelemetryUploadSubsystem.h"
-#include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 namespace sw
 {

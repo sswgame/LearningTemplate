@@ -31,7 +31,6 @@ namespace sw
         , _settings{}
         , _units{}
         , _pWorld{ nullptr }
-        , _thinkTimer{}
         , _player{ constant::invalid_index::kInt32 }
     {
         _blackboard.declare( RTSCommanderAIInternal::kThreatKey );
@@ -76,16 +75,14 @@ namespace sw
 
     void RTSCommanderAI::serializeState( StateIO& io )
     {
-        const int32 attackWaveCountBefore = _attackWaveCount;
-        Countdown   thinkTimer            = _thinkTimer;
-        io.reflected( *this );  // 공격 횟수의 범위는 `PROPERTY( Min )` 이 지킨다
-        io.value( thinkTimer ); // 리플렉션 밖 값 — 무한대 타이머는 AI 를 영영 세우는데, 아카이브의 실수 읽기가 유한만 받는다
+        const int32     attackWaveCountBefore = _attackWaveCount;
+        const Countdown thinkTimerBefore      = _thinkTimer;
+        io.reflected( *this ); // 공격 횟수의 범위는 `PROPERTY( Min )` 이 지킨다
         if ( io.isOk() == false )
         {
             _attackWaveCount = attackWaveCountBefore; // 끝까지 맞을 때만 바꾼다
-            return;
+            _thinkTimer      = thinkTimerBefore;
         }
-        _thinkTimer = thinkTimer;
     }
 
     RTSUnitID RTSCommanderAI::findDepot() const

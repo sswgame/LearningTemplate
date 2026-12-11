@@ -64,15 +64,7 @@ namespace
             sw::Archive        blankBytes;
             blank.writeState( blankBytes );
             outArchive.writeBytes( blankBytes.getData(), sw::StateIO::kReflectedHeaderBytes );
-            outArchive << 1.0f;                    // 경과 시간
-            outArchive << static_cast<int32>( 1 ); // 목숨
-            writeCheckpointBytes( outArchive, checkpointIndex );
-            outArchive << static_cast<int32>( 0 );     // 피격
-            outArchive << static_cast<int32>( 0 );     // 죽은 수
-            outArchive << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
-            outArchive << static_cast<int64>( result );
-            sw::StateIO::writeName( outArchive, stageID );
-            outArchive << static_cast<uint32>( listCommitted.size() );
+            outArchive << static_cast<uint32>( listCommitted.size() ); // 비밀 두 목록은 리플렉션 칸의 맨 앞이다(선언 차례)
             for ( const sw::hashed_string& secretID : listCommitted )
             {
                 sw::StateIO::writeName( outArchive, secretID );
@@ -82,6 +74,14 @@ namespace
             {
                 sw::StateIO::writeName( outArchive, secretID );
             }
+            outArchive << 1.0f;                    // 경과 시간
+            outArchive << static_cast<int32>( 1 ); // 목숨
+            writeCheckpointBytes( outArchive, checkpointIndex );
+            outArchive << static_cast<int32>( 0 );     // 피격
+            outArchive << static_cast<int32>( 0 );     // 죽은 수
+            outArchive << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
+            outArchive << static_cast<int64>( result );
+            sw::StateIO::writeName( outArchive, stageID );
         }
     };
 } // namespace

@@ -38,8 +38,6 @@ namespace sw
         , _commanderDebugSource{ *this }
         , _match{}
         , _listStepEvent{}
-        , _speed{}
-        , _matchID{ 0 }
         , _bAutoPlayChangeReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -75,21 +73,45 @@ namespace sw
             return;
         if ( io.isReading() && findCatalog() != nullptr )
             _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
-        uint64 matchID = _matchID;
-        io.value( matchID );
         io.value( _match );
-        float32 timeScale = _speed.getTimeScale();
-        uint8   bPaused   = _speed.isPaused() ? SW_TRUE : SW_FALSE;
-        io.value( timeScale );
-        io.value( bPaused );
         io.end();
         if ( io.isReading() && io.isOk() )
         {
-            if ( io.check( _speed.restore( timeScale, bPaused != SW_FALSE ) && matchID != 0 ) == false )
-                return; // 범위 밖 배속 · 정체 없는 판(깨진 세이브)은 거절한다
-            _matchID = matchID;
+            if ( io.check( _matchID != 0 ) == false )
+                return; // 정체 없는 판(깨진 세이브)은 거절한다. 배속 범위는 반사 칸 `_speed` 의 읽기 검사가 본다
             _listStepEvent.clear();
         }
+    }
+
+    uint32 SkirmishGameModeComponent::countUnits() const
+    {
+        uint32 count = 0;
+        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        {
+            (void)unit;
+            ++count;
+        } );
+        return count;
+    }
+
+    int32 SkirmishGameModeComponent::countAIPlayers() const
+    {
+        int32 count = 0;
+        for ( int32 player = 0; player < _match.getPlayerCount(); ++player )
+        {
+            count += _match.findAI( player ) != nullptr ? 1 : 0;
+        }
+        return count;
+    }
+
+    optional<string> SkirmishGameModeComponent::findAITaskName( int32 player ) const
+    {
+        const GameObjectManager* const pManager = getObjectManager();
+        const RTSCommanderAI* const    pAI      = pManager != nullptr && findInScene( *pManager ) == this ? _match.findAI( player ) : nullptr;
+        if ( pAI == nullptr )
+            return nullopt;
+        const utf8* const pTask = pAI->getActiveTaskName();
+        return string( pTask != nullptr && pTask[0] != '\0' ? pTask : "none" );
     }
 
     bool SkirmishGameModeComponent::startGame()

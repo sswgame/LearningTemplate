@@ -65,15 +65,25 @@ namespace sw
         bool isHuman( int32 survivor ) const;
         /** @brief 무대의 자리(절대)를 형식으로 감쌉니다. */
         static AbsolutePosition toAbsolute( const float3& stagePosition ) { return AbsolutePosition{ stagePosition }; }
-        int32                   getCompletedGenerators() const { return _match.getCompletedGeneratorCount(); }
+        /** @brief 생존자 편의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
+        FUNCTION( Watch = "AsymmetricHorror.Result", Tooltip = "MatchResult name of the match for the survivors" )
+        MatchResult getResult() const { return getMatchResult(); }
+        FUNCTION( Watch = "AsymmetricHorror.Generators", Tooltip = "Generators repaired" )
+        int32 getCompletedGenerators() const { return _match.getCompletedGeneratorCount(); }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔거나 판이 열리지 않았으면 0). */
-        int32   countRemainingGenerators() const;
-        int32   countOpenGates() const;
-        int32   countEscaped() const { return countState( SurvivorState::Escaped ); }
-        int32   countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
-        bool    isEveryGatePowered() const { return _match.isEveryGatePowered(); }
+        int32 countRemainingGenerators() const;
+        FUNCTION( Watch = "AsymmetricHorror.OpenGates", Tooltip = "Exit gates that stand open" )
+        int32 countOpenGates() const;
+        FUNCTION( Watch = "AsymmetricHorror.Escaped", Tooltip = "Survivors who escaped" )
+        int32 countEscaped() const { return countState( SurvivorState::Escaped ); }
+        FUNCTION( Watch = "AsymmetricHorror.Sacrificed", Tooltip = "Survivors who were sacrificed" )
+        int32 countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
+        FUNCTION( Watch = "AsymmetricHorror.GatesPowered", Tooltip = "1 when the exit gates have power" )
+        bool isEveryGatePowered() const { return _match.isEveryGatePowered(); }
+        FUNCTION( Watch = "AsymmetricHorror.PlayerX", Tooltip = "Absolute X of survivor 0 (m)" )
         float32 getPlayerX() const;
-        /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)의 수입니다. */
+        /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)입니다. */
+        FUNCTION( Watch = "AsymmetricHorror.PlayerActivity", Tooltip = "SurvivorActivity name of what the first survivor does" )
         SurvivorActivity getPlayerActivity() const;
 
     protected:
@@ -119,12 +129,15 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
-        SW_CODEC_STATE AsymmetricHorrorMatch        _match;
-        SW_CODEC_STATE AsymmetricHorrorBot          _bot;            ///< 살인마의 기억(본 자리)은 다음 걸음의 추격이 읽는다
-        SW_CODEC_STATE vector<AsymmetricHorrorCommand> _listCommand; ///< 생존자마다 받아 둔 입력(누름은 다음 걸음이 쓸 때까지 모인다)
-        SW_TRANSIENT vector<AsymmetricHorrorEvent> _listEvent;       ///< 걸음마다 비워 다시 쓰는 알림 그릇
-        SW_CODEC_STATE Countdown                   _killerRelease;
+        SW_CODEC_STATE AsymmetricHorrorMatch        _match;    ///< 같은 카탈로그 · 설정으로 `initialize` 한 새 판에 읽는다(`valueInitialized`)
+        SW_TRANSIENT vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
+        PROPERTY( RuntimeState )
+        AsymmetricHorrorBot _bot{}; ///< 살인마의 기억(본 자리)은 다음 걸음의 추격이 읽는다. 자기 상태 코덱으로 실리고 수치는 `startGame` 이 넣었다
+        PROPERTY( RuntimeState )
+        vector<AsymmetricHorrorCommand> _listCommand{}; ///< 생존자마다 받아 둔 입력(누름은 다음 걸음이 쓸 때까지 모인다). 수는 판의 생존자 수와 같다(손 본문이 본다)
+        PROPERTY( RuntimeState )
+        Countdown _killerRelease{};
     };
 } // namespace sw

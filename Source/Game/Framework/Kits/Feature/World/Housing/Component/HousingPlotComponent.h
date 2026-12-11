@@ -162,7 +162,8 @@ namespace sw
 
         BoundAssetRef<HousingPartCatalog> _pCatalog;
         SW_CODEC_STATE HousingLayout      _layout;
-        SW_CODEC_STATE Wallet             _wallet;
+        PROPERTY( RuntimeState )
+        Wallet       _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
         SW_TRANSIENT vector<PartView>  _listView;
         SW_TRANSIENT HousingCandidate  _ghostCandidate;
         SW_TRANSIENT HousingPlaceCheck _ghostCheck;

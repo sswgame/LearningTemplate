@@ -28,6 +28,7 @@ namespace sw
     class ElementChart;
 
     /** @brief 한 라운드의 행동 종류입니다. */
+    ENUM()
     enum class MonsterActionKind : uint8
     {
         None = 0,
@@ -37,11 +38,17 @@ namespace sw
         Run     ///< 야생전에서만 쓸 수 있다
     };
 
-    /** @brief 한 라운드의 행동입니다. */
+    /** @brief 한 라운드의 행동입니다. 전투 편의 상태 칸(`MonsterBattle::TeamState::_action`)으로 실린다. */
+    REFLECT()
     struct MonsterAction
     {
-        float32           _ballMultiplier{ 1.0f };
-        int32             _index{ 0 };
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _ballMultiplier{ 1.0f };
+        PROPERTY()
+        int32 _index{ 0 };
+        PROPERTY()
         MonsterActionKind _kind{ MonsterActionKind::None };
 
         static MonsterAction makeMove( int32 slot ) { return MonsterAction{ 1.0f, slot, MonsterActionKind::Move }; }
@@ -169,7 +176,7 @@ namespace sw
         [[nodiscard]] bool switchFainted( int32 team, int32 partyIndex );
         void               pollEvents( vector<MonsterBattleEvent>& outListEvent );
         /**
-         * @brief 날씨, 도망 횟수, 결과, 야생 여부(리플렉션 상태 칸)와 양쪽(개체, 능력 변화, 정한 행동, 나선 개체, 교체 대기), 턴 순서, 난수, 잡은 개체(손 본문 — 개체는 제 머리로 싣는다)를 씁니다. 카탈로그와 상성표는 싣지 않습니다.
+         * @brief 양쪽(개체, 능력 변화, 정한 행동, 나선 개체, 교체 대기), 난수, 잡은 개체, 날씨, 도망 횟수, 결과, 야생 여부(리플렉션 상태 칸)와 턴 순서(손 본문)를 씁니다. 카탈로그와 상성표는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 종, 기술, 성격, 날씨이거나 값이 범위 밖이거나(쓸 수 없는 행동, 교체할 개체가 없는 교체 대기 등) 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -213,16 +220,25 @@ namespace sw
         const MonsterCollectorCatalog* getCatalog() const { return _pCatalog; }
         const ElementChart*            getChart() const { return _pChart; }
 
-    private:
+        /** @brief 한 편의 상태입니다(리플렉션 상태 칸 `_arrTeam` 의 원소 — 개체의 카탈로그 검사와 나선 개체 · 교체 대기는 전투의 손 본문이 본다). */
+        REFLECT()
         struct TeamState
         {
+            REFLECT_BODY();
+
+            PROPERTY()
             vector<MonsterInstance> _listMonster{};
-            int32                   _arrStage[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
-            MonsterAction           _action{};
-            int32                   _activeIndex{ 0 };
-            bool                    _bNeedsSwitch{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+            PROPERTY( Min = MonsterBattle::kMinStage, Max = MonsterBattle::kMaxStage )
+            int32 _arrStage[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
+            PROPERTY()
+            MonsterAction _action{};
+            PROPERTY()
+            int32 _activeIndex{ 0 };
+            PROPERTY()
+            bool _bNeedsSwitch{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         };
 
+    private:
         /** @brief 카탈로그의 전투 규칙입니다. 카탈로그를 빌리기 전이면 초기값입니다. */
         const MonsterBattleRules& getRules() const;
         /** @brief 시작한 전투가 끝나지 않았는지입니다. 양쪽에 개체가 있어야 나선 개체를 쓸 수 있습니다(`start` 전에는 양쪽이 비어 있다). */
@@ -252,11 +268,13 @@ namespace sw
         void               setResult( MatchResult result );
 
     private:
-        SW_CODEC_STATE TeamState _arrTeam[kTeamCount];
+        PROPERTY( RuntimeState )
+        TeamState    _arrTeam[kTeamCount]{};
         SW_TRANSIENT NotificationBuffer<MonsterBattleEvent> _eventBuffer;
-        SW_CODEC_STATE TurnOrder                            _turnOrder;
-        SW_CODEC_STATE GameRandom                           _random;
-        SW_CODEC_STATE MonsterInstance                      _captured;
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        MonsterInstance _captured{};
         PROPERTY( RuntimeState )
         hashed_string                  _weatherID{};
         const MonsterCollectorCatalog* _pCatalog;
@@ -265,6 +283,8 @@ namespace sw
         int32 _weatherTurns{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _escapeAttempts{ 0 };
+        PROPERTY( RuntimeState )
+        TurnOrder _turnOrder{};
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )

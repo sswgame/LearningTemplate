@@ -206,13 +206,20 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 한 사람의 패입니다. */
+    /** @brief 한 사람의 패입니다. 고 횟수의 상한(손패 수)은 설정이 정해 `MatgoGame::serializeState` 가 본다. */
+    REFLECT()
     struct MatgoPlayer
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         CardPile _hand{};
+        PROPERTY()
         CardPile _captured{};
-        int32    _goCount{ 0 };
-        int32    _scoreAtLastGo{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _goCount{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _scoreAtLastGo{ 0 };
     };
 } // namespace sw
 
@@ -308,17 +315,21 @@ namespace sw
         bool isEveryHandEmpty() const;
 
     private:
-        SW_CODEC_STATE vector<MatgoPlayer> _listPlayer;
         SW_TRANSIENT NotificationBuffer<MatgoEvent> _eventBuffer;
-        SW_CODEC_STATE vector<int32> _listSettlement;
-        SW_CODEC_STATE CardPile      _floor;
-        SW_CODEC_STATE CardPile      _drawPile;
-        SW_CODEC_STATE MatgoRules    _settings;
+        SW_TRANSIENT MatgoRules                     _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _currentPlayer{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
         int32 _winner{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
         MatgoPhase _phase{ MatgoPhase::Finished };
+        PROPERTY( RuntimeState )
+        vector<MatgoPlayer> _listPlayer{}; ///< 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
+        PROPERTY( RuntimeState )
+        vector<int32> _listSettlement{}; ///< 사람마다 하나
+        PROPERTY( RuntimeState )
+        CardPile _floor{};
+        PROPERTY( RuntimeState )
+        CardPile _drawPile{};
     };
 } // namespace sw

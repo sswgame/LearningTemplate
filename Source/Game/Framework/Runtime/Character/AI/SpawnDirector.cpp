@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -16,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -104,8 +106,6 @@ namespace sw
     SpawnDirector::SpawnDirector()
         : _eventBuffer{}
         , _pTable{ nullptr }
-        , _random{}
-        , _intervalTimer{}
     {
     }
 
@@ -289,29 +289,50 @@ namespace sw
 
     void SpawnDirector::serializeState( StateIO& io )
     {
-        // 항목 수는 표(`initialize`)가 정한다 — 읽은 항목별 수 목록이 지금 수와 다르면 거절한다
-        const int32 entryCount = static_cast<int32>( _listAliveCount.size() );
         io.reflected( *this );
-        io.value( _random ); // 리플렉션 밖 값 — `GameRandom` 은 손 코덱이 있다
-        io.value( _intervalTimer );
-        if ( io.isReading() == false )
-            return;
+    }
+
+    void SpawnDirector::validateRead( ValidationContext& context ) const
+    {
+        // 항목 수는 묶인 표(`initialize` · `rebindTable`)가 정한다 — 읽은 항목별 수 목록이 표와 다르면 거절한다
+        const int32 entryCount = _pTable != nullptr ? static_cast<int32>( _pTable->getEntries().size() ) : 0;
         // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다
-        if ( io.check( static_cast<int32>( _listAliveCount.size() ) == entryCount && _pendingIndex < entryCount ) == false )
+        if ( static_cast<int32>( _listAliveCount.size() ) != entryCount || _pendingIndex >= entryCount )
+        {
+            context.addError( "spawn director state does not match the entry count of its table" );
             return;
+        }
         const int32 maxAlive = _pTable != nullptr ? _pTable->getMaxAlive() : SpawnEntryDef::kUnlimitedAlive;
-        io.check( maxAlive == SpawnEntryDef::kUnlimitedAlive || getTotalAliveCount() <= maxAlive );
+        if ( maxAlive != SpawnEntryDef::kUnlimitedAlive && getTotalAliveCount() > maxAlive )
+            context.addError( "spawn director holds more alive spawns than its table allows" );
         vector<int32> listCounted( _listAliveCount.size(), 0 );
         for ( const SpawnAlive& alive : _listAlive )
         {
-            if ( io.check( 0 <= alive._entryIndex && alive._entryIndex < entryCount ) == false )
+            if ( alive._entryIndex < 0 || alive._entryIndex >= entryCount )
+            {
+                context.addError( "an alive spawn names an entry outside its table" );
                 return;
+            }
             ++listCounted[static_cast<size_t>( alive._entryIndex )];
         }
-        io.check( listCounted == _listAliveCount );
-        _eventBuffer.clear();
+        if ( listCounted != _listAliveCount )
+            context.addError( "spawn director alive counts do not match its alive list" );
     }
 
+} // namespace sw
+
+namespace sw
+{
+    namespace
+    {
+        struct SpawnDirectorInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<SpawnDirector*>( pValuePointer )->discardEvents(); }
+        };
+    } // namespace
+
+    // 감독을 칸으로 든 형식(`AIDirector` · 키트)의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::SpawnDirector, SpawnDirector, &SpawnDirectorInternal::finishRead );
 } // namespace sw
 
 namespace sw

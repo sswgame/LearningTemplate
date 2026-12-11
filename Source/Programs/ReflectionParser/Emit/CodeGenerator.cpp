@@ -299,15 +299,6 @@ namespace sw
         if ( method._bStatic != SW_FALSE )
         {
             emit.line( "(void)objPtr;" );
-            if ( returnType == annotation::kVoidTypeName )
-            {
-                emit.linef( "Self::%#(%#);", method._name, callArgs );
-                emit.line( "return ::sw::TaskValue{};" );
-            }
-            else
-            {
-                emit.linef( "return ::sw::TaskValue{ Self::%#(%#) };", method._name, callArgs );
-            }
         }
         else
         {
@@ -325,15 +316,22 @@ namespace sw
                             static_cast<uint32>( paramIndex ), CodeEmit::quoted( methodName.view() ) );
                 emit.line( "    return ::sw::TaskValue{};" );
             }
-            if ( returnType == annotation::kVoidTypeName )
-            {
-                emit.linef( "self->%#(%#);", method._name, callArgs );
-                emit.line( "return ::sw::TaskValue{};" );
-            }
-            else
-            {
-                emit.linef( "return ::sw::TaskValue{ self->%#(%#) };", method._name, callArgs );
-            }
+        }
+        const utf8* const pCallee = method._bStatic != SW_FALSE ? "Self::" : "self->";
+        if ( returnType == annotation::kVoidTypeName )
+        {
+            emit.linef( "%#%#(%#);", pCallee, method._name, callArgs );
+            emit.line( "return ::sw::TaskValue{};" );
+        }
+        else if ( method._optionalValueTypeName.empty() == false )
+        {
+            // `optional<T>` 는 반사에 T 로 오른다 — 비면 빈 값이라 받는 쪽은 "값 없음" 으로 읽는다(언리얼 UFUNCTION 은 optional 을 못 돌려 bool 출력 인자를 따로 둔다).
+            emit.linef( "const auto result = %#%#(%#);", pCallee, method._name, callArgs );
+            emit.line( "return result.has_value() ? ::sw::TaskValue{ *result } : ::sw::TaskValue{};" );
+        }
+        else
+        {
+            emit.linef( "return ::sw::TaskValue{ %#%#(%#) };", pCallee, method._name, callArgs );
         }
         emit.pop();
         emit.line( "}," );
@@ -361,7 +359,7 @@ namespace sw
         {
             const ParsedFunctionInfo& method       = typeInfo._listMethod[methodIndex];
             const bool                bConstructor = method._bConstructor != SW_FALSE;
-            const string              returnType   = _session._typeNameMap.normalize( method._returnTypeName );
+            const string              returnType   = method._optionalValueTypeName.empty() ? _session._typeNameMap.normalize( method._returnTypeName ) : method._optionalValueTypeName;
             // 파서가 더한 기본 생성자(거의 모든 타입)는 줄 전체가 같다 — 기본 생성할 수 있는지는 템플릿이 가른다(참조 멤버 · 기본 생성자 없는 기반은 등록에서 빠진다).
             if ( bConstructor && method._bSynthesized != SW_FALSE )
             {
@@ -483,10 +481,19 @@ namespace sw
         {
             if ( ( method._devCommand.empty() == false || method._watch.empty() == false ) && method._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
-            const bool bWatchTakesArgument = VectorUtil::containsIf( method._listParameter, []( const ParsedParameterInfo& parameter )
-            { return parameter._defaultValue.empty(); } );
-            if ( method._watch.empty() == false && ( method._returnTypeName == "void" || bWatchTakesArgument ) )
-                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool or enum and takes no argument\" );", typeInfo._name, method._name );
+            // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
+            const bool bBadWatchSignature = method._returnTypeName == annotation::kVoidTypeName || method._listParameter.size() > 1 || method._bReturnsExpected == SW_TRUE;
+            if ( method._watch.empty() == false && bBadWatchSignature )
+            {
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool, enum, text or optional of one and takes at most the key\" );",
+                            typeInfo._name, method._name );
+            }
+            // 개발 명령의 실패 까닭은 `expected<void>` 의 오류 글이다. 값을 함께 내는 `expected<T>` 는 장치가 읽지 않아 실패가 성공으로 보인다.
+            if ( method._devCommand.empty() == false && method._bReturnsExpected == SW_TRUE && method._bReturnsExpectedVoid == SW_FALSE )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand ) returns expected<void> to carry the failure reason\" );", typeInfo._name, method._name );
+            // 시계는 벽시계 하나만 고른다 — 다른 값을 조용히 시뮬레이션 감시 값으로 두면 `WaitUntil` 의 시한 규칙이 틀린다.
+            if ( method._clock.empty() == false && ( method._clock != "Wall" || method._watch.empty() ) )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Clock ) is Clock = Wall on a FUNCTION( Watch )\" );", typeInfo._name, method._name );
         }
         if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )
         {

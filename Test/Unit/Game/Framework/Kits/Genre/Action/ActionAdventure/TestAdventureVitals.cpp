@@ -302,18 +302,18 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     source.writeState( written );
     const size_t size = static_cast<size_t>( written.getSize() );
     // 자리는 부분 바이트의 길이에서 센다. 앞: 리플렉션 머리 뒤 하트 수(4) 조각(4) 두 배 마법(1), 다음이 체력(첫 칸이 체력 값). 뒤: 마력, 지구력 게이지 순이고
-    // 게이지는 리플렉션 머리 뒤 값(4) 보너스(4) 순이다.
+    // 게이지는 값(4) 보너스(4) 순이다. 체력 · 게이지는 안쪽 구조체라 머리 없이 놓인다 — 따로 쓴 바이트에서 머리를 뺀 길이가 그 칸의 길이다.
     sw::Archive magicBytes;
     source.getMagic().writeState( magicBytes );
     sw::Archive staminaBytes;
     source.getStamina().writeState( staminaBytes );
     const size_t header      = sw::StateIO::kReflectedHeaderBytes;
-    const size_t healthAt    = header + 9 + header; // 체력(`HealthStateMachine`)도 리플렉션 머리 뒤 첫 칸이 체력 값이다
-    const size_t magicSize   = static_cast<size_t>( magicBytes.getSize() );
-    const size_t staminaSize = static_cast<size_t>( staminaBytes.getSize() );
+    const size_t healthAt    = header + 9;
+    const size_t magicSize   = static_cast<size_t>( magicBytes.getSize() ) - header;
+    const size_t staminaSize = static_cast<size_t>( staminaBytes.getSize() ) - header;
     SW_REQUIRE_TRUE( size > healthAt + magicSize + staminaSize );
-    const size_t magicAt   = size - magicSize - staminaSize + header;
-    const size_t staminaAt = size - staminaSize + header;
+    const size_t magicAt   = size - magicSize - staminaSize;
+    const size_t staminaAt = size - staminaSize;
 
     sw::AdventureVitals target;
     SW_EXPECT_FALSE( target.applyDamage( 1 ) );

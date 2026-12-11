@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Feature/World/Overworld/TileMap.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
@@ -25,11 +26,7 @@ namespace sw
 
     OverworldTileMover::OverworldTileMover()
         : _pTileMap{ nullptr }
-        , _loco{}
-        , _tile{ 1, 1 }
-        , _pendingWarpSpawn{ 1, 1 }
         , _settings{}
-        , _encounterSteps{}
         , _bMoved{ SW_FALSE }
         , _bWarpPending{ SW_FALSE }
         , _bEncounterPending{ SW_FALSE }
@@ -148,16 +145,15 @@ namespace sw
 
     void OverworldTileMover::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 워프 맵 이름과 깃발 다섯(비트필드)
-        io.value( _tile );     // 리플렉션 밖 값 — 타일 좌표(int2), 이동(제 본문), 조우 셈(값으로 구한 칸)
-        io.value( _loco );
-        io.value( _pendingWarpSpawn );
-        // 조우 셈은 조우 칸 걸음 수만 싣는다(주기 판정은 그것만 본다, 유예 0).
-        uint32 encounterSteps = static_cast<uint32>( _encounterSteps.getTotalSteps() );
-        io.value( encounterSteps );
-        if ( io.isReading() )
-            io.check( encounterSteps <= static_cast<uint32>( StepEncounterCounter::kNoEncounterYet ) && _encounterSteps.restore( StepEncounterCounter::kNoEncounterYet, static_cast<int32>( encounterSteps ) ) );
-        io.check( _bWarpPending == SW_FALSE || _pendingWarpMap.empty() == false );
+        // 워프 맵 이름, 이동 FSM, 타일 · 워프 도착 좌표, 조우 셈(범위는 그 칸의 Min · Max), 깃발 다섯(비트필드). 칸 사이 검사는 `validateRead`
+        io.reflected( *this );
+    }
+
+    void OverworldTileMover::validateRead( ValidationContext& context ) const
+    {
+        if ( _bWarpPending == SW_FALSE || _pendingWarpMap.empty() == false )
+            return;
+        context.addError( "OverworldTileMover.WarpWithoutMap", "a warp is pending but its map is empty - the game would travel to an empty path" );
     }
 
     bool OverworldTileMover::tryStep( int32 deltaX, int32 deltaY )

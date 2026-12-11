@@ -62,11 +62,7 @@ namespace sw
 namespace sw
 {
     MonsterBattle::MonsterBattle()
-        : _arrTeam{}
-        , _eventBuffer{}
-        , _turnOrder{}
-        , _random{}
-        , _captured{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
         , _pChart{ nullptr }
     {
@@ -780,36 +776,17 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this );
-        for ( TeamState& team : _arrTeam )
-        {
-            io.list( team._listMonster, MonsterInstance::kStateMinBytes, [&]( MonsterInstance& monster )
-            {
-                io.value( monster );
-                if ( io.isReading() && io.isOk() )
-                    io.check( monster.isKnownTo( *_pCatalog ) );
-            } );
-            for ( int32& stage : team._arrStage )
-            {
-                io.value( stage );
-                io.check( kMinStage <= stage && stage <= kMaxStage );
-            }
-            io.value( team._action._ballMultiplier );
-            io.value( team._action._index );
-            io.enumValue( team._action._kind, MonsterActionKind::Run );
-            io.value( team._activeIndex );
-            uint8 bNeedsSwitch = team._bNeedsSwitch ? SW_TRUE : SW_FALSE; // bool 칸에 바로 읽으면 2 같은 바이트가 그대로 들어가 미정의 동작이다
-            io.flag( bNeedsSwitch );
-            if ( io.isOk() == false )
-                return;
-            if ( io.isReading() )
-                team._bNeedsSwitch = bNeedsSwitch == SW_TRUE;
-        }
-        io.value( _turnOrder ); // 리플렉션 밖 값 — 턴 순서 · 난수는 손 코덱, 잡은 개체는 제 본문(머리 · 칸 사이 검사)으로 싣는다
-        io.value( _random );
-        io.value( _captured );
+        io.reflected( *this ); // 양쪽 · 난수 · 잡은 개체 · 턴 순서도 반사 칸이다. 능력 변화 범위는 칸의 `PROPERTY( Min · Max )`, 행동 종류는 열거자 검사가 지킨다
         if ( io.isWriting() || io.isOk() == false )
             return;
+        // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 손으로 한다
+        for ( const TeamState& team : _arrTeam )
+        {
+            for ( const MonsterInstance& monster : team._listMonster )
+            {
+                io.check( monster.isKnownTo( *_pCatalog ) );
+            }
+        }
         // 날씨가 없으면 턴도 0 이고, 있으면 남은 턴이거나 끝없음(-1)이다.
         io.check( _weatherID.empty() ? _weatherTurns == 0 : ( _pCatalog->findWeather( _weatherID ) != nullptr && ( _weatherTurns == kEndlessWeather || _weatherTurns > 0 ) ) );
         io.check( isCaptured() == false || ( _result == MatchResult::Win && _captured.isKnownTo( *_pCatalog ) ) );

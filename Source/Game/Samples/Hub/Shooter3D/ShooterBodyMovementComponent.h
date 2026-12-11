@@ -25,17 +25,24 @@ namespace sw
     /**
      * @brief 움직이는 바닥 하나의 걸음 앞 · 뒤 자세입니다(절대 자리). 씬 없이 계산합니다 — 서버 · 예측 · 재시뮬레이션이 같은 값을 낸다.
      * @details 걸음마다 바닥은 정해진 시각의 자세다 — 한 프레임에 명령이 여럿이어도 명령마다 다른 자세 위에서 걷는다(언리얼 CharacterMovement 의 `MovementBase`).
-     *          사라진 바닥은 크기가 0 이라 아무것도 받치지 않는다(목록의 번호는 그대로다).
+     *          사라진 바닥은 크기가 0 이라 아무것도 받치지 않는다(목록의 번호는 그대로다). 디렉터의 상태 칸 원소로 실린다(`ShooterGameModeComponent::_listFloorStep`).
      */
+    REFLECT()
     struct ShooterFloorStep
     {
+        REFLECT_BODY();
         static constexpr float32 kStepHeight        = 0.3f;  ///< 이만큼까지 걸어서 올라선다
         static constexpr float32 kStandingTolerance = 0.05f; ///< 발이 윗면에서 이만큼 안이면 딛고 있다
 
-        float3  _fromPosition{};
-        float3  _toPosition{};
-        float3  _halfSize{};
+        PROPERTY()
+        float3 _fromPosition{};
+        PROPERTY()
+        float3 _toPosition{};
+        PROPERTY()
+        float3 _halfSize{};
+        PROPERTY()
         float32 _fromYaw{ 0.0f };
+        PROPERTY()
         float32 _toYaw{ 0.0f };
 
         /** @brief @p feet 가 걸음 뒤의 바닥 위에 서 있으면 true 입니다. */
@@ -157,9 +164,12 @@ namespace sw
         AbsolutePosition getFeetPosition() const { return AbsolutePosition{ _position }; }
         /** @brief 지난 걸음의 수평 속도(월드, m/s)입니다. */
         const float3& getMoveVelocity() const { return _moveVelocity; }
-        bool          isOnGround() const { return _bOnGround == SW_TRUE; }
-        float32       getRadius() const { return _radius; }
-        float32       getWalkSpeed() const { return _walkSpeed; }
+        /** @brief 몸 속도(수평 걸음 + 수직, m/s)입니다. 슈터 몸은 물리 바디 없이 운동학으로 걸어 엔진 감시 값 `Object.Speed`(강체 · 캐릭터 컨트롤러)가 보지 못한다. */
+        FUNCTION( Watch = "Shooter.BodySpeed", Tooltip = "Speed of the shooter body on target (walk plus vertical, m/s)" )
+        float32 computeBodySpeed() const { return float3{ _moveVelocity._x, _verticalSpeed, _moveVelocity._z }.getLength(); }
+        bool    isOnGround() const { return _bOnGround == SW_TRUE; }
+        float32 getRadius() const { return _radius; }
+        float32 getWalkSpeed() const { return _walkSpeed; }
         /** @brief 걷기 빠르기를 바꿉니다(웨이브마다 빨라지는 적). */
         void setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
         /** @brief 풀 반환: 속도 · 낙하 · 그리기 오프셋을 비우고 땅에 선 채 멈춘 몸으로 돌립니다. 멈춤(`suspend`)은 건 쪽이 푼다. 자리 · 걷기 빠르기는 꺼낸 쪽(`teleport` · `setWalkSpeed`)이 정합니다. */

@@ -120,13 +120,10 @@ namespace sw
     private:
         SW_TRANSIENT NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<hashed_string>     _listAbility{}; ///< 지금 단계까지 열린 능력
-        SW_CODEC_STATE RegenGauge _health;
-        SW_CODEC_STATE RegenGauge _stamina;
-        SW_CODEC_STATE GameRandom _random;
-        const WesternCatalog*     _pCatalog;
-        const ItemCatalog*        _pItemCatalog; ///< 먹이 조각
-        const WesternHorseDef*    _pDef;
+        vector<hashed_string>  _listAbility{}; ///< 지금 단계까지 열린 능력
+        const WesternCatalog*  _pCatalog;
+        const ItemCatalog*     _pItemCatalog; ///< 먹이 조각
+        const WesternHorseDef* _pDef;
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
         float32 _healthCore{ kCoreMax };
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
@@ -143,5 +140,11 @@ namespace sw
         uint8 _bRidden{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGalloping{ SW_FALSE }; ///< 이번 `update` 앞에 질주했다(코어가 더 줄어든다)
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        RegenGauge _health{};
+        PROPERTY( RuntimeState )
+        RegenGauge _stamina{};
     };
 } // namespace sw

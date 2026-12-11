@@ -102,10 +102,12 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        SW_CODEC_STATE RegenGauge _stamina;
-        SW_CODEC_STATE GameRandom _random;
         const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _adrenaline{ 0.0f };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        RegenGauge _stamina{};
     };
 } // namespace sw

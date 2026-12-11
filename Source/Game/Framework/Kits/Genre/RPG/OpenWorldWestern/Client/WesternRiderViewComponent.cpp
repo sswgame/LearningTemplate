@@ -56,6 +56,14 @@ namespace sw
         pRig->setFocusPoint( float3{ position._x, 0.0f, position._z } );
     }
 
+    optional<string> WesternRiderViewComponent::findOutlawStatus() const
+    {
+        const WesternGameModeComponent* const pDirector = getOwner() != nullptr ? getOwner()->getComponent<WesternGameModeComponent>() : nullptr;
+        if ( pDirector == nullptr )
+            return nullopt;
+        return LocalizedText::resolveNow( formatOutlawStatus( *pDirector ) );
+    }
+
     string WesternRiderViewComponent::formatOutlawStatus( const WesternGameModeComponent& director ) const
     {
         const WesternOutlaw*  pOutlaw  = director.findOutlaw();

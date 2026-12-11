@@ -159,7 +159,7 @@ namespace sw
         for ( size_t nodeIndex = 0; nodeIndex < listNodeDef.size(); ++nodeIndex )
         {
             const GimmickNodeDef& nodeDef = listNodeDef[nodeIndex];
-            NodeRuntime&          node    = _listNode[nodeIndex];
+            NodeInstance&         node    = _listNode[nodeIndex];
             node._id                      = nodeDef._id;
             if ( nodeDef._id.empty() )
             {
@@ -285,9 +285,9 @@ namespace sw
         }
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
-            NodeRuntime& node = _listNode[nodeIndex];
-            node._wireStart   = static_cast<uint32>( _listInputWire.size() );
-            node._wireCount   = static_cast<uint32>( listWirePerNode[nodeIndex].size() );
+            NodeInstance& node = _listNode[nodeIndex];
+            node._wireStart    = static_cast<uint32>( _listInputWire.size() );
+            node._wireCount    = static_cast<uint32>( listWirePerNode[nodeIndex].size() );
             _listInputWire.insert( _listInputWire.end(), listWirePerNode[nodeIndex].begin(), listWirePerNode[nodeIndex].end() );
         }
     }
@@ -297,7 +297,7 @@ namespace sw
         const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
-            NodeRuntime& node = _listNode[nodeIndex];
+            NodeInstance& node = _listNode[nodeIndex];
             if ( node._pKind == nullptr || node._pKind->_pInitialize == nullptr )
                 continue;
             string             error;
@@ -316,12 +316,12 @@ namespace sw
     void Gimmick::computeEvaluationOrder( const GimmickDef& def, ValidationContext& context )
     {
         // 고리를 끊는 노드(Delay)는 앞 스텝의 입력을 쓰므로 맨 앞에 두고 간선에서 뺀다. 나머지는 배선의 원천이 먼저인 위상 순서다(준비된 것은 데이터 차례).
-        const auto isEvaluated = []( const NodeRuntime& node )
+        const auto isEvaluated = []( const NodeInstance& node )
         { return node._pKind != nullptr && node._pKind->canBreakCycle() == false; };
         DependencyGraph graph{ static_cast<uint32>( _listNode.size() ) };
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
-            const NodeRuntime& node = _listNode[nodeIndex];
+            const NodeInstance& node = _listNode[nodeIndex];
             if ( isEvaluated( node ) == false )
             {
                 if ( node._pKind != nullptr )
@@ -358,7 +358,7 @@ namespace sw
         }
     }
 
-    GimmickNodeContext Gimmick::makeContext( NodeRuntime& node )
+    GimmickNodeContext Gimmick::makeContext( NodeInstance& node )
     {
         GimmickNodeContext context;
         context._pParam             = _listParam.data() + node._paramStart;
@@ -375,7 +375,7 @@ namespace sw
         return context;
     }
 
-    uint32 Gimmick::gatherInputs( const NodeRuntime& node ) const
+    uint32 Gimmick::gatherInputs( const NodeInstance& node ) const
     {
         uint32 bits = 0;
         for ( uint32 wireIndex = 0; wireIndex < node._wireCount; ++wireIndex )
@@ -392,7 +392,7 @@ namespace sw
     {
         for ( const uint32 nodeIndex : _listOrder )
         {
-            NodeRuntime&       node     = _listNode[nodeIndex];
+            NodeInstance&      node     = _listNode[nodeIndex];
             const bool         bBreaker = node._pKind->canBreakCycle();
             GimmickNodeContext context  = makeContext( node );
             context._inputBits          = bBreaker ? node._previousInputBits : gatherInputs( node );
@@ -410,7 +410,7 @@ namespace sw
         // 고리를 끊는 노드는 모든 노드가 이번 스텝을 실행한 뒤의 입력을 받아 둔다.
         for ( const uint32 nodeIndex : _listOrder )
         {
-            NodeRuntime& node = _listNode[nodeIndex];
+            NodeInstance& node = _listNode[nodeIndex];
             if ( node._pKind->canBreakCycle() == false )
                 continue;
             GimmickNodeContext context = makeContext( node );
@@ -418,7 +418,7 @@ namespace sw
             node._pKind->_pCommit( context );
             node._previousInputBits = context._inputBits;
         }
-        for ( NodeRuntime& node : _listNode )
+        for ( NodeInstance& node : _listNode )
         {
             node._triggerImpulse = 0.0f;
         }
@@ -496,7 +496,7 @@ namespace sw
 
     optional<int32> Gimmick::findNode( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&NodeRuntime::_id, int32>( _listNode, id );
+        return VectorUtil::findIndexBy<&NodeInstance::_id, int32>( _listNode, id );
     }
 
     float32 Gimmick::getActuatorValue( int32 node ) const
@@ -506,7 +506,7 @@ namespace sw
 
     float32 Gimmick::getFloatState( int32 node, int32 slot ) const
     {
-        const NodeRuntime& runtime = _listNode[static_cast<size_t>( node )];
+        const NodeInstance& runtime = _listNode[static_cast<size_t>( node )];
         if ( slot < 0 || slot >= static_cast<int32>( runtime._pKind->_floatStateCount ) )
             return 0.0f;
         return _listFloatState[runtime._floatStart + static_cast<uint32>( slot )];
@@ -514,7 +514,7 @@ namespace sw
 
     int32 Gimmick::getIntState( int32 node, int32 slot ) const
     {
-        const NodeRuntime& runtime = _listNode[static_cast<size_t>( node )];
+        const NodeInstance& runtime = _listNode[static_cast<size_t>( node )];
         if ( slot < 0 || slot >= static_cast<int32>( runtime._pKind->_intStateCount ) )
             return 0;
         return _listIntState[runtime._intStart + static_cast<uint32>( slot )];
@@ -522,7 +522,7 @@ namespace sw
 
     optional<GimmickParamSlot> Gimmick::resolveParam( int32 node, const hashed_string& name ) const
     {
-        const NodeRuntime&     runtime    = _listNode[static_cast<size_t>( node )];
+        const NodeInstance&    runtime    = _listNode[static_cast<size_t>( node )];
         const optional<uint32> paramIndex = runtime._pKind->findParam( name );
         if ( paramIndex.has_value() == false )
             return nullopt;
@@ -573,7 +573,7 @@ namespace sw
         outState._listNode.resize( _listNode.size() );
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
-            const NodeRuntime&     node  = _listNode[nodeIndex];
+            const NodeInstance&    node  = _listNode[nodeIndex];
             const GimmickNodeKind& kind  = *node._pKind;
             GimmickNodeState&      state = outState._listNode[nodeIndex];
             state._id                    = node._id.getHash();
@@ -590,7 +590,7 @@ namespace sw
 
     void Gimmick::writeNode( size_t nodeIndex, const GimmickNodeState& state )
     {
-        NodeRuntime& node       = _listNode[nodeIndex];
+        NodeInstance& node      = _listNode[nodeIndex];
         node._outputBits        = state._outputBits;
         node._previousInputBits = state._previousInputBits;
         node._triggerValue      = state._triggerValue;

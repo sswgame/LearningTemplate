@@ -55,17 +55,12 @@ namespace sw
 {
     OverworldGameModeComponent::OverworldGameModeComponent()
         : _tileMap{}
-        , _mover{}
         , _listVillager{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }
         , _heroPosition{ 0.0f, 0.0f, 0.0f }
-        , _stepFromTile{ 0, 0 }
         , _tileSize{ 1.0f }
-        , _stepElapsed{ 0.0f }
         , _talkTarget{}
         , _pendingTarget{}
-        , _shownLineCount{ 0 }
-        , _finishedTalkCount{ 0 }
         , _pendingTalk{ TalkRequest::None }
         , _pendingTravel{ TravelRequest::None }
         , _pendingWarpTile{ 0, 0 }
@@ -217,16 +212,9 @@ namespace sw
         io.header( kGameModeStateFormat );
         if ( io.isOk() == false )
             return;
-        io.section( OverworldTileMover::kStateFormat, [this]( StateIO& bodyIO )
-        { bodyIO.value( _mover ); } );
-        // 걷는 중인 걸음(출발 칸 · 지난 시간)은 다음 걸음이 이어 더한다. 대화 수는 판 전체의 감시 값이다.
-        io.value( _stepFromTile );
-        io.value( _stepElapsed );
-        if ( io.check( _stepElapsed >= 0.0f ) && io.isReading() )
+        // 이동기, 걷는 중인 걸음(출발 칸 · 지난 시간)과 대화 수는 상태 칸이다(`GameModeComponent::serializeState`, 아래 끝 0 은 칸의 `Min`).
+        if ( io.isReading() )
             _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._stepSeconds.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
-        io.value( _shownLineCount );
-        io.value( _finishedTalkCount );
-        io.check( _shownLineCount >= 0 && _finishedTalkCount >= 0 );
         io.end();
         if ( io.isReading() && io.isOk() )
         {

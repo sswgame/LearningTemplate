@@ -528,6 +528,18 @@ namespace sw
         return _pPlayback != nullptr ? &_pPlayback->_player : nullptr;
     }
 
+    optional<uint32> ReplaySubsystem::findPlaybackTick() const
+    {
+        if ( _pPlayback == nullptr )
+            return nullopt;
+        return _pPlayback->_player.getTick() - _pPlayback->_player.getFirstTick();
+    }
+
+    bool ReplaySubsystem::isSeeking() const
+    {
+        return _pPlayback != nullptr && _pPlayback->_player.isSeeking();
+    }
+
     expected<ReplayFile> ReplaySubsystem::readFile( const AbsolutePath& path )
     {
         // 파일은 바깥 입력이다. 크기 · 잘림 · 판 · 빌드는 읽는 경계(`ReplayFile::readFile`)가 보고 거절하면 까닭을 남긴다.

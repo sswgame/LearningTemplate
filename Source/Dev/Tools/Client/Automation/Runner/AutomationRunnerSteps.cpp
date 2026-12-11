@@ -166,7 +166,10 @@ namespace sw
                 const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( **watch );
                 if ( pRegistration == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown watch (is the game that registers it running?)", **watch } );
-                const bool bQueryOnlyAttribute = pRegistration->canTakeQuery() == false && ( step.findAttribute( "target" ) != nullptr || step.findAttribute( "key" ) != nullptr );
+                // 항목 함수 감시 값(반사 `FUNCTION( Watch )` · `PROPERTY( Watch )`)은 컴포넌트면 `target` 을 받는다 — 서브시스템 것의 `target` 은 읽을 때 그 함수가 거절한다.
+                // `key` 는 인자 하나를 받는 감시 함수만 받는다(`_bNeedsKey`).
+                const bool bTakesKey           = pRegistration->_pQueryFunction != nullptr || pRegistration->_bNeedsKey;
+                const bool bQueryOnlyAttribute = ( pRegistration->canTakeQuery() == false && step.findAttribute( "target" ) != nullptr ) || ( bTakesKey == false && step.findAttribute( "key" ) != nullptr );
                 if ( bQueryOnlyAttribute )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "this watch takes no target or key", **watch } );
                 if ( pRegistration->_bNeedsTarget && step.findAttribute( "target" ) == nullptr )

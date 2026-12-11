@@ -120,11 +120,19 @@ namespace sw
         bool                 isPickupLeft( size_t index ) const { return index < _listPickup.size() && _mapState.isCollected( _listPickup[index].key() ) == false; }
         const hashed_string& getArea() const { return _area; }
         MetroidvaniaPhase    getExplorePhase() const { return _phase; }
-        MetroidvaniaPhase    getPhase() const { return _phase; }
-        float32              getPlayerX() const { return _motor.getPosition()._x; }
-        int32                getAbilityCount() const { return static_cast<int32>( _abilities.getAbilities().size() ); }
+        /** @brief 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
+        FUNCTION( Watch = "Metroidvania.Result", Tooltip = "MatchResult name of the metroidvania game" )
+        MatchResult getResult() const { return getMatchResult(); }
+        FUNCTION( Watch = "Metroidvania.Phase", Tooltip = "MetroidvaniaPhase name of the metroidvania game" )
+        MetroidvaniaPhase getPhase() const { return _phase; }
+        FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )
+        float32 getPlayerX() const { return _motor.getPosition()._x; }
+        FUNCTION( Watch = "Metroidvania.Abilities", Tooltip = "Abilities gained" )
+        int32 getAbilityCount() const { return static_cast<int32>( _abilities.getAbilities().size() ); }
         /** @brief 가진 통화입니다. */
+        FUNCTION( Watch = "Metroidvania.Currency", Tooltip = "Currency carried" )
         int32 getCurrency() const;
+        FUNCTION( Watch = "Metroidvania.VisitedAreas", Tooltip = "Rooms visited" )
         int32 getVisitedAreaCount() const { return _graph.getVisitedCount(); }
 
     protected:
@@ -226,23 +234,30 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
         hashed_string _wonSound;
 
-        BoundAssetRef<MetroidvaniaCatalog>        _pCatalog;
-        BoundAssetRef<ItemCatalog>                _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)
-        BoundAssetRef<AreaGraph>                  _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
-        SW_CODEC_STATE AreaGraph                  _graph;        ///< 방문 · 발견
-        SW_TRANSIENT PlatformTileMap              _terrain;
-        SW_CODEC_STATE PlatformerMotor2D          _motor;
+        BoundAssetRef<MetroidvaniaCatalog> _pCatalog;
+        BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)
+        BoundAssetRef<AreaGraph>           _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
+        SW_CODEC_STATE AreaGraph           _graph;        ///< 방문 · 발견
+        SW_TRANSIENT PlatformTileMap       _terrain;
+        PROPERTY( RuntimeState )
+        PlatformerMotor2D                         _motor{}; ///< 몸 설정은 싣지 않고 읽은 뒤 얻은 능력에서 다시 입힌다(`applyToMotor`)
         SW_CODEC_STATE MetroidvaniaAbilitySet     _abilities;
         SW_CODEC_STATE MetroidvaniaMapState       _mapState;  ///< `_graph` 를 빌린다
         SW_CODEC_STATE MetroidvaniaDeathRestState _deathRest; ///< `_wallet` 을 빌린다
         SW_CODEC_STATE MetroidvaniaTrinketLoadout _loadout;
         SW_CODEC_STATE MetroidvaniaDuelist        _player;
-        SW_CODEC_STATE Wallet                     _wallet;
-        SW_CODEC_STATE GameFlags                  _flags;
-        SW_CODEC_STATE GameRandom                 _random;
-        SW_CODEC_STATE FixedStepTimer             _timer;
-        SW_CODEC_STATE Countdown                  _attackCooldown;
-        SW_CODEC_STATE Countdown                  _respawnDelay;
+        PROPERTY( RuntimeState )
+        Wallet                   _wallet{}; ///< 죽음 · 쉼 상태가 빌리지만 `initialize` 는 잔액을 건드리지 않아 먼저 읽어도 된다
+        SW_CODEC_STATE GameFlags _flags;    ///< Runtime 형식 GameFlags 는 해시 맵이고 표에 없는 플래그 칸만 버리는 손 본문이라 손 본문이 싣는다
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _respawnDelay{};
+        /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
         SW_CODEC_STATE vector<MetroidvaniaEnemy> _listEnemy;
         SW_TRANSIENT vector<MetroidvaniaDeathRestEvent> _listEvent;
         SW_TRANSIENT MetroidvaniaPlayerCommand          _command; ///< 마지막 입력 명령(누름은 다음 걸음까지 모은다) — 클라이언트 입력이라 싣지 않는다

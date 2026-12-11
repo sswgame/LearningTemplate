@@ -183,10 +183,10 @@ namespace sw
         }
         for ( const HidingGhostDef& boo : _pCatalog->getBoos() )
         {
-            const HidingGhostRuntime* const pBoo       = _mansion.findBoo( boo._id );
-            const GhostFurnitureDef* const  pFurniture = pBoo != nullptr ? _pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
-            const bool                      bHere      = pBoo != nullptr && pBoo->_state == HidingGhostState::Revealed && pBoo->_room == _mansion.getCurrentRoom();
-            const bool                      bInReach   = bHere && ( pFurniture == nullptr || ( computeFurniturePosition( *pFurniture ) - _playerPosition ).getLength() <= _useRadius );
+            const HidingGhostInstance* const pBoo       = _mansion.findBoo( boo._id );
+            const GhostFurnitureDef* const   pFurniture = pBoo != nullptr ? _pCatalog->findFurniture( pBoo->_furniture ) : nullptr;
+            const bool                       bHere      = pBoo != nullptr && pBoo->_state == HidingGhostState::Revealed && pBoo->_room == _mansion.getCurrentRoom();
+            const bool                       bInReach   = bHere && ( pFurniture == nullptr || ( computeFurniturePosition( *pFurniture ) - _playerPosition ).getLength() <= _useRadius );
             if ( bInReach && _mansion.damageBoo( boo._id, encounter.computeVacuumPower() * deltaTime ) )
                 SW_LOG_INFO_ID( "GhostHunt.BooCaught", "[GhostHunt] caught '%#'", boo._id.c_str() );
         }

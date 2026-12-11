@@ -24,6 +24,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     /**
      * @brief 게이지 설정입니다. 속도는 초당 양입니다.
@@ -64,9 +65,9 @@ namespace sw
      *          과열형에서는 쓰면 열이 오르고, 최대를 넘는 `trySpend` 는 실패한다. 열이 최대에 닿으면 과열이며 `_overheatRecoverLevel` 까지 식을 때까지 잠긴다.
      *          쓰면 회복 지연이 처음부터 다시 센다. 바닥에 닿은 채 계속 쓰려 해도(`drain` 이 false 여도) 지연은 다시 센다.
      *          같은 프레임에 쓰고 `update` 하면 지연이 0 일 때만 그 프레임에 찬다.
-     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)과 손 본문의 남은 시간(`Countdown` — 리플렉션 형식이 아니다)이다.
+     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)이다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API RegenGauge
     {
     public:
@@ -130,6 +131,8 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다(값은 최대 = 설정 + 보너스 이하). 게이지를 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         /** @brief 범위를 본 뒤의 설정으로 상태를 비웁니다(`initialize` 와 기본 생성자가 부른다). */
@@ -146,8 +149,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _regenScale{ 1.0f };
         PROPERTY( RuntimeState )
-        float32                  _timeSinceUse{ 0.0f }; ///< 마지막으로 쓴 뒤 지난 시간
-        SW_CODEC_STATE Countdown _overheatPenalty;
+        float32 _timeSinceUse{ 0.0f }; ///< 마지막으로 쓴 뒤 지난 시간
+        PROPERTY( RuntimeState )
+        Countdown _overheatPenalty{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bLocked{ SW_FALSE }; ///< 탈진 · 과열 잠금
     };

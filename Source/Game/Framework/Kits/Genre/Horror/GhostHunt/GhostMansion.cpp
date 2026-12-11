@@ -24,9 +24,6 @@ namespace sw
 {
     GhostMansion::GhostMansion()
         : _encounter{}
-        , _random{}
-        , _listBoo{}
-        , _listSearched{}
         , _eventBuffer{}
         , _listGhostEvent{}
         , _pCatalog{ nullptr }
@@ -59,11 +56,11 @@ namespace sw
         _listRewardedGhost.clear();
         for ( const HidingGhostDef& boo : catalog.getBoos() )
         {
-            HidingGhostRuntime runtime;
-            runtime._room      = boo._room;
-            runtime._furniture = boo._furniture;
-            runtime._hp        = boo._hp;
-            _listBoo.push_back( runtime );
+            HidingGhostInstance instance;
+            instance._room      = boo._room;
+            instance._furniture = boo._furniture;
+            instance._hp        = boo._hp;
+            _listBoo.push_back( instance );
         }
         _listSearched.assign( catalog.getFurniture().size(), SW_FALSE );
         return true;
@@ -88,8 +85,8 @@ namespace sw
         // 가구 없이 방에 숨은 부는 들어서면 나온다.
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            const HidingGhostRuntime& boo              = _listBoo[booIndex];
-            const bool                bBooHiddenInRoom = boo._state == HidingGhostState::Hiding && boo._room == roomID && boo._furniture.empty();
+            const HidingGhostInstance& boo              = _listBoo[booIndex];
+            const bool                 bBooHiddenInRoom = boo._state == HidingGhostState::Hiding && boo._room == roomID && boo._furniture.empty();
             if ( bBooHiddenInRoom )
                 revealBoo( booIndex );
         }
@@ -116,7 +113,7 @@ namespace sw
 
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            HidingGhostRuntime& boo = _listBoo[booIndex];
+            HidingGhostInstance& boo = _listBoo[booIndex];
             if ( boo._state != HidingGhostState::Revealed )
                 continue;
             boo._timer.update( frameTime );
@@ -178,7 +175,7 @@ namespace sw
             return GhostSearchResult::WrongRoom;
         for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
         {
-            const HidingGhostRuntime& boo = _listBoo[booIndex];
+            const HidingGhostInstance& boo = _listBoo[booIndex];
             if ( boo._state == HidingGhostState::Hiding && boo._furniture == furnitureID )
             {
                 revealBoo( booIndex );
@@ -202,7 +199,7 @@ namespace sw
         const optional<int32> booIndex = _pCatalog != nullptr ? _pCatalog->findBooIndex( booID ) : optional<int32>{};
         if ( booIndex.has_value() == false || static_cast<size_t>( *booIndex ) >= _listBoo.size() )
             return false;
-        HidingGhostRuntime& boo = _listBoo[static_cast<size_t>( *booIndex )];
+        HidingGhostInstance& boo = _listBoo[static_cast<size_t>( *booIndex )];
         if ( boo._state != HidingGhostState::Revealed || amount <= 0.0f )
             return false;
         if ( DepletingValue::take( boo._hp, amount )._bDepleted == SW_FALSE )
@@ -231,7 +228,7 @@ namespace sw
         return _pFlags->hasFlag( pRoom->_lightFlag );
     }
 
-    const HidingGhostRuntime* GhostMansion::findBoo( const hashed_string& booID ) const
+    const HidingGhostInstance* GhostMansion::findBoo( const hashed_string& booID ) const
     {
         const optional<int32> booIndex = _pCatalog != nullptr ? _pCatalog->findBooIndex( booID ) : optional<int32>{};
         return booIndex.has_value() && static_cast<size_t>( *booIndex ) < _listBoo.size() ? &_listBoo[static_cast<size_t>( *booIndex )] : nullptr;
@@ -240,7 +237,7 @@ namespace sw
     int32 GhostMansion::countCaughtBoos() const
     {
         int32 count = 0;
-        for ( const HidingGhostRuntime& boo : _listBoo )
+        for ( const HidingGhostInstance& boo : _listBoo )
         {
             if ( boo._state == HidingGhostState::Caught )
                 ++count;
@@ -299,15 +296,15 @@ namespace sw
 
     void GhostMansion::revealBoo( size_t booIndex )
     {
-        HidingGhostRuntime& boo = _listBoo[booIndex];
-        boo._state              = HidingGhostState::Revealed;
+        HidingGhostInstance& boo = _listBoo[booIndex];
+        boo._state               = HidingGhostState::Revealed;
         boo._timer.start( _pCatalog->getBoos()[booIndex]._escapeTimeSeconds );
         pushEvent( GhostMansionEventKind::BooRevealed, _pCatalog->getBoos()[booIndex]._id, boo._room );
     }
 
     void GhostMansion::moveBooAway( size_t booIndex )
     {
-        HidingGhostRuntime& boo = _listBoo[booIndex];
+        HidingGhostInstance& boo = _listBoo[booIndex];
         // 이웃 방을 찾는다. 유령은 벽을 지나므로 잠긴 문과 일방통행을 가리지 않는다. 연결을 읽은 순서대로이므로 항상 같은 목록이다.
         vector<hashed_string> listNeighbor;
         for ( const AreaLink& link : _pAreaGraph->getLinks() )
@@ -336,7 +333,7 @@ namespace sw
             if ( ( furniture._room == boo._room ) == false )
                 continue;
             bool bTaken = false;
-            for ( const HidingGhostRuntime& other : _listBoo )
+            for ( const HidingGhostInstance& other : _listBoo )
             {
                 bTaken = bTaken || ( other._state == HidingGhostState::Hiding && other._furniture == furniture._id );
             }
@@ -362,36 +359,25 @@ namespace sw
 
     void GhostMansion::serializeState( StateIO& io )
     {
-        io.reflected( *this );  // 맡아 둔 열쇠의 방 · 지금 방 · 씨앗
-        io.value( _encounter ); // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 싸움, 난수, 카탈로그 순서를 따르는 부 · 뒤진 가구
-        io.value( _random );
-        io.expect( static_cast<uint32>( _listBoo.size() ) );
-        if ( io.isOk() == false )
-            return;
-        for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
+        io.reflected( *this );  // 맡아 둔 열쇠의 방 · 지금 방 · 씨앗 · 난수 · 카탈로그 순서를 따르는 부 · 뒤진 가구
+        io.value( _encounter ); // 리플렉션 밖 값 — 정의 포인터 ↔ id 가 든 싸움은 자기 `serializeState` 로 싣는다
+        if ( io.isReading() && io.isOk() )
         {
-            HidingGhostRuntime& boo = _listBoo[booIndex];
-            io.value( boo._room );
-            io.value( boo._furniture );
-            io.value( boo._hp );
-            io.value( boo._timer );
-            io.enumValue( boo._state, HidingGhostState::Caught );
-            if ( io.isReading() && io.isOk() )
+            // 칸 사이 검사 — 부 · 가구 수는 카탈로그가 정한다. 잡힌 부의 체력은 0 이고, 나머지는 정의의 최대까지이다. 방과 가구는 있는 것이어야 한다.
+            if ( io.check( _listBoo.size() == _pCatalog->getBoos().size() && _listSearched.size() == _pCatalog->getFurniture().size() ) == false )
+                return;
+            for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
             {
-                // 잡힌 부의 체력은 0 이고, 나머지는 정의의 최대까지이다. 방과 가구는 있는 것이어야 한다.
-                const bool bHpValid    = boo._state == HidingGhostState::Caught ? boo._hp == 0.0f : ( 0.0f < boo._hp && boo._hp <= _pCatalog->getBoos()[booIndex]._hp );
-                const bool bPlaceValid = isKnownRoom( boo._room ) && ( boo._furniture.empty() || _pCatalog->findFurniture( boo._furniture ) != nullptr );
+                const HidingGhostInstance& boo         = _listBoo[booIndex];
+                const bool                 bHpValid    = boo._state == HidingGhostState::Caught ? boo._hp == 0.0f : ( 0.0f < boo._hp && boo._hp <= _pCatalog->getBoos()[booIndex]._hp );
+                const bool                 bPlaceValid = isKnownRoom( boo._room ) && ( boo._furniture.empty() || _pCatalog->findFurniture( boo._furniture ) != nullptr );
                 if ( io.check( bHpValid && bPlaceValid ) == false )
                     return;
             }
-        }
-        io.expect( static_cast<uint32>( _listSearched.size() ) );
-        for ( uint8& bSearched : _listSearched )
-        {
-            io.flag( bSearched );
-        }
-        if ( io.isReading() )
-        {
+            for ( const uint8 bSearched : _listSearched )
+            {
+                io.check( bSearched <= SW_TRUE );
+            }
             io.check( isKnownRoom( _currentRoom ) && VectorUtil::findDuplicate( _listRewardedGhost ) == nullptr );
             for ( const uint32 ghostID : _listRewardedGhost )
             {

@@ -127,7 +127,6 @@ namespace sw
         : _pCatalog{ nullptr }
         , _pCurrent{ nullptr }
         , _pPrevious{ nullptr }
-        , _random{}
     {
     }
 
@@ -245,12 +244,11 @@ namespace sw
     void WeatherState::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        // 리플렉션 밖 값 — 정의는 id 로 싣고 지금 카탈로그에서 다시 찾는다. `GameRandom` 은 손 코덱이 있다
+        // 리플렉션 밖 값 — 정의는 id 로 싣고 지금 카탈로그에서 다시 찾는다
         hashed_string currentID  = getCurrent();
         hashed_string previousID = getPrevious();
         io.value( currentID );
         io.value( previousID );
-        io.value( _random );
         if ( io.isWriting() || io.isOk() == false )
             return;
         _pCurrent  = currentID.empty() || _pCatalog == nullptr ? nullptr : _pCatalog->find( currentID );
