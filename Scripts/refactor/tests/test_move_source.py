@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from refactor.move_source import (SOURCE_PREFIX, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
-                                  map_include_paths, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
+                                  map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                   rewrite_python_folder_tables, to_source_moves)
 
 
@@ -79,6 +79,17 @@ class PathRuleTest(unittest.TestCase):
         text = "`OldGuardConfig.h` 와 Same.h · A/OldGuardConfig.h · OldGuardConfig.hpp"
         assert pattern.sub(replacement, text) == "`OldGuardMacros.h` 와 Same.h · A/OldGuardConfig.h · OldGuardConfig.hpp"   # 같은 이름이 남은 Same.h · 경로 · 다른 확장자는 둔다
         assert make_bare_name_rule({"A/X.h": "B/X.h"}, {"X.h"}) is None   # 이름이 그대로인 이동
+
+    def test_pch_entry_include_stays_bare(self) -> None:
+        """뿌리의 pch.h 곁 파일을 옮겨도 PCH 진입 include 는 그대로다. 같은 폴더의 다른 헤더만 전체 경로가 된다."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            for relative in ("Engine/pch.h", "Engine/Near.h", "Engine/Engine.cpp"):
+                (source / relative).parent.mkdir(parents=True, exist_ok=True)
+                (source / relative).write_text("", encoding="utf-8")
+            text = '#include "pch.h"\n\n#include "Near.h"\n'
+            moves = {"Engine/Engine.cpp": "Engine/Launch/Engine.cpp"}
+            assert rewrite_bare_includes(text, "Engine", "Engine/Launch", source, moves) == '#include "pch.h"\n\n#include "Engine/Near.h"\n'
 
 
 class TableRuleTest(unittest.TestCase):
