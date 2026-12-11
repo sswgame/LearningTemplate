@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 

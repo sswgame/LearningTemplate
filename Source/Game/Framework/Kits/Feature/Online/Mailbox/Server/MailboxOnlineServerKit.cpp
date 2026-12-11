@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"

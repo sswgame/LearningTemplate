@@ -10,6 +10,7 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"

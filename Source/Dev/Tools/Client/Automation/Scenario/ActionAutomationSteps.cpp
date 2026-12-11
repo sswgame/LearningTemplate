@@ -7,6 +7,7 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 

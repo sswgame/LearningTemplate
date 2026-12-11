@@ -7,6 +7,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 

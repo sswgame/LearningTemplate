@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/WallClock.h"
 

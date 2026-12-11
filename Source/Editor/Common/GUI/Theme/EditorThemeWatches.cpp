@@ -6,6 +6,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"

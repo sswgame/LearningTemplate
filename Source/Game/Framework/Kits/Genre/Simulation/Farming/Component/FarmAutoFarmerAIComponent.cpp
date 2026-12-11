@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Behavior/ActionRegistry.h"

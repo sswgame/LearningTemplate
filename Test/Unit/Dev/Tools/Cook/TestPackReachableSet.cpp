@@ -5,6 +5,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackReachableSet.h"

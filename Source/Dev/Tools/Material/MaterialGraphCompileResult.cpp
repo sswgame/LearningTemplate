@@ -7,6 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"

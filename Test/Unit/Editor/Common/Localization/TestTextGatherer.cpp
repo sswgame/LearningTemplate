@@ -4,6 +4,8 @@
 
 #include "Editor/Common/Localization/TextGatherer.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Localization/LocalizationProject.h"
 

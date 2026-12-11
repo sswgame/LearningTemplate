@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Scene/SceneCookTransform.h"
 

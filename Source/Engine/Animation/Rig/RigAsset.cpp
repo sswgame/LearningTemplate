@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Rig/RigIKNodes.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"

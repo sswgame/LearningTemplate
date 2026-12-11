@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"

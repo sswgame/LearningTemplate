@@ -8,6 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"

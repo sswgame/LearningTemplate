@@ -5,6 +5,8 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"

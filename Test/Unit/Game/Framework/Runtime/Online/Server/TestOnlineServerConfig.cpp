@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"

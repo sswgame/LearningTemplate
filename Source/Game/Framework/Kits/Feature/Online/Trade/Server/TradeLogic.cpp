@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 
 #include "Core/Hash/Hash.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 

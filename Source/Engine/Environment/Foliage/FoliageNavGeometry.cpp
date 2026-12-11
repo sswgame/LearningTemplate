@@ -4,6 +4,8 @@
 // 언리얼 Foliage 의 `bCanEverAffectNavigation` · 유니티 Terrain 나무의 NavMeshObstacle 에 해당한다. 풀(반지름 0)은 넣지 않는다.
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Placement/PlacementRule.h"
 #include "Engine/Navigation/NavMeshGeometry.h"

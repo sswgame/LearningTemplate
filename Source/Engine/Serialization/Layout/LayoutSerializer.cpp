@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Base/EngineSubsystems.h"

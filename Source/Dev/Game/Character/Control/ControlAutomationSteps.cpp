@@ -11,6 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"

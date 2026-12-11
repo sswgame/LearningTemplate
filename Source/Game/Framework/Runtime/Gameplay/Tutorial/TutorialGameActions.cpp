@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ActionRegistry.h"

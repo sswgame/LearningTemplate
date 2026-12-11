@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"

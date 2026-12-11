@@ -2,6 +2,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

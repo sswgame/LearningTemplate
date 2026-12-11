@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 

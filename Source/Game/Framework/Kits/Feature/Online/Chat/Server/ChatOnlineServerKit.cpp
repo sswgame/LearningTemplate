@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatService.h"

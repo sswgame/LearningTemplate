@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"

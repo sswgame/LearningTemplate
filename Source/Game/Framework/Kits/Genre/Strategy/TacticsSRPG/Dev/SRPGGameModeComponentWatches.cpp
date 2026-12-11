@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 

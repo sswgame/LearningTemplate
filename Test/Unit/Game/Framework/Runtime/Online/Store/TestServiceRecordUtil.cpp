@@ -3,6 +3,8 @@
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUtil.h"
 
 #include "Framework/TestCaseRegistration.h"

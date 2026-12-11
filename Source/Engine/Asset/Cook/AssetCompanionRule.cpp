@@ -2,6 +2,8 @@
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( AssetCompanionRule::getEntries, const AssetCompanionRule, "AssetCompanionRule", RegistrationOrder::Insertion, true )

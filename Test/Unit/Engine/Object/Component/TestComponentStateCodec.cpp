@@ -8,6 +8,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/Component/SpawnInitTestComponent.h"
 #include "Unit/Engine/Object/GameObject/Serialization/HandleTargetTestComponent.h"

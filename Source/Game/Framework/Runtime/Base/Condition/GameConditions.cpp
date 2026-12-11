@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionRegistry.h"

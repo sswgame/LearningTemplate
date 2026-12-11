@@ -7,6 +7,7 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"

@@ -4,6 +4,7 @@
 
 #include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"

@@ -2,6 +2,8 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/DefaultAssetTable.h"

@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 

@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
 

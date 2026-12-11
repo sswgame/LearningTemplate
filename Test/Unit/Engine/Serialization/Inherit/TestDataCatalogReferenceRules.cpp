@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"

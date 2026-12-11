@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 

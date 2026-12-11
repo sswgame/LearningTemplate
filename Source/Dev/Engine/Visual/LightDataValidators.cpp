@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"

@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/UI/Screen/UIScreenDef.h"
 

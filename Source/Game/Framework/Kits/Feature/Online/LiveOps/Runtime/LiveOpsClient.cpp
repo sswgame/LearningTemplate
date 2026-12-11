@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsClient.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 

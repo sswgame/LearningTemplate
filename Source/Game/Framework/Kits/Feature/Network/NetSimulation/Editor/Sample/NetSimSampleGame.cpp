@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Input/InputSubsystem.h"

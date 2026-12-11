@@ -14,6 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

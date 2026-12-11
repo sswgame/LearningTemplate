@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/Time/TimePoint.h"
 

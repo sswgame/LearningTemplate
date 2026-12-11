@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"

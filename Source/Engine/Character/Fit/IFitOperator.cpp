@@ -3,6 +3,7 @@
 #include "Engine/Character/Fit/IFitOperator.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitPartDef.h"

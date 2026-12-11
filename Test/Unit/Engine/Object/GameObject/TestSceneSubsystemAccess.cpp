@@ -5,6 +5,8 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

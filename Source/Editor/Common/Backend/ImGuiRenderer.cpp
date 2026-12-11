@@ -10,6 +10,7 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 

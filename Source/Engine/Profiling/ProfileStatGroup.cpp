@@ -2,6 +2,8 @@
 
 #include "Engine/Profiling/ProfileStatGroup.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( ProfileStatGroup::getEntries, const ProfileStatGroup, "ProfileStatGroup", RegistrationOrder::Insertion, true )

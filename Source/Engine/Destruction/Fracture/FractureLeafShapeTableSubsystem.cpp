@@ -6,6 +6,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Destruction/Fracture/FractureAsset.h"

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Reflection/DataValidator.h"

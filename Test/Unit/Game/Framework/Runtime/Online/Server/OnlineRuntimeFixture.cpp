@@ -2,6 +2,8 @@
 
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 

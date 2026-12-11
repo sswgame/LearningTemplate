@@ -3,6 +3,8 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Content/Pack/PackHeader.h"
 
 #include "Framework/TestCaseRegistration.h"

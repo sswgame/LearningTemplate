@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Reflection/PropertyNameSource.h"
 
 #include "Engine/Base/EngineSubsystems.h"

@@ -4,6 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"

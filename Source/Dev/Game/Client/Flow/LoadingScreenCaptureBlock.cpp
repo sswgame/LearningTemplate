@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
 #include "Engine/UI/UISubsystem.h"

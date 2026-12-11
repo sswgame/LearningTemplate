@@ -4,6 +4,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"

@@ -3,6 +3,7 @@
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializePostReadEntry.h"

@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 

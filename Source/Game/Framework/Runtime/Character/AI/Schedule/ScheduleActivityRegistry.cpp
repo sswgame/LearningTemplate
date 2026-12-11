@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 namespace sw
 {
     ScheduleActivityRegistry::ScheduleActivityRegistry()

@@ -3,6 +3,7 @@
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 

@@ -3,6 +3,7 @@
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"

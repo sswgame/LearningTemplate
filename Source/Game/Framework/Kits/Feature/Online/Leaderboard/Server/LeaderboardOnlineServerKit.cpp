@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
