@@ -10,9 +10,9 @@
 
 #include "Editor/Common/Asset/Texture/RawImageData.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 #include <astcenc/astcenc.h>
 #include <etcpak/ProcessRGB.hpp>

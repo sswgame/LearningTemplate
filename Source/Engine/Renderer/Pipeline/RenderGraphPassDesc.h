@@ -12,9 +12,9 @@
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
+#include "Engine/GraphicsCore/RenderState.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

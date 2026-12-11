@@ -21,7 +21,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"

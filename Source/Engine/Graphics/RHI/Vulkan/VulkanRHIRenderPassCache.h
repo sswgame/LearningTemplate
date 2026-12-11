@@ -15,7 +15,7 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 namespace sw
 {

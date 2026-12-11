@@ -8,9 +8,9 @@
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -140,10 +140,10 @@ SW_TEST_CASE( RenderStateTest, BlendTargetsSpreadOverAttachments )
 /** @brief [RenderStateTest] 칸 수가 타깃 상한을 넘어도 배열 안의 마지막 타깃까지만 읽는다. 변이: 넘친 칸 수에서 `count - 1` 을 고르면 배열 밖을 읽고 ASan 이 잡는다. */
 SW_TEST_CASE( RenderStateTest, BlendTargetCountPastCapacityStaysInArray )
 {
-    RenderStateOverride translucent                         = Util::makeOverride( []( FixedRenderState& ) {} );
+    RenderStateOverride translucent                       = Util::makeOverride( []( FixedRenderState& ) {} );
     translucent._arrBlendTarget[kMaxColorAttachments - 1] = BlendTargetState::makePremultipliedAlpha();
     translucent._blendTargetCount                         = 200;
-    const RenderState applied                               = translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
+    const RenderState applied                             = translucent.applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
     SW_EXPECT_TRUE( applied._arrBlendTarget[kMaxColorAttachments - 1] == BlendTargetState::makePremultipliedAlpha() );
 }
 

@@ -4,8 +4,8 @@
  * @details Logical 은 사용자가 보는 방향이다(창 · 입력 · UI · 렌더러 · 백버퍼 크기 `IRHIDevice::getBackBufferExtent`, Vulkan 의 currentExtent).
  *          Physical 은 스왑체인 이미지의 방향이다(Vulkan imageExtent · 프레임버퍼 · 화면 쓰기의 렌더 영역). 둘은 미리 돌린 서피스에서만 다르고,
  *          옮기는 길은 `RHISurfaceRotation`(RHISurfaceTransform.h) 하나다. 형식을 나눠 두 크기를 섞어 넘기면 컴파일에서 막힌다.
- *          RHI 형식이라 RHI 폴더에 두고, 창 표면 계약(`IRenderSurface`)이 논리 크기를 내려고 include 한다. Core 만 쓰는 잎 헤더라
- *          층 표에서 창 층보다 아래에 둔다(언리얼 FIntPoint 처럼 창 · RHI 가 함께 보는 값 형식).
+ *          창 표면 계약(`IRenderSurface`)이 논리 크기를 내려고 include 한다. Core 만 쓰는 잎 헤더라 창 층보다 아래인 GraphicsCore 에 둔다
+ *          (언리얼 FIntPoint 처럼 창 · RHI 가 함께 보는 값 형식).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

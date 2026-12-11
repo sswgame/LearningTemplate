@@ -1,17 +1,17 @@
 // MeshPrimitiveTest — PrimitiveMeshBuilder 이 만드는 기본 도형의 공유 · 경계 반지름 · 위상 · 노멀 · UV · 탄젠트 · 정점 색. 디바이스 없음(nogpu).
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 

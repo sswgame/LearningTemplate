@@ -6,9 +6,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {

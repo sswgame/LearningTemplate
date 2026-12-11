@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {

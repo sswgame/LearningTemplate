@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"

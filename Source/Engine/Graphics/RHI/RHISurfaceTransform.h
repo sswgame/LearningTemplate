@@ -10,8 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
-#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

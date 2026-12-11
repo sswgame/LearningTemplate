@@ -1,7 +1,7 @@
 /**
- * @file Engine/Graphics/Shader/ShaderSourceAsset.h
+ * @file ShaderSourceAsset.h
  * @brief 셰이더 원본(`*.hlsl`)을 가리키는 참조(`AssetRef<ShaderSourceAsset>`)의 대상 종류와, 원본이 include 로만 읽는 조각(`*.hlsli`)의 종류입니다.
- * @details 접미사 표만 있는 헤더라 1 층(팩 설정 · 기본 에셋 표)도 include 한다(`Config/Rules/Layers/EngineLayers.toml` 의 파일 키).
+ * @details 접미사 표만 있는 헤더라 GraphicsCore(1 층)에 두어 팩 설정 · 기본 에셋 표도 include 한다.
  */
 #pragma once
 #include "Engine/Content/AssetTypeRegistry.h"

@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

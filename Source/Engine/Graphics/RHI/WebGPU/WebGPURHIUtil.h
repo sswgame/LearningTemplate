@@ -8,11 +8,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 #include <webgpu/webgpu.h>
 

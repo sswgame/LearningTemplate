@@ -19,21 +19,21 @@ editor = ["Dev/Game", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Fra
 modulemanager = ["Dev", "Editor", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 app = ["Dev/Game", "Editor", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 server = ["Dev/Game", "Host/App", "Editor", "Game/Framework", "Game/Samples", "Programs"]
-# 게임 코드(GameFramework 공유 모듈 · 키트 · 게임)는 GPU 객체 · 셰이더 칸(`Engine/Graphics/RHI` · `Engine/Graphics/Shader`)을 전이로도 보지 않는다 — 게임 쪽 형식(`MeshBuildVertex` ·
+# 게임 코드(GameFramework 공유 모듈 · 키트 · 게임)는 GPU 객체 · 셰이더 칸(`Engine/Graphics/RHI` · `Engine/Graphics/Shader` · 셰이더 원본 종류 `GraphicsCore/ShaderSourceAsset.h`)을 전이로도 보지 않는다 — 게임 쪽 형식(`MeshBuildVertex` ·
 # `LightKind` · 머티리얼 · 메시의 렌더 프록시 분리 · `RenderState/` 의 렌더 상태 어휘)을 쓰고 GPU 칸으로 옮기는 일은 엔진 · 렌더러가 한다(언리얼 게임 모듈이 UMaterial · UStaticMesh 만 보는 자리).
 # 연 RHI 헤더는 아래 `[allow]` 의 값 열거 하나다.
 # 디버그 그리기(`Engine/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewBatch` · `PrefabPool`)으로 보이고,
 # 게임의 개발 전용 `Dev/` 만 아래 `[devAllow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).
 # OS 시계(`Core/Time/MonotonicClock.h`, 헤더 한 장)도 보지 않는다. 게임 시한은 `IClock`(엔진 시계 `DeterministicRunSubsystem::getClock` · 생성자로 받은 시계)으로 읽어
 # 테스트 · 결정적 실행이 시각을 고정하고, 실제 스레드 · 소켓을 기다리는 시한과 측정은 운영 시계(`SystemMonotonicClock::get()`)를 이름으로 고른다(언리얼 `FApp::GetCurrentTime` 자리).
-gameframework = ["Dev", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+gameframework = ["Dev", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 개발 전용 공유 모듈 GameFrameworkDev(`Dev/Game`, 종류 gameframework)는 자기 폴더를 본다 — 나머지는 gameframework 와 같다(`sw_apply_module_layer_guard` 가 모듈 이름의 가드를 고른다).
-gameframeworkdev = ["Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
-kit = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
-game = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+gameframeworkdev = ["Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+kit = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+game = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 에디터 확장(키트의 `Editor/` · `Game/Framework/Plugin/Editor`)도 게임 코드 곁이라 GPU 칸을 보지 않는다 — 에디터 본체(`editor`)는 RHI 를 보지만 확장은 에디터 창구
 # (`EditorPreviewViewport::requestImageFile` · `EditorViewSurface::registerImage`)로만 닿는다(언리얼 에디터 플러그인이 RHI 모듈 대신 에디터 모듈을 의존하는 자리).
-editorextension = ["Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Engine/Graphics/RHI", "Engine/Graphics/Shader"]
+editorextension = ["Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h"]
 # 전용 서버 구성은 오디오 · 렌더러 · 런타임 UI · 클라이언트 전용 소스 헤더를 읽지 않는다 — 이음매는 `IEngineAudio` · `ISoundPlayer` · `IEngineRenderer` · `IEngineUI` 와 게임 코드의 창구다.
 # Server 타깃 구성의 모든 타깃이 더 받는다(`sw_apply_target_layer_guard`). 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다. 생성기가 CMake 가 그 소스를 빼는 칸
 # (`Config/Rules/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardFolder]` 가 이름으로 막는다.
@@ -93,11 +93,6 @@ reflectionparser = [
 	"Foundation/Reflection/TypeInfo.h",
 	"Foundation/Reflection/TypeLookupCache.h",
 ]
-# 렌더 확장 계약(`Engine/Renderer/Extension/IRenderExtension.h` — 모듈이 패스 · 임시 텍스처를 선언한다)이 픽셀 형식(`RHIFormat`)을 받는다. 값 열거뿐인 헤더라 연다(언리얼 EPixelFormat 을 게임 모듈이 쓰는 자리).
-# 창 표면 계약(`Engine/Window/IRenderSurface.h`)이 방향 태그가 붙은 화면 크기(`RHISurfaceExtent.h`)를 낸다. 게임이 사용자 설정 → 창 헤더로 닿는 길이라 함께 연다(값 형식뿐).
-gameframework = ["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHISurfaceExtent.h"]
-gameframeworkdev = ["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHISurfaceExtent.h"]
-kit =["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHISurfaceExtent.h"]
-game = ["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHISurfaceExtent.h"]
-# 에디터 뷰 상태(`EditorRenderViewSubsystem`)가 렌더 타깃 핸들을 든다 — 종류별 값 형식만 담은 헤더라 연다(RHIEnums 와 같은 까닭).
-editorextension = ["Engine/Graphics/RHI/RHIFormat.h", "Engine/Graphics/RHI/RHIHandle.h", "Engine/Graphics/RHI/RHISurfaceExtent.h"]
+# 픽셀 형식(`RHIFormat`) · 방향 태그가 붙은 화면 크기(`RHISurfaceExtent`)는 값 형식이라 막힌 RHI 폴더 밖 `Engine/GraphicsCore` 에 있어 따로 열지 않는다(언리얼 EPixelFormat 이 Core 에 있는 자리).
+# 에디터 뷰 상태(`EditorRenderViewSubsystem`)가 렌더 타깃 핸들을 든다 — 종류별 값 형식만 담은 헤더라 연다.
+editorextension = ["Engine/Graphics/RHI/RHIHandle.h"]

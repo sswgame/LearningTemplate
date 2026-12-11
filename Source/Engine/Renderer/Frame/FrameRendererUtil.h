@@ -12,9 +12,9 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
+#include "Engine/GraphicsCore/RenderState.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 

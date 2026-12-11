@@ -25,8 +25,8 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>

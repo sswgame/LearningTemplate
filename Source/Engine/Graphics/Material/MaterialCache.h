@@ -14,7 +14,7 @@
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Material/MaterialChangeLog.h"
-#include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/GraphicsCore/RenderState.h"
 
 namespace sw
 

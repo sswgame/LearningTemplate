@@ -11,7 +11,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
 {

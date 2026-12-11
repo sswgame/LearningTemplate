@@ -36,8 +36,8 @@
 
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Scene/GPUSpanPool.h"
 
 namespace sw

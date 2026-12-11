@@ -8,7 +8,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 

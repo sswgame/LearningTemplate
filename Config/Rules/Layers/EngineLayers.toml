@@ -23,10 +23,9 @@ Content = 1                          # 에셋 id · 경로 · 낱개 파일 · �
 CoreSubsystems = 1
 Behavior = 1                         # 조건 · 동작 등록: 조건식 · 동작 등록 — 행동 트리 · 스케줄 · 대화가 함께 쓰고, 에셋 조건(_when)도 같은 문법이라 아래층에 둔다
 Console = 1
-"Graphics/RHI/RHIFormat.h" = 1          # RHI 열거(형식 · 상태)뿐(Core · 리플렉션 표식만) — 에셋 층의 DDS 형식 표(`DDSFormat.h`)가 DXGI 번호의 RHIFormat 을 적는다
-"Graphics/RHI/RHISurfaceExtent.h" = 1   # 방향 태그가 붙은 화면 크기뿐(Core 만) — 창 표면 계약(`IRenderSurface`, 3 층)이 논리 크기를 낸다
-"Graphics/RenderState/RenderState.h" = 1 # 렌더 상태 값 형식과 열거뿐(Core · 공용 형식 · 리플렉션 표식만) — RHIFormat.h 가 끈다
-"Graphics/Shader/ShaderSourceAsset.h" = 1 # 셰이더 원본 · include 조각의 접미사 표뿐(Content 만) — 팩 설정 · 기본 에셋 표(1 층)가 원본인지 묻는다
+# 그래픽 값 형식: RHI 열거(RHIFormat — 에셋 층의 DDS 형식 표가 적는다) · 방향 태그 화면 크기(창 표면 계약 3 층이 낸다) · 렌더 상태 · 셰이더 원본 접미사 표(팩 설정이 묻는다).
+# Core · Content · 리플렉션 표식만 본다(언리얼 EPixelFormat 이 Core 에, 유니티 GraphicsFormat 이 엔진 코어에 있는 자리). 장치 · 자원은 Graphics(4)다
+GraphicsCore = 1
 # 2 — 콘텐츠: 에셋 · 글 · 현지화
 Asset = 2
 Text = 2

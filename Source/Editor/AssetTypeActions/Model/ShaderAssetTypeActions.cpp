@@ -6,7 +6,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 
 namespace sw::editor
 {

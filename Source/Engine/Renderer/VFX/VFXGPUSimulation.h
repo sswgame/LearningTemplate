@@ -12,9 +12,9 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/VFX/VFXParticleOrder.h"
 #include "Engine/VFX/GPUParticle.h"

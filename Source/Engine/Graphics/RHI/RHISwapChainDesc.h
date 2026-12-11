@@ -5,7 +5,7 @@
 #pragma once
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
-#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
+#include "Engine/GraphicsCore/RHISurfaceExtent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
