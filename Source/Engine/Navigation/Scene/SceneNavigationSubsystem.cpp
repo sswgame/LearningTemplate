@@ -79,6 +79,7 @@ namespace sw
         , _bIgnoreCooked{ SW_FALSE }
         , _bCrowdUpdateLaunched{ SW_FALSE }
         , _bCrowdTasksInFlight{ SW_FALSE }
+        , _bFinishObstacleCaches{ SW_FALSE }
     {
     }
 
@@ -132,6 +133,7 @@ namespace sw
             NavAgentCrowdSync::writeAgentState( *pAgent, pCrowd, outBytes );
         }
         restartCrowdPathSearches();
+        _bFinishObstacleCaches = SW_TRUE;
         return true;
     }
 
@@ -183,6 +185,7 @@ namespace sw
             }
         }
         restartCrowdPathSearches();
+        _bFinishObstacleCaches = SW_TRUE;
         return true;
     }
 
@@ -927,7 +930,12 @@ namespace sw
         processDirtyAreas( NavMeshArrival::Defer );
         updateTileStreaming( access );
         _tileRebaker.applyFinishedBakes( _listRuntime, access );
-        NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime, access ); // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
+        // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리). 키를 뜨거나 입힌 뒤 첫 갱신은 남김없이 짓는다(`_bFinishObstacleCaches`).
+        if ( _bFinishObstacleCaches == SW_TRUE )
+            NavTileRebaker::finishObstacleCaches( _listRuntime, access );
+        else
+            NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime, access );
+        _bFinishObstacleCaches = SW_FALSE;
         applyLinkStates( access );
         NavTileRebaker::launchTileBakes( _listRuntime, _settings._maxConcurrentTileBakeCount );
         syncAgentsIntoCrowds();
@@ -1149,18 +1157,7 @@ namespace sw
             _tileRebaker.applyFinishedBakes( _listRuntime, access );
             processDirtyAreas( NavMeshArrival::Wait );
         }
-        // 장애물 캐시는 갱신마다 타일 하나를 짓는다(Detour 가 비용을 프레임에 나눈다) — 다 지을 때까지 돈다. 상한은 그 종류의 타일 자리 수다.
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
-        {
-            if ( pRuntime->usesObstacleCache() == false )
-                continue;
-            const int32 maxBuildCount = pRuntime->_pNavMesh->getTileGrid().getTileCount() * static_cast<int32>( NavigationConstant::kMaxCacheLayerCount ) + 1;
-            int32       buildCount    = 0;
-            while ( buildCount < maxBuildCount && pRuntime->_pNavMesh->updateCacheObstacles( 0.0f ) )
-            {
-                ++buildCount;
-            }
-        }
+        NavTileRebaker::finishObstacleCaches( _listRuntime, access ); // 장애물 캐시는 갱신마다 타일 하나를 짓는다(Detour 가 비용을 프레임에 나눈다). 다 지을 때까지 돈다
     }
 
     void SceneNavigationSubsystem::syncAgentsIntoCrowds()

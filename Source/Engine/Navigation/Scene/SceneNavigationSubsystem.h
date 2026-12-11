@@ -439,6 +439,8 @@ namespace sw
         uint8                                _bIgnoreCooked        : 1; ///< 다시 베이크하는 동안 쿠킹본을 읽지 않는다(`rebakeAllNavMeshes`)
         uint8                                _bCrowdUpdateLaunched : 1; ///< ⑤ 가 진행을 넘겼고 아직 ⑥ 이 쓰지 않았다 — 그동안 군중을 만지면 단언한다
         uint8                                _bCrowdTasksInFlight  : 1; ///< ⑤ 가 워커 태스크를 냈다(워커가 없어 이 자리에서 진행했으면 기다릴 것이 없다)
+        /// 다음 갱신이 장애물 캐시를 남김없이 짓는다. Detour 의 다시 지을 타일 줄은 키에 실을 수 없어, 키를 뜨는 쪽과 입히는 쪽이 같은 다 지은 내비메시에서 잇는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
+        mutable uint8 _bFinishObstacleCaches : 1;
         // 슬롯 색인(`_navIndex`)으로 O(1) 빼는 목록 넷의 등록 구독입니다. 풀리면 그 종류의 `unregister…` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다.
         SubscriptionList<NavMeshAgentComponent*>    _agentSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshAgentComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterAgent, this ) };
         SubscriptionList<NavMeshSurfaceComponent*>  _surfaceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshSurfaceComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterSurface, this ) };

@@ -59,6 +59,8 @@ namespace sw
         void untrackObstacle( NavMeshObstacleComponent& obstacle, const vector<unique_ptr<NavMeshState>>& listRuntime );
         /** @brief 장애물 캐시 종류마다 쌓인 장애물 요청을 처리합니다(끝난 베이크 끼우기와 같은 자리 — 질의가 없는 동안). */
         static void updateObstacleCaches( const vector<unique_ptr<NavMeshState>>& listRuntime, float32 deltaSeconds, const NavMeshWriteAccess& access );
+        /** @brief 장애물 캐시 종류마다 쌓인 요청과 다시 지을 타일을 할 일이 없을 때까지 처리합니다. 그 자리에서 끝내는 길(`flushTileBakes`)과 리플레이 키를 뜨거나 입힌 뒤 첫 갱신이 쓴다. */
+        static void finishObstacleCaches( const vector<unique_ptr<NavMeshState>>& listRuntime, const NavMeshWriteAccess& access );
         /** @brief 새 캐시 종류에 지금 뚫고 있는 장애물을 모두 넣습니다(런타임을 처음 만들 때). */
         static void addCarvedObstaclesToCache( NavMeshState& runtime, const vector<NavMeshObstacleComponent*>& listObstacle );
         /**
