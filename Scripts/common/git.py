@@ -1,7 +1,7 @@
 """
 Scripts/common/git.py
 
-git 실행 파일 탐색과 git 이 알려 주는 파일 목록 — setup(vcpkg 고정)과 lint(staged 파일)가 함께 쓴다.
+git 실행 파일 탐색, git 이 알려 주는 파일 목록, 블롭 읽기(`read_blobs`) — setup(vcpkg 고정) · lint(staged 파일 · 인덱스 블롭) · 에셋 검사가 함께 쓴다.
 """
 
 from __future__ import annotations
@@ -185,6 +185,29 @@ def run_git_bytes_or_raise(args: Sequence[str], *, cwd: Path, input_bytes: bytes
     if return_code != 0:
         raise RuntimeError(f"git {' '.join(args[:2])} 실패: {error.strip()}")
     return output
+
+
+def read_blobs(cwd: Path, list_spec: Sequence[str]) -> dict[str, bytes | None]:
+    """
+    커밋하는 인덱스 저장소(`hook_repository`)에서 `<판>:<경로>`(판이 빈 글이면 인덱스 `:경로`) 들의 내용을 `git cat-file --batch` 한 프로세스로 읽는다. 없는 것은 None.
+    없을 때 멈출지 · 건너뛸지와 글 디코딩은 부르는 쪽이 정한다. 커밋 훅 읽기 한도(`lint.list_blob_reads`)가 이 인자 · 표준 입력 꼴을 세므로 꼴을 바꾸지 않는다.
+    """
+    if not list_spec:
+        return {}
+    output = run_git_bytes_or_raise(["cat-file", "--batch"], cwd=cwd, input_bytes="".join(f"{spec}\n" for spec in list_spec).encode("utf-8"), hook_repository=True)
+    map_blob: dict[str, bytes | None] = {}
+    cursor = 0
+    for spec in list_spec:
+        header_end = output.index(b"\n", cursor)
+        header = output[cursor:header_end].split()
+        cursor = header_end + 1
+        if len(header) != 3:
+            map_blob[spec] = None   # `<spec> missing` — 뒤에 내용이 없다
+            continue
+        size = int(header[2])
+        map_blob[spec] = output[cursor:cursor + size] if header[1] == b"blob" else None   # 트리 · 커밋도 내용이 뒤따르므로 건너뛴다
+        cursor += size + 1
+    return map_blob
 
 
 def list_hook_repository_paths(args: Sequence[str], *, cwd: Path) -> list[str]:

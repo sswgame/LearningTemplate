@@ -35,11 +35,11 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import move_tracked_file, run_git
+from common.git import list_tracked_files, move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
 from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, IMPORTED_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, find_imported_content_id, make_import_source_id,
                                make_imported_id, make_meta_text, make_source_disk_path, parse_meta)
-from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config,
+from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, load_config,
                                          make_redirect_table_id, rewrite_config_patterns)
 
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
@@ -341,7 +341,7 @@ def move_sidecar(root: Path, old_path: str, new_path: str) -> None:
 def report_leftovers(root: Path, list_pattern: list[str]) -> None:
     """칸 밖에 옛 경로 · 이름(@p list_pattern, 소문자)이 남은 추적 글 파일(주석 · 출처 표 · 문서)을 알립니다. 고치지 않는다 — 경로인지 사람이 읽고 정한다."""
     list_leftover = []
-    for relative_path in list_index_files(root):
+    for relative_path in list_tracked_files(root):
         if not relative_path.lower().endswith(LEFTOVER_SUFFIX) or relative_path.endswith("/" + REDIRECT_FILE_NAME) or not (root / relative_path).is_file():
             continue   # 리다이렉트 표는 옛 id 를 적으려고 있다
         lowered_text = (root / relative_path).read_bytes().decode("utf-8", "replace").lower()
@@ -416,16 +416,16 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         git_move(root, old_path, new_path)
         if not is_folder:
             move_sidecar(root, old_path, new_path)   # 폴더는 안의 .meta 가 함께 간다
-    list_golden = list_golden_renames(list_index_files(root), rename) if rename is not None else []
+    list_golden = list_golden_renames(list_tracked_files(root), rename) if rename is not None else []
     if scenario is not None:
-        list_golden = list_scenario_golden_renames(list_index_files(root), scenario)
+        list_golden = list_scenario_golden_renames(list_tracked_files(root), scenario)
         print(f"  [시나리오 이름] {scenario.old_name} -> {scenario.new_name}")
     for old_golden, new_golden in list_golden:
         print(f"  [골든] {old_golden} -> {new_golden.rsplit('/', 1)[-1]}")
         if not dry_run:
             git_move(root, old_golden, new_golden)
     fixed_count, string_file_count, string_count = 0, 0, PackStringCount()
-    for relative_path in list_index_files(root):
+    for relative_path in list_tracked_files(root):
         if not (root / relative_path).is_file():
             continue
         is_field_file = is_referrer(relative_path, config)

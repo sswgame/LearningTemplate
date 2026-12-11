@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from common.git import list_hook_repository_paths, run_git_bytes, run_git_in_hook_repository
+from common.git import list_hook_repository_paths, read_blobs, run_git_in_hook_repository
 
 
 @functools.cache
@@ -114,24 +114,9 @@ def list_merge_parents(project_root: Path) -> list[str]:
 
 def read_parent_texts(project_root: Path, relative: str) -> list[str | None]:
     """HEAD 와 (병합 중이면) 들여오는 커밋마다 @p relative 의 글 — 그 판에 없으면 None. 표의 어느 줄이 바뀌었는지 볼 때 쓴다."""
-    list_revision = ["HEAD", *list_merge_parents(project_root)]
-    request = "".join(f"{revision}:{relative}\n" for revision in list_revision).encode("utf-8")
-    return_code, output, error_text = run_git_bytes(["cat-file", "--batch"], cwd=project_root, input_bytes=request, hook_repository=True)
-    if return_code != 0:
-        raise RuntimeError(f"git cat-file 실패: {error_text.strip()}")
-    list_text: list[str | None] = []
-    cursor = 0
-    for _ in list_revision:
-        header_end = output.index(b"\n", cursor)
-        header = output[cursor:header_end].split()
-        cursor = header_end + 1
-        if len(header) == 3 and header[1] == b"blob":
-            size = int(header[2])
-            list_text.append(output[cursor:cursor + size].decode("utf-8"))
-            cursor += size + 1
-        else:
-            list_text.append(None)
-    return list_text
+    list_spec = [f"{revision}:{relative}" for revision in ["HEAD", *list_merge_parents(project_root)]]
+    map_blob = read_blobs(project_root, list_spec)
+    return [None if map_blob[spec] is None else map_blob[spec].decode("utf-8") for spec in list_spec]
 
 
 def list_files_with_text(project_root: Path, set_text: set[str]) -> list[str]:
