@@ -15,10 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
+from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN  # noqa: E402
 from common.paths import get_project_root  # noqa: E402
 
 PCH = "Engine/pch.h"   # GameFramework 모듈이 쓰는 pch
-NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|^\s*#\s*include[^\n]*', re.S | re.M)
+NOISE = re.compile(rf'{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}|^\s*#\s*include[^\n]*', re.S | re.M)
 USED_NAME = re.compile(r"(?<![\w$])([A-Z]\w+)|(?<![\w$])([a-z]\w*)\s*\(")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "catch", "static_assert", "decltype", "alignof"})
