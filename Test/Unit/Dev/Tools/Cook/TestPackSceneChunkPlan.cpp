@@ -251,6 +251,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
                                              "test", read ) );
 
     test::FakeNetSecurityProvider provider;
+    provider._bHashOk                       = SW_TRUE;
     const uint8                   arrByte[] = { 1, 2, 3 };
     PackChunkPackFile             pack{ "a.pack", sizeof( arrByte ), {} };
     SW_REQUIRE_TRUE( PackReader::tryComputeDigest( provider, arrByte, sizeof( arrByte ), pack._sha256 ) );

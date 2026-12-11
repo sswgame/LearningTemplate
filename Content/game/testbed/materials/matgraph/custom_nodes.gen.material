@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="ff87edbeb17241dbdbf30b5c100f53fe"?>
-<!-- Generated from game/hub/materials/matgraph/custom_nodes.matgraph.xml by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->
+<!-- Generated from game/testbed/materials/matgraph/custom_nodes.matgraph.xml by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->
 <MaterialDef formatVersion="0" name="matgraph_custom_nodes" shaderPath="guid:bf50af5f4e83e1c0797b7da814e3c8ef" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_alphaCutoff" type="Range" defaultValue="0.5" min="0" max="1" group="Graph"/>

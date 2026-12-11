@@ -1,5 +1,5 @@
 // clang-format off
-// Generated from game/hub/materials/matgraph/clearcoat_paint.matgraph.xml by MaterialGraphCompiler - edit the graph, not this file.
+// Generated from game/testbed/materials/matgraph/clearcoat_paint.matgraph.xml by MaterialGraphCompiler - edit the graph, not this file.
 #define SW_SHADING_MODEL_LAYERED
 #define MATERIAL_LOBE_COAT
 #define SW_MATERIAL_GRAPH_SHADING_MODEL 5

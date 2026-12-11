@@ -314,6 +314,16 @@ namespace sw
         if ( wide.empty() )
             return false;
         const HANDLE handle = Internal::openExisting( wide, FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE, Internal::LinkHandling::FollowLink );
+        if ( handle == INVALID_HANDLE_VALUE )
+            return false;
+        // `FILE_FLAG_BACKUP_SEMANTICS` 는 파일도 연다. 파일을 폴더로 쥐면 그 안 만들기가 엉뚱한 오류로 지므로 POSIX `O_DIRECTORY` 처럼 거절한다.
+        FILE_ATTRIBUTE_TAG_INFO tagInfo{};
+        if ( GetFileInformationByHandleEx( handle, FileAttributeTagInfo, &tagInfo, sizeof( tagInfo ) ) == FALSE || ( tagInfo.FileAttributes & FILE_ATTRIBUTE_DIRECTORY ) == 0 )
+        {
+            CloseHandle( handle );
+            SetLastError( ERROR_DIRECTORY );
+            return false;
+        }
         return Internal::holdFolder( handle, outFolder );
     }
 
