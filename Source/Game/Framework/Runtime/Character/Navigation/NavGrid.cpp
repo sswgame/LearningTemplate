@@ -34,9 +34,10 @@ namespace sw
 
     void NavGrid::setCost( int32 x, int32 y, uint8 cost )
     {
-        if ( isInside( x, y ) == false )
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() == false )
             return;
-        uint8& slot = _listCost[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        uint8& slot = _listCost[*cellIndex];
         if ( slot == cost )
             return;
         slot = cost == 0 ? 1 : cost; // 0 은 휴리스틱을 깨뜨린다(공짜 칸)

@@ -75,10 +75,11 @@ namespace sw
             const int32 y = _topology._height - 1 - static_cast<int32>( row );
             for ( size_t column = 0; column < listLine[row].size(); ++column )
             {
-                const int32 x = static_cast<int32>( column );
-                if ( listLine[row][column] == 'D' )
+                const int32            x         = static_cast<int32>( column );
+                const optional<size_t> cellIndex = _topology.findOffset( x, y ); // 줄 나누기가 맵의 줄 나누기와 어긋나도 격자 밖에 쓰지 않는다
+                if ( listLine[row][column] == 'D' && cellIndex.has_value() )
                 {
-                    _listDirt[static_cast<size_t>( _topology.toIndex( x, y ) )] = SW_TRUE;
+                    _listDirt[*cellIndex] = SW_TRUE;
                     outMap.setTile( x, y, PlatformTile::Solid );
                 }
                 else if ( listLine[row][column] == 'O' )
@@ -93,9 +94,8 @@ namespace sw
 
     bool ActionTerrainGrid::isDirt( int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
-            return false;
-        return _listDirt[static_cast<size_t>( _topology.toIndex( x, y ) )] == SW_TRUE;
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        return cellIndex.has_value() && _listDirt[*cellIndex] == SW_TRUE;
     }
 
     bool ActionTerrainGrid::isDirtAt( const float2& worldPosition ) const

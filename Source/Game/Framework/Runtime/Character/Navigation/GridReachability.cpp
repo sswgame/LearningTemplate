@@ -9,13 +9,14 @@ namespace sw
 {
     bool GridReachability::isReachable( const int2& cell ) const
     {
-        return isInside( cell ) && _listCost[static_cast<size_t>( computeIndex( cell ) )] != kUnreached &&
-               _listStoppable[static_cast<size_t>( computeIndex( cell ) )] != SW_FALSE;
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return cellIndex.has_value() && _listCost[*cellIndex] != kUnreached && _listStoppable[*cellIndex] != SW_FALSE;
     }
 
     int32 GridReachability::getCost( const int2& cell ) const
     {
-        return isInside( cell ) ? _listCost[static_cast<size_t>( computeIndex( cell ) )] : kUnreached;
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return cellIndex.has_value() ? _listCost[*cellIndex] : kUnreached;
     }
 
     void GridReachability::collectReachable( vector<int2>& outListCell ) const
@@ -31,9 +32,10 @@ namespace sw
     bool GridReachability::makePath( const int2& cell, vector<int2>& outListCell ) const
     {
         outListCell.clear();
-        if ( isInside( cell ) == false || _listCost[static_cast<size_t>( computeIndex( cell ) )] == kUnreached )
+        const optional<int32> cellIndex = _topology.findIndex( cell );
+        if ( cellIndex.has_value() == false || _listCost[static_cast<size_t>( *cellIndex )] == kUnreached )
             return false;
-        for ( int32 index = computeIndex( cell ); index >= 0; index = _listParent[static_cast<size_t>( index )] )
+        for ( int32 index = *cellIndex; index >= 0; index = _listParent[static_cast<size_t>( index )] )
         {
             outListCell.push_back( _topology.toCell( index ) );
         }

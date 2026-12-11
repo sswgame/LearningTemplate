@@ -217,10 +217,11 @@ namespace sw
 
     void CitySimulation::setTerrain( int32 x, int32 y, int32 terrainIndex )
     {
-        if ( _topology.isInside( x, y ) == false )
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        if ( tileIndex.has_value() == false )
             return;
         SW_ASSERT( 0 <= terrainIndex && static_cast<size_t>( terrainIndex ) < _pCatalog->getTerrainRows().size() );
-        _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )]._terrain = static_cast<uint8>( terrainIndex );
+        _listTile[*tileIndex]._terrain = static_cast<uint8>( terrainIndex );
     }
 
     void CitySimulation::fillTerrain( int32 minX, int32 minY, int32 maxX, int32 maxY, int32 terrainIndex )
@@ -236,9 +237,8 @@ namespace sw
 
     const CityTile* CitySimulation::findTile( int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
-            return nullptr;
-        return &_listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        return tileIndex.has_value() ? &_listTile[*tileIndex] : nullptr;
     }
 
     const CityBuilding* CitySimulation::findBuildingAt( int32 x, int32 y ) const
@@ -269,20 +269,21 @@ namespace sw
 
     CityPlaceResult CitySimulation::placeRoad( int32 x, int32 y )
     {
-        const CityTile* pTile = findTile( x, y );
-        if ( pTile == nullptr )
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        if ( tileIndex.has_value() == false )
             return CityPlaceResult::OutOfBounds;
-        const bool bTileOccupied = pTile->_bRoad != SW_FALSE || pTile->_buildingIndex >= 0 || _land.isUsable( x, y ) == false;
+        CityTile&  tile          = _listTile[*tileIndex];
+        const bool bTileOccupied = tile._bRoad != SW_FALSE || tile._buildingIndex >= 0 || _land.isUsable( x, y ) == false;
         if ( bTileOccupied )
             return CityPlaceResult::Occupied;
-        if ( isTerrainBlocked( *pTile ) )
+        if ( isTerrainBlocked( tile ) )
             return CityPlaceResult::BadTerrain;
         const int32 cost = _pCatalog != nullptr ? _pCatalog->getRoadCost() : 2;
         if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, cost ) == false )
             return CityPlaceResult::NotEnoughMoney;
         (void)_land.claimRect( x, y, x, y, LandClaim::Walkable ); // 위에서 이미 확인했다
-        _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )]._bRoad = SW_TRUE;
-        _bRoadsDirty                                                       = SW_TRUE;
+        tile._bRoad  = SW_TRUE;
+        _bRoadsDirty = SW_TRUE;
         return CityPlaceResult::Ok;
     }
 
@@ -366,10 +367,10 @@ namespace sw
 
     bool CitySimulation::demolish( int32 x, int32 y )
     {
-        const CityTile* pTile = findTile( x, y );
-        if ( pTile == nullptr )
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        if ( tileIndex.has_value() == false )
             return false;
-        CityTile& tile = _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        CityTile& tile = _listTile[*tileIndex];
         if ( tile._bRoad != SW_FALSE )
         {
             tile._bRoad  = SW_FALSE;
@@ -495,12 +496,13 @@ namespace sw
             {
                 for ( int32 x = building._origin._x - radius; x < building._origin._x + size + radius; ++x )
                 {
-                    if ( _topology.isInside( x, y ) == false )
+                    const optional<size_t> tileIndex = _topology.findOffset( x, y );
+                    if ( tileIndex.has_value() == false )
                         continue;
                     // 발밑과 바로 둘레는 다 받고, 반경 끝으로 갈수록 줄어든다.
                     const int32 distance = CitySimulationInternal::computeChebyshev( int2{ x, y }, building._origin, size );
                     const int32 value    = building._pDef->_desirability * ( radius + 1 - MathUtil::max( 0, distance - 1 ) ) / ( radius + 1 );
-                    CityTile&   tile     = _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )];
+                    CityTile&   tile     = _listTile[*tileIndex];
                     tile._desirability   = static_cast<int16>( tile._desirability + value );
                 }
             }

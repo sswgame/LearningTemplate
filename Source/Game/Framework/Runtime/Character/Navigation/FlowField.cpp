@@ -130,16 +130,14 @@ namespace sw
 
     float32 FlowField::getDistance( const int2& cell ) const
     {
-        if ( _topology.isInside( cell ) == false )
-            return FlowFieldInternal::kUnreached;
-        return _listDistance[static_cast<size_t>( _topology.toIndex( cell ) )];
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return cellIndex.has_value() ? _listDistance[*cellIndex] : FlowFieldInternal::kUnreached;
     }
 
     int8 FlowField::getDirectionIndex( const int2& cell ) const
     {
-        if ( _topology.isInside( cell ) == false )
-            return kNoDirection;
-        return _listDirection[static_cast<size_t>( _topology.toIndex( cell ) )];
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return cellIndex.has_value() ? _listDirection[*cellIndex] : kNoDirection;
     }
 
     int2 FlowField::getNextCell( const int2& cell ) const

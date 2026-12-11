@@ -30,23 +30,21 @@ namespace sw
     void FarmCropComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*    pOwner       = getOwner();
-        MeshComponent* pMesh        = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
-        const bool     bMissingTile = pMesh == nullptr || _tileIndex < 0;
-        if ( bMissingTile )
+        GameObject*    pOwner = getOwner();
+        MeshComponent* pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
             return;
         const FarmGameModeComponent* pGameMode = findGameMode<FarmGameModeComponent>();
         // 모델 표 · 모습을 쥔 밭 뷰는 디렉터와 같은 오브젝트다(밭 뷰가 칸을 세우며 그 오브젝트를 적는다).
         const FarmFieldViewComponent* pFieldView = findGameMode<FarmFieldViewComponent>();
         if ( pGameMode == nullptr || pFieldView == nullptr )
             return;
-        const FarmField&    field    = pGameMode->getField();
-        const GridTopology& topology = field.getTopology();
-        if ( _tileIndex >= topology.getCellCount() )
+        const FarmField&     field = pGameMode->getField();
+        const optional<int2> cell  = field.getTopology().findCell( _tileIndex ); // 칸을 아직 받지 않았거나(-1) 밭이 줄었으면 없음
+        if ( cell.has_value() == false )
             return;
-        const int2      cell  = topology.toCell( _tileIndex );
-        const int32     x     = cell._x;
-        const int32     y     = cell._y;
+        const int32     x     = cell->_x;
+        const int32     y     = cell->_y;
         const FarmTile* pTile = field.findTile( x, y );
         if ( pTile == nullptr )
             return;

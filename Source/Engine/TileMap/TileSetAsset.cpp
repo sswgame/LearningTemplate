@@ -486,12 +486,10 @@ namespace sw
     {
         const vector<TileBrush>& listBrush = _content._listBrush;
         const GridTopology       grid( width, height );
-        if ( grid.isInside( x, y ) == false )
+        const optional<size_t>   cellIndex = grid.findOffset( x, y );
+        if ( cellIndex.has_value() == false || listBrushIndex.size() < static_cast<size_t>( grid.getCellCount() ) )
             return nullptr;
-        const size_t cellCount = static_cast<size_t>( grid.getCellCount() );
-        if ( listBrushIndex.size() < cellCount )
-            return nullptr;
-        const uint16 brushValue = listBrushIndex[grid.toOffset( x, y )];
+        const uint16 brushValue = listBrushIndex[*cellIndex];
         if ( brushValue == 0 || brushValue > listBrush.size() )
             return nullptr;
         const TileBrush& brush = listBrush[brushValue - 1u];
@@ -502,14 +500,8 @@ namespace sw
         bool arrSame[8]{};
         for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
         {
-            const int32 neighborX = x + kNeighborOffset[neighbor][0];
-            const int32 neighborY = y + kNeighborOffset[neighbor][1];
-            if ( grid.isInside( neighborX, neighborY ) == false )
-            {
-                arrSame[neighbor] = brush._bOutsideIsSame != SW_FALSE;
-                continue;
-            }
-            arrSame[neighbor] = listBrushIndex[grid.toOffset( neighborX, neighborY )] == brushValue;
+            const optional<size_t> neighborIndex = grid.findOffset( x + kNeighborOffset[neighbor][0], y + kNeighborOffset[neighbor][1] );
+            arrSame[neighbor]                    = neighborIndex.has_value() ? listBrushIndex[*neighborIndex] == brushValue : brush._bOutsideIsSame != SW_FALSE;
         }
         for ( const TileRule& rule : brush._listRule )
         {

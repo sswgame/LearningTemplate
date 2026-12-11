@@ -84,10 +84,11 @@ namespace sw
 
     bool SRPGBattlefield::setTerrain( const int2& cell, const hashed_string& terrainID )
     {
-        const SRPGTerrainDef* pTerrain = _pCatalog != nullptr ? _pCatalog->findTerrain( terrainID ) : nullptr;
-        if ( pTerrain == nullptr || isInside( cell ) == false )
+        const SRPGTerrainDef*  pTerrain  = _pCatalog != nullptr ? _pCatalog->findTerrain( terrainID ) : nullptr;
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        if ( pTerrain == nullptr || cellIndex.has_value() == false )
             return false;
-        _listTerrain[static_cast<size_t>( _topology.toIndex( cell ) )] = pTerrain;
+        _listTerrain[*cellIndex] = pTerrain;
         return true;
     }
 
@@ -658,7 +659,8 @@ namespace sw
 
     const SRPGTerrainDef* SRPGBattlefield::findTerrainAt( const int2& cell ) const
     {
-        return isInside( cell ) ? _listTerrain[static_cast<size_t>( _topology.toIndex( cell ) )] : nullptr;
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return cellIndex.has_value() ? _listTerrain[*cellIndex] : nullptr;
     }
 
     optional<int32> SRPGBattlefield::findUnitAt( const int2& cell ) const

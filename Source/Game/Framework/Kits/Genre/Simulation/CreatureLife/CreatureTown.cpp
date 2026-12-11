@@ -137,9 +137,10 @@ namespace sw
 
     bool CreatureTown::setObject( int32 x, int32 y, const hashed_string& object )
     {
-        if ( _topology.isInside( x, y ) == false )
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        if ( tileIndex.has_value() == false )
             return false;
-        hashed_string& tileObject = _listObject[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        hashed_string& tileObject = _listObject[*tileIndex];
         if ( tileObject == object )
             return true;
         if ( object.empty() )
@@ -305,10 +306,10 @@ namespace sw
         int32& usedCount = creature._listAbilityUse[static_cast<size_t>( abilitySlot )];
         if ( usedCount >= pAbility->_usesPerDay )
             return CreatureAbilityResult::NoUsesLeft;
-        if ( _topology.isInside( x, y ) == false )
+        const optional<int32> tileIndex = _topology.findIndex( x, y );
+        if ( tileIndex.has_value() == false )
             return CreatureAbilityResult::OutOfBounds;
-        const int32             tileIndex = _topology.toIndex( x, y );
-        const CreatureTileRule* pRule     = pAbility->findRule( _listObject[static_cast<size_t>( tileIndex )] );
+        const CreatureTileRule* pRule = pAbility->findRule( _listObject[static_cast<size_t>( *tileIndex )] );
         if ( pRule == nullptr )
             return CreatureAbilityResult::NoRule;
         if ( _land.isUsable( x, y ) == false )
@@ -316,14 +317,15 @@ namespace sw
         ++usedCount;
         if ( pRule->_yieldItem.empty() == false )
             (void)yieldInventory.addItem( pRule->_yieldItem, pRule->_yieldCount );
-        _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem, tileIndex, CreatureTownEvent::Kind::AbilityUsed } );
+        _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem, *tileIndex, CreatureTownEvent::Kind::AbilityUsed } );
         (void)setObject( x, y, pRule->_to );
         return CreatureAbilityResult::Ok;
     }
 
     optional<int32> CreatureTown::placeHouse( int32 x, int32 y, int32 capacity )
     {
-        const bool bCannotPlaceHouse = _topology.isInside( x, y ) == false || _listObject[static_cast<size_t>( _topology.toIndex( x, y ) )].empty() == false || _land.isUsable( x, y ) == false;
+        const hashed_string* pObject           = findObject( x, y );
+        const bool           bCannotPlaceHouse = pObject == nullptr || pObject->empty() == false || _land.isUsable( x, y ) == false;
         if ( bCannotPlaceHouse )
             return nullopt;
         CreatureHouse house;
@@ -402,9 +404,8 @@ namespace sw
 
     const hashed_string* CreatureTown::findObject( int32 x, int32 y ) const
     {
-        if ( _topology.isInside( x, y ) == false )
-            return nullptr;
-        return &_listObject[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        const optional<size_t> tileIndex = _topology.findOffset( x, y );
+        return tileIndex.has_value() ? &_listObject[*tileIndex] : nullptr;
     }
 
     const TownCreature* CreatureTown::findCreature( const hashed_string& speciesID ) const
@@ -734,12 +735,14 @@ namespace sw
                 if ( io.isWriting() || io.check( 0 <= tileIndex && tileIndex < tileCount ) == false )
                     return;
                 // 저장된 크기의 셀 번호 → 좌표 → 지금 셀 번호. 줄어든 마을 밖이면 서식지를 버리지 않고 거절한다.
-                const int2 cell = savedTopology.toCell( tileIndex );
-                if ( io.check( _topology.isInside( cell ) ) )
-                    tileIndex = _topology.toIndex( cell );
+                const optional<int32> currentIndex = _topology.findIndex( savedTopology.toCell( tileIndex ) );
+                if ( io.check( currentIndex.has_value() ) )
+                    tileIndex = *currentIndex;
             } );
             // 서식지는 적어도 한 셀을 차지하고 번호는 1 부터이다(`matchesAt`, `_nextHabitatID`). 회전은 해시와 맞춤에 그대로 쓴다.
-            io.check( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount );
+            // 자리(패턴의 왼쪽 아래)는 차지한 셀보다 앞이라 셀이 마을 안이면 자리도 안이다. 방문 굴림이 자리를 셀 번호로 섞으므로(`attractVisitorsAt`) 밖이면 거절한다.
+            io.check( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount &&
+                      _topology.isInside( habitat._origin ) );
         } );
         // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min )`). 서식지는 크기 맞춤이 든 손 본문이다.
         io.reflected( *this );

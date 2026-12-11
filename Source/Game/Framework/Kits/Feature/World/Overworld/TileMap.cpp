@@ -104,15 +104,14 @@ namespace sw
 
     bool TileMap::isFlagSet( TileFlagLayer layer, int32 x, int32 y ) const
     {
-        const GridTopology topology = getTopology();
-        if ( topology.isInside( x, y ) == false )
-            return false;
-        return _data.getFlagLayer( layer )[static_cast<size_t>( topology.toIndex( x, y ) )] != 0;
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        return cellIndex.has_value() && _data.getFlagLayer( layer )[*cellIndex] != 0;
     }
 
     bool TileMap::isWalkable( int32 x, int32 y ) const
     {
-        return isFlagSet( TileFlagLayer::Walkable, x, y ) && _listTileSolid[static_cast<size_t>( getTopology().toIndex( x, y ) )] == 0;
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        return cellIndex.has_value() && _data.getFlagLayer( TileFlagLayer::Walkable )[*cellIndex] != 0 && _listTileSolid[*cellIndex] == 0;
     }
 
     bool TileMap::isEncounterTile( int32 x, int32 y ) const
@@ -149,17 +148,17 @@ namespace sw
 
     OverworldTileVisual TileMap::getTileVisual( int32 x, int32 y ) const
     {
-        const GridTopology topology = getTopology();
-        if ( topology.isInside( x, y ) == false )
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        if ( cellIndex.has_value() == false )
             return {};
-        return _data._listVisual[static_cast<size_t>( topology.toIndex( x, y ) )];
+        return _data._listVisual[*cellIndex];
     }
 
     void TileMap::setFlag( TileFlagLayer layer, int32 x, int32 y, bool bSet )
     {
-        const GridTopology topology = getTopology();
-        if ( topology.isInside( x, y ) )
-            _data.getFlagLayer( layer )[static_cast<size_t>( topology.toIndex( x, y ) )] = bSet ? 1 : 0;
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        if ( cellIndex.has_value() )
+            _data.getFlagLayer( layer )[*cellIndex] = bSet ? 1 : 0;
     }
 
     void TileMap::setWalkable( int32 x, int32 y, bool bWalkable )
@@ -179,9 +178,9 @@ namespace sw
 
     void TileMap::setTileVisual( int32 x, int32 y, const OverworldTileVisual& visual )
     {
-        const GridTopology topology = getTopology();
-        if ( topology.isInside( x, y ) )
-            _data._listVisual[static_cast<size_t>( topology.toIndex( x, y ) )] = visual;
+        const optional<size_t> cellIndex = getTopology().findOffset( x, y );
+        if ( cellIndex.has_value() )
+            _data._listVisual[*cellIndex] = visual;
     }
 
     void TileMap::setOrUpdateWarp( const TileWarp& warp )

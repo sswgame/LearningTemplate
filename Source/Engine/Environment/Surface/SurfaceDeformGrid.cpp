@@ -293,12 +293,10 @@ namespace sw
     {
         if ( isReady() == false )
             return false;
-        const int32        cellX = toWorldCell( x ) - _originCellX;
-        const int32        cellZ = toWorldCell( z ) - _originCellZ;
-        const GridTopology grid  = getTopology();
-        if ( grid.isInside( cellX, cellZ ) == false )
+        const optional<int32> found = getTopology().findIndex( toWorldCell( x ) - _originCellX, toWorldCell( z ) - _originCellZ );
+        if ( found.has_value() == false )
             return false;
-        outIndex = static_cast<uint32>( grid.toIndex( cellX, cellZ ) );
+        outIndex = static_cast<uint32>( *found );
         return true;
     }
 

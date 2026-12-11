@@ -362,8 +362,9 @@ namespace sw
 
     bool TileMapComponent::setTileBrush( int32 x, int32 y, string_view brushName )
     {
-        const bool bInvalidTileCoordinate = _bLoaded == SW_FALSE || x < 0 || y < 0 || x >= _map._width || y >= _map._height;
-        if ( bInvalidTileCoordinate )
+        const GridTopology     grid      = _map.getTopology();
+        const optional<size_t> cellIndex = grid.findOffset( x, y );
+        if ( _bLoaded == SW_FALSE || cellIndex.has_value() == false )
             return false;
         uint16 value = 0;
         if ( brushName.empty() == false )
@@ -377,9 +378,8 @@ namespace sw
             value = static_cast<uint16>( *brush + 1u );
         }
         (void)_map.setTileBrush( x, y, brushName ); // 칸 범위는 위에서 봤다
-        const size_t cellIndex      = _map.getTopology().toOffset( x, y );
-        _listBrushIndex[cellIndex]  = value;
-        _listPaintedFlag[cellIndex] = SW_TRUE;
+        _listBrushIndex[*cellIndex]  = value;
+        _listPaintedFlag[*cellIndex] = SW_TRUE;
         if ( _listChunkBatch.empty() == false )
         {
             // 규칙 타일은 이웃을 보므로 칠한 칸과 이웃 여덟 칸을 다시 고른다.
@@ -387,11 +387,8 @@ namespace sw
             {
                 for ( int32 offsetX = -1; offsetX <= 1; ++offsetX )
                 {
-                    const int32 cellX          = x + offsetX;
-                    const int32 cellY          = y + offsetY;
-                    const bool  bCellInsideMap = 0 <= cellX && cellX < _map._width && 0 <= cellY && cellY < _map._height;
-                    if ( bCellInsideMap )
-                        refreshCellEntry( cellX, cellY );
+                    if ( grid.isInside( x + offsetX, y + offsetY ) )
+                        refreshCellEntry( x + offsetX, y + offsetY );
                 }
             }
         }

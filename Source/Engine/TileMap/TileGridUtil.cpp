@@ -17,10 +17,8 @@ namespace sw
             /** @brief 셀이 단단하고 아직 어느 사각형에도 속하지 않았는지 반환합니다. 맵 밖은 false 입니다. */
             static bool isFree( const vector<uint8>& listSolid, const vector<uint8>& listUsed, const GridTopology& grid, int32 x, int32 y )
             {
-                if ( grid.isInside( x, y ) == false )
-                    return false;
-                const size_t index = grid.toOffset( x, y );
-                return listSolid[index] != 0 && listUsed[index] == 0;
+                const optional<size_t> index = grid.findOffset( x, y );
+                return index.has_value() && listSolid[*index] != 0 && listUsed[*index] == 0;
             }
 
             /** @brief 행 @p row 에서 x 부터 정확히 폭 @p runWidth 인 줄(양옆은 이어지지 않음)이 비어 있는지 반환합니다. */
@@ -39,9 +37,8 @@ namespace sw
             /** @brief 셀이 단단한지 반환합니다. 맵 밖은 빈 셀입니다. */
             static bool isSolid( const vector<uint8>& listSolid, const GridTopology& grid, int32 x, int32 y )
             {
-                if ( grid.isInside( x, y ) == false )
-                    return false;
-                return listSolid[grid.toOffset( x, y )] != 0;
+                const optional<size_t> index = grid.findOffset( x, y );
+                return index.has_value() && listSolid[*index] != 0;
             }
         };
     } // namespace

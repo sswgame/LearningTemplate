@@ -20,9 +20,50 @@ namespace sw
         struct ReplayRawInputTrackInternal
         {
             static_assert( std::is_trivially_copyable_v<RawInputEvent>, "the raw input chunk writes RawInputEvent as bytes" );
+            static_assert( std::is_standard_layout_v<RawInputEvent>, "offsetof below needs a standard layout" );
             /** @brief 덩이 하나의 최소 바이트(프레임 시간 + 이벤트 수)입니다. */
             static constexpr size_t kMinChunkBytes = sizeof( float32 ) + sizeof( uint32 );
+
+            /** @brief 지금 배치의 크기 · 칸 자리(@p _current)와 녹화된 값(@p _recorded)입니다. */
+            struct LayoutField
+            {
+                size_t _current;
+                size_t _recorded;
+            };
+            using KeyData     = decltype( RawInputEvent::_payload._keyData );
+            using MouseData   = decltype( RawInputEvent::_payload._mouseData );
+            using GamepadData = decltype( RawInputEvent::_payload._gamepadData );
+            using TouchData   = decltype( RawInputEvent::_payload._touchData );
+            // 덩이는 RawInputEvent 를 바이트 그대로 싣는다. 크기나 칸 자리가 바뀌면 옛 녹화를 말없이 다르게 읽으므로, 컴파일을 멈추고 `ReplayFile` 판을 올린 뒤 녹화 값을 고친다.
+            static constexpr LayoutField kArrRecordedLayout[] = {
+                { sizeof( RawInputEvent ), 56 },
+                { sizeof( RawInputEvent::_payload ), 32 },
+                { offsetof( RawInputEvent, _type ), 0 },
+                { offsetof( RawInputEvent, _deviceKind ), 1 },
+                { offsetof( RawInputEvent, _deviceIndex ), 2 },
+                { offsetof( RawInputEvent, _frameFraction ), 8 },
+                { offsetof( RawInputEvent, _timeMicroseconds ), 16 },
+                { offsetof( RawInputEvent, _payload ), 24 },
+                { offsetof( KeyData, _nativeVirtualKey ), 2 },
+                { offsetof( MouseData, _rawDelta ), 8 },
+                { offsetof( MouseData, _wheelDelta ), 16 },
+                { offsetof( MouseData, _button ), 20 },
+                { offsetof( GamepadData, _axisIndex ), 2 },
+                { offsetof( GamepadData, _axisValue ), 4 },
+                { offsetof( TouchData, _pointerIndex ), 8 },
+            };
+
+            static constexpr bool matchesRecordedLayout()
+            {
+                for ( const LayoutField& field : kArrRecordedLayout )
+                {
+                    if ( field._current != field._recorded )
+                        return false;
+                }
+                return true;
+            }
         };
+        static_assert( ReplayRawInputTrackInternal::matchesRecordedLayout(), "raw input chunk layout changed: bump the ReplayFile version" );
     } // namespace
 
     ReplayRawInputTrack::ReplayRawInputTrack()

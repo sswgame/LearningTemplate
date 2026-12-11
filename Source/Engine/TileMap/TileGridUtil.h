@@ -8,6 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Spatial/GridTopology.h"
 
 namespace sw
 {
@@ -48,35 +49,36 @@ namespace sw
      */
     struct TileChunkGrid
     {
-        int32 _mapWidth{ 0 };
-        int32 _mapHeight{ 0 };
-        int32 _chunkSize{ 1 };
-        int32 _countX{ 0 };
-        int32 _countY{ 0 };
+        GridTopology _map{};    ///< 맵의 칸 격자
+        GridTopology _chunks{}; ///< 청크 격자(청크 번호)
+        int32        _chunkSize{ 1 };
 
         /** @brief 맵 크기와 청크 한 변으로 배치를 만듭니다. 한 변이 1 보다 작으면 1 입니다. */
         static TileChunkGrid make( int32 mapWidth, int32 mapHeight, int32 chunkSize )
         {
             TileChunkGrid grid{};
-            grid._mapWidth  = mapWidth > 0 ? mapWidth : 0;
-            grid._mapHeight = mapHeight > 0 ? mapHeight : 0;
+            grid._map       = GridTopology( mapWidth, mapHeight ); // 음수 크기는 0 이다
             grid._chunkSize = chunkSize > 0 ? chunkSize : 1;
-            grid._countX    = ( grid._mapWidth + grid._chunkSize - 1 ) / grid._chunkSize;
-            grid._countY    = ( grid._mapHeight + grid._chunkSize - 1 ) / grid._chunkSize;
+            grid._chunks    = GridTopology( ( grid._map._width + grid._chunkSize - 1 ) / grid._chunkSize, ( grid._map._height + grid._chunkSize - 1 ) / grid._chunkSize );
             return grid;
         }
         /** @brief 청크 수입니다. */
-        int32 getChunkCount() const { return _countX * _countY; }
+        int32 getChunkCount() const { return _chunks.getCellCount(); }
         /** @brief 칸 (x, y) 가 든 청크 번호입니다. 칸은 맵 안이어야 합니다. */
-        int32 computeChunkIndex( int32 x, int32 y ) const { return ( y / _chunkSize ) * _countX + x / _chunkSize; }
+        int32 computeChunkIndex( int32 x, int32 y ) const
+        {
+            SW_ASSERT( _map.isInside( x, y ) ); // 음수 칸은 0 쪽으로 나눠 떨어져 맵 밖인데도 청크 안 번호가 된다
+            return _chunks.toIndex( x / _chunkSize, y / _chunkSize );
+        }
         /** @brief 청크가 덮는 칸 사각형입니다(끝 청크는 남은 칸만큼). */
         TileRect computeChunkRect( int32 chunkIndex ) const
         {
-            TileRect rect{};
-            rect._x                = ( chunkIndex % _countX ) * _chunkSize;
-            rect._y                = ( chunkIndex / _countX ) * _chunkSize;
-            const int32 restWidth  = _mapWidth - rect._x;
-            const int32 restHeight = _mapHeight - rect._y;
+            const int2 chunk = _chunks.toCell( chunkIndex );
+            TileRect   rect{};
+            rect._x                = chunk._x * _chunkSize;
+            rect._y                = chunk._y * _chunkSize;
+            const int32 restWidth  = _map._width - rect._x;
+            const int32 restHeight = _map._height - rect._y;
             rect._width            = restWidth < _chunkSize ? restWidth : _chunkSize;
             rect._height           = restHeight < _chunkSize ? restHeight : _chunkSize;
             return rect;
@@ -85,7 +87,7 @@ namespace sw
         uint32 computeEntryIndex( int32 x, int32 y ) const
         {
             const TileRect rect = computeChunkRect( computeChunkIndex( x, y ) );
-            return static_cast<uint32>( ( y - rect._y ) * rect._width + ( x - rect._x ) );
+            return static_cast<uint32>( GridTopology( rect._width, rect._height ).toIndex( x - rect._x, y - rect._y ) );
         }
     };
 } // namespace sw

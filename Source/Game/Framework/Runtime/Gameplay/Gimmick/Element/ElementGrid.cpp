@@ -87,7 +87,8 @@ namespace sw
 
     int32 ElementGrid::getMaterial( const int2& cell ) const
     {
-        return isInside( cell ) ? _listCell[static_cast<size_t>( toIndex( cell ) )]._material : 0;
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return cellIndex.has_value() ? _listCell[*cellIndex]._material : 0;
     }
 
     void ElementGrid::setWind( const int2& wind )
@@ -97,10 +98,11 @@ namespace sw
 
     bool ElementGrid::hasStatus( const int2& cell, int32 status ) const
     {
-        const bool bInvalidStatus = isInside( cell ) == false || status < 0 || status >= ElementRuleCatalog::kMaxStatusCount;
+        const optional<size_t> cellIndex      = _topology.findOffset( cell );
+        const bool             bInvalidStatus = cellIndex.has_value() == false || status < 0 || status >= ElementRuleCatalog::kMaxStatusCount;
         if ( bInvalidStatus )
             return false;
-        return ( _listCell[static_cast<size_t>( toIndex( cell ) )]._statusBits & ( 1u << static_cast<uint32>( status ) ) ) != 0;
+        return ( _listCell[*cellIndex]._statusBits & ( 1u << static_cast<uint32>( status ) ) ) != 0;
     }
 
     int32 ElementGrid::getStatusValue( const int2& cell, int32 status ) const
