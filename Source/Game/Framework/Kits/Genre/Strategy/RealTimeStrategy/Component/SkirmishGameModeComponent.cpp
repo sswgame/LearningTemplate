@@ -39,7 +39,6 @@ namespace sw
         , _match{}
         , _listStepEvent{}
         , _speed{}
-        , _matchID{ 0 }
         , _bAutoPlayChangeReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -75,8 +74,6 @@ namespace sw
             return;
         if ( io.isReading() && findCatalog() != nullptr )
             _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
-        uint64 matchID = _matchID;
-        io.value( matchID );
         io.value( _match );
         float32 timeScale = _speed.getTimeScale();
         uint8   bPaused   = _speed.isPaused() ? SW_TRUE : SW_FALSE;
@@ -85,9 +82,8 @@ namespace sw
         io.end();
         if ( io.isReading() && io.isOk() )
         {
-            if ( io.check( _speed.restore( timeScale, bPaused != SW_FALSE ) && matchID != 0 ) == false )
+            if ( io.check( _speed.restore( timeScale, bPaused != SW_FALSE ) && _matchID != 0 ) == false )
                 return; // 범위 밖 배속 · 정체 없는 판(깨진 세이브)은 거절한다
-            _matchID = matchID;
             _listStepEvent.clear();
         }
     }

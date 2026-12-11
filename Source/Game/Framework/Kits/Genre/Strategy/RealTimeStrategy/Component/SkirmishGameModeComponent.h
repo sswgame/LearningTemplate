@@ -125,10 +125,11 @@ namespace sw
         BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
         CommanderDebugSource             _commanderDebugSource; ///< `REFLECT_INTERFACE` 포트
         SW_CODEC_STATE SkirmishMatch     _match;
-        SW_CODEC_STATE vector<RTSEvent> _listStepEvent;
-        SW_CODEC_STATE GameSpeedControl _speed;                       ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다)
-        SW_CODEC_STATE uint64           _matchID;                     ///< `getMatchID`
-        SW_TRANSIENT uint8              _bAutoPlayChangeReported : 1; ///< 판이 열린 뒤 자동 플레이가 바뀐 것을 한 번 알렸다
-        [[maybe_unused]] uint8          _reserved                : 7;
+        SW_TRANSIENT vector<RTSEvent>   _listStepEvent; ///< 이번 걸음의 알림 — 읽으면 비운다
+        SW_CODEC_STATE GameSpeedControl _speed;         ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다)
+        PROPERTY( RuntimeState )
+        uint64                 _matchID{ 0 };                ///< `getMatchID`. 0 은 판이 없다는 뜻이라 읽기가 거절한다
+        SW_TRANSIENT uint8     _bAutoPlayChangeReported : 1; ///< 판이 열린 뒤 자동 플레이가 바뀐 것을 한 번 알렸다
+        [[maybe_unused]] uint8 _reserved                : 7;
     };
 } // namespace sw

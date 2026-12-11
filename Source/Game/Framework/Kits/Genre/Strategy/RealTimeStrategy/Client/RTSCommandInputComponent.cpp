@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 #include <algorithm>
 
 namespace sw
@@ -41,11 +43,9 @@ namespace sw
 {
     RTSCommandInputComponent::RTSCommandInputComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
-        , _selection{}
         , _dragStart{}
         , _dragPoint{}
         , _appliedMatchID{ 0 }
-        , _selectionMatchID{ 0 }
         , _bNamesValid{ SW_FALSE }
         , _bDragging{ SW_FALSE }
         , _bDragPointValid{ SW_FALSE }
@@ -64,18 +64,9 @@ namespace sw
 
     void RTSCommandInputComponent::serializeState( StateIO& io )
     {
-        io.header( kStateFormat );
-        uint64       matchID   = _selectionMatchID;
-        RTSSelection selection = _selection;
         if ( io.isReading() )
-            selection.setMaxCount( _maxSelectionCount ); // 상한을 넘는 고르기(꾸민 바이트)는 읽기가 거절한다
-        io.value( matchID );
-        io.value( selection );
-        io.end();
-        if ( io.isWriting() || io.isOk() == false )
-            return;
-        _selectionMatchID = matchID;
-        _selection        = std::move( selection );
+            _selection.setMaxCount( _maxSelectionCount ); // 상한을 넘는 고르기(꾸민 바이트)는 읽기가 거절한다
+        io.reflected( *this );
     }
 
     void RTSCommandInputComponent::onStateApplied( bool bRestored )

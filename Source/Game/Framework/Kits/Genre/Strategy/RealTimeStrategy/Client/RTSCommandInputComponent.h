@@ -114,14 +114,15 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         /** @brief 고르기 · 끌기는 틱 뒤 게임 스레드에서만 바뀝니다 — 유닛 뷰 · 끌기 상자가 병렬 틱에서 읽어도 됩니다(자기 틱이 쓰는 것은 따로 둔 `_bInputLive` 뿐이다). */
-        static constexpr bool       kTickReadSafe = true;
-        static constexpr FormatDesc kStateFormat{ "RTSI" };
+        static constexpr bool kTickReadSafe = true;
+        /** @brief 고른 유닛 · 부대를 코덱 상태 바이트로도 싣습니다(`io.reflected`) — 스냅숏 · 핫 리로드가 이 코덱으로 되돌린다. */
+        static constexpr bool kStateBytesRoot = true;
 
         RTSCommandInputComponent();
         ~RTSCommandInputComponent() override;
 
-        /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기는 사본에 받아 끝까지 맞으면 옮깁니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기가 끝까지 맞지 않으면 읽기 전 바이트로 되돌립니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 복원했으면 읽기 전 고르기에 걸린 끌기 · 공격 이동 대기를 버립니다(판이 바뀔 때 `applyMatch` 가 끌기를 버리는 것과 같다). */
         void onStateApplied( bool bRestored ) override;
 
@@ -202,7 +203,10 @@ namespace sw
         PROPERTY( Category = "Input Actions", DisplayName = "Build Units", Tooltip = "Unit catalog id placed by the build action at the same index" )
         vector<CatalogKey<RTSUnitDef>> _listBuildUnitID{};
 
-        SW_CODEC_STATE RTSSelection _selection;
+        PROPERTY( RuntimeState )
+        RTSSelection _selection{}; ///< 읽기 전에 상한을 건다 — 상한을 넘는 고르기(꾸민 바이트)는 제 코덱이 거절한다
+        PROPERTY( RuntimeState )
+        uint64 _selectionMatchID{ 0 }; ///< 고르기가 속한 판(되돌린 구간이 실은 것이거나 맞춘 판)
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
         hashed_string _selectSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
@@ -213,9 +217,8 @@ namespace sw
         hashed_string          _unitDiedSound{};
         SW_TRANSIENT float3    _dragStart;
         SW_TRANSIENT float3    _dragPoint;
-        SW_TRANSIENT uint64    _appliedMatchID;   ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
-        SW_TRANSIENT uint64    _selectionMatchID; ///< 고르기가 속한 판(되돌린 구간이 실은 것이거나 맞춘 판)
-        SW_TRANSIENT uint8     _bInputLive{};     ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
+        SW_TRANSIENT uint64    _appliedMatchID; ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
+        SW_TRANSIENT uint8     _bInputLive{};   ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
         SW_TRANSIENT uint8     _bNamesValid        : 1;
         SW_TRANSIENT uint8     _bDragging          : 1;
         SW_TRANSIENT uint8     _bDragPointValid    : 1;

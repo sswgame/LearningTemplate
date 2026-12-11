@@ -12,6 +12,8 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -149,14 +151,14 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     const RTSUnitID selected = RTSUnitID::make( 3, 1 );
     const RTSUnitID grouped  = RTSUnitID::make( 5, 2 );
     Archive         written;
-    written.writeFormatHead( RTSCommandInputComponent::kStateFormat );
-    written << uint64{ 7 }; // 이 고르기가 속한 판
+    StateIO::writeReflectedHeader<RTSCommandInputComponent>( written ); // 칸은 선언 차례(고르기, 고르기가 속한 판)다
     StateIO::writeIDList( written, vector<uint64>{ selected.packed() } );
     StateIO::writeIDList( written, vector<uint64>{ grouped.packed() } );
     for ( int32 group = 1; group < RTSSelection::kGroupCount; ++group )
     {
         StateIO::writeIDList( written, vector<uint64>{} );
     }
+    written << uint64{ 7 }; // 이 고르기가 속한 판
     vector<uint8> bytes;
     written.writeData( bytes );
     sw::ComponentStateCodec::restoreComponent( *pCommandInput, vector<uint8>( bytes ) );

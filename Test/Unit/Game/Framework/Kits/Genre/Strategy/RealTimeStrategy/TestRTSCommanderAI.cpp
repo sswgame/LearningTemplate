@@ -141,12 +141,10 @@ namespace
         static bool readFixture( RTSCommanderAI& inoutAI, float32 thinkTimer, int32 attackWaveCount )
         {
             Archive written;
-            // 리플렉션 상태 칸(공격 횟수)은 AI 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 생각 타이머는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
-            RTSCommanderAI reflected;
-            *RTSCommanderAI::StaticType()->findProperty( "_attackWaveCount" )->getValuePointer<int32>( &reflected ) = attackWaveCount;
-            StateIO io( written );
-            io.reflected( reflected );
+            // 리플렉션 머리 뒤 칸은 선언 차례(생각 타이머, 공격 횟수)다. 무한대 · NaN 타이머를 꾸미려고 Countdown 을 거치지 않고 실수를 바로 쓴다
+            StateIO::writeReflectedHeader<RTSCommanderAI>( written );
             written << thinkTimer;
+            written << attackWaveCount;
             Archive reading( written.getData(), written.getSize() );
             return inoutAI.readState( reading );
         }
@@ -491,15 +489,15 @@ SW_TEST_CASE( RTSCommanderAITest, StateRoundTripKeepsTimerAndWaveCount )
     Archive written;
     rig._ai.writeState( written );
     Archive reading( written.getData(), written.getSize() );
-    // 리플렉션 머리(타입 판 + 칸 배치 해시) 뒤에 공격 횟수 칸, 그 뒤에 손 본문의 생각 타이머다
+    // 리플렉션 머리(타입 판 + 칸 배치 해시) 뒤에 생각 타이머, 공격 횟수 칸이다
     uint32  version         = 0;
     uint64  layoutHash      = 0;
     float32 thinkTimer      = 0.0f;
     int32   attackWaveCount = 0;
     reading >> version;
     reading >> layoutHash;
-    reading >> attackWaveCount;
     reading >> thinkTimer;
+    reading >> attackWaveCount;
     SW_EXPECT_NEAR( 0.4f, thinkTimer, 1.0e-6f );
     SW_EXPECT_EQUAL( 3, attackWaveCount );
 
@@ -525,7 +523,7 @@ SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
 
     Archive written;
     StateIO::writeReflectedHeader<RTSCommanderAI>( written );
-    written << static_cast<int32>( 1 ); // 타이머가 없다(잘린 데이터)
+    written << 0.25f; // 공격 횟수가 없다(잘린 데이터) — 먼저 읽힌 타이머도 되돌아가야 한다
     Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( rig._ai.readState( reading ) );
 
