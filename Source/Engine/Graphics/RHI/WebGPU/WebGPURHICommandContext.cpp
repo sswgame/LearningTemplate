@@ -343,6 +343,9 @@ namespace sw
         using Internal = WebGPURHICommandContextInternal;
         if ( pipeline._groupLayout == nullptr || pipeline._listBinding.empty() )
             return nullptr;
+        // 메모 · 그룹 캐시 · 상수 링은 잠그지 않는다. 병렬 기록이 없는 계약(WebGPURHIDevice.cpp 의 static_assert, FrameRecorder · RenderGraph 가 그 능력으로 거른다)을
+        // 루트 상수가 바뀌지 않은 그리기에서도 Debug 에서 스레드로 확인한다(`allocateConstantSlice` 의 확인은 새 칸을 받을 때만 지난다).
+        _pDevice->assumeRenderThreadRole();
         // 그룹은 슬롯 전부로 짓는다 — 바뀐 비트는 보지 않는다(같은 항목의 그룹은 캐시가 준다). 걸지 않은 칸은 아래에서 빈 자원이다.
         const RHIShaderSlots&      slots       = _bindings.getSlots( point );
         RHIRootConstants&          constants   = _bindings.getRootConstants( point );
