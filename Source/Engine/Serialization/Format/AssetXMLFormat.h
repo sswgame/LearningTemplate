@@ -8,10 +8,11 @@
 #pragma once
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/EngineMinimal.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
 {
+    class XMLNode;
+
     /**
      * @brief XML 에셋의 판(`formatVersion`) 읽기 · 쓰기와 정확 일치 검사입니다. 상태가 없어 서비스 없이 부를 수 있습니다.
      * @details 옛 판은 등록된 판 올림 사슬(`SW_ASSET_FORMAT_UPGRADE`)로 현재 판까지 올린다. 사슬이 끊기거나 새 판이면 거절한다.

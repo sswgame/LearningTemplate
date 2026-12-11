@@ -16,7 +16,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameStep.h"
@@ -29,6 +28,7 @@
 namespace sw
 {
     class ISceneParallelFrameSystem;
+    class SceneIterationKey;
 
     /** @brief 계획 한 칸 — 파도 번호와 그 파도에 든 시스템 번호들(입력 순서대로)입니다. */
     struct FrameSystemWave

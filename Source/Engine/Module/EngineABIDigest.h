@@ -6,10 +6,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Module/DynamicLibrary.h"
 
 namespace sw
 {
+    class DynamicLibraryView;
+
     namespace engine
     {
         /**

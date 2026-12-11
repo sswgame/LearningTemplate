@@ -15,15 +15,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Content/AssetID.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
     class GameObjectManager;
+    class SceneIterationKey;
 
     /** @brief 씬 프리로드 목록의 파일 형식과 수집입니다(전부 static). */
     struct SW_API ScenePreloadList

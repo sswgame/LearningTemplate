@@ -9,7 +9,6 @@
  *          합류하지 않고 떼어 놓는다. 그래서 본문은 채널과 자기가 가진 값(`LinuxSplashFrame`)만 쓰고 창 객체(`this`)를 잡지 않는다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
@@ -23,6 +22,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /** @brief `LinuxSplashChannel::waitForEvents` 가 깬 까닭(비트)입니다. */
     enum class LinuxSplashWakeReason : uint8
     {

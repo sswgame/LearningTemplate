@@ -2,6 +2,8 @@
 
 #include "Engine/Network/HTTPServer.h"
 
+#include "Core/Time/IClock.h"
+
 namespace sw
 {
     HTTPServer::HTTPServer( const IClock& clock )

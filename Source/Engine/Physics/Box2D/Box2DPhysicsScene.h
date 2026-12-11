@@ -16,7 +16,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/map.h"
 #include "Core/Container/pair.h"
@@ -34,6 +33,7 @@
 namespace sw
 {
     class Box2DWorkerPool;
+    class ThreadCreationKey;
 
     /** @class Box2DPhysicsScene @brief Box2D 로 도는 2D 물리 씬입니다. 파일 머리말 참고. */
     class Box2DPhysicsScene final : public IPhysicsScene2D

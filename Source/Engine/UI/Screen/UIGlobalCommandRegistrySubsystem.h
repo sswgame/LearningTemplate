@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -16,11 +15,9 @@
 
 namespace sw
 {
+    class Subscription;
     class Widget;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIGlobalCommandRegistrySubsystem
      * @brief 이름 → 처리 함수 표입니다(엔진 범위 서브시스템 `UIGlobalCommands`). 화면이 `onCommand` 로 처리하지 않은 명령이 마지막으로 여기에 닿습니다.

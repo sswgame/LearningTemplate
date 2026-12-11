@@ -10,7 +10,6 @@
  *          `DebugChannelClient` 는 같은 프로토콜의 동기 클라이언트입니다(에디터 · 테스트 · 도구).
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -29,6 +28,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /** @brief 명령 한 줄의 답입니다. 값은 `OK` 본문, 실패는 `ERR` 본문(받는 사람에게 보이는 오류 글 그대로)입니다. */
     using DebugChannelReply = expected<string, string>;
     /** @brief 명령 한 줄을 실행하고 답을 돌려줍니다. 게임 스레드에서만 부릅니다. */

@@ -19,10 +19,9 @@
 
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
-
 namespace sw
 {
+    class GameObjectHandle;
     struct TickTurn;
 
     class GameObject;

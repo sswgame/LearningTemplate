@@ -4,6 +4,7 @@
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 

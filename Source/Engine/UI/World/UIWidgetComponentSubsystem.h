@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -17,9 +16,7 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/Screen/UIScreenMarkers.h"
-#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
-#include "Engine/UI/World/WorldWidgetHit.h"
 
 // 광선을 World 위젯(입력을 켠 `WidgetComponent`)으로 보내 포인터 이벤트로 바꿉니다(언리얼 `WidgetInteractionComponent` 에 해당).
 // 마우스는 UI 입력 처리의 포인터 뒤 칸(`UISubsystem::onPointerProcessed`)에서 위젯 컴포넌트 서비스가 화면 위젯 아래가 아닌 이벤트를 카메라 광선으로 바꿔 여기에 넣고,
@@ -27,7 +24,10 @@
 // 광선이 옮겨 가면 Leave · Enter 가 맞게 간다. 위젯 안의 위젯이 포인터를 잡았으면(슬라이더 끌기) 광선이 사각형 밖으로 벗어나도 그 위젯이 평면 위의 점을 받는다.
 namespace sw
 {
+    struct Ray;
+    struct UIPointerEvent;
     class WidgetComponent;
+    struct WorldWidgetHit;
 
     /**
      * @class UIWorldPointerRouter

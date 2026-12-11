@@ -11,7 +11,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -19,6 +18,8 @@
 namespace sw
 {
     struct MeshVertex;
+    struct PhysicsSoftBodyDesc;
+    struct PhysicsSoftBodySkinnedVertex;
 
     class SkeletalMeshComponent;
 

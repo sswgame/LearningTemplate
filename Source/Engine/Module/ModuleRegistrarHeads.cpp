@@ -18,6 +18,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/CoreSubsystems/CrashHandlerSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"

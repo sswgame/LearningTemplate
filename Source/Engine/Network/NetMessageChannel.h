@@ -27,11 +27,12 @@
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
-#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 
 namespace sw
 {
+    struct NetEndpointDesc;
+
     /**
      * @class NetMessageChannel
      * @brief 종류 바이트마다 B 타입 하나를 등록하고, 봉인으로 와이어 버전을 만든 뒤 본문만 주고받습니다.

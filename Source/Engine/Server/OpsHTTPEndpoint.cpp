@@ -5,6 +5,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Network/HTTP1MessageHead.h"

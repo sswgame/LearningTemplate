@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Hash/Hash.h"
 
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"

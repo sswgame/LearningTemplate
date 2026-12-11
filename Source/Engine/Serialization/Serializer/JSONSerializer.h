@@ -4,7 +4,6 @@
  * @note 리플렉션이 아닌 콘텐츠(테이블, 툴)는 Serialization/JSON/JSONDocument 를 씁니다.
  */
 #pragma once
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
@@ -13,6 +12,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+
     enum class FieldReadResult : uint8;
 
     struct PropertyInfo;

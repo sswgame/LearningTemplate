@@ -4,6 +4,9 @@
 
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
+
 namespace sw
 {
     bool ShadowCache::isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second )

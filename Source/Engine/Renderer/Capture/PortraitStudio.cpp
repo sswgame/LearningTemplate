@@ -11,6 +11,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Mesh/Mesh.h"

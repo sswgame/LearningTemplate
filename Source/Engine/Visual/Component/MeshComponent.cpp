@@ -19,6 +19,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/Component/OcclusionSilhouetteComponent.h"
 

@@ -16,13 +16,13 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Navigation/NavPath.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct NavQueryFilter;
     class ValidationContext;
     /** @brief 움직이는 장애물(`NavMeshObstacleComponent`)이 내비메시를 바꾸는 방식입니다. */
     ENUM()

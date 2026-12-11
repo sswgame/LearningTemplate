@@ -7,6 +7,7 @@
 #include "Core/Math/Color.h"
 
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 namespace sw

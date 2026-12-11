@@ -13,17 +13,18 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
-#include "Engine/UI/WidgetTree/WidgetGeometry.h"
+#include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetNavigation.h"
 
 namespace sw
 {
+    class AssetID;
     struct InputSettings;
     struct RawInputEvent;
+    struct UIViewport;
 
     class InputSubsystem;
     class InputMap;

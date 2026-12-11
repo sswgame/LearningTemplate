@@ -10,7 +10,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -27,6 +26,7 @@
 
 namespace sw
 {
+    class Subscription;
     class UIBindingManager;
     class UIInputRouter;
     class UIStyleResolver;
@@ -34,10 +34,7 @@ namespace sw
     class UIThemeSubsystem;
     class UIViewModel;
     class Widget;
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class UIScreen
      * @brief 활성화할 수 있는 화면 하나입니다(언리얼 CommonUI 의 `UCommonActivatableWidget`). 위젯 트리 하나를 소유합니다.

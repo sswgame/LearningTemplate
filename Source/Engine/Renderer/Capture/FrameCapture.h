@@ -19,14 +19,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 
 namespace sw
 {
     class IRHICommandList;
-    class IRHIPassCommandList;
     class IRHIDevice;
+    class IRHIPassCommandList;
+    struct RHITextureMipSpan;
     class RenderPipelineAsset;
     class TransientAttachmentPool;
 

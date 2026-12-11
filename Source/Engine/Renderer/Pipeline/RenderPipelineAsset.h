@@ -9,13 +9,11 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineSharedPch.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
@@ -28,6 +26,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
     struct RHICapabilities;
 
     /** @brief 파이프라인의 셰이딩 방식입니다(유니티 Rendering Path 자리). 패스 구성과 맞아야 합니다 — Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다(검증). */

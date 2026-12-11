@@ -10,11 +10,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 
-#include "Engine/Base/SceneIterationKey.h"
-
 namespace sw
 {
     struct NavMeshSettings;
+    class SceneIterationKey;
 
     class GameObjectManager;
     class INavGeometrySource;

@@ -11,11 +11,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
-#include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Time/TimeSeconds.h"
@@ -28,6 +26,9 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class TaskArgs;
+
     /**
      * @brief 씬 매니저가 올린 씬 하나를 가리킵니다(`SceneSubsystem::resolveScene`). 씬이 내려가면 풀리지 않는다 — 번호는 다시 쓰지 않는다.
      * @details 로드의 답(`requestLoadFuture`)이 이 형식이다. 포인터를 주면 답을 받는 프레임과 여는 프레임 사이에 다른 씬이 열려 사라진 씬을 만질 수 있었다.

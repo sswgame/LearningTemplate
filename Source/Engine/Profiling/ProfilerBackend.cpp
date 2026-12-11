@@ -15,6 +15,7 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Task/TaskProfileHook.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"

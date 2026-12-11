@@ -31,7 +31,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
@@ -56,6 +55,7 @@
 namespace sw
 {
     struct NavMeshState;
+    class Subscription;
 
     class GameObject;
     class GameObjectManager;

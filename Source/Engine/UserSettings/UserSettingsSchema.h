@@ -16,14 +16,13 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetID.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class ValidationContext;
+    class AssetID;
     struct HardwareDetectionResult;
+    class ValidationContext;
 
     class GlobalVariableManager;
     class UserSettingsHandlerRegistry;

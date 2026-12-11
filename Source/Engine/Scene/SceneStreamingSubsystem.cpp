@@ -5,11 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Object/Component/SceneComponent.h"

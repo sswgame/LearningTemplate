@@ -20,6 +20,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
+#include "Engine/EngineFrameHooks.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetryEvent.h"

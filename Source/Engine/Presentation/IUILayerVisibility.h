@@ -6,13 +6,14 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Presentation/UILayer.h"
 
 namespace sw
 {
+    class Subscription;
+
     /**
      * @class IUILayerVisibility
      * @brief 레이어 숨김 요청을 받는 쪽입니다. 게임 스레드에서 부릅니다.

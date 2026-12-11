@@ -16,12 +16,12 @@
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/AssetLoadTable.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
 namespace sw
 {
     struct AssetComposeContext;
+    class AssetID;
 
     /** @brief UI 에셋(문서, 스타일 시트)을 다시 읽어 바꿨다는 알림입니다(인자는 정규화한 경로). 화면 스택 · 오프스크린 화면 · 테마가 받아 화면을 다시 만들거나 맞춥니다. */
     using UIAssetReloadedDelegate = Delegate<void( string_view )>;

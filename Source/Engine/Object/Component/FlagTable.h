@@ -10,12 +10,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/FlagName.h"
-#include "Engine/Content/AssetID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class AssetID;
     class ValidationContext;
     class XMLNode;
 

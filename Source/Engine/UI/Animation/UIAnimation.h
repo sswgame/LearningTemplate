@@ -3,7 +3,6 @@
  * @brief UI 애니메이션 에셋입니다. 트랙(위젯 이름, 프로퍼티 경로, 키)과 이벤트(시각, 명령)로 이루어지며 UI 문서의 `<_listAnimation>` 에 적습니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -16,6 +15,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /** @struct UIAnimationKey @brief 트랙의 키 하나입니다. 시각, 값, 이 키까지 가는 곡선을 가집니다. */
     REFLECT()
     struct SW_API UIAnimationKey

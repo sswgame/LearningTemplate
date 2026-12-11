@@ -13,7 +13,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Localization/PluralRuleSet.h"
 
@@ -26,6 +25,8 @@
  */
 namespace sw
 {
+    class AssetID;
+
     /** @brief 표의 `<numberingSystem id digits>` 한 줄입니다. */
     REFLECT()
     struct SW_API CultureNumberingSystemDef

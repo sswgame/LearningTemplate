@@ -8,7 +8,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/Serializer/StringPool.h"
 
@@ -18,6 +17,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
 
     struct float2;
     struct float3;

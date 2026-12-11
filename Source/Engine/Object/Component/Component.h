@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

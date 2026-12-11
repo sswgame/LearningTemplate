@@ -13,12 +13,11 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Content/AssetID.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class AssetID;
     class ValidationContext;
     class XMLNode;
 

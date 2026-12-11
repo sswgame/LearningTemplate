@@ -24,6 +24,7 @@
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
+#include "Engine/UI/World/WorldWidgetHit.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 

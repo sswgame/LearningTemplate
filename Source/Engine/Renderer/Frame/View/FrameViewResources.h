@@ -15,12 +15,12 @@
 
 #include "Engine/Renderer/Frame/Resource/TransientTextureLeases.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
-#include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
 
 namespace sw
 {
     struct ExtensionFramePass;
     struct RenderFrameSettings;
+    struct RenderGraphAliasPlan;
     enum class RenderPassKind : uint32; // RenderGraphPassDesc.h
 
     class FrameAutoExposure;

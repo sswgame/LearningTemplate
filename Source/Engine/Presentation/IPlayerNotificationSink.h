@@ -4,13 +4,14 @@
  * @details 서브시스템 칸의 정의는 이 폴더에 있어 UI 폴더를 짓지 않는 구성에서도 칸을 읽는 쪽이 링크됩니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
+    class Duration;
+
     /** @brief 알림의 종류입니다. 알림 화면이 모양 · 순서를 고른다(힌트는 지금 할 일이라 쌓인 알림보다 먼저 보인다). */
     enum class PlayerNotificationKind : uint8
     {

@@ -16,11 +16,10 @@
 
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
-#include "Foundation/Object/ComponentHandle.h"
-#include "Foundation/Object/GameObjectHandle.h"
-
 namespace sw
 {
+    class ComponentHandle;
+    class GameObjectHandle;
     struct ObjectIdentity;
     struct PropertyInfo;
 

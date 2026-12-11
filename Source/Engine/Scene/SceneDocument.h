@@ -14,10 +14,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Scene/SceneSettings.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
@@ -26,6 +24,9 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class AssetID;
+
     /** @brief 씬 루트(`<Scene formatVersion name>`)의 칸입니다. 이름을 적지 않으면 파일 이름이다. `formatVersion` 은 에셋 형식이 읽는다. */
     REFLECT()
     struct SW_API SceneRootParams

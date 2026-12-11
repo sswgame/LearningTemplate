@@ -23,12 +23,10 @@
 
 namespace sw
 {
+    class IClock;
     class MetricRegistry;
     class ServiceHealthRegistry;
-} // namespace sw
 
-namespace sw
-{
     /** @brief 운영 HTTP 엔드포인트 설정입니다. */
     struct OpsHTTPEndpointDesc
     {

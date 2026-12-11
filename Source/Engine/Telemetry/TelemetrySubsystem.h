@@ -21,7 +21,6 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Telemetry/ConsentLink.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
@@ -32,12 +31,11 @@
 
 namespace sw
 {
+    class AssetID;
+    struct EngineFrameContext;
     class TelemetryEvent;
     class UserSettingsSubsystem;
-} // namespace sw
 
-namespace sw
-{
     /** @brief `record` 의 결과입니다. */
     ENUM()
     enum class TelemetryRecordResult : uint8

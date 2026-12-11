@@ -12,10 +12,11 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Config/InputSettings.h"
-#include "Engine/Input/Map/ActionBinding.h"
 
 namespace sw
 {
+    struct ActionBinding;
+
     /**
      * @brief 바인딩 하나의 프레임 사이 상태입니다.
      * @details `_bPhysicalDown` 은 레이어가 꺼져 있거나 콘솔이 키를 가려도 매 프레임 장치를 읽어 갱신한다(`_bDown` 은 보이는 입력에서만 눌림이다).

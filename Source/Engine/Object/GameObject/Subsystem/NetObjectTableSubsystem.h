@@ -26,7 +26,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -35,6 +34,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    class SceneIterationKey;
 
     /**
      * @class NetObjectTableSubsystem

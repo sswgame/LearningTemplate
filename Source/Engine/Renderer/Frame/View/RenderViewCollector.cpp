@@ -19,6 +19,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
+#include "Engine/Renderer/Frame/View/RenderViewScheduler.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/PostProcessVolumeComponent.h"

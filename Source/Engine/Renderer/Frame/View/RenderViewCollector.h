@@ -10,11 +10,12 @@
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
-#include "Engine/Renderer/Frame/View/RenderViewScheduler.h"
 
 namespace sw
 {
     struct OcclusionTileSnapshot;
+    struct RenderViewBudget;
+    class RenderViewScheduler;
 
     class CameraComponent;
     class GameObjectManager;

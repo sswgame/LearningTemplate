@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"

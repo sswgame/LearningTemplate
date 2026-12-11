@@ -9,7 +9,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -17,6 +16,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class IRHIDevice;
     class RenderThread;
 

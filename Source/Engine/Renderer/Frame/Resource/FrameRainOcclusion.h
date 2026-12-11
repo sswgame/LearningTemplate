@@ -9,12 +9,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Environment/Rain/RainOcclusionSettings.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Renderer/Frame/View/RenderView.h"
 
 namespace sw
 {
+    struct RainOcclusionSettings;
     struct VFXDepthHistoryInput;
 
     class FramePSOManager;

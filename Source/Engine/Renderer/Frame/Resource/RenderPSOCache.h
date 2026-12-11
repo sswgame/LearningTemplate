@@ -15,15 +15,15 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
-#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 namespace sw
 {
     class IRHIDevice;
+    struct MaterialPSOKey;
+    struct RHIPipelineStateDesc;
     enum class RHIBackend : uint32;
     class ShaderBindingLayout;
     struct ShaderBindingSlot;

@@ -3,6 +3,7 @@
 #include "Engine/Scene/Scene.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/ScopedTimer.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -12,6 +13,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Material/MaterialCache.h"

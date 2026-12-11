@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -16,6 +15,8 @@
 
 namespace sw
 {
+    class Subscription;
+
     /** @brief 변환기 함수입니다. @p in 을 바꿔 @p outValue 에 둡니다. 바꿀 수 없으면 false 를 반환하고 위젯 필드는 그대로 둡니다. */
     using UIBindingConvertFunction = bool ( * )( const UIBindingValue& in, UIBindingValue& outValue );
 
