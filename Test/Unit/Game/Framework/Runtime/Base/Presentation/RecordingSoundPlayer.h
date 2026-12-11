@@ -9,6 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/ISoundPlayer.h"
+#include "Engine/Content/AssetID.h"
 
 namespace sw
 {

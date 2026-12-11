@@ -31,6 +31,7 @@
 #include "Engine/Localization/LocalizedText.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Editor/Common/Config/EditorThemeConfig.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

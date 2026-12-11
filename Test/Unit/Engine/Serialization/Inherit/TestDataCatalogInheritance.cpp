@@ -6,6 +6,7 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 
 using namespace sw;
 

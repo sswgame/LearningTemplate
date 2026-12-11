@@ -6,6 +6,7 @@
 #include "Engine/Config/Server/ServerSecret.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 
 /**
  * @brief [ServerConfigTest] 비밀은 환경 변수에서만 — 이름이 비면 비밀 없음, 이름이 있는데 변수가 없으면 실패(로그에는 이름만)

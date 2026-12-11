@@ -17,6 +17,7 @@
 #include "sw/config/ConfigConstants.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
+#include "Editor/Common/Config/EditorThemeConfig.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

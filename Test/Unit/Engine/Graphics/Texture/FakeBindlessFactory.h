@@ -16,6 +16,7 @@
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 namespace sw
 {

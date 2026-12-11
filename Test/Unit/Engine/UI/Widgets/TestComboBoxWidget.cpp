@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
+#include "Engine/Content/AssetID.h"
 
 using namespace sw;
 

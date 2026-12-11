@@ -3,6 +3,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/ModuleLibrary.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include <type_traits>
 

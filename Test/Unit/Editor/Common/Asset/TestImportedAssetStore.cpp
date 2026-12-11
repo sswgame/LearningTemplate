@@ -23,6 +23,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
+#include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
 using namespace sw;
 using namespace sw::editor;

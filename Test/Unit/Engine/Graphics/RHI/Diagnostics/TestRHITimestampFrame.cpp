@@ -9,6 +9,7 @@
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Base/Duration.h"
 
 using namespace sw;
 

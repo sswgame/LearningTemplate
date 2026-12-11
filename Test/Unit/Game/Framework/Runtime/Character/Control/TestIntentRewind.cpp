@@ -43,6 +43,7 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 namespace
 {

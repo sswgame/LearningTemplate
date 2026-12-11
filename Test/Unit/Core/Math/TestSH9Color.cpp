@@ -5,6 +5,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 namespace sw
 {

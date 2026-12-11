@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/ModuleCatalogLoader.h"
+#include "Core/Path/AbsolutePath.h"
+#include "Engine/Module/ModuleCatalog.h"
 
 using namespace sw;
 

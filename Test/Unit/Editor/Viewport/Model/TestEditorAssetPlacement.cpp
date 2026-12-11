@@ -10,6 +10,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Physics/Scene/FakePhysicsScene.h"
+#include "Editor/Viewport/Model/EditorPlacementDrag.h"
+#include "Core/Math/Ray.h"
 
 namespace sw
 {

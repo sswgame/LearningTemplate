@@ -10,6 +10,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
 
 using namespace sw;
 

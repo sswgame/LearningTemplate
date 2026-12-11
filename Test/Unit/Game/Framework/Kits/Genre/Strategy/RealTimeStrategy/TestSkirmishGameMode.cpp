@@ -7,6 +7,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
 
 using namespace sw;
 

@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Base/WorldOrigin.h"
 
 using namespace sw;
 

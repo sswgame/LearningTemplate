@@ -11,6 +11,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 
 using namespace sw;
 

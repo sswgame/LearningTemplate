@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Graphics/Material/MaterialGlobals.h"
 
 using namespace sw;
 

@@ -6,6 +6,7 @@
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 
 namespace
 {
