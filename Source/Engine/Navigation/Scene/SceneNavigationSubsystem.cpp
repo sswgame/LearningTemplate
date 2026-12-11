@@ -79,7 +79,7 @@ namespace sw
         , _bIgnoreCooked{ SW_FALSE }
         , _bCrowdUpdateLaunched{ SW_FALSE }
         , _bCrowdTasksInFlight{ SW_FALSE }
-        , _bFinishObstacleCaches{ SW_FALSE }
+        , _bFinishTileJobs{ SW_FALSE }
     {
     }
 
@@ -133,7 +133,7 @@ namespace sw
             NavAgentCrowdSync::writeAgentState( *pAgent, pCrowd, outBytes );
         }
         restartCrowdPathSearches();
-        _bFinishObstacleCaches = SW_TRUE;
+        _bFinishTileJobs = SW_TRUE;
         return true;
     }
 
@@ -185,7 +185,7 @@ namespace sw
             }
         }
         restartCrowdPathSearches();
-        _bFinishObstacleCaches = SW_TRUE;
+        _bFinishTileJobs = SW_TRUE;
         return true;
     }
 
@@ -929,13 +929,17 @@ namespace sw
         _tileRebaker.updateObstacles( _listRuntime, _listObstacle, getSettings()._obstacleMoveThreshold );
         processDirtyAreas( NavMeshArrival::Defer );
         updateTileStreaming( access );
-        _tileRebaker.applyFinishedBakes( _listRuntime, access );
-        // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리). 키를 뜨거나 입힌 뒤 첫 갱신은 남김없이 짓는다(`_bFinishObstacleCaches`).
-        if ( _bFinishObstacleCaches == SW_TRUE )
-            NavTileRebaker::finishObstacleCaches( _listRuntime, access );
+        if ( _bFinishTileJobs == SW_TRUE )
+        {
+            // 키를 뜨거나 입힌 뒤에는 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`_bFinishTileJobs`). 메시를 읽느라 마련이 밀렸거나 영역이 남았으면 표시를 두고 다음 갱신이 다시 비운다.
+            finishTileJobs( access, NavMeshArrival::Defer );
+            _bFinishTileJobs = _waitingMeshCount > 0 || _tileRebaker.getPendingAreaCount() > 0 ? SW_TRUE : SW_FALSE;
+        }
         else
-            NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime, access );
-        _bFinishObstacleCaches = SW_FALSE;
+        {
+            _tileRebaker.applyFinishedBakes( _listRuntime, access );
+            NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime, access ); // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
+        }
         applyLinkStates( access );
         NavTileRebaker::launchTileBakes( _listRuntime, _settings._maxConcurrentTileBakeCount );
         syncAgentsIntoCrowds();
@@ -1148,14 +1152,28 @@ namespace sw
     {
         const NavMeshWriteAccess access = completeNavMeshReads();
         _tileRebaker.updateObstacles( _listRuntime, _listObstacle, getSettings()._obstacleMoveThreshold );
-        // 그 자리에서 끝내는 길이다(테스트 · 쿠킹) — 메시를 기다린다. `Defer` 면 넘긴 영역이 남아 아래 반복이 끝나지 않는다.
-        processDirtyAreas( NavMeshArrival::Wait );
-        while ( getPendingTileCount() > 0 )
+        finishTileJobs( access, NavMeshArrival::Wait ); // 그 자리에서 끝내는 길이다(테스트 · 쿠킹). 메시를 기다려 영역도 남지 않는다
+    }
+
+    void SceneNavigationSubsystem::finishTileJobs( const NavMeshWriteAccess& access, NavMeshArrival arrival )
+    {
+        // 영역은 세지 않는다. `Defer` 면 메시를 읽는 동안 영역이 남아 반복이 끝나지 않는다(남은 영역은 부른 쪽이 본다).
+        const auto countRuntimeTiles = [this]()
+        {
+            size_t count = 0;
+            for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+            {
+                count += pRuntime->_listDirtyTile.size() + pRuntime->_listJob.size();
+            }
+            return count;
+        };
+        processDirtyAreas( arrival );
+        while ( countRuntimeTiles() > 0 )
         {
             NavTileRebaker::launchTileBakes( _listRuntime, _settings._maxConcurrentTileBakeCount );
             NavTileRebaker::waitForAllBakes( _listRuntime );
             _tileRebaker.applyFinishedBakes( _listRuntime, access );
-            processDirtyAreas( NavMeshArrival::Wait );
+            processDirtyAreas( arrival );
         }
         NavTileRebaker::finishObstacleCaches( _listRuntime, access ); // 장애물 캐시는 갱신마다 타일 하나를 짓는다(Detour 가 비용을 프레임에 나눈다). 다 지을 때까지 돈다
     }
