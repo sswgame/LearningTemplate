@@ -115,6 +115,9 @@ namespace sw
         const hashed_string& getSeveredSurfaceChannel() const { return _severedSurfaceChannel; }
         /** @brief 이름의 영역 번호를 반환합니다(테이블 순서). 표가 없거나 영역이 없으면 없음입니다. */
         optional<uint32> findRegionIndex( const hashed_string& region ) const;
+        /** @brief 영역 @p region 의 표면 상태에 오른 잘린 면 채널(`_severedSurfaceChannel`) 값입니다. 표에 없는 영역이거나 외형 표면 상태가 없으면 값이 없다. */
+        FUNCTION( Watch = "SkeletalDismemberment.RegionSurfaceValue", Tooltip = "Severed surface channel value of the target's body region named key" )
+        optional<float32> findRegionSurfaceValue( const hashed_string& region ) const;
 
     private:
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */

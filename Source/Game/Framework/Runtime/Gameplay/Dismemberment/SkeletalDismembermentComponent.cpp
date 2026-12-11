@@ -498,6 +498,15 @@ namespace sw
         return _pRegionTable->findRegionIndex( region );
     }
 
+    optional<float32> SkeletalDismembermentComponent::findRegionSurfaceValue( const hashed_string& region ) const
+    {
+        const optional<uint32>             regionIndex = findRegionIndex( region );
+        const CharacterSurfaceState* const pSurface    = findSurfaceState();
+        if ( regionIndex.has_value() == false || pSurface == nullptr )
+            return nullopt;
+        return pSurface->getRegionValue( *regionIndex, _severedSurfaceChannel );
+    }
+
     hashed_string SkeletalDismembermentComponent::findRegionOfBone( const hashed_string& bone ) const
     {
         for ( const BodyRegionDef& region : getRegions() )

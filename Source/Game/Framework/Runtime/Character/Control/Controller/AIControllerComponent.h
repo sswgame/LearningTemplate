@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -119,6 +120,9 @@ namespace sw
         /** @brief 이 조종자의 블랙보드입니다(언리얼 `AAIController` 의 Blackboard 컴포넌트). 행동 트리 · 판단이 쓰고 감시 값 `AI.Blackboard` 가 읽습니다. */
         Blackboard&       getBlackboard() { return _blackboard; }
         const Blackboard& getBlackboard() const { return _blackboard; }
+        /** @brief 블랙보드 키 @p key 의 수치입니다(실수 · 정수, 참거짓 · 오브젝트는 0/1, 벡터는 길이). 적힌 적 없는 키면 값이 없다. */
+        FUNCTION( Watch = "AI.Blackboard", Tooltip = "Numeric value of blackboard key on the AI controller on target (vector: length)" )
+        optional<float32> readBlackboardNumber( const hashed_string& key ) const;
         /** @brief 판단이 도는 행동 트리 실행기입니다. 트리가 없으면 nullptr 입니다. 행동 트리 창 · 디버그 HUD 가 읽습니다. */
         const BehaviorTreeRunner* getBehaviorTreeRunner() const { return _pBehaviorTree != nullptr ? &_runner : nullptr; }
 

@@ -76,6 +76,9 @@ namespace sw
         bool             isFreshGame() const { return _restore.isFreshGame(); }
         Inventory&       getInventory() { return _inventory; }
         const Inventory& getInventory() const { return _inventory; }
+        /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). */
+        FUNCTION( Watch = "Inventory.ItemCount", Tooltip = "Count of the item (key) in the bag of the InventoryComponent on target" )
+        int32 countItem( const hashed_string& itemID ) const { return _inventory.getItemCount( itemID ); }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */
