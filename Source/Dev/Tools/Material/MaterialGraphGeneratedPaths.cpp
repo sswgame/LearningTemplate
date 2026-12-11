@@ -288,6 +288,7 @@ namespace sw
         const string         materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
         vector<AbsolutePath> listStale;
         Internal::collectStaleShaders( openForWrite( assetPaths, paths._shadersFolder ), paths, shaderPath, listStale );
+        // shortcut: 정체성(셰이더 곁 .meta, 머리 없는 .gen.material 에 쓰기 모드가 붙일 GUID)은 보지 않는다, 그 누락이 실제로 커밋되면 `ensureShaderIdentity` 의 판정을 여기서도 부른다.
         const bool bCurrent = listStale.empty() && Internal::isCurrent( openForWrite( assetPaths, shaderPath ), result._hlsl ) &&
                               Internal::isCurrent( openForWrite( assetPaths, paths._materialPath ), materialText );
         if ( bCurrent == false )

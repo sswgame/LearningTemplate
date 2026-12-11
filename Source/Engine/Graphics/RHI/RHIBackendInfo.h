@@ -132,7 +132,7 @@ namespace sw
             caps._bCompute        = SW_TRUE;
             caps._bGPUCulling     = SW_TRUE;
             // 주의: 백엔드 하나가 다른 이미지를 내면 쿠킹된 셰이더 산출물이 낡았는지부터 의심할 것
-            // (`App.exe --cook-shaders` 로 다시 쿠킹하고 비교한다). Vulkan 의 모프는 DX12, DX11 과 픽셀 수가 같다.
+            // (`App.exe --cook-shaders -cooked-dir=<폴더> -unattended` 로 다시 쿠킹하고 비교한다). Vulkan 의 모프는 DX12, DX11 과 픽셀 수가 같다.
             caps._bGPUMeshMorph = SW_TRUE;
             // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능 · 드라이버 · 메모리 형식으로 덮는다(타일러 · 지연 할당 · 셰이딩 비율 · 래스터 순서 읽기는 기본 거짓).
             caps._bMultiDrawIndirect = SW_TRUE;
