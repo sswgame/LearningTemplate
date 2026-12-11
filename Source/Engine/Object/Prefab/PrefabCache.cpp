@@ -481,14 +481,14 @@ namespace sw
                 const PrefabPathStack::Scope        laterScope{ t_prefabChain._spawnStack, pathKey };
                 GameObject*                         pSpawned      = pGameObjectManager->findGameObjectByID( objectID );
                 const shared_ptr<const PrefabAsset> pLaterAsset   = ( pSpawned != nullptr ) ? loadPrefab( resolvedPath ) : nullptr;
-                const bool                          bStateWritten = pLaterAsset != nullptr && PrefabCacheInternal::isSpawnComplete( applySpawnState( pSpawned, *pLaterAsset, instanceName ), instanceName );
+                const bool                          bStateWritten = pSpawned != nullptr && pLaterAsset != nullptr && PrefabCacheInternal::isSpawnComplete( applySpawnState( *pSpawned, *pLaterAsset, instanceName ), instanceName );
                 if ( pSpawned != nullptr && bStateWritten == false )
                     pGameObjectManager->destroyGameObject( pSpawned );
             } );
             return pGameObject;
         }
 
-        if ( PrefabCacheInternal::isSpawnComplete( applySpawnState( pGameObject, *pAsset, pInstanceNameUTF8 ), pInstanceNameUTF8 ) == false )
+        if ( PrefabCacheInternal::isSpawnComplete( applySpawnState( *pGameObject, *pAsset, pInstanceNameUTF8 ), pInstanceNameUTF8 ) == false )
         {
             pGameObjectManager->destroyGameObject( pGameObject );
             return nullptr;
@@ -496,20 +496,20 @@ namespace sw
         return pGameObject;
     }
 
-    optional<NestedSpawnResult> PrefabCache::applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName )
+    optional<NestedSpawnResult> PrefabCache::applySpawnState( GameObject& gameObject, const PrefabAsset& asset, string_view instanceName )
     {
         if ( StringUtil::trim( asset.getStateData() ).empty() == false )
         {
-            if ( asset.applySpawnTemplateTo( pGameObject ) == false )
+            if ( asset.applySpawnTemplateTo( &gameObject ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.ObjectStateApplyFailedSpawn", "ObjectState apply failed for '%#' — spawn aborted", instanceName );
                 return nullopt;
             }
-            pGameObject->setName( hashed_string( string( instanceName ).c_str() ) );
+            gameObject.setName( hashed_string( string( instanceName ).c_str() ) );
         }
-        const NestedSpawnResult nested = spawnNestedInstances( pGameObject, asset, {}, nullptr, 0 );
-        if ( pGameObject->isTransient() )
-            PrefabCacheInternal::markChildrenTransient( *pGameObject ); // 스냅샷 · 상태 해시는 오브젝트마다 본다 — 자식만 남아 실리지 않게
+        const NestedSpawnResult nested = spawnNestedInstances( &gameObject, asset, {}, nullptr, 0 );
+        if ( gameObject.isTransient() )
+            PrefabCacheInternal::markChildrenTransient( gameObject ); // 스냅샷 · 상태 해시는 오브젝트마다 본다 — 자식만 남아 실리지 않게
         return nested;
     }
 
@@ -711,7 +711,7 @@ namespace sw
         GameObjectManager scratch;
         GameObject*       pScratchRoot = scratch.createGameObject( hashed_string( asset.getName().empty() ? PrefabCacheInternal::kDefaultInstance : asset.getName().c_str() ) );
         // 기준에서 건너뛴 부품은 씬 인스턴스에서도 빠져 있다(같은 원본을 읽는다) — 비교할 짝이 없을 뿐 실패가 아니다.
-        if ( pScratchRoot == nullptr || applySpawnState( pScratchRoot, asset, asset.getName() ).has_value() == false )
+        if ( pScratchRoot == nullptr || applySpawnState( *pScratchRoot, asset, asset.getName() ).has_value() == false )
             return false;
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;

@@ -1039,7 +1039,7 @@ namespace sw
             const bool             bResetState = _state._gpuScene.takeLODStateReset( job._cullViewIndex ) || lodTarget._bHistoryReset == SW_TRUE;
             fillCullParams( job._cullViewIndex, *job._pRenderView, pView, bResetState, view );
             // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(fillCullParams). 주 시점은 2 단계 가림이면 앞 단계로 돌아 빠진 차례를 적는다 — 지난 HZB 가 있어야 적을 것이 있다.
-            const bool bOccludes = view._hzbControl[3] != 0u;
+            const bool bOccludes = pView != nullptr && view._hzbControl[3] != 0u; // 대상 없는 슬롯(그림자)은 `fillCullParams` 가 가림을 켜지 않는다
             SW_ASSERT( bOccludes == false || jobCount == 1 );
             if ( bOccludes )
                 occlusionSRV = pView->_hzb._srv;

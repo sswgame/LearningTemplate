@@ -366,6 +366,8 @@ namespace sw
                 while ( pScope->_depth != bound._scopeDepth )
                 {
                     pScope = pScope->_pParent;
+                    if ( pScope == nullptr )
+                        reportFatalError( "layout bound names scope depth %# that does not enclose the field", static_cast<int32>( bound._scopeDepth ) );
                 }
                 const void* const pField = static_cast<const uint8*>( pScope->_pObject ) + bound._fieldOffset;
                 if ( bound._fieldType == LayoutScalarType::Float32 )

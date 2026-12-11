@@ -53,9 +53,10 @@ namespace sw
 
     float3 SurfaceBinding::evaluatePoint( const AppearanceGeometry& source, const SurfaceBinding& binding )
     {
-        const uint32 indexA = source._listIndex[binding._triangle * 3];
-        const uint32 indexB = source._listIndex[binding._triangle * 3 + 1];
-        const uint32 indexC = source._listIndex[binding._triangle * 3 + 2];
+        const size_t first  = static_cast<size_t>( binding._triangle ) * 3;
+        const uint32 indexA = source._listIndex[first];
+        const uint32 indexB = source._listIndex[first + 1];
+        const uint32 indexC = source._listIndex[first + 2];
         const float3 surfacePoint =
             CharacterGeometryUtil::interpolateBarycentric( source._listPosition[indexA], source._listPosition[indexB], source._listPosition[indexC], binding._baryU, binding._baryV );
         const float3 normal = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, binding._baryU, binding._baryV );
@@ -78,9 +79,10 @@ namespace sw
                 const SurfaceBinding& binding = listBinding[vertex];
                 if ( binding._bBound == SW_FALSE )
                     continue;
-                const uint32 indexA                    = source._listIndex[binding._triangle * 3];
-                const uint32 indexB                    = source._listIndex[binding._triangle * 3 + 1];
-                const uint32 indexC                    = source._listIndex[binding._triangle * 3 + 2];
+                const size_t first                     = static_cast<size_t>( binding._triangle ) * 3;
+                const uint32 indexA                    = source._listIndex[first];
+                const uint32 indexB                    = source._listIndex[first + 1];
+                const uint32 indexC                    = source._listIndex[first + 2];
                 transferred._listPositionDelta[vertex] = CharacterGeometryUtil::interpolateBarycentric(
                     sourceMorph._listPositionDelta[indexA], sourceMorph._listPositionDelta[indexB], sourceMorph._listPositionDelta[indexC], binding._baryU, binding._baryV );
                 if ( bHasNormalDelta )

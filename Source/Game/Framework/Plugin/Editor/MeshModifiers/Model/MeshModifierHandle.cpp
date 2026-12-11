@@ -287,7 +287,7 @@ namespace sw::editor
                 }
                 if ( _pFFD2D == nullptr )
                     return;
-                const size_t    pointCount = static_cast<size_t>( _countX * _countY );
+                const size_t    pointCount = MathUtil::multiplySize( _countX, _countY );
                 vector<float32> listOffset = _pFFD2D->getNumberList( _offsetsParam );
                 if ( listOffset.size() < pointCount * 2 )
                     listOffset.resize( pointCount * 2, 0.0f );

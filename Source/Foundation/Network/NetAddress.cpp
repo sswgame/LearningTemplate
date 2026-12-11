@@ -120,7 +120,8 @@ namespace sw
                 uint16 arrGroup[kGroupCount]{};
                 for ( int32 index = 0; index < kGroupCount; ++index )
                 {
-                    arrGroup[index] = static_cast<uint16>( ( arrByte[index * 2] << 8 ) | arrByte[index * 2 + 1] );
+                    const size_t first = static_cast<size_t>( index ) * 2;
+                    arrGroup[index]    = static_cast<uint16>( ( arrByte[first] << 8 ) | arrByte[first + 1] );
                 }
                 int32 gapStart = kGroupCount; // 줄일 구간이 없으면 끝(어느 묶음과도 같지 않다)
                 int32 gapCount = 1;           // 0 하나는 줄이지 않는다

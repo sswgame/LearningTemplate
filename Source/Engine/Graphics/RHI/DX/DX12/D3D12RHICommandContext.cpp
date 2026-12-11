@@ -752,6 +752,8 @@ namespace sw
         // 시작 접근(CLEAR)으로 넘긴다 — 패스 안에서는 배리어 · 복사 · Clear 호출을 할 수 없다(디버그 레이어가 잡는다). 예전에는 OMSetRenderTargets + Clear*View 로
         // 흉내 내 패스 안의 배리어 · 업로드가 DX12 에서만 그냥 지나갔고, load op 의 Load · DontCare 는 뜻이 사라졌다.
         ensureRecording();
+        if ( _pDevice == nullptr )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 장치에서 뗀 컨텍스트(`detachFromDevice`)는 패스를 열지 않는다
 
         const bool bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)

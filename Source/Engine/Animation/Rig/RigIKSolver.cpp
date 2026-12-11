@@ -141,7 +141,7 @@ namespace sw
         if ( count < 2 || count > RigIKSolverInternal::kMaxChainBone )
             return false;
         float3  arrPosition[RigIKSolverInternal::kMaxChainBone];
-        float32 arrLength[RigIKSolverInternal::kMaxChainBone];
+        float32 arrLength[RigIKSolverInternal::kMaxChainBone]{}; // `readChain` 이 앞 count - 1 칸을 채운다. 분석기가 그 짝을 몰라 빈 칸 읽기로 보므로 0 으로 시작한다
         RigIKSolverInternal::readChain( pose, listChainBone, arrPosition, arrLength );
 
         const float3 root  = arrPosition[0];

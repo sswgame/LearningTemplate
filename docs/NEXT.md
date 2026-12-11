@@ -69,11 +69,11 @@
 - 슈터 적 풀링: `shooter3d_enemydeath` · `shooter3d_dismemberment` · `shooter3d_effectpool` 로 다시 꺼낸 적이 래그돌 · 절단 · 무기 · 빙의 없이 서는지 본다.
 - `impostorforest` 여유(9.1 %/10 %)가 `-scenario-backends=all` 에서 남는지 보고, 판 자기 그림자 PDO 를 머티리얼 훅으로 넣는다(`impostor.hlsl` 은 깊이를 내지 않는다).
 - 모듈 관리를 본다: `cmake --preset Ninja-Release` 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간. `Linux-Fuzz` 빌드 뒤 `ctest --test-dir build/Linux-Fuzz -R Fuzz.SaveHeader.Smoke`. `Ninja-Release-Server` 의 Server 를 `-gv_serverStartPaused=1` 로 띄워 개발 콘솔. `module.reload SWGame` 뒤 로그 `GameHostLoop.SceneObjectStateRestored`.
+- 리로드 · 캡처 음성 테스트를 돌린다: `ctest --test-dir build/Ninja-Release -R "Scenario.hub.desktop.editor.playreload|Scenario.engine.negative.capturewindowminimized"` 와 단위 테스트 `-test-filter=AutomationHotReloadStepsTest.*`. playreload 는 판 probe-foreign 이 리로드 준비에서 지고(`ModuleTypeRegistry.GlobalVariableBelongsModule` 2 번) 판 101 로 계속 도는지, 캡처는 이유 글 `the window is not in front` 로 통과하는지 본다.
+- 병합한 트리에서 `py -3 -m Scripts tidy --out <파일>.json` 을 다시 돌려 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 가 0 인지 본다(w-tidy 는 메인 컴파일 DB 와 폴더 배치가 달라 TU 2929 개 가운데 1664 개를 열지 못했다).
 
 ## 2. 결함 수정
 
-- clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다(테스트 목록 인덱스 · `ConcurrentQueue` · `InlineSuccessorList` · `MemoryProfiler` 태그 칸은 코드로 뺐다). Core 에서 "index N (size N)" 을 내는 해제 길 후보는 `DenseHashTable::eraseAt`(끝 · 낡은 반복자로 지우기)와 `vector::erase(position)` 다. 6f1ca6b516 의 태그 단언을 const `listShared` 로 되살린 실행에서 스택을 받아 고친다.
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 

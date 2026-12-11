@@ -1059,7 +1059,7 @@ namespace sw
         outPath._listPoint.reserve( static_cast<size_t>( straightCount ) );
         for ( int32 pointIndex = 0; pointIndex < straightCount; ++pointIndex )
         {
-            outPath._listPoint.push_back( float3( &arrStraight[pointIndex * 3] ) );
+            outPath._listPoint.push_back( float3( &arrStraight[static_cast<ptrdiff_t>( pointIndex ) * 3] ) );
             // 링크에 오르는 점이다 — 그 점의 폴리곤이 링크 폴리곤이다. 링크 번호는 그 링크의 사용자 번호다.
             if ( ( arrStraightFlag[pointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION ) == 0 )
                 continue;
@@ -1145,8 +1145,8 @@ namespace sw
                 for ( int32 edgeIndex = 0; edgeIndex < poly.vertCount; ++edgeIndex )
                 {
                     const int32  nextIndex = ( edgeIndex + 1 ) % poly.vertCount;
-                    const float3 from      = float3( &pTile->verts[poly.verts[edgeIndex] * 3] ) + lift;
-                    const float3 to        = float3( &pTile->verts[poly.verts[nextIndex] * 3] ) + lift;
+                    const float3 from      = float3( &pTile->verts[static_cast<size_t>( poly.verts[edgeIndex] ) * 3] ) + lift;
+                    const float3 to        = float3( &pTile->verts[static_cast<size_t>( poly.verts[nextIndex] ) * 3] ) + lift;
                     const bool   bBoundary = poly.neis[edgeIndex] == 0;
                     renderer.drawLine( from, to, bBoundary ? color : innerColor );
                 }
@@ -1202,8 +1202,8 @@ namespace sw
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
                         const uint8    vertex = pTriangle[corner];
-                        const float32* pPoint = vertex < poly.vertCount ? &pTile->verts[poly.verts[vertex] * 3]
-                                                                        : &pTile->detailVerts[( detail.vertBase + vertex - poly.vertCount ) * 3];
+                        const float32* pPoint = vertex < poly.vertCount ? &pTile->verts[static_cast<size_t>( poly.verts[vertex] ) * 3]
+                                                                        : &pTile->detailVerts[static_cast<size_t>( detail.vertBase + vertex - poly.vertCount ) * 3];
                         outListCorner.push_back( float3( pPoint ) );
                     }
                     outListArea.push_back( engine );

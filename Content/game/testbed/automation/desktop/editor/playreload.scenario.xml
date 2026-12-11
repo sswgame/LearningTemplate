@@ -4,7 +4,7 @@
   플레이 중 리로드 — 키트가 살아 있는 사본 씬(playreload/ : 확인용 컴포넌트 값 42 · 가게 시연 디렉터의 지갑 75 · 머티리얼과 텍스처를 쓰는 상자 · 프리팹 인스턴스)을
   플레이 인 에디터로 돌리는 동안 길마다 리로드를 일으키고, 상태가 그대로인지(상태 해시 · 감시 값)와 실패가 이전 판으로 계속 도는지(실패 수 · 낡은 수 · 오류 id · 화면 불변) 본다.
   ② 에디터 모듈 리로드(PIE 중) ① 게임 모듈 다시 짓기 + 교체(판 머리 probe-next — 판 숫자 100 → 101) ③ 에셋 덮어쓰기(머티리얼 · 텍스처 · 프리팹 · 카탈로그)
-  ④ 설정 덮어쓰기(Config/Editor 의 편집기 도구 기본값 — 바꾸지 않은 저장) — 그 다음 실패 길: 컴파일 오류 모듈(probe-broken) · 깨진 카탈로그 · 틀린 설정 JSON.
+  ④ 설정 덮어쓰기(Config/Editor 의 편집기 도구 기본값 — 바꾸지 않은 저장) — 그 다음 실패 길: 컴파일 오류 모듈(probe-broken) · 깨진 카탈로그 · 틀린 설정 JSON · 리로드 준비가 거절하는 모듈(probe-foreign, module.reload 재시도 포함).
   끝에 판 머리를 되돌리고 지금 소스로 다시 지어 빌드 산출물을 원래 판(100)으로 돌린다. 바꾼 파일(판 머리 · 설정)은 실행기가 시나리오 끝에 늘 되돌린다(통과 · 실패 · 시한 모두).
   메시는 임포트 산출물(.mesh)이라 추적 사본이 없어 이 무대에 넣지 않았다 — 메시 캐시도 같은 결과 형식(ReloadResult)을 돌려준다.
   ⑤ 셰이더는 Debug 클라이언트만 재컴파일기를 세워 따로 둔다(shaderreload.scenario.xml).
@@ -136,6 +136,31 @@
 	<ExpectImagesDiffer first="before_failures.ppm" second="after_failures.ppm" minDiffering="0" maxDiffering="0.01"/>
 	<DevCommand line="reload.status stale"/>
 
+	<!-- 리로드 준비에서 지는 연쇄: 빌드는 되지만 새 이미지가 남의 모듈 이름을 단 등록자를 들어(probe-foreign) 준비가 거절한다.
+	     교체는 없고 그래프도 막히지 않으며 판 101 이 그대로 돈다. module.reload 로 같은 이미지를 다시 걸어도 똑같이 진다 -->
+	<Store watch="Module.ReloadCount" as="moduleReloadsBeforeForeign"/>
+	<Store watch="Reload.FailedCount" as="failedBeforeForeign"/>
+	<RebuildModule name="SWGame" variant="probe-foreign"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="600"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedBeforeForeign" increaseBy="1" timeoutWallSeconds="30"/>
+	<Store watch="Reload.FailedCount" as="failedAfterForeign"/>
+	<Expect watch="Module.ReloadCount" sameAs="moduleReloadsBeforeForeign"/>
+	<Expect watch="Module.GraphBroken" equals="0"/>
+	<Expect watch="Editor.PlayState" is="Playing"/>
+	<Expect watch="HotReload.TestVersion" equals="101"/>
+	<Expect watch="Scene.StateHash" sameAs="playing"/>
+	<DevCommand line="module.reload SWGame"/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWallSeconds="120"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Reload.FailedCount" increaseFrom="failedAfterForeign" increaseBy="1" timeoutWallSeconds="30"/>
+	<Expect watch="Module.ReloadCount" sameAs="moduleReloadsBeforeForeign"/>
+	<Expect watch="Module.GraphBroken" equals="0"/>
+	<Expect watch="HotReload.TestVersion" equals="101"/>
+	<ExpectLog id="ModuleTypeRegistry.GlobalVariableBelongsModule" contains="HotReloadProbeForeign" count="2"/>
+	<ExpectLog id="ModuleHotReloadManager.FailedLoadDynamicLibrary" count="2"/>
+	<ExpectLog id="ModuleHotReloadManager.CascadePrepareFailedAborting" contains="SWGame" count="2"/>
+
 	<!-- 되돌리기 — 카탈로그 · 설정 · 판 머리를 원본으로 돌리고, 지금 소스로 다시 지어 판 100 으로 갈아 끼운다. 낡은 수가 0 으로 풀린다 -->
 	<Store watch="Reload.Count.Asset" as="assetBeforeFix"/>
 	<DevCommand line="asset.overwriteScratch scratch/playreload/shop_good.shops.xml scratch/playreload/shop.shops.xml"/>
@@ -152,7 +177,7 @@
 	<Expect watch="Scene.StateHash" sameAs="playing"/>
 	<Expect watch="Reload.StaleCount" equals="0"/>
 
-	<ExpectLog id="ModuleCompiler.CompilationSucceededTarget" contains="SWGame" count="2"/> <!-- probe-next 와 바로 위 되돌린 다시 짓기 — 그 자리에서 세므로 둘 다 끝난 뒤에 둔다 -->
+	<ExpectLog id="ModuleCompiler.CompilationSucceededTarget" contains="SWGame" count="3"/> <!-- probe-next · probe-foreign · 바로 위 되돌린 다시 짓기. 그 자리에서 세므로 셋 다 끝난 뒤에 둔다 -->
 	<DevCommand line="stop"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="600"/>

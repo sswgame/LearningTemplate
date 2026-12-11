@@ -145,21 +145,19 @@ namespace sw
         // 조도 / π = Σ (Â_l / π) L_lm Y_lm(n) 를 내적 셋으로 접는다(유니티 ShadeSH9 의 배치):
         //   A · (x, y, z, 1) + B · (xy, yz, z², xz) + C · (x² − y²).
         // (3z² − 1) 의 상수 −1 은 A.w 로, 3z² 은 B.z 로 나뉜다.
-        using Internal       = SphericalHarmonicsInternal;
-        const float32 band0  = Internal::computeBand0() * Internal::kLobe0;
-        const float32 band1  = Internal::computeBand1() * Internal::kLobe1;
-        const float32 cross  = Internal::computeBand2Cross() * Internal::kLobe2;
-        const float32 zonal  = Internal::computeBand2Zonal() * Internal::kLobe2;
-        const float32 square = Internal::computeBand2Square() * Internal::kLobe2;
+        using Internal          = SphericalHarmonicsInternal;
+        const float32    band0  = Internal::computeBand0() * Internal::kLobe0;
+        const float32    band1  = Internal::computeBand1() * Internal::kLobe1;
+        const float32    cross  = Internal::computeBand2Cross() * Internal::kLobe2;
+        const float32    zonal  = Internal::computeBand2Zonal() * Internal::kLobe2;
+        const float32    square = Internal::computeBand2Square() * Internal::kLobe2;
+        constexpr size_t stride = kChannelCount; // 첨자 곱을 size_t 로 한다
         for ( uint32 channel = 0; channel < kChannelCount; ++channel )
         {
             const float32* pBasis      = _arrCoefficient + channel; // 계수 k 의 이 채널은 pBasis[k * 3]
-            outArrElement[channel]     = float4{ pBasis[3 * kChannelCount] * band1, pBasis[1 * kChannelCount] * band1, pBasis[2 * kChannelCount] * band1,
-                                             pBasis[0] * band0 - pBasis[6 * kChannelCount] * zonal };
-            outArrElement[3 + channel] = float4{ pBasis[4 * kChannelCount] * cross, pBasis[5 * kChannelCount] * cross, pBasis[6 * kChannelCount] * zonal * 3.0f,
-                                                 pBasis[7 * kChannelCount] * cross };
+            outArrElement[channel]     = float4{ pBasis[3 * stride] * band1, pBasis[1 * stride] * band1, pBasis[2 * stride] * band1, pBasis[0] * band0 - pBasis[6 * stride] * zonal };
+            outArrElement[3 + channel] = float4{ pBasis[4 * stride] * cross, pBasis[5 * stride] * cross, pBasis[6 * stride] * zonal * 3.0f, pBasis[7 * stride] * cross };
         }
-        outArrElement[6] = float4{ _arrCoefficient[8 * kChannelCount] * square, _arrCoefficient[8 * kChannelCount + 1] * square, _arrCoefficient[8 * kChannelCount + 2] * square,
-                                   0.0f };
+        outArrElement[6] = float4{ _arrCoefficient[8 * stride] * square, _arrCoefficient[8 * stride + 1] * square, _arrCoefficient[8 * stride + 2] * square, 0.0f };
     }
 } // namespace sw

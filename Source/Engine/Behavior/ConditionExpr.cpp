@@ -435,7 +435,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ConditionExpr.Stale", "Condition '%#' was compiled before a module it calls was unloaded - compile it again after a hot reload", _text.c_str() );
             return 0.0;
         }
-        float64 arrStack[kMaxStack];
+        // 명령열은 파서가 만들어 연산마다 피연산자가 먼저 쌓이고 깊이는 `canFitStack` 이 봤다. 분석기는 그 불변을 몰라 빈 칸 읽기를 보므로 칸을 0 으로 시작한다.
+        float64 arrStack[kMaxStack]{};
         int32   top = 0;
         for ( const ConditionInstruction& instruction : _listInstruction )
         {

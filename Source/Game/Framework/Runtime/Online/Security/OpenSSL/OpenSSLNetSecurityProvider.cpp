@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -793,12 +794,19 @@ namespace sw
 
     bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem )
     {
-        using Internal         = OpenSSLNetSecurityInternal;
+        using Internal = OpenSSLNetSecurityInternal;
+        // 끝 시각은 `long` 초로 넘긴다(Windows 는 32 비트). 그 안에 드는 날 수만 받아 좁히기가 값을 자르지 않게 한다.
+        constexpr int64 kMaxValidDays = static_cast<int64>( MathUtil::kMaxInt32 ) / constant::time::kSecondsPerDay;
+        if ( validDays < 1 || validDays > kMaxValidDays )
+        {
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.SelfSignedValidDays", "Self-signed certificate validity of %# days is outside 1 .. %#", validDays, kMaxValidDays );
+            return false;
+        }
         utf8      arrCurve[]   = "P-256"; // 가변 인자 keygen 이 const 가 아닌 문자열을 받는다
         EVP_PKEY* pKey         = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
         X509*     pCertificate = X509_new();
         bool      bSigned      = pKey != nullptr && pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1;
-        uint8     arrSerial[16];
+        uint8     arrSerial[16]{}; // 앞 단계가 지면 RAND_bytes 를 건너뛰고도 아래 줄이 첫 바이트를 고친다
         bSigned = bSigned && RAND_bytes( arrSerial, static_cast<int32>( sizeof( arrSerial ) ) ) == 1;
         arrSerial[0] &= 0x7F; // 양수
         BIGNUM* pSerial = bSigned ? BN_bin2bn( arrSerial, static_cast<int32>( sizeof( arrSerial ) ), nullptr ) : nullptr;

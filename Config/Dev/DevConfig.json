@@ -55,6 +55,10 @@
             "probe-broken": {
                 "_header": "sw/dev/HotReloadProbeVariant.h",
                 "_text": "#pragma once\n#error \"probe-broken: deliberate compile error from the RebuildModule scenario step\"\n"
+            },
+            "probe-foreign": {
+                "_header": "sw/dev/HotReloadProbeVariant.h",
+                "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 2\n#define SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR 1\n"
             }
         }
     },

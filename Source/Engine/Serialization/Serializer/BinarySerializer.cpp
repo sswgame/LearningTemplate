@@ -627,7 +627,7 @@ namespace sw
                                             const SerializeContext& context )
     {
         // 머리 · 칸 수 자리(`serialize` 의 첫 reserve)까지 늘지 않게 상한 위로 조금 더 잡는다.
-        constexpr size_t kHeadroom = 4 * 1024;
+        constexpr size_t kHeadroom = size_t{ 4 } * 1024;
         outBytes.secureZero();
         vector<uint8> scratch;
         scratch.reserve( maxSize + kHeadroom );

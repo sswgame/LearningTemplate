@@ -162,8 +162,10 @@ namespace sw
                 unordered_map<uint64, ObjectSavedIDMap> mapScopedID; // 범위마다 한 번만 만든다
                 for ( const auto& [objectID, prefabPath] : mapInstancePrefab )
                 {
-                    const GameObject*                   pInstance = objects.findGameObjectByID( objectID );
-                    const shared_ptr<const PrefabAsset> pPrefab   = pInstance != nullptr ? prefabs.loadPrefab( prefabPath ) : nullptr;
+                    const GameObject* pInstance = objects.findGameObjectByID( objectID );
+                    if ( pInstance == nullptr )
+                        continue;
+                    const shared_ptr<const PrefabAsset> pPrefab = prefabs.loadPrefab( prefabPath );
                     if ( pPrefab == nullptr )
                         continue;
                     const ObjectSavedIDMap* pIDMap  = &mapSavedID;
@@ -1089,10 +1091,13 @@ namespace sw
     void Scene::collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const
     {
         outListNode.clear();
+        if ( _objectManager == nullptr )
+            return; // 올린 오브젝트가 없으면 살아 있는 원문도 없다
+        const GameObjectManager& objects = *_objectManager;
         // 지운 오브젝트의 원문은 쓰지 않는다. 에디터에서 지운 것이 저장 뒤 되살아나면 안 된다. 내린 레이어의 씬 오브젝트는 묶음이 문서 그대로 쓴다.
         for ( const auto& [fileID, node] : _mapStateHeldNode )
         {
-            const GameObject* pGo = _objectManager->findGameObjectByID( findObjectIDByFileID( fileID ) );
+            const GameObject* pGo = objects.findGameObjectByID( findObjectIDByFileID( fileID ) );
             if ( pGo != nullptr && pGo->isPendingDestroy() == false )
                 outListNode.push_back( &node );
         }
@@ -1104,8 +1109,7 @@ namespace sw
     size_t Scene::getUnresolvedSceneObjectCount() const
     {
         vector<const SceneDocument::SceneObjectNode*> listStateHeld;
-        if ( _objectManager != nullptr )
-            collectLiveStateHeldNodes( listStateHeld );
+        collectLiveStateHeldNodes( listStateHeld );
         return _listUnresolvedSceneObject.size() + listStateHeld.size();
     }
 

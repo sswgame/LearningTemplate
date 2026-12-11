@@ -439,7 +439,8 @@ namespace sw
                         // 원소 안의 금지된 필드 · 되돌리지 못한 필드(ObjectRejected)는 칸을 되돌려 orphan 으로 넘기지 않고 객체째 실패한다.
                         _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPointer }, prop.getContainerShape(), reader, _context ) ), [&]()
                         {
-                            return keepContainerFieldOrphan( prop, _context, _backend, orphanCountBefore, *pOutListOrphan );
+                            // 모을 곳이 없는 세션은 orphan 을 버린다(`ObjectReadSession::keepOrphan` 과 같은 규칙).
+                            return pOutListOrphan == nullptr || keepContainerFieldOrphan( prop, _context, _backend, orphanCountBefore, *pOutListOrphan );
                         } );
                     }
                     _backend.popChild();

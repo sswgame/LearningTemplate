@@ -383,6 +383,14 @@ namespace sw
                     if ( pMax == nullptr || enumerator._value > pMax->_value )
                         pMax = &enumerator;
                 }
+                if ( pMin == nullptr || pMax == nullptr )
+                {
+                    // 열거자가 없거나 `Count` 뿐인 열거형은 범위의 끝이 없다.
+                    fixed_string<constant::buffer::kMax512> message;
+                    message.assignFormatTruncated( "enum '%#' has no enumerators besides its count to bound the range", enumInfo._fullyQualifiedName );
+                    state.reportError( *site._pProp, message.view() );
+                    return false;
+                }
                 const uint64 width = static_cast<uint64>( pMax->_value ) - static_cast<uint64>( pMin->_value );
                 if ( width > static_cast<uint64>( std::numeric_limits<uint32>::max() ) )
                 {
