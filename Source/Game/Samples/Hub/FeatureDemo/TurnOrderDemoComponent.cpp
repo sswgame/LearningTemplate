@@ -19,10 +19,7 @@ namespace sw
         };
     } // namespace
 
-    TurnOrderDemoComponent::TurnOrderDemoComponent()
-        : _order{}
-    {
-    }
+    TurnOrderDemoComponent::TurnOrderDemoComponent() = default;
 
     TurnOrderDemoComponent::~TurnOrderDemoComponent() = default;
 
@@ -88,7 +85,6 @@ namespace sw
 
     void TurnOrderDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( TurnOrderDemoComponentInternal::kStateFormat );
-        io.value( _order );
+        io.header( TurnOrderDemoComponentInternal::kStateFormat ); // 순서는 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw

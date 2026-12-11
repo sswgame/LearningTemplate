@@ -69,6 +69,7 @@ namespace sw
         PROPERTY( RuntimeState )
         string _orderText{}; ///< 앞으로의 차례
 
-        SW_CODEC_STATE TurnOrder _order;
+        PROPERTY( RuntimeState )
+        TurnOrder _order{};
     };
 } // namespace sw

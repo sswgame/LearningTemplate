@@ -21,8 +21,7 @@ namespace sw
 namespace sw
 {
     NileGameModeComponent::NileGameModeComponent()
-        : _wallet{}
-        , _clock{}
+        : _clock{}
         , _planner{}
         , _listClockEvent{}
         , _bAutoPlanToggle{ SW_FALSE }
@@ -136,11 +135,10 @@ namespace sw
         { return planner.reset( makeCityLayout(), AssetID{ _autoPlanPath.isSet() ? string_view{ _autoPlanPath.get() } : string_view{} } ); } ); // 자동 계획을 읽지 못하면 이유는 플래너가 남겼다
         if ( bRead == false )
             return;
-        io.value( _wallet );
         if ( io.valueInitialized( _clock, [this]( WorldClock& clock )
         { return clock.initialize( makeClockSettings() ); } ) == false )
             return;
-        // 달 수 · 진화 수 · 자동 계획 토글은 상태 칸이다(`GameModeComponent::serializeState`). 배속은 `GameSpeedControl` 이 검사하며 되돌린다.
+        // 금고 · 달 수 · 진화 수 · 자동 계획 토글은 상태 칸이다(`GameModeComponent::serializeState`). 배속은 `GameSpeedControl` 이 검사하며 되돌린다.
         float32 timeScale = getSpeed().getTimeScale();
         uint8   bPaused   = getSpeed().isPaused() ? SW_TRUE : SW_FALSE;
         io.value( timeScale );
