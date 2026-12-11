@@ -28,38 +28,6 @@
 
 namespace sw
 {
-    class ISceneParallelFrameSystem;
-
-    /** @brief 계획 한 칸 — 파도 번호와 그 파도에 든 시스템 번호들(입력 순서대로)입니다. */
-    struct FrameSystemWave
-    {
-        vector<uint32> _listSystem;
-    };
-
-    /** @brief 한 파도에서 워커로 보낼 프레임 시스템 하나입니다 — 구간 값을 함께 복사해 든다(같은 파도의 시스템이 시스템을 붙이면 매니저의 시스템 목록이 옮겨진다). */
-    struct FrameSystemParallelEntry
-    {
-        ISceneParallelFrameSystem* _pSystem{};
-        ProfileScopeID             _scopeID; ///< 그 시스템의 `runOnAnyThread` 구간
-    };
-
-    /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`build` 가 비우고 채운다). */
-    struct FrameSystemParallelPlan
-    {
-        vector<FrameSystemWave> _listWave;
-        /** @brief 만드는 중 쓰는 칸 — 시스템마다 정해진 파도 번호입니다(프레임 사이에 용량을 둔다). */
-        vector<uint32> _listWaveOf;
-
-        /**
-         * @brief 접근 선언의 목록(붙인 순서)으로 파도 계획을 다시 채웁니다. 계획의 시스템 번호는 @p listAccess 의 번호입니다.
-         * @details 시스템 j 의 파도는 "앞 시스템 중 j 와 겹치는 것의 가장 늦은 파도 + 1" 이다. 겹침이 없으면 0.
-         */
-        SW_API void build( span<const SceneFrameAccess> listAccess );
-    };
-} // namespace sw
-
-namespace sw
-{
     struct WorldOrigin;
 
     class AssetManager;
@@ -793,14 +761,6 @@ namespace sw
             return kKey;
         }
 
-        /** @brief 붙은 프레임 시스템 하나입니다. */
-        struct FrameSystemEntry
-        {
-            hashed_string                 _key;
-            unique_ptr<ISceneFrameSystem> _pSystem;
-            ProfileScopeID                _scopeID; ///< `runMain` · `runOnAnyThread` 구간(`GT.Scene.frameSystem.<키>`) — 붙일 때 한 번 받는다
-        };
-
         // 프레임 단계 본문. `SceneFrameStep` 의 열거자마다 하나이고, `update` 의 단계 표가 열거자 순서대로 부른다.
         void runFrameStepMainThreadTasks( float32 deltaTime );
         void runFrameStepDestroy( float32 deltaTime );
@@ -860,18 +820,8 @@ namespace sw
         unique_ptr<State> _pState;
         /** @brief 이번 프레임의 게임 카메라입니다(`setFrameCamera`). 씬이 갱신 전에 채운다. */
         ComponentHandle _frameCamera;
-        /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 오브젝트보다 먼저 비웁니다(시스템이 컴포넌트를 가리킬 수 있다). */
-        vector<FrameSystemEntry> _listFrameSystem;
-        /** @brief `FrameSystems` 단계의 파도 계획과 그 계산용 칸입니다 — 프레임마다 다시 만들고(선언은 늘 같은 답이다) 용량만 둡니다. */
-        FrameSystemParallelPlan          _frameSystemParallelPlan;
-        vector<SceneFrameAccess>         _listFrameAccess;
-        vector<FrameSystemParallelEntry> _listParallelJob;
-        /** @brief 단계가 도는 동안 뗀 시스템입니다 — 그 단계가 끝난 뒤 놓습니다. */
-        vector<unique_ptr<ISceneFrameSystem>> _listRetiredFrameSystem;
         /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems` · `findAssetManager`). */
         SceneEngineSubsystems _services;
-        /** @brief `FrameSystems` 단계가 도는 중이면 true 입니다. */
-        uint8 _bRunningFrameSystems : 1;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */
         uint8 _bPhysicsStepEnabled : 1;
         /** @brief 씬 밖 매니저입니다(`TransientTag`) — 컴포넌트 훅을 부르지 않습니다. */
