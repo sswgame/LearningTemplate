@@ -1,6 +1,7 @@
 /**
  * @file PortraitStudio.h
  * @brief 프리팹 하나를 따로 떨어진 스튜디오(자기 씬, 카메라, 조명, 렌더러)에서 그려 초상화(썸네일) 이미지를 얻습니다.
+ * @details 굽기(`--render-portraits`)는 개발 도구만 해서 DevTools 클라이언트 부분에 있다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -10,6 +11,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+
+#include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -56,7 +59,7 @@ namespace sw
      *          스레드: 게임 스레드에서 부릅니다. 스튜디오 씬은 게임 스레드가 짓고, 그리기 · 읽기는 `SceneCapture` 가 렌더 스레드 명령으로 한다.
      *          한 장마다 디바이스 프레임을 몇 번 열고 닫으며 GPU 를 기다립니다(프레임 경로가 아닙니다).
      */
-    class SW_API PortraitStudio
+    class SW_DEV_TOOLS_API PortraitStudio
     {
     public:
         PortraitStudio();

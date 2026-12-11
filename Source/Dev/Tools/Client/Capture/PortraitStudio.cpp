@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Capture/PortraitStudio.h"
+#include "Dev/Tools/Client/Capture/PortraitStudio.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
