@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
@@ -108,6 +107,25 @@ namespace sw
                 } );
             }
 
+            /** @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다. */
+            static void applySpawner( const Gimmick& circuit, GimmickParamSlot prefabParam, GimmickParamSlot offsetParam, GameObjectManager& manager, const SceneComponent* pScene )
+            {
+                const string& prefab       = circuit.getParamText( prefabParam );
+                const bool    bCannotSpawn = prefab.empty() || pScene == nullptr;
+                if ( bCannotSpawn )
+                    return;
+                const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
+                GameObjectManager* pManager = &manager;
+                manager.executeOrDeferPostTick( [pManager, prefab, position]()
+                {
+                    AssetManager*   pAssetManager = game::findSubsystem<AssetManager>();
+                    GameObject*     pSpawned      = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( pManager, prefab, SpawnLifetime::Persistent ) : nullptr;
+                    SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
+                    if ( pSpawnedScene != nullptr )
+                        pSpawnedScene->setWorldPosition( position );
+                } );
+            }
+
             /** @brief 재생 출력이 켜진 스텝마다(`recordPulse`) 소리를 냅니다. 재생은 틱 뒤로 미룹니다. */
             static void applySound( const Gimmick& circuit, GimmickParamSlot soundParam, GameObjectManager& manager )
             {
@@ -136,7 +154,6 @@ namespace sw
         , _listPulsePort{}
         , _listPendingPulse{}
         , _listTriggerRead{}
-        , _listSpawnInFlight{}
         , _listPlateWeight{}
         , _listFlagBinding{}
         , _issues{}
@@ -516,54 +533,6 @@ namespace sw
         return read._read._amount;
     }
 
-    int32 GimmickComponent::updateLiveSpawnCount( const GameObjectManager& manager, int32 node )
-    {
-        const uint32 nodeHash = _circuit.getNodeID( node ).getHash();
-        VectorUtil::removeIf( _listSpawned, [&manager]( const GimmickSpawnedObject& spawned )
-        {
-            const GameObject* pObject = manager.resolveGameObject( spawned._object );
-            return pObject == nullptr || pObject->isPendingDestroy();
-        } );
-        const ptrdiff_t liveCount     = std::count_if( _listSpawned.begin(), _listSpawned.end(), [nodeHash]( const GimmickSpawnedObject& spawned )
-            { return spawned._node == nodeHash; } );
-        const ptrdiff_t inFlightCount = std::count( _listSpawnInFlight.begin(), _listSpawnInFlight.end(), nodeHash );
-        const ptrdiff_t pendingCount  = std::count( _listPendingPulse.begin(), _listPendingPulse.end(), node );
-        return static_cast<int32>( liveCount + inFlightCount + pendingCount );
-    }
-
-    void GimmickComponent::applySpawner( GameObjectManager& manager, int32 node, const SceneComponent* pScene )
-    {
-        const string& prefab       = _circuit.getParamText( getBoundParam( node, 0 ) );
-        const bool    bCannotSpawn = prefab.empty() || pScene == nullptr;
-        if ( bCannotSpawn )
-            return;
-        const float3                             position = pScene->getWorldPosition() + _circuit.getParamVector( getBoundParam( node, 1 ) );
-        const uint32                             nodeHash = _circuit.getNodeID( node ).getHash();
-        const TComponentHandle<GimmickComponent> self{ this };
-        GameObjectManager*                       pManager = &manager;
-        _listSpawnInFlight.push_back( nodeHash );
-        manager.executeOrDeferPostTick( [pManager, self, nodeHash, prefab, position]()
-        {
-            AssetManager*   pAssetManager = game::findSubsystem<AssetManager>();
-            GameObject*     pSpawned      = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( pManager, prefab, SpawnLifetime::Persistent ) : nullptr;
-            SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
-            if ( pSpawnedScene != nullptr )
-                pSpawnedScene->setWorldPosition( position );
-            GimmickComponent* pSelf = pManager->resolveComponent( self );
-            if ( pSelf == nullptr )
-                return; // 기믹이 먼저 사라졌으면 셀 곳이 없다
-            const vector<uint32>::iterator inFlight = std::find( pSelf->_listSpawnInFlight.begin(), pSelf->_listSpawnInFlight.end(), nodeHash );
-            if ( inFlight != pSelf->_listSpawnInFlight.end() )
-                pSelf->_listSpawnInFlight.erase( inFlight );
-            if ( pSpawned == nullptr )
-                return;
-            GimmickSpawnedObject spawned;
-            spawned._node   = nodeHash;
-            spawned._object = pSpawned->getHandle();
-            pSelf->_listSpawned.push_back( spawned );
-        } );
-    }
-
     void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )
     {
         for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _listBinding.size(); ++node )
@@ -616,11 +585,6 @@ namespace sw
                 case Binding::Proximity:
                 {
                     _circuit.setTriggerValue( node, computeProximity( manager, node, *pTarget ) );
-                    break;
-                }
-                case Binding::Spawner:
-                {
-                    _circuit.setTriggerValue( node, static_cast<float32>( updateLiveSpawnCount( manager, node ) ) );
                     break;
                 }
                 default:
@@ -758,7 +722,7 @@ namespace sw
             }
             case Binding::Spawner:
             {
-                applySpawner( manager, node, pScene );
+                Internal::applySpawner( _circuit, getBoundParam( node, 0 ), getBoundParam( node, 1 ), manager, pScene );
                 break;
             }
             case Binding::Sound:
