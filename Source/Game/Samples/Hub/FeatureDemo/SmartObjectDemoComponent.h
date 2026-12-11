@@ -43,6 +43,8 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
 
     private:
+        /** @brief 일정을 시작 시각(`_startMinute`)에 새로 세우고 NPC 를 모두 가까이(Near) 둡니다. 시작과 되감기 읽기가 같이 씁니다. */
+        [[nodiscard]] bool restartSchedule();
         /** @brief 쌓인 일정 이벤트를 점유 · 비우기로 잇습니다. */
         void processEvents();
         /** @brief NPC @p npcIndex 의 지금 칸이 예약한 슬롯을 점유하고 결과를 셉니다. 예약이 없는 활동이면 아무 일도 하지 않습니다. */
@@ -69,9 +71,10 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _releaseCount{ 0 };
 
-        BoundAssetRef<ScheduleCatalog>            _pCatalog; ///< 일정이 빌려 쓴다
-        SW_CODEC_STATE SmartObjectScheduleLocator _locator;  ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
-        SW_CODEC_STATE ScheduleSimulation         _schedule;
-        SW_CODEC_STATE vector<uint32> _listClaim; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
+        BoundAssetRef<ScheduleCatalog> _pCatalog; ///< 일정이 빌려 쓴다
+        // 아래 셋은 상태 바이트에 싣지 않는다. 읽기 본문(`serializeGameState`)이 실린 시각으로 일정을 건너뛰고 점유를 다시 찾는다.
+        SW_TRANSIENT SmartObjectScheduleLocator _locator; ///< 일정이 빌려 쓴다(`_schedule` 앞에 선언 — 뒤에 사라진다)
+        SW_TRANSIENT ScheduleSimulation         _schedule;
+        SW_TRANSIENT vector<uint32> _listClaim; ///< NPC 마다 점유 중인 예약 번호(0 은 없음)
     };
 } // namespace sw

@@ -25,17 +25,24 @@ namespace sw
     /**
      * @brief 움직이는 바닥 하나의 걸음 앞 · 뒤 자세입니다(절대 자리). 씬 없이 계산합니다 — 서버 · 예측 · 재시뮬레이션이 같은 값을 낸다.
      * @details 걸음마다 바닥은 정해진 시각의 자세다 — 한 프레임에 명령이 여럿이어도 명령마다 다른 자세 위에서 걷는다(언리얼 CharacterMovement 의 `MovementBase`).
-     *          사라진 바닥은 크기가 0 이라 아무것도 받치지 않는다(목록의 번호는 그대로다).
+     *          사라진 바닥은 크기가 0 이라 아무것도 받치지 않는다(목록의 번호는 그대로다). 디렉터의 상태 칸 원소로 실린다(`ShooterGameModeComponent::_listFloorStep`).
      */
+    REFLECT()
     struct ShooterFloorStep
     {
+        REFLECT_BODY();
         static constexpr float32 kStepHeight        = 0.3f;  ///< 이만큼까지 걸어서 올라선다
         static constexpr float32 kStandingTolerance = 0.05f; ///< 발이 윗면에서 이만큼 안이면 딛고 있다
 
-        float3  _fromPosition{};
-        float3  _toPosition{};
-        float3  _halfSize{};
+        PROPERTY()
+        float3 _fromPosition{};
+        PROPERTY()
+        float3 _toPosition{};
+        PROPERTY()
+        float3 _halfSize{};
+        PROPERTY()
         float32 _fromYaw{ 0.0f };
+        PROPERTY()
         float32 _toYaw{ 0.0f };
 
         /** @brief @p feet 가 걸음 뒤의 바닥 위에 서 있으면 true 입니다. */
