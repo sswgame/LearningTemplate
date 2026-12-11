@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -40,11 +39,10 @@ namespace sw
     class InputMap;
     class LocalizationSubsystem;
     class TextLayoutEngine;
-    class UIDocumentCacheSubsystem;
     class UIInputRouter; ///< 소유 포인터로만 든다(UIInputRouter.h 는 입력 장치 · 포커스 · 포인터 헤더를 끌어와 헤더 포함 상한을 넘는다)
-    class UIStyleSheetCacheSubsystem;
     class UIScreen;
-    class UIThemeSubsystem;
+    class UIScreenDocuments;
+    class UIScreenStack;
     class UserSettingsSubsystem;
     struct EngineDefaultAssets;
     struct UILayoutContext;         ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
@@ -119,9 +117,10 @@ namespace sw
      *          입력 라우팅 `UIInputRouter`(포인터 · 포커스 · 소비는 화면 트리를 따라 간다 — `getInputRouter`, 포커스를 함께 옮기는 `setInputMode`.
      *          언리얼이 헤더에서 `TUniquePtr` 와 전방 선언으로 끊듯 소유 포인터로 들어, 이 헤더를 포함하는 쪽이 입력 장치 · 포커스 헤더를 끌어오지 않는다),
      *          그리기 목록과 재사용 판정 상태 · 레이어 숨김 요청 수 `UICanvasPaintState`(스택을 칠한 결과다 — `getPaintState`. 숨김 요청은 화면마다 `_bHiddenByLayer` 를 맞추므로
-     *          `addLayerHideRequest` 가 이 클래스에 있다). 화면 스택과 프레임 순서도 이 클래스에 남는다(순서는 `processInput` 과 `update` 본문이 기준이다).
+     *          `addLayerHideRequest` 가 이 클래스에 있다). 활성 화면 · 닫기 지연 · 프레임 순서도 이 클래스에 남는다(순서는 `processInput` 과 `update` 본문이 기준이다).
+     *          소유한 부품: 화면 목록과 핸들 번호 `UIScreenStack`, 문서로 화면을 짓고 다시 읽기 · 테마 알림에 화면을 다시 맞추는 `UIScreenDocuments`(`getScreenDocuments`).
      *          따로 선 서브시스템(값 멤버가 아니다, `engine::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
-     *          바인딩 변환기 `UIBindingConverterRegistrySubsystem` · 문서 캐시 `UIDocumentCacheSubsystem` · 스타일 시트 캐시 `UIStyleSheetCacheSubsystem` · 테마 `UIThemeSubsystem`.
+     *          바인딩 변환기 `UIBindingConverterRegistrySubsystem`, 문서 묶음이 받는 문서 캐시 `UIDocumentCacheSubsystem` · 스타일 시트 캐시 `UIStyleSheetCacheSubsystem` · 테마 `UIThemeSubsystem`.
      *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterPaint`)에 거는 것 —
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
      *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 오프스크린 화면 `UIOffscreenScreensSubsystem`.
@@ -184,7 +183,7 @@ namespace sw
          */
         uint32 getMenuStackDepth() const;
         /** @brief 스택의 화면들입니다(그리기 순서 — 레이어, 쌓인 순서. 입력은 역순). 화면 스택 위의 서비스가 읽기만 합니다(접근성 트리 뽑기). */
-        const vector<unique_ptr<UIScreen>>& getScreens() const { return _listScreen; }
+        const vector<unique_ptr<UIScreen>>& getScreens() const;
 
         // --- 문서 ---------------------------------------------------------------
         /**
@@ -209,7 +208,7 @@ namespace sw
             UIScreenDef          desc{};
             vector<UIBindingDef> listBinding{};
             vector<string>       listStyleSheet{};
-            unique_ptr<Widget>   root = instantiateDocument( documentPath, AssetTagSet{}, desc, listBinding, listStyleSheet );
+            unique_ptr<Widget>   root = instantiateDocument( documentPath, desc, listBinding, listStyleSheet );
             if ( root == nullptr )
                 return kInvalidUIScreenHandle;
             unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( desc, std::move( root ) );
@@ -239,38 +238,13 @@ namespace sw
         /** @brief `[action=이름]` 태그의 글리프 출처입니다(게임 입력 맵, UI 맵, 지금 장치 종류). */
         const UIActionGlyphSource& getActionGlyphs() const { return _actionGlyphs; }
 
-        // --- 스택 밖 화면(오프스크린 화면 `UIOffscreenScreensSubsystem` 가 쓴다) -------------------------------------------
+        // --- 문서 묶음 ---------------------------------------------------------------
         /**
-         * @brief 문서 @p documentPath 로 화면을 생성하되 스택에 올리지 않습니다. 핸들(스택 화면과 같은 번호 줄)을 주고, 문서 애니메이션을 등록하고(틀지 않는다),
-         *        지금 테마로 스타일 세트를 짓습니다.
-         * @details 문서 생성은 스택 화면과 같은 경로다(`openScreen`). 입력 · 포커스 · 틱은 없다 — 그리기는 받은 쪽이 한다.
-         * @return 읽지 못하거나 생성할 수 없으면 nullptr 이며 오류를 로그에 남깁니다.
+         * @brief 문서로 화면을 짓고 다시 짓는 묶음입니다(`UIScreenDocuments` — 스택 밖 화면 · 변형 태그 · 다시 읽기 알림 · 테마).
+         * @details 오프스크린 화면(`UIOffscreenScreensSubsystem`)이 스택 밖 화면을 짓고 다시 짓는 데 쓴다. 문서 · 스타일 시트의 파일 변화는 에디터의 파일 감시가
+         *          캐시 다시 읽기로 이어 준다(`EditorAssetType` 표의 `kAnyCacheHoldingPath`). 에디터 없이 띄운 App 은 파일을 고쳐도 반영되지 않는다.
          */
-        unique_ptr<UIScreen> createDocumentScreen( string_view documentPath );
-        /** @brief 화면 @p screen 의 트리를 그 문서로 새로 생성합니다(포커스와 스크롤을 이름으로 이어 갑니다). 실패하면 기존 트리를 두고 false 를 반환합니다. 스택 밖 화면도 같은 길이다. */
-        bool rebuildScreenFromDocument( UIScreen& screen );
-        /** @brief 화면 @p screen 의 문서가 조각 연쇄로 @p usedPath 를 쓰는지(자기 자신 포함) 반환합니다. 조각은 그 화면의 변형(`UIScreen::getAssetTagOverride`)에서 찾습니다. */
-        bool isDocumentUsing( const UIScreen& screen, string_view usedPath );
-        /**
-         * @brief 화면 @p screen 의 문서 변형 태그(엔진 태그에서 바꿔 끼울 축 — `AssetComposeContext::withTagOverride`)를 @p tagOverride 로 바꿉니다. 바뀌었으면 문서로 다시 짓고 true 입니다.
-         * @details 에디터 UI 미리보기가 기기 견본의 `screen` · `orientation` 을 그 화면에만 건다(`UIOffscreenScreensSubsystem::setView`) — 엔진 태그와 게임 UI 는 그대로다.
-         *          스타일 세트는 지금 테마로 다시 짓는다(다른 테마를 쓰는 화면은 부르는 쪽이 되돌린다).
-         */
-        bool setAssetTagOverride( UIScreen& screen, const AssetTagSet& tagOverride );
-
-        // --- 핫 리로드 ---------------------------------------------------------------
-        // 문서(`.ui.xml`)와 스타일 시트의 파일 변화는 에디터의 파일 감시가 캐시 다시 읽기로 이어 준다(`EditorAssetType` 표의 `kAnyCacheHoldingPath`).
-        // 에디터 없이(`-EnableEditor` 없이) 띄운 App 은 파일을 고쳐도 반영되지 않는다 — 정상이다.
-        /**
-         * @brief 문서 @p documentPath 가 바뀌었을 때, 그 문서(또는 그것을 조각으로 쓰는 문서)로 연 화면을 새로 생성합니다(캐시의 다시 읽기 알림이 부릅니다).
-         * @details 포커스 위젯과 스크롤 패널의 스크롤 오프셋을 이름으로 기억했다가 새 트리의 같은 이름에 복원한다. 생성이 실패하면 기존 트리를 그대로 둔다.
-         *          화면 서술(레이어, 모달 등)은 바꾸지 않는다. 스택 순서가 흔들리지 않게 하기 위해서이며, 다음에 열 때 새 서술을 쓴다.
-         */
-        void onDocumentReloaded( string_view documentPath );
-        /** @brief 스타일 시트 @p sheetPath 가 바뀌었을 때, 그 시트를 쓰는 화면의 스타일 시트를 다시 적용하고 위젯을 다시 맞춥니다(트리는 그대로). */
-        void onStyleSheetReloaded( string_view sheetPath );
-        /** @brief 엔진 위젯 기본 겉모습(`UIWidgetSkin`)이 바뀌었을 때, 문서로 연 화면을 새로 지어 위젯이 새 기본값을 받게 합니다. */
-        void onWidgetSkinChanged();
+        UIScreenDocuments& getScreenDocuments() { return *_documents; }
 
         // --- 화면 스택 위의 UI 서비스 -------------------------------------------------------
         /**
@@ -393,20 +367,12 @@ namespace sw
         friend class UIOwnedScreen; ///< 소유한 화면을 닫는다(`ownScreen`)
         friend class UIScreen;      ///< 자기를 닫는다(`UIScreen::close`)
 
-        /** @brief 문서를 캐시에서 찾아 위젯 트리를 생성합니다. 스타일 시트는 문서와 조각(끼워 넣은 순서)의 것을 모읍니다. 실패하면 오류를 로그에 남기고 nullptr 를 반환합니다. */
         /** @brief 모듈 내림 알림(`TypeRegistry::subscribeModuleUnloading`)입니다 — `closeScreensOfModule` 을 부릅니다. */
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
-        /** @param tagOverride 문서 · 조각을 찾을 변형의 태그입니다(빈 집합이면 엔진 판). */
-        unique_ptr<Widget> instantiateDocument( string_view documentPath, const AssetTagSet& tagOverride, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding,
-                                                vector<string>& outListStyleSheet );
+        /** @brief `UIScreenDocuments::instantiate` 로 넘깁니다(템플릿 `openScreen` 이 이 헤더에서 문서 묶음의 정의를 보지 않게). */
+        unique_ptr<Widget> instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet );
         /** @brief 문서로 생성한 화면에 문서 경로, 바인딩, 스타일 시트를 기록하고 올립니다. */
         UIScreenHandle pushDocumentScreen( unique_ptr<UIScreen> screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
-        /** @brief 화면의 스타일 시트를 테마 @p themeName(빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
-        void rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName = hashed_string{} );
-        /** @brief 테마가 바뀐 알림(`UIThemeSubsystem::onThemeChanged`)입니다 — 모든 화면의 스타일 시트를 다시 적용합니다. */
-        void onThemeChanged();
-        /** @brief 화면 문서(`_documentPath`)의 애니메이션을 재생기에 등록합니다. 재생 중인 애니메이션과 트윈은 멈춥니다(기존 트리의 위젯 번호를 가리키기 때문입니다). */
-        void applyDocumentAnimations( UIScreen& screen );
         /** @brief 모듈 다시 로드로 닫은 문서 화면을 다시 엽니다(다음 `update` 앞). */
         void reopenClosedScreens();
         /**
@@ -509,27 +475,21 @@ namespace sw
             UIScreenHandle _screen{ kInvalidUIScreenHandle };
         };
 
-        InputCaptureQuery                                              _inputCaptureQuery;              ///< 공개 창구(`getInputCaptureQuery`)
-        LayerVisibility                                                _layerVisibility;                ///< 공개 창구(`getUILayerVisibility`)
-        EngineUI                                                       _engineUI;                       ///< 공개 창구(`getEngineUI`)
-        vector<unique_ptr<UIScreen>>                                   _listScreen;                     ///< 그리기 순서(레이어, 쌓인 순서)로 정렬한 목록입니다. 입력은 역순으로 처리합니다.
-        UIDocumentCacheSubsystem*                                      _pDocumentCache;                 ///< 문서 캐시(서브시스템 `UIDocuments` — 기동이 찾는다)
-        UIStyleSheetCacheSubsystem*                                    _pStyleSheetCache;               ///< 스타일 시트 캐시(서브시스템 `UIStyleSheets` — 기동이 찾는다)
-        Subscription                                                   _uiKeyBindingRegistration;       ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
-        Subscription                                                   _documentReloadedSubscription;   ///< 문서 캐시의 다시 읽기 알림 칸 구독(`initialize` 가 걸고 `shutdown` 이 놓는다)
-        Subscription                                                   _styleSheetReloadedSubscription; ///< 스타일 시트 캐시의 다시 읽기 알림 칸 구독
-        Subscription                                                   _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
-        Subscription                                                   _moduleUnloadingSubscription;    ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
-        UIThemeSubsystem*                                              _pThemes;                        ///< 테마(서브시스템 `UIThemes` — 기동이 찾는다)
-        Subscription                                                   _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독(`initialize` 가 걸고 `shutdown` 이 놓는다)
-        vector<string>                                                 _listReopenDocument;             ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
-        UIUpdateDelegate                                               _onUpdateBeforeScreens;          ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
-        UIUpdateDelegate                                               _onUpdateAfterScreens;           ///< 화면 틱 뒤의 UI 서비스(알림)
-        UIUpdateDelegate                                               _onUpdateBeforeLayout;           ///< 레이아웃 앞의 UI 서비스(화면 마커)
-        UIUpdateDelegate                                               _onUpdateAfterPaint;             ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
-        UIUpdateDelegate                                               _onPointerProcessed;             ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
-        UIActionGlyphSource                                            _actionGlyphs;                   ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
-        unique_ptr<UIInputRouter>                                      _input;                          ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
+        InputCaptureQuery                                              _inputCaptureQuery;           ///< 공개 창구(`getInputCaptureQuery`)
+        LayerVisibility                                                _layerVisibility;             ///< 공개 창구(`getUILayerVisibility`)
+        EngineUI                                                       _engineUI;                    ///< 공개 창구(`getEngineUI`)
+        unique_ptr<UIScreenStack>                                      _screens;                     ///< 화면 스택(그리기 순서 · 핸들 번호). 생성자가 만들고 소멸까지 바뀌지 않는다.
+        unique_ptr<UIScreenDocuments>                                  _documents;                   ///< 문서 묶음(`getScreenDocuments`). `initialize` 가 캐시 · 테마에 걸고 `shutdown` 이 놓는다.
+        Subscription                                                   _uiKeyBindingRegistration;    ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
+        Subscription                                                   _moduleUnloadingSubscription; ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
+        vector<string>                                                 _listReopenDocument;          ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
+        UIUpdateDelegate                                               _onUpdateBeforeScreens;       ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
+        UIUpdateDelegate                                               _onUpdateAfterScreens;        ///< 화면 틱 뒤의 UI 서비스(알림)
+        UIUpdateDelegate                                               _onUpdateBeforeLayout;        ///< 레이아웃 앞의 UI 서비스(화면 마커)
+        UIUpdateDelegate                                               _onUpdateAfterPaint;          ///< 화면 그리기 뒤의 UI 서비스(화면 마커 앵커 · World 위젯 · 오프스크린 화면)
+        UIUpdateDelegate                                               _onPointerProcessed;          ///< 포인터 처리 뒤의 UI 서비스(World 위젯 광선)
+        UIActionGlyphSource                                            _actionGlyphs;                ///< 입력 관리자와 UI 맵에서 가져오는 글리프 출처입니다(초기화 때 채웁니다).
+        unique_ptr<UIInputRouter>                                      _input;                       ///< 포커스, 포인터, 소비된 입력, UI 액션 맵, 입력 방식입니다. 생성자가 만들고 소멸까지 바뀌지 않는다.
         FontSubsystem*                                                 _pFontSubsystem;
         const LocalizationSubsystem*                                   _pLocalization; ///< 문화권 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
         UserSettingsSubsystem*                                         _pUserSettings; ///< 설정 바인딩 출처입니다(기동이 엔진 서비스를 넘긴다, nullptr 이면 없음).
@@ -539,13 +499,11 @@ namespace sw
         AssetTagSet                                                    _screenTags; ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
         UICanvasPaintState                                             _paintState; ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
         UIScreenHandle                                                 _activeScreen;
-        vector<UIScreenHandle>                                         _listTickScratch;     ///< `tickScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
-        vector<SwitchScreen>                                           _listSwitchScreen;    ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
-        UIEngineDocuments                                              _engineDocuments;     ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
-        string                                                         _optionsMenuDocument; ///< 옵션 메뉴 문서입니다.
-        string                                                         _pauseMenuDocument;   ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
-        IDAllocator<uint32>                                            _screenHandleAllocator;
-        uint32                                                         _nextPushOrder;
+        vector<UIScreenHandle>                                         _listTickScratch;          ///< `tickScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
+        vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
+        UIEngineDocuments                                              _engineDocuments;          ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
+        string                                                         _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
+        string                                                         _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
         uint32                                                         _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
         uint32                                                         _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).
         uint32                                                         _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).

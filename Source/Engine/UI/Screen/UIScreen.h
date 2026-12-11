@@ -95,7 +95,7 @@ namespace sw
         const string& getDocumentPath() const { return _documentPath; }
         /** @brief 문서에서 분리한 바인딩 식입니다(위젯 번호가 채워진 것이며, 바인딩 단계가 연결합니다). */
         const vector<UIBindingDef>& getBindings() const { return _listBinding; }
-        /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UISubsystem::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
+        /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
         const vector<string>& getStyleSheets() const { return _listStyleSheet; }
@@ -157,8 +157,10 @@ namespace sw
 
     private:
         friend class UISubsystem;
-        friend class UIInputRouter;    // 포커스 복원이 `_lastFocused` 를 읽는다
-        friend class UIThemeSubsystem; // 스타일 세트를 짓는다
+        friend class UIScreenStack;     // 쌓인 순서를 매긴다
+        friend class UIScreenDocuments; // 문서로 트리 · 바인딩 · 스타일 시트를 채우고 다시 짓는다
+        friend class UIInputRouter;     // 포커스 복원이 `_lastFocused` 를 읽는다
+        friend class UIThemeSubsystem;  // 스타일 세트를 짓는다
 
         /** @brief 명령 처리 함수와 그 등록 구독 번호입니다. */
         struct CommandEntry
