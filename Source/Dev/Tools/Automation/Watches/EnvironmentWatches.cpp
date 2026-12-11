@@ -23,7 +23,6 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -44,13 +43,10 @@
 #include "Engine/Environment/Surface/SurfaceFootprintSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
-#include "Engine/Environment/Terrain/TerrainColliderComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/Environment/Water/BoatComponent.h"
-#include "Engine/Environment/Water/BuoyancyComponent.h"
-#include "Engine/Environment/Water/BuoyancyVolumeComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -427,20 +423,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( waterRiverPointCount, "Water.RiverPointCount", "River path points of the target's water body", &WaterBodyWatchesInternal::tryGetRiverPointCount, true, false, Simulation );
 } // namespace sw
 
-// Engine/Environment/Water/BuoyancyComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
-    SW_AUTOMATION_GETTER_WATCH( buoyancySubmergedPontoons, "Buoyancy.SubmergedPontoons", "Pontoons of the first buoyancy component that touched water in the last step", BuoyancyComponent,
-                                &BuoyancyComponent::getSubmergedPontoonCount, Simulation );
-} // namespace sw
-
-// Engine/Environment/Terrain/TerrainColliderComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
-namespace sw
-{
-    SW_AUTOMATION_GETTER_WATCH( terrainColliderBodyCount, "TerrainCollider.BodyCount", "Static chunk bodies the first terrain collider holds (0 before play or without a terrain)", TerrainColliderComponent,
-                                &TerrainColliderComponent::getBodyCount, Simulation );
-} // namespace sw
-
 // Engine/Environment/Foliage/FoliageInfluencerComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
@@ -626,14 +608,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( foliageCutCount, "Foliage.CutCount", "Instances of the first foliage component hidden by cuts now", FoliageComponent, &FoliageComponent::getCutInstanceCount, Simulation );
     SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
                          &FoliageDrawWatchesInternal::tryGetVisibleTriangles, Render );
     SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &FoliageDrawWatchesInternal::tryGetImpostorBatches, Render );
-} // namespace sw
-
-namespace sw
-{
-    SW_AUTOMATION_GETTER_WATCH( buoyancyVolumeSubmergedBodies, "BuoyancyVolume.SubmergedBodies", "Bodies the first water box floated in the last fixed step", BuoyancyVolumeComponent,
-                                &BuoyancyVolumeComponent::getSubmergedBodyCount, Simulation );
 } // namespace sw

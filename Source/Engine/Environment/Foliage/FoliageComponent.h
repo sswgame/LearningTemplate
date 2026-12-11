@@ -214,6 +214,7 @@ namespace sw
         /** @brief 되돌린 벤 자리로 셀 보이기를 맞춥니다(상태 코덱, 게임 스레드, 틱 밖). */
         void onStateApplied( bool bRestored ) override;
         /** @brief 지금 베여 숨은 인스턴스 수입니다. */
+        FUNCTION( Watch = "Foliage.CutCount", Tooltip = "Instances of the first foliage component hidden by cuts now" )
         uint32 getCutInstanceCount() const { return _cutInstanceCount; }
 
         /** @brief 만든 인스턴스 수(모든 레이어)를 반환합니다. */

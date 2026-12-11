@@ -36,6 +36,7 @@ namespace sw
         /** @brief 관절 핸들입니다(아직 없으면 무효). */
         PhysicsJointHandle getJointHandle() const { return _joint; }
         /** @brief Hinge 면 지금 각, Slider 면 지금 거리, Distance 면 지금 길이입니다. */
+        FUNCTION( Watch = "Joint.Position", Tooltip = "Hinge angle (rad), slider distance or distance length of the first joint" )
         float32 getJointPosition() const;
         /** @brief 모터를 바꿉니다(Hinge · Slider · Distance). 관절이 있으면 바로 듭니다. */
         void setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce );

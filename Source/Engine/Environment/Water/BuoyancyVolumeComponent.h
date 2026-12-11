@@ -33,8 +33,6 @@ namespace sw
         BuoyancyVolumeComponent();
         ~BuoyancyVolumeComponent() override = default;
 
-        /** @brief 지난 고정 스텝에 수면 아래로 잠긴 바디 수입니다(진단 · 테스트 · 감시 값). */
-        uint32 getSubmergedBodyCount() const { return _submergedBodyCount; }
         /** @brief 지금 자세의 수면(점 · 위쪽 법선, 월드)과 상자 중심 · 회전입니다. 오브젝트가 없으면 false 입니다. */
         [[nodiscard]] bool computeSurface( float3& outSurfacePoint, float3& outSurfaceNormal, float3& outCenter, quaternion& outRotation ) const;
 
@@ -61,7 +59,9 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Layer Mask", Tooltip = "Physics layers (bit per layer index) that float" )
         uint32 _layerMask{ MathUtil::kMaxUInt32 };
 
-        SW_TRANSIENT vector<PhysicsBodyHandle> _listOverlapBody;    ///< 고정 스텝마다 다시 채우는 겹친 바디(할당을 되풀이하지 않는다)
-        SW_TRANSIENT uint32                    _submergedBodyCount; ///< 지난 고정 스텝의 잠긴 바디 수
+        SW_TRANSIENT vector<PhysicsBodyHandle> _listOverlapBody; ///< 고정 스텝마다 다시 채우는 겹친 바디(할당을 되풀이하지 않는다)
+        // 지난 고정 스텝에 수면 아래로 잠긴 바디 수다. 감시 값만 읽어 getter 없이 올린다.
+        PROPERTY( Transient, ReadOnly, Watch = "BuoyancyVolume.SubmergedBodies", Tooltip = "Bodies the first water box floated in the last fixed step" )
+        uint32 _submergedBodyCount;
     };
 } // namespace sw
