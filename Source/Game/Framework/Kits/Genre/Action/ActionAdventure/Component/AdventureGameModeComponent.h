@@ -141,8 +141,9 @@ namespace sw
         hashed_string _questSound;
 
         BoundAssetRef<AdventureRegionCatalog> _pRegions;
-        shared_ptr<const QuestCatalog>        _pQuests;  ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
-        SW_CODEC_STATE AdventureCampaign      _campaign; ///< 몸(`AdventureVitals`)이 Runtime 형식(체력 · 게이지)의 손 코덱을 써서 손 본문이 싣는다
+        shared_ptr<const QuestCatalog>        _pQuests; ///< 일지가 처음 열 때의 판을 계속 빌린다(`QuestLogComponent::initialize` 는 첫 호출만 듣는다) — 그 판을 쥔다
+        PROPERTY( RuntimeState )
+        AdventureCampaign _campaign{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )

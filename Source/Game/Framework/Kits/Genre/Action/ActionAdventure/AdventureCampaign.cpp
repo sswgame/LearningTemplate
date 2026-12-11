@@ -25,10 +25,7 @@ namespace sw
         };
     } // namespace
 
-    AdventureCampaign::AdventureCampaign()
-        : _vitals{}
-    {
-    }
+    AdventureCampaign::AdventureCampaign() = default;
 
     bool AdventureCampaign::initialize( const AdventureVitalsRules& settings, const hashed_string& startRegion )
     {
@@ -142,7 +139,6 @@ namespace sw
 
     void AdventureCampaign::serializeState( StateIO& io )
     {
-        io.reflected( *this );
-        io.value( _vitals ); // 판 상태 안에 실리는 본문이다 — 끝 검사(`end`)는 바깥 디렉터가 한다
+        io.reflected( *this ); // 판 상태 안에 실리는 본문이다 — 끝 검사(`end`)는 바깥 디렉터가 한다
     }
 } // namespace sw

@@ -5,18 +5,17 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
     AdventureVitals::AdventureVitals()
         : _settings{}
-        , _health{}
-        , _magic{}
-        , _stamina{}
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `AdventureVitalsTest.RefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다).
         const bool bDefaultsAccepted = initialize( AdventureVitalsRules{} );
@@ -181,21 +180,38 @@ namespace sw
 
     void AdventureVitals::serializeState( StateIO& io )
     {
-        io.reflected( *this );
-        // 칸마다의 바닥은 `PROPERTY( Min · Max )` 가 지키고, 설정이 정하는 상한만 손으로 본다
-        if ( io.check( _heartCount <= _settings._maxHeartCount && _heartPieceCount < _settings._piecesPerHeart ) == false )
-            return;
-        if ( io.isReading() && io.check( resetHealth() ) == false ) // 체력 최대값은 하트 수가 정한다. 현재 값은 아래에서 읽는다
-            return;
-        io.value( _health );
-        io.value( _magic );
-        io.value( _stamina );
-        if ( io.isOk() == false )
-            return;
-        // 값은 하트 수와 그릇이 정한 최대를 넘지 못하고, 두 배 마법을 받지 않았으면 마법 보너스가 없다(기반 값들은 자기 최대를 보지 않는다).
-        io.check( _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _magic.getValue() <= _magic.getMax() &&
-                  _stamina.getValue() <= _stamina.getMax() && 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() &&
-                  _stamina.getMaxBonus() <= _settings._staminaVesselMax + 0.001f && ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f ) );
+        io.reflected( *this ); // 칸마다의 바닥은 `PROPERTY( Min · Max )`, 설정이 정하는 상한은 `validateRead`, 체력 최대값은 `finishStateRead` 가 맡는다
     }
 
+    void AdventureVitals::validateRead( ValidationContext& context ) const
+    {
+        // 값은 하트 수와 그릇이 정한 최대를 넘지 못하고, 두 배 마법을 받지 않았으면 마법 보너스가 없다(게이지는 보너스 상한을 보지 않는다).
+        const bool bWithinSettings = _heartCount <= _settings._maxHeartCount && _heartPieceCount < _settings._piecesPerHeart;
+        const bool bWithinMax      = _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _magic.getValue() <= _magic.getMax() && _stamina.getValue() <= _stamina.getMax();
+        const bool bBonusValid     = 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() && _stamina.getMaxBonus() <= _settings._staminaVesselMax + 0.001f &&
+                                 ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f );
+        if ( ( bWithinSettings && bWithinMax && bBonusValid ) == false )
+            context.addError( "adventure vitals are outside their settings" );
+    }
+
+    void AdventureVitals::finishStateRead()
+    {
+        const float32 maxHealth = static_cast<float32>( _heartCount * kQuartersPerHeart );
+        if ( _heartCount < 1 || _heartCount > _settings._maxHeartCount || _health.getHealth() > maxHealth )
+            return; // 설정을 두면 읽기 검사가 거절한다(여기서 설정 오류 로그를 남기지 않는다)
+        HealthRules rules = _health.getSettings();
+        rules._maxHealth  = maxHealth;
+        (void)_health.replaceSettings( rules ); // 실드 · 출혈 체력이 넘으면 오류를 남기고 설정을 둔다 — 그 체력의 읽기 검사가 거절한다
+    }
+
+    namespace
+    {
+        struct AdventureVitalsInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<AdventureVitals*>( pValuePointer )->finishStateRead(); }
+        };
+    } // namespace
+
+    // 몸을 칸으로 든 형식(판 진행 · 디렉터)의 상태 읽기도 체력 최대값을 다시 세우게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::AdventureVitals, AdventureVitals, &AdventureVitalsInternal::finishRead );
 } // namespace sw

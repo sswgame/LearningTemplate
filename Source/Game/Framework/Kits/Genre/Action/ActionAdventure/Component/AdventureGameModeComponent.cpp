@@ -32,7 +32,6 @@ namespace sw
     AdventureGameModeComponent::AdventureGameModeComponent()
         : _pRegions{}
         , _pQuests{}
-        , _campaign{}
         , _pendingArea{}
         , _pendingBoss{}
         , _pendingCheckpoint{}
@@ -323,8 +322,7 @@ namespace sw
         // 다음 걸음이 읽는 지역 · 전투 · 남은 입력까지 싣는다. 키 복원 · 리플레이가 전투 중간에서 기록과 같게 잇는다(전투 쪽 상태는 전투를 도는 컴포넌트가 싣는다).
         // 판 상태(퀘스트 · 깃발 · 지갑)는 같은 오브젝트의 판 상태가 싣는다. 지금 표에 없는 지역(확장 팩을 끈 판)은 `reconcileWithRegions` 가 닫는다.
         io.header( kStateFormat );
-        // 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 쓰기 누름은 상태 칸이다(`GameModeComponent::serializeState`). 판 진행은 자기 손 본문이 있어 여기서 싣는다.
-        io.value( _campaign );
+        // 판 진행 · 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 쓰기 누름은 상태 칸이다(`GameModeComponent::serializeState`).
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
