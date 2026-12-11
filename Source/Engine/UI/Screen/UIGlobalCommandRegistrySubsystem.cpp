@@ -2,6 +2,8 @@
 
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Base/EngineSubsystemRegistration.h"
 
 namespace sw

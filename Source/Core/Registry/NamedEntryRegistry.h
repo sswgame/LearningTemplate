@@ -11,10 +11,13 @@
  *          고를 것 둘: `int32 getEntryOrder() const`(`ByOrderThenName` 목록의 정렬 값), `bool isEntryValid() const`(필수 함수 칸이 찼는지 — 거짓이면 거절 로그를 남긴다).
  *          잠금 없는 목록(`RegistrationList`)은 게임 스레드와 정적 초기화에서만 만지는 표가 쓴다. 등록(모듈 로더 스레드)과 찾기(데이터를 읽는 스레드)가 겹치면 `LockedRegistrationList` 다.
  *          표에만 있는 일(모두 부르기 · 그리기)은 이 형식을 물려받은 레지스트리가 더한다(`UIScreenSwitches` · `CanvasOverlays`).
+ *          이 헤더는 목록 본문(`RegistrationList.h`)을 읽지 않는다 — 함수 몸통은 부르는 TU 에서만 만들어지므로, 등록 · 찾기 TU 와 `getEntries()` 를 인라인으로 부르는
+ *          헤더가 `RegistrationList.h` 를 include 한다(등록자 형식만 정의하는 항목 헤더는 읽지 않는다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Container/vector.h"
+#include "Core/Registry/StaticRegistrar.h"
 
 #include <type_traits>
 
@@ -92,6 +95,17 @@ namespace sw
     };
 } // namespace sw
 
-/** @brief `NamedEntryRegistry<EntryType>` 에 올리는 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안). */
-#define SW_DEFINE_NAMED_ENTRY_REGISTRAR( RegistrarType, EntryType ) \
-    SW_DEFINE_STATIC_REGISTRAR( RegistrarType, const EntryType*, &::sw::NamedEntryRegistry<EntryType>::registerEntry, &::sw::NamedEntryRegistry<EntryType>::unregisterEntry )
+/**
+ * @brief `NamedEntryRegistry<EntryType>` 에 올리는 정적 등록자 형식 @p RegistrarType 을 정의합니다(헤더, `namespace sw` 안).
+ * @details 생성자가 템플릿이라(기본 인자 `TRegistry`) 올리기 · 내리기 함수의 주소는 등록자를 만드는 TU 에서만 잡힌다. 일반 생성자면 헤더를 읽는 TU 마다
+ *          함수 몸통이 만들어져 모두 목록 본문(`RegistrationList.h`)을 읽어야 했다.
+ */
+#define SW_DEFINE_NAMED_ENTRY_REGISTRAR( RegistrarType, EntryType )                                                           \
+    struct RegistrarType final : ::sw::StaticRegistrar<const EntryType*>                                                      \
+    {                                                                                                                         \
+        template <typename TRegistry = ::sw::NamedEntryRegistry<EntryType>>                                                   \
+        explicit RegistrarType( const EntryType* pEntry, ::sw::SourceLocation site = {} )                                     \
+            : ::sw::StaticRegistrar<const EntryType*>{ pEntry, &TRegistry::registerEntry, &TRegistry::unregisterEntry, site } \
+        {                                                                                                                     \
+        }                                                                                                                     \
+    }

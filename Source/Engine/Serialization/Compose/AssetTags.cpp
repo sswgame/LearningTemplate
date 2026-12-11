@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 

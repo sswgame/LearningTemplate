@@ -261,6 +261,20 @@ SW_TEST_CASE( RHIRecordingBindingsTest, InvalidIndexUnbindsTheSlot )
     SW_EXPECT_EQUAL( size_t{ 1 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
 }
 
+/** @brief [RHIRecordingBindingsTest] 바뀐 비트 소비는 종류를 가리지 않고 한 번만 참이다(WebGPU 의 그룹 메모가 기댄다). 변이: 한 종류만 보거나 비트를 남기면 진다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, ConsumeDirtyReportsAnyKindOnce )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    RHIShaderSlots&             slots = context.getBindings().getSlots( RHIBindPoint::Graphics );
+    (void)slots.consumeDirty();
+    SW_EXPECT_FALSE( slots.consumeDirty() );
+    context.bindStructuredBuffer( RHIBufferSRVIndex{ 7 }, 4 );
+    SW_EXPECT_TRUE( slots.consumeDirty() );
+    SW_EXPECT_FALSE( slots.consumeDirty() );
+    SW_EXPECT_FALSE( slots.isDirty( RHIShaderSlotKind::ShaderResource ) );
+}
+
 /** @brief [RHIRecordingBindingsTest] 에뮬 bindless 장치에서 엔진 역할 텍스처는 역할 칸에 걸리고 셰이더 번호는 0 이다. 변이: 칸에 걸지 않거나 번호를 그대로 넘기면 진다. */
 SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
 {

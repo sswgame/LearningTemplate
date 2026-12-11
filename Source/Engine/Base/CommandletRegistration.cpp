@@ -4,6 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {

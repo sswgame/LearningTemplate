@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingClient.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 
 namespace sw

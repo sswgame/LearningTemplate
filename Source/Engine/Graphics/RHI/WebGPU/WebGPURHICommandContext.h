@@ -15,6 +15,7 @@ namespace sw
 {
     class WebGPURHIDevice;
     struct WebGPUPipelineRecord;
+    struct WebGPUBoundGroup;
 
     /** @brief 바인드 포인트 하나의 루트 상수 칸입니다 — 지금 루트 상수를 담은 상수 링 칸(같은 값이면 그리기마다 새 칸을 받지 않는다: 바인드 그룹 캐시가 맞으려면 칸이 같아야 한다). */
     struct WebGPURootSlice
@@ -27,6 +28,7 @@ namespace sw
     /**
      * @brief 바인드 포인트 하나에 마지막으로 받은 그룹과 그 항목입니다. 다음 그리기의 항목이 같으면 캐시의 해시 · 맵 검색 없이 같은 그룹을 다시 건다.
      * @details 캐시 세대(`WebGPUBindGroupCache::getGeneration`)가 같을 때만 쓴다. 세대가 바뀌면 캐시가 그 그룹을 놓았을 수 있다.
+     *          동적 오프셋 칸의 항목은 오프셋 0 으로 적는다 — 루트 상수 · 이름 바꾼 상수 버퍼의 링 칸이 바뀌어도 항목이 같아 그룹을 다시 짓지 않는다.
      */
     struct WebGPUBindGroupMemo
     {
@@ -34,6 +36,7 @@ namespace sw
         vector<WGPUBindGroupEntry> _listEntry{};
         WGPUBindGroup              _group{ nullptr };
         uint32                     _generation{ 0 };
+        uint64                     _bindlessSerial{ 0 }; ///< 항목을 풀 때의 `WebGPURHIDevice::findBindlessChangeSerial`
     };
 
     /** @brief 기록 하나의 상태입니다(프레임 스트림 · 리스트마다 하나). */
@@ -125,10 +128,11 @@ namespace sw
         /** @brief 계산 패스를 엽니다(없으면). 렌더 패스가 열려 있으면 기반이 이미 닫았다. */
         WGPUComputePassEncoder ensureComputePass();
         /**
-         * @brief 파이프라인의 그룹 0 을 @p point 의 지금 슬롯으로 찾거나 짓습니다(장치의 프레임 캐시 — 그룹은 캐시가 가진다). 셰이더가 자원을 쓰지 않으면 nullptr 입니다(걸지 않는다).
-         * @details 루트 상수 칸은 값이 바뀔 때만 새로 받는다(`RHIRootConstants::isDirty`) — 받을 때마다 다른 칸이면 같은 재질의 그리기도 캐시가 맞지 않는다.
+         * @brief 파이프라인의 그룹 0 과 동적 오프셋을 @p point 의 지금 슬롯으로 찾거나 짓습니다(장치의 프레임 캐시 — 그룹은 캐시가 가진다). 셰이더가 자원을 쓰지 않으면 그룹이 nullptr 입니다(걸지 않는다).
+         * @details 앞 그리기 뒤로 슬롯 비트 · 번호 표가 그대로면 텍스처 · 버퍼 · 샘플러 항목은 메모의 것을 쓰고 상수 버퍼 항목만 다시 푼다.
+         *          루트 상수 칸은 값이 바뀔 때만 새로 받는다(`RHIRootConstants::isDirty`). 상수 버퍼 칸의 링 오프셋은 동적 오프셋이라 그룹 항목에 들지 않는다.
          */
-        [[nodiscard]] WGPUBindGroup findBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point );
+        [[nodiscard]] WebGPUBoundGroup findBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point );
         /** @brief 텍스처 칸 @p slot 에 걸 뷰입니다. 걸지 않은 칸은 기본 텍스처다. 깊이 텍스처는 이 프레임에 채운 R32 사본이어야 한다 — 아니면 오류로 남긴다(`prepareTextureForShaderRead` 누락). */
         [[nodiscard]] WGPUTextureView resolveSampledView( uint32 slot, RHIDescriptorIndex index ) const;
         /** @brief 그리기 직전에 파이프라인 · 그룹 · 정점 버퍼를 겁니다. 걸 수 없으면 false 이고 그리기를 버린다. */

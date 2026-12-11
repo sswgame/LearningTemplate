@@ -4,6 +4,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"

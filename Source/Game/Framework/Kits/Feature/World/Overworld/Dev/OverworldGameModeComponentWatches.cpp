@@ -6,6 +6,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
 

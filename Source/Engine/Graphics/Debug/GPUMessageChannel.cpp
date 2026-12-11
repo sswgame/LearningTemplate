@@ -5,6 +5,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"

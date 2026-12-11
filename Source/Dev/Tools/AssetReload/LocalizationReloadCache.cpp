@@ -7,6 +7,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Base/EngineSubsystems.h"

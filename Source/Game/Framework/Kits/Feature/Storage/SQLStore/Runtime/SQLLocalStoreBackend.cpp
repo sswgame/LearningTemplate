@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLLocalStoreBackend.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Time/WallClock.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"

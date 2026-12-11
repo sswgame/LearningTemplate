@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Localization/LocalizationSubsystem.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"

@@ -312,14 +312,24 @@ namespace sw
         if ( bUnreadable )
             return false;
         // 종류(STAGING · CPU 읽기로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIDevice::readReadbackBuffer`).
-        // Map 에서 Unmap 까지 한 덩어리로 잠근다. 부르는 쪽 계약이 "GPU 작업이 끝난 뒤" 라서(완료 콜백 안) 기다리는 Map 이다 — `DO_NOT_WAIT` 는 끝난 복사에도
+        // 부르는 쪽 계약이 "GPU 작업이 끝난 뒤" 라서(완료 콜백 안) 기다리는 Map 이다. `DO_NOT_WAIT` 는 끝난 복사에도
         // `DXGI_ERROR_WAS_STILL_DRAWING` 을 낸다(런타임 · 드라이버의 자원 사용 추적이 쿼리 완료보다 늦게 풀린다, takeTextureReadback 과 같은 결정 5-5).
         // 기다리는 Map 은 그 추적만 맞추고 곧 돌아온다. 장치를 잃었으면 Map 이 오류로 바로 돌아와 무한히 기다리지 않는다.
-        D3D11_MAPPED_SUBRESOURCE                mapped{};
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        if ( isHrSuccess( context->Map( pBuffer, 0, D3D11_MAP_READ, 0, &mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false || mapped.pData == nullptr )
-            return false;
+        // 잠금은 Map 과 Unmap 호출에만 잡고 복사는 밖에서 한다(takeTextureReadback 과 같다). 부르는 쪽(`AsyncBufferReadback`)은 읽기가 끝날 때까지
+        // 이 칸을 InFlight 로 두어 다음 복사의 목적지로 내주지 않으므로, 사이에 다른 스레드가 내는 즉시 컨텍스트 명령은 이 버퍼를 건드리지 않는다.
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        {
+            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+            if ( isHrSuccess( context->Map( pBuffer, 0, D3D11_MAP_READ, 0, &mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
+                return false;
+            if ( mapped.pData == nullptr ) // 성공한 Map 은 포인터가 없어도 Unmap 으로 짝을 맞춘다
+            {
+                context->Unmap( pBuffer, 0 );
+                return false;
+            }
+        }
         Memory::copy( pDestination, mapped.pData, sizeBytes );
+        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         context->Unmap( pBuffer, 0 );
         return true;
     }
@@ -445,6 +455,8 @@ namespace sw
                 const HRESULT                           hr      = context->Map( readback._staging.Get(), 0, D3D11_MAP_READ, 0, &mapped );
                 if ( FAILED( hr ) || mapped.pData == nullptr )
                 {
+                    if ( SUCCEEDED( hr ) )
+                        context->Unmap( readback._staging.Get(), 0 ); // 성공한 Map 은 포인터가 없어도 짝을 맞춘다
                     SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
                     return false;
                 }

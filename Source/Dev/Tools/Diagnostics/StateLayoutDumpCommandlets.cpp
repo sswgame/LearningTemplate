@@ -2,6 +2,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"

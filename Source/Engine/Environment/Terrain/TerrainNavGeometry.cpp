@@ -2,6 +2,8 @@
 // 언리얼 `ALandscape` 의 내비 기하(높이장 그대로) · 유니티 NavMeshSurface 가 Terrain 을 높이장으로 모으는 것과 같다. 구멍 셀은 걷지 않는다.
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Navigation/NavMeshGeometry.h"

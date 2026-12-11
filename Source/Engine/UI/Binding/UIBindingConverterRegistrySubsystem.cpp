@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"

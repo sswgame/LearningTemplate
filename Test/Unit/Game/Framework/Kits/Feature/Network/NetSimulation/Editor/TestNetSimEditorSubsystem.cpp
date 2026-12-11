@@ -5,6 +5,8 @@
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/Editor/Sample/NetSimSampleGame.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>

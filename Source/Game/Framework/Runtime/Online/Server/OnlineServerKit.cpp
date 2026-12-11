@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 

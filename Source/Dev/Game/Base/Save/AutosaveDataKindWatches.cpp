@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Container/string.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 

@@ -337,21 +337,39 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 바인딩 번호의 띠(b · t · s · u)마다 한 갈래라 나누면 같은 표를 네 번 넘긴다.
-    WGPUBindGroup WebGPURHICommandContext::findBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point )
+    WebGPUBoundGroup WebGPURHICommandContext::findBindGroup( const WebGPUPipelineRecord& pipeline, RHIBindPoint point )
     {
         namespace wgpu = shaderslot::wgpu;
         using Internal = WebGPURHICommandContextInternal;
+        WebGPUBoundGroup bound{};
         if ( pipeline._groupLayout == nullptr || pipeline._listBinding.empty() )
-            return nullptr;
-        // 그룹은 슬롯 전부로 짓는다 — 바뀐 비트는 보지 않는다(같은 항목의 그룹은 캐시가 준다). 걸지 않은 칸은 아래에서 빈 자원이다.
-        const RHIShaderSlots&      slots       = _bindings.getSlots( point );
-        RHIRootConstants&          constants   = _bindings.getRootConstants( point );
-        WebGPURootSlice&           rootSlice   = _state._arrRootSlice[static_cast<uint32>( point )];
-        const RHIDrawDiagnostics&  diagnostics = _pDevice->getDrawDiagnostics();
+            return bound;
+        // 메모 · 그룹 캐시 · 상수 링은 잠그지 않는다. 병렬 기록이 없는 계약(WebGPURHIDevice.cpp 의 static_assert, FrameRecorder · RenderGraph 가 그 능력으로 거른다)을
+        // 루트 상수가 바뀌지 않은 그리기에서도 Debug 에서 스레드로 확인한다(`allocateConstantSlice` 의 확인은 새 칸을 받을 때만 지난다).
+        _pDevice->assumeRenderThreadRole();
+        // 그룹은 슬롯 전부로 짓는다. 걸지 않은 칸은 아래에서 빈 자원이다. 앞 그리기 뒤로 슬롯 비트 · 번호 표 · 자원 파괴가 없었으면 t · s · u 항목은 메모의 것이다
+        // (언리얼 RHI state cache 처럼 바뀐 것만 다시 푼다). 시리얼은 항목을 풀기 전에 읽는다 — 그 사이 등록이 끼면 다음 그리기가 다시 푼다.
+        RHIShaderSlots&            slots           = _bindings.getSlots( point );
+        RHIRootConstants&          constants       = _bindings.getRootConstants( point );
+        WebGPURootSlice&           rootSlice       = _state._arrRootSlice[static_cast<uint32>( point )];
+        const RHIDrawDiagnostics&  diagnostics     = _pDevice->getDrawDiagnostics();
+        WebGPUBindGroupCache&      cache           = _pDevice->_bindGroupCache;
+        WebGPUBindGroupMemo&       memo            = _state._arrGroupMemo[static_cast<uint32>( point )];
+        const uint64               bindlessSerial  = _pDevice->findBindlessChangeSerial();
+        const bool                 bSlotsChanged   = slots.consumeDirty();
+        const bool                 bMemoUsable     = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout;
+        const bool                 bReuseResources = bMemoUsable && bSlotsChanged == false && memo._bindlessSerial == bindlessSerial;
         vector<WGPUBindGroupEntry> listEntry;
         listEntry.reserve( pipeline._listBinding.size() );
-        for ( const uint32 binding : pipeline._listBinding )
+        for ( size_t bindingIndex = 0; bindingIndex < pipeline._listBinding.size(); ++bindingIndex )
         {
+            const WebGPUPipelineBinding& pipelineBinding = pipeline._listBinding[bindingIndex];
+            const uint32                 binding         = pipelineBinding._binding;
+            if ( bReuseResources && binding >= wgpu::kTShift )
+            {
+                listEntry.push_back( memo._listEntry[bindingIndex] ); // 같은 레이아웃 = 같은 파이프라인이라 칸 차례가 같다
+                continue;
+            }
             if ( binding >= wgpu::kUShift )
             {
                 const uint32              slot  = binding - wgpu::kUShift;
@@ -413,7 +431,8 @@ namespace sw
                                                         : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE ) );
                 continue;
             }
-            const uint32 slot = binding - wgpu::kBShift;
+            const uint32       slot       = binding - wgpu::kBShift;
+            WGPUBindGroupEntry groupEntry = Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE );
             if ( slot == shaderslot::kRootConstantEmulationSlot )
             {
                 const bool bNeedSlice = constants.isDirty() || rootSlice._serial != _pDevice->getFrameSerial() || rootSlice._buffer == nullptr;
@@ -423,46 +442,54 @@ namespace sw
                     rootSlice._serial = _pDevice->getFrameSerial();
                     constants.markFlushed();
                 }
-                listEntry.push_back( Internal::makeBufferEntry( binding, rootSlice._buffer, rootSlice._offset, sizeof( constants._arrDword ) ) );
-                continue;
+                groupEntry = Internal::makeBufferEntry( binding, rootSlice._buffer, rootSlice._offset, sizeof( constants._arrDword ) );
             }
-            const RHIDescriptorIndex  index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
-            const WebGPUBindlessEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
-            const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
-            if ( pBuffer == nullptr )
+            else
             {
-                if ( index != kInvalidDescriptorIndex )
-                    diagnostics.reportDescriptorNotRegistered( "b", slot, index );
-                listEntry.push_back( Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE ) );
-                continue;
+                const RHIDescriptorIndex  index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
+                const WebGPUBindlessEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
+                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                if ( pBuffer == nullptr )
+                {
+                    if ( index != kInvalidDescriptorIndex )
+                        diagnostics.reportDescriptorNotRegistered( "b", slot, index );
+                }
+                else if ( entry._sliceSize != 0 )
+                {
+                    // 상수 버퍼 페이지의 구간이면 그 오프셋 · 크기만 건다(감사 R-4). 구간은 팩토리 갱신만 받아 이름 바꾼 칸이 없다.
+                    groupEntry = Internal::makeBufferEntry( binding, pBuffer->_buffer, entry._sliceOffset, entry._sliceSize );
+                }
+                else
+                {
+                    const bool bRenamed = pBuffer->_overrideSerial == _pDevice->getFrameSerial() && pBuffer->_overrideBuffer != nullptr;
+                    groupEntry          = bRenamed ? Internal::makeBufferEntry( binding, pBuffer->_overrideBuffer, pBuffer->_overrideOffset, pBuffer->_sizeBytes )
+                                                   : Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes );
+                }
             }
-            // 상수 버퍼 페이지의 구간이면 그 오프셋 · 크기만 건다(감사 R-4). 구간은 팩토리 갱신만 받아 이름 바꾼 칸이 없다.
-            if ( entry._sliceSize != 0 )
+            // 동적 오프셋 칸은 오프셋을 그룹 밖으로 뺀다 — 링 칸만 바뀐 그리기는 같은 그룹이다. 오프셋은 그룹 항목 오프셋과 같은 256 정렬이다(링 · 페이지가 맞춘다).
+            if ( pipelineBinding._bDynamicOffset != SW_FALSE )
             {
-                listEntry.push_back( Internal::makeBufferEntry( binding, pBuffer->_buffer, entry._sliceOffset, entry._sliceSize ) );
-                continue;
+                SW_ASSERT( groupEntry.offset <= MathUtil::kMaxUInt32 ); // setBindGroup 의 동적 오프셋은 u32 다
+                bound._arrDynamicOffset[bound._dynamicOffsetCount++] = static_cast<uint32>( groupEntry.offset );
+                groupEntry.offset                                    = 0;
             }
-            const bool bRenamed = pBuffer->_overrideSerial == _pDevice->getFrameSerial() && pBuffer->_overrideBuffer != nullptr;
-            listEntry.push_back( bRenamed ? Internal::makeBufferEntry( binding, pBuffer->_overrideBuffer, pBuffer->_overrideOffset, pBuffer->_sizeBytes )
-                                          : Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes ) );
+            listEntry.push_back( groupEntry );
         }
         // 앞 그리기와 항목이 같으면(같은 PSO 묶음의 연속 그리기가 흔하다) 캐시의 해시 · 맵 검색 없이 그 그룹을 다시 건다.
-        WebGPUBindGroupCache& cache       = _pDevice->_bindGroupCache;
-        WebGPUBindGroupMemo&  memo        = _state._arrGroupMemo[static_cast<uint32>( point )];
-        const bool            bSameAsLast = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout &&
-                                 WebGPUBindGroupCache::isSameEntryList( memo._listEntry, listEntry );
-        if ( bSameAsLast )
+        memo._bindlessSerial = bindlessSerial;
+        if ( bMemoUsable && WebGPUBindGroupCache::isSameEntryList( memo._listEntry, listEntry ) )
         {
             cache.countReuse();
-            return memo._group;
+            bound._group = memo._group;
+            return bound;
         }
         // 같은 (레이아웃, 항목) 은 한 번만 짓는다(프레임을 넘겨 든다) — 브라우저에서 그룹 하나는 JS 객체 하나라 그리기마다 지으면 GC 압력이 그리기 수만큼 는다.
-        const WGPUBindGroup group = cache.getOrCreate( _pDevice->_device, pipeline._groupLayout, listEntry );
-        memo._layout              = pipeline._groupLayout;
-        memo._group               = group;
-        memo._generation          = cache.getGeneration();
+        bound._group     = cache.getOrCreate( _pDevice->_device, pipeline._groupLayout, listEntry );
+        memo._layout     = pipeline._groupLayout;
+        memo._group      = bound._group;
+        memo._generation = cache.getGeneration();
         std::swap( memo._listEntry, listEntry );
-        return group;
+        return bound;
     }
 
     // ------------------------------------------------------------------------------
@@ -490,9 +517,9 @@ namespace sw
         } );
         if ( bBound == false )
             return false;
-        const WGPUBindGroup group = findBindGroup( *pPipeline, RHIBindPoint::Graphics );
-        if ( group != nullptr )
-            wgpuRenderPassEncoderSetBindGroup( _state._renderPass, 0, group, 0, nullptr ); // 그룹은 캐시가 가진다 — 인코더가 기록한 동안 붙들고 있다(명세)
+        const WebGPUBoundGroup bound = findBindGroup( *pPipeline, RHIBindPoint::Graphics );
+        if ( bound._group != nullptr ) // 그룹은 캐시가 가진다 — 인코더가 기록한 동안 붙들고 있다(명세)
+            wgpuRenderPassEncoderSetBindGroup( _state._renderPass, 0, bound._group, bound._dynamicOffsetCount, bound._arrDynamicOffset );
         return true;
     }
 
@@ -569,9 +596,9 @@ namespace sw
         if ( pass == nullptr )
             return nullptr;
         wgpuComputePassEncoderSetPipeline( pass, pPipeline->_computePipeline );
-        const WGPUBindGroup group = findBindGroup( *pPipeline, RHIBindPoint::Compute );
-        if ( group != nullptr )
-            wgpuComputePassEncoderSetBindGroup( pass, 0, group, 0, nullptr );
+        const WebGPUBoundGroup bound = findBindGroup( *pPipeline, RHIBindPoint::Compute );
+        if ( bound._group != nullptr )
+            wgpuComputePassEncoderSetBindGroup( pass, 0, bound._group, bound._dynamicOffsetCount, bound._arrDynamicOffset );
         return pass;
     }
 

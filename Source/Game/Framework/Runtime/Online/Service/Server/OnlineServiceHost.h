@@ -41,7 +41,7 @@
 #include "Game/Framework/Runtime/Online/RateLimit/Server/TokenBucketMap.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Message/NetRequestServer.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
 

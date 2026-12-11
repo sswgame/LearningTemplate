@@ -6,6 +6,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"

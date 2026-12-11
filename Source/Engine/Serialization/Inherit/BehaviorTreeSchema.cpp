@@ -2,6 +2,8 @@
 
 #include "Engine/Serialization/Inherit/BehaviorTreeSchema.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 
 namespace sw

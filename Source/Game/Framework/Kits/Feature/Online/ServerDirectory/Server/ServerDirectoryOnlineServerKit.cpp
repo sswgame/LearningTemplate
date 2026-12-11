@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"

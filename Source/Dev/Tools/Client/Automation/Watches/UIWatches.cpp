@@ -10,6 +10,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 

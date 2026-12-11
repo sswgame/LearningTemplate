@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 

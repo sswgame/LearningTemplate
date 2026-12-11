@@ -1,6 +1,7 @@
 // 플레이 중 리로드 단계의 읽기 — 모듈 다시 짓기 판 표 · 설정 덮어쓰기 경로 · 단계 속성 검사(nogpu). 빌드 도구를 부르는 실행은 시나리오(desktop/editor/playreload)가 본다.
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"

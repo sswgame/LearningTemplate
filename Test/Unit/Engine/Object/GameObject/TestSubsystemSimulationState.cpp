@@ -3,6 +3,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"

@@ -5,6 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"

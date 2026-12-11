@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Tools/DevToolsAPI.h"
 

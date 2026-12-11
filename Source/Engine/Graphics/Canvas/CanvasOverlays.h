@@ -13,6 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {

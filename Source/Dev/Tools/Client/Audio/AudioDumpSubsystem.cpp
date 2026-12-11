@@ -12,6 +12,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"

@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"

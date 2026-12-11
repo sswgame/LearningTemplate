@@ -4,6 +4,7 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 

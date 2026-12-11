@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"

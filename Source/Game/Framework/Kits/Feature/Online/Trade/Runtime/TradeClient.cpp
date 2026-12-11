@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeSessionRecord.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"

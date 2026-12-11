@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/NamedEntryRegistry.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/EngineDevAPI.h"
 

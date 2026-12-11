@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"

@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"

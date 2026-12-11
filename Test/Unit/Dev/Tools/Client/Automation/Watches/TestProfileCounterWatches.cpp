@@ -3,6 +3,8 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 

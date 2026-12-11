@@ -1208,6 +1208,13 @@ namespace sw
         return table.get( index );
     }
 
+    uint64 WebGPURHIDevice::findBindlessChangeSerial() const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        // 넷 다 오르기만 해 합이 같으면 넷 다 같다
+        return _textureTable.getChangeSerial() + _bufferTable.getChangeSerial() + _uavTable.getChangeSerial() + _resourceDestroySerial;
+    }
+
     IRHICommandContext* WebGPURHIDevice::getFrameStreamContext()
     {
         return _frameStreamContext.get();

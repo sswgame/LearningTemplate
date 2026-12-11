@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 

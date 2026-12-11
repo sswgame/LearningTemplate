@@ -276,6 +276,7 @@ namespace sw
             _listLink.clear();
             _mapBufferIndex.clear();
             _mapTextureIndex.clear();
+            ++_changeSerial; // 0 으로 되감지 않는다 — 비우기 앞에 적어 둔 값과 같아지면 바뀐 표를 바뀌지 않았다고 본다
             if ( _pAllocator == &_ownAllocator )
                 _ownAllocator.reset( _firstIndex );
 #if !defined( SW_SHIPPING )
@@ -374,6 +375,7 @@ namespace sw
 #endif
             _listEntry[index] = TEntry{};
             _listLink[index]  = static_cast<uint8>( RHIBindlessLink::Owned );
+            ++_changeSerial;
             if ( reuse == RHIBindlessReuse::Immediately )
                 _pAllocator->free( index );
             return true;
@@ -410,6 +412,8 @@ namespace sw
         }
         /** @brief 산 칸의 값을 돌려주고, 아니면 빈 값입니다. */
         TEntry get( RHIDescriptorIndex index ) const { return isLive( index ) ? _listEntry[index] : TEntry{}; }
+        /** @brief 칸 값이 바뀐 횟수입니다(넣기 · 다시 묶기 · 비우기마다 오른다). 같으면 그 사이 어느 번호도 다른 자원을 가리키게 되지 않았다 — 기록 쪽 메모가 이것으로 다시 풀지 정한다. */
+        uint64 getChangeSerial() const { return _changeSerial; }
         /** @brief 칸 수(산 칸 · 빈 칸 · 해제 대기 모두)입니다. 번호는 이보다 작다. */
         uint32 getSlotCount() const { return static_cast<uint32>( _listEntry.size() ); }
         /** @brief 버퍼 @p buffer 의 산 칸 수입니다. */
@@ -433,6 +437,7 @@ namespace sw
 
         void store( RHIDescriptorIndex index, const TEntry& entry, RHIBindlessLink link )
         {
+            ++_changeSerial;
             if ( index >= _listEntry.size() )
             {
                 _listEntry.resize( index + 1 );
@@ -503,8 +508,9 @@ namespace sw
         OwnerIndexMap<RHIBufferHandle>  _mapBufferIndex;  ///< 버퍼 → 그 버퍼의 산 칸 번호들
         OwnerIndexMap<RHITextureHandle> _mapTextureIndex; ///< 텍스처 → 그 텍스처의 산 칸 번호들
         RHIBindlessIndexAllocator       _ownAllocator;
-        RHIBindlessIndexAllocator*      _pAllocator; ///< 자기 발급기 또는 다른 표와 나누는 발급기
-        uint32                          _firstIndex; ///< 자기 발급기가 내는 첫 번호(`clear` 가 여기로 되감는다)
+        RHIBindlessIndexAllocator*      _pAllocator;        ///< 자기 발급기 또는 다른 표와 나누는 발급기
+        uint32                          _firstIndex;        ///< 자기 발급기가 내는 첫 번호(`clear` 가 여기로 되감는다)
+        uint64                          _changeSerial{ 0 }; ///< `getChangeSerial`
 #if !defined( SW_SHIPPING )
         RHIBindlessRegistryOccupancy _occupancy;
 #endif

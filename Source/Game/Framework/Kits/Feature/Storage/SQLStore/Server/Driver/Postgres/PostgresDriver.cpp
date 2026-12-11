@@ -15,6 +15,7 @@
 
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

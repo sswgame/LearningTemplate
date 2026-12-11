@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLConnectionState.h"

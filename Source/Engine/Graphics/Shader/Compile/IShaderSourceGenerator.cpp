@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {

@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/Admin/Runtime/AdminProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminService.h"

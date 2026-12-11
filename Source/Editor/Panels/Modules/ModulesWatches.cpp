@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Panels/Modules/ModulesPanel.h"

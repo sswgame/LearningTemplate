@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"

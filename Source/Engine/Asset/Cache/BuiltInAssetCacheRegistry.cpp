@@ -2,6 +2,8 @@
 
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 namespace sw
 {
     SW_DEFINE_REGISTRATION_LIST( BuiltInAssetCacheRegistration::getEntries, const BuiltInAssetCacheRegistration, "BuiltInAssetCacheRegistry", RegistrationOrder::Insertion, true )

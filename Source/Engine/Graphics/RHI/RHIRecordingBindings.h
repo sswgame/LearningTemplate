@@ -116,6 +116,17 @@ namespace sw
         /** @brief 칸에 건 번호입니다. 걸리지 않았으면 무효 번호입니다. */
         [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotKind kind, uint32 slot ) const { return _arrIndex[static_cast<uint32>( kind )][slot]; }
 
+        /** @brief 종류를 가리지 않고 바뀐 칸이 있었는지 돌려주고 바뀐 비트를 모두 지웁니다. 칸마다 내지 않고 슬롯 전부로 그룹 하나를 짓는 백엔드(WebGPU)가 쓴다. */
+        [[nodiscard]] bool consumeDirty()
+        {
+            uint64 dirty = 0;
+            for ( uint64& mask : _arrDirtyMask )
+            {
+                dirty |= mask;
+                mask = 0;
+            }
+            return dirty != 0;
+        }
         /** @brief 바뀐 칸마다 @p visit( 칸 번호, 번호 )를 부르고 바뀐 비트를 지웁니다. 뗀 칸은 무효 번호로 옵니다. 템플릿이라 간접 호출이 없습니다. */
         template <typename VisitFn>
         void flush( RHIShaderSlotKind kind, VisitFn&& visit )

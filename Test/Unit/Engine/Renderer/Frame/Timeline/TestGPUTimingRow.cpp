@@ -4,6 +4,8 @@
 #include "Engine/Profiling/ProfileStatGroup.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;

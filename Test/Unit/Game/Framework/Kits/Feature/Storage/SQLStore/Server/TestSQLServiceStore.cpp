@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Framework/TestCaseRegistration.h"

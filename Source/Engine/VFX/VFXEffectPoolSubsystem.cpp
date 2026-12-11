@@ -3,6 +3,7 @@
 #include "Engine/VFX/VFXEffectPoolSubsystem.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

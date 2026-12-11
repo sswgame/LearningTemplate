@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 

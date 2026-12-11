@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 

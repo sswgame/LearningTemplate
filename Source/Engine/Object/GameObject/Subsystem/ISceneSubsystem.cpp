@@ -2,6 +2,8 @@
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
 namespace sw

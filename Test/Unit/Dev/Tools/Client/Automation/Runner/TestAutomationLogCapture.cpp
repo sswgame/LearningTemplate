@@ -2,6 +2,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogCapture.h"

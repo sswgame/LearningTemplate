@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionRegistry.h"

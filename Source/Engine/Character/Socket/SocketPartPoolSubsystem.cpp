@@ -2,6 +2,8 @@
 
 #include "Engine/Character/Socket/SocketPartPoolSubsystem.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Character/Socket/SocketBindingComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

@@ -3,6 +3,8 @@
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #include <limits>

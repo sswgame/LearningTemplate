@@ -4,6 +4,7 @@
 
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Observability/MetricRegistry.h"

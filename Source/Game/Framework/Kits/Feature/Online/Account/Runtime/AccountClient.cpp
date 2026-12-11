@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
