@@ -34,6 +34,8 @@
 #include "Engine/Visual/MeshInstanceBatch.h"
 #include "Engine/Visual/MeshLODSettings.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -248,8 +250,7 @@ namespace sw
 {
 
     FoliageComponent::FoliageComponent()
-        : _listCutArea{}
-        , _listCell{}
+        : _listCell{}
         , _listLayerMaterial{}
         , _listLayerCandidate{}
         , _listLayerMeshLoad{}
@@ -908,17 +909,7 @@ namespace sw
 
     void FoliageComponent::serializeState( StateIO& io )
     {
-        io.header( kStateFormat );
-        // 사본에 받아 끝까지 맞을 때만 옮긴다.
-        vector<CutArea> listArea = _listCutArea;
-        io.list( listArea, static_cast<uint32>( sizeof( float32 ) * 5 ), [&io]( CutArea& area )
-        {
-            io.value( area._offset );
-            io.value( area._radius );
-            io.value( area._remaining );
-        } );
-        if ( io.isReading() && io.isOk() )
-            _listCutArea = std::move( listArea );
+        io.reflected( *this ); // 거절된 읽기는 `SW_DECLARE_STATE_IO_OR_REVERT` 가 읽기 전 벤 자리로 되돌린다
     }
 
     void FoliageComponent::onStateApplied( bool bRestored )
