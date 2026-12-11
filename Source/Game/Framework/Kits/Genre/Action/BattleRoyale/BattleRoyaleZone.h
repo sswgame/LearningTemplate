@@ -124,7 +124,7 @@ namespace sw
         void                            beginPhase( int32 phaseIndex );
         const BattleRoyaleZonePhaseDef* findPhase() const;
         void                            pushEvent( BattleRoyaleZoneEvent::Kind kind );
-        /** @brief 읽은 단계가 설정에 있는지 봅니다. 마지막이 아닌 단계는 그 단계의 정의가 있어야 합니다(수의 범위는 칸 선언이 본다). */
+        /** @brief 읽은 단계가 설정에 있고 남은 시간이 0 이상 유한한지 봅니다. 마지막이 아닌 단계는 그 단계의 정의가 있어야 합니다(남은 시간 밖의 수의 범위는 칸 선언이 본다). */
         bool isPhaseValid() const;
 
     private:
@@ -139,7 +139,7 @@ namespace sw
         int32 _phaseIndex{ 0 };
         PROPERTY( RuntimeState, Replicated )
         BattleRoyaleZoneStage _stage{ BattleRoyaleZoneStage::Final };
-        PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
+        PROPERTY( RuntimeState, Replicated ) // 범위 검사가 Countdown 을 읽지 못해 범위는 `isPhaseValid` 가 본다
         Countdown _stageRemaining{};
         PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
         float2 _center{};
