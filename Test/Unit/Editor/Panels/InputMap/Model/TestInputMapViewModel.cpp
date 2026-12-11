@@ -1,21 +1,17 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/IAssetKindSource.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#define SW_TEST_INTERNAL // 임시 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Engine/Content/ScopedScratchPack.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -31,40 +27,17 @@ namespace
                                                        R"(<inputMap path="guid:57301c319cb069c3cce0247d667d4dd5"/><inputMap path="guid:1ab17931478ac0b02affeb3d742fb595"/>)"
                                                        R"(<defaultLanguage>ko_kr</defaultLanguage></GameSettings>)";
 
-        /** @brief 케이스 동안 지금 색인의 사본을 걸고, 끝날 때(중간에 멈춰도) 원래 색인으로 되돌립니다. 사본에 적은 줄(`AssetIndex::record`)이 다른 케이스로 새지 않는다. */
-        struct IndexScope
-        {
-            AssetIndex _previous;
-
-            IndexScope()
-                : _previous{ AssetIndex::install( AssetIndex{} ) }
-            {
-                (void)AssetIndex::install( _previous );
-            }
-            ~IndexScope() { (void)AssetIndex::install( std::move( _previous ) ); }
-            IndexScope( const IndexScope& )            = delete;
-            IndexScope& operator=( const IndexScope& ) = delete;
-        };
-
         /**
-         * @brief 임시 도메인 @p domain 에 묶음의 게임 설정을 쓰고 그 도메인 매니페스트에 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
-         * @details 게임 설정인지는 팩 매니페스트가 답한다(`InputMapSourceList::isSettingsFile`). 도메인을 떼면 선언도 사라진다. GUID 는 색인에 적으므로 부르는 쪽이 `IndexScope` 를 먼저 둔다.
+         * @brief 임시 팩 @p pack 에 묶음의 게임 설정을 쓰고 그 매니페스트에 게임 설정 종류로 적습니다. 못 적으면 false 입니다.
+         * @details 게임 설정인지는 팩 매니페스트가 답한다(`InputMapSourceList::isSettingsFile`). 픽스처가 사라지면 선언과 색인 줄도 사라진다.
          */
-        static bool declareSourceList( const test::ScopedScratchDomain& domain )
+        static bool declareSourceList( const test::ScopedScratchPack& pack )
         {
+            const test::ScopedScratchDomain& domain = pack.getDomain();
             (void)domain.makeDiskFolder( "data" );
             if ( FileUtil::writeFile( domain.makeDiskPath( kSourceListRelative ), kSourceListText ).has_value() == false )
                 return false;
-            const AssetGUID                          sourceListGUID = AssetGUID::create();
-            StringBuilder<constant::buffer::kMax256> manifest;
-            manifest.appendFormat( R"(<ContentPack><Data kind="%#" asset="%#"/></ContentPack>)", constant::path::kGameSettingsKind, sourceListGUID.toString() );
-            StringBuilder<constant::buffer::kMax256> manifestName;
-            manifestName.appendFormat( "%#.pack.xml", test::ScopedScratchDomain::kDomain );
-            if ( FileUtil::writeFile( domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() == false )
-                return false;
-            AssetIndex::record( sourceListGUID, test::ScopedScratchDomain::makeID( kSourceListRelative ).str() );
-            engine::getSubsystem<IAssetKindSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다 — 종류 표를 다시 짓게 한다
-            return true;
+            return pack.declareData( { { constant::path::kGameSettingsKind, kSourceListRelative } } );
         }
 
         /** @brief 액션 @p pAction 을 만들고 키 @p key 를 잡아 바인딩 하나를 더합니다. */
@@ -96,11 +69,10 @@ namespace
 /** @brief [InputMapViewModelTest] 경로가 게임 설정 파일이면 묶음을 읽고, 액션마다 그것을 정한 파일을 보인다 */
 SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
 {
-    const test::ScopedScratchDomain domain;
-    const Util::IndexScope          indexScope;
-    const string                    sourceListPath = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
+    const test::ScopedScratchPack pack;
+    const string                  sourceListPath = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
     SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( sourceListPath ) ); // 선언하기 전에는 이름이 gamesettings.xml 이어도 맵 파일로 본다
-    SW_REQUIRE_TRUE( Util::declareSourceList( domain ) );
+    SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/default.input.xml" ) );
@@ -470,9 +442,8 @@ SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 /** @brief [InputMapViewModelTest] 묶음도 되돌리기 글이 파일마다 몫을 담아 돌아온다 — 되돌린 뒤 액션은 원래 파일로 간다 */
 SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
 {
-    const test::ScopedScratchDomain domain;
-    const Util::IndexScope          indexScope;
-    SW_REQUIRE_TRUE( Util::declareSourceList( domain ) );
+    const test::ScopedScratchPack pack;
+    SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
     const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
