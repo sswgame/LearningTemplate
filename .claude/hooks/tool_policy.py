@@ -222,6 +222,13 @@ class ToolPolicy:
     def rule_matches(self, rule: dict) -> bool:
         if self._tool_name not in rule.get("tools", []):
             return False
+        # 하위 에이전트의 입력에만 agent_id · agent_type 이 있다.
+        if rule.get("subagentOnly") and not self._payload.get("agent_id"):
+            return False
+        if self._payload.get("agent_type") in rule.get("exceptAgentTypes", []):
+            return False
+        if rule.get("mainTreeOnly") and not self.target_path().lstrip("/").lower().startswith(PROJECT_ROOT.replace("\\", "/").lstrip("/").lower() + "/"):
+            return False
         if self._tool_name in ("Bash", "PowerShell", "Monitor"):
             return bool(rule.get("shell")) and self.search(rule["shell"], self.command()) is not None and self.shell_marker() is None
         if not rule.get("path") or self.search(rule["path"], self.target_path()) is None:

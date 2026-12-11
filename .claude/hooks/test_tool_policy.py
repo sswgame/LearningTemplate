@@ -205,6 +205,25 @@ class ToolPolicyTest(unittest.TestCase):
         for command in ("cmake --build --preset Ninja-Debug", "git -C .claude/worktrees/x log", "cd build/Ninja-Debug && ctest -R foo"):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 
+    def test_worker_writes_stay_out_of_the_main_tree(self):
+        main_file = {"file_path": os.path.join(tool_policy.PROJECT_ROOT, "README.md")}
+        other_file = {"file_path": "C:/Users/u/AppData/Local/Temp/claude/x/scratchpad/a.txt"}
+
+        def call(extra, tool_input):
+            return tool_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "tool_name": "Write", "tool_input": tool_input, **extra}).on_pre_tool_use()
+
+        worker = {"agent_id": "a1", "agent_type": "general-purpose"}
+        self.assertIn("no-subagent-write-in-main-tree", call(worker, main_file)["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIsNone(call(worker, other_file))
+        self.assertIsNone(call({"agent_id": "a2", "agent_type": "integrator"}, main_file))
+        self.assertIsNone(call({}, main_file))
+
+    def test_python_from_standard_input_is_refused(self):
+        for command in ("py -3 - <<'EOF'", "python - < a.py", "echo x | py -3 -", "cd x && py -3 -I - a b", "py -3 <<EOF"):
+            self.assertIn("no-python-from-stdin", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+        for command in ("py -3 -m Scripts lint", "py -3 .claude/hooks/test_tool_policy.py", "py -3 -c \"print(1)\"", "py -3 -I a.py -"):
+            self.assertIsNone(self.pre("Bash", {"command": command}), command)
+
     def test_any_of_requirement(self):
         target = {"file_path": "D:/P/Source/Engine/Graphics/RHI/Vulkan/V.cpp"}
         self.post("Skill", {"skill": "ponytail"})
