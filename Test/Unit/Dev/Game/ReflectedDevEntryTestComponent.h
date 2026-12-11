@@ -1,6 +1,6 @@
 /**
  * @file ReflectedDevEntryTestComponent.h
- * @brief `ReflectedDevEntrySubsystem` 테스트의 컴포넌트입니다. 감시 값 둘(필드 `Test.ReflectedCount` · 계산하는 함수 `Test.ReflectedLabelLength`)과 개발 명령 둘(`test.reflected.add` · 글 뷰 인자의 `test.reflected.label`)을 반사 메타데이터로만 낸다.
+ * @brief `ReflectedDevEntrySubsystem` 테스트의 컴포넌트입니다. 감시 값 셋(필드 `Test.ReflectedCount` · 계산하는 함수 `Test.ReflectedLabelLength` · bool 을 돌려주는 `Test.ReflectedHasLabel`)과 개발 명령 둘(`test.reflected.add` · 글 뷰 인자의 `test.reflected.label`)을 반사 메타데이터로만 낸다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -21,6 +21,8 @@ namespace sw
         // 벽시계 칸(`Clock = Wall`)을 읽는지 보려고 단다 — 글 길이가 바깥 일을 따르는 것은 아니다.
         FUNCTION( Watch = "Test.ReflectedLabelLength", Clock = Wall, Tooltip = "Label length of the reflected dev entry test component" )
         uint32 getLabelLength() const { return static_cast<uint32>( _label.size() ); }
+        FUNCTION( Watch = "Test.ReflectedHasLabel", Tooltip = "Whether the reflected dev entry test component has a label" )
+        bool hasLabel() const { return _label.empty() == false; }
         FUNCTION( DevCommand = "test.reflected.add", Tooltip = "Add to the count of the reflected dev entry test component" )
         void add( int32 amount, int32 times = 1 ) { _count += amount * times; }
         FUNCTION( DevCommand = "test.reflected.label", Tooltip = "Set the label of the reflected dev entry test component" )

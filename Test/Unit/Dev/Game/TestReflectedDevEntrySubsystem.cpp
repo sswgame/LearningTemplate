@@ -23,7 +23,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
     SW_REQUIRE_NOT_NULL( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
     ReflectedDevEntrySubsystem::collectEntries( *pType, true, listEntry );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listEntry.size() );
     uint32 commandCount = 0;
     uint32 watchCount   = 0;
     for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
@@ -35,10 +35,11 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
             ++watchCount;
             // 필드 감시 값은 필드에서, 계산하는 감시 값은 함수에서 지었다
             const bool bField = pEntry->_name == "Test.ReflectedCount";
-            SW_EXPECT_TRUE( bField || pEntry->_name == "Test.ReflectedLabelLength" );
+            const bool bWall  = pEntry->_name == "Test.ReflectedLabelLength";
+            SW_EXPECT_TRUE( bField || bWall || pEntry->_name == "Test.ReflectedHasLabel" );
             SW_EXPECT_EQUAL( bField, pEntry->_bProperty == SW_TRUE );
-            // `Clock = Wall` 은 함수 감시 값에만 적었다
-            SW_EXPECT_EQUAL( bField == false, pEntry->_bWallClock == SW_TRUE );
+            // `Clock = Wall` 은 글 길이 감시 값에만 적었다
+            SW_EXPECT_EQUAL( bWall, pEntry->_bWallClock == SW_TRUE );
         }
         else if ( pEntry->_name == "test.reflected.add" )
         {
@@ -54,7 +55,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
         }
     }
     SW_EXPECT_EQUAL( 2u, commandCount );
-    SW_EXPECT_EQUAL( 2u, watchCount );
+    SW_EXPECT_EQUAL( 3u, watchCount );
 }
 
 /**
@@ -105,6 +106,17 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     SW_REQUIRE_NOT_NULL( pWallWatch );
     SW_EXPECT_TRUE( pWallWatch->_bWallClock );
     SW_EXPECT_FALSE( pWatch->_bWallClock );
+
+    // bool 을 돌려주는 함수 감시 값은 글 `true` 가 아니라 수 1 · 0 이다 — 시나리오가 `equals="1"` 로 본다
+    const AutomationWatchRegistration* const pBoolWatch = AutomationWatchRegistry::find( "Test.ReflectedHasLabel" );
+    SW_REQUIRE_NOT_NULL( pBoolWatch );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pBoolWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_FALSE( value._bText );
+    SW_EXPECT_EQUAL( 0.0, value._number );
+    pComponent->setLabel( "named" );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pBoolWatch, AutomationWatchQuery::make( &manager, "ReflectedTarget", {} ), value ) );
+    SW_EXPECT_FALSE( value._bText );
+    SW_EXPECT_EQUAL( 1.0, value._number );
 
     if ( pOwnIndex != nullptr )
     {

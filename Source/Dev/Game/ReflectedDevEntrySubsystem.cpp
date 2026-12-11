@@ -238,8 +238,11 @@ namespace sw
                     outValue.setText( "the watch function could not be called" );
                     return false;
                 }
-                float64 number = 0.0;
-                if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
+                float64           number     = 0.0;
+                const bool* const pbReturned = returned.findValue<bool>();
+                if ( pbReturned != nullptr )
+                    outValue.setNumber( *pbReturned ? 1.0 : 0.0 ); // 내장 표의 수 읽기는 bool 을 받지 않는다. 필드 감시 값(`readObjectNumber`) · 손 등록과 같이 1 · 0 이다
+                else if ( ReflectBuiltinInfo::readNumber( ReflectBuiltinInfo::findBuiltinIndex( returned._typeName ), returned._value.getRawPointer(), number ) )
                     outValue.setNumber( number );
                 else
                     outValue.setText( returned.toText() );
