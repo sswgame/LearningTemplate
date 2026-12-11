@@ -1,6 +1,7 @@
 // EditorSearchQueryTest — 통합 런타임 탐색의 칸 필터: `type:` · `tag:` · `is:` 낱말과 나머지 글로 나누기, 칸 필터는 모두 맞아야 하고 칸이 없는 항목은 빠진다(nogpu).
 #include "pch.h"
 
+#include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
 #include "Editor/Common/Input/Model/EditorSearchItem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -61,4 +62,23 @@ SW_TEST_CASE( EditorSearchQueryTest, FacetsNarrowSceneObjects )
     EditorSearchItem::filter( { &listItem }, "goblin is:active", listFound );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
     SW_EXPECT_EQUAL( string( "Goblin_01" ), listFound[0]->_title );
+}
+
+/** @brief [EditorSearchQueryTest] 에셋은 종류가 `type:` 칸이다 — 이름 조각이 같은 다른 종류(앞에 정렬되는 짝 애니메이션 데이터)를 빼고 클립만 남긴다 */
+SW_TEST_CASE( EditorSearchQueryTest, TypeFacetNarrowsAssets )
+{
+    vector<EditorAssetIndexEntry> listEntry( 2 );
+    listEntry[0]._category = "Data";
+    listEntry[0]._title    = "cheer_pair.pairedanim.xml";
+    listEntry[1]._category = "AnimationClip";
+    listEntry[1]._title    = "cheer_38d0c41c7cc28857.animclip";
+    vector<EditorSearchItem> listItem;
+    EditorSearchItem::appendAssets( listEntry, listItem );
+
+    vector<const EditorSearchItem*> listFound;
+    EditorSearchItem::filter( { &listItem }, "cheer_", listFound );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listFound.size() );
+    EditorSearchItem::filter( { &listItem }, "cheer_ type:AnimationClip", listFound );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listFound.size() );
+    SW_EXPECT_EQUAL( string( "cheer_38d0c41c7cc28857.animclip" ), listFound[0]->_title );
 }

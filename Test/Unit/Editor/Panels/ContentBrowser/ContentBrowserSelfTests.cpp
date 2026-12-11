@@ -1,11 +1,13 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Path/PathKey.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
@@ -16,6 +18,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Pack/ContentPackManifest.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -272,7 +275,17 @@ namespace sw::editor
                         return test::TestStep::WaitStable;
                     const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
                     (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
-                    (void)context.expect( pPanel->getGameRootCount() == 1, "the content browser lists game packs other than the active one" );
+                    // 게임 루트는 활성 게임이 싣는 팩(허브 + 미니게임 팩, `ContentPackList`)이고 공용 팩은 세지 않는다. 다른 게임의 팩이 끼면 수가 늘어난다.
+                    uint32 gamePackCount = 0;
+                    for ( const string& gamePackRoot : EditorPaths::collectGamePackRoots() )
+                    {
+                        const string packName = PathText::normalizePath( gamePackRoot ).str();
+                        if ( ContentPackList::isSharedPack( packName ) )
+                            continue;
+                        ++gamePackCount;
+                        (void)context.expect( pPanel->hasRoot( packName ), "a pack of the active game is not a content root" );
+                    }
+                    (void)context.expect( pPanel->getGameRootCount() == gamePackCount, "the content browser lists game packs other than the active one" );
                     return test::TestStep::Done;
                 }
             };

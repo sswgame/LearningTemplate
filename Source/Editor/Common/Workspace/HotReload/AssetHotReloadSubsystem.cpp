@@ -636,8 +636,8 @@ namespace sw::editor
         reloadDependents( relativePath );
         // 이 파일을 임포트 입력으로 적은 원본(분석 표를 읽는 음성 트랙 따위)은 임포트 잡이 역참조로 찾아 다시 임포트한다. 역참조는 잡 워커만 읽는다.
         // 언리얼은 임포트 설정이 바뀌면 리임포트하고, 유니티는 임포터 설정 해시가 바뀌면 다시 임포트한다. 여기서는 입력 해시가 스탬프 대조에서 어긋남을 잡는다.
-        if ( route._pfnImportBatch == nullptr )
-            requestSourceImport( relativePath, nullptr );
+        // 워커 임포터의 원본은 저장(`applySavedAsset`)으로만 여기 온다. `.meta` 만 고친 저장(리맵 지우기)은 원본 감시 사건이 없으니 여기서 임포트를 올린다.
+        requestSourceImport( relativePath, route._pfnImportBatch );
     }
 
     void AssetHotReloadSubsystem::applySavedAsset( string_view assetID )

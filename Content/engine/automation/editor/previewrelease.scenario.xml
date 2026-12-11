@@ -20,7 +20,7 @@
 	<WaitUntil watch="Editor.PreviewSceneCount" equals="1" timeoutFrames="300"/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
-	<EditorText value="cheer_"/>
+	<EditorText value="cheer_ type:AnimationClip"/>
 	<EditorWaitStable/>
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>
