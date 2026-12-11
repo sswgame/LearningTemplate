@@ -1675,11 +1675,6 @@ namespace sw
 
     bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest, const PackPatchSigner* pSigner )
     {
-        if ( pSigner != nullptr && pSigner->_pProvider == nullptr )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.ChunkSignerProviderMissing", "Pack cook: a chunk manifest signing key was given but no INetSecurityProvider is published - the manifests are not written" );
-            return false;
-        }
         if ( FileUtil::ensureFolderExists( packOutputDir ).has_value() == false )
             return false;
         for ( const string& domain : listDomain )
@@ -1704,7 +1699,7 @@ namespace sw
             const string       text          = PackManifestXML::makeText( domainManifest );
             // 서명은 쓰기 전에 끝낸다. 서명이 지면 목록도 쓰지 않아 서명 없는 새 목록이 옛 서명 옆에 남지 않는다.
             string signatureHex;
-            if ( pSigner != nullptr && PackSignature::trySign( *pSigner->_pProvider, pSigner->_privateKeyPem.reveal(), text, signatureHex ) == false )
+            if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPem().reveal(), text, signatureHex ) == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: the chunk manifest %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", path.str() );
                 return false;

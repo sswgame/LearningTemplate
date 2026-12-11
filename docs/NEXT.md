@@ -14,7 +14,6 @@
   - 기믹 그래프 영어 리터럴 둘(GimmickGraphPanel.cpp:274 "Unknown node kind" · :89 "Could not read the circuit properties")을 그래프 규칙과 같은 `SW_LOCKEY( "EdCommon", … )` 꼴로(editor.strings.xml · ko 번역 · po · tm 함께).
   - 자동 저장: 배포본 Saved 를 게임마다 가르지 않는다(ProcessRoots 가 설정보다 먼저 서서 게임 이름을 모른다 — 기동 인자나 실행 파일 곁 표로 일찍 받는다). `SW_USER_DATA_ROOT` 가 상대 경로면 ProcessRoots 를 세우는 도중 로그가 ProcessRoots::get 을 다시 부른다(환경 값을 로그 없이 검사하는 입구). `migrate-saved-leftovers` 는 모든 개발 기계에서 한 번 돌린 뒤 지운다.
   - 내비: 소스 실행은 표면이 없어도 모은 기하 전체로 굽고 쿠킹 실행은 내비가 없다 — 언리얼처럼 두 실행 모두 `NavMeshSurfaceComponent` 를 요구한다(표면 없이 굽는 테스트 · 씬을 표면으로 옮긴다). 첫 굽기와 `NavTileRebaker` 의 "타일 실패" 정책이 다르다(첫 굽기는 종류 전체 실패, 다시 굽기는 그 타일만).
-  - `ILocalStore::_compressionCodec` 바이트 칸 → `CompressionCodecKind`. `PackPatchBuilder::_pProvider` 널 기본값 → 참조 서명자 생성자만(optional 로 "서명 안 함"). `asset_guid.py` 가 `generate.content_roots` 를 import → 공용 모듈 `common/` 으로. 덜 급함: `PackReader` 가 압축 형식 멤버를 들고 다님.
   - `VisemeTrack::makePathForAudio`(VisemeTrack.cpp:425)가 `/voice/` 글자로 립싱크 원본을 고르고 `makeImportedID` 를 바로 부른다 → 정본 `AssetIdentityRules::makeOutputID`(정체성 규칙의 팩 포함 원본 줄이 고른다). Animation 층이 규칙 표(`getProjectRules`)를 부를 수 있는지 층 표와 대조한 뒤 옮긴다.
   - "임시 도메인 팩 매니페스트 선언 + 색인 기록 + 되돌리기" 테스트 픽스처 세 벌(TestParkLayout · TestParkGameMode · TestInputMapViewModel) → Test/Framework 의 RAII 픽스처 하나(TestParkLayout 은 색인을 손으로 `install( previous )` 해 중간 REQUIRE 실패 때 빈 색인이 남는다). 게임 매니페스트가 쿠킹 한 번에 최대 세 번 읽힌다(고르기에 캐시).
   - `NetSessionSubsystem` 에셋 다이제스트가 imported · raw 도메인도 보낸다 — 런타임이 읽지 않는 raw 는 빼고 imported 는 넣는다. Cooked 정책 개발 실행은 raw/… 를 못 읽는다(임포트 원본을 읽는 개발 도구가 그 정책에서 도는지 대조).

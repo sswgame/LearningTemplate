@@ -32,9 +32,10 @@
 
 namespace sw
 {
+    class PackPatchSigner;
+
     struct PackChunkManifest;
     struct PackConfig;
-    struct PackPatchSigner;
     struct PackSplitSettings;
 
     class CookCache;
