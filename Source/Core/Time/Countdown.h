@@ -173,6 +173,9 @@ namespace sw
     using Countdown = CountdownT<GameClockTag>;
     /** @brief 실제 시간(`RealSeconds`)으로 흐르는 남은 시간입니다. 입력 장치 · UI 처럼 정지 · 배율과 상관없이 도는 간격에 쓰고, 화면 · 장치 쪽 값이라 상태 바이트에 싣지 않습니다. */
     using RealCountdown = CountdownT<RealClockTag>;
+
+    // 복제 배치 생성기는 남은 시간 칸을 칸 자리의 float32 하나로 싣는다(`LayoutTypeAnalyzer::classifyLayoutType`). 멤버를 더하면 그 인코딩이 틀린다.
+    static_assert( sizeof( Countdown ) == sizeof( float32 ) && std::is_standard_layout_v<Countdown>, "a countdown is one float at offset 0" );
 } // namespace sw
 
 namespace sw

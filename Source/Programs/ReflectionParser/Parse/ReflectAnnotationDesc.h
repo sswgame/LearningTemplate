@@ -113,7 +113,9 @@ namespace sw
         inline constexpr const utf8* kDynamicBitset        = "sw::DynamicBitset";
         inline constexpr const utf8* kEnumArray            = "sw::EnumArray";
         /** @brief 시각 템플릿입니다 — 컨테이너 원소는 clang 이 별칭(`UnixMilliseconds`)을 벗긴 철자로 주므로 이름이 아니라 정체로 가른다. */
-        inline constexpr const utf8* kTimePoint         = "sw::TimePoint";
+        inline constexpr const utf8* kTimePoint = "sw::TimePoint";
+        /** @brief 남은 시간 템플릿입니다. `Countdown` 은 별칭이라 원소 자리에서는 철자가 벗겨져 정체로 가른다. */
+        inline constexpr const utf8* kCountdown         = "sw::CountdownT";
         inline constexpr const utf8* kMulticastDelegate = "sw::MulticastDelegateImpl";
         /** @brief 구독 출처의 닫기 래퍼입니다 — 정체는 그 템플릿 인자(구현)로 읽는다(`CursorReader::getTypeIdentity`). */
         inline constexpr const utf8* kSubscriptionSourceWrapper = "sw::SubscriptionSourceOf";

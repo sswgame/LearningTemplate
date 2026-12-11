@@ -73,29 +73,27 @@ namespace sw
     {
         while ( deltaTime > 0.0f && _stage != BattleRoyaleZoneStage::Final )
         {
-            const float32 used = MathUtil::min( deltaTime, _stageRemaining );
-            _stageRemaining -= used;
+            // 이 단계에 남은 만큼만 흘려 늦음을 남기지 않는다. 남은 걸음은 다음 단계가 받는다.
+            const float32 used = MathUtil::min( deltaTime, _stageRemaining.getRemaining() );
+            (void)_stageRemaining.update( GameSeconds{ used } );
             deltaTime -= used;
             const BattleRoyaleZonePhaseDef* pPhase = findPhase();
             if ( _stage == BattleRoyaleZoneStage::Shrinking && pPhase != nullptr )
             {
-                // 남은 시간은 복제 배치의 float 칸이라 Countdown 칸으로 두지 않는다(배치 생성기에 Countdown 인코딩이 없고, 위 걸음 나누기는 단계 사이에 남는 시간을 정확히 넘겨야 한다). 비율 셈만 Countdown 을 쓴다
-                Countdown stageCountdown;
-                stageCountdown._remaining = _stageRemaining;
-                const float32 ratio       = pPhase->_shrinkTimeSeconds > Duration::zero() ? stageCountdown.getProgress( pPhase->_shrinkTimeSeconds ) : 1.0f;
-                _center                   = float2{ MathUtil::lerp( _fromCenter._x, _nextCenter._x, ratio ), MathUtil::lerp( _fromCenter._y, _nextCenter._y, ratio ) };
-                _radius                   = MathUtil::lerp( _fromRadius, _nextRadius, ratio );
+                const float32 ratio = pPhase->_shrinkTimeSeconds > Duration::zero() ? _stageRemaining.getProgress( pPhase->_shrinkTimeSeconds ) : 1.0f;
+                _center             = float2{ MathUtil::lerp( _fromCenter._x, _nextCenter._x, ratio ), MathUtil::lerp( _fromCenter._y, _nextCenter._y, ratio ) };
+                _radius             = MathUtil::lerp( _fromRadius, _nextRadius, ratio );
             }
-            if ( _stageRemaining > 0.0f )
+            if ( _stageRemaining.isActive() )
                 break;
             if ( _stage == BattleRoyaleZoneStage::Waiting )
             {
-                _stage          = BattleRoyaleZoneStage::Shrinking;
-                _stageRemaining = pPhase != nullptr ? pPhase->_shrinkTimeSeconds.toSecondsFloat32() : 0.0f;
-                _fromCenter     = _center;
-                _fromRadius     = _radius;
+                _stage = BattleRoyaleZoneStage::Shrinking;
+                _stageRemaining.start( pPhase != nullptr ? pPhase->_shrinkTimeSeconds : Duration::zero() );
+                _fromCenter = _center;
+                _fromRadius = _radius;
                 pushEvent( BattleRoyaleZoneEvent::Kind::ShrinkStarted );
-                if ( _stageRemaining <= 0.0f )
+                if ( _stageRemaining.isActive() == false )
                 {
                     _center = _nextCenter;
                     _radius = _nextRadius;
@@ -188,10 +186,10 @@ namespace sw
         _phaseIndex = phaseIndex;
         if ( phaseIndex >= static_cast<int32>( _settings._listPhase.size() ) )
         {
-            _stage          = BattleRoyaleZoneStage::Final;
-            _stageRemaining = 0.0f;
-            _nextCenter     = _center;
-            _nextRadius     = _radius;
+            _stage = BattleRoyaleZoneStage::Final;
+            _stageRemaining.clear();
+            _nextCenter = _center;
+            _nextRadius = _radius;
             pushEvent( BattleRoyaleZoneEvent::Kind::FinalZone );
             return;
         }
@@ -207,8 +205,8 @@ namespace sw
                 break;
             }
         }
-        _stage          = BattleRoyaleZoneStage::Waiting;
-        _stageRemaining = phase._waitTimeSeconds.toSecondsFloat32();
+        _stage = BattleRoyaleZoneStage::Waiting;
+        _stageRemaining.start( phase._waitTimeSeconds );
         pushEvent( BattleRoyaleZoneEvent::Kind::NextZoneRevealed );
     }
 

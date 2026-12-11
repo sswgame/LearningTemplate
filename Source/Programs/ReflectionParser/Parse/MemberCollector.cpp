@@ -155,6 +155,12 @@ namespace sw
             result->_kind = LayoutValueKind::Integer;
             return result;
         }
+        // 남은 시간은 메모리가 float32 초 하나라(`Countdown.h` 의 static_assert) 칸 자리의 float32 칸으로 싣는다. 경계는 초로 적고, 음수 늦음을 실을 칸은 Min 을 적지 않는다.
+        if ( identity == typeidentity::kCountdown )
+        {
+            result->_kind = LayoutValueKind::Float32;
+            return result;
+        }
         // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 칸 이름의 단위로 적혀 생성기가 나노초로 바꾼다.
         if ( result->_typeName == "Duration" )
         {

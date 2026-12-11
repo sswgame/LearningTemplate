@@ -71,7 +71,7 @@ namespace sw
                 , _server{}
                 , _groupChannels{}
                 , _settings{}
-                , _afterDeleteAccount{}
+                , _afterDeleteAccount{ &_service }
             {
             }
 
@@ -120,7 +120,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정이 참여자인 귓속말 채널(참여자 색인)을 지운다(`ChatLogic::deleteAccount`). */
+            /** @brief 탈퇴한 계정이 보낸 기록과 그 계정이 참여자인 귓속말 채널(참여자 색인)을 지우고, 아직 쓰지 않은 그 계정의 기록을 대기열에서 뺀다(`ChatLogic::deleteAccountWithQueue`). */
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 채팅 기록 · 접속 상태 조회. */
@@ -136,11 +136,11 @@ namespace sw
             }
 
         private:
-            ChatLogic                                                                                    _service;
-            ChatService                                                                                  _server;
-            ChatGroupChannels                                                                            _groupChannels;
-            ChatLogicDesc                                                                                _settings;
-            AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> _afterDeleteAccount;
+            ChatLogic                                                                                                      _service;
+            ChatService                                                                                                    _server;
+            ChatGroupChannels                                                                                              _groupChannels;
+            ChatLogicDesc                                                                                                  _settings;
+            AfterDeleteAccountMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAfterDeleteAccountVersion> _afterDeleteAccount;
         };
     } // namespace
 } // namespace sw

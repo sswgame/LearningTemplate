@@ -420,6 +420,8 @@ namespace sw
         , _uniqueIndexedGroupKeys{}
         , _indexedDayEnd{}
         , _bHistoryWriting{ SW_FALSE }
+        , _deletedAccountMutex{}
+        , _listDeletedAccount{}
     {
     }
 
@@ -905,6 +907,26 @@ namespace sw
         _listHistoryQueue.push_back( message );
     }
 
+    void ChatLogic::dropDeletedAccountHistory()
+    {
+        vector<AccountID> listDeletedAccount;
+        {
+            ScopedLock<mutex> lock{ _deletedAccountMutex };
+            listDeletedAccount.swap( _listDeletedAccount );
+        }
+        if ( listDeletedAccount.empty() )
+            return;
+        // 귓속말은 받은 쪽이 탈퇴해도 뺀다. 저장소 정리가 참여자인 귓속말 채널을 통째로 지우기 때문이다
+        (void)VectorUtil::removeIf( _listHistoryQueue, [&listDeletedAccount]( const ChatMessage& message )
+        {
+            AccountID  low      = kInvalidAccountID;
+            AccountID  high     = kInvalidAccountID;
+            const bool bWhisper = ChatChannelID::tryParseWhisper( message._channelID, low, high );
+            return VectorUtil::contains( listDeletedAccount, message._senderID ) ||
+                   ( bWhisper && ( VectorUtil::contains( listDeletedAccount, low ) || VectorUtil::contains( listDeletedAccount, high ) ) );
+        } );
+    }
+
     void ChatLogic::update( UnixMilliseconds now )
     {
         if ( _participantBackfill.tryStart( _store, now ) )
@@ -912,6 +934,7 @@ namespace sw
             _participantBackfill.start( _store, [rollout = _settings._backfillRollout, now]( IServiceStoreConnection& connection, bool& outbDone )
             { return backfillWhisperParticipants( connection, rollout, now, outbDone ); } );
         }
+        dropDeletedAccountHistory();
         const bool bNothingToFlush = _store.hasStore() == false || _bHistoryWriting == SW_TRUE || _listHistoryQueue.empty();
         if ( bNothingToFlush )
             return;
@@ -1009,6 +1032,15 @@ namespace sw
                                                                                  now, Internal::kParticipantBackfillChannelsPerPage, step, report );
         outbDone                               = report._bDone;
         return ran;
+    }
+
+    ServiceStoreResult ChatLogic::deleteAccountWithQueue( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
+    {
+        {
+            ScopedLock<mutex> lock{ _deletedAccountMutex }; // 저장소 정리가 Conflict 로 미뤄진 회차에도 대기열은 뺀다. 다시 부른 회차는 뺄 것이 없을 뿐이다
+            _listDeletedAccount.push_back( accountID );
+        }
+        return deleteAccount( connection, accountID, now );
     }
 
     ServiceStoreResult ChatLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
