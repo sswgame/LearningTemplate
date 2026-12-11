@@ -127,6 +127,14 @@ namespace sw
         _pendingViewMulticast.broadcast( _pendingView );
     }
 
+    string CameraManagerComponent::describePendingCamera() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr && hasPendingView() ? pOwner->getManager() : nullptr;
+        const GameObject* const        pPending = pManager != nullptr ? pManager->resolveGameObject( _pendingView._camera ) : nullptr;
+        return pPending != nullptr ? string( pPending->getName().c_str() ) : string( "none" );
+    }
+
     Subscription CameraManagerComponent::registerPendingViewListener( const OnCameraPendingViewDelegate& delegate )
     {
         return _pendingViewMulticast.add( delegate );

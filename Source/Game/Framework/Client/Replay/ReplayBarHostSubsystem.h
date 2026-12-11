@@ -16,6 +16,8 @@
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ReplaySubsystem;
@@ -24,10 +26,14 @@ namespace sw
     /**
      * @class ReplayBarHostSubsystem
      * @brief 게임 인스턴스 하나의 재생 막대 호스트입니다(`game::findSubsystem<ReplayBarHostSubsystem>()`). 클라이언트 전용 부분이 세운다(`IGameInstanceClientHook`).
+     * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
+    REFLECT()
     class SW_GAME_API ReplayBarHostSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 재생 막대 화면
         static constexpr const utf8*              kSubsystemName   = "ReplayBarHostSubsystem";
 
@@ -43,6 +49,7 @@ namespace sw
         /** @brief 막대를 닫고 프레임 갱신을 풉니다. */
         void shutdownSubsystem() override;
 
+        FUNCTION( Watch = "Replay.BarOpen", Tooltip = "1 while the replay bar is open over a playing replay, else 0" )
         bool isBarOpen() const { return _bar.isOpen(); }
 
     private:

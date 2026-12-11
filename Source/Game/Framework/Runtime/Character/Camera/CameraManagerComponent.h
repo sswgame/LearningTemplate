@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -91,9 +92,13 @@ namespace sw
         [[nodiscard]] Subscription setPendingView( const CameraPendingView& view );
         bool                       hasPendingView() const { return _pendingView._camera.isValid(); }
         const CameraPendingView&   getPendingView() const { return _pendingView; }
+        /** @brief 대기 뷰 카메라 오브젝트의 이름입니다. 대기 뷰가 없거나 그 오브젝트가 사라졌으면 `none` 입니다. */
+        FUNCTION( Watch = "CameraManager.PendingCamera", Tooltip = "Name of the object the target's camera manager is about to look through; none without a pending view" )
+        string describePendingCamera() const;
         /** @brief 대기 뷰가 바뀔 때 부를 델리게이트를 등록합니다. 돌려준 구독이 사라지면 뗍니다. */
         [[nodiscard]] Subscription registerPendingViewListener( const OnCameraPendingViewDelegate& delegate );
 
+        FUNCTION( Watch = "CameraManager.Blending", Tooltip = "1 while the target's camera manager blends between views" )
         bool isBlending() const { return _blender.isBlending(); }
         /** @brief 지금 블렌드의 가중치(0 = 나가는 화면, 1 = 들어오는 화면)입니다. 블렌드 중이 아니면 1 입니다(컷씬 디버거가 실제 전환 진행량으로 보인다). */
         float32           getBlendWeight() const { return _blender.getWeight(); }

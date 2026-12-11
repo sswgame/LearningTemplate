@@ -197,13 +197,29 @@ namespace sw
 
         const hashed_string& getActivePresetID() const { return _director.getActivePresetID(); }
         bool                 isBlending() const { return _director.isBlending(); }
+        /** @brief 보이는 프리셋 id 의 글입니다(없으면 `none`). */
+        FUNCTION( Watch = "CameraDirector.ActivePreset", Tooltip = "Preset the target's camera director shows (selected preset with contexts applied); none without one" )
+        string describeActivePreset() const;
+        /** @brief 고른 프리셋 id 의 글입니다(없으면 `none`). */
+        FUNCTION( Watch = "CameraDirector.SelectedPreset", Tooltip = "Preset the player or code chose on the target's camera director (before contexts); none without one" )
+        string describeSelectedPreset() const;
         /** @brief 맨 위 층(보이는 프리셋)의 블렌드 가중치입니다(`CameraDirector::getBlendWeight`). 블렌드 중이 아니면 1 입니다. */
+        FUNCTION( Watch = "CameraDirector.BlendWeight", Tooltip = "Blend weight of the target's camera director toward its active preset (1 when not blending)" )
         float32           getBlendWeight() const { return _director.getBlendWeight(); }
         const CameraPose& getPose() const { return _director.getPose(); }
+        /** @brief 지금 포즈(블렌드 중이면 섞인 포즈)의 세로 시야각(도)입니다. */
+        FUNCTION( Watch = "CameraDirector.FieldOfView", Tooltip = "Vertical field of view of the target's camera director pose in degrees (blended)" )
+        float32 getFieldOfViewDegrees() const;
         /** @brief 켠 프리셋의 모드 상태입니다. 입력이 돌린 각, 줌, 팬, 암 길이를 담으며 테스트와 진단이 씁니다. */
         const CameraModeState& getModeState() const { return _director.getModeState(); }
-        /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도를 테스트 · 감시 값이 읽습니다. */
+        /** @brief 가림 페이드 상태입니다. 지금 흐린 물체와 그 불투명도를 테스트가 읽습니다. */
         const CameraOcclusionFader& getOcclusionFader() const { return _occlusionFader; }
+        /** @brief 지금 흐린(불투명도 1 미만) 가린 물체 수입니다. 자식 계층은 세지 않는다(가림 질의에 닿은 물체만). */
+        FUNCTION( Watch = "CameraDirector.OccluderCount", Tooltip = "Objects the target's camera director fades because they hide its target (opacity below 1)" )
+        uint32 countFadedOccluders() const;
+        /** @brief 가린 물체 중 가장 낮은 불투명도입니다. 흐린 물체가 없으면 1 입니다. */
+        FUNCTION( Watch = "CameraDirector.OccluderOpacity", Tooltip = "Lowest opacity among the objects the target's camera director fades (1 when none)" )
+        float32 findLowestOccluderOpacity() const;
         /** @brief 프리셋 카탈로그입니다(공유 캐시의 한 벌, 경로가 없거나 읽지 못했으면 빈 표). */
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
 

@@ -166,6 +166,42 @@ namespace sw
         } );
     }
 
+    string CameraDirectorComponent::describeActivePreset() const
+    {
+        const hashed_string& id = getActivePresetID();
+        return id.empty() ? string( "none" ) : string( id.c_str() );
+    }
+
+    string CameraDirectorComponent::describeSelectedPreset() const
+    {
+        return _selectedPreset.empty() ? string( "none" ) : string( _selectedPreset.c_str() );
+    }
+
+    float32 CameraDirectorComponent::getFieldOfViewDegrees() const
+    {
+        return MathUtil::toDegree( getPose()._fieldOfViewY );
+    }
+
+    uint32 CameraDirectorComponent::countFadedOccluders() const
+    {
+        uint32 count = 0;
+        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        {
+            count += occluder._opacity < 1.0f ? 1u : 0u;
+        }
+        return count;
+    }
+
+    float32 CameraDirectorComponent::findLowestOccluderOpacity() const
+    {
+        float32 opacity = 1.0f;
+        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        {
+            opacity = MathUtil::min( opacity, occluder._opacity );
+        }
+        return opacity;
+    }
+
     void CameraDirectorComponent::onUnregister( GameObjectManager& manager )
     {
         // 켠 채 사라지면 정지 요청이 남아 게임이 영영 멈춘다. 내려가는 중이라 카메라에는 쓰지 않고 요청만 푼다.

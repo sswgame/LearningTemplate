@@ -53,42 +53,6 @@ namespace sw
                 return query.findTargetComponent<CameraDirectorComponent>( "camera director", outValue );
             }
 
-            [[nodiscard]] static bool tryGetActivePreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                outValue.setText( pDirector->getActivePresetID().empty() ? "none" : pDirector->getActivePresetID().c_str() );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetSelectedPreset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                outValue.setText( pDirector->getSelectedPresetID().empty() ? "none" : pDirector->getSelectedPresetID().c_str() );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetBlendWeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( pDirector->getBlendWeight() ) );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetFieldOfView( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                outValue.setNumber( static_cast<float64>( MathUtil::toDegree( pDirector->getPose()._fieldOfViewY ) ) );
-                return true;
-            }
-
             /** @brief 포즈 자리에서 대상 오브젝트 자리까지의 거리(m)입니다. 1인칭은 0 에 가깝고 3인칭은 암 길이다. 대상이 없으면 까닭을 적고 false 입니다. */
             [[nodiscard]] static bool tryGetTargetDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -103,36 +67,6 @@ namespace sw
                     return false;
                 }
                 outValue.setNumber( static_cast<float64>( ( pDirector->getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength() ) );
-                return true;
-            }
-
-            /** @brief 지금 흐린(불투명도 1 미만) 가린 물체 수입니다. 자식 계층은 세지 않는다(질의에 닿은 물체만). */
-            [[nodiscard]] static bool readOccluderCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                uint32 count = 0;
-                for ( const CameraOccluder& occluder : pDirector->getOcclusionFader().getOccluders() )
-                {
-                    count += occluder._opacity < 1.0f ? 1u : 0u;
-                }
-                outValue.setNumber( static_cast<float64>( count ) );
-                return true;
-            }
-
-            /** @brief 가린 물체 중 가장 낮은 불투명도입니다. 흐린 물체가 없으면 1 입니다. */
-            [[nodiscard]] static bool readOccluderOpacity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                float32 opacity = 1.0f;
-                for ( const CameraOccluder& occluder : pDirector->getOcclusionFader().getOccluders() )
-                {
-                    opacity = MathUtil::min( opacity, occluder._opacity );
-                }
-                outValue.setNumber( static_cast<float64>( opacity ) );
                 return true;
             }
 
@@ -180,20 +114,9 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorActivePreset, "CameraDirector.ActivePreset", "Preset the target's camera director shows (selected preset with contexts applied); none without one",
-                               &CameraDirectorWatchDevInternal::tryGetActivePreset, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorSelectedPreset, "CameraDirector.SelectedPreset", "Preset the player or code chose on the target's camera director (before contexts); none without one",
-                               &CameraDirectorWatchDevInternal::tryGetSelectedPreset, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorBlendWeight, "CameraDirector.BlendWeight", "Blend weight of the target's camera director toward its active preset (1 when not blending)",
-                               &CameraDirectorWatchDevInternal::tryGetBlendWeight, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorFieldOfView, "CameraDirector.FieldOfView", "Vertical field of view of the target's camera director pose in degrees (blended)",
-                               &CameraDirectorWatchDevInternal::tryGetFieldOfView, true, false, Simulation );
+    // 남은 감시 값은 값 없음(대상 · 카메라가 없음)을 내야 해서 반사 감시 값(`FUNCTION( Watch )`, 늘 값을 낸다)으로 옮기지 않는다. 나머지는 CameraDirectorComponent.h 에 있다.
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorTargetDistance, "CameraDirector.TargetDistance", "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)",
                                &CameraDirectorWatchDevInternal::tryGetTargetDistance, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorOccluderCount, "CameraDirector.OccluderCount", "Objects the target's camera director fades because they hide its target (opacity below 1)",
-                               &CameraDirectorWatchDevInternal::readOccluderCount, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorOccluderOpacity, "CameraDirector.OccluderOpacity", "Lowest opacity among the objects the target's camera director fades (1 when none)",
-                               &CameraDirectorWatchDevInternal::readOccluderOpacity, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorOcclusionHoleRadius, "CameraDirector.OcclusionHoleRadius", "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)",
                                &CameraDirectorWatchDevInternal::readOcclusionHoleRadius, true, false, Simulation );
     SW_AUTOMATION_WATCH( photoModeActive, "PhotoMode.Active", "1 while the camera director that drives the view is in photo mode, else 0", &CameraDirectorWatchDevInternal::readPhotoModeActive, Simulation );
