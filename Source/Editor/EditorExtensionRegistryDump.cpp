@@ -62,7 +62,6 @@ namespace sw::editor
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorMultiplayerTabRegistration>();
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorFrameStepRegistration>();
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorGameStepRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorInputMapRegistration>();
 
         const EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
         for ( const EditorMenu& menu : registry.getMenus() )

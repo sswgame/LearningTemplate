@@ -76,10 +76,8 @@ namespace sw::editor
     struct PropertyGridWidgetFor<CppType> : PropertyGridWidgetKind<PropertyGridValueWidget::Widget> \
     {                                                                                               \
     };
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
 } // namespace sw::editor
 
 namespace sw::editor
@@ -109,10 +107,8 @@ namespace sw::editor
         /** @brief 테이블의 항목 수입니다. `ReflectBuiltins.xxx` 의 내장 타입 수와 같습니다. 테이블을 따라 만드는 다른 배열이 static_assert 로 맞춥니다. */
         static constexpr uint32 kBuiltinCount = 0
 #define SW_REFLECT_BUILTIN_TYPE( ... ) +1
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
             ;
 
         /** @brief @p index 번째 항목을 반환합니다. */

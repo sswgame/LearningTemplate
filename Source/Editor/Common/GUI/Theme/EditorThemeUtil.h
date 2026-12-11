@@ -217,12 +217,12 @@ namespace sw::editor
     };
 } // namespace sw::editor
 
-/** @brief 호출 자리마다 키(`SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`)를 한 번만 intern 해 두는 식입니다. */
-#define SW_THEME_INTERN( Key ) []() -> const ::sw::hashed_string& { static const ::sw::hashed_string s_key{ ( Key ).c_str() }; return s_key; }()
 /**
  * @brief 테마 색 토큰 `Namespace.Key` 입니다(`Content/editor/theme/` 의 `.tokens.json` 파일 `_color`). 두 인자 모두 문자열 리터럴이어야 한다 — 목록(`EditorThemeColorKeyList`)에 없는 키는 컴파일되지 않는다.
- * @details `SW_LOCKEY` 와 같은 모양이다.
+ * @details `SW_LOCKEY` 와 같은 모양이다. 키는 이름마다 한 번만 intern 한다(`EditorListedName::internAt`).
  */
-#define SW_THEME_COLOR( NamespaceLiteral, KeyLiteral ) ::sw::editor::EditorThemeUtil::findColor( SW_THEME_INTERN( SW_THEME_COLOR_KEY( NamespaceLiteral, KeyLiteral ) ) )
+#define SW_THEME_COLOR( NamespaceLiteral, KeyLiteral ) \
+    ::sw::editor::EditorThemeUtil::findColor( ::sw::editor::EditorThemeColorKey::internAt<::sw::editor::EditorThemeColorKey::findIndex( NamespaceLiteral "." KeyLiteral )>() )
 /** @brief 테마 수치 토큰 `Namespace.Key` 입니다(`_metric`, 96 DPI 픽셀 · 비율). 규칙은 `SW_THEME_COLOR` 와 같다. */
-#define SW_THEME_METRIC( NamespaceLiteral, KeyLiteral ) ::sw::editor::EditorThemeUtil::findMetric( SW_THEME_INTERN( SW_THEME_METRIC_KEY( NamespaceLiteral, KeyLiteral ) ) )
+#define SW_THEME_METRIC( NamespaceLiteral, KeyLiteral ) \
+    ::sw::editor::EditorThemeUtil::findMetric( ::sw::editor::EditorThemeMetricKey::internAt<::sw::editor::EditorThemeMetricKey::findIndex( NamespaceLiteral "." KeyLiteral )>() )

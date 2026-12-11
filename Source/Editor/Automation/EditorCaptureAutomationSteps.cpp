@@ -263,7 +263,7 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_FINISH_BLOCKER( editorUICaptureWrites, "EditorUICaptureWrites", &editor::readCaptureFileWrites );
+    SW_AUTOMATION_BLOCKER( editorUICaptureWrites, "EditorUICaptureWrites", &editor::readCaptureFileWrites, Finish );
 } // namespace sw
 
 namespace sw::editor

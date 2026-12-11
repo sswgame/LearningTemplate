@@ -359,17 +359,19 @@ namespace sw
  */
 #define SW_PROFILE_COMPILED SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
 
+// 엔진 · 에디터 구간 매크로가 함께 펼치는 몸통이다. 지점을 등록하는 함수만 다르다(에디터 모듈은 엔진 내부 서비스 테이블을 못 부른다, `EditorProfileScope.h`).
+#define SW_PROFILE_SCOPE_INTERNAL( registerSite, name )                                                                                                  \
+    static const ::sw::ProfileScopeID SW_CONCAT( swProfileSlot_, __LINE__ ) = registerSite( name, __func__, __FILE__, static_cast<uint32>( __LINE__ ) ); \
+    ::sw::ScopedFrameProfile          SW_CONCAT( swProfileScope_, __LINE__ )                                                                             \
+    {                                                                                                                                                    \
+        SW_CONCAT( swProfileSlot_, __LINE__ )                                                                                                            \
+    }
+
 /**
  * @brief 이 스코프의 CPU 시간을 name 구간에 누적하고, 외부 프로파일러(Tracy)가 켜져 있으면 같은 이름의 구간을 남깁니다.
  * @details 슬롯 번호 · 외부 지점은 함수 지역 static 으로 한 번만 받습니다(C++11 이후 스레드 안전 초기화).
  */
-#define SW_PROFILE_SCOPE( name )                                                                                            \
-    static const ::sw::ProfileScopeID SW_CONCAT( swProfileSlot_, __LINE__ ) =                                               \
-        ::sw::FrameProfilerSubsystem::registerEngineScopeSite( name, __func__, __FILE__, static_cast<uint32>( __LINE__ ) ); \
-    ::sw::ScopedFrameProfile SW_CONCAT( swProfileScope_, __LINE__ )                                                         \
-    {                                                                                                                       \
-        SW_CONCAT( swProfileSlot_, __LINE__ )                                                                               \
-    }
+#define SW_PROFILE_SCOPE( name ) SW_PROFILE_SCOPE_INTERNAL( ::sw::FrameProfilerSubsystem::registerEngineScopeSite, name )
 
 /** @brief name 카운터에 value 를 더합니다(드로우 수 등). 시간이 아닙니다. */
 #define SW_PROFILE_COUNT( name, value )                                                                                       \

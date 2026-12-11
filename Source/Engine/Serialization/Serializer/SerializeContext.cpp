@@ -703,11 +703,9 @@ namespace sw
         SerializeContext context{ purpose };
 
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SerializeContextInternal::regBuiltinBin<CppType>( context, #Canon );
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
 
         using Internal = SerializeContextInternal;
         context.registerBinaryHandler( hashed_string( PredefinedNameType::NameType_string ), SW_DELEGATE_FUNCTION( BinaryWriteFn, &Internal::writeStringBinary ),
@@ -718,27 +716,15 @@ namespace sw
                                        SW_DELEGATE_FUNCTION( BinaryReadFn, &Internal::readAtomicBoolBinary ) );
 
 #define SW_BUILTIN_TEXT_none( Canon, CppType )
-#define SW_BUILTIN_TEXT_stoi( Canon, CppType )   SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
-#define SW_BUILTIN_TEXT_stoll( Canon, CppType )  SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
-#define SW_BUILTIN_TEXT_stoul( Canon, CppType )  SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
-#define SW_BUILTIN_TEXT_stoull( Canon, CppType ) SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
-#define SW_BUILTIN_TEXT_stof( Canon, CppType )   SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
-#define SW_BUILTIN_TEXT_stod( Canon, CppType )   SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
+#define SW_BUILTIN_TEXT_num( Canon, CppType )    SerializeContextInternal::registerNumericTextHandler<CppType>( context, hashed_string( PredefinedNameType::NameType_##Canon ) );
 #define SW_BUILTIN_TEXT_packed( Canon, CppType ) SerializeContextInternal::registerPackedTextHandler<CppType>( context, #Canon );
 
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SW_BUILTIN_TEXT_##TextConv( Canon, CppType )
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
 #undef SW_BUILTIN_TEXT_none
-#undef SW_BUILTIN_TEXT_stoi
-#undef SW_BUILTIN_TEXT_stoll
-#undef SW_BUILTIN_TEXT_stoul
-#undef SW_BUILTIN_TEXT_stoull
-#undef SW_BUILTIN_TEXT_stof
-#undef SW_BUILTIN_TEXT_stod
+#undef SW_BUILTIN_TEXT_num
 #undef SW_BUILTIN_TEXT_packed
 
         context.registerTextHandler( hashed_string( PredefinedNameType::NameType_bool ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeBoolText ),

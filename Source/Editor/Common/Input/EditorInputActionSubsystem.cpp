@@ -78,7 +78,6 @@ namespace sw::editor
 
     void EditorInputActionSubsystem::processFrame( float32 deltaSeconds )
     {
-        _shortcuts.rebuildIfExtensionsChanged();
         // 지난 프레임 메뉴에서 고른 명령부터 — 패널을 그리기 전이라 그리는 중인 목록이 없다. 실행이 다시 넣은 것은 다음 프레임이다.
         vector<QueuedCommand> listRun;
         listRun.swap( _listQueuedCommand );

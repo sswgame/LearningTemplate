@@ -296,32 +296,6 @@ SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 }
 
 /**
- * @brief [InputMapSourceListTest] 키트 맵은 등록 차례가 아니라 id 순이고, 같은 id 는 거절한다
- */
-SW_TEST_CASE( InputMapSourceListTest, ExtensionsAreOrderedByID )
-{
-    SW_EXPECT_LOG( "Registration.DuplicateName" );
-    InputMapExtensionRegistrySubsystem registry;
-    const InputMapExtension            second{ "b.input", "common/input/kits/b.input.xml" };
-    const InputMapExtension            first{ "a.input", "common/input/kits/a.input.xml" };
-    const InputMapExtension            duplicate{ "a.input", "common/input/kits/other.input.xml" };
-    SW_EXPECT_TRUE( registry.registerEntry( &second ) );
-    SW_EXPECT_TRUE( registry.registerEntry( &first ) );
-    SW_EXPECT_FALSE( registry.registerEntry( &duplicate ) );
-
-    vector<AssetID> listAsset;
-    registry.appendAssets( listAsset );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listAsset.size() );
-    SW_EXPECT_EQUAL( string( first._pAssetPath ), listAsset[0].str() );
-    SW_EXPECT_EQUAL( string( second._pAssetPath ), listAsset[1].str() );
-
-    registry.unregisterEntry( &first );
-    listAsset.clear();
-    registry.appendAssets( listAsset );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listAsset.size() );
-}
-
-/**
  * @brief [InputMapSourceListTest] 공용 이름 표가 공통 파일과 맞고, 공통 파일을 모두 쌓아도 겹치지 않는다
  */
 SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonFiles )

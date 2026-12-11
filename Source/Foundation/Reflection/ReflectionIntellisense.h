@@ -139,8 +139,6 @@ namespace sw::reflect::attr
     static_assert( ::sw::reflect::attr::hasOnlyAnnotationKeys( #__VA_ARGS__, ::sw::reflect::attr::kArrReflectKey ), "unknown REFLECT key (Source/Core/Predefined/PredefinedAnnotationField.xxx)" );
 #define SW_REFLECT_ATTR_KEY_CHECK_PROPERTY( ... ) \
     static_assert( ::sw::reflect::attr::hasOnlyAnnotationKeys( #__VA_ARGS__, ::sw::reflect::attr::kArrPropertyKey ), "unknown PROPERTY key (Source/Core/Predefined/PredefinedAnnotationField.xxx)" );
-#define SW_REFLECT_ATTR_KEY_CHECK_FUNCTION( ... ) \
-    static_assert( ::sw::reflect::attr::hasOnlyAnnotationKeys( #__VA_ARGS__, ::sw::reflect::attr::kArrFunctionKey ), "unknown FUNCTION key (Source/Core/Predefined/PredefinedAnnotationField.xxx)" );
 #define SW_REFLECT_ATTR_KEY_CHECK_ENUM( ... ) \
     static_assert( ::sw::reflect::attr::hasOnlyAnnotationKeys( #__VA_ARGS__, ::sw::reflect::attr::kArrEnumKey ), "unknown ENUM key (Source/Core/Predefined/PredefinedAnnotationField.xxx)" );
 

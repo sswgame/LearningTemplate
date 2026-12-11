@@ -780,51 +780,36 @@ namespace sw
     };
 } // namespace sw
 
+// 세 공개 선언이 함께 펼치는 몸통이다. `readState` 가 부르는 읽기 함수(`StateIO::readAtomic` · `readInPlace` · `readInPlaceOrRevert`)만 다르다.
+#define SW_DECLARE_STATE_IO_INTERNAL( readFunction )          \
+    void writeState( ::sw::Archive& outArchive ) const        \
+    {                                                         \
+        ::sw::StateIO::writeObject( *this, outArchive );      \
+    }                                                         \
+    [[nodiscard]] bool readState( ::sw::Archive& archive )    \
+    {                                                         \
+        return ::sw::StateIO::readFunction( *this, archive ); \
+    }                                                         \
+    void serializeState( ::sw::StateIO& io )
+
 /**
  * @def SW_DECLARE_STATE_IO
  * @brief 클래스 안에 `serializeState` 선언과 호출부가 부르는 `writeState` · `readState` 를 둡니다. `readState` 는 사본에 읽고 끝까지 맞으면 옮깁니다(복사 · 이동 대입이 되어야 합니다).
  * @details 호출부(`ComponentStateCodec`, 테스트, 다른 형식)는 이름을 그대로 부르고, 본문은 `serializeState` 하나뿐이다.
  */
-#define SW_DECLARE_STATE_IO()                               \
-    void writeState( ::sw::Archive& outArchive ) const      \
-    {                                                       \
-        ::sw::StateIO::writeObject( *this, outArchive );    \
-    }                                                       \
-    [[nodiscard]] bool readState( ::sw::Archive& archive )  \
-    {                                                       \
-        return ::sw::StateIO::readAtomic( *this, archive ); \
-    }                                                       \
-    void serializeState( ::sw::StateIO& io )
+#define SW_DECLARE_STATE_IO() SW_DECLARE_STATE_IO_INTERNAL( readAtomic )
 
 /**
  * @def SW_DECLARE_STATE_IO_IN_PLACE
  * @brief `SW_DECLARE_STATE_IO` 의 사본 없는 판입니다. 사본을 만들 수 없는 형식(참조 칸, 컴포넌트)과 사본 비용이 문제인 경로만 씁니다. `serializeState` 가 지역 변수에 읽어 끝까지 맞으면 대입합니다.
  */
-#define SW_DECLARE_STATE_IO_IN_PLACE()                       \
-    void writeState( ::sw::Archive& outArchive ) const       \
-    {                                                        \
-        ::sw::StateIO::writeObject( *this, outArchive );     \
-    }                                                        \
-    [[nodiscard]] bool readState( ::sw::Archive& archive )   \
-    {                                                        \
-        return ::sw::StateIO::readInPlace( *this, archive ); \
-    }                                                        \
-    void serializeState( ::sw::StateIO& io )
+#define SW_DECLARE_STATE_IO_IN_PLACE() SW_DECLARE_STATE_IO_INTERNAL( readInPlace )
 
 /**
  * @def SW_DECLARE_STATE_IO_OR_REVERT
  * @brief `SW_DECLARE_STATE_IO_IN_PLACE` 와 같되 `readState` 가 거절하면 읽기 전 상태로 되돌립니다(`StateIO::readInPlaceOrRevert`). 본문이 칸마다 멤버에 바로 읽어 지역 사본을 두지 못하는 형식만 씁니다.
  */
-#define SW_DECLARE_STATE_IO_OR_REVERT()                              \
-    void writeState( ::sw::Archive& outArchive ) const               \
-    {                                                                \
-        ::sw::StateIO::writeObject( *this, outArchive );             \
-    }                                                                \
-    [[nodiscard]] bool readState( ::sw::Archive& archive )           \
-    {                                                                \
-        return ::sw::StateIO::readInPlaceOrRevert( *this, archive ); \
-    }                                                                \
-    void serializeState( ::sw::StateIO& io )
+#define SW_DECLARE_STATE_IO_OR_REVERT() SW_DECLARE_STATE_IO_INTERNAL( readInPlaceOrRevert )
 
 /**
  * @def SW_DECLARE_REFLECTED_STATE_IO

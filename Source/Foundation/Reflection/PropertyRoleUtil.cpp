@@ -75,10 +75,8 @@ namespace sw
             {
                 static constexpr BlendFn kArrBlend[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp )>(),
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
                 };
                 static_assert( SW_COUNT_OF( kArrBlend ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBlend must have one row per ReflectBuiltins.xxx type" );
                 if ( prop._bIsContainer == SW_TRUE || prop._bIsBitField == SW_TRUE )

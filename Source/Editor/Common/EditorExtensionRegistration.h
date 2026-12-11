@@ -14,6 +14,11 @@
 
 #include <type_traits>
 
+// MVVM View 번역 단위(에디터 View 부분 · 확장의 `Model` 밖 .cpp)는 빌드가 SW_EDITOR_PANEL_VIEW=1 을 준다. 등록 매크로(명령 · 화면 도구)가 이 값으로 View 에서 지을 수 있는 줄을 가른다.
+#ifndef SW_EDITOR_PANEL_VIEW
+    #define SW_EDITOR_PANEL_VIEW 0
+#endif
+
 namespace sw::editor
 {
     /**

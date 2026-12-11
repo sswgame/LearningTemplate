@@ -594,7 +594,7 @@ namespace sw
 // Engine/Environment/Foliage/FoliageTerrainFollowerSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
-    SW_AUTOMATION_CAPTURE_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &getFoliageFollowingTerrainReadiness );
+    SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &getFoliageFollowingTerrainReadiness, Capture );
 } // namespace sw
 
 // Engine/Environment/Foliage/FoliageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).

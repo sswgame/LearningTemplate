@@ -9,7 +9,7 @@
   ① 머티리얼 창(id material): 빨간 테스트 머티리얼을 열어 구 미리보기가 그려지게 한 뒤(프레임 수 감시 값이 오른다) 닫기 8 번, 닫아 둔 지 20 프레임 뒤 다시 열고 프레임이 다시 오르는 것을 기다린 뒤 닫는다.
   ② 프리팹 창(id prefab_window): 콘텐츠 브라우저 더블클릭으로 연 뒤 같은 식으로 8 번. 이 창에는 프레임 수 감시 값이 없어 열림 감시 값(Editor.PanelOpen)과 고정 프레임으로 기다린다.
   머티리얼 창 1/8 은 포커스를 쥔 채 닫아, 초점 씬 · Undo 스택이 메인 씬으로 돌아오는지(Editor.ToolFocusIsMain)도 본다.
-  Quick Open 의 파일 목록은 일 스레드가 벽시계로 모으는데, 목록이 오는 동안 자동화 시계를 잡는다(QuickLauncherPopup 의 SW_AUTOMATION_CLOCK_HOLDER) — 프레임이 빠른 DX11 에서도 Enter 가 문서를 같은 프레임에 연다.
+  Quick Open 의 파일 목록은 일 스레드가 벽시계로 모으는데, 목록이 오는 동안 자동화 시계를 잡는다(QuickLauncherPopup 의 Clock 차단 조건) — 프레임이 빠른 DX11 에서도 Enter 가 문서를 같은 프레임에 연다.
   ③ 마지막에 에디터가 정상이다 — 계층 패널이 그려져 그 검색 칸(hierarchy.filter)을 누를 수 있고, 로그 게이트가 [Warning] · [Error] 가 없음을 본다.
   GPU 쪽 오류는 이 시나리오가 직접 보지 못하고 로그 줄로 본다. 검증 레이어는 Debug 빌드(DX12 디버그 레이어 · Vulkan 검증 레이어, Release 에는 없다)에서만 켜지고 오류가 [Warning] · [Error] 줄로 나와 로그 게이트가 진다.
   실행: App -EnableEditor -scenario=engine/automation/editor/previewreopen.scenario.xml -unattended (백엔드 vk · dx11 · gl 도 같다)

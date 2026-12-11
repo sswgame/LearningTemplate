@@ -8,8 +8,9 @@
  *   (#pragma once 없음. X-macro 파일).
  *
  * SW_REFLECT_BUILTIN_TYPE( Canonical, CppType, TextConvOrNone, NamespaceOr-, Widget, Layout, Roles, aliases... )
- *   TextConv: stoi|stoll|stoul|stoull|stof|stod|packed|none
- *     none 은 SerializeContext 가 따로 처리기를 등록하는 타입이고, packed 는 `PackedValueTraits` 의 성분 규칙(쉼표로 이은 실수)으로 등록합니다.
+ *   TextConv: num|packed|none
+ *     num 은 C++ 타입 그대로 수를 읽고 쓰는 처리기(`parseScalarValue<CppType>`)이고, none 은 SerializeContext 가 따로 처리기를 등록하는 타입,
+ *     packed 는 `PackedValueTraits` 의 성분 규칙(쉼표로 이은 실수)으로 등록합니다.
  *   Widget: 에디터 `PropertyGridValueWidget` 열거자 이름(Number · Checkbox · Text · Name · Vector2 · Vector3 · Vector4 · Matrix · Rotation · Handle · Tag · Packed · Direction · Duration · TimePoint).
  *     Packed 는 TextConv=packed 줄에만 씁니다(파서가 시작할 때 봅니다).
  *   Layout: 메모리 모양 — none | num | f32(멤버, …) | i32(멤버, …) | angle | ticks
@@ -27,21 +28,26 @@
  *   Roles: State(RuntimeState 칸이 될 수 있다 — 순서가 정해지고 원소를 제자리에서 쓰는 시퀀스) · Fixed(크기 고정)를 | 로 잇고, 없으면 None.
  *     래퍼 형식의 종류 · 고정 · 제자리 쓰기(`ContainerWrapperOf`)와 칸이 다르면 그 컨테이너를 쓴 생성 코드가 컴파일되지 않습니다.
  *   `array` 줄은 C 고정 배열(`T _arr[N]`)도 탑니다 — Sequence 에 Fixed 여야 합니다.
+ *   C++ 소비자는 컨테이너 줄을 읽지 않으므로(ReflectionParser 만 글로 읽는다) 정의하지 않으면 빈 줄이고, 이 파일 끝에서 지운다.
  */
+
+#ifndef SW_REFLECT_BUILTIN_CONTAINER
+    #define SW_REFLECT_BUILTIN_CONTAINER( ... )
+#endif
 
 // -----------------------------------------------------------------------------
 // 스칼라·수학·커스텀
 // -----------------------------------------------------------------------------
-SW_REFLECT_BUILTIN_TYPE( int8, int8, stoi, sw, Number, num, Interp|State, signed char, int8_t )
-SW_REFLECT_BUILTIN_TYPE( int16, int16, stoi, sw, Number, num, Interp|State, short, signed short, short int, int16_t )
-SW_REFLECT_BUILTIN_TYPE( int32, int32, stoi, sw, Number, num, Interp|State, int, signed int, int32_t )
-SW_REFLECT_BUILTIN_TYPE( int64, int64, stoll, sw, Number, num, Interp|State, long long, signed long long, int64_t )
-SW_REFLECT_BUILTIN_TYPE( uint8, uint8, stoul, sw, Number, num, Interp|State, unsigned char, uint8_t )
-SW_REFLECT_BUILTIN_TYPE( uint16, uint16, stoul, sw, Number, num, Interp|State, unsigned short, uint16_t )
-SW_REFLECT_BUILTIN_TYPE( uint32, uint32, stoul, sw, Number, num, Interp|State, unsigned int, unsigned, uint32_t )
-SW_REFLECT_BUILTIN_TYPE( uint64, uint64, stoull, sw, Number, num, Interp|State, unsigned long long, uint64_t )
-SW_REFLECT_BUILTIN_TYPE( float32, float32, stof, sw, Number, num, Interp|State, float )
-SW_REFLECT_BUILTIN_TYPE( float64, float64, stod, sw, Number, num, Interp|State, double )
+SW_REFLECT_BUILTIN_TYPE( int8, int8, num, sw, Number, num, Interp|State, signed char, int8_t )
+SW_REFLECT_BUILTIN_TYPE( int16, int16, num, sw, Number, num, Interp|State, short, signed short, short int, int16_t )
+SW_REFLECT_BUILTIN_TYPE( int32, int32, num, sw, Number, num, Interp|State, int, signed int, int32_t )
+SW_REFLECT_BUILTIN_TYPE( int64, int64, num, sw, Number, num, Interp|State, long long, signed long long, int64_t )
+SW_REFLECT_BUILTIN_TYPE( uint8, uint8, num, sw, Number, num, Interp|State, unsigned char, uint8_t )
+SW_REFLECT_BUILTIN_TYPE( uint16, uint16, num, sw, Number, num, Interp|State, unsigned short, uint16_t )
+SW_REFLECT_BUILTIN_TYPE( uint32, uint32, num, sw, Number, num, Interp|State, unsigned int, unsigned, uint32_t )
+SW_REFLECT_BUILTIN_TYPE( uint64, uint64, num, sw, Number, num, Interp|State, unsigned long long, uint64_t )
+SW_REFLECT_BUILTIN_TYPE( float32, float32, num, sw, Number, num, Interp|State, float )
+SW_REFLECT_BUILTIN_TYPE( float64, float64, num, sw, Number, num, Interp|State, double )
 SW_REFLECT_BUILTIN_TYPE( bool, bool, none, -, Checkbox, none, State, _ )
 SW_REFLECT_BUILTIN_TYPE( string, sw::string, none, std, Text, none, State, basic_string<char>, sw::string )
 SW_REFLECT_BUILTIN_TYPE( hashed_string, sw::hashed_string, none, sw, Name, none, State, _ )
@@ -113,3 +119,5 @@ SW_REFLECT_BUILTIN_CONTAINER( array, Sequence, Array, State|Fixed )
 SW_REFLECT_BUILTIN_CONTAINER( EnumArray, Map, EnumArray, Fixed )
 // 빈 값을 갖는 칸(`optional<T>`, `expected<T, Absent>` 의 별칭)은 원소가 0 · 1 개인 시퀀스다(`OptionalWrapper`). 글 형식은 원소를 칸의 값 하나로 쓰고, 비었으면 칸을 적지 않는다
 SW_REFLECT_BUILTIN_CONTAINER( optional, Sequence, Optional, State )
+
+#undef SW_REFLECT_BUILTIN_CONTAINER

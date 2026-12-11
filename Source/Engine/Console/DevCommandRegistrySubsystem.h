@@ -188,6 +188,23 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
 
+    // 세 공개 등록이 함께 펼치는 몸통이다. 검사 둘(개발 소스 경로 · MVVM View 금지)을 여기 한 곳에 두어 공개 이름마다 빠뜨리지 않는다. 등록 줄의 초기화 인자만 다르다.
+    #define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, ... )                                                                                     \
+        SW_DEV_REGISTRATION_PATH_CHECK( macroName );                                                                                                      \
+        static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
+        static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, __VA_ARGS__ };                                              \
+        static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                        \
+        {                                                                                                                                                 \
+            &sw_devCommandRegistration_##varName                                                                                                          \
+        }
+
+#else
+
+    // 배포가 짓는 TU 에 개발 명령을 두면 컴파일되지 않는다 — 배포는 개발 전용 소스를 짓지 않으므로 바른 자리의 등록은 이 정의를 만나지 않는다.
+    #define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, ... ) static_assert( false, macroName " is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
+
+#endif
+
 /**
  * @brief 개발 명령을 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에서 등록합니다(언리얼 `FAutoConsoleCommand` 처럼 기능 곁의 개발 폴더에 둔다).
  *        배포 구성에서 이 매크로는 컴파일 오류다 — 배포가 짓는 TU 에 개발 명령 본문을 둘 수 없다. 파일 이름으로 배포에서 빼지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
@@ -197,44 +214,16 @@ namespace sw
  * @param pHelp   설명 한 줄
  * @param pFunc   `DevCommandResult( const vector<string>& )` 본문
  */
-    #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )                                                                                        \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_COMMAND" );                                                                                               \
-        static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
-        static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, pUsage, pHelp, pFunc, nullptr };                            \
-        static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                        \
-        {                                                                                                                                                 \
-            &sw_devCommandRegistration_##varName                                                                                                          \
-        }
+#define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc ) SW_DEV_COMMAND_INTERNAL( "SW_DEV_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr )
 
 /**
  * @brief 비밀(비밀번호 · 토큰 · 티켓)을 받는 개발 명령을 등록합니다. 인자는 `SW_DEV_COMMAND` 와 같고 @p secretArgumentMask 는 가릴 인자 자리(`DevCommandRegistration::_secretArgumentMask`)입니다.
  */
-    #define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask )                                                                            \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_SECRET_COMMAND" );                                                                                                       \
-        static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" );                \
-        static_assert( ( secretArgumentMask ) != 0, "dev command " pName ": a secret command names at least one secret argument" );                                      \
-        static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, ( secretArgumentMask ) }; \
-        static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                                       \
-        {                                                                                                                                                                \
-            &sw_devCommandRegistration_##varName                                                                                                                         \
-        }
+#define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask )                                       \
+    static_assert( ( secretArgumentMask ) != 0, "dev command " pName ": a secret command names at least one secret argument" ); \
+    SW_DEV_COMMAND_INTERNAL( "SW_DEV_SECRET_COMMAND", varName, pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, ( secretArgumentMask ) )
 
 /**
  * @brief 씬 전체를 도는 개발 명령을 등록합니다(`scene.tree` 처럼). 인자는 `SW_DEV_COMMAND` 와 같고 @p pFunc 는 `DevCommandResult( SceneIterationKey, const vector<string>& )` 입니다.
  */
-    #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc )                                                       \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_SCENE_COMMAND" );                                                              \
-        static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, pUsage, pHelp, nullptr, pFunc }; \
-        static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                             \
-        {                                                                                                                      \
-            &sw_devCommandRegistration_##varName                                                                               \
-        }
-
-#else
-
-    // 배포가 짓는 TU 에 개발 명령을 두면 컴파일되지 않는다 — 배포는 개발 전용 소스를 짓지 않으므로 바른 자리의 등록은 이 정의를 만나지 않는다.
-    #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )                            static_assert( false, "SW_DEV_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_DEV_SECRET_COMMAND( varName, pName, pUsage, pHelp, pFunc, secretArgumentMask ) static_assert( false, "SW_DEV_SECRET_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc )                      static_assert( false, "SW_DEV_SCENE_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
-
-#endif
+#define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) SW_DEV_COMMAND_INTERNAL( "SW_DEV_SCENE_COMMAND", varName, pName, pUsage, pHelp, nullptr, pFunc )

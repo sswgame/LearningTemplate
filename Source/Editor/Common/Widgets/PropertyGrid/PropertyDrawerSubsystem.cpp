@@ -541,10 +541,8 @@ namespace sw::editor
         /** @brief 인자 위젯 테이블입니다. 순서는 `PropertyGridBuiltinValue` 테이블과 같습니다. 같은 파일을 같은 순서로 include 합니다. */
         const DrawMethodArgumentFn kArrDrawMethodArgument[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) &drawMethodArgument<CppType>,
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
         };
 
         // ------------------------------------------------------------------------------
@@ -1125,10 +1123,8 @@ namespace sw::editor
     {
         // 빈 표의 내장 이름들이다 — 겹치면 레지스트리가 오류로 알린다.
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) (void)_registry.addOwnedLogged( createBuiltinProperty<CppType>(), kRegistryLabel, #Canon );
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
         (void)_registry.addOwnedLogged( make_unique<AssetRefProperty>(), kRegistryLabel, AssetRefBase::kTypeName );
         (void)_registry.addOwnedLogged( make_unique<CatalogKeyProperty>(), kRegistryLabel, CatalogKeyBase::kTypeName );
     }

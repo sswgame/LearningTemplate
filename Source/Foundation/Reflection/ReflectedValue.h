@@ -42,10 +42,8 @@ namespace sw
     enum class ReflectBuiltinIndex : uint8
     {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) k##Canon,
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
         kCount,
         kNone ///< 내장 타입이 아니다(열거형 · 구조체)
     };
@@ -60,10 +58,8 @@ namespace sw
 
         static constexpr ReflectBuiltinTraits kArrTraits[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) { SW_BUILTIN_LAYOUT_KIND_##Layout, Roles },
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
         };
         static_assert( sizeof( kArrTraits ) / sizeof( kArrTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrTraits must have one row per ReflectBuiltins.xxx type" );
 
@@ -128,10 +124,8 @@ namespace sw
     {                                                                                \
         static constexpr ReflectBuiltinIndex kIndex = ReflectBuiltinIndex::k##Canon; \
     };
-#define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-#undef SW_REFLECT_BUILTIN_CONTAINER
 } // namespace sw
 
 namespace sw

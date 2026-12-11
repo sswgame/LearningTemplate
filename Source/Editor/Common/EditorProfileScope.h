@@ -34,10 +34,4 @@ namespace sw::editor
 } // namespace sw::editor
 
 /** @brief 이 스코프의 CPU 시간을 name 구간에 쌓습니다(에디터 모듈용 `SW_PROFILE_SCOPE`). */
-#define SW_EDITOR_PROFILE_SCOPE( name )                                                                               \
-    static const ::sw::ProfileScopeID SW_CONCAT( swEditorProfileSlot_, __LINE__ ) =                                   \
-        ::sw::editor::EditorProfileScope::registerScope( name, __func__, __FILE__, static_cast<uint32>( __LINE__ ) ); \
-    ::sw::ScopedFrameProfile SW_CONCAT( swEditorProfileScope_, __LINE__ )                                             \
-    {                                                                                                                 \
-        SW_CONCAT( swEditorProfileSlot_, __LINE__ )                                                                   \
-    }
+#define SW_EDITOR_PROFILE_SCOPE( name ) SW_PROFILE_SCOPE_INTERNAL( ::sw::editor::EditorProfileScope::registerScope, name )

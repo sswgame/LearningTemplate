@@ -107,7 +107,7 @@ namespace sw
                               &ModuleHotReloadControllerInternal::readReloadCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( moduleReloadPending, "Module.ReloadPending", "1 while a reload queued by module.reload has not finished (0 once it succeeded or failed, or the graph broke - Module.ReloadCount rises only on success)",
                               &ModuleHotReloadControllerInternal::readReloadPending, nullptr, Simulation );
-    SW_AUTOMATION_CLOCK_HOLDER( moduleReloadPending, "ModuleReload", &ModuleHotReloadControllerInternal::readReloadReadiness );
+    SW_AUTOMATION_BLOCKER( moduleReloadPending, "ModuleReload", &ModuleHotReloadControllerInternal::readReloadReadiness, Clock );
     SW_AUTOMATION_WATCH( moduleGraphBroken, "Module.GraphBroken", "1 when a failed reload blocked the module graph (restart needed), else 0",
                          &ModuleHotReloadControllerInternal::readGraphBroken, Simulation );
     SW_AUTOMATION_WATCH( moduleBindingsOk, "Module.BindingsOk", "1 when every loaded module is bound to the dependency images the manager holds now, else 0",

@@ -144,7 +144,7 @@ namespace sw::editor
     SW_AUTOMATION_WALL_WATCH( editorReferenceIndexReady, "Editor.ReferenceIndexReady",
                               "1 when the editor reference index reflects the last Content/ change the editor saw (built, no scan in flight)",
                               &ContentBrowserPanelInternal::readReferenceIndexReady, nullptr, Simulation );
-    SW_AUTOMATION_CLOCK_HOLDER( contentBrowserReferenceIndex, "ContentBrowserReferenceIndex", &ContentBrowserPanelInternal::readReferenceIndexReadiness );
+    SW_AUTOMATION_BLOCKER( contentBrowserReferenceIndex, "ContentBrowserReferenceIndex", &ContentBrowserPanelInternal::readReferenceIndexReadiness, Clock );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorReferenceResultCount, "Editor.ReferenceResultCount", "Rows of the last Find References or Show Dependencies query",
                                    ContentBrowserPanel, &ContentBrowserPanel::getReferenceResultCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailCacheCount, "Editor.ThumbnailCacheCount", "Texture thumbnails the Content Browser holds as ImGui textures",

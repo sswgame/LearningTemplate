@@ -28,19 +28,6 @@ namespace sw
         {
             /** @brief `RHITextureDesc::operator==` 가 견주는 칸들의 크기입니다. 칸을 더하면 이 값과 달라져 비교를 고치라고 컴파일이 멈춘다. */
             static constexpr size_t kComparedTextureDescBytes = 64;
-
-            /** @brief 명령줄 플래그 하나와 그것이 고르는 백엔드입니다. 쿠킹 표(`SW_RHI_BACKEND_TABLE`)의 줄마다 하나입니다. */
-            struct BackendArgument
-            {
-                CommandLineArgument _argument;
-                RHIBackend          _backend;
-            };
-
-            static constexpr BackendArgument kArrBackendArgument[] = {
-#define SW_RHI_BACKEND_ARGUMENT_ROW( Backend, ShaderFolder, Argument, ... ) { CommandLineArgument::Argument, RHIBackend::Backend },
-                SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_ARGUMENT_ROW )
-#undef SW_RHI_BACKEND_ARGUMENT_ROW
-            };
         };
     } // namespace
 
@@ -241,12 +228,12 @@ namespace sw
 
     bool RHI::findCommandLineBackend( const CommandLine& commandLine, RHIBackend& outBackend )
     {
-        for ( const RHIInternal::BackendArgument& row : RHIInternal::kArrBackendArgument )
+        // 백엔드 플래그(`ArgumentList.xxx` 의 `SW_REGISTER_RHI_BACKEND_ARGUMENT`)는 명령줄 이름 철자로 등록된다.
+        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
-            bool bFlag{ false };
-            if ( commandLine.getArgument( row._argument, bFlag ) && bFlag )
+            if ( commandLine.isFlagGiven( info._pCommandLineName ) )
             {
-                outBackend = row._backend;
+                outBackend = info._backend;
                 return true;
             }
         }

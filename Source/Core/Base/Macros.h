@@ -387,10 +387,7 @@ namespace sw::internal
 /** @brief 로그보다 아래 층의 `SW_LOG_WARNING` 입니다. 서식은 `printf` 문법입니다. */
 #define SW_LOW_LEVEL_WARNING( ... ) SW_LOW_LEVEL_INTERNAL( ::sw::internal::LowLevelReportLevel::Warning, __VA_ARGS__ )
 
-/** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_ERROR` 입니다(`SW_LOG_ERROR_ID` 에 해당 — 테스트가 `SW_EXPECT_LOG` 로 적는다). id 는 문자열 리터럴입니다. */
-#define SW_LOW_LEVEL_ERROR_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Error, "" id, __VA_ARGS__ )
-
-/** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_WARNING` 입니다(`SW_LOG_WARNING_ID` 에 해당). id 는 문자열 리터럴입니다. */
+/** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_WARNING` 입니다(`SW_LOG_WARNING_ID` 에 해당 — 테스트가 `SW_EXPECT_LOG` 로 적는다). id 는 문자열 리터럴입니다. */
 #define SW_LOW_LEVEL_WARNING_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Warning, "" id, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층의 `reportFatalError` 입니다. 한 줄을 남기고(stderr 동기 + 로그 · 백엔드 비우기) 멈춥니다. 서식은 `printf` 문법입니다. */

@@ -30,7 +30,6 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
-#include "sw/config/CookContract.gen.h"
 
 #include "Framework/TestReportWriter.h"
 #include "Framework/TestResultLine.h"
@@ -43,18 +42,20 @@ namespace sw
         {
             static constexpr uint32      kTileColumnCount  = 2;            ///< 자식 창 바둑판의 열 수 — 백엔드 넷이면 2×2
             static constexpr const utf8* kKillDumpFileName = "killed.dmp"; ///< 시한에 걸린 자식을 죽이기 전 덤프(자식의 실행 뿌리 아래 — `Process::requestDump`)
-            /** @brief 쿠킹 표의 명령줄 이름(표 순서) — 부모가 받는 백엔드 이름은 이것뿐이다(`-vk` 와 같은 철자). */
-            static constexpr const utf8* kArrBackendName[] = {
-#define SW_MATRIX_BACKEND_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName,
-                SW_RHI_BACKEND_TABLE( SW_MATRIX_BACKEND_NAME_ROW )
-#undef SW_MATRIX_BACKEND_NAME_ROW
-            };
-            /** @brief 같은 표의 백엔드 열거자(`kArrBackendName` 과 같은 순서) — `all` 이 이 플랫폼에서 만들 수 있는 것만 고를 때 읽는다. */
-            static constexpr RHIBackend kArrBackend[] = {
-#define SW_MATRIX_BACKEND_ENUM_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) RHIBackend::Backend,
-                SW_RHI_BACKEND_TABLE( SW_MATRIX_BACKEND_ENUM_ROW )
-#undef SW_MATRIX_BACKEND_ENUM_ROW
-            };
+
+            /** @brief `-scenario-backends` 를 거절하는 오류입니다. 받는 이름은 백엔드 기술자 표의 명령줄 이름이라 대상 끝에 그 목록을 붙인다(손으로 적은 목록이 `wgpu` 를 빠뜨렸다). */
+            static Error makeBackendListError( const utf8* pMessage, string_view name )
+            {
+                Error error{ ErrorKind::InvalidArgument, pMessage, name };
+                error.appendDetail( name.empty() ? "takes all | " : " - takes all | " );
+                const utf8* pSeparator = "";
+                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                {
+                    error.appendDetail( pSeparator ).appendDetail( info._pCommandLineName );
+                    pSeparator = ",";
+                }
+                return error;
+            }
 
             /**
              * @brief 판정이 백엔드에 달린 단계(종류 · 그 판정을 켜는 속성, 비면 늘) — 이것이 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
@@ -371,25 +372,23 @@ namespace sw
         const vector<string_view> listName = StringUtil::split( text, ",", { ._bTrim = true, ._bDropEmpty = true } );
         // 표 순서로 모은다 — 적은 순서와 무관하게 보고 · 종료 코드의 "첫 실패" 가 늘 같다.
         // `all` 은 이 플랫폼의 검증 백엔드다(`RHIAvailability::getScenarioBackends`, 쿠킹 표 `scenario_backends`, 리눅스는 vk · gl). 이름을 적은 백엔드는 그대로 띄우고, 못 돌면 자식이 건너뜀(77)으로 끝난다.
-        const bool bAll = listName.size() == 1 && listName[0] == "all";
-        for ( size_t index = 0; index < SW_COUNT_OF( Internal::kArrBackendName ); ++index )
+        const bool                   bAll         = listName.size() == 1 && listName[0] == "all";
+        const span<const RHIBackend> listScenario = RHIAvailability::getScenarioBackends();
+        for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
-            const utf8* const            pName        = Internal::kArrBackendName[index];
-            const span<const RHIBackend> listScenario = RHIAvailability::getScenarioBackends();
-            const bool                   bSelected    = bAll ? std::find( listScenario.begin(), listScenario.end(), Internal::kArrBackend[index] ) != listScenario.end()
-                                                             : std::find( listName.begin(), listName.end(), string_view{ pName } ) != listName.end();
+            const bool bSelected = bAll ? std::find( listScenario.begin(), listScenario.end(), info._backend ) != listScenario.end()
+                                        : std::find( listName.begin(), listName.end(), string_view{ info._pCommandLineName } ) != listName.end();
             if ( bSelected )
-                listBackend.emplace_back( pName );
+                listBackend.emplace_back( info._pCommandLineName );
         }
         for ( const string_view name : listName )
         {
-            const bool bKnown = name == "all" ? listName.size() == 1
-                                              : std::find( std::begin( Internal::kArrBackendName ), std::end( Internal::kArrBackendName ), name ) != std::end( Internal::kArrBackendName );
+            const bool bKnown = name == "all" ? listName.size() == 1 : RHIBackendInfoTable::findByCommandLineName( name ) != nullptr;
             if ( bKnown == false || std::count( listName.begin(), listName.end(), name ) > 1 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backends takes all | dx11,dx12,vk,gl (each once; all alone)", name } );
+                return unexpected( Internal::makeBackendListError( "-scenario-backends takes each backend once, or all alone", name ) );
         }
         if ( listBackend.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backends: no backend given (all | dx11,dx12,vk,gl)" } );
+            return unexpected( Internal::makeBackendListError( "-scenario-backends: no backend given", {} ) );
         return listBackend;
     }
 
@@ -404,7 +403,6 @@ namespace sw
 
     vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
     {
-        using Internal                                   = AutomationPerBackendInternal;
         static constexpr CommandLineArgument kArrOwned[] = { CommandLineArgument::SCENARIO, CommandLineArgument::SCENARIO_BACKENDS, CommandLineArgument::SCENARIO_BACKEND_SPLIT, CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, CommandLineArgument::SCENARIO_BACKEND_SLOTS, CommandLineArgument::SCENARIO_REPORT,
                                                              CommandLineArgument::LOG_FILE, CommandLineArgument::SHADER_REQUEST_LOG };
         vector<string>                       listArgument;
@@ -414,7 +412,7 @@ namespace sw
             const bool        bOwned = std::any_of( std::begin( kArrOwned ), std::end( kArrOwned ),
                                                     [key]( CommandLineArgument owned )
                    { return key == CommandLine::getArgumentSpelling( owned ); } ) ||
-                                std::find( std::begin( Internal::kArrBackendName ), std::end( Internal::kArrBackendName ), key ) != std::end( Internal::kArrBackendName );
+                                RHIBackendInfoTable::findByCommandLineName( key ) != nullptr;
             if ( bOwned == false )
                 listArgument.push_back( argument );
         }

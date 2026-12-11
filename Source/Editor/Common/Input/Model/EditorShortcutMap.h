@@ -1,6 +1,6 @@
 /**
  * @file EditorShortcutMap.h
- * @brief 에디터 단축키의 Model — 에디터 입력 맵(`editor.input.xml` + 확장의 맵)의 소유 · 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
+ * @brief 에디터 단축키의 Model — 에디터 입력 맵(`editor.input.xml`)의 소유 · 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
  *        에디터 창의 키를 엔진 입력에 넘기며 누른 키를 기억하는 `HeldKeyForwarder` 도 여기 둔다(ImGui 키 읽기 `ImGuiKeyForward` 는 Backend 쪽).
  * @details 어댑터(`EditorInputActionSubsystem` — ImGui 키 넘기기 · 키보드 주인 · 글 입력 중 막기 · 메뉴 명령 줄)가 이것을 값으로 들고 UI 프레임 첫머리에 부른다.
  *          언리얼 `FInputBindingManager`(바인딩 · 사용자 재배치)와 `FUICommandList`(발화 → 명령)의 선이다. 단위 테스트는 지역 입력 매니저로 부른다.
@@ -29,19 +29,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /**
-     * @struct EditorInputMapRegistration
-     * @brief 확장 모듈이 에디터 입력 맵에 자기 액션 · 레이어를 더하는 등록 줄입니다(`SW_EDITOR_INPUT_MAP`).
-     * @details 파일은 `InputMap::appendFromAsset` 규칙을 따른다 — 맵 전체 속성을 적지 않고, 있는 액션 · 레이어를 다시 정의하지 않고,
-     *          같은 레이어의 같은 입력을 다른 액션과 나누지 않는다. 확장 명령의 `SW_EDITOR_COMMAND` 입력 액션 칸이 이 파일의 액션을 가리킨다.
-     */
-    struct EditorInputMapRegistration : EditorExtensionRegistration
-    {
-        SW_EDITOR_EXTENSION_KIND( "inputMap" );
-
-        const utf8* _pAssetPath; ///< 에셋 경로(`editor/input/…` 또는 확장 팩의 경로)
-    };
-
     /** @brief 포인터 단추입니다(ImGui 단추 번호와 같은 순서). */
     enum class EditorMouseButton : uint8
     {
@@ -108,12 +95,10 @@ namespace sw::editor
 
         EditorShortcutMap();
 
-        /** @brief 맵을 @p input 에 붙이고 기본 맵 · 확장 맵 · 사용자 재배치를 읽습니다. 못 읽으면 끊고 false 입니다(단축키 없는 에디터로 서지 않는다). */
+        /** @brief 맵을 @p input 에 붙이고 기본 맵 · 사용자 재배치를 읽습니다. 못 읽으면 끊고 false 입니다(단축키 없는 에디터로 서지 않는다). */
         [[nodiscard]] bool connect( InputSubsystem& input );
         /** @brief 맵을 입력 매니저에서 끊습니다(끊긴 맵의 `update` 는 아무것도 하지 않는다). */
         void disconnect();
-        /** @brief 확장 모듈이 맵을 더하거나 뺐으면 처음부터 다시 만듭니다 — 빠진 모듈의 액션이 남지 않고, 다시 올린 모듈의 액션이 두 번 더해지지 않는다. */
-        void rebuildIfExtensionsChanged();
         /** @brief 포커스 패널 @p panelID(비면 없음)의 레이어만 켭니다. 그 패널에 레이어가 없으면 패널 레이어를 모두 끈다. 바뀌었을 때만 레이어를 건드립니다. */
         void setFocusedPanel( string_view panelID );
         /** @brief 맵을 한 프레임 갱신합니다(입력 매니저의 `beginFrame` 뒤). */
@@ -165,7 +150,7 @@ namespace sw::editor
         static AbsolutePath getUserBindingsPath();
 
     private:
-        /** @brief 기본 맵을 다시 읽고, 확장 맵을 더하고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
+        /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
         [[nodiscard]] bool rebuildMap();
         /** @brief 액션의 첫 키보드 바인딩 번호를 찾습니다. 없으면 false 입니다. */
         [[nodiscard]] bool findKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const;
@@ -175,7 +160,6 @@ namespace sw::editor
     private:
         InputMap      _map;
         hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
-        uint32        _syncedMapGeneration;                      ///< 마지막으로 더한 확장 맵 등록 세대
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
 } // namespace sw::editor
@@ -248,9 +232,3 @@ namespace sw::editor
         vector<Key> _listRefusedUpKey{}; ///< 넘기는 중 큐가 뗌을 거절한 키(`_listHeldKey` 의 부분 집합)
     };
 } // namespace sw::editor
-
-/**
- * @brief 확장 모듈이 에디터 입력 맵에 자기 액션 파일을 더합니다. @p pID 는 등록 id, @p pAssetPath 는 `*.input.xml` 에셋 경로입니다.
- * @code SW_EDITOR_INPUT_MAP( ParkInput, "themepark.input", "editor/input/themepark.input.xml" ); @endcode
- */
-#define SW_EDITOR_INPUT_MAP( name, pID, pAssetPath ) SW_EDITOR_REGISTER( ::sw::editor::EditorInputMapRegistration, InputMap_##name, { pID, 0 }, pAssetPath )

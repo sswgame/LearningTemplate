@@ -2,7 +2,7 @@
  * @file EditorCommandInfo.h
  * @brief 에디터 명령의 표시 · 배치 데이터(라벨 · 아이콘 · 분류 · 툴팁 · 설명 · 단축키 액션 · 메뉴 · 맥락 메뉴 · 팔레트)입니다. 코드는 id 와 동작만 든다.
  * @details 명령 하나는 코드의 동작(`SW_EDITOR_COMMAND` · 명령 표)과 데이터의 한 줄(`*.commands.xml`)이 id 로 짝을 이룬다. 모듈마다 자기 파일을 등록한다
- *          (`SW_EDITOR_COMMAND_INFO`, 입력 맵의 `SW_EDITOR_INPUT_MAP` 과 같은 모양). 짝이 없는 쪽(코드만 · 데이터만 있는 id)은 오류다.
+ *          (`SW_EDITOR_COMMAND_INFO`). 짝이 없는 쪽(코드만 · 데이터만 있는 id)은 오류다.
  *          언리얼 `FUICommandInfo` 는 라벨을 코드(`UI_COMMAND`)에 두지만, 이 저장소는 정책 · 표시 값을 데이터에 둔다(설정 파일 규칙).
  */
 #pragma once

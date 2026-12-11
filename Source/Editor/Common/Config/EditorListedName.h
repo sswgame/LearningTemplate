@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/Name/hashed_string.h"
 
 namespace sw::editor
 {
@@ -46,6 +47,15 @@ namespace sw::editor
         {
             static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table and to the list" );
             return EditorListedName{ TList::kArrName[kIndex] };
+        }
+
+        /** @brief 목록 @p kIndex 번째 이름의 키입니다. 그릴 때마다 찾는 자리(`SW_THEME_COLOR` · `SW_EDITOR_ICON`)가 이름마다 한 번만 intern 한다. */
+        template <uint32 kIndex>
+        static const hashed_string& internAt()
+        {
+            static_assert( kIndex < kCount, "the name is not in the list of names code may use (TList::kArrName) - add it to the data table and to the list" );
+            static const hashed_string s_key{ TList::kArrName[kIndex] };
+            return s_key;
         }
 
         /** @brief 이름 글입니다. 비었으면 nullptr 입니다. */

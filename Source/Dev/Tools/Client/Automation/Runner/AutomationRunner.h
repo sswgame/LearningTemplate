@@ -360,7 +360,7 @@ namespace sw
          */
         [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;
         /**
-         * @brief 시계 잡기 조건(`SW_AUTOMATION_CLOCK_HOLDER`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다.
+         * @brief 시계 잡기 조건(`SW_AUTOMATION_BLOCKER`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다.
          * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeout` 을 넘기면 시간 초과로 끝낸다.
          */
         [[nodiscard]] bool holdClockForBackgroundJobs( InputSubsystem& input );

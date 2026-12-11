@@ -80,6 +80,50 @@ namespace sw
         /** @brief 측정 감시 값의 기록 줄에서 이름 뒤, ` = ` 앞에 붙는 표지입니다(`frame 300 Save.CaptureMs [measured] = 1.2`). */
         static constexpr const utf8* kMeasuredRecordTag = " [measured]";
 
+        /** @brief 씬 감시 값 항목입니다(`SW_AUTOMATION_WATCH`). 등록 매크로마다 위치 인자 열두 개를 적지 않게 종류마다 생성 함수를 둔다. */
+        static constexpr AutomationWatchRegistration makeWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationReadSource source )
+        {
+            AutomationWatchRegistration registration{ pName, pTooltip };
+            registration._pFunction = pFunction;
+            registration._source    = source;
+            return registration;
+        }
+        /** @brief 측정 감시 값 항목입니다(`SW_AUTOMATION_MEASURED_WATCH`). */
+        static constexpr AutomationWatchRegistration makeMeasuredWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationReadSource source )
+        {
+            AutomationWatchRegistration registration = makeWatch( pName, pTooltip, pFunction, source );
+            registration._bMeasured                  = true;
+            return registration;
+        }
+        /** @brief 바깥 일을 따르는 감시 값 항목입니다(`SW_AUTOMATION_WALL_WATCH`). */
+        static constexpr AutomationWatchRegistration makeWallWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationWatchActivityFunction pActivity,
+                                                                    AutomationReadSource source )
+        {
+            AutomationWatchRegistration registration = makeWatch( pName, pTooltip, pFunction, source );
+            registration._bWallClock                 = true;
+            registration._pActivityFunction          = pActivity;
+            return registration;
+        }
+        /** @brief 씬을 도는 감시 값 항목입니다(`SW_AUTOMATION_SCENE_WATCH`). */
+        static constexpr AutomationWatchRegistration makeSceneWatch( const utf8* pName, const utf8* pTooltip, AutomationSceneWatchFunction pSceneFunction, AutomationReadSource source )
+        {
+            AutomationWatchRegistration registration{ pName, pTooltip };
+            registration._pSceneFunction = pSceneFunction;
+            registration._source         = source;
+            return registration;
+        }
+        /** @brief 질의 감시 값 항목입니다(`SW_AUTOMATION_QUERY_WATCH`). */
+        static constexpr AutomationWatchRegistration makeQueryWatch( const utf8* pName, const utf8* pTooltip, AutomationQueryWatchFunction pQueryFunction, bool bNeedsTarget, bool bNeedsKey,
+                                                                     AutomationReadSource source )
+        {
+            AutomationWatchRegistration registration{ pName, pTooltip };
+            registration._pQueryFunction = pQueryFunction;
+            registration._bNeedsTarget   = bNeedsTarget;
+            registration._bNeedsKey      = bNeedsKey;
+            registration._source         = source;
+            return registration;
+        }
+
         const utf8* getEntryName() const { return _pName; }
         /** @brief 값 함수 넷 가운데 꼭 하나만 있습니다. */
         bool isEntryValid() const { return ( _pFunction != nullptr ) + ( _pQueryFunction != nullptr ) + ( _pSceneFunction != nullptr ) + ( _pBoundFunction != nullptr ) == 1; }
@@ -100,25 +144,28 @@ namespace sw
  *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationReadSource` — 감시 매크로 모두의 마지막 인자).
  */
-#define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WATCH" );          \
-    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, false, nullptr, nullptr, false, ::sw::AutomationReadSource::source )
+#define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source )                                               \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WATCH" );                                                        \
+    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
+                            ::sw::AutomationWatchRegistration::makeWatch( "" pName, pTooltip, &::sw::AutomationWatchValue::readManagerWatch<pFunction>, ::sw::AutomationReadSource::source ) )
 
 /**
  * @brief 측정 감시 값(시간 · 메모리 바이트처럼 실행마다 · 백엔드마다 다른 값)을 등록합니다. 인자는 `SW_AUTOMATION_WATCH` 와 같습니다.
  * @details `<Record>` 는 백엔드 사이에 같아야 하는 값의 계약이다. 이 값의 기록 줄은 비교에서 빠지고 보고 · 이력에만 남는다(언리얼 Gauntlet 도 성능 수치는 판정하지 않고 보고로 낸다).
  */
-#define SW_AUTOMATION_MEASURED_WATCH( id, pName, pTooltip, pFunction, source ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_MEASURED_WATCH" );          \
-    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, false, nullptr, nullptr, true, ::sw::AutomationReadSource::source )
+#define SW_AUTOMATION_MEASURED_WATCH( id, pName, pTooltip, pFunction, source )                                      \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_MEASURED_WATCH" );                                               \
+    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
+                            ::sw::AutomationWatchRegistration::makeMeasuredWatch( "" pName, pTooltip, &::sw::AutomationWatchValue::readManagerWatch<pFunction>, ::sw::AutomationReadSource::source ) )
 
 /**
  * @brief 씬 전체를 도는 감시 값을 등록합니다. @p pSceneFunction 은 `bool( SceneIterationKey, const GameObjectManager*, float64& )` 입니다 — 레지스트리가 순회 열쇠를 넘긴다.
  * @details 찾을 컴포넌트가 등록 목록(`ComponentRegistry`)에 있으면 열쇠 없는 `SW_AUTOMATION_WATCH` 로 그 목록을 돈다. 이것은 등록 목록이 없는 타입을 고르는 틀(`AutomationComponentWatch`)의 자리다.
  */
-#define SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, pSceneFunction, source ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENE_WATCH" );               \
-    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, nullptr, nullptr, false, false, false, (&::sw::AutomationWatchValue::readSceneWatch<pSceneFunction>), nullptr, false, ::sw::AutomationReadSource::source )
+#define SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, pSceneFunction, source )                                    \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENE_WATCH" );                                                  \
+    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
+                            ::sw::AutomationWatchRegistration::makeSceneWatch( "" pName, pTooltip, &::sw::AutomationWatchValue::readSceneWatch<pSceneFunction>, ::sw::AutomationReadSource::source ) )
 
 /**
  * @brief 바깥 일(자식 프로세스 · 컴파일러 · OS 파일 감시 · 워커 비동기 로드 · GPU 회수)을 따라 바뀌는 감시 값을 등록합니다. 인자는 `SW_AUTOMATION_WATCH` 와 같습니다.
@@ -127,14 +174,16 @@ namespace sw
  *          @p pActivity(`AutomationWatchActivityFunction`)는 필수 인자다 — 활동 수가 정지 시한(`_stallWallSeconds`) 동안 그대로면 대기는 시한을 기다리지 않고 `WaitStalled` 로 진다
  *          (Gauntlet 하트비트 · 프로세스 층의 `kProcessStall` 와 같은 생각). 낼 진척이 없는 일(사건 하나 — OS 파일 감시 알림)만 nullptr 을 주고 그 자리에 까닭을 적는다.
  */
-#define SW_AUTOMATION_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity, source ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WALL_WATCH" );                     \
-    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, true, nullptr, pActivity, false, ::sw::AutomationReadSource::source )
+#define SW_AUTOMATION_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity, source )                               \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WALL_WATCH" );                                                   \
+    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
+                            ::sw::AutomationWatchRegistration::makeWallWatch( "" pName, pTooltip, &::sw::AutomationWatchValue::readManagerWatch<pFunction>, pActivity, ::sw::AutomationReadSource::source ) )
 
 /**
  * @brief 질의 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 단계의 `target`(오브젝트 이름 · NPC id) · `key`(블랙보드 키 · 장소 id)를 받고 수나 글을 냅니다.
  * @details 시나리오: `<Expect watch="AI.State" target="AutoFarmer" is="Harvest"/>`, `<WaitUntil watch="Object.DistanceTo" target="Farmer" key="Bin" atMost="1"/>`.
  */
-#define SW_AUTOMATION_QUERY_WATCH( id, pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey, source ) \
-    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_QUERY_WATCH" );                                        \
-    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, nullptr, pQueryFunction, bNeedsTarget, bNeedsKey, false, nullptr, nullptr, false, ::sw::AutomationReadSource::source )
+#define SW_AUTOMATION_QUERY_WATCH( id, pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey, source )           \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_QUERY_WATCH" );                                                  \
+    SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, \
+                            ::sw::AutomationWatchRegistration::makeQueryWatch( "" pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey, ::sw::AutomationReadSource::source ) )

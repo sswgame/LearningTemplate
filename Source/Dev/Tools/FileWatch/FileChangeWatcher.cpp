@@ -284,7 +284,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_FINISH_BLOCKER( fileWatchPending, "FileWatchPending", &FileChangeWatcherInternal::readPendingChanges );
+    SW_AUTOMATION_BLOCKER( fileWatchPending, "FileWatchPending", &FileChangeWatcherInternal::readPendingChanges, Finish );
 
     uint32 FileChangeWatcher::getPendingRootCount() const
     {
