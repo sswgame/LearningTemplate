@@ -46,9 +46,6 @@ namespace sw
         , _bag{}
         , _listInvestigationEvent{}
         , _listBestiaryEvent{}
-        , _attackCooldown{}
-        , _dodge{}
-        , _monsterAttack{}
         , _commandMove{ 0.0f, 0.0f }
     {
     }
@@ -530,7 +527,7 @@ namespace sw
         io.header( MonsterHuntGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 자리 · 체력 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
+        // 자리 · 체력 · 단계 · 공격 · 회피 · 괴물 공격 타이머는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         if ( io.isReading() && ( _pCatalog == nullptr || _pChart == nullptr || _pRecipes == nullptr || _pItemCatalog == nullptr ) )
         {
             SW_LOG_ERROR_ID( "MonsterHunt.StateNeedsCatalog", "Monster hunt game mode: state read before the catalog, the recipes, the items and the element chart are loaded - refused" );
@@ -565,9 +562,6 @@ namespace sw
         } );
         if ( bRead == false )
             return;
-        io.value( _attackCooldown );
-        io.value( _dodge );
-        io.value( _monsterAttack );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;

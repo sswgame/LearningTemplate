@@ -295,7 +295,7 @@ namespace sw
         SW_TRANSIENT vector<QuestEvent>         _listQuestEvent;
         BoundAssetRef<SkillTreeCatalog>         _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
         SW_CODEC_STATE MonsterHuntMutagens      _mutagens;
-        SW_CODEC_STATE SkillTreeState           _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다 — 복원은 차례대로 다시 배운다
+        SW_TRANSIENT SkillTreeState             _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
         SW_CODEC_STATE MonsterHuntHaggle        _haggle;
         SW_CODEC_STATE MonsterHuntInvestigation _investigation;
         SW_CODEC_STATE MonsterHuntBestiary      _bestiary;
@@ -304,9 +304,6 @@ namespace sw
         SW_CODEC_STATE Inventory                _bag;
         SW_TRANSIENT vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;
         SW_TRANSIENT vector<MonsterHuntBestiaryEvent> _listBestiaryEvent;
-        SW_CODEC_STATE Countdown                      _attackCooldown;
-        SW_CODEC_STATE Countdown                      _dodge;
-        SW_CODEC_STATE Countdown                      _monsterAttack;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
@@ -324,5 +321,11 @@ namespace sw
         int32 _monsterHP{ 0 };
         PROPERTY( RuntimeState )
         MonsterHuntPhase _phase{ MonsterHuntPhase::Haggle };
+        PROPERTY( RuntimeState )
+        Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _dodge{};
+        PROPERTY( RuntimeState )
+        Countdown _monsterAttack{};
     };
 } // namespace sw

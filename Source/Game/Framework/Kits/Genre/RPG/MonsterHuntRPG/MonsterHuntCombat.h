@@ -102,10 +102,11 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        SW_CODEC_STATE RegenGauge _stamina;
-        SW_CODEC_STATE GameRandom _random;
+        SW_CODEC_STATE RegenGauge _stamina; ///< 손 검사가 있는 반사 형식이라 제 손 본문으로 싣는다
         const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _adrenaline{ 0.0f };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
     };
 } // namespace sw
