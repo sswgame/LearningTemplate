@@ -42,7 +42,7 @@
 
 라. 정적 등록 · 서브시스템 단일화
 - 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 43 곳 · DelegateSlot 23 · MulticastDelegate 82 · SubscriptionList 115 · RegistrationSlot 19)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
-- 상태 있는 기반을 가상 함수 몇 개 때문에 상속한 파생 5 개를 하나씩 조합으로 바꾼다(336f2d6ad4 오디오 꼴, 기반 → 파생): `SplashWindow` → `Win32SplashWindow` · `WaylandSplashWindow` · `X11SplashWindow`, `CallbackInputWindow` → `WebWindow` · `AndroidWindow`.
+- 상태 있는 기반을 가상 함수 몇 개 때문에 상속한 파생 3 개를 하나씩 조합으로 바꾼다(336f2d6ad4 오디오 꼴, 기반 → 파생): `SplashWindow` → `Win32SplashWindow` · `WaylandSplashWindow` · `X11SplashWindow`.
 
 마. Dev 분리와 핫 리로드
 - Dev 기능 등록 뼈대: Dev 기반 DLL(등록부 `DevFeatureRegistrySubsystem` · 모듈 리로드 · 파일 감시, 리로드 안 함)과 영역별 Dev 기능 DLL(매니페스트 Dev, 핫 리로드), `SW_DEV_FEATURE` 등록 줄, 해제 토큰 묶음 `DevFeatureLease`, 프레임 경계에서만 바꾸는 `DecoratorSlot<T>`.
