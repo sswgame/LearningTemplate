@@ -9,6 +9,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Foundation/Network/Message/NetRequestServer.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 
 #include <mutex>

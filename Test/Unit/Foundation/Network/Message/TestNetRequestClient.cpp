@@ -9,6 +9,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Message/NetRequestServer.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
