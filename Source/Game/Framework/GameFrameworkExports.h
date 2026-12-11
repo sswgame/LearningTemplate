@@ -1,60 +1,16 @@
 /**
  * @file GameFrameworkExports.h
- * @brief GameFramework DLL(`SW_GAME_API`)과 키트 모듈(`SW_KIT_API` · `SW_KIT_SERVER_API` · `SW_KIT_CLIENT_API` · `SW_ONLINE_CORE_SERVER_API`)의 내보내기 매크로입니다.
- * @details 정의는 이 층이 가진다 — 계약 층(ModuleAPI)은 위층 이름을 모른다(예전 `ModuleAPI/Export/GameFrameworkAPI.h`).
+ * @brief GameFramework DLL(`SW_GAME_API`)과 키트 모듈(`SW_KIT_API` · `SW_KIT_SERVER_API` · `SW_KIT_CLIENT_API` · `SW_ONLINE_CORE_SERVER_API`)의 내보내기 매크로 자리입니다.
+ * @details 값은 CMake 가 준다(`sw_configure_dll_exports` 의 GAME, 키트는 `sw_configure_kit_module_compile`). 짓는 쪽은 내보내기, 링크한 쪽은 가져오기, 정적 구성은 기본값이다.
+ *          `_EXTERN_TEMPLATE` 짝은 그 DLL 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿(공유 캐시)의 `extern template` 선언에 붙는다.
+ *          키트 매크로는 키트를 링크한 타깃만 가진다(GameFramework 자신은 없다). `GF_Server_OnlineCore` 는 다른 서버 키트가 링크하므로 자기 매크로를 쓴다.
+ *          `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한 서버 키트 TU 에서도 dllexport 로 풀린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 
-// 플랫폼 갈래는 `Core/Base/Macros.h` 의 원시 매크로(SW_DLL_*)에 있다. 여기서는 정의로 하나를 고른다.
-// `SW_GAME_API` 는 `Host/ModuleAPI/Service/GameSubsystemBinding.h` 에 같은 정의가 한 벌 더 있다(계약 층이 이 헤더를 못 본다). 고치면 둘 다 고친다.
-#if defined( SW_GAME_EXPORTS )
-    #define SW_GAME_API SW_DLL_EXPORT
-    /** @brief GameFramework.dll 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿의 `extern template` 선언에 붙입니다(`SW_API_EXTERN_TEMPLATE` 와 같다). */
-    #define SW_GAME_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
-#elif defined( SW_GAME_IMPORTS )
-    #define SW_GAME_API                 SW_DLL_IMPORT
-    #define SW_GAME_API_EXTERN_TEMPLATE SW_DLL_IMPORT
-#else
-    #define SW_GAME_API                 SW_DLL_DEFAULT
-    #define SW_GAME_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
-#endif
-
-#if defined( SW_KIT_EXPORTS )
-    #define SW_KIT_API SW_DLL_EXPORT
-    /** @brief 키트가 명시적으로 인스턴스화해 내보내는 클래스 템플릿(공유 캐시)의 `extern template` 선언에 붙입니다(`SW_GAME_API_EXTERN_TEMPLATE` 와 같다). */
-    #define SW_KIT_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
-#elif defined( SW_KIT_IMPORTS )
-    #define SW_KIT_API                 SW_DLL_IMPORT
-    #define SW_KIT_API_EXTERN_TEMPLATE SW_DLL_IMPORT
-#else
-    #define SW_KIT_API                 SW_DLL_DEFAULT
-    #define SW_KIT_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
-#endif
-#if defined( SW_KIT_CLIENT_EXPORTS )
-    #define SW_KIT_CLIENT_API SW_DLL_EXPORT
-#elif defined( SW_KIT_IMPORTS )
-    #define SW_KIT_CLIENT_API SW_DLL_IMPORT
-#else
-    #define SW_KIT_CLIENT_API SW_DLL_DEFAULT
-#endif
-#if defined( SW_KIT_SERVER_EXPORTS )
-    #define SW_KIT_SERVER_API                 SW_DLL_EXPORT
-    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
-#elif defined( SW_KIT_IMPORTS )
-    #define SW_KIT_SERVER_API                 SW_DLL_IMPORT
-    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_IMPORT
-#else
-    #define SW_KIT_SERVER_API                 SW_DLL_DEFAULT
-    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
-#endif
-// 다른 서버 키트가 링크하는 공용 서버 모듈(`GF_Server_OnlineCore`)은 따로 둔다. `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한 서버 키트 TU 에서도 dllexport 로 풀린다.
-#if defined( SW_ONLINE_CORE_SERVER_EXPORTS )
-    #define SW_ONLINE_CORE_SERVER_API SW_DLL_EXPORT
-#elif defined( SW_KIT_IMPORTS )
-    #define SW_ONLINE_CORE_SERVER_API SW_DLL_IMPORT
-#else
-    #define SW_ONLINE_CORE_SERVER_API SW_DLL_DEFAULT
+#if !defined( SW_GAME_API ) || !defined( SW_GAME_API_EXTERN_TEMPLATE )
+    #error "GameFramework headers are only for targets that link GameFramework - CMake defines SW_GAME_API for them (sw_configure_dll_exports)"
 #endif
 
 // `registerGameFrameworkTypes()` 는 두지 않는다. GameFramework 의 리플렉션 타입은

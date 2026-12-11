@@ -5,9 +5,11 @@
  * @details 구현(`Dev/Tools/Host/HostDevLayer.cpp`)은 DevTools.dll 에만 있고 배포는 DevTools 를 짓지 않는다 — 배포 App 은 에디터 · 자동화 · 개발 콘솔 · 셸 · 기동 측정 코드를 컴파일하지 않는다.
  *          ModuleManager 는 DevTools 를 보지 않으므로(의존은 DevTools → ModuleManager) 호스트(App · Server)가 `if constexpr ( build::kShipping == false )` 한 곳에서 `makeHostDevLayer` 로 만들어
  *          부팅 열(`HostLaunch::initializeHostScope`)에 넘긴다. 배포에서는 포인터가 비어 있다(`HostLaunch::getDevLayer` 가 배포에서 상수 nullptr) — 버려지는 갈래라 배포 링크에 `makeHostDevLayer` 의 정의가 없어도 된다.
+ *          CMake 는 DevTools 를 링크한 타깃에만 `SW_DEV_TOOLS_API` 를 주므로 배포 호스트는 내보내기 속성 없는 선언을 본다. 언리얼 Launch 모듈이 개발 모듈 호출을 `!UE_BUILD_SHIPPING` 안에 두는 자리다.
  *          빈 구현 파일을 두지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`). 언리얼이 Developer · Editor 모듈을 배포 타깃에 링크하지 않는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -18,7 +20,6 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 
 #include "Host/ModuleManager/Host/IServerDebugControl.h"
-#include "Host/ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {
@@ -136,5 +137,9 @@ namespace sw
     };
 
     /** @brief 개발 계층을 만듭니다. 정의는 DevTools.dll 에만 있다(`Dev/Tools/Host/HostDevLayer.cpp`) — 호스트가 `build::kShipping` 이 아닌 갈래에서만 부른다. */
+#if defined( SW_DEV_TOOLS_API )
     [[nodiscard]] SW_DEV_TOOLS_API unique_ptr<IHostDevLayer> makeHostDevLayer();
+#else // DevTools 를 링크하지 않는 배포 호스트: 버려지는 `if constexpr` 갈래만 이 선언을 보고, 거기서의 ODR 사용은 정의를 요구하지 않는다
+    [[nodiscard]] unique_ptr<IHostDevLayer> makeHostDevLayer();
+#endif
 } // namespace sw

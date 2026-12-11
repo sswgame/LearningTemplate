@@ -177,15 +177,16 @@ namespace sw::internal
 
 // ------------------------------------------------------------------------------
 // 7) DLL export / import — Engine.dll 은 SW_API, 게임/에디터 모듈은 SW_MODULE_API
-//    플랫폼 갈래는 아래 원시 매크로 넷에만 둔다. 라이브러리마다의 매크로(SW_GAME_API · SW_EDITOR_API · SW_DEV_TOOLS_API …)는 자기 `<X>_EXPORTS` · `<X>_IMPORTS`
-//    정의(CMake `sw_configure_dll_exports`)로 넷 가운데 하나를 고르기만 한다. 언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 정의하는 자리다.
+//    플랫폼 갈래는 아래 원시 매크로 넷에만 둔다. 라이브러리마다의 매크로(SW_GAME_API · SW_EDITOR_API · SW_DEV_TOOLS_API …)는 CMake 가 넷 가운데 하나의
+//    이름을 값으로 정의한다(`-DSW_GAME_API=SW_DLL_IMPORT`, `sw_configure_dll_exports`). 언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 정의하는 자리다.
+//    SW_API · SW_MODULE_API 만 여기서 고른다. Core 헤더는 Engine 을 링크하지 않는 도구(리플렉션 파서)도 읽는다.
 // ------------------------------------------------------------------------------
 #if defined( SW_PLATFORM_WINDOWS )
     /** @brief 이 이미지가 정의를 내보낸다. */
     #define SW_DLL_EXPORT __declspec( dllexport )
     /** @brief 다른 DLL 의 정의를 가져다 쓴다. */
     #define SW_DLL_IMPORT __declspec( dllimport )
-    /** @brief 정적 링크 · 소스를 직접 컴파일하는 타깃(두 정의 모두 없음)에는 아무것도 붙이지 않는다. */
+    /** @brief 정적 링크(정적 모듈 구성의 라이브러리 매크로 값, Engine 을 링크하지 않는 도구의 SW_API)에는 아무것도 붙이지 않는다. */
     #define SW_DLL_DEFAULT
     /**
      * @brief 내보내는 쪽의 `extern template` 선언입니다. 인스턴스화 선언에 dllexport 를 붙이면 clang 이 경고하므로(-Wdllexport-explicit-instantiation-decl) 비운다.

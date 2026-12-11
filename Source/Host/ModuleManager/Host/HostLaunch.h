@@ -23,6 +23,7 @@
 
 #include "Host/ModuleAPI/Service/IModuleStateTable.h"
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
+#include "Host/ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {
