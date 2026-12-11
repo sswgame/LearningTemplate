@@ -8,6 +8,7 @@
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Tools/Module/ModuleCatalogLoader.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -20,7 +21,6 @@
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 
 #include "Host/ModuleAPI/Service/IModuleCompiler.h"
-#include "Host/ModuleManager/ModuleCatalogLoader.h"
 
 #include "sw/config/ConfigConstants.h"
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/GameModuleManager.h"
+#include "Host/ModuleManager/GameHostLoop.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Memory/Memory.h"
@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
+#include "Engine/Presentation/DeviceChangeSequence.h"
 #include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Presentation/IEngineUI.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -23,8 +24,8 @@
 #include "Host/ModuleAPI/Service/IModuleCompiler.h"
 #include "Host/ModuleAPI/Service/IModuleStateTable.h"
 #include "Host/ModuleAPI/Service/IServerKitLocator.h"
-#include "Host/ModuleManager/DeviceChangeSequence.h"
 #include "Host/ModuleManager/ModuleInstanceUtil.h"
+#include "Host/ModuleManager/StaticGameModuleLoader.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -33,7 +34,7 @@ namespace sw
     namespace
     {
         /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
-        struct GameModuleManagerInternal
+        struct GameHostLoopInternal
         {
             /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */
             static constexpr const utf8* kGameStateKey = "game.state";
@@ -53,7 +54,7 @@ namespace sw
 
 namespace sw
 {
-    GameModuleManager::GameModuleManager()
+    GameHostLoop::GameHostLoop()
         : _gameAPI{}
         , _game{ nullptr }
         , _gameServices{ nullptr }
@@ -64,15 +65,35 @@ namespace sw
         , _pEngineUI{ nullptr }
         , _frameState{}
         , _views{}
+        , _moduleLoader{ nullptr }
+        , _hostModule{ nullptr }
     {
     }
 
-    GameModuleManager::~GameModuleManager()
+    GameHostLoop::~GameHostLoop()
     {
         shutdown();
     }
 
-    bool GameModuleManager::initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderer* pEngineRenderer )
+    unique_ptr<GameHostLoop> GameHostLoop::makeStatic()
+    {
+        return make_unique<GameHostLoop>( std::in_place_type<StaticGameModuleLoader> );
+    }
+
+    void GameHostLoop::setHostModule( unique_ptr<IHostModule> hostModule )
+    {
+        SW_ASSERT( _hostModule == nullptr );
+        _hostModule = std::move( hostModule );
+    }
+
+    bool GameHostLoop::loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution )
+    {
+        if ( _hostModule != nullptr )
+            _hostModule->readModuleCatalog( catalog, resolution );
+        return _moduleLoader->loadModuleLibraries( catalog, resolution );
+    }
+
+    bool GameHostLoop::initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderer* pEngineRenderer )
     {
         _pRHI            = pRHI;
         _pWindow         = pWindow;
@@ -84,30 +105,33 @@ namespace sw
         _pEngineUI                = bServicesBound ? engine::findSubsystem<IEngineUI>() : nullptr;
 
         // 게임이 먼저, 호스트 모듈(에디터)이 나중이다. 게임을 세우는 길은 구성마다 다르다(정적 링크 테이블 · 동적 구성은 리로드 매니저의 "리로드 직후" 콜백).
-        if ( startGameInstance() == false )
+        if ( _moduleLoader->startGameInstance() == false )
             return false;
-        return startHostModule();
+        return _hostModule == nullptr || _hostModule->start();
     }
 
-    void GameModuleManager::shutdown()
+    void GameHostLoop::shutdown()
     {
+        _moduleLoader->onBeforeShutdown();
         // 호스트 모듈과 게임을 한 번의 비우기로 언로드한다. 따로 언로드하면 flushRenderWorkers 가 두 번 돌아 종료 경로에서
         // 태스크 대기 제한 시간을 두 번까지 기다릴 수 있다.
         // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`). 소멸자의 두 번째 부름은 표가 이미 비어 다시 걷지 않는다.
         suspendModules( ModuleScope::Both, true, FlushReason::Shutdown );
+        _moduleLoader->onAfterShutdown();
     }
 
     // ======================================================================
     // 프레임 단위 처리
     // ======================================================================
 
-    void GameModuleManager::beginFrame()
+    void GameHostLoop::beginFrame()
     {
         _frameState                  = ModuleFrameState{};
-        _frameState._bGameplayActive = isGameplayActive() ? SW_TRUE : SW_FALSE;
+        _frameState._bGameplayActive = ( _hostModule == nullptr || _hostModule->isGameplayActive() ) ? SW_TRUE : SW_FALSE;
         // 호스트 모듈(에디터)이 없으면 월드는 처음부터 플레이 중이다(에디터가 있으면 Play, Stop 이 정한다). 켜지 않으면 onBeginPlay 가 불리지 않는다.
         // 이미 켜져 있으면 아무 일도 없다.
-        const bool bStartWorldPlay = _pSceneManager != nullptr && canControlWorldPlay() == false && _pSceneManager->isWorldPlaying() == false;
+        const bool bHostControlsWorld = _hostModule != nullptr && _hostModule->canControlWorldPlay();
+        const bool bStartWorldPlay    = _pSceneManager != nullptr && bHostControlsWorld == false && _pSceneManager->isWorldPlaying() == false;
         if ( bStartWorldPlay )
             _pSceneManager->setWorldPlaying( true );
         // 게임 update 가 돌지 않는 동안(에디터 일시정지, Simulate)은 게임이 연 화면(로딩, HUD, 메뉴)을 그리지 않는다. 그 화면을 닫을 게임 코드가
@@ -116,7 +140,7 @@ namespace sw
             _pEngineUI->setOnScreenSuppressed( _frameState._bGameplayActive == SW_FALSE );
     }
 
-    void GameModuleManager::updateGameFrame( float32 fixedDeltaTime, uint32 fixedStepCount, float32 deltaTime )
+    void GameHostLoop::updateGameFrame( float32 fixedDeltaTime, uint32 fixedStepCount, float32 deltaTime )
     {
         // 게임 모듈의 시간도 프로파일 표에 올린다 — 계측 밖이면 "frame breakdown" 에 게임 코드가 쓰는 시간이 한 줄도 없다.
         {
@@ -132,25 +156,57 @@ namespace sw
         }
     }
 
-    void GameModuleManager::updateGame( float32 deltaTime )
+    void GameHostLoop::updateGame( float32 deltaTime )
     {
         const bool bCanUpdate = _game != nullptr && _gameAPI.update != nullptr && _frameState._bGameplayActive == SW_TRUE;
         if ( bCanUpdate )
             _gameAPI.update( _game, deltaTime );
     }
 
-    void GameModuleManager::fixedUpdateGame( float32 fixedDeltaTime )
+    void GameHostLoop::fixedUpdateGame( float32 fixedDeltaTime )
     {
         const bool bCanFixedUpdate = _game != nullptr && _gameAPI.fixedUpdate != nullptr && _frameState._bGameplayActive == SW_TRUE;
         if ( bCanFixedUpdate )
             _gameAPI.fixedUpdate( _game, fixedDeltaTime );
     }
 
+    void GameHostLoop::updateHostModuleUI()
+    {
+        if ( _hostModule != nullptr )
+            _hostModule->updateUI();
+    }
+
+    void GameHostLoop::endHostModuleFrame()
+    {
+        if ( _hostModule != nullptr )
+            _hostModule->endFrame();
+    }
+
+    bool GameHostLoop::processHostModuleEvent( const NativeWindowEvent& event )
+    {
+        return _hostModule != nullptr && _hostModule->processEvent( event );
+    }
+
+    CameraComponent* GameHostLoop::getSceneViewCamera() const
+    {
+        return _hostModule != nullptr ? _hostModule->getSceneViewCamera() : nullptr;
+    }
+
+    DynamicLibraryView GameHostLoop::getLoadedModuleHandle( string_view moduleName ) const
+    {
+        return _moduleLoader->getLoadedModuleHandle( moduleName );
+    }
+
+    void GameHostLoop::markReloadGraphBroken( const utf8* pReason )
+    {
+        _moduleLoader->markReloadGraphBroken( pReason );
+    }
+
     // ======================================================================
-    // HotReload 콜백. 게임(리로드 매니저에 거는 쪽은 동적 구성의 `DynamicGameModuleManager`).
+    // HotReload 콜백. 게임(리로드 매니저에 거는 쪽은 동적 구성의 `DynamicGameModuleLoader`).
     // ======================================================================
 
-    void GameModuleManager::onAfterGameReload( DynamicLibraryView library )
+    void GameHostLoop::onAfterGameReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         // 핸들을 받지 못했으면(기동 · RHI 교체) 리로드 매니저가 든 것을 쓴다. 배포는 정적 링크라 핸들이 없고 `linkGameAPI` 가 정적 테이블을 읽는다.
@@ -171,7 +227,7 @@ namespace sw
         restoreGameState();
     }
 
-    bool GameModuleManager::suspendGameForReload()
+    bool GameHostLoop::suspendGameForReload()
     {
         // 게임 상태는 새 라이브러리가 넘겨받을 유일한 것이다. 저장하지 못했으면 언로드하지 않는다. 옛 게임이 그대로 돈다.
         return suspendModulesInternal( ModuleScope::Game, true, true, FlushReason::Reload );
@@ -181,16 +237,17 @@ namespace sw
     // 보조 함수. 비우기와 그래프 깨짐 표시.
     // ======================================================================
 
-    void GameModuleManager::waitRenderThreadIdle()
+    void GameHostLoop::waitRenderThreadIdle()
     {
         if ( _pEngineRenderer != nullptr )
             _pEngineRenderer->waitRenderThreadIdle( RHIWaitIdleReason::HotReload ); // 새 에디터 인스턴스(모듈 리로드 · RHI 교체 직후)의 첫 UI 프레임
     }
 
-    void GameModuleManager::flushRenderWorkers( FlushReason reason )
+    void GameHostLoop::flushRenderWorkers( FlushReason reason )
     {
         // 종료의 비우기는 호스트 모듈(에디터)을 내리기 앞이라 에디터의 배경 일이 아직 돈다 — 기다리기 전에 그만 하라고 알린다(`Task fencing timeout` 의 원인이었다).
-        onBeforeFlushWorkers( reason );
+        if ( _hostModule != nullptr )
+            _hostModule->onBeforeFlushWorkers( reason );
         if ( reason == FlushReason::Shutdown && _pSceneManager != nullptr )
             _pSceneManager->requestAsyncLoadStop(); // 도는 비동기 씬 로드가 인스턴스화까지 가지 않게 한다
         // 비우는 까닭(`FlushReason`)이 곧 장치 대기의 이유다.
@@ -209,8 +266,6 @@ namespace sw
         if ( _pRHI != nullptr && _pRHI->hasDevice() )
             _pRHI->getDevice().waitIdle( waitReason );
 
-        onRenderWorkersFlushed();
-
         // 모듈을 언로드하기 전에 비동기 태스크가 모두 끝나기를 기다린다. 기한(`EngineConfig::_moduleUnloadTaskWaitSeconds`)을 넘기면 남은 태스크를 적고 멈춘다 —
         // 그대로 언로드하면 해제된 코드를 실행하고, 끝없이 기다리면 종료 · 리로드가 말없이 매달린다.
         // 엔진 전체 대기가 맞다(모듈이 낸 태스크만 기다리지 않는다). 입구를 한 곳으로 모아 태스크 단계(`TaskStageHandle`)에 넣는 구조는 만들 수 없다:
@@ -222,19 +277,19 @@ namespace sw
             return;
         TaskSubsystem& tasks    = engine::getSubsystem<TaskSubsystem>();
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWaitSeconds );
-        if ( tasks.waitAll( "GameModuleManager::flushRenderWorkers", deadline ) == false )
+        if ( tasks.waitAll( "GameHostLoop::flushRenderWorkers", deadline ) == false )
         {
-            reportFatalError( "GameModuleManager::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",
+            reportFatalError( "GameHostLoop::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",
                               tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
         }
     }
 
-    void GameModuleManager::onGameReloadFault( uint32 faultCode )
+    void GameHostLoop::onGameReloadFault( uint32 faultCode )
     {
         // 스냅샷은 버리지 않는다. 게임 컴포넌트는 리로드 앞에서 이미 모든 씬에서 제거했다(`destroyGameInstance`). 여기서 비우면 그
         // 상태로 저장할 때 컴포넌트가 빠진 씬이 저장된다. 고쳐서 다시 빌드하면 다음 리로드가 이 스냅샷을 복원한다(게임이 없으니 새로 저장하지 않는다).
         // 그때까지 씬 저장은 막혀 있다(`destroyGameInstance` 가 막았다).
-        SW_LOG_ERROR_ID( "GameModuleManager.GameModuleFaultedAfter", "Game module faulted after the reload (code 0x%#) — the game is off; fix it and rebuild, the next reload restores the held snapshot (scene saving is blocked until then)",
+        SW_LOG_ERROR_ID( "GameHostLoop.GameModuleFaultedAfter", "Game module faulted after the reload (code 0x%#) — the game is off; fix it and rebuild, the next reload restores the held snapshot (scene saving is blocked until then)",
                          Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
         _game    = nullptr;
         _gameAPI = {};
@@ -244,46 +299,34 @@ namespace sw
     // API 바인딩.
     // ======================================================================
 
-    const ModuleAPISymbols& GameModuleManager::getModuleSymbols()
-    {
-        static constexpr ModuleAPISymbols kGameSymbols{ config::kTargetGameModule, "exportGameAPI", "Game" };
-        return kGameSymbols;
-    }
-
-    bool GameModuleManager::linkGameAPI( DynamicLibraryView library )
+    bool GameHostLoop::linkGameAPI( DynamicLibraryView library )
     {
         _gameAPI = {};
-        if ( exportGameAPITable( library ) == false )
+        if ( _moduleLoader->exportGameAPITable( library, _gameAPI ) == false )
             return false;
 
         relinkGameSubsystems();
 
-        if ( registerModuleTypes( sw::config::kTargetGameModule ) == false )
+        if ( _moduleLoader->registerModuleTypes( sw::config::kTargetGameModule ) == false )
             return false;
         return _gameAPI.create != nullptr && _gameAPI.destroy != nullptr;
     }
 
-    void GameModuleManager::unregisterModuleTypes( string_view moduleName )
-    {
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::unregisterModuleTypes( moduleName );
-    }
-
-    void GameModuleManager::suspendModules( ModuleScope scope, bool bReleaseAPITable, FlushReason reason )
+    void GameHostLoop::suspendModules( ModuleScope scope, bool bReleaseAPITable, FlushReason reason )
     {
         // 종료, RHI 교체, 에디터 리로드에는 게임 상태를 넘겨받을 새 게임 라이브러리가 없다. 저장에 실패해도 언로드를 막지 않는다.
         (void)suspendModulesInternal( scope, bReleaseAPITable, false, reason );
     }
 
-    bool GameModuleManager::suspendModulesInternal( ModuleScope scope, bool bReleaseAPITable, bool bKeepGameOnCaptureFailure, FlushReason reason )
+    bool GameHostLoop::suspendModulesInternal( ModuleScope scope, bool bReleaseAPITable, bool bKeepGameOnCaptureFailure, FlushReason reason )
     {
         flushRenderWorkers( reason );
 
         const bool bSuspendHostModule = scope != ModuleScope::Game;
         const bool bSuspendGame       = scope != ModuleScope::Host;
 
-        // 무엇을 언로드하든 호스트 모듈(에디터)에 먼저 묻는다 — 플레이 세션을 이을지(리로드), 멈출지(종료). 이유는 `EditorGameModuleManager::onBeforeSuspendModules` 에 있다.
-        const bool bKeepWorldPlaying = onBeforeSuspendModules( reason );
+        // 무엇을 언로드하든 호스트 모듈(에디터)에 먼저 묻는다 — 플레이 세션을 이을지(리로드), 멈출지(종료). 이유는 `EditorHostModule::onBeforeSuspendModules` 에 있다.
+        const bool bKeepWorldPlaying = _hostModule != nullptr && _hostModule->onBeforeSuspendModules( reason );
 
         // 무엇이든 언로드하기 전에 저장한다. 저장하지 못했으면(리로드 직전일 때만) 여기서 멈춘다. 아직 아무것도 언로드하지 않았다.
         const bool bAbortOnCaptureFailure = bSuspendGame && captureGameState() == false && bKeepGameOnCaptureFailure;
@@ -291,7 +334,8 @@ namespace sw
             return false;
         if ( bSuspendHostModule )
         {
-            suspendHostModule( bReleaseAPITable );
+            if ( _hostModule != nullptr )
+                _hostModule->suspend( bReleaseAPITable );
             // 세션을 잇지 않는 내리기(종료)는 월드가 플레이 중으로 남지 않게 한다. 호스트 모듈 없이 다시 돌면 beginFrame 이 다시 켠다.
             // 잇는 내리기(PIE 중 리로드)는 월드를 그대로 둔다 — 끄면 endPlay 가 돌아 게임 상태가 바뀐다(언리얼 Live Coding 이 PIE 를 잇는 것과 같다).
             if ( bKeepWorldPlaying == false && engine::isEveryEngineSubsystemBound() && engine::getSubsystem<SceneSubsystem>().isWorldPlaying() )
@@ -302,11 +346,11 @@ namespace sw
         return true;
     }
 
-    bool GameModuleManager::restartGame( const GameInstanceEndedDelegate& onInstanceEnded )
+    bool GameHostLoop::restartGame( const IGameRestarter::GameInstanceEndedDelegate& onInstanceEnded )
     {
         if ( _game == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameModuleManager.RestartGameNoGameInstance", "restartGame: there is no game instance to restart" );
+            SW_LOG_ERROR_ID( "GameHostLoop.RestartGameNoGameInstance", "restartGame: there is no game instance to restart" );
             return false;
         }
         flushRenderWorkers( FlushReason::Restart );
@@ -317,12 +361,12 @@ namespace sw
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
         {
             vector<uint8> listDiscarded;
-            (void)pStateStore->take( GameModuleManagerInternal::kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
+            (void)pStateStore->take( GameHostLoopInternal::kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
         }
         sceneManager.setSaveBlockReason( {} );
         // 기동처럼 월드를 플레이 전으로 두고 새 게임을 세운다 — 다음 `beginFrame` 이 켠다. 켜 둔 채면 게임이 세우는 오브젝트가 하나씩 플레이를 시작해
         // 기동(다 세운 뒤 한꺼번에 `beginPlay`)과 컴포넌트 틱 순서가 달라지고, 그림이 한 프레임 어긋난다(벤치 kaykit 의 애니메이션 알림).
-        if ( canControlWorldPlay() == false )
+        if ( _hostModule == nullptr || _hostModule->canControlWorldPlay() == false )
             sceneManager.setWorldPlaying( false );
         // 게임과 함께 사라져야 하는 엔진 · 모듈 상태를 비운다 — 씬이 내려간 뒤라 컴포넌트가 놓으며 남긴 것까지 비운다.
         engine::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
@@ -331,21 +375,21 @@ namespace sw
             onInstanceEnded();
         if ( createGameInstance() == false )
         {
-            SW_LOG_ERROR_ID( "GameModuleManager.RestartGameGameInstanceCould", "restartGame: the game instance could not be created again" );
+            SW_LOG_ERROR_ID( "GameHostLoop.RestartGameGameInstanceCould", "restartGame: the game instance could not be created again" );
             return false;
         }
-        SW_LOG_INFO_ID( "GameModuleManager.GameInstanceRestarted", "Game instance restarted" );
+        SW_LOG_INFO_ID( "GameHostLoop.GameInstanceRestarted", "Game instance restarted" );
         return true;
     }
 
-    bool GameModuleManager::captureGameState()
+    bool GameHostLoop::captureGameState()
     {
         if ( _game == nullptr || _gameAPI.serializeState == nullptr )
             return true;
 
         // 모듈이 직렬화를 한 번 돌리고 크기가 정해진 뒤 싱크로 버퍼를 받는다. 실패하면 이전 저장본을 그대로 둔다.
         vector<uint8>         bytes;
-        const StateBufferSink sink{ &bytes, &GameModuleManagerInternal::allocateStateBuffer };
+        const StateBufferSink sink{ &bytes, &GameHostLoopInternal::allocateStateBuffer };
         if ( _gameAPI.serializeState( _game, &sink ) == false )
             return false;
         if ( bytes.empty() )
@@ -354,14 +398,14 @@ namespace sw
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         if ( pStateStore == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameModuleManager.CaptureGameStateNoStore", "The host scope has no IModuleStateTable - the game state cannot be carried across the reload" );
+            SW_LOG_ERROR_ID( "GameHostLoop.CaptureGameStateNoStore", "The host scope has no IModuleStateTable - the game state cannot be carried across the reload" );
             return false;
         }
-        pStateStore->store( GameModuleManagerInternal::kGameStateKey, std::move( bytes ) );
+        pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( bytes ) );
         return true;
     }
 
-    void GameModuleManager::restoreGameState()
+    void GameHostLoop::restoreGameState()
     {
         if ( _game == nullptr )
             return;
@@ -369,7 +413,7 @@ namespace sw
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
-                                    pStateStore->take( GameModuleManagerInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
+                                    pStateStore->take( GameHostLoopInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
         if ( bHasSavedState == false )
         {
             if ( engine::isEveryEngineSubsystemBound() )
@@ -379,18 +423,18 @@ namespace sw
 
         if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) )
         {
-            SW_LOG_INFO_ID( "GameModuleManager.SceneObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
+            SW_LOG_INFO_ID( "GameHostLoop.SceneObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
             if ( engine::isEveryEngineSubsystemBound() )
                 engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
         }
         else
         {
-            SW_LOG_ERROR_ID( "GameModuleManager.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
-            pStateStore->store( GameModuleManagerInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다
+            SW_LOG_ERROR_ID( "GameHostLoop.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
+            pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다
         }
     }
 
-    bool GameModuleManager::applyPendingDeviceChange( QuitRequestSubsystem& quitRequest )
+    bool GameHostLoop::applyPendingDeviceChange( QuitRequestSubsystem& quitRequest )
     {
         if ( _pEngineRenderer == nullptr )
             return true; // 렌더러가 없는 호스트(전용 서버)는 장치가 없다
@@ -402,13 +446,13 @@ namespace sw
         {
             // 기동과 같은 순서다. 게임이 먼저 스폰되고 호스트 모듈(에디터)이 그 타입과 서비스를 본다. 하나가 실패해도 다른 하나는 세운다(끝내기 전 로그가 둘 다 남는다).
             const bool bGameRecreated = recreateGameInstance();
-            const bool bHostRecreated = recreateHostModule();
+            const bool bHostRecreated = _hostModule == nullptr || _hostModule->recreate();
             return bGameRecreated && bHostRecreated;
         } );
         return sequence.apply( *_pEngineRenderer, quitRequest );
     }
 
-    bool GameModuleManager::recreateGameInstance()
+    bool GameHostLoop::recreateGameInstance()
     {
         // 테이블이 비었으면(앞 바인딩 실패) 리로드 경로가 모듈 핸들로 다시 바인딩한다. 핸들은 모듈 수명을 아는 이 클래스가 찾는다(배포는 정적 링크라 nullptr).
         if ( _gameAPI.create == nullptr || _gameAPI.initialize == nullptr )
@@ -429,7 +473,7 @@ namespace sw
     // 인스턴스 생성과 파괴. 리로드 경로와 RHI 핫스왑 경로가 같은 코드를 쓴다.
     // ======================================================================
 
-    void GameModuleManager::fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const
+    void GameHostLoop::fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const
     {
         engine::linkModuleSubsystems( outScope, bGameModule );
         // 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM` — GameFramework 의 암호 제공자 …)은 목록의 행이 아니다. 모듈 범위의 부모를 그 창구로 두어 타입으로 찾게 한다 —
@@ -444,7 +488,7 @@ namespace sw
         // App · Server 모두 건다 — 없으면 호스트 결함이다.
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         if ( pStateStore == nullptr )
-            SW_LOG_ERROR_ID( "GameModuleManager.HostScopeNoIModuleStateTable", "The host scope has no IModuleStateTable - module state is not carried across reloads" );
+            SW_LOG_ERROR_ID( "GameHostLoop.HostScopeNoIModuleStateTable", "The host scope has no IModuleStateTable - module state is not carried across reloads" );
         else
             (void)outScope.registerBorrowed( pStateStore );
         // 서버 키트 창구 — 전용 서버(Server)만 호스트 범위에 건다. 게임 서버 코드가 키트 인터페이스(백필 …)를 찾는다. 창구는 호스트 소유라 리로드에 매달리지 않는다.
@@ -453,10 +497,10 @@ namespace sw
             (void)outScope.registerBorrowed( pKitLocator );
         // 호스트 전용 서비스 — 에디터 모듈만 찾는다(게임 모듈의 범위에는 걸지 않는다).
         if ( bGameModule == false )
-            (void)outScope.registerBorrowed( getModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 이 매니저의 멤버라 직접 건다
+            (void)outScope.registerBorrowed( _moduleLoader->getModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 적재기의 멤버라 직접 건다
     }
 
-    void GameModuleManager::relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const
+    void GameHostLoop::relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const
     {
         if ( registerService == nullptr )
             return;
@@ -468,10 +512,10 @@ namespace sw
         inoutServices = std::move( services );
     }
 
-    void GameModuleManager::destroyGameInstance( bool bReleaseAPITable )
+    void GameHostLoop::destroyGameInstance( bool bReleaseAPITable )
     {
         ModuleInstanceUtil::destroyInstance( _gameAPI, _game, bReleaseAPITable, [this]()
-        { unregisterModuleTypes( sw::config::kTargetGameModule ); } );
+        { _moduleLoader->unregisterModuleTypes( sw::config::kTargetGameModule ); } );
         // 게임 컴포넌트를 모든 씬에서 제거했다. 복원할 때까지(`restoreGameState`) 씬을 저장하면 그것들이 빠진 채 저장된다. 리로드가 실패하거나
         // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 정적 링크(배포 · 웹 · Android 개발)는 다시 올 리로드도 없다.
         const bool bBlockSave = bReleaseAPITable && build::kStaticModules == false && engine::isEveryEngineSubsystemBound();
@@ -479,51 +523,11 @@ namespace sw
             engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
     }
 
-    bool GameModuleManager::createGameInstance()
+    bool GameHostLoop::createGameInstance()
     {
         // RHI 를 받은 호스트(App)는 디바이스가 있어야 만든다. 전용 서버는 RHI 가 없고 게임을 디바이스 없이 만든다.
         const auto initializeGame = [this]( void* pHandle )
         { return _gameAPI.initialize( pHandle, _pWindow ); };
         return ModuleInstanceUtil::createInstance( _gameAPI, _game, initializeGame, _pRHI, _pRHI != nullptr, "Game" );
     }
-
-    // ----------------------------------------------------------------------------------------------------------------------
-    // 모듈 잇기 — 이 클래스는 정적 링크 구성의 몫이다: 로드할 라이브러리 · 리로드 매니저 · 모듈 컴파일러가 없고 게임 API 는 정적 `exportGameAPI` 다.
-    // 동적 구성의 몫(라이브러리를 리로드 매니저에 올리고 게임 API 를 라이브러리 심볼에서 읽는다)은 DevTools 의 `DynamicGameModuleManager` 가 이 가상 함수들로 갈아 끼운다
-    // (빈 몸통이 아니다. 언리얼 `IS_MONOLITHIC` 과 같다).
-    // ----------------------------------------------------------------------------------------------------------------------
-    bool GameModuleManager::loadModuleLibraries( const ModuleCatalog& /*catalog*/, const ModuleResolution& /*resolution*/ )
-    {
-        return true; // 타입은 리플렉션 단계가 이미 모았고, 무엇을 링크할지는 CMake 가 같은 매니페스트로 정했다
-    }
-
-    bool GameModuleManager::startGameInstance()
-    {
-        onAfterGameReload( DynamicLibraryView{} ); // 정적 링크 표로 바로 세운다
-        return true;
-    }
-
-    DynamicLibraryView GameModuleManager::getLoadedModuleHandle( string_view /*moduleName*/ ) const
-    {
-        return DynamicLibraryView{}; // 정적 링크에는 "로드된 모듈" 이 없다. 부르는 쪽이 빈 핸들을 처리한다
-    }
-
-    // 동적 구성은 라이브러리 심볼(ABI 대조 포함), 정적 구성은 링크된 `exportGameAPI` 다 — 그 함수가 한쪽 구성에만 있어 이 함수만 전처리로 가른다.
-#if SW_WITH_DYNAMIC_MODULES
-    bool GameModuleManager::exportGameAPITable( DynamicLibraryView library )
-    {
-        // 동적 경로라 새 라이브러리가 이 호스트와 다른 테이블로 빌드됐을 수 있다 — ABI 를 대조한다(배포는 정적 링크라 어긋날 수 없다).
-        return ModuleInstanceUtil::exportAPIFromLibrary<GameAPI, PFN_ExportGameAPI>( library, getModuleSymbols(), _gameAPI );
-    }
-#else
-    bool GameModuleManager::exportGameAPITable( [[maybe_unused]] DynamicLibraryView library )
-    {
-        if ( exportGameAPI( &_gameAPI ) == false )
-        {
-            SW_LOG_ERROR_ID( "GameModuleManager.FailedBindGameAPIShipping", "Failed to bind GameAPI (shipping)" );
-            return false;
-        }
-        return true;
-    }
-#endif
 } // namespace sw

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Host/ModuleManager/ModuleLibrary.h"
+#include "Dev/Tools/Module/ModuleLibrary.h"
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"

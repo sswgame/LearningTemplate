@@ -19,12 +19,12 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Launch/Engine.h"
 
-#include "Host/ModuleManager/GameModuleManager.h"
+#include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
 
 #if SW_WITH_DYNAMIC_MODULES
-    #include "Dev/Tools/ModuleReload/DynamicGameModuleManager.h"
+    #include "Dev/Tools/ModuleReload/DynamicGameModuleLoader.h"
     #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
     #include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
 #endif
@@ -104,32 +104,33 @@ namespace sw
                 return _moduleReload.initialize( targetMask, pProgram, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
-            unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) override
+            unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind ) override
             {
                 ModuleHotReloadManager* const pReloadManager = _moduleReload.getModuleHotReloadManager();
                 if ( pReloadManager == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "HostDevLayer.ModuleReloadNotStarted", "The module manager needs the module reload manager - initializeModuleReload has not run" );
+                    SW_LOG_ERROR_ID( "HostDevLayer.ModuleReloadNotStarted", "The host loop needs the module reload manager - initializeModuleReload has not run" );
                     return nullptr;
                 }
-                if ( hostKind == HostKind::Runtime )
-                    return make_unique<DynamicGameModuleManager>( *pReloadManager );
-                // 에디터 관리자는 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
-                IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find();
-                if ( pClientPart == nullptr )
+                // 에디터 호스트 모듈은 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
+                IDevToolsClientPart* const pClientPart = hostKind == HostKind::Editor ? IDevToolsClientPart::find() : nullptr;
+                if ( hostKind == HostKind::Editor && pClientPart == nullptr )
                 {
                     SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsClient", "-EnableEditor needs the client part of the dev tools, which this host does not build" );
                     return nullptr;
                 }
-                return pClientPart->makeEditorModuleManager( *_pEngine, *pReloadManager );
+                unique_ptr<GameHostLoop> loop = make_unique<GameHostLoop>( std::in_place_type<DynamicGameModuleLoader>, *pReloadManager );
+                if ( pClientPart != nullptr )
+                    loop->setHostModule( pClientPart->makeEditorHostModule( *loop, *_pEngine, *pReloadManager ) );
+                return loop;
             }
             Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
-            // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 모듈 관리자는 공통 `GameModuleManager` 가 정적 표를 쓴다.
-            bool                          initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
-            unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) override
+            // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
+            bool                     initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
+            unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind ) override
             {
                 // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다.
                 if ( hostKind == HostKind::Editor )
@@ -138,7 +139,7 @@ namespace sw
                                      "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
                     return nullptr;
                 }
-                return make_unique<GameModuleManager>();
+                return GameHostLoop::makeStatic();
             }
             Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate ) override { return Subscription{}; }
             void         requestReload( const utf8* pModuleName ) override

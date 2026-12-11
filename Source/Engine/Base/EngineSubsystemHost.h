@@ -26,7 +26,7 @@ namespace sw
         SW_API bool isHostOnlySubsystem( uint64 typeHash );
         /**
          * @brief 게임 인스턴스의 수명 경계를 엔진 · 모듈 서브시스템에 알립니다 — `SubsystemLifetime::GameInstance` 로 등록한 것이 상태를 비운다. 게임 스레드에서 부릅니다.
-         * @details 게임 다시 시작(`GameModuleManager::restartGame`) · 타이틀 복귀(`GameSceneSubsystem`) · PIE 시작과 멈춤이 모두 이 함수 하나를 부른다. 자동화 단계는 게임 다시 시작이다.
+         * @details 게임 다시 시작(`GameHostLoop::restartGame`) · 타이틀 복귀(`GameSceneSubsystem`) · PIE 시작과 멈춤이 모두 이 함수 하나를 부른다. 자동화 단계는 게임 다시 시작이다.
          *          모듈 핫 리로드 · 장치 교체는 월드와 연결을 잇는 인스턴스 재생성이라 경계가 아니다(부르지 않는다). 엔진이 묶이지 않았으면 할 일이 없다.
          */
         SW_API void notifyGameInstanceBoundary( GameInstanceBoundary boundary );
@@ -47,12 +47,12 @@ namespace sw
     };
 
     /**
-     * @brief 호스트가 에디터를 띄우는지입니다(`-EnableEditor`). 명령줄을 읽는 호스트(App)가 한 번 정하고 개발 계층 · 모듈 관리자 · 개발 콘솔 · 런타임 UI 연결(`UIPlatformBinding`)이 그대로 받는다.
+     * @brief 호스트가 에디터를 띄우는지입니다(`-EnableEditor`). 명령줄을 읽는 호스트(App)가 한 번 정하고 개발 계층 · 게임 호스트 루프 · 개발 콘솔 · 런타임 UI 연결(`UIPlatformBinding`)이 그대로 받는다.
      * @details 전용 서버는 늘 Runtime 이다. 유니티의 Runtime · Editor 구분, 언리얼 `GIsEditor` 자리다. 엔진의 낮은 층에 두어 엔진 쪽 연결도 bool 없이 이 값을 받는다.
      */
     enum class HostKind : uint8
     {
         Runtime, ///< 에디터 없이 게임 · 서버만 돈다
-        Editor,  ///< 에디터 인스턴스를 든다(`EditorGameModuleManager`)
+        Editor,  ///< 에디터 인스턴스를 든다(`EditorHostModule`)
     };
 } // namespace sw

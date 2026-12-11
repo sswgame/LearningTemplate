@@ -17,7 +17,7 @@
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 
-#include "Host/ModuleManager/GameModuleManager.h"
+#include "Host/ModuleManager/GameHostLoop.h"
 #include "Host/ModuleManager/Host/HostLaunch.h"
 #include "Host/ModuleManager/Host/IHostDevLayer.h"
 
@@ -86,9 +86,9 @@ namespace sw
             {
                 if ( _launch.getEngine().isHeadless() )
                     return _launch.getEngine().hasCommandletFailed() ? LoadBotModuleEntry::kExitErrorRate : LoadBotModuleEntry::kExitOk;
-                const GameModuleManager* const pModuleManager = _launch.getModuleManager();
-                const DynamicLibraryView       botModule      = pModuleManager != nullptr ? pModuleManager->getLoadedModuleHandle( LoadBotModuleEntry::kModuleName ) : DynamicLibraryView{};
-                const PFN_RunOnlineLoadBot     pfnRun         = reinterpret_cast<PFN_RunOnlineLoadBot>( botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
+                const GameHostLoop* const  pHostLoop = _launch.getHostLoop();
+                const DynamicLibraryView   botModule = pHostLoop != nullptr ? pHostLoop->getLoadedModuleHandle( LoadBotModuleEntry::kModuleName ) : DynamicLibraryView{};
+                const PFN_RunOnlineLoadBot pfnRun    = reinterpret_cast<PFN_RunOnlineLoadBot>( botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
                 if ( pfnRun == nullptr )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotModuleDoesNot", "OnlineLoadBot: module %# does not export %#", LoadBotModuleEntry::kModuleName, LoadBotModuleEntry::kEntrySymbol );

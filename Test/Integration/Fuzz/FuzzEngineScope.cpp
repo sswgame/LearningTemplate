@@ -11,10 +11,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Tools/Module/ModuleLibrary.h"
+
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-
-#include "Host/ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {

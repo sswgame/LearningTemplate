@@ -148,7 +148,7 @@ namespace sw
         // 셸 디버그 키 맵은 공용 범위의 서브시스템이다(`engine::getSubsystem<DebugKeyActionsSubsystem>()`) — 호스트 루프가 돌리고 리로드 단축키 · 개발 도구가 읽는다.
 
         // ----------------------------------------------------------------------
-        // Getter (App 이 GameModuleManager 등과 연동하는 데 필요)
+        // Getter (App 이 GameHostLoop 등과 연동하는 데 필요)
         // ----------------------------------------------------------------------
         ConfigSubsystem* getConfigManager() const { return _pConfigManager; }
         /** @brief 코어 범위의 명령줄입니다. 기동 전 · 종료 뒤에는 nullptr 입니다. */

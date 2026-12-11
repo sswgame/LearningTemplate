@@ -27,7 +27,7 @@ namespace sw
 
     /**
      * @brief 예약된 장치 교체 · 다시 만들기(`IEngineRenderer::applyPendingBackendChange`)의 결과입니다. 장치를 쓸 수 있는지가 결과 안에 있다 — 부르는 쪽이 RHI 를 다시 묻지 않는다.
-     * @details 모듈 관리자(`GameModuleManager::applyPendingDeviceChange`)가 이것으로 모듈을 다시 세울지, 끝낼지를 가른다.
+     * @details 게임 호스트 루프(`GameHostLoop::applyPendingDeviceChange`)가 이것으로 모듈을 다시 세울지, 끝낼지를 가른다.
      */
     enum class BackendChangeResult : uint8
     {
@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief 장치 교체 · 다시 만들기가 예약돼 있으면 true 입니다(`gv_rhiBackend` 변경 · 장치 분실의 `Recreate`). 프레임 경계에서 묻는다. */
         [[nodiscard]] virtual bool hasPendingBackendChange() const = 0;
-        /** @brief 예약된 장치 교체 · 다시 만들기를 수행합니다. 모듈 인스턴스는 부르는 쪽이 이미 내렸다(`GameModuleManager::applyPendingDeviceChange`). */
+        /** @brief 예약된 장치 교체 · 다시 만들기를 수행합니다. 모듈 인스턴스는 부르는 쪽이 이미 내렸다(`GameHostLoop::applyPendingDeviceChange`). */
         [[nodiscard]] virtual BackendChangeResult applyPendingBackendChange() = 0;
 
         /**

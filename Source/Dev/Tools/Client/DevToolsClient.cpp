@@ -58,9 +58,9 @@
 
 #include <utility>
 
-// 에디터 모듈 관리자는 동적 모듈 구성에만 있다(정적 구성은 `Dev/Tools/Host/Client` 를 짓지 않는다 — DevTools CMakeLists).
+// 에디터 호스트 모듈은 동적 모듈 구성에만 있다(정적 구성은 `Dev/Tools/Host/Client` 를 짓지 않는다 — DevTools CMakeLists).
 #if SW_WITH_DYNAMIC_MODULES
-    #include "Dev/Tools/Host/Client/EditorGameModuleManager.h"
+    #include "Dev/Tools/Host/Client/EditorHostModule.h"
 #endif
 
 namespace sw
@@ -491,9 +491,9 @@ namespace sw
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            unique_ptr<GameModuleManager> makeEditorModuleManager( Engine& engine, ModuleHotReloadManager& reloadManager ) override
+            unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& loop, Engine& engine, ModuleHotReloadManager& reloadManager ) override
             {
-                return make_unique<EditorGameModuleManager>( engine, reloadManager );
+                return make_unique<EditorHostModule>( loop, engine, reloadManager );
             }
 #endif
 

@@ -5,14 +5,14 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Module/ModuleCatalog.h"
+#include "Dev/Tools/DevToolsAPI.h"
 
-#include "Host/ModuleManager/ModuleManagerAPI.h"
+#include "Engine/Module/ModuleCatalog.h"
 
 namespace sw
 {
     /** @brief 매니페스트 읽기 · 해석을 호스트(App · Server)가 같이 쓰는 도우미입니다. */
-    struct SW_MODULEMANAGER_API ModuleCatalogLoader
+    struct SW_DEV_TOOLS_API ModuleCatalogLoader
     {
         /**
          * @brief `<실행 파일 폴더>/Modules/` 의 `<모듈>.module.json` 을 모두 읽고 @p targetMask(`ModuleTarget` 비트)로 해석합니다. 꺼진 모듈과 까닭을 로그에 남깁니다.

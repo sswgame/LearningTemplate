@@ -1,8 +1,9 @@
 // ModuleLibraryTest — 모듈을 올리고 내리는 입구(`ModuleLibrary`)의 빈 값 · 없는 모듈 규칙. 실제 모듈을 올리는 길은 핫 리로드 · 헤드리스 시나리오가 지난다.
 #include "pch.h"
 
+#include "Dev/Tools/Module/ModuleLibrary.h"
+
 #include "Framework/TestCaseRegistration.h"
-#include "Host/ModuleManager/ModuleLibrary.h"
 
 #include <type_traits>
 

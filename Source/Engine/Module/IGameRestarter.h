@@ -1,7 +1,7 @@
 /**
  * @file Engine/Module/IGameRestarter.h
  * @brief 호스트(App · Server)가 엔진에 내주는 게임 재시작 창구 `IGameRestarter` 입니다.
- * @details 호스트는 엔진 범위의 부모인 호스트 범위에 이 인터페이스를 구현한 모듈 관리자(`GameModuleManager`)를 건다(`HostLaunch::addGameHostSubsystem`).
+ * @details 호스트는 엔진 범위의 부모인 호스트 범위에 이 인터페이스를 구현한 게임 호스트 루프(`GameHostLoop`)를 건다(`HostLaunch::addGameHostSubsystem`).
  *          엔진은 게임 인스턴스를 어떻게 만들고 내리는지 모르고, 호스트가 있으면 부르고 없으면(테스트 하네스) 건너뜁니다.
  *          구현이 엔진이 보지 않는 ModuleManager 에 있어 창구로 둔다.
  */

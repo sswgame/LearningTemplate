@@ -21,12 +21,12 @@
     #include "Core/Module/DynamicLibrary.h"
 
     #include "Dev/Tools/Diagnostics/UnitTestRun.h"
+    #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
     #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
     #include "Engine/Module/ModuleCatalog.h"
 
     #include "Host/ModuleAPI/Service/IModuleStateTable.h"
-    #include "Host/ModuleManager/ModuleCatalogLoader.h"
 
 namespace sw
 {
@@ -169,7 +169,7 @@ namespace sw
         if ( pAPI == nullptr || loadExtensions() == false )
             return false;
         EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
-        // 에디터 모듈이 보는 범위는 보통 실행(`GameModuleManager::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
+        // 에디터 모듈이 보는 범위는 보통 실행(`GameHostLoop::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemCollection services;
         engine::linkModuleSubsystems( services, false );
         if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>() )

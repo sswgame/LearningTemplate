@@ -237,7 +237,7 @@ namespace sw
     {
         if ( device.isDeviceLost() == false )
             return {};
-        // 다시 만드는 길(모듈 내리기 → 장치 → 모듈 세우기)은 호스트의 모듈 관리자 하나다(`GameModuleManager::applyPendingDeviceChange`, 개발 · 배포 공통).
+        // 다시 만드는 길(모듈 내리기 → 장치 → 모듈 세우기)은 호스트의 게임 호스트 루프 하나다(`GameHostLoop::applyPendingDeviceChange`, 개발 · 배포 공통).
         if ( policy == RHIDeviceLostPolicy::Recreate && RHI::canRecreateAfterDeviceLost( backend ) )
             return RHIDeviceLostPolicy::Recreate;
         return RHIDeviceLostPolicy::Quit; // `None` 이면 기동이 이미 InitializationFailed 로 끝내기를 요청했다(`onStartupFinished`) — 처음 요청의 코드가 이긴다
@@ -255,7 +255,7 @@ namespace sw
         SceneRHISubsystem::linkAssetCaches( &_pRHI->getDevice() );
         const uint32 failedResourceCount = RHIRenderResource::initAllForDevice( &_pRHI->getDevice() );
         const uint64 initMicroseconds    = rebindWatch.getElapsed().toMicroseconds();
-        // 다시 못 올린 리소스가 있으면 그 자리가 빈 그림으로 돈다. 단계는 그대로 다시 세워 종료가 같은 길을 밟게 하고, 결과는 실패로 돌려 모듈 관리자가 끝내게 한다.
+        // 다시 못 올린 리소스가 있으면 그 자리가 빈 그림으로 돈다. 단계는 그대로 다시 세워 종료가 같은 길을 밟게 하고, 결과는 실패로 돌려 게임 호스트 루프가 끝내게 한다.
         if ( failedResourceCount != 0 )
             SW_LOG_ERROR_ID( "Engine.BackendChangeResourcesFailed", "Backend change: %# render resources could not be re-created on the new device", failedResourceCount );
 
@@ -475,7 +475,7 @@ namespace sw
                              RHI::getBackendTypeName( previous ) );
             gv_rhiBackend = previous;
             _failedBackendChangeCount.add();
-            // 장치 없이 돌지 않는다 — 끝내는 일은 결과를 받은 모듈 관리자가 한다(`GameModuleManager::applyPendingDeviceChange`).
+            // 장치 없이 돌지 않는다 — 끝내는 일은 결과를 받은 게임 호스트 루프가 한다(`GameHostLoop::applyPendingDeviceChange`).
             if ( _pRHI->recreateDevice( previous ) == false )
             {
                 SW_LOG_ERROR_ID( "Engine.FailedRestorePreviousRHI", "Failed to restore previous RHI backend — device is gone." );
@@ -493,7 +493,7 @@ namespace sw
         if ( rebindSceneAfterDeviceRecreate( &rebindTiming ) == false )
         {
             _failedBackendChangeCount.add();
-            return BackendChangeResult::Failed; // 다시 만든 장치에 장면을 묶지 못했다 — 검은 화면으로 돌지 않는다(모듈 관리자가 끝낸다)
+            return BackendChangeResult::Failed; // 다시 만든 장치에 장면을 묶지 못했다 — 검은 화면으로 돌지 않는다(게임 호스트 루프가 끝낸다)
         }
         if ( bRecreateLost )
         {

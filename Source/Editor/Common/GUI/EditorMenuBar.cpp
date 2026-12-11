@@ -135,7 +135,7 @@ namespace sw::editor
 
     void EditorMenuBar::drawStatusArea()
     {
-        IModuleCompiler* pCompiler = EditorMenuBarViewModel::findModuleCompiler(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameModuleManager 가 SW_SHIPPING 에서 만들지 않는다)
+        IModuleCompiler* pCompiler = EditorMenuBarViewModel::findModuleCompiler(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
         if ( pCompiler != nullptr )
             EditorMenuBarViewModel::notifyLiveCodingResult( *pCompiler );
 

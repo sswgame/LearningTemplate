@@ -1,6 +1,6 @@
 /**
  * @file HostLaunch.h
- * @brief App · Server 가 함께 쓰는 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 모듈 관리자 · 호스트 서브시스템의 수명과 그 세우기 · 내리기 순서를 한 형식이 듭니다.
+ * @brief App · Server 가 함께 쓰는 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 게임 호스트 루프 · 호스트 서브시스템의 수명과 그 세우기 · 내리기 순서를 한 형식이 듭니다.
  * @details 호스트마다 이 걸음을 줄로 적으면 공통 부품을 만들어도 부르는 순서 · 종료 순서가 갈라진다(예전에 Server 만 모듈 맡김 칸이 없었고, 모르는 `-gv_*` 를 조용히 버렸다).
  *          호스트에만 있는 일(종료 신호 처리기 · 서버 서비스 · 창)은 이 함수들 사이에 호스트가 끼운다. 언리얼 `FEngineLoop` 하나가 게임 · 서버 대상을 함께 세우는 것과 같은 자리다(기억).
  *
@@ -26,7 +26,7 @@
 
 namespace sw
 {
-    class GameModuleManager;
+    class GameHostLoop;
     class GenericWindow;
 
     /**
@@ -78,9 +78,9 @@ namespace sw
         /** @brief 엔진을 @p role 로 세우고 개발 도구의 프레임 훅을 붙입니다. 헤드리스 작업은 이 안에서 끝납니다. */
         [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], EngineHostRole role );
         /**
-         * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 핫 리로드 컨트롤러를 세우고(개발 구성만), 모듈 관리자를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
-         * @details 관리자 형식은 구성이 정한다: 배포는 공통 `GameModuleManager`, 개발은 개발 계층의 `makeModuleManager`(동적 구성은 `DynamicGameModuleManager`,
-         *          @p hostKind 가 Editor 면 `EditorGameModuleManager`). 호스트는 형식을 고르지 않는다.
+         * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 핫 리로드 컨트롤러를 세우고(개발 구성만), 게임 호스트 루프를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
+         * @details 루프가 들 적재기 · 호스트 모듈은 구성이 정한다: 배포는 `StaticGameModuleLoader`, 개발은 개발 계층의 `makeHostLoop`(동적 구성은 `DynamicGameModuleLoader`,
+         *          @p hostKind 가 Editor 면 호스트 모듈 `EditorHostModule` 을 더한다). 호스트는 형식을 고르지 않는다.
          *          도구 프로그램(부하 봇)은 @p pProgram 으로 제 모듈과 의존을 준다. 그 모듈과 의존만 원본으로 올리고, 내리기는 App · Server 와 같은 씬 뒤 훅이 한다.
          */
         [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram = nullptr );
@@ -99,8 +99,8 @@ namespace sw
         static constexpr const utf8* kGameHostSubsystemName = "Game";
         /**
          * @brief 게임(과 에디터) 인스턴스를 세우는 호스트 서브시스템 `Game` 을 더합니다 — App · Server 공통입니다.
-         * @details 서면 모듈 관리자의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 재시작 창구(`IGameRestarter`)를 호스트 범위에 건다.
-         *          내릴 때 관리자를 `shutdown` 하고 놓는다. 라이브러리는 `loadModuleLibraries` 가 이미 올렸다.
+         * @details 서면 게임 호스트 루프의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 재시작 창구(`IGameRestarter`)를 호스트 범위에 건다.
+         *          내릴 때 루프를 `shutdown` 하고 놓는다. 라이브러리는 `loadModuleLibraries` 가 이미 올렸다.
          * @param pWindow 플랫폼 창(없으면 nullptr — 호스트가 이것보다 오래 쥔다)
          * @param listDependency 먼저 서야 하는 호스트 서비스 이름(프로그램 내내 사는 표 — 서버의 서비스 문맥)
          */
@@ -116,7 +116,7 @@ namespace sw
         /** @brief 바뀐 모듈 라이브러리를 보고 리로드를 돌립니다(동적 모듈 구성의 개발 계층만 — 그 밖에는 아무것도 하지 않는다). 호스트가 프레임마다 씬 틱 직전에 부릅니다. */
         void updateModuleReload();
 
-        /** @brief 호스트 서브시스템을 역순으로 내리고 모듈 관리자를 놓습니다 — 라이브러리를 쥔 관리자는 엔진(모듈 라이브러리 종료 단계)보다 먼저 사라진다. 헤드리스 부팅 · 기동 실패면 선 것만 내립니다. */
+        /** @brief 호스트 서브시스템을 역순으로 내리고 게임 호스트 루프를 놓습니다 — 라이브러리를 쥔 루프는 엔진(모듈 라이브러리 종료 단계)보다 먼저 사라진다. 헤드리스 부팅 · 기동 실패면 선 것만 내립니다. */
         void stopHostSubsystems();
         /** @brief 개발 도구의 프레임 훅을 떼고 엔진을 내립니다. 엔진 범위를 내린 뒤 코어 범위(종료 누수 보고)보다 먼저 호스트 범위를 비웁니다(`Engine::shutdown`). `stopHostSubsystems` 뒤에 부릅니다. */
         void shutdownEngine();
@@ -134,8 +134,8 @@ namespace sw
             else
                 return _pDevLayer.get();
         }
-        /** @brief 모듈 관리자입니다. 호스트 로더가 돌기 전과 `stopHostSubsystems` 뒤에는 nullptr 입니다. */
-        GameModuleManager* getModuleManager() const { return _moduleManager.get(); }
+        /** @brief 게임 호스트 루프입니다. 호스트 로더가 돌기 전과 `stopHostSubsystems` 뒤에는 nullptr 입니다. */
+        GameHostLoop* getHostLoop() const { return _hostLoop.get(); }
 
     private:
         /**
@@ -148,9 +148,9 @@ namespace sw
         /** @brief 모듈이 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 칸입니다(편집기의 되돌리기 기록 · 선택, 키트의 실행 상태). 호스트 범위에 `IModuleStateTable` 로 건다. */
         ModuleStateTable _stateStore;
         /** @brief 개발 계층입니다. 엔진보다 앞에 선언해 나중에 사라진다. */
-        unique_ptr<IHostDevLayer>     _pDevLayer;
-        Engine                        _engine;
-        unique_ptr<GameModuleManager> _moduleManager;
+        unique_ptr<IHostDevLayer> _pDevLayer;
+        Engine                    _engine;
+        unique_ptr<GameHostLoop>  _hostLoop;
         /** @brief 모듈 매니페스트(`Bin/Modules`)와 그 해석입니다. 무엇을 어떤 순서로 로드할지 정합니다(개발 구성). */
         ModuleCatalog    _moduleCatalog;
         ModuleResolution _moduleResolution;
