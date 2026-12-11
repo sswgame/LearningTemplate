@@ -24,9 +24,6 @@ namespace sw
 {
     GhostMansion::GhostMansion()
         : _encounter{}
-        , _random{}
-        , _listBoo{}
-        , _listSearched{}
         , _eventBuffer{}
         , _listGhostEvent{}
         , _pCatalog{ nullptr }
@@ -59,11 +56,11 @@ namespace sw
         _listRewardedGhost.clear();
         for ( const HidingGhostDef& boo : catalog.getBoos() )
         {
-            HidingGhostInstance runtime;
-            runtime._room      = boo._room;
-            runtime._furniture = boo._furniture;
-            runtime._hp        = boo._hp;
-            _listBoo.push_back( runtime );
+            HidingGhostInstance instance;
+            instance._room      = boo._room;
+            instance._furniture = boo._furniture;
+            instance._hp        = boo._hp;
+            _listBoo.push_back( instance );
         }
         _listSearched.assign( catalog.getFurniture().size(), SW_FALSE );
         return true;
@@ -362,36 +359,25 @@ namespace sw
 
     void GhostMansion::serializeState( StateIO& io )
     {
-        io.reflected( *this );  // 맡아 둔 열쇠의 방 · 지금 방 · 씨앗
-        io.value( _encounter ); // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 싸움, 난수, 카탈로그 순서를 따르는 부 · 뒤진 가구
-        io.value( _random );
-        io.expect( static_cast<uint32>( _listBoo.size() ) );
-        if ( io.isOk() == false )
-            return;
-        for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
+        io.reflected( *this );  // 맡아 둔 열쇠의 방 · 지금 방 · 씨앗 · 난수 · 카탈로그 순서를 따르는 부 · 뒤진 가구
+        io.value( _encounter ); // 리플렉션 밖 값 — 정의 포인터 ↔ id 가 든 싸움은 자기 `serializeState` 로 싣는다
+        if ( io.isReading() && io.isOk() )
         {
-            HidingGhostInstance& boo = _listBoo[booIndex];
-            io.value( boo._room );
-            io.value( boo._furniture );
-            io.value( boo._hp );
-            io.value( boo._timer );
-            io.enumValue( boo._state, HidingGhostState::Caught );
-            if ( io.isReading() && io.isOk() )
+            // 칸 사이 검사 — 부 · 가구 수는 카탈로그가 정한다. 잡힌 부의 체력은 0 이고, 나머지는 정의의 최대까지이다. 방과 가구는 있는 것이어야 한다.
+            if ( io.check( _listBoo.size() == _pCatalog->getBoos().size() && _listSearched.size() == _pCatalog->getFurniture().size() ) == false )
+                return;
+            for ( size_t booIndex = 0; booIndex < _listBoo.size(); ++booIndex )
             {
-                // 잡힌 부의 체력은 0 이고, 나머지는 정의의 최대까지이다. 방과 가구는 있는 것이어야 한다.
-                const bool bHpValid    = boo._state == HidingGhostState::Caught ? boo._hp == 0.0f : ( 0.0f < boo._hp && boo._hp <= _pCatalog->getBoos()[booIndex]._hp );
-                const bool bPlaceValid = isKnownRoom( boo._room ) && ( boo._furniture.empty() || _pCatalog->findFurniture( boo._furniture ) != nullptr );
+                const HidingGhostInstance& boo         = _listBoo[booIndex];
+                const bool                 bHpValid    = boo._state == HidingGhostState::Caught ? boo._hp == 0.0f : ( 0.0f < boo._hp && boo._hp <= _pCatalog->getBoos()[booIndex]._hp );
+                const bool                 bPlaceValid = isKnownRoom( boo._room ) && ( boo._furniture.empty() || _pCatalog->findFurniture( boo._furniture ) != nullptr );
                 if ( io.check( bHpValid && bPlaceValid ) == false )
                     return;
             }
-        }
-        io.expect( static_cast<uint32>( _listSearched.size() ) );
-        for ( uint8& bSearched : _listSearched )
-        {
-            io.flag( bSearched );
-        }
-        if ( io.isReading() )
-        {
+            for ( const uint8 bSearched : _listSearched )
+            {
+                io.check( bSearched <= SW_TRUE );
+            }
             io.check( isKnownRoom( _currentRoom ) && VectorUtil::findDuplicate( _listRewardedGhost ) == nullptr );
             for ( const uint32 ghostID : _listRewardedGhost )
             {

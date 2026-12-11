@@ -167,9 +167,8 @@ namespace sw
         void           pushEvent( GhostEventKind type, uint32 ghostID, float32 amount = 0.0f, int32 coins = 0 );
 
     private:
-        const GhostCatalog*       _pCatalog;
-        SW_CODEC_STATE GameRandom _random;
-        SW_CODEC_STATE vector<GhostInstance> _listGhost;
+        const GhostCatalog* _pCatalog;
+        SW_CODEC_STATE vector<GhostInstance> _listGhost; ///< 정의 포인터 ↔ id 라 손 본문이 싣는다
         SW_TRANSIENT NotificationBuffer<GhostEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _strobeCharge{ 0.0f };
@@ -181,5 +180,7 @@ namespace sw
         IDAllocator<uint32> _ghostIDAllocator{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _vacuumStage{ 0 };
+        PROPERTY( RuntimeState )
+        GameRandom _random;
     };
 } // namespace sw

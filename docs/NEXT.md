@@ -53,7 +53,7 @@
 
 바. 반사로 바꾸기(폴더별 병렬)
 - `Source/Dev/Game` 의 등록 약 180 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더로 옮기고 Dev 파일을 지운다. 필드 하나면 `PROPERTY( Watch )`(getter 도 지운다), 계산하면 `FUNCTION( Watch )`, 명령은 `FUNCTION( DevCommand )` 다(장치 `ReflectedDevEntrySubsystem`, 옮긴 것 `Save.Written` · `Save.Loaded` · `Minigame.LeakCount` · `Minigame.RestoreCount` · `Zone.SinkVisual` · `game.save` · `game.load`). 남은 `SW_AUTOMATION_GETTER_WATCH` 287 줄은 대상 없이 씬의 첫 컴포넌트를 읽으므로, 옮기려면 반사 감시 값에 "대상이 없으면 활성 씬의 첫 컴포넌트" 규칙을 먼저 더한다(매크로 모양은 갈래 w-macros 가 고친다). 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 359 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다.
-- 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
+- 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다. 값 코덱 형식(`Countdown` · `FixedStepTimer` · `GameRandom` · `IDAllocator`)인 `SW_CODEC_STATE` 칸 61 줄 / 40 파일(대부분 키트, 테스트가 바이트를 손으로 짠다)부터 `PROPERTY( RuntimeState )` 로 옮긴다(Runtime · GhostHunt 는 옮겼다). 정의 포인터 ↔ id 칸은 반사로 실을 공용 "정의 참조" 형식이 없어 손 본문에 남는다. 이 형식을 만들지 먼저 정한다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 

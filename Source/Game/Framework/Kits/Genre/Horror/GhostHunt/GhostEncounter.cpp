@@ -38,7 +38,6 @@ namespace sw
 {
     GhostEncounter::GhostEncounter()
         : _pCatalog{ nullptr }
-        , _random{}
         , _listGhost{}
         , _eventBuffer{}
     {
@@ -376,9 +375,8 @@ namespace sw
     {
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
-        io.reflected( *this ); // 섬광 충전 · 서지 게이지 · 흡입 대상 · 다음 번호 · 흡입 단계 — 바닥 · 서지 상한은 칸의 `PROPERTY( Min · Max )`
-        io.value( _random );   // 리플렉션 밖 값 — 난수와 정의 포인터 ↔ id 가 든 유령 목록
-        // 유령마다 이름(4) + 위치, 도망 방향(24) + 체력, 시간, 번호(12) + 상태(1) 이상
+        io.reflected( *this ); // 섬광 충전 · 서지 게이지 · 흡입 대상 · 다음 번호 · 흡입 단계 · 난수. 바닥 · 서지 상한은 칸의 `PROPERTY( Min · Max )`
+        // 정의 포인터 ↔ id 가 든 유령 목록은 리플렉션 밖이라 손으로 싣는다. 유령마다 이름(4) + 위치, 도망 방향(24) + 체력, 시간, 번호(12) + 상태(1) 이상
         io.list( _listGhost, 41, [&]( GhostInstance& ghost )
         {
             io.reference( ghost._pDef, [this]( const hashed_string& ghostID )
