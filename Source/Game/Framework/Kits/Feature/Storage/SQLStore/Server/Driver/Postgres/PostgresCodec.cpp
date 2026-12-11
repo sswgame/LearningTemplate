@@ -81,7 +81,8 @@ namespace sw
         if ( paramCount != placeholderCount ) // 예전에는 모자란 칸을 NULL 로 채우고 남는 값을 버렸다
             return unexpected( Error{ ErrorKind::InvalidArgument, "the statement and the parameter list differ in length" } );
         const size_t count = static_cast<size_t>( placeholderCount );
-        outParameters._listText.assign( count, string{} ); // 크기를 먼저 정한다 — `_listValue` 가 원소를 가리킨다
+        StringUtil::wipeSecret( outParameters._listText ); // 앞 호출의 글(비밀 칸 사본)을 지우고 놓는다
+        outParameters._listText.resize( count );           // 크기를 먼저 정한다 — `_listValue` 가 원소를 가리킨다
         outParameters._listValue.assign( count, nullptr );
         outParameters._listLength.assign( count, 0 );
         outParameters._listFormat.assign( count, kFormatText );
@@ -98,7 +99,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax32> number;
                     number.append( value._integer );
-                    outParameters._listText[index]  = string( number.view() );
+                    outParameters._listText[index].assign( number.view() );
                     outParameters._listValue[index] = outParameters._listText[index].c_str();
                     break;
                 }
@@ -106,7 +107,7 @@ namespace sw
                 {
                     if ( value.getText().find( '\0' ) != string_view::npos )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a text parameter holds a NUL byte" } );
-                    outParameters._listText[index]  = string( value.getText() );
+                    outParameters._listText[index].assign( value.getText() ); // 임시 string 을 거치면 짧은 글이 그 작은 글 버퍼에 남는다
                     outParameters._listValue[index] = outParameters._listText[index].c_str();
                     break;
                 }

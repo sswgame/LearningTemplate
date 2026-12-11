@@ -29,7 +29,7 @@ namespace sw
                                   { return field._nameHash == stateHash; } );
                 if ( itState == listField.end() )
                     return;
-                ByteReader   reader( itState->_listBinary.data(), itState->_listBinary.size() );
+                ByteReader   reader( itState->_binary.reveal().data(), itState->_binary.size() );
                 const uint32 valueHash = reader.readUint32();
                 if ( reader.hasFailed() == false && valueHash == hashed_string( "Done" ).getHash() )
                     inoutProgress._bDone = true;

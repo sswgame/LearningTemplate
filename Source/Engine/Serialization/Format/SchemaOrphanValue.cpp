@@ -644,7 +644,7 @@ namespace sw
         orphan._nameHash     = nameHash != 0 ? nameHash : name.getHash();
         orphan._wireTypeHash = wireTypeHash;
         orphan._wireVersion  = wireVersion;
-        orphan._listBinary.assign( pBytes, pBytes + byteCount );
+        orphan._binary       = SecretBytes( pBytes, byteCount );
         return orphan;
     }
 } // namespace sw

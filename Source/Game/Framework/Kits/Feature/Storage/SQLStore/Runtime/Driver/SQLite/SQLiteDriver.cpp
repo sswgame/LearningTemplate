@@ -190,6 +190,8 @@ namespace sw
                 [[nodiscard]] static int32 bindValue( sqlite3_stmt* pStatement, int32 position, const SQLValue& value )
                 {
                     // 빈 문자열과 빈 바이트도 NULL 이 아니다. 데이터 포인터가 nullptr 이면 sqlite3 가 NULL 로 바인딩하므로 따로 바인딩한다.
+                    // 글 · 바이트는 SQLITE_STATIC 으로 빌려 준다. SQLITE_TRANSIENT 는 sqlite 가 제 사본을 만들고 지우지 않은 채 놓아 비밀 칸이 힙에 남는다.
+                    // 빌린 값은 `execute` 가 끝나기 전에 `sqlite3_clear_bindings` 로 놓는다(모든 길이 지난다) — 그때까지 @p value 가 산다.
                     switch ( value._type )
                     {
                         case SQLValueType::Null:
@@ -203,13 +205,13 @@ namespace sw
                         case SQLValueType::Text:
                         {
                             const utf8* pText = value._bytes.empty() ? "" : value._bytes.revealText().data();
-                            return sqlite3_bind_text( pStatement, position, pText, static_cast<int32>( value._bytes.size() ), SQLITE_TRANSIENT );
+                            return sqlite3_bind_text( pStatement, position, pText, static_cast<int32>( value._bytes.size() ), SQLITE_STATIC );
                         }
                         case SQLValueType::Blob:
                         {
                             if ( value._bytes.empty() )
                                 return sqlite3_bind_zeroblob( pStatement, position, 0 );
-                            return sqlite3_bind_blob( pStatement, position, value._bytes.reveal().data(), static_cast<int32>( value._bytes.size() ), SQLITE_TRANSIENT );
+                            return sqlite3_bind_blob( pStatement, position, value._bytes.reveal().data(), static_cast<int32>( value._bytes.size() ), SQLITE_STATIC );
                         }
                     }
                     return SQLITE_MISUSE;

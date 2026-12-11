@@ -16,7 +16,7 @@ namespace sw
     {
         struct ObjectReadSessionInternal
         {
-            static uint64 getOrphanByteCount( const SchemaOrphanValue& orphan ) { return orphan._listBinary.size() + orphan._text.size() + orphan._writtenName.size(); }
+            static uint64 getOrphanByteCount( const SchemaOrphanValue& orphan ) { return orphan._binary.size() + orphan._text.size() + orphan._writtenName.size(); }
         };
     } // namespace
 
