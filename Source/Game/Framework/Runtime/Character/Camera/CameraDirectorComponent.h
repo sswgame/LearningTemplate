@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -220,6 +221,12 @@ namespace sw
         /** @brief 가린 물체 중 가장 낮은 불투명도입니다. 흐린 물체가 없으면 1 입니다. */
         FUNCTION( Watch = "CameraDirector.OccluderOpacity", Tooltip = "Lowest opacity among the objects the target's camera director fades (1 when none)" )
         float32 findLowestOccluderOpacity() const;
+        /** @brief 포즈 자리에서 따라가는 오브젝트 자리까지의 거리(m)입니다. 1인칭은 0 에 가깝고 3인칭은 암 길이다. 대상이 없거나 씬 컴포넌트가 없으면 값이 없다. */
+        FUNCTION( Watch = "CameraDirector.TargetDistance", Tooltip = "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)" )
+        optional<float32> findTargetDistance() const;
+        /** @brief 같은 오브젝트의 카메라에 건 가림 구멍의 반지름(화면 높이 비율, 구멍이 없으면 0)입니다. 카메라 컴포넌트가 없으면 값이 없다. */
+        FUNCTION( Watch = "CameraDirector.OcclusionHoleRadius", Tooltip = "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)" )
+        optional<float32> findOcclusionHoleRadius() const;
         /** @brief 프리셋 카탈로그입니다(공유 캐시의 한 벌, 경로가 없거나 읽지 못했으면 빈 표). */
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
 

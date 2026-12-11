@@ -528,6 +528,13 @@ namespace sw
         return _pPlayback != nullptr ? &_pPlayback->_player : nullptr;
     }
 
+    optional<uint32> ReplaySubsystem::findPlaybackTick() const
+    {
+        if ( _pPlayback == nullptr )
+            return nullopt;
+        return _pPlayback->_player.getTick() - _pPlayback->_player.getFirstTick();
+    }
+
     bool ReplaySubsystem::isSeeking() const
     {
         return _pPlayback != nullptr && _pPlayback->_player.isSeeking();

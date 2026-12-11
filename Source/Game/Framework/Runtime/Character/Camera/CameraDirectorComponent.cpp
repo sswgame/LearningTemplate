@@ -202,6 +202,25 @@ namespace sw
         return opacity;
     }
 
+    optional<float32> CameraDirectorComponent::findTargetDistance() const
+    {
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
+        const SceneComponent* const    pScene   = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
+        if ( pScene == nullptr )
+            return nullopt;
+        return ( getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength();
+    }
+
+    optional<float32> CameraDirectorComponent::findOcclusionHoleRadius() const
+    {
+        const CameraComponent* const pCamera = getOwner() != nullptr ? getOwner()->getComponent<CameraComponent>() : nullptr;
+        if ( pCamera == nullptr )
+            return nullopt;
+        return pCamera->getOcclusionHole()._z;
+    }
+
     void CameraDirectorComponent::onUnregister( GameObjectManager& manager )
     {
         // 켠 채 사라지면 정지 요청이 남아 게임이 영영 멈춘다. 내려가는 중이라 카메라에는 쓰지 않고 요청만 푼다.

@@ -48,44 +48,6 @@ namespace sw
             /** @brief 블렌드 가중치를 정착 진척(정수)으로 옮길 배율입니다. 프레임마다 바뀌는 작은 가중치 차이도 진척으로 남게 백만분율로 센다. */
             static constexpr float32 kBlendProgressScale = 1.0e6f;
 
-            static const CameraDirectorComponent* findDirector( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                return query.findTargetComponent<CameraDirectorComponent>( "camera director", outValue );
-            }
-
-            /** @brief 포즈 자리에서 대상 오브젝트 자리까지의 거리(m)입니다. 1인칭은 0 에 가깝고 3인칭은 암 길이다. 대상이 없으면 까닭을 적고 false 입니다. */
-            [[nodiscard]] static bool tryGetTargetDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                const GameObject*     pTarget = query._pManager->resolveGameObject( pDirector->getTarget() );
-                const SceneComponent* pScene  = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
-                if ( pScene == nullptr )
-                {
-                    outValue.setText( "the camera director has no target with a scene component" );
-                    return false;
-                }
-                outValue.setNumber( static_cast<float64>( ( pDirector->getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength() ) );
-                return true;
-            }
-
-            /** @brief 디렉터 카메라에 건 가림 구멍의 반지름(화면 높이 비율)입니다. 구멍이 없으면 0 이다. */
-            [[nodiscard]] static bool readOcclusionHoleRadius( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CameraDirectorComponent* pDirector = findDirector( query, outValue );
-                if ( pDirector == nullptr )
-                    return false;
-                const CameraComponent* pCamera = pDirector->getOwner() != nullptr ? pDirector->getOwner()->getComponent<CameraComponent>() : nullptr;
-                if ( pCamera == nullptr )
-                {
-                    outValue.setText( "the camera director has no camera component" );
-                    return false;
-                }
-                outValue.setNumber( static_cast<float64>( pCamera->getOcclusionHole()._z ) );
-                return true;
-            }
-
             /** @brief 감시 값 `PhotoMode.Active` 입니다. 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드면 1, 아니면 0 입니다. 장면이나 디렉터가 없으면 값이 없습니다. */
             [[nodiscard]] static bool readPhotoModeActive( const GameObjectManager* pManager, float64& outValue )
             {
@@ -114,11 +76,7 @@ namespace sw
         };
     } // namespace
 
-    // 남은 감시 값은 값 없음(대상 · 카메라가 없음)을 내야 해서 반사 감시 값(`FUNCTION( Watch )`, 늘 값을 낸다)으로 옮기지 않는다. 나머지는 CameraDirectorComponent.h 에 있다.
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorTargetDistance, "CameraDirector.TargetDistance", "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)",
-                               &CameraDirectorWatchDevInternal::tryGetTargetDistance, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( cameraDirectorOcclusionHoleRadius, "CameraDirector.OcclusionHoleRadius", "Radius of the occlusion hole on the target's camera as a fraction of the screen height (0 when none)",
-                               &CameraDirectorWatchDevInternal::readOcclusionHoleRadius, true, false, Simulation );
+    // PhotoMode.Active 는 대상 없이 화면 시점을 모는 디렉터(`findViewDirector`)를 읽어 "가장 작은 번호의 컴포넌트" 규칙과 다르다. 디렉터 감시 값은 CameraDirectorComponent.h 에 있다.
     SW_AUTOMATION_WATCH( photoModeActive, "PhotoMode.Active", "1 while the camera director that drives the view is in photo mode, else 0", &CameraDirectorWatchDevInternal::readPhotoModeActive, Simulation );
     SW_AUTOMATION_BLOCKER( cameraBlend, "CameraBlend", &CameraDirectorWatchDevInternal::readCameraBlend, RenderStableTimed );
 } // namespace sw

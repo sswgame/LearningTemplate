@@ -137,6 +137,9 @@ namespace sw
         static bool isPlayingInGame();
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
+        /** @brief 트는 기록의 시작 틱부터 센 지금 틱입니다(`replay.seek 0s` 뒤 0). 틀고 있지 않으면 값이 없다. */
+        FUNCTION( Watch = "Replay.PlaybackTick", Tooltip = "Tick of the playing replay counted from its recording start (no value when nothing plays)" )
+        optional<uint32> findPlaybackTick() const;
         /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
         ReplayPlaybackEnd getLastPlaybackEnd() const { return _lastPlaybackEnd; }
         /** @brief 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`)입니다. 시나리오 `<ExpectReplayFinished>` 가 실패 글에 싣는다. 아니면 빈 글입니다. */
