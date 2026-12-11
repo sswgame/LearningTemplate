@@ -119,7 +119,7 @@ namespace
             return doc;
         }
 
-        static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate, NavObstacleMode obstacleMode )
+        static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate, NavObstacleMode obstacleMode, uint32 maxConcurrentTileBakeCount )
         {
             NavAgentTypeDef agentType;
             agentType._name                          = hashed_string{ "Walker" };
@@ -130,13 +130,14 @@ namespace
             NavMeshSettings settings;
             settings._listAgentType.push_back( agentType );
             settings._listArea.push_back( area );
-            settings._defaultAgentType = agentType._name;
+            settings._defaultAgentType           = agentType._name;
+            settings._maxConcurrentTileBakeCount = maxConcurrentTileBakeCount;
             return settings;
         }
 
         /** @brief 씬을 세우고 내비메시를 굽습니다. 실패하면 false 입니다. */
         bool prepare( NavRestoreFloor floor = NavRestoreFloor::Walled, uint32 pathSearchIterationsPerUpdate = NavAgentTypeDef{}._pathSearchIterationsPerUpdate,
-                      NavObstacleMode obstacleMode = NavObstacleMode::RebakeTiles )
+                      NavObstacleMode obstacleMode = NavObstacleMode::RebakeTiles, uint32 maxConcurrentTileBakeCount = NavMeshSettings{}._maxConcurrentTileBakeCount )
         {
             if ( _scene.instantiate( makeDocument() ) == false )
                 return false;
@@ -147,7 +148,7 @@ namespace
             else
                 _pFloor = make_unique<WalledFloorSource>( pGround );
             _floorSubscription             = getNavigation().registerGeometrySource( _pFloor.get() );
-            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate, obstacleMode );
+            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate, obstacleMode, maxConcurrentTileBakeCount );
             getNavigation().setSettings( settings );
             return getNavigation().ensureNavMesh( settings._defaultAgentType ) != nullptr;
         }
@@ -498,6 +499,52 @@ SW_TEST_CASE( NavSimulationStateTest, ObstacleCacheRebuildsFinishOnFirstUpdateAf
     const uint32 restoredRevision = restored.getNavMeshRevision();
     restored.step();
     SW_EXPECT_EQUAL( restored.getNavMeshRevision(), restoredRevision );
+
+    const INavMesh* pRecordedMesh = recorded.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    const INavMesh* pRestoredMesh = restored.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pRecordedMesh );
+    SW_REQUIRE_NOT_NULL( pRestoredMesh );
+    SW_EXPECT_EQUAL( pRecordedMesh->getPolygonCount(), pRestoredMesh->getPolygonCount() );
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 다시 베이크 종류(`RebakeTiles`)의 재베이크 줄과 워커 베이크가 키에 실리지 않았다. 기록 쪽은 남은 타일만 이어 굽고
+ *        되돌린 쪽은 장애물 자리를 처음부터 다시 줄에 넣어, 같은 틱의 내비메시가 달랐다
+ *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 모두 줄을 그 자리에서 비워 같은 내비메시에서 잇는다
+ * @details 동시 베이크를 1 로 줄여 타일 넷에 걸친 장애물이 여러 갱신에 걸쳐 끼워지게 한다. 견줌 씬이 두 갱신 뒤에도 줄에 타일이 남는지 먼저 확인한다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
+{
+    const float3 obstaclePosition{ 1.6f, 0.5f, 1.6f };
+    const float3 obstacleHalfExtents{ 0.8f, 1.0f, 0.8f };
+    const auto   prepareWorld = [&]( NavRestoreWorld& world )
+    {
+        if ( world.prepare( NavRestoreFloor::Walled, NavAgentTypeDef{}._pathSearchIterationsPerUpdate, NavObstacleMode::RebakeTiles, 1 ) == false ||
+             world.spawnObstacle( "Crate", obstaclePosition, obstacleHalfExtents ) == nullptr )
+            return false;
+        world.getObjects().beginPlay();
+        return true;
+    };
+
+    NavRestoreWorld control;
+    SW_REQUIRE_TRUE( prepareWorld( control ) );
+    control.step(); // 장애물 자리를 줄에 넣고 타일 하나를 굽는다
+    control.step();
+    SW_REQUIRE_TRUE( control.getNavigation().getPendingTileCount() > 0 ); // 두 갱신 뒤에 줄이 비었으면 이 테스트는 결함 자리를 지나지 않는다
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( prepareWorld( recorded ) );
+    recorded.step();
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    recorded.step();
+    SW_EXPECT_EQUAL( recorded.getNavigation().getPendingTileCount(), 0u );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( prepareWorld( restored ) );
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ unordered_map<uint64, uint64>{} } ) );
+    restored.step();
+    SW_EXPECT_EQUAL( restored.getNavigation().getPendingTileCount(), 0u );
 
     const INavMesh* pRecordedMesh = recorded.getNavigation().findNavMesh( hashed_string{ "Walker" } );
     const INavMesh* pRestoredMesh = restored.getNavigation().findNavMesh( hashed_string{ "Walker" } );

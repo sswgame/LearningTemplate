@@ -384,6 +384,8 @@ namespace sw
         CookedInstall installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash );
         /** @brief 알린 영역을 재베이크 줄로 바꿉니다(`NavTileRebaker::processDirtyAreas` 에 이 씬의 입력을 넘긴다). 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다. */
         void processDirtyAreas( NavMeshArrival arrival );
+        /** @brief 재베이크 줄의 타일을 모두 지금 베이크해 끼우고 장애물 캐시 줄도 비웁니다. @p arrival 이 `Defer` 면 메시를 읽는 중인 영역은 남는다(`flushTileBakes` 는 `Wait`). */
+        void finishTileJobs( const NavMeshWriteAccess& access, NavMeshArrival arrival );
         /**
          * @brief 스트리밍 씬의 쿠킹본 타일을 씬 셀과 같은 원점 · 반경(`SceneStreamingSubsystem`)으로 올리고 내립니다 — Recast/Detour 의 타일 단위 `addTile` · `removeTile`(`replaceTile`).
          * @details 멀어진 타일은 빼고(군중 · 경로 질의는 빠진 타일을 기존 "경로 없음" 으로 받는다), 다가온 타일은 구간을 비동기로 읽어 다음 갱신 이후에 끼운다. 끼운 타일에 장애물이 닿으면 재베이크 줄에 넣는다.
@@ -439,8 +441,9 @@ namespace sw
         uint8                                _bIgnoreCooked        : 1; ///< 다시 베이크하는 동안 쿠킹본을 읽지 않는다(`rebakeAllNavMeshes`)
         uint8                                _bCrowdUpdateLaunched : 1; ///< ⑤ 가 진행을 넘겼고 아직 ⑥ 이 쓰지 않았다 — 그동안 군중을 만지면 단언한다
         uint8                                _bCrowdTasksInFlight  : 1; ///< ⑤ 가 워커 태스크를 냈다(워커가 없어 이 자리에서 진행했으면 기다릴 것이 없다)
-        /// 다음 갱신이 장애물 캐시를 남김없이 짓는다. Detour 의 다시 지을 타일 줄은 키에 실을 수 없어, 키를 뜨는 쪽과 입히는 쪽이 같은 다 지은 내비메시에서 잇는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
-        mutable uint8 _bFinishObstacleCaches : 1;
+        /// 다음 갱신이 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`finishTileJobs`). 두 줄의 진행(워커 베이크 · Detour 의 다시 지을 타일)은 키에 실을 수 없어,
+        /// 키를 뜨는 쪽과 입히는 쪽이 다 지은 같은 내비메시에서 잇는다. 마련이 밀린 동안은 남는다. 키를 뜨는 const 길도 세우므로 mutable 이다.
+        mutable uint8 _bFinishTileJobs : 1;
         // 슬롯 색인(`_navIndex`)으로 O(1) 빼는 목록 넷의 등록 구독입니다. 풀리면 그 종류의 `unregister…` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다.
         SubscriptionList<NavMeshAgentComponent*>    _agentSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshAgentComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterAgent, this ) };
         SubscriptionList<NavMeshSurfaceComponent*>  _surfaceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<NavMeshSurfaceComponent*>::ReleaseFunction, &SceneNavigationSubsystem::unregisterSurface, this ) };
