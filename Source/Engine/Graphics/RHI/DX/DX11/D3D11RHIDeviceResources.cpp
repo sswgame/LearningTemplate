@@ -320,8 +320,13 @@ namespace sw
         D3D11_MAPPED_SUBRESOURCE mapped{};
         {
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            if ( isHrSuccess( context->Map( pBuffer, 0, D3D11_MAP_READ, 0, &mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false || mapped.pData == nullptr )
+            if ( isHrSuccess( context->Map( pBuffer, 0, D3D11_MAP_READ, 0, &mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
                 return false;
+            if ( mapped.pData == nullptr ) // 성공한 Map 은 포인터가 없어도 Unmap 으로 짝을 맞춘다
+            {
+                context->Unmap( pBuffer, 0 );
+                return false;
+            }
         }
         Memory::copy( pDestination, mapped.pData, sizeBytes );
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
@@ -450,6 +455,8 @@ namespace sw
                 const HRESULT                           hr      = context->Map( readback._staging.Get(), 0, D3D11_MAP_READ, 0, &mapped );
                 if ( FAILED( hr ) || mapped.pData == nullptr )
                 {
+                    if ( SUCCEEDED( hr ) )
+                        context->Unmap( readback._staging.Get(), 0 ); // 성공한 Map 은 포인터가 없어도 짝을 맞춘다
                     SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
                     return false;
                 }
