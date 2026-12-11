@@ -290,12 +290,13 @@ namespace sw::editor
             /** @brief 원본 파일 하나의 결과입니다. 파일마다 자기 칸에만 쓰고, 요약과 스탬프 표에 합치는 일은 파일 순서대로 직렬로 합니다. */
             struct FileResult
             {
-                string      _problem;            ///< 비어 있지 않으면 `AssetImportSummary::_listProblem` 에 더할 한 줄
-                DigestEntry _current;            ///< `_bRecorded` 일 때 스탬프에 쓸 줄
-                bool        _bRecorded{ false }; ///< 맞거나 방금 임포트해 스탬프 표에 넣는다
-                bool        _bImported{ false }; ///< 이번에 임포트했다
-                bool        _bDeferred{ false }; ///< 다른 원본의 결과를 읽는다(`hasOrderDependency`) — 나머지가 모두 끝난 둘째 단계에서 임포트한다
-                bool        _bSkipped{ false };  ///< 취소로 보지 않았다 — 스탬프 줄을 그대로 둔다
+                string               _problem;             ///< 비어 있지 않으면 `AssetImportSummary::_listProblem` 에 더할 한 줄
+                DigestEntry          _current;             ///< `_bRecorded` 일 때 스탬프에 쓸 줄
+                bool                 _bRecorded{ false };  ///< 맞거나 방금 임포트해 스탬프 표에 넣는다
+                bool                 _bImported{ false };  ///< 이번에 임포트했다
+                bool                 _bDeferred{ false };  ///< 다른 원본의 결과를 읽는다(`hasOrderDependency`) — 나머지가 모두 끝난 둘째 단계에서 임포트한다
+                bool                 _bSkipped{ false };   ///< 취소로 보지 않았다 — 스탬프 줄을 그대로 둔다
+                vector<AbsolutePath> _listOverwriteTarget; ///< 덮게 될 제 산출물이 아닌 파일(`collectForeignFiles`) — 있으면 임포트하지 않았다
             };
 
             /** @brief DDC 키 서술입니다(`DerivedDataCache` 가 항목 머리에 적어 키 충돌을 미스로 만든다). 원본 해시가 원본 바이트 · 규칙 · 임포터 판 · 대상 형식을 이미 섞는다. */
@@ -344,6 +345,24 @@ namespace sw::editor
 
             /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`ImportedAssetStore::isStoreID`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
             static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path ) { return ImportedAssetStore::isStoreID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
+
+            /** @brief @p path 가 제 산출물이 아닌 파일(머리 · 곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
+            static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )
+            {
+                return AssetIdentityRules::getProjectRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) );
+            }
+
+            /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. 공유 저장소 파일은 덮지 않고(`writeIfAbsent`) 지우지도 않아 뺀다. */
+            static void collectForeignFiles( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const AbsolutePath& importedPath, vector<AbsolutePath>& outListForeign )
+            {
+                vector<AbsolutePath> listResult;
+                importer.collectImportedFiles( importedPath, listResult );
+                for ( AbsolutePath& result : listResult )
+                {
+                    if ( isSharedStorePath( contentRoot, result.str() ) == false && isForeignFile( contentRoot, result ) )
+                        outListForeign.push_back( std::move( result ) );
+                }
+            }
 
             /**
              * @brief 원본 하나의 결과 파일을 (이름, 바이트) 덩어리로 묶습니다. 이름 순서이고 한 파일은 `<이름>\n<바이트 수 hex16>\n<바이트>` 입니다.
@@ -548,6 +567,17 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: %#", file._assetPath, reason );
+                        outResult._problem = string( problemBuilder.view() );
+                        return;
+                    }
+
+                    // 손 에셋을 묻지 않고 덮지 않는다(언리얼 임포트의 덮어쓰기 확인). 덮으라는 답을 받은 쪽이 그 파일을 지우고 다시 임포트한다 — 스탬프 줄이 없어 다시 돈다.
+                    collectForeignFiles( file._contentRoot, *_pImporter, file._importedPath, outResult._listOverwriteTarget );
+                    if ( outResult._listOverwriteTarget.empty() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax512> problemBuilder;
+                        problemBuilder.appendFormat( "%#: 제 산출물이 아닌 파일 %# 개를 덮게 되어 임포트하지 않았습니다(%# 등) - 덮어쓰기를 허락하면 그 파일을 지우고 다시 임포트합니다", file._assetPath,
+                                                     outResult._listOverwriteTarget.size(), AssetPaths::toContentAssetID( file._contentRoot, outResult._listOverwriteTarget.front().str() ) );
                         outResult._problem = string( problemBuilder.view() );
                         return;
                     }
@@ -900,6 +930,8 @@ namespace sw::editor
                     uniqueChecked.insert( listFile[fileIndex]._relativePath );
                     if ( fileResult._problem.empty() == false )
                         inoutSummary._listProblem.push_back( fileResult._problem );
+                    if ( fileResult._listOverwriteTarget.empty() == false )
+                        inoutSummary._listOverwriteRefused.push_back( AssetOverwriteRefusal{ listFile[fileIndex]._assetPath, fileResult._listOverwriteTarget } );
                     if ( fileResult._bRecorded )
                     {
                         mapCurrent[listFile[fileIndex]._relativePath] = fileResult._current;
@@ -921,7 +953,7 @@ namespace sw::editor
                         mapCurrent.emplace( relativePath, entry );
                 }
 
-                // 원본이 사라진 줄 — 그 결과(임포터가 답한 파일)도 지운다. 결과는 생성물이라 깨끗한 클론에는 없다. 남겨 두면 지운 원본을 아직 가리키는 코드 · 데이터가
+                // 원본이 사라진 줄 — 그 결과(임포터가 답한 파일)도 지운다. 남겨 두면 지운 원본을 아직 가리키는 코드 · 데이터가
                 // 이 PC 에서만 그려져 숨는다(2026-11-02 — 지운 원본의 `nilecity/models/tree_large.mesh` 를 C++ 표가 계속 읽었다). 옆 폴더 아래에 남은 원본의 자리가 있으면
                 // (`x.glb` 를 지웠는데 `x/y.glb` 는 있다) 옆 폴더는 두고 결과 파일만 지운다.
                 // 남은 원본의 자리마다 조상 자리를 한 번 색인한다 — 지울 결과마다 남은 원본 전체를 훑으면 지운 수 × 남은 수다. 지울 것이 있을 때만 만든다.
@@ -994,7 +1026,8 @@ namespace sw::editor
                 {
                     // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
-                    if ( isSharedStorePath( contentRoot, result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
+                    // 제 산출물이 아닌 파일(옆 폴더에 둔 손 에셋)은 원본이 사라져도 지우지 않는다 — 임포트가 묻지 않고 덮지 않는 것과 같은 규칙이다.
+                    if ( isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", result.str() );
@@ -1229,6 +1262,22 @@ namespace sw::editor
         _importedCount += other._importedCount;
         _listProblem.insert( _listProblem.end(), std::make_move_iterator( other._listProblem.begin() ), std::make_move_iterator( other._listProblem.end() ) );
         _listPendingMeta.insert( _listPendingMeta.end(), std::make_move_iterator( other._listPendingMeta.begin() ), std::make_move_iterator( other._listPendingMeta.end() ) );
+        _listOverwriteRefused.insert( _listOverwriteRefused.end(), std::make_move_iterator( other._listOverwriteRefused.begin() ), std::make_move_iterator( other._listOverwriteRefused.end() ) );
+    }
+
+    bool AssetImportDigestUtil::removeOverwriteTargets( const vector<AbsolutePath>& listTarget )
+    {
+        bool bRemoved = true;
+        for ( const AbsolutePath& target : listTarget )
+        {
+            const AbsolutePath metaPath     = AssetMeta::makePath( target );
+            const bool         bMetaRemoved = FileUtil::isRegularFile( metaPath ) == false || FileUtil::removeFile( metaPath ).has_value();
+            if ( bMetaRemoved && ( FileUtil::isRegularFile( target ) == false || FileUtil::removeFile( target ).has_value() ) )
+                continue;
+            SW_LOG_ERROR_ID( "AssetImportDigest.OverwriteTargetNotRemoved", "Could not remove '%#' to import over it", target.str() );
+            bRemoved = false;
+        }
+        return bRemoved;
     }
 
     void AssetImportSummary::writePendingMeta( const CommandLine& commandLine )

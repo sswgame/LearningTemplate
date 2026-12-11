@@ -37,6 +37,13 @@ namespace sw::editor
         string       _text;
     };
 
+    /** @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused`). */
+    struct AssetOverwriteRefusal
+    {
+        string               _assetPath;  ///< 원본 에셋 id
+        vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
+    };
+
     /**
      * @struct AssetImportSummary
      * @brief 일괄 임포트 한 번의 결과입니다. `_listProblem` 이 비어 있어야 원본과 임포트 결과가 맞습니다.
@@ -55,6 +62,12 @@ namespace sw::editor
          *          쓰지 않아도 읽는 쪽은 같은 GUID 를 얻는다(`AssetMeta::findOutputGUID`). 표가 모자라면 `--check-*` 가 알린다.
          */
         vector<AssetMetaPendingWrite> _listPendingMeta;
+        /**
+         * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본입니다. 같은 일이 `_listProblem` 에도 한 줄로 있다.
+         * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 물을 사람이 있는 실행(명령줄 터미널 · 에디터 확인 창)이 덮을지 묻고, 덮으라는 답이면
+         *          `AssetImportDigestUtil::removeOverwriteTargets` 뒤 다시 임포트한다. 자동 실행(`-unattended`)은 묻지 않아 실패로 남는다.
+         */
+        vector<AssetOverwriteRefusal> _listOverwriteRefused;
         uint32                        _sourceCount;
         uint32                        _importedCount;
 
@@ -63,6 +76,7 @@ namespace sw::editor
             , _listSkippedPath{}
             , _listSourcePath{}
             , _listPendingMeta{}
+            , _listOverwriteRefused{}
             , _sourceCount{ 0 }
             , _importedCount{ 0 }
         {
@@ -341,6 +355,12 @@ namespace sw::editor
          *          shortcut: 다시 읽기와 바꿔 끼우기 사이(수 µs)는 막지 않는다. 두 프로세스가 같은 서술을 자주 쓰게 되면 파일 잠금으로 바꾼다.
          */
         [[nodiscard]] static AssetWriteResult replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text );
+        /**
+         * @brief 덮어쓰기를 허락받은 파일 @p listTarget(`AssetOverwriteRefusal::_listTarget`)과 그 곁 `.meta` 를 지웁니다. 다시 임포트하면 그 자리는 산출물이 된다.
+         * @details 곁 `.meta` 를 남기면 새 산출물이 자기 정체성을 든 손 에셋으로 보여 다시 거절된다. 못 지운 파일은 오류 로그로 남긴다.
+         * @return 모두 지웠으면 true 입니다.
+         */
+        [[nodiscard]] static bool removeOverwriteTargets( const vector<AbsolutePath>& listTarget );
 
         /**
          * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,

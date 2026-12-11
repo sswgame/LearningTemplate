@@ -184,7 +184,7 @@ namespace
 
 /**
  * @brief [AssetImportDigestTest] 원본을 지우고 다시 임포트하면 그 결과 파일과 옆 폴더가 지워지고 남은 원본의 결과는 그대로인지 검증
- * @details 결과는 생성물이라 깨끗한 클론에는 없다 — 남겨 두면 지운 원본을 아직 가리키는 코드가 이 PC 에서만 그려져 숨는다.
+ * @details 남겨 두면 지운 원본을 아직 가리키는 코드가 남은 결과를 읽어 숨는다.
  */
 SW_TEST_CASE( AssetImportDigestTest, RemovingASourceRemovesItsResult )
 {
@@ -228,6 +228,48 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNot
     SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone.out" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/side.txt" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/hand.txt" ) ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+}
+
+/**
+ * @brief [AssetImportDigestTest] 결과 자리에 정체성(곁 `.meta`)을 든 손 파일이 있으면 덮지 않고 거절하며, 허락받아 지운 뒤에는 임포트하는지 검증
+ * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 원본이 사라진 결과를 거둘 때도 정체성을 든 파일은 지우지 않는다.
+ */
+SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIdentity )
+{
+    const DerivedDataCache  cache    = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDCOverwrite" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath      root     = makeCheckout( "ImportOverwriteRefused" );
+    const AbsolutePath      handPath = makeOutputPath( root, "pack/things/a.out" );
+    const FakeThingImporter importer;
+    SW_REQUIRE_TRUE( writeText( handPath, "hand" ) );
+    SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( handPath ), "<meta/>" ) ); // 곁 `.meta` 가 있으면 정체성을 든 손 에셋이다 — 내용은 보지 않는다
+
+    const AssetImportSummary refused = AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache );
+    SW_EXPECT_FALSE( refused.isClean() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, refused._listOverwriteRefused.size() );
+    SW_EXPECT_EQUAL( string( "raw/pack/things/a.src" ), refused._listOverwriteRefused[0]._assetPath );
+    SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
+    SW_EXPECT_EQUAL( string( "hand" ), text );
+
+    // 덮으라는 답 — 손 파일과 곁 `.meta` 를 지우면 다음 임포트가 그 자리에 산출물을 쓴다(스탬프 줄이 없어 다시 돈다)
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::removeOverwriteTargets( refused._listOverwriteRefused[0]._listTarget ) );
+    SW_EXPECT_FALSE( FileUtil::exists( AssetMeta::makePath( handPath ) ) );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
+    SW_EXPECT_EQUAL( string( "out:default" ), text );
+
+    // 원본이 사라져도 옆 폴더에 둔 정체성을 든 파일은 남는다
+    const AbsolutePath sidePath = makeOutputPath( root, "pack/things/a/side.txt" );
+    SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( sidePath ), "<meta/>" ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/a.src" ) ).has_value() );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_EXPECT_FALSE( FileUtil::exists( handPath ) );
+    SW_EXPECT_TRUE( FileUtil::exists( sidePath ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
