@@ -54,8 +54,8 @@ namespace sw
          * @details 파일의 모르는 이름을 전역 이름 표에 넣지 않는다. 아는 이름이면 그것을, 아니면 해시만 든다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙는다(`SpriteComponent._clipPth`).
          */
         [[nodiscard]] static SchemaOrphanValue makeUnknownName( string_view writtenName, const utf8* pOwnerTypeName, string text );
-        /** @brief 타입에 있는데 읽지 못한 칸 @p prop 의 텍스트 원문입니다(JSON · XML). */
-        [[nodiscard]] static SchemaOrphanValue makeUnreadableText( const PropertyInfo& prop, string text );
+        /** @brief 타입에 있는데 읽지 못한 칸 @p prop 의 텍스트 원문입니다(JSON · XML). 칸이 어느 깊이에든 비밀을 품으면(`SecretShape::hasSecret`) 원문을 지우고 가린 글만 든다. */
+        [[nodiscard]] static SchemaOrphanValue makeUnreadableText( const PropertyInfo& prop, const SerializeContext& context, string text );
         /** @brief 바이너리 칸 하나의 값 바이트입니다(모르는 태그 · 읽지 못한 칸). @p nameHash 가 0 이면 @p name 의 해시를 씁니다. */
         [[nodiscard]] static SchemaOrphanValue makeBinary( hashed_string name, uint32 nameHash, uint32 wireTypeHash, const uint8* pBytes, uint32 byteCount, BinaryWireVersion wireVersion );
     };

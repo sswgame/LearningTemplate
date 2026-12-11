@@ -84,6 +84,8 @@ namespace sw
          * @details 비밀(서비스 계정 키)을 `asString` 으로 꺼내면 지우지 않는 `string` 사본이 남는다. 문서 쪽 원본은 `JSONDocument::secureZero` 로 지운다.
          */
         [[nodiscard]] bool readSecret( string_view key, SecretText& outSecret ) const;
+        /** @brief 이 값 자체(배열 원소 · 구조체 칸)의 글을 `readSecret( key, … )` 규칙으로 옮깁니다. 가린 글(`kSecretRedactedText`)은 값이 아니라 false 입니다. */
+        [[nodiscard]] bool readSecret( SecretText& outSecret ) const;
         /**
          * @brief 이 값 자체(배열 원소처럼 키가 없는 값)를 타입 T 로 읽습니다. 무효 · null 이면 nullopt, 타입이 다르면(정수 칸의 실수 · 범위 밖 포함)
          *        값을 적어 오류를 남기고 nullopt 입니다.

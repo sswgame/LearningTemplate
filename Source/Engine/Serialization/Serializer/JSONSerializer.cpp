@@ -13,6 +13,7 @@
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
@@ -381,7 +382,7 @@ namespace sw
                     if ( _pOutListOrphan == nullptr )
                         return ContainerReadResult::FieldFailed;
                     optional<string> text = JSONSerializerInternal::dumpOrphanText( element, _propForOrphan._name.c_str() );
-                    if ( text.has_value() && ObjectReadSession::appendOrphan( *_pOutListOrphan, SchemaOrphanValue::makeUnreadableText( _propForOrphan, std::move( *text ) ) ) == false )
+                    if ( text.has_value() && ObjectReadSession::appendOrphan( *_pOutListOrphan, SchemaOrphanValue::makeUnreadableText( _propForOrphan, _context, std::move( *text ) ) ) == false )
                         return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::Read;
                 }
@@ -408,6 +409,9 @@ namespace sw
                 void* const pValuePointer = value.get();
                 if ( pValuePointer == nullptr || source.isValid() == false )
                     return FieldReadResult::FieldFailed;
+                // 비밀 칸(설정 파일의 개발 계정 비밀번호)은 문서의 글을 지우는 형식으로 바로 옮긴다. 아래 글 처리기 길은 늘 실패하고 `asString` 의 지우지 않는 사본을 남긴다.
+                if ( typeName == SecretText::StaticType()->_name )
+                    return makeFieldResult( source.readSecret( *static_cast<SecretText*>( pValuePointer ) ) );
 
                 const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
@@ -748,7 +752,7 @@ namespace sw
             session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]()
             {
                 optional<string> text = JSONSerializerInternal::dumpOrphanText( field, pMatched->_name.c_str() );
-                return text.has_value() == false || session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, std::move( *text ) ) );
+                return text.has_value() == false || session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, context, std::move( *text ) ) );
             } );
             if ( session.isRejected() )
                 return FieldReadResult::ObjectRejected;

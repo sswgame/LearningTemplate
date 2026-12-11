@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Serialization/Serializer/SecretText.h"
+
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -80,7 +82,7 @@ namespace sw
         PROPERTY( Required )
         string _loginName{};
         PROPERTY( Required )
-        string _password{};
+        SecretText _password{}; ///< 설정 글에서 지우는 형식으로 바로 읽는다(`JSONValue::readSecret`). 글로 쓰면 가린 글이 나간다
     };
 
     /** @brief 계정 키트의 서버 설정입니다. 파일 경로는 프로젝트 루트 기준이고, 기동 때 절대 경로로 풀며 못 풀면 기동 실패입니다. */

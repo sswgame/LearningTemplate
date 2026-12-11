@@ -37,6 +37,19 @@ namespace sw
         SecretBytes _ticket{};
     };
 
+    /** @brief 비밀을 구조체 칸 · 구조체 원소로 품은 샘플입니다 — 안쪽 칸 하나를 못 읽어 칸째 orphan 이 될 때 원문의 비밀이 남지 않는지 본다. */
+    REFLECT()
+    struct SecretHolderSample
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        SecretValueSample _inner{};
+
+        PROPERTY()
+        vector<SecretValueSample> _listInner{};
+    };
+
     /** @brief 이름 · 강제 변환 샘플의 열거형입니다. */
     ENUM()
     enum class SerializerSampleMode : uint8

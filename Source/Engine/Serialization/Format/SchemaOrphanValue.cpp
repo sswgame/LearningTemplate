@@ -616,15 +616,14 @@ namespace sw
         return orphan;
     }
 
-    SchemaOrphanValue SchemaOrphanValue::makeUnreadableText( const PropertyInfo& prop, string text )
+    SchemaOrphanValue SchemaOrphanValue::makeUnreadableText( const PropertyInfo& prop, const SerializeContext& context, string text )
     {
-        // 비밀 형식의 글 처리기는 읽기가 늘 실패해 원문이 여기로 온다. orphan 글은 오류 로그(`Serialization.OrphanValue`)와 다시 쓰기로 나가므로 비밀 칸은 값을 싣지 않는다.
-        const auto isSecretType = []( const hashed_string& typeName )
-        { return typeName == SecretText::StaticType()->_name || typeName == SecretBytes::StaticType()->_name || typeName == Secret32::StaticType()->_name; };
+        // orphan 글은 오류 로그(`Serialization.OrphanValue`)와 다시 쓰기로 나가므로 비밀을 품은 칸은 값을 싣지 않는다.
+        // 구조체 칸 · 구조체 원소까지 본다. 안쪽 칸 하나를 못 읽어 칸째 orphan 이 되면 원문에 같은 구조체의 비밀이 함께 든다.
         SchemaOrphanValue orphan;
         orphan._name     = prop._name;
         orphan._nameHash = prop.getNameHash();
-        if ( isSecretType( prop._typeName ) || isSecretType( prop._elementTypeName ) || isSecretType( prop._keyTypeName ) )
+        if ( SecretShape::hasSecret( prop, context ) )
         {
             StringUtil::wipeSecret( text );
             orphan._text = kSecretRedactedText;

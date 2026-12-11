@@ -6,10 +6,13 @@
 
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "Foundation/Compression/CompressionCodecKind.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/SerializerSample.h"
@@ -87,6 +90,49 @@ SW_TEST_CASE( SecretValueTest, UnreadableSecretOrphanCarriesNoValue )
     }
 }
 
+/**
+ * @brief [SecretValueTest] 비밀을 품은 구조체 칸 · 구조체 원소가 칸째 orphan 이 되어도 orphan 글에는 그 안의 비밀 원문이 없다
+ * @details 변이: 칸의 직접 형식만 비밀인지 보면 구조체 칸의 원문(안쪽 비밀번호 포함)이 그대로 orphan 에 남는다.
+ */
+SW_TEST_CASE( SecretValueTest, StructHoldingASecretOrphansWithoutTheValue )
+{
+    // `_digest` 는 글로 읽지 못해 안쪽 객체가 실패하고, 바깥 칸의 원문 전체가 orphan 으로 간다
+    const string_view kInner = R"({"_visible":7,"_digest":"[redacted]","_password":"hunter2-plain"})";
+    string            text   = "{\"_inner\":";
+    text += kInner;
+    text += ",\"_listInner\":[";
+    text += kInner;
+    text += "]}";
+
+    SecretHolderSample        read;
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretHolderSample::StaticType(), text, SerializeReadParams::soft( listOrphan ) );
+    SW_REQUIRE_TRUE( listOrphan.empty() == false );
+    for ( const SchemaOrphanValue& orphan : listOrphan )
+    {
+        SW_EXPECT_TRUE( orphan._text.find( "hunter2" ) == string::npos );
+    }
+}
+
+/**
+ * @brief [SecretValueTest] JSON 의 `SecretText` 칸은 적힌 글을 값으로 읽고(설정 파일의 개발 계정 비밀번호), 가린 글은 값으로 받지 않는다
+ * @details 변이: 가린 글을 받으면 글로 쓴 문서를 다시 읽을 때 "[redacted]" 가 비밀번호가 된다.
+ */
+SW_TEST_CASE( SecretValueTest, JSONReadsASecretTextFieldButNotTheRedactedText )
+{
+    SecretValueSample         read;
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), R"({"_visible":7,"_password":"hunter2-plain"})", SerializeReadParams::soft( listOrphan ) );
+    SW_EXPECT_TRUE( read._password.reveal() == "hunter2-plain" );
+    SW_EXPECT_TRUE( listOrphan.empty() );
+
+    SecretValueSample redacted;
+    listOrphan.clear();
+    (void)JSONSerializer::deserialize( &redacted, *SecretValueSample::StaticType(), R"({"_password":"[redacted]"})", SerializeReadParams::soft( listOrphan ) );
+    SW_EXPECT_TRUE( redacted._password.empty() );
+    SW_EXPECT_TRUE( listOrphan.size() == 1 );
+}
+
 /** @brief [SecretValueTest] 바이너리와 고정 배치는 값을 그대로 왕복한다 */
 SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
 {
@@ -108,6 +154,27 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     SW_EXPECT_TRUE( fromFixed._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( fromFixed._password.reveal() == "hunter2-plain" );
     SW_EXPECT_TRUE( fromFixed._ticket.reveal() == sample._ticket.reveal() );
+}
+
+/**
+ * @brief [SecretValueTest] 비밀 아카이브(판 올림 단계의 새 본문)의 객체 쓰기는 값을 그대로 싣고 되읽으며, 압축은 거절한다
+ * @details 변이: 비밀 아카이브도 압축 섹션을 받으면 지우지 않는 압축 버퍼에 비밀이 남는다.
+ */
+SW_TEST_CASE( SecretValueTest, SecretArchiveWritesObjectsUncompressed )
+{
+    const SecretValueSample sample  = makeSample();
+    const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+    Archive                 archive = Archive::makeSecret();
+    SW_REQUIRE_TRUE( archive.serializeObject( sample, SerializeFormat::Binary, SerializeWriteParams{}, context ) );
+    Archive           reader( archive.getData(), archive.getSize() );
+    SecretValueSample read;
+    SW_REQUIRE_TRUE( reader.deserializeObject( read, SerializeFormat::Binary, SerializeReadParams{}, context ) );
+    SW_EXPECT_TRUE( read._password.reveal() == "hunter2-plain" );
+    SW_EXPECT_TRUE( read._digest.isEqual( sample._digest ) );
+
+    Archive compressed = Archive::makeSecret();
+    SW_EXPECT_LOG( "Archive.SecretCompression" );
+    SW_EXPECT_FALSE( compressed.serializeObject( sample, SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecKind::LZ4 ), context ) );
 }
 
 /** @brief [SecretValueTest] 지우면 값이 없고, 짧은 글로 덮어도 앞 글을 잇지 않으며, 한 바이트만 달라도 같지 않다 */

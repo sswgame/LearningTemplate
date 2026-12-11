@@ -73,10 +73,8 @@ namespace
         {
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
-            string                privateKeyPem;
-            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, privateKeyPem ) );
-            settings._privateKeyPem.assign( privateKeyPem.data(), privateKeyPem.size() );
-            _trustFile                                = test::writeScratchText( "store-trust.pem", settings._certificatePem );
+            SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
+            _trustFile                               = test::writeScratchText( "store-trust.pem", settings._certificatePem );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
             _tlsContext = std::move( context ).value();

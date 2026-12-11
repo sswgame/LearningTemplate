@@ -28,8 +28,6 @@ namespace sw
         {
             /** @brief 벡터 객체 꼴(VRM 0.x `{"x":0,"y":1,"z":0}`)의 축 이름입니다. 글 처리기가 받는 칸 차례와 같다. */
             static constexpr string_view kArrAxisName[] = { "x", "y", "z", "w" };
-            /** @brief 비밀을 품었는지 볼 때 들어가는 구조체 깊이의 상한입니다. 컨테이너로 자기를 품는 형식에서 끝없이 돌지 않게 한다. */
-            static constexpr int32 kMaxSecretScanDepth = 16;
 
             /**
              * @brief 숫자 배열 `[1,2,3]` 이나 축 객체 `{"x":1,"y":2,"z":3}` 를 글 처리기가 있는 칸(`float3` · `float4` · `quaternion`)에 `1,2,3` 글로 읽습니다.
@@ -54,31 +52,6 @@ namespace sw
                     textBuilder.append( element.describe() );
                 }
                 return ( *pTextReader )( prop.getRawPointer( pInstance ), textBuilder.view() );
-            }
-
-            /** @brief @p typeName 이 비밀 형식(`SecretText` · `SecretBytes` · `Secret32`)이거나 그것을 칸으로 품은 구조체면 true 입니다. */
-            [[nodiscard]] static bool hasSecret( const hashed_string& typeName, const SerializeContext& context, const int32 depth )
-            {
-                if ( typeName == SecretText::StaticType()->_name || typeName == SecretBytes::StaticType()->_name || typeName == Secret32::StaticType()->_name )
-                    return true;
-                const TypeInfo* const pNested = depth < kMaxSecretScanDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
-                return pNested != nullptr && VectorUtil::containsIf( pNested->getPropertiesWithBase(), [&context, depth]( const PropertyInfo& nestedProp )
-                { return hasSecret( nestedProp, context, depth + 1 ); } );
-            }
-
-            /** @brief @p prop 의 값 · 원소 · 키 어느 깊이에든 비밀 형식이 있으면 true 입니다. */
-            [[nodiscard]] static bool hasSecret( const PropertyInfo& prop, const SerializeContext& context, const int32 depth )
-            {
-                if ( prop._bIsContainer == SW_FALSE )
-                    return hasSecret( prop._typeName, context, depth );
-                if ( hasSecret( prop._elementTypeName, context, depth ) || hasSecret( prop._keyTypeName, context, depth ) )
-                    return true;
-                for ( const NestedContainerInfo* pLevel = prop._nestedContainer; pLevel != nullptr; pLevel = pLevel->_elementNested )
-                {
-                    if ( hasSecret( pLevel->_elementTypeName, context, depth ) || hasSecret( pLevel->_keyTypeName, context, depth ) )
-                        return true;
-                }
-                return false;
             }
 
             /**
@@ -203,7 +176,7 @@ namespace sw
                 continue;
             }
             // 위 둘 밖의 비밀(컨테이너 원소 · 키, `SecretBytes` · `Secret32` 칸)은 글 처리기가 늘 읽기에 실패한다. 아래 오류 글이 값을 싣지 않게 꼴째 거절한다.
-            if ( JSONFieldsInternal::hasSecret( prop, context, 0 ) )
+            if ( SecretShape::hasSecret( prop, context ) )
             {
                 SW_LOG_ERROR_ID( "JSONFields.SecretShapeUnsupported", "%#: '%#' holds a secret inside %# - only a direct SecretText field is read from JSON", sourceName, key,
                                  prop._typeName.c_str() );

@@ -791,7 +791,7 @@ namespace sw
         return unique_ptr<ITLSContext>{ sw::make_unique<OpenSSLContext>( pContext, settings ) };
     }
 
-    bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem )
+    bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem )
     {
         using Internal         = OpenSSLNetSecurityInternal;
         utf8      arrCurve[]   = "P-256"; // 가변 인자 keygen 이 const 가 아닌 문자열을 받는다

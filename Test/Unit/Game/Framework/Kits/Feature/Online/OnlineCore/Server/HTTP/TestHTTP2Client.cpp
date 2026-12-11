@@ -72,7 +72,7 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     // 실제 클라이언트 컨텍스트다. 서버가 답하지 않아 핸드셰이크가 ClientHello 에서 멈춘다.
     INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
     TLSContextDesc        tlsSettings;
-    string                privateKeyPem;
+    SecretBuffer          privateKeyPem;
     tlsSettings._role = NetPeerRole::Client;
     SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
     expected<unique_ptr<ITLSContext>> tlsContext = security.createTLSContext( tlsSettings );

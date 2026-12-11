@@ -28,7 +28,7 @@ namespace sw
                                                                uint8* pOut, int32 outSize ) override;
         unique_ptr<INetAEAD>              createAEAD( NetAEADAlgorithm algorithm, const uint8* pKey ) override;
         expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) override;
-        [[nodiscard]] bool                tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, string& outPrivateKeyPem ) override;
+        [[nodiscard]] bool                tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem ) override;
         [[nodiscard]] bool                computeCertificateSHA256( const string& certificatePem, string& outHex ) override;
         [[nodiscard]] bool                computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest ) override;
         [[nodiscard]] bool                verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize ) override;

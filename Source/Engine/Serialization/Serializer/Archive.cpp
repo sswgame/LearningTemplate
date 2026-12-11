@@ -17,6 +17,7 @@
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/SerializerTranscode.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
@@ -709,22 +710,31 @@ namespace sw
             _bError = SW_TRUE;
             return false;
         }
+        // 압축 버퍼는 지우는 블록이 아니고, 비밀과 아는 글을 함께 압축하면 길이로 비밀이 드러난다(CRIME).
+        if ( _bSecret != 0 && codec != CompressionCodecKind::None )
+        {
+            SW_LOG_ERROR_ID( "Archive.SecretCompression", "A secret archive does not compress objects - write it uncompressed" );
+            _bError = SW_TRUE;
+            return false;
+        }
 
         switch ( format )
         {
             case SerializeFormat::Binary:
             {
-                // 임시 버퍼에 쓴 뒤 섹션으로 옮긴다 — 실패한 쓰기가 반쯤 쓴 바이트를 아카이브에 남기지 않는다.
-                vector<uint8> bytes;
-                if ( BinarySerializer::serialize( pInstance, typeInfo, bytes, params, context ) == false )
+                // 임시 버퍼에 쓴 뒤 섹션으로 옮긴다 — 실패한 쓰기가 반쯤 쓴 바이트를 아카이브에 남기지 않는다. 비밀 아카이브면 그 버퍼가 지우는 블록이다.
+                vector<uint8>              plain;
+                SecretBytes                secret;
+                const vector<uint8>* const pBytes = BinarySerializer::serializeForArchive( *this, pInstance, typeInfo, plain, secret, params, context );
+                if ( pBytes == nullptr )
                 {
                     _bError = SW_TRUE;
                     return false;
                 }
                 ( *this ) << CompressionCodecKindInfo::toByte( codec );
                 if ( codec != CompressionCodecKind::None )
-                    return writeCompressedSection( bytes.data(), bytes.size(), codec );
-                writeSection( bytes.data(), bytes.size() );
+                    return writeCompressedSection( pBytes->data(), pBytes->size(), codec );
+                writeSection( pBytes->data(), pBytes->size() );
                 return isOk();
             }
             case SerializeFormat::JSON:
@@ -776,9 +786,23 @@ namespace sw
                 _bError = SW_TRUE;
                 return false;
             }
-            vector<uint8> bytes;
-            const bool    bSectionRead = codec == CompressionCodecKind::None ? readSection( bytes ) : readCompressedSection( bytes );
-            const bool    bRead        = bSectionRead && bytes.empty() == false && BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), params, context ).isRead();
+            // 압축하지 않은 섹션은 제자리에서 읽는다. 사본을 만들면 비밀 칸을 품은 본문(판 올림 단계가 읽는 옛 본문)이 지우지 않는 버퍼에 남는다.
+            vector<uint8> decompressed;
+            size_t        sectionSize = 0;
+            const uint8*  pSection    = nullptr;
+            if ( codec == CompressionCodecKind::None )
+            {
+                uint32 writtenSize = 0;
+                ( *this ) >> writtenSize;
+                sectionSize = writtenSize;
+                pSection    = _bError == SW_FALSE && writtenSize > 0 ? readBytesView( writtenSize ) : nullptr;
+            }
+            else if ( readCompressedSection( decompressed ) )
+            {
+                pSection    = decompressed.data();
+                sectionSize = decompressed.size();
+            }
+            const bool bRead = pSection != nullptr && sectionSize > 0 && BinarySerializer::deserialize( pInstance, typeInfo, pSection, sectionSize, params, context ).isRead();
             if ( bRead == false )
                 _bError = SW_TRUE; // 객체 읽기 실패도 끈적한 오류다 — 반환값만 보고 뒤 칸을 이어 읽는 쪽이 어긋난 바이트를 값으로 받지 않게
             return bRead;
