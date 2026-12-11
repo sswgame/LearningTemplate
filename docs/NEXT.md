@@ -72,7 +72,6 @@
 ## 2. 결함 수정
 
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다(테스트 목록 인덱스 · `ConcurrentQueue` · `InlineSuccessorList` · `MemoryProfiler` 태그 칸은 코드로 뺐다). Core 에서 "index N (size N)" 을 내는 해제 길 후보는 `DenseHashTable::eraseAt`(끝 · 낡은 반복자로 지우기)와 `vector::erase(position)` 다. 6f1ca6b516 의 태그 단언을 const `listShared` 로 되살린 실행에서 스택을 받아 고친다.
-- 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 
 ## 3. 단일화
 

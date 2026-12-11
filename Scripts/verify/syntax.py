@@ -152,8 +152,8 @@ FUNCTION_NAME_PATTERN = re.compile(r"(\w+)\s*\(")
 #: 링크할 정의가 따로 없는 선언(인라인 · 상수식 · 지운 함수)과 스스로 내보낸 함수.
 NOT_LINKED_PATTERN = re.compile(r"\b(?:inline|constexpr|consteval|\w*FORCEINLINE\w*)\b|\b\w+_API\b|=\s*(?:delete|default)\b")
 DIFF_RANGE_PATTERN = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
-#: 머티리얼 그래프 생성물(`App --cook-shaders` 가 쓴다)의 입력 · 출력 자리. 생성 셰이더 이름에 HLSL 해시가 들어가는데 그 해시는 C++ 컴파일러를 돌려야 나와
-#: 빌드 없는 단계는 낡았는지 판정하지 못한다. 그래서 "입력이 바뀌었는데 생성물은 그대로" 만 알린다(판정은 MaterialGraphCompilerTest.SampleGeneratedAssetsAreCurrent).
+#: 머티리얼 그래프 생성물(`App --refresh-material-graphs` 가 쓴다)의 입력 · 출력 자리. 생성 셰이더 이름에 HLSL 해시가 들어가는데 그 해시는 C++ 컴파일러를 돌려야 나와
+#: 빌드 없는 단계는 낡았는지 판정하지 못한다. 그래서 "입력이 바뀌었는데 생성물은 그대로" 만 알린다(판정은 `App --check-material-graphs`, ctest ToolCheck.materialGraphs).
 MATERIAL_GRAPH_INPUT_FOLDER = "Source/Dev/Tools/Material/"
 MATERIAL_GRAPH_INPUT_SUFFIXES = (".matgraph.xml", ".matnodes.xml")
 MATERIAL_GRAPH_OUTPUT_FOLDER = "/shaders/matgraph/"
@@ -941,7 +941,8 @@ class SyntaxCommand(Command):
             if list_rebake:
                 # 작업자는 빌드하지 않으므로 실패로 세지 않는다 — 통합이 빌드 뒤 다시 굽고 생성물을 커밋한다.
                 print(f"[syntax] 알림 — 머티리얼 그래프 생성물 다시 굽기 필요: 입력 {len(list_rebake)}개({', '.join(list_rebake[:3])}{' …' if len(list_rebake) > 3 else ''})가 바뀌었는데 생성물은 그대로다. "
-                      "빌드 뒤 `build/Ninja-Release/Bin/App.exe --cook-shaders -unattended` 로 Content/**/shaders/matgraph · *.gen.material 을 다시 써 커밋한다")
+                      "빌드 뒤 `build/Ninja-Release/Bin/App.exe --refresh-material-graphs -unattended` 로 Content/**/shaders/matgraph · *.gen.material 을 다시 써 커밋한다"
+                      "(`--check-material-graphs` 는 쓰지 않고 낡았는지만 본다)")
         if not is_server_pass_wanted(args):
             return result
         print(f"[syntax] 서버 구성({SERVER_PRESET}) — 바뀐 파일이 닿는 서버 TU 를 그 컴파일 DB 로 다시 본다(서버 전용 층 · 타깃 가드)", flush=True)

@@ -81,6 +81,10 @@ if(TARGET EditorModule)
 	# ASTC · ETC2 로 먼저 구워야 해(`--cook-texture-variants`, 교차 빌드의 CookAssets 몫) 묶음마다 돌 크기가 아니다.
 	sw_add_app_test(ToolCheck.imports LABEL nogpu TIMEOUT 300 ARGS --check-textures --check-models --check-heightfields)
 
+	# 머티리얼 그래프 생성물 검사 — 저장소의 모든 그래프가 커밋된 `shaders/matgraph` · `*.gen.material` 과 맞는지 보기만 한다(쓰지 않는다).
+	# 단위 테스트 `SampleGeneratedAssetsAreCurrent` 는 견본 셋만 본다.
+	sw_add_app_test(ToolCheck.materialGraphs LABEL nogpu TIMEOUT 300 ARGS --check-material-graphs)
+
 	# 초상화 굽기 — 스튜디오 씬 → 패킷(게임 스레드)과 그리기 · 읽기(렌더 스레드 명령 `RenderThread::executeAndWait`)를 한 번 지난다.
 	# 예전에는 게임 스레드가 렌더 스레드를 세우고 직접 그렸고, 그 길을 도는 테스트가 없었다. 창 · GPU 가 필요해 hostgpu 다.
 	# 백엔드마다 돈다 — 기본 백엔드(DX12)만 돌 때 DX11 에서 머티리얼 PSO 가 만드는 중인 프레임을 읽어 빈 사진이 되던 결함이 숨었다.
