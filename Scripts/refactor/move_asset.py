@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.command import Command, ScriptContext
+from common.cpp_text import CPP_TOKEN
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
@@ -54,8 +55,7 @@ PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
 # 공유 규칙 파일(AssetReferenceFields.json)에 두지 않는다: C++ 짝(에디터 옮기기)은 소스를 고치지 않아 이 칸을 읽을 일이 없는데, 설정 읽기가 엄격해 칸을 더하면 C++ 형식에도 칸이 생긴다.
 REWRITE_ONLY_CODE_FOLDERS = ("Source/", "Test/", "Scripts/")
 CPP_SUFFIX = (".cpp", ".h", ".hpp", ".inl")
-# 주석 · 원시 문자열 · 문자 리터럴을 먼저 먹어 그 안의 따옴표를 리터럴로 잘못 읽지 않는다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
-CPP_LITERAL = re.compile(r"//[^\n]*|/\*.*?\*/|R\"([^(\s]{0,16})\(.*?\)\1\"|'(?:[^'\\\n]|\\.)*'|\"(?P<body>(?:[^\"\\\n]|\\.)*)\"", re.DOTALL)
+# C++ 은 `cpp_text.CPP_TOKEN` 으로 리터럴을 고른다. 파이썬 삼중 따옴표(독스트링)는 설명 글이라 고치지 않는다.
 PYTHON_LITERAL = re.compile(r"#[^\n]*|\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|(?P<quote>[\"'])(?P<body>(?:(?!(?P=quote))[^\\\n]|\\.)*)(?P=quote)")
 
 
@@ -295,7 +295,7 @@ def is_rewrite_only_code_file(relative_path: str) -> bool:
 
 def rewrite_code_literals(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]]) -> tuple[str, int]:
     """C++ · 파이썬 문자열 리터럴 가운데 글 전체가 규칙에 맞는 경로(앞에 `Content/` 가 붙어도)인 것만 바꿉니다. 주석 · 독스트링 · 다른 경로는 그대로다."""
-    pattern = CPP_LITERAL if relative_path.endswith(CPP_SUFFIX) else PYTHON_LITERAL
+    pattern = CPP_TOKEN if relative_path.endswith(CPP_SUFFIX) else PYTHON_LITERAL
     count = 0
 
     def replace(match: re.Match[str]) -> str:
