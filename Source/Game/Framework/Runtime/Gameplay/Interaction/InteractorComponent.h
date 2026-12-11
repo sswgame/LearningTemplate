@@ -91,8 +91,6 @@ namespace sw
         /** @brief 진행 중인 단계의 입력 방식 이름(`InteractionInputMode`)입니다. 진행 중이 아니면 `none` 입니다. */
         FUNCTION( Watch = "Interaction.StepMode", Tooltip = "Input mode of the interaction step the interactor on target is in, none when idle" )
         string describeStepMode() const;
-        FUNCTION( Watch = "Interaction.ReactionOpen", Tooltip = "1 while the reaction step of the interactor on target is open (press now)" )
-        bool isReactionOpen() const { return _session.isReactionOpen(); }
 
         /**
          * @brief 상호작용 진행(`InteractionSession` · 몽타주 단계 · 누름 가장자리)과 이 하는 쪽이 연 페어드 애니메이션 세션의 진행을 씁니다(상태 코덱).

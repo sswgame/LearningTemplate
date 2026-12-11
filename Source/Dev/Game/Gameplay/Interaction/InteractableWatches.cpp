@@ -1,10 +1,11 @@
 /**
  * @file InteractableWatches.cpp
- * @brief 상호작용 대상이 쥔 정의의 자동화 감시 값 `Interaction.HeldMaxDistance` · `Interaction.HeldDefinition` 입니다. 하는 쪽의 `Interaction.Focus` · `Interaction.StepMode` ·
- *        `Interaction.ReactionOpen` 은 `InteractorComponent` 의 `FUNCTION( Watch )` 다.
+ * @brief 상호작용 대상이 쥔 정의의 자동화 감시 값 `Interaction.HeldMaxDistance` · `Interaction.HeldDefinition` 과 하는 쪽의 `Interaction.ReactionOpen` 입니다.
+ *        하는 쪽의 `Interaction.Focus` · `Interaction.StepMode` 는 `InteractorComponent` 의 `FUNCTION( Watch )` 다.
  * @details 캐시에서 표를 찾지 않고 쓰는 쪽이 쥔 객체를 읽는다 — 캐시를 새로 읽는 감시는 다시 읽기가 쥔 쪽에 닿지 않아도 새 값을 보여 거짓 통과가 된다.
  *          다시 읽기 · 연쇄가 쓰는 쪽에 닿는지(시나리오 `editor/catalogshared` · `editor/catalogcascade`)와 같은 경로를 쥔 둘이 한 벌을 나누는지를 본다.
  *          정의가 없으면 까닭을 적고 진다. 반사 감시 값은 부른 뒤 실패를 낼 길이 없어(사거리 0 과 "정의 없음" 이 같아진다) 여기 남는다.
+ *          `Interaction.ReactionOpen` 은 1 · 0 수로 낸다. 반사 감시 함수의 bool 반환은 지금 글(`true`)로 나가 시나리오의 `equals="1"` 이 진다.
  */
 #include "pch.h"
 
@@ -13,6 +14,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 namespace sw
 {
@@ -52,9 +54,21 @@ namespace sw
                 outValue.setNumber( static_cast<float64>( reinterpret_cast<uintptr_t>( pDef ) ) );
                 return true;
             }
+
+            /** @brief 감시 값 `Interaction.ReactionOpen` — 하는 쪽(target)의 반응 단계가 열려 있으면 1 입니다. */
+            [[nodiscard]] static bool tryGetReactionOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const InteractorComponent* pInteractor = query.findTargetComponent<InteractorComponent>( "interactor", outValue );
+                if ( pInteractor == nullptr )
+                    return false;
+                outValue.setNumber( pInteractor->getSession().isReactionOpen() ? 1.0 : 0.0 );
+                return true;
+            }
         };
     } // namespace
 
+    SW_AUTOMATION_QUERY_WATCH( interactionReactionOpen, "Interaction.ReactionOpen", "1 while the reaction step of the interactor on target is open (press now)",
+                               &InteractableWatchesInternal::tryGetReactionOpen, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionHeldMaxDistance, "Interaction.HeldMaxDistance", "Max distance (m) of the interaction definition the interactable on target holds",
                                &InteractableWatchesInternal::tryGetHeldMaxDistance, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionHeldDefinition, "Interaction.HeldDefinition", "Address of the interaction definition the interactable on target holds (equal on two holders = one shared copy)",
