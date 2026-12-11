@@ -170,7 +170,9 @@ SW_TEST_CASE( FileTest, SwappingAJunctionAfterTheCheckKeepsChangesInside )
     const sw::expected<sw::FileWriteTarget> removal  = sw::FileWriteTarget::open( link.join( "victim.txt" ) );
     const sw::expected<sw::FileWriteTarget> creation = sw::FileWriteTarget::open( link.join( "new.txt" ) );
     SW_REQUIRE_TRUE( removal.has_value() && creation.has_value() );
-    SW_EXPECT_TRUE( removal->isUnder( inside, sw::RootInclusion::ExcludeRoot ) );
+    // 글은 정션 아래이고 실제 자리는 `inside` 아래다(`isUnder` 는 글과 실제 자리가 모두 그 폴더 아래여야 참이라 `inside` 로는 묻지 않는다)
+    SW_EXPECT_TRUE( removal->isUnder( link, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( removal->canReach( inside, sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_FALSE( removal->canReach( outside, sw::RootInclusion::IncludeRoot ) );
 
     // 판정이 끝난 뒤 정션을 밖으로 바꾼다

@@ -83,6 +83,8 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         /** @brief 값 함수 넷 가운데 꼭 하나만 있습니다. */
         bool isEntryValid() const { return ( _pFunction != nullptr ) + ( _pQueryFunction != nullptr ) + ( _pSceneFunction != nullptr ) + ( _pBoundFunction != nullptr ) == 1; }
+        /** @brief 단계의 `target` · `key` 를 받는 감시 값입니다. 질의를 넘겨받는 함수는 질의 함수와 묶인 함수(`PROPERTY( Watch )` 컴포넌트 칸) 둘이다. */
+        bool canTakeQuery() const { return _pQueryFunction != nullptr || _pBoundFunction != nullptr; }
         /**
          * @brief 등록 목록입니다(등록 순서 · 이름은 대소문자를 가린다). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
          *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드와 정적 초기화에서만 만진다.

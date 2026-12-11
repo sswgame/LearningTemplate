@@ -166,7 +166,7 @@ namespace sw
                 const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( **watch );
                 if ( pRegistration == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown watch (is the game that registers it running?)", **watch } );
-                const bool bQueryOnlyAttribute = pRegistration->_pQueryFunction == nullptr && ( step.findAttribute( "target" ) != nullptr || step.findAttribute( "key" ) != nullptr );
+                const bool bQueryOnlyAttribute = pRegistration->canTakeQuery() == false && ( step.findAttribute( "target" ) != nullptr || step.findAttribute( "key" ) != nullptr );
                 if ( bQueryOnlyAttribute )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "this watch takes no target or key", **watch } );
                 if ( pRegistration->_bNeedsTarget && step.findAttribute( "target" ) == nullptr )
