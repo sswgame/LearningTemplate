@@ -33,6 +33,18 @@
 
 namespace sw
 {
+    /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`FightingGameModeComponent::_arrCPUHand`) 원소로 실린다. */
+    REFLECT()
+    struct FightingCPUHand
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        int32 _thinkFramesLeft{ 0 };
+        PROPERTY( Min = 0, Max = 9 )
+        uint8 _direction{ 0 }; ///< 넘패드 방향 1..9. 0 이면 아직 고르지 않았다(중립)
+    };
+
     /**
      * @class FightingGameModeComponent
      * @brief 라운드 → 대전 끝 → 결과를 플레이어 입력 명령과 컴퓨터 상대로 진행합니다. 0 번이 플레이어, 1 번이 상대입니다.
@@ -84,13 +96,6 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. */
-        struct CPUHand
-        {
-            int32 _thinkFramesLeft{ 0 };
-            uint8 _direction{ 0 }; ///< 0 이면 아직 고르지 않았다(중립)
-        };
-
         /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
@@ -127,10 +132,13 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
-        SW_CODEC_STATE FightingMatch  _match;
-        SW_CODEC_STATE FixedStepTimer _timer; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
-        SW_CODEC_STATE GameRandom     _random;
-        SW_CODEC_STATE CPUHand        _arrCPUHand[FightingMatch::kPlayerCount];
+        SW_CODEC_STATE FightingMatch  _match; ///< 같은 캐릭터로 다시 연 대전에 읽는다(`valueInitialized`)
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
+        PROPERTY( RuntimeState )
+        FightingCPUHand _arrCPUHand[FightingMatch::kPlayerCount]{};
         SW_TRANSIENT vector<FightingEvent> _listEvent;
         SW_TRANSIENT uint16                _queuedButtons;    ///< 다음 걸음이 쓸 버튼 누름 — 클라이언트 입력이라 싣지 않는다
         SW_TRANSIENT uint8                 _commandDirection; ///< 마지막 입력 명령의 방향(넘패드) — 클라이언트 입력이라 싣지 않는다
