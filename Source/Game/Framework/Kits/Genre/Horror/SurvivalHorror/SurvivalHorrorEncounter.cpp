@@ -16,7 +16,6 @@ namespace sw
 {
     SurvivalHorrorEncounter::SurvivalHorrorEncounter()
         : _monster{}
-        , _turnOrder{}
         , _successFace{ 5 }
     {
     }
@@ -189,9 +188,8 @@ namespace sw
 
     void SurvivalHorrorEncounter::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 조사자 · 괴물 맷집 · 차례 수 · 전투 상태 · 난수
+        io.reflected( *this ); // 조사자 · 괴물 맷집 · 차례 수 · 전투 상태 · 난수 · 차례
         io.expect( _monster._id );
-        io.value( _turnOrder ); // 리플렉션 밖 값 — 손 검사가 있는 Runtime 형식 `TurnOrder`
         if ( io.isReading() && io.isOk() )
             io.check( hasValidCombatantIDs( _listInvestigator ) && isStateConsistent() );
     }

@@ -218,8 +218,6 @@ namespace sw
         };
 
     private:
-        SW_CODEC_STATE RegenGauge _sanity;
-        SW_CODEC_STATE RegenGauge _battery;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueSeenMonster;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueReadDocument;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;
@@ -246,5 +244,9 @@ namespace sw
         uint8 _bFlashlightOn{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHallucinating{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        RegenGauge _sanity{};
+        PROPERTY( RuntimeState )
+        RegenGauge _battery{};
     };
 } // namespace sw
