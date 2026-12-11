@@ -2219,7 +2219,12 @@ namespace sw
                                      removed._liveID.GetIndexAndSequenceNumber() );
                     continue;
                 }
-                (void)JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( removed._state.data() ), removed._state.size() } ); // 이 바디에서 방금 뜬 바이트다
+                // 이 바디에서 방금 뜬 바이트라 지지 않아야 한다. 지면 바디는 다시 넣되 지은 때의 자세로 선다.
+                if ( JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( removed._state.data() ), removed._state.size() } ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackBodyState", "restoreSimulationState: body id %# was put back after a failed rebuild but its motion state could not be read back",
+                                     removed._liveID.GetIndexAndSequenceNumber() );
+                }
                 pBody->SetUserData( removed._body.packed() );
                 findBody( removed._body )->_bodyID = removed._liveID;
                 setHandle( removed._liveID, removed._body );
@@ -2305,21 +2310,24 @@ namespace sw
         const auto rollBack = [&]()
         {
             rollbackRecorder.Rewind();
-            (void)_system.RestoreState( rollbackRecorder );
+            // 방금 이 씬에서 뜬 바이트라 지지 않아야 한다. 지면 되돌릴 길이 없으므로 반쯤 되돌린 씬이라고 알린다.
+            bool bRolledBack = _system.RestoreState( rollbackRecorder );
             for ( size_t index = 0; index < listConstraint.size(); ++index )
             {
-                (void)JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, toBytes( listConstraintRollback[index] ) );
+                bRolledBack = JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, toBytes( listConstraintRollback[index] ) ) && bRolledBack;
             }
             for ( const CharacterRollback& saved : listCharacterRollback )
             {
                 CharacterRecord& record = *saved._pRecord;
-                (void)JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, toBytes( saved._bytes ) );
+                bRolledBack             = JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, toBytes( saved._bytes ) ) && bRolledBack;
                 record._pCharacter->SetPosition( record._pCharacter->GetPosition() );
                 commitCharacterMove( record, 0.0f, false );
                 record._state           = saved._state;
                 record._carriedVelocity = saved._carriedVelocity;
                 record._groundYawRate   = saved._groundYawRate;
             }
+            if ( bRolledBack == false )
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackFailed", "restoreSimulationState: the state taken before a failed restore could not be put back - the physics scene is left part restored" );
             return false;
         };
         JPH::StateRecorderImpl recorder;

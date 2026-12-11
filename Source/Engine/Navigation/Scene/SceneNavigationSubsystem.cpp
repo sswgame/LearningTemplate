@@ -1076,7 +1076,11 @@ namespace sw
                         NavTileData removal{};
                         removal._tileX = tile._tileX;
                         removal._tileZ = tile._tileZ;
-                        (void)runtime._pNavMesh->replaceTile( removal );
+                        if ( runtime._pNavMesh->replaceTile( removal ) == false )
+                        {
+                            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavTileNotUnloaded", "Navmesh '%#' could not unload tile (%#, %#) - the old tile stays in the navmesh", runtime._agentType.c_str(), tile._tileX,
+                                             tile._tileZ );
+                        }
                         tile._geometryHash = 0;
                         tile._state        = AsyncLoadState::Idle;
                     }
