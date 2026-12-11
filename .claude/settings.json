@@ -29,6 +29,30 @@
           {
             "type": "command",
             "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent_prompt_check.py\""
+          },
+          {
+            "type": "command",
+            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_tool_policy.py\""
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_tool_policy.py\""
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 -I -S \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_tool_policy.py\""
           }
         ]
       }

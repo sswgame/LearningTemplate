@@ -77,6 +77,29 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "humanizer"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
 
+    def test_context_reset_clears_skill_markers(self):
+        """요약 · 재개 뒤에는 스킬을 다시 부르고, 하위 에이전트는 시작 때 써야 할 것을 받는다."""
+        target = {"file_path": "D:/P/Scripts/a.py"}
+        for event in ("PostCompact", "SubagentStart"):
+            self.post("Skill", {"skill": "ponytail"})
+            self.post("Skill", {"skill": "humanizer"})
+            self.assertIsNone(self.pre("Edit", target))
+            policy = tool_policy.ToolPolicy({"hook_event_name": event, "session_id": "t"})
+            if event == "SubagentStart":
+                self.assertIn("codegraph_explore", policy.on_agent_start()["hookSpecificOutput"]["additionalContext"])
+            else:
+                policy.clear_skill_markers()
+            self.assertIsNotNone(self.pre("Edit", target), event)
+
+    def test_merge_agent_and_test_code_rules(self):
+        for tool, tool_input, rule in (("Bash", {"command": "git -C D:/P merge --no-ff w-x"}, "review-before-integrating-worker"),
+                                       ("Agent", {"prompt": "x"}, "agent-dispatch-before-agent"),
+                                       ("Bash", {"command": "py -3 -m Scripts move-asset a b"}, "migration-skill-before-moving"),
+                                       ("Read", {"file_path": "D:/P/Test/Unit/Core/TestA.cpp"}, "codegraph-before-reading-source-file")):
+            self.assertIn(rule, self.pre(tool, tool_input)["hookSpecificOutput"]["permissionDecisionReason"], rule)
+        self.assertIsNone(self.pre("Bash", {"command": "git merge-base main w-x"}))
+        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Test/Integration/Scenario/README.md"}))
+
     def test_hook_call_latency_is_reported(self):
         """통과하는 Bash 호출 하나의 지연(20 번의 p95)을 찍고 예산(Config/Dev/Verify.json 의 _hookBudgetMilliseconds)을 넘으면 경고한다. 기계 · 부하마다 달라
         판정은 바꾸지 않는다. 넘으면 `-X importtime` 으로 판정 경로에 re · json 이 다시 들어왔는지 본다(tool_policy 머리 주석)."""

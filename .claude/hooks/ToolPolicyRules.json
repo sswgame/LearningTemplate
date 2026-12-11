@@ -13,7 +13,7 @@
       "tools": [
         "Grep"
       ],
-      "path": "/Source(/|$)",
+      "path": "/(Source|Test)(/|$)",
       "requiresAny": [
         "codegraph"
       ],
@@ -25,7 +25,7 @@
       "tools": [
         "Glob"
       ],
-      "path": "/Source(/|$)",
+      "path": "/(Source|Test)(/|$)",
       "requiresAny": [
         "codegraph"
       ],
@@ -37,7 +37,7 @@
       "tools": [
         "Read"
       ],
-      "path": "/Source(/|$)",
+      "path": "/Source(/|$)|/Test/.*\\.(h|inl|cpp)$",
       "perFile": true,
       "requiresAny": [
         "codegraph"
@@ -164,11 +164,58 @@
         "Bash",
         "PowerShell"
       ],
-      "shell": "\\bgit\\s+cherry-pick\\b",
+      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?(cherry-pick|merge)(?![-\\w])",
       "requiresAny": [
         "skill:code-review-and-quality"
       ],
       "hint": "작업자 커밋을 합치기 전에 `Skill` 로 code-review-and-quality 를 부른다."
+    },
+    {
+      "name": "ponytail-review-before-merge",
+      "tools": [
+        "Bash",
+        "PowerShell"
+      ],
+      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?(cherry-pick|merge)(?![-\\w])",
+      "requiresAny": [
+        "skill:ponytail-review"
+      ],
+      "hint": "갈래를 합치기 전에 `Skill` 로 ponytail-review 를 부르고 합칠 diff 의 덜어낼 코드 · 겹치는 형식을 본다."
+    },
+    {
+      "name": "ponytail-debt-before-push",
+      "tools": [
+        "Bash",
+        "PowerShell"
+      ],
+      "shell": "(?m)(^|[;&|(]\\s*)git\\s+(-C\\s+\\S+\\s+)?push\\b",
+      "requiresAny": [
+        "skill:ponytail-debt"
+      ],
+      "hint": "push 전에 `Skill` 로 ponytail-debt 를 불러 이번 묶음의 `shortcut:` 을 본다."
+    },
+    {
+      "name": "agent-dispatch-before-agent",
+      "tools": [
+        "Agent"
+      ],
+      "path": "^/",
+      "requiresAny": [
+        "skill:agent-dispatch"
+      ],
+      "hint": "하위 에이전트에게 맡기기 전에 `Skill` 로 agent-dispatch 를 부른다(작업 종류 · 모델 · effort · 지시문 필수 문구)."
+    },
+    {
+      "name": "migration-skill-before-moving",
+      "tools": [
+        "Bash",
+        "PowerShell"
+      ],
+      "shell": "-m\\s+Scripts\\s+(move-source|move-asset|rename-symbol)\\b",
+      "requiresAny": [
+        "skill:deprecation-and-migration"
+      ],
+      "hint": "옮기기 · 이름 바꾸기(전수 이전) 전에 `Skill` 로 deprecation-and-migration 을 부른다."
     },
     {
       "name": "no-polling-wait",
