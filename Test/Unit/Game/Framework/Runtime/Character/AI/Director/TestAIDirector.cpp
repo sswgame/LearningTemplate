@@ -441,13 +441,28 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     Archive readingCalm( listCalm.data(), listCalm.size() );
     SW_EXPECT_FALSE( model.readState( readingCalm ) );
 
+    // 같은 자리에 범위 안 값을 두면 읽힌다. 자리를 잘못 짚어 다른 칸을 깨서 거절된 것이 아님을 보인다
+    vector<uint8> listStressOk = listModel;
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listStressOk, stressAt, 0.5f ) );
+    Archive readingStressOk( listStressOk.data(), listStressOk.size() );
+    SW_EXPECT_TRUE( model.readState( readingStressOk ) );
+    vector<uint8> listCalmOk = listCalm;
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalmOk, listModel.size(), 1.0f ) );
+    Archive readingCalmOk( listCalmOk.data(), listCalmOk.size() );
+    SW_EXPECT_TRUE( model.readState( readingCalmOk ) );
+
     Archive untouched( listModel.data(), listModel.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
     SW_EXPECT_TRUE( model.readState( untouched ) );
 
     // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
     vector<uint8> listFixture = DirectorRig::save( rig._director );
     SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( rig._director ), listFixture.size() );
-    const size_t cycleAt = listFixture.size() - sizeof( int32 ) * 2;
+    const size_t  cycleAt     = listFixture.size() - sizeof( int32 ) * 2;
+    vector<uint8> listCycleOk = listFixture; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCycleOk, cycleAt, int32{ 0 } ) );
+    DirectorRig targetOk;
+    Archive     fixtureOk( listCycleOk.data(), listCycleOk.size() );
+    SW_EXPECT_TRUE( targetOk._director.readState( fixtureOk ) );
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listFixture, cycleAt, int32{ -1 } ) );
     DirectorRig target;
     Archive     fixture( listFixture.data(), listFixture.size() );
