@@ -16,13 +16,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 #include "Dev/Tools/Cook/PackReachableSet.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Asset/AssetPackIndex.h"
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"

@@ -17,6 +17,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -33,7 +34,6 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"

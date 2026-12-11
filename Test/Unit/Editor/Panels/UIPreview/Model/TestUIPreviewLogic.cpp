@@ -1,5 +1,9 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
+
+#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/MapCheck/Model/MapCheckCounts.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
@@ -9,13 +13,10 @@
 #include "Engine/UI/Layout/GridPanel.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
-#include "Engine/UI/Layout/UIResolutionPresetTable.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-#include "Core/Container/EnumArray.h"
 
 using namespace sw;
 using namespace sw::editor;

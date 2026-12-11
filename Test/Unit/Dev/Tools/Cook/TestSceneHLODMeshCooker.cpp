@@ -16,7 +16,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
-#include "Engine/Visual/Component/HLODMeshComponent.h"
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -119,7 +118,11 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     {
         const GameObject* pProxy = objects.findGameObjectByName( hashed_string( pName ) );
         SW_REQUIRE_NOT_NULL( pProxy );
-        SW_EXPECT_TRUE( pProxy->getComponent<HLODMeshComponent>() == nullptr );
+        for ( const Component* pComponent : pProxy->getComponents() )
+        {
+            const bool bInstanced = pComponent != nullptr && pComponent->getTypeInfo() == InstancedMeshComponent::StaticType();
+            SW_EXPECT_TRUE( bInstanced == false || static_cast<const InstancedMeshComponent*>( pComponent )->isMerged() == false ); // 부품을 남긴 대리가 없다
+        }
         const InstancedMeshComponent* pInstanced = pProxy->getComponent<InstancedMeshComponent>();
         SW_REQUIRE_NOT_NULL( pInstanced );
         SW_EXPECT_EQUAL( meshID, pInstanced->getMeshID() );

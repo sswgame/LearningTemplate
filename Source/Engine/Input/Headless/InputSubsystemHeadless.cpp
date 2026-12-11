@@ -13,22 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 하드웨어가 없는 게임패드 슬롯입니다. 가상 입력과 테스트가 넣는 이벤트만 받습니다. */
-        class HeadlessGamepadDevice final : public GamepadDevice
-        {
-        public:
-            explicit HeadlessGamepadDevice( uint32 deviceIndex )
-                : GamepadDevice( deviceIndex ) {}
-
-            void poll( [[maybe_unused]] float32 deltaTime ) override {}
-
-        protected:
-            bool isHardwareConnected() const override { return false; }
-        };
-    } // namespace
-
     void InputSubsystem::pollPlatform()
     {
     }
@@ -43,8 +27,8 @@ namespace sw
 
     void InputSubsystem::registerPlatformGamepads()
     {
-        // 하드웨어는 없지만 슬롯은 둔다. 가상 입력(재생, 테스트)이 게임패드 이벤트를 넣는 경로가 Windows 서버 빌드와 같아야 하기 때문이다.
-        registerGamepadSlots<HeadlessGamepadDevice>();
+        // 하드웨어는 없지만 슬롯은 둔다(백엔드 없는 패드 — 늘 끊긴 하드웨어). 가상 입력(재생, 테스트)이 게임패드 이벤트를 넣는 경로가 Windows 서버 빌드와 같아야 하기 때문이다.
+        registerGamepadSlots();
     }
 
     void InputSubsystem::setCursorVisiblePlatform( [[maybe_unused]] bool bVisible )

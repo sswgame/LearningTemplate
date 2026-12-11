@@ -1,4 +1,4 @@
-// UIDocumentTest — UI 문서: 읽기 오류(경로 · 줄을 담는다), 위젯 만들기 · 이름 · 바인딩 분리, 조각(이름 감싸기 · 자기 참조), 쓰기와 다시 읽기(nogpu).
+// UIDocumentTest — UI 문서: 읽기 오류(경로 · 줄을 담는다), 위젯 만들기 · 이름 · 바인딩 분리, 조각(이름 감싸기 · 자기 참조)(nogpu). 쓰기는 EngineDev 의 UIDocumentWriterTest 가 본다.
 #include "pch.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -9,7 +9,6 @@
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
-#include "Engine/UI/Document/UIDocumentWriter.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStylePass.h"
@@ -460,35 +459,4 @@ SW_TEST_CASE( UIDocumentTest, RefusesTreesDeeperThanTheLimitAcrossFragments )
     SW_EXPECT_TRUE( shallow.instantiate( cache, AssetTagSet{}, listBinding, 0 ).has_value() );
     error = describeFailure( shallow.instantiate( cache, AssetTagSet{}, listBinding, Widget::kMaxTreeDepth - kHalf + 1 ) ); // 붙일 패널이 깊으면 같은 문서도 넘는다
     SW_EXPECT_TRUE( error.find( "nest deeper than" ) != string::npos );
-}
-
-/** @brief [UIDocumentTest] 쓰기: 다시 읽으면 같다. 기본값은 적지 않고, 바인딩 식은 그 자리에 식 그대로 돌아간다 */
-SW_TEST_CASE( UIDocumentTest, WriteThenReadIsTheSame )
-{
-    UIDocumentAsset asset;
-    string          error;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( kDocumentXML, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), asset ).has_value() );
-    UIDocumentCacheSubsystem cache;
-    vector<UIBindingDef>     listBinding;
-    unique_ptr<Widget>       root = asset.instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
-    SW_REQUIRE_TRUE( root != nullptr );
-
-    const string text = UIDocumentWriter::write( asset._screenDesc, asset._listStyleSheet, *root, listBinding, asset._listAnimation, AssetFieldWrite::OmitDefaults );
-    SW_EXPECT_TRUE( text.find( "{bind:_health}" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "_bShowCursor" ) == string::npos ); // 기본값이다
-
-    UIDocumentAsset reread;
-    SW_REQUIRE_TRUE( UIDocumentAsset::parse( text, "engine/ui/test.ui.xml", AssetComposeContext::forDocument(), reread ).has_value() );
-    SW_EXPECT_TRUE( reread._screenDesc._bPausesGame );
-    SW_REQUIRE_EQUAL( size_t( 1 ), reread._listStyleSheet.size() );
-    SW_EXPECT_EQUAL( string( "engine/ui/a.uss.xml" ), reread._listStyleSheet[0] );
-    SW_REQUIRE_EQUAL( size_t( 1 ), reread._listAnimation.size() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), reread._listNode.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), reread._listNode[2]._listBinding.size() );
-    SW_EXPECT_EQUAL( string( "{bind:_health}" ), reread._listNode[2]._listBinding[0]._expression );
-
-    vector<UIBindingDef> listSecond;
-    unique_ptr<Widget>   secondRoot = reread.instantiate( cache, AssetTagSet{}, listSecond, 0 ).value_or( nullptr );
-    SW_REQUIRE_TRUE( secondRoot != nullptr );
-    SW_EXPECT_EQUAL( string( text ), UIDocumentWriter::write( reread._screenDesc, reread._listStyleSheet, *secondRoot, listSecond, reread._listAnimation, AssetFieldWrite::OmitDefaults ) );
 }

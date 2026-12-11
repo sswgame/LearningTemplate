@@ -503,17 +503,20 @@ namespace sw
         void applyGamepadSettings( GamepadDevice& pad ) const;
 
         /**
-         * @brief 게임패드 슬롯 네 개를 만들어 등록합니다. 플랫폼이 정하는 것은 만드는 타입뿐입니다.
-         * @tparam GamepadType 슬롯 번호를 받는 게임패드 장치입니다(`XInputGamepadDevice`, `LinuxGamepadDevice`).
+         * @brief 게임패드 슬롯 네 개를 만들어 등록합니다. 플랫폼이 정하는 것은 패드가 드는 백엔드 타입뿐입니다.
+         * @tparam BackendType 슬롯 번호를 받는 게임패드 백엔드입니다(`XInputGamepadBackend`, `LinuxGamepadBackend`). `void` 면 백엔드 없는 패드다(서버 · Android).
          * @details 슬롯 수(4), 0번을 편의 포인터로 잡는 것, 연결 콜백을 연결하는 것은 엔진 정책이므로 여기 한 곳에 둔다.
          *          플랫폼 파일마다 두면 한쪽만 고쳐서 그 플랫폼만 조용히 다르게 동작한다.
          */
-        template <typename GamepadType>
+        template <typename BackendType = void>
         void registerGamepadSlots()
         {
             for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
             {
-                unique_ptr<GamepadType> pGamepad = make_unique<GamepadType>( padIndex );
+                unique_ptr<IGamepadBackend> pBackend;
+                if constexpr ( std::is_void_v<BackendType> == false )
+                    pBackend = make_unique<BackendType>( padIndex );
+                unique_ptr<GamepadDevice> pGamepad = make_unique<GamepadDevice>( padIndex, std::move( pBackend ) );
                 applyGamepadSettings( *pGamepad );
                 // 0번은 편의 API(인자 없는 `getGamepad()`)가 쓰는 캐시다.
                 if ( padIndex == 0 )

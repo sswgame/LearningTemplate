@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "HLODMeshComponent": "InstancedMeshComponent 의 부품 칸 _listPart — 메시 얻기만 덮던 파생 대신 부품이 있으면 합친 메시를 그린다(2026-12-11)",
+    "LatticeFFD2Modifier": "LatticeModifier 등록 id ffd2 — 시작 해상도만 다른 파생 대신 createLatticePreset<2> 등록(2026-12-11)",
+    "LatticeFFD3Modifier": "LatticeModifier 등록 id ffd3 — 시작 해상도만 다른 파생 대신 createLatticePreset<3> 등록(2026-12-11)",
+    "LatticeFFD4Modifier": "LatticeModifier 등록 id ffd4 — 시작 해상도만 다른 파생 대신 createLatticePreset<4> 등록(2026-12-11)",
     "_flagPrefix": "AdventureRegionDef 의 visitedFlag · beaconFlag · clearedFlag(FlagName) — 지역 깃발은 지역 표가 선언된 플래그로 적는다. 접두로 플래그 이름을 지어 선언과 대조하지 못했다",
     "readTagIDBinary": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
     "readTagIDText": "선언된 이름 처리기(SerializeContext 의 registerDeclaredNameHandlers) — 태그(TagID)와 플래그(FlagName)가 한 읽기 · 쓰기 규칙(DeclaredName, 표의 resolve)을 쓴다",
@@ -7617,6 +7621,20 @@
     "DERIVED_FOLDER": "없음 — 임포트 산출물을 원본과 같은 Content 경로에 두며 파생 뿌리 · imported/ 도메인을 지웠다(콘텐츠 뿌리는 Content · Content_Raw 둘)",
     "IMPORTED_DOMAIN": "없음 — 임포트 산출물을 원본과 같은 Content 경로에 두며 파생 뿌리 · imported/ 도메인을 지웠다",
     "clean_legacy_derived": "없음 — 임포트 산출물을 원본과 같은 Content 경로에 두며 파생 뿌리 · imported/ 도메인을 지웠다(migrate-content-layout --clean-legacy-derived 를 지웠다)",
+    "XInputGamepadDevice": "XInputGamepadBackend — GamepadDevice 의 플랫폼 백엔드(IGamepadBackend) — 장치 상태를 상속하지 않고 패드에 넣는다(2026-12-11)",
+    "LinuxGamepadDevice": "LinuxGamepadBackend — GamepadDevice 의 플랫폼 백엔드(IGamepadBackend) — 장치 상태를 상속하지 않고 패드에 넣는다(2026-12-11)",
+    "XInputGamepadDeviceInternal": "XInputGamepadBackendInternal — GamepadDevice 의 플랫폼 백엔드(IGamepadBackend) — 장치 상태를 상속하지 않고 패드에 넣는다(2026-12-11)",
+    "LinuxGamepadDeviceInternal": "LinuxGamepadBackendInternal — GamepadDevice 의 플랫폼 백엔드(IGamepadBackend) — 장치 상태를 상속하지 않고 패드에 넣는다(2026-12-11)",
+    "LinuxGamepadDeviceTest": "LinuxGamepadBackendTest — GamepadDevice 의 플랫폼 백엔드(IGamepadBackend) — 장치 상태를 상속하지 않고 패드에 넣는다(2026-12-11)",
+    "HeadlessGamepadDevice": "백엔드 없는 GamepadDevice(registerGamepadSlots<>() 기본) — 하드웨어 연결은 늘 거짓이다(2026-12-11)",
+    "PlatformGamepadDevice": "WebGamepadBackend(웹) · 백엔드 없는 GamepadDevice(Android — 창이 setHardwareConnected 와 원시 이벤트를 밀어 준다)(2026-12-11)",
+    "Win32SplashWindowInternal": "Win32SplashBackendInternal — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "WaylandSplashWindowInternal": "WaylandSplashBackendInternal — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "Win32SplashWindowTestUtil": "Win32SplashBackendTestUtil — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "Win32SplashWindowTest": "Win32SplashBackendTest — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "Win32SplashWindow": "Win32SplashBackend — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "X11SplashWindow": "X11SplashBackend — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
+    "WaylandSplashWindow": "WaylandSplashBackend — SplashWindow 가 플랫폼 스플래시를 상속 대신 멤버 ISplashBackend 로 든다(336f2d6ad4 오디오 꼴)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

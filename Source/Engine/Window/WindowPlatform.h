@@ -10,15 +10,15 @@
 
 namespace sw
 {
-    class SplashWindow;
+    class ISplashBackend;
     class GenericWindow;
 
     /** @brief 플랫폼 하나의 창 공장입니다. */
     struct WindowPlatformFactory
     {
-        unique_ptr<GenericWindow> ( *_pfnCreateWindow )(); ///< 주 창을 만듭니다. 고를 수 없으면 오류를 남기고 nullptr 입니다
-        unique_ptr<SplashWindow> ( *_pfnCreateSplash )();  ///< 스플래시 창을 만듭니다
-        bool ( *_pfnIsSplashSupported )();                 ///< 스플래시를 띄울 수 있는 환경인지 봅니다
+        unique_ptr<GenericWindow> ( *_pfnCreateWindow )();  ///< 주 창을 만듭니다. 고를 수 없으면 오류를 남기고 nullptr 입니다
+        unique_ptr<ISplashBackend> ( *_pfnCreateSplash )(); ///< 스플래시 창 백엔드를 만듭니다. 이 플랫폼이 띄우지 않으면 nullptr 입니다
+        bool ( *_pfnIsSplashSupported )();                  ///< 스플래시를 띄울 수 있는 환경인지 봅니다
     };
 
     /** @brief 이 프로세스의 창 공장 자리입니다. */

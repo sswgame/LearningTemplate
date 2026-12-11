@@ -9,6 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Replay/ReplayRawInputTrack.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -27,7 +29,6 @@
 #include "Engine/Input/Map/InputRemapSerializer.h"
 #include "Engine/InputCore/Key.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Replay/ReplayRawInputTrack.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

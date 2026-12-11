@@ -22,7 +22,7 @@ namespace sw::editor
     class EditorAssetType
     {
     public:
-        /** @brief id 의 최대 길이입니다. 엔진 종류 이름 중 가장 긴 것(`VertexAnimationCookList`)보다 넉넉하다. */
+        /** @brief id 의 최대 길이입니다. 등록된 종류 이름 중 가장 긴 것(DevTools 의 `VertexAnimationCookList`)보다 넉넉하다. */
         static constexpr uint32 kMaxIDLength = 40;
 
         EditorAssetType() = default;

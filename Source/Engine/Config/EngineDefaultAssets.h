@@ -116,8 +116,6 @@ namespace sw
 
         // 엔진 설정 표
         PROPERTY( Required )
-        DataPath _uiResolutionPresets; ///< UI 미리보기 해상도 프리셋 표(`UIResolutionPresetTable`)
-        PROPERTY( Required )
         DataPath _netEmulationPresets; ///< 네트워크 에뮬레이션 프리셋 표(`NetEmulationPresetTable`)
         PROPERTY( Required )
         DataPath _defaultSocketKinds; ///< 소켓 종류 표(`SocketKindTable`) — 소켓 세트가 종류 이름을 검사한다

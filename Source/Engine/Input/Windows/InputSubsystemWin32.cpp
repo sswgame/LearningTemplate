@@ -13,7 +13,7 @@
 #include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
-#include "Engine/Input/Windows/XInputGamepadDevice.h"
+#include "Engine/Input/Windows/XInputGamepadBackend.h"
 #include "Engine/InputCore/InputKeyTable.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
@@ -450,7 +450,7 @@ namespace sw
     void InputSubsystem::registerPlatformGamepads()
     {
         // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 XInput 이라는 것뿐이다.
-        registerGamepadSlots<XInputGamepadDevice>();
+        registerGamepadSlots<XInputGamepadBackend>();
     }
 
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )

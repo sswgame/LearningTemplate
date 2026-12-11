@@ -19,9 +19,9 @@
 #include "Core/File/PathText.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/MaterialQualityLevel.h"

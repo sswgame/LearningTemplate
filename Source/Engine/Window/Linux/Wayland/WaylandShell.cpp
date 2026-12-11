@@ -22,7 +22,7 @@ namespace sw
             static constexpr uint32 kCompositorVersion = 4;
             static constexpr uint32 kShmVersion        = 1;
             static constexpr uint32 kWmBaseVersion     = 1;
-            /** @brief 첫 configure 를 기다리는 시한입니다. 컴포지터가 멎으면 기동이 영영 서지 않게 끊는다. 스플래시 준비 시한(`SplashWindow::kStartupTimeout`)보다 짧아야 스플래시가 이 오류를 먼저 남긴다. */
+            /** @brief 첫 configure 를 기다리는 시한입니다. 컴포지터가 멎으면 기동이 영영 서지 않게 끊는다. 스플래시 준비 시한(`ISplashBackend::kStartupTimeout`)보다 짧아야 스플래시가 이 오류를 먼저 남긴다. */
             static constexpr Duration kFirstConfigureTimeout = Duration::fromSeconds( 5 );
             /** @brief libwayland 의 dispatch · read 함수가 연결 오류를 알리는 값입니다. */
             static constexpr int32 kDispatchFailed = -1;

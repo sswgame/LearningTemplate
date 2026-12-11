@@ -1,6 +1,6 @@
 /**
  * @file WaylandShell.h
- * @brief 창(`WaylandWindow`)과 스플래시(`WaylandSplashWindow`)가 같이 쓰는 xdg-shell 연결 틀입니다. 연결 · 레지스트리 · 셸 전역 바인드, 핑 응답,
+ * @brief 창(`WaylandWindow`)과 스플래시(`WaylandSplashBackend`)가 같이 쓰는 xdg-shell 연결 틀입니다. 연결 · 레지스트리 · 셸 전역 바인드, 핑 응답,
  *        최상위 창 만들기와 configure · 닫기 받기, 첫 configure 대기, 막지 않는 이벤트 펌프, 내리기를 한 곳에 둔다.
  * @details 창마다 다른 것(셸 전역 밖의 확장 전역, 입력, 그리기)만 각자 둔다. 두 창의 상태가 `WaylandShell` 을 물려받아 셸 리스너가 같은 값을 채운다.
  *          라이브러리 헤더는 .cpp 에만 있다.

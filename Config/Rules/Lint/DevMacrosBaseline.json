@@ -64,7 +64,6 @@
     "Source/Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h": {"if-shipping": 1},
     "Source/Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.cpp": {"if-shipping": 1},
     "Source/Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h": {"if-shipping": 1},
-    "Source/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.cpp": {"k-shipping": 1},
     "Source/Engine/Graphics/Shader/Compile/RHIShaderRequest.cpp": {"k-shipping": 1},
     "Source/Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.cpp": {"k-shipping": 1},
     "Source/Engine/Input/InputSubsystem.cpp": {"if-shipping": 1},

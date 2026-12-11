@@ -32,8 +32,9 @@ namespace sw
         _owner.stopVibration();
     }
 
-    GamepadDevice::GamepadDevice( uint32 deviceIndex )
-        : _onConnectionChanged{}
+    GamepadDevice::GamepadDevice( uint32 deviceIndex, unique_ptr<IGamepadBackend> pBackend )
+        : _pBackend{ std::move( pBackend ) }
+        , _onConnectionChanged{}
         , _deviceIndex{ deviceIndex }
         , _buttonMask{ 0 }
         , _previousButtonMask{ 0 }
@@ -52,8 +53,51 @@ namespace sw
         , _bSuppressEdgeOnce{ SW_FALSE }
         , _bVirtualSession{ SW_FALSE }
         , _bVirtualConnected{ SW_FALSE }
+        , _bHardwareConnected{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    void GamepadDevice::poll( float32 deltaTime )
+    {
+        if ( _pBackend != nullptr )
+            _pBackend->poll( *this, deltaTime );
+    }
+
+    GamepadBatteryInfo GamepadDevice::getBatteryInfo() const
+    {
+        return _bHardwareConnected == SW_TRUE && _pBackend != nullptr ? _pBackend->getBatteryInfo() : GamepadBatteryInfo{};
+    }
+
+    bool GamepadDevice::setVibration( float32 leftMotor, float32 rightMotor )
+    {
+        _leftMotorSpeed  = leftMotor;
+        _rightMotorSpeed = rightMotor;
+        return _bHardwareConnected == SW_FALSE || _pBackend == nullptr || _pBackend->setVibration( leftMotor, rightMotor );
+    }
+
+    void GamepadDevice::stopVibration()
+    {
+        _hapticPlayback.clear();
+        setVibration( 0.0f, 0.0f );
+        if ( _bHardwareConnected == SW_TRUE && _pBackend != nullptr )
+            _pBackend->stopVibration();
+    }
+
+    void GamepadDevice::setHardwareConnected( bool bConnected )
+    {
+        const bool bWasConnected = _bHardwareConnected == SW_TRUE;
+        _bHardwareConnected      = bConnected ? SW_TRUE : SW_FALSE;
+        if ( bConnected == false )
+        {
+            _buttonMask   = 0;
+            _leftStick    = float2{};
+            _rightStick   = float2{};
+            _leftTrigger  = 0.0f;
+            _rightTrigger = 0.0f;
+        }
+        if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
+            _onConnectionChanged( _deviceIndex, bConnected );
     }
 
     void GamepadDevice::setVirtualSession( bool bVirtual )

@@ -11,9 +11,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Dev/Engine/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsAPI.h"
-
-#include "Engine/Replay/ReplayRawInputTrack.h"
 
 namespace sw
 {

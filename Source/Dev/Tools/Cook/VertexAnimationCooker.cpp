@@ -7,10 +7,10 @@
 #include "Core/Math/BitUtil.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
+#include "Dev/Tools/Cook/VertexAnimationCookList.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Scene/MeshVertexAnimationBaker.h"
-#include "Engine/Animation/Scene/VertexAnimationCookList.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"

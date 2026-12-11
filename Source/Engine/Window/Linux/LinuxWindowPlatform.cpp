@@ -4,9 +4,9 @@
 #include "Core/Process/Process.h"
 
 #include "Engine/Window/Linux/LinuxWindowBackend.h"
-#include "Engine/Window/Linux/Wayland/WaylandSplashWindow.h"
+#include "Engine/Window/Linux/Wayland/WaylandSplashBackend.h"
 #include "Engine/Window/Linux/Wayland/WaylandWindow.h"
-#include "Engine/Window/Linux/X11SplashWindow.h"
+#include "Engine/Window/Linux/X11SplashBackend.h"
 #include "Engine/Window/Linux/X11Window.h"
 #include "Engine/Window/WindowPlatform.h"
 
@@ -34,16 +34,16 @@ namespace sw
 #endif
             }
 
-            static unique_ptr<SplashWindow> createSplash()
+            static unique_ptr<ISplashBackend> createSplash()
             {
                 // 메인 창과 같은 계층을 고른다(`SW_WINDOW_BACKEND`). 모르는 값이면 읽는 쪽이 오류를 남겼고 `isSplashSupported` 가 false 라 여기 오지 않는다.
                 LinuxWindowBackend backend = LinuxWindowBackend::X11;
                 if ( tryReadLinuxWindowBackend( backend ) == false )
                     return nullptr;
                 if ( backend == LinuxWindowBackend::X11 )
-                    return make_unique<X11SplashWindow>();
+                    return make_unique<X11SplashBackend>();
 #if defined( SW_WITH_WAYLAND )
-                return make_unique<WaylandSplashWindow>();
+                return make_unique<WaylandSplashBackend>();
 #else
                 return nullptr;
 #endif

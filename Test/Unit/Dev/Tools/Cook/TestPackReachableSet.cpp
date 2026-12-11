@@ -7,12 +7,12 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackReachableSet.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
-#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/PackConfig.h"
 #include "Engine/Content/AssetGUID.h"

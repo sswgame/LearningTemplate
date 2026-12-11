@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Dev/Tools/DevToolsAssetWriteAccess.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
@@ -23,7 +24,6 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw

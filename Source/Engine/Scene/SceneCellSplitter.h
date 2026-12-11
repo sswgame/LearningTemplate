@@ -62,7 +62,6 @@ namespace sw
         static constexpr const utf8* kMesh              = "MeshComponent";
         static constexpr const utf8* kInstancedMesh     = "InstancedMeshComponent";
         static constexpr const utf8* kInstanceTransform = "InstancedMeshTransform";
-        static constexpr const utf8* kHLODMesh          = "HLODMeshComponent";
         static constexpr const utf8* kHLODMeshPart      = "HLODMeshPart";
     };
 

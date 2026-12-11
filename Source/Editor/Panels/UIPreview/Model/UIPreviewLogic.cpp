@@ -11,6 +11,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/UI/Document/UIDocumentWriter.h"
+#include "Dev/Engine/UI/Layout/UIResolutionPresetTable.h"
+
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
@@ -19,11 +22,9 @@
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
-#include "Engine/UI/Document/UIDocumentWriter.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/GridPanel.h"
-#include "Engine/UI/Layout/UIResolutionPresetTable.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIScreen.h"

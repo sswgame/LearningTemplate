@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Content/AssetID.h"
@@ -12,10 +13,10 @@
 
 namespace sw
 {
-    SplashWindow::SplashWindow()
+    SplashWindow::SplashWindow( unique_ptr<ISplashBackend> pBackend )
         : _status{}
         , _splashData{}
-        , _listScaledPixel{}
+        , _pBackend{ std::move( pBackend ) }
         , _progress{ 0.0f }
         , _width{ 480 }
         , _height{ 280 }
@@ -24,7 +25,10 @@ namespace sw
     {
     }
 
-    SplashWindow::~SplashWindow() = default;
+    SplashWindow::~SplashWindow()
+    {
+        dismiss();
+    }
 
     unique_ptr<SplashWindow> SplashWindow::open( const AssetID& imageID, const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
     {
@@ -34,10 +38,11 @@ namespace sw
             SW_LOG_INFO_ID( "SplashWindow.SplashWindowSessionCannot", "Splash window: this session cannot show one (Linux needs the display server of the chosen window backend - DISPLAY for x11, WAYLAND_DISPLAY for wayland) - starting without it" );
             return make_unique<SplashWindow>();
         }
-        unique_ptr<SplashWindow> pSplash = createPlatformSplash();
-        if ( pSplash == nullptr )
+        unique_ptr<ISplashBackend> pBackend = createPlatformSplash();
+        if ( pBackend == nullptr )
             return make_unique<SplashWindow>();
 
+        unique_ptr<SplashWindow> pSplash = make_unique<SplashWindow>( std::move( pBackend ) );
         if ( pSplash->loadSplashImage( imageID ) == false )
             SW_LOG_WARNING_ID( "SplashWindow.SplashWindowNoImage", "Splash window: the image '%#' could not be used - the status text and progress bar are drawn on the plain background", imageID.view() ); // 로드가 이유를 오류로 알렸다
         if ( pSplash->initialize( pTitle, pInitialStatus, width, height ) == false )
@@ -50,32 +55,39 @@ namespace sw
 
     bool SplashWindow::initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
     {
-        (void)pTitle;
-        (void)pInitialStatus;
-        (void)width;
-        (void)height;
-        return false;
+        _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
+        _width  = width;
+        _height = height;
+        if ( _pBackend == nullptr )
+            return false;
+        const bool bOpened = _pBackend->open( *this, pTitle );
+        _bOpen             = bOpened ? SW_TRUE : SW_FALSE;
+        return bOpened;
     }
 
     void SplashWindow::updateStatus( const utf8* pStatus, float32 progress )
     {
-        if ( pStatus != nullptr )
+        if ( StringUtil::isNullOrEmpty( pStatus ) == false )
             _status = pStatus;
         if ( progress >= 0.0f )
-            _progress = progress;
+            _progress = MathUtil::min( progress, 1.0f );
+        if ( _bOpen == SW_TRUE )
+            _pBackend->redraw( *this );
     }
 
     void SplashWindow::setProgress( float32 progress )
     {
-        _progress = progress;
+        updateStatus( nullptr, progress );
     }
 
     void SplashWindow::dismiss()
     {
+        if ( _pBackend != nullptr )
+            _pBackend->close();
         _bOpen = SW_FALSE;
     }
 
-    unique_ptr<SplashWindow> SplashWindow::createPlatformSplash()
+    unique_ptr<ISplashBackend> SplashWindow::createPlatformSplash()
     {
         const WindowPlatformFactory* const pFactory = WindowPlatform::find();
         return pFactory != nullptr ? pFactory->_pfnCreateSplash() : nullptr;
@@ -87,17 +99,18 @@ namespace sw
         return pFactory != nullptr && pFactory->_pfnIsSplashSupported();
     }
 
-    void SplashWindow::createScaledImage()
+    vector<uint8> SplashWindow::createScaledImage() const
     {
-        _listScaledPixel.clear();
+        vector<uint8> listScaledPixel;
         if ( _splashData.isValid() == false || _splashData.getPixels() == nullptr )
-            return;
+            return listScaledPixel;
         if ( _width == 0 || _height == 0 )
-            return;
+            return listScaledPixel;
 
-        _listScaledPixel.assign( static_cast<size_t>( _width ) * static_cast<size_t>( _height ) * 4u, 0 );
+        listScaledPixel.assign( static_cast<size_t>( _width ) * static_cast<size_t>( _height ) * 4u, 0 );
         scaleBgraImage( _splashData.getPixels(), _splashData._width, _splashData._height,
-                        _listScaledPixel.data(), _width, _height );
+                        listScaledPixel.data(), _width, _height );
+        return listScaledPixel;
     }
 
     void SplashWindow::scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,

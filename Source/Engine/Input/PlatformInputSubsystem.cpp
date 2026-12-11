@@ -39,88 +39,63 @@ namespace sw
 
     namespace
     {
+    #if defined( SW_PLATFORM_WEB )
         /**
-         * @class PlatformGamepadDevice
-         * @brief 콜백 입력 플랫폼의 패드 칸 하나입니다. 웹은 `poll` 이 Gamepad API 를 읽고, Android 는 창이 보낸 연결 · 끊김(`setHardwareConnected`)과 원시 이벤트로 채운다.
+         * @class WebGamepadBackend
+         * @brief 웹 패드 칸 하나의 백엔드입니다. 프레임마다 Gamepad API 를 읽어 패드에 넣는다(standard 배치만 — `PlatformGamepadLayout`).
+         * @details Android 패드는 백엔드가 없다. 창이 연결 · 끊김(`GamepadDevice::setHardwareConnected`)과 원시 이벤트를 밀어 준다(`processNativeEvent`).
          */
-        class PlatformGamepadDevice final : public GamepadDevice
+        class WebGamepadBackend final : public IGamepadBackend
         {
         public:
-            explicit PlatformGamepadDevice( uint32 deviceIndex )
-                : GamepadDevice( deviceIndex )
-                , _bConnected{ SW_FALSE }
+            explicit WebGamepadBackend( uint32 padIndex )
+                : _padIndex{ padIndex }
                 , _bMappingReported{ SW_FALSE }
                 , _reserved{ 0 }
             {
             }
 
-            void poll( [[maybe_unused]] float32 deltaTime ) override;
-
-            /** @brief 패드가 붙었거나(true) 떨어졌습니다(false). 바뀌었을 때만 연결 콜백을 부르고, 떨어지면 상태를 비운다(XInput 짝과 같다). */
-            void setHardwareConnected( bool bConnected )
+            void poll( GamepadDevice& pad, [[maybe_unused]] float32 deltaTime ) override
             {
-                const bool bWasConnected = _bConnected != SW_FALSE;
-                _bConnected              = bConnected ? SW_TRUE : SW_FALSE;
-                if ( bConnected == false )
+                // Gamepad API 는 끌어 읽는다 — 읽기 전에 표본을 떠야 한다(https://emscripten.org/docs/api_reference/html5.h.html#c.emscripten_sample_gamepad_data).
+                // 브라우저는 사용자가 패드를 한 번 누르기 전에는 패드를 보이지 않는다(Gamepad 명세의 지문 막기) — 그때까지는 끊긴 칸이다.
+                EmscriptenGamepadEvent state{};
+                const bool             bSampled  = emscripten_sample_gamepad_data() == EMSCRIPTEN_RESULT_SUCCESS && emscripten_get_num_gamepads() > static_cast<int>( _padIndex );
+                const bool             bPresent  = bSampled && emscripten_get_gamepad_status( static_cast<int>( _padIndex ), &state ) == EMSCRIPTEN_RESULT_SUCCESS && state.connected;
+                const bool             bStandard = bPresent && string_view( state.mapping ) == "standard";
+                if ( bPresent && bStandard == false && _bMappingReported == SW_FALSE )
                 {
-                    _buttonMask   = 0;
-                    _leftStick    = float2{};
-                    _rightStick   = float2{};
-                    _leftTrigger  = 0.0f;
-                    _rightTrigger = 0.0f;
+                    // 배치를 모르는 패드는 버튼 번호의 뜻이 패드마다 다르다 — 짐작해 옮기지 않고 연결하지 않는다.
+                    SW_LOG_ERROR_ID( "PlatformInput.GamepadNotStandard", "Gamepad %# ('%#') does not report the standard mapping ('%#') - it is not connected", _padIndex, state.id, state.mapping );
+                    _bMappingReported = SW_TRUE;
                 }
-                if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
-                    _onConnectionChanged( _deviceIndex, bConnected );
+                pad.setHardwareConnected( bStandard );
+                if ( bStandard == false )
+                    return;
+                pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
+                if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
+                {
+                    pad.setAxis( 0, static_cast<float32>( state.axis[0] ) );
+                    pad.setAxis( 1, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[1] ) ) );
+                    pad.setAxis( 2, static_cast<float32>( state.axis[2] ) );
+                    pad.setAxis( 3, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[3] ) ) );
+                }
+                if ( state.numButtons > static_cast<int>( PlatformGamepadLayout::kStandardRightTrigger ) )
+                {
+                    pad.setAxis( 4, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardLeftTrigger] ) );
+                    pad.setAxis( 5, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardRightTrigger] ) );
+                }
             }
 
-        protected:
-            bool isHardwareConnected() const override { return _bConnected != SW_FALSE; }
+            // 웹 Gamepad API 의 진동(`vibrationActuator`)은 emscripten html5 API 에 없다 — 세기만 패드에 남는다.
+            bool setVibration( [[maybe_unused]] float32 leftMotor, [[maybe_unused]] float32 rightMotor ) override { return true; }
+            void stopVibration() override {}
 
         private:
-            uint8                  _bConnected       : 1;
-            uint8                  _bMappingReported : 1; ///< standard 배치가 아닌 패드를 이미 알렸다(웹)
-            [[maybe_unused]] uint8 _reserved         : 6;
+            uint32                 _padIndex;
+            uint8                  _bMappingReported : 1; ///< standard 배치가 아닌 패드를 이미 알렸다
+            [[maybe_unused]] uint8 _reserved         : 7;
         };
-
-    #if defined( SW_PLATFORM_WEB )
-        void PlatformGamepadDevice::poll( [[maybe_unused]] float32 deltaTime )
-        {
-            // Gamepad API 는 끌어 읽는다 — 읽기 전에 표본을 떠야 한다(https://emscripten.org/docs/api_reference/html5.h.html#c.emscripten_sample_gamepad_data).
-            // 브라우저는 사용자가 패드를 한 번 누르기 전에는 패드를 보이지 않는다(Gamepad 명세의 지문 막기) — 그때까지는 끊긴 칸이다.
-            EmscriptenGamepadEvent state{};
-            const bool             bSampled  = emscripten_sample_gamepad_data() == EMSCRIPTEN_RESULT_SUCCESS && emscripten_get_num_gamepads() > static_cast<int>( _deviceIndex );
-            const bool             bPresent  = bSampled && emscripten_get_gamepad_status( static_cast<int>( _deviceIndex ), &state ) == EMSCRIPTEN_RESULT_SUCCESS && state.connected;
-            const bool             bStandard = bPresent && string_view( state.mapping ) == "standard";
-            if ( bPresent && bStandard == false && _bMappingReported == SW_FALSE )
-            {
-                // 배치를 모르는 패드는 버튼 번호의 뜻이 패드마다 다르다 — 짐작해 옮기지 않고 연결하지 않는다.
-                SW_LOG_ERROR_ID( "PlatformInput.GamepadNotStandard", "Gamepad %# ('%#') does not report the standard mapping ('%#') - it is not connected", _deviceIndex, state.id, state.mapping );
-                _bMappingReported = SW_TRUE;
-            }
-            setHardwareConnected( bStandard );
-            if ( bStandard == false )
-                return;
-            _buttonMask = PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) );
-            if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
-            {
-                setAxis( 0, static_cast<float32>( state.axis[0] ) );
-                setAxis( 1, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[1] ) ) );
-                setAxis( 2, static_cast<float32>( state.axis[2] ) );
-                setAxis( 3, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[3] ) ) );
-            }
-            if ( state.numButtons > static_cast<int>( PlatformGamepadLayout::kStandardRightTrigger ) )
-            {
-                setAxis( 4, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardLeftTrigger] ) );
-                setAxis( 5, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardRightTrigger] ) );
-            }
-        }
-    #elif defined( SW_PLATFORM_ANDROID )
-        void PlatformGamepadDevice::poll( [[maybe_unused]] float32 deltaTime )
-        {
-            // Android 패드는 밀어 준다 — 창이 보낸 원시 이벤트가 버튼 · 축을 채운다(`processNativeEvent`).
-        }
-    #else
-        #error "Unsupported platform"
     #endif
 
         struct PlatformInputManagerInternal
@@ -273,10 +248,9 @@ namespace sw
             case PlatformInputKind::GamepadConnected:
             case PlatformInputKind::GamepadDisconnected:
             {
-                // 칸의 장치는 이 파일이 등록한 형식이다(`registerPlatformGamepads`).
                 GamepadDevice* const pPad = getGamepad( input._pointerIndex );
                 if ( pPad != nullptr )
-                    static_cast<PlatformGamepadDevice*>( pPad )->setHardwareConnected( input._kind == PlatformInputKind::GamepadConnected );
+                    pPad->setHardwareConnected( input._kind == PlatformInputKind::GamepadConnected );
                 break;
             }
             case PlatformInputKind::GamepadKeyDown:
@@ -294,7 +268,7 @@ namespace sw
                 if ( button != GamepadButton::Count )
                     postRawEvent( input._kind == PlatformInputKind::GamepadKeyDown ? RawInputEvent::makeGamepadButtonDown( button, padIndex ) : RawInputEvent::makeGamepadButtonUp( button, padIndex ) );
     #elif defined( SW_PLATFORM_WEB )
-                    // 웹 패드는 이벤트가 아니라 `PlatformGamepadDevice::poll` 이 읽는다 — 창이 이 종류를 보내지 않는다.
+                    // 웹 패드는 이벤트가 아니라 `WebGamepadBackend::poll` 이 읽는다 — 창이 이 종류를 보내지 않는다.
     #else
         #error "Unsupported platform"
     #endif
@@ -305,7 +279,13 @@ namespace sw
 
     void InputSubsystem::registerPlatformGamepads()
     {
-        registerGamepadSlots<PlatformGamepadDevice>();
+    #if defined( SW_PLATFORM_WEB )
+        registerGamepadSlots<WebGamepadBackend>();
+    #elif defined( SW_PLATFORM_ANDROID )
+        registerGamepadSlots(); // 창이 연결과 원시 이벤트를 밀어 준다
+    #else
+        #error "Unsupported platform"
+    #endif
     }
 
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )

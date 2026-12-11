@@ -631,7 +631,7 @@ namespace sw::editor
          * @brief 텍스처 원본이 일괄 임포트에 제공하는 함수들입니다. 원본마다 임포트 설정에서 규칙을 고릅니다.
          * @details `importSource` 는 워커에서 불린다. 밴드 압축에 쓸 작업 시스템은 만든 쪽(`importAllTextures`, 호출 스레드)이 찾아 넘기고, 여기서는 에디터 서비스를 찾지 않는다.
          */
-        class TextureRawImporter : public IRawAssetImporter
+        class TextureRawImporter final : public IRawAssetImporter
         {
         public:
             TextureRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager )
@@ -666,7 +666,8 @@ namespace sw::editor
                 return TextureImporter::importTexture( sourcePath, importedPath, rule, nullptr, _pTaskManager );
             }
 
-        protected:
+            TaskSubsystem* getTaskManager() const { return _pTaskManager; }
+
             /**
              * @brief 콘텐츠 루트 기준 경로에 맞는 규칙에 원본 @p sourcePath 곁 서술의 임포트 예외를 얹어 @p outRule 에 담습니다. 맞는 규칙이 없으면 기본 규칙이 바탕입니다.
              * @return 규칙이 겹치거나 서술 · 예외를 읽지 못하면 오류를 남기고 false 입니다.
@@ -686,7 +687,7 @@ namespace sw::editor
                 return true;
             }
 
-        protected:
+        private:
             const TextureImportConfig& _config;
             TaskSubsystem* const       _pTaskManager; ///< 밴드 압축을 나눠 돌릴 작업 시스템(빌림). nullptr 이면 호출한 스레드가 차례로 압축한다
         };
@@ -694,12 +695,13 @@ namespace sw::editor
         /**
          * @class TextureVariantRawImporter
          * @brief 형식 묶음 하나의 쿠킹 변형을 일괄 절차(`AssetImportDigestUtil`)에 태웁니다. 결과는 임포트한 DDS 곁(`a.astc.dds`)이고 스탬프는 묶음마다 따로입니다.
+         * @details 원본 쪽(폴더 · 원본 판정 · 규칙 · 원본 해시)은 원본 임포터 `_source` 에 맡기고 결과 쪽만 다르다(상속하면 덮어쓰지 않은 함수가 말없이 원본 판을 탄다).
          */
-        class TextureVariantRawImporter final : public TextureRawImporter
+        class TextureVariantRawImporter final : public IRawAssetImporter
         {
         public:
             TextureVariantRawImporter( const TextureImportConfig& config, TaskSubsystem* pTaskManager, const TextureFormatFamily& family )
-                : TextureRawImporter{ config, pTaskManager }
+                : _source{ config, pTaskManager }
                 , _family{ family }
                 , _digestFileName{ makeDigestFileName( family ) }
             {
@@ -712,27 +714,32 @@ namespace sw::editor
                 return string( nameBuilder.view() );
             }
 
+            string_view  getSourceFolderName() const override { return _source.getSourceFolderName(); }
             string_view  getDigestHeader() const override { return "SWTEXVARIANT 0"; }
             string_view  getDigestFileName() const override { return _digestFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
+            uint64       findCodeDigest() const override { return _source.findCodeDigest(); }
+            bool         isSourceFile( string_view path ) const override { return _source.isSourceFile( path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( contentRoot, sourcePath ).str(), _family._suffix ) );
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
-                const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outInput );
+                const uint64 sourceHash = _source.computeSourceHash( sourcePath, assetPath, outInput );
                 return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
             }
+            const utf8*        findUnsupportedReason( const AbsolutePath& sourcePath ) const override { return _source.findUnsupportedReason( sourcePath ); }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 TextureImportRule rule;
-                if ( findRule( sourcePath, assetPath, rule ) == false )
+                if ( _source.findRule( sourcePath, assetPath, rule ) == false )
                     return false;
-                return TextureImporter::cookTextureVariant( sourcePath, importedPath, rule, _family, _pTaskManager );
+                return TextureImporter::cookTextureVariant( sourcePath, importedPath, rule, _family, _source.getTaskManager() );
             }
 
         private:
+            const TextureRawImporter   _source;
             const TextureFormatFamily& _family;
             const string               _digestFileName;
         };

@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    class Win32SplashWindow;
+    class Win32SplashBackend;
     class LinuxSplashThread;
     class AlsaAudioBackend;
     class AudioRenderThread;
@@ -29,7 +29,7 @@ namespace sw
     struct EngineThreadAccess : private KeyIssuer<ThreadCreationKey>
     {
     private:
-        friend class Win32SplashWindow;    // 스플래시 창의 메시지 루프(GetMessageW 가 막는다). 기동 스레드가 몇 초씩 막혀도 창이 답한다(언리얼 FWindowsSplash)
+        friend class Win32SplashBackend;   // 스플래시 창의 메시지 루프(GetMessageW 가 막는다). 기동 스레드가 몇 초씩 막혀도 창이 답한다(언리얼 FWindowsSplash)
         friend class LinuxSplashThread;    // X11 · Wayland 스플래시의 이벤트 루프(poll 이 막는다). 컴포지터 핑에 늘 답한다(언리얼 FLinuxSplash)
         friend class AlsaAudioBackend;     // ALSA 쓰기가 장치 버퍼가 빌 때까지 막는다
         friend class AudioRenderThread;    // 오디오 믹스. 장치 콜백(XAudio2 · AAudio)이 링에서 꺼내기만 하게 앞서 렌더하고, 링이 찰 때까지 막는다
