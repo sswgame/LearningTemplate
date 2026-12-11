@@ -704,48 +704,10 @@ namespace sw
             _mapSceneInstancePath.erase( objectID );
             _mapInstanceMember.erase( objectID );
             _mapObjectDataLayer.erase( objectID );
-            _mapStateHeldNode.erase( objectID ); // 남기면 지운 오브젝트의 원문이 해석하지 못한 수에 남는다 — 돌려받을 쪽은 `takeStateHeldNodes` 로 먼저 꺼낸다
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
             if ( pGo != nullptr )
                 _objectManager->destroyGameObject( pGo );
         }
-    }
-
-    void Scene::takeStateHeldNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
-    {
-        outListNode.clear();
-        if ( _objectManager == nullptr || _mapStateHeldNode.empty() )
-            return;
-        vector<uint64> listGroup;
-        collectCellGroup( listObjectID, listGroup );
-        for ( const uint64 objectID : listGroup )
-        {
-            const auto heldIt = _mapStateHeldNode.find( objectID );
-            if ( heldIt == _mapStateHeldNode.end() )
-                continue;
-            outListNode.push_back( std::move( heldIt->second ) );
-            _mapStateHeldNode.erase( heldIt );
-        }
-    }
-
-    void Scene::restoreStateHeldNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& inoutListNode )
-    {
-        // 다시 지은 묶음 안에서만 짝을 찾는다. 하위 레벨의 파일 id 는 범위가 따로라 씬 전체로 찾으면 남의 오브젝트에 붙을 수 있다.
-        for ( const uint64 objectID : listObjectID )
-        {
-            const uint64 fileID = _fileIDTable.findFileID( objectID );
-            if ( fileID == 0 )
-                continue;
-            for ( SceneDocument::SceneObjectNode& node : inoutListNode )
-            {
-                if ( node._fileID != fileID )
-                    continue;
-                _mapStateHeldNode[objectID] = std::move( node );
-                node._fileID                = 0; // 옮긴 원문을 다시 짝짓지 않는다
-                break;
-            }
-        }
-        inoutListNode.clear();
     }
 
     void Scene::captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode )
@@ -939,8 +901,14 @@ namespace sw
         if ( applied == SceneInternal::StateApply::Failed )
             context._bStateFailed = true;
         // 일부 칸만 얹힌 오브젝트를 그대로 저장하면 빠진 칸이 파일에서 사라진다 — 원문을 보관해 저장이 대신 쓴다(유니티 Missing 과 같은 모양). 셀은 저장하지 않는다.
+        // 원문은 파일 id 로 든다. 이미 든 원문은 덮지 않는다: 레이어를 다시 켜면 떠 둔 스냅숏으로 서는데, 그것은 저작 원문이 아니다.
         if ( ( bStateHeld || applied == SceneInternal::StateApply::Held ) && build != NodeBuild::Cell )
-            _mapStateHeldNode[pGo->getObjectID()] = sceneObject;
+        {
+            if ( sceneObject._fileID == 0 )
+                SW_LOG_ERROR_ID( "Scene.StateHeldWithoutFileID", "Entity '%#' could not take its whole state and has no file id to keep its original by - saving writes it without the fields it lost", sceneObject._name );
+            else
+                (void)_mapStateHeldNode.try_emplace( sceneObject._fileID, sceneObject );
+        }
         // 떠 둔 프리팹 씬 오브젝트는 부품을 다시 스폰하지 않는다 — 부품도 씬 오브젝트로 떠 두었다(`captureCellNodes`).
         if ( sceneObject._prefab.empty() == false && sceneObject._statePurpose == SerializePurpose::Authoring )
         {
@@ -1069,7 +1037,7 @@ namespace sw
                 return; // 앵커가 로드할 때 다시 펼친다. 덮어쓴 것은 앵커의 `<Part>` 로 적는다
             if ( subLevels.isSubLevelObject( pGo->getObjectID() ) )
                 return; // 실행 중에 더한 하위 레벨은 이 씬 파일의 것이 아니다(세이브가 따로 싣는다)
-            if ( _mapStateHeldNode.find( pGo->getObjectID() ) != _mapStateHeldNode.end() )
+            if ( _mapStateHeldNode.find( _fileIDTable.findFileID( pGo->getObjectID() ) ) != _mapStateHeldNode.end() )
                 return; // 상태를 얹지 못한 오브젝트는 읽은 원문을 아래에서 쓴다
             SceneDocument::SceneObjectNode node{};
             if ( SceneInternal::writeSceneObjectNode( pGo, _mapPrefabSource, inputs, saveParams, node ) )
@@ -1121,16 +1089,24 @@ namespace sw
     void Scene::collectLiveStateHeldNodes( vector<const SceneDocument::SceneObjectNode*>& outListNode ) const
     {
         outListNode.clear();
-        // 지운 오브젝트의 원문은 쓰지 않는다. 에디터에서 지운 것이 저장 뒤 되살아나면 안 된다.
-        for ( const auto& [objectID, node] : _mapStateHeldNode )
+        // 지운 오브젝트의 원문은 쓰지 않는다. 에디터에서 지운 것이 저장 뒤 되살아나면 안 된다. 내린 레이어의 씬 오브젝트는 묶음이 문서 그대로 쓴다.
+        for ( const auto& [fileID, node] : _mapStateHeldNode )
         {
-            const GameObject* pGo = _objectManager->findGameObjectByID( objectID );
+            const GameObject* pGo = _objectManager->findGameObjectByID( findObjectIDByFileID( fileID ) );
             if ( pGo != nullptr && pGo->isPendingDestroy() == false )
                 outListNode.push_back( &node );
         }
         // 표의 순회 순서는 정해져 있지 않다. 파일이 저장할 때마다 흔들리지 않게 파일 id 순서로 둔다.
         VectorUtil::sort( outListNode, []( const SceneDocument::SceneObjectNode* pLhs, const SceneDocument::SceneObjectNode* pRhs )
         { return pLhs->_fileID < pRhs->_fileID; } );
+    }
+
+    size_t Scene::getUnresolvedSceneObjectCount() const
+    {
+        vector<const SceneDocument::SceneObjectNode*> listStateHeld;
+        if ( _objectManager != nullptr )
+            collectLiveStateHeldNodes( listStateHeld );
+        return _listUnresolvedSceneObject.size() + listStateHeld.size();
     }
 
     void Scene::collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart )
@@ -1235,7 +1211,7 @@ namespace sw
             const GameObject* pMember = _objectManager->findGameObjectByID( objectID );
             uint64            topAnchorFileID{ 0 };
             string_view       relativePath;
-            if ( pMember == nullptr || _mapStateHeldNode.find( objectID ) != _mapStateHeldNode.end() || SceneDocument::splitInstancePartPath( member._partPath, topAnchorFileID, relativePath ) == false )
+            if ( pMember == nullptr || _mapStateHeldNode.find( _fileIDTable.findFileID( objectID ) ) != _mapStateHeldNode.end() || SceneDocument::splitInstancePartPath( member._partPath, topAnchorFileID, relativePath ) == false )
                 continue; // 상태를 얹지 못한 멤버는 위에서 읽은 덮어쓰기를 그대로 적었다
             const auto topAnchorIt = mapObjectIDByFileID.find( topAnchorFileID );
             const auto scenePathIt = topAnchorIt != mapObjectIDByFileID.end() ? _mapSceneInstancePath.find( topAnchorIt->second ) : _mapSceneInstancePath.end();
@@ -1398,8 +1374,7 @@ namespace sw
         dropGone( _mapPrefabSource );
         dropGone( _mapSceneInstancePath );
         dropGone( _mapInstanceMember );
-        dropGone( _mapObjectDataLayer );
-        dropGone( _mapStateHeldNode );
+        dropGone( _mapObjectDataLayer ); // 보관 원문(`_mapStateHeldNode`)은 파일 id 로 들어 다시 만든 오브젝트에 그대로 붙는다
         for ( const SavedFileID& entry : listFileID )
         {
             if ( entry._fileID != 0 && _objectManager->findGameObjectByID( entry._objectID ) != nullptr )
@@ -1807,7 +1782,7 @@ namespace sw
         {
             remapNode( node );
         }
-        for ( auto& [objectID, node] : _mapStateHeldNode )
+        for ( auto& [fileID, node] : _mapStateHeldNode )
         {
             remapNode( node );
         }

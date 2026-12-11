@@ -76,6 +76,14 @@ namespace sw
         PROPERTY( Min = 1, Max = 8192, Tooltip = "Agents one crowd of this type holds" )
         uint32 _maxCrowdAgentCount{ 512 };
         /**
+         * @brief 군중 갱신 하나가 경로 줄(Detour `dtPathQueue`)에 주는 탐색 반복 수입니다. 남은 탐색은 다음 갱신이 잇는다.
+         * @details 유니티 `NavMesh.pathfindingIterationsPerFrame`(기본 100) 자리다. 시간이 아니라 반복 수로 끊어서 리플레이 · 결정적 실행도 같은 자리에서 끊긴다.
+         *          기본값은 Detour 노드 풀(`dtCrowd` 의 4096) 하나만큼이라, 줄이 비어 있으면 가장 긴 탐색도 한 갱신에 끝난다. 값은 시나리오 `navpathbudget` 의 측정으로 고친다.
+         *          베이크 결과를 바꾸지 않으므로 베이크 값 해시(`computeAgentTypeHash`)에 넣지 않는다.
+         */
+        PROPERTY( Min = 1, Max = 1048576, Tooltip = "Path search iterations one crowd update spends; searches left over continue next update" )
+        uint32 _pathSearchIterationsPerUpdate{ 4096 };
+        /**
          * @brief 이 종류의 내비메시가 펼치는 타일 격자 칸 수의 상한입니다. 베이크가 칸마다 작업 칸을 한 번에 잡으므로(`NavMeshAsset::bakeAllTiles`) 경계가 폭주한 입력 · 깨진 쿠킹본을 여기서 거절한다.
          * @details 베이크 결과를 바꾸지 않으므로 베이크 값 해시(`computeAgentTypeHash`)에 넣지 않는다. 기본 2^20 칸은 타일 9.6 m 에서 약 9.8 km 사방이다.
          */
