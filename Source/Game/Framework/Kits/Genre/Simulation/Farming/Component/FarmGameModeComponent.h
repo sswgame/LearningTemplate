@@ -236,10 +236,10 @@ namespace sw
         hashed_string _shipSound;
 
         BoundAssetRef<CropCatalog>     _pCropCatalog;
-        SW_TRANSIENT ItemCatalog       _itemCatalog; ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
-        SW_CODEC_STATE FarmField       _field;
-        SW_CODEC_STATE FarmShippingBin _shipment;       ///< 출하함에 든 것(하루 끝에 팔린다).
-        SW_CODEC_STATE vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열).
+        SW_TRANSIENT ItemCatalog       _itemCatalog;  ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
+        SW_CODEC_STATE FarmField       _field;        ///< 같은 크기 · 카탈로그로 `initialize` 한 새 밭에 읽는다(`valueInitialized`)
+        SW_CODEC_STATE FarmShippingBin _shipment;     ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
+        SW_TRANSIENT vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )
