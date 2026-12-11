@@ -115,6 +115,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
         // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 쓰기 입구와 같은 증명(연 폴더 핸들에서 읽은 실제 자리)으로 본다.
+        // 판정한 뿌리는 환경 변수로 자식 프로세스 · `UserDataPath` 에 넘기는 글이라 핸들로 들고 갈 수 없다. 그 뒤의 쓰기는 쓰기 입구가 쓸 때마다 다시 판정한다.
         const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root );
         const optional<AbsolutePath> basePath = AbsolutePath::tryMake( baseFolder );
         bool                         bUnder   = false;
@@ -145,6 +146,7 @@ namespace sw
     {
         // 막는 판정이라 글이나 실제 자리 어느 쪽이든 사람의 폴더면 거절한다. 실제 자리는 쓰기 입구와 같은 증명(`FileWriteTarget` — 연 폴더 핸들에서 읽은 자리)이다.
         // 열 수 없는 자리(길을 막는 항목 · 끊어진 링크)는 어디에 닿을지 몰라 막는다. 디스크 경로 꼴이 아닌 글(다른 OS 의 경로)은 글로만 본다.
+        // 값은 명령줄 변수 글로 에디터 · 자식 프로세스가 읽어 핸들로 들고 갈 수 없다. 그 뒤의 쓰기는 쓰기 입구가 쓸 때마다 다시 판정한다.
         const optional<AbsolutePath> statePath = AbsolutePath::tryMake( path );
         expected<FileWriteTarget>    target    = unexpected( Error{ ErrorKind::InvalidArgument, "the state path is not a disk path", path } );
         if ( statePath.has_value() )

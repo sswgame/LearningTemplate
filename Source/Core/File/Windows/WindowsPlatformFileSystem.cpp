@@ -20,6 +20,7 @@
 
     #include <fcntl.h>
     #include <io.h>
+    #include <winternl.h>
 
 namespace sw
 {
@@ -28,6 +29,8 @@ namespace sw
         struct WindowsFileSystemInternal
         {
             static constexpr DWORD kShareAll = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+            /** @brief 복사가 한 번에 읽는 바이트 수입니다. */
+            static constexpr DWORD kCopyChunkSize = constant::buffer::kMax64 * constant::memory::kBytesPerKilobyte;
 
             /** @brief UTF-8 경로를 넓은 문자 경로로 바꿉니다(구분자는 `\`). 빈 경로는 빈 글입니다. */
             static wstring toWide( string_view path )
@@ -180,54 +183,42 @@ namespace sw
             /** @brief 폴더 안 이름 하나(구분자 · `.` · `..` 없음)인지입니다. 연 폴더 밖을 가리키는 이름은 받지 않는다. */
             static bool isChildName( string_view name ) { return name.empty() == false && name != "." && name != ".." && name.find_first_of( "/\\" ) == string_view::npos; }
 
-            /** @brief 연 폴더의 실제 자리 아래 @p name 의 경로입니다. */
-            static string joinChild( const HeldFolder& parent, string_view name )
-            {
-                string child = parent._realPath;
-                if ( child.empty() == false && child.back() != '/' )
-                    child.push_back( '/' );
-                child.append( name.data(), name.size() );
-                return child;
-            }
-
-            /** @brief `openChildVerified` 가 연 항목이 연 폴더 밖이었을 때 그 핸들로 지울지입니다. */
-            enum class ChildCreation : uint8
-            {
-                ByCreateMode, ///< `CREATE_NEW` 로 이 호출이 만든 것만 지운다
-                JustCreated,  ///< 바로 앞에서 이 호출자가 만든 것이다(`CreateDirectoryW`)
-            };
-
             /**
-             * @brief 연 폴더 @p parent 안의 @p name 을 링크 자체로 열고, 연 핸들의 실제 자리가 그 폴더 안 그 이름인지 봅니다. 아니면 닫고 진다(`ERROR_ACCESS_DENIED`).
-             * @details Win32 에는 `openat` 이 없다. 그래서 열고 나서 그 핸들의 자리를 보고(Godot `FileAccess` 의 열기 후 검사), 그 뒤 연산은 이 핸들로만 한다.
-             *          이 호출이 만든 것이 밖에 생겼으면 경로로 다시 찾지 않고 그 핸들로 지운다. 그 사이 조상 폴더를 링크로 바꿔도 연 핸들의 최종 자리가
-             *          판정한 실제 자리 아래 그 이름이 아니게 되므로 거절된다.
+             * @brief 쥔 폴더 @p parent 를 뿌리로 그 안의 이름 @p name 을 엽니다(`NtCreateFile` 의 `RootDirectory`, POSIX `openat` 자리). 기본은 이름이 링크면 링크 자체를 연다.
+             * @details 경로 글을 다시 풀지 않으므로 판정 뒤 조상 폴더를 링크 · 다른 폴더로 바꿔치기해도 쥔 폴더 밖에 만들거나 열지 않는다. `CreateFileW` 에는 뿌리 핸들이 없어
+             *          그 아래 층을 쓴다(만든 뒤 자리를 보는 방식은 밖에 한 번 만든 다음에야 알아챈다). 실패하면 `INVALID_HANDLE_VALUE` 이고 까닭은 `GetLastError` 에 남긴다.
+             *          출처: https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile ("If this value is non-NULL, the ObjectName member specifies a file name relative to this directory")
+             *          `NtCreateFile` · `RtlNtStatusToDosError` 는 winternl.h 가 선언하고 ntdll.lib 로 잇는다(Core 의 CMake 링크 목록).
+             * @param createMode `FILE_OPEN` · `FILE_CREATE` · `FILE_OPEN_IF`
+             * @param kindFlags `FILE_DIRECTORY_FILE` · `FILE_NON_DIRECTORY_FILE`, 종류를 가리지 않으면 0
              */
-            static HANDLE openChildVerified( const HeldFolder& parent, string_view name, const DWORD access, const DWORD createMode,
-                                             const ChildCreation creation = ChildCreation::ByCreateMode )
+            static HANDLE openChild( const HeldFolder& parent, string_view name, const ACCESS_MASK access, const ULONG createMode, const ULONG kindFlags,
+                                     const LinkHandling linkHandling = LinkHandling::OpenLinkItself )
             {
-                if ( isChildName( name ) == false || parent._handle == HeldFolder::kClosedHandle )
+                wstring wideName = isChildName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
+                if ( wideName.empty() || wideName.size() >= constant::file::kMaxPathSize || parent._handle == HeldFolder::kClosedHandle )
                 {
                     SetLastError( ERROR_INVALID_NAME );
                     return INVALID_HANDLE_VALUE;
                 }
-                const string  child = joinChild( parent, name );
-                const wstring wide  = toWide( child );
-                if ( wide.empty() )
+                UNICODE_STRING objectName{};
+                objectName.Buffer        = wideName.data();
+                objectName.Length        = static_cast<USHORT>( wideName.size() * sizeof( wchar_t ) );
+                objectName.MaximumLength = objectName.Length;
+                OBJECT_ATTRIBUTES attributes{};
+                InitializeObjectAttributes( &attributes, &objectName, OBJ_CASE_INSENSITIVE, toHandle( parent._handle ), nullptr );
+                IO_STATUS_BLOCK ioStatus{};
+                HANDLE          handle = nullptr;
+                // 동기 IO 로 연다. `CreateFileW` 가 겹침 IO 없이 연 핸들과 같아 `_open_osfhandle` 스트림이 그대로 쓴다(FILE_SYNCHRONOUS_IO_NONALERT 는 SYNCHRONIZE 가 함께 있어야 한다).
+                const ULONG    linkOption = linkHandling == LinkHandling::OpenLinkItself ? FILE_OPEN_REPARSE_POINT : 0;
+                const NTSTATUS status     = NtCreateFile( &handle, access | SYNCHRONIZE, &attributes, &ioStatus, nullptr, FILE_ATTRIBUTE_NORMAL, kShareAll, createMode,
+                                                          kindFlags | linkOption | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0 );
+                if ( status < 0 )
+                {
+                    SetLastError( RtlNtStatusToDosError( status ) );
                     return INVALID_HANDLE_VALUE;
-                const bool   bOwned = createMode == CREATE_NEW || creation == ChildCreation::JustCreated;
-                const HANDLE handle = CreateFileW( wide.c_str(), access | ( bOwned ? DELETE : 0 ), kShareAll, nullptr, createMode,
-                                                   FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr );
-                if ( handle == INVALID_HANDLE_VALUE )
-                    return INVALID_HANDLE_VALUE;
-                string realPath;
-                if ( queryHandlePath( handle, realPath ) && PathText::isSameDiskPath( realPath, child ) )
-                    return handle;
-                if ( bOwned )
-                    (void)deleteByHandle( handle );
-                CloseHandle( handle );
-                SetLastError( ERROR_ACCESS_DENIED );
-                return INVALID_HANDLE_VALUE;
+                }
+                return handle;
             }
 
             /** @brief 핸들로 지웁니다. 링크 자체를 연 핸들이면 링크만 사라진다. 읽기 전용도 지운다. */
@@ -311,12 +302,6 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::createFolder( string_view path )
-    {
-        const wstring wide = WindowsFileSystemInternal::toWide( path );
-        return wide.empty() == false && CreateDirectoryW( wide.c_str(), nullptr ) != FALSE;
-    }
-
     bool PlatformFileSystem::openHeldFolder( string_view path, HeldFolder& outFolder )
     {
         using Internal     = WindowsFileSystemInternal;
@@ -330,13 +315,10 @@ namespace sw
     bool PlatformFileSystem::openHeldChildFolder( const HeldFolder& parent, string_view name, HeldFolder& outFolder )
     {
         using Internal      = WindowsFileSystemInternal;
-        const HANDLE handle = Internal::openChildVerified( parent, name, FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE, OPEN_EXISTING );
+        const HANDLE handle = Internal::openChild( parent, name, FILE_TRAVERSE | FILE_READ_ATTRIBUTES, FILE_OPEN, FILE_DIRECTORY_FILE );
         if ( handle == INVALID_HANDLE_VALUE )
             return false;
-        FILE_ATTRIBUTE_TAG_INFO tagInfo{};
-        const bool              bPlainFolder = GetFileInformationByHandleEx( handle, FileAttributeTagInfo, &tagInfo, sizeof( tagInfo ) ) != FALSE &&
-                                  ( tagInfo.FileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 && Internal::isLinkHandle( handle ) == false;
-        if ( bPlainFolder == false )
+        if ( Internal::isLinkHandle( handle ) ) // 폴더 링크는 따라 들어가지 않는다(POSIX `O_NOFOLLOW` 와 같다)
         {
             CloseHandle( handle );
             SetLastError( ERROR_DIRECTORY );
@@ -355,14 +337,7 @@ namespace sw
 
     bool PlatformFileSystem::createChildFolder( const HeldFolder& parent, string_view name )
     {
-        using Internal = WindowsFileSystemInternal;
-        if ( Internal::isChildName( name ) == false || parent._handle == HeldFolder::kClosedHandle )
-            return false;
-        // 만든 뒤 링크 자체로 열어 연 폴더 안에 생겼는지 본다. 밖에 생겼으면 그 핸들로 지우고 진다.
-        const wstring wide = Internal::toWide( Internal::joinChild( parent, name ) );
-        if ( wide.empty() || CreateDirectoryW( wide.c_str(), nullptr ) == FALSE )
-            return false;
-        const HANDLE handle = Internal::openChildVerified( parent, name, FILE_READ_ATTRIBUTES, OPEN_EXISTING, Internal::ChildCreation::JustCreated );
+        const HANDLE handle = WindowsFileSystemInternal::openChild( parent, name, FILE_READ_ATTRIBUTES, FILE_CREATE, FILE_DIRECTORY_FILE );
         if ( handle == INVALID_HANDLE_VALUE )
             return false;
         CloseHandle( handle );
@@ -372,17 +347,14 @@ namespace sw
     FILE* PlatformFileSystem::createChildFile( const HeldFolder& parent, string_view name, uint32 /*posixMode*/ )
     {
         using Internal      = WindowsFileSystemInternal;
-        const HANDLE handle = Internal::openChildVerified( parent, name, GENERIC_WRITE, CREATE_NEW );
+        const HANDLE handle = Internal::openChild( parent, name, FILE_GENERIC_WRITE, FILE_CREATE, FILE_NON_DIRECTORY_FILE );
         return Internal::toStream( handle, 0, "wb" );
     }
 
     FILE* PlatformFileSystem::openChildForAppend( const HeldFolder& parent, string_view name )
     {
-        using Internal = WindowsFileSystemInternal;
-        // 있는 파일을 먼저 연다 — 없던 파일만 새로 만든다(밖에 만든 것만 그 핸들로 지울 수 있다).
-        HANDLE handle = Internal::openChildVerified( parent, name, FILE_APPEND_DATA | FILE_READ_ATTRIBUTES, OPEN_EXISTING );
-        if ( handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_FILE_NOT_FOUND )
-            handle = Internal::openChildVerified( parent, name, FILE_APPEND_DATA | FILE_READ_ATTRIBUTES, CREATE_NEW );
+        using Internal      = WindowsFileSystemInternal;
+        const HANDLE handle = Internal::openChild( parent, name, FILE_APPEND_DATA | FILE_READ_ATTRIBUTES, FILE_OPEN_IF, FILE_NON_DIRECTORY_FILE );
         if ( handle != INVALID_HANDLE_VALUE && Internal::isLinkHandle( handle ) )
         {
             CloseHandle( handle ); // 링크를 따라 덧붙이지 않는다(POSIX `O_NOFOLLOW` 와 같다)
@@ -399,7 +371,7 @@ namespace sw
             return false;
         // 원본은 링크 자체를 연다(`rename(2)` 처럼 링크를 옮긴다). 이름 바꾸기 정보는 같은 폴더면 이름만, 다른 폴더면 대상 폴더 핸들 + 이름이다
         // (FILE_RENAME_INFORMATION 문서의 단순 이름 · 상대 이름 꼴) — 대상 자리를 경로 글로 다시 풀지 않는다.
-        const HANDLE source = Internal::openChildVerified( fromParent, fromName, DELETE | SYNCHRONIZE, OPEN_EXISTING );
+        const HANDLE source = Internal::openChild( fromParent, fromName, DELETE, FILE_OPEN, 0 );
         if ( source == INVALID_HANDLE_VALUE )
             return false;
         const bool        bSameFolder = PathText::isSameDiskPath( fromParent._realPath, toParent._realPath );
@@ -429,7 +401,7 @@ namespace sw
     {
         using Internal = WindowsFileSystemInternal;
         // 링크 자체를 열어 그 핸들로 지운다 — 폴더 링크도 링크만 사라진다(가리키는 폴더는 건드리지 않는다).
-        const HANDLE handle = Internal::openChildVerified( parent, name, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, OPEN_EXISTING );
+        const HANDLE handle = Internal::openChild( parent, name, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_OPEN, 0 );
         if ( handle == INVALID_HANDLE_VALUE )
             return false;
         const bool  bRemoved  = Internal::deleteByHandle( handle );
@@ -442,16 +414,28 @@ namespace sw
     bool PlatformFileSystem::queryChildStatus( const HeldFolder& parent, string_view name, FileStatus& outStatus )
     {
         using Internal = WindowsFileSystemInternal;
-        if ( Internal::isChildName( name ) == false || parent._handle == HeldFolder::kClosedHandle )
+        HANDLE handle  = Internal::openChild( parent, name, FILE_READ_ATTRIBUTES, FILE_OPEN, 0 );
+        if ( handle == INVALID_HANDLE_VALUE )
             return false;
-        const string              child = Internal::joinChild( parent, name );
-        const wstring             wide  = Internal::toWide( child );
-        WIN32_FILE_ATTRIBUTE_DATA data{};
-        if ( wide.empty() || GetFileAttributesExW( wide.c_str(), GetFileExInfoStandard, &data ) == FALSE )
-            return false;
-        outStatus = FileStatus{};
-        if ( queryStatus( child, outStatus ) == false )
-            outStatus._bLink = ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && Internal::isLink( wide ); // 끊어진 링크도 항목이다
+        outStatus        = FileStatus{};
+        outStatus._bLink = Internal::isLinkHandle( handle );
+        if ( outStatus._bLink ) // 링크의 종류 · 크기는 가리키는 쪽의 것이다(경로 판 `queryStatus` 와 같다)
+        {
+            CloseHandle( handle );
+            handle = Internal::openChild( parent, name, FILE_READ_ATTRIBUTES, FILE_OPEN, 0, Internal::LinkHandling::FollowLink );
+            if ( handle == INVALID_HANDLE_VALUE )
+                return true; // 끊어진 링크도 항목이다
+        }
+        BY_HANDLE_FILE_INFORMATION info{};
+        const BOOL                 bOk = GetFileInformationByHandle( handle, &info );
+        CloseHandle( handle );
+        if ( bOk != FALSE )
+        {
+            outStatus._kind       = ( info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Folder : FileKind::File;
+            outStatus._size       = ( static_cast<uint64>( info.nFileSizeHigh ) << 32 ) | info.nFileSizeLow;
+            outStatus._writeTicks = Internal::toTicks( info.ftLastWriteTime );
+            outStatus._bReadOnly  = ( info.dwFileAttributes & FILE_ATTRIBUTE_READONLY ) != 0;
+        }
         return true;
     }
 
@@ -467,19 +451,54 @@ namespace sw
 
     bool PlatformFileSystem::copyFileToChild( string_view source, const HeldFolder& parent, string_view name )
     {
-        using Internal = WindowsFileSystemInternal;
-        if ( Internal::isChildName( name ) == false || parent._handle == HeldFolder::kClosedHandle )
-            return false;
-        // 없던 이름으로만 복사한다(있으면 `CopyFileW` 가 진다). 복사한 뒤 링크 자체로 열어 쥔 폴더 안에 생겼는지 보고, 밖이면 그 핸들로 지운다.
+        using Internal           = WindowsFileSystemInternal;
         const wstring wideSource = Internal::toWide( source );
-        const wstring wideTarget = Internal::toWide( Internal::joinChild( parent, name ) );
-        if ( wideSource.empty() || wideTarget.empty() || CopyFileW( wideSource.c_str(), wideTarget.c_str(), TRUE ) == FALSE )
+        if ( wideSource.empty() )
             return false;
-        const HANDLE handle = Internal::openChildVerified( parent, name, FILE_READ_ATTRIBUTES, OPEN_EXISTING, Internal::ChildCreation::JustCreated );
-        if ( handle == INVALID_HANDLE_VALUE )
+        const HANDLE sourceHandle = CreateFileW( wideSource.c_str(), GENERIC_READ, Internal::kShareAll, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr );
+        if ( sourceHandle == INVALID_HANDLE_VALUE )
             return false;
-        CloseHandle( handle );
-        return true;
+        // 없던 이름으로만 쥔 폴더 기준으로 만든다(`FILE_CREATE`). `CopyFileW` 는 경로를 다시 풀어 판정 뒤 바꿔치기한 조상을 따라 밖에 먼저 써 버린다.
+        const HANDLE targetHandle = Internal::openChild( parent, name, FILE_GENERIC_WRITE | DELETE, FILE_CREATE, FILE_NON_DIRECTORY_FILE );
+        if ( targetHandle == INVALID_HANDLE_VALUE )
+        {
+            const DWORD openError = GetLastError();
+            CloseHandle( sourceHandle );
+            SetLastError( openError );
+            return false;
+        }
+        bool          bOk = true;
+        vector<uint8> chunk( Internal::kCopyChunkSize );
+        for ( ;; )
+        {
+            DWORD readBytes = 0;
+            bOk             = ReadFile( sourceHandle, chunk.data(), Internal::kCopyChunkSize, &readBytes, nullptr ) != FALSE;
+            if ( bOk == false || readBytes == 0 )
+                break;
+            DWORD writtenBytes = 0;
+            bOk                = WriteFile( targetHandle, chunk.data(), readBytes, &writtenBytes, nullptr ) != FALSE && writtenBytes == readBytes;
+            if ( bOk == false )
+                break;
+        }
+        // `CopyFileW` 처럼 쓰기 시각과 속성(읽기 전용 · 숨김)을 옮긴다. 시각 0 은 "바꾸지 않음" 이다.
+        FILE_BASIC_INFO basic{};
+        if ( bOk && GetFileInformationByHandleEx( sourceHandle, FileBasicInfo, &basic, sizeof( basic ) ) != FALSE )
+        {
+            basic.CreationTime.QuadPart   = 0;
+            basic.LastAccessTime.QuadPart = 0;
+            basic.ChangeTime.QuadPart     = 0;
+            basic.FileAttributes &= FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_ARCHIVE;
+            if ( basic.FileAttributes == 0 )
+                basic.FileAttributes = FILE_ATTRIBUTE_NORMAL;
+            (void)SetFileInformationByHandle( targetHandle, FileBasicInfo, &basic, sizeof( basic ) );
+        }
+        const DWORD lastError = GetLastError();
+        if ( bOk == false )
+            (void)Internal::deleteByHandle( targetHandle ); // 반쯤 쓴 사본을 남기지 않는다
+        CloseHandle( targetHandle );
+        CloseHandle( sourceHandle );
+        SetLastError( lastError );
+        return bOk;
     }
 
     bool PlatformFileSystem::setWritable( string_view path, const bool bWritable )

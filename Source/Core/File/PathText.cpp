@@ -24,7 +24,7 @@ namespace sw
 
     string_view PathText::getFolderPart( string_view fullPath )
     {
-        // 루트의 부모는 없다 — 위로 오르는 걸음(`createFolderTree` …)이 빈 글에서 멈춘다. 부모가 루트면 루트 구분자를 남긴다(`DiskPath::getParent` 와 한 규칙).
+        // 루트의 부모는 없다 — 위로 오르는 걸음(`FileWriteTarget::open` …)이 빈 글에서 멈춘다. 부모가 루트면 루트 구분자를 남긴다(`DiskPath::getParent` 와 한 규칙).
         const size_t parentLength = PathRules::findParentLength( fullPath );
         return parentLength == string_view::npos ? string_view{} : fullPath.substr( 0, parentLength );
     }
