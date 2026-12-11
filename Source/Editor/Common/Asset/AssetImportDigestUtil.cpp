@@ -1355,12 +1355,21 @@ namespace sw::editor
             {
                 uniqueSkipped.insert( Internal::makeScopeKey( skippedPath ) );
             }
+            unordered_map<string, const AssetOverwriteRefusal*> mapRefused;
+            for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
+            {
+                mapRefused.emplace( Internal::makeScopeKey( refusal._assetPath ), &refusal );
+            }
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
                 AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
                 for ( const string& sourcePath : entry._listSourcePath )
                 {
-                    if ( ContainerUtil::contains( uniqueSkipped, Internal::makeScopeKey( sourcePath ) ) == false )
+                    const string key       = Internal::makeScopeKey( sourcePath );
+                    const auto   itRefused = mapRefused.find( key );
+                    if ( itRefused != mapRefused.end() ) // 에디터가 덮을지 묻는다
+                        item._listOverwriteTarget.insert( item._listOverwriteTarget.end(), itRefused->second->_listTarget.begin(), itRefused->second->_listTarget.end() );
+                    if ( ContainerUtil::contains( uniqueSkipped, key ) == false )
                         continue;
                     item._bRan     = false;
                     item._bHandled = false;

@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -54,9 +55,10 @@ namespace sw::editor
     /** @brief 원본 하나의 임포트 결과입니다. */
     struct EditorAssetImportItemResult
     {
-        string _relativePath;
-        bool   _bRan{ false };     ///< 임포터를 불렀다(취소로 건너뛰었으면 false)
-        bool   _bHandled{ false }; ///< 임포터가 원본으로 처리했다(false 면 호출한 쪽이 캐시를 다시 읽어야 한다)
+        string               _relativePath;
+        bool                 _bRan{ false };       ///< 임포터를 불렀다(취소로 건너뛰었으면 false)
+        bool                 _bHandled{ false };   ///< 임포터가 원본으로 처리했다(false 면 호출한 쪽이 캐시를 다시 읽어야 한다)
+        vector<AbsolutePath> _listOverwriteTarget; ///< 덮게 될 제 산출물이 아닌 파일 — 있으면 임포트하지 않았다(가져간 쪽이 덮을지 묻는다, `AssetSourceBatchItem`)
     };
 } // namespace sw::editor
 

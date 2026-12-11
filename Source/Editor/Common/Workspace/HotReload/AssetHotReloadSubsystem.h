@@ -175,6 +175,21 @@ namespace sw::editor
          */
         void requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunc pfnImport );
 
+        /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되어 멈춘 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused` 의 에디터 쪽 — 다시 올릴 임포터를 함께 든다). */
+        struct OverwriteQuestion
+        {
+            string                       _relativePath;
+            AssetSourceBatchImporterFunc _pfnImport{ nullptr };
+            vector<AbsolutePath>         _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋)
+        };
+        /** @brief 답을 기다리는 덮어쓰기 질문입니다(상태줄의 확인 창이 보인다). 자동 실행(`-unattended`)은 묻지 않아 늘 비어 있다 — 그 실행에서는 임포트 실패로 남는다. */
+        [[nodiscard]] const vector<OverwriteQuestion>& getOverwriteQuestionList() const { return _listOverwriteQuestion; }
+        /**
+         * @brief 덮어쓰기 질문 전부에 답합니다(언리얼 임포트의 덮어쓰기 확인). 에디터 스레드에서만 부릅니다.
+         * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportDigestUtil::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
+         */
+        void answerOverwrite( bool bOverwrite );
+
         /**
          * @brief @p assetManager 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.
          * @return 하나라도 실패하면 Failed, 하나라도 다시 읽었으면 Reloaded, 그 경로를 든 캐시가 없으면 NotTracked 입니다.
@@ -265,6 +280,7 @@ namespace sw::editor
         vector<ImportRequest>                _listQueuedImport;          ///< 아직 잡에 싣지 않은 원본(중복 없음)
         vector<ImportRequest>                _listRunningImport;         ///< 지금 도는 잡의 원본
         vector<string>                       _listDeferredFile;          ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
+        vector<OverwriteQuestion>            _listOverwriteQuestion;     ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
         unordered_set<string>                _uniqueSetQueuedImportKey;  ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
         unordered_set<string>                _uniqueSetRunningImportKey; ///< `_listRunningImport` 의 중복 검사 키
         unordered_set<string>                _uniqueSetDeferredFile;     ///< `_listDeferredFile` 의 중복 검사 집합

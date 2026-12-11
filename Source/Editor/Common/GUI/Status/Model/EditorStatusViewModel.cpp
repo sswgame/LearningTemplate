@@ -59,6 +59,24 @@ namespace sw::editor
         return true;
     }
 
+    bool EditorStatusViewModel::gatherAssetOverwrite( vector<EditorAssetOverwriteRow>& outListRow )
+    {
+        outListRow.clear();
+        for ( const AssetHotReloadSubsystem::OverwriteQuestion& question : getSubsystem<AssetHotReloadSubsystem>().getOverwriteQuestionList() )
+        {
+            for ( const AbsolutePath& target : question._listTarget )
+            {
+                outListRow.push_back( EditorAssetOverwriteRow{ question._relativePath, target.str() } );
+            }
+        }
+        return outListRow.empty() == false;
+    }
+
+    void EditorStatusViewModel::answerAssetOverwrite( bool bOverwrite )
+    {
+        getSubsystem<AssetHotReloadSubsystem>().answerOverwrite( bOverwrite );
+    }
+
     bool EditorStatusViewModel::gatherLightProbeBake( EditorProbeBakeStatus& outStatus )
     {
         const EditorLightProbeBakeSubsystem* pSession = findSubsystem<EditorLightProbeBakeSubsystem>();

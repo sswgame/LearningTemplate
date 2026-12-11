@@ -115,8 +115,9 @@ namespace sw::editor
             }
             for ( size_t index = 0; index < listBatchItem.size(); ++index )
             {
-                result._listItem[listBatchItem[index]]._bRan     = batch._listItem[index]._bRan; // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
-                result._listItem[listBatchItem[index]]._bHandled = batch._listItem[index]._bHandled;
+                result._listItem[listBatchItem[index]]._bRan                = batch._listItem[index]._bRan; // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
+                result._listItem[listBatchItem[index]]._bHandled            = batch._listItem[index]._bHandled;
+                result._listItem[listBatchItem[index]]._listOverwriteTarget = std::move( batch._listItem[index]._listOverwriteTarget );
             }
         }
         for ( const EditorAssetImportItemResult& itemResult : result._listItem )

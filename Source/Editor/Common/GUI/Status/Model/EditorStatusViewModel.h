@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 
 namespace sw::editor
 {
@@ -14,6 +15,13 @@ namespace sw::editor
     {
         uint32 _runningCount{ 0 };
         uint32 _queuedCount{ 0 };
+    };
+
+    /** @brief 핫 리로드 임포트가 덮을지 묻는 파일 한 줄입니다(확인 창의 목록). */
+    struct EditorAssetOverwriteRow
+    {
+        string _sourcePath; ///< 다시 임포트할 원본(콘텐츠 루트 기준)
+        string _targetPath; ///< 덮게 될 손 에셋의 디스크 경로
     };
 
     /** @brief 프로브 베이크의 진행입니다. */
@@ -35,6 +43,10 @@ namespace sw::editor
     {
         /** @brief 임포트가 돌고 있으면 그 수를 @p outStatus 에 담고 true 입니다. */
         [[nodiscard]] static bool gatherAssetImport( EditorAssetImportStatus& outStatus );
+        /** @brief 핫 리로드 임포트가 덮을지 묻고 있으면 그 파일을 @p outListRow 에 담고 true 입니다(언리얼 임포트의 덮어쓰기 확인). */
+        [[nodiscard]] static bool gatherAssetOverwrite( vector<EditorAssetOverwriteRow>& outListRow );
+        /** @brief 덮어쓰기 질문에 답합니다. @p bOverwrite 면 그 파일을 지우고 원본을 다시 임포트하고, 아니면 그대로 둔다(`AssetHotReloadSubsystem::answerOverwrite`). */
+        static void answerAssetOverwrite( bool bOverwrite );
         /** @brief 라이트 프로브를 베이크하고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
         [[nodiscard]] static bool gatherLightProbeBake( EditorProbeBakeStatus& outStatus );
         /** @brief 반사 프로브를 베이크하고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
