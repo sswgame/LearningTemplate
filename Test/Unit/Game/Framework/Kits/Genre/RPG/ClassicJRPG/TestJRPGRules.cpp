@@ -23,7 +23,7 @@
 #include <iterator>
 
 // 클래식 JRPG 키트의 규칙: 전투(피해 공식 · 명령 거절 · 타이밍 · 합동기 · 시전 잠금 · 도망 · 승패 · 내공), 파티(성장 · 전직 · 여관 · 교회 · 장비 · 비급), 걸음 조우, 카탈로그 오류, 상태 바이트의 범위 검사.
-// 난수가 끼는 수치는 공식의 범위로 본다(물리 피해 ×0.875..1.125, 주문 ×0.9..1.1). 키트 GF_ClassicJRPG(nogpu).
+// 난수가 끼는 수치는 공식의 범위로 본다(물리 피해 ×0.875..1.125, 주문 ×0.9..1.1). 키트 Game_ClassicJRPG(nogpu).
 
 namespace
 {
@@ -1243,7 +1243,7 @@ SW_TEST_CASE( JRPGTest, DuplicateIDFailsTheLoad )
   <Manual id="m" name="First"/><Manual id="m" name="Second"/>
   <Area id="a" rate="0.5"/><Area id="a" rate="0.25"/>
 </JRPGCatalog>)",
-                                                    "JRPGTest" ) );
+                                                   "JRPGTest" ) );
     SW_EXPECT_TRUE( catalog.findEnemy( "slime" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findClass( "hero" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findCombo( "c" ) == nullptr );
@@ -1278,7 +1278,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
   <Spell id="typo" name="Typo" mpp="1"/>
   <Spell id="cheap" name="Cheap" mp="-1"/>
 </JRPGCatalog>)",
-                                                    "JRPGTest" ) );
+                                                   "JRPGTest" ) );
     SW_EXPECT_TRUE( catalog.findEnemy( "good" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "negative" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "deadborn" ) == nullptr );

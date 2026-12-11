@@ -27,8 +27,41 @@ ENUM_NAMES = {"KINDS": "ModuleKind", "PLATFORMS": "ModulePlatform", "CONFIGURATI
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\(.*\))?[ \t]*[,=]")
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
-# 키트 공유 모듈(`GF_<X>`)을 쓰면 서버 · 클라이언트 짝(`GF_Server_<X>` · `GF_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
-KIT_SHARED_MODULE = re.compile(r"GF_(?!(?:Server|Client|EditorPlugin)_)(.+)")
+# 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
+KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
+# 키트 · 게임 폴더 이름 규칙 — 모듈 폴더 이름이 모듈 이름과 대상을 정한다(언리얼 플러그인 모듈 Type: Runtime · ClientOnly · ServerOnly · Editor).
+# 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 이 표의 하위 폴더뿐이다. `Dev/` 는 모듈이 아니라 같은 모듈의 개발 전용 소스다(`Config/Rules/Build/DevFolders.json`).
+# 이름을 폴더에서 정하므로 철자가 다른 폴더(`Shared/` · `ClientSide/`)나 폴더와 다른 이름은 configure(`resolve-modules`)가 멈춘다.
+KIT_ROOT = "Game/Framework/Kits"
+EDITOR_PLUGIN_ROOT = "Game/Framework/Plugin/Editor"
+GAME_ROOT = "Game/Samples"
+KIT_SUBFOLDER_PREFIX = {"": "Game_", "Runtime": "Game_", "Client": "Game_Client_", "Server": "Game_Server_", "Editor": "Game_EditorPlugin_"}
+EDITOR_PLUGIN_PREFIX = KIT_SUBFOLDER_PREFIX["Editor"]
+
+
+def find_folder_problem(name: str, kind: str, folder: str) -> str | None:
+    """모듈 폴더(`Source/` 기준) @p folder 가 정하는 이름 · 종류와 매니페스트가 다르면 그 까닭, 맞으면 None 이다."""
+    parts = folder.split("/")
+    if folder.startswith(f"{KIT_ROOT}/"):
+        relative = parts[len(KIT_ROOT.split("/")):]
+        subfolder = relative[3] if len(relative) == 4 else ""
+        if len(relative) not in (3, 4) or subfolder not in KIT_SUBFOLDER_PREFIX:
+            return f"키트 모듈 폴더는 {KIT_ROOT}/<성격>/<묶음>/<키트>/ 나 그 아래 {' · '.join(key for key in KIT_SUBFOLDER_PREFIX if key)}/ 다"
+        expected_name = f"{KIT_SUBFOLDER_PREFIX[subfolder]}{relative[2]}"
+        expected_kind = "EditorExtension" if subfolder == "Editor" else "Kit"
+    elif folder.startswith(f"{EDITOR_PLUGIN_ROOT}/"):
+        if len(parts) != len(EDITOR_PLUGIN_ROOT.split("/")) + 1:
+            return f"에디터 플러그인 모듈 폴더는 {EDITOR_PLUGIN_ROOT}/<이름>/ 다"
+        expected_name, expected_kind = f"{EDITOR_PLUGIN_PREFIX}{parts[-1]}", "EditorExtension"
+    elif kind == "Kit":
+        return f"Kit 모듈은 {KIT_ROOT}/ 아래에 둔다"
+    elif kind == "Game":
+        return None if len(parts) == len(GAME_ROOT.split("/")) + 1 and folder.startswith(f"{GAME_ROOT}/") else f"Game 모듈은 {GAME_ROOT}/<게임>/ 에 둔다"
+    else:
+        return None
+    if (name, kind) != (expected_name, expected_kind):
+        return f"이 폴더의 모듈은 이름 '{expected_name}' · 종류 {expected_kind} 다(받은 값 '{name}' · {kind})"
+    return None
 
 
 @dataclass(frozen=True)
@@ -101,6 +134,9 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     kind = data.get("_kind")
     if kind not in words["KINDS"]:
         raise ConfigError(path, f"모르는 _kind '{kind}'({';'.join(words['KINDS'])} 중 하나)")
+    folder = path.parent.relative_to(source_dir).as_posix()
+    if (folder_problem := find_folder_problem(name, kind, folder)) is not None:
+        raise ConfigError(path, folder_problem)
     # 기본은 모든 플랫폼이고 `_listExcludedPlatform` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다 — 런타임 `ModuleCatalog::computePlatformMask` 와 같은 규칙.
     list_platform = list(words["PLATFORMS"])
     if "_listExcludedPlatform" in data:
@@ -132,7 +168,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
             if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str) or "_bEnabled" not in entry:
                 raise ConfigError(path, "_listModuleOverride 의 줄마다 _name 과 _bEnabled 가 있어야 한다")
             list_override.append((entry["_name"], _read_bool(entry["_bEnabled"], path, "_bEnabled")))
-    return ModuleManifest(path, name, kind, path.parent.relative_to(source_dir).as_posix(), version, tuple(list_platform), list_configuration, list_target,
+    return ModuleManifest(path, name, kind, folder, version, tuple(list_platform), list_configuration, list_target,
                           _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override))
 
 
@@ -153,7 +189,7 @@ def find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) -> 
     match = KIT_SHARED_MODULE.fullmatch(name)
     if match is None:
         return []
-    return [pair for pair in (f"GF_Server_{match.group(1)}", f"GF_Client_{match.group(1)}") if pair in map_by_name]
+    return [pair for pair in (f"{KIT_SUBFOLDER_PREFIX['Server']}{match.group(1)}", f"{KIT_SUBFOLDER_PREFIX['Client']}{match.group(1)}") if pair in map_by_name]
 
 
 def collect_dependency_closure(list_start: Iterable[str], map_by_name: dict[str, ModuleManifest], include_kit_pairs: bool,

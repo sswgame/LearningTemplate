@@ -8,7 +8,7 @@
  *            점검이 걸린 종류는 허용 계정만 배정받으며, 그들은 Maintenance 상태의 서버도 후보가 된다.
  *          - 게임 포트도 같은 점검을 본다. 로직이 든 받아들이기 정책(`MaintenanceConnectAdmission`)을 키트가 문맥에 내놓고, 계정 키트의 `gameConnect` 가 배정을 거치지 않고
  *            바로 붙는 연결을 그 정책으로 거절한다.
- *          - 변경 API 는 클라이언트 네트워크 메서드로 열지 않는다. GM 도구(GF_Admin)는 서버 조립 문맥의 `IServerDirectoryControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
+ *          - 변경 API 는 클라이언트 네트워크 메서드로 열지 않는다. GM 도구(Game_Admin)는 서버 조립 문맥의 `IServerDirectoryControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
  *            같은 프로세스의 다른 코드와 테스트는 `setMaintenance` 등을 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다.
  *
  *          PlayFab Title News(공지)와 타이틀 점검, 국내 MMO 의 "서버 선택과 점검 화이트리스트" 와 같은 구조이다.

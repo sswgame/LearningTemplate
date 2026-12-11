@@ -16,7 +16,7 @@
 
 #include <cstring>
 
-// 비대칭 공포 키트의 규칙: 카탈로그, 공격과 빈사, 들기와 갈고리, 치료, 발전기와 스킬 체크, 판자, 창틀, 사물함, 탈출구와 해치, 결과, 상태 왕복과 꾸민 바이트 거절. 키트 GF_AsymmetricHorror(nogpu).
+// 비대칭 공포 키트의 규칙: 카탈로그, 공격과 빈사, 들기와 갈고리, 치료, 발전기와 스킬 체크, 판자, 창틀, 사물함, 탈출구와 해치, 결과, 상태 왕복과 꾸민 바이트 거절. 키트 Game_AsymmetricHorror(nogpu).
 // 꾸민 바이트는 `writeState` 의 정상 바이트에서 칸 하나만 바꿔 넣는다. 칸의 자리는 `AsymmetricFixtureBytes` 가 형식대로 세고, 정상 값을 먼저 읽어 자리가 맞는지 본다.
 
 using namespace sw;
@@ -1413,8 +1413,8 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.lastSurvivor( 13 ), 5 ) );                                              // 하는 일이 없는데 대상이 있다
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.lastSurvivor( 17 ), -1 ) );                                             // 갈고리 단계
     SW_EXPECT_FALSE( fixture.readPatched<int32>( _catalog, fixture.lastSurvivor( 17 ), 4 ) );
-    SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 45 ), 2.0f ) );  // 몸부림 진행
-    SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 37 ), -1.0f ) ); // 소음 반경
+    SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 45 ), 2.0f ) );                                      // 몸부림 진행
+    SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 37 ), -1.0f ) );                                     // 소음 반경
     SW_EXPECT_FALSE( fixture.readPatched<float32>( _catalog, fixture.lastSurvivor( 53 ), std::numeric_limits<float32>::quiet_NaN() ) ); // 갈고리 시계(Countdown 은 음수 늦음을 실으므로 NaN 만 거절한다)
 
     // 살인마.

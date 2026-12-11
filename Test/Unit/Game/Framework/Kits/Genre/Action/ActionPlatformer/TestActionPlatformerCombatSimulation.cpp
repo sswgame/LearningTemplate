@@ -16,7 +16,7 @@
 #include <limits>
 
 // ActionCombatSimulationTest — 플랫포머 싸움: 콤보 잇기(캔슬 창 · 공격 기억 · 끝난 뒤 시작), 히트스톱이 세상을 멈춤, 패리 반사 경계, 탄 수명 · 벽 · 맞은 탄 꺼내기, 총, 상태 왕복과 깨진 탄 거절.
-// 결함: 기술 표에 없는 기술을 든 콤보가 공격을 말없이 삼킴 · 음수 반경이 맞음 · 겹치는 탄 id · 수치가 깨진 탄을 받음. 키트 GF_ActionPlatformer(nogpu).
+// 결함: 기술 표에 없는 기술을 든 콤보가 공격을 말없이 삼킴 · 음수 반경이 맞음 · 겹치는 탄 id · 수치가 깨진 탄을 받음. 키트 Game_ActionPlatformer(nogpu).
 
 namespace
 {

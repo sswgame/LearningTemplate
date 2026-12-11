@@ -5,7 +5,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationComponent.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"

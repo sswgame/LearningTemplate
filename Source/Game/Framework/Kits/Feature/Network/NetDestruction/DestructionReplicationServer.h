@@ -3,7 +3,7 @@
  * @brief 권위 서버가 만든 파괴 피해 이벤트를 클라이언트에 복제합니다.
  * @details 서버는 피해 이벤트를 신뢰성 있고 순서 없는 채널로 보내고, 덩어리 자세를 낮은 빈도로 보낸다.
  *          클라이언트는 덩어리 자세를 보간하고, 늦은 참가나 상태 불일치는 상태 스냅숏 하나로 맞춘다.
- *          이 기능은 키트 `GF_NetDestruction` 이 제공하며 자기 메시지 영역(`NetKitMessageRange::kDestruction`)을 쓴다.
+ *          이 기능은 키트 `Game_NetDestruction` 이 제공하며 자기 메시지 영역(`NetKitMessageRange::kDestruction`)을 쓴다.
  *          파괴를 쓰지 않는 게임은 링크하지 않는다. 복제 서버, 리슨 서버, MMO 같은 권위 방식과 상관없이 `NetEndpoint` 위에서 동작한다.
  *
  *          파괴의 설계를 그대로 따른다.

@@ -1,4 +1,4 @@
-// CoasterTrainTest — 열차 물리(마찰 · 구간 장치 · 끝 · 바퀴 · G)와 승차 평가(완주 · 멈춤 · 낙하 · 뒤집힘 · 평가 식). 키트 GF_ThemePark(nogpu).
+// CoasterTrainTest — 열차 물리(마찰 · 구간 장치 · 끝 · 바퀴 · G)와 승차 평가(완주 · 멈춤 · 낙하 · 뒤집힘 · 평가 식). 키트 Game_ThemePark(nogpu).
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
@@ -329,7 +329,7 @@ SW_TEST_CASE( CoasterTrainTest, ClosedTrackWrapsAndCountsLaps )
  */
 SW_TEST_CASE( CoasterTrainTest, HugeSpeedWrapsInOneStep )
 {
-    const CoasterTrack track = Util::makeFlatCircle();
+    const CoasterTrack track  = Util::makeFlatCircle();
     const float32      length = track.getLength();
     CoasterTrain       train;
     SW_REQUIRE_TRUE( train.initialize( &track, Util::makeFrictionlessParams(), 0.0f ) );

@@ -460,7 +460,7 @@ namespace sw
         {
             IServiceStoreDriver* const pDriver = game::findSubsystem<IServiceStoreDriver>();
             if ( pDriver == nullptr )
-                return unexpected( Error{ ErrorKind::Unsupported, "the store driver needs a storage kit (GF_Server_SQLStore) that is not loaded", settings._store._driver } );
+                return unexpected( Error{ ErrorKind::Unsupported, "the store driver needs a storage kit (Game_Server_SQLStore) that is not loaded", settings._store._driver } );
             expected<unique_ptr<ServiceStore>> store =
                 pDriver->createServiceStore( settings._store._driver, settings._store._connection, settings._store._secret.reveal(), parts._config._storeWorkerCount, now );
             settings._store._secret.secureZero();
@@ -482,7 +482,7 @@ namespace sw
         {
             ICacheStoreDriver* const pDriver = game::findSubsystem<ICacheStoreDriver>();
             if ( pDriver == nullptr )
-                return unexpected( Error{ ErrorKind::Unsupported, "the cache driver needs a storage kit (GF_Server_CacheStore) that is not loaded", settings._cache._driver } );
+                return unexpected( Error{ ErrorKind::Unsupported, "the cache driver needs a storage kit (Game_Server_CacheStore) that is not loaded", settings._cache._driver } );
             expected<unique_ptr<ICacheStore>> cache =
                 pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret.reveal(), settings._cacheLinkDelay );
             settings._cache._secret.secureZero();

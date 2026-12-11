@@ -1,7 +1,7 @@
 /**
  * @file GhostHuntGameModeComponent.h
- * @brief 유령 사냥 키트(`GF_GhostHunt`)의 디렉터 — 저택 한 채를 진행합니다. 규칙은 키트의 저택(`GhostMansion`)과 싸움(`GhostEncounter`)이고, 방은 방 그래프(`AreaGraph`)의 사각형입니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_GhostHunt`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
+ * @brief 유령 사냥 키트(`Game_GhostHunt`)의 디렉터 — 저택 한 채를 진행합니다. 규칙은 키트의 저택(`GhostMansion`)과 싸움(`GhostEncounter`)이고, 방은 방 그래프(`AreaGraph`)의 사각형입니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_GhostHunt`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          플레이어는 방 사각형 안을 걷고 이어진 방으로 넘어간다. 잠긴 길을 밀면 그 연결의 종류(`Link kind`)를 열쇠 문 id 로 열어 본다. 유령은 나타나면 플레이어 쪽으로 다가오고,
  *          흡입되는 동안 도망 방향으로 플레이어를 끈다. 유령이 정해진 방의 불을 모두 켜면 이기고, 체력이 다하면 진다.
  *          한 판의 지갑 · 깃발 · 가방은 디렉터가 가지며 바탕 판에는 모은 동전만 결과로 나간다. 자리는 모두 절대 자리다.

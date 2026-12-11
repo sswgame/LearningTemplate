@@ -21,7 +21,7 @@
 #include <limits>
 
 // 카트 키트의 규칙: 트랙(거리 · 투영 · 문 · 패드 · 오프로드), 순위별 아이템 표, AI 판단, 고스트(양자화 · 직렬화 · 재생 경로), 경기(바퀴 · 체크포인트 · 역주행 · 결승 · 아이템 · 러버밴딩), 상태 바이트의 범위 검사.
-// 차는 실제 `KinematicVehicleMotor` 로 달린다 — 문 앞 1.5 m 에 세우고 페달을 밟아 지나게 한다. 키트 GF_KartRacing(nogpu).
+// 차는 실제 `KinematicVehicleMotor` 로 달린다 — 문 앞 1.5 m 에 세우고 페달을 밟아 지나게 한다. 키트 Game_KartRacing(nogpu).
 
 namespace
 {

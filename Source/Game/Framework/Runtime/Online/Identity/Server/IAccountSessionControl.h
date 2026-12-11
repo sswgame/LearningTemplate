@@ -17,7 +17,7 @@ namespace sw
     class IServiceStoreConnection;
     enum class ServiceStoreResult : uint8;
 
-    // 계정의 접속 세션을 끊는 포트 — 계정 키트(GF_Server_Account)가 구현하고, 게임(서버 조립)이 GM 키트와 제재를 적용하는 쪽에 넘긴다(키트끼리는 include 하지 못한다).
+    // 계정의 접속 세션을 끊는 포트 — 계정 키트(Game_Server_Account)가 구현하고, 게임(서버 조립)이 GM 키트와 제재를 적용하는 쪽에 넘긴다(키트끼리는 include 하지 못한다).
     /**
      * @class IAccountSessionControl
      * @brief 서비스 스레드에서 부릅니다. 다른 서버 프로세스의 세션은 서버 버스 알림(또는 그쪽의 다음 세션 확인)으로 끊긴다.

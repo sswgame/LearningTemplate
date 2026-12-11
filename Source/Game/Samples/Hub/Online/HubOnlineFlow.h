@@ -19,7 +19,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"

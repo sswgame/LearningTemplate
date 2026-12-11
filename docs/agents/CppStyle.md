@@ -122,7 +122,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
 - **전용 서버**는 `Engine/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientPart` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
 - **게임 코드**는 `RHIEnums.h` 말고 `Engine/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
-- 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `GF_<X>` · `GF_Server_<X>` · `GF_Client_<X>`.
+- 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.
 
 ### Locks, services, memory
 

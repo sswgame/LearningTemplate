@@ -16,7 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 #   매크로는 DLL 마다 하나다. EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
 # ------------------------------------------------------------------------------
 # sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
-#   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · GF_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile`).
+#   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · Game_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile`).
 #   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다.
 function(sw_get_dll_api_macros OUT_VAR KIND)
 	if(KIND STREQUAL "GAME")

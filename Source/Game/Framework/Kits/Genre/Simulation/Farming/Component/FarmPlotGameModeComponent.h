@@ -1,8 +1,8 @@
 /**
  * @file FarmPlotGameModeComponent.h
- * @brief 농장 생활 키트(`GF_Farming`)의 스스로 가꾸는 밭 디렉터 — 월드 상태(`GameStateComponent`)를 여는 첫 디렉터. 하루가 넘어가면 밭이 자라고, 다 자란 칸을 거둬 플레이어 지갑에 팔고 다시 심습니다.
+ * @brief 농장 생활 키트(`Game_Farming`)의 스스로 가꾸는 밭 디렉터 — 월드 상태(`GameStateComponent`)를 여는 첫 디렉터. 하루가 넘어가면 밭이 자라고, 다 자란 칸을 거둬 플레이어 지갑에 팔고 다시 심습니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `FarmField`)을 들고 씬과 잇는다. 빨리 감기 입력과 밭 칸 모습은 클라이언트 모듈
- *          (`GF_Client_Farming` 의 `FarmPlotViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_Farming` 의 `FarmPlotViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          월드 상태의 설정(시계 · 계절 · 공유 땅)은 이 디렉터의 씬 데이터 하나다 — 뒤에 붙은 다른 키트의 디렉터(마을 · 집 부지)가 같은 판을 쓴다. 농부가 손으로 짓는 농장은 `FarmGameModeComponent` 다.
  */
 #pragma once

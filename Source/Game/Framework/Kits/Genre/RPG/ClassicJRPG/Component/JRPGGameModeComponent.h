@@ -1,9 +1,9 @@
 /**
  * @file JRPGGameModeComponent.h
- * @brief 클래식 JRPG 키트(`GF_ClassicJRPG`)의 디렉터 — 길 하나를 걸어 걸음 조우 전투를 넘고 길 끝의 보스를 이기는 한 판을 진행합니다.
+ * @brief 클래식 JRPG 키트(`Game_ClassicJRPG`)의 디렉터 — 길 하나를 걸어 걸음 조우 전투를 넘고 길 끝의 보스를 이기는 한 판을 진행합니다.
  *        키트의 파티(`JRPGParty`) · 걸음 조우(`JRPGEncounterWalker`) · 전투(`JRPGBattle`)를 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`GF_Client_ClassicJRPG` 의 `JRPGAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_ClassicJRPG` 의 `JRPGAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          전투는 살아 있는 멤버마다 명령을 하나씩 받는다(`submitCommand`). 판정 창(`_listTimingWindow`)을 적은 판은 마지막 명령 뒤에 타이밍 단계가 열려 공격하는 멤버마다 한 번,
  *          적의 공격에 한 번 누를 때를 받고(`submitTiming`) 라운드를 돌린다. 창이 없는 판은 마지막 명령이 바로 라운드를 돌린다.
  *          쉼터에서는 돈을 내고 쉬며 쓰러진 멤버를 일으키고 전직한다(`submitClassChange`). 장비는 걷는 동안 가방에서 낀다(`submitEquip`). 자동 플레이(`isAutoPlayOn`)도 같은 명령을 쓴다.

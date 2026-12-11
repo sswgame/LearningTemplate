@@ -107,7 +107,7 @@ def decide_activation(list_manifest: list[ModuleManifest], context: BuildModuleC
 
 
 def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
-    """켜진 키트 가운데 쓰는 모듈(키트가 아닌 켜진 모듈 · 프로젝트가 켠 키트)에서 의존과 키트 짝(공유 키트를 쓰면 `GF_Server_<X>` · `GF_Client_<X>` 도)으로 닿지 않는 것(이름 순).
+    """켜진 키트 가운데 쓰는 모듈(키트가 아닌 켜진 모듈 · 프로젝트가 켠 키트)에서 의존과 키트 짝(공유 키트를 쓰면 `Game_Server_<X>` · `Game_Client_<X>` 도)으로 닿지 않는 것(이름 순).
     에디터 확장은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 확장이 따라 꺼진다(`deactivate_extensions`)."""
     map_override = dict(map_by_name[PROJECT_MODULE].list_override) if PROJECT_MODULE in map_by_name else {}
     list_seed = [name for name in list_active
@@ -152,7 +152,7 @@ def require_active_dependencies(map_by_name: dict[str, ModuleManifest], resoluti
 
 def collect_catalog(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> list[str]:
     """`Bin/Modules` 에 둘 매니페스트. 쓰지 않아 뺀 키트는 두지 않고(런타임에는 그 규칙이 없다), 남긴 것의 의존이 빠졌으면 그것도 뺀다.
-    카탈로그가 스스로 닫혀 있어야 런타임 해석이 "의존 매니페스트 없음" 으로 지지 않는다(서버 빌드의 GF_Client_* 가 뺀 키트에 의존하는 꼴)."""
+    카탈로그가 스스로 닫혀 있어야 런타임 해석이 "의존 매니페스트 없음" 으로 지지 않는다(서버 빌드의 Game_Client_* 가 뺀 키트에 의존하는 꼴)."""
     list_kept = [name for name in resolution.list_name if name not in resolution.list_unused]
     changed = True
     while changed:

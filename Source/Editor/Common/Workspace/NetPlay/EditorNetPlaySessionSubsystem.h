@@ -201,7 +201,7 @@ namespace sw::editor
         bool isRunning() const { return _listProcess.empty() == false; }
         /** @brief `requestStop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직 끝나지 않았으면 true 입니다. 이 동안 `isRunning` 은 거짓이고 `start` 는 거절한다. */
         bool isStopping() const { return _stopPhase != StopPhase::Idle; }
-        /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`GameNetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
+        /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`NetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
         int32 getConnectedClientCount() const;
         /** @brief 패널과 툴바가 편집하는 다음 세션의 구성입니다. `start` 는 받은 구성을 따로 복사해서 씁니다. */
         EditorNetPlayParams& getPlayParams() { return _pendingPlayParams; }

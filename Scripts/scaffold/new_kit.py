@@ -9,7 +9,7 @@
   Component/`<이름>Component`  카탈로그 항목 하나를 가리키는 컴포넌트(`CatalogKey` 칸)
   Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletingValue` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
-  Editor/                      에디터 확장 `GF_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
+  Editor/                      에디터 확장 `Game_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
   Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
 중앙 표 한 곳에 세 줄을 더한다: 카탈로그 키(`engine/settings/datacatalogreferences.xml` 의 `<CatalogKey>` · `<Field>`)와 이진 쿠킹 줄(`<Cooked>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
 온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
@@ -178,8 +178,8 @@ def make_files(name: str, group: str) -> dict[str, str]:
     lower_camel = name[0].lower() + name[1:]
     kind = name.lower()
     files: dict[str, str] = {}
-    files[f"GF_{name}.module.json"] = make_manifest(f"GF_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
-    files["CMakeLists.txt"] = make_cmake(kit_path, f"{name} 키트 — 카탈로그 · 컴포넌트", f"sw_add_game_framework_kit(GF_{name})")
+    files[f"Game_{name}.module.json"] = make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
+    files["CMakeLists.txt"] = make_cmake(kit_path, f"{name} 키트 — 카탈로그 · 컴포넌트", f"sw_add_game_framework_kit(Game_{name})")
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
@@ -392,10 +392,10 @@ SW_TEST_CASE( {name}CatalogTest, ReadsEntriesAndRejectsDuplicates )
     SW_EXPECT_FALSE( duplicated.loadFromDetachedText( R"(<{name}Catalog><Entry id="first" name="A"/><Entry id="first" name="B"/></{name}Catalog>)", "{name}CatalogTest" ) );
 }}
 '''
-    files[f"Editor/GF_EditorPlugin_{name}.module.json"] = make_manifest(f"GF_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
-                                                                        ["EditorModule", f"GF_{name}"], ["Dev"], ["Client"])
-    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", f"{name} 키트의 에디터 확장 — 맵 검사 (Dev 전용, 매니페스트 GF_EditorPlugin_{name}.module.json)",
-                                                f"sw_add_editor_extension(GF_EditorPlugin_{name})")
+    files[f"Editor/Game_EditorPlugin_{name}.module.json"] = make_manifest(f"Game_EditorPlugin_{name}", "EditorExtension", f"{name} 키트의 에디터 확장 — 맵 검사",
+                                                                        ["EditorModule", f"Game_{name}"], ["Dev"], ["Client"])
+    files["Editor/CMakeLists.txt"] = make_cmake(f"{kit_path}/Editor", f"{name} 키트의 에디터 확장 — 맵 검사 (Dev 전용, 매니페스트 Game_EditorPlugin_{name}.module.json)",
+                                                f"sw_add_editor_extension(Game_EditorPlugin_{name})")
     files[f"Editor/{name}MapCheck.cpp"] = f'''/**
  * @file {name}MapCheck.cpp
  * @brief 맵 검사 "{name} 항목" — 씬의 `{name}Component` 가 가리키는 항목이 활성 팩의 {name} 카탈로그에 있는지 봅니다(쿠커의 키 검사를 저작 중에 앞당긴다).
@@ -487,8 +487,8 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
         return f"'{name}' is not PascalCase"
     if re.fullmatch(r"(Feature|Genre)/[A-Z][A-Za-z0-9]+", group) is None or not (root / KIT_ROOT / group).is_dir():
         return f"'{group}' is not a kit group folder under {KIT_ROOT} (for example Feature/World or Genre/Simulation)"
-    # 온라인 키트는 서버 모듈(`GF_Server_<이름>`)도 함께 만든다
-    list_stem = (f"GF_{name}", f"GF_Server_{name}") if group == ONLINE_GROUP else (f"GF_{name}",)
+    # 온라인 키트는 서버 모듈(`Game_Server_<이름>`)도 함께 만든다
+    list_stem = (f"Game_{name}", f"Game_Server_{name}") if group == ONLINE_GROUP else (f"Game_{name}",)
     list_manifest = [path for stem in list_stem for path in sorted((root / KIT_ROOT).rglob(f"{stem}.module.json"))]
     if list_manifest:
         return f"module name already exists: {list_manifest[0].relative_to(root).as_posix()}"
@@ -513,7 +513,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         next_step = online_kit.NEXT_STEP
     else:
         kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group), ((REFERENCE_TABLE, add_reference_rows),)
-        next_step = (f"add GF_{name} to `_listDependency` of Source/Game/Samples/{GAME_NAME}/SWGame.module.json "
+        next_step = (f"add Game_{name} to `_listDependency` of Source/Game/Samples/{GAME_NAME}/SWGame.module.json "
                      f"and '{name}' to gamesettings gameFeatures or a minigame's features")
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in list_table:

@@ -20,7 +20,7 @@
 #include <algorithm>
 
 // 몬스터 수집 키트의 규칙: 능력치 · 경험치 공식, 개체 성장 · 진화 · 보관함, 전투(피해 · 포획 · 순서 · 상태이상 · 능력 변화 · 날씨 · 교체 · 승패), 카탈로그 오류, 상태 바이트의 범위 검사.
-// 개체값 0 · 성격 없음인 레벨 50 개체는 기본 능력치 50 이면 HP 110, 나머지 55 이다. 명중 0 은 반드시 맞는다. 급소는 난수라 전투의 피해는 범위로 본다. 키트 GF_MonsterCollector(nogpu).
+// 개체값 0 · 성격 없음인 레벨 50 개체는 기본 능력치 50 이면 HP 110, 나머지 55 이다. 명중 0 은 반드시 맞는다. 급소는 난수라 전투의 피해는 범위로 본다. 키트 Game_MonsterCollector(nogpu).
 
 namespace
 {
@@ -1462,7 +1462,7 @@ SW_TEST_CASE( MonsterCollectorTest, DuplicateIDFailsTheLoad )
   <Weather id="w" turns="1"/><Weather id="w" turns="2"/>
   <Nature id="n" up="Speed" upPercent="110" downPercent="90"/><Nature id="n" up="Defense" upPercent="110" downPercent="90"/>
 </MonsterCollectorCatalog>)",
-                                                    "MonsterTest" ) );
+                                                   "MonsterTest" ) );
     SW_EXPECT_TRUE( catalog.findMove( "m" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findSpecies( "s" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findWeather( "w" ) == nullptr );
@@ -1500,7 +1500,7 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
   <Dragon id="x"/>
   <Move id="wide" name="W" accuracy="101"/>
 </MonsterCollectorCatalog>)",
-                                                    "MonsterTest" ) );
+                                                   "MonsterTest" ) );
     SW_EXPECT_TRUE( catalog.findMove( "good" ) == nullptr );
     SW_EXPECT_TRUE( catalog.getSpecies().empty() );
     SW_EXPECT_TRUE( catalog.findMove( "nochance" ) == nullptr );

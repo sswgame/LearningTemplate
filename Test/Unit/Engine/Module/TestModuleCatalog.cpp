@@ -82,7 +82,7 @@ namespace
         }
 
         static constexpr const utf8* kValid = R"({
-            "_name": "GF_Kit", "_version": "1.2.3", "_kind": "Kit", "_description": "desc",
+            "_name": "Game_Kit", "_version": "1.2.3", "_kind": "Kit", "_description": "desc",
             "_listDependency": [ { "_name": "GameFramework", "_minVersion": "1.0.0" } ],
             "_listConfiguration": [ "Dev" ], "_listTarget": [ "Client", "Server" ],
             "_bEnabledByDefault": false })";
@@ -123,7 +123,7 @@ SW_TEST_CASE( ModuleCatalogTest, ParsesAManifest )
 {
     ModuleManifest manifest;
     SW_REQUIRE_TRUE( ModuleCatalog::parseManifest( Util::kValid, {}, manifest ).has_value() );
-    SW_EXPECT_TRUE( manifest._name == "GF_Kit" );
+    SW_EXPECT_TRUE( manifest._name == "Game_Kit" );
     SW_EXPECT_TRUE( manifest._kind == ModuleKind::Kit );
     SW_EXPECT_EQUAL( 2u, manifest._version._minor );
     SW_EXPECT_FALSE( manifest._bEnabledByDefault );
@@ -139,7 +139,7 @@ SW_TEST_CASE( ModuleCatalogTest, ParsesAManifest )
 SW_TEST_CASE( ModuleCatalogTest, FileNameMustMatchTheModuleName )
 {
     ModuleManifest manifest;
-    SW_EXPECT_TRUE( ModuleCatalog::parseManifest( Util::kValid, "D:/x/GF_Kit.module.json", manifest ).has_value() );
+    SW_EXPECT_TRUE( ModuleCatalog::parseManifest( Util::kValid, "D:/x/Game_Kit.module.json", manifest ).has_value() );
     const string error = Util::describe( ModuleCatalog::parseManifest( Util::kValid, "D:/x/Other.module.json", manifest ) );
     SW_EXPECT_TRUE( error.find( "must be named" ) != string::npos );
 }
@@ -195,7 +195,7 @@ SW_TEST_CASE( ModuleCatalogTest, PlatformMaskIsEveryPlatformMinusExcluded )
     json.appendFormat( R"({ "_name": "EditorModule", "_kind": "Editor", %# })", common );
     SW_EXPECT_EQUAL( kDesktop, parseMask( json.view() ) );
     json.clear();
-    json.appendFormat( R"({ "_name": "GF_Kit", "_kind": "Kit", %# })", common );
+    json.appendFormat( R"({ "_name": "Game_Kit", "_kind": "Kit", %# })", common );
     SW_EXPECT_EQUAL( kDesktop | static_cast<int32>( ModulePlatform::Android ) | static_cast<int32>( ModulePlatform::Web ), parseMask( json.view() ) );
 }
 
@@ -419,7 +419,7 @@ SW_TEST_CASE( ModuleCatalogTest, DevOnlySharedModuleLoadsAfterItsDependency )
     ModuleManifest developer     = Util::makeManifest( "GameFrameworkDev", ModuleKind::GameFramework, { "GameFramework" } );
     developer._configurationMask = static_cast<uint8>( ModuleConfiguration::Dev );
     Util::add( catalog, std::move( developer ) );
-    Util::add( catalog, Util::makeManifest( "GF_Kit", ModuleKind::Kit, { "GameFramework" } ) );
+    Util::add( catalog, Util::makeManifest( "Game_Kit", ModuleKind::Kit, { "GameFramework" } ) );
 
     ModuleResolution dev;
     SW_REQUIRE_TRUE( catalog.resolve( Util::makeContext(), dev ).has_value() );

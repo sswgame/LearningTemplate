@@ -3,7 +3,7 @@
  * @brief GameFramework DLL(`SW_GAME_API`)과 키트 모듈(`SW_KIT_API` · `SW_KIT_SERVER_API` · `SW_KIT_CLIENT_API` · `SW_ONLINE_CORE_SERVER_API`)의 내보내기 매크로 자리입니다.
  * @details 값은 CMake 가 준다(`sw_configure_dll_exports` 의 GAME, 키트는 `sw_configure_kit_module_compile`). 짓는 쪽은 내보내기, 링크한 쪽은 가져오기, 정적 구성은 기본값이다.
  *          `_EXTERN_TEMPLATE` 짝은 그 DLL 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿(공유 캐시)의 `extern template` 선언에 붙는다.
- *          키트 매크로는 키트를 링크한 타깃만 가진다(GameFramework 자신은 없다). `GF_Server_OnlineCore` 는 다른 서버 키트가 링크하므로 자기 매크로를 쓴다.
+ *          키트 매크로는 키트를 링크한 타깃만 가진다(GameFramework 자신은 없다). `Game_Server_OnlineCore` 는 다른 서버 키트가 링크하므로 자기 매크로를 쓴다.
  *          `SW_KIT_SERVER_API` 를 같이 쓰면 그것을 include 한 서버 키트 TU 에서도 dllexport 로 풀린다.
  */
 #pragma once

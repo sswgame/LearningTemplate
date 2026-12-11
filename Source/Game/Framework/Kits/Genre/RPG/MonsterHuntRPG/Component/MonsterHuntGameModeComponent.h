@@ -1,9 +1,9 @@
 /**
  * @file MonsterHuntGameModeComponent.h
- * @brief 몬스터 사냥 RPG 키트(`GF_MonsterHuntRPG`)의 디렉터 — 의뢰 하나(보상 흥정 → 단서 조사 → 괴물 사냥)를 진행합니다.
+ * @brief 몬스터 사냥 RPG 키트(`Game_MonsterHuntRPG`)의 디렉터 — 의뢰 하나(보상 흥정 → 단서 조사 → 괴물 사냥)를 진행합니다.
  *        키트의 흥정(`MonsterHuntHaggle`) · 조사(`MonsterHuntInvestigation`) · 도감(`MonsterHuntBestiary`) · 전투 자원(`MonsterHuntCombat`) · 연금술(`MonsterHuntAlchemy`)을 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`GF_Client_MonsterHuntRPG` 의 `MonsterHuntAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_MonsterHuntRPG` 의 `MonsterHuntAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          의뢰를 받은 뒤 스킬(`submitLearnSkill`)을 배워 슬롯에 끼우고 변이원(`submitMutagen`)을 끼운다 — 색이 맞는 스킬마다 변이원이 세지고, 배운 스킬이 대체 표식을 연다.
  *          단서를 모두 찾으면 도감 지식이 오르고 소굴의 괴물이 나온다. 괴물의 체력 · 공격은 씬 데이터, 오일 · 표식의 배율은 상성표다.
  *          괴물을 쓰러뜨리면 승리, 플레이어가 쓰러지면 패배다. 판이 끝나면 `_resultHoldSeconds` 뒤 미니게임을 끝내고(디렉터 계약 ③) 흥정한 보상을 결과 값으로 낸다.

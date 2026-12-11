@@ -225,7 +225,7 @@ namespace sw
             (void)startup.emplaceSubsystem<ConfigHotReloadSubsystem>( *pConfigManager, _fileWatch );
         // 회선 흉내 — 세션이 열기 전에 샤드 전송 데코레이터를 건다(실행 중 조건은 `net.emulation`).
         // 리슨 포트 덮어쓰기(`-gv_netListenPort`) — 세션이 기동 역할을 정하기 전에 건다.
-        if ( GameNetSessionSubsystem* const pNetSession = startup.find<GameNetSessionSubsystem>() )
+        if ( NetSessionSubsystem* const pNetSession = startup.find<NetSessionSubsystem>() )
         {
             (void)startup.emplaceSubsystem<NetEmulationSubsystem>( *pNetSession );
             (void)startup.emplaceSubsystem<NetListenLaunchSubsystem>( *pNetSession );

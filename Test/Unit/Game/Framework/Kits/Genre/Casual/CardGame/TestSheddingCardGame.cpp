@@ -8,7 +8,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
-// SheddingCardGameTest — 셰딩 카드 게임의 손패 점수: 숫자는 그 수, 스킵 · 리버스 · +2 는 20, 와일드 두 가지는 50 이다(이긴 사람이 남의 손패 점수를 받는다). 키트 GF_CardGame(nogpu).
+// SheddingCardGameTest — 셰딩 카드 게임의 손패 점수: 숫자는 그 수, 스킵 · 리버스 · +2 는 20, 와일드 두 가지는 50 이다(이긴 사람이 남의 손패 점수를 받는다). 키트 Game_CardGame(nogpu).
 
 namespace
 {

@@ -6,7 +6,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 namespace sw
 {
@@ -19,7 +19,7 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_netLoopbackOnly, true, "게임 UDP 소켓을 127.0.0.1 에만 묶는다 (0=모든 인터페이스, 다른 기계와 붙을 때)" );
 
-    NetListenLaunchSubsystem::NetListenLaunchSubsystem( GameNetSessionSubsystem& session )
+    NetListenLaunchSubsystem::NetListenLaunchSubsystem( NetSessionSubsystem& session )
         : _pSession{ &session }
     {
     }
@@ -28,34 +28,34 @@ namespace sw
 
     span<const utf8* const> NetListenLaunchSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { GameNetSessionSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { NetSessionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
     SubsystemInitResult NetListenLaunchSubsystem::initializeSubsystem()
     {
-        _pSession->setLaunchOverride( SW_DELEGATE_METHOD( GameNetLaunchOverrideDelegate, &NetListenLaunchSubsystem::makeListenParams, this ) );
+        _pSession->setLaunchOverride( SW_DELEGATE_METHOD( NetSessionLaunchOverrideDelegate, &NetListenLaunchSubsystem::makeListenParams, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
     void NetListenLaunchSubsystem::shutdownSubsystem()
     {
-        _pSession->setLaunchOverride( GameNetLaunchOverrideDelegate{} );
+        _pSession->setLaunchOverride( NetSessionLaunchOverrideDelegate{} );
     }
 
-    GameNetLaunch NetListenLaunchSubsystem::makeListenParams( GameNetSessionParams& outParams )
+    NetSessionLaunch NetListenLaunchSubsystem::makeListenParams( NetSessionParams& outParams )
     {
         if ( gv_netListenPort == 0 )
-            return GameNetLaunch::None;
+            return NetSessionLaunch::None;
         const bool bPortInRange = 0 < gv_netListenPort && gv_netListenPort <= constant::network::kMaxPort;
         if ( bPortInRange == false )
         {
             SW_LOG_ERROR_ID( "NetListenLaunch.PortNotUDP", "gv_netListenPort %# is not a UDP port", gv_netListenPort );
-            return GameNetLaunch::Invalid;
+            return NetSessionLaunch::Invalid;
         }
-        outParams._role          = GameNetRole::Server;
+        outParams._role          = NetSessionRole::Server;
         outParams._listenPort    = static_cast<uint16>( gv_netListenPort );
         outParams._bLoopbackOnly = gv_netLoopbackOnly;
-        return GameNetLaunch::Open;
+        return NetSessionLaunch::Open;
     }
 } // namespace sw

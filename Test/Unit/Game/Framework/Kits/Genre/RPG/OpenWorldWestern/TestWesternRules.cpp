@@ -24,7 +24,7 @@
 #include <limits>
 
 // 서부극 키트의 규칙: 법(목격 · 신고 시간 · 입막음 · 수배 상한과 식기 · 현상금), 명예, 말(유대 · 코어 · 겁 · 질주), 생존(온도 · 데드아이), 사냥(가죽 등급 · 부패 · 값), 카탈로그 오류와 상태 바이트의 범위 검사.
-// 상태 바이트는 객체의 리플렉션 칸만 범위 밖 값으로 바꿔 리플렉션 코덱으로 쓴다(정상 값이 읽히는 것을 함께 본다). 키트 GF_OpenWorldWestern(nogpu).
+// 상태 바이트는 객체의 리플렉션 칸만 범위 밖 값으로 바꿔 리플렉션 코덱으로 쓴다(정상 값이 읽히는 것을 함께 본다). 키트 Game_OpenWorldWestern(nogpu).
 
 namespace
 {
@@ -144,10 +144,10 @@ namespace
         {
             // 리플렉션 상태 칸(기록, 다음 사건, 변장)은 법 상태 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
             sw::WesternLawState::RegionRecord record;
-            record._regionID    = _region;
+            record._regionID              = _region;
             record._unseenCycle._fraction = unseenCycle;
-            record._bounty      = bounty;
-            record._wantedLevel = wantedLevel;
+            record._bounty                = bounty;
+            record._wantedLevel           = wantedLevel;
             sw::WesternLawState                            reflected;
             const sw::TypeInfo* const                      pType      = sw::WesternLawState::StaticType();
             sw::vector<sw::WesternLawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePointer<sw::vector<sw::WesternLawState::RegionRecord>>( &reflected );

@@ -40,8 +40,8 @@
 | `SW_MODULE_API` | 동적으로 읽는 모든 모듈의 C-ABI 진입점 | `Core/Base/Macros.h` 가 `SW_MODULE_EXPORTS` 로 고른다 |
 | `SW_GAME_API` | `GameFramework.dll`(Base, ModuleAPI 의 게임 서비스 연결 함수 포함) | CMake `sw_configure_dll_exports` GAME |
 | `SW_KIT_API` | 키트 DLL 클래스(`Game/Framework/Kits`) | CMake `sw_configure_kit_module_compile` |
-| `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `GF_Server_<X>` / `GF_Client_<X>` | 같음 |
-| `SW_ONLINE_CORE_SERVER_API` | `GF_Server_OnlineCore`(다른 서버 키트가 링크) | 같음 |
+| `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `Game_Server_<X>` / `Game_Client_<X>` | 같음 |
+| `SW_ONLINE_CORE_SERVER_API` | `Game_Server_OnlineCore`(다른 서버 키트가 링크) | 같음 |
 | `SW_EDITOR_API` | `EditorModule.dll` | CMake `sw_configure_dll_exports` EDITOR |
 | `SW_MODULEMANAGER_API` | `ModuleManager.dll`(배포는 정적) | CMake `sw_configure_dll_exports` MODULEMANAGER |
 | `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_TOOLS |

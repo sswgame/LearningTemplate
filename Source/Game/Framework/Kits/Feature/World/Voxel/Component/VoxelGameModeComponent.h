@@ -1,9 +1,9 @@
 /**
  * @file VoxelGameModeComponent.h
- * @brief 복셀 키트(`GF_Voxel`)의 디렉터입니다. 지형 생성, 꾸미기(광석, 눈), 블록 바꾸기, 청크 상주, 자동 플레이 빙의, 로그를 맡습니다(미니게임 `voxelcraft`).
+ * @brief 복셀 키트(`Game_Voxel`)의 디렉터입니다. 지형 생성, 꾸미기(광석, 눈), 블록 바꾸기, 청크 상주, 자동 플레이 빙의, 로그를 맡습니다(미니게임 `voxelcraft`).
  *
  * @details 언리얼의 GameMode와 GameState에 해당합니다. 씬에 하나만 둡니다. 키트 세 갈래의 가운데다: 규칙(블록 · 월드 · 지형 · 광선 — 키트 루트)을 들고 씬과 잇는다.
- *          몸, 손, 핫바는 플레이어 컴포넌트(`VoxelPlayerComponent`)가 맡고, 청크를 그리는 일은 클라이언트 모듈(`GF_Client_Voxel` 의 `VoxelWorldViewComponent` · `VoxelChunkComponent`)이
+ *          몸, 손, 핫바는 플레이어 컴포넌트(`VoxelPlayerComponent`)가 맡고, 청크를 그리는 일은 클라이언트 모듈(`Game_Client_Voxel` 의 `VoxelWorldViewComponent` · `VoxelChunkComponent`)이
  *          이 디렉터의 읽기 API 로만 한다 — 전용 서버는 그 모듈을 짓지 않는다.
  *
  *          틱 규칙은 다음과 같습니다. 디렉터의 걸음은 `TickGroup::PrePhysics` 뒤의 틱 뒤 작업에서 몸 둘레의 청크만 월드에 올립니다(멀어진 청크는 내린다 — 바뀐 청크만 저장본에 남는다).

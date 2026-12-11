@@ -1,7 +1,7 @@
 /**
  * @file CardBattleGameModeComponent.h
- * @brief 카드 게임 키트(`GF_CardGame`)의 혼자 하는 판 디렉터 — 덱 전투(`CardBattle`) 한 판을 진행합니다. 카드 내기 · 턴 끝은 명령(`playCard` · `endTurn`)으로만 들어옵니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_CardGame` 의 `CardBattleViewComponent`)이
+ * @brief 카드 게임 키트(`Game_CardGame`)의 혼자 하는 판 디렉터 — 덱 전투(`CardBattle`) 한 판을 진행합니다. 카드 내기 · 턴 끝은 명령(`playCard` · `endTurn`)으로만 들어옵니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_CardGame` 의 `CardBattleViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 낼 수 있는 앞 패부터 내고 턴을 마친다.
  *          둘이 하는 판(허브의 카드 탁자)은 서버가 행동을 중계 · 판정하는 셰딩 카드 판이라 디렉터가 다르다 — 여기는 서버 없이 한 프로세스에서 끝나는 판이다.
  *          덱 · 상대는 카탈로그(`CardBattleCatalog` 의 `<Deck>` · `<Enemy>`)다. 이기면 `win`(상금), 쓰러지면 `lose` 로 미니게임을 끝낸다.

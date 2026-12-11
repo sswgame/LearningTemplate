@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="b703be578cb78cd1dc88b66fe98a9096"?>
 <!--
-  파티 아레나 미니게임(GF_PartyArena 디렉터 PartyGameModeComponent · GF_Client_PartyArena 의 PartyArenaViewComponent) — 사람이 오른쪽(D, 공통 Move 축)으로만 가 무대 밖으로 떨어진다 → 라운드가 시간으로 끝나 순위를 매긴다
+  파티 아레나 미니게임(Game_PartyArena 디렉터 PartyGameModeComponent · Game_Client_PartyArena 의 PartyArenaViewComponent) — 사람이 오른쪽(D, 공통 Move 축)으로만 가 무대 밖으로 떨어진다 → 라운드가 시간으로 끝나 순위를 매긴다
   → 우승 점수나 라운드 상한에서 끝난다. 떨어지기만 한 사람은 이기지 못해 결과 lose 로 미니게임이 끝난다. 무대는 고정 걸음 · 고정 시드라 부하와 무관하다.
   감시 값: PartyArena.Phase(0 라운드, 1 쉬는 시간, 2 끝) · .Round · .PlayerRingOuts · .PlayerTotal.
   실행: App -scenario=game/partyarena/automation/partyarena.scenario.xml -unattended (체인: ctest -R Scenario.hub)

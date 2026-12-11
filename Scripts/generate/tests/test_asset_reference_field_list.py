@@ -48,8 +48,8 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             self.assertFalse(update_table(table_path, {"game:a": {"A._x"}}, {"a"}))
 
     def test_rows_of_removed_games_are_dropped(self) -> None:
-        list_owner = [{"owner": ""}, {"owner": "GF_Kit"}, {"owner": "game:Kept"}, {"owner": "game:Removed"}]
-        self.assertEqual([entry["owner"] for entry in drop_removed_games(list_owner, {"Kept"})], ["", "GF_Kit", "game:Kept"])
+        list_owner = [{"owner": ""}, {"owner": "Game_Kit"}, {"owner": "game:Kept"}, {"owner": "game:Removed"}]
+        self.assertEqual([entry["owner"] for entry in drop_removed_games(list_owner, {"Kept"})], ["", "Game_Kit", "game:Kept"])
 
     def test_field_names_are_sorted_and_old_columns_go(self) -> None:
         """경로 칸 이름을 주인마다 한 목록으로 적고, 이 구성이 짓지 않은 주인의 옛 꼴별 칸도 떨군다."""

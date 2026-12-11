@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="764dd630409765373b61ed09a3f0ec94"?>
 <!--
-  정복 미니게임(GF_SideScrollConquest 디렉터 ConquestGameModeComponent · GF_Client_SideScrollConquest 의 ConquestViewComponent) — 병사 둘을 훈련한다 → 돌격을 명령하고 지휘관을 오른쪽(D, 공통 Move 축)으로 보낸다
+  정복 미니게임(Game_SideScrollConquest 디렉터 ConquestGameModeComponent · Game_Client_SideScrollConquest 의 ConquestViewComponent) — 병사 둘을 훈련한다 → 돌격을 명령하고 지휘관을 오른쪽(D, 공통 Move 축)으로 보낸다
   → 전초기지를 얻는다 → 요새의 성문을 부수고 수비병을 쓰러뜨려 얻는다 → 적 거점이 없어 승리 → 결과 win 으로 미니게임이 끝난다. 판은 고정 걸음이고 난수가 없어 부하와 무관하다.
   감시 값: Conquest.Territory · .Squad · .CommanderX · .Result(MatchResult).
   실행: App -scenario=game/sidescrollconquest/automation/sidescrollconquest.scenario.xml -unattended (체인: ctest -R Scenario.hub)

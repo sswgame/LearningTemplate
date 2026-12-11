@@ -1,7 +1,7 @@
 /**
  * @file VelmoraEncounterGameModeComponent.h
  * @brief 벨모라 골짜기의 지역 전투 — 액션 어드벤처 디렉터(`AdventureGameModeComponent`)가 기다리게 한 전투를 액션 룸(홀 → 보스)으로 돌립니다.
- * @details 키트 둘을 섞는 자리라 게임이 가진다 — 지역 · 몸 · 퀘스트는 GF_ActionAdventure, 룸 전투 · 몬스터 표는 GF_ActionCombat 이고 두 키트는 서로를 모른다
+ * @details 키트 둘을 섞는 자리라 게임이 가진다 — 지역 · 몸 · 퀘스트는 Game_ActionAdventure, 룸 전투 · 몬스터 표는 Game_ActionCombat 이고 두 키트는 서로를 모른다
  *          (도시 · RTS 를 섞는 `FrontierSkirmishGameModeComponent` 와 같은 자리).
  */
 #pragma once

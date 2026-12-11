@@ -26,13 +26,13 @@ class NewKitTest(unittest.TestCase):
         self._files = make_files("ZzFishing", GROUP)
 
     def test_manifests_name_the_kit_and_its_editor_extension(self) -> None:
-        kit = json.loads(self._files["GF_ZzFishing.module.json"])
+        kit = json.loads(self._files["Game_ZzFishing.module.json"])
         self.assertEqual((kit["_kind"], kit["_listTarget"]), ("Kit", ["Client", "Server"]))
-        extension = json.loads(self._files["Editor/GF_EditorPlugin_ZzFishing.module.json"])
+        extension = json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])
         self.assertEqual(extension["_listConfiguration"], ["Dev"])
-        self.assertEqual([row["_name"] for row in extension["_listDependency"]], ["EditorModule", "GF_ZzFishing"])
-        self.assertIn("sw_add_game_framework_kit(GF_ZzFishing)", self._files["CMakeLists.txt"])
-        self.assertIn("sw_add_editor_extension(GF_EditorPlugin_ZzFishing)", self._files["Editor/CMakeLists.txt"])
+        self.assertEqual([row["_name"] for row in extension["_listDependency"]], ["EditorModule", "Game_ZzFishing"])
+        self.assertIn("sw_add_game_framework_kit(Game_ZzFishing)", self._files["CMakeLists.txt"])
+        self.assertIn("sw_add_editor_extension(Game_EditorPlugin_ZzFishing)", self._files["Editor/CMakeLists.txt"])
 
     def test_includes_inside_the_kit_point_at_written_files(self) -> None:
         prefix = f'#include "Game/Framework/Kits/{GROUP}/ZzFishing/'
@@ -73,10 +73,10 @@ class NewKitTest(unittest.TestCase):
     def test_plan_picks_the_skeleton_by_group(self) -> None:
         root = get_project_root()
         plan = make_plan(root, "ZzFishing", GROUP)
-        self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/GF_ZzFishing.module.json", plan.map_file)
+        self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/Game_ZzFishing.module.json", plan.map_file)
         self.assertEqual([row[0] for row in plan.list_table], [REFERENCE_TABLE])
         online = make_plan(root, "ZzGuildHall", "Feature/Online")
-        self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/GF_Server_ZzGuildHall.module.json", online.map_file)
+        self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/Game_Server_ZzGuildHall.module.json", online.map_file)
         test_root = f"Test/Unit/{KIT_ROOT[len('Source/'):]}"   # 테스트는 키트 경로를 비춘 Test/Unit 아래다
         self.assertIn(f"{test_root}/{GROUP}/ZzFishing/TestZzFishingCatalog.cpp", plan.map_file)
         self.assertIn(f"{test_root}/Feature/Online/ZzGuildHall/Server/TestZzGuildHallService.cpp", online.map_file)
@@ -95,7 +95,7 @@ class NewKitTest(unittest.TestCase):
             self.assertIn("group folder", describe_invalid_request(root, "ZzFishing", "Feature/../Feature") or "")
             self.assertIsNone(describe_invalid_request(root, "ZzFishing", "Feature/Online"))   # 온라인 묶음은 온라인 뼈대의 검사를 지난다
             (root / KIT_ROOT / GROUP / "Other").mkdir()
-            (root / KIT_ROOT / GROUP / "Other" / "GF_ZzFishing.module.json").write_text("{}", encoding="utf-8")
+            (root / KIT_ROOT / GROUP / "Other" / "Game_ZzFishing.module.json").write_text("{}", encoding="utf-8")
             self.assertIn("already exists", describe_invalid_request(root, "ZzFishing", GROUP) or "")
 
 

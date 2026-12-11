@@ -1,4 +1,4 @@
-// RTSCommanderAITest — 지휘관 AI: 생각 빈도, 공격 알림 거르기, 작업 일곱의 조건과 내리는 명령, 상태 바이트. 작업 하나만 잎으로 둔 트리로 돌려 작업의 규칙만 본다. 키트 GF_RealTimeStrategy(nogpu).
+// RTSCommanderAITest — 지휘관 AI: 생각 빈도, 공격 알림 거르기, 작업 일곱의 조건과 내리는 명령, 상태 바이트. 작업 하나만 잎으로 둔 트리로 돌려 작업의 규칙만 본다. 키트 Game_RealTimeStrategy(nogpu).
 #include "pch.h"
 
 #include "Engine/Behavior/ActionRegistry.h"

@@ -10,7 +10,7 @@
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTicketSubsystem.h"
@@ -35,7 +35,7 @@ namespace sw
                 string replyText;
                 if ( listArgument.size() < 5 || listArgument.size() > 7 )
                     return DevCommandFailure::invalidArguments();
-                GameNetSessionSubsystem* pSession = game::findSubsystem<GameNetSessionSubsystem>();
+                NetSessionSubsystem* pSession = game::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "ticketconnect: no game net session service" );
                 if ( pSession->isActive() )
@@ -73,7 +73,7 @@ namespace sw
                     reply.appendFormat( "ticketconnect: %# (%#)", acquired.error().message(), acquired.error().detail() );
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
-                GameNetSessionParams params;
+                NetSessionParams params;
                 if ( pSession->makeTicketClientParams( gameAddress, credentials, params ) == false || pSession->initialize( params ) == false )
                 {
                     replyText = "ticketconnect: the ticket client session did not open (reason in the log)";

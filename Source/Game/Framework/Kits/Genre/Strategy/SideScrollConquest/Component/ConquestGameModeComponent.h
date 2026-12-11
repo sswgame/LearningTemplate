@@ -1,7 +1,7 @@
 /**
  * @file ConquestGameModeComponent.h
- * @brief 횡스크롤 정복 키트(`GF_SideScrollConquest`)의 디렉터 — 정복 한 판을 진행합니다. 키트의 판(`ConquestSimulation`)을 카탈로그로 열고 시작 건물을 지은 뒤, 지휘관 이동 · 부대 명령 · 훈련을 명령으로 받아 돌립니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_SideScrollConquest` 의 `ConquestViewComponent`)이
+ * @brief 횡스크롤 정복 키트(`Game_SideScrollConquest`)의 디렉터 — 정복 한 판을 진행합니다. 키트의 판(`ConquestSimulation`)을 카탈로그로 열고 시작 건물을 지은 뒤, 지휘관 이동 · 부대 명령 · 훈련을 명령으로 받아 돌립니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_SideScrollConquest` 의 `ConquestViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 훈련하고 돌격하며 지휘관이 전선을 따라 나아간다.
  *          판의 x 는 절대 자리의 X 다(높이 0, 깊이 0). 거점을 모두 얻으면 `win`(상금), 첫 마을을 잃으면 `lose` 로 미니게임을 끝낸다.
  *          시나리오: `game/sidescrollconquest/automation/sidescrollconquest.scenario.xml`.

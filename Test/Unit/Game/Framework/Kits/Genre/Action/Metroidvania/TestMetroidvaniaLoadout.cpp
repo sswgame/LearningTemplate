@@ -14,7 +14,7 @@
 
 // MetroidvaniaCatalogTest — 카탈로그: 규칙을 기반 설정으로 옮기기, 패리 창 필수, 원소별 거절.
 // MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원, 왕복. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
-// MetroidvaniaTrinketLoadoutTest — 부적(아이템 조각): 슬롯 비용, 넘겨 끼기 조건과 배율, 능력치 합, 왕복, 조각 없는 부적을 주는 줍는 것 거절. 키트 GF_Metroidvania(nogpu).
+// MetroidvaniaTrinketLoadoutTest — 부적(아이템 조각): 슬롯 비용, 넘겨 끼기 조건과 배율, 능력치 합, 왕복, 조각 없는 부적을 주는 줍는 것 거절. 키트 Game_Metroidvania(nogpu).
 
 namespace
 {
@@ -100,7 +100,7 @@ namespace
 SW_TEST_CASE( MetroidvaniaCatalogTest, RulesMoveIntoBaseSettings )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaCatalogTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaCatalogTest" ) );
     const sw::MetroidvaniaRules& rules = catalog.getRules();
     SW_EXPECT_EQUAL( sw::hashed_string( "soul" ), rules._currency );
     SW_EXPECT_NEAR( 80.0f, rules._health._maxHealth, kLoadoutTolerance );
@@ -141,7 +141,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
   <Enemy id="flagless" boss="true"/>
   <Enemy id="plain"/>
 </Metroidvania>)",
-                                                    "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.getAbilities().empty() );
     SW_EXPECT_TRUE( catalog.getPickups().empty() );
     SW_EXPECT_TRUE( catalog.getEnemies().empty() );
@@ -177,7 +177,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet    abilities;
     const sw::PlatformerSettings& base = catalog.getBaseMotor(); // 데이터는 벽 점프 · 공중 대시를 켜 두었지만 능력 집합이 잠근다
     SW_REQUIRE_TRUE( base._bWallJump && base._airDashCount > 0 );
@@ -220,7 +220,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet abilities;
     abilities.initialize( catalog );
 
@@ -245,7 +245,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, InputIsFilteredUntilDashIsOwned )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
 
     sw::GameFlags              flagsA;
     sw::MetroidvaniaAbilitySet curseFirst;
@@ -314,7 +314,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, WithoutCatalogNothingChanges )
 SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaAbilitySetTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaAbilitySetTest" ) );
     sw::MetroidvaniaAbilitySet original;
     original.initialize( catalog );
     sw::GameFlags flags;
@@ -364,7 +364,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, StateRoundTripAndRejection )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
@@ -403,7 +403,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
@@ -439,7 +439,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
@@ -469,7 +469,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog,"MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( catalog, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout original;
@@ -543,6 +543,6 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
     SW_EXPECT_FALSE( loadout.initialize( catalog, items ) );
 
     sw::MetroidvaniaCatalog clean;
-    SW_REQUIRE_TRUE( loadLoadoutCatalog( clean,"MetroidvaniaTrinketLoadoutTest" ) );
+    SW_REQUIRE_TRUE( loadLoadoutCatalog( clean, "MetroidvaniaTrinketLoadoutTest" ) );
     SW_EXPECT_TRUE( loadout.initialize( clean, items ) );
 }

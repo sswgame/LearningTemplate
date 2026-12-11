@@ -3,7 +3,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Network/GameConnectSecurity.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountConnectAuthenticator.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
@@ -75,7 +75,7 @@ namespace sw
                 _pAuthenticator = make_unique<AccountConnectAuthenticator>( &_ticketAuthority, hashed_string( _serverName.c_str() ), listAdmission );
                 _pAuthenticator->setNow( context._now );
                 // 접속 보안 자리는 엔진의 네트워크 세션이 들고 있다(서비스).
-                GameNetSessionSubsystem* pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
+                NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();
                 if ( pNetSession == nullptr )
                 {
                     _pAuthenticator.reset();

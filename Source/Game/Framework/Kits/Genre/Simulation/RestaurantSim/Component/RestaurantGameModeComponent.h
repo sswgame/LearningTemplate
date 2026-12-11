@@ -1,8 +1,8 @@
 /**
  * @file RestaurantGameModeComponent.h
- * @brief 식당 경영 키트(`GF_RestaurantSim`)의 디렉터 — 정한 날 수 동안 장을 보고 문을 열어 목표 이익을 남기는 한 판을 진행합니다. 키트의 식당(`RestaurantSimulation`)을 씬 데이터로 열고 명령으로 돌립니다.
+ * @brief 식당 경영 키트(`Game_RestaurantSim`)의 디렉터 — 정한 날 수 동안 장을 보고 문을 열어 목표 이익을 남기는 한 판을 진행합니다. 키트의 식당(`RestaurantSimulation`)을 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
- *          (`GF_Client_RestaurantSim` 의 `RestaurantCounterComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_RestaurantSim` 의 `RestaurantCounterComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          하루는 준비(장보기 · 가격) → 영업(`_minutesPerSecond` 로 흐르는 시간, 손님이 다 나가면 닫는다) → 결산이다. 지갑 · 창고는 이 판의 것이다(디렉터 계약 ③).
  *          마지막 날의 결산 뒤 이익 합이 목표 이상이면 승리, 아니면 패배이고 `_resultHoldSeconds` 뒤 미니게임을 끝내며 번 이익을 결과 값으로 낸다.
  *          장르 완결 루프 시나리오: `game/restaurantsim/automation/restaurantsim_slice.scenario.xml`.

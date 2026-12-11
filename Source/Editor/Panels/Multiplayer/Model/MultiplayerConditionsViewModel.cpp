@@ -30,7 +30,7 @@ namespace sw::editor
             static constexpr int32 kDefaultStatsWaitSeconds = 30;
             /** @brief `netplay.waitResent` 가 보고를 다시 묻는 간격입니다. 재전송은 벽시계 시한으로 일어나므로 시간 간격으로 묻습니다. */
             static constexpr Duration kResentPoll = Duration::fromMilliseconds( 200 );
-            /** @brief 자식 프로세스에 보고를 묻는 명령입니다(`GameNetSessionSubsystem` 의 개발 명령). */
+            /** @brief 자식 프로세스에 보고를 묻는 명령입니다(`NetSessionSubsystem` 의 개발 명령). */
             static constexpr const utf8* kStatsCommand = "net.emulation stats";
 
             /** @brief 돌고 있는 프로세스마다의 마지막 보고를 모읍니다. 재전송 · 버림은 합, 손실 · RTT 는 가장 큰 값입니다. */

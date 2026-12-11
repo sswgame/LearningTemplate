@@ -6,7 +6,7 @@
  *          드라이버가 읽습니다(`ServerSecret::read`). 저장소 · 캐시 항목의 드라이버 이름(`postgres` · `sqlite` · `memory` · `resp`)을 해석하는 것은
  *          서버 전용 모듈입니다 — 엔진은 항목을 운반만 합니다.
  *          다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적는다(`PlatformConfigOverride::applyBaseFile`, 예 `Hub.external.json`).
- *          클라이언트 빌드에도 이 타입은 있습니다(리플렉션 등록 한 줄) — 서버 로직이 아니라 설정의 모양이라서입니다(게임 세션의 리슨 값 `GameNetSessionSubsystem` 도 읽는다).
+ *          클라이언트 빌드에도 이 타입은 있습니다(리플렉션 등록 한 줄) — 서버 로직이 아니라 설정의 모양이라서입니다(게임 세션의 리슨 값 `NetSessionSubsystem` 도 읽는다).
  *          그래서 `Config/Server/` 가 아니라 여기 둡니다 — 이름이 `Server` 인 폴더는 클라이언트 구성이 짓지도 읽지도 않습니다(`SW_SERVER_ONLY_SOURCE_PATTERNS` · 게이트 `clientbuild`).
  */
 #pragma once
@@ -128,9 +128,9 @@ namespace sw
         PROPERTY( DefaultName )
         string _listenAddress{ "0.0.0.0" };
         /**
-         * @brief 게임(UDP) 포트입니다. 전용 서버의 게임 인스턴스가 늘 이 포트를 엽니다(`GameNetSessionSubsystem::makeServerParams`, 받는 주소는 `_listenAddress`).
+         * @brief 게임(UDP) 포트입니다. 전용 서버의 게임 인스턴스가 늘 이 포트를 엽니다(`NetSessionSubsystem::makeServerParams`, 받는 주소는 `_listenAddress`).
          * @details 0 이면 운영체제가 고른 포트입니다 — 한 기계에서 서버를 여럿 띄우는 테스트용이고, 연 포트는 로그 `Net session listening on UDP port N` 에 남는다.
-         *          개발 빌드에서는 개발 도구의 리슨 덮어쓰기(`-gv_netListenPort`, `GameNetSessionSubsystem::setLaunchOverride`)가 이 값보다 우선한다.
+         *          개발 빌드에서는 개발 도구의 리슨 덮어쓰기(`-gv_netListenPort`, `NetSessionSubsystem::setLaunchOverride`)가 이 값보다 우선한다.
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gamePort{ 7777 };
@@ -138,7 +138,7 @@ namespace sw
          * @brief 게임 UDP 샤드 수입니다 — 서버는 `_gamePort` 부터 `_gamePort + _gamePortShardCount - 1` 까지 포트마다 소켓 하나(샤드마다 NetEndpoint)를 엽니다.
          * @details 두 플랫폼 공통 받기 분산 계약(포트 샤딩): 서버 배정(`ServerDescriptor::pickPort` — 계정마다 정해진 샤드)이 클라이언트에게 샤드 포트를 알려 줍니다.
          *          리눅스에서 `_bGamePortReuse` 를 켜면 같은 포트 하나에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눔)로 바뀝니다. 1 이면 소켓 하나.
-         *          2 이상이면 `_gamePort` 가 0 이 아니어야 합니다(연이은 포트가 배정의 계약이다). 키트는 샤드를 모른다(`GameNetSessionSubsystem::getPeers`).
+         *          2 이상이면 `_gamePort` 가 0 이 아니어야 합니다(연이은 포트가 배정의 계약이다). 키트는 샤드를 모른다(`NetSessionSubsystem::getPeers`).
          */
         PROPERTY( Min = 1, Max = 64 )
         int32 _gamePortShardCount{ 1 };
@@ -301,7 +301,7 @@ namespace sw
 
         /**
          * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.
-         * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`GameNetSessionSubsystem::makeServerParams`)도
+         * @details 설정 읽기(`ConfigSubsystem::readConfigJSON`)가 부르므로 기동과 `--check-config` 가 같은 검사를 지나고, 게임 세션(`NetSessionSubsystem::makeServerParams`)도
          *          같은 함수로 본다. 환경 변수 · 공개된 서비스에 달린 규칙(운영 토큰 · 관리 채널 토큰 · 접속 티켓 제공자)은 여기 없다 — 설정 파일만으로 정할 수 없다.
          */
         void validate( ValidationContext& context ) const;

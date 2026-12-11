@@ -225,7 +225,7 @@ namespace sw
     /**
      * @class ICacheStore
      * @brief 휘발성 저장의 앞입니다. 서비스 스레드 하나가 맡기고 거둡니다.
-     * @details 구현은 `MemoryCacheStore`(서버 한 대와 테스트)와 RESP 구현(GF_Server_CacheStore)이 있다.
+     * @details 구현은 `MemoryCacheStore`(서버 한 대와 테스트)와 RESP 구현(Game_Server_CacheStore)이 있다.
      *          서비스는 `pollReplies` 나 `pollMessages` 를 직접 부르지 않고 `host.getCacheRouter()` 를 쓴다.
      *          직접 부르면 앞 전체의 답을 꺼내므로, 소비자가 둘이면 서로의 답을 가져간다.
      */

@@ -26,7 +26,7 @@
 #include <limits>
 
 // 협동 수집 공포 키트의 규칙: 할당량 주기, 운반 슬롯, 시설 생성과 잠긴 문, 한 판(위성 이동 · 하루 · 죽음과 시신 · 벌금 · 전멸 손실 · 매입 · 마감), 카탈로그 오류, 상태 바이트의 범위 검사.
-// 상태 바이트는 형식을 맞춰 손으로 쓴 뒤(정상 값이 읽히는 것을 함께 본다) 범위 밖 값만 바꿔 넣는다. 위협 감독과 터미널 상점은 기반 쪽이라 여기서 보지 않는다(줄이 없는 데이터를 준다). 키트 GF_CoopScavenger(nogpu).
+// 상태 바이트는 형식을 맞춰 손으로 쓴 뒤(정상 값이 읽히는 것을 함께 본다) 범위 밖 값만 바꿔 넣는다. 위협 감독과 터미널 상점은 기반 쪽이라 여기서 보지 않는다(줄이 없는 데이터를 준다). 키트 Game_CoopScavenger(nogpu).
 
 namespace
 {
@@ -569,7 +569,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     SW_EXPECT_FALSE( _facility.unlockDoor( "nowhere" ) );
     SW_EXPECT_TRUE( _facility.unlockDoor( "room1" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "entrance", "room1" ) );
-    SW_EXPECT_FALSE( _facility.unlockDoor( "room1" ) ); // 이미 열었다
+    SW_EXPECT_FALSE( _facility.unlockDoor( "room1" ) );                                             // 이미 열었다
     SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
     SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
 
@@ -1075,7 +1075,7 @@ SW_TEST_CASE( ScavengerCatalogTest, DuplicateBuyRateFailsTheLoad )
   <Scrap id="bolt" min="10" max="10"/>
   <Moon id="rust" name="Rust" scrap="3" scrapMax="3"/>
 </ScavengerCatalog>)";
-    sw::ScavengerCatalog catalog;
+    sw::ScavengerCatalog  catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( kDuplicateXML, "ScavengerTest" ) );
     SW_EXPECT_TRUE( catalog.getScraps().empty() );
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( kScavengerKeepXML, "ScavengerTest" ) );

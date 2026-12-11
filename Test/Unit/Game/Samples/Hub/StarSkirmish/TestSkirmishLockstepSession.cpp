@@ -6,7 +6,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -19,17 +19,17 @@ using namespace sw;
 /** @brief [SkirmishLockstepSessionTest] 판의 월드에 들어왔던 상대가 나가면 락스텝을 한 번 놓는다 — 기다리던 상대(아직 들어오지 않음)는 나간 것이 아니다 */
 SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockstep )
 {
-    GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
-    session.setRunWireContent( GameNetWireContent{} );
+    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config;
     config._listenAddress = "127.0.0.1";
     config._gamePort      = 0; // 운영체제가 고른다
-    GameNetSessionParams params;
+    NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_REQUIRE_TRUE( session.startListening() ); // 연결 자리는 받기 시작할 때 선다
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed<GameNetSessionSubsystem>( &session ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<NetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
 
     SkirmishLockstepSession link;
@@ -47,16 +47,16 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
 /** @brief [SkirmishLockstepSessionTest] 판 도중에 세션이 닫히면 락스텝을 한 번 놓는다 — 명령을 쌓으며 영영 기다리지 않고, 새 세션에서 다시 열린다 */
 SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
 {
-    GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
-    session.setRunWireContent( GameNetWireContent{} );
+    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config;
     config._listenAddress = "127.0.0.1";
     config._gamePort      = 0; // 운영체제가 고른다
-    GameNetSessionParams params;
+    NetSessionParams params;
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed<GameNetSessionSubsystem>( &session ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<NetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
 
     SkirmishLockstepSession link;

@@ -1,8 +1,8 @@
 /**
  * @file CityGameModeComponent.h
- * @brief 도시 건설 키트(`GF_CityBuilder`)의 디렉터 — 월드 상태(`GameStateComponent`)를 열고 플레이어 지갑(조종자의 `WalletComponent`)에 시작 돈을 넣은 뒤, 도시(`CitySimulation`)를 공유 땅 · 지갑 · 시계 위에 돌립니다.
+ * @brief 도시 건설 키트(`Game_CityBuilder`)의 디렉터 — 월드 상태(`GameStateComponent`)를 열고 플레이어 지갑(조종자의 `WalletComponent`)에 시작 돈을 넣은 뒤, 도시(`CitySimulation`)를 공유 땅 · 지갑 · 시계 위에 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 빨리 감기 입력과 건물 · 도로 모습은 클라이언트 모듈
- *          (`GF_Client_CityBuilder` 의 `CityFastForwardInputComponent` · `CityViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
+ *          (`Game_Client_CityBuilder` 의 `CityFastForwardInputComponent` · `CityViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          땅을 나누는 다른 키트의 디렉터(RTS 등)는 같은 오브젝트에서 이 디렉터 뒤에 붙는다 — 판을 여는 설정은 이 디렉터의 씬 데이터 하나다.
  */
 #pragma once

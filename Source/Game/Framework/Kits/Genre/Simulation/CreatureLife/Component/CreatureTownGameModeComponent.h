@@ -1,7 +1,7 @@
 /**
  * @file CreatureTownGameModeComponent.h
- * @brief 생물 생활 키트(`GF_CreatureLife`)의 디렉터 — 플레이어의 부탁 일지 · 생물 호감도를 열고, 마을(`CreatureTown`)을 공유 시계 · 지갑 위에 돌립니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — 마을 · 카탈로그)을 들고 씬과 잇는다. 마을 오브젝트 · 생물의 모습과 대화 입력은 클라이언트 모듈(`GF_Client_CreatureLife` 의
+ * @brief 생물 생활 키트(`Game_CreatureLife`)의 디렉터 — 플레이어의 부탁 일지 · 생물 호감도를 열고, 마을(`CreatureTown`)을 공유 시계 · 지갑 위에 돌립니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트 — 마을 · 카탈로그)을 들고 씬과 잇는다. 마을 오브젝트 · 생물의 모습과 대화 입력은 클라이언트 모듈(`Game_Client_CreatureLife` 의
  *          `CreatureTownViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          월드 상태(시계 · 날씨 · 땅)는 같은 오브젝트의 앞 디렉터가 연다(혼자 쓰는 씬은 `GameStateComponent::_bOpenAtBeginPlay`) — 열리지 않았으면 여기서 다른 설정으로 열지 않는다.
  */

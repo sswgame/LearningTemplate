@@ -36,7 +36,7 @@
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
@@ -143,7 +143,7 @@ namespace sw
         /** @brief 이번 프레임의 페이싱 입력을 모읍니다. 에디터가 이번 프레임의 다시 그릴 까닭을 정한 뒤에 부릅니다. */
         [[nodiscard]] FramePacingInputs makeFramePacingInputs() const;
         /**
-         * @brief 메인 루프 한 바퀴입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`GameNetSessionSubsystem::makeClientHostFrameHooks`).
+         * @brief 메인 루프 한 바퀴입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`NetSessionSubsystem::makeClientHostFrameHooks`).
          * @return 종료 요청을 봐서 프레임을 돌지 않았으면 false 입니다.
          */
         [[nodiscard]] bool runFrame( FramePacer& framePacer );
@@ -597,14 +597,14 @@ namespace sw
 
     FramePacingInputs App::makeFramePacingInputs() const
     {
-        const GameNetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<GameNetSessionSubsystem>() : nullptr;
-        FramePacingInputs              inputs;
-        const IHostDevLayer* const     pDevLayer = _launch.getDevLayer();
-        inputs._bAutomationRun                   = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
-        inputs._bListenHost                      = pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server;
-        inputs._bMinimized                       = _pWindow->isMinimized();
-        inputs._bFocused                         = _pWindow->hasFocus();
-        inputs._bEditorQuiet                     = getModuleManager()->getFrameState()._bEditorQuiet == SW_TRUE;
+        const NetSessionSubsystem* pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        FramePacingInputs          inputs;
+        const IHostDevLayer* const pDevLayer = _launch.getDevLayer();
+        inputs._bAutomationRun               = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
+        inputs._bListenHost                  = pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server;
+        inputs._bMinimized                   = _pWindow->isMinimized();
+        inputs._bFocused                     = _pWindow->hasFocus();
+        inputs._bEditorQuiet                 = getModuleManager()->getFrameState()._bEditorQuiet == SW_TRUE;
         return inputs;
     }
 

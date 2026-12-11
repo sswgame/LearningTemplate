@@ -1,7 +1,7 @@
 /**
  * @file SRPGCursorComponent.h
  * @brief 택틱스 SRPG 키트의 클라이언트 쪽 — 입력 맵 액션으로 칸 커서를 옮기고 디렉터(`SRPGGameModeComponent`)에 명령을 내며, 전장을 프리팹 인스턴스로 보입니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_TacticsSRPG`, 전용 서버는 짓지 않는다). 디렉터의 명령(`confirmCell` · `endPlayerPhase`)과 읽기 API(`getField` 등)만 쓰고
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_TacticsSRPG`, 전용 서버는 짓지 않는다). 디렉터의 명령(`confirmCell` · `endPlayerPhase`)과 읽기 API(`getField` 등)만 쓰고
  *          전장(규칙)을 직접 고치지 않는다. 디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다.
  *          명령과 그리기는 틱 뒤 게임 스레드에서 한다(디렉터 규칙도 틱 뒤에 돈다 — `GameModeComponent::kTickReadSafe`).
  */

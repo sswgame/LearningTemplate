@@ -231,7 +231,7 @@
     "Source/Engine/Navigation/Recast/RecastTileCache.h": {"try-out": 1},
     "Source/Engine/Navigation/Scene/NavGeometryCollector.cpp": {"try-out": 1},
     "Source/Engine/Navigation/Scene/SceneNavigationSubsystem.h": {"mutable-query": 2, "try-out": 3},
-    "Source/Engine/Network/GameNetSessionSubsystem.h": {"try-out": 2},
+    "Source/Engine/Network/NetSessionSubsystem.h": {"try-out": 2},
     "Source/Engine/Object/Component/SceneComponent.h": {"try-out": 3},
     "Source/Engine/Object/Component/VolumeShape.h": {"try-out": 1},
     "Source/Engine/Object/GameObject/GameObject.h": {"try-out": 1},

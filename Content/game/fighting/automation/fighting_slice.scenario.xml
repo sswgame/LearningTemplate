@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="f8aeaaaa5b9b48d892151790c8a84211"?>
 <!--
-  격투 미니게임(fighting — GF_Fighting 키트)의 한 판 — 열림 → 플레이어 입력(하단 · 물러서기) → 자동 플레이(두 쪽 모두 컴퓨터)로 대전 끝 → 결과 보고 → 허브.
+  격투 미니게임(fighting — Game_Fighting 키트)의 한 판 — 열림 → 플레이어 입력(하단 · 물러서기) → 자동 플레이(두 쪽 모두 컴퓨터)로 대전 끝 → 결과 보고 → 허브.
   플레이어 조작은 입력 맵 액션(Move · Fighting.*)으로만 한다. 승자는 손놀림 시드에 달려 판정하지 않는다 — 대전이 끝나고 결과가 나가는 것을 본다.
   감시 값: Fighting.MatchWinner(플레이어 쪽에서 본 MatchResult: Ongoing · Win · Lose · Draw) · .Round · .OpponentHealth · .PlayerState(Neutral · Attacking).
   실행: ctest -R Scenario.hub · App -scenario=game/fighting/automation/fighting_slice.scenario.xml -unattended

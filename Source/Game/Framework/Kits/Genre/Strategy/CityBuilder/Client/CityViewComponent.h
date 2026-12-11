@@ -1,7 +1,7 @@
 /**
  * @file CityViewComponent.h
  * @brief 도시 건설 키트의 클라이언트 쪽 모습 — 디렉터(`CityBuilderGameModeComponent`)의 땅 · 도로 · 건물 · 일꾼을 프리팹으로 세우고, 건물 · 일꾼 뷰가 쓸 모델 표와 색을 듭니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_CityBuilder`, 전용 서버는 짓지 않는다). 디렉터의 읽기 API(`getCity` · `getLayoutRevision`)만 쓰고 도시(규칙)를 고치지 않는다.
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_CityBuilder`, 전용 서버는 짓지 않는다). 디렉터의 읽기 API(`getCity` · `getLayoutRevision`)만 쓰고 도시(규칙)를 고치지 않는다.
  *          디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다.
  *          스폰은 틱 뒤 게임 스레드에서 한다. 이 컴포넌트는 `PostUpdate` 라 디렉터 걸음 뒤에 돌아 이번 걸음의 결과를 보인다. 건물 단계 · 일꾼 자리는 세운 뷰(`CityBuildingViewComponent` ·
  *          `CityWalkerViewComponent`)가 맞춘다.

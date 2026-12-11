@@ -6,7 +6,7 @@
         "Source/Dev/Engine/Client/": "EngineDev 의 클라이언트 전용 몫(오디오 버스 이름 출처 — Engine Audio 는 전용 서버가 짓지 않는다)",
         "Source/Game/Framework/Client/":"GameFramework 의 보이는 몫(HUD · 마커 · 뷰 · 상점 · 인벤토리 화면)",
         "Source/Dev/Game/Client/": "GameFrameworkDev 의 화면 쪽 개발 도구(HUD · 흐름 · 상점 · 인벤토리 디버그 화면)",
-        "Source/Game/Framework/Kits/": "키트의 `Client/` 는 따로 짓는 모듈(GF_Client_<X>, 매니페스트 `_listTarget` 이 Client)이고 그 안의 더 깊은 `Client/`(예: `Dev/Client/`)도 같다",
+        "Source/Game/Framework/Kits/": "키트의 `Client/` 는 따로 짓는 모듈(Game_Client_<X>, 매니페스트 `_listTarget` 이 Client)이고 그 안의 더 깊은 `Client/`(예: `Dev/Client/`)도 같다",
         "Source/Game/Samples/Hub/Client/": "Hub 의 화면 시연(인벤토리 · 상점 데모 컴포넌트)",
         "Source/Game/Samples/Hub/Online/Client/": "Hub 온라인 상점의 개발 전용 클라이언트 몫(Dev/OnlineShop)",
         "Source/Game/Samples/Hub/Velmora/Client/": "Velmora 조우의 보이는 컴포넌트"
@@ -14,7 +14,7 @@
     "_serverOnlyFolders": {
         "Source/Engine/Config/Server/": "서버 비밀(ServerSecret) — 클라이언트 배포본에 들면 안 된다",
         "Source/Engine/Server/": "전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리)",
-        "Source/Game/Framework/Kits/": "키트의 `Server/` 는 따로 짓는 모듈(GF_Server_<X>, 매니페스트 `_listTarget` 이 Server)이고 그 안의 더 깊은 `Server/` 도 같다",
+        "Source/Game/Framework/Kits/": "키트의 `Server/` 는 따로 짓는 모듈(Game_Server_<X>, 매니페스트 `_listTarget` 이 Server)이고 그 안의 더 깊은 `Server/` 도 같다",
         "Source/Game/Framework/Runtime/Online/Audit/Server/": "서비스 감사 기록(ServiceAuditLog)",
         "Source/Game/Framework/Runtime/Online/Bus/Server/": "서버 사이 메시지 버스(로컬 · 캐시 서버 버스)",
         "Source/Game/Framework/Runtime/Online/Cache/Server/": "캐시 저장소(레코드 표 · 라우터 · 메모리 드라이버)",

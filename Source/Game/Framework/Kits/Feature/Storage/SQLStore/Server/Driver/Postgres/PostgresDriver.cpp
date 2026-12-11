@@ -1,6 +1,6 @@
 /**
  * @file PostgresDriver.cpp
- * @brief PostgreSQL 드라이버(libpq)입니다. 이 폴더(`Driver/Postgres/`)만 libpq 를 알며 서버 전용입니다(GF_Server_SQLStore).
+ * @brief PostgreSQL 드라이버(libpq)입니다. 이 폴더(`Driver/Postgres/`)만 libpq 를 알며 서버 전용입니다(Game_Server_SQLStore).
  * @details 문장 · 값 · SQLSTATE 변환은 libpq 없이 테스트하도록 `PostgresCodec` 에 있다.
  *          접속 문자열은 libpq 의 키워드 형식(`host=127.0.0.1 port=5432 dbname=game user=game`)이나 URI(`postgresql://user@db.example:5432/db?sslmode=verify-full`)를 쓴다.
  *          이 기계 밖의 host 는 `sslmode=verify-full` 이 있어야 연다(`PostgresCodec::validateTransportSecurity`).

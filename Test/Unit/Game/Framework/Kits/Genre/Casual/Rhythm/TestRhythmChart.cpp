@@ -5,7 +5,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 // RhythmChartTest — 리듬 채보 읽기: 박과 초의 변환(BPM 변화 · 정지 · 오프셋), 변화가 놓인 박의 BPM, 노트 정렬 · 시각 · 판정 수,
-// 스크롤 위치(시간 기반 · 박 기반), 변박 마디선, 겹치는 노트 · 틀린 노트 · 모르는 원소 · 빈 채보 거절. 키트 GF_Rhythm(nogpu).
+// 스크롤 위치(시간 기반 · 박 기반), 변박 마디선, 겹치는 노트 · 틀린 노트 · 모르는 원소 · 빈 채보 거절. 키트 Game_Rhythm(nogpu).
 
 namespace
 {

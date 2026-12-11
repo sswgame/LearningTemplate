@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file Source/Game/Framework/Kits/CMakeLists.txt
 # @brief GameFramework 장르 키트 — **목록이 없다.** 키트 폴더의 매니페스트(`<키트>.module.json`, `_kind: Kit`)가 목록이다.
-# @note 폴더는 `<성격>/<묶음>/<키트>`(성격은 Genre · Feature, 클라이언트 · 서버로 나뉘는 기능은 `<성격>/<묶음>/<기능>/Runtime|Server`, 언리얼 플러그인 모듈 형식 Runtime · ServerOnly), 타겟은 `GF_<키트>` · `GF_Server_<키트>`. 키트를 더하는 것은
+# @note 폴더는 `<성격>/<묶음>/<키트>`(성격은 Genre · Feature, 클라이언트 · 서버로 나뉘는 기능은 `<성격>/<묶음>/<기능>/Runtime|Server`, 언리얼 플러그인 모듈 형식 Runtime · ServerOnly), 타겟은 `Game_<키트>` · `Game_Server_<키트>`. 키트를 더하는 것은
 #       폴더 · 매니페스트 · 한 줄 CMakeLists(`sw_add_game_framework_kit`)를 놓는 것뿐이다(뼈대 `py -3 -m Scripts new-kit`). 키트 목록은 매니페스트를 훑은 것이다(`sw_get_module_folders_of_kind`).
 # ==============================================================================
 

@@ -404,7 +404,7 @@ namespace sw
         (void)VectorUtil::removeIf( state._listPendingReload, isUnder );
     }
 
-    /** @brief 상대가 보낸 줄입니다. 에셋 id 는 서버 색인이 GUID 로 푼 것이라(`GameNetSessionSubsystem::receive`) 상대가 길이를 정하지 못한다. */
+    /** @brief 상대가 보낸 줄입니다. 에셋 id 는 서버 색인이 GUID 로 푼 것이라(`NetSessionSubsystem::receive`) 상대가 길이를 정하지 못한다. */
     struct AssetDigestComparer::PeerTable
     {
         struct Line

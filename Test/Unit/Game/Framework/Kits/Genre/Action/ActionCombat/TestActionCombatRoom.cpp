@@ -24,7 +24,7 @@
 
 // ActionCombatRoomTest — 룸 전투: 공격 방향 · 방어 · 쿨다운, 닿음과 탄 피해, 무적과 대시, 사격 간격과 탄 방향, 탄 카탈로그의 탄, 클리어 · 패배 이벤트, 상태 왕복.
 // 결함: 적을 세우지 못한 보스 룸이 "보스 처치" 를 알렸다 · 클리어 뒤 남은 탄이 플레이어를 때렸다 · 음수 시간이 적을 거꾸로 움직였다 · NaN · 최대 초과 체력의 상태를 받았다.
-// MonsterCatalogTest — 카탈로그: 사격 · 보상 읽기, 공격 간격 0 인 사격 종(결함), 이번 읽기에 하나도 없으면 실패(결함). 키트 GF_ActionCombat(nogpu).
+// MonsterCatalogTest — 카탈로그: 사격 · 보상 읽기, 공격 간격 0 인 사격 종(결함), 이번 읽기에 하나도 없으면 실패(결함). 키트 Game_ActionCombat(nogpu).
 
 namespace
 {
@@ -802,7 +802,7 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
   <Beast/>
   <Monster id="still" name="s"><AI coolTimeSeconds="0"/></Monster>
 </MonsterCatalog>)",
-                                                    "broken" ) );
+                                                   "broken" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
 
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="still" name="s"><AI coolTimeSeconds="0"/></Monster></MonsterCatalog>)", "still" ) );

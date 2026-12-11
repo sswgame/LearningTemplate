@@ -1,7 +1,7 @@
 /**
  * @file WesternGameModeComponent.h
  * @brief 서부극 키트의 디렉터 — 서부극 데이터(`WesternCatalog`)와 판 상태를 열고, 플레이어의 명예 · 법 · 생존 · 사냥(`WesternOutlaw`)을 돌리고, 휘파람으로 말을 부르고, 행동 자리를 씁니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `WesternOutlaw` · `WesternHorse` …)을 들고 씬과 잇는다. 카메라 초점 · HUD 는 클라이언트 모듈(`GF_Client_OpenWorldWestern` 의
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `WesternOutlaw` · `WesternHorse` …)을 들고 씬과 잇는다. 카메라 초점 · HUD 는 클라이언트 모듈(`Game_Client_OpenWorldWestern` 의
  *          `WesternRiderViewComponent`)이 이 디렉터의 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 휘파람 · 행동은 기수 폰의 의도 버튼으로 읽는다(서버가 받은 조종 명령과 같은 길).
  */
 #pragma once

@@ -1,8 +1,8 @@
 /**
  * @file SurvivalHorrorGameModeComponent.h
- * @brief 생존 공포 키트(`GF_SurvivalHorror`)의 디렉터 — 집 한 채를 빠져나가는 판을 진행합니다. 규칙은 키트의 세션(`SurvivalHorrorSession`)과 초자연 전투(`SurvivalHorrorEncounter`)이고,
+ * @brief 생존 공포 키트(`Game_SurvivalHorror`)의 디렉터 — 집 한 채를 빠져나가는 판을 진행합니다. 규칙은 키트의 세션(`SurvivalHorrorSession`)과 초자연 전투(`SurvivalHorrorEncounter`)이고,
  *        방은 방 그래프(`AreaGraph`)의 사각형, 쓸 수 있는 자리는 씬 데이터(`SurvivalHorrorStage`)입니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_SurvivalHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트)을 들고 씬과 잇는다. 입력 읽기 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_SurvivalHorror`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          잠긴 길을 밀면 그 연결의 종류(`Link kind`)를 열쇠 자물쇠 id 로 열어 본다. 괴물 곁에서 쓰기를 누르면 전투가 열리고 차례가 데이터의 간격으로 흐르며, 그동안 걷지 못한다.
  *          목표 방에 들면 이기고 체력이 다하면 진다. 한 판의 깃발 · 가방 · 상자는 디렉터가 가지며 바탕 판에는 상금만 결과로 나간다. 자리는 모두 절대 자리다.
  *          시나리오: `game/testbed/automation/survivalhorror_slice.scenario.xml`.

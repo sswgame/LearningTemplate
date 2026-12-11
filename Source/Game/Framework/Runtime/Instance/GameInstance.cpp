@@ -12,8 +12,8 @@
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapSourceList.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
@@ -171,10 +171,10 @@ namespace sw
 
     bool GameInstance::validateEngineSubsystems( const GenericWindow* pWindow )
     {
-        // 네트워크 세션은 필수 엔진 서비스다(`SW_SUBSYSTEM_SLOT( GameNetSessionSubsystem, Required )`, 게임 노출). 없으면 세션 없이 조용히 도는 대신 아무것도 걸기 전에 멈춘다.
-        if ( game::findSubsystem<GameNetSessionSubsystem>() == nullptr )
+        // 네트워크 세션은 필수 엔진 서비스다(`SW_SUBSYSTEM_SLOT( NetSessionSubsystem, Required )`, 게임 노출). 없으면 세션 없이 조용히 도는 대신 아무것도 걸기 전에 멈춘다.
+        if ( game::findSubsystem<NetSessionSubsystem>() == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart", "Game instance cannot start - the required engine service GameNetSessionSubsystem is not bound to the game services" );
+            SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart", "Game instance cannot start - the required engine service NetSessionSubsystem is not bound to the game services" );
             return false;
         }
         // UI(입력 포획 창구로 본다) · 사용자 설정은 Client 호스트 서브시스템다. 창이 있는 호스트(클라이언트)에 없으면 호스트의 결함이라 멈춘다 — 타이틀 명령 · 설정 재적용을 조용히 건너뛰지 않는다.
@@ -260,7 +260,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GameInstance.ContentNotPrepared", "Game instance cannot start - the content configuration (mods) could not be prepared (see the error above)" );
             return false;
         }
-        // 복제 타입도 세션을 열기 전에 정한다 — 그 스키마 해시가 같은 함수로 와이어 버전에 섞인다(`GameNetSessionSubsystem::combineWireContent`).
+        // 복제 타입도 세션을 열기 전에 정한다 — 그 스키마 해시가 같은 함수로 와이어 버전에 섞인다(`NetSessionSubsystem::combineWireContent`).
         NetMessageChannel replicatedChannel;
         if ( onRegisterReplicatedTypes( replicatedChannel ) == false )
         {
@@ -268,10 +268,10 @@ namespace sw
             return false;
         }
         const IContentConfiguration* const pContent = game::findSubsystem<IContentConfiguration>();
-        GameNetWireContent                 wireContent;
-        wireContent._contentConfigHash      = pContent != nullptr ? pContent->getContentConfigHash() : 0;
-        wireContent._replicatedSchemaHash   = replicatedChannel.computeSchemaHash();
-        GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>(); // `validateEngineSubsystems` 가 있음을 확인했다
+        NetSessionWireContent              wireContent;
+        wireContent._contentConfigHash    = pContent != nullptr ? pContent->getContentConfigHash() : 0;
+        wireContent._replicatedSchemaHash = replicatedChannel.computeSchemaHash();
+        NetSessionSubsystem& netSession   = game::getSubsystem<NetSessionSubsystem>(); // `validateEngineSubsystems` 가 있음을 확인했다
         netSession.getConnectSecurity().setProvider( &game::getSubsystem<INetSecurityProvider>() );
         _bSecuritySet         = SW_TRUE;
         _clientSessionOpening = netSession.onClientOpening().add( SW_DELEGATE_METHOD( Delegate<void()>, &GameInstance::onClientSessionOpening, this ) );
@@ -339,7 +339,7 @@ namespace sw
             (void)_pGameFeatureScope->deactivate(); // 남은 것은 해제 검사가 오류로 알렸다
         _pGameFeatureScope.reset();
         // 제공자는 GameFramework 의 것이라 이 인스턴스가 내려가면 거둔다(다시 서는 인스턴스가 다시 넣는다). 열린 세션은 이미 받은 포인터로 계속 돈다.
-        GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
+        NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
         if ( _bSecuritySet == SW_TRUE && pNetSession != nullptr )
             pNetSession->getConnectSecurity().setProvider( nullptr );
         _bSecuritySet                = SW_FALSE;
@@ -529,7 +529,7 @@ namespace sw
         getSubsystem<GameSceneSubsystem>().update();
         getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
         // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
-        game::getSubsystem<GameNetSessionSubsystem>().update();
+        game::getSubsystem<NetSessionSubsystem>().update();
         updateNetSaveBlock();
         getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
         getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
@@ -547,7 +547,7 @@ namespace sw
 
     void GameInstance::updateNetSaveBlock()
     {
-        const bool bServerWorld = game::getSubsystem<GameNetSessionSubsystem>().getRole() == GameNetRole::Client || isInServerWorld();
+        const bool bServerWorld = game::getSubsystem<NetSessionSubsystem>().getRole() == NetSessionRole::Client || isInServerWorld();
         if ( bServerWorld == false )
             _netClientSaveBlock.reset();
         else if ( _netClientSaveBlock.isActive() == false )

@@ -13,7 +13,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 namespace sw
 {
@@ -70,8 +70,8 @@ namespace sw
              */
             static DevCommandResult runEmulation( const vector<string>& listArgument )
             {
-                GameNetSessionSubsystem* const pSession = engine::findSubsystem<GameNetSessionSubsystem>();
-                NetEmulationSubsystem* const   pTool    = engine::findSubsystem<NetEmulationSubsystem>();
+                NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
+                NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
                     return DevCommandReply::ok( "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)" );
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
@@ -150,7 +150,7 @@ namespace sw
         };
     } // namespace
 
-    NetEmulationSubsystem::NetEmulationSubsystem( GameNetSessionSubsystem& session )
+    NetEmulationSubsystem::NetEmulationSubsystem( NetSessionSubsystem& session )
         : _pSession{ &session }
         , _arrIssued{}
     {
@@ -160,19 +160,19 @@ namespace sw
 
     span<const utf8* const> NetEmulationSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { GameNetSessionSubsystem::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { NetSessionSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
     SubsystemInitResult NetEmulationSubsystem::initializeSubsystem()
     {
-        _pSession->setTransportDecorator( SW_DELEGATE_METHOD( GameNetTransportDecoratorDelegate, &NetEmulationSubsystem::decorate, this ) );
+        _pSession->setTransportDecorator( SW_DELEGATE_METHOD( NetSessionTransportDecoratorDelegate, &NetEmulationSubsystem::decorate, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
     void NetEmulationSubsystem::shutdownSubsystem()
     {
-        _pSession->setTransportDecorator( GameNetTransportDecoratorDelegate{} ); // 이미 감싼 샤드의 흉내는 세션이 든 채 내려간다(코드는 Core 다)
+        _pSession->setTransportDecorator( NetSessionTransportDecoratorDelegate{} ); // 이미 감싼 샤드의 흉내는 세션이 든 채 내려간다(코드는 Core 다)
     }
 
     unique_ptr<INetTransport> NetEmulationSubsystem::decorate( int32 shardIndex, INetTransport& inner )
@@ -194,7 +194,7 @@ namespace sw
         return emulation;
     }
 
-    NetEmulationTransport* NetEmulationSubsystem::find( GameNetSessionSubsystem& session, int32 shardIndex ) const
+    NetEmulationTransport* NetEmulationSubsystem::find( NetSessionSubsystem& session, int32 shardIndex ) const
     {
         if ( shardIndex < 0 || kMaxShardCount <= shardIndex )
             return nullptr;
@@ -204,7 +204,7 @@ namespace sw
         return pDecorator != nullptr && pIssued == pDecorator ? pIssued : nullptr;
     }
 
-    NetEmulationReport NetEmulationSubsystem::makeReport( GameNetSessionSubsystem& session ) const
+    NetEmulationReport NetEmulationSubsystem::makeReport( NetSessionSubsystem& session ) const
     {
         NetEmulationReport report = session.makeConnectionReport();
         for ( int32 shardIndex = 0; shardIndex < session.getShardCount(); ++shardIndex )

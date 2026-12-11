@@ -749,7 +749,7 @@ namespace sw::editor
         EditorBuiltinSubsystems::install( *_editorScope );
         setEditorScope( _editorScope.get() );
         // 에디터 UI 문구는 엔진 테이블과 따로 탑재해 에디터가 있는 동안만 쓴다. 탑재하지 못하면 SW_LOCKEY 자리에 키 이름이 보인다.
-        // 확장 키트(`GF_EditorPlugin_*`)가 등록한 현지화 프로젝트도 붙인다. 엔진 기동 단계 뒤에 올라온 모듈의 몫이다.
+        // 확장 키트(`Game_EditorPlugin_*`)가 등록한 현지화 프로젝트도 붙인다. 엔진 기동 단계 뒤에 올라온 모듈의 몫이다.
         LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 호스트 범위에서 찾는다
         if ( pLocalization == nullptr )
             SW_LOG_WARNING_ID( "ImGuiEditor.NoLocalizationManagerEditorText", "No LocalizationSubsystem - editor text shows its keys" );

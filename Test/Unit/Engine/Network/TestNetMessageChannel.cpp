@@ -3,8 +3,8 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Transport/INetTransport.h"
@@ -159,7 +159,7 @@ SW_TEST_CASE( NetMessageChannelTest, UnknownMessageKindIsRefused )
 /**
  * @brief [NetMessageChannelTest] 같은 복제 객체 타입 번호에 복제 스키마가 다른 빌드는 핸드셰이크에서 VersionMismatch 로 거절되고, 같은 스키마는 붙는다
  * @details 칸 순서 · 범위가 다른 빌드가 조용히 어긋난 바이트를 읽던 자리다(Godot `SceneReplicationConfig` 처럼 해시가 없으면 그렇다). 전역 세션 길(`computeSchemaHash` →
- *          `GameNetSessionSubsystem::combineWireContent`)도 같은 값을 가른다.
+ *          `NetSessionSubsystem::combineWireContent`)도 같은 값을 가른다.
  */
 SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshake )
 {
@@ -173,12 +173,12 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     SW_EXPECT_TRUE( current.computeSchemaHash() != other.computeSchemaHash() );
     SW_EXPECT_EQUAL( NetMessageChannel{}.computeSchemaHash(), uint64{ 0 } ); // 등록이 없으면 와이어 버전이 바뀌지 않는다
 
-    GameNetWireContent currentContent;
+    NetSessionWireContent currentContent;
     currentContent._replicatedSchemaHash = current.computeSchemaHash();
-    GameNetWireContent otherContent;
+    NetSessionWireContent otherContent;
     otherContent._replicatedSchemaHash = other.computeSchemaHash();
-    SW_EXPECT_TRUE( GameNetSessionSubsystem::combineWireContent( 7u, currentContent ) != GameNetSessionSubsystem::combineWireContent( 7u, otherContent ) );
-    SW_EXPECT_EQUAL( GameNetSessionSubsystem::combineWireContent( 7u, GameNetWireContent{} ), 7u );
+    SW_EXPECT_TRUE( NetSessionSubsystem::combineWireContent( 7u, currentContent ) != NetSessionSubsystem::combineWireContent( 7u, otherContent ) );
+    SW_EXPECT_EQUAL( NetSessionSubsystem::combineWireContent( 7u, NetSessionWireContent{} ), 7u );
 
     NetEndpointDesc baseSettings;
     NetEndpointDesc serverSettings;

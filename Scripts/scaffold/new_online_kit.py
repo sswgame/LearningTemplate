@@ -5,8 +5,8 @@
   py -3 -m Scripts new-kit Inventory --group Feature/Online [--dry-run]
 
 폴더 틀(서버 온라인 조사 P11): `Source/Game/Framework/Kits/Feature/Online/<이름>/`
-  Runtime/  공유 모듈 `GF_<이름>`(대상 Client · Server) — 메서드 · 요청/응답 형식(`<이름>Protocol`) · 클라이언트(`<이름>Client`)
-  Server/   서버 모듈 `GF_Server_<이름>`(대상 Server, `GF_Server_OnlineCore` 위) — 서비스(`<이름>Service`) · 서버 조립 · 테스트
+  Runtime/  공유 모듈 `Game_<이름>`(대상 Client · Server) — 메서드 · 요청/응답 형식(`<이름>Protocol`) · 클라이언트(`<이름>Client`)
+  Server/   서버 모듈 `Game_Server_<이름>`(대상 Server, `Game_Server_OnlineCore` 위) — 서비스(`<이름>Service`) · 서버 조립 · 테스트
 중앙 표 두 곳에 한 줄씩 더한다: 메서드 영역(`OnlineMethodRange::k<이름>`, 다음 빈 0x100 칸)과 서버 키트 이름(`OnlineServerKitName::k<이름>`).
 뼈대의 메서드는 `Echo` 하나다(요청 글을 그대로 돌려준다) — 실제 메서드로 바꾸고 결과 열거형에 도메인 값을 더한다(공통 범주는 `OnlineError` 다).
 """
@@ -34,8 +34,8 @@ def make_lower_camel(name: str) -> str:
 def make_files(name: str) -> dict[str, str]:
     lower = make_lower_camel(name)
     files: dict[str, str] = {}
-    files[f"Runtime/GF_{name}.module.json"] = f'''{{
-    "_name": "GF_{name}",
+    files[f"Runtime/Game_{name}.module.json"] = f'''{{
+    "_name": "Game_{name}",
     "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
@@ -60,7 +60,7 @@ def make_files(name: str) -> dict[str, str]:
 # @brief {name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트
 # ==============================================================================
 
-sw_add_game_framework_kit(GF_{name})
+sw_add_game_framework_kit(Game_{name})
 '''
     files[f"Runtime/{name}Protocol.h"] = f'''/**
  * @file {name}Protocol.h
@@ -176,8 +176,8 @@ namespace sw
     }};
 }} // namespace sw
 '''
-    files[f"Server/GF_Server_{name}.module.json"] = f'''{{
-    "_name": "GF_Server_{name}",
+    files[f"Server/Game_Server_{name}.module.json"] = f'''{{
+    "_name": "Game_Server_{name}",
     "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
@@ -186,10 +186,10 @@ namespace sw
             "_name": "GameFramework"
         }},
         {{
-            "_name": "GF_Server_OnlineCore"
+            "_name": "Game_Server_OnlineCore"
         }},
         {{
-            "_name": "GF_{name}"
+            "_name": "Game_{name}"
         }}
     ],
     "_listConfiguration": [
@@ -207,7 +207,7 @@ namespace sw
 # @brief {name} 키트(서버) — 서비스 · 서버 조립
 # ==============================================================================
 
-sw_add_game_framework_kit(GF_Server_{name})
+sw_add_game_framework_kit(Game_Server_{name})
 '''
     files[f"Server/{name}Service.h"] = f'''/**
  * @file {name}Service.h

@@ -31,7 +31,7 @@ from common.paths import get_bin_dir, get_project_root
 from common.run_process import spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_runs
 
-NET_LISTENING_ID = "GameNetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
+NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Net)
 USER_DATA_ROOT_ENVIRONMENT = "SW_USER_DATA_ROOT"  # Core/File/UserDataPath.h 의 kUserDataRootVariable — 띄운 App · Server 의 사용자 데이터 폴더를 옮긴다
 _POLL_SECONDS = 0.25  # 로그 줄을 다시 읽는 간격

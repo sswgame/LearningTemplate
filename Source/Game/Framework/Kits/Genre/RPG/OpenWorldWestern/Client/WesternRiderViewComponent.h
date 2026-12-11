@@ -1,7 +1,7 @@
 /**
  * @file WesternRiderViewComponent.h
  * @brief 서부극 키트의 클라이언트 쪽 — 카메라 리그 초점을 기수에 두고, 디렉터(`WesternGameModeComponent`)와 탄 말을 읽어 HUD 뷰모델에 씁니다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_OpenWorldWestern`, 전용 서버는 짓지 않는다). 디렉터의 읽기 API(`findPlayerPawn` · `findOutlaw` · `findWesternCatalog`)만 쓰고 규칙을 고치지 않는다.
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_OpenWorldWestern`, 전용 서버는 짓지 않는다). 디렉터의 읽기 API(`findPlayerPawn` · `findOutlaw` · `findWesternCatalog`)만 쓰고 규칙을 고치지 않는다.
  *          디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 하는 일은 모두 틱 뒤 게임 스레드에서 한다.
  *          디렉터와 같은 `PrePhysics` 그룹이라 카메라 디렉터(`CameraDirectorComponent`, `PostPhysics` 틱 뒤)가 이번 프레임의 초점을 읽는다.
  */

@@ -47,7 +47,7 @@ reflectionparser = ["Foundation", "Engine", "Dev", "Editor", "Host", "Game/Frame
 
 # [guardFolder] 가드 이름 → 그 이름의 폴더(`Source/` 아래 어느 깊이든) 안 헤더를 모두 막는다. 같은 DLL(Engine · GameFramework · 게임 모듈 · DevTools)이 짓는 폴더라 타깃으로는
 # 가르지 못하지만, 서버 구성은 `Client/` 의 소스를, 클라이언트 구성은 `Server/` 의 소스를 짓지 않으므로(`Config/Rules/Build/TargetFolders.json` — 표 밖 같은 이름 폴더는 configure 가 멈춘다)
-# 그 구성의 모든 타깃에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`GF_Client_<X>` · `GF_Server_<X>`)이라 모듈별 가드도 막는다.
+# 그 구성의 모든 타깃에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`Game_Client_<X>` · `Game_Server_<X>`)이라 모듈별 가드도 막는다.
 # 그 이름의 폴더가 하나도 없으면 configure 가 멈춘다. 공유 형식이 그 폴더에 있으면 폴더 이름이 거짓말이다 — 옮긴다(`Engine/Config/ServerConfig.h`).
 # 개발 전용 `Dev/`(`Config/Rules/Build/DevFolders.json`, 배포가 짓지 않는다)는 배포에 들어가는 런타임 타깃(Engine · GameFramework 런타임 · 키트)이 막는다. 같은 DLL 안이라 위반이 배포 링크에서야 드러났다.
 # 그 타깃의 `Dev/` · 테스트(`Test/`) 소스에는 `sw_allow_dev_headers` 가 `Dev/` 헤더를 다시 연다. DevTools · 에디터 · GameFrameworkDev 는 막지 않는다(언리얼 Developer 모듈이 Runtime 을 보는 방향).

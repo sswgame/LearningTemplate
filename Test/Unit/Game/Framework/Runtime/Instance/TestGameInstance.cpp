@@ -8,7 +8,7 @@
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Network/GameNetSessionSubsystem.h"
+#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
@@ -162,8 +162,8 @@ namespace
 
         static ProcessGameState capture()
         {
-            sw::GameNetSessionSubsystem* const pNetSession = sw::game::findSubsystem<sw::GameNetSessionSubsystem>();
-            sw::InputSubsystem* const          pInput      = sw::game::findSubsystem<sw::InputSubsystem>();
+            sw::NetSessionSubsystem* const pNetSession = sw::game::findSubsystem<sw::NetSessionSubsystem>();
+            sw::InputSubsystem* const      pInput      = sw::game::findSubsystem<sw::InputSubsystem>();
             return ProcessGameState{ sw::game::findGameScope(), pNetSession != nullptr ? pNetSession->getConnectSecurity().findProvider() : nullptr,
                                      pInput != nullptr ? pInput->getInputMap().getActionNames().size() : 0u };
         }
@@ -304,16 +304,16 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_EXPECT_LOG( "SaveGameSubsystem.SaveSlotCouldNot2" ); // 세션이 닫힌 뒤의 불러오기는 없는 칸까지 간다
     GameTimeScaleSubsystem timeScale;
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
-    GameNetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
-    GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
-    ServerConfig            config;
+    NetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    ServerConfig        config;
     config._listenAddress = "127.0.0.1";
     config._gamePort      = 0; // 운영체제가 고른다
-    GameNetSessionParams serverParams;
+    NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.makeServerParams( config, serverParams ) );
-    SW_EXPECT_LOG( "GameNetSessionSubsystem.WireContentNotSet" );
+    SW_EXPECT_LOG( "NetSessionSubsystem.WireContentNotSet" );
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
-    server.setRunWireContent( GameNetWireContent{} );
+    server.setRunWireContent( NetSessionWireContent{} );
     SubsystemCollection testScope;
     SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
     SW_REQUIRE_TRUE( testScope.registerBorrowed( &session ) );
@@ -327,8 +327,8 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     server.shutdown();
     SW_EXPECT_FALSE( game.getSaveLock().isBlocked() );
 
-    GameNetSessionParams clientParams;
-    clientParams._role          = GameNetRole::Client;
+    NetSessionParams clientParams;
+    clientParams._role          = NetSessionRole::Client;
     clientParams._serverAddress = silentServer;
     SW_REQUIRE_TRUE( session.initialize( clientParams ) );
     game.update( 1.0f / 60.0f );

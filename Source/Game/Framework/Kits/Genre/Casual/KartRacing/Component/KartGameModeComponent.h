@@ -1,7 +1,7 @@
 /**
  * @file KartGameModeComponent.h
- * @brief 카트 레이싱 키트(`GF_KartRacing`)의 디렉터 — 경기 한 판을 진행합니다. 키트의 트랙(`KartTrack`) · 경기(`KartRace`)를 씬 데이터로 열고, 사람 차는 명령(`submitDriverInput`)으로, 나머지는 AI 로 달립니다.
- * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`GF_Client_KartRacing` 의 `KartRaceViewComponent`)이
+ * @brief 카트 레이싱 키트(`Game_KartRacing`)의 디렉터 — 경기 한 판을 진행합니다. 키트의 트랙(`KartTrack`) · 경기(`KartRace`)를 씬 데이터로 열고, 사람 차는 명령(`submitDriverInput`)으로, 나머지는 AI 로 달립니다.
+ * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_KartRacing` 의 `KartRaceViewComponent`)이
  *          이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다. 자동 플레이(`isAutoPlayOn`)면 사람 차도 AI 가 몬다.
  *          트랙 좌표는 절대 자리다(씬의 원점이 옮겨져도 경기는 그대로다). 트랙은 게임 기능이 건 카탈로그(`KartTrackCatalog`), 아이템 표 · 차 튜닝은 이 칸들이 고른다.
  *          순위가 정해지면 결과를 잠시 보이고 미니게임을 끝낸다 — 1 등이면 `win`, 아니면 `lose` 이고 순위 상금을 결과 값으로 낸다.

@@ -14,7 +14,7 @@
 #include "Framework/TestFlags.h"
 
 // AdventureDungeonTest — 던전 규칙: 작은 열쇠 · 보스 열쇠 · 조건 문, 던전마다 따로 세는 열쇠, 상자 보상과 지도 · 나침반, 장치 회로(스위치 · 눌림판 · 시간제 · 횃불), 상태 왕복과 깨진 바이트, 카탈로그 거절.
-// 결함: 저장에 없는 던전이 지금 진행을 그대로 물려받았다(새 상태여야 한다) · 겹친 문 · 상자 id 를 말없이 받았다. 키트 GF_ActionAdventure(nogpu).
+// 결함: 저장에 없는 던전이 지금 진행을 그대로 물려받았다(새 상태여야 한다) · 겹친 문 · 상자 id 를 말없이 받았다. 키트 Game_ActionAdventure(nogpu).
 // 회로 스텝은 0.25 초(2 진수로 맞아떨어진다)라 초를 스텝 수로 센다. 입력은 다음 스텝에 반영된다.
 
 namespace
@@ -80,11 +80,11 @@ namespace
     const sw::hashed_string kLatch{ "latch" };
     const sw::hashed_string kTorches{ "torches" };
     const sw::hashed_string kSlowTorches{ "slowTorches" };
-    constexpr const utf8* kFlagEye     = "forest.eye";
-    constexpr const utf8* kFlagClock   = "forest.clock";
-    constexpr const utf8* kFlagPlate   = "forest.plate";
-    constexpr const utf8* kFlagLatch   = "forest.latch";
-    constexpr const utf8* kFlagTorches = "forest.torches";
+    constexpr const utf8*   kFlagEye     = "forest.eye";
+    constexpr const utf8*   kFlagClock   = "forest.clock";
+    constexpr const utf8*   kFlagPlate   = "forest.plate";
+    constexpr const utf8*   kFlagLatch   = "forest.latch";
+    constexpr const utf8*   kFlagTorches = "forest.torches";
 
     struct AdventureDungeonTestUtil
     {
@@ -633,7 +633,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
   <Dungeon id="chests" region="r"><Treasure id="t" item="x" flag="a"/><Treasure id="t" item="y" flag="b"/></Dungeon>
   <Dungeon id="devices" region="r"><Gimmick><Node id="s" kind="Signal"/><Node id="s" kind="Signal"/></Gimmick></Dungeon>
 </AdventureDungeons>)",
-                                                    "duplicates" ) );
+                                                   "duplicates" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() ); // 전부 아니면 없음: 겹친 던전 하나로 파일째 거절한다
 
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText(

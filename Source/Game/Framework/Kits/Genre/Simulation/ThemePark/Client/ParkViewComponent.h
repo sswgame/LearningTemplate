@@ -1,7 +1,7 @@
 /**
  * @file ParkViewComponent.h
  * @brief 테마파크 키트의 클라이언트 쪽 — 손님 · 놀이기구 · 코스터 레일과 차량 모습(프리팹)을 세우고, 입력을 디렉터 명령으로 바꾸며, 코스터 탑승 시점을 카메라에 건다.
- * @details 키트 세 갈래의 클라이언트 몫이다(`GF_Client_ThemePark`, 전용 서버는 짓지 않는다). 디렉터(`ParkGameModeComponent`)의 명령(`submit…`)과 읽기 API 만 쓰고 공원(규칙)을 직접
+ * @details 키트 세 갈래의 클라이언트 몫이다(`Game_Client_ThemePark`, 전용 서버는 짓지 않는다). 디렉터(`ParkGameModeComponent`)의 명령(`submit…`)과 읽기 API 만 쓰고 공원(규칙)을 직접
  *          고치지 않는다. 디렉터는 같은 오브젝트에 먼저 붙인다 — 등록(`onRegister`)에서 찾아 핸들로 든다. 모습 하나를 매 프레임 맞추는 일은 뷰 컴포넌트
  *          (`ParkGuestComponent`, `CoasterCarComponent`, `FlatRideComponent`)가 디렉터를 읽어 한다.
  *          하는 일은 모두 틱 뒤 게임 스레드에서 한다. 디렉터와 같은 `PrePhysics` 그룹이라 카메라 디렉터(`CameraDirectorComponent`, `PostPhysics` 틱 뒤)가 이번 프레임의 탑승 시점을 읽는다.

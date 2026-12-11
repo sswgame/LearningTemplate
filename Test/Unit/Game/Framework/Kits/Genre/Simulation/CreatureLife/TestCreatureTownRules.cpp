@@ -12,7 +12,7 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 // CreatureTownRulesTest — 생물 마을의 플레이 규칙: 능력은 그 생물이 아는 것만, 규칙에 맞는 셀에만, 하루 횟수만큼 쓰이고 날이 넘어가면 돌아온다.
-// 선물은 가방에서 하나를 빼고 하루 한 번이다. 공유 상태(평판 · 일지 · 시계)는 카탈로그 없이 빌려 준다 — 날은 0 이고 호감도는 쌓이지만 단계는 없다. 키트 GF_CreatureLife(nogpu).
+// 선물은 가방에서 하나를 빼고 하루 한 번이다. 공유 상태(평판 · 일지 · 시계)는 카탈로그 없이 빌려 준다 — 날은 0 이고 호감도는 쌓이지만 단계는 없다. 키트 Game_CreatureLife(nogpu).
 
 namespace
 {
