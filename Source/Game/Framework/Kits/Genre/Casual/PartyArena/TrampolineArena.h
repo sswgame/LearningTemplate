@@ -293,12 +293,14 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<TrampolineEvent> _eventBuffer;
         SW_TRANSIENT TrampolineRules                     _settings;
         SW_TRANSIENT TimingJudge                         _judge;
-        SW_CODEC_STATE PartyItemSpawner                  _itemSpawner;  ///< 런타임 `SpawnDirector` 를 품은 카탈로그 코덱이다
-        const ItemCatalog*                               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
-        SW_CODEC_STATE MatchState                        _match;        ///< 런타임 형식이고, 읽은 뒤 인원 · 몸 상태와 맞춰 본다
+        /// REFLECT 가 아닌 XML 카탈로그이고, 놓인 아이템을 표 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
+        SW_CODEC_STATE PartyItemSpawner _itemSpawner;
+        const ItemCatalog*              _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
         PROPERTY( RuntimeState )
         TrampolineStep _stepCount{}; ///< 판이 돈 고정 걸음 수
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
+        PROPERTY( RuntimeState )
+        MatchState _match{}; ///< 사람 목록보다 먼저 읽히고, 손 본문이 읽은 뒤 인원 · 몸 상태와 맞춰 본다
     };
 } // namespace sw

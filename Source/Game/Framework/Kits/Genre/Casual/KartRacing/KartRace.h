@@ -439,7 +439,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown          _countdown{};
         SW_TRANSIENT int32 _ghostRacer;
-        /// 공용 MatchPhase 는 Runtime 형식이고 리플렉션 열거가 아니라 손 본문이 enumValue 로 싣는다.
-        SW_CODEC_STATE MatchPhase _phase;
+        PROPERTY( RuntimeState )
+        MatchPhase _phase{ MatchPhase::Waiting }; ///< 리플렉션 열거라 열거자 밖 값을 칸이 거절한다
     };
 } // namespace sw

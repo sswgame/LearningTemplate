@@ -130,7 +130,6 @@ namespace sw
         , _judge{}
         , _itemSpawner{}
         , _pItemCatalog{ nullptr }
-        , _match{}
     {
     }
 
@@ -317,7 +316,7 @@ namespace sw
 
     void TrampolineArena::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 판 걸음 수 · 고정 걸음 타이머
+        io.reflected( *this ); // 판 걸음 수 · 고정 걸음 타이머 · 경기(번호 검사는 경기의 `ReadValidate`)
         io.expect( static_cast<uint32>( _listPlayer.size() ) );
         if ( io.isOk() == false )
             return;
@@ -327,7 +326,6 @@ namespace sw
             TrampolineArenaInternal::serializePlayer( io, peopleCount, _settings._maxCombo, _stepCount, body );
         }
         io.value( _itemSpawner );
-        io.value( _match );
         if ( io.isOk() == false || io.isWriting() )
             return;
         // 사람마다 팀과 참가자가 하나다. `reportKill` 과 점수가 사람 번호를 그대로 쓴다.

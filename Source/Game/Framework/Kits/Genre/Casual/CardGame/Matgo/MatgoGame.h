@@ -316,7 +316,7 @@ namespace sw
 
     private:
         SW_TRANSIENT NotificationBuffer<MatgoEvent> _eventBuffer;
-        SW_CODEC_STATE MatgoRules                   _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
+        SW_TRANSIENT MatgoRules                     _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _currentPlayer{ 0 };
         PROPERTY( RuntimeState, Min = -1 )

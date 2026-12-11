@@ -155,7 +155,6 @@ namespace sw
         , _pProjectileCatalog{ nullptr }
         , _pGhost{ nullptr }
         , _ghostRacer{ constant::invalid_index::kInt32 }
-        , _phase{ MatchPhase::Waiting }
     {
     }
 
@@ -960,7 +959,7 @@ namespace sw
     void KartRace::serializeState( StateIO& io )
     {
         const size_t savedBoxCount = _listItemBoxTimer.size(); // 상자 수는 트랙이 정한다
-        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 타이머 · 카운트다운
+        // 경기 걸음 수 · 들어온 수 · 최고 기록(Min 이 NaN 도 거절한다) · 첫 결승 · 상자 시간 · 순위 · 난수 · 걸음 타이머 · 카운트다운 · 단계
         io.reflected( *this );
         const int32 racerCount = static_cast<int32>( _listRacer.size() ); // 차 수는 설정이 정해 읽어도 그대로다(아래 expect)
         if ( io.isReading() && io.isOk() )
@@ -998,7 +997,6 @@ namespace sw
                           projectile._target.toIndex() < racerCount );
             }
         }
-        io.enumValue( _phase, MatchPhase::Ended ); // 공용 `MatchPhase` 는 리플렉션 열거가 아니다
         if ( io.isReading() )
             _eventBuffer.clear();
     }
