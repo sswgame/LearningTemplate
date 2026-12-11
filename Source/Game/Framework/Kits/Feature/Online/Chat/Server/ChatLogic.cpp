@@ -420,8 +420,7 @@ namespace sw
         , _uniqueIndexedGroupKeys{}
         , _indexedDayEnd{}
         , _bHistoryWriting{ SW_FALSE }
-        , _deletedAccountMutex{}
-        , _listDeletedAccount{}
+        , _deletedAccountQueue{}
     {
     }
 
@@ -910,10 +909,7 @@ namespace sw
     void ChatLogic::dropDeletedAccountHistory()
     {
         vector<AccountID> listDeletedAccount;
-        {
-            ScopedLock<mutex> lock{ _deletedAccountMutex };
-            listDeletedAccount.swap( _listDeletedAccount );
-        }
+        _deletedAccountQueue.takeAll( listDeletedAccount );
         if ( listDeletedAccount.empty() )
             return;
         // 귓속말은 받은 쪽이 탈퇴해도 뺀다. 저장소 정리가 참여자인 귓속말 채널을 통째로 지우기 때문이다
@@ -1036,10 +1032,7 @@ namespace sw
 
     ServiceStoreResult ChatLogic::deleteAccountWithQueue( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
     {
-        {
-            ScopedLock<mutex> lock{ _deletedAccountMutex }; // 저장소 정리가 Conflict 로 미뤄진 회차에도 대기열은 뺀다. 다시 부른 회차는 뺄 것이 없을 뿐이다
-            _listDeletedAccount.push_back( accountID );
-        }
+        _deletedAccountQueue.push( accountID ); // 저장소 정리가 Conflict 로 미뤄진 회차에도 대기열은 뺀다. 다시 부른 회차는 뺄 것이 없을 뿐이다
         return deleteAccount( connection, accountID, now );
     }
 

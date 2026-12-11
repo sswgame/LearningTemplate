@@ -3,6 +3,7 @@
 #include "Editor/Viewport/EditorViewportOverlays.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringBuilder.h"
@@ -119,7 +120,7 @@ namespace sw::editor
                         EditorAutomationMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
                         if ( combo.isOpen() )
                         {
-                            for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+                            for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
                             {
                                 const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
                                 const utf8*          pName = RenderViewModeInfo::find( mode )._pName;

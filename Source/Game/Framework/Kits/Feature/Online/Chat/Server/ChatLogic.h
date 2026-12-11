@@ -30,6 +30,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
@@ -294,7 +295,6 @@ namespace sw
         unordered_set<string>                    _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
         UnixMilliseconds                         _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
         uint8                                    _bHistoryWriting;
-        mutable mutex                            _deletedAccountMutex; ///< 아래 목록을 저장소 스레드(`deleteAccountWithQueue`)와 서비스 스레드(`update`)가 함께 만진다
-        mutable vector<AccountID>                _listDeletedAccount;  ///< 대기열에서 기록을 뺄 탈퇴 계정이다. `update` 가 비운다
+        mutable LockedSwapQueue<AccountID>       _deletedAccountQueue; ///< 대기열에서 기록을 뺄 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithQueue`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

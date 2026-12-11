@@ -1,6 +1,8 @@
 // 씬 뷰 오버레이 바의 Model 쪽(ImGui 없음) — 바가 보일 편집 상태 값을 모으고, 바가 적은 보기 모드 요청을 렌더러에 쓴다. 그리기는 `EditorViewportOverlayBars.cpp`(View)다.
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
+
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -28,7 +30,7 @@ namespace sw::editor
         if ( pRenderer != nullptr )
         {
             outState._sceneViewMode = pRenderer->getSceneViewMode();
-            for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+            for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
             {
                 if ( pRenderer->supportsViewMode( static_cast<RenderViewMode>( modeIndex ) ) )
                     outState._supportedViewModeMask |= 1u << modeIndex;

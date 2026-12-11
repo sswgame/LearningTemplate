@@ -5,6 +5,7 @@
  *          따로 있어 어느 하나만 다시 쓸 수 있습니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -137,8 +138,8 @@ namespace sw
         uint64               _runStartTime;    ///< 이번 실행의 시작(출력 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
         vector<string>       _listIncludePath; ///< 출력 디렉터리가 맨 앞이다(생성 헤더를 include 하는 원본이 있다)
         /// @brief 방출 함수 구역마다 낸 바이트의 합입니다. 헤더마다 워커가 더한다(`parseEachInParallel`). 여러 스레드가 동시에 더해 레이스 탐지기가 붙은 sw::array 대신 C 배열이다.
-        mutable atomic<uint64> _arrEmitBytes[static_cast<size_t>( CodeEmitSection::Count )];
+        mutable atomic<uint64> _arrEmitBytes[kEnumCount<CodeEmitSection>];
         /// @brief 단계마다 걸린 시간의 합(마이크로초)입니다.
-        mutable atomic<uint64> _arrPhaseMicroseconds[static_cast<size_t>( ParsePhase::Count )];
+        mutable atomic<uint64> _arrPhaseMicroseconds[kEnumCount<ParsePhase>];
     };
 } // namespace sw

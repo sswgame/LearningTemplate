@@ -381,7 +381,7 @@ namespace sw::editor
     {
         const utf8* const pAdd = SW_LOCKEY( "EditorCharacterEditor", "AddSocketButton" );
         EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pAdd ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewSocketName" ), SW_LOCKEY( "EditorCharacterEditor", "NewSocketHint" ), _newName.data(), _newName.max_size() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewSocketName" ), SW_LOCKEY( "EditorCharacterEditor", "NewSocketHint" ), _newName );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAdd } ) )
             _document.addSocket( CharacterEditorPanelInternal::makeName( _newName.c_str() ) );
@@ -395,7 +395,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { socket._name.c_str(), bSelected } ) )
                 {
                     _document.selectSocket( socket._name );
-                    _renameBuffer.assignTruncated( socket._name.c_str() );
+                    _renameBuffer = socket._name.c_str();
                 }
                 if ( bFirst )
                 {
@@ -412,7 +412,7 @@ namespace sw::editor
         SocketEditModel&    sockets = _document.getSocketModel();
 
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##Rename" ), _renameBuffer.data(), _renameBuffer.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##Rename" ), _renameBuffer );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Rename" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
             _document.renameSocket( name, CharacterEditorPanelInternal::makeName( _renameBuffer.c_str() ) );
@@ -457,7 +457,7 @@ namespace sw::editor
 
         string previewMesh{ socket._previewMesh };
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "PreviewMesh" ) );
-        if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Previewmesh" ), previewMesh, ImGuiInputTextFlags_EnterReturnsTrue ) )
+        if ( EditorWidgets::drawAssetPathField( "##Previewmesh", previewMesh, nullptr, nullptr, nullptr, true )._bSubmitted ) // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             _document.reportEdit( sockets.setPreviewMesh( name, previewMesh ) );
     }
 
@@ -1222,7 +1222,7 @@ namespace sw::editor
                 if ( EditorWidgets::inputText( SW_WIDGET_ID( "##item" ), text, ImGuiInputTextFlags_EnterReturnsTrue ) )
                     (void)appearance.setSlotItem( request._slot, CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
             }
-            EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName.data(), _newName.max_size() );
+            EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AddSlot" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddSlot" ) } ) )
                 (void)appearance.setSlotItem( CharacterEditorPanelInternal::makeName( _newName.c_str() ), hashed_string{} ); // 이미 있으면 false 이고 그대로 둔다

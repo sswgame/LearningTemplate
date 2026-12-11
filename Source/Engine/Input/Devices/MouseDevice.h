@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Input/IInputDevice.h"
@@ -171,7 +172,7 @@ namespace sw
         void setPointerInsideState( bool bInside );
 
     private:
-        static constexpr size_t kButtonCount = static_cast<size_t>( MouseButton::Count );
+        static constexpr size_t kButtonCount = kEnumCount<MouseButton>;
 
         int2          _mouse;                     /**< 현재 프레임의 마우스 화면 좌표입니다(창 클라이언트 기준). */
         int2          _previousMouse;             /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */

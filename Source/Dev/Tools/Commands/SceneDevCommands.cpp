@@ -264,7 +264,7 @@ namespace sw
             {
                 constexpr int32 kDefaultMeasuredRounds = 8;
                 int32           measuredRounds         = kDefaultMeasuredRounds;
-                const bool      bInvalidArguments      = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && StringUtil::parseInt( listArgument[1], measuredRounds ) == false ) || measuredRounds < 1;
+                const bool      bInvalidArguments      = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false );
                 if ( bInvalidArguments )
                     return DevCommandFailure::invalidArguments();
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();

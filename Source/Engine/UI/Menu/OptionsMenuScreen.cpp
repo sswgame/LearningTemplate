@@ -2,6 +2,7 @@
 
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -90,7 +91,7 @@ namespace sw
         };
 
         static_assert( OptionsMenuScreenInternal::isRowWidgetInEnumOrder(), "kArrRowWidget rows must follow UserSettingKind order" );
-        static_assert( SW_COUNT_OF( OptionsMenuScreenInternal::kArrRowWidget ) == static_cast<size_t>( UserSettingKind::String ) + 1,
+        static_assert( SW_COUNT_OF( OptionsMenuScreenInternal::kArrRowWidget ) == kEnumCount<UserSettingKind>,
                        "kArrRowWidget needs one row per UserSettingKind" );
     } // namespace
 

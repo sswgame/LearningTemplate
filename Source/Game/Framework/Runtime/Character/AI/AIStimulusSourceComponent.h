@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -71,6 +72,6 @@ namespace sw
         uint8 _bVisible : 1;
 
         SW_TRANSIENT float32    _noiseRadius;
-        SW_TRANSIENT SlotHandle _arrEntry[static_cast<size_t>( AIStimulusKind::Count )];
+        SW_TRANSIENT SlotHandle _arrEntry[kEnumCount<AIStimulusKind>];
     };
 } // namespace sw

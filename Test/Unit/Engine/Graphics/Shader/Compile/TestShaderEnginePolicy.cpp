@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -230,11 +231,11 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LiveCodegenComesFromTheCarriedFlag )
 SW_TEST_CASE( ShaderEngineDefinesTest, StageMacroIsUniquePerStage )
 {
     SW_EXPECT_TRUE( StringUtil::equals( string_view( ShaderStageInfo::find( ShaderStage::Pixel )._pStageMacro ), string_view( "SW_SHADER_STAGE_PIXEL" ) ) );
-    for ( uint32 first = 0; first < static_cast<uint32>( ShaderStage::Count ); ++first )
+    for ( uint32 first = 0; first < kEnumCount<ShaderStage>; ++first )
     {
         const utf8* pFirst = ShaderStageInfo::find( static_cast<ShaderStage>( first ) )._pStageMacro;
         SW_REQUIRE_TRUE( pFirst != nullptr );
-        for ( uint32 second = first + 1; second < static_cast<uint32>( ShaderStage::Count ); ++second )
+        for ( uint32 second = first + 1; second < kEnumCount<ShaderStage>; ++second )
         {
             SW_EXPECT_FALSE( StringUtil::equals( string_view( pFirst ), string_view( ShaderStageInfo::find( static_cast<ShaderStage>( second ) )._pStageMacro ) ) );
         }

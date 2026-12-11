@@ -12,6 +12,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -138,7 +139,7 @@ namespace sw
         Radians _pitch{};
         PROPERTY( Category = "Look", DisplayName = "Max Pitch", Tooltip = "Pitch limit up and down (keep it equal to the pawn's Max Pitch)", Min = 0.0, Max = 90.0 )
         Radians _maxPitch{ Radians::fromDegrees( 85.0f ) };
-        PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = 5.7, Max = 171.9 )
+        PROPERTY( Category = "Lens", DisplayName = "Field Of View", Tooltip = "Vertical field of view", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _fieldOfViewY{ Radians::fromDegrees( 75.0f ) };
         PROPERTY( Category = "Lens", DisplayName = "Near Plane", Min = 0.001, Units = m )
         float32 _nearPlane{ 0.05f };

@@ -82,6 +82,7 @@ namespace sw
                 }
                 case ReflectBuiltinClass::None:
                 case ReflectBuiltinClass::Other:
+                case ReflectBuiltinClass::Count:
                 {
                     break;
                 }

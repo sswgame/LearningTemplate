@@ -274,8 +274,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GlobalVariablePresets" ) );
         ImGui::Separator();
 
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer.data(),
-                                          _presetNameBuffer.capacity() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _model.savePreset( _presetNameBuffer.c_str() ) )
             _presetNameBuffer.clear();

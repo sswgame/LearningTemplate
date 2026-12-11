@@ -901,7 +901,7 @@ namespace sw
 
     bool DebugHUDSubsystem::tryParseCorner( string_view text, UICorner& outCorner )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( UICorner::Count ); ++index )
+        for ( uint32 index = 0; index < kEnumCount<UICorner>; ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
             if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )] ) )

@@ -369,17 +369,17 @@ namespace sw
         /// @brief 칸에서 이번 프레임 팔레트 항목 위치를 찾는 표입니다(`uploadSkinPalettes` 가 프레임마다 다시 채우며, 인스턴스마다 목록을 훑지 않기 위한 것입니다).
         vector<uint32> _listScratchPaletteIndex;
         /// @brief 팔레트를 풀 순서로 다시 모으는 버퍼입니다(프레임마다 재사용합니다).
-        vector<float4>    _listScratchPaletteRow;
-        uint32            _vertexCount{ 0 };
-        uint32            _skinVertexBase{ 0 };
-        uint32            _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderSettings::_meshDeformPoolMaxVertices`)
-        uint32            _skinBoneCount{ 0 };
-        uint32            _skinSourceVertexCount{ 0 };
-        uint32            _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
-        uint32            _skinParity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceSkinHistory` 가 바꾼다)
-        uint8             _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
-        uint8             _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
-        uint8             _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
-        RHIRetryTracker<> _uploadRetry;                             ///< `Busy` 로 받지 않은 갱신이 있으면 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
+        vector<float4> _listScratchPaletteRow;
+        uint32         _vertexCount{ 0 };
+        uint32         _skinVertexBase{ 0 };
+        uint32         _maxVertexCount{ 0 }; ///< 마지막 `update` 가 받은 결과 정점 상한(`RenderSettings::_meshDeformPoolMaxVertices`)
+        uint32         _skinBoneCount{ 0 };
+        uint32         _skinSourceVertexCount{ 0 };
+        uint32         _skinFrameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
+        uint32         _skinParity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceSkinHistory` 가 바꾼다)
+        uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
+        uint8          _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
+        uint8          _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
+        RHIBusyRetry   _uploadRetry;                             ///< `Busy` 로 받지 않은 갱신이 있으면 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
     };
 } // namespace sw

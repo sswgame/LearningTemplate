@@ -3,6 +3,7 @@
 #include "Engine/UserSettings/UserSettingsSchema.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -521,7 +522,7 @@ namespace sw
         };
 
         static_assert( UserSettingsSchemaInternal::isTypeTraitsInEnumOrder(), "kArrTypeTraits rows must follow UserSettingKind order" );
-        static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == static_cast<size_t>( UserSettingKind::String ) + 1,
+        static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
     } // namespace
 } // namespace sw
@@ -814,6 +815,10 @@ namespace sw
             {
                 outValue = string( value );
                 return UserSettingSetResult::Accepted;
+            }
+            case UserSettingKind::Count:
+            {
+                break;
             }
         }
         return UserSettingSetResult::Rejected;

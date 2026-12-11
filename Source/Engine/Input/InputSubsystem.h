@@ -9,6 +9,7 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/DelegateSlot.h"
@@ -571,8 +572,8 @@ namespace sw
         void releaseCapturedGamepadControls();
 
     private:
-        static constexpr size_t kKeyboardFocusCount = static_cast<size_t>( InputKeyboardFocus::Count );
-        static constexpr size_t kKeyMaskWordCount   = ( static_cast<size_t>( Key::Count ) + 63 ) / 64;
+        static constexpr size_t kKeyboardFocusCount = kEnumCount<InputKeyboardFocus>;
+        static constexpr size_t kKeyMaskWordCount   = ( kEnumCount<Key> + 63 ) / 64;
 
         ConcurrentQueue<QueuedRawEvent, 2048>     _queueRawEvent;           /**< OS 와 폴러 스레드가 postRawEvent() 로 넣는 락프리 원시 이벤트 큐입니다. beginFrame() 이 매 프레임 비웁니다. */
         atomic<uint32>                            _droppedRawEventCount;    /**< 큐가 가득 차서 버린 원시 이벤트의 누적 개수입니다. beginFrame() 에서 요약 로그를 남기고 0 으로 초기화합니다. */

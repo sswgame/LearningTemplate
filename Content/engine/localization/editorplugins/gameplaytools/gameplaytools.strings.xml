@@ -256,6 +256,16 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.CouldNotReadTheCircuitProperties" source="Could not read the circuit properties">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties" source="Could not write the circuit properties">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.Delete" source="Delete">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
@@ -276,6 +286,11 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.InputPortPlaceholder" source="(input)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.Invert" source="Invert">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
@@ -284,6 +299,11 @@
 		<entry key="EdPlugin.OpenABehaviorTreeFileBtXmlWith" source="Open a behavior tree file (*.bt.xml) with Open...">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.OutputPortPlaceholder" source="(output)">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.RemoveBrokenWires" source="Remove broken wires">
@@ -295,6 +315,11 @@
 		       source="Select a node to edit it. Right-click the canvas to add one.">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.SelectAnObjectInTheHierarchyFirst" source="Select an object in the Hierarchy first">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.SelectAnObjectThatHasAGimmickComponent" source="Select an object that has a Gimmick component">
@@ -312,9 +337,19 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.TheCircuitIsValid" source="The circuit is valid">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated" source="The node editor could not be created">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.UnknownNodeKind" source="Unknown node kind">
+			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>

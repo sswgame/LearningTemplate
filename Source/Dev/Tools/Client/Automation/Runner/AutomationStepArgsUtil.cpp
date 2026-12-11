@@ -10,6 +10,8 @@
 
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
 
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
+
 namespace sw
 {
     expected<bool> AutomationStepArgsUtil::matchesIncrease( const AutomationStep& step, float64 value, const string* pStoredText )
@@ -55,7 +57,7 @@ namespace sw
         if ( pValue == nullptr )
             return {};
         int32 value = 0;
-        if ( StringUtil::parseInt( string_view{ *pValue }, value ) && value >= 0 )
+        if ( DevCommandRegistrySubsystem::readIntArgument( string_view{ *pValue }, 0, MathUtil::kMaxInt32, value ) )
         {
             inoutValue = static_cast<uint32>( value );
             return {};

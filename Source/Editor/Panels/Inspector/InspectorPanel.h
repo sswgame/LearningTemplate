@@ -106,7 +106,7 @@ namespace sw::editor
         vector<InspectorPresetRow>              _listPreset;         ///< Presets 메뉴를 그리는 동안의 줄
         uint64                                  _nameEditObjectID;   ///< `_nameEditBuffer` 가 가리키는 오브젝트다. 선택이 바뀌면 버린다
         fixed_string<constant::buffer::kMax64>  _addComponentSearch; ///< Add Component 팝업의 검색어
-        fixed_string<constant::buffer::kMax64>  _presetNameBuffer;   ///< Presets 메뉴의 새 프리셋 이름 칸 글
+        string                                  _presetNameBuffer;   ///< Presets 메뉴의 새 프리셋 이름 칸 글
         fixed_string<constant::buffer::kMax256> _importEditBuffer;   ///< Import Settings 에서 치는 중인 값 글(치는 칸은 하나다)
         string                                  _importEditKey;      ///< `_importEditBuffer` 가 가리키는 칸. 치는 중이 아니면 비어 있다
     };

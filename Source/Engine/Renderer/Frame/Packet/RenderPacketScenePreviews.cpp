@@ -66,7 +66,7 @@ namespace sw
             Scene* const            pScene  = sceneManager.findPreviewScene( request._sceneKey );
             if ( pScene == nullptr || request._target.isValid() == false )
                 continue;
-            const SceneKey sceneKey = SceneKey::makePreview( request._sceneKey ); // 찾았으면 0 이 아닌 미리보기 키다
+            const SceneKey sceneKey = request._sceneKey; // 찾았으면 미리보기 키다(`findPreviewScene` 이 활성 씬 키를 거른다)
 
             // 저장소를 다시 쓴다 — 미리보기 패킷의 스냅샷 · 라이트 목록이 프레임마다 새로 할당되지 않게 한다.
             if ( packet._listScenePreview.size() <= packet._scenePreviewCount )

@@ -257,6 +257,10 @@ namespace sw::editor
                         (void)userSettings.setPendingValue( def._id, text );
                     break;
                 }
+                case UserSettingKind::Count:
+                {
+                    break;
+                }
             }
 
             EditorAutomationMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리

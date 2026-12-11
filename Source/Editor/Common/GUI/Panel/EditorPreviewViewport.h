@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
@@ -15,6 +16,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
+#include "Engine/Base/SceneKey.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
@@ -73,7 +75,7 @@ namespace sw::editor
          * @details 한 프로세스 재생(`NetSimEditorSubsystem`)이 하니스 월드의 씬(`NetSimPreviewSceneSource` 가 만든 것)을 창마다 붙인다.
          *          씬을 가진 쪽이 씬을 내리기 전에 이 뷰포트의 `shutdown` 을 부른다.
          */
-        [[nodiscard]] bool attachScene( Scene& scene, uint32 sceneKey );
+        [[nodiscard]] bool attachScene( Scene& scene, SceneKey sceneKey );
         /** @brief 렌더 타깃을 놓고, 이 뷰포트가 만든 씬이면 씬도 내립니다(붙인 씬은 그대로 둔다). 여러 번 불러도 됩니다. */
         void shutdown();
         bool isInitialized() const { return _pScene != nullptr; }
@@ -156,19 +158,19 @@ namespace sw::editor
         void submitView();
 
     private:
-        Scene*  _pScene;
-        float2  _imagePosition;
-        float2  _imageSize;
-        float3  _orbitTarget;
-        float3  _freeEye; ///< 자유 카메라의 눈 위치(`_bFreeCamera` 일 때만 쓴다). 각은 오빗의 요 · 피치를 같이 쓴다
-        float32 _orbitDistance;
-        float32 _orbitYaw;
-        float32 _orbitPitch;
-        float32 _fieldOfViewY;
-        uint32  _sceneKey;
-        uint32  _targetID;
-        uint32  _submittedFrameCount;
-        uint8   _bFreeCamera : 1; ///< 자유 카메라 모드다(`setFreeCamera`)
-        uint8   _bOwnsScene  : 1; ///< `initialize` 가 만든 씬이다(`attachScene` 으로 붙인 씬은 거짓 — 내리지 않는다)
+        Scene*             _pScene;
+        float2             _imagePosition;
+        float2             _imageSize;
+        float3             _orbitTarget;
+        float3             _freeEye; ///< 자유 카메라의 눈 위치(`_bFreeCamera` 일 때만 쓴다). 각은 오빗의 요 · 피치를 같이 쓴다
+        float32            _orbitDistance;
+        float32            _orbitYaw;
+        float32            _orbitPitch;
+        float32            _fieldOfViewY;
+        optional<SceneKey> _sceneKey; ///< 그리는 미리보기 씬. 씬이 없으면 비어 있다
+        uint32             _targetID;
+        uint32             _submittedFrameCount;
+        uint8              _bFreeCamera : 1; ///< 자유 카메라 모드다(`setFreeCamera`)
+        uint8              _bOwnsScene  : 1; ///< `initialize` 가 만든 씬이다(`attachScene` 으로 붙인 씬은 거짓 — 내리지 않는다)
     };
 } // namespace sw::editor

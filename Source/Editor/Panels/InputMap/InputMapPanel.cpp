@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/InputMap/InputMapPanel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -362,7 +363,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TriggerTip" ) );
         if ( combo.isOpen() == false )
             return;
-        for ( uint32 option = 0; option < static_cast<uint32>( ActionTrigger::Count ); ++option )
+        for ( uint32 option = 0; option < kEnumCount<ActionTrigger>; ++option )
         {
             const ActionTrigger value = static_cast<ActionTrigger>( option );
             if ( EditorWidgets::drawSelectable( { getEnumName( value ), value == trigger } ) )

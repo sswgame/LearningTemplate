@@ -138,7 +138,11 @@ namespace sw
 
                     shaderslot::BindlessIndexField indexField{};
                     if ( shaderslot::tryParseBindlessIndexField( static_cast<string_view>( member._name ), indexField ) )
+                    {
                         planned._autoIndexKey = hashed_string( indexField._key );
+                        if ( indexField._source == shaderslot::BindlessIndexField::Source::EngineStructuredBuffer )
+                            planned._autoIndexBuffer = static_cast<EngineStructuredBuffer>( indexField._ordinal );
+                    }
 
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._valueKey.getHash() ) );
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
@@ -216,6 +220,7 @@ namespace sw
                 _bUsesMaterialData = SW_TRUE;
             ShaderResourceBindOp planned{};
             planned._lookupKey     = hashed_string( shaderslot::getEngineStructuredBufferKey( engineBuffer ) );
+            planned._buffer        = engineBuffer;
             planned._registerIndex = slot._registerIndex;
             planned._elementStride = slot._elementStride;
             _listResourceBindOp.push_back( planned );

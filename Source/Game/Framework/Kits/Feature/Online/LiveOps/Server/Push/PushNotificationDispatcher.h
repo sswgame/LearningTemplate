@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
@@ -27,6 +28,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -53,6 +55,13 @@ namespace sw
     class ServiceIndexTable;
     template <typename TRecord>
     class ServiceRecordTable;
+
+    /** @brief 토픽 알림 표(`liveops_push`) 키 모양입니다: `<이벤트 id>/<창 끝>/<토픽 해시>`. 만드는 쪽(`LiveOpsService`)과 보존 쓸기(`makeTopicClaimTTLRule`)가 이 모양 하나를 쓴다. */
+    struct PushTopicClaimKeyShape
+    {
+        static constexpr const utf8* kLayout = "%p/%t/%x";
+    };
+    using PushTopicClaimKey = ServiceKey<PushTopicClaimKeyShape>;
 
     /** @brief 발송 통계입니다. 관측과 테스트에 씁니다. */
     struct PushDispatcherStats
@@ -112,9 +121,9 @@ namespace sw
          * @brief `notifyTopic` 을 같은 @p claimKey 로 한 번만 합니다 — 저장소의 `liveops_push` 에 "없어야 한다" 조건으로 표를 쓰고, 쓴 서버만 보냅니다.
          * @details 서버 여럿이 같은 이벤트 시작을 보고도 전체 대상 알림이 한 번만 나가게 한다. 키는 저장소 키 규칙(`[0-9a-z_./-]`)을 지켜야 한다. 저장소에 닿지 못하면 보내지 않고 센다
          *          (다음 시작 알림이 아니라 이번 알림을 놓치는 쪽이 중복보다 낫다). 표는 창이 끝난 뒤 TTL 규칙(`makeTopicClaimTTLRule`)이 지운다 —
-         *          창이 끝나면 같은 창의 시작 알림이 다시 나갈 일이 없어 멱등 근거가 아니다. 키는 `<…>/<창 끝 16진>/<16진 꼬리>` 로 끝나야 한다(`LiveOpsService::announceStarts`).
+         *          창이 끝나면 같은 창의 시작 알림이 다시 나갈 일이 없어 멱등 근거가 아니다. 키 모양(`PushTopicClaimKey`)이 창 끝을 담아 보존 쓸기가 읽는다.
          */
-        void notifyTopicOnce( string_view claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
+        void notifyTopicOnce( const PushTopicClaimKey& claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
         /** @brief 제공자의 결과를 회수하고, 백오프가 끝난 배달을 다시 보냅니다. 저장소 완료는 호스트(또는 서버 루프)가 비웁니다. */
         void update( UnixMilliseconds now );
 
@@ -179,7 +188,6 @@ namespace sw
         PushDispatcherStats                _stats;
         IDAllocator<uint64>                _deliveryIDAllocator;
         ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다
-        mutable mutex                      _deletedAccountMutex; ///< 아래 목록을 저장소 스레드(`deleteAccountWithDeliveries`)와 서비스 스레드(`update`)가 함께 만진다
-        mutable vector<AccountID>          _listDeletedAccount;  ///< 배달을 버릴 탈퇴 계정이다. `update` 가 비운다
+        mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 배달을 버릴 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithDeliveries`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

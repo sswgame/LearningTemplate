@@ -89,6 +89,6 @@ namespace sw
         RHIStructuredBuffer   _table;
         SpanPool              _spans;              ///< 테이블 내용 토큰 → 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         vector<IdentityToken> _listBuiltContentID; ///< 지난 rebuild 의 메시 내용 토큰(받은 그대로, VAT 없는 메시 포함)
-        RHIRetryTracker<>     _uploadRetry;        ///< `Busy` 로 못 올린 테이블이 있으면 다음 rebuild 가 목록이 같아도 다시 꾸린다
+        RHIBusyRetry          _uploadRetry;        ///< `Busy` 로 못 올린 테이블이 있으면 다음 rebuild 가 목록이 같아도 다시 꾸린다
     };
 } // namespace sw

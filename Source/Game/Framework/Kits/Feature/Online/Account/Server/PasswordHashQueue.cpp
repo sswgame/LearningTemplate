@@ -64,7 +64,7 @@ namespace sw
     }
 
     PasswordHashQueue::PasswordHashQueue()
-        : _listFinished{}
+        : _finishedQueue{}
         , _listRunning{}
         , _listWaiting{}
         , _stage{}
@@ -131,8 +131,7 @@ namespace sw
 
     void PasswordHashQueue::markFinished( HashJob* pJob )
     {
-        ScopedLock<mutex> lock{ _finishedMutex };
-        _listFinished.push_back( pJob );
+        _finishedQueue.push( pJob );
     }
 
     void PasswordHashQueue::returnSeat()
@@ -144,10 +143,7 @@ namespace sw
     int32 PasswordHashQueue::pollCompletions( vector<PasswordHashCompletion>& outListCompletion )
     {
         vector<HashJob*> listFinished;
-        {
-            ScopedLock<mutex> lock{ _finishedMutex };
-            listFinished.swap( _listFinished );
-        }
+        _finishedQueue.takeAll( listFinished );
         for ( HashJob* pFinished : listFinished )
         {
             for ( size_t index = 0; index < _listRunning.size(); ++index )
@@ -177,12 +173,7 @@ namespace sw
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         while ( true )
         {
-            size_t finishedCount = 0;
-            {
-                ScopedLock<mutex> lock{ _finishedMutex };
-                finishedCount = _listFinished.size();
-            }
-            if ( finishedCount >= _listRunning.size() )
+            if ( _finishedQueue.getCount() >= _listRunning.size() )
                 return true;
             if ( deadline.isExpired() )
                 return false;

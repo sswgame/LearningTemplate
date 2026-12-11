@@ -61,10 +61,11 @@ namespace sw
      */
     struct ShaderEngineCbMember
     {
-        hashed_string _valueKey;     ///< PassConstantValues 조회 키(= 멤버 이름)
-        hashed_string _autoIndexKey; ///< 값이 없을 때 레지스트리에서 찾을 키(`BindlessIndexField::_key`). 비어 있으면 번호 칸이 아니다
-        uint32        _offset{ 0 };
-        uint32        _size{ 0 };
+        hashed_string                    _valueKey;        ///< PassConstantValues 조회 키(= 멤버 이름)
+        hashed_string                    _autoIndexKey;    ///< 값이 없을 때 레지스트리에서 찾을 키(`BindlessIndexField::_key`). 비어 있으면 번호 칸이 아니다
+        optional<EngineStructuredBuffer> _autoIndexBuffer; ///< 번호 칸이 엔진 구조 버퍼의 것이면 그 열거자다(레지스트리를 열거자로 찾는다). 없으면 텍스처 칸이거나 번호 칸이 아니다
+        uint32                           _offset{ 0 };
+        uint32                           _size{ 0 };
     };
 
     /**
@@ -90,9 +91,10 @@ namespace sw
      */
     struct ShaderResourceBindOp
     {
-        hashed_string _lookupKey; ///< 레지스트리 키(`shaderslot::getEngineStructuredBufferKey`)
-        uint32        _registerIndex{ 0 };
-        uint32        _elementStride{ 0 }; ///< 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
+        hashed_string          _lookupKey; ///< 진단 이름(`shaderslot::getEngineStructuredBufferKey`)
+        EngineStructuredBuffer _buffer{};  ///< 레지스트리에서 찾을 엔진 구조 버퍼
+        uint32                 _registerIndex{ 0 };
+        uint32                 _elementStride{ 0 }; ///< 셰이더 원소 크기(`ShaderBindingSlot::_elementStride`, 모르면 0)
     };
 } // namespace sw
 

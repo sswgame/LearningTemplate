@@ -59,7 +59,7 @@ namespace sw
             static uint32 collectDownMask( const GamepadDevice& pad )
             {
                 uint32 mask = 0;
-                for ( uint16 control = 0; control < static_cast<uint16>( GamepadButton::Count ); ++control )
+                for ( uint16 control = 0; control < kEnumCount<GamepadButton>; ++control )
                 {
                     if ( pad.isControlDown( control ) )
                         mask |= makeGamepadControlBit( control );
@@ -725,7 +725,7 @@ namespace sw
                 const Key    key      = rawEvent._payload._keyData._key;
                 const size_t keyIndex = static_cast<size_t>( key );
                 const uint64 keyBit   = uint64{ 1 } << ( keyIndex % 64 );
-                if ( keyIndex < static_cast<size_t>( Key::Count ) )
+                if ( keyIndex < kEnumCount<Key> )
                 {
                     // 게임이 아닌 쪽이 키보드를 가진 동안 눌린 키는 뗄 때까지 게임에 가린다. 게임이 가진 동안 새로 누르면 가림을 해제한다.
                     if ( _keyboardFocus != InputKeyboardFocus::Game )
@@ -1003,7 +1003,7 @@ namespace sw
         if ( _keyboardFocus != InputKeyboardFocus::Game )
             return false;
         const size_t keyIndex = static_cast<size_t>( key );
-        if ( keyIndex >= static_cast<size_t>( Key::Count ) )
+        if ( keyIndex >= kEnumCount<Key> )
             return true;
         return ( _arrCapturedKeyMask[keyIndex / 64] & ( uint64{ 1 } << ( keyIndex % 64 ) ) ) == 0;
     }
@@ -1104,7 +1104,7 @@ namespace sw
     {
         if ( _pKeyboard != nullptr && _keyboardFocus != InputKeyboardFocus::DevConsole )
         {
-            for ( uint32 index = static_cast<uint32>( Key::Unknown ) + 1; index < static_cast<uint32>( Key::Count ); ++index )
+            for ( uint32 index = static_cast<uint32>( Key::Unknown ) + 1; index < kEnumCount<Key>; ++index )
             {
                 if ( _pKeyboard->wasKeyPressed( static_cast<Key>( index ) ) )
                 {

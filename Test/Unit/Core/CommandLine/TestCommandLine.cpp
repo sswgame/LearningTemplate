@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
@@ -817,7 +818,7 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
  */
 SW_TEST_CASE( CommandLineTest, UsageColumnIsReadPerArgument )
 {
-    SW_EXPECT_EQUAL( static_cast<size_t>( sw::CommandLineArgument::Count ), sizeof( sw::kArrCommandLineArgumentUsage ) / sizeof( sw::kArrCommandLineArgumentUsage[0] ) );
+    SW_EXPECT_EQUAL( sw::kEnumCount<sw::CommandLineArgument>, sizeof( sw::kArrCommandLineArgumentUsage ) / sizeof( sw::kArrCommandLineArgumentUsage[0] ) );
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::LOG_FILE ) == sw::CommandLineArgumentUsage::All );
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::COOK_ALL ) == sw::CommandLineArgumentUsage::Dev ); // 배포 팩은 호스트 개발 빌드가 굽는다 — 배포 실행 파일은 쿠킹 인자를 모른다
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentUsage( sw::CommandLineArgument::ENABLE_EDITOR ) == sw::CommandLineArgumentUsage::Dev );

@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -97,7 +98,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        static constexpr size_t kCoreCount = static_cast<size_t>( WesternCore::Count );
+        static constexpr size_t kCoreCount = kEnumCount<WesternCore>;
 
         PROPERTY( RuntimeState )
         vector<hashed_string> _listClothing{};

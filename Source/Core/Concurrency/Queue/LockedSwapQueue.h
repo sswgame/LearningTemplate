@@ -44,6 +44,12 @@ namespace sw
             ScopedLock<TLock> lock{ _lock };
             return _listPending.empty();
         }
+        /** @brief 아직 가져가지 않은 항목 수입니다(쌓는 쪽이 끝난 일을 세며 기다릴 때 쓴다). */
+        size_t getCount() const
+        {
+            ScopedLock<TLock> lock{ _lock };
+            return _listPending.size();
+        }
         void clear()
         {
             ScopedLock<TLock> lock{ _lock };

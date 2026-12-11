@@ -61,7 +61,7 @@ namespace sw
                 int32                              bagSlot    = 0;
                 if ( pEquipment == nullptr )
                     return false;
-                if ( StringUtil::parseInt( query._key, bagSlot ) == false || bagSlot < 0 || bagSlot >= pEquipment->getBag().getSlotCount() )
+                if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->getBag().getSlotCount() - 1, bagSlot ) == false )
                 {
                     outValue.setText( "key must be a bag slot index" );
                     return false;
@@ -100,7 +100,7 @@ namespace sw
                 int32                              bagSlot    = 0;
                 if ( pEquipment == nullptr )
                     return false;
-                if ( StringUtil::parseInt( query._key, bagSlot ) == false || bagSlot < 0 || bagSlot >= pEquipment->getBag().getSlotCount() )
+                if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->getBag().getSlotCount() - 1, bagSlot ) == false )
                 {
                     outValue.setText( "key must be a bag slot index" );
                     return false;

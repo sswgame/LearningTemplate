@@ -73,9 +73,6 @@ namespace sw
     /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setWorldPlaying`). */
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
 
-    /** @brief 미리보기 씬 키(`SceneSubsystem::getPreviewSceneKey`)의 "미리보기 씬이 아님" 입니다. 씬을 다시 찾는 기록은 이 값 대신 `SceneKey` 를 든다(활성 씬과 없음이 갈린다). */
-    inline constexpr uint32 kInvalidSceneKey = 0;
-
     /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneSubsystem::applyScene`). */
     enum class SceneRole : uint8
     {
@@ -91,7 +88,7 @@ namespace sw
     /** @brief 미리보기 씬 하나와 그 키 · 정책입니다. */
     struct PreviewSceneEntry
     {
-        uint32             _key{ kInvalidSceneKey };
+        uint32             _key{ 0 }; ///< `SceneKey::makePreview` 의 미리보기 키(1 부터)
         unique_ptr<Scene>  _scene{};
         ScenePreviewPolicy _policy{};
         uint64             _tickCount{ 0 }; ///< 씬 매니저가 이 씬을 틱한 횟수(`updatePreviewScenes`, 감시 값 `Editor.PreviewTickCount`)
@@ -204,8 +201,8 @@ namespace sw
         bool destroyPreviewScene( Scene* pScene );
         /** @brief @p pScene 이 이 매니저의 미리보기 씬이면 true 입니다. */
         bool isPreviewScene( const Scene* pScene ) const;
-        /** @brief 미리보기 씬의 키(만든 순서대로 1 부터, 다시 쓰지 않음)입니다. 미리보기 씬이 아니면 `kInvalidSceneKey`. 렌더 뷰가 "어느 씬" 을 고르는 열쇠가 됩니다. */
-        uint32 getPreviewSceneKey( const Scene* pScene ) const;
+        /** @brief 미리보기 씬의 키(만든 순서대로 1 부터, 다시 쓰지 않음)입니다. 미리보기 씬이 아니면 비어 있다(활성 씬 키가 아니다). 렌더 뷰가 "어느 씬" 을 고르는 열쇠가 됩니다. */
+        [[nodiscard]] optional<SceneKey> getPreviewSceneKey( const Scene* pScene ) const;
         /**
          * @brief 오브젝트 매니저 @p pManager 를 가진 씬의 열쇠입니다 — 미리보기 씬이면 그 키, 활성 씬이면 활성 씬. 둘 다 아니면(로드만 된 씬 · 씬 밖 매니저) 없음입니다.
          * @details 되돌리기 단계 · 편집 요청이 대상 씬을 기억할 때 쓴다. 없음을 활성 씬으로 접으면 씬 밖 오브젝트의 기록이 활성 씬에서 같은 id 의 다른 오브젝트를 찾는다.
@@ -213,8 +210,8 @@ namespace sw
         [[nodiscard]] optional<SceneKey> findSceneKeyOf( const GameObjectManager* pManager ) const;
         /** @brief 열쇠 @p key 의 씬입니다. 활성 씬이 없거나 미리보기 씬이 내려졌으면 nullptr 입니다. */
         [[nodiscard]] Scene* findScene( SceneKey key ) const;
-        /** @brief 키로 미리보기 씬을 찾습니다. 없으면 nullptr 입니다. */
-        Scene* findPreviewScene( uint32 key ) const;
+        /** @brief 키로 미리보기 씬을 찾습니다. 없거나 활성 씬 키면 nullptr 입니다(호스트가 넘긴 뷰 요청이 활성 씬을 미리보기 타깃에 그리지 않게). */
+        Scene* findPreviewScene( SceneKey key ) const;
         /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
         bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
         /** @brief 미리보기 씬의 정책입니다. 미리보기 씬이 아니면 nullptr 입니다. */
@@ -363,7 +360,7 @@ namespace sw
          * @details 활성 씬 틱과 별개로 프레임마다 한 번 부릅니다(`Engine::updateScenes` 가 호스트의 미리보기 뷰 요청에서 키를 모아 넘긴다).
          *          정책이 `ScenePreviewTick::External` 이거나 키가 목록에 없는 씬은 건너뜁니다. 틱 중에 미리보기 씬을 만들거나 내리지 마십시오.
          */
-        void updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const uint32> listDrawnSceneKey );
+        void updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey );
         /** @brief 로드된 씬을 내리고 종료합니다(`shutdownSubsystem` 과 소멸자가 부른다). */
         void shutdown();
         /**

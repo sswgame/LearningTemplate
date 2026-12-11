@@ -150,7 +150,8 @@ namespace sw
             void shutdown() override
             {
                 // 저장소를 종료하고 남은 완료를 돌린 뒤다 — 로그인 계약의 종료 순서(저장소 → 완료 → 서비스).
-                _accountService.shutdown();
+                if ( _accountService.has_value() )
+                    _accountService->shutdown();
                 _loginLogic.shutdown();
                 _platformProviders.shutdown(); // 로그인 서비스가 빌려 쓰던 제공자다 — 서비스 뒤에 종료한다
                 _secretVault.shutdown();       // 로그인 서비스가 빌려 쓰던 연동 비밀 도구다
@@ -163,14 +164,15 @@ namespace sw
                 _loginLogic.setRemoteConfig( context._pRemoteConfig );
                 AccountServiceDesc serverSettings;
                 static_cast<AccountServicePolicy&>( serverSettings ) = kitConfig._server;
-                _accountService.initialize( &_loginLogic, serverSettings, context._metricRegistry );
-                return registerServerService( context, entry, &_accountService )
+                AccountService& accountService                       = _accountService.emplace( context._metricRegistry );
+                accountService.initialize( &_loginLogic, serverSettings );
+                return registerServerService( context, entry, &accountService )
                     .and_then( [&]
                 { return exposeInterface<IAccountDirectory>( context, entry, _loginLogic ); } )
                     .and_then( [&]
-                { return exposeInterface<AccountPresence>( context, entry, *_accountService.getPresence() ); } )
+                { return exposeInterface<AccountPresence>( context, entry, *accountService.getPresence() ); } )
                     .and_then( [&]
-                { return exposeInterface<IAccountSessionControl>( context, entry, _accountService.getSessionControl() ); } )
+                { return exposeInterface<IAccountSessionControl>( context, entry, accountService.getSessionControl() ); } )
                     .and_then( [&]
                 { return exposeInterface<IAccountNameIndex>( context, entry, _nameIndex ); } )
                     .and_then( [&]
@@ -214,7 +216,7 @@ namespace sw
             LoginSecretVault                                 _secretVault;       ///< 로그인 서비스보다 오래 산다(먼저 선언)
             OnlineProviderGroup<PlatformLoginProviderConfig> _platformProviders; ///< 로그인 서비스보다 오래 산다(먼저 선언)
             LoginLogic                                       _loginLogic;
-            AccountService                                   _accountService;
+            optional<AccountService>                         _accountService; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다(`exposeAccount`)
             AccountNameIndex                                 _nameIndex;
             AccountExternalLinks                             _externalLinks;
             vector<LoginCredential>                          _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)

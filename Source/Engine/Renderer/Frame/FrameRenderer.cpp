@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
@@ -293,7 +294,7 @@ namespace sw
         _pipelineResource.getDesc() = _pipeline._asset->getDesc();
         static_assert( static_cast<uint32>( RenderViewMode::Count ) <= static_cast<uint32>( std::numeric_limits<uint32>::digits ), "the supported view mode mask is one uint32" );
         uint32 supportedViewModeMask = 0u;
-        for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+        for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
         {
             if ( _pipelineResource.supportsViewMode( static_cast<RenderViewMode>( modeIndex ) ) )
                 supportedViewModeMask |= 1u << modeIndex;

@@ -2,11 +2,13 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Console/DevConsole.h"
 
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Observability/DebugChannel.h"
 
 #include "Host/ModuleManager/Host/IServerDebugControl.h"
@@ -259,7 +261,7 @@ namespace sw
             return LoopCommandResult::NotLoopCommand;
         int32             stepCount = 1;
         const string_view argument  = StringUtil::trim( command.substr( kStep.size() ) );
-        if ( argument.empty() == false && ( StringUtil::parseInt( argument, stepCount ) == false || stepCount <= 0 ) )
+        if ( argument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( argument, 1, MathUtil::kMaxInt32, stepCount ) == false )
         {
             SW_LOG_WARNING_ID( "Server.StepTakesPositiveTick", "step takes a positive tick count - got '%#'", string( argument ).c_str() );
             return LoopCommandResult::Rejected;

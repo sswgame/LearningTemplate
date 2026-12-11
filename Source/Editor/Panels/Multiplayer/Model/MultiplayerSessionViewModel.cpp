@@ -205,7 +205,7 @@ namespace sw::editor
                 continue;
             }
             int32      playerCount          = 0;
-            const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayParams::kMaxPlayerCount;
+            const bool bPlayerCountArgument = DevCommandRegistrySubsystem::readIntArgument( argument, 1, EditorNetPlayParams::kMaxPlayerCount, playerCount );
             if ( argument == "dedicated" )
                 params._mode = EditorNetMode::DedicatedServer;
             else if ( argument == "listen" )

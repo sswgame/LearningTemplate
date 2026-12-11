@@ -107,23 +107,23 @@ namespace sw::editor
         void syncFromProfile();
 
     private:
-        RetargetProfileEditModel               _model; ///< 편집 중인 프로필과 편집 연산(연산이 알린다 — 감사 E-16)
-        RetargetProfileInspection              _inspection;
-        RetargetPreviewViewModel               _preview;
-        vector<ChainText>                      _listChainText;
-        string                                 _inspectionError;
-        string                                 _status;
-        string                                 _sourceSkeleton;
-        string                                 _targetSkeleton;
-        string                                 _newDocumentPath;
-        string                                 _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상(뼈 이름이 곧 키라 길이 상한이 없다)
-        fixed_string<constant::buffer::kMax64> _newChainName;
-        string                                 _newChainSource;
-        string                                 _newChainTarget;
-        fixed_string<constant::buffer::kMax64> _newPairSource;
-        fixed_string<constant::buffer::kMax64> _newPairTarget;
-        fixed_string<constant::buffer::kMax64> _newPoseBone;
-        Published                              _published; ///< 감시 값이 읽는 게시 값
+        RetargetProfileEditModel  _model; ///< 편집 중인 프로필과 편집 연산(연산이 알린다 — 감사 E-16)
+        RetargetProfileInspection _inspection;
+        RetargetPreviewViewModel  _preview;
+        vector<ChainText>         _listChainText;
+        string                    _inspectionError;
+        string                    _status;
+        string                    _sourceSkeleton;
+        string                    _targetSkeleton;
+        string                    _newDocumentPath;
+        string                    _arrPairName[4]; ///< 루트 원본 · 루트 대상 · 골반 원본 · 골반 대상(뼈 이름이 곧 키라 길이 상한이 없다)
+        string                    _newChainName;
+        string                    _newChainSource;
+        string                    _newChainTarget;
+        string                    _newPairSource;
+        string                    _newPairTarget;
+        string                    _newPoseBone;
+        Published                 _published; ///< 감시 값이 읽는 게시 값
     };
 
     namespace
@@ -544,7 +544,7 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdPlugin", "AddChain" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##NewChain" ), _newChainName.data(), _newChainName.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##NewChain" ), _newChainName );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
         (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, EditorWidth::fill() );
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
@@ -609,7 +609,7 @@ namespace sw::editor
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 21.0f );
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewPoseBone" ), "target bone", _newPoseBone.data(), _newPoseBone.max_size() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewPoseBone" ), "target bone", _newPoseBone );
         EditorAutomationMarks::record( "retarget.targetPose.newBone" );
         ImGui::SameLine();
         const hashed_string newBone( _newPoseBone.c_str() );
@@ -653,10 +653,10 @@ namespace sw::editor
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 19.0f );
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PairSource" ), "source bone", _newPairSource.data(), _newPairSource.max_size() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PairSource" ), "source bone", _newPairSource );
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( 19.0f );
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PairTarget" ), "target bone", _newPairTarget.data(), _newPairTarget.max_size() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PairTarget" ), "target bone", _newPairTarget );
         ImGui::SameLine();
         const hashed_string newSource( _newPairSource.c_str() );
         const hashed_string newTarget( _newPairTarget.c_str() );

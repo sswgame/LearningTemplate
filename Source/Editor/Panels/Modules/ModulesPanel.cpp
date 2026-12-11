@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/Modules/ModulesPanel.h"
 
+#include "Core/Container/EnumArray.h"
+
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -211,7 +213,7 @@ namespace sw::editor
         const uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
         {
-            for ( uint32 index = 0; index < static_cast<uint32>( ModuleStateFilter::Count ); ++index )
+            for ( uint32 index = 0; index < kEnumCount<ModuleStateFilter>; ++index )
             {
                 if ( EditorWidgets::drawSelectable( { arrStateName[index], stateFilter == index } ) )
                     _model.setStateFilter( static_cast<ModuleStateFilter>( index ) );

@@ -260,7 +260,7 @@ namespace sw::editor
         _animationSelection.select( animationIndex );
         if ( _animationSelection.isIn( _clip._listAnimation.size() ) == false )
             _animationSelection.clear();
-        _animationName.assignTruncated( _animationSelection.isSet() ? _clip._listAnimation[static_cast<size_t>( _animationSelection.get() )]._name.c_str() : "" );
+        _animationName  = _animationSelection.isSet() ? _clip._listAnimation[static_cast<size_t>( _animationSelection.get() )]._name.c_str() : "";
         _previewSeconds = 0.0f;
     }
 
@@ -321,8 +321,8 @@ namespace sw::editor
             const SpriteClipAnimation* const pOther = _clip.findAnimation( name );
             if ( name.empty() || ( pOther != nullptr && pOther != pAnimation ) )
             {
-                _animationName.assignTruncated( pAnimation->_name.c_str() );
-                _status = SW_LOCKEY( "EditorSpriteClip", "AnimationNameRejectedStatus" );
+                _animationName = pAnimation->_name.c_str();
+                _status        = SW_LOCKEY( "EditorSpriteClip", "AnimationNameRejectedStatus" );
                 return false;
             }
             pAnimation->_name = _animationName.c_str();

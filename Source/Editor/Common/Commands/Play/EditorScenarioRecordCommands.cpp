@@ -91,7 +91,7 @@ namespace sw::editor
                 EditorScenarioRecordSubsystem* const pRecorder = editor::findSubsystem<EditorScenarioRecordSubsystem>(); // 확장 등록이 프레임 앞에 만든다
                 if ( pRecorder == nullptr || pRecorder->isRecording() == false )
                     return;
-                pRecorder->update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+                pRecorder->update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() );
             }
         };
     } // namespace
@@ -148,7 +148,7 @@ namespace sw::editor
         return string( replyBuilder.view() );
     }
 
-    void EditorScenarioRecordSubsystem::update( const InputSubsystem& input, float32 deltaTime )
+    void EditorScenarioRecordSubsystem::update( const InputSubsystem& input, RealSeconds deltaTime )
     {
         _pRecorder->update( input, deltaTime );
     }

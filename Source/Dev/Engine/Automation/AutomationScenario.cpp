@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,6 +18,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
+#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/Pack/PackManager.h"
@@ -63,7 +65,7 @@ namespace sw
             [[nodiscard]] static expected<uint32> readUint( const utf8* pValue, const utf8* pName )
             {
                 int32 value = 0;
-                if ( StringUtil::parseInt( string_view{ pValue }, value ) == false || value < 0 )
+                if ( DevCommandRegistrySubsystem::readIntArgument( string_view{ pValue }, 0, MathUtil::kMaxInt32, value ) == false )
                     return unexpected( makeValueError( "must be a non-negative integer", pName, pValue ) );
                 return static_cast<uint32>( value );
             }
@@ -353,7 +355,7 @@ namespace sw
         }
         if ( name == "fixedDelta" )
         {
-            const bool bOk = StringUtil::parseFloat( string_view{ pText }, _fixedDelta ) && _fixedDelta > 0.0f;
+            const bool bOk = DevCommandRegistrySubsystem::readPositiveFloatArgument( string_view{ pText }, _fixedDelta );
             if ( bOk == false )
                 return unexpected( Internal::makeValueError( "must be a positive number", name, pText ) );
             _bFixedDeltaDeclared = SW_TRUE;
@@ -700,7 +702,7 @@ namespace sw
             {
                 Duration& outTime = name == "durationSeconds" ? _testParams._load._durationSeconds : _testParams._load._rampUp;
                 float32   number  = 0.0f;
-                if ( StringUtil::parseFloat( string_view{ pText }, number ) == false || number < 0.0f || Duration::parseKeyUnit( name, number, outTime ) == false )
+                if ( DevCommandRegistrySubsystem::readFloatArgument( string_view{ pText }, 0.0f, MathUtil::kMaxFloat, number ) == false || Duration::parseKeyUnit( name, number, outTime ) == false )
                     return unexpected( Internal::makeValueError( "<Load> needs a non-negative number", name, pText ) );
             }
             else if ( name == "network" )

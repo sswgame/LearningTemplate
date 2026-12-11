@@ -543,7 +543,7 @@ namespace sw
             // 틱 여부는 이번 프레임에 그려지는지다 — 렌더 패킷(`RenderPacketBuilder::populateScenePreviews`)과 같은 요청 · 같은 조건(유효한 타깃)으로 고른다.
             if ( _pSceneManager != nullptr )
             {
-                uint32       arrDrawnSceneKey[kMaxPreviewSceneView]{};
+                SceneKey     arrDrawnSceneKey[kMaxPreviewSceneView]{};
                 uint32       drawnSceneCount = 0;
                 const uint32 requestCount    = MathUtil::min( views._previewViewCount, kMaxPreviewSceneView );
                 for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
@@ -554,7 +554,7 @@ namespace sw
                 }
                 // 시간은 실제 경과다 — 게임 시간 배율 · 정지(멈춘 편집기에서는 게임의 로딩 화면이 정지를 쥐어 0)를 곱하면 미리보기가 멈췄다(VFX 미리보기의 입자 0).
                 // 미리보기마다의 배율은 정책(`ScenePreviewPolicy::_timeScale`)이 곱한다.
-                _pSceneManager->updatePreviewScenes( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), vector_reference<const uint32>( arrDrawnSceneKey, drawnSceneCount ) );
+                _pSceneManager->updatePreviewScenes( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), vector_reference<const SceneKey>( arrDrawnSceneKey, drawnSceneCount ) );
             }
         }
     }

@@ -60,12 +60,12 @@ namespace sw::editor
         void drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state );
 
     private:
-        EditorNetPlayParams                    _playParams;    ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
-        vector<MultiplayerLogRow>              _listLogRow;    ///< 거른 로그 줄(보일 때만 모은다)
-        fixed_string<constant::buffer::kMax64> _presetName;    ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
-        int32                                  _stepTickCount; ///< "Step" 이 서버를 돌릴 틱 수
-        int32                                  _logSource;     ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
-        bool                                   _bFollowLog;    ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        EditorNetPlayParams       _playParams;    ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
+        vector<MultiplayerLogRow> _listLogRow;    ///< 거른 로그 줄(보일 때만 모은다)
+        string                    _presetName;    ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
+        int32                     _stepTickCount; ///< "Step" 이 서버를 돌릴 틱 수
+        int32                     _logSource;     ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
+        bool                      _bFollowLog;    ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
     };
 } // namespace sw::editor
 
@@ -117,9 +117,9 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
             ImGui::SameLine();
             EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
-            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NetPlayPresetName" ), SW_LOCKEY( "EditorMultiplayer", "PresetNameHint" ), _presetName.data(), _presetName.capacity() );
+            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NetPlayPresetName" ), SW_LOCKEY( "EditorMultiplayer", "PresetNameHint" ), _presetName );
             ImGui::SameLine();
-            const string saveName = _presetName.empty() ? selectedName : string( _presetName.c_str() );
+            const string saveName = _presetName.empty() ? selectedName : _presetName;
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( saveName.empty() );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePreset" ) } ) && viewModel.savePreset( saveName ) )

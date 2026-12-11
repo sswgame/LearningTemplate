@@ -144,7 +144,8 @@ namespace sw
         Bool,   ///< bool
         Number, ///< 정수 · 실수 · 성분이 하나인 압축 타입(half · unorm · snorm)
         Text,   ///< string · hashed_string
-        Other   ///< 그 밖(벡터 · 쿼터니언 · 행렬 · 핸들 · 성분이 여럿인 압축 타입 · atomic)
+        Other,  ///< 그 밖(벡터 · 쿼터니언 · 행렬 · 핸들 · 성분이 여럿인 압축 타입 · atomic)
+        Count   ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /** @brief 내장 타입 자리(`ReflectBuiltinIndex`) 하나를 묻는 정적 함수 모음입니다. 몸통은 `ReflectedValue.cpp` 에 있습니다. */

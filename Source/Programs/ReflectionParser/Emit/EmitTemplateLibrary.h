@@ -3,6 +3,7 @@
  * @brief 이름 붙은 .tpl 골격을 로드하고 $VAR / ${VAR} 자리 표시자를 확장합니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -39,7 +40,7 @@ namespace sw
         "BuiltinFileFooter",
         "EditorMetadataFileHeader",
     };
-    static_assert( SW_COUNT_OF( kArrEmitTemplateName ) == static_cast<size_t>( EmitTemplate::Count ), "kArrEmitTemplateName must list every EmitTemplate" );
+    static_assert( SW_COUNT_OF( kArrEmitTemplateName ) == kEnumCount<EmitTemplate>, "kArrEmitTemplateName must list every EmitTemplate" );
 
     // ------------------------------------------------------------------------------
     // 2) emit — *.tpl 골격 로드·$VAR 확장
@@ -71,7 +72,7 @@ namespace sw
         static string expand( const string_view tpl, TemplateVars vars );
 
     private:
-        string _arrTemplate[static_cast<size_t>( EmitTemplate::Count )];
+        string _arrTemplate[kEnumCount<EmitTemplate>];
     };
 
     // ------------------------------------------------------------------------------

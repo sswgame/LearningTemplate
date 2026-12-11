@@ -99,12 +99,12 @@ namespace sw
             static constexpr AudioGraphParameterInfo kArrGainParameter[] = {
                 { "volumeDb", 0.0f, -96.0f, 24.0f },
             };
-            static_assert( SW_COUNT_OF( kArrOscillatorParameter ) == static_cast<size_t>( OscillatorParameter::Count ), "kArrOscillatorParameter must list every OscillatorParameter in order" );
-            static_assert( SW_COUNT_OF( kArrNoiseParameter ) == static_cast<size_t>( NoiseParameter::Count ), "kArrNoiseParameter must list every NoiseParameter in order" );
-            static_assert( SW_COUNT_OF( kArrGranularParameter ) == static_cast<size_t>( GranularParameter::Count ), "kArrGranularParameter must list every GranularParameter in order" );
-            static_assert( SW_COUNT_OF( kArrEnvelopeParameter ) == static_cast<size_t>( EnvelopeParameter::Count ), "kArrEnvelopeParameter must list every EnvelopeParameter in order" );
-            static_assert( SW_COUNT_OF( kArrFilterParameter ) == static_cast<size_t>( FilterParameter::Count ), "kArrFilterParameter must list every FilterParameter in order" );
-            static_assert( SW_COUNT_OF( kArrGainParameter ) == static_cast<size_t>( GainParameter::Count ), "kArrGainParameter must list every GainParameter in order" );
+            static_assert( SW_COUNT_OF( kArrOscillatorParameter ) == kEnumCount<OscillatorParameter>, "kArrOscillatorParameter must list every OscillatorParameter in order" );
+            static_assert( SW_COUNT_OF( kArrNoiseParameter ) == kEnumCount<NoiseParameter>, "kArrNoiseParameter must list every NoiseParameter in order" );
+            static_assert( SW_COUNT_OF( kArrGranularParameter ) == kEnumCount<GranularParameter>, "kArrGranularParameter must list every GranularParameter in order" );
+            static_assert( SW_COUNT_OF( kArrEnvelopeParameter ) == kEnumCount<EnvelopeParameter>, "kArrEnvelopeParameter must list every EnvelopeParameter in order" );
+            static_assert( SW_COUNT_OF( kArrFilterParameter ) == kEnumCount<FilterParameter>, "kArrFilterParameter must list every FilterParameter in order" );
+            static_assert( SW_COUNT_OF( kArrGainParameter ) == kEnumCount<GainParameter>, "kArrGainParameter must list every GainParameter in order" );
 
             /** @brief 종류 표입니다. `AudioGraphNodeKind` 의 순서와 같다(아래 static_assert). */
             static constexpr AudioGraphNodeKindInfo kArrNodeType[] = {

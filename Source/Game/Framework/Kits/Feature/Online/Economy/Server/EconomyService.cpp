@@ -70,7 +70,7 @@ namespace sw
 {
     SW_DEFINE_DEV_ONLINE_EXTENSION( EconomyDevExtension, "_bFakeReceipts" )
 
-    EconomyService::EconomyService()
+    EconomyService::EconomyService( MetricRegistry& metricRegistry )
         : _localCalls{}
         , _mapTicketToCall{}
         , _settings{}
@@ -79,7 +79,7 @@ namespace sw
         , _uniqueSetDeliveryAlarmed{}
         , _balanceNotification{ *this }
         , _pHost{ nullptr }
-        , _pMetricRegistry{ nullptr }
+        , _metricRegistry{ metricRegistry }
         , _auditJob{}
         , _refundCursorJob{}
         , _deliveryJob{}
@@ -97,7 +97,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings, MetricRegistry& metricRegistry )
+    bool EconomyService::initialize( ServiceStore& store, const EconomyServiceDesc& settings )
     {
         const bool bMissingDependencies = settings._pCurrencyCatalog == nullptr || settings._pOfferCatalog == nullptr;
         if ( bMissingDependencies )
@@ -137,7 +137,6 @@ namespace sw
         _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
         _presenceFinds.link( settings._pPresence );
-        _pMetricRegistry = &metricRegistry;
         if ( settings._pScheduler != nullptr )
         {
             ScheduleDef schedule;
@@ -150,7 +149,7 @@ namespace sw
                 return false;
             }
         }
-        initializeCalls( metricRegistry, "economy" );
+        initializeCalls( _metricRegistry, "economy" );
         setReady( true );
         return true;
     }
@@ -551,17 +550,17 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerNotBalanced", "EconomyService: the ledger is not balanced (negative escrows %#, unreadable records %#)", report._negativeEscrowCount, report._unreadableRecordCount );
         }
-        if ( bRead && _pMetricRegistry != nullptr )
+        if ( bRead )
         {
             for ( const LedgerAssetAudit& asset : report._listAsset )
             {
                 const vector<MetricLabel> listLabel = {
                     { "asset", asset._assetID.getText() }
                 };
-                MetricGauge* pIssued    = _pMetricRegistry->registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", listLabel );
-                MetricGauge* pBurned    = _pMetricRegistry->registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", listLabel );
-                MetricGauge* pHeld      = _pMetricRegistry->registerGauge( "economy_held_total", "Amount held by accounts and escrows per asset (ledger audit)", listLabel );
-                MetricGauge* pImbalance = _pMetricRegistry->registerGauge( "economy_ledger_imbalance", "held - (issued - burned) per asset; must be 0", listLabel );
+                MetricGauge* pIssued    = _metricRegistry.registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", listLabel );
+                MetricGauge* pBurned    = _metricRegistry.registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", listLabel );
+                MetricGauge* pHeld      = _metricRegistry.registerGauge( "economy_held_total", "Amount held by accounts and escrows per asset (ledger audit)", listLabel );
+                MetricGauge* pImbalance = _metricRegistry.registerGauge( "economy_ledger_imbalance", "held - (issued - burned) per asset; must be 0", listLabel );
                 if ( pIssued != nullptr )
                     pIssued->set( static_cast<float64>( asset._issued ) );
                 if ( pBurned != nullptr )
@@ -644,12 +643,10 @@ namespace sw
             if ( _settings._pReceiptRegistry != nullptr )
                 _settings._pReceiptRegistry->removeRefund( notification );
         }
-        if ( _pMetricRegistry == nullptr )
-            return;
         const vector<MetricLabel> listLabel = {
             { "result", result == EconomyResult::Ok ? "revoked" : ( result == EconomyResult::AlreadyRefunded ? "duplicate" : "failed" ) }
         };
-        MetricCounter* pCounter = _pMetricRegistry->registerCounter( "economy_refund_total", "Store refunds revoked from accounts", listLabel );
+        MetricCounter* pCounter = _metricRegistry.registerCounter( "economy_refund_total", "Store refunds revoked from accounts", listLabel );
         if ( pCounter != nullptr )
             pCounter->add();
     }

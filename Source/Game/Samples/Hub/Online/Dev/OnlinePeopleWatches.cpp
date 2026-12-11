@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -83,7 +84,7 @@ namespace sw
                 {
                     (void)trade.respond( tradeID, true );
                 }
-                else if ( verb == "offer" && bAlone == false && StringUtil::parseInt( listArgument[1], amount ) && amount >= 0 )
+                else if ( verb == "offer" && bAlone == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
                 {
                     const string&    currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<TradeLeg> listLeg;

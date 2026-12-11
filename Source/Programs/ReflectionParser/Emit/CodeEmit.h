@@ -3,6 +3,7 @@
  * @brief 들여쓰기를 유지하며 .gen.cpp 를 출력하는 ReflectionParser 도우미입니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
 
 namespace sw
@@ -33,14 +34,14 @@ namespace sw
     /** @brief 구역마다 낸 바이트(안쪽 구역을 뺀 몫)입니다. 방출 하나(헤더 하나)가 한 스레드에서 채운다. */
     struct CodeEmitByteReport
     {
-        array<uint64, static_cast<size_t>( CodeEmitSection::Count )> _arrBytes{};
-        vector<uint64>                                               _listOpenChildBytes; ///< 열린 구역마다 그 안쪽 구역이 낸 바이트입니다(스택)
+        array<uint64, kEnumCount<CodeEmitSection>> _arrBytes{};
+        vector<uint64>                             _listOpenChildBytes; ///< 열린 구역마다 그 안쪽 구역이 낸 바이트입니다(스택)
 
         static const utf8* toString( const CodeEmitSection section ) noexcept
         {
             constexpr const utf8* kArrName[] = { "FileHeader", "TypeRegistrar", "PropertyBinding", "PropertyContainer", "PropertyDesc", "PropertyMetadata", "EventList",
                                                  "MethodList", "MethodInvoker", "LayoutSchema", "TickBatch", "EnumRegistrar" };
-            static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( CodeEmitSection::Count ), "CodeEmitSection names are out of date" );
+            static_assert( SW_COUNT_OF( kArrName ) == kEnumCount<CodeEmitSection>, "CodeEmitSection names are out of date" );
             return kArrName[static_cast<size_t>( section )];
         }
     };

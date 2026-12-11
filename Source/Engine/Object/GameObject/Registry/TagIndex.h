@@ -91,7 +91,7 @@ namespace sw
         struct Record
         {
             GameObject*    _pOwner;
-            vector<uint64> _listKey; ///< 정렬 · 중복 없음. 태그마다 자기와 조상의 id 다
+            vector<uint64> _listKey; ///< 정렬 · 중복 없음. 태그마다 자기와 조상의 `TagID::getID` 다. TagID 를 키로 두면 이 다이어트 헤더가 TagID.h 를 끌고, 키는 .cpp 의 `appendTagKeys` 만 짓는다
         };
 
         /** @brief 잠금을 쥔 채 @p record 의 칸에서 소유 오브젝트를 뺍니다. */

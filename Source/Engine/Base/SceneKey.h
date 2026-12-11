@@ -6,6 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include <type_traits>
+
 namespace sw
 {
     /**
@@ -14,6 +16,8 @@ namespace sw
      * @details 미리보기 키 0 이 "미리보기 씬이 아님" 이라 활성 씬과 "어느 씬에도 없음" 이 한 값이었다. 그래서 씬 밖 오브젝트의 기록이 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다.
      *          없음은 이 형식에 두지 않는다. 바이트 그대로 되돌리기 인자에 적히므로 단순 복사 형식이고, 기본값은 인자를 읽어 들일 자리 때문에 둔 활성 씬이다.
      *          언리얼 트랜잭션은 레벨 객체 경로로, 유니티 Undo 는 인스턴스 id 로 씬을 가린다. 이 엔진은 오브젝트 id 가 씬마다 따로라 씬 열쇠를 함께 든다.
+     *          렌더러를 고르는 열쇠(활성 · 미리보기 · 화면 밖 캡처)도 이 형식 하나다. 캡처 키는 미리보기 키 공간의 윗 비트(`OffscreenSceneRenderers::kCaptureSceneKeyBit`)를 써 씬 매니저가 찾지 못하고, 렌더러 표는 키를 맞대어 보기만 하니 형식을 나누지 않는다.
+     *          미리보기 뷰 요청(`PreviewSceneView`)이 에디터 C ABI 를 넘으므로 uint32 하나와 같은 배치를 지킨다(아래 static_assert).
      */
     class SceneKey
     {
@@ -42,4 +46,6 @@ namespace sw
     private:
         uint32 _previewKey{ 0 }; ///< 0 이면 활성 씬
     };
+
+    static_assert( std::is_trivially_copyable<SceneKey>::value && sizeof( SceneKey ) == sizeof( uint32 ), "SceneKey crosses the editor ABI as one uint32" );
 } // namespace sw

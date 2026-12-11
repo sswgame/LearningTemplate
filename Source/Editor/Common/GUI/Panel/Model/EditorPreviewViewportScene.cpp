@@ -59,7 +59,7 @@ namespace sw::editor
         , _orbitYaw{ EditorPreviewViewportInternal::kDefaultYaw }
         , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
         , _fieldOfViewY{ EditorPreviewViewportInternal::kDefaultFieldOfViewY }
-        , _sceneKey{ kInvalidSceneKey }
+        , _sceneKey{}
         , _targetID{ 0 }
         , _submittedFrameCount{ 0 }
         , _bFreeCamera{ SW_FALSE }
@@ -88,9 +88,9 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorPreviewViewport::attachScene( Scene& scene, uint32 sceneKey )
+    bool EditorPreviewViewport::attachScene( Scene& scene, SceneKey sceneKey )
     {
-        if ( _pScene != nullptr || sceneKey == kInvalidSceneKey )
+        if ( _pScene != nullptr || sceneKey.isActive() )
             return false;
         _pScene     = &scene;
         _sceneKey   = sceneKey;
@@ -112,7 +112,7 @@ namespace sw::editor
             (void)pSceneManager->destroyPreviewScene( _pScene ); // 매니저가 먼저 종료했으면 그 shutdown 이 이미 정리했다
         _pScene              = nullptr;
         _bOwnsScene          = SW_FALSE;
-        _sceneKey            = kInvalidSceneKey;
+        _sceneKey            = nullopt;
         _submittedFrameCount = 0;
     }
 
@@ -185,14 +185,14 @@ namespace sw::editor
     {
         EditorRenderViewSubsystem&      views   = editor::getSubsystem<EditorRenderViewSubsystem>();
         const EditorPreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
-        if ( pTarget == nullptr )
+        if ( pTarget == nullptr || _sceneKey.has_value() == false )
             return;
         // 렌더 타깃의 실제 크기로 비율을 잡는다(다시 만들기 전 프레임은 옛 크기다).
         const float32 aspect = static_cast<float32>( pTarget->_state._width ) / static_cast<float32>( MathUtil::max( 1u, pTarget->_state._height ) );
         float4x4      viewProj{};
         float3        eye{};
         computeViewProjection( aspect, viewProj, eye );
-        views.submitPreviewView( _targetID, _sceneKey, viewProj, eye );
+        views.submitPreviewView( _targetID, *_sceneKey, viewProj, eye );
         ++_submittedFrameCount;
         requestScreenshotIfAsked();
     }
@@ -200,14 +200,13 @@ namespace sw::editor
     void EditorPreviewViewport::requestScreenshotIfAsked()
     {
         // 다 그려진 그림만 찍는다. 주 화면 캡처와 같은 판정(`CaptureReadiness`: 이 씬의 에셋 일, 이 씬을 그린 하위 렌더러가 PSO 때문에 빠뜨린 배치). 프레임 수를 어림하지 않는다.
-        // 씬이 있으면 키는 미리보기 키다(`initialize` · `attachScene` 이 0 을 받지 않는다).
-        const bool         bNotReady = _pScene == nullptr || CaptureReadiness::countPendingJobs( _pScene->getObjectManager(), SceneKey::makePreview( _sceneKey ) ) != 0;
+        const bool         bNotReady = _pScene == nullptr || _sceneKey.has_value() == false || CaptureReadiness::countPendingJobs( _pScene->getObjectManager(), *_sceneKey ) != 0;
         const AbsolutePath path      = gv_editorPreviewScreenshot.getPath();
         if ( path.empty() || bNotReady )
             return;
         if ( requestImageFile( path ) == 0 )
             return;
-        SW_LOG_INFO_ID( "PreviewViewport.Screenshot", "Preview viewport screenshot (scene key %#) -> %#", _sceneKey, path.c_str() );
+        SW_LOG_INFO_ID( "PreviewViewport.Screenshot", "Preview viewport screenshot (scene key %#) -> %#", _sceneKey->getPreviewKey(), path.c_str() );
         gv_editorPreviewScreenshot.set( {} ); // 한 번만
     }
 

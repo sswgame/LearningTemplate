@@ -384,7 +384,7 @@ namespace
             , _validator{}
             , _registry{}
             , _metricRegistry{}
-            , _service{}
+            , _service{ _metricRegistry }
             , _sink{}
             , _lastServiceResult{}
         {
@@ -396,7 +396,7 @@ namespace
             settings._pReceiptRegistry              = &_registry;
             settings._bAcceptSandboxReceipts        = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
-            SW_EXPECT_TRUE( _service.initialize( _store, settings, _metricRegistry ) );
+            SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
         }
 
         ~EconomyServiceFixture()
@@ -455,7 +455,7 @@ namespace
             : _validator{}
             , _registry{}
             , _metricRegistry{}
-            , _service{}
+            , _service{ _metricRegistry }
             , _sink{}
             , _store{ store }
             , _now{ now }
@@ -469,7 +469,7 @@ namespace
             settings._deliveryScanIntervalMs        = Duration::fromMilliseconds( 1000 );
             settings._deliveryAlarmMarginMs         = Duration::fromMilliseconds( 100 );
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
-            SW_EXPECT_TRUE( _service.initialize( store, settings, _metricRegistry ) );
+            SW_EXPECT_TRUE( _service.initialize( store, settings ) );
         }
 
         ~DeliveryServiceFixture()
@@ -760,13 +760,13 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
-    EconomyService refused;
-    SW_EXPECT_FALSE( refused.initialize( store, settings, metricRegistry ) );
+    EconomyService refused{ metricRegistry };
+    SW_EXPECT_FALSE( refused.initialize( store, settings ) );
 
     FakeExternalLinks links;
     settings._pExternalLinks = &links;
-    EconomyService accepted;
-    SW_EXPECT_TRUE( accepted.initialize( store, settings, metricRegistry ) );
+    EconomyService accepted{ metricRegistry };
+    SW_EXPECT_TRUE( accepted.initialize( store, settings ) );
     accepted.shutdown();
 }
 
@@ -1329,8 +1329,8 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         CursorRecordingValidator validator;
         ReceiptValidatorRegistry registry;
         SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
-        EconomyService service;
-        SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ), metricRegistry ) );
+        EconomyService service{ metricRegistry };
+        SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
         poll( service, kNow );
         SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() );
         SW_EXPECT_EQUAL( int64( 0 ), validator._listRestored[0].count() ); // 첫 기동이라 기준이 없다
@@ -1341,8 +1341,8 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     CursorRecordingValidator validator;
     ReceiptValidatorRegistry registry;
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
-    EconomyService service;
-    SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ), metricRegistry ) );
+    EconomyService service{ metricRegistry };
+    SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
     poll( service, kNow + Duration::fromMilliseconds( 100 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() ); // 한 번만 넘긴다
     SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 5 ) ).count(), validator._listRestored[0].count() );
@@ -1366,8 +1366,8 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     settings._refundCursorRetryMs           = Duration::fromMilliseconds( 1000 );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
-    EconomyService service;
-    SW_EXPECT_TRUE( service.initialize( store, settings, metricRegistry ) );
+    EconomyService service{ metricRegistry };
+    SW_EXPECT_TRUE( service.initialize( store, settings ) );
 
     data._database.armFault( ServiceStoreFault::RejectRead );
     service.update( kNow );
@@ -1412,16 +1412,16 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     SW_EXPECT_LOG( "EconomyService.EconomyServiceNeedsCatalogs" );
     SW_EXPECT_LOG( "EconomyService.EconomyServiceNeedsRefundRecovery" );
     MetricRegistry metricRegistry;
-    EconomyService service;
+    EconomyService service{ metricRegistry };
 
     ReceiptFixture     data;
     MemoryServiceStore store{ &data._database };
-    SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{}, metricRegistry ) );
+    SW_EXPECT_FALSE( service.initialize( store, EconomyServiceDesc{} ) );
     EconomyServiceDesc settings;
     static_cast<EconomyPolicy&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
-    SW_EXPECT_FALSE( service.initialize( store, settings, metricRegistry ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
+    SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
 }
 
 namespace

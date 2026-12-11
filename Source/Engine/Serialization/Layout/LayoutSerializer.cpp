@@ -785,7 +785,8 @@ namespace sw
                     case LayoutFieldKind::Dependency:
                     {
                         const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
-                        // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 두지 않는다.
+                        // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 부르지 못한다.
+                        // 처리기를 올린 형식(TagContainer)은 나무가 아니라 지금 빠지는 값이 없다. 나무 형식에 처리기를 올리면 스키마가 자기 FQN 을 들어야 한다.
                         if ( result == LayoutReadResult::Ok && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
                             SerializePostReadEntry::apply( schema._pDependency[desc._dependencyIndex]._fqn.view(), pValue );
                         return result;

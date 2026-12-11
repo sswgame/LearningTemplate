@@ -76,15 +76,15 @@ namespace sw::editor
     private:
         struct RoleTracks;
 
-        PairedAnimationEditModel               _model;
-        EditorPreviewGizmo                     _gizmo;
-        PairedAnimationPreviewController       _previewController; ///< 역할마다 미리보기 오브젝트(씬 동기화는 Model/ 이 한다)
-        vector<uint32>                         _listFiredNotify;   ///< 지난 스크럽이 앞으로 지나며 울린 알림(표시용)
-        string                                 _status;
-        string                                 _editError;
-        fixed_string<constant::buffer::kMax64> _newNotifyName;
-        float32                                _previousScrubTime;
-        EditorTimelineState                    _timelineState;  ///< 역할 트랙(`EditorTimeline`)의 키 끌기 · 입력 칸 상태
-        int32                                  _selectedNotify; ///< 트랙에서 고른 알림(`_listNotify` 번호, 없으면 -1)
+        PairedAnimationEditModel         _model;
+        EditorPreviewGizmo               _gizmo;
+        PairedAnimationPreviewController _previewController; ///< 역할마다 미리보기 오브젝트(씬 동기화는 Model/ 이 한다)
+        vector<uint32>                   _listFiredNotify;   ///< 지난 스크럽이 앞으로 지나며 울린 알림(표시용)
+        string                           _status;
+        string                           _editError;
+        string                           _newNotifyName;
+        float32                          _previousScrubTime;
+        EditorTimelineState              _timelineState;  ///< 역할 트랙(`EditorTimeline`)의 키 끌기 · 입력 칸 상태
+        int32                            _selectedNotify; ///< 트랙에서 고른 알림(`_listNotify` 번호, 없으면 -1)
     };
 } // namespace sw::editor

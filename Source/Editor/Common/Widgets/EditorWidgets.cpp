@@ -881,15 +881,16 @@ namespace sw::editor
         return EditorWidgetsInternal::finishHintField( bEnter, bSubmitOnEnter, pMark );
     }
 
-    EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark )
+    EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark, bool bSubmitOnEnter )
     {
-        HintFieldResult  result = drawHintField( pID, text, pHint, nullptr );
+        HintFieldResult  result = drawHintField( pID, text, pHint, nullptr, bSubmitOnEnter );
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
         {
             text                          = drop._name;
             result._bChanged              = SW_TRUE;
             result._bDeactivatedAfterEdit = true;
+            result._bSubmitted            = bSubmitOnEnter;
         }
         if ( pMark != nullptr )
             EditorAutomationMarks::record( pMark );

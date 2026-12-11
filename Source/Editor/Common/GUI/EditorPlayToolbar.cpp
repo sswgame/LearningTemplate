@@ -2,6 +2,7 @@
 
 #include "Editor/Common/GUI/EditorPlayToolbar.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -228,7 +229,7 @@ namespace sw::editor
             static void drawTrailingSections( const EditorPlayToolbarViewState& state )
             {
                 getState()._bAutoplayOffered     = SW_FALSE;
-                constexpr size_t  kSectionCount  = static_cast<size_t>( Section::Count );
+                constexpr size_t  kSectionCount  = kEnumCount<Section>;
                 const ImGuiStyle& style          = ImGui::GetStyle();
                 const float32     separatorWidth = style.ItemSpacing.x * 2.0f + ImGui::CalcTextSize( "|" ).x;
                 const float32     overflowWidth  = style.ItemSpacing.x + ImGui::CalcTextSize( ">>" ).x + style.FramePadding.x * 2.0f;

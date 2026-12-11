@@ -16,12 +16,7 @@ namespace sw
         struct TagContainerInternal
         {
             /** @brief 읽은 뒤 처리기입니다. 빈 글(`<item/>`)은 빈 태그로 읽힌다 — 선언되지 않은 이름은 TagID 처리기가 이미 로드 오류로 막았다. */
-            static void normalizeRead( void* pValuePointer )
-            {
-                const uint32 invalidCount = static_cast<TagContainer*>( pValuePointer )->normalize();
-                if ( invalidCount > 0 )
-                    SW_LOG_ERROR_ID( "TagContainer.EmptyTagRead", "a tag list held %# empty tag(s) - they are dropped; fix the tag list in the data", invalidCount );
-            }
+            static void normalizeRead( void* pValuePointer ) { static_cast<TagContainer*>( pValuePointer )->normalizeAndReport( "(read data)" ); }
         };
     } // namespace
 
@@ -40,6 +35,13 @@ namespace sw
         { return tag.isValid() == false; } );
         VectorUtil::sortUnique( _listTag );
         return static_cast<uint32>( invalidCount );
+    }
+
+    void TagContainer::normalizeAndReport( const utf8* pOwnerName )
+    {
+        const uint32 invalidCount = normalize();
+        if ( invalidCount > 0 )
+            SW_LOG_ERROR_ID( "TagContainer.InvalidTagDropped", "the tag list of '%#' held %# invalid tag(s) - they are dropped; fix the tag list in the data", pOwnerName, invalidCount );
     }
 
     void TagContainer::addTag( TagID tag )

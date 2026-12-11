@@ -407,7 +407,7 @@ namespace sw::editor
         }
 
         EditorChrome::setNextItemWidthColumns( 21.0f );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName.data(), _newNotifyName.max_size() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName );
         ImGui::SameLine();
         const bool bCanAdd = content._listRole.empty() == false;
         {

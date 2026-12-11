@@ -472,8 +472,8 @@ namespace sw::editor
                 }
                 const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], params._radius ) == false;
                 const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], params._strength ) == false;
-                float32    layer        = static_cast<float32>( params._layerIndex );
-                const bool bLayerBad    = listArgument.size() > 3 && ( StringUtil::parseFloat( listArgument[3], layer ) == false || layer < 0.0f || layer >= static_cast<float32>( SurfaceLayerWeights::kLayerCount ) );
+                int32      layer        = static_cast<int32>( params._layerIndex );
+                const bool bLayerBad    = listArgument.size() > 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 0, static_cast<int32>( SurfaceLayerWeights::kLayerCount ) - 1, layer ) == false;
                 const bool bAnyBad      = bRadiusBad || bStrengthBad || bLayerBad;
                 if ( bAnyBad )
                     return DevCommandFailure::invalidArguments();
@@ -488,7 +488,7 @@ namespace sw::editor
             static DevCommandResult runResize( const vector<string>& listArgument )
             {
                 float32    value{ 0.0f };
-                const bool bParsed = listArgument.size() == 1 && StringUtil::parseFloat( listArgument[0], value ) && value >= 2.0f;
+                const bool bParsed = listArgument.size() == 1 && DevCommandRegistrySubsystem::readFloatArgument( listArgument[0], 2.0f, MathUtil::kMaxFloat, value );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 TerrainBrushToolState& state    = get();

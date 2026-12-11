@@ -4,10 +4,12 @@
  * @details ShaderParameterBinder 가 엔진 CB 의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)을 채울 때 씁니다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -55,10 +57,13 @@ namespace sw
 
         /** @brief 텍스처를 이름으로 등록합니다. */
         void registerTexture( hashed_string name, RHITextureHandle handle, RHITextureSRVIndex srv );
-        /** @brief 버퍼를 이름으로 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`BindlessIndexValidator::validateStride`). */
-        void registerBuffer( hashed_string name, RHIBufferHandle handle, RHIBufferSRVIndex index );
-        /** @brief 구조 버퍼를 이름으로 등록합니다(핸들 · SRV). */
-        void registerBuffer( hashed_string name, const RHIStructuredBuffer& buffer );
+        /**
+         * @brief 엔진 구조 버퍼 @p buffer 자리에 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`BindlessIndexValidator::validateStride`).
+         * @details 등록하는 쪽은 엔진 구조 버퍼뿐이라 이름 표 대신 열거자 배열이다(레이아웃이 선언 이름을 열거자로 미리 바꿔 둔다).
+         */
+        void registerBuffer( EngineStructuredBuffer buffer, RHIBufferHandle handle, RHIBufferSRVIndex index );
+        /** @brief 구조 버퍼를 @p buffer 자리에 등록합니다(핸들 · SRV). */
+        void registerBuffer( EngineStructuredBuffer buffer, const RHIStructuredBuffer& structuredBuffer );
 
         /**
          * @brief 등록 내용이 바뀔 때마다 증가하는 번호입니다(PassConstantValues::getVersion 과 같은 용도).
@@ -69,12 +74,12 @@ namespace sw
 
         /** @brief 이름으로 텍스처를 찾습니다(없으면 nullptr). */
         const RegisteredTexture* findTexture( hashed_string name ) const;
-        /** @brief 이름으로 버퍼를 찾습니다(없으면 nullptr). */
-        const RegisteredBuffer* findBuffer( hashed_string name ) const;
+        /** @brief 엔진 구조 버퍼 @p buffer 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
+        const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
 
     private:
-        unordered_map<hashed_string, RegisteredTexture> _mapTexture;
-        unordered_map<hashed_string, RegisteredBuffer>  _mapBuffer;
-        uint32                                          _version{ 0 };
+        unordered_map<hashed_string, RegisteredTexture>     _mapTexture;
+        EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
+        uint32                                              _version{ 0 };
     };
 } // namespace sw

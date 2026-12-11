@@ -101,18 +101,19 @@ namespace sw
                 static_cast<EconomyPolicy&>( settings ) = kitConfig._policy;
                 settings._bAcceptSandboxReceipts        = kitConfig._bAcceptSandboxReceipts ? SW_TRUE : SW_FALSE;
                 settings._refundRecovery                = kitConfig._refundRecovery;
-                if ( _service.initialize( *context._pStore, settings, context._metricRegistry ) == false )
+                EconomyService& service                 = _service.emplace( context._metricRegistry );
+                if ( service.initialize( *context._pStore, settings ) == false )
                 {
                     _receiptRegistry.shutdown();
                     shutdown();
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the economy service refused its settings (see the error above)" } );
                 }
                 // 원장 정책은 우편함 · GM · 거래가, 잔액 변경 알림은 GM 키트가 지급 · 회수 뒤에 쓴다.
-                expected<void> exposed = registerServerService( context, entry, &_service )
+                expected<void> exposed = registerServerService( context, entry, &service )
                                              .and_then( [&]
                 { return exposeInterface<const ILedgerPolicy>( context, entry, _pCurrencyCatalog->getLedgerPolicy() ); } )
                                              .and_then( [&]
-                { return exposeInterface<IBalanceChangedListener>( context, entry, _service.getBalanceNotification() ); } );
+                { return exposeInterface<IBalanceChangedListener>( context, entry, service.getBalanceNotification() ); } );
                 if ( exposed.has_value() == false )
                 {
                     stop();
@@ -131,12 +132,13 @@ namespace sw
             const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 지급 · 구매 · 환불 호출(돈이 오가는 일이라 끊지 않고 마무리한다). */
-            int32 getOpenJobCount() const override { return _service.getOpenJobCount(); }
+            int32 getOpenJobCount() const override { return _service.has_value() ? _service->getOpenJobCount() : 0; }
 
             void stop() override
             {
                 // 맡긴 저장 일과 영수증 검증을 회수한다 — 저장소를 종료하기 전.
-                _service.shutdown(); // `initialize` 에서 섰다
+                if ( _service.has_value() )
+                    _service->shutdown(); // `initialize` 에서 섰다
                 _receiptRegistry.shutdown();
             }
 
@@ -190,7 +192,7 @@ namespace sw
             unique_ptr<IReceiptValidator>                                                                     _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
             OnlineProviderGroup<ReceiptProviderConfig>                                                        _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                                                          _receiptRegistry;
-            EconomyService                                                                                    _service;
+            optional<EconomyService>                                                                          _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다
             AfterDeleteAccountFunction<&EconomyStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
         };
     } // namespace

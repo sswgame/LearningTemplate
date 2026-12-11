@@ -15,6 +15,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -195,7 +196,6 @@ namespace sw
         Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                                _queryIDAllocator;
         ServiceStoreTracker                                _store;            ///< 저장소에 맡긴 일의 앞이다
-        mutable mutex                                      _deletedLinkMutex; ///< 아래 목록을 저장소 스레드(`queueDeletedLinks`)와 서비스 스레드(`update`)가 함께 만진다
-        mutable vector<SocialLinkChanged>                  _listDeletedLink;  ///< 탈퇴 정리가 지운 관계(지운 계정, 상대)다. `update` 가 비운다
+        mutable LockedSwapQueue<SocialLinkChanged>         _deletedLinkQueue; ///< 탈퇴 정리가 지운 관계(지운 계정, 상대)다. 저장소 스레드(`queueDeletedLinks`)가 쌓고 서비스 스레드(`update`)가 비운다
     };
 } // namespace sw

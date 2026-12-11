@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Input/RawInputEvent.h"
 
@@ -54,8 +55,8 @@ namespace sw
          * @param maxFrameCount 1 ~ `kMaxFrameCount`. 그 프레임 수를 채운 순간 녹화를 스스로 마칩니다. 범위 밖이면 오류를 남기고 녹화하지 않습니다(있던 프레임은 그대로).
          */
         void startRecording( uint32 maxFrameCount );
-        /** @brief 이번 프레임에 장치에 적용된 원시 이벤트를 녹화합니다(`InputSubsystem::beginFrame` 뒤에 `getLastFrameEvents` 를 넘깁니다). 상한에 닿으면 녹화를 마칩니다. */
-        void recordFrame( float32 deltaTime, const vector<RawInputEvent>& listEvent );
+        /** @brief 이번 프레임에 장치에 적용된 원시 이벤트를 녹화합니다(`InputSubsystem::beginFrame` 뒤에 `getLastFrameEvents` 를 넘깁니다). @p deltaTime 은 실제 경과다(정지 · 배율 동안에도 입력 간격이 맞게). 상한에 닿으면 녹화를 마칩니다. */
+        void recordFrame( RealSeconds deltaTime, const vector<RawInputEvent>& listEvent );
         /** @brief 입력 녹화를 마칩니다. */
         void stopRecording();
 

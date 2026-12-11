@@ -90,7 +90,7 @@ namespace sw
     void TagComponent::onPropertyChanged( hashed_string propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        normalizeWrittenTags();
+        _tags.normalizeAndReport( getOwnerName().c_str() );
         syncTagIndex();
     }
 
@@ -99,13 +99,6 @@ namespace sw
         Component::onPostLoad();
         _spawnTags.reset(); // 저작 값이 새로 실렸다(정렬 · 유일은 `TagContainer` 의 읽은 뒤 처리기가 세웠다)
         syncTagIndex();
-    }
-
-    void TagComponent::normalizeWrittenTags()
-    {
-        const uint32 invalidCount = _tags.normalize();
-        if ( invalidCount > 0 )
-            SW_LOG_ERROR_ID( "TagComponent.InvalidTagWritten", "'%#' was given %# invalid tag(s) - they are dropped; fix the tag list in the data", getOwnerName().c_str(), invalidCount );
     }
 
     void TagComponent::syncTagIndex()

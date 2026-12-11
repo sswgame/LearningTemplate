@@ -10,6 +10,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/SceneKey.h"
+
 #include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 
@@ -32,16 +34,16 @@ namespace sw
         void   releaseScene( Scene& scene ) override;
 
         /** @brief @p worldIndex 월드에 빌려 준 씬의 키입니다(`SceneSubsystem::getPreviewSceneKey`). 빌려 준 씬이 없으면 비어 있습니다. */
-        optional<uint32> findSceneKey( int32 worldIndex ) const;
+        optional<SceneKey> findSceneKey( int32 worldIndex ) const;
         /** @brief 빌려 준 씬 수입니다. */
         uint32 getBorrowedCount() const { return static_cast<uint32>( _listBorrowed.size() ); }
 
     private:
         struct BorrowedScene
         {
-            Scene* _pScene{ nullptr };
-            int32  _worldIndex{ constant::invalid_index::kInt32 };
-            uint32 _sceneKey{ 0 };
+            Scene*   _pScene{ nullptr };
+            int32    _worldIndex{ constant::invalid_index::kInt32 };
+            SceneKey _sceneKey{};
         };
 
         SceneSubsystem*       _pSceneManager;

@@ -36,6 +36,11 @@ namespace sw
          *          세 형식의 읽기 끝이 이 형식의 읽은 뒤 처리기(TagContainer.cpp 의 `SW_SERIALIZE_POST_READ`)로 부른다. 인스펙터가 칸을 바로 고친 쪽은 칸의 주인이 부른다.
          */
         uint32 normalize();
+        /**
+         * @brief `normalize` 하고, 버린 잘못된 태그가 있으면 오류 한 줄(`TagContainer.InvalidTagDropped`)을 남깁니다.
+         * @details 데이터 읽기 끝과 인스펙터 편집이 같은 판정이라 로그 id 를 하나로 둔다. @p pOwnerName 은 로그에 붙일 목록의 주인입니다.
+         */
+        void normalizeAndReport( const utf8* pOwnerName );
 
         /** @brief 용량을 예약합니다. */
         void reserve( uint32 capacity ) { _listTag.reserve( capacity ); }

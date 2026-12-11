@@ -61,7 +61,7 @@ namespace sw::editor
     private:
         MultiplayerSyncViewModel                _viewModel;
         MultiplayerSyncViewState                _viewState;
-        fixed_string<constant::buffer::kMax64>  _arrChannelName;                                     ///< 읽을 해시 줄 이름(편집 필드)
+        string                                  _arrChannelName;                                     ///< 읽을 해시 줄 이름(편집 필드)
         string                                  _arrPath[MultiplayerSyncViewModel::kSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
         fixed_string<constant::buffer::kMax64>  _arrAddress[MultiplayerSyncViewModel::kSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
         fixed_string<constant::buffer::kMax128> _arrToken[MultiplayerSyncViewModel::kSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
@@ -177,7 +177,7 @@ namespace sw::editor
         if ( _arrChannelName.empty() )
             _arrChannelName = _viewState._hashChannel.c_str();
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncChannel" ), "scene | destruction | rollback", _arrChannelName.data(), _arrChannelName.capacity() ) )
+        if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncChannel" ), "scene | destruction | rollback", _arrChannelName ) )
             _viewModel.setHashChannel( _arrChannelName.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncChannel" ) );
         for ( int32 sourceIndex = 0; sourceIndex < MultiplayerSyncViewModel::kSourceCount; ++sourceIndex )

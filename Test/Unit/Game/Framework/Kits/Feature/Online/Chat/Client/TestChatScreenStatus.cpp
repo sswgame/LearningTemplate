@@ -1,6 +1,7 @@
 // ChatScreenStatusTest — 보내기 결과의 상태 글: 성공은 빈 글, 업무 결과마다 다른 글, 기다릴 시간은 글에 든다, 공통 오류가 업무 결과보다 앞선다(화면 없음).
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Client/ChatScreen.h"
@@ -14,7 +15,7 @@ SW_TEST_CASE( ChatScreenStatusTest, EveryResultHasItsOwnText )
 {
     SW_EXPECT_TRUE( ChatScreen::makeStatusText( ChatServiceResult{ ChatResult::Ok }, Duration::zero() ).empty() );
     vector<string> listText;
-    for ( uint32 index = static_cast<uint32>( ChatResult::NotMember ); index < static_cast<uint32>( ChatResult::Count ); ++index )
+    for ( uint32 index = static_cast<uint32>( ChatResult::NotMember ); index < kEnumCount<ChatResult>; ++index )
     {
         const string text = ChatScreen::makeStatusText( ChatServiceResult{ static_cast<ChatResult>( index ) }, Duration::fromMilliseconds( 1500 ) );
         SW_EXPECT_FALSE( text.empty() );
