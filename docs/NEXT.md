@@ -6,7 +6,7 @@
 
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - D4-14 남은 몫: 마지막 열거자 + 1 로 센 개수 셋(`UIBindingValue` 의 `ReflectBuiltinClass` · `UserSettingsSchema` · `OptionsMenuScreen` 의 `UserSettingKind` 표, exhaustive switch 12 곳에 `case Count` 를 함께 더한다), 본문이 정수 색인을 쓰는 `Count` 경계 순회 30(비트 마스크 · 배열 첨자 · 0 이 아닌 시작), 개수로 쓰는 `static_cast<…>( X::Count )` 약 120 → `kEnumCount<E>`(CommonStructures 줄).
-  - 경로 입력칸: 경로가 아닌 이름 칸 약 12 곳이 아직 고정 버퍼 입력칸이고, `drawAssetPathField` 에 Enter 확정 인자가 없다.
+  - 경로 입력칸: 경로가 아닌 이름 칸(스프라이트 클립 애니메이션 이름 · 소켓 이름 바꾸기 · 멀티플레이 프리셋 이름 · 동기화 주소 · 토큰 등)이 아직 고정 버퍼 입력칸이라 `inputText( id, string& )` 로 옮기고, `drawAssetPathField` 에 Enter 확정 인자가 없다.
   - 개발 명령 인자 범위를 손으로 비교하는 곳 9: `> 0` 실수(AnimationRewindRecorder 254 · ReplayDevCommands 177), int64(PlayerStateDevCommands 73), 끝을 빼는 범위(TerrainBrushViewModel 층), 명령이 아닌 인자 읽기(AutomationScenario 66 · 705, 감시 값 키 CharacterEquipmentComponentWatches · SequencerWatches, ServerDebugControl 252) → DevCommandReply 범위 입구에 끝 제외 실수 · int64 판을 더해 옮긴다.
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
   - 덜 급함: `FrameResourceRegistry::registerBuffer` → EnumArray, `RHIRetryTracker` 두 일 · 아무도 읽지 않는 record(Rejected).
