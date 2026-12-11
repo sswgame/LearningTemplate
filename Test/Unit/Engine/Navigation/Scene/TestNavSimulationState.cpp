@@ -49,6 +49,45 @@ namespace
         const GameObject* _pOwner;
     };
 
+    /**
+     * @brief 32 m × 32 m 바닥에 0.4 m 기둥을 2 m 간격(16 × 16)으로 세운 기하입니다. 구석에서 맞은편 구석까지의 탐색이 폴리곤 수백 개를 펼친다.
+     * @details 군중 안의 첫 탐색(반복 20)과 Detour 가 갱신마다 더 도는 반복 100 을 넘겨야 키를 뜰 때 탐색이 반쯤 돈 채로 남는다(테스트가 그것을 먼저 확인한다).
+     */
+    class PillarFieldSource final : public INavGeometrySource
+    {
+    public:
+        explicit PillarFieldSource( const GameObject* pOwner )
+            : _pOwner{ pOwner }
+        {
+        }
+
+        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
+        bool              shouldOverrideOwnerGeometry() const override { return true; }
+        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
+        {
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 16.0f, 0.5f, 16.0f }, float4x4::makeTranslation( float3{} ), area ) );
+            for ( int32 row = 0; row < 16; ++row )
+            {
+                for ( int32 column = 0; column < 16; ++column )
+                {
+                    // 기둥은 홀수 자리(±1, ±3 … ±15)에 서고 에이전트는 짝수 자리에 선다.
+                    const float3 center{ static_cast<float32>( column * 2 - 15 ), 2.0f, static_cast<float32>( row * 2 - 15 ) };
+                    SW_EXPECT_TRUE( outGeometry.addBox( float3{ 0.2f, 2.0f, 0.2f }, float4x4::makeTranslation( center ), area ) );
+                }
+            }
+        }
+
+    private:
+        const GameObject* _pOwner;
+    };
+
+    /** @brief 되돌리기 테스트의 바닥 모양입니다. */
+    enum class NavRestoreFloor : uint8
+    {
+        Walled,      ///< `WalledFloorSource`
+        PillarField, ///< `PillarFieldSource`
+    };
+
     /** @brief 에이전트 하나의 한 틱 결과입니다. */
     struct AgentSample
     {
@@ -62,7 +101,7 @@ namespace
         static constexpr float32 kDeltaTime = 1.0f / 30.0f;
 
         Scene                          _scene{ "NavRestore" };
-        unique_ptr<WalledFloorSource>  _pFloor;
+        unique_ptr<INavGeometrySource> _pFloor;
         Subscription                   _floorSubscription;
         vector<NavMeshAgentComponent*> _listAgent;
 
@@ -79,10 +118,11 @@ namespace
             return doc;
         }
 
-        static NavMeshSettings makeSettings()
+        static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate )
         {
             NavAgentTypeDef agentType;
-            agentType._name = hashed_string{ "Walker" };
+            agentType._name                          = hashed_string{ "Walker" };
+            agentType._pathSearchIterationsPerUpdate = pathSearchIterationsPerUpdate;
             NavAreaDef area;
             area._name = hashed_string{ "Walkable" };
             NavMeshSettings settings;
@@ -93,14 +133,18 @@ namespace
         }
 
         /** @brief 씬을 세우고 내비메시를 굽습니다. 실패하면 false 입니다. */
-        bool prepare()
+        bool prepare( NavRestoreFloor floor = NavRestoreFloor::Walled, uint32 pathSearchIterationsPerUpdate = NavAgentTypeDef{}._pathSearchIterationsPerUpdate )
         {
             if ( _scene.instantiate( makeDocument() ) == false )
                 return false;
-            GameObjectManager& objects     = getObjects();
-            _pFloor                        = make_unique<WalledFloorSource>( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
+            GameObjectManager& objects = getObjects();
+            const GameObject*  pGround = objects.findGameObjectByName( hashed_string{ "Ground" } );
+            if ( floor == NavRestoreFloor::PillarField )
+                _pFloor = make_unique<PillarFieldSource>( pGround );
+            else
+                _pFloor = make_unique<WalledFloorSource>( pGround );
             _floorSubscription             = getNavigation().registerGeometrySource( _pFloor.get() );
-            const NavMeshSettings settings = makeSettings();
+            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate );
             getNavigation().setSettings( settings );
             return getNavigation().ensureNavMesh( settings._defaultAgentType ) != nullptr;
         }
@@ -305,5 +349,85 @@ SW_TEST_CASE( NavSimulationStateTest, BrokenStateLeavesEveryAgentUnchanged )
     {
         SW_EXPECT_FALSE( pAgent->hasDestination() );
         SW_EXPECT_TRUE( pAgent->getMoveStatus() != NavMoveStatus::Moving );
+    }
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 군중 경로 줄의 탐색이 반쯤 돈 채로 키를 뜨면 되돌린 쪽은 처음부터 다시 찾아 결과를 늦게 받았다(줄 예산이 작을수록 재생이 갈렸다)
+ *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 줄을 같은 빈 줄에서 다시 세우므로 다음 틱들의 자리 · 속도가 기록과 비트까지 같다
+ * @details 기둥 숲을 구석에서 맞은편 구석으로 가로지르는 탐색 둘을 걸고, 줄 예산을 반복 1 로 줄여 탐색이 여러 갱신에 걸치게 한다. 키를 뜰 때 탐색이 남아 있는지 먼저 확인한다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearchesBitExact )
+{
+    constexpr uint32 kPathSearchIterations = 1;
+    constexpr uint32 kVerifyTicks          = 60;
+    const float3     arrStart[2]           = {
+        float3{-14.0f, 0.5f, -14.0f},
+        float3{ 14.0f, 0.5f,  14.0f}
+    };
+    const float3 arrGoal[2] = {
+        float3{ 14.0f, 0.5f,  14.0f},
+        float3{-14.0f, 0.5f, -14.0f}
+    };
+    const utf8*         arrName[2] = { "Walker0", "Walker1" };
+    const hashed_string agentType{ "Walker" };
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare( NavRestoreFloor::PillarField, kPathSearchIterations ) );
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        SW_REQUIRE_NOT_NULL( recorded.spawnAgent( arrName[agentIndex], arrStart[agentIndex], float3{} ) );
+    }
+    recorded.getObjects().beginPlay();
+    recorded.step();
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        recorded._listAgent[agentIndex]->setDestination( arrGoal[agentIndex] );
+    }
+    recorded.step(); // 목적지를 군중에 넣고 줄에 세운다. Detour 가 반복 100 만 돌린 채 갱신이 끝난다
+    const INavCrowd* pRecordedCrowd = recorded.getNavigation().findCrowd( agentType );
+    SW_REQUIRE_NOT_NULL( pRecordedCrowd );
+    SW_REQUIRE_TRUE( pRecordedCrowd->getPendingPathSearchCount() > 0 ); // 탐색이 이미 끝났으면 이 테스트는 결함 자리를 지나지 않는다
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    float3 arrKeyPosition[2]{};
+    float3 arrKeyRotation[2]{};
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner()->getPrimarySceneComponent();
+        arrKeyPosition[agentIndex]   = pScene->getWorldPosition();
+        arrKeyRotation[agentIndex]   = pScene->getLocalRotation();
+    }
+    vector<AgentSample> listRecorded;
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        recorded.step();
+        recorded.collectSamples( listRecorded );
+    }
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare( NavRestoreFloor::PillarField, kPathSearchIterations ) );
+    unordered_map<uint64, uint64> mapObjectID;
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        NavMeshAgentComponent* pAgent = restored.spawnAgent( arrName[agentIndex], arrKeyPosition[agentIndex], arrKeyRotation[agentIndex] );
+        SW_REQUIRE_NOT_NULL( pAgent );
+        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+    }
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    vector<AgentSample> listRestored;
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        restored.step();
+        restored.collectSamples( listRestored );
+    }
+
+    SW_REQUIRE_EQUAL( listRecorded.size(), listRestored.size() );
+    for ( size_t sampleIndex = 0; sampleIndex < listRecorded.size(); ++sampleIndex )
+    {
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._position, listRestored[sampleIndex]._position ) );
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
     }
 }

@@ -57,6 +57,8 @@ namespace
         }
         bool   writeAgentState( NavCrowdAgentID, vector<uint8>& ) const override { return false; }
         bool   readAgentState( NavCrowdAgentID, const vector<uint8>& ) override { return false; }
+        void   restartPathSearches() const override {}
+        uint32 getPendingPathSearchCount() const override { return 0; }
         void   setQueryFilter( const NavQueryFilter& ) override {}
         uint32 getActiveAgentCount() const override { return 1; }
         uint32 getMaxAgentCount() const override { return 1; }

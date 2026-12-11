@@ -19,6 +19,7 @@
 class dtCrowd;
 class dtNavMesh;
 class dtNavMeshQuery;
+class dtPathQueue;
 
 namespace sw
 {
@@ -49,6 +50,8 @@ namespace sw
         [[nodiscard]] bool findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const override;
         [[nodiscard]] bool writeAgentState( NavCrowdAgentID agentID, vector<uint8>& outBytes ) const override;
         [[nodiscard]] bool readAgentState( NavCrowdAgentID agentID, const vector<uint8>& bytes ) override;
+        void               restartPathSearches() const override;
+        uint32             getPendingPathSearchCount() const override;
         void               setQueryFilter( const NavQueryFilter& filter ) override;
         uint32             getActiveAgentCount() const override;
         uint32             getMaxAgentCount() const override { return _maxAgentCount; }
@@ -71,20 +74,26 @@ namespace sw
         /** @brief 에이전트가 링크를 건너기 시작했으면 그 링크(폴리곤 · 번호 · 오른 끝)를 기록합니다. */
         void beginLinkTraversal( LinkTraversal& inoutTraversal ) const;
         /**
-         * @brief 경로 줄(`dtPathQueue`)의 탐색을 반복 예산만큼 돌립니다. 갱신 첫머리에서 부른다.
-         * @details Detour 는 갱신마다 반복 100 번만 돌려 긴 탐색이 여러 갱신에 걸친다. 그 진행은 리플레이 키에 실을 수 없어, 되돌린 쪽이 처음부터 다시 찾으면 결과가 늦게 와 재생이 갈린다.
-         *          예산(노드 풀 하나)은 가장 긴 탐색 하나가 한 갱신에 끝나는 크기라, 줄이 예산 안이면 기록 쪽(이어 찾기)과 되돌린 쪽(처음부터 찾기)이 같은 갱신에서 같은 결과를 받는다.
-         *          줄이 다 차면 여러 갱신에 나눠 군중 워커 한 갱신에 몰리지 않는다. 결정적 실행(`FrameCountLimit`)은 예산 없이 줄을 다 비운다.
+         * @brief 경로 줄(`dtPathQueue`)의 탐색을 에이전트 종류의 반복 예산(`_pathSearchIterationsPerUpdate`)만큼 돌립니다. 갱신 첫머리에서 부른다.
+         * @details 예산은 반복 수라 끊기는 자리가 실행마다 같다. 탐색 진행은 리플레이 키에 실을 수 없으므로 키를 뜨거나 입힌 뒤의 첫 갱신은 `restartQueuedSearches` 로
+         *          두 쪽 줄을 같은 빈 줄로 맞춘다. 그 뒤로는 같은 줄에 같은 예산이 들어가 끊긴 탐색도 두 쪽이 같다.
          */
-        void flushPathQueue();
+        void advancePathQueue();
+        /**
+         * @brief 줄을 새로 열고(진행 중 탐색 · 주인 잃은 칸 · 줄 차례를 버린다) 경로를 기다리는 에이전트의 탐색을 다시 세워 끝까지 돌립니다.
+         * @details 끝까지 돌리므로 다시 세운 차례(에이전트 번호)가 결과에 닿지 않는다 — 되돌린 쪽은 에이전트를 다른 번호로 넣을 수 있다. 줄을 못 열면 오류를 남기고 군중을 내린다.
+         */
+        void restartQueuedSearches( dtPathQueue& pathQueue );
 
     private:
         dtCrowd*              _pCrowd;
         dtNavMeshQuery*       _pQuery;     ///< 군중 밖 질의(목적지 붙이기, 위치 맞추기)에 쓴다. 요청을 넣는 스레드(게임 스레드)만 쓴다 — `update`(워커)는 쓰지 않는다.
-        const dtNavMesh*      _pNavMesh;   ///< 링크 찾기(읽기만)
+        dtNavMesh*            _pNavMesh;   ///< 링크 찾기 · 경로 줄 다시 열기(`dtPathQueue::init` 이 상수가 아닌 내비메시를 받는다)
         vector<uint8>         _listFailed; ///< 에이전트마다 기록한다. 마지막 요청의 목적지를 찾지 못했다.
         vector<float3>        _listTarget; ///< 에이전트마다 기록한다. 마지막으로 지정한 목적지다(붙이기 전의 값).
         vector<LinkTraversal> _listLink;   ///< 에이전트마다 기록한다.
         uint32                _maxAgentCount;
+        int32                 _pathSearchIterationsPerUpdate; ///< 에이전트 종류의 값(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)
+        mutable uint8         _bRestartPathSearches;          ///< 다음 갱신이 줄을 다시 세운다(`restartPathSearches`). 키를 뜨는 const 길도 세우므로 mutable 이다.
     };
 } // namespace sw

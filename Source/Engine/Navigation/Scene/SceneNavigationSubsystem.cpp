@@ -131,7 +131,18 @@ namespace sw
             ByteOrderCodec::appendUint64( outBytes, pAgent->getOwner()->getObjectID() );
             NavAgentCrowdSync::writeAgentState( *pAgent, pCrowd, outBytes );
         }
+        restartCrowdPathSearches();
         return true;
+    }
+
+    void SceneNavigationSubsystem::restartCrowdPathSearches() const
+    {
+        // 군중 경로 줄의 탐색 진행은 키에 실리지 않는다. 뜨는 쪽과 입히는 쪽이 다음 갱신에 같은 빈 줄에서 다시 세운다 — 에이전트가 없는 군중의 주인 잃은 탐색도 비운다.
+        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        {
+            if ( pRuntime->_pCrowd != nullptr )
+                pRuntime->_pCrowd->restartPathSearches();
+        }
     }
 
     bool SceneNavigationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
@@ -171,6 +182,7 @@ namespace sw
                 return false;
             }
         }
+        restartCrowdPathSearches();
         return true;
     }
 

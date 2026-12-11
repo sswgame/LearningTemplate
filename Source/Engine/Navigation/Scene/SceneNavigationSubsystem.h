@@ -361,7 +361,9 @@ namespace sw
         /** @brief 덮어쓰기를 거름 @p inoutFilter 에 얹습니다(종류 @p agentType 의 것만). */
         void applyAreaCostOverrides( const hashed_string& agentType, NavQueryFilter& inoutFilter ) const;
         /** @brief 경로의 점을 절대에서 로컬로 옮깁니다(질의 결과를 돌려주기 직전). */
-        void          makePathLocal( NavPath& inoutPath ) const;
+        void makePathLocal( NavPath& inoutPath ) const;
+        /** @brief 모든 군중이 다음 갱신에 경로 탐색을 빈 줄에서 다시 세우게 합니다(`INavCrowd::restartPathSearches`). 리플레이 키를 뜨고 입힐 때 부른다. */
+        void          restartCrowdPathSearches() const;
         NavMeshState* findRuntime( const hashed_string& agentType ) const;
         /**
          * @brief 종류의 내비메시를 마련합니다(쿠킹본 또는 베이크). 모르는 종류 · 마련 실패면 nullptr 입니다.

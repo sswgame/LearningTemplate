@@ -104,6 +104,14 @@ namespace sw
         [[nodiscard]] virtual bool writeAgentState( NavCrowdAgentID agentID, vector<uint8>& outBytes ) const = 0;
         /** @brief `writeAgentState` 의 바이트를 에이전트에 입힙니다(`addAgent` 바로 뒤). 바이트가 깨졌거나 폴리곤 참조가 이 내비메시에 없으면 false 이고 에이전트는 그대로입니다. */
         [[nodiscard]] virtual bool readAgentState( NavCrowdAgentID agentID, const vector<uint8>& bytes ) = 0;
+        /**
+         * @brief 다음 `update` 첫머리에서 진행 중인 경로 탐색을 버리고, 경로를 기다리는 에이전트의 탐색을 빈 줄에서 다시 세워 끝까지 찾게 합니다.
+         * @details 리플레이 키를 뜰 때와 입힐 때 부른다(`SceneNavigationSubsystem`). 탐색 진행(열린 목록 · 줄 차례)은 키에 실을 수 없으므로 두 쪽이 같은 빈 줄에서 다시 시작해야
+         *          같은 갱신에 같은 결과를 받는다. 뜨는 쪽(const)도 부르므로 군중은 표시만 해 두고 다음 갱신이 처리한다. 기록 쪽 탐색도 처음부터 다시 돌아 결과가 그만큼 늦어진다.
+         */
+        virtual void restartPathSearches() const = 0;
+        /** @brief 줄에 서 있거나 도는 중인 경로 탐색 수입니다(진단 · 테스트). 0 이 아닌 갱신이 이어지면 탐색 예산(`NavAgentTypeDef::_pathSearchIterationsPerUpdate`)이 모자라다. */
+        virtual uint32 getPendingPathSearchCount() const = 0;
         /** @brief 군중의 질의 필터(영역 비용, 막을 영역)를 바꿉니다. 모든 에이전트가 같이 씁니다. */
         virtual void setQueryFilter( const NavQueryFilter& filter ) = 0;
         /** @brief 쓰는 중인 에이전트 수입니다. */

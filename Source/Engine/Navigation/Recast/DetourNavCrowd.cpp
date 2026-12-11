@@ -8,12 +8,12 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Navigation/Recast/RecastNavMesh.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
+#include <limits>
 #include <recastnavigation/DetourCommon.h>
 #include <recastnavigation/DetourCrowd.h>
 #include <recastnavigation/DetourNavMesh.h>
@@ -87,14 +87,10 @@ namespace sw
             static constexpr uint32 kPathCapacity = 256;
             /** @brief 에이전트 상태 바이트(`writeAgentState`)입니다. 칸을 더하거나 바꾸면 판을 올린다 — 옛 리플레이 키는 칸을 잘못 읽지 않고 거절된다. */
             static constexpr FormatDesc kAgentStateFormat{ "SWCA" };
-            /** @brief 경로 줄을 다 비우는 반복 수입니다(결정적 실행). 줄의 탐색 하나는 대개 노드 풀(`dtPathQueue` 의 4096)만큼 돌면 끝나므로 줄 전체(8)의 두 배를 잡는다. */
-            static constexpr int32 kPathQueueFlushIterations = 4096 * 8 * 2;
-            /**
-             * @brief 평소 실행에서 갱신 하나가 경로 줄에 주는 반복 예산입니다. 노드 풀 하나만큼이라 가장 긴 탐색도 한 갱신에 끝나고, 줄이 다 차면 여러 갱신에 나뉜다.
-             * @details 시간이 아니라 반복 수로 끊는다(유니티 `NavMesh.pathfindingIterationsPerFrame`, Detour `MAX_ITERS_PER_UPDATE`). 벽시계로 끊으면 끊긴 자리가 실행마다 갈린다.
-             *          shortcut: 재지 않은 값이다. `Task.Navigation.pathQueue` 구간 시간과 `Task.Navigation.pathSearchesCarried` 카운터를 보고 정한다.
-             */
-            static constexpr uint32 kPathQueueIterationsPerUpdate = 4096;
+            /** @brief 경로 줄의 노드 풀 크기입니다. `dtCrowd::init` 이 줄을 여는 값(`MAX_PATHQUEUE_NODES`)과 같아야 다시 연 줄이 같은 탐색을 한다. */
+            static constexpr int32 kPathQueueNodeCount = 4096;
+            /** @brief 다시 세운 탐색을 끝까지 돌리는 반복 예산입니다. 탐색 하나는 열린 목록이 비면 끝나므로 예산이 먼저 바닥나지 않는다. */
+            static constexpr int32 kPathQueueUnlimitedIterations = std::numeric_limits<int32>::max();
 
             /** @brief 링크 건너기 칸의 폴리곤 참조가 0 · "어느 링크인지 모름" · 이 내비메시의 폴리곤이면 true 입니다. */
             static bool isKnownLinkPoly( const dtNavMesh& navMesh, NavPolyRef polyRef ) { return polyRef == kUnknownLinkPoly || isKnownPoly( navMesh, static_cast<uint64>( polyRef ) ); }
@@ -112,6 +108,8 @@ namespace sw
         , _listTarget{}
         , _listLink{}
         , _maxAgentCount{ 0 }
+        , _pathSearchIterationsPerUpdate{ 0 }
+        , _bRestartPathSearches{ SW_FALSE }
     {
     }
 
@@ -145,8 +143,10 @@ namespace sw
             avoidance.adaptiveDepth             = Internal::kArrAdaptiveDepth[quality];
             _pCrowd->setObstacleAvoidanceParams( static_cast<int32>( quality ), &avoidance );
         }
-        _maxAgentCount = maxAgentCount;
-        _pNavMesh      = pNavMesh;
+        _maxAgentCount                 = maxAgentCount;
+        _pNavMesh                      = pNavMesh;
+        _pathSearchIterationsPerUpdate = static_cast<int32>( navMesh.getAgentType()._pathSearchIterationsPerUpdate ); // PROPERTY 상한(2^20)이 int32 안이다
+        _bRestartPathSearches          = SW_FALSE;
         _listFailed.assign( maxAgentCount, SW_FALSE );
         _listTarget.assign( maxAgentCount, float3{} );
         _listLink.assign( maxAgentCount, LinkTraversal{} );
@@ -163,7 +163,9 @@ namespace sw
         _listFailed.clear();
         _listTarget.clear();
         _listLink.clear();
-        _maxAgentCount = 0;
+        _maxAgentCount                 = 0;
+        _pathSearchIterationsPerUpdate = 0;
+        _bRestartPathSearches          = SW_FALSE;
     }
 
     bool DetourNavCrowd::isActiveAgent( NavCrowdAgentID agentID ) const
@@ -291,7 +293,9 @@ namespace sw
     {
         if ( _pCrowd == nullptr || deltaTime <= 0.0f )
             return;
-        flushPathQueue();
+        advancePathQueue();
+        if ( _pCrowd == nullptr )
+            return; // 줄을 다시 열지 못해 군중을 내렸다(`restartQueuedSearches`)
         // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
         for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
         {
@@ -322,19 +326,63 @@ namespace sw
         }
     }
 
-    void DetourNavCrowd::flushPathQueue()
+    void DetourNavCrowd::advancePathQueue()
     {
-        using Internal = DetourNavCrowdInternal;
         SW_PROFILE_SCOPE( "Task.Navigation.pathQueue" );
-        // 결정적 실행은 줄을 다 비운다. 리플레이 키를 되돌린 쪽이 다시 선 탐색과 기록 쪽 탐색이 같은 갱신에 끝나야 한다(`readAgentState`).
-        const FrameCountLimit budget     = FrameCountLimit::fromCount( Internal::kPathQueueIterationsPerUpdate );
-        const int32           iterations = budget.isUnlimited() ? Internal::kPathQueueFlushIterations : static_cast<int32>( budget.getMaxCount() );
         // Detour 는 줄을 읽기 전용(`getPathQueue`)으로만 내준다. 줄은 군중이 쥔 상수가 아닌 칸이라 const 를 벗겨 돌려도 된다.
         dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
-        pPathQueue->update( iterations );
+        if ( _bRestartPathSearches == SW_TRUE )
+        {
+            _bRestartPathSearches = SW_FALSE;
+            restartQueuedSearches( *pPathQueue );
+            if ( _pCrowd == nullptr )
+                return;
+        }
+        else
+        {
+            // 예산 밖의 탐색은 다음 갱신이 잇는다. 반복 수로 끊으므로 끊긴 자리도 실행마다 같다(Detour 군중이 안에서 더 도는 100 번은 따로다).
+            pPathQueue->update( _pathSearchIterationsPerUpdate );
+        }
+        // 0 이 아닌 갱신이 이어지면 예산이 모자란다(시나리오 `navpathbudget` 가 본다).
+        SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", getPendingPathSearchCount() );
+    }
 
-        // 다음 갱신으로 넘어간 탐색 수다. 0 이 아닌 프레임이 이어지면 예산이 모자란다.
-        uint32 carriedCount = 0;
+    void DetourNavCrowd::restartQueuedSearches( dtPathQueue& pathQueue )
+    {
+        using Internal = DetourNavCrowdInternal;
+        if ( pathQueue.init( static_cast<int32>( Internal::kPathCapacity ), Internal::kPathQueueNodeCount, _pNavMesh ) == false )
+        {
+            SW_LOG_ERROR_ID( "DetourNavCrowd.PathQueueReopenFailed", "The crowd path queue could not be reopened (out of memory) - the crowd stops and its agents no longer move" );
+            shutdown();
+            return;
+        }
+        // 줄의 칸은 8 개이고 경로를 기다리는 에이전트는 저마다 칸 하나를 쥐고 있었으므로 빈 줄에는 모두 들어간다. 그래도 못 들면 Detour 처럼 줄을 기다린다.
+        for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
+        {
+            if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
+                continue;
+            dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( static_cast<int32>( agentIndex ) );
+            if ( pAgent->targetState != DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
+                continue;
+            // `dtCrowd::updateMoveRequest` 가 줄에 넣는 인자 그대로다.
+            pAgent->targetPathqRef = pathQueue.request( pAgent->corridor.getLastPoly(), pAgent->targetRef, pAgent->corridor.getTarget(), pAgent->targetPos, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
+            if ( pAgent->targetPathqRef == DT_PATHQ_INVALID )
+                pAgent->targetState = DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
+        }
+        pathQueue.update( Internal::kPathQueueUnlimitedIterations );
+    }
+
+    void DetourNavCrowd::restartPathSearches() const
+    {
+        _bRestartPathSearches = SW_TRUE;
+    }
+
+    uint32 DetourNavCrowd::getPendingPathSearchCount() const
+    {
+        if ( _pCrowd == nullptr )
+            return 0;
+        const dtPathQueue* pPathQueue = _pCrowd->getPathQueue();
+        uint32             count      = 0;
         for ( uint32 agentIndex = 0; agentIndex < _maxAgentCount; ++agentIndex )
         {
             if ( isActiveAgent( static_cast<NavCrowdAgentID>( agentIndex ) ) == false )
@@ -344,9 +392,9 @@ namespace sw
             // 줄의 상태는 시작 전이 0 이고 도는 중이 진행 중이다. 둘 다 아직 끝나지 않은 탐색이다.
             const dtStatus status   = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH ? pPathQueue->getRequestStatus( pAgent->targetPathqRef ) : DT_SUCCESS;
             const bool     bPending = dtStatusSucceed( status ) == false && dtStatusFailed( status ) == false;
-            carriedCount += bQueued || bPending ? 1u : 0u;
+            count += bQueued || bPending ? 1u : 0u;
         }
-        SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", carriedCount );
+        return count;
     }
 
     void DetourNavCrowd::beginLinkTraversal( LinkTraversal& inoutTraversal ) const
@@ -471,8 +519,7 @@ namespace sw
             outBytes.push_back( pAgent->cornerFlags[cornerIndex] );
             Internal::appendPoly( outBytes, pAgent->cornerPolys[cornerIndex] );
         }
-        // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없지만, 읽는 쪽이 같은 끝점으로 다시 줄을 서고
-        // 다음 갱신 첫머리(`flushPathQueue`)가 두 쪽 탐색을 모두 끝내므로 같은 결과를 받는다.
+        // 경로 줄을 기다리는 상태(`WAITING_FOR_PATH`)는 그대로 싣는다. 줄의 탐색 진행은 실을 수 없어, 뜨는 쪽과 읽는 쪽 모두 다음 갱신이 빈 줄에서 다시 세운다(`restartPathSearches`).
         outBytes.push_back( pAgent->targetState );
         // 목표가 없거나 실패 · 속도 요청이면 Detour 는 targetRef 를 읽지 않고, 타일을 다시 지은 뒤의 낡은 값이 남아 있다 — 0 으로 써야 읽는 쪽이 거절하지 않는다.
         const bool bTargetRefUsed = pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && pAgent->targetState != DT_CROWDAGENT_TARGET_FAILED && pAgent->targetState != DT_CROWDAGENT_TARGET_VELOCITY;
@@ -616,18 +663,9 @@ namespace sw
         dtVcopy( pAgent->targetPos, arrTargetPosition );
         pAgent->corridor.reset( listPath[0], arrPathPosition );
         pAgent->corridor.setCorridor( arrPathTarget, listPath.data(), static_cast<int32>( pathCount ) );
+        // 이 에이전트의 탐색은 다음 갱신이 빈 줄에서 다시 세운다. 키를 입히는 쪽(`SceneNavigationSubsystem`)도 걸지만, 군중에 늦게 든 에이전트도 줄 칸 없이 남지 않게 여기서도 건다.
         if ( targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
-        {
-            // 기록 쪽 줄의 탐색과 같은 끝점(`dtCrowd` 가 줄에 넣는 인자 그대로)으로 다시 줄을 선다. 줄이 예산 안이면 두 쪽 모두 다음 갱신 첫머리(`flushPathQueue`)에서 끝난다.
-            // shortcut: 평소 실행에서 예산을 넘겨 기록 쪽 탐색이 반쯤 돌았으면 되돌린 쪽은 처음부터 돌아 끝나는 갱신이 갈릴 수 있다(Detour 줄은 진행을 내주지 않는다). 결정적 실행은 줄을 다 비워 같다.
-            // 줄이 차면 Detour 처럼 줄을 기다린다.
-            // const 를 벗기는 까닭은 `flushPathQueue` 와 같다(Detour 가 상수가 아닌 줄을 읽기 전용 접근자로만 내준다).
-            dtPathQueue* pPathQueue = const_cast<dtPathQueue*>( _pCrowd->getPathQueue() );
-            pAgent->targetPathqRef  = pPathQueue->request( pAgent->corridor.getLastPoly(), pAgent->targetRef, pAgent->corridor.getTarget(), pAgent->targetPos,
-                                                           _pCrowd->getFilter( pAgent->params.queryFilterType ) );
-            if ( pAgent->targetPathqRef == DT_PATHQ_INVALID )
-                pAgent->targetState = DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE;
-        }
+            restartPathSearches();
         if ( boundaryPoly != 0 )
             pAgent->boundary.update( static_cast<dtPolyRef>( boundaryPoly ), arrBoundaryCenter, pAgent->params.collisionQueryRange, _pQuery, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
         else
