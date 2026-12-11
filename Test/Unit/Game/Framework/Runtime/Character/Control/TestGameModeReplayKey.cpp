@@ -6,11 +6,10 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Asset/AssetManager.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -31,10 +30,7 @@ using namespace sw;
 void sw::DerivedOwnerTestComponent::onBeginPlay()
 {
     Component::onBeginPlay();
-    AssetManager* const      pAssets  = game::findSubsystem<AssetManager>();
-    GameObject* const        pOwner   = getOwner();
-    GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-    GameObject* const        pBody    = pAssets != nullptr && pManager != nullptr ? pAssets->getAssetCache<PrefabCache>().spawnDerived( pManager, _bodyPrefab, *this, 0, "OwnedBody" ) : nullptr;
+    GameObject* const pBody = spawnDerived( _bodyPrefab, DerivedKey::make( 0, 0 ), "OwnedBody" );
     GameModeBodyCounterTestComponent::decorate( pBody );
     _body = pBody != nullptr ? pBody->getHandle() : GameObjectHandle{};
 }

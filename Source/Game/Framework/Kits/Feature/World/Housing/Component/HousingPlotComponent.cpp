@@ -9,6 +9,7 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -405,9 +406,9 @@ namespace sw
             const HousingPartDef*                    pPart = _pCatalog->findPart( placement._partID );
             StringBuilder<constant::buffer::kMax256> nameBuilder;
             nameBuilder.appendFormat( "%#_Part%#", getOwner()->getName().c_str(), placement._placementID );
-            const string name{ nameBuilder.view() };
-            const uint64 orderKey = DerivedSpawnRecord::makeOrderKey( 0, placement._placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
-            GameObject*  pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
+            const string     name{ nameBuilder.view() };
+            const DerivedKey orderKey = DerivedKey::make( 0, placement._placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
+            GameObject*      pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
             if ( pObject == nullptr )
             {
                 SW_LOG_ERROR_ID( "HousingPlot.PartPrefabNotSpawned", "Housing plot '%#': placement %# of part '%#' could not spawn its prefab", _settings._plotID.c_str(), placement._placementID,
@@ -440,7 +441,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#_Ghost", getOwner()->getName().c_str() );
         const string    name{ nameBuilder.view() };
-        GameObject*     pGhost = spawnPrefab( manager, bPlaceable ? _ghostPlaceablePrefab.path() : _ghostBlockedPrefab.path(), DerivedSpawnRecord::makeOrderKey( 1, 0 ), name.c_str() );
+        GameObject*     pGhost = spawnPrefab( manager, bPlaceable ? _ghostPlaceablePrefab.path() : _ghostBlockedPrefab.path(), DerivedKey::make( 1, 0 ), name.c_str() );
         SceneComponent* pRoot  = pGhost != nullptr ? pGhost->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
         {

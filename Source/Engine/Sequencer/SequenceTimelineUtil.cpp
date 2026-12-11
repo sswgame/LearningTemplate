@@ -10,15 +10,14 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequencePlayer.h"
 
@@ -318,8 +317,7 @@ namespace sw
                 // 스폰한 오브젝트의 이름은 바인딩 이름이다(읽기가 스폰 항목의 바인딩이 있음을 봤다).
                 const SequenceBinding* pBinding = asset.findBinding( item._binding );
                 const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : item._name.c_str();
-                AssetManager*          pAssets  = pManager->findAssetManager();
-                GameObject*            pObject  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawnDerived( pManager, item._spawnPrefab, spawner, itemIndex, pName ) : nullptr;
+                GameObject*            pObject  = spawner.spawnDerived( item._spawnPrefab, DerivedKey::make( 0, itemIndex ), pName );
                 SequenceSpawnedObject  spawned;
                 spawned._itemIndex = itemIndex;
                 if ( pObject == nullptr )

@@ -38,8 +38,8 @@
 다. 최상위 이동(폴더별 병렬)
 
 라. 정적 등록 · 서브시스템 단일화
-- 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
-- 책임이 많은 형식을 나눈다: `GameObjectManager`(메서드 158 · 프레임 단계 18), `ModuleHotReloadManager`(의존 정렬 · 섀도 복사 · 빌드 이벤트 · 폴더 감시), `UISubsystem`(멤버 45 · 메서드 101 — 화면 스택 · 문서 · 입력 캡처 · 페인트), 가상 함수 몇 개를 바꾸려고 상태 있는 구체 기반을 상속한 파생 28 개(`MeshComponent` · `FractureBaseComponent` · `GamepadDevice` 계열 포함 — 조합으로), 이름과 하는 일이 다른 형식 9 개. 배포 폴더인데 Dev · Editor · Programs 만 쓰는 형식 37 개는 Dev 로 옮기고(반사로 만드는 컴포넌트 · 위젯 약 15 개는 원문으로 가린다), Test 만 쓰는 66 개는 죽은 코드인지 가려 지운다.
+- 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 43 곳 · DelegateSlot 23 · MulticastDelegate 82 · SubscriptionList 115 · RegistrationSlot 19)을 정리한다. 모듈 오름 · 내림 알림 짝(`TypeRegistry::subscribeModuleTypesRegistered` · `subscribeModuleUnloading`)도 센다. 정본 등록 장치는 실행 중에 지은 항목과 문맥 포인터(`_pBoundFunc` · `_pContext`)를 받아야 한다.
+- 책임이 많은 형식을 나눈다: 가상 함수 몇 개를 바꾸려고 상태 있는 구체 기반을 상속한 파생 28 개(`MeshComponent` · `FractureBaseComponent` · `GamepadDevice` 계열 포함 — 조합으로), 이름과 하는 일이 다른 형식 9 개. 배포 폴더인데 Dev · Editor · Programs 만 쓰는 형식 37 개는 Dev 로 옮긴다(반사로 만드는 컴포넌트 · 위젯 약 15 개는 원문으로 가린다).
 
 마. Dev 분리와 핫 리로드
 - Dev 기능 등록 뼈대: Dev 기반 DLL(등록부 `DevFeatureRegistrySubsystem` · 모듈 리로드 · 파일 감시, 리로드 안 함)과 영역별 Dev 기능 DLL(매니페스트 Dev, 핫 리로드), `SW_DEV_FEATURE` 등록 줄, 해제 토큰 묶음 `DevFeatureLease`, 프레임 경계에서만 바꾸는 `DecoratorSlot<T>`.
@@ -81,7 +81,6 @@
 ## 3. 단일화
 
 - 통합 빌드 뒤 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
-- 파생 스폰 열쇠를 강형(`DerivedKey`)으로 바꾸고 `Component::spawnDerived` 한 길로 모아 `recordDerivedSpawn` 을 비공개로 돌린다(날 uint64 열쇠 13 곳).
 - 자동 플레이 조종 동기화 4 벌과 뷰 동기화 모델 셋을 하나로 모은다.
 - 개발 명령 인자 개수 검사(`invalidArguments()` 266 곳 / 93 파일)를 사용법 글에서 최소 · 최대를 구해 `DevCommandRegistrySubsystem::run` 입구에서 한 번 하게 한다.
 - 그래프 문서 기반(`EditorGraphDocumentPanelBase`)을 쓰지 않는 그래프 편집기 2 개를 옮긴다: `MaterialGraphPanel`(미리보기 패널 파생이라 두 기반이 `EditorDocumentPanel` 에서 겹친다. 미리보기를 멤버로 내리거나 미리보기 기반에 그래프 캔버스를 더한다), `GimmickGraphPanel`(문서 패널이 아니다. 문서로 열 대상부터 정한다).

@@ -9,7 +9,6 @@
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/FakePlatformLoginProvider.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
@@ -19,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
 
 using namespace sw;
 
@@ -87,16 +87,16 @@ namespace
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 데이터를 같이 쓰면 "서버 둘" 입니다. 휘발 저장소도 @p pSharedCache 로 나눌 수 있습니다. */
     struct LoginFixture
     {
-        ManualClock               _clock;
-        MemoryCacheDatabase       _ownCacheData;
-        MemoryCacheStore          _cache;
-        CacheStoreRouter          _router;
-        MemoryServiceStore        _store;
-        test::FakeLoginCrypto         _crypto;
-        FakeWorkerHasher          _hasher;
-        FakePlatformLoginProvider _provider;
-        LoginLogic                _service;
-        uint64                    _nextTag{ 1 };
+        ManualClock                     _clock;
+        MemoryCacheDatabase             _ownCacheData;
+        MemoryCacheStore                _cache;
+        CacheStoreRouter                _router;
+        MemoryServiceStore              _store;
+        test::FakeLoginCrypto           _crypto;
+        FakeWorkerHasher                _hasher;
+        test::FakePlatformLoginProvider _provider;
+        LoginLogic                      _service;
+        uint64                          _nextTag{ 1 };
 
         explicit LoginFixture( MemoryServiceDatabase& database, const LoginLogicDesc& settings = makeLoginLogicSettings(), MemoryCacheDatabase* pSharedCache = nullptr )
             : _clock{ MonotonicMilliseconds{ 1000 } }
@@ -272,7 +272,7 @@ SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
     settings._attemptBurst         = 100; // 이 서버의 버킷이 아니라 서버 사이에 나누는 주소 창이 막는 것을 본다
     settings._sharedAttemptLimit   = 3;
     settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
-    LoginFixture rig( database, settings );
+    LoginFixture     rig( database, settings );
     constexpr uint64 kAttackerKey = 9201;
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
     SW_EXPECT_TRUE( rig.login( "bob_1", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
@@ -560,9 +560,9 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
     SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 0, rig._service.getOnlineCount() );
 
-    FakePlatformLoginProvider sameName( "fake" );
+    test::FakePlatformLoginProvider sameName( "fake" );
     SW_EXPECT_FALSE( rig._service.registerPlatformProvider( &sameName ) );
-    FakePlatformLoginProvider badName( "Bad Name" );
+    test::FakePlatformLoginProvider badName( "Bad Name" );
     SW_EXPECT_FALSE( rig._service.registerPlatformProvider( &badName ) );
 }
 

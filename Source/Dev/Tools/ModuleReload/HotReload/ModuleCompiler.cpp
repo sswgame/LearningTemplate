@@ -11,14 +11,14 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/DevToolsThreadAccess.h"
-#include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/ModuleReload/HotReload/ModuleBuildWatch.h"
 
 #include "Engine/Config/GameSelection.h"
 
 namespace sw
 {
-    ModuleCompiler::ModuleCompiler( ModuleHotReloadManager* pModuleHotReloadManager )
-        : _pModuleHotReloadManager{ pModuleHotReloadManager }
+    ModuleCompiler::ModuleCompiler( ModuleBuildWatch* pBuildWatch )
+        : _pBuildWatch{ pBuildWatch }
         , _pCurrentProcess{ nullptr }
         , _workerThread{}
         , _buildTimer{}
@@ -79,8 +79,8 @@ namespace sw
         _buildState.store( BuildState::Compiling, std::memory_order_relaxed );
         _buildTimer.restart();
         // 빌드가 쓰는 모듈을 하나씩 올리지 않게 감시를 멈춘다 — 끝나면 `runBuildThread` 가 결과를 넘긴다.
-        if ( _pModuleHotReloadManager != nullptr )
-            _pModuleHotReloadManager->notifyBuildStarted();
+        if ( _pBuildWatch != nullptr )
+            _pBuildWatch->notifyBuildStarted();
 
         _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ), Memory::getCurrentMemoryTag() );
         return true;
@@ -257,7 +257,7 @@ namespace sw
     void ModuleCompiler::notifyBuildFinished( bool bSucceeded, const string& moduleName )
     {
         // 빌드 스레드다 — 리로드는 여기서 하지 않고 넘기기만 한다. 게임 스레드의 `ModuleHotReloadManager::update` 가 처리한다.
-        if ( _pModuleHotReloadManager != nullptr )
-            _pModuleHotReloadManager->notifyBuildFinished( bSucceeded, moduleName );
+        if ( _pBuildWatch != nullptr )
+            _pBuildWatch->notifyBuildFinished( bSucceeded, moduleName );
     }
 } // namespace sw

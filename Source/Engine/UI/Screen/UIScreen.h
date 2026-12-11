@@ -81,7 +81,7 @@ namespace sw
         bool isHiddenByLayer() const { return _bHiddenByLayer == SW_TRUE; }
         /**
          * @brief 개발 겹치기 화면(디버그 HUD)이면 true 입니다. 게임 UI 가 아니다 — 따로 칠해(`UICanvasPaintState::getDevOverlay`) 렌더러가 사진 캡처를 읽은 뒤에 화면에 합치므로
-         *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UISubsystem::getGameScreenCount`).
+         *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UIScreenStackPainter::countGameScreens`).
          * @details 언리얼은 디버그 캔버스(`stat` · `showdebug`)를 게임 뷰포트 위 별도 단계에서 그리고, 하이레스 스크린샷은 UI 를 뺀 장면을 찍는다 — 같은 나눔을 형식으로 둔다.
          */
         virtual bool isDevOverlay() const { return false; }
@@ -95,7 +95,7 @@ namespace sw
         const string& getDocumentPath() const { return _documentPath; }
         /** @brief 문서에서 분리한 바인딩 식입니다(위젯 번호가 채워진 것이며, 바인딩 단계가 연결합니다). */
         const vector<UIBindingDef>& getBindings() const { return _listBinding; }
-        /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UISubsystem::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
+        /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
         const vector<string>& getStyleSheets() const { return _listStyleSheet; }
@@ -157,8 +157,10 @@ namespace sw
 
     private:
         friend class UISubsystem;
-        friend class UIInputRouter;    // 포커스 복원이 `_lastFocused` 를 읽는다
-        friend class UIThemeSubsystem; // 스타일 세트를 짓는다
+        friend class UIScreenStack;     // 쌓인 순서를 매긴다
+        friend class UIScreenDocuments; // 문서로 트리 · 바인딩 · 스타일 시트를 채우고 다시 짓는다
+        friend class UIInputRouter;     // 포커스 복원이 `_lastFocused` 를 읽는다
+        friend class UIThemeSubsystem;  // 스타일 세트를 짓는다
 
         /** @brief 명령 처리 함수와 그 등록 구독 번호입니다. */
         struct CommandEntry

@@ -7,6 +7,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
 
 using namespace sw;
 
@@ -56,9 +57,9 @@ namespace
         return leg;
     }
 
-    const DefaultTradePolicy& getPolicy()
+    const test::TradeTestPolicy& getPolicy()
     {
-        static const DefaultTradePolicy s_policy;
+        static const test::TradeTestPolicy s_policy;
         return s_policy;
     }
 } // namespace

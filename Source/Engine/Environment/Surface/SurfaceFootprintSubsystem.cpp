@@ -64,7 +64,7 @@ namespace sw
 
     void SurfaceFootprintSubsystem::removeVanishedObjects()
     {
-        // 오브젝트가 사라질 때 빼지 않고 걸음꾼 수가 문턱에 닿으면 몰아 덜어 낸다(`GameObjectManager::recordDerivedSpawn` 과 같은 꼴). 씬 서브시스템에는 오브젝트 소멸 알림이 없다.
+        // 오브젝트가 사라질 때 빼지 않고 걸음꾼 수가 문턱에 닿으면 몰아 덜어 낸다(`DerivedSpawnLedger::record` 와 같은 꼴). 씬 서브시스템에는 오브젝트 소멸 알림이 없다.
         for ( auto it = _mapObjectRecord.begin(); it != _mapObjectRecord.end(); )
         {
             if ( _pManager->findGameObjectByID( it->first ) == nullptr )

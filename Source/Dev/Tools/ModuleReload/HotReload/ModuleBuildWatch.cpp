@@ -1,0 +1,114 @@
+#include "pch.h"
+
+#include "Dev/Tools/ModuleReload/HotReload/ModuleBuildWatch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Dev/Tools/FileWatch/FileChangeWatcher.h"
+
+#include "sw/config/ConfigConstants.h"
+
+namespace sw
+{
+    ModuleBuildWatch::ModuleBuildWatch( FileChangeWatcher& fileWatch )
+        : _fileWatch{ fileWatch }
+        , _moduleFolderWatch{}
+        , _buildMarkerPath{}
+        , _seenBuildToken{}
+        , _buildMutex{}
+        , _buildEvent{}
+        , _buildFinished{ MonotonicNanoseconds::min() }
+        , _bOutsideBuildPending{ SW_FALSE }
+        , _bModuleFolderChanged{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    void ModuleBuildWatch::watchModuleFolder( const AbsolutePath& moduleDir )
+    {
+        _buildMarkerPath = moduleDir.join( config::kFileModuleBuildMarker );
+        if ( readBuildToken( _buildMarkerPath, _seenBuildToken ) == false )
+            SW_LOG_WARNING_ID( "ModuleHotReloadManager.MissingOutsideBuildsNot", "%# is missing - outside builds are not reloaded until the build tree is configured (sw_add_module_build_stamp)", _buildMarkerPath.str() );
+        _moduleFolderWatch = _fileWatch.watch( moduleDir, ScanDepth::TopOnly, {}, SW_DELEGATE_METHOD( FileChangeDelegate, &ModuleBuildWatch::onModuleFolderChanged, this ) );
+        if ( _moduleFolderWatch.isActive() == false )
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedWatchModuleDirectory", "Failed to watch the module directory %# - outside builds are not reloaded", moduleDir.str() );
+    }
+
+    void ModuleBuildWatch::notifyBuildStarted()
+    {
+        ScopedLock<mutex> lock{ _buildMutex };
+        _buildEvent._bInProgress = true;
+    }
+
+    void ModuleBuildWatch::notifyBuildFinished( bool bSucceeded, string_view moduleName )
+    {
+        ScopedLock<mutex> lock{ _buildMutex };
+        _buildEvent._bInProgress      = false;
+        _buildEvent._bFinishedPending = true;
+        _buildEvent._bSucceeded       = bSucceeded;
+        _buildEvent._moduleName       = string( moduleName );
+    }
+
+    ModuleBuildPoll ModuleBuildWatch::poll()
+    {
+        if ( _bModuleFolderChanged == SW_TRUE )
+        {
+            _bModuleFolderChanged = SW_FALSE;
+            string currentToken;
+            if ( readBuildToken( _buildMarkerPath, currentToken ) && currentToken != _seenBuildToken )
+            {
+                _seenBuildToken       = std::move( currentToken );
+                _bOutsideBuildPending = SW_TRUE;
+                recordBuildFinished();
+            }
+        }
+
+        BuildEvent event;
+        {
+            ScopedLock<mutex> lock{ _buildMutex };
+            event                         = _buildEvent;
+            _buildEvent._bFinishedPending = false;
+        }
+
+        ModuleBuildPoll result;
+        result._bInProgress = event._bInProgress;
+        if ( event._bFinishedPending )
+        {
+            result._bFinished          = true;
+            result._bSucceeded         = event._bSucceeded;
+            result._finishedModuleName = std::move( event._moduleName );
+            if ( event._bSucceeded )
+                recordBuildFinished(); // 대기 구간의 시작(디바운스 · 리로드 잡음을 지나 연쇄가 시작할 때까지)
+        }
+        if ( _bOutsideBuildPending == SW_TRUE && event._bInProgress == false )
+        {
+            _bOutsideBuildPending      = SW_FALSE;
+            result._bOutsideBuildReady = true;
+        }
+        return result;
+    }
+
+    MonotonicNanoseconds ModuleBuildWatch::takeBuildFinishedTime()
+    {
+        const MonotonicNanoseconds finished = _buildFinished;
+        _buildFinished                      = MonotonicNanoseconds::min();
+        return finished;
+    }
+
+    bool ModuleBuildWatch::readBuildToken( const AbsolutePath& markerPath, string& outToken )
+    {
+        outToken.clear();
+        return markerPath.empty() == false && FileUtil::readOptionalTextFile( markerPath, outToken ) == ReadResult::Read && outToken.empty() == false;
+    }
+
+    void ModuleBuildWatch::onModuleFolderChanged( const vector<FileChangeEvent>& /*listEvent*/ )
+    {
+        _bModuleFolderChanged = SW_TRUE; // 새 빌드인지는 `poll` 이 스탬프의 내용으로 본다
+    }
+
+    void ModuleBuildWatch::recordBuildFinished()
+    {
+        if ( _buildFinished == MonotonicNanoseconds::min() )
+            _buildFinished = MonotonicClock::now();
+    }
+} // namespace sw

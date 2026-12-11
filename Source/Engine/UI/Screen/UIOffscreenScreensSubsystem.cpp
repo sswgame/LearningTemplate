@@ -14,6 +14,7 @@
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
@@ -72,7 +73,7 @@ namespace sw
 
     UIScreenHandle UIOffscreenScreensSubsystem::open( string_view documentPath, string_view targetPath )
     {
-        unique_ptr<UIScreen> screen = _pUI->createDocumentScreen( documentPath );
+        unique_ptr<UIScreen> screen = _pUI->getScreenDocuments().createScreen( documentPath );
         if ( screen == nullptr )
             return kInvalidUIScreenHandle; // 오류는 문서 생성 단계가 남겼다
         // 애니메이션은 등록만 됐다 — 스택 밖 화면은 `Open` 을 틀지 않아 문서 값 그대로다(미리보기가 고른 것만 튼다).
@@ -115,7 +116,7 @@ namespace sw
             offscreen._theme         = theme;
             // 화면 태그(`screen` · `orientation`)는 이 화면의 뷰포트로 정해 이 화면의 문서 변형에만 건다 — 게임 UI 와 같은 규칙(`UIScaleSettings::makeScreenTags`)이고 엔진 태그는 그대로다.
             const optional<AssetTagSet> screenTags = _pUI->getScaleSettings().makeScreenTags( viewport );
-            const bool                  bRebuilt   = screenTags.has_value() && _pUI->setAssetTagOverride( *offscreen._screen, *screenTags );
+            const bool                  bRebuilt   = screenTags.has_value() && _pUI->getScreenDocuments().setAssetTagOverride( *offscreen._screen, *screenTags );
             // 다시 지었으면(지금 테마로 맞췄다) 또는 테마가 바뀌었으면 그 화면의 스타일 시트만 이 화면의 테마로 다시 적용한다(게임 UI 의 테마는 그대로다).
             if ( bRebuilt || bThemeChanged )
                 _pThemes->rebuildStyleResolver( *offscreen._screen, theme );
@@ -197,7 +198,7 @@ namespace sw
         for ( UIOffscreenScreen& offscreen : _listOffscreen )
         {
             UIScreen& screen = *offscreen._screen;
-            if ( _pUI->isDocumentUsing( screen, documentPath ) && _pUI->rebuildScreenFromDocument( screen ) )
+            if ( _pUI->getScreenDocuments().isDocumentUsing( screen, documentPath ) && _pUI->getScreenDocuments().rebuildScreen( screen ) )
             {
                 _pThemes->rebuildStyleResolver( screen, offscreen._theme ); // 다시 짓기는 지금 테마로 맞췄다 — 이 화면의 테마로 되돌린다
                 ++rebuiltCount;
@@ -228,7 +229,7 @@ namespace sw
     {
         for ( UIOffscreenScreen& offscreen : _listOffscreen )
         {
-            if ( _pUI->rebuildScreenFromDocument( *offscreen._screen ) )
+            if ( _pUI->getScreenDocuments().rebuildScreen( *offscreen._screen ) )
                 _pThemes->rebuildStyleResolver( *offscreen._screen, offscreen._theme ); // 다시 짓기는 지금 테마로 맞췄다 — 이 화면의 테마로 되돌린다
         }
     }

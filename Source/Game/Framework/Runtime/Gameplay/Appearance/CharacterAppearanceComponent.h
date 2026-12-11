@@ -366,7 +366,7 @@ namespace sw
         /** @brief 아직 살아 있는 놓은 부품을 놓은 차례로 담고 지금 월드 자리를 채웁니다(상태 쓰기). */
         void collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const;
         /**
-         * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`GameObjectManager::recordDerivedSpawn`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
+         * @brief 부품 오브젝트를 이 외형이 세운 파생으로 적습니다(`Component::recordDerived`). 열쇠는 해석의 부품 차례, 그 뒤에 놓은 부품의 놓은 차례입니다. 합친 부품은 오브젝트가 없어 빠진다.
          * @details 부품 오브젝트와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아 상태를 실을 때 걷지 않는다. 걷고 다시 세우면 찍는 순간
          *          강체 부품(소켓 무기 · 방패)이 새 바디로 바뀌어 리플레이 키의 물리 상태가 옛 바디를 든다. 세운 차례 대신 상태가 정한 열쇠를 주는 까닭은 다시 조립할 때
          *          남긴 부품이 앞에 서서 세운 차례가 조립 이력마다 다르기 때문이다. 복원은 다시 세운 이 컴포넌트를 그 자리에서 시작해 같은 열쇠로 짝짓는다.

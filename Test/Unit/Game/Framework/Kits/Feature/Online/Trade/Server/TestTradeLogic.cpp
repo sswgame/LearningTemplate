@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
@@ -37,13 +38,13 @@ namespace
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 같은 데이터로 둘째를 만들면 "다시 뜬 서버" 입니다. */
     struct TradeFixture
     {
-        MemoryServiceStore   _store;
-        DefaultTradePolicy   _policy;
-        const ILedgerPolicy& _ledgerPolicy;
-        TradeLogic           _service;
-        TradeLogicDesc       _settings;
-        UnixMilliseconds     _now{ kNow };
-        uint64               _nextTag{ 1 };
+        MemoryServiceStore    _store;
+        test::TradeTestPolicy _policy;
+        const ILedgerPolicy&  _ledgerPolicy;
+        TradeLogic            _service;
+        TradeLogicDesc        _settings;
+        UnixMilliseconds      _now{ kNow };
+        uint64                _nextTag{ 1 };
 
         explicit TradeFixture( MemoryServiceDatabase& database, const ILedgerPolicy& ledgerPolicy = test::OpenLedgerPolicy::get() )
             : _store{ &database }

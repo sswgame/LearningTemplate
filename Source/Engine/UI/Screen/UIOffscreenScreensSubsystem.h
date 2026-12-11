@@ -52,7 +52,7 @@ namespace sw
      * @brief 오프스크린 화면 목록입니다(엔진 범위 서브시스템 `UIOffscreenScreensSubsystem`, 에디터는 `editor::findSubsystem<UIOffscreenScreensSubsystem>()`). 입력과 포커스가 없고,
      *        화면마다 자기 뷰포트로 스타일, 레이아웃, 그리기를 돌려 렌더 텍스처 대상 목록을 내놓습니다.
      * @details 화면 스택에 들지 않으므로 화면 스택의 값 멤버가 아니다(Godot `SubViewport` · 언리얼 위젯 미리보기의 렌더 타깃처럼 따로 선다).
-     *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 화면 스택에 묻고(`UISubsystem::createDocumentScreen`), 스타일 세트는 테마(`UIThemeSubsystem`)가 짓는다.
+     *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 화면 스택에 묻고(`UIScreenDocuments::createScreen`), 스타일 세트는 테마(`UIThemeSubsystem`)가 짓는다.
      *          문서 · 스타일 시트 다시 읽기와 테마 바뀜은 그 서비스의 알림을 직접 받아 자기 화면만 다시 맞춘다.
      *          프레임 처리는 UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`)에서 돈다 — 화면 그리기를 막은 동안에도 미리보기는 계속 그린다.
      */
@@ -85,7 +85,7 @@ namespace sw
          * @brief 화면 @p handle 의 뷰포트(UI 단위 크기, 배율, 안전 영역. 렌더 텍스처 크기가 물리 크기), 글자 배율(0 이하면 1), 테마(빈 이름이면 지금 테마)를 정합니다.
          * @details 테마가 바뀌면 그 화면의 스타일 시트만 다시 적용한다(게임 UI 의 테마는 그대로다).
          *          뷰포트의 화면 태그(`screen.compact` · `orientation.portrait` — `UIScaleSettings::makeScreenTags`)를 이 화면의 문서 변형에 걸고, 바뀌면 문서로 다시 짓는다
-         *          (`UISubsystem::setAssetTagOverride`). 엔진 태그는 건드리지 않아 게임 UI 는 그대로다.
+         *          (`UIScreenDocuments::setAssetTagOverride`). 엔진 태그는 건드리지 않아 게임 UI 는 그대로다.
          */
         void setView( UIScreenHandle handle, const UIViewport& viewport, float32 textScale, const hashed_string& theme );
         /**

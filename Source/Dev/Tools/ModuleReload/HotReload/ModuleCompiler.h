@@ -20,18 +20,18 @@ namespace sw
 {
     enum class MemoryTag : uint8;
 
-    class ModuleHotReloadManager;
+    class ModuleBuildWatch;
     class Process;
 
     /**
      * @class ModuleCompiler
-     * @brief Process 유틸리티로 CMake 빌드를 백그라운드에서 돌리고, ModuleHotReloadManager 에 핫 스왑을 요청하는 IModuleCompiler 구현입니다.
+     * @brief Process 유틸리티로 CMake 빌드를 백그라운드에서 돌리고, 빌드 시작 · 끝을 핫 리로드의 빌드 감시(`ModuleBuildWatch`)에 알리는 IModuleCompiler 구현입니다.
      */
     class ModuleCompiler : public IModuleCompiler
     {
     public:
         /** @brief 컴파일러를 만듭니다. */
-        ModuleCompiler( ModuleHotReloadManager* pModuleHotReloadManager = nullptr );
+        ModuleCompiler( ModuleBuildWatch* pBuildWatch = nullptr );
         /** @brief 컴파일러를 파괴하고 진행 중인 빌드 스레드를 정리합니다. */
         ~ModuleCompiler() override;
 
@@ -84,24 +84,24 @@ namespace sw
     private:
         void         runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken );
         AbsolutePath findBuildFolder() const;
-        /** @brief 빌드를 시작하지 못한 끝 경로입니다(빌드 폴더 없음 · 프로세스 시작 실패). 실패로 두고 리로드 관리자에 알리고 컴파일 중 표시를 내립니다. */
+        /** @brief 빌드를 시작하지 못한 끝 경로입니다(빌드 폴더 없음 · 프로세스 시작 실패). 실패로 두고 빌드 감시에 알리고 컴파일 중 표시를 내립니다. */
         void failBeforeBuild( const string& moduleName );
         /** @brief 빌드 프로세스의 출력 줄을 읽어 수준별로 로그에 남깁니다. 이미 로드된 바이너리를 못 덮어쓴 줄이면 그 표시를 올립니다. 프로세스가 끝나면 돌아옵니다. */
         void relayBuildOutput();
         /** @brief 프로세스를 기다려 종료 코드를 받고 결과(취소 · 성공 · 실패)를 기록해 로그로 알립니다. 성공했는지 반환합니다. */
         bool recordBuildResult( const string& targetDisplayName, const StopToken& stopToken );
-        /** @brief 빌드가 끝났음을 리로드 관리자에 넘깁니다(빌드 스레드에서, 모든 끝 경로가 한 번씩). */
+        /** @brief 빌드가 끝났음을 빌드 감시에 넘깁니다(빌드 스레드에서, 모든 끝 경로가 한 번씩). */
         void notifyBuildFinished( bool bSucceeded, const string& moduleName );
 
     private:
-        /// @brief 빌드가 끝나면 리로드를 걸 대상입니다(없으면 빌드만 한다). 이 파일은 `HotReload/` 라 배포가 짓지 않는다.
-        ModuleHotReloadManager* _pModuleHotReloadManager;
-        unique_ptr<Process>     _pCurrentProcess;
-        sw::thread              _workerThread;
-        Stopwatch               _buildTimer;
-        string _targetName      SW_GUARDED_BY( _mutex );
-        mutable mutex           _mutex;
-        atomic<BuildState>      _buildState;
+        /// @brief 빌드 시작 · 끝을 받을 핫 리로드의 빌드 감시입니다(없으면 빌드만 한다). 이 파일은 `HotReload/` 라 배포가 짓지 않는다.
+        ModuleBuildWatch*   _pBuildWatch;
+        unique_ptr<Process> _pCurrentProcess;
+        sw::thread          _workerThread;
+        Stopwatch           _buildTimer;
+        string _targetName  SW_GUARDED_BY( _mutex );
+        mutable mutex       _mutex;
+        atomic<BuildState>  _buildState;
         /// @brief 실행 중인 바이너리를 다시 링크하려다 막혔는지 여부입니다(핫 리로드로는 해결할 수 없습니다).
         atomic<uint8>   _bBlockedByLoadedBinary;
         atomic<int32>   _lastExitCode;

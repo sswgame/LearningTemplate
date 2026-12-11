@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -185,7 +186,7 @@ namespace
      */
     struct TradeServiceFixture
     {
-        DefaultTradePolicy                  _policy{};
+        test::TradeTestPolicy               _policy{};
         RemoteConfig                        _remoteConfig{};
         TradeLogic                          _tradeLogic{};
         FakeTradeDirectory                  _directory{};

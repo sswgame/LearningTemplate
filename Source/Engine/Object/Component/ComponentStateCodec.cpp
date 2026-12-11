@@ -8,6 +8,7 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -47,24 +48,24 @@ namespace sw
                     bool bRestored = false;
                     for ( size_t index = 0; index < restoredCount; ++index )
                     {
-                        bRestored = bRestored || outListBody[index]._orderKey == record._orderKey;
+                        bRestored = bRestored || outListBody[index]._key == record._key;
                     }
                     const GameObject* const pBody = bRestored ? nullptr : manager.resolveGameObject( record._object );
                     if ( pBody == nullptr )
                         continue;
                     DerivedBodyState body;
-                    body._orderKey = record._orderKey;
+                    body._key = record._key;
                     ComponentStateCodec::captureObject( *pBody, body._bytes );
                     if ( body._bytes.empty() == false )
                         outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
                 }
                 VectorUtil::sort( outListBody, []( const DerivedBodyState& lhs, const DerivedBodyState& rhs )
-                { return lhs._orderKey < rhs._orderKey; } );
+                { return lhs._key < rhs._key; } );
                 size_t keptCount = 0;
                 for ( size_t index = 0; index < outListBody.size(); )
                 {
                     size_t sharedEnd = index + 1;
-                    while ( sharedEnd < outListBody.size() && outListBody[sharedEnd]._orderKey == outListBody[index]._orderKey )
+                    while ( sharedEnd < outListBody.size() && outListBody[sharedEnd]._key == outListBody[index]._key )
                     {
                         ++sharedEnd;
                     }
@@ -78,7 +79,7 @@ namespace sw
                     {
                         const GameObject* const pOwner = spawner.getOwner();
                         SW_LOG_WARNING_ID( "ComponentStateCodec.DerivedBodyKeyShared", "%# on '%#': %# spawned bodies share the order key %# - their state is not carried (give each body its own key)",
-                                           spawner.getTypeName().c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "?", static_cast<uint32>( sharedEnd - index ), outListBody[index]._orderKey );
+                                           spawner.getTypeName().c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "?", static_cast<uint32>( sharedEnd - index ), outListBody[index]._key.getValue() );
                     }
                     index = sharedEnd;
                 }
@@ -92,7 +93,7 @@ namespace sw
                 arch << static_cast<uint32>( listBody.size() );
                 for ( const DerivedBodyState& body : listBody )
                 {
-                    arch << body._orderKey << body._bytes;
+                    arch << body._key.getValue() << body._bytes;
                 }
                 outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
             }
@@ -109,8 +110,10 @@ namespace sw
                 outListBody.resize( count );
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    arch >> outListBody[index]._orderKey >> outListBody[index]._bytes;
-                    if ( arch.isError() || ( index > 0 && outListBody[index - 1]._orderKey >= outListBody[index]._orderKey ) )
+                    uint64 savedKey = 0;
+                    arch >> savedKey >> outListBody[index]._bytes;
+                    outListBody[index]._key = DerivedKey::fromSavedValue( savedKey );
+                    if ( arch.isError() || ( index > 0 && ( outListBody[index]._key < outListBody[index - 1]._key || outListBody[index]._key == outListBody[index - 1]._key ) ) )
                         return false;
                 }
                 return arch.getRemainingBytes() == 0;

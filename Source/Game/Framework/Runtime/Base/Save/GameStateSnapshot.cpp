@@ -11,6 +11,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -139,14 +140,14 @@ namespace sw
         };
 
         /**
-         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`GameObjectManager::recordDerivedSpawn`). id 는 둘 다 그 실행의 것입니다.
-         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`DerivedBodyState::_orderKey`)와 같다.
+         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::recordDerived`). id 는 둘 다 그 실행의 것입니다.
+         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`DerivedBodyState::_key`)와 같다.
          */
         struct DerivedObjectID
         {
             uint64 _objectID{ 0 };
             uint64 _spawnerID{ 0 };      ///< 세운 주인 오브젝트
-            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`DerivedSpawnRecord::_orderKey`)
+            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`DerivedSpawnRecord::_key`, 저장 값)
             uint32 _componentIndex{ 0 }; ///< 주인 오브젝트 안에서 세운 컴포넌트의 차례
 
             /** @brief (주인, 컴포넌트 차례, 차례 열쇠, id) 차례입니다. 같은 자리끼리 붙는다. */
@@ -203,7 +204,7 @@ namespace sw
                             break;
                         ++componentIndex;
                     }
-                    outListDerived.push_back( DerivedObjectID{ pDerived->getObjectID(), pOwner->getObjectID(), record._orderKey, componentIndex } );
+                    outListDerived.push_back( DerivedObjectID{ pDerived->getObjectID(), pOwner->getObjectID(), record._key.getValue(), componentIndex } );
                 }
                 VectorUtil::sort( outListDerived, &DerivedObjectID::lessSlot );
             }

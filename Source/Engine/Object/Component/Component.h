@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -323,6 +324,8 @@ namespace sw
 
 namespace sw
 {
+    class DerivedKey;
+
     /**
      * @class Component
      * @brief GameObject 에 기능과 데이터를 덧붙이는 컴포넌트의 기반 클래스입니다.
@@ -644,6 +647,16 @@ namespace sw
         void* findInterfacePort( const TypeInfo* pInterface ) const;
         /** @brief 소유자 GameObject 를 반환합니다. */
         GameObject* getOwner() const { return _pOwner; }
+        /**
+         * @brief @p derived 를 이 컴포넌트가 @p key 로 세운 파생으로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 파생을 적는 길은 이것 하나다(주인은 늘 이 컴포넌트).
+         * @details 스냅숏은 파생을 싣지 않고 (주인, 열쇠)를 실행과 무관한 정체로 적어, 복원이 주인이 상태로 다시 세운 몸과 짝짓는다(`DerivedSpawnLedger`).
+         *          풀에서 다시 꺼낸 것도 꺼낼 때마다 적는다. 틱 중(구조 변경 큐)에도 부른다. 소유자가 씬 밖이면 아무것도 하지 않는다.
+         */
+        void recordDerived( GameObject& derived, DerivedKey key ) const;
+        /** @brief 프리팹 @p prefabPath 를 파생으로 스폰하고 이 컴포넌트가 @p key 로 세운 것으로 적습니다(`recordDerived`). 씬 · 에셋 매니저가 없거나 스폰이 지면 nullptr 입니다. */
+        GameObject* spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName = nullptr ) const;
+        /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
+        [[nodiscard]] bool hasRestoredDerivedState( DerivedKey key ) const;
         /** @brief 소유자 GameObject 의 이름입니다. 소유자가 없으면 빈 이름입니다 — 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
         /** @brief 활성 상태이면 true 입니다(자기 활성 비트와 소유자 활성을 모두 봅니다). */

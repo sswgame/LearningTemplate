@@ -7,11 +7,6 @@
 
 namespace sw
 {
-    bool DefaultTradePolicy::isTradable( const LedgerAssetID& assetID ) const
-    {
-        return assetID.getKind() != LedgerAssetKind::Custom;
-    }
-
     TradeServiceResult TradeStateMachine::validateOffer( const vector<TradeLeg>& listLeg, const ITradePolicy& policy )
     {
         if ( static_cast<int32>( listLeg.size() ) > policy.getMaxLegsPerSide() || static_cast<int32>( listLeg.size() ) > TradeConstant::kMaxLegsPerSide )

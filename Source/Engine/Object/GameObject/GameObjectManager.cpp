@@ -26,6 +26,7 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
+#include "Engine/Object/GameObject/DerivedSpawnLedger.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
@@ -36,6 +37,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
+#include "Engine/Object/GameObject/Tick/SceneFrameSystemList.h"
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -85,34 +87,6 @@ namespace sw
         return intersects( _reads, later._writes ) || intersects( _readsPrevious, later._writes );
     }
 
-    void FrameSystemParallelPlan::build( span<const SceneFrameAccess> listAccess )
-    {
-        // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(`_listSystem` 만 비운다).
-        for ( FrameSystemWave& wave : _listWave )
-        {
-            wave._listSystem.clear();
-        }
-        uint32 waveCount = 0;
-        // 앞 시스템의 파도 번호 — 계획은 입력 순서로 한 번 훑어 만든다(앞 시스템이 이미 정해져 있다).
-        vector<uint32>& listWaveOf = _listWaveOf;
-        listWaveOf.clear();
-        listWaveOf.reserve( listAccess.size() );
-        for ( size_t systemIndex = 0; systemIndex < listAccess.size(); ++systemIndex )
-        {
-            uint32 wave = 0;
-            for ( size_t earlierIndex = 0; earlierIndex < systemIndex; ++earlierIndex )
-            {
-                if ( listAccess[earlierIndex].hasConflictWith( listAccess[systemIndex] ) )
-                    wave = MathUtil::max( wave, listWaveOf[earlierIndex] + 1 );
-            }
-            listWaveOf.push_back( wave );
-            if ( _listWave.size() <= wave )
-                _listWave.resize( wave + 1 );
-            _listWave[wave]._listSystem.push_back( static_cast<uint32>( systemIndex ) );
-            waveCount = MathUtil::max( waveCount, wave + 1 );
-        }
-        _listWave.resize( waveCount );
-    }
 } // namespace sw
 
 namespace sw
@@ -190,24 +164,6 @@ namespace sw
             }
         };
 
-        /** @brief 같은 파도의 워커 스레드 묶음입니다 — 구간마다 시스템의 `runOnAnyThread` 를 잡 컨텍스트(매니저 읽기 전용 + 틱 뒤 큐)로 부른다. */
-        struct FrameSystemParallelJob
-        {
-            const GameObjectManager*        _pManager;
-            StructuralChangeBuffer*         _pCommandBuffer;
-            const FrameSystemParallelEntry* _arrEntry;
-            float32                         _deltaTime;
-
-            void runRange( uint32 start, uint32 end ) const
-            {
-                SceneJobContext context{ *_pManager, *_pCommandBuffer, GameSeconds{ _deltaTime } };
-                for ( uint32 jobIndex = start; jobIndex < end; ++jobIndex )
-                {
-                    const ScopedFrameProfile systemScope{ _arrEntry[jobIndex]._scopeID };
-                    _arrEntry[jobIndex]._pSystem->runOnAnyThread( context );
-                }
-            }
-        };
     } // namespace
 } // namespace sw
 
@@ -268,21 +224,10 @@ namespace sw
         SubsystemCollection _sceneScope;
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
         vector<SceneSubsystemEntry> _listSceneSubsystem;
-        static constexpr size_t     kMinDerivedSpawnCompactThreshold = 64; ///< 덜어 내기를 이보다 자주 돌지 않는다
-        /** @brief 파생 오브젝트 id → 세운 주인 · 차례(`recordDerivedSpawn`)입니다. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 지워진 것은 다음 기록이 덜어 낸다. */
-        unordered_map<uint64, DerivedSpawnRecord> _mapDerivedSpawn;
-        /** @brief 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id 입니다(`collectDerivedSpawnsOf`). 주인이 바뀐 것 · 지워진 것은 읽을 때 거르고, 덜어 내기가 다시 짓는다. */
-        unordered_map<uint64, vector<uint64>> _mapSpawnerDerived;
-        /** @brief 읽고 아직 입히지 않은 파생 몸 상태 하나입니다(`restoreDerivedStates`). `_object` 가 있으면 주인이 그 열쇠로 다시 세웠다. */
-        struct RestoredDerivedState
-        {
-            ComponentHandle  _spawner{};
-            GameObjectHandle _object{};
-            DerivedBodyState _state{};
-        };
-        vector<RestoredDerivedState> _listRestoredDerived;
-        size_t                       _derivedSpawnCompactThreshold{ kMinDerivedSpawnCompactThreshold }; ///< 표가 이 수를 넘으면 지워진 것을 덜어 낸다
-        mutable mutex                _derivedSpawnMutex;                                                ///< 틱 중 스폰(구조 변경 큐)도 적는다
+        /** @brief 파생 장부(누가 · 어떤 열쇠로 세웠나)와 읽고 아직 입히지 않은 파생 몸 상태입니다. */
+        DerivedSpawnLedger _derivedSpawns;
+        /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 마지막 칸이라 오브젝트 저장소보다 먼저 내려간다(시스템이 컴포넌트를 가리킬 수 있다). */
+        SceneFrameSystemList _frameSystems;
 
         State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
             : _worldOrigin{}
@@ -296,10 +241,8 @@ namespace sw
             , _registry{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
             , _sceneScope{ services._pEngineSubsystems }
             , _listSceneSubsystem{}
-            , _mapDerivedSpawn{}
-            , _mapSpawnerDerived{}
-            , _listRestoredDerived{}
-            , _derivedSpawnMutex{}
+            , _derivedSpawns{ _registry }
+            , _frameSystems{}
         {
         }
     };
@@ -321,13 +264,7 @@ namespace sw
         , _structuralChangeBuffer{}
         , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
         , _frameCamera{}
-        , _listFrameSystem{}
-        , _frameSystemParallelPlan{}
-        , _listFrameAccess{}
-        , _listParallelJob{}
-        , _listRetiredFrameSystem{}
         , _services{ services }
-        , _bRunningFrameSystems{ SW_FALSE }
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
         , _bBuiltOnWorker{ static_cast<uint8>( TaskSubsystem::isOnPoolWorkerThread() ? SW_TRUE : SW_FALSE ) }
@@ -630,29 +567,9 @@ namespace sw
         State& state = *_pState;
         // 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다. 이 단계 앞의 일(틱 뒤 큐 · 상태 복원)이 몸을 세우고 꾸민 뒤라, 그 꾸미기가 입힌 칸을 덮지 못한다.
         // 언리얼 리플레이가 스폰한 액터에 스트림 상태를 `PostNetInit` 앞, 스폰 코드가 끝난 뒤에 넣는 자리다.
-        vector<State::RestoredDerivedState> listApply;
-        {
-            ScopedLock<mutex>                    lock{ state._derivedSpawnMutex };
-            vector<State::RestoredDerivedState>& listRestored = state._listRestoredDerived;
-            size_t                               keptCount    = 0;
-            for ( size_t index = 0; index < listRestored.size(); ++index )
-            {
-                State::RestoredDerivedState& restored = listRestored[index];
-                if ( restored._object.isValid() )
-                {
-                    listApply.push_back( std::move( restored ) );
-                    continue;
-                }
-                const Component* const pSpawner = state._registry.resolveComponent( restored._spawner );
-                if ( pSpawner == nullptr || pSpawner->isPendingDestroy() || pSpawner->hasBegunPlay() )
-                    continue; // 주인이 시작했는데 그 열쇠를 다시 세우지 않았다(저장 뒤 사라진 몸)
-                if ( keptCount != index )
-                    listRestored[keptCount] = std::move( restored );
-                ++keptCount;
-            }
-            listRestored.resize( keptCount );
-        }
-        for ( const State::RestoredDerivedState& restored : listApply )
+        vector<DerivedSpawnLedger::MatchedState> listApply;
+        state._derivedSpawns.takeMatchedStates( listApply );
+        for ( const DerivedSpawnLedger::MatchedState& restored : listApply )
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
@@ -662,7 +579,7 @@ namespace sw
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
         // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
         vector<uint8> bytesAfter;
-        for ( const State::RestoredDerivedState& restored : listApply )
+        for ( const DerivedSpawnLedger::MatchedState& restored : listApply )
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject == nullptr || pObject->isPendingDestroy() )
@@ -686,136 +603,39 @@ namespace sw
         return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다
     }
 
-    void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey )
+    void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner, DerivedKey key )
     {
-        derived.setTransient( true );
-        State&                state         = *_pState;
-        const ComponentHandle spawnerHandle = spawner.getHandle();
-        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
-        const auto            found                   = state._mapDerivedSpawn.find( derived.getObjectID() );
-        const bool            bIndexed                = found != state._mapDerivedSpawn.end() && found->second._spawner == spawnerHandle; // 같은 주인이 풀에서 다시 꺼냈다
-        state._mapDerivedSpawn[derived.getObjectID()] = DerivedSpawnRecord{ derived.getHandle(), spawnerHandle, orderKey };
-        if ( bIndexed == false )
-            state._mapSpawnerDerived[spawnerHandle.componentID()].push_back( derived.getObjectID() );
-        for ( State::RestoredDerivedState& restored : state._listRestoredDerived )
-        {
-            if ( restored._spawner == spawnerHandle && restored._state._orderKey == orderKey )
-                restored._object = derived.getHandle(); // 입히기는 다음 시작 단계 머리다(`dispatchPendingBeginPlay`)
-        }
-        if ( state._mapDerivedSpawn.size() < state._derivedSpawnCompactThreshold )
-            return;
-        // 스스로 사라지는 파생(투사체 · 조각)의 줄이 쌓이지 않게 지워진 것을 덜어 낸다. 지울 때 빼지 않는 까닭은 병렬 틱의 지우기가 저장소 잠금 밖에서 돌기 때문이다.
-        vector<uint64> listDead;
-        for ( const auto& entry : state._mapDerivedSpawn )
-        {
-            if ( state._registry.resolveGameObject( entry.second._object ) == nullptr )
-                listDead.push_back( entry.first );
-        }
-        for ( const uint64 objectID : listDead )
-        {
-            state._mapDerivedSpawn.erase( objectID );
-        }
-        state._mapSpawnerDerived.clear();
-        for ( const auto& entry : state._mapDerivedSpawn )
-        {
-            state._mapSpawnerDerived[entry.second._spawner.componentID()].push_back( entry.first );
-        }
-        state._derivedSpawnCompactThreshold = MathUtil::max( State::kMinDerivedSpawnCompactThreshold, state._mapDerivedSpawn.size() * 2 );
+        _pState->_derivedSpawns.record( derived, spawner.getHandle(), key );
     }
 
     void GameObjectManager::collectDerivedSpawnsOf( const Component& spawner, vector<DerivedSpawnRecord>& outListRecord ) const
     {
-        outListRecord.clear();
-        const State&          state         = *_pState;
-        const ComponentHandle spawnerHandle = spawner.getHandle();
-        {
-            ScopedLock<mutex> lock{ state._derivedSpawnMutex };
-            const auto        found = state._mapSpawnerDerived.find( spawnerHandle.componentID() );
-            if ( found == state._mapSpawnerDerived.end() )
-                return;
-            for ( const uint64 objectID : found->second )
-            {
-                const auto record = state._mapDerivedSpawn.find( objectID );
-                if ( record == state._mapDerivedSpawn.end() || record->second._spawner != spawnerHandle )
-                    continue; // 다른 주인이 다시 꺼냈다
-                const GameObject* const pDerived = state._registry.resolveGameObject( record->second._object );
-                if ( pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive() )
-                    outListRecord.push_back( record->second );
-            }
-        }
-        VectorUtil::sort( outListRecord, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
-        { return lhs._orderKey < rhs._orderKey; } );
+        _pState->_derivedSpawns.collectOf( spawner.getHandle(), outListRecord );
     }
 
     bool GameObjectManager::hasDerivedStateOf( const Component& spawner ) const
     {
-        const State&          state         = *_pState;
-        const ComponentHandle spawnerHandle = spawner.getHandle();
-        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
-        const auto            found = state._mapSpawnerDerived.find( spawnerHandle.componentID() );
-        if ( found != state._mapSpawnerDerived.end() && found->second.empty() == false )
-            return true;
-        for ( const State::RestoredDerivedState& restored : state._listRestoredDerived )
-        {
-            if ( restored._spawner == spawnerHandle )
-                return true;
-        }
-        return false;
+        return _pState->_derivedSpawns.hasStateOf( spawner.getHandle() );
     }
 
     void GameObjectManager::restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState )
     {
-        State&                state         = *_pState;
-        const ComponentHandle spawnerHandle = spawner.getHandle();
-        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
-        VectorUtil::removeIf( state._listRestoredDerived, [spawnerHandle]( const State::RestoredDerivedState& restored )
-        { return restored._spawner == spawnerHandle; } );
-        for ( DerivedBodyState& body : listState )
-        {
-            State::RestoredDerivedState& restored = state._listRestoredDerived.emplace_back();
-            restored._spawner                     = spawnerHandle;
-            restored._state                       = std::move( body );
-        }
+        _pState->_derivedSpawns.restoreStates( spawner.getHandle(), std::move( listState ) );
     }
 
-    bool GameObjectManager::hasRestoredDerivedState( const Component& spawner, uint64 orderKey ) const
+    bool GameObjectManager::hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const
     {
-        const State&          state         = *_pState;
-        const ComponentHandle spawnerHandle = spawner.getHandle();
-        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
-        for ( const State::RestoredDerivedState& restored : state._listRestoredDerived )
-        {
-            if ( restored._spawner == spawnerHandle && restored._state._orderKey == orderKey )
-                return true;
-        }
-        return false;
+        return _pState->_derivedSpawns.hasRestoredState( spawner.getHandle(), key );
     }
 
     void GameObjectManager::collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const
     {
-        const State&          state         = *_pState;
-        const ComponentHandle spawnerHandle = spawner.getHandle();
-        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
-        for ( const State::RestoredDerivedState& restored : state._listRestoredDerived )
-        {
-            if ( restored._spawner == spawnerHandle )
-                outListState.push_back( restored._state );
-        }
+        _pState->_derivedSpawns.collectRestoredStates( spawner.getHandle(), outListState );
     }
 
     void GameObjectManager::collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const
     {
-        outListRecord.clear();
-        const State&      state = *_pState;
-        ScopedLock<mutex> lock{ state._derivedSpawnMutex };
-        for ( const auto& entry : state._mapDerivedSpawn )
-        {
-            const GameObject* const pDerived = state._registry.resolveGameObject( entry.second._object );
-            const Component* const  pSpawner = pDerived != nullptr ? state._registry.resolveComponent( entry.second._spawner ) : nullptr;
-            const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
-            if ( bLive && pSpawner != nullptr && pSpawner->isPendingDestroy() == false )
-                outListRecord.push_back( entry.second );
-        }
+        _pState->_derivedSpawns.collectAll( outListRecord );
     }
 
     void GameObjectManager::queueBeginPlay( ComponentHandle handle )
@@ -926,18 +746,14 @@ namespace sw
     void GameObjectManager::clear()
     {
         // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
-        _listFrameSystem.clear();
-        _listRetiredFrameSystem.clear();
+        _pState->_frameSystems.clear();
         // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
         _structuralChangeBuffer.clear();
         _pState->_transformHierarchy.clear();
         _pState->_registry.clear();
         _pState->_tickScheduler.getTickRegistry().clear();
         markTickStagesDirty();
-        {
-            ScopedLock<mutex> lock{ _pState->_derivedSpawnMutex };
-            _pState->_listRestoredDerived.clear(); // 읽은 몸 상태의 주인이 지워졌다 — 다음 복원이 새로 둔다
-        }
+        _pState->_derivedSpawns.clearRestoredStates();
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
@@ -1037,67 +853,24 @@ namespace sw
 
     ISceneFrameSystem* GameObjectManager::findFrameSystem( const hashed_string& key ) const
     {
-        for ( const FrameSystemEntry& entry : _listFrameSystem )
-        {
-            if ( entry._pSystem != nullptr && entry._key == key )
-                return entry._pSystem.get();
-        }
-        return nullptr;
+        return _pState->_frameSystems.find( key );
     }
 
     bool GameObjectManager::addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
     {
-        if ( pSystem == nullptr || findFrameSystem( key ) != nullptr )
-            return false;
-        // 붙인 순서가 실행 순서다 — 이미 붙은 시스템이 이번 프레임의 값을 보아야 하는 종류를 새 시스템이 쓰면, 쓰는 쪽이 읽는 쪽 뒤에 서게 되므로 붙이지 않는다.
-        // 워커에서 돌 시스템은 오브젝트 · 컴포넌트를 만들거나 지울 수 없다(생성 · 파괴는 게임 스레드 전용이다) — 구조를 쓰는 시스템이 병렬 안전을 선언하면 모순이라 붙이지 않는다.
-        const SceneFrameAccess newAccess = pSystem->getFrameAccess();
-        if ( pSystem->findParallelSystem() != nullptr && newAccess._writes.contains( SceneDataKind::Structure ) )
-        {
-            SW_LOG_ERROR_ID( "FrameSystem.ParallelStructure", "Frame system '%#' is rejected: it declares itself lane-safe (worker thread) but writes Structure", key.c_str() );
-            return false;
-        }
-        const SceneDataKindSet newWrites = pSystem->getFrameAccess()._writes;
-        for ( const FrameSystemEntry& entry : _listFrameSystem )
-        {
-            if ( entry._pSystem == nullptr )
-                continue;
-            const SceneDataKind conflictKind = entry._pSystem->getFrameAccess()._reads.intersect( newWrites ).getFirstKind();
-            if ( conflictKind == SceneDataKind::Count )
-                continue;
-            SW_LOG_ERROR_ID( "FrameSystem.AccessOrder", "Frame system '%#' is rejected: it writes %# but the attached system '%#' reads it and would run first (attach the writer before the reader)",
-                             key.c_str(), getEnumName( conflictKind ), entry._key.c_str() );
-            return false;
-        }
-        _listFrameSystem.push_back( FrameSystemEntry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr, __func__, __FILE__, __LINE__ ) } );
-        return true;
+        return _pState->_frameSystems.add( key, std::move( pSystem ) );
     }
 
     ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
     {
-        if ( addFrameSystem( key, std::move( pSystem ) ) == false )
+        if ( _pState->_frameSystems.add( key, std::move( pSystem ) ) == false )
             reportFatalError( "Frame system '%#' could not be attached (duplicate key, null, or access order conflict - see the error above)", key.c_str() );
-        return *_listFrameSystem.back()._pSystem; // 붙인 것은 끝에 선다
+        return *_pState->_frameSystems.findLast(); // 붙인 것은 끝에 선다
     }
 
     void GameObjectManager::removeFrameSystem( const hashed_string& key )
     {
-        for ( auto it = _listFrameSystem.begin(); it != _listFrameSystem.end(); ++it )
-        {
-            if ( it->_pSystem == nullptr || it->_key != key )
-                continue;
-            // 도는 중이면 객체는 단계가 끝날 때까지 살려 두고 빈 칸만 남긴다(지금 도는 시스템일 수 있고, 지우면 뒤 칸의 자리가 당겨진다).
-            if ( _bRunningFrameSystems )
-            {
-                _listRetiredFrameSystem.push_back( std::move( it->_pSystem ) );
-                it->_key = hashed_string{};
-            }
-            else
-            {
-                _listFrameSystem.erase( it );
-            }
-            return;
-        }
+        _pState->_frameSystems.remove( key );
     }
 
     Component* GameObjectManager::addComponentByName( GameObject* pGameObject, hashed_string typeName, bool bLogWarning )
@@ -1248,79 +1021,12 @@ namespace sw
 
     void GameObjectManager::runFrameStepFrameSystems( float32 deltaTime )
     {
-        if ( _listFrameSystem.empty() )
+        if ( _pState->_frameSystems.isEmpty() )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.frameSystems" );
         // 시스템은 컴포넌트 날 포인터를 든 채 게임 코드를 부를 수 있다. 그 안의 컴포넌트 제거는 고정 스텝 · 물리 사건과 같이 파괴 단계까지 미룬다.
         const StructuralFreezeScope freeze = freezeComponentDestroy();
-        // 시스템이 시스템을 붙이거나 뗄 수 있다 — 붙인 것은 다음 프레임부터(개수를 먼저 센다), 뗀 것은 빈 칸으로 남았다가 끝에 걷힌다.
-        _bRunningFrameSystems = SW_TRUE;
-        const size_t count    = _listFrameSystem.size();
-        // 파도 계획 — 붙인 순서를 지키되 접근이 겹치지 않는 시스템끼리 한 파도에 묶는다(`FrameSystemParallelPlan`). 뗀 칸은 빈 접근이라 아무와도 겹치지 않는다.
-        // 언리얼 Task Graph 의 선행 있는 태스크, 유니티 Job System 의 JobHandle 의존과 같다. 파도는 차례로 돌고, 같은 파도의 병렬 시스템(`ISceneParallelFrameSystem`)은 `TaskSubsystem` 가 병렬로 돌린다.
-        _listFrameAccess.clear();
-        for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
-        {
-            const ISceneFrameSystem* pSystem = _listFrameSystem[systemIndex]._pSystem.get();
-            _listFrameAccess.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
-        }
-        _frameSystemParallelPlan.build( span<const SceneFrameAccess>( _listFrameAccess.data(), _listFrameAccess.size() ) );
-        for ( const FrameSystemWave& wave : _frameSystemParallelPlan._listWave )
-        {
-            _listParallelJob.clear();
-            for ( const uint32 systemIndex : wave._listSystem )
-            {
-                ISceneFrameSystem* pSystem = _listFrameSystem[systemIndex]._pSystem.get();
-                if ( pSystem == nullptr )
-                    continue;
-                // 워커로 보내지 않는 것은 이 스레드가 먼저 돈다 — 같은 파도의 다른 시스템과 접근이 겹치지 않으므로 순서는 결과에 영향이 없다.
-                const ProfileScopeID       scopeID         = _listFrameSystem[systemIndex]._scopeID;
-                ISceneParallelFrameSystem* pParallelSystem = pSystem->findParallelSystem();
-                if ( pParallelSystem != nullptr )
-                {
-                    _listParallelJob.push_back( FrameSystemParallelEntry{ pParallelSystem, scopeID } );
-                }
-                else
-                {
-                    const ScopedFrameProfile systemScope{ scopeID };
-                    pSystem->runMain( *this, deltaTime );
-                }
-            }
-            if ( _listParallelJob.empty() )
-                continue;
-            // 병렬 시스템 하나뿐이면 나눌 일이 없다(`serialThreshold` 2). 본문은 시스템 포인터만 읽는다 — 이 목록은 파도가 끝날 때까지 바뀌지 않는다.
-            // 워커는 트랜스폼 캐시를 읽기만 해야 한다 — 더티 노드를 읽으면 `SceneComponent::ensureWorldCache` 가 계층을 합성해 쓰므로, 트랜스폼을 읽는 병렬 시스템이
-            // 둘 이상 같이 돌기 전에 게임 스레드가 한 번 펼쳐 둔다(이 파도의 다른 시스템은 선언상 트랜스폼을 쓰지 않는다).
-            if ( _listParallelJob.size() >= 2 && hasDirtySceneTransforms() )
-            {
-                for ( const uint32 systemIndex : wave._listSystem )
-                {
-                    const SceneFrameAccess& parallelAccess = _listFrameAccess[systemIndex];
-                    const bool              bParallel      = _listFrameSystem[systemIndex]._pSystem != nullptr && _listFrameSystem[systemIndex]._pSystem->findParallelSystem() != nullptr;
-                    if ( bParallel && ( parallelAccess._reads.contains( SceneDataKind::Transform ) || parallelAccess._readsPrevious.contains( SceneDataKind::Transform ) ) )
-                    {
-                        flushSceneTransforms();
-                        break;
-                    }
-                }
-            }
-            FrameSystemParallelJob job{ this, &_structuralChangeBuffer, _listParallelJob.data(), deltaTime };
-            engine::parallelFor( static_cast<uint32>( _listParallelJob.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
-        }
-        _bRunningFrameSystems = SW_FALSE;
-        if ( _listRetiredFrameSystem.empty() )
-            return;
-        size_t keptCount = 0;
-        for ( size_t systemIndex = 0; systemIndex < _listFrameSystem.size(); ++systemIndex )
-        {
-            if ( _listFrameSystem[systemIndex]._pSystem == nullptr )
-                continue;
-            if ( keptCount != systemIndex )
-                _listFrameSystem[keptCount] = std::move( _listFrameSystem[systemIndex] );
-            ++keptCount;
-        }
-        _listFrameSystem.resize( keptCount );
-        _listRetiredFrameSystem.clear();
+        _pState->_frameSystems.run( *this, _structuralChangeBuffer, deltaTime );
     }
 
     void GameObjectManager::runFrameStepTickPrePhysics( float32 deltaTime )

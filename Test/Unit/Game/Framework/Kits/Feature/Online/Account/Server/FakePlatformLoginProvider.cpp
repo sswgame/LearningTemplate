@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/FakePlatformLoginProvider.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
 
 namespace sw
 {
@@ -13,7 +13,7 @@ namespace sw
     } // namespace
 } // namespace sw
 
-namespace sw
+namespace sw::test
 {
     FakePlatformLoginProvider::FakePlatformLoginProvider( string_view name )
         : _listPending{}
@@ -115,4 +115,4 @@ namespace sw
         _listPendingRevocation.clear();
         return count;
     }
-} // namespace sw
+} // namespace sw::test

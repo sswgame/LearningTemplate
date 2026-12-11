@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -284,7 +285,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const DerivedSpawnRecord& record )
     { return record._spawner != pRestoredAppearance->getHandle(); } );
     VectorUtil::sort( listDerived, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
-    { return lhs._orderKey < rhs._orderKey; } );
+    { return lhs._key < rhs._key; } );
     SW_REQUIRE_EQUAL( listDerived.size(), size_t{ 2 } ); // 해석 부품(방패) 다음에 놓은 부품(칼)
     const GameObjectHandle restoredShield = listDerived[0]._object;
     const GameObjectHandle restoredSword  = listDerived[1]._object;
