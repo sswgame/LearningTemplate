@@ -921,19 +921,19 @@ namespace sw
 
     bool SceneSubsystem::isPreviewScene( const Scene* pScene ) const
     {
-        return getPreviewSceneKey( pScene ) != kInvalidSceneKey;
+        return getPreviewSceneKey( pScene ).has_value();
     }
 
-    uint32 SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
+    optional<SceneKey> SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
         if ( pScene == nullptr )
-            return kInvalidSceneKey;
+            return nullopt;
         for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
             if ( entry._scene.get() == pScene )
-                return entry._key;
+                return SceneKey::makePreview( entry._key );
         }
-        return kInvalidSceneKey;
+        return nullopt;
     }
 
     optional<SceneKey> SceneSubsystem::findSceneKeyOf( const GameObjectManager* pManager ) const
@@ -952,7 +952,7 @@ namespace sw
 
     Scene* SceneSubsystem::findScene( const SceneKey key ) const
     {
-        return key.isActive() ? _pActiveScene : findPreviewScene( key.getPreviewKey() );
+        return key.isActive() ? _pActiveScene : findPreviewScene( key );
     }
 
     void SceneSubsystem::collectAllScenes( vector<Scene*>& outListScene ) const
@@ -971,13 +971,13 @@ namespace sw
         }
     }
 
-    Scene* SceneSubsystem::findPreviewScene( uint32 key ) const
+    Scene* SceneSubsystem::findPreviewScene( const SceneKey key ) const
     {
-        if ( key == kInvalidSceneKey )
+        if ( key.isActive() )
             return nullptr;
         for ( const PreviewSceneEntry& entry : _listPreviewScene )
         {
-            if ( entry._key == key )
+            if ( entry._key == key.getPreviewKey() )
                 return entry._scene.get();
         }
         return nullptr;
@@ -1007,7 +1007,7 @@ namespace sw
         return nullptr;
     }
 
-    void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const uint32> listDrawnSceneKey )
+    void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey )
     {
         if ( _listPreviewScene.empty() )
             return;
@@ -1015,7 +1015,7 @@ namespace sw
         for ( PreviewSceneEntry& entry : _listPreviewScene )
         {
             const bool bManagerTicks = entry._policy._tick == ScenePreviewTick::WhenDrawn;
-            if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, entry._key ) == false )
+            if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, SceneKey::makePreview( entry._key ) ) == false )
                 continue;
             entry._scene->update( unscaledDeltaTime.count() * entry._policy._timeScale ); // 미리보기 씬의 게임 시간 = 실제 시간 × 정책 배율
             ++entry._tickCount;

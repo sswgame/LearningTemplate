@@ -37,7 +37,7 @@ namespace sw
         Scene* pScene = _pSceneManager->createPreviewScene( name.view(), policy );
         if ( pScene == nullptr )
             return nullptr;
-        _listBorrowed.push_back( BorrowedScene{ pScene, worldIndex, _pSceneManager->getPreviewSceneKey( pScene ) } );
+        _listBorrowed.push_back( BorrowedScene{ pScene, worldIndex, _pSceneManager->getPreviewSceneKey( pScene ).value() } ); // 방금 만든 미리보기 씬이라 키가 있다
         return pScene;
     }
 
@@ -54,7 +54,7 @@ namespace sw
         SW_ASSERT( false && "NetSimPreviewSceneSource::releaseScene got a scene it did not lend" );
     }
 
-    optional<uint32> NetSimPreviewSceneSource::findSceneKey( int32 worldIndex ) const
+    optional<SceneKey> NetSimPreviewSceneSource::findSceneKey( int32 worldIndex ) const
     {
         for ( const BorrowedScene& borrowed : _listBorrowed )
         {

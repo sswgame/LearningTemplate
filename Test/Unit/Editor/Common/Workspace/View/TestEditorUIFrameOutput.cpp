@@ -87,14 +87,14 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     const uint32              targetID = views.allocatePreviewTarget();
 
     views.clearViewDrawnMarks();
-    views.submitPreviewView( 0, 7, float4x4{}, float3{} ); // id 없음 — 싣지 않는다
-    views.submitPreviewView( targetID, 7, float4x4{}, float3{ 1.0f, 2.0f, 3.0f } );
+    views.submitPreviewView( 0, SceneKey::makePreview( 7 ), float4x4{}, float3{} ); // id 없음 — 싣지 않는다
+    views.submitPreviewView( targetID, SceneKey::makePreview( 7 ), float4x4{}, float3{ 1.0f, 2.0f, 3.0f } );
     SW_EXPECT_TRUE( views.isAnimationRequested() );
     views.publishUIFrame( 0u );
     const EditorUIFrameOutput frame = views.getPublishedUIFrame();
     SW_REQUIRE_EQUAL( 1u, frame._previewCount );
     SW_EXPECT_EQUAL( targetID, frame._arrPreview[0]._id );
-    SW_EXPECT_EQUAL( 7u, frame._arrPreview[0]._sceneKey );
+    SW_EXPECT_EQUAL( 7u, frame._arrPreview[0]._sceneKey.getPreviewKey() );
     SW_EXPECT_NEAR( 2.0f, frame._arrPreview[0]._cameraPosition._y, 0.0001f );
 
     // 다음 UI 프레임의 앞 정리가 그리는 중인 묶음의 미리보기를 비운다.
@@ -103,7 +103,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     SW_EXPECT_LOG( "EditorRenderViewSubsystem.PreviewViewOverflow" );
     for ( uint32 index = 0; index < kMaxPreviewSceneView + 1; ++index )
     {
-        views.submitPreviewView( targetID, 7, float4x4{}, float3{} );
+        views.submitPreviewView( targetID, SceneKey::makePreview( 7 ), float4x4{}, float3{} );
     }
     views.publishUIFrame( 0u );
     SW_EXPECT_EQUAL( kMaxPreviewSceneView, views.getPublishedUIFrame()._previewCount );
@@ -147,7 +147,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
     EditorRenderViewSubsystem views;
     views.markViewDrawn( EditorViewKind::Game, float2{ 1.0f, 2.0f } );
     views.setGameViewFocused( true );
-    views.submitPreviewView( views.allocatePreviewTarget(), 1u, float4x4{}, float3{} );
+    views.submitPreviewView( views.allocatePreviewTarget(), SceneKey::makePreview( 1 ), float4x4{}, float3{} );
     views.publishUIFrame( 0x5u );
     views.beginFrameFocus();
     SW_REQUIRE_TRUE( views.isViewRequested( EditorViewKind::Game ) );

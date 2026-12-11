@@ -177,7 +177,7 @@ namespace sw::editor
         return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _listPreviewTarget, id );
     }
 
-    void EditorRenderViewSubsystem::submitPreviewView( uint32 id, uint32 sceneKey, const float4x4& viewProj, const float3& cameraPosition )
+    void EditorRenderViewSubsystem::submitPreviewView( uint32 id, SceneKey sceneKey, const float4x4& viewProj, const float3& cameraPosition )
     {
         if ( id == 0 )
             return;
@@ -203,7 +203,7 @@ namespace sw::editor
         {
             const EditorUIFrameOutput::PreviewRequest& submit   = frame._arrPreview[submitIndex];
             const EditorPreviewViewTarget* const       pPreview = findPreviewTarget( submit._id ); // 넘긴 뒤 창이 닫혔으면 없다
-            const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr && submit._sceneKey != 0;
+            const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr;
             if ( bVisible == false )
                 continue;
             PreviewSceneView& view     = pOutView[count];
