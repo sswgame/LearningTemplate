@@ -94,6 +94,12 @@ namespace sw
         void notifySceneBroken( SerializePurpose purpose );
         /** @brief 복원이 성공했습니다 — 깨진 씬이 덮였으니 막기를 풉니다. */
         void notifySceneRestored();
+        /**
+         * @brief 세이브 막기 문(`SaveLock`)이 들렸으면 true 입니다(씬 로드 · 깨진 복원 · 연출).
+         * @details 막기는 씬 로드(워커)와 세이브 읽기(저장소)의 끝을 따라 풀리므로 벽시계 감시 값이다. 활동 수는 없다(셀 수 있는 일의 양이 아니라 게임 상태가 푸는 문이다).
+         */
+        FUNCTION( Watch = "Save.Blocked", Clock = Wall, Tooltip = "1 while the running game's save gate refuses saving (scene loading, broken restore, cutscene)" )
+        bool isSaveBlocked() const;
 
     private:
         /** @brief 세이브 슬롯 이름(비면 기본 슬롯)을 정합니다. 없거나 슬롯 이름 규칙을 어기면 오류를 남기고 false 입니다. */

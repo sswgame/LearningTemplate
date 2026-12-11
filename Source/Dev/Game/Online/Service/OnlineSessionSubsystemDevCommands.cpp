@@ -1,26 +1,20 @@
 /**
  * @file OnlineSessionSubsystemDevCommands.cpp
  * @brief 온라인 세션의 개발 명령입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @details `online.disconnect` 와 감시 값(`Online.SessionState` · `Online.SessionClientCount`)은 `OnlineSessionSubsystem` 의 `FUNCTION( DevCommand | Watch )` 다.
+ *          여기 남은 셋은 반사로 옮기지 않는다. connect · local.start 는 `expected<void>` 를 돌려주는데 반사 호출이 그 오류 글을 싣지 못한다(답 글이 오류 까닭이고,
+ *          local.start 는 로그 id `OnlineSessionSubsystem.LocalServerFailed` 도 낸다). status 는 getter 셋을 묶은 개발용 글이다.
  */
 #include "pch.h"
 
-#include "Core/Base/BuildConfig.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
-#include "Game/Framework/Runtime/Online/Service/IOnlineLocalServer.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
-#include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Network/Transport/PlatformSocketUtil.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
@@ -43,16 +37,6 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "online: %# (%#)", connected.error().message(), connected.error().detail() );
                 return DevCommandFailure::make( reply.view() );
-            }
-
-            static DevCommandResult runDisconnect( const vector<string>& listArgument )
-            {
-                if ( listArgument.empty() == false )
-                    return DevCommandFailure::invalidArguments();
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession != nullptr )
-                    pSession->disconnect();
-                return DevCommandReply::ok( "online: disconnected" );
             }
 
             static DevCommandResult runStatus( const vector<string>& listArgument )
@@ -88,7 +72,6 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( OnlineConnect, "online.connect", "online.connect", "Connect the online session to the server in gamesettings", &OnlineSessionSubsystemDevCommandsInternal::runConnect );
-    SW_DEV_COMMAND( OnlineDisconnect, "online.disconnect", "online.disconnect", "Close the online session and stop its in-process server", &OnlineSessionSubsystemDevCommandsInternal::runDisconnect );
     SW_DEV_COMMAND( OnlineStatus, "online.status", "online.status", "Show the online session state, its kit client count and whether an in-process server runs", &OnlineSessionSubsystemDevCommandsInternal::runStatus );
     SW_DEV_COMMAND( OnlineLocalStart, "online.local.start", "online.local.start <server config path>", "Start an in-process online server from that server config and connect the session to it (development only)", &OnlineSessionSubsystemDevCommandsInternal::runLocalStart );
 } // namespace sw

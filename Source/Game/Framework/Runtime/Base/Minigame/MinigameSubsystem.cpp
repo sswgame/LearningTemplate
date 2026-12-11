@@ -771,6 +771,12 @@ namespace sw
         return ( _pActive != nullptr && pTop != nullptr && isObserving() == false ) ? &pTop->_definition : nullptr;
     }
 
+    string MinigameSubsystem::describeActive() const
+    {
+        const MinigameDefinition* const pActive = isEntering() ? nullptr : findActiveDefinition();
+        return pActive != nullptr ? string( pActive->_name.c_str() ) : string( "none" );
+    }
+
     void MinigameSubsystem::activateTop()
     {
         const MinigameFrame* const pTop = _stack.findTop();

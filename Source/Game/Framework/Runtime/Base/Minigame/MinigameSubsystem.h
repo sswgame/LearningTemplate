@@ -112,7 +112,7 @@ namespace sw
          * @brief 맨 위 미니게임을 @p name 으로 바꿉니다 — 돌아올 자리는 그대로다(마리오 파티식 연속). 칸이 없으면 `enter` 와 같다.
          * @return 맨 위나 새 것이 `SubLevel` 이면(얹은 씬이 바뀌는 교체는 나간 뒤 들어간다) 알리고 false 입니다. 나머지 거절은 `enter` 와 같고, 지면 앞 미니게임을 다시 켠다(원자적).
          */
-        [[nodiscard]] bool switchTo( string_view name );
+        [[nodiscard]] FUNCTION( DevCommand = "minigame.switch", Tooltip = "Replace the top scene-switch minigame and keep its scene to return to" ) bool switchTo( string_view name );
         /**
          * @brief 맨 위 미니게임을 끄고 그 돌아올 자리로 갑니다 — 하위 레벨이면 빼고, 씬 전환이면 찍은 씬을 열어 복원하며, 돌아올 씬이 없으면 입구 씬으로 간다.
          *        덮였던 미니게임은 씬 복원 전에 다시 켜고, 결과(@p resultName)는 복원 뒤에 `onFinished` 로 넘긴다.
@@ -143,6 +143,7 @@ namespace sw
          * @details 스스로 끝나지 않는 미니게임(농장 · 도시 · 공원)의 나가기다 — 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 `LeaveMinigame`)와 개발 명령 `minigame.quit` 가 부른다.
          *          칸이 없거나 다른 진입 · 나가기가 맵을 기다리는 중이면 알리고 아무 일도 하지 않습니다.
          */
+        FUNCTION( DevCommand = "minigame.quit", Tooltip = "Quit the top minigame like the pause menu's Leave Minigame - its game modes hand over their result values with the result 'quit'" )
         void requestQuit();
         /**
          * @brief 틱 뒤 작업(트리거)에서 진입을 맡깁니다 — 다음 `update`(틱 밖)가 `enter` 합니다. 이미 맡긴 것이 있으면 경고하고 이것을 버립니다.
@@ -183,12 +184,19 @@ namespace sw
         optional<int64> findMatchScore() const;
         /** @brief 칸 스택입니다(읽기). */
         const MinigameStack& getStack() const { return _stack; }
+        /** @brief 쌓인 칸 수입니다(켜진 미니게임 + 덮인 미니게임). */
+        FUNCTION( Watch = "Minigame.Depth", Tooltip = "Stacked minigames (the active one and the ones it covers)" )
+        uint32 getDepth() const { return _stack.getDepth(); }
+        /** @brief 켜진 미니게임 이름입니다. 없거나 맵을 기다리는 중이면 `none` 입니다. */
+        FUNCTION( Watch = "Minigame.Active", Tooltip = "Name of the active (top) minigame; none without one (also while it waits for its map)" )
+        string describeActive() const;
         /** @brief 켰고 미니게임 맵이 서기를 기다리는 중이면 true 입니다. */
         bool isEntering() const { return _awaitedLoad != 0 && isLeaving() == false; }
         /** @brief 나가며 돌아갈 씬이 서기를 기다리는 중이면 true 입니다. */
         bool isLeaving() const { return _pReturning != nullptr; }
-        /** @brief 마지막으로 넘긴 결과입니다. 없으면 빈 값입니다. 감시 값 `Minigame.LastResult` 이 읽는다. */
-        const MinigameResult& getLastResult() const { return _lastResult; }
+        /** @brief 마지막으로 넘긴 결과 이름입니다. 넘긴 결과가 없으면 `none`, 결과 없이 나왔으면 빈 글입니다. */
+        FUNCTION( Watch = "Minigame.LastResult", Tooltip = "Result handed over by the last finished minigame (after its scene was restored); none before one finished" )
+        string describeLastResult() const { return _lastResult._minigame.empty() ? string( "none" ) : string( _lastResult._resultName.c_str() ); }
 
         /** @brief 이름 @p name 의 미니게임 정의 에셋 id 입니다(팩 매니페스트의 `kManifestKind` 줄). 매니페스트가 그 이름을 적지 않았으면 그 이유입니다. */
         [[nodiscard]] static expected<string> makeAssetPath( const GamePack& packConfig, string_view name );
