@@ -75,12 +75,17 @@ namespace sw
         return AutomationStepRegistryInternal::findExactly( AutomationBlockScope::RenderStable );
     }
 
+    AutomationWaitingCondition AutomationBlocker::findTimedStabilityCondition()
+    {
+        return AutomationStepRegistryInternal::findExactly( AutomationBlockScope::RenderStableTimed );
+    }
+
     string AutomationBlocker::describeActiveBlockers()
     {
         StringBuilder<constant::buffer::kMax256> text;
         for ( const AutomationBlocker* pBlocker : AutomationBlocker::getEntries().getItems() )
         {
-            if ( pBlocker->_scope == AutomationBlockScope::RenderStable )
+            if ( pBlocker->_scope == AutomationBlockScope::RenderStable || pBlocker->_scope == AutomationBlockScope::RenderStableTimed )
                 continue; // 정착 조건은 그것을 기다리는 사진 단계만 막는다 — 그 단계의 대기 까닭(`holdForRenderStable`)이 이름 · 진척을 찍는다
             const AutomationReadiness readiness = pBlocker->_pReadiness();
             if ( readiness.isWaiting() == false )

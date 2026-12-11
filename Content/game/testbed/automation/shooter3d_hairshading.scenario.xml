@@ -12,8 +12,6 @@
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<DevCommand line="camera.preset orbit"/>
 	<WaitUntil watch="Rig.Output" target="PlayerBody" key="Feet.ground_hits" near="2" tolerance="0.01" timeoutFrames="300"/>
-	<!-- 궤도 프리셋으로 넘어가는 블렌드가 끝난 뒤 찍는다. 사진은 정착을 기다리는 동안 시계를 잡아 블렌드가 멈춘 채로 남는다(발 대기가 바로 참이면 블렌드 도중이다) -->
-	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
 	<Screenshot file="hair_orbit.ppm"/>
 	<ExpectImage file="hair_orbit.ppm" golden="hair_orbit"/>
 	<Pass/>
