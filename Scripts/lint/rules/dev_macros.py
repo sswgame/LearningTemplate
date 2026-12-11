@@ -25,7 +25,7 @@ import re
 from typing import Mapping
 
 from common.project_constants import ENGINE_CPP_SUFFIXES
-from generate.dev_source_folders import CONFIG_RELATIVE, SOURCE_PREFIX, is_dev_kind_path, load_tables
+from generators.dev_source_folders import CONFIG_RELATIVE, SOURCE_PREFIX, is_dev_kind_path, load_tables
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames
 from lint.rule_tables import Baseline

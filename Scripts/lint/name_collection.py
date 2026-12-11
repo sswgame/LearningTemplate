@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Iterator, Sequence
-from common.paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from common.cpp_text import strip_comments_and_strings

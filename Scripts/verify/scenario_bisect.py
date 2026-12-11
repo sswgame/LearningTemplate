@@ -24,8 +24,8 @@ import pathlib
 from common import app_arguments  # noqa: E402
 from common.project_constants import DEBUG_PRESET  # noqa: E402
 from common.run_process import run_process  # noqa: E402
-from common.command import Command, ScriptContext  # noqa: E402
-from common.paths import get_build_dir  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
+from common.project_paths import get_build_dir  # noqa: E402
 from common.cmake_build import build_preset_or_exit  # noqa: E402
 from verify.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402

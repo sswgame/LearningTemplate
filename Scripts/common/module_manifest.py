@@ -2,8 +2,8 @@
 Scripts/common/module_manifest.py
 
 모듈 매니페스트(`Source/**/<이름>.module.json`) 읽기 · 검사와 `_listDependency` 따라가기 — 파이썬 쪽 매니페스트 모델은 이것 하나다(언리얼 UBT 가 `.Build.cs` 한 모델에서
-링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generate/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
-모듈별 include 가드 생성기(`generate/target_guards.py`), 콘텐츠 모듈 검사(`verify/content_modules.py`).
+링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generators/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
+모듈별 include 가드 생성기(`generators/target_guards.py`), 콘텐츠 모듈 검사(`verify/require_content_modules.py`).
 
 낱말(종류 · 플랫폼 · 구성 · 대상)은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModulePlatform` · `ModuleConfiguration` · `ModuleTarget`)의
 열거자 이름이 정본이다 — 매니페스트를 리플렉션으로 읽는 C++ 이 받는 낱말이 곧 그 이름이다. 기본값(`_bEnabledByDefault` 켜짐 · `_minVersion` 0.0.0)은 런타임
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from .config_file import ConfigError, describe_path, require_config
-from .paths import list_files_under
+from .project_paths import list_files_under
 
 MANIFEST_SUFFIX = ".module.json"
 CATALOG_HEADER = Path("Engine/Module/ModuleCatalog.h")   # `Source/` 기준
@@ -27,7 +27,7 @@ ENUM_NAMES = {"KINDS": "ModuleKind", "PLATFORMS": "ModulePlatform", "CONFIGURATI
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\(.*\))?[ \t]*[,=]")
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
-# 키트 공유 모듈(`GF_<X>`)을 쓰면 서버 · 클라이언트 짝(`GF_Server_<X>` · `GF_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
+# 키트 공유 모듈(`GF_<X>`)을 쓰면 서버 · 클라이언트 짝(`GF_Server_<X>` · `GF_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generators/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"GF_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 
 

@@ -10,7 +10,7 @@
  *          임포트 산출물 폴더는 정체성 규칙(`AssetIdentityRules` — `Config/Dev/AssetIdentity.json`)의 것을 쓴다.
  *          글 모양을 짐작해 찾지 않는다: 목록에 든 이름의 XML 속성 · XML 요소 글(`<_listX><item>…</item></_listX>` 포함) · JSON 키 · CMake 인자의 값만 보고,
  *          그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다. 팩 쿠커가 쓰므로 엔진(`Engine/Asset/Reference`)에 둔다 — 배포 실행 파일도 패키징 때
- *          쿠커다(`package.py` 의 `--cook-all`). 예전에는 에디터 모듈에 있어 쿠커가 참조를 볼 수 없었다.
+ *          쿠커다(`build_package.py` 의 `--cook-all`). 예전에는 에디터 모듈에 있어 쿠커가 참조를 볼 수 없었다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -170,7 +170,7 @@ namespace sw
     public:
         /** @brief 칸 목록 파일(프로젝트 루트 기준)입니다. 개발 정책이라 `Config/Dev` 에 둔다. */
         static constexpr const utf8* kConfigFile = "Config/Dev/AssetReferenceFields.json";
-        /** @brief 리플렉션 파서가 낸 경로 칸 표(프로젝트 루트 기준)입니다. 손으로 고치지 않는다(`Scripts/generate/asset_reference_field_list.py`). 칸 이름은 이 표뿐이다(`kConfigFile` 에는 칸 이름이 없다). */
+        /** @brief 리플렉션 파서가 낸 경로 칸 표(프로젝트 루트 기준)입니다. 손으로 고치지 않는다(`Scripts/generators/asset_reference_field_list.py`). 칸 이름은 이 표뿐이다(`kConfigFile` 에는 칸 이름이 없다). */
         static constexpr const utf8* kGeneratedFile = "Config/Dev/AssetReferenceFields.generated.json";
 
         /** @brief 에셋 검색 우선순위가 든 엔진 설정(프로젝트 루트 기준)입니다. 그 목록은 도메인 목록(`_listDomain`)의 부분집합이어야 한다(`load` 가 본다). */

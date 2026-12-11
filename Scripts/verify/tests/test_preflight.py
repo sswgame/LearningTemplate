@@ -508,7 +508,7 @@ class StageTest(PreflightTest):
 class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
-    BUILD = ["lint --all", "cache-evict", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
+    BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
@@ -536,7 +536,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "-LE ^load$", "flaky"])
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER[:2]])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "cache-evict", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", "flaky"])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^load$", "flaky"])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST])
 
     def test_passed_run_records_every_stage(self) -> None:
@@ -792,7 +792,7 @@ class CommandTest(unittest.TestCase):
     def test_run_rejects_before_starting_stages(self) -> None:
         """PreflightCommand.run 의 거절 분기 — 워크트리 · 잠금 · 더러운 트리 · --rerun-failed 거절 · 격리 표 문제. 어느 것도 단계를 띄우지 않는다."""
         import argparse
-        from common.command import ScriptContext
+        from common.script_command import ScriptContext
         from verify import preflight
         from verify.preflight import PreflightCommand, hold_verify_lock
 

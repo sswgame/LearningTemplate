@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from lint.format_files import run_clang_format_batch, run_vcpkg_manifest_format, select_format_files, select_vcpkg_manifests
 from lint.lint_scope import LintScope, make_changed_scope, make_file_scope, make_whole_scope
 

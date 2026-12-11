@@ -35,7 +35,7 @@ import os
 import sys
 from typing import IO
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import read_head_commit
 from common.host_platform import is_windows_host
@@ -44,7 +44,7 @@ from verify.preflight_run import PreflightParams, PreflightRun, StageContext, li
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, TidyStage, list_stages
 from verify.verify_record import VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
-from setup.git_hooks import install_pre_commit_hook
+from environment_setup.git_hooks import install_pre_commit_hook
 
 
 def hold_verify_lock(path) -> IO[bytes] | bool:
@@ -144,11 +144,11 @@ class PreflightCommand(Command):
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full), "")
         report_last_tidy(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
-        if not shell.run_record_command("next-done") and not args.dry_run:
+        if not shell.run_record_command("check-next-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR
         # 강제로 끝난 git 의 찌꺼기 잠금을 먼저 알린다 — 검증이 끝난 뒤의 커밋 · 병합이 거기서 멈춘다. 검증 자체는 막지 않는다.
-        if not shell.run_record_command("git-locks"):
-            shell.write_line("git 잠금 파일이 남아 있다(위 줄) - 도는 git 이 없으면 py -3 -m Scripts git-locks --remove")
+        if not shell.run_record_command("find-git-locks"):
+            shell.write_line("git 잠금 파일이 남아 있다(위 줄) - 도는 git 이 없으면 py -3 -m Scripts find-git-locks --remove")
         # 격리 표의 테스트를 ctest -E 로 뺀다. 만료가 지났거나 칸이 빠진 표는 검증 실패다(격리가 말없이 늘어지지 않게).
         list_quarantine, list_problem = read_quarantine(root, datetime.date.today())
         if list_problem:

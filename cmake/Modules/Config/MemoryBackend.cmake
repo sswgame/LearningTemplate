@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Config/MemoryBackend.cmake
 # @brief 힙 백엔드(`SW_MEMORY_BACKEND`)를 푼다 — 대상 OS 를 알아야 해 project() 뒤에 부른다(DerivedOptions.cmake)
-# @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/setup/tests/test_cmake_build_rules.py).
+# @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/AutoOption.cmake")

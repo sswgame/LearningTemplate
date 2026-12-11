@@ -99,7 +99,7 @@ namespace sw
 
     /**
      * @brief @p pPath 가 테스트 소스(테스트 뿌리 `Test/Unit/` · `Test/Framework/` · `Test/Integration/` 아래)면 true 입니다.
-     * @details 테스트 경로 판정은 여기 하나다(CMake 는 `SW_TEST_SOURCE_REGEX`, 파이썬은 `Scripts/common/paths.py` 의 `is_test_path` 가 같은 자리를 본다). 구분자는 `/` · `\` 둘 다 받는다.
+     * @details 테스트 경로 판정은 여기 하나다(CMake 는 `SW_TEST_SOURCE_REGEX`, 파이썬은 `Scripts/common/project_paths.py` 의 `is_test_path` 가 같은 자리를 본다). 구분자는 `/` · `\` 둘 다 받는다.
      */
     constexpr bool isTestSourcePath( const char* pPath )
     {

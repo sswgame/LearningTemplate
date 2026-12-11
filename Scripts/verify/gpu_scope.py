@@ -21,7 +21,7 @@ from typing import AbstractSet, Mapping, Sequence
 from common.config_file import read_json
 from common.app_arguments import read_value
 from common.git import get_main_working_tree, list_changed_files, list_tracked_files
-from common.paths import get_build_dir
+from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
 from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, find_asset_id
@@ -182,7 +182,7 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     if base is None:
         return apply_changed_passed(None, list_passed, "--full - 전체", list_passed_scenario)
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
-    from sessions.ctest_items import read_items as read_net_items
+    from network_sessions.network_test_items import read_items as read_net_items
     list_content = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}

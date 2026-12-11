@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from assets.asset_guid import evaluate_identities, load_rules, make_redirect_table_id  # noqa: E402
 
 CASES_PATH = Path("Test/Unit/Engine/Asset/AssetIdentityCases.json")

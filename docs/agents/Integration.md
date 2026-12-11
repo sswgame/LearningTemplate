@@ -24,7 +24,7 @@
 - 결함 수정 · 기능(`implement`)은 맡은 폴더 안에서만 고친다. 공용 형식은 [CommonStructures](CommonStructures.md) 머리의 규칙을 따른다.
 - 작업자가 공유 동작(로그 한 번만 남기기 · 비밀 마스크 · 필수 인자 · 반환값)을 바꾸면 그 동작을 기대하던 테스트 · 시나리오를 CodeGraph 호출처와 Grep 으로 찾아 같은 커밋에서 고친다.
 - 같은 폴더 · 파일을 건드리는 정리 갈래는 작업자 하나가 차례로 한다(겹치면 병합 충돌과 문맥 중복만 는다). 겹치지 않는 일만 동시에 돌린다. 끝난 워크트리는 `git switch -c` 로 다시 쓴다.
-- 워크트리는 `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 만들고(`isolation` 금지) 합친 뒤 지운다. 디스크가 바쁘면 하나에 몇 분 걸리므로 작업자를 띄우기 전에 한 번에 만들어 둔다. 작업자는 빌드하지 않고 `py -3 -m Scripts syntax --changed main --direct` 로 구문(바뀐 Source · Test TU)과 DLL 경계만 본다. 셰이더 구문 검사는 `--files` 로 바꾼 파일만.
+- 워크트리는 `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 만들고(`isolation` 금지) 합친 뒤 지운다. 디스크가 바쁘면 하나에 몇 분 걸리므로 작업자를 띄우기 전에 한 번에 만들어 둔다. 작업자는 빌드하지 않고 `py -3 -m Scripts cpp-syntax-check --changed main --direct` 로 구문(바뀐 Source · Test TU)과 DLL 경계만 본다. 셰이더 구문 검사는 `--files` 로 바꾼 파일만.
 - 지시문은 조사 보고서 경로 · NEXT 절만 가리키고 이미 정한 사실은 한 줄로 적는다. 통합 담당은 보고가 아니라 diff 통계 · 빌드 · 테스트 결과로 본다.
 - 사용자가 요청한 것은 작업자가 판단으로 줄이지 않게 지시문에 그대로 옮기고, 보고가 요청을 다 했는지 대조한다.
 - LF 줄 끝인 큰 JSON 표(`NamingWordsBannedNames.json` 등)는 Edit 도구로 고치면 파일 전체 줄 끝이 바뀌어 수만 줄 diff 가 난다. 파이썬으로 바이트 단위(줄 끝 보존)로 고치라고 지시문에 적는다.

@@ -1,4 +1,4 @@
-// Scripts/content/make_ltc_table.py 가 지었다. 손으로 고치지 않는다(칸 배치는 LTCTable.h 머리 주석).
+// Scripts/content_baking/make_ltc_table.py 가 지었다. 손으로 고치지 않는다(칸 배치는 LTCTable.h 머리 주석).
 // 출처: Heitz · Dupuy · Hill · Neubelt 2016 LTC 논문의 식으로 이 저장소가 새로 맞춘 값이다. 저자 공개 데이터는 쓰지 않았다.
 // clang-format off
 // 행 0

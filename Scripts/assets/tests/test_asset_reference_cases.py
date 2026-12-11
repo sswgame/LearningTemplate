@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from assets.asset_reference_scan import (AssetSet, extract_references, find_undeclared_path_values, find_unmatched_patterns, is_referrer, load_config,  # noqa: E402
                                          rewrite_config_patterns)
 

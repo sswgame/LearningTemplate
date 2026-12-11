@@ -13,7 +13,7 @@ sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
 set(list_editor_all_source ${list_editor_source})
 
 # 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Rules/Layers/EditorLayers.toml` 이고
-# configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generate/editor_layer_guards.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
+# configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/editor_layer_guards.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
 # 2) 가 층마다 부분(OBJECT 라이브러리)을 짓고, 부분마다 자기 층보다 위 층의 모든 헤더 자리에 `#error` 가드를 먼저 놓는다.
 # EditorModule 자신은 `Source/Editor` 바로 아래 파일(셸 · 모든 매니저를 만드는 조립 파일)만 가진다.
 include("${CMAKE_BINARY_DIR}/generated/sw/config/EditorLayers.cmake")
@@ -138,7 +138,7 @@ set(list_editor_source ${list_editor_root_source})
 #       imgui.h 를 거치는 헤더(implot · ImGuizmo · 노드 편집기 · 백엔드 포함)를 include 하면 컴파일이 멈춘다.
 # ------------------------------------------------------------------------------
 
-# `LAYER` 부분의 include 자리 맨 앞에 층 가드 폴더를 둔다. 가드 파일은 configure 생성기(`Scripts/generate/editor_layer_guards.py` 의 `collect_editor_guards`)가 쓴다.
+# `LAYER` 부분의 include 자리 맨 앞에 층 가드 폴더를 둔다. 가드 파일은 configure 생성기(`Scripts/generators/editor_layer_guards.py` 의 `collect_editor_guards`)가 쓴다.
 function(sw_add_editor_layer_guards PART LAYER)
 	target_include_directories(${PART} BEFORE PRIVATE "${CMAKE_BINARY_DIR}/generated/sw/EditorLayerGuards/layer${LAYER}")
 endfunction()

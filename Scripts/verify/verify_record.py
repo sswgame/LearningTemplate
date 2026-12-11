@@ -9,7 +9,7 @@ Scripts/verify/verify_record.py
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
   바뀐 파일만 보는 갈래(syntax · tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
-- `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
+- `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests)은 `update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `read_record` 가 까닭을 찍고 멈춘다.
 - `build/verify.failed_tests.json`: 기록 칸(`changed` · `cpu.nogpu` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로)}.
@@ -341,7 +341,7 @@ if __name__ == "__main__":
     # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
     from common.git import get_main_working_tree
-    from setup.git_hooks import install_pre_commit_hook
+    from environment_setup.git_hooks import install_pre_commit_hook
     from verify.verify_history import VerifyHistoryCommand
     install_pre_commit_hook(get_main_working_tree(Path.cwd()))
     sys.exit(VerifyHistoryCommand.main())

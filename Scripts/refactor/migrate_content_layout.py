@@ -35,7 +35,7 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import list_tracked_files, run_git_or_raise
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_NAME, SCENARIO_SUFFIX, find_golden_scenario

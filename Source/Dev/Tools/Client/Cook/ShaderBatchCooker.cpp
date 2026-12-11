@@ -355,7 +355,7 @@ namespace sw
             /**
              * @brief 요청 @p request 가 형식 @p format 으로 만드는 바이너리의 자리입니다. 그 형식의 백엔드가 이 바이너리를 쓰는 PSO 를 만들지 못하면 없음입니다
              *        (WebGPU 의 헐 · 도메인 · 지오메트리, GL · WebGPU 의 변위 머티리얼 — `RHIBackendInfoTable::canCreatePipeline`).
-             * @details 굽기(`planRequest`), 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`), shader-syntax 의 컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다.
+             * @details 굽기(`planRequest`), 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`), shader-syntax-check 의 컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다.
              */
             static optional<BinarySlot> findBinarySlot( const ShaderCookRequest& request, RHIBackend format )
             {
@@ -957,7 +957,7 @@ namespace sw
         }
         writer.endArray();
         // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
-        // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax 는 거기 없는 형식으로 컴파일하지 않는다.
+        // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax-check 는 거기 없는 형식으로 컴파일하지 않는다.
         writer.key( "requests" );
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )

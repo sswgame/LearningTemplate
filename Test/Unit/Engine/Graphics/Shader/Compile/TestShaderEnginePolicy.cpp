@@ -149,7 +149,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
 
 /**
  * @brief [ShaderEngineDefinesTest] 형식 define 은 그 형식의 단계 한도(CookContract)를 하나씩 싣고, 한도가 없는 형식은 비어 있다
- * @details 컴파일(makeFullDesc)과 컴파일 계획(writeCompilePlan)이 이 함수를 함께 쓴다. 변이: 웹 한도를 빼면 shader-syntax 가 웹 갈래(SW_STAGE_TEXTURE_LIMIT_16)를 못 본다.
+ * @details 컴파일(makeFullDesc)과 컴파일 계획(writeCompilePlan)이 이 함수를 함께 쓴다. 변이: 웹 한도를 빼면 shader-syntax-check 가 웹 갈래(SW_STAGE_TEXTURE_LIMIT_16)를 못 본다.
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
 {

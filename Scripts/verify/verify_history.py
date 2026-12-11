@@ -41,7 +41,7 @@ import datetime
 import sys
 from pathlib import Path
 
-from common.command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from verify.changed_tests import run_changed  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, RUN_KINDS, STAGE_RESULTS, compute_stats, decide_flaky, find_flaky, ingest, open_database, read_quarantine, read_reports, record_stage  # noqa: E402

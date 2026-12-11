@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 from typing import Sequence
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.verify_config import read_verify_number
 from lint.format_files import run_clang_format_batch, run_vcpkg_manifest_format, select_format_files, select_vcpkg_manifests

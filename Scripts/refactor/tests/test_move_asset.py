@@ -96,7 +96,7 @@ class MoveAssetPackRenameTest(unittest.TestCase):
 
     def test_string_files_are_code_and_data_but_not_redirect_tables_or_docs(self) -> None:
         self.assertTrue(is_pack_string_file("Test/Unit/Engine/Content/Pack/TestPack.cpp"))
-        self.assertTrue(is_pack_string_file("Scripts/sessions/login_connect_session.py"))
+        self.assertTrue(is_pack_string_file("Scripts/network_sessions/login_connect_session.py"))
         self.assertTrue(is_pack_string_file("Test/Integration/Scenario/CMakeLists.txt"))
         self.assertTrue(is_pack_string_file("Config/Game/Playground.json"))
         self.assertTrue(is_pack_string_file("Content/game/oldpack/data/localization/po/ko.po"))
@@ -157,7 +157,7 @@ class MoveAssetCodeLiteralTest(unittest.TestCase):
 
     def test_code_files_are_source_test_and_scripts(self) -> None:
         self.assertTrue(is_rewrite_only_code_file("Source/Editor/Common/Asset/EditorAssetIndex.h"))
-        self.assertTrue(is_rewrite_only_code_file("Scripts/sessions/destruction_session.py"))
+        self.assertTrue(is_rewrite_only_code_file("Scripts/network_sessions/destruction_session.py"))
         self.assertFalse(is_rewrite_only_code_file("Tools/x/a.cpp"))
         self.assertFalse(is_rewrite_only_code_file("Source/Engine/a.json"))
 

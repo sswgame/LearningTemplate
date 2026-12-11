@@ -72,7 +72,7 @@ FILE_TPL_BUILTIN_REGISTRAR = "BuiltinTypeRegistrar.tpl"
 FILE_TPL_BUILTIN_FOOTER = "BuiltinFileFooter.tpl"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
-# 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generate/asset_reference_field_list.py 가 모은다
+# 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`) · 템플릿(`$Banner`)이 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자 · 템플릿 네 곳에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionStamp>`)를 지운다.

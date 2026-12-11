@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.run_process import ProcessResult  # noqa: E402
 
 from common.cmake_build import build_preset_or_exit, find_preset_argument, read_preset_names, require_preset, run_cmake  # noqa: E402
-from common.paths import get_project_root  # noqa: E402
+from common.project_paths import get_project_root  # noqa: E402
 from common.project_constants import ALL_PRESETS  # noqa: E402
 
 

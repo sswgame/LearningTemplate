@@ -37,7 +37,7 @@ import time
 
 from assets.asset_guid import DERIVED_FOLDER  # noqa: E402
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
-from common.command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402

@@ -17,14 +17,14 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.compile_database import IncludeIndex
 from common.exit_code import ExitCode
 from common.git import run_git, run_git_or_raise
 from common.run_process import ProcessResult, run_process
 from common.time_limits import read_script_time_limit
-from verify.dependent_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, select_nearest
-from verify.syntax import make_include_index
+from verify.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, find_dependent_tests, select_nearest
+from verify.cpp_syntax_check import make_include_index
 
 SUITE = re.compile(r"SW_TEST_CASE(?:_F)?\(\s*(\w+)\s*,")
 BUILD_INPUT_PREFIXES = ("Source/", "Test/", "cmake/", "CMakeLists")

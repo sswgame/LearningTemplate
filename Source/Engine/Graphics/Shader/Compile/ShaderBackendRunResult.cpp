@@ -142,7 +142,7 @@ namespace sw
             static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
 
 #if defined( SW_PLATFORM_WINDOWS )
-            /** @brief FXC 컴파일 플래그 하나와 같은 뜻의 fxc.exe 인자입니다. 플래그는 이 표에서만 만든다. 명령줄 확인(`py -3 -m Scripts shader-syntax`)이 같은 표를 읽어야 엔진과 같은 컴파일이 된다. */
+            /** @brief FXC 컴파일 플래그 하나와 같은 뜻의 fxc.exe 인자입니다. 플래그는 이 표에서만 만든다. 명령줄 확인(`py -3 -m Scripts shader-syntax-check`)이 같은 표를 읽어야 엔진과 같은 컴파일이 된다. */
             struct FxcFlagArgument
             {
                 UINT        _flag;

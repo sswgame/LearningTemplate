@@ -18,7 +18,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, Mapping
 
-from .paths import get_project_root
+from .project_paths import get_project_root
 
 
 TABLE_KEY_SHAPE = re.compile(r"_[a-z][A-Za-z0-9]*")

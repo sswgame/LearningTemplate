@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from generate.dev_source_folders import CONFIG_RELATIVE  # noqa: E402
+from generators.dev_source_folders import CONFIG_RELATIVE  # noqa: E402
 from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left  # noqa: E402
 
 SOURCE = """

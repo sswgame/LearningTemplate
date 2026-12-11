@@ -2,7 +2,7 @@
 """
 Scripts/lint/commit_message.py
 
-커밋 메시지 양식 검사 — git `commit-msg` 훅이 부른다(설치: Scripts/setup/git_hooks.py).
+커밋 메시지 양식 검사 — git `commit-msg` 훅이 부른다(설치: Scripts/environment_setup/git_hooks.py).
 
 양식(사용자 결정 2026-11-20 "원인-조치-결과 내용으로 기승전결이 있게"): 첫 줄은 한 줄 요약, 본문에 `원인:` → `조치:` → `결과:`
 세 단락이 이 차례로 있고 단락마다 내용이 있다. 기억 · 지시문에 두면 되풀이해 빠지므로 훅이 막는다.
@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-from common.command import Command, ScriptContext  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
 LABELS = ("원인", "조치", "결과")
@@ -96,6 +96,6 @@ if __name__ == "__main__":
     # shortcut: 옛 git 훅(파일 경로로 부른다) 자리 — 훅을 입구 꼴로 다시 깔고 이번 검사는 그대로 돈다(조용히 통과시키지 않는다). 모든 PC 의 훅이 바뀐 뒤 지운다.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # Scripts
     from common.git import get_main_working_tree
-    from setup.git_hooks import install_pre_commit_hook
+    from environment_setup.git_hooks import install_pre_commit_hook
     install_pre_commit_hook(get_main_working_tree(Path.cwd()))
     sys.exit(CommitMessageCommand.main())

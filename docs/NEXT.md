@@ -13,7 +13,7 @@
   - 기믹 그래프 영어 리터럴 둘(GimmickGraphPanel.cpp:274 "Unknown node kind" · :89 "Could not read the circuit properties")을 그래프 규칙과 같은 `SW_LOCKEY( "EdCommon", … )` 꼴로(editor.strings.xml · ko 번역 · po · tm 함께).
   - 자동 저장: 끝난 세션 기록을 (void) 로 버리는 자리 둘(`removeOwned` · `SavedCleanupSubsystem::removeRecordedPiles`). 주인 기록이 없는 빈 폴더가 남는다. 배포본 Saved 를 게임마다 가르지 않는다(ProcessRoots 가 설정보다 먼저 서서 게임 이름을 모른다 — 기동 인자나 실행 파일 곁 표로 일찍 받는다). `SW_USER_DATA_ROOT` 가 상대 경로면 ProcessRoots 를 세우는 도중 로그가 ProcessRoots::get 을 다시 부른다(환경 값을 로그 없이 검사하는 입구). `migrate-saved-leftovers` 는 이 기계(개발 기계는 하나)에서 한 번 돌린 뒤 지운다.
   - 내비: 소스 실행은 표면이 없어도 모은 기하 전체로 굽고 쿠킹 실행은 내비가 없다 — 언리얼처럼 두 실행 모두 `NavMeshSurfaceComponent` 를 요구한다(표면 없이 굽는 테스트 · 씬을 표면으로 옮긴다). 첫 굽기와 `NavTileRebaker` 의 "타일 실패" 정책이 다르다(첫 굽기는 종류 전체 실패, 다시 굽기는 그 타일만).
-  - `ILocalStore::_compressionCodec` 바이트 칸 → `CompressionCodecKind`. `PackPatchBuilder::_pProvider` 널 기본값 → 참조 서명자 생성자만(optional 로 "서명 안 함"). `asset_guid.py` 가 `generate.content_roots` 를 import → 공용 모듈 `common/` 으로. 덜 급함: `PackReader` 가 압축 형식 멤버를 들고 다님.
+  - `ILocalStore::_compressionCodec` 바이트 칸 → `CompressionCodecKind`. `PackPatchBuilder::_pProvider` 널 기본값 → 참조 서명자 생성자만(optional 로 "서명 안 함"). `asset_guid.py` 가 `generators.content_roots` 를 import → 공용 모듈 `common/` 으로. 덜 급함: `PackReader` 가 압축 형식 멤버를 들고 다님.
   - `QuestCatalog.cpp:54` `kArrCountedKind` 손 표 → `makeKeyedEnumTable`, 이름 열은 ENUM() + getEnumName(알림마다 hashed_string 을 새로 만들지 않는다). 잃은 편집 까닭 글 사본 두 벌(PropertyEditTarget.cpp:209 · PropertyShapeViewModel.cpp:872) → 공용 함수 하나. 번호 붙여 빈 이름 찾기 손 루프 넷(TileSetEditModel.cpp:195 · CatalogDocumentChildEdit.cpp:379 · AnimationGraphPanel.cpp:820 · CharacterEditorStoreSubsystem.cpp:58) → `EditorNaming::makeUnique`. `hashed_string.h:368` Core 열거 `Flag` 가 Engine 의 FlagRegistry 를 이름으로 안다. `AssetPaths.cpp:555` 뿌리 표 수 검사가 끝 열거자 `Derived` 에 묶였다(ContentRootKind 에 `Count` 를 더하고 `kEnumCount` 로). 덜 급함: `LedgerTypes.cpp:176` 키를 못 만들면 빈 글이 tryMake 첫 칸으로 들어가 "/gold" 가 통과한다(optional 로) · `Ledger.h:15` 옛 키 꼴 주석, `PropertyEditRequest::tryFindMapKeyText` 가 읽기만 하는데 mutable 컨테이너를 요구한다, `SequencePlayerComponent` 원격 재생 순서가 주석에만 있다(playRemote 입구), `FrameProfilerToolEnableRequest` 두 인자가 같은 객체라는 약속이 주석에만 있다, RenderDebuggerPanel.cpp:323 별칭 잔재.
   - `VisemeTrack::makePathForAudio`(VisemeTrack.cpp:425)가 `/voice/` 글자로 립싱크 원본을 고르고 `makeImportedID` 를 바로 부른다 → 정본 `AssetIdentityRules::makeOutputID`(정체성 규칙의 팩 포함 원본 줄이 고른다). Animation 층이 규칙 표(`getProjectRules`)를 부를 수 있는지 층 표와 대조한 뒤 옮긴다.
   - "임시 도메인 팩 매니페스트 선언 + 색인 기록 + 되돌리기" 테스트 픽스처 세 벌(TestParkLayout · TestParkGameMode · TestInputMapViewModel) → Test/Framework 의 RAII 픽스처 하나(TestParkLayout 은 색인을 손으로 `install( previous )` 해 중간 REQUIRE 실패 때 빈 색인이 남는다). 게임 매니페스트가 쿠킹 한 번에 최대 세 번 읽힌다(고르기에 캐시).
@@ -94,7 +94,7 @@
 - 격자 위상: `GridTopology::toIndex` · `toCell` 이 배포에서 격자 밖 좌표 · 빈 격자를 가장자리 셀 · 원점으로 물러선다(폴백, `shortcut:` 주석). 부르는 곳(toIndex · toOffset 100 곳 남짓과 toCell)을 `isInside` 를 지난 셀 형식이나 optional 반환으로 옮긴 뒤 폴백을 지운다. 원시 입력 리플레이 덩이가 `RawInputEvent` 를 바이트로 쓰는데(`ReplayRawInputTrack`) 크기 · 칸 자리를 묶는 static_assert 가 없어 칸을 바꾸면 옛 녹화가 말없이 어긋난다(`_reservedLayout` 은 자리만 지킨다).
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다(테스트 목록 인덱스 · `ConcurrentQueue` · `InlineSuccessorList` · `MemoryProfiler` 태그 칸은 코드로 뺐다). Core 에서 "index N (size N)" 을 내는 해제 길 후보는 `DenseHashTable::eraseAt`(끝 · 낡은 반복자로 지우기)와 `vector::erase(position)` 다. 6f1ca6b516 의 태그 단언을 const `listShared` 로 되살린 실행에서 스택을 받아 고친다.
-- 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
+- 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/cpp_syntax_check.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 
 ## 3. 단일화
 
@@ -142,9 +142,9 @@
 
 ## 8. 플랫폼 · 실기기
 
-- Web-Shipping → `py -3 -m Scripts web-check`(WebGPU · 오류 0 · IDBFS · `[WebAudio] output started` · 프리패스 포워드 팩 파이프라인), 입력 시나리오 `playground/web/dominput`, 링 컨테이너.
+- Web-Shipping → `py -3 -m Scripts web-package-check`(WebGPU · 오류 0 · IDBFS · `[WebAudio] output started` · 프리패스 포워드 팩 파이프라인), 입력 시나리오 `playground/web/dominput`, 링 컨테이너.
 - `wss://` · WebSocket 게임 세션을 실제 브라우저 · 서버로 한 번 돌린다.
-- Android 실기기: `CookAssets` → `py -3 -m Scripts package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]). `adb reverse` + `-fileserve` 기동.
+- Android 실기기: `CookAssets` → `py -3 -m Scripts build-package --platform Android --skip-build` → 기동 · 회전 · APK 팩 읽기 · 터치 · 클립보드 · AAudio 다시 열기 · IME 조합(P-4 [14]). `adb reverse` + `-fileserve` 기동.
 - 실장치에서 Vulkan AMD 브레드크럼 · 128 타임스탬프 슬롯을 본다.
 - 원장 경로 부하(O-12 [30]): PostgreSQL · RESP 로 `OnlineLoadBot` `ledger_mix`(`--store-config=Config/Server/Online/Playground.external.json`)를 돌려 재시도 · busy · 버린 도착 수를 본다(종료 코드 5 는 재화 보존 깨짐).
 

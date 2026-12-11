@@ -127,7 +127,7 @@ namespace sw
         static void verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem );
         /**
          * @brief 쿠커가 컴파일할 것(요청 · 엔진 define · include 루트 · 형식마다의 명령줄 인자 · Tint 인자)을 JSON 으로 @p planFile 에 씁니다. 컴파일하지 않습니다. 못 쓰면 false 입니다.
-         * @details 엔진을 짓지 않은 워크트리가 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 보는 도구(`py -3 -m Scripts shader-syntax`)가 읽는다. 값을 도구가 다시 적으면
+         * @details 엔진을 짓지 않은 워크트리가 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 보는 도구(`py -3 -m Scripts shader-syntax-check`)가 읽는다. 값을 도구가 다시 적으면
          *          표가 바뀔 때 둘이 갈린다(엔진 텍스처 칸 · 정책 define 을 손으로 맞춘 임시 스크립트가 그랬다). 언리얼 `ShaderCompileWorker` 의 작업 파일과 같은 자리다.
          */
         [[nodiscard]] static bool writeCompilePlan( const AbsolutePath& planFile );

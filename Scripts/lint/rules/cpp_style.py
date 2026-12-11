@@ -84,7 +84,7 @@ from pathlib import Path
 from typing import Iterable, Iterator, Mapping
 
 from common.git import search_tracked_files
-from common.paths import is_test_path, to_source_form
+from common.project_paths import is_test_path, to_source_form
 from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
 from lint.index_cache import open_facts

@@ -21,7 +21,7 @@ from common.app_exit_codes import AppExitCode  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
-from verify.dependent_tests import Reach  # noqa: E402
+from verify.affected_unit_tests import Reach  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, read_parent_report, read_reports, record_stage  # noqa: E402
 
 
@@ -45,7 +45,7 @@ class VerifyHistoryTest(unittest.TestCase):
                                        "C100\tContent/game/old/automation/c.scenario.xml\tContent/game/new/automation/c.scenario.xml\n")
         assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content/game/new/automation/a.scenario.xml"), ("M", "Content/game/new/automation/b.scenario.xml"),
                                                                              ("M", "Content/game/new/automation/c.scenario.xml")], list_moved
-        # 닿음(`dependent_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
+        # 닿음(`affected_unit_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
         map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": Reach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False),
                      "Test/Unit/Editor/Panel/TestPanel2.cpp": Reach(1, "Source/Engine/Foo/Foo.cpp", False)}
         map_folder, unit_selection = select_unit_tests(list_changed, map_reach)

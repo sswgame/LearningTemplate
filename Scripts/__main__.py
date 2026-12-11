@@ -1,7 +1,7 @@
 """
 Scripts/__main__.py
 
-스크립트 명령의 입구 하나. 명령 목록은 어디에도 적지 않는다 — `Scripts/<폴더>/**/*.py` 의 `Command` 하위 클래스가 곧 명령이다(`common/command.py`).
+스크립트 명령의 입구 하나. 명령 목록은 어디에도 적지 않는다 — `Scripts/<폴더>/**/*.py` 의 `Command` 하위 클래스가 곧 명령이다(`common/script_command.py`).
 명령 파일은 따로 실행하지 않는다(`if __name__` 없음). CMake · 훅 · WSL 처럼 작업 폴더가 저장소가 아닌 곳은 `<python> <저장소>/Scripts <명령>` 으로 이 파일을 부른다.
 
   py -3 -m Scripts --help     # 무엇이 있는지는 이 명령이 답한다(폴더별 묶음, 빌드 내부 묶음은 --help --all)
@@ -17,13 +17,13 @@ from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # Scripts — import 루트는 하나다
 
-from common.command import CommandEntry, find_command, find_commands  # noqa: E402
+from common.script_command import CommandEntry, find_command, find_commands  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
 
 #: 명령이 든 폴더 → 목록 머리. 폴더 이름이 그대로 머리인 것은 적지 않는다. 빌드 내부 폴더는 `--help --all` 에서만 보인다(사람이 치지 않는다).
-FOLDER_TITLES = {"sessions": "sessions (ctest 항목이 부른다)", "generate": "generate (빌드가 부른다)"}
-INTERNAL_FOLDERS = ("generate",)
+FOLDER_TITLES = {"network_sessions": "network_sessions (ctest 항목이 부른다)", "generators": "generators (빌드가 부른다)"}
+INTERNAL_FOLDERS = ("generators",)
 
 
 def make_command_listing(map_command: dict[str, CommandEntry], show_all: bool) -> str:

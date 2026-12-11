@@ -25,7 +25,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
-from common.command import find_command
+from common.script_command import find_command
 from common.exit_code import ExitCode
 from common.git import get_main_working_tree, run_git_or_raise
 from common.host_platform import is_windows_host

@@ -29,8 +29,8 @@ from typing import Iterator
 
 from common.config_file import require_config
 from common.git import run_git_bytes_or_raise, run_git_in_hook_repository
-from common.paths import get_project_root
-from generate.content_roots import load_content_roots
+from common.project_paths import get_project_root
+from generators.content_roots import load_content_roots
 from lint.index_cache import Facts, decode_text, get_index_keys, open_facts, read_index_blobs
 from lint.lint_scope import LintScope, read_index_keys, read_text
 

@@ -100,7 +100,7 @@ set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
 
-# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 서버 가드 생성기(`Scripts/generate/target_guards.py`)도 이 칸으로 헤더를 막는다.
+# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 서버 가드 생성기(`Scripts/generators/target_guards.py`)도 이 칸으로 헤더를 막는다.
 # 줄이 없거나 폴더가 없으면 멈춘다. 빈 목록이면 서버가 렌더러를 조용히 짓는다.
 file(READ "${SW_TARGET_FOLDER_TABLE}" target_folder_json)
 string(JSON engine_folder_count ERROR_VARIABLE engine_folder_error LENGTH "${target_folder_json}" _serverExcludedEngineFolders)

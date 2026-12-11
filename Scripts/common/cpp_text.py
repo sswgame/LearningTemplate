@@ -2,14 +2,14 @@
 Scripts/common/cpp_text.py
 
 C++ · HLSL 글을 보는 도구가 함께 쓰는 것. 주석 · 문자열 · 문자 상수 · 전처리 줄을 같은 길이의 공백으로 지우는 렉서(줄 번호 · 자리를 지킨다),
-중괄호 · 인자 목록 짝, 줄 번호, 우리 소스 · 리플렉션 입력 판정. 린트 규칙 · 구문 검사(`verify/syntax.py`) · 개명 · 테스트 고르기가 쓴다.
+중괄호 · 인자 목록 짝, 줄 번호, 우리 소스 · 리플렉션 입력 판정. 린트 규칙 · 구문 검사(`verify/cpp_syntax_check.py`) · 개명 · 테스트 고르기가 쓴다.
 """
 
 from __future__ import annotations
 
 import re
 
-from common.paths import CODE_ROOTS
+from common.project_paths import CODE_ROOTS
 from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
 
 STRIP_START = re.compile(r'//|/\*|R"|["\']')   # 지울 것이 시작할 수 있는 자리 — 그 사이 글자는 그대로 둔다

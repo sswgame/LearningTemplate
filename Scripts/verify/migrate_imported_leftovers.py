@@ -22,7 +22,7 @@ import argparse
 import re
 from pathlib import Path, PurePosixPath
 
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import run_git_or_raise
 

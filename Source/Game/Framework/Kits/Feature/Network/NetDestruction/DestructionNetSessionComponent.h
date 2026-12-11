@@ -19,7 +19,7 @@
  *            폭발 드럼통(`ExplosiveBarrelComponent`)처럼 피해를 내는 장치는 서버의 게임플레이라 클라이언트에서 끈다.
  *          - 해시 로그: 오브젝트의 사건 수가 바뀔 때마다 id 가 `DestructionNetSession.HashLine` 인 로그 줄 하나를 JSON 본문(`side` · `id` · `events` · `hash` · `name`)으로 남긴다.
  *            같은 그래프에 같은 사건을 같은 순서로 적용하면 같은 해시다(`DestructionState::computeStateHash`) — 다른 컴파일러 · 플랫폼의 서버와 클라이언트
- *            로그를 `py -3 -m Scripts destruction-session compare`(`Scripts/sessions/destruction_session.py`)가 (번호, 사건 수) 로 맞대어 본다. 클라이언트가 스냅숏으로 건너뛴 사건 수는 그 줄이 없다.
+ *            로그를 `py -3 -m Scripts destruction-session compare`(`Scripts/network_sessions/destruction_session.py`)가 (번호, 사건 수) 로 맞대어 본다. 클라이언트가 스냅숏으로 건너뛴 사건 수는 그 줄이 없다.
  *            검사가 켜진 구성에서만 남기고(Shipping 은 해시를 계산하지도 않는다, `kDoChecks`), 기록은 최근 `DestructionNetSession::kMaxHashRecordCount` 줄까지 둔다.
  */
 #pragma once

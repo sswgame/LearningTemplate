@@ -16,7 +16,7 @@ from typing import Mapping, Sequence
 
 from common.cook_contract_config import CookContractConfig
 from common.git import search_tracked_files
-from common.paths import get_project_root
+from common.project_paths import get_project_root
 from common.run_process import run_process
 
 ARGUMENT_TABLE = Path('Source') / 'Core' / 'Predefined' / 'ArgumentList.xxx'

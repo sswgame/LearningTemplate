@@ -5,7 +5,7 @@
 #       옛 파일을 지우고 이름을 바꾼다. 그 사이 바깥 프로세스(백신 검사)가 새 파일을 잡으면 "failed recompaction: Permission denied" 로 져 옛 파일만 사라지고,
 #       다음 구성 · 빌드가 빈 기록으로 시작해 전체 재빌드가 난다(2026-11-21 ASan). .recompact 는 옛 것을 지우기 전에 이미 닫힌 완성본이다.
 #       빌드 시작의 재압축이 지면 다음 빌드는 구성을 거치지 않는다 — 남은 .recompact 를 CONFIGURE_DEPENDS 로 훑어 그 빌드가 먼저 다시 구성하게 하고, ninja 는 구성 뒤
-#       기록을 다시 읽는다. `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/setup/tests/test_ninja_build_logs.py).
+#       기록을 다시 읽는다. `cmake -P` 로도 부를 수 있게 include 때는 함수만 둔다(Scripts/environment_setup/tests/test_ninja_build_logs.py).
 # ==============================================================================
 include_guard(GLOBAL)
 

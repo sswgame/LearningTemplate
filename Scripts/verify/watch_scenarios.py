@@ -8,10 +8,10 @@
 import argparse
 
 from common.project_constants import RELEASE_PRESET
-from common.command import Command, ScriptContext
+from common.script_command import Command, ScriptContext
 from common.run_process import run_process
 from common import app_arguments
-from common.paths import get_build_dir
+from common.project_paths import get_build_dir
 from common.cmake_build import build_preset_or_exit
 
 

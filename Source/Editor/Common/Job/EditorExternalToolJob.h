@@ -80,7 +80,7 @@ namespace sw::editor
 
         /**
          * @brief 저장소 스크립트 명령 @p commandName(`py -3 -m Scripts <명령>` 의 명령)을 띄우는 명령입니다. 명령 인자는 돌려받은 `_listArgument` 뒤에 덧붙인다.
-         * @details 작업 폴더는 저장소 루트여야 한다(`request` 의 두 번째 인자). 파일 경로로 부르지 않는다 — 스크립트 폴더 안의 같은 이름 파일(`Scripts/package/package.py`)이 패키지 이름을 가려 가져오기가 깨진다.
+         * @details 작업 폴더는 저장소 루트여야 한다(`request` 의 두 번째 인자). 파일 경로로 부르지 않는다 — 스크립트 폴더 안의 같은 이름 파일(`Scripts/packaging/build_package.py`)이 패키지 이름을 가려 가져오기가 깨진다.
          *          실행기는 저장소 스크립트가 쓰는 것과 같다(Windows 는 런처 `py -3`, 그 밖은 `python3`).
          */
         static ProcessCommand makeScriptsCommand( string commandName )

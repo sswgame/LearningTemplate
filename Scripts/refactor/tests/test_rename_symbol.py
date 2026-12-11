@@ -27,13 +27,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common import command  # noqa: E402
+from common import script_command as command  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
-from refactor.rename_files import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
+from refactor.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
-from setup import toolchain_detect  # noqa: E402
+from environment_setup import toolchain_detect  # noqa: E402
 
 
 def run_rename(root: Path, list_argument: list[str]) -> int:

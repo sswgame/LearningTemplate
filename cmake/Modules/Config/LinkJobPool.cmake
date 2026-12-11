@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Config/LinkJobPool.cmake
 # @brief Ninja 링크 풀 크기 — ThinLTO 링크인지에 따라 가른다(BuildOptions.cmake 5 가 부른다)
-# @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/setup/tests/test_cmake_build_rules.py).
+# @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
 # ==============================================================================
 include_guard(GLOBAL)
 

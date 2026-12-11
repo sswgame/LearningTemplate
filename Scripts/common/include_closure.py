@@ -1,7 +1,7 @@
 """
 Scripts/common/include_closure.py
 
-전이 include 닫힘(파일과 그것이 거쳐서라도 포함하는 파일)을 한 곳에서 계산한다. tidy 결과 캐시 키(C++ TU)와 shader-syntax 의
+전이 include 닫힘(파일과 그것이 거쳐서라도 포함하는 파일)을 한 곳에서 계산한다. tidy 결과 캐시 키(C++ TU)와 shader-syntax-check 의
 바뀐 셰이더 고르기 · fxc 의존 목록(HLSL)이 함께 쓴다. 조건부 include 도 모두 따라가 넘치게 잡는다.
 """
 
@@ -82,7 +82,7 @@ class IncludeClosure:
         @p file_path 와 강제 포함(@p list_forced)의 닫힘을 (경로, 해시) 경로 순으로. @p include_dirs 는 `normalize_path` 꼴이다. 풀린 경로가 키에 들어가므로
         앞 폴더에 같은 이름 헤더가 새로 생겨도 다음 실행의 키가 바뀐다. 매크로 포함을 만나면 None(풀 수 없어 키가 닫히지 않는다).
         """
-        with self._lock:   # shader-syntax 는 작업 스레드마다 부른다. 폴더 목록 번호(len 으로 매긴다)가 겹치면 다른 목록의 풀이를 나눠 쓴다
+        with self._lock:   # shader-syntax-check 는 작업 스레드마다 부른다. 폴더 목록 번호(len 으로 매긴다)가 겹치면 다른 목록의 풀이를 나눠 쓴다
             return self._collect(file_path, list_forced, include_dirs)
 
     def _collect(self, file_path: str, list_forced: list[str], include_dirs: tuple[str, ...]) -> list[tuple[str, str]] | None:
