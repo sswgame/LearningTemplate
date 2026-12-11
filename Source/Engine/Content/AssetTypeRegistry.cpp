@@ -20,7 +20,7 @@ namespace sw
 
             /**
              * @brief 올린 종류 목록(이름 · 대소문자 무시)과 받지 못한 등록의 거절 목록입니다. 두 목록은 `withLock` 안에서만 만진다.
-             * @details 공용 `RegistrationList` 라 핫 리로드가 올리는 교체 이미지가 같은 이름을 대체하고, 옛 이미지가 내려가면 옛 등록이 돌아온다. 접미사 찾기는 본 목록을 그대로
+             * @details 공용 `RegistrationList` 다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 접미사 찾기는 본 목록을 그대로
              *          훑는다(종류는 백 개 안팎이라 따로 색인을 두지 않는다). 거절 목록(겹친 이름 · 접미사, 점 없는 접미사, JSON 으로 그대로 읽는 접미사)은 까닭 문장을 들지 않고
              *          `collectProblems` 가 본 목록과 견줘 다시 낸다. 내리기가 거절 목록을 다시 올리므로 두 목록을 한 객체에 두어 함께 죽게 한다.
              */
@@ -40,7 +40,7 @@ namespace sw
             /** @brief @p suffix 가 점으로 시작하면 true 입니다. `AssetCookPath::toSourcePath` 가 원본 접미사의 마지막 확장자를 점으로 찾는다. */
             static bool startsWithDot( const AssetSuffix& suffix ) { return suffix._text.empty() == false && suffix._text.front() == '.'; }
 
-            /** @brief @p def 의 접미사를 이름이 다른 올린 종류가 이미 쥐었으면 그 종류입니다(@p types 는 잠금 안의 목록). 같은 이름은 리로드 대체 · 이름 중복이라 여기서 보지 않는다. */
+            /** @brief @p def 의 접미사를 이름이 다른 올린 종류가 이미 쥐었으면 그 종류입니다(@p types 는 잠금 안의 목록). 같은 이름은 이름 중복이라 여기서 보지 않는다. */
             static const AssetTypeDef* findSuffixOwner( const TypeList& types, const AssetTypeDef& def )
             {
                 for ( const AssetTypeDef* pType : types.getItems() )
@@ -112,7 +112,7 @@ namespace sw
         using Internal = AssetTypeRegistryInternal;
         Internal::getTypes().withLock( [&def]( Internal::TypeList& types, Internal::TypeList& rejected )
         {
-            if ( types.remove( &def ) == false ) // 빼면 대체당했던 옛 등록이 돌아올 수 있다 — 접미사 찾기는 목록을 그대로 훑는다
+            if ( types.remove( &def ) == false )
             {
                 (void)rejected.remove( &def );
                 return;

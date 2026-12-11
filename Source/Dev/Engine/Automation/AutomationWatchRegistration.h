@@ -85,7 +85,7 @@ namespace sw
         bool isEntryValid() const { return ( _pFunction != nullptr ) + ( _pQueryFunction != nullptr ) + ( _pSceneFunction != nullptr ) + ( _pBoundFunction != nullptr ) == 1; }
         /**
          * @brief 등록 목록입니다(등록 순서 · 이름은 대소문자를 가린다). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
-         *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드와 정적 초기화에서만 만진다.
+         *        게임 스레드와 모듈 등록에서만 만진다.
          */
         SW_DEV_ENGINE_API static RegistrationList<const AutomationWatchRegistration>& getEntries();
     };

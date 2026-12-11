@@ -3,7 +3,7 @@
  * @brief 한 프로세스 재생(에디터의 In process 모드)에 쓸 수 있는 게임의 목록입니다. 키트 세션(`INetSimSession`)을 구현한 게임만 이름과 만드는 함수를 올립니다.
  * @details 게임 모듈은 활성 씬 하나를 가정하므로, 월드마다 씬을 따로 쓰는 세션을 직접 구현한 게임만 이 모드를 고를 수 있다(ServerDebug S8).
  *          항목(`NetSimGameEntry`)은 올린 모듈이 소유하고(정적 등록자 `NetSimGameRegistrar` 의 멤버), 모듈이 내려가기 전에 등록자가 뺀다(만드는 함수가 그 모듈의 코드다).
- *          목록은 `RegistrationList` 라 핫 리로드의 교체 이미지가 같은 이름을 대체하고, 옛 이미지가 내려가며 뺀 항목은 새 등록을 건드리지 않는다.
+ *          핫 리로드는 옛 이미지의 등록자를 뗀 뒤 새 이미지의 등록자를 붙여 같은 이름이 겹치지 않는다(`ModuleImageLoadScope`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

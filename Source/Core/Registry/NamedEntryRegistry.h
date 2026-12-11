@@ -3,7 +3,7 @@
  * @brief 이름 → 정적 등록 줄 표의 공통 함수 `NamedEntryRegistry<TEntry>` 입니다(동작 · 조건 · 지역 모듈 종류 · 화면 스위치 · 감시 값 · 에디터 확장 종류 등).
  * @details 저장소(정적 목록)는 항목 형식의 이미지가 하나 정의하고(`TEntry::getEntries`), 올리기 · 내리기 · 찾기 · 훑기 · 이름 목록 · 세대는 여기 한 벌이다. 표마다 손으로 쓰던
  *          등록 함수 묶음과 손 등록자(등록 자리를 남기지 않아 겹친 이름이 시작 검사를 지나갔다)를 대신한다.
- *          정본: 등록 줄은 모두 `RegistrationList`(겹침 · 순서 · 핫 리로드 그림자 · 세대)에 오르고 형식 있는 읽기는 이 틀 하나로 한다(언리얼 `IModularFeatures` · Godot `ClassDB` 처럼 표 하나, 등록 시점은 등록자가 고른다).
+ *          정본: 등록 줄은 모두 `RegistrationList`(겹침 · 순서 · 세대)에 오르고 형식 있는 읽기는 이 틀 하나로 한다(언리얼 `IModularFeatures` · Godot `ClassDB` 처럼 표 하나, 등록 시점은 등록자가 고른다).
  *          항목 형식이 갖출 것 셋: `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수,
  *          겹친 이름에 멈출 표는 `RegistrationList<const TEntry, DuplicateNamePolicy::Fatal>` — `OnlineProtocolEntry`. 목록 항목은 `TEntry` 의 기반이어도 된다 — 에디터 확장 종류는
  *          내보낸 함수를 한 벌로 두려고 `RegistrationList<const EditorExtensionRegistration>` 을 든다),

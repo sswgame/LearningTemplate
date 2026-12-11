@@ -40,7 +40,7 @@ namespace sw
 {
     /**
      * @class UIScreenSwitches
-     * @brief 화면 스위치 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 핫 리로드가 올리는 교체 이미지의 같은 이름은 대체합니다(`RegistrationReloadScope`).
+     * @brief 화면 스위치 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다.
      * @details 목록은 (순서, 이름) 순이라 정적 초기화 순서가 번역 단위마다 달라도 도는 순서가 같다. 게임 스레드와 정적 초기화에서만 쓴다.
      */
     class UIScreenSwitches : public NamedEntryRegistry<UIScreenSwitchRegistration>

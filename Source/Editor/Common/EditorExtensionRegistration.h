@@ -40,7 +40,7 @@ namespace sw::editor
     };
 
     /**
-     * @brief 한 종류의 등록 목록입니다. 공용 `RegistrationList` 그대로 — (순서, id) 사전순, id 필수, 중복 거절, 리로드 대체, 세대 번호(`getGeneration`).
+     * @brief 한 종류의 등록 목록입니다. 공용 `RegistrationList` 그대로 — (순서, id) 사전순, id 필수, 중복 거절, 세대 번호(`getGeneration`).
      * @details 정적 초기화 순서는 번역 단위 사이에서 정해지지 않으므로 등록 순서가 아니라 `_order` 가 표시 순서를 정한다. 인스턴스를 만들어 두는 매니저(패널 · 인스펙터 ·
      *          팝업 · 커맨드)는 자기가 맞춘 세대와 다르면 다시 맞춘다 — 빠짐을 알리는 전역 신호는 없다. 모듈을 내릴 때는 떼기 차례마다
      *          `TypeRegistry::subscribeModuleObjectsDetached` 가 맞출 때를 알린다(그 모듈의 코드가 살아 있을 때).

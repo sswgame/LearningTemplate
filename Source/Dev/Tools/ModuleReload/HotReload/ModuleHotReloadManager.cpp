@@ -858,18 +858,9 @@ namespace sw
             // abort 는 이 스냅샷을 되돌리므로, 정상 상태에서는 빈 값으로 되돌리는 것이 올바른 결과다.
             outShadow._previousHeads = engine::peekGlobalRegistrarHeads();
 
-            // 교체 라이브러리의 정적 등록자는 옛 라이브러리가 도는 동안 돈다 — 같은 이름의 등록(개발 명령 · 감시 값 · 시나리오 단계 · 에디터 등록)을 거절하지 않고 대체하게 한다.
-            // 첫 로드는 진짜 중복(두 모듈이 같은 이름을 정의)이 있을 수 있으니 거절을 그대로 둔다.
+            // 새 이미지의 정적 등록자는 옛 이미지가 도는 동안 만들어지지만 사슬에만 달리고(`ModuleImageLoadScope`), 커밋이 옛 이미지를 뗀 뒤 붙인다 — 같은 이름이 겹치지 않는다.
             // 새 이미지의 등록자가 모두 이 모듈 것이어야 커밋이 그 이름으로 올리고 내린다. `open` 이 대조하고, 걸리면 적용 전에 거절한다(옛 라이브러리는 그대로).
-            if ( context._library.isValid() )
-            {
-                RegistrationReloadScope reloadScope;
-                outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
-            }
-            else
-            {
-                outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
-            }
+            outShadow._library = ModuleLibrary::open( context._moduleName, libraryPath );
             if ( outShadow._library.isValid() == false )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedLoadDynamicLibrary", "Failed to load dynamic library (keeping old): %#", libraryPath.c_str() );

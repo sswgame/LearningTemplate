@@ -30,7 +30,7 @@ namespace sw
         bool        isEntryValid() const { return _pValue != nullptr; }
         /**
          * @brief 등록 목록입니다(등록 순서 · 이름은 전역 변수 이름). EngineDev 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
-         *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드에서만 만진다.
+         *        게임 스레드에서만 만진다.
          */
         SW_DEV_ENGINE_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
     };
@@ -42,8 +42,8 @@ namespace sw
      * @class GameAutoplay
      * @brief 지금 올라온 게임의 자동 플레이 스위치입니다. 게임 코드는 이것을 부르지 않고 런타임 칸 `IGameAutoplayQuery` 를 읽습니다.
      * @details 등록은 게임 `Dev/` .cpp 의 `SW_GAME_AUTOPLAY` 한 줄이고, 모듈을 내리면(핫 리로드) 등록도 빠집니다. 레지스트리는 EngineDev 에 있습니다. 둘 이상이
-     *          등록돼 있으면 마지막 것을 씁니다(테스트 게임은 한 번에 하나다). 이름(전역 변수 이름)이 같은 다른 등록은 거절하고, 핫 리로드가 올리는
-     *          교체 이미지는 그 이름을 대체합니다(`RegistrationReloadScope` — 옛 이미지가 내려가도 새 등록이 남습니다). 게임 스레드에서만 씁니다.
+     *          등록돼 있으면 마지막 것을 씁니다(테스트 게임은 한 번에 하나다). 이름(전역 변수 이름)이 같은 다른 등록은 거절합니다(핫 리로드는
+     *          옛 이미지를 뗀 뒤 새 이미지를 붙여 겹치지 않는다). 게임 스레드에서만 씁니다.
      */
     class GameAutoplay : public NamedEntryRegistry<GameAutoplayRegistration>
     {

@@ -15,11 +15,6 @@ namespace sw
 {
     namespace
     {
-#if SW_WITH_DYNAMIC_MODULES
-        /** @brief 교체 이미지를 올리는 중첩 깊이입니다. 게임 스레드에서만 만지므로 원자일 필요가 없다. */
-        int32 s_reloadScopeDepth = 0;
-#endif
-
         /**
          * @struct RegistrationListChain
          * @brief 살아 있는 목록의 연결 목록 머리와 그 잠금입니다. 둘 다 상수 초기화라 다른 번역 단위의 정적 초기화가 먼저 와도 안전합니다.
@@ -260,23 +255,6 @@ namespace sw
             }
         }
     }
-
-#if SW_WITH_DYNAMIC_MODULES
-    RegistrationReloadScope::RegistrationReloadScope()
-    {
-        ++s_reloadScopeDepth;
-    }
-
-    RegistrationReloadScope::~RegistrationReloadScope()
-    {
-        --s_reloadScopeDepth;
-    }
-
-    bool RegistrationReloadScope::isActive()
-    {
-        return s_reloadScopeDepth > 0;
-    }
-#endif
 
     RegistrationListBase::RegistrationListBase( const utf8* pListName )
         : _pListName{ pListName }
