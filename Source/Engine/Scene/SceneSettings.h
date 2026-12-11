@@ -91,7 +91,7 @@ namespace sw
         float32 _originRebaseDistance{ 0.0f };
 
         /**
-         * @brief 셀 조각의 HLOD 대리에서, 한 조각에 이 수 이하로 놓인 메시는 머티리얼마다 메시 하나로 합칩니다(`HLODMeshComponent` — 언리얼 HLOD 레이어 `MeshMerge`). 더 많이 놓인 메시는 인스턴스로 둔다(`Instancing`).
+         * @brief 셀 조각의 HLOD 대리에서, 한 조각에 이 수 이하로 놓인 메시는 머티리얼마다 메시 하나로 합칩니다(부품을 가진 `InstancedMeshComponent` — 언리얼 HLOD 레이어 `MeshMerge`). 더 많이 놓인 메시는 인스턴스로 둔다(`Instancing`).
          * @details 0 이면 합치지 않는다(모두 인스턴스). 합치면 그리기가 (메시, 머티리얼)마다에서 머티리얼마다로 줄고 정점은 놓인 수만큼 는다 — 여러 벌 놓인 메시는 인스턴스가 싸다.
          *          월드 설정에 두는 까닭: 셀 크기 · 셀당 메시 수가 월드마다 다르다(격자 · 여유 반경과 같은 자리).
          */

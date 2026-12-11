@@ -13,7 +13,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDocument.h"
-#include "Engine/Visual/Component/HLODMeshComponent.h"
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -62,6 +61,18 @@ namespace
             settings._loadingRadius                = 10;
             settings._extraAttributes              = mergeAttribute.view();
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlod.scene.xml" ), test::makeMinimalSceneXML( "HLODCook", scene.view(), settings ) ).has_value() );
+        }
+
+        /** @brief @p object 의 합친 대리(부품을 가진 인스턴스 메시)입니다. 없으면 nullptr 입니다. */
+        static const InstancedMeshComponent* findMerged( const GameObject& object )
+        {
+            for ( const Component* pComponent : object.getComponents() )
+            {
+                const bool bInstanced = pComponent != nullptr && pComponent->getTypeInfo() == InstancedMeshComponent::StaticType();
+                if ( bInstanced && static_cast<const InstancedMeshComponent*>( pComponent )->isMerged() )
+                    return static_cast<const InstancedMeshComponent*>( pComponent );
+            }
+            return nullptr;
         }
 
         static const SceneDocument::StreamingCell* findCell( const SceneDocument& doc, int32 x )
@@ -146,7 +157,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyInstancesUseWorldPlacement )
 }
 
 /**
- * @brief [StreamingHLODCookTest] 합치는 상한 이하로 놓인 메시는 머티리얼마다 합친 메시 하나(`HLODMeshComponent`)로, 하나뿐인 머티리얼은 인스턴스로 둔다
+ * @brief [StreamingHLODCookTest] 합치는 상한 이하로 놓인 메시는 머티리얼마다 합친 메시 하나(부품을 가진 `InstancedMeshComponent`)로, 하나뿐인 머티리얼은 인스턴스로 둔다
  * @details 셀 (0,0) 의 바위 둘(같은 메시, 상한 2)은 부품 둘인 합친 메시가 되고 중심에 놓인다. 셀 (2,0) 은 통 하나라 합칠 것이 없다.
  */
 SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
@@ -164,14 +175,14 @@ SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
     const GameObject*  pScaled = objects.findGameObjectByName( hashed_string( "HLOD_2_0" ) );
     SW_REQUIRE_TRUE( pFirst != nullptr && pScaled != nullptr );
 
-    const HLODMeshComponent* pMerged = pFirst->getComponent<HLODMeshComponent>();
+    const InstancedMeshComponent* pMerged = Util::findMerged( *pFirst );
     SW_REQUIRE_NOT_NULL( pMerged );
     SW_REQUIRE_EQUAL( size_t{ 2 }, pMerged->getParts().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pMerged->getInstances().size() );
     SW_EXPECT_NEAR( 3.5f, pMerged->getInstances()[0]._position._x, 1e-4f ); // (2 + 5) / 2
     SW_EXPECT_NEAR( -1.5f, pMerged->getParts()[0]._position._x, 1e-4f );
     SW_EXPECT_NEAR( 1.5f, pMerged->getParts()[1]._position._z, 1e-4f );
-    SW_EXPECT_TRUE( pScaled->getComponent<HLODMeshComponent>() == nullptr );
+    SW_EXPECT_TRUE( Util::findMerged( *pScaled ) == nullptr );
     SW_EXPECT_NOT_NULL( pScaled->getComponent<InstancedMeshComponent>() );
 }
 
@@ -185,7 +196,7 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
     part._scale    = float3{ 2.0f, 1.0f, 1.0f };
     vector<MeshVertex> listVertex;
     vector<uint32>     listIndex;
-    SW_REQUIRE_TRUE( HLODMeshComponent::appendPart( part, *cube, listVertex, listIndex ) );
+    SW_REQUIRE_TRUE( InstancedMeshComponent::appendPart( part, *cube, listVertex, listIndex ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( cube->getIndexCount() ), listIndex.size() );
     const size_t firstVertexCount = listVertex.size();
     float32      minX             = MathUtil::kMaxFloat;
@@ -202,7 +213,7 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
 
     HLODMeshPart mirrored;
     mirrored._scale = float3{ -1.0f, 1.0f, 1.0f };
-    SW_REQUIRE_TRUE( HLODMeshComponent::appendPart( mirrored, *cube, listVertex, listIndex ) );
+    SW_REQUIRE_TRUE( InstancedMeshComponent::appendPart( mirrored, *cube, listVertex, listIndex ) );
     SW_EXPECT_EQUAL( firstVertexCount * 2, listVertex.size() );
     // 거울상도 바깥을 본다 — 첫 삼각형의 기하 노멀이 정점 노멀과 같은 쪽이다.
     const size_t firstMirrored = static_cast<size_t>( cube->getIndexCount() );
@@ -220,7 +231,7 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
 
     HLODMeshPart missing;
     missing._sectionName = hashed_string( "NoSuchSection" );
-    SW_EXPECT_FALSE( HLODMeshComponent::appendPart( missing, *cube, listVertex, listIndex ) );
+    SW_EXPECT_FALSE( InstancedMeshComponent::appendPart( missing, *cube, listVertex, listIndex ) );
     SW_EXPECT_EQUAL( firstVertexCount * 2, listVertex.size() );
 }
 
@@ -299,13 +310,13 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         uint32 mergedCount     = 0;
         for ( const Component* pComponent : pProxy->getComponents() )
         {
-            const bool bMerged    = pComponent != nullptr && pComponent->getTypeInfo() == HLODMeshComponent::StaticType();
             const bool bInstanced = pComponent != nullptr && pComponent->getTypeInfo() == InstancedMeshComponent::StaticType();
-            if ( bMerged == false && bInstanced == false )
+            if ( bInstanced == false )
                 continue;
             const InstancedMeshComponent& instances = *static_cast<const InstancedMeshComponent*>( pComponent );
+            const bool                    bMerged   = instances.isMerged();
             const PrimitiveRenderFlags&   flags     = instances.getRenderFlags();
-            const size_t                  count     = bMerged ? static_cast<const HLODMeshComponent&>( instances ).getParts().size() : instances.getInstances().size();
+            const size_t                  count     = bMerged ? instances.getParts().size() : instances.getInstances().size();
             mergedCount += bMerged ? 1u : 0u;
             SW_EXPECT_EQUAL( flags._bCastShadow ? 1u : 2u, flags._renderLayerMask );
             SW_EXPECT_TRUE( bMerged == false || flags._bCastShadow == false ); // 그림자를 드리우는 바위는 하나뿐이라 합치지 않는다

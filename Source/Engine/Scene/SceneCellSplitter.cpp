@@ -21,6 +21,8 @@
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "Foundation/Reflection/IContainerWrapper.h"
+#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -232,10 +234,12 @@ namespace sw
                     const PropertyInfo* _arrProp[kKeyCount]{};
                     const PropertyInfo* _pRenderFlagsProp{ nullptr }; ///< `PrimitiveRenderFlags` 칸(형식은 찾을 때 맞췄다)
                 };
-                static constexpr uint32 kSourceCount = 2;
+                static constexpr uint32 kSourceCount     = 2;
+                static constexpr uint32 kInstancedSource = 1; ///< `_arrSource` 에서 인스턴스 메시 자리
 
-                Source        _arrSource[kSourceCount]; ///< 정적 메시 · 인스턴스 메시(씬 인스턴스를 묶은 것까지 — 언리얼 HLOD 도 ISM 을 넣는다)
-                hashed_string _vectorTypeName;          ///< 인스턴스 자리 글의 형식(메시 `_localPosition` 의 float3)
+                Source              _arrSource[kSourceCount];     ///< 정적 메시 · 인스턴스 메시(씬 인스턴스를 묶은 것까지 — 언리얼 HLOD 도 ISM 을 넣는다)
+                const PropertyInfo* _pMergedPartsProp{ nullptr }; ///< 인스턴스 메시의 합칠 부품 칸 — 부품을 가진 것은 이미 합친 대리라 다시 넣지 않는다
+                hashed_string       _vectorTypeName;              ///< 인스턴스 자리 글의 형식(메시 `_localPosition` 의 float3)
             };
 
             /**
@@ -246,16 +250,15 @@ namespace sw
             {
                 const TypeInfo* const pMeshType      = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kMesh ) ) : nullptr;
                 const TypeInfo* const pInstancedType = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kInstancedMesh ) ) : nullptr;
-                const TypeInfo* const pMergedType    = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kHLODMesh ) ) : nullptr;
-                if ( pMeshType == nullptr || pInstancedType == nullptr || pMergedType == nullptr )
+                if ( pMeshType == nullptr || pInstancedType == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "SceneCellSplitter.HLODTypesMissing", "Scene cook: '%#' streams but '%#', '%#' or '%#' is not in the type table - its HLOD proxies cannot be built", scenePath, SceneMeshTypeNames::kMesh,
-                                     SceneMeshTypeNames::kInstancedMesh, SceneMeshTypeNames::kHLODMesh );
+                    SW_LOG_ERROR_ID( "SceneCellSplitter.HLODTypesMissing", "Scene cook: '%#' streams but '%#' or '%#' is not in the type table - its HLOD proxies cannot be built", scenePath, SceneMeshTypeNames::kMesh,
+                                     SceneMeshTypeNames::kInstancedMesh );
                     return false;
                 }
                 static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { "_meshID", "_materialPath", "_sectionName", "_bStatic", "_bVisible" };
                 bool                         bPropertiesKnown                           = true;
-                const TypeInfo* const        arrSourceType[HLODMeshTypes::kSourceCount] = { pMeshType, pInstancedType };
+                const TypeInfo* const        arrSourceType[HLODMeshTypes::kSourceCount] = { pMeshType, pInstancedType }; // 인스턴스 메시가 `kInstancedSource` 자리다
                 for ( uint32 sourceIndex = 0; sourceIndex < HLODMeshTypes::kSourceCount; ++sourceIndex )
                 {
                     HLODMeshTypes::Source& source = outTypes._arrSource[sourceIndex];
@@ -272,7 +275,9 @@ namespace sw
                                        services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
                 }
                 const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
-                if ( bPropertiesKnown == false || pPositionProp == nullptr )
+                outTypes._pMergedPartsProp        = pInstancedType->findPropertyInHierarchy( hashed_string( "_listPart" ) );
+                const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->_containerWrapper != nullptr && outTypes._pMergedPartsProp->_containerWrapper->asSequence() != nullptr;
+                if ( bPropertiesKnown == false || pPositionProp == nullptr || bPartsKnown == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCellSplitter.HLODPropertiesMissing", "Scene cook: '%#' streams but '%#' or '%#' lacks a property the HLOD builder reads", scenePath, SceneMeshTypeNames::kMesh, SceneMeshTypeNames::kInstancedMesh );
                     return false;
@@ -303,13 +308,16 @@ namespace sw
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 for ( const Component* pComponent : pObject->getComponents() )
                 {
-                    // 형식이 정확히 같은 것만 — 스킨 · 스프라이트 · 이미 합친 메시(파생)는 대리가 대신 그릴 수 없다.
+                    // 형식이 정확히 같은 것만 — 스킨 · 스프라이트(파생)는 대리가 대신 그릴 수 없다. 부품을 가진 인스턴스 메시는 이미 합친 대리다.
                     const HLODMeshTypes::Source* pSource = nullptr;
                     for ( const HLODMeshTypes::Source& source : types._arrSource )
                     {
                         pSource = pComponent != nullptr && pComponent->getTypeInfo() == source._pType ? &source : pSource;
                     }
                     if ( pSource == nullptr || pComponent->isSceneComponent() == false )
+                        continue;
+                    const PropertyInfo& partsProp = *types._pMergedPartsProp;
+                    if ( pSource == &types._arrSource[HLODMeshTypes::kInstancedSource] && partsProp._containerWrapper->asSequence()->getSize( partsProp.getRawPointer( pComponent ) ) != 0 )
                         continue;
                     // 움직이는 메시(정적이 아님)와 숨긴 메시는 대리에 넣지 않는다.
                     string arrText[HLODMeshTypes::kKeyCount] = { string{}, string{}, string{}, string{ "true" }, string{ "true" } };
@@ -356,7 +364,7 @@ namespace sw
             }
 
             /**
-             * @brief 한 조각에 @p maxInstanceCount 이하로 놓인 묶음을 머티리얼마다 `HLODMeshComponent` 하나로 씁니다(@p appendComponent 가 컴포넌트 노드를 만든다).
+             * @brief 한 조각에 @p maxInstanceCount 이하로 놓인 묶음을 머티리얼마다 부품(`_listPart`)을 가진 인스턴스 메시 하나로 씁니다(@p appendComponent 가 컴포넌트 노드를 만든다).
              * @details 머티리얼 하나에 합칠 자리가 하나뿐이면 합치지 않는다 — 인스턴스로 그려도 그리기 하나다.
              * @return 묶음마다 합쳤으면 1 입니다.
              */
@@ -389,7 +397,7 @@ namespace sw
                     if ( partCount < 2 || listMember.front() != firstIndex )
                         continue;
                     center            = center * ( 1.0f / static_cast<float32>( partCount ) );
-                    XMLNode component = appendComponent( SceneMeshTypeNames::kHLODMesh );
+                    XMLNode component = appendComponent( SceneMeshTypeNames::kInstancedMesh );
                     component.setAttribute( "_materialPath", string_view( listGroup[firstIndex]._materialText ) );
                     SceneCellSplitter::appendRenderFlags( component, listGroup[firstIndex]._renderFlags );
                     const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( SceneMeshTypeNames::kInstanceTransform );
@@ -417,8 +425,8 @@ namespace sw
             /**
              * @brief 셀 조각마다 정적 메시를 인스턴스 메시로 모은 HLOD 대리 씬 오브젝트를 기본 목록(늘 올라 있음)에 더하고 조각에 그 파일 id 를 적습니다(설계 "씬 스트리밍 (라)").
              * @details 언리얼 World Partition HLOD 레이어 둘과 같은 꼴이다 — 한 조각에 `_hlodMergeMaxInstanceCount` 보다 많이 놓인 메시는 원본 메시를 인스턴스로(Instancing), 그 이하로 놓인 메시는
-             *          머티리얼마다 메시 하나로 합친다(MeshMerge, `HLODMeshComponent`). 대리는 원점의 씬 컴포넌트 아래 (메시, 머티리얼, 구간)마다 `InstancedMeshComponent` 하나 · 머티리얼마다
-             *          `HLODMeshComponent` 하나이고 자리는 월드 자리다(합치는 것은 부품들의 중심에 둔다 — 정점이 중심 둘레라 경계 구가 작다). 조각의 레이어를 물려받아 레이어가 꺼지면 대리도 없다.
+             *          머티리얼마다 메시 하나로 합친다(MeshMerge, 부품을 가진 `InstancedMeshComponent`). 대리는 원점의 씬 컴포넌트 아래 (메시, 머티리얼, 구간)마다 `InstancedMeshComponent` 하나 ·
+             *          머티리얼마다 합친 것 하나이고 자리는 월드 자리다(합치는 것은 부품들의 중심에 둔다 — 정점이 중심 둘레라 경계 구가 작다). 조각의 레이어를 물려받아 레이어가 꺼지면 대리도 없다.
              *          정적 메시가 없는 조각은 대리가 없다. @p mapObjectByFileID 는 나누기 전에 지은 배치 씬의 오브젝트다.
              */
             static void buildHLODProxies( const HLODMeshTypes& types, const unordered_map<uint64, GameObject*>& mapObjectByFileID, SceneDocument& inoutDoc, string_view scenePath )

@@ -17,8 +17,9 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Visual/Component/HLODMeshComponent.h"
+#include "Engine/Visual/Component/InstancedMeshComponent.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -29,8 +30,8 @@ namespace sw
         {
             static constexpr string_view kSceneBin          = ".scene.bin";
             static constexpr string_view kMeshSuffix        = ".hlod.mesh";
-            static constexpr const utf8* kMergedTypeName    = "HLODMeshComponent";
             static constexpr const utf8* kInstancedTypeName = "InstancedMeshComponent";
+            static constexpr const utf8* kPartsName         = "_listPart"; ///< 합친 대리만 가진 칸(`InstancedMeshComponent::isMerged`)
 
             /** @brief 조각의 HLOD 대리 파일 id 들입니다. */
             static unordered_set<uint64> collectProxyFileIDs( const SceneDocument& doc )
@@ -45,14 +46,14 @@ namespace sw
             }
 
             /** @brief 합친 대리 컴포넌트 하나의 부품을 합쳐 구간 하나로 더합니다. */
-            [[nodiscard]] static bool appendSection( const HLODMeshComponent& component, const hashed_string& sectionName, string_view scenePath, MeshAssetData& inoutData )
+            [[nodiscard]] static bool appendSection( const InstancedMeshComponent& component, const hashed_string& sectionName, string_view scenePath, MeshAssetData& inoutData )
             {
                 const uint32 firstIndex = static_cast<uint32>( inoutData._listIndex.size() );
                 for ( const HLODMeshPart& part : component.getParts() )
                 {
                     const string&          meshID = part._meshID.path();
                     const shared_ptr<Mesh> mesh   = MeshAssetFormat::isMeshAssetPath( meshID ) ? MeshCache::acquire( meshID, MeshCPUAccess::Keep ) : PrimitiveMeshBuilder::acquirePrimitive( meshID );
-                    if ( mesh == nullptr || HLODMeshComponent::appendPart( part, *mesh, inoutData._listVertex, inoutData._listIndex ) == false )
+                    if ( mesh == nullptr || InstancedMeshComponent::appendPart( part, *mesh, inoutData._listVertex, inoutData._listIndex ) == false )
                     {
                         SW_LOG_ERROR_ID( "SceneHLODMeshCooker.PartNotMerged", "Scene HLOD mesh cook: '%#' - part '%#' (section '%#') could not be merged", scenePath, meshID, part._sectionName.c_str() );
                         return false;
@@ -97,7 +98,7 @@ namespace sw
         for ( size_t nodeIndex = 0; nodeIndex < inoutDoc._listSceneObjectNode.size(); ++nodeIndex )
         {
             const SceneDocument::SceneObjectNode& node = inoutDoc._listSceneObjectNode[nodeIndex];
-            if ( uniqueProxyID.count( node._fileID ) == 0 || node._embeddedXML.find( Internal::kMergedTypeName ) == string::npos )
+            if ( uniqueProxyID.count( node._fileID ) == 0 || node._embeddedXML.find( Internal::kPartsName ) == string::npos )
                 continue;
             XMLDocument state;
             if ( state.parse( node._embeddedXML ) == false )
@@ -106,8 +107,11 @@ namespace sw
                 return nullopt;
             }
             const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
-            for ( XMLNode component = listComponent.findChild( Internal::kMergedTypeName ); component.isValid(); component = listComponent.findChild( Internal::kMergedTypeName ) )
+            for ( XMLNode component = listComponent.findChild( Internal::kInstancedTypeName ); component.isValid(); component = component.findNextSibling( Internal::kInstancedTypeName ) )
             {
+                const XMLNode listPart = component.findChild( Internal::kPartsName );
+                if ( listPart.isValid() == false )
+                    continue; // 인스턴스로 둔 묶음이다
                 ValidationContext context( node._name );
                 optional<uint32>  localID;
                 if ( component.readAttribute( "_localID", Requirement::Required, localID, context ) == false )
@@ -115,12 +119,9 @@ namespace sw
                     (void)context.report();
                     return nullopt;
                 }
-                component.setName( Internal::kInstancedTypeName );
                 component.setAttribute( "_meshID", meshID );
                 component.setAttribute( "_sectionName", makeSectionName( node._fileID, *localID ).view() );
-                const XMLNode listPart = component.findChild( "_listPart" );
-                if ( listPart.isValid() )
-                    (void)component.removeChild( listPart );
+                (void)component.removeChild( listPart );
                 ++replacedCount;
             }
             listState.push_back( { nodeIndex, state.getRoot().toString() } );
@@ -137,7 +138,7 @@ namespace sw
         using Internal                            = SceneHLODMeshCookerInternal;
         outData                                   = MeshAssetData{};
         const unordered_set<uint64> uniqueProxyID = Internal::collectProxyFileIDs( doc );
-        // 대리만 짓는다. 원점의 씬 컴포넌트와 그 아래 컴포넌트뿐이라 다른 씬 오브젝트가 필요 없다. 합친 대리 컴포넌트는 지은 오브젝트의 타입으로 고른다(글의 이름은 보지 않는다).
+        // 대리만 짓는다. 원점의 씬 컴포넌트와 그 아래 컴포넌트뿐이라 다른 씬 오브젝트가 필요 없다. 합친 대리 컴포넌트는 지은 오브젝트에서 부품을 가진 인스턴스 메시로 고른다(글은 보지 않는다).
         SceneDocument proxyDoc{};
         proxyDoc._name = doc._name;
         for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
@@ -166,10 +167,11 @@ namespace sw
             }
             for ( const Component* pComponent : objectIt->second->getComponents() )
             {
-                if ( pComponent == nullptr || pComponent->getTypeInfo() != HLODMeshComponent::StaticType() )
+                const InstancedMeshComponent* pMerged = castTo<InstancedMeshComponent>( pComponent );
+                if ( pMerged == nullptr || pMerged->isMerged() == false )
                     continue;
                 const hashed_string sectionName = makeSectionName( node._fileID, pComponent->getStoredLocalID() );
-                if ( Internal::appendSection( *static_cast<const HLODMeshComponent*>( pComponent ), sectionName, scenePath, outData ) == false )
+                if ( Internal::appendSection( *pMerged, sectionName, scenePath, outData ) == false )
                     return false;
             }
         }

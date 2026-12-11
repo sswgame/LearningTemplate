@@ -4,6 +4,9 @@
  * @details 인스턴스 자리는 이 컴포넌트에 상대적인 TRS 목록이다(`_listInstance`). 배치는 `MeshInstanceBatch` 하나이고 `PrimitiveRegistry` 에 등록되어 메시 컴포넌트와 같은 길로 모인다.
  *          쿠커가 Packed Level 을 구울 때 씬 인스턴스의 정적 메시 씬 오브젝트를 이 컴포넌트로 묶는다(`SceneCooker::packStaticMeshes`) — 에디터는 원본 씬 오브젝트를 편집한다.
  *          그리기만 묶는다: 충돌 · 상호작용이 필요한 씬 오브젝트(다른 컴포넌트를 가진 것)는 묶이지 않는다.
+ *          셀 나누기의 HLOD 대리(`SceneCellSplitter`)는 드물게 놓인 정적 메시를 머티리얼마다 부품(`_listPart`)으로 적는다. 부품이 있으면 `_meshID` 대신 부품들의 가장 낮은 LOD 를
+ *          합친 메시 하나를 그린다(언리얼 HLOD 레이어 `MeshMerge` · 유니티 `StaticBatchingUtility.Combine`). 쿠킹본은 쿠커가 같은 부품을 메시 파일 하나로 굽고 부품 칸을 지워
+ *          그 구간을 그리게 바꾼다(`SceneHLODMeshCooker`). 부품 칸은 쿠킹 쪽만 쓴다(소스 씬에서는 비어 있다).
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
@@ -42,12 +45,30 @@ namespace sw
         float3 _scale{ 1.0f, 1.0f, 1.0f };
     };
 
+    /** @brief 합칠 메시 하나의 자리입니다(배치 인스턴스 자리에 상대적인 위치 · 오일러 회전(라디안) · 스케일). */
+    REFLECT()
+    struct SW_API HLODMeshPart
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        AssetRef<MeshAssetFormat> _meshID;
+        PROPERTY()
+        hashed_string _sectionName{};
+        PROPERTY( Units = m )
+        float3 _position{};
+        PROPERTY( Units = rad )
+        float3 _rotation{};
+        PROPERTY()
+        float3 _scale{ 1.0f, 1.0f, 1.0f };
+    };
+
     /**
      * @class InstancedMeshComponent
      * @brief 파일 머리말 참고.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Instanced Mesh Component", Tooltip = "Draws many copies of one mesh in a single batch (packed level instances)", Meta = "Icon=Cube" )
-    class SW_API InstancedMeshComponent : public SceneComponent
+    class SW_API InstancedMeshComponent final : public SceneComponent
     {
     public:
         REFLECT_BODY();
@@ -64,7 +85,7 @@ namespace sw
         /** @brief 배치에 들어가는 칸(`isBatchProperty`)이 바뀌면 배치를 다시 짓습니다. 트랜스폼 같은 기반 칸은 `onWorldTransformUpdated` 가 항목 행렬만 다시 쓴다. */
         void onPropertyChanged( hashed_string propertyName ) override;
         /**
-         * @brief @p propertyName 이 이 형식이나 파생 형식(HLOD 의 부품 목록)이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그)이 배치를 정한다.
+         * @brief @p propertyName 이 이 형식이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그 · 합칠 부품)이 배치를 정한다.
          * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
          */
         [[nodiscard]] bool isBatchProperty( hashed_string propertyName ) const;
@@ -87,6 +108,16 @@ namespace sw
         hashed_string getSectionName() const { return _sectionName; }
         /** @brief 배치를 지었으면 true 입니다(메시가 오기 전 · 등록 전에는 false). */
         bool isBatchBuilt() const { return _pBatch != nullptr; }
+        /** @brief 합칠 부품입니다(셀 나누기가 쓴 HLOD 대리). 비었으면 `_meshID` 하나를 그린다. */
+        const vector<HLODMeshPart>& getParts() const { return _listPart; }
+        /** @brief 부품을 합친 메시를 그리는 HLOD 대리이면 true 입니다. */
+        bool isMerged() const { return _listPart.empty() == false; }
+        /**
+         * @brief 부품 @p part 의 메시 @p mesh 가운데 가장 낮은 LOD(구간이 있으면 그 구간)를 부품 자리로 옮겨 @p inoutListVertex · @p inoutListIndex 끝에 더합니다.
+         * @details 거울 스케일(행렬식이 음수)은 감김을 뒤집는다. 탄젠트는 채우지 않는다 — 합친 메시를 세울 때 다시 구한다(`Mesh::setGeometry`).
+         * @return 구간 이름이 메시에 없거나 CPU 정점이 없으면 false 이고 더하지 않습니다.
+         */
+        [[nodiscard]] static bool appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex );
 
         /** @brief 모든 인스턴스를 덮는 월드 상자입니다(메시를 그 자리에서 읽어 잰다). */
         bool computeStreamingBounds( AABB& outBox ) const override;
@@ -95,13 +126,13 @@ namespace sw
         /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
         [[nodiscard]] static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
 
-    protected:
-        /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 여기서는 `_meshID` 하나이고, 합친 메시(`HLODMeshComponent`)는 부품들을 합친 것입니다. */
-        [[nodiscard]] virtual AsyncLoadState acquireMesh( shared_ptr<Mesh>& outMesh );
-        /** @brief `acquireMesh` 가 건 읽기가 아직 끝나지 않았으면 true 입니다. */
-        virtual bool isMeshPending() const { return _meshLoad.isLoading(); }
-
     private:
+        /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`acquireMergedMesh`), 없으면 `_meshID` 하나입니다. */
+        [[nodiscard]] AsyncLoadState acquireMesh( shared_ptr<Mesh>& outMesh );
+        /** @brief 부품 메시가 다 왔으면 가장 낮은 LOD 들을 합친 메시를 @p outMesh 에 얻습니다(언리얼 MeshMerge 의 `LowestDetailLOD` — 대리는 로딩 반경 밖에서만 보인다). */
+        [[nodiscard]] AsyncLoadState acquireMergedMesh( shared_ptr<Mesh>& outMesh );
+        /** @brief `acquireMesh` 가 건 읽기가 아직 끝나지 않았으면 true 입니다. */
+        bool isMeshPending() const;
         /** @brief 배치를 놓고 다시 짓습니다. 메시가 읽히는 중이면 도착을 기다린다(`updateMeshArrival`). */
         void rebuildBatch();
         /** @brief 배치 · 잡은 머티리얼을 놓습니다. */
@@ -122,11 +153,14 @@ namespace sw
         vector<InstancedMeshTransform> _listInstance{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags{};
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Merged Parts", Tooltip = "Meshes merged into the one this component draws (written by the scene cell split, empty in source scenes)" )
+        vector<HLODMeshPart> _listPart{};
 
         SW_TRANSIENT unique_ptr<MeshInstanceBatch> _pBatch;
-        MeshHandle                                 _meshLoad;             ///< 읽는 중인 메시(`.mesh` 경로일 때)
-        Material*                                  _pMaterial;            ///< 잡은 머티리얼(빌림 — `_acquiredMaterialPath` 로 놓는다)
-        SW_TRANSIENT hashed_string                 _acquiredMaterialPath; ///< 머티리얼 캐시에서 잡은 경로(놓을 때 쓴다)
-        PrimitiveRegistry*                         _pPrimitiveRegistry;   ///< 등록된 동안의 레지스트리(빌림)
+        MeshHandle                                 _meshLoad;  ///< 읽는 중인 메시(`.mesh` 경로일 때)
+        SW_TRANSIENT vector<MeshHandle> _listPartLoad;         ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
+        Material*                       _pMaterial;            ///< 잡은 머티리얼(빌림 — `_acquiredMaterialPath` 로 놓는다)
+        SW_TRANSIENT hashed_string      _acquiredMaterialPath; ///< 머티리얼 캐시에서 잡은 경로(놓을 때 쓴다)
+        PrimitiveRegistry*              _pPrimitiveRegistry;   ///< 등록된 동안의 레지스트리(빌림)
     };
 } // namespace sw

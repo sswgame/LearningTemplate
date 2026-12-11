@@ -1,7 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
-    "LatticeFFD2Modifier": "LatticeModifier 등록 id ffd2 — 시작 해상도만 다른 파생 대신 createLatticePreset<2> 등록(2026-12-11)",
+    "HLODMeshComponent": "InstancedMeshComponent 의 부품 칸 _listPart — 메시 얻기만 덮던 파생 대신 부품이 있으면 합친 메시를 그린다(2026-12-11)",
+    "LatticeFFD2Modifier":"LatticeModifier 등록 id ffd2 — 시작 해상도만 다른 파생 대신 createLatticePreset<2> 등록(2026-12-11)",
     "LatticeFFD3Modifier": "LatticeModifier 등록 id ffd3 — 시작 해상도만 다른 파생 대신 createLatticePreset<3> 등록(2026-12-11)",
     "LatticeFFD4Modifier": "LatticeModifier 등록 id ffd4 — 시작 해상도만 다른 파생 대신 createLatticePreset<4> 등록(2026-12-11)",
     "_flagPrefix": "AdventureRegionDef 의 visitedFlag · beaconFlag · clearedFlag(FlagName) — 지역 깃발은 지역 표가 선언된 플래그로 적는다. 접두로 플래그 이름을 지어 선언과 대조하지 못했다",
