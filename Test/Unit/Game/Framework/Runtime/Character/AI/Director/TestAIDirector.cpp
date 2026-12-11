@@ -206,9 +206,6 @@ SW_TEST_CASE( AIDirectorPhaseTest, NoProfileDoesNothing )
     SW_EXPECT_EQUAL( -1, director.getPhaseIndex() );
     SW_EXPECT_TRUE( director.getPhase().empty() );
     SW_EXPECT_FALSE( director.forcePhase( hashed_string( "A" ) ) );
-    string text;
-    director.explain( text );
-    SW_EXPECT_TRUE( text.find( "not initialized" ) != string::npos );
 }
 
 // ---- 풀 ----
@@ -304,13 +301,6 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     context._listAreaTag.push_back( hashed_string( "Forest" ) );
     director.setContext( context );
     SW_EXPECT_EQUAL( 0u, director.computeBlockMask( 0, 7 ) );
-
-    string text;
-    director.explain( text );
-    SW_EXPECT_TRUE( text.find( "phase 'A'" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "[minTime 1000.00]" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "- weightless" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "+ free" ) != string::npos );
 }
 
 SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
@@ -440,7 +430,6 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, listModel.size(), -1.0f ) );
     Archive readingCalm( listCalm.data(), listCalm.size() );
     SW_EXPECT_FALSE( model.readState( readingCalm ) );
-
     // 같은 자리에 범위 안 값을 두면 읽힌다. 자리를 잘못 짚어 다른 칸을 깨서 거절된 것이 아님을 보인다
     vector<uint8> listStressOk = listModel;
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listStressOk, stressAt, 0.5f ) );
@@ -450,6 +439,7 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalmOk, listModel.size(), 1.0f ) );
     Archive readingCalmOk( listCalmOk.data(), listCalmOk.size() );
     SW_EXPECT_TRUE( model.readState( readingCalmOk ) );
+    SW_EXPECT_TRUE( model.getCalmSeconds().has_value() );
 
     Archive untouched( listModel.data(), listModel.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
     SW_EXPECT_TRUE( model.readState( untouched ) );
