@@ -18,7 +18,7 @@ namespace sw
     struct SW_DEV_TOOLS_API RenderDocCapture
     {
         /**
-         * @brief 이미 로드된 RenderDoc 을 찾고, 없고 @p bLoadIfMissing 이면 설치 경로에서 로드합니다. RHI 디바이스를 만들기 전에 부릅니다(개발 도구의 기동 확장 — RHI 초기화 앞).
+         * @brief 이미 로드된 RenderDoc 을 찾고, 없고 @p bLoadIfMissing 이면 프로젝트 `Tools/RenderDoc`, 그다음 설치 폴더에서 로드합니다(Windows. Linux 는 동적 링커 검색 경로). RHI 디바이스를 만들기 전에 부릅니다(개발 도구의 기동 확장 — RHI 초기화 앞).
          * @details 두 번째 부르면 아무것도 하지 않습니다. 찾지 못해도 오류가 아닙니다. `isAvailable` 이 false 일 뿐입니다.
          */
         static void initialize( bool bLoadIfMissing );

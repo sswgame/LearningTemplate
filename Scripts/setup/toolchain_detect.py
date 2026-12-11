@@ -251,3 +251,33 @@ def setup_ninja() -> str:
     exe_name = "ninja.exe" if is_windows_host() else "ninja"
 
     return _setup_build_tool("SetupNinja", exe_name, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_SHA256)
+
+
+def setup_render_doc() -> Path | None:
+    """
+    RenderDoc 휴대용 판(zip, 관리자 권한 없음)을 `Tools/RenderDoc` 에 받는다. 이미 있으면 그대로 둔다. Windows 만 받고 다른 OS 는 None 이다.
+    압축 안에 `RenderDoc_<판>_64/` 폴더가 하나 있어 빈 임시 폴더에 푼 뒤 그 폴더를 옮긴다(반쯤 풀린 폴더를 남기지 않는다).
+    런타임 `RenderDocCapture` 가 같은 자리(`Tools/RenderDoc`)를 본다. 자리를 바꾸면 그 상수도 바꾼다.
+    """
+    if not is_windows_host():
+        return None   # Linux 는 배포판 꾸러미(librenderdoc.so)를 동적 링커가 찾는다
+    search = load_search_paths()
+    tools_dir = resolve_tools_subdir("renderdoc_tools_subdir", search)
+    if (tools_dir / "renderdoc.dll").is_file():
+        return tools_dir
+    if tools_dir.exists():   # 사람이 둔 것일 수 있다 — 지우지 않고 멈춘다
+        raise RuntimeError(f"[RenderDoc] {tools_dir} 가 있지만 renderdoc.dll 이 없습니다. 폴더를 치운 뒤 다시 설치하세요")
+    url = search["renderdoc_download_urls"][platform_key()]   # 필수 키 — 없으면 KeyError
+    archive_name = url.rsplit("/", 1)[-1]
+    archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, search["renderdoc_sha256"][platform_key()], label="RenderDoc")
+    staging = tools_dir.with_name(f"_{tools_dir.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
+    shutil.rmtree(staging, ignore_errors=True)
+    extract_archive_safe(archive_path, staging)
+    unpacked = staging / Path(archive_name).stem
+    for required in ("renderdoc.dll", "renderdoccmd.exe"):
+        if not (unpacked / required).is_file():
+            raise RuntimeError(f"[RenderDoc] 압축을 풀었지만 {unpacked / required} 가 없습니다: {archive_path}")
+    unpacked.rename(tools_dir)
+    shutil.rmtree(staging, ignore_errors=True)
+    logging.getLogger("Environment").info(f"[RenderDoc] Installed {search['renderdoc_version']}: {tools_dir}")
+    return tools_dir

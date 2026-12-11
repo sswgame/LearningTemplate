@@ -6,7 +6,7 @@ Scripts/setup/setup.py
 git 훅을 깔고, 프리셋의 웹 · Android Tools 경로가 설정의 판과 같은지 본다. 캐시가 유효하면 다시 쓰고, 비었거나 깨졌을 때만 탐색 · 다운로드한다.
 
   py -3 -m Scripts setup                       # configure 가 부르는 꼴(DetectToolchain.cmake)
-  py -3 -m Scripts setup --install             # LLVM · vcpkg 가 없으면 Tools/ 에 받고, 있는 LLVM 키트에 빠진 clang-tidy · lldb 를 더한다
+  py -3 -m Scripts setup --install             # LLVM · vcpkg · RenderDoc(Windows) 이 없으면 Tools/ 에 받고, 있는 LLVM 키트에 빠진 clang-tidy · lldb 를 더한다
   py -3 -m Scripts setup --platform web        # Tools/emsdk (emsdk install · activate)
   py -3 -m Scripts setup --platform android    # Tools/JDK + Tools/Android (명령줄 도구 → NDK · 플랫폼 · 빌드 도구)
   py -3 -m Scripts setup --platform all
@@ -56,6 +56,7 @@ from setup.toolchain_detect import (
     find_msvc_path,
     find_windows_sdk_path,
     setup_ninja,
+    setup_render_doc,
 )
 from setup.llvm import find_lib_clang_dll_path, is_minimal_llvm_root
 from setup.platform_sdk import PlatformSdk
@@ -249,7 +250,7 @@ class EnvironmentSetupManager:
 
 class SetupCommand(Command):
     name = "setup"
-    help = "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg 받기, --platform web|android|all: 플랫폼 SDK 받기)"
+    help = "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg · RenderDoc 받기, --platform web|android|all: 플랫폼 SDK 받기)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
@@ -257,7 +258,7 @@ class SetupCommand(Command):
             action="store_true",
             help="기존 캐시를 무시하고 설정을 처음부터 다시 탐색합니다.",
         )
-        parser.add_argument("--install", action="store_true", help="LLVM · vcpkg 가 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
+        parser.add_argument("--install", action="store_true", help="LLVM · vcpkg · RenderDoc(Windows) 이 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
         parser.add_argument("--platform", choices=["web", "android", "all"], help="웹 · Android 빌드 도구도 Tools/ 아래에 받는다(판은 search_paths.defaults.json)")
         # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — 같은 프로세스에서 해 파이썬을 한 번 덜 띄운다(DetectToolchain.cmake).
         parser.add_argument("--cmake-vars", type=Path, help="toolchain_config.json 을 CMake set() 목록으로도 쓴다(generate/toolchain_variables.py)")
@@ -272,6 +273,8 @@ class SetupCommand(Command):
         if args.install and not (config.llvm_path and config.vcpkg_root):
             logging.error("[Environment] --install: LLVM 또는 vcpkg 를 얻지 못했다(위 줄이 이유다)")
             return ExitCode.FAILURE
+        if args.install:   # 100MB 라 configure(--cmake-vars) 마다 받지 않고 --install 에서만 받는다
+            setup_render_doc()
         if args.platform in ("web", "all"):
             sdk.install_web()
         if args.platform in ("android", "all"):
