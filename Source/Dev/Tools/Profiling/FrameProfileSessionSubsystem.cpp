@@ -19,12 +19,12 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"

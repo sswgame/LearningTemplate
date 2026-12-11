@@ -8,10 +8,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/AssetReload/HotReloadKind.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

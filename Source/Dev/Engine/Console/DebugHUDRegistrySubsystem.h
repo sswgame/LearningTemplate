@@ -1,7 +1,8 @@
 /**
  * @file DebugHUDRegistrySubsystem.h
- * @brief 디버그 HUD 섹션 레지스트리와 `SW_DEBUG_HUD_SECTION` · `SW_DEBUG_HUD_CATEGORY` 입니다. Shipping 에서는 등록 매크로가 꺼져 표가 비어 있습니다(`SW_SHIPPING`).
+ * @brief 디버그 HUD 섹션 레지스트리와 `SW_DEBUG_HUD_SECTION` · `SW_DEBUG_HUD_CATEGORY` 입니다. EngineDev 에 있어 배포 구성에는 없습니다.
  * @details 섹션 하나가 디버그 범주 하나다(언리얼 Gameplay Debugger 의 카테고리) — HUD 줄 · 월드에 그리는 도형 · 감시 값 묶음 · 비주얼 로거 분류가 같은 이름 아래 같은 스위치(`hud <이름> on`)로 켜진다.
+ *          언리얼 Gameplay Debugger 가 `WITH_GAMEPLAY_DEBUGGER` 로 배포에서 빠지는 자리다. 여기는 런타임 소스가 include 하면 타깃 가드가 멈춘다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -14,6 +15,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+
+#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
 #include "Engine/Base/SceneIterationKey.h"
@@ -48,7 +51,7 @@ namespace sw
      * @brief 섹션 본문이 줄과 그래프를 적는 곳입니다. HUD 가 갱신할 때마다(켜진 섹션만) 비우고 본문에 넘깁니다.
      * @details 줄 칸은 지우지 않고 다시 써서, 줄 수가 그대로면 문자열 용량을 다시 쓴다. 게임 스레드에서만 씁니다.
      */
-    class SW_API DebugHUDSectionWriter
+    class SW_DEV_ENGINE_API DebugHUDSectionWriter
     {
     public:
         /** @brief 프레임 시간 기록의 길이(프레임)입니다. */
@@ -63,7 +66,7 @@ namespace sw
         void addLine( string_view label, string_view value, DebugHUDLineStyle style = DebugHUDLineStyle::Neutral );
         /**
          * @brief 값을 printf 형식(`formatInto` — `%.1f` · `%#`)으로 적은 줄 하나를 더합니다. 128 바이트에서 자릅니다.
-         * @details 정의는 `Engine/Console/DebugHUDSectionFormat.h` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.
+         * @details 정의는 `Dev/Engine/Console/DebugHUDSectionFormat.h` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.
          */
         template <typename... Args>
         void addLineFormat( string_view label, string_view format, Args&&... args );
@@ -155,13 +158,13 @@ namespace sw
 {
     /**
      * @class DebugHUDRegistrySubsystem
-     * @brief 디버그 HUD 섹션의 레지스트리입니다(Core 이미지에 하나 — 엔진 · 키트 · 게임이 등록하고, 모듈을 내리면 그 섹션이 빠집니다).
+     * @brief 디버그 HUD 섹션의 레지스트리입니다(EngineDev 이미지에 하나 — 개발 도구 · 키트 · 게임이 등록하고, 모듈을 내리면 그 섹션이 빠집니다).
      * @details 섹션은 자기 .cpp 에 `SW_DEBUG_HUD_SECTION` 한 줄로 등록합니다(`SW_DEV_COMMAND` 와 같은 모양). 등록 · 해제마다 판 번호가 올라
      *          HUD 와 설정 창이 섹션 목록을 다시 짓습니다. 같은 이름 · 예약어(`on` · `off` · `list` · `corner` · `opacity` · `window`)는 경고와 함께 거절합니다.
      *          등록 · 해제(이미지 로더의 정적 초기화)와 조회(게임 스레드)가 잠금 하나로 등록 목록을 지킨다. 섹션 본문은 잠금 밖에서 부른다 —
      *          `getSections` 는 복사본을 돌려준다(HUD 가 보일 때만 부르는 Dev 전용 경로라 프레임 핫 경로가 아니다).
      */
-    class SW_API DebugHUDRegistrySubsystem final : public Subsystem
+    class SW_DEV_ENGINE_API DebugHUDRegistrySubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
@@ -215,7 +218,7 @@ namespace sw
      * @details 글은 공백으로 나눈 낱말 목록이고, `이름` 은 켬 · `-이름` 은 끔입니다. 적히지 않은 섹션은 등록의 기본(`kDefaultOn`)을 따릅니다 —
      *          그래서 새 모듈의 섹션은 저장된 글이 있어도 자기 기본으로 뜨고, 내린 모듈의 낱말은 지우지 않고 남깁니다.
      */
-    struct SW_API DebugHUDSectionState
+    struct SW_DEV_ENGINE_API DebugHUDSectionState
     {
         /** @brief @p stateText 에서 @p registration 이 켜져 있으면 true 입니다(같은 이름이 둘이면 뒤 것). */
         static bool isSectionShown( string_view stateText, const DebugHUDSectionRegistration& registration );
@@ -230,10 +233,8 @@ namespace sw
     using DebugHUDSectionRegistrar = ModuleEntryRegistrar<DebugHUDRegistrySubsystem, const DebugHUDSectionRegistration*>;
 } // namespace sw
 
-#if !defined( SW_SHIPPING )
-
 /**
- * @brief 디버그 HUD 섹션(범주)을 그 섹션의 .cpp 에서 등록합니다. Shipping 에서는 등록을 남기지 않습니다 — 본문 함수는 컴파일되지만 부르는 곳이 없어 링크에서 빠진다.
+ * @brief 디버그 HUD 섹션(범주)을 그 섹션의 .cpp 에서 등록합니다. 개발 전용 소스에만 둔다(배포 구성에는 이 헤더가 없다).
  * @param varName     파일 안에서 유일한 이름 조각(변수 이름용)
  * @param pName       명령 · 설정에 쓰는 이름(리터럴, `hud <이름> on`)
  * @param pTitle      HUD 에 보이는 제목
@@ -243,20 +244,13 @@ namespace sw
  * @param pDrawFunc   `void( const DebugHUDSectionDraw& )` 그리기 본문(없으면 nullptr)
  * @param pWatchGroup 함께 보일 감시 값 묶음 이름(없으면 nullptr)
  */
-    #define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup )                                                                 \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                                                                                       \
-        static const ::sw::DebugHUDSectionRegistration sw_debugHUDSection_##varName{ pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup }; \
-        static ::sw::DebugHUDSectionRegistrar          sw_debugHUDSectionRegistrar_##varName                                                                             \
-        {                                                                                                                                                                \
-            &sw_debugHUDSection_##varName                                                                                                                                \
-        }
-
-#else
-
-    // 디버그 HUD 섹션은 개발 전용 소스에만 둔다 — 배포가 짓는 TU 에 두면 컴파일되지 않는다.
-    #define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup ) static_assert( false, "SW_DEBUG_HUD_CATEGORY is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
-
-#endif
+#define SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, pDrawFunc, pWatchGroup )                                                                 \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEBUG_HUD_CATEGORY" );                                                                                                       \
+    static const ::sw::DebugHUDSectionRegistration sw_debugHUDSection_##varName{ pName, pTitle, pFunc, order, static_cast<uint8>( flags ), pDrawFunc, pWatchGroup }; \
+    static ::sw::DebugHUDSectionRegistrar          sw_debugHUDSectionRegistrar_##varName                                                                             \
+    {                                                                                                                                                                \
+        &sw_debugHUDSection_##varName                                                                                                                                \
+    }
 
 /** @brief HUD 줄만 있는 섹션입니다(`SW_DEBUG_HUD_CATEGORY`). */
 #define SW_DEBUG_HUD_SECTION( varName, pName, pTitle, order, flags, pFunc ) SW_DEBUG_HUD_CATEGORY( varName, pName, pTitle, order, flags, pFunc, nullptr, nullptr )

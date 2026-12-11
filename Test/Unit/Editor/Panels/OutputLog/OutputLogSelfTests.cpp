@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
@@ -13,7 +14,6 @@
 #include "Editor/Panels/OutputLog/OutputLogPanel.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 

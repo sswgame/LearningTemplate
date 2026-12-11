@@ -14,12 +14,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/InputSubsystem.h"

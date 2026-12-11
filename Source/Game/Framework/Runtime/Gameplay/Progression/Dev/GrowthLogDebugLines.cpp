@@ -7,7 +7,7 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/GrowthLog.h"
 

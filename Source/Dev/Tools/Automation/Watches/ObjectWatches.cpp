@@ -18,12 +18,12 @@
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

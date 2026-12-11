@@ -1,9 +1,10 @@
 // QuestLogTest — 퀘스트 일지: 받기 조건, 목표 세기(선택 목표 · 개수 정하기), 단계 사슬 · 선택지 · 시간 제한, 저장과 데이터가 바뀐 뒤의 복원, 카탈로그 검사(nogpu).
 #include "pch.h"
 
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
@@ -361,7 +362,7 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
   <Quest id="empty"/>
   <Quest id="duplicate"><Stage id="a" complete="true"/><Stage id="a" fail="true"/></Quest>
 </QuestCatalog>)",
-                                                    "QuestLogTest" ) );
+                                                   "QuestLogTest" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
 
     // 끝나지 못하는 단계는 알리기만 하고 퀘스트는 들어간다

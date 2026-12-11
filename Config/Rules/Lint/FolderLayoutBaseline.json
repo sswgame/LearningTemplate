@@ -34,7 +34,7 @@
     "Source/Engine/Base/EngineSharedPch.h": {"main-type": 1},
     "Source/Engine/Base/EngineSubsystems.h": {"main-type": 1},
     "Source/Engine/Character/CharacterDataCache.h": {"main-type": 1},
-    "Source/Engine/Console/DebugHUDSectionFormat.h": {"main-type": 1},
+    "Source/Dev/Engine/Console/DebugHUDSectionFormat.h": {"main-type": 1},
     "Source/Engine/Content/Pack/Web/WebPackChunkSource.h": {"main-type": 1},
     "Source/Engine/Base/EngineMinimal.h": {"main-type": 1},
     "Source/Engine/Graphics/Lighting/ShadingMath.h": {"main-type": 1},

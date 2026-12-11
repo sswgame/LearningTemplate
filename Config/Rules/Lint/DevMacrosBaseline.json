@@ -26,8 +26,6 @@
     "Source/Core/Task/TaskSubsystem.cpp": {"if-shipping": 2},
     "Source/Engine/Asset/Cache/BuiltInAssetCacheRegistry.h": {"k-shipping": 1},
     "Source/Engine/Config/ConfigSubsystem.h": {"dev-only-function": 1},
-    "Source/Engine/Console/DebugHUDRegistrySubsystem.h": {"if-shipping": 1},
-    "Source/Engine/Console/DevCommandRegistrySubsystem.h": {"if-shipping": 1},
     "Source/Engine/Content/ContentSource.h": {"if-shipping": 1},
     "Source/Engine/CoreSubsystems/DiagnosticsSubsystem.cpp": {"k-shipping": 1},
     "Source/Engine/Graphics/Debug/IVisualLogger.h": {"k-shipping": 1},

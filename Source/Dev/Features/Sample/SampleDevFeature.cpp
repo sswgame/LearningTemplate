@@ -7,10 +7,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 // 견본 개발 기능 — 개발 기능 DLL 이 런타임에 붙는 세 갈래(개발 명령 · 관찰자 · 데코레이터)를 하나씩 쓴다.

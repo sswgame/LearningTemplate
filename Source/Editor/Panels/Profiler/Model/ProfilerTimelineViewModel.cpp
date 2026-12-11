@@ -7,10 +7,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/Profiler/Model/ProfilerCaptureViewModel.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw::editor

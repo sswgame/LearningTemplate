@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -17,7 +18,6 @@
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 

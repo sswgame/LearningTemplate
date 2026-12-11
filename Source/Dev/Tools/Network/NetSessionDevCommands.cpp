@@ -5,8 +5,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"

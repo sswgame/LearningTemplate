@@ -14,6 +14,7 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -26,7 +27,6 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/SourceControl/Model/SourceControlChangesViewModel.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 

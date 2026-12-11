@@ -7,6 +7,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
@@ -24,7 +26,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/Scene.h"

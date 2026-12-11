@@ -10,16 +10,16 @@
 
 #include "Dev/Engine/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw

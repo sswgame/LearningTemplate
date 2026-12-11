@@ -10,10 +10,11 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"

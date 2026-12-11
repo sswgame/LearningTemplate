@@ -14,6 +14,7 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -30,7 +31,6 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/OutputLog/Model/OutputLogViewModel.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"

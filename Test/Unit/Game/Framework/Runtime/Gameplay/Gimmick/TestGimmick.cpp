@@ -2,7 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -833,8 +834,8 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 /** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
-    const FlagName             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
-    GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
+    const FlagName                             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
+    GimmickSequenceRig                         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
     const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );

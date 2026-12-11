@@ -12,12 +12,12 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Behavior/GameplayContext.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"

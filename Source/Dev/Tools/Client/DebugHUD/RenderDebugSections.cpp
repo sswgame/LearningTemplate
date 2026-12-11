@@ -11,11 +11,11 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"

@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Environment/Terrain/TerrainHeightLayerStack.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -18,7 +19,6 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"

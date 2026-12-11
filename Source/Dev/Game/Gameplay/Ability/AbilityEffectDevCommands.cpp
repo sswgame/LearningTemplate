@@ -7,11 +7,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
-
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

@@ -9,8 +9,8 @@
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

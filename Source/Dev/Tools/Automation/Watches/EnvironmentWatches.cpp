@@ -27,6 +27,7 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -34,7 +35,6 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Foliage/FoliageInfluencerComponent.h"

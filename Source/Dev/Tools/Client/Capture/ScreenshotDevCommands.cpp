@@ -3,7 +3,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
 #include "Engine/Renderer/RenderThread.h"
 

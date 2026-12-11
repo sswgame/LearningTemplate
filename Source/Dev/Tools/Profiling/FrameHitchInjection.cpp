@@ -8,10 +8,10 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {

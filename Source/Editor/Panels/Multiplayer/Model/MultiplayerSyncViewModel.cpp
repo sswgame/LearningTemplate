@@ -8,6 +8,7 @@
 #include "Core/String/formatString.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
@@ -17,7 +18,6 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 namespace sw::editor

@@ -16,14 +16,14 @@
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "Dev/Tools/DebugDraw/VisualLoggerSubsystem.h"
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

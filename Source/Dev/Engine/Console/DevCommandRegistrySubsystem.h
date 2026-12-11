@@ -1,8 +1,8 @@
 /**
  * @file DevCommandRegistrySubsystem.h
  * @brief 개발 명령(치트, 디버그 명령) 레지스트리와 `SW_DEV_COMMAND` 를 정의합니다.
- * @details 선언과 인자 도우미(`readDiskPathArgument` …)는 모든 구성에 있다 — 기능 파일의 명령 본문이 모든 구성에서 컴파일되게. 배포 구성은 `SW_DEV_COMMAND` 가
- *          등록하지 않아 레지스트리가 비어 있고, 본문은 부르는 곳이 없어 실행 파일에서 빠진다(`docs/agents/CppStyle.md "Build configuration switches"`).
+ * @details EngineDev 에 있어 배포 구성에는 이 헤더도 레지스트리도 없다(언리얼 `IConsoleManager` 의 명령이 `ALLOW_CONSOLE` 로 빠지는 자리 — 여기는 include 자체를 막는다).
+ *          명령 본문은 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev · 테스트)에만 둔다. 런타임 소스가 include 하면 타깃 가드가 멈춘다.
  *          엔진 기능의 명령은 공개 API 만 쓰면 `Dev/Tools/Commands`(화면이 있어야 하는 것은 `Dev/Tools/Client`)에 둔다. 파일 안 상태나 파일 안 함수(HUD 섹션 · 감시 값과 같이 쓰는 것)를
  *          쓰는 명령만 그 기능의 `.cpp` 에 남는다 — 명령 하나 때문에 공개 API 를 늘리지 않는다.
  */
@@ -18,6 +18,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+
+#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Base/Module/ModuleEntryRegistrar.h"
 #include "Engine/Base/SceneIterationKey.h"
@@ -117,7 +119,7 @@ namespace sw
      *          등록 · 해제는 이미지 로더 스레드(정적 초기화)에서, 조회는 콘솔(게임 스레드)에서 오므로 등록 목록은 잠금 하나로 지킨다.
      *          명령 본문은 잠금 밖에서 부른다(찾은 등록 줄은 그 모듈이 내려가기 전까지 산다). 프레임마다 도는 경로가 아니다.
      */
-    class SW_API DevCommandRegistrySubsystem final : public Subsystem
+    class SW_DEV_ENGINE_API DevCommandRegistrySubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 할당 용도(`Subsystem::getSubsystemMemoryTag`)
@@ -186,28 +188,19 @@ namespace sw
     #define SW_DEV_COMMAND_REGISTRATION 1
 #endif
 
-#if !defined( SW_SHIPPING )
-
-    // 세 공개 등록이 함께 펼치는 몸통이다. 검사 둘(개발 소스 경로 · MVVM View 금지)을 여기 한 곳에 두어 공개 이름마다 빠뜨리지 않는다. 등록 줄의 초기화 인자만 다르다.
-    #define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, ... )                                                                                     \
-        SW_DEV_REGISTRATION_PATH_CHECK( macroName );                                                                                                      \
-        static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
-        static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, __VA_ARGS__ };                                              \
-        static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                        \
-        {                                                                                                                                                 \
-            &sw_devCommandRegistration_##varName                                                                                                          \
-        }
-
-#else
-
-    // 배포가 짓는 TU 에 개발 명령을 두면 컴파일되지 않는다 — 배포는 개발 전용 소스를 짓지 않으므로 바른 자리의 등록은 이 정의를 만나지 않는다.
-    #define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, ... ) static_assert( false, macroName " is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
-
-#endif
+// 세 공개 등록이 함께 펼치는 몸통이다. 검사 둘(개발 소스 경로 · MVVM View 금지)을 여기 한 곳에 두어 공개 이름마다 빠뜨리지 않는다. 등록 줄의 초기화 인자만 다르다.
+#define SW_DEV_COMMAND_INTERNAL( macroName, varName, pName, ... )                                                                                     \
+    SW_DEV_REGISTRATION_PATH_CHECK( macroName );                                                                                                      \
+    static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
+    static const ::sw::DevCommandRegistration sw_devCommandRegistration_##varName{ pName, __VA_ARGS__ };                                              \
+    static ::sw::DevCommandRegistrar          sw_devCommandRegistrar_##varName                                                                        \
+    {                                                                                                                                                 \
+        &sw_devCommandRegistration_##varName                                                                                                          \
+    }
 
 /**
  * @brief 개발 명령을 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에서 등록합니다(언리얼 `FAutoConsoleCommand` 처럼 기능 곁의 개발 폴더에 둔다).
- *        배포 구성에서 이 매크로는 컴파일 오류다 — 배포가 짓는 TU 에 개발 명령 본문을 둘 수 없다. 파일 이름으로 배포에서 빼지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
+ *        배포 구성에는 이 헤더가 없다 — 배포가 짓는 TU 에 개발 명령 본문을 둘 수 없다. 파일 이름으로 배포에서 빼지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
  * @param varName 파일 안에서 유일한 이름 조각(변수 이름용)
  * @param pName   콘솔에 치는 이름(리터럴)
  * @param pUsage  사용법 한 줄

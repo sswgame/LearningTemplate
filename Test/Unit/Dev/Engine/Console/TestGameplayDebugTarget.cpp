@@ -1,10 +1,10 @@
 #include "pch.h"
 
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
+
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Wind/WindComponent.h"
-
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"

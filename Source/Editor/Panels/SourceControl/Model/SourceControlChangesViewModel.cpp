@@ -4,10 +4,10 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {

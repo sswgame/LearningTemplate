@@ -2,7 +2,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -1292,13 +1293,26 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
         skill._listRequirement = listRequirement;
         tree._listSkill.push_back( skill );
     };
-    addSkill( "late", 1, { { sw::hashed_string( "early" ), 2 } } );
+    addSkill( "late", 1, {
+                             { sw::hashed_string( "early" ), 2 }
+    } );
     addSkill( "early", 2, {} );
-    addSkill( "ringA", 1, { { sw::hashed_string( "ringB" ), 1 } } );
-    addSkill( "ringB", 1, { { sw::hashed_string( "ringA" ), 1 } } );
-    addSkill( "self", 1, { { sw::hashed_string( "self" ), 1 } } );
-    addSkill( "tooHigh", 1, { { sw::hashed_string( "early" ), 3 } } );
-    addSkill( "afterRing", 1, { { sw::hashed_string( "ringA" ), 1 }, { sw::hashed_string( "early" ), 1 } } );
+    addSkill( "ringA", 1, {
+                              { sw::hashed_string( "ringB" ), 1 }
+    } );
+    addSkill( "ringB", 1, {
+                              { sw::hashed_string( "ringA" ), 1 }
+    } );
+    addSkill( "self", 1, {
+                             { sw::hashed_string( "self" ), 1 }
+    } );
+    addSkill( "tooHigh", 1, {
+                                { sw::hashed_string( "early" ), 3 }
+    } );
+    addSkill( "afterRing", 1, {
+                                  {sw::hashed_string( "ringA" ), 1},
+                                  {sw::hashed_string( "early" ), 1}
+    } );
     const sw::vector<sw::hashed_string> listUnlearnable = tree.collectUnlearnableSkills();
     SW_EXPECT_EQUAL( size_t( 5 ), listUnlearnable.size() );
     for ( const utf8* pLearnable : { "late", "early" } )

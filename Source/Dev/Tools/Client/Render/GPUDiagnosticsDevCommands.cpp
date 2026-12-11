@@ -17,6 +17,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/BindlessStreamingStorm.h"
 #include "Dev/Tools/Client/Render/GPUNanCheck.h"
 #include "Dev/Tools/Client/Render/MeshVertexCheck.h"
@@ -24,7 +25,6 @@
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"

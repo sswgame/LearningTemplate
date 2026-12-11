@@ -8,8 +8,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

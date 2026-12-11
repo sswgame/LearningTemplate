@@ -4,7 +4,7 @@
  * @details 언리얼 Gameplay Debugger 의 카테고리 + 대상 고르기(`gdt.SelectActor`)와 같은 나눔이다 — 섹션마다 자기 폴더에서 `SW_DEBUG_HUD_SECTION` 으로 등록하고(키트도 같은 길),
  *          대상은 디버그 섹션 표(`DebugHUDRegistrySubsystem::setTarget`)에 핸들 하나다 — 개발 명령 `debug.target <이름|#id>` 와 씬 뷰 HUD(에디터 선택을 따른다)가 정한다. 정하지 않았거나 그 오브젝트에 그 컴포넌트가 없으면 활성 씬에서 그 컴포넌트를 가진 오브젝트 가운데 id 가 가장 작은 것이다(순회 차례에 기대지 않는다).
  *          섹션은 HUD 가 보이고 그 섹션이 켜졌을 때만(4 Hz) 불리고 읽기만 한다 — 꺼져 있으면 비용이 없다. 줄 수는 `kMaxLines` 로 묶는다(고정 용량).
- *          게임 스레드에서만 쓴다.
+ *          게임 스레드에서만 쓴다. 엔진 형식만 보아 EngineDev 에 둔다 — GameFrameworkDev 와 키트 `Dev/` 가 함께 본다(키트는 GameFrameworkDev 를 보지 못한다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -12,18 +12,18 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Dev/Engine/EngineDevAPI.h"
+
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-
-#include "Game/Framework/GameFrameworkExports.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
 {
     /** @struct GameplayDebugTarget @brief 게임플레이 디버그 섹션의 대상 고르기와 줄 상한입니다. */
-    struct SW_GAME_API GameplayDebugTarget
+    struct SW_DEV_ENGINE_API GameplayDebugTarget
     {
         /** @brief 섹션 하나가 쓰는 줄의 상한입니다(넘으면 `… N more` 한 줄). */
         static constexpr uint32 kMaxLines = 24;

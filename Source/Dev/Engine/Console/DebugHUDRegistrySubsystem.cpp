@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -22,8 +22,8 @@ namespace sw
 
             static bool isSeparator( utf8 character ) { return character == ' ' || character == ',' || character == '\t'; }
 
-            /** @brief @p text 의 @p offset 부터 다음 낱말을 찾습니다. 없으면 false 입니다. */
-            [[nodiscard]] static bool findNextToken( string_view text, size_t& inoutOffset, string_view& outToken )
+            /** @brief @p text 의 @p inoutOffset 부터 다음 낱말을 읽습니다. 없으면 false 입니다. */
+            [[nodiscard]] static bool tryReadNextToken( string_view text, size_t& inoutOffset, string_view& outToken )
             {
                 size_t begin = inoutOffset;
                 while ( begin < text.size() && isSeparator( text[begin] ) )
@@ -217,7 +217,7 @@ namespace sw
         bool        bShown = ( registration._flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
         size_t      offset = 0;
         string_view token{};
-        while ( DebugHUDRegistryInternal::findNextToken( stateText, offset, token ) )
+        while ( DebugHUDRegistryInternal::tryReadNextToken( stateText, offset, token ) )
         {
             bool bTokenShown = false;
             if ( DebugHUDRegistryInternal::matchesToken( token, registration._pName, bTokenShown ) )
@@ -231,7 +231,7 @@ namespace sw
         string      result;
         size_t      offset = 0;
         string_view token{};
-        while ( DebugHUDRegistryInternal::findNextToken( stateText, offset, token ) )
+        while ( DebugHUDRegistryInternal::tryReadNextToken( stateText, offset, token ) )
         {
             bool bTokenShown = false;
             if ( DebugHUDRegistryInternal::matchesToken( token, name, bTokenShown ) )
