@@ -25,9 +25,6 @@ namespace sw
 
     OverworldTileMover::OverworldTileMover()
         : _pTileMap{ nullptr }
-        , _loco{}
-        , _tile{ 1, 1 }
-        , _pendingWarpSpawn{ 1, 1 }
         , _settings{}
         , _encounterSteps{}
         , _bMoved{ SW_FALSE }
@@ -148,11 +145,8 @@ namespace sw
 
     void OverworldTileMover::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 워프 맵 이름과 깃발 다섯(비트필드)
-        io.value( _tile );     // 리플렉션 밖 값 — 타일 좌표(int2), 이동(제 본문), 조우 셈(값으로 구한 칸)
-        io.value( _loco );
-        io.value( _pendingWarpSpawn );
-        // 조우 셈은 조우 칸 걸음 수만 싣는다(주기 판정은 그것만 본다, 유예 0).
+        io.reflected( *this ); // 워프 맵 이름, 이동 FSM(읽기 검사는 그 형식의 `validateRead`), 타일 · 워프 도착 좌표, 깃발 다섯(비트필드)
+        // 조우 셈은 리플렉션 밖 값이라 조우 칸 걸음 수만 싣는다(주기 판정은 그것만 본다, 유예 0).
         uint32 encounterSteps = static_cast<uint32>( _encounterSteps.getTotalSteps() );
         io.value( encounterSteps );
         if ( io.isReading() )

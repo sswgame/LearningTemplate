@@ -157,19 +157,23 @@ namespace sw
         OverworldTileMoverRules _moverSettings{};
         PROPERTY( Category = "Overworld", DisplayName = "Encounter Minigame", Tooltip = "Minigame a wild encounter enters (the battle); required when the encounter rate is above 0" )
         hashed_string _encounterMinigame{};
+        PROPERTY( RuntimeState )
+        int2 _stepFromTile{ 0, 0 }; ///< 걷는 중인 걸음의 출발 칸
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _stepElapsed{ 0.0f }; ///< 걷는 중인 걸음의 지난 시간. 위 끝(걸음 시간)은 씬 설정이라 손 본문이 줄인다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _shownLineCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _finishedTalkCount{ 0 };
 
-        SW_CODEC_STATE TileMap            _tileMap;
-        SW_CODEC_STATE OverworldTileMover _mover;
+        SW_TRANSIENT TileMap              _tileMap; ///< `startGame` 이 땅 · 소품 레이어와 주민 칸으로 다시 지어 싣지 않는다
+        SW_CODEC_STATE OverworldTileMover _mover;   ///< 조우 셈(`StepEncounterCounter`)에 상태 코덱이 없어 손 본문이 판 구간으로 싣는다
         SW_TRANSIENT vector<Villager> _listVillager;
         SW_TRANSIENT float3           _mapOrigin;     ///< 땅 레이어의 왼위 모서리(월드)
         SW_TRANSIENT float3           _heroPosition;  ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
-        SW_CODEC_STATE int2           _stepFromTile;  ///< 걷는 중인 걸음의 출발 칸
         SW_TRANSIENT float32          _tileSize;      ///< 땅 타일셋의 한 칸 크기
-        SW_CODEC_STATE float32        _stepElapsed;   ///< 걷는 중인 걸음의 지난 시간
         SW_TRANSIENT GameObjectHandle _talkTarget;    ///< 열린 대화의 주민(없으면 무효)
         SW_TRANSIENT GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
-        SW_CODEC_STATE int32          _shownLineCount;
-        SW_CODEC_STATE int32          _finishedTalkCount;
         SW_TRANSIENT TalkRequest      _pendingTalk;
         SW_TRANSIENT TravelRequest    _pendingTravel;
         SW_TRANSIENT int2             _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸

@@ -120,12 +120,15 @@ namespace sw
     private:
         TileMap* _pTileMap;
         PROPERTY( RuntimeState )
-        string                               _pendingWarpMap{};
-        SW_CODEC_STATE TileStepLocomotion    _loco;
-        SW_CODEC_STATE int2                  _tile;             ///< 현재 타일 좌표
-        SW_CODEC_STATE int2                  _pendingWarpSpawn; ///< 워프 후 배치될 타일 좌표
+        string _pendingWarpMap{};
+        PROPERTY( RuntimeState )
+        TileStepLocomotion _loco{};
+        PROPERTY( RuntimeState )
+        int2 _tile{ 1, 1 }; ///< 현재 타일 좌표
+        PROPERTY( RuntimeState )
+        int2                                 _pendingWarpSpawn{ 1, 1 }; ///< 워프 후 배치될 타일 좌표
         SW_TRANSIENT OverworldTileMoverRules _settings;
-        SW_CODEC_STATE StepEncounterCounter  _encounterSteps; ///< 조우 칸 걸음만 센다
+        SW_CODEC_STATE StepEncounterCounter  _encounterSteps; ///< 조우 칸 걸음만 센다. Runtime 형식이라 상태 코덱이 없어 손 본문이 걸음 수만 싣는다
         PROPERTY( RuntimeState )
         uint8 _bMoved : 1;
         PROPERTY( RuntimeState )

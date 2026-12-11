@@ -17,6 +17,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
 
     // ------------------------------------------------------------------------------
     // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Utility/FacingDirection.h)
@@ -34,8 +35,8 @@ namespace sw
     // 2) TileStepLocomotion. 상태, 바라보는 방향, 입력 가능 여부를 가진다
     //    실제 타일 좌표는 OverworldTileMover 가 가진다
     // ------------------------------------------------------------------------------
-    /** @brief 타일 스텝 이동 FSM 입니다. */
-    REFLECT()
+    /** @brief 타일 스텝 이동 FSM 입니다. 이동기의 상태 칸(`OverworldTileMover::_loco`)으로 실려도 칸 사이 검사가 돌도록 읽기 검사(`validateRead`)에 둔다. */
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API TileStepLocomotion
     {
     public:
@@ -77,12 +78,16 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 바이트가 손상됐으면 false 를 반환하고 상태는 그대로 둡니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 걷거나 상호작용 중인데 남은 시간이 없으면 오류를 적어 읽기를 거절합니다(깨어날 길이 없다). */
+        void validateRead( ValidationContext& context ) const;
 
     private:
         PROPERTY( RuntimeState )
-        LocomotionState                _state{ LocomotionState::Idle };
-        SW_CODEC_STATE FacingDirection _facing;     ///< 손 본문(`serializeState`)이 싣는다
-        SW_CODEC_STATE Countdown       _stateTimer; ///< Walk 와 Interact 의 남은 시간(초)
+        LocomotionState _state{ LocomotionState::Idle };
+        PROPERTY( RuntimeState )
+        FacingDirection _facing{ FacingDirection::Down };
+        PROPERTY( RuntimeState )
+        Countdown _stateTimer{}; ///< Walk 와 Interact 의 남은 시간(초)
     };
 
 } // namespace sw
