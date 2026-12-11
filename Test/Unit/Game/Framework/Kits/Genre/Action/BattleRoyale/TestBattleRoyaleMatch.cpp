@@ -582,9 +582,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
         SW_EXPECT_EQUAL( 4, target._match.getPlayerCount() );
     };
 
-    // 바이트는 리플렉션 칸(머리, 판 상태, 자기장, 난수, 타이머, 상자, 판 시각 4, 다음 상자 4) 뒤에 사람들이 온다.
+    // 바이트는 리플렉션 칸(머리, 판 상태, 자기장, 난수, 타이머, 상자, 걸음 수 8, 다음 상자 4) 뒤에 사람들이 온다.
     // 끝에서: 마지막 사람의 살리는 대상(4) 기절시킨 사람(4) 기절 수(4) 처치(4) 위치(8).
-    constexpr size_t kTailEnd = 8; // 반사 블록 끝의 판 시각 · 다음 상자
+    constexpr size_t kTailEnd = 12; // 반사 블록 끝의 걸음 수 · 다음 상자
     const float32    nan      = std::numeric_limits<float32>::quiet_NaN();
     expectRejected( written, 24, nan );
     expectRejected( written, 20, std::numeric_limits<float32>::infinity() );
@@ -597,7 +597,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target._match.readState( truncated ) );
 
-    // 반사 블록의 상자 끝에서: 시각(4), 상자 위치(8), 무더기의 지점(4), 개수(4). 자리는 바이트 끝에서 사람들 몫을 지나 센다.
+    // 반사 블록의 상자 끝에서: 상자 위치(8), 무더기의 지점(4), 개수(4). 자리는 바이트 끝에서 사람들 몫을 지나 센다.
     MatchBench withDrop;
     SW_REQUIRE_TRUE( withDrop.setUp( kMatchXML, 1 ) );
     withDrop.stepFrames( 3 );
@@ -605,11 +605,9 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     sw::Archive dropWritten;
     withDrop._match.writeState( dropWritten );
     const size_t kDropEnd = static_cast<size_t>( dropWritten.getSize() ) - sw::StateIOTestUtil::computeReflectedBytes( withDrop._match ) + kTailEnd;
-    expectRejected( dropWritten, kDropEnd + 4, nan );
-    expectRejected( dropWritten, kDropEnd + 4, -1.0f );
-    expectRejected( dropWritten, kDropEnd + 12, nan );
-    expectRejected( dropWritten, kDropEnd + 20, static_cast<int32>( 0 ) );
-    expectRejected( dropWritten, kDropEnd + 20, static_cast<int32>( -3 ) );
+    expectRejected( dropWritten, kDropEnd + 8, nan );
+    expectRejected( dropWritten, kDropEnd + 16, static_cast<int32>( 0 ) );
+    expectRejected( dropWritten, kDropEnd + 16, static_cast<int32>( -3 ) );
 
     sw::Archive whole( dropWritten.getData(), dropWritten.getSize() );
     SW_EXPECT_TRUE( target._match.readState( whole ) );
