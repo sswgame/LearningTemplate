@@ -61,6 +61,14 @@ namespace sw
                 listGameModule.push_back( moduleName );
                 continue;
             }
+            if ( pManifest->_kind == ModuleKind::DevFeature )
+            {
+                // 개발 기능은 게임 범위가 아니다. 게임이 의존하지 않고 리로드가 게임을 내리지 않는다. 주인 창구 없이 등록자(`SW_DEV_FEATURE`)로만 붙고 떨어지며,
+                // 못 올리면 그 기능만 없이 돈다(에디터 확장과 같다 — 언리얼도 Developer 모듈 하나가 지면 그 플러그인만 끈다).
+                if ( _reloadManager.registerModule( moduleName, pManifest->collectDependencyNames() ) == false )
+                    SW_LOG_ERROR_ID( "DynamicGameModuleLoader.DevFeatureRegisterFailed", "Dev feature module %# could not be loaded - the game runs without it", moduleName );
+                continue;
+            }
             if ( pManifest->_kind != ModuleKind::Kit )
                 continue;
 

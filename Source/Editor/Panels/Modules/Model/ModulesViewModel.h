@@ -58,7 +58,7 @@ namespace sw::editor
     {
     public:
         /** @brief 표에 보이는 종류 순서입니다. */
-        static constexpr ModuleKind kArrKindOrder[] = { ModuleKind::GameFramework, ModuleKind::Kit, ModuleKind::EditorExtension, ModuleKind::RHI, ModuleKind::Editor, ModuleKind::Game };
+        static constexpr ModuleKind kArrKindOrder[] = { ModuleKind::GameFramework, ModuleKind::Kit, ModuleKind::EditorExtension, ModuleKind::DevFeature, ModuleKind::RHI, ModuleKind::Editor, ModuleKind::Game };
 
         ModulesViewModel();
 

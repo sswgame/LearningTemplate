@@ -452,7 +452,7 @@ function(sw_apply_module_layer_guard TARGET_NAME KIND MODULE_NAME CONTENT_OWNER)
 		endif()
 	elseif(KIND STREQUAL "editor")
 		sw_apply_target_layer_guard(${TARGET_NAME} editor)
-	elseif(KIND STREQUAL "kit" OR KIND STREQUAL "editorextension")
+	elseif(KIND STREQUAL "kit" OR KIND STREQUAL "editorextension" OR KIND STREQUAL "devfeature")
 		sw_apply_target_layer_guard(${TARGET_NAME} ${KIND} module/${MODULE_NAME})
 	elseif(KIND STREQUAL "game")
 		# 게임 모듈은 이름이 모두 SWGame 이라 콘텐츠 주인(`game:<폴더>`)으로 가른다.

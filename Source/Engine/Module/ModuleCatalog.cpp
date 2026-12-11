@@ -178,9 +178,17 @@ namespace sw
                 return {};
             }
 
-            /** @brief 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈과 같다). 빌드 쪽 `read_module_manifest` 와 같은 검사다. */
-            [[nodiscard]] static expected<void> validateEditorExtension( const ModuleManifest& manifest, const string& errorContext )
+            /** @brief 의존이 꺼지면 오류가 아니라 함께 꺼지는 종류입니다(에디터 확장 · 개발 기능은 그 모듈만 없다). 빌드 쪽 `FOLLOWER_KINDS` 와 같다. */
+            static bool isFollowerKind( ModuleKind kind ) { return kind == ModuleKind::EditorExtension || kind == ModuleKind::DevFeature; }
+
+            /**
+             * @brief 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈과 같다). 개발 기능도 Dev 전용이다(언리얼 Developer 모듈은 배포에 들지 않는다).
+             *        빌드 쪽 `read_module_manifest` 와 같은 검사다.
+             */
+            [[nodiscard]] static expected<void> validateDevOnlyKind( const ModuleManifest& manifest, const string& errorContext )
             {
+                if ( manifest._kind == ModuleKind::DevFeature && manifest._configurationMask != static_cast<uint8>( ModuleConfiguration::Dev ) )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "a DevFeature module is built for Dev only (_listConfiguration [\"Dev\"])", errorContext } );
                 if ( manifest._kind != ModuleKind::EditorExtension )
                     return {};
                 if ( manifest._configurationMask != static_cast<uint8>( ModuleConfiguration::Dev ) )
@@ -247,8 +255,11 @@ namespace sw
                 }
             }
 
-            /** @brief 2-2) 에디터 확장은 의존(EditorModule · 키트)이 하나라도 꺼져 있으면 함께 꺼진다 — 오류가 아니다(그 확장만 없다). 빌드 쪽 `resolve_modules.py` 의 `deactivate_extensions` 와 같다. */
-            static void deactivateEditorExtensions( const ModuleCatalog& catalog, vector<uint8>& inoutListActive, vector<string>& inoutListReason )
+            /**
+             * @brief 2-2) 에디터 확장 · 개발 기능(`isFollowerKind`)은 의존(EditorModule · 키트)이 하나라도 꺼져 있으면 함께 꺼진다. 오류가 아니다(그 모듈만 없다).
+             *        빌드 쪽 `resolve_modules.py` 의 `deactivate_extensions` 와 같다.
+             */
+            static void deactivateFollowers( const ModuleCatalog& catalog, vector<uint8>& inoutListActive, vector<string>& inoutListReason )
             {
                 // 확장이 확장에 의존할 수 있고 목록은 이름 순이다. 뒤의 확장이 꺼지면 앞의 확장도 꺼져야 하므로 바뀌는 것이 없을 때까지 돈다.
                 bool bChanged = true;
@@ -258,7 +269,7 @@ namespace sw
                     for ( size_t index = 0; index < catalog.getManifestCount(); ++index )
                     {
                         const ModuleManifest& manifest = catalog.getManifests()[index];
-                        if ( inoutListActive[index] == SW_FALSE || manifest._kind != ModuleKind::EditorExtension )
+                        if ( inoutListActive[index] == SW_FALSE || isFollowerKind( manifest._kind ) == false )
                             continue;
                         for ( const ModuleDependency& dependency : manifest._listDependency )
                         {
@@ -466,7 +477,7 @@ namespace sw
         expected<void> readOverridesResult = Internal::readOverrides( file, errorContext, outManifest );
         if ( readOverridesResult.has_value() == false )
             return readOverridesResult;
-        return Internal::validateEditorExtension( outManifest, errorContext );
+        return Internal::validateDevOnlyKind( outManifest, errorContext );
     }
 
     expected<void> ModuleCatalog::addManifest( ModuleManifest manifest )
@@ -549,7 +560,7 @@ namespace sw
         vector<uint8>  listActive;
         vector<string> listReason;
         Internal::decideActive( *this, context, listOverride, listActive, listReason );
-        Internal::deactivateEditorExtensions( *this, listActive, listReason );
+        Internal::deactivateFollowers( *this, listActive, listReason );
 
         vector<vector<uint32>> listDependency;
         expected<void>         collectDependenciesResult = Internal::collectDependencies( *this, listActive, listReason, listDependency );

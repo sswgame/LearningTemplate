@@ -9,3 +9,11 @@
 add_subdirectory(Engine)
 add_subdirectory(Tools)
 add_subdirectory(Game)
+
+# 개발 기능 DLL(매니페스트 종류 DevFeature, `SW_DEV_FEATURE`) — 목록은 매니페스트다(키트와 같다). 영역마다 DLL 하나이고 핫 리로드한다.
+# 개발 기반(DevTools — 등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않는다. 정적 구성(웹 · Android 개발)은 모듈 레지스트리가 실행 파일에 통째로 링크한다.
+sw_get_module_folders_of_kind(DevFeature list_dev_feature_directory)
+foreach(dev_feature_directory IN LISTS list_dev_feature_directory)
+	file(RELATIVE_PATH dev_feature_relative_directory "${CMAKE_CURRENT_SOURCE_DIR}" "${dev_feature_directory}")
+	add_subdirectory(${dev_feature_relative_directory})
+endforeach()
