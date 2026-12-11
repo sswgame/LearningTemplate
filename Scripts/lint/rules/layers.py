@@ -10,6 +10,10 @@ Scripts/lint/rules/layers.py
 2. 같은 층 순환(`cycles`): 엔진 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
    되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
+3. 층 격자(`grid`, `Config/Rules/Layers/LayerGrid.toml`): Source 의 C++ 파일이 높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가
+   더 높은 칸의 헤더를 include 한다. 층 표는 모듈 안 폴더 순서를, 타깃 가드는 타깃마다 막을 접두를 본다. 격자는 그 위의 상한이다(칸 판정은 `common/layer_table.py`).
+   include 는 Source 기준 경로로만 푼다(같은 폴더 기준 include 는 1 이 막는다). 지금 어긋남은 기준선(`LayersBaseline.json`, 파일 → include → 수)에 두고,
+   기준선에 없는 어긋남은 지고, 고친 줄은 `--ratchet` 으로 뺀다. shortcut: 단위 테스트(`Test/`)는 보지 않는다. 테스트 짝을 모듈 칸으로 읽을지는 Foundation 폴더를 세울 때 정한다.
 
 파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다):
 - Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`Test/Unit/Core`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
@@ -17,7 +21,7 @@ Scripts/lint/rules/layers.py
 - Engine · GameFramework(`Runtime`): `[layer]` 키(파일 또는 폴더 접두어).
 - Editor: 층 이름(`Common/<하위>` · `Common` · 최상위 폴더 · `<root>`)의 `[layer]`.
 
-  py -3 -m Scripts lint layers [--self-check]
+  py -3 -m Scripts lint layers [--self-check | --ratchet | --accept <파일…>]
 """
 
 from __future__ import annotations
@@ -28,18 +32,19 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from common.compile_database import QUOTED_INCLUDE
 from common.config_file import require_config, require_value
-from common.layer_table import (EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
-                                read_layer_table)
+from common.layer_table import (DEV_FOLDERS_FILE, EDITOR_ROOT_LAYER, GRID_FILE, GRID_SOURCE, MODULE_ROOT_FOLDER, LayerGrid, find_core_layer, find_layer, find_layer_key,
+                                find_runtime_dev_roots, get_editor_layer_name, get_layer_table_path, make_grid, read_core_layer_map, read_layer_table)
 from common.paths import is_test_path, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.cpp_text import strip_code
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
-from lint.lint_scope import LintScope, list_repo_files, read_text
+from lint.lint_scope import LintScope, list_repo_files, read_staged_renames, read_text
+from lint.rule_tables import Baseline
 
 
 @dataclass(frozen=True)
@@ -361,15 +366,113 @@ class UpwardNamePart(RulePart):
         assert find_upward_names({"Source/Core/a.h": ["Up"]}, map_definition, map_guard, {"Core": ["Editor/Up.h"]}) == [], "[allow] 가 연 헤더의 이름은 볼 수 있다"
 
 
+GRID_RATCHET_COMMAND = "py -3 -m Scripts lint layers --ratchet"
+
+
+def find_grid_violations(grid: LayerGrid, found: Mapping[str, Sequence[str]], set_repo: set[str]) -> tuple[dict[str, dict[str, int]], list[str]]:
+    """@p found 는 저장소 기준 경로 → include 글이다. (파일 → 어긋난 include → 수, 칸이 없는 파일의 문제 줄)."""
+    actual: dict[str, dict[str, int]] = {}
+    list_problem: list[str] = []
+    for path, list_include in found.items():
+        cell = grid.find_cell(path[len(GRID_SOURCE):])
+        if cell is None:
+            list_problem.append(f"{path}: 격자 칸이 없다 — {GRID_FILE} 의 [cell] 에 높이 · 종류를 적는다")
+            continue
+        for include in list_include:
+            target = grid.find_cell(include) if f"{GRID_SOURCE}{include}" in set_repo else None
+            if target is not None and (target[0] > cell[0] or target[1] > cell[1]):
+                counts = actual.setdefault(path, {})
+                counts[include] = counts.get(include, 0) + 1
+    return actual, list_problem
+
+
+class LayerGridPart(RulePart):
+    """층 격자 — 지금 어긋남은 규칙의 기준선(`LayersBaseline.json`)이 든다."""
+    key = "grid"
+    roots = (GRID_SOURCE,)
+    suffixes = CPP_LAYERED_SUFFIXES
+    skip_parts = frozenset({"ThirdParty"})
+
+    @functools.cached_property
+    def dev_folders(self) -> dict:
+        return require_config(self.root / DEV_FOLDERS_FILE)
+
+    @functools.cached_property
+    def grid(self) -> LayerGrid:
+        path = self.root / GRID_FILE
+        return make_grid(require_config(path), self.dev_folders, path)
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return QUOTED_INCLUDE.findall(file.text)
+
+    def count(self, scope: LintScope, found: Mapping[str, list[str]]) -> dict[str, dict[str, int]]:
+        return find_grid_violations(self.grid, found, set(list_repo_files(self.root)))[0]
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        list_path = [path for path in scope.list_file if self.selects(path)]
+        list_problem = find_runtime_dev_roots(self.grid, self.dev_folders) if scope.whole_repo else []
+        if not list_path:
+            return list_problem
+        actual, list_uncovered = find_grid_violations(self.grid, {path: found.get(path, []) for path in list_path}, set(list_repo_files(self.root)))
+        baseline = Baseline.load(self.root, self.id)
+        for path, include, limit, count in baseline.find_changes(actual, list_path, read_staged_renames(self.root, scope)):
+            if count > limit:
+                target = self.grid.find_cell(include)
+                list_problem.append(f"{path}: {self.grid.describe(self.grid.find_cell(path[len(GRID_SOURCE):]))} 칸이 {self.grid.describe(target)} 칸 헤더 `{include}` 를 include 한다 — "
+                                    "격자는 높이 · 종류가 같거나 낮은 칸만 본다. 필요한 것을 아래 칸으로 내리거나 인터페이스로 의존을 뒤집는다")
+            else:
+                list_problem.append(baseline.describe_lowered(path, include, limit, count, GRID_RATCHET_COMMAND))
+        return list_problem + list_uncovered + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
+
+    def self_check(self) -> None:
+        table = {"heights": ["Core", "Engine", "Game"], "kinds": ["Runtime", "Dev", "Editor"],
+                 "cell": {"Core": ["Core", "Runtime"], "Core/Up.h": ["Engine", "Runtime"], "Engine": ["Engine", "Runtime"], "Dev/Engine": ["Engine", "Dev"],
+                          "Editor": ["Engine", "Editor"], "Kits": ["Game", "Runtime"], "Engine/Scene": ["Engine", "Runtime"]}}
+        dev_folders = {"_devFolderAllowed": {"Source/Kits/": "", "Source/Engine/Scene/Dev/": ""}, "_editorFolderAllowed": {"Source/Kits/": ""},
+                       "_devModuleRoots": {"Source/Dev/Engine/": "", "Source/Editor/": ""}}
+        grid = make_grid(table, dev_folders, Path(GRID_FILE))
+        assert grid.find_cell("Core/Up.h") == (1, 0), "더 긴 파일 키가 칸을 정한다"
+        assert grid.find_cell("Kits/A/B/Dev/x.h") == (2, 1) and grid.find_cell("Kits/A/Editor/y.h") == (2, 2), "키트 아래 어느 Dev/ · Editor/ 든 종류를 올린다"
+        assert grid.find_cell("Kits/A/Dev.h") == (2, 0), "파일 이름은 폴더가 아니다"
+        assert grid.find_cell("Engine/Scene/Dev/z.h") == (1, 1) and grid.find_cell("Engine/Scene/Other/Dev/z.h") == (1, 0), "`Dev/` 로 끝나는 값은 그 폴더 하나"
+        assert grid.find_cell("Game/Samples/g.h") is None
+        assert find_runtime_dev_roots(grid, dev_folders) == []
+        assert len(find_runtime_dev_roots(grid, {"_devModuleRoots": {"Source/Engine/": ""}})) == 1, "개발 전용 모듈이 Runtime 칸이면 진다"
+        set_repo = {f"{GRID_SOURCE}{path}" for path in ("Core/a.h", "Core/Up.h", "Engine/e.h", "Dev/Engine/d.h", "Editor/ed.h", "Kits/A/Dev/k.h")}
+        found = {"Source/Core/a.cpp": ["Core/a.h", "Core/Up.h", "Engine/Gen.gen.h", "Engine/e.h"],
+                 "Source/Engine/e.cpp": ["Core/a.h", "Dev/Engine/d.h", "Editor/ed.h"],
+                 "Source/Dev/Engine/d.cpp": ["Engine/e.h", "Editor/ed.h"],
+                 "Source/Kits/A/Dev/k.cpp": ["Dev/Engine/d.h", "Engine/e.h"],
+                 "Source/Game/Samples/g.cpp": []}
+        actual, list_uncovered = find_grid_violations(grid, found, set_repo)
+        assert actual == {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1}, "Source/Engine/e.cpp": {"Dev/Engine/d.h": 1, "Editor/ed.h": 1},
+                          "Source/Dev/Engine/d.cpp": {"Editor/ed.h": 1}}, actual
+        assert len(list_uncovered) == 1 and "Game/Samples/g.cpp" in list_uncovered[0], "칸이 없는 파일은 진다"
+        baseline = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/Core/a.cpp": {"Core/Up.h": 1, "Engine/e.h": 1, "Engine/gone.h": 1}}})
+        list_change = baseline.find_changes(actual, ["Source/Core/a.cpp", "Source/Engine/e.cpp"], {})
+        assert ("Source/Core/a.cpp", "Engine/gone.h", 1, 0) in list_change and ("Source/Engine/e.cpp", "Editor/ed.h", 0, 1) in list_change, "고친 줄은 줄고 새 줄은 는다"
+        assert ("Source/Core/a.cpp", "Core/Up.h", 1, 1) not in list_change, "기준선의 줄은 통과한다"
+
+
 class LayersRule(LintRule):
     id = "layers"
     group = "경계"
     blocks = ("아래 층 파일이 위 층 헤더를 include(Core · Engine · GameFramework · Editor 층 표) · 빌드 가드를 지나치는 폴더 기준 include · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환) · "
-              "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표)")
+              "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표) · "
+              "높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가 더 높은 격자 칸의 헤더를 include 함(지금 어긋남은 기준선)")
     why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. "
-                    "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다")
+                    "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다. "
+                    "격자는 Source 가 모든 타깃의 include 루트라 빌드가 타깃 가드에 적은 접두만 막고, 격자의 칸은 아직 타깃 · 폴더와 맞지 않는다(Foundation 은 폴더가 없다)")
     exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
+    tables = ("Baseline",)
     # 읽는 표만 적는다. 폴더(`Config/Rules/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
-    inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE,)
-    parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart)
+    inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, GRID_FILE, DEV_FOLDERS_FILE)
+    parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart, LayerGridPart)
+    baseline_comment = ("층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. "
+                        "새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).")
+
+    def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
+        """기준선은 격자 갈래의 것만 센다."""
+        part = next(part for part in self.list_part if isinstance(part, LayerGridPart))
+        return part.count(scope, {path: value[part.key] for path, value in found.items() if part.key in value})

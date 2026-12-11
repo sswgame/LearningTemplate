@@ -176,7 +176,7 @@ class StageTest(PreflightTest):
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (StdContainerBuildJob(), ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
-            (ExtensionTestsJob(), ["py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"]),
+            (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
                                 "-log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"]),
@@ -495,7 +495,7 @@ class RunTest(PreflightTest):
 
     BUILD = ["lint --all", "cache-evict", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
-    REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
+    REST = ["verify-history changed", "-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
     BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
     CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
@@ -566,15 +566,15 @@ class RunTest(PreflightTest):
 
     def test_cpu_steps_covered_by_their_records_are_skipped(self) -> None:
         """cpu 의 하위 일 하나(extension tests)가 져 단계 기록이 없어도, 통과한 하위 일은 제 기록을 남기고 다시 부르면 건너뛴다. 진 하위 일만 다시 돈다."""
-        shell = self.shell("ExtensionTool", start="cpu", no_linux=True)
+        shell = self.shell("vscode-extension", start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 1)
         passed = [record for record in self.CPU_STEP_RECORDS if f"py -3 -m Scripts verify-history pass {record} {SHA}" in shell.list_call]
         self.assertEqual(passed, ["cpu.nogpu", "cpu.server", "cpu.shaderwarm"], "진 하위 일만 기록을 남기지 않는다")
         self.assertFalse(any(f"verify-history pass cpu {SHA}" in line for line in shell.list_call))
         shell = self.shell(skipped=passed, start="cpu", no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
-        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders"))]
-        self.assertEqual(cpu_calls, ["py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"])
+        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("-L nogpu", "Server.exe", "vscode-extension", "--cook-shaders"))]
+        self.assertEqual(cpu_calls, ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold"])
         for record in passed:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
         self.assertIn(f"py -3 -m Scripts verify-history pass cpu {SHA}", shell.list_call)
@@ -595,7 +595,7 @@ class RunTest(PreflightTest):
         shell = self.shell(start="cpu", no_linux=True, rerun_tests={"cpu.nogpu": ("UnitTests.3",), "cpu.server": ()}, rerun_base=base)
         shell.stage_records = {"cpu.server": base, "cpu.extensions": base, "cpu.shaderwarm": SHA}
         self.assertEqual(self.run_all(shell), 0)
-        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("nogpu", "UnitTests", "Server.exe", "ExtensionTool", "--cook-shaders"))]
+        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("nogpu", "UnitTests", "Server.exe", "vscode-extension", "--cook-shaders"))]
         self.assertEqual(cpu_calls, [r"ctest -j6 --output-on-failure -R ^UnitTests\.3$"])
         for record in ("cpu.server", "cpu.extensions"):
             self.assertIn(f"{record}: 건너뜀(진 커밋 {base[:10]} 에서 통과했다 - --rerun-failed 는 진 것만 돈다)", shell.list_line)

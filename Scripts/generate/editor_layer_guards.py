@@ -22,6 +22,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.compile_database import QUOTED_INCLUDE
 from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from generate.target_guards import write_guard_set
@@ -251,7 +252,7 @@ def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_e
         if not reason or not is_guarded(header):
             raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header}: 까닭이 비었거나 가드 밖이다(낡은 줄) — 표에서 지우세요")
         # 예외 헤더가 가드 헤더를 include 하면 Model 이 예외 헤더만 include 해도 멈춘다. 그 자리가 아니라 여기서 어느 줄이 빠졌는지 말한다.
-        for include in re.findall(r'^\s*#\s*include\s+"([^"]+)"', path.read_text(encoding="utf-8"), re.MULTILINE):
+        for include in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8")):
             if is_guarded(include) and include not in map_allowed:
                 raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header} 가 가드 헤더 {include} 를 include 한다 — 그 헤더도 까닭과 함께 표에 올리거나 include 를 떼세요")
     # CMake 는 이 목록에 없는 View 헤더마다 가드를 놓으므로 prelude 를 함께 넘긴다.

@@ -31,7 +31,7 @@ from typing import Iterable, Mapping
 from common import project_constants
 from common.paths import CODE_ROOTS, is_test_path
 from common import cpp_text
-from common.cpp_text import is_reflection_input
+from common.cpp_text import CPP_TOKEN, is_reflection_input
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
@@ -56,7 +56,6 @@ COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
 LITERAL_PATTERN = re.compile(r'"([A-Za-z][\w.]*)(?:[ "])')
 REFLECT_LOOK_BACK_LINES = 6
-CPP_TOKEN_PATTERN = re.compile(r'//[^\n]*|/\*.*?\*/|R"(\w*)\((?:.*?)\)\1"|\'(?:[^\'\\\n]|\\.)+\'|"((?:[^"\\\n]|\\.)*)"', re.S)   # 주석 · 원시 글자 · 문자를 먼저 먹어 그 안의 따옴표에 어긋나지 않는다
 LOG_ID_SHAPE = re.compile(r'[A-Za-z]\w*(?:\.\w+)+')
 LOG_ID_CALL_PATTERN = re.compile(r'\bSW_\w+_ID\(\s*"([^"]*)"')
 EXPECT_LOG_PATTERN = re.compile(r'\bSW_EXPECT_LOG\(\s*"([^"]*)"\s*\)')
@@ -111,8 +110,8 @@ def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
             facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)] + find_reflected_entries(text, "DevCommand")
         facts["componentReference"] = ADD_COMPONENT_PATTERN.findall(text) + BASE_PATTERN.findall(text)
         facts["lostRunner"] = [match.group(1) for match in COMMAND_RUNNER_PATTERN.finditer(text) if len(re.findall(rf"\b{match.group(1)}\b", text)) < 2]
-        facts["logID"] = sorted({match.group(2) for match in CPP_TOKEN_PATTERN.finditer(EXPECT_LOG_PATTERN.sub("", text))
-                                 if match.group(2) is not None and LOG_ID_SHAPE.fullmatch(match.group(2))})
+        facts["logID"] = sorted({body for match in CPP_TOKEN.finditer(EXPECT_LOG_PATTERN.sub("", text))
+                                 if (body := match.group("body")) is not None and LOG_ID_SHAPE.fullmatch(body)})
     if bucket == "dict_test_code":
         facts["logID"] = LOG_ID_CALL_PATTERN.findall(text)   # 테스트가 스스로 내는 로그만 — 테스트 글자 표는 정의가 아니다
         facts["logReference"] = EXPECT_LOG_PATTERN.findall(text)
