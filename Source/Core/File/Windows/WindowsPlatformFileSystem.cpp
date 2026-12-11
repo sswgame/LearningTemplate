@@ -23,8 +23,9 @@
     #include <winternl.h>
 
 // winternl.h 는 NtSetInformationFile 을 선언하지 않는다(ntifs.h 는 드라이버 헤더). ntdll.lib 가 잇는다(Core 의 CMake 링크 목록).
+// 정보 종류는 ULONG 으로 받는다 — winternl.h 의 FILE_INFORMATION_CLASS 는 값 1 하나만 두어 10 · 65 를 담으면 열거형 범위 밖이다(같은 4 바이트 인자다).
 // 출처: https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationfile
-extern "C" NTSTATUS NTAPI NtSetInformationFile( HANDLE fileHandle, PIO_STATUS_BLOCK pIoStatus, PVOID pInformation, ULONG length, FILE_INFORMATION_CLASS informationClass );
+extern "C" NTSTATUS NTAPI NtSetInformationFile( HANDLE fileHandle, PIO_STATUS_BLOCK pIoStatus, PVOID pInformation, ULONG length, ULONG informationClass );
 
 namespace sw
 {
@@ -390,9 +391,9 @@ namespace sw
         pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
         std::memcpy( pInfo->FileName, wideName.c_str(), nameBytes );
         // 정보 종류 번호(FileRenameInformation 10 · FileRenameInformationEx 65): https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_file_information_class
-        constexpr FILE_INFORMATION_CLASS kRenameInformation   = static_cast<FILE_INFORMATION_CLASS>( 10 );
-        constexpr FILE_INFORMATION_CLASS kRenameInformationEx = static_cast<FILE_INFORMATION_CLASS>( 65 );
-        const ULONG                      infoSize             = static_cast<ULONG>( infoBytes.size() );
+        constexpr ULONG kRenameInformation   = 10;
+        constexpr ULONG kRenameInformationEx = 65;
+        const ULONG     infoSize             = static_cast<ULONG>( infoBytes.size() );
         // POSIX 방식(Windows 10 1709+, NTFS)은 대상을 누가 열고 있어도 바꿔 끼운다. 모르는 파일 시스템(FAT · exFAT · 일부 네트워크 드라이브)은 옛 정보 형식으로 다시 한다.
         pInfo->Flags = ( bReplace ? FILE_RENAME_FLAG_REPLACE_IF_EXISTS : 0 ) | FILE_RENAME_FLAG_POSIX_SEMANTICS;
         IO_STATUS_BLOCK ioStatus{};
