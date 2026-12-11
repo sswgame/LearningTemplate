@@ -111,10 +111,7 @@ class PreflightParams:
     dry_run: bool = False
     no_linux: bool = False
     record: bool = False   # --record
-    # --rerun-failed 가 고른 단계의 기록 칸(build/verify.failed_tests.json) → 그 칸의 진 이름. 칸을 적는 일만 그 이름으로 좁히고, 이름이 빈 칸은 일 전체를 돈다
-    rerun_tests: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
-    rerun_base: str = ""                # 그 이름이 진 커밋 — 다시 져도 고른 칸의 진 기록은 이 커밋에 둔다(앞 단계가 통과한 커밋)
-    full: bool = False                  # --full: gpu-release 가 바뀐 것만 대신 Release ctest 전부를 돈다
+    full: bool = False     # --full: 앞 실행의 진 기록을 잇지 않고 gpu-release 도 바뀐 것만 대신 Release ctest 전부를 돈다
 
 
 class StageContext:
@@ -130,7 +127,7 @@ class StageContext:
         self._local = threading.local()
         # 기록 이름 → (단계 시간 표 · 끝 줄에 붙일 한 칸, 단계 시간을 쌓을 이름). 범위로 돈 gpu-release 는 제 이름으로 쌓아 전체 실행의 p50 을 흐리지 않는다.
         self.stage_notes: dict[str, tuple[str, str]] = {}
-        # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 진 기록에 함께 적어 --rerun-failed 가 면제를 잇는다.
+        # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 그 단계가 짓는 것을 뒤 단계가 직접 짓는다.
         self.skipped_records: list[str] = []
 
     def record_stage_note(self, record: str, note: str, time_record: str = "") -> None:
@@ -353,18 +350,20 @@ class StageContext:
         return list_failure
 
     def find_rerun_tests(self, record: str) -> tuple[str, ...]:
-        """--rerun-failed 가 @p record 칸을 골랐으면 그 진 이름, 아니면 빈 것(일 전체를 돈다)."""
-        return self.options.rerun_tests.get(record, ())
+        """앞 실행이 @p record 칸에 남긴 진 이름(이어 돌 수 있을 때), 아니면 빈 것(일 전체를 돈다). 범위 기준은 그 칸이 속한 단계(`cpu.nogpu` 는 cpu)의 통과 기록이다."""
+        if self.options.full or self.options.dry_run:
+            return ()
+        resume = self.find_resume(record, self.find_scope_base(record.partition(".")[0]))
+        return () if resume is None else resume[1]
 
     def record_failed_tests(self, record: str, list_failed: Sequence[str]) -> None:
         """
-        진 테스트 이름을 @p record 칸에 적는다(비면 칸을 지운다). --rerun-failed 가 고른 단계의 칸이면 다시 져도 진 커밋에 둔다. --from 이 면제한 앞 단계를 함께 적어
-        다음 --rerun-failed 가 면제를 잇는다. 진 이름을 적는 일(ASan nogpu · server unit · gpu-release · linux)이 모두 이것 하나로 적는다.
+        진 테스트 이름을 @p record 칸에 이 커밋으로 적는다(비면 칸을 지운다). 다음 실행이 이 칸을 이어 돈다(`find_resume`). 진 이름을 적는 일
+        (changed · ASan nogpu · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다.
         """
         if self.options.dry_run:
             return
-        sha = self.options.rerun_base if record in self.options.rerun_tests else self.sha
-        if not self.run_record_command("verify-history", "failed", record, sha, *list_failed, *(f"--skipped={skipped}" for skipped in self.skipped_records)):
+        if not self.run_record_command("verify-history", "failed", record, self.sha, *list_failed):
             raise StageFailedError("진 테스트 기록")
 
     def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool) -> None:
@@ -385,6 +384,12 @@ class StageContext:
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         """앞 실행이 @p record 칸에 남긴 (진 커밋, 진 이름)을 이어 돌 수 있으면 그것(`verify_record.find_resume_point`). 테스트는 이것만 갈아 끼운다."""
         return find_resume_point(self.root, self.sha, record, scope_base)
+
+    def list_resume_commits(self, stage: str) -> frozenset[str]:
+        """@p stage 의 칸들이 이어 돌 진 커밋들 — 이 커밋에서 통과한 하위 일은 다시 돌지 않는다. 테스트는 이것만 갈아 끼운다."""
+        if self.options.full or self.options.dry_run:
+            return frozenset()
+        return frozenset(sha for sha, _ in list_resume_records(self.root, self.sha, stage, self.find_scope_base(stage)).values())
 
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
@@ -606,9 +611,7 @@ class PreflightRun:
             return
         if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
             raise self._stop("build/verify.ok 쓰기")
-        count = sum(len(names) for names in self.shell.options.rerun_tests.values())
-        rerun = f", {self.shell.options.rerun_base[:10]} 에서 진 {count} 개만 다시" if count else ""
-        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun}{notes})")
+        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{notes})")
 
     def _run_after_push(self) -> int:
         """WINDOWS_OK 뒤 단계. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다. 떼어 띄운 단계는 기다리지 않는다."""
@@ -665,10 +668,10 @@ class PreflightRun:
         if self.shell.run_record_command("verify-history", "skip", record, self.shell.sha):
             self.shell.write_line(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)")
             return True
-        # --rerun-failed 는 진 커밋 뒤 바뀐 파일이 진 테스트에만 닿을 때만 받는다(decide_rerun). 그 커밋에서 통과한 하위 일은 다시 돌지 않는다.
-        base = self.shell.options.rerun_base
-        if base and self.shell.read_stage_record(record) == base:
-            self.shell.write_line(f"{record}: 건너뜀(진 커밋 {base[:10]} 에서 통과했다 - --rerun-failed 는 진 것만 돈다)")
+        # 같은 단계의 칸이 이어 돌 진 커밋에서 통과한 하위 일은 다시 돌지 않는다(진 것만 돈다).
+        passed = self.shell.read_stage_record(record)
+        if passed and passed in self.shell.list_resume_commits(record.partition(".")[0]):
+            self.shell.write_line(f"{record}: 건너뜀(앞 실행이 진 커밋 {passed[:10]} 에서 통과했다 - 진 것만 돈다)")
             return True
         if not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
             raise StageFailedError(f"{record} 통과 기록 지우기")

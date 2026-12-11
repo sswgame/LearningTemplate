@@ -20,7 +20,7 @@ from common.app_arguments import read_dash, read_value, replace_value  # noqa: E
 from common.app_exit_codes import AppExitCode  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRecord, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, read_changed_record, write_changed_record, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.dependent_tests import Reach  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, read_parent_report, read_reports, record_stage  # noqa: E402
 
@@ -296,16 +296,16 @@ class VerifyHistoryTest(unittest.TestCase):
             assert [(row.item, row.kind) for row in single_rows] == [("p/a.scenario.xml", "")], "통과한 한 백엔드 체인을 '보고가 없다' 로 세지 않는다"
 
     def test_changed_incremental(self) -> None:
-        """앞 실행 기록: 앞 실행 뒤 바뀐 파일과 못 끝낸 몫만 보고, 기록이 없거나 어긋나면 전부 본다. 진 실행의 파일만 못 끝낸 몫이 된다."""
+        """앞 실행의 진 기록: 앞 실행 뒤 바뀐 파일과 못 끝낸 몫만 보고, 기록이 없거나 어긋나면 전부 본다. 진 실행의 파일만 못 끝낸 몫이 된다."""
         file_a, file_b, file_c = (ChangedFile("M", f"Source/{name}.cpp") for name in "ABC")
         list_all = [file_a, file_b, file_c]
-        record = ChangedRecord("sha1", "base", ("Source/B.cpp",))
+        record = ("sha1", ("Source/B.cpp",))
         assert narrow_to_dirty(list_all, None, None) == (list_all, ""), "기록이 없으면 전부다"
         assert narrow_to_dirty(list_all, record, None)[0] == list_all, "기준 · 계보가 어긋나(list_since 가 None)면 전부다"
         narrowed, note = narrow_to_dirty(list_all, record, ["Source/C.cpp"])
         assert narrowed == [file_b, file_c] and "전부 보려면 --full" in note, "앞 실행 뒤 바뀐 것(C)과 못 끝낸 몫(B)만 남고 A 는 앞 실행에서 통과해 빠진다"
-        assert narrow_to_dirty(list_all, ChangedRecord("sha1", "base", ()), [])[0] == [], "통과로 끝났고 그 뒤 바뀐 것이 없으면 볼 것이 없다"
-        assert narrow_to_dirty([file_a], ChangedRecord("sha1", "base", ()), ["Source/Gone.cpp"])[0] == [], "기준 뒤 바뀐 목록에 없는 파일은 되살리지 않는다"
+        assert narrow_to_dirty(list_all, ("sha1", ()), [])[0] == [], "통과로 끝났고 그 뒤 바뀐 것이 없으면 볼 것이 없다"
+        assert narrow_to_dirty([file_a], ("sha1", ()), ["Source/Gone.cpp"])[0] == [], "기준 뒤 바뀐 목록에 없는 파일은 되살리지 않는다"
 
         item = CtestItem("Scenario.p", ("App", "-scenario=a,b"), "B")
         passed_run = ChangedRun("UnitTests", [file_a], [], "B", Path("o"), 1)
@@ -315,12 +315,6 @@ class VerifyHistoryTest(unittest.TestCase):
         map_row = {id(passed_run): [ChangedRow("UnitTests", "바뀐 것", "", "", "w")], id(failed_run): [failed_row], id(batch): [failed_row]}
         assert collect_pending_paths([passed_run, failed_run], [batch], map_row) == ["Source/B.cpp", "Source/C.cpp"], "진 줄이 있는 실행과 묶음을 고른 파일만이다(통과한 실행의 A 는 뺀다)"
         assert collect_pending_paths([passed_run], [], map_row) == [], "다 통과면 못 끝낸 몫이 없다"
-
-        with tempfile.TemporaryDirectory() as temporary:
-            assert read_changed_record(Path(temporary)) is None, "기록이 없으면 None"
-            write_changed_record(Path(temporary), ChangedRecord("sha2", "base", ("Source/B.cpp", "Source/C.cpp")))
-            assert read_changed_record(Path(temporary)) == ChangedRecord("sha2", "base", ("Source/B.cpp", "Source/C.cpp")), "쓰고 읽으면 같다"
-            assert not list(Path(temporary).glob("*.tmp")), "임시 파일을 남기지 않는다"
 
     def test_kinds_flaky_and_slow(self) -> None:
         """실행 종류 · 흔들림 · 느려짐 · 단계 시간."""

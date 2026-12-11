@@ -33,7 +33,7 @@ from verify.preflight_run import (  # noqa: E402
 )
 from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
-    ShippingBuildJob, StdContainerBuildJob, TidyStage, TreeStage, list_records_before, list_stages,
+    ShippingBuildJob, StdContainerBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
 from verify.verify_record import read_failures, reset_failures  # noqa: E402
@@ -59,7 +59,7 @@ class FakeShell(StageContext):
         self.list_scope: list[tuple[str, ...]] = []   # find_scope_base 에 넘긴 기록 이름
         self.list_plan_base: list[str | None] = []    # plan_gpu_release 에 넘긴 기준(None 이면 전체)
         self.gpu_plan = GpuPlan(None, (), "가짜")
-        self.resume: tuple[str, tuple[str, ...]] | None = None   # find_resume 이 돌려줄 앞 실행의 (진 커밋, 진 이름)
+        self.map_resume: dict[str, tuple[str, tuple[str, ...]]] = {}   # find_resume 이 돌려줄 앞 실행의 기록 칸 → (진 커밋, 진 이름)
         self.list_plan_pending: list[tuple[str, ...]] = []       # plan_gpu_release 에 넘긴 진 이름
         self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
@@ -97,7 +97,10 @@ class FakeShell(StageContext):
         return self.stage_records.get(record, "")
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
-        return self.resume   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
+        return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
+
+    def list_resume_commits(self, stage: str) -> frozenset[str]:
+        return frozenset(sha for sha, _ in self.map_resume.values())
 
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         self.list_plan_base.append(base)
@@ -193,7 +196,7 @@ class StageTest(PreflightTest):
                 shell = self.shell()
                 self.assertTrue(job.run(shell))
                 self.assertEqual(self.commands(shell), want)
-                self.assertEqual(shell.list_scope, [])
+                self.assertEqual(shell.list_scope, [("cpu",)] if isinstance(job, (ServerUnitJob, SanitizerCpuJob)) else [], "이어 돌 진 이름을 읽는 갈래만 단계의 범위 기준을 본다")
                 if isinstance(job, StdContainerBuildJob):
                     with self.assertRaisesRegex(StageFailedError, "^Ninja-Release-STL build$"):
                         job.run(self.shell(want[-1]))
@@ -302,11 +305,11 @@ class StageTest(PreflightTest):
     def test_gpu_release_resume_from_failure(self) -> None:
         """앞 실행이 진 항목이 있으면 범위 기준을 그 진 커밋으로 옮기고 진 이름을 함께 넘긴다. --full 은 잇지 않는다."""
         shell = self.shell()
-        shell.resume = ("b" * 40, ("Scenario.a",))
+        shell.map_resume = {"gpu-release": ("b" * 40, ("Scenario.a",))}
         GpuReleaseStage().run(shell)
         self.assertEqual((shell.list_plan_base, shell.list_plan_pending), (["b" * 40], [("Scenario.a",)]))
         shell = self.shell(full=True)
-        shell.resume = ("b" * 40, ("Scenario.a",))
+        shell.map_resume = {"gpu-release": ("b" * 40, ("Scenario.a",))}
         GpuReleaseStage().run(shell)
         self.assertEqual((shell.list_plan_base, shell.list_plan_pending), ([None], [()]))
 
@@ -351,47 +354,40 @@ class StageTest(PreflightTest):
                     with self.assertRaisesRegex(StageFailedError, "범위를 정하지 못했다"):
                         GpuReleaseStage().run(shell)
 
-    def test_gpu_release_records_failed_names_and_rerun_failed_runs_only_failed(self) -> None:
+    def test_gpu_release_records_failed_names(self) -> None:
         summary = ["The following tests FAILED:", "\t 12 - Scenario.login (Failed)", "\t 40 - UnitTests.3 (Timeout)", "Errors while running CTest"]
         with mock.patch("verify.preflight_run.read_lines", return_value=summary):
             shell = self.shell("ctest -j")
             with self.assertRaises(StageFailedError):
                 GpuReleaseStage().run(shell)
-            self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login UnitTests.3", shell.list_call)
-            base = "b" * 40
-            shell = self.shell("ctest -j", rerun_tests={"gpu-release": ("Scenario.login", "UnitTests.3")}, rerun_base=base)
-            with self.assertRaises(StageFailedError):
-                GpuReleaseStage().run(shell)
-        self.assertEqual(self.commands(shell), [r"ctest -j6 --output-on-failure -R ^Scenario\.login$|^UnitTests\.3$"])
-        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {base} Scenario.login UnitTests.3", shell.list_call, "다시 져도 진 기록은 앞 단계가 통과한 커밋에 둔다")
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login UnitTests.3", shell.list_call)
         self.assertEqual(list_failed_ctest(["The following tests FAILED:", "  3 - A (Failed)", "x", "  4 - B (Failed)"]), ["A"], "요약 밖의 줄은 보지 않는다")
-        self.assertEqual(list_records_before("gpu-release"), ["build", "changed", "cpu"], "뒤에서 도는 tidy 는 제 기록을 따로 본다")
-        shell = self.shell(rerun_tests={"cpu.nogpu": ("UnitTests.3",)}, rerun_base=base)
+        shell = self.shell()
+        shell.map_resume = {"cpu.nogpu": ("b" * 40, ("UnitTests.3",))}
         GpuReleaseStage().run(shell)
-        self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^load$"], "다른 칸을 고른 --rerun-failed 면 평소 범위대로")
-        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call, "그 칸은 HEAD 에 적는다")
+        self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^load$"], "다른 칸의 진 기록은 gpu-release 범위를 바꾸지 않는다")
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call, "통과하면 칸을 지운다")
 
-    def test_sanitizer_job_records_failed_names_and_rerun_failed_runs_only_failed(self) -> None:
-        """ASan nogpu 도 gpu-release 와 같은 꼴로 진 ctest 이름을 cpu.nogpu 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다."""
+    def test_sanitizer_job_records_failed_names_and_resume_runs_only_failed(self) -> None:
+        """ASan nogpu 도 gpu-release 와 같은 꼴로 진 ctest 이름을 cpu.nogpu 칸에 적고, 앞 실행의 그 칸이 이어 돌 수 있으면 그 이름만 -R 로 돈다."""
         summary = ["The following tests FAILED:", "\t 7 - UnitTests.3 (Failed)"]
         base = "b" * 40
         with mock.patch("verify.preflight_run.read_lines", return_value=summary):
             shell = self.shell("ctest -j")
             self.assertFalse(SanitizerCpuJob().run(shell))
             self.assertIn(f"py -3 -m Scripts verify-history failed cpu.nogpu {SHA} UnitTests.3", shell.list_call)
-            shell = self.shell("ctest -j", rerun_tests={"cpu.nogpu": ("UnitTests.3",)}, rerun_base=base)
+            shell = self.shell("ctest -j")
+            shell.map_resume = {"cpu.nogpu": (base, ("UnitTests.3",))}
             self.assertFalse(SanitizerCpuJob().run(shell))
         self.assertEqual(self.commands(shell), [r"ctest -j6 --output-on-failure -R ^UnitTests\.3$"])
-        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.nogpu {base} UnitTests.3", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.nogpu {SHA} UnitTests.3", shell.list_call, "다시 져도 진 기록은 이 커밋에 적는다")
         shell = self.shell()
         self.assertTrue(SanitizerCpuJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.nogpu {SHA}", shell.list_call, "통과하면 칸을 지운다")
         self.assertEqual(SanitizerCpuJob().failed_record, f"{CpuStage.record}.{SanitizerCpuJob.record}")
-        self.assertEqual(preflight_stages.list_rerun_targets(), [("cpu", ("cpu.nogpu", "cpu.server")), ("gpu-release", ("gpu-release",)), ("linux", ("linux",))], "단계 차례대로")
-        self.assertEqual(preflight_stages.list_rerun_targets(no_linux=True)[-1], ("gpu-release", ("gpu-release",)))
 
-    def test_server_unit_records_failed_cases_and_rerun_failed_runs_only_failed(self) -> None:
-        """server unit 은 보고의 진 케이스 이름을 cpu.server 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 케이스만 --test-filter 로 돈다."""
+    def test_server_unit_records_failed_cases_and_resume_runs_only_failed(self) -> None:
+        """server unit 은 보고의 진 케이스 이름을 cpu.server 칸에 적고, 앞 실행의 그 칸이 이어 돌 수 있으면 그 케이스만 --test-filter 로 돈다."""
         report = self.root / ServerUnitJob.report
         cases = [{"name": "SessionTest.Login", "result": "Failed"}, {"name": "SessionTest.Logout", "result": "Passed"}, {"name": "ShardTest.Move", "result": "Failed"}]
         base = "b" * 40
@@ -400,10 +396,11 @@ class StageTest(PreflightTest):
                                   report.write_text(json.dumps(make_test_report(ReportKind.UnitTest, {}, cases)), encoding="utf-8"))
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA} SessionTest.Login ShardTest.Move", shell.list_call)
-        shell = self.shell("Server.exe", rerun_tests={"cpu.server": ("SessionTest.Login", "ShardTest.Move")}, rerun_base=base)
+        shell = self.shell("Server.exe")
+        shell.map_resume = {"cpu.server": (base, ("SessionTest.Login", "ShardTest.Move"))}
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertTrue(self.commands(shell)[0].endswith(" --test-filter=SessionTest.Login,ShardTest.Move"), self.commands(shell))
-        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {base}", shell.list_call, "보고 없이 지면(크래시) 칸을 지워 다음 --rerun-failed 가 전체를 돈다")
+        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA}", shell.list_call, "보고 없이 지면(크래시) 칸을 지워 다음 실행이 전체를 돈다")
         shell = self.shell()
         self.assertTrue(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA}", shell.list_call, "통과하면 칸을 지운다")
@@ -439,25 +436,26 @@ class StageTest(PreflightTest):
             self.assertIn(f"py -3 -m Scripts verify-history failed linux {SHA}", shell.list_call, "통과하면 칸을 지운다")
         self.expect_failure(LinuxStage(), "all", f"LINUX_FAILED sha={SHA}")
 
-    def test_linux_records_failed_names_and_rerun_failed_runs_only_failed(self) -> None:
-        """linux-verify all 끝의 LINUX_FAILED_TESTS= 줄을 linux 칸에 적고, --rerun-failed 가 그 칸을 고르면 --only= 로 그 이름만 돈다."""
+    def test_linux_records_failed_names_and_resume_runs_only_failed(self) -> None:
+        """linux-verify all 끝의 LINUX_FAILED_TESTS= 줄을 linux 칸에 적고, 앞 실행의 그 칸이 이어 돌 수 있으면 --only= 로 그 이름만 돈다."""
         base = "b" * 40
         shell = self.shell("linux-verify all")
         shell.output = ["LINUX_FAILED_TESTS=unit editor", "LINUX_FAILED"]
         with self.assertRaises(StageFailedError):
             LinuxStage().run(shell)
         self.assertIn(f"py -3 -m Scripts verify-history failed linux {SHA} unit editor", shell.list_call)
-        shell = self.shell("linux-verify all", rerun_tests={"linux": ("unit", "editor")}, rerun_base=base)
+        shell = self.shell("linux-verify all")
+        shell.map_resume = {"linux": (base, ("unit", "editor"))}
         shell.output = ["LINUX_FAILED_TESTS=editor"]
         with self.assertRaises(StageFailedError):
             LinuxStage().run(shell)
         self.assertEqual(self.commands(shell), ["py -3 -m Scripts linux-verify all --only=unit,editor"])
-        self.assertIn(f"py -3 -m Scripts verify-history failed linux {base} editor", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts verify-history failed linux {SHA} editor", shell.list_call)
         shell = self.shell("linux-verify all")
         shell.output = ["LINUX_FAILED"]
         with self.assertRaises(StageFailedError):
             LinuxStage().run(shell)
-        self.assertIn(f"py -3 -m Scripts verify-history failed linux {SHA}", shell.list_call, "이름 줄 없이 지면(빌드) 칸을 지워 다음 --rerun-failed 가 전체를 돌게 한다")
+        self.assertIn(f"py -3 -m Scripts verify-history failed linux {SHA}", shell.list_call, "이름 줄 없이 지면(빌드) 칸을 지워 다음 실행이 전체를 돌게 한다")
 
     def test_sanitize(self) -> None:
         shell = self.shell()
@@ -606,27 +604,28 @@ class RunTest(PreflightTest):
         self.assertFalse(any("verify-history changed" in line for line in shell.list_call), "덮지 않아도 범위 밖 단계는 돌지 않는다")
         self.assertFalse(any("shipping-check" in line for line in shell.list_call), "build 기록이 덮었으면 cpu 가 배포를 다시 짓지 않는다")
 
-    def test_rerun_failed_cpu_runs_only_failed_sanitizer_tests(self) -> None:
-        """--rerun-failed 가 cpu.nogpu 칸을 고르면 cpu 부터 돌고, 진 커밋에서 통과한 cpu 하위 일은 건너뛰고, 진 ASan 이름만 -R 로 돈다. 뒤 gpu-release 는 평소 범위다."""
+    def test_resume_cpu_runs_only_failed_sanitizer_tests(self) -> None:
+        """앞 실행이 cpu.nogpu 칸에 진 이름을 남겼으면 cpu 는 진 ASan 이름만 -R 로 돌고, 그 커밋에서 통과한 cpu 하위 일은 건너뛴다. 뒤 gpu-release 는 평소 범위다."""
         base = "b" * 40
-        shell = self.shell(start="cpu", no_linux=True, rerun_tests={"cpu.nogpu": ("UnitTests.3",), "cpu.server": ()}, rerun_base=base)
+        shell = self.shell(start="cpu", no_linux=True)
+        shell.map_resume = {"cpu.nogpu": (base, ("UnitTests.3",))}
         shell.stage_records = {"cpu.server": base, "cpu.extensions": base, "cpu.shaderwarm": SHA}
         self.assertEqual(self.run_all(shell), 0)
         cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("nogpu", "UnitTests", "Server.exe", "ExtensionTool", "--cook-shaders"))]
         self.assertEqual(cpu_calls, [r"ctest -j6 --output-on-failure -R ^UnitTests\.3$"])
         for record in ("cpu.server", "cpu.extensions"):
-            self.assertIn(f"{record}: 건너뜀(진 커밋 {base[:10]} 에서 통과했다 - --rerun-failed 는 진 것만 돈다)", shell.list_line)
-        self.assertIn("ctest -j6 --output-on-failure -LE ^load$", shell.list_call, "gpu-release 는 진 이름으로 좁히지 않는다")
-        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.nogpu {base} --skipped=build --skipped=changed", shell.list_call)
+            self.assertIn(f"{record}: 건너뜀(앞 실행이 진 커밋 {base[:10]} 에서 통과했다 - 진 것만 돈다)", shell.list_line)
+        self.assertIn("ctest -j6 --output-on-failure -LE ^load$", shell.list_call, "gpu-release 는 다른 칸의 진 이름으로 좁히지 않는다")
+        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.nogpu {SHA}", shell.list_call, "통과하면 칸을 지운다")
         self.assertIn(f"py -3 -m Scripts verify-history pass cpu {SHA}", shell.list_call)
 
     def test_failed_run_records_skipped_stages(self) -> None:
-        """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계를 진 기록에 면제로 적는다 — 다음 --rerun-failed 가 그 면제를 잇는다(decide_rerun)."""
+        """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계는 실행기가 모아 둔다(뒤 단계가 그 단계의 산출물을 직접 짓는다). 진 기록은 이름만 적는다."""
         with mock.patch("verify.preflight_run.read_lines", return_value=["The following tests FAILED:", "\t 12 - Scenario.login (Failed)"]):
             shell = self.shell("-LE ^load$", skipped=["cpu"], start="gpu-release", no_linux=True)
             self.assertEqual(self.run_all(shell), 1)
         self.assertEqual(shell.skipped_records, ["build", "changed"], "기록이 덮은 cpu 는 옮기고 면제로 적지 않는다(뒤에서 도는 tidy 는 범위 안)")
-        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login --skipped=build --skipped=changed", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login", shell.list_call)
 
     def test_dry_run_writes_no_record(self) -> None:
         shell = self.shell(dry_run=True)
@@ -829,8 +828,6 @@ class CommandTest(unittest.TestCase):
             code, output = run(root, [], list_tree_changes=lambda _: [" M a.cpp"])
             self.assertEqual(code, 2)
             self.assertIn(" M a.cpp", output)
-            with mock.patch.object(preflight, "plan_rerun", return_value=({}, "b" * 40, "gpu-release: 거절 까닭")):
-                self.assertEqual(run(root, ["--rerun-failed"]), (2, "[RerunFailed] gpu-release: 거절 까닭\n"))
             code, output = run(root, [], read_quarantine=lambda *_: ([], ["Net.x: 만료가 지났다"]))
             self.assertEqual(code, 1)
             self.assertIn(f"WINDOWS_FAILED (quarantine table) - Linux 를 돌리지 않는다 sha={SHA}", output)

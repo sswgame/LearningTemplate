@@ -123,7 +123,7 @@ class StdContainerBuildJob(Job):
 
 
 class CpuFailedTestsJob(Job):
-    """진 테스트 이름을 `cpu.<기록>` 칸에 적는 cpu 갈래 — --rerun-failed 가 cpu 를 고르면 칸마다 그 이름만 제 거르개로 다시 돈다(`list_rerun_targets` 가 모은다)."""
+    """진 테스트 이름을 `cpu.<기록>` 칸에 적는 cpu 갈래 — 앞 실행이 진 이름이 있으면 칸마다 그 이름만 제 거르개로 다시 돈다."""
 
     @property
     def failed_record(self) -> str:
@@ -131,7 +131,7 @@ class CpuFailedTestsJob(Job):
 
 
 class SanitizerCpuJob(CpuFailedTestsJob):
-    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서. 진 ctest 이름을 `cpu.nogpu` 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다."""
+    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서. 진 ctest 이름을 `cpu.nogpu` 칸에 적고, 다음 실행은 그 이름만 -R 로 돈다."""
 
     name = "ASan nogpu"
     record = "nogpu"
@@ -165,7 +165,7 @@ class SanitizerCpuJob(CpuFailedTestsJob):
 
 
 class ServerUnitJob(CpuFailedTestsJob):
-    """서버 Release 단위(Server --test). 보고(--test-report)의 진 케이스 이름을 `cpu.server` 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 케이스만 --test-filter 로 돈다."""
+    """서버 Release 단위(Server --test). 보고(--test-report)의 진 케이스 이름을 `cpu.server` 칸에 적고, 다음 실행은 그 케이스만 --test-filter 로 돈다."""
 
     name = "server unit · shipping"
     record = "server"
@@ -194,7 +194,7 @@ class ServerUnitJob(CpuFailedTestsJob):
 
     @staticmethod
     def list_failed_cases(report: Path) -> list[str]:
-        """보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이라 칸을 지워 다음 --rerun-failed 가 전체를 돈다."""
+        """보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이라 칸을 지워 다음 실행이 전체를 돈다."""
         try:
             list_item = read_test_report(report, ReportKind.UnitTest)[ReportKey.items]
         except (OSError, ValueError, KeyError):
@@ -335,8 +335,7 @@ class GpuReleaseStage(Stage):
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(gpu_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
     --full 이면 전체를 돈다. 진 ctest 이름을 build/verify.failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
-    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point).
-    --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다(고르는 조건은 decide_rerun)."""
+    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point)."""
 
     name = "gpu-release"
     last_start = "gpu-release"
@@ -345,30 +344,25 @@ class GpuReleaseStage(Stage):
 
     def run(self, shell: StageContext) -> None:
         options = shell.options
-        list_rerun = shell.find_rerun_tests(self.record)
-        filters: tuple[str, ...] = ("-R", make_ctest_name_regex(list_rerun))
-        exclude: tuple[str, ...] = ()
-        skip_scenarios: tuple[str, ...] = ()
-        if not list_rerun:
-            try:
-                base = None if options.full else shell.find_scope_base(self.record)
-                resume = None if base is None else shell.find_resume(self.record, base)
-                if resume is not None:
-                    shell.write_line(f"[범위] 앞 실행이 {resume[0][:10]} 에서 진 {len(resume[1])} 개와 그 뒤 바뀐 것만 돈다")
-                plan = shell.plan_gpu_release(RELEASE.preset, base if resume is None else resume[0], () if resume is None else resume[1])
-            except (RuntimeError, OSError, ValueError, KeyError) as error:
-                if not options.dry_run:
-                    raise StageFailedError(f"gpu-release 범위를 정하지 못했다: {error}") from error
-                plan = GpuPlan(None, (), f"[dry] 범위를 정하지 못해 전체로 찍는다({error})")
-            shell.record_stage_note(self.record, plan.describe(), "" if plan.list_run is None else f"{self.record}.scope")
-            shell.write_line(f"[범위] {plan.reason}")
-            if plan.list_run == ():
-                shell.write_line("돌 항목이 없다 - 범위 항목이 없거나 changed 가 모두 통과시켰다")
-                shell.record_failed_tests(self.record, [])
-                return
-            filters = ("-LE", "^load$") if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", "^load$")
-            exclude = plan.list_excluded if plan.list_run is None else ()
-            skip_scenarios = plan.list_skip_scenario
+        try:
+            base = None if options.full else shell.find_scope_base(self.record)
+            resume = None if base is None else shell.find_resume(self.record, base)
+            if resume is not None:
+                shell.write_line(f"[범위] 앞 실행이 {resume[0][:10]} 에서 진 {len(resume[1])} 개와 그 뒤 바뀐 것만 돈다")
+            plan = shell.plan_gpu_release(RELEASE.preset, base if resume is None else resume[0], () if resume is None else resume[1])
+        except (RuntimeError, OSError, ValueError, KeyError) as error:
+            if not options.dry_run:
+                raise StageFailedError(f"gpu-release 범위를 정하지 못했다: {error}") from error
+            plan = GpuPlan(None, (), f"[dry] 범위를 정하지 못해 전체로 찍는다({error})")
+        shell.record_stage_note(self.record, plan.describe(), "" if plan.list_run is None else f"{self.record}.scope")
+        shell.write_line(f"[범위] {plan.reason}")
+        if plan.list_run == ():
+            shell.write_line("돌 항목이 없다 - 범위 항목이 없거나 changed 가 모두 통과시켰다")
+            shell.record_failed_tests(self.record, [])
+            return
+        filters = ("-LE", "^load$") if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", "^load$")
+        exclude = plan.list_excluded if plan.list_run is None else ()
+        skip_scenarios = plan.list_skip_scenario
         passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
         shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed)
         if not passed:
@@ -425,7 +419,7 @@ class LoadStage(Stage):
 
 class LinuxStage(Stage):
     """Linux 빌드 · 단위 · 체인(`linux-verify all`) — 묶음마다가 아니라 모아서 돈다(--no-linux). 끝의 LINUX_FAILED_TESTS= 줄(진 일 · 체인 이름)을 linux 칸에 적고,
-    --rerun-failed 가 그 칸을 고르면 빌드 뒤 그 일 · 체인만 돈다(`all --only=`)."""
+    다음 실행은 빌드 뒤 그 일 · 체인만 돈다(`all --only=`)."""
 
     name = "linux"
     last_start = "linux"
@@ -482,16 +476,3 @@ class SanitizeStage(Stage):
 def list_stages() -> list[Stage]:
     """이 파일에 적은 차례 그대로의 단계."""
     return [value() for value in globals().values() if inspect.isclass(value) and issubclass(value, Stage) and value.__module__ == __name__]
-
-
-def list_rerun_targets(no_linux: bool = False) -> list[tuple[str, tuple[str, ...]]]:
-    """--rerun-failed 가 고를 수 있는 (단계, 그 단계가 진 이름을 적는 기록 칸들) — 단계 차례대로. cpu 칸은 `CpuFailedTestsJob` 갈래에서 모은다. --no-linux 면 linux 는 고르지 않는다."""
-    list_cpu = tuple(step.failed_record for step in CpuStage.steps if isinstance(step, CpuFailedTestsJob))
-    return [(CpuStage.name, list_cpu), (GpuReleaseStage.name, (GpuReleaseStage.record,)), *([] if no_linux else [(LinuxStage.name, (LinuxStage.record,))])]
-
-
-def list_records_before(name: str) -> list[str]:
-    """`name` 앞에서 차례로 도는 단계의 통과 기록 이름(떼어 띄우는 단계는 뺀다 — --from 으로도 제 기록을 따로 본다)."""
-    list_stage = list_stages()
-    index = [stage.name for stage in list_stage].index(name)
-    return [stage.record for stage in list_stage[:index] if stage.record is not None and not isinstance(stage, BackgroundStage)]
