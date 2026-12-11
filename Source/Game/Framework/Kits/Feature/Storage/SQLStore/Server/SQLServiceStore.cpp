@@ -346,7 +346,7 @@ namespace sw
         expected<void>       result = SQLMigrationRunner::loadMigrations( migrationFolder, pDriver->getName(), listMigration );
         if ( result.has_value() == false )
             return result;
-        expected<unique_ptr<ISQLConnection>> connection = pDriver->openConnection( settings._connection, settings._secret );
+        expected<unique_ptr<ISQLConnection>> connection = pDriver->openConnection( settings._connection, settings._secret.reveal() );
         if ( connection.has_value() == false )
             return unexpected( connection.error() );
         expected<void> applyResult = SQLMigrationRunner::apply( **connection, listMigration, now );

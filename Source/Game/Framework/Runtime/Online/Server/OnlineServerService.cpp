@@ -244,7 +244,7 @@ namespace sw
         SecretText passphrase;
         if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, passphrase ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
-        settings._tlsPrivateKeyPassphrase = string( passphrase.reveal() );
+        settings._tlsPrivateKeyPassphrase = passphrase;
         expected<void> started            = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() );
         if ( started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다
             return started;

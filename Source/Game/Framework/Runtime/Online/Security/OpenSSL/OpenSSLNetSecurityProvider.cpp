@@ -86,8 +86,8 @@ namespace sw
             static int32 providePassphrase( utf8* pBuffer, int32 size, int32 writing, void* pUserData )
             {
                 (void)writing;
-                const string* pPassphrase        = static_cast<const string*>( pUserData );
-                const bool    bInvalidPassphrase = pPassphrase == nullptr || pPassphrase->empty() || static_cast<int32>( pPassphrase->size() ) > size;
+                const SecretBuffer* pPassphrase        = static_cast<const SecretBuffer*>( pUserData );
+                const bool          bInvalidPassphrase = pPassphrase == nullptr || pPassphrase->empty() || static_cast<int32>( pPassphrase->size() ) > size;
                 if ( bInvalidPassphrase )
                     return 0;
                 std::memcpy( pBuffer, pPassphrase->data(), pPassphrase->size() );
@@ -750,7 +750,7 @@ namespace sw
             vector<X509*> listCertificate = Internal::readCertificates( settings._certificatePem );
             BIO*          pKeyBio         = BIO_new_mem_buf( settings._privateKeyPem.data(), static_cast<int32>( settings._privateKeyPem.size() ) );
             EVP_PKEY*     pKey            = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase,
-                                                                                          const_cast<string*>( &settings._privateKeyPassphrase ) )
+                                                                                          const_cast<SecretBuffer*>( &settings._privateKeyPassphrase ) )
                                                                : nullptr;
             BIO_free( pKeyBio );
             bReady = listCertificate.empty() == false && pKey != nullptr && SSL_CTX_use_certificate( pContext, listCertificate[0] ) == 1;

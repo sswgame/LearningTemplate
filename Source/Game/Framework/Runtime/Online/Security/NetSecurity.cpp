@@ -26,6 +26,16 @@ namespace sw
                     return {};
                 return unexpected( Error{ ErrorKind::NotFound, "cannot read the PEM file", fileName.str() } );
             }
+
+            /** @brief 개인 키 PEM 을 읽어 지우는 그릇에 담습니다. 읽은 글 사본은 옮긴 뒤 지운다. */
+            [[nodiscard]] static expected<void> readSecretPem( const AbsolutePath& fileName, SecretBuffer& outPem )
+            {
+                string         text;
+                expected<void> read = readPem( fileName, text );
+                outPem.assign( text.data(), text.size() );
+                StringUtil::wipeSecret( text );
+                return read;
+            }
         };
 
         struct NetSecurityDevOnlineInternal
@@ -97,19 +107,14 @@ namespace sw
                 return unexpected( dev.error() );
         }
         TLSContextDesc settings;
-        settings._role                 = NetPeerRole::Server;
-        settings._privateKeyPassphrase = string( privateKeyPassphrase );
-        expected<void> pem             = Internal::readPem( *certificatePath, settings._certificatePem );
+        settings._role = NetPeerRole::Server;
+        settings._privateKeyPassphrase.assign( privateKeyPassphrase.data(), privateKeyPassphrase.size() );
+        expected<void> pem = Internal::readPem( *certificatePath, settings._certificatePem );
         if ( pem.has_value() )
-            pem = Internal::readPem( *privateKeyPath, settings._privateKeyPem );
+            pem = Internal::readSecretPem( *privateKeyPath, settings._privateKeyPem );
         if ( pem.has_value() == false )
-        {
-            StringUtil::wipeSecret( settings._privateKeyPassphrase );
             return unexpected( pem.error() );
-        }
-        expected<unique_ptr<ITLSContext>> context = provider.createTLSContext( settings );
-        StringUtil::wipeSecret( settings._privateKeyPassphrase );
-        return context;
+        return provider.createTLSContext( settings ); // 키 · 암호는 `settings` 가 사라질 때 지워진다
     }
 
     expected<unique_ptr<ITLSContext>> NetSecurity::createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName, string_view alpnProtocol )

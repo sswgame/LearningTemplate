@@ -599,10 +599,10 @@ SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
 SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
 {
     AppleFixture rig;
-    const string secret = rig._pProvider->makeClientSecret( kNow );
+    const SecretText secret = rig._pProvider->makeClientSecret( kNow );
     SW_REQUIRE_FALSE( secret.empty() );
     JWTUnverified token;
-    SW_REQUIRE_TRUE( token.parse( secret ) );
+    SW_REQUIRE_TRUE( token.parse( secret.reveal() ) );
     SW_EXPECT_TRUE( token.getAlgorithm() == NetSignatureAlgorithm::EcdsaP256Sha256 );
     SW_EXPECT_EQUAL( string( "KEY456" ), token.getKeyID() );
     const sw::optional<JWTVerified> claims = std::move( token ).verify( rig._http._security, rig._clientKey, JWTClaimRule::makeSignatureOnly() );
@@ -611,7 +611,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     NetPublicKey otherKey;
     SW_REQUIRE_TRUE( rig._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPem, otherKey ) );
     JWTUnverified sameToken;
-    SW_REQUIRE_TRUE( sameToken.parse( secret ) );
+    SW_REQUIRE_TRUE( sameToken.parse( secret.reveal() ) );
     SW_EXPECT_FALSE( std::move( sameToken ).verify( rig._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
     const JSONValue root = claims->getClaims();
     string          issuer;
@@ -623,8 +623,8 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_EXPECT_TRUE( root.get( "exp" ).read<int64>() == kNow.toSeconds() + constant::time::kSecondsPerDay );
 
     constexpr Duration kHour = Duration::fromSeconds( constant::time::kSecondsPerHour );
-    SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + 22 * kHour ) ); // 아직 23 시간 전이다
-    SW_EXPECT_NOT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + 23 * kHour ) );
+    SW_EXPECT_TRUE( secret.isEqual( rig._pProvider->makeClientSecret( kNow + 22 * kHour ).reveal() ) ); // 아직 23 시간 전이다
+    SW_EXPECT_FALSE( secret.isEqual( rig._pProvider->makeClientSecret( kNow + 23 * kHour ).reveal() ) );
 
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     SW_EXPECT_LOG( "AppleLoginProvider.CouldNotSignClient" );
@@ -651,7 +651,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ExchangesTheCodeForALinkSecret )
     SW_EXPECT_EQUAL( string( "com.example.game" ), TestUtil::findForm( *pExchange, "client_id" ) );
     SW_EXPECT_EQUAL( string( "code-9" ), TestUtil::findForm( *pExchange, "code" ) );
     SW_EXPECT_EQUAL( string( "authorization_code" ), TestUtil::findForm( *pExchange, "grant_type" ) );
-    SW_EXPECT_EQUAL( rig._pProvider->makeClientSecret( kNow ), TestUtil::findForm( *pExchange, "client_secret" ) );
+    SW_EXPECT_TRUE( rig._pProvider->makeClientSecret( kNow ).isEqual( TestUtil::findForm( *pExchange, "client_secret" ) ) );
 }
 
 /** @brief [AppleLoginProviderTest] 교환이 실패해도 로그인은 성공이고 연동 비밀만 없다. 인가 코드가 없으면 교환하지 않고, ID 토큰이 틀리면 교환하지 않고 거절이다 */

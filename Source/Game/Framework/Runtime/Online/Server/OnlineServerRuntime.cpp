@@ -346,7 +346,7 @@ namespace sw
         SecretText secret;
         if ( ServerSecret::read( ( *pStore )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", onlineConfig._storeName } );
-        outSettings._store._secret                     = string( secret.reveal() ); // 런타임이 드라이버에 넘긴 뒤 비운다
+        outSettings._store._secret                     = secret; // 런타임이 드라이버에 넘긴 뒤 지운다
         const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._mapCache, onlineConfig._cacheName, "_cacheName", "_mapCache" );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
@@ -358,7 +358,7 @@ namespace sw
         outSettings._cacheLinkDelay = ( *pCache )->_linkDelayMs;
         if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", onlineConfig._cacheName } );
-        outSettings._cache._secret = string( secret.reveal() );
+        outSettings._cache._secret = secret;
         return {};
     }
 
@@ -445,20 +445,13 @@ namespace sw
         using Internal = OnlineServerRuntimeInternal;
         Parts& parts   = *_parts;
         // 드라이버는 필수다 - 항목을 빠뜨린 설정이 재시작에 데이터를 잃는 저장소로 정상 기동하지 않게 한다.
+        // 비밀(`SecretText`)은 실패로 돌아가도 `initialize` 의 설정 사본이 사라질 때 지워진다. 드라이버에 넘긴 뒤에는 바로 지운다.
         if ( settings._store._driver.empty() || settings._cache._driver.empty() )
-        {
-            StringUtil::wipeSecret( settings._store._secret );
-            StringUtil::wipeSecret( settings._cache._secret );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a store and a cache driver (use 'memory' for an in-process one)" } );
-        }
         // 프로세스 안 저장소 · 캐시는 다른 서버가 보지 못한다 — 버스 · 접속 상태 · 로그인 시도 제한 · 일회용 nonce · 세션 끊기가 서버마다 따로 돈다.
         const bool bProcessLocal = Internal::isMemoryDriver( settings._store._driver ) || Internal::isMemoryDriver( settings._cache._driver );
         if ( parts._config._topology == OnlineServerTopology::MultiServer && bProcessLocal )
-        {
-            StringUtil::wipeSecret( settings._store._secret );
-            StringUtil::wipeSecret( settings._cache._secret );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the multi-server topology needs a store and a cache every server shares ('memory' is in-process)" } );
-        }
         if ( Internal::isMemoryDriver( settings._store._driver ) )
         {
             parts._store = make_unique<MemoryServiceStore>( &parts._memoryDatabase );
@@ -467,28 +460,21 @@ namespace sw
         {
             IServiceStoreDriver* const pDriver = game::findSubsystem<IServiceStoreDriver>();
             if ( pDriver == nullptr )
-            {
-                StringUtil::wipeSecret( settings._store._secret );
                 return unexpected( Error{ ErrorKind::Unsupported, "the store driver needs a storage kit (GF_Server_SQLStore) that is not loaded", settings._store._driver } );
-            }
             expected<unique_ptr<ServiceStore>> store =
-                pDriver->createServiceStore( settings._store._driver, settings._store._connection, settings._store._secret, parts._config._storeWorkerCount, now );
-            StringUtil::wipeSecret( settings._store._secret );
+                pDriver->createServiceStore( settings._store._driver, settings._store._connection, settings._store._secret.reveal(), parts._config._storeWorkerCount, now );
+            settings._store._secret.secureZero();
             if ( store.has_value() == false )
                 return unexpected( store.error() );
             parts._store = std::move( *store );
         }
-        StringUtil::wipeSecret( settings._store._secret );
 
         if ( Internal::isMemoryDriver( settings._cache._driver ) )
         {
             // 설정을 코드로 채운 길(테스트 · 봇)도 여기를 지나므로 거절은 이 자리에서 한다.
             const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( settings._cache._driver, settings._cacheLinkDelay, settings._cache._driver );
             if ( linkDelayCheck.has_value() == false )
-            {
-                StringUtil::wipeSecret( settings._cache._secret );
                 return unexpected( linkDelayCheck.error() );
-            }
             parts._memoryCacheDatabase = make_unique<MemoryCacheDatabase>( parts._clock );
             parts._cache               = make_unique<MemoryCacheStore>( parts._memoryCacheDatabase.get() );
         }
@@ -496,17 +482,14 @@ namespace sw
         {
             ICacheStoreDriver* const pDriver = game::findSubsystem<ICacheStoreDriver>();
             if ( pDriver == nullptr )
-            {
-                StringUtil::wipeSecret( settings._cache._secret );
                 return unexpected( Error{ ErrorKind::Unsupported, "the cache driver needs a storage kit (GF_Server_CacheStore) that is not loaded", settings._cache._driver } );
-            }
-            expected<unique_ptr<ICacheStore>> cache = pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret, settings._cacheLinkDelay );
-            StringUtil::wipeSecret( settings._cache._secret );
+            expected<unique_ptr<ICacheStore>> cache =
+                pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret.reveal(), settings._cacheLinkDelay );
+            settings._cache._secret.secureZero();
             if ( cache.has_value() == false )
                 return unexpected( cache.error() );
             parts._cache = std::move( *cache );
         }
-        StringUtil::wipeSecret( settings._cache._secret );
 
         const uint64 serverID = static_cast<uint64>( parts._config._serverID );
         parts._bus            = make_unique<CacheServerBus>( nullptr, serverID ); // 라우터는 호스트가 연 뒤에 묶는다
@@ -663,8 +646,8 @@ namespace sw
         {
             // 서비스 스트림은 TLS 1.3 이다. 경로가 둘 다 비면 Dev 만 개발용 인증서를 쓰고 Shipping 은 여기서 멈춘다.
             expected<unique_ptr<ITLSContext>> tlsContext =
-                NetSecurity::createServerTLSContext( game::getSubsystem<INetSecurityProvider>(), settings._tlsCertificateFile, settings._tlsPrivateKeyFile, settings._tlsPrivateKeyPassphrase );
-            StringUtil::wipeSecret( settings._tlsPrivateKeyPassphrase );
+                NetSecurity::createServerTLSContext( game::getSubsystem<INetSecurityProvider>(), settings._tlsCertificateFile, settings._tlsPrivateKeyFile, settings._tlsPrivateKeyPassphrase.reveal() );
+            settings._tlsPrivateKeyPassphrase.secureZero();
             if ( tlsContext.has_value() == false )
                 return unexpected( tlsContext.error() );
             parts._tlsContext                                     = std::move( *tlsContext );
