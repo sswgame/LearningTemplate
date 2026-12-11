@@ -321,7 +321,7 @@ namespace sw
         /**
          * @brief 이 프로세스가 쓸 수 있는 논리 프로세서 수입니다(최소 1). 워커 풀 크기와 사양 조사는 이 값을 씁니다.
          * @details `std::thread::hardware_concurrency` 는 기계 전체를 세어 친화도 · Job Object(부하 검증의 하드웨어 흉내 `py -3 -m Scripts load`) ·
-         *          컨테이너 CPU 몫을 보지 못한다. Windows 는 프로세스 친화도 마스크, 리눅스 · Android 는 `sched_getaffinity` 의 비트 수를 컨트롤 그룹 CPU 몫
+         *          컨테이너 CPU 몫을 보지 못한다. Windows 는 프로세스 친화도 마스크의 비트 수를 Job Object CPU 속도 제한(`JobObjectLimit::readProcessorLimit`)으로, 리눅스 · Android 는 `sched_getaffinity` 의 비트 수를 컨트롤 그룹 CPU 몫
          *          (`ControlGroup::readProcessorLimit`)으로 자른 값이고, 못 읽으면 기계 전체 값이다. 몫을 읽으려고 스레드 형식(Core 층 1)이 아니라 여기 둔다.
          */
         static uint32 getUsableProcessorCount();

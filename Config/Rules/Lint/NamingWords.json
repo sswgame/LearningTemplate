@@ -8388,6 +8388,8 @@
     "XML"
   ],
   "_acronymKeep": {
+    "CpuRate": "바깥 이름(Windows JOBOBJECT_CPU_RATE_CONTROL_INFORMATION 칸 철자)",
+    "JobObjectCpuRateControlInformation": "바깥 이름(Windows JOBOBJECTINFOCLASS 열거 철자)",
     "shaderResourceMinLod": "바깥 이름(Vulkan VkPhysicalDeviceFeatures 칸 철자)",
     "VkHdrMetadataEXT": "바깥 이름(Vulkan VK_EXT_hdr_metadata 헤더의 철자)",
     "vulkanApiVersion": "바깥 이름(Vulkan Memory Allocator 의 VmaAllocatorCreateInfo 칸 철자)",

@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Process/JobObjectLimit.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
 #include "Core/String/StringUtil.h"
@@ -625,8 +626,12 @@ namespace sw
                 ++count;
             }
         }
+        // Job 의 친화도 한도는 프로세스 친화도 마스크에 이미 들어 있어 따로 읽지 않는다
         if ( count == 0 )
             count = std::thread::hardware_concurrency();
+        const optional<uint32> jobLimit = JobObjectLimit::readProcessorLimit();
+        if ( jobLimit.has_value() && *jobLimit < count )
+            count = *jobLimit;
         return count == 0 ? 1 : count;
     }
 
