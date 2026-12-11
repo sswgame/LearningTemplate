@@ -104,9 +104,11 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        const MetroidvaniaCatalog*        _pCatalog;
-        SW_CODEC_STATE HealthStateMachine _healthMachine;
-        SW_CODEC_STATE RegenGauge         _stamina;
+        const MetroidvaniaCatalog* _pCatalog;
+        PROPERTY( RuntimeState )
+        HealthStateMachine _healthMachine{}; ///< 설정 상한 검사는 체력 기계의 `ReadValidate` 가 한다(`initialize` 한 사본에 읽는다)
+        PROPERTY( RuntimeState )
+        RegenGauge _stamina{};
         PROPERTY( RuntimeState )
         float32 _damageTakenScale{ 1.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

@@ -364,7 +364,7 @@ namespace sw
         vector<hashed_string> _listTeamName{};
         SW_TRANSIENT NotificationBuffer<MechArenaEvent> _eventBuffer;
         SW_TRANSIENT vector<LockOnCandidate> _listCandidateScratch;
-        SW_CODEC_STATE MatchState            _match;        ///< 읽기 전에 설정으로 다시 여는 Runtime 형식이라 손 본문이 싣는다
+        SW_CODEC_STATE MatchState            _match;        ///< 반사 칸으로 읽은 시작 깃발로 설정을 골라 다시 연(`initialize` 가 상태를 비운다) 뒤에 읽어야 해서 손 본문이 싣는다
         const MechCatalog*                   _pMechCatalog; ///< 빌린 카탈로그 — 넷은 `initialize` 가 함께 정한다(조종사는 그 뒤에만 들어와 조종사가 있으면 늘 있다)
         const WeaponCatalog*                 _pWeaponCatalog;
         const ProjectileCatalog*             _pProjectileCatalog;

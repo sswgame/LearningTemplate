@@ -38,13 +38,11 @@ namespace sw
         , _pAreas{}
         , _graph{}
         , _terrain{}
-        , _motor{}
         , _abilities{}
         , _mapState{}
         , _deathRest{}
         , _loadout{}
         , _player{}
-        , _wallet{}
         , _flags{}
         , _listEnemy{}
         , _listEvent{}
@@ -479,7 +477,6 @@ namespace sw
             _graph.fillVisitedAreas( listVisited );
             _graph.fillDiscoveredAreas( listDiscovered );
         }
-        io.value( _motor );
         const bool bRead = io.valueInitialized( _abilities, [this]( MetroidvaniaAbilitySet& abilities )
         {
             abilities.initialize( *_pCatalog );
@@ -496,7 +493,6 @@ namespace sw
         { return player.initialize( *_pCatalog ); } );
         if ( bRead == false || ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false ) )
             return;
-        io.value( _wallet );
         io.value( _flags );
         io.list( listVisited );
         io.list( listDiscovered );

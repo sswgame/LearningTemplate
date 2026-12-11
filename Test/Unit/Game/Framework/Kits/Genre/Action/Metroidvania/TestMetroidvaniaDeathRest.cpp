@@ -614,9 +614,11 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 배율(4) 막기(1) 반격 창(4), 패리를 누른 뒤 시간(원소 수 4 + 값 4)이 리플렉션 본문의 끝이고, 그 뒤 손 본문의 체력 · 지구력이다.
+    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 배율(4) 막기(1) 반격 창(4), 패리를 누른 뒤 시간(원소 수 4 + 값 4)이 끝이다.
+    const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
+                               2 * sw::StateIO::kReflectedHeaderBytes;
     const size_t            size      = static_cast<size_t>( written.getSize() );
-    const size_t            scaleAt   = sw::StateIO::kReflectedHeaderBytes;
+    const size_t            scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
     const size_t            riposteAt = scaleAt + 4 + 1;
     const size_t            sinceAt   = sw::StateIOTestUtil::computeReflectedBytes( original ) - 4;
     sw::MetroidvaniaDuelist target;
