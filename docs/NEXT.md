@@ -81,10 +81,7 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
-- Overworld 워프 · 조우 요청(`OverworldTileMover::consumeWarpRequest` · `consumeEncounterRequest`)을 받는 게임 코드가 없어 요청 표지가 세이브에 실린다. 맵 전환 · 전투를 여는 경로를 만들며 잇는다.
-- `VoxelPlayerComponent::onTick` 이 몸이 든 청크가 올라오지 않아도 `_body.step` 을 불러 몸이 떨어진다(`getBlock` 이 공기). `VoxelWorld::isChunkResident` 가 거짓이면 걸음을 건너뛴다(마인크래프트의 안 올라온 청크처럼).
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
-- 테스트가 없는 보안 · 데이터 손실 고침에 테스트를 더한다: 파괴 복제 스냅숏 간격(`DestructionReplicationServer::isSnapshotCoolingDown`, 실제 파괴 사건이 필요), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 못 읽은 되돌리기 글에 편집 중인 그래프가 남는지(`EditorGraphDocumentPanel::applyDocumentText`), 루트를 잃은 프리팹 단계의 `exitFrame` 이 지는지(지금 테스트는 씬 없음만 본다).
 - 전역 변수: bool · int32 · float32 · enum 전역 변수가 맨 변수라 다른 스레드 쓰기와 경쟁한다(GV4, 변수 약 200 · 68 파일).
 - 격자 위상: `GridTopology::toIndex` · `toCell` 이 배포에서 격자 밖 좌표 · 빈 격자를 가장자리 셀 · 원점으로 물러선다(폴백, `shortcut:` 주석). 부르는 곳(toIndex · toOffset 100 곳 남짓과 toCell)을 `isInside` 를 지난 셀 형식이나 optional 반환으로 옮긴 뒤 폴백을 지운다. 원시 입력 리플레이 덩이가 `RawInputEvent` 를 바이트로 쓰는데(`ReplayRawInputTrack`) 크기 · 칸 자리를 묶는 static_assert 가 없어 칸을 바꾸면 옛 녹화가 말없이 어긋난다(`_reservedLayout` 은 자리만 지킨다).
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.

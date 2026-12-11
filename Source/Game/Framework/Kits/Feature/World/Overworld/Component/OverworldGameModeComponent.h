@@ -10,13 +10,18 @@
  *          - 입력은 폰의 의도다. 주인공(`_hero`)의 `PawnComponent` 가 낸 이동 축과 버튼(`Interact`)만 읽고 입력 맵을 읽지 않는다.
  *          - 대화는 틱 뒤 게임 스레드에서 돈다. 규칙 틱(PrePhysics, 워커)은 "말을 걸었다 · 다음 줄"을 쌓기만 하고, 러너 호출과 자막은 플러시(`onFlush`)에서 한다.
  *            대화 중에는 걸음 입력을 막는다.
+ *          - 워프 · 조우 요청은 걸음마다 받는다. 같은 맵의 워프는 그 자리에서 옮기고, 다른 맵의 워프는 그 맵의 씬으로 이동해 도착 칸에 세운다(`arriveAt`).
+ *            조우는 데이터가 고른 전투 미니게임(`_encounterMinigame`)으로 들어간다. 돌아오면 미니게임 흐름이 들어갈 때 찍은 이 씬을 되살린다(RPG 메이커의 장소 이동 · 전투 처리와 같은 자리).
+ *            씬이 옮겨 가는 동안에는 걷지 않는다.
  *
  *          모습(주인공 스프라이트의 자리와 애니메이션)은 뷰 컴포넌트(`OverworldWalkerViewComponent`)가 이 컴포넌트를 읽기만 해서 맞춘다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -47,6 +52,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( OverworldGameModeComponent );
 
         OverworldGameModeComponent();
         ~OverworldGameModeComponent() override;
@@ -70,6 +76,11 @@ namespace sw
         int32 getShownLineCount() const { return _shownLineCount; }
         /** @brief 이번 판에 끝까지 마친 대화 수입니다(시나리오 감시 값). */
         int32 getFinishedTalkCount() const { return _finishedTalkCount; }
+        /**
+         * @brief 다른 맵에서 워프해 온 주인공을 칸 @p tile 에 세웁니다. 워프한 씬의 로드 끝(`GameSceneSubsystem::requestSceneThen`)이 부릅니다.
+         * @details 이 판의 땅 맵이 @p mapPath 가 아니거나, 판이 열리지 않았거나, 칸이 걸을 수 없으면 데이터 오류로 알리고 false 입니다(주인공은 스폰 칸에 남는다).
+         */
+        [[nodiscard]] bool arriveAt( string_view mapPath, const int2& tile );
 
     protected:
         /** @brief 땅 · 소품 레이어로 걷는 맵을 만들고 주민 칸을 막은 뒤 주인공을 스폰 칸에 세웁니다. 레이어나 주인공이 없으면 판을 열지 않습니다. */
@@ -78,7 +89,7 @@ namespace sw
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
-        bool               hasPendingSpawn() const override { return _pendingTalk != TalkRequest::None; }
+        bool               hasPendingSpawn() const override { return _pendingTalk != TalkRequest::None || _pendingTravel != TravelRequest::None; }
 
     private:
         /** @brief 틱이 쌓아 두고 플러시가 처리하는 대화 요청입니다. */
@@ -88,6 +99,13 @@ namespace sw
             Start,   ///< 바라보는 칸의 주민에게 말을 건다
             Advance, ///< 열린 대화의 다음 줄
             Relink,  ///< 복원한 판이다. 다음 규칙 걸음이 러너가 실어 온 열린 대화를 다시 잇는다(러너가 이 판보다 늦게 시작할 수 있다)
+        };
+        /** @brief 규칙 걸음이 받아 두고 플러시가 여는 이동입니다. */
+        enum class TravelRequest : uint8
+        {
+            None = 0,
+            Warp,      ///< 다른 맵의 씬으로 간다(`_pendingWarpMap` · `_pendingWarpTile`)
+            Encounter, ///< 전투 미니게임으로 들어간다
         };
         /** @brief 말 상대 한 명 — 선 칸과 대화 러너를 단 오브젝트입니다. */
         struct Villager
@@ -115,6 +133,16 @@ namespace sw
         void relinkOpenTalk();
         /** @brief 걷는 중이면 두 칸 사이, 아니면 지금 칸 중심으로 주인공 자리를 맞춥니다. */
         void updateHeroPosition();
+        /** @brief 주인공을 칸 @p tile 에 걸음 없이 세웁니다. 걸을 수 없는 칸이면 데이터 오류로 알리고 false 입니다. */
+        [[nodiscard]] bool placeHero( const int2& tile );
+        /** @brief 이동기의 워프 · 조우 요청을 받습니다. 같은 맵의 워프는 바로 옮기고, 나머지는 플러시가 열 이동으로 쌓습니다. */
+        void consumeTravelRequests();
+        /** @brief 쌓인 이동(다른 맵의 씬 · 전투 미니게임)을 요청합니다. 게임 스레드에서만 부릅니다. */
+        void processTravel( GameObjectManager& manager );
+        /** @brief 워프 대상 맵의 씬을 열고, 열리면 그 씬의 오버월드에 주인공을 세웁니다. */
+        void travelToWarpMap();
+        /** @brief 조우 미니게임으로 들어가기를 미니게임 흐름에 맡깁니다(하위 레벨 미니게임은 주인공 자리에 얹는다). */
+        void enterEncounter( const GameObjectManager& manager ) const;
 
     private:
         PROPERTY( Category = "Overworld", DisplayName = "Ground", Tooltip = "Object with the ground TileMapComponent (the walk grid and its spawn)" )
@@ -127,6 +155,8 @@ namespace sw
         hashed_string _interactButton{};
         PROPERTY( Required, Category = "Overworld", DisplayName = "Mover", Tooltip = "Dead zone, step time and encounter rate of the hero; every value is required" )
         OverworldTileMoverRules _moverSettings{};
+        PROPERTY( Category = "Overworld", DisplayName = "Encounter Minigame", Tooltip = "Minigame a wild encounter enters (the battle); required when the encounter rate is above 0" )
+        hashed_string _encounterMinigame{};
 
         SW_CODEC_STATE TileMap            _tileMap;
         SW_CODEC_STATE OverworldTileMover _mover;
@@ -141,5 +171,8 @@ namespace sw
         SW_CODEC_STATE int32          _shownLineCount;
         SW_CODEC_STATE int32          _finishedTalkCount;
         SW_TRANSIENT TalkRequest      _pendingTalk;
+        SW_TRANSIENT TravelRequest    _pendingTravel;
+        SW_TRANSIENT int2             _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸
+        SW_TRANSIENT string           _pendingWarpMap;  ///< `TravelRequest::Warp` 의 맵(에셋 id)
     };
 } // namespace sw

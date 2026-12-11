@@ -246,6 +246,7 @@ namespace
 
         using EditorDocumentPanel::isDocumentLoadFailed;
         using EditorDocumentPanel::reloadDocument;
+        using EditorGraphDocumentPanel::applyDocumentText;
 
         /** @brief 열린 그래프가 노드 @p nodeID 하나뿐이면 true 입니다. */
         bool hasOnlyNode( uint32 nodeID ) const { return _graph._listNode.size() == 1 && _graph._listNode[0]._id == nodeID; }
@@ -295,6 +296,25 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedGraphReadKeepsTheGraph )
     SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
     SW_EXPECT_TRUE( panel.hasOnlyNode( 9 ) );
     SW_EXPECT_EQUAL( 2u, panel._appliedCount );
+}
+
+/**
+ * @brief [EditorDocumentPanelStackTest] 읽지 못한 되돌리기 글은 오류로 거절되고 편집 중인 그래프가 남는다. 빈 글은 기본 노드로 시작한다
+ * @details 기본 그래프로 갈면 편집이 사라지고 다음 저장이 그것을 덮는다(`EditorGraphDocumentPanel::applyDocumentText`).
+ */
+SW_TEST_CASE( EditorDocumentPanelStackTest, UnreadableUndoTextKeepsTheGraph )
+{
+    GraphProbePanel panel;
+    panel.reloadDocument();
+    SW_REQUIRE_TRUE( panel.hasOnlyNode( 7 ) );
+
+    SW_EXPECT_LOG( "Dialogue.StartNodeCount" ); // 시작 노드 없는 그래프라 읽기가 진다
+    SW_EXPECT_LOG( "EditorGraphDocumentPanel.GraphUndoSnapshotUnreadable" );
+    SW_EXPECT_FALSE( panel.applyDocumentText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="End" /></_listNode></DialogueGraphAsset>)" ) );
+    SW_EXPECT_TRUE( panel.hasOnlyNode( 7 ) );
+
+    SW_EXPECT_TRUE( panel.applyDocumentText( "" ) );
+    SW_EXPECT_TRUE( panel.hasOnlyNode( 1 ) ); // `ensureDefaults`
 }
 
 namespace

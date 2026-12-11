@@ -6,23 +6,48 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/TileMap/TileMapComponent.h"
+#include "Engine/TileMap/TileMapXMLData.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
+
+#include <utility>
 
 namespace sw
 {
     namespace
     {
         constexpr FormatDesc kGameModeStateFormat{ "TOWN" }; // 게임에서 키트로 옮기기 전 태그 그대로(바꿀 까닭이 없다)
+
+        struct OverworldGameModeComponentInternal
+        {
+            /** @brief 워프로 연 씬 @p pScene 의 오버월드에 주인공을 세웁니다. 씬을 열지 못했거나 오버월드가 없으면 알립니다. */
+            static void arriveInScene( Scene* pScene, const string& mapPath, const int2& tile )
+            {
+                GameObjectManager* const          pManager   = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+                OverworldGameModeComponent* const pOverworld = pManager != nullptr ? pManager->getComponentRegistry().findUnique<OverworldGameModeComponent>() : nullptr;
+                if ( pOverworld == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneNoOverworld", "[Overworld] the warp to map '%#' %# - the hero is not placed", mapPath,
+                                     pScene == nullptr ? "could not open its scene" : "opened a scene with no Overworld Game Mode" );
+                    return;
+                }
+                (void)pOverworld->arriveAt( mapPath, tile ); // 맞지 않는 도착은 `arriveAt` 이 알린다
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -42,6 +67,9 @@ namespace sw
         , _shownLineCount{ 0 }
         , _finishedTalkCount{ 0 }
         , _pendingTalk{ TalkRequest::None }
+        , _pendingTravel{ TravelRequest::None }
+        , _pendingWarpTile{ 0, 0 }
+        , _pendingWarpMap{}
     {
     }
 
@@ -90,16 +118,24 @@ namespace sw
         }
         if ( collectVillagers( *pManager ) == false )
             return false;
+        if ( _moverSettings._encounterRate > 0.0f && _encounterMinigame.empty() )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.EncounterNoMinigame", "[Overworld] the mover has encounter rate %# but no Encounter Minigame - a wild encounter would have no battle to enter",
+                             _moverSettings._encounterRate );
+            return false;
+        }
 
         _mover = OverworldTileMover{};
         _mover.setSettings( _moverSettings );
         _mover.setTileMap( &_tileMap );
         _mover.setPosition( _tileMap.getSpawnX(), _tileMap.getSpawnY() );
-        _stepFromTile      = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
-        _stepElapsed       = _moverSettings._stepSeconds.toSecondsFloat32();
-        _talkTarget        = GameObjectHandle{};
-        _pendingTarget     = GameObjectHandle{};
-        _pendingTalk       = TalkRequest::None;
+        _stepFromTile  = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
+        _stepElapsed   = _moverSettings._stepSeconds.toSecondsFloat32();
+        _talkTarget    = GameObjectHandle{};
+        _pendingTarget = GameObjectHandle{};
+        _pendingTalk   = TalkRequest::None;
+        _pendingTravel = TravelRequest::None;
+        _pendingWarpMap.clear();
         _shownLineCount    = 0;
         _finishedTalkCount = 0;
         updateHeroPosition();
@@ -206,7 +242,34 @@ namespace sw
         _talkTarget    = GameObjectHandle{};
         _pendingTarget = GameObjectHandle{};
         _pendingTalk   = TalkRequest::Relink;
+        _pendingTravel = TravelRequest::None; // 앞 판에서 받은 이동이다 — 되살린 판은 그 걸음 뒤의 자리에 있다
         updateHeroPosition();
+    }
+
+    bool OverworldGameModeComponent::arriveAt( string_view mapPath, const int2& tile )
+    {
+        if ( isStarted() == false || string_view( _tileMap.getSourcePath() ) != mapPath )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.ArrivalMapMismatch", "[Overworld] a warp to map '%#' arrived in a scene whose overworld %# - the hero stays at the spawn", mapPath,
+                             isStarted() ? "walks another map" : "did not start" );
+            return false;
+        }
+        return placeHero( tile );
+    }
+
+    bool OverworldGameModeComponent::placeHero( const int2& tile )
+    {
+        if ( _tileMap.isWalkable( tile._x, tile._y ) == false )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.WarpTargetNotWalkable", "[Overworld] the warp target tile %#,%# on map '%#' cannot be walked on - the hero stays", tile._x, tile._y,
+                             _tileMap.getSourcePath() );
+            return false;
+        }
+        _mover.setPosition( tile._x, tile._y );
+        _stepFromTile = tile;
+        _stepElapsed  = _moverSettings._stepSeconds.toSecondsFloat32();
+        updateHeroPosition();
+        return true;
     }
 
     void OverworldGameModeComponent::onGameStarted()
@@ -226,6 +289,9 @@ namespace sw
         const PawnComponent* pHero = findHeroPawn();
         if ( pHero == nullptr )
             return;
+        const GameSceneSubsystem* const pSceneFlow = game::findSubsystem<GameSceneSubsystem>();
+        if ( pSceneFlow != nullptr && pSceneFlow->hasPendingSceneLoad() )
+            return; // 맵 · 전투 씬으로 옮겨 가는 중이다 — 내려갈 씬에서 걷거나 다른 이동을 겹쳐 걸지 않는다
         if ( _pendingTalk == TalkRequest::Relink )
             relinkOpenTalk();
         const ControlIntent&  intent         = pHero->getIntent();
@@ -260,7 +326,29 @@ namespace sw
                 _pendingTarget = pVillager->_object;
             }
         }
+        consumeTravelRequests();
         updateHeroPosition();
+    }
+
+    void OverworldGameModeComponent::consumeTravelRequests()
+    {
+        // 요청은 걸음을 시작할 때 선다. 걸음이 끝나기를 기다리면 누른 채 걷는 주인공이 같은 갱신에서 다음 칸으로 떠나 요청이 쌓인 채 세이브에 실린다.
+        string mapPath;
+        int2   tile{};
+        if ( _mover.consumeWarpRequest( mapPath, tile._x, tile._y ) )
+        {
+            if ( mapPath == _tileMap.getSourcePath() )
+            {
+                (void)placeHero( tile ); // 걸을 수 없는 도착 칸은 `placeHero` 가 알리고 주인공은 워프 칸에 남는다
+                return;
+            }
+            _pendingTravel   = TravelRequest::Warp;
+            _pendingWarpMap  = std::move( mapPath );
+            _pendingWarpTile = tile;
+            return;
+        }
+        if ( _mover.consumeEncounterRequest() )
+            _pendingTravel = TravelRequest::Encounter;
     }
 
     void OverworldGameModeComponent::relinkOpenTalk()
@@ -294,6 +382,70 @@ namespace sw
     {
         (void)bRespawnViews; // 세우는 런타임 오브젝트가 없다 — 모습은 모두 씬에 있다
         processTalk( manager );
+        processTravel( manager );
+    }
+
+    void OverworldGameModeComponent::processTravel( GameObjectManager& manager )
+    {
+        const TravelRequest request = _pendingTravel;
+        _pendingTravel              = TravelRequest::None;
+        switch ( request )
+        {
+            case TravelRequest::None:
+            {
+                break;
+            }
+            case TravelRequest::Warp:
+            {
+                travelToWarpMap();
+                break;
+            }
+            case TravelRequest::Encounter:
+            {
+                enterEncounter( manager );
+                break;
+            }
+        }
+    }
+
+    void OverworldGameModeComponent::travelToWarpMap()
+    {
+        const string mapPath = std::move( _pendingWarpMap );
+        _pendingWarpMap.clear();
+        TileMapXMLData target{};
+        const bool     bRead = target.load( AssetID{ mapPath } );
+        if ( bRead == false || target._scenePath.empty() )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, bRead ? "names no scene" : "cannot be read" );
+            return;
+        }
+        GameSceneSubsystem* const pSceneFlow = game::findSubsystem<GameSceneSubsystem>();
+        if ( pSceneFlow == nullptr )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.WarpNoSceneFlow", "[Overworld] the warp to map '%#' has no game to travel in - the hero stays", mapPath );
+            return;
+        }
+        // 이 판은 씬과 함께 내려간다. 도착은 맵과 칸만 들고 새 씬의 오버월드가 한다(언리얼 OpenLevel 의 ?Portal= 옵션 자리).
+        const int2                                    tile     = _pendingWarpTile;
+        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [mapPath, tile]( Scene* pScene )
+        { OverworldGameModeComponentInternal::arriveInScene( pScene, mapPath, tile ); } );
+        if ( pSceneFlow->requestSceneThen( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
+            SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
+    }
+
+    void OverworldGameModeComponent::enterEncounter( const GameObjectManager& manager ) const
+    {
+        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+        if ( pFlow == nullptr )
+        {
+            SW_LOG_ERROR_ID( "OverworldGameMode.EncounterNoMinigameFlow", "[Overworld] a wild encounter has no game to enter '%#' in - the encounter is dropped", _encounterMinigame.c_str() );
+            return;
+        }
+        // 하위 레벨 전투는 주인공 자리에 얹는다(입구 볼륨 `MinigameTriggerComponent` 와 같다). 씬 전환 전투는 자리를 보지 않는다.
+        optional<SubLevelPlacement> placement = nullopt;
+        if ( const GameObject* const pHero = manager.resolveGameObject( _hero ) )
+            placement = MinigameSubsystem::makeAnchorPlacement( *pHero );
+        pFlow->requestEnter( _encounterMinigame.view(), placement );
     }
 
     void OverworldGameModeComponent::processTalk( GameObjectManager& manager )

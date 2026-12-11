@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
@@ -104,6 +105,25 @@ namespace
         return pManager;
     }
 } // namespace
+
+namespace sw
+{
+    /** @brief 바이너리 · 열거 · 구조체 · 글 코덱이 하나도 없는 값 형식입니다. */
+    struct SnapshotNoCodecValue
+    {
+        int32 _value{ 0 };
+    };
+
+    /** @brief 못 쓰는 칸을 든 컴포넌트입니다. 씬 오브젝트 쓰기 실패를 만든다. */
+    REFLECT( HideInMenu )
+    struct NoCodecSnapshotTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        SnapshotNoCodecValue _value;
+    };
+} // namespace sw
 
 using namespace sw;
 
@@ -375,3 +395,28 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
     SW_EXPECT_EQUAL( string( "scenes/moved/b.scene.xml" ), moved.value_or( string{} ) );
     SW_EXPECT_FALSE( gone.has_value() );
 }
+
+/**
+ * @brief [GameStateSnapshotTest] 씬 오브젝트 하나라도 바이너리로 못 쓰면 봉투를 내지 않는다(`SceneObjectWrite::ObjectFailed`)
+ * @details 빈 씬 섹션으로 성공하면 불러올 때 씬이 통째로 빈다. 코덱이 없는 값 형식의 칸을 든 컴포넌트로 실패를 만든다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, SceneObjectWithoutCodecFailsTheEnvelope )
+{
+    SW_EXPECT_LOG( "BinarySerializer.CannotWrittenValueInside" );
+    SW_EXPECT_LOG( "GameStateSnapshot.SceneObjectCouldNot" );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) )->addComponent<NoCodecSnapshotTestComponent>() );
+
+    GameStateSnapshot snapshot;
+    vector<uint8>     bytes{ 1, 2, 3 };
+    snapshot.beginCapture();
+    SW_EXPECT_FALSE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, makeMinigameBytes(), bytes ) );
+    SW_EXPECT_TRUE( ( bytes == vector<uint8>{ 1, 2, 3 } ) ); // 반쯤 쓴 봉투를 내주지 않는다
+}
+
+#include "TestGameStateSnapshot.cpp.gen.inl"
