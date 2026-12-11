@@ -1,12 +1,15 @@
 /**
  * @file ReplayRawInputTrack.h
  * @brief 리플레이의 원시 입력 트랙(QA 선택 트랙)입니다. 프레임마다 장치에 적용된 원시 이벤트를 담고, 가상 입력 원천으로 프레임 번호 그대로 재생하며, `.swreplay` 의 `RawInput` 덩이로 쓰고 읽습니다.
+ * @details 녹화 · 재생하는 곳이 개발 도구(버그 리포트 · 시나리오 녹화 · 에디터 입력 맵)뿐이라 EngineDev 에 있다. 배포 리플레이가 싣는 것은 의도 트랙이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+
+#include "Dev/Engine/EngineDevAPI.h"
 
 #include "Engine/Input/RawInputEvent.h"
 
@@ -19,7 +22,7 @@ namespace sw
      * @struct ReplayRawInputFrame
      * @brief 한 프레임에 장치에 적용된 원시 입력 이벤트 묶음입니다. 몇 번째 프레임인지는 목록에서의 위치이고, 녹화를 시작한 뒤 `recordFrame` 을 부른 순서입니다.
      */
-    struct SW_API ReplayRawInputFrame
+    struct SW_DEV_ENGINE_API ReplayRawInputFrame
     {
         float32               _deltaTime{ 0.016667f }; ///< 녹화 때의 프레임 시간입니다. 표시와 길이 계산에만 쓰고, 재생은 프레임 번호로 합니다.
         vector<RawInputEvent> _listRawEvent{};
@@ -36,7 +39,7 @@ namespace sw
      *          파일에는 프레임마다 덩이 하나(틱 = 프레임 번호, 바이트 = `dt f32 · 이벤트 수 u32 · RawInputEvent` 그대로)를 쓴다. `RawInputEvent` 배치가 바뀌면 `ReplayFile` 판을 올린다.
      *          언리얼에는 같은 자리가 없다(Gauntlet 은 자동화 스크립트, DemoNetDriver 는 패킷). 유니티 Input System 의 `InputEventTrace` 가 같은 일을 한다.
      */
-    class SW_API ReplayRawInputTrack final : public IVirtualInputSource
+    class SW_DEV_ENGINE_API ReplayRawInputTrack final : public IVirtualInputSource
     {
     public:
         ReplayRawInputTrack();
@@ -75,8 +78,7 @@ namespace sw
 
         /**
          * @brief 원시 입력 트랙만 든 `.swreplay` 로 저장합니다. 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildID`)가 없으면 로그를 남기고 false 입니다.
-         * @details 부르는 곳은 개발 도구(`BugReport::capture` · 에디터 입력 맵 에셋 저장)다. 두 타깃이 배포 구성에서도 지어지므로(DevTools 는 배포 에디터 테스트가 링크한다)
-         *          `SW_SHIPPING` 으로 빼지 않는다. 배포 게임 실행 파일에는 부르는 곳이 없어 링커가 버린다.
+         * @details 부르는 곳은 개발 도구(`BugReport::capture` · 에디터 입력 맵 에셋 저장)다.
          */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**

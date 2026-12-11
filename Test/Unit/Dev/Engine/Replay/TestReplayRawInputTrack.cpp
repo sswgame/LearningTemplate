@@ -4,11 +4,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Engine/Replay/ReplayRawInputTrack.h"
+
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 #include "Engine/Replay/ReplayFile.h"
-#include "Engine/Replay/ReplayRawInputTrack.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
