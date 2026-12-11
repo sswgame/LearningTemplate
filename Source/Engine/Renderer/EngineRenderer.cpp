@@ -384,9 +384,11 @@ namespace sw
             engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().releaseRetiredTextures( &_pRHI->getDevice() );
         }
 
-        // 패킷 · 씬 스냅샷은 FrameRenderer 단계가 만든다. 그 단계나 RHI 가 서지 않았으면(헤드리스 작업) 낼 패킷이 없다(패킷 채우기가 RHI 를 받는다).
-        if ( _pRHI == nullptr || _pPacketBuilder == nullptr || _pPacketBuilder->isInitialized() == false )
+        // 패킷 · 씬 스냅샷은 FrameRenderer 단계가 만든다. 그 단계가 서지 않았으면(헤드리스 작업) 낼 패킷이 없다.
+        if ( _pPacketBuilder == nullptr || _pPacketBuilder->isInitialized() == false )
             return;
+        if ( _pRHI == nullptr )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 패킷 빌더는 RHI 가 있어야 선다(`FrameRendererSubsystem::initializeSubsystem`)
         // 다시 읽힌 파이프라인 XML(에디터 핫 리로드)은 이번 패킷 앞에 렌더 스레드에 바꾸기를 맡긴다 — 렌더 스레드는 파일을 읽지 않는다.
         _frameRendererSubsystem.refreshReloadedPipeline();
 
