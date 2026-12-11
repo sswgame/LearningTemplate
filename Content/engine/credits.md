@@ -25,7 +25,7 @@
 | `textures/test/checker.dds` · `textures/test/pixelstripes.dds` | 이 저장소에서 만든 테스트 패턴(체커 · 줄무늬 — 커밋 `6361d2d54` · `bb857b284`) | 이 저장소 |
 
 - 내려받은 묶음의 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0)"). 파일 이름은 원본의 공백을 소문자 `_` 로 바꾼 것이다(바이트는 그대로).
-- 저장소에는 CC0 라틴 글꼴만 둔다. 한글 · CJK · 아랍 문자는 OS 시스템 글꼴로 대체한다(런타임 UI 결정 R1).
+- 저장소에는 라틴 글꼴만 둔다(라이선스는 docs/agents/FolderLayout.md "5 콘텐츠"). 한글 · CJK · 아랍 문자는 OS 시스템 글꼴로 대체한다(런타임 UI 결정 R1).
 - ambientCG 는 라이선스 페이지 원문으로 CC0 인지 확인했다("Creative Commons CC0 1.0 Universal License").
 - Poly Haven 은 라이선스 페이지(<https://polyhaven.com/license>) 원문으로 CC0 인지 확인했다("Our assets are all licensed as CC0" · "You do not need to give credit or attribution when using them" · "You can redistribute them").
 - Kenney UI Pack · Cursor Pack · Input Prompts 는 `License.txt` 의 "License: (Creative Commons Zero, CC0)", Particle Pack 은 "License (Creative Commons Zero, CC0)" 원문과 CC0 1.0 주소(`creativecommons.org/publicdomain/zero/1.0/`)로 확인했다.
