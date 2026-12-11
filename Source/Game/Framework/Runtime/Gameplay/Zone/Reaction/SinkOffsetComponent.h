@@ -45,8 +45,6 @@ namespace sw
         /** @brief 메시를 원래 자리로 되돌립니다(씬 전환 · 컴포넌트 제거에서 표현이 지하에 남지 않게). */
         void onEndPlay() override;
 
-        /** @brief 지금 내린 깊이(m)입니다(감시 값 · 진단). */
-        float32 getAppliedDepth() const { return _appliedDepth; }
         /** @brief 내리는 메시 수입니다(감시 값 · 진단). */
         uint32 getLoweredMeshCount() const { return static_cast<uint32>( _listVisual.size() ); }
         /** @brief 속성을 읽어 자기 메시를 내립니다(PostPhysics 틱, 이번 프레임 지역 처리 뒤). 자기 오브젝트만 쓰므로 매니저를 받지 않는다. */
@@ -74,6 +72,8 @@ namespace sw
         float32 _capsuleStep{ 0.1f };
 
         SW_TRANSIENT vector<SunkVisual> _listVisual;
-        SW_TRANSIENT float32            _appliedDepth;
+        // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 틱이 다시 쓴다).
+        PROPERTY( Transient, ReadOnly, Watch = "Zone.SinkVisual", Units = m, Tooltip = "Metres the target's look is lowered by its SinkOffsetComponent" )
+        float32 _appliedDepth;
     };
 } // namespace sw

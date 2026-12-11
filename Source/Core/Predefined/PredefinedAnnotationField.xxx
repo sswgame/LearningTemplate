@@ -100,6 +100,8 @@ REGISTER_ANNOTATION_FIELD( Property, ColorHDR, _bColorHDR, Editor )
 REGISTER_ANNOTATION_FIELD( Property, Multiline, _bMultiline, Editor )
 // 경로 칸이 받는 파일: "*.png;*.dds". 끌어다 놓은 경로가 맞지 않으면 받지 않는다
 REGISTER_ANNOTATION_FIELD( Property, FileFilter, _fileFilter, Editor )
+// 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 수 · bool 필드를 getter 없이 그대로 읽는다(언리얼 감시 창이 UPROPERTY 를 읽는 자리). 찾는 대상은 FUNCTION( Watch ) 와 같다. 에디터 메타데이터라 배포에는 없다
+REGISTER_ANNOTATION_FIELD( Property, Watch, _watch, Editor )
 REGISTER_ANNOTATION_FIELD( Property, Default, _defaultValue, Runtime )
 // 에셋 칸의 대상 종류입니다. 파서가 `AssetRef<T>` 칸에 스스로 적는다(손으로 적으면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, AssetType, _assetType, Runtime )
@@ -169,7 +171,7 @@ REGISTER_ANNOTATION_FIELD( Function, CallInEditor, _bCallInEditor, Editor )
 REGISTER_ANNOTATION_FIELD( Function, Exec, _bExec, Editor )
 // 이 이름의 개발 명령이다(`DevCommand = "game.save"`). 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Function, DevCommand, _devCommand, Editor )
-// 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
+// 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Function, Watch, _watch, Editor )
 // 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
 REGISTER_ANNOTATION_FIELD( Function, EditorPreview, _editorPreview, Editor )

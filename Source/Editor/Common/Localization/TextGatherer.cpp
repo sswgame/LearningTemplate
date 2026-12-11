@@ -674,10 +674,9 @@ namespace sw
                 const string* pSwitchName = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaLocalizableIf ) );
                 if ( pSwitchName == nullptr )
                     return false;
-                const PropertyInfo* pSwitch = type.findPropertyInHierarchy( hashed_string( pSwitchName->c_str() ) );
-                SW_ASSERT( pSwitch != nullptr );
-                bool bLocalized{ true };
-                return pSwitch != nullptr && StringUtil::tryParseBool( readPropertyValue( node, *pSwitch ), bLocalized ) && bLocalized == false;
+                const PropertyInfo& switchProperty = type.requireProperty( hashed_string( pSwitchName->c_str() ) ); // 메타의 이름은 코드가 적었다
+                bool                bLocalized{ true };
+                return StringUtil::tryParseBool( readPropertyValue( node, switchProperty ), bLocalized ) && bLocalized == false;
             }
 
             /** @brief 글 칸 값 하나를 `Localizable` 이면 모으고, 메타가 없는데 사람이 읽는 글로 보이면 경고합니다. @p bTurnedOff 는 `LocalizableIf` 가 끈 것이다. */

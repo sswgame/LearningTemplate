@@ -41,6 +41,8 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameFeatureScope;
@@ -55,10 +57,14 @@ namespace sw
     /**
      * @class MinigameSubsystem
      * @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<MinigameSubsystem>()`). 게임 스레드에서만 부릅니다.
+     * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`PROPERTY( Watch )`, `ReflectedDevEntrySubsystem`). 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
+    REFLECT()
     class SW_GAME_API MinigameSubsystem final : public GameInstanceSubsystem
     {
     public:
+        REFLECT_BODY();
+
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
         static constexpr const utf8*              kSubsystemName   = "MinigameSubsystem";
         /** @brief 팩 매니페스트에서 미니게임 정의를 적는 종류 이름입니다(`<Data kind="minigame" owner="<이름>" asset="<guid>"/>`). */
@@ -181,10 +187,6 @@ namespace sw
         bool isEntering() const { return _awaitedLoad != 0 && isLeaving() == false; }
         /** @brief 나가며 돌아갈 씬이 서기를 기다리는 중이면 true 입니다. */
         bool isLeaving() const { return _pReturning != nullptr; }
-        /** @brief 이 인스턴스에서 끈 범위들이 남긴 것(해제 검사)의 합입니다. 감시 값 `Minigame.LeakCount` 가 읽는다. */
-        uint32 getLeakCount() const { return _leakCount; }
-        /** @brief 씬 전환 미니게임에서 나와 돌아올 자리를 복원한 수입니다. 감시 값 `Minigame.RestoreCount` 가 읽는다. */
-        uint32 getRestoreCount() const { return _restoreCount; }
         /** @brief 마지막으로 넘긴 결과입니다. 없으면 빈 값입니다. 감시 값 `Minigame.LastResult` 이 읽는다. */
         const MinigameResult& getLastResult() const { return _lastResult; }
 
@@ -328,10 +330,13 @@ namespace sw
         Subscription                 _replicationHandler;   ///< 라우터에 단 처리기의 등록(처리기보다 뒤에 선언 — 먼저 풀린다). 세션이 닫히면 꺼진다
         vector<ObservedMinigame>     _listObserved;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
         NetPeerRole                  _replicationRole;      ///< `_replicationHandler` 의 역할
-        uint32                       _leakCount;            ///< 끈 범위들이 남긴 것의 합
-        uint32                       _restoreCount;         ///< 돌아올 자리 복원 수
         uint32                       _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)
         uint32                       _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)
         uint8                        _bRequestingScene : 1; ///< 이 흐름이 씬 로드를 요청하는 동안 1(받아들임 알림이 동기로 온다)
+        // 끈 범위들이 남긴 것(해제 검사)의 합과 씬 전환 미니게임에서 나와 돌아올 자리를 복원한 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다.
+        PROPERTY( Transient, ReadOnly, Watch = "Minigame.LeakCount", Tooltip = "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)" )
+        uint32 _leakCount{ 0 };
+        PROPERTY( Transient, ReadOnly, Watch = "Minigame.RestoreCount", Tooltip = "Times the scene captured before a scene-switch minigame was restored on leaving" )
+        uint32 _restoreCount{ 0 };
     };
 } // namespace sw

@@ -61,7 +61,6 @@ namespace sw
         , _pendingSlotRestore{}
         , _brokenRestoreBlock{}
         , _playTime{ 0.0 }
-        , _counts{}
     {
     }
 
@@ -170,7 +169,7 @@ namespace sw
         if ( completion._result != LocalStoreResult::Ok )
             SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSlotCouldNot", "Save slot '%#' could not be written (local store result %#)", completion._slot.c_str(), static_cast<int32>( completion._result ) );
         else
-            ++_counts._written;
+            ++_writtenSlotCount;
         SaveGameSavedEvent event{};
         event._slot     = completion._slot;
         event._bSuccess = completion._result == LocalStoreResult::Ok;
@@ -298,7 +297,7 @@ namespace sw
     {
         if ( bLoaded )
         {
-            ++_counts._loaded;
+            ++_loadedSlotCount;
             if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
                 pAutosave->resetProgress(); // 앞 진행의 체크포인트 · 요청으로 되돌린 진행을 저장하지 않는다(자동 저장 되돌리기는 아래 완료가 제 슬롯의 것으로 잇는다)
         }

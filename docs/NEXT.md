@@ -57,7 +57,7 @@
 - FrameCapture 를 Dev 로 옮기고 렌더러 확장점 뒤로 둔다. Core 메모리 · 태스크 프로파일 훅을 관찰자로, StateIO 검증을 검증기 인터페이스로 바꾼다. 런타임 트리(`Engine` · `Game/Framework` · `Game/Samples`)의 `Dev/` 폴더를 Dev 기능 DLL 로 옮긴다.
 
 바. 반사로 바꾸기(폴더별 병렬)
-- `Source/Dev/Game` 의 등록 약 180 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더의 `FUNCTION( Watch | DevCommand )` 로 옮기고 Dev 파일을 지운다(장치 `ReflectedDevEntrySubsystem`). 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 359 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다. `feature_refs` 린트(정의 없는 감시 값 · 명령 참조)도 `FUNCTION( Watch | DevCommand )` 를 정의로 읽게 한다.
+- `Source/Dev/Game` 의 등록 약 180 줄 가운데 찾기 → 게터 → 변환만 하는 감시 값과 함수 하나를 부르는 명령을 런타임 헤더로 옮기고 Dev 파일을 지운다. 필드 하나면 `PROPERTY( Watch )`(getter 도 지운다), 계산하면 `FUNCTION( Watch )`, 명령은 `FUNCTION( DevCommand )` 다(장치 `ReflectedDevEntrySubsystem`, 옮긴 것 `Save.Written` · `Save.Loaded` · `Minigame.LeakCount` · `Minigame.RestoreCount` · `Zone.SinkVisual` · `game.save` · `game.load`). 남은 `SW_AUTOMATION_GETTER_WATCH` 287 줄은 대상 없이 씬의 첫 컴포넌트를 읽으므로, 옮기려면 반사 감시 값에 "대상이 없으면 활성 씬의 첫 컴포넌트" 규칙을 먼저 더한다(매크로 모양은 갈래 w-macros 가 고친다). 벽시계 감시 값을 옮기려면 `FUNCTION( Watch, Clock = Wall )` 칸을 더한다. 지금 `#include "Game/…"` 는 75 파일 359 줄이고, 줄어드는 만큼 기준선을 둬 늘지 않게 막는다.
 - 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
 - 이름 정리 남은 몫: `…Runtime` 4 형식(`EditorOverlayBarRuntime` · `FighterRuntime` · `HidingGhostRuntime` · `NodeRuntime`)은 `…State` 형식이 이미 있어 겹친다. 뜻을 가려 합치거나 다른 꼬리(`…Live` 가 아닌 업계 용어)로 바꾼다.
 

@@ -58,9 +58,7 @@ namespace sw
             /** @brief 프로브의 베이크 칸(PROPERTY @p pName)을 읽습니다. 베이크 설정은 베이크만 읽으므로 컴포넌트에 getter 를 두지 않는다(언리얼 캡처 설정도 UPROPERTY 를 베이크가 읽는다). */
             static uint32 readBakeField( const ReflectionProbeComponent& probe, const utf8* pName )
             {
-                const PropertyInfo* const pInfo = ReflectionProbeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
-                SW_ASSERT( pInfo != nullptr );
-                return pInfo->getValue<uint32>( &probe );
+                return ReflectionProbeComponent::StaticType()->requireProperty( hashed_string( pName ) ).getValue<uint32>( &probe );
             }
         };
     } // namespace

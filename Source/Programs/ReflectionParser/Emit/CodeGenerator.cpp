@@ -457,9 +457,28 @@ namespace sw
                         CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
         }
 
-        // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다 — 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
+        // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch )` · `PROPERTY( Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다. 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
         const bool bHasDevEntry = VectorUtil::containsIf( typeInfo._listMethod, []( const ParsedFunctionInfo& method )
-        { return method._devCommand.empty() == false || method._watch.empty() == false; } );
+        { return method._devCommand.empty() == false || method._watch.empty() == false; } ) ||
+                                  VectorUtil::containsIf( typeInfo._listProperty, []( const ParsedPropertyInfo& prop )
+        { return prop._watch.empty() == false; } );
+        for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
+        {
+            if ( prop._watch.empty() )
+                continue;
+            if ( prop._tooltip.empty() )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: PROPERTY( Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, prop._memberName );
+            // 감시 값은 수 하나다(bool 은 0/1). 열거 · 글 · 컨테이너는 아직 읽지 않는다 — 그런 값은 FUNCTION( Watch ) 로 둔다.
+            if ( prop._bIsAccessor == SW_TRUE || prop._bIsContainer == SW_TRUE )
+            {
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: PROPERTY( Watch ) goes on a number or bool field\" );", typeInfo._name, prop._memberName );
+            }
+            else
+            {
+                emit.linef( "static_assert( std::is_arithmetic_v<decltype( Self::%# )>, \"%#::%#: PROPERTY( Watch ) goes on a number or bool field\" );", prop._memberName,
+                            typeInfo._name, prop._memberName );
+            }
+        }
         for ( const ParsedFunctionInfo& method : typeInfo._listMethod )
         {
             if ( ( method._devCommand.empty() == false || method._watch.empty() == false ) && method._tooltip.empty() )
@@ -471,7 +490,7 @@ namespace sw
         }
         if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )
         {
-            emit.linef( "static_assert( std::is_base_of_v<::sw::Subsystem, Self>, \"%#: FUNCTION( DevCommand | Watch ) needs a Component or a Subsystem\" );", typeInfo._name );
+            emit.linef( "static_assert( std::is_base_of_v<::sw::Subsystem, Self>, \"%#: FUNCTION( DevCommand | Watch ) and PROPERTY( Watch ) need a Component or a Subsystem\" );", typeInfo._name );
             emit.linef( "static_assert( ::sw::string_view( Self::kSubsystemName ) == %#,\"%#::kSubsystemName must equal its type name - dev tools find the subsystem by that name\" );",
                         CodeEmit::quoted( typeInfo._name ), typeInfo._name );
         }

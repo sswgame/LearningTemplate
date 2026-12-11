@@ -27,23 +27,13 @@ namespace sw
     class GameInstance;
     class SaveLock;
     class Scene;
-
-    /**
-     * @brief 끝난 게임 상태 세이브 슬롯 쓰기 · 읽기(복원까지) 중 성공한 수입니다. 감시 값 `Save.Written` · `Save.Loaded` 가 읽는다(`SaveGameSubsystem` 의 게터).
-     * @details 세이브 찍기 시간(`Save.CaptureMs`)은 여기 없다 — 프로파일러 구간으로 재서 배포에 칸도 비용도 남지 않는다.
-     */
-    struct SaveSlotCounts
-    {
-        uint32 _written{ 0 };
-        uint32 _loaded{ 0 };
-    };
 } // namespace sw
 
 namespace sw
 {
     /**
      * @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다.
-     * @details 반사는 개발 도구가 감시 값 · 개발 명령을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch | DevCommand )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
+     * @details 반사는 개발 도구가 감시 값 · 개발 명령을 이름으로 찾게 하려는 것이다(`FUNCTION( DevCommand )` · `PROPERTY( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
     REFLECT()
     class SW_GAME_API SaveGameSubsystem final : public GameInstanceSubsystem
@@ -93,10 +83,6 @@ namespace sw
         void    setPlayTime( float64 playTime ) { _playTime = playTime; }
         /** @brief 플레이 시간을 @p deltaTime 만큼 셉니다. 타이틀과 씬을 여는 동안은 세지 않습니다(게임 인스턴스가 프레임마다 부른다). */
         void updatePlayTime( float32 deltaTime );
-        FUNCTION( Watch = "Save.Written", Tooltip = "Game state save slots written successfully by the running game" )
-        uint32 getWrittenSlotCount() const { return _counts._written; }
-        FUNCTION( Watch = "Save.Loaded", Tooltip = "Game state save slots read and restored successfully by the running game" )
-        uint32 getLoadedSlotCount() const { return _counts._loaded; }
         /**
          * @brief 읽은 세이브 바이트를 적용합니다 — 슬롯 불러오기와 자동 저장 되돌리기가 함께 지나는 한 길(감사 G-7).
          * @details 옛 판 봉투는 먼저 이 빌드의 판으로 올린다(`GameStateSnapshot::upgradeEnvelope`). 봉투 머리의 씬 정체가 활성 씬이면 바로 복원하고, 다른 씬이거나 활성 씬이 서버의 월드이면 `GameSceneSubsystem::requestSceneThen` 으로 그 씬을 연 뒤 복원한다. 끝에 `SaveGameLoadedEvent` 를 내고 @p onApplied 를 부른다.
@@ -147,8 +133,12 @@ namespace sw
          * @details 예전에는 실패를 경고만 하고 간격 자동 저장(예: 300 초 · 슬롯 셋)이 깨진 씬을 15 분 안에 모든 슬롯에 썼다. 수동 · 간격 · 종료 저장이 모두
          *          `captureSnapshot( SaveGame )` 한 곳을 지나므로 거기서 문(`_saveLock`)을 본다.
          */
-        Subscription   _brokenRestoreBlock;
-        float64        _playTime; ///< 이 진행의 플레이 시간(초)
-        SaveSlotCounts _counts;   ///< 성공한 세이브 슬롯 쓰기 · 읽기 수
+        Subscription _brokenRestoreBlock;
+        float64      _playTime; ///< 이 진행의 플레이 시간(초)
+        // 성공한 슬롯 쓰기 · 읽기(복원까지) 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다. 세이브 찍기 시간은 프로파일러 구간으로 잰다.
+        PROPERTY( Transient, ReadOnly, Watch = "Save.Written", Tooltip = "Game state save slots written successfully by the running game" )
+        uint32 _writtenSlotCount{ 0 };
+        PROPERTY( Transient, ReadOnly, Watch = "Save.Loaded", Tooltip = "Game state save slots read and restored successfully by the running game" )
+        uint32 _loadedSlotCount{ 0 };
     };
 } // namespace sw

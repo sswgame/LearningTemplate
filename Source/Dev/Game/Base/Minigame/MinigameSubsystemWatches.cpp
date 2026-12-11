@@ -86,28 +86,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Minigame.LeakCount` 입니다 — 이 인스턴스에서 끈 미니게임 범위가 남긴 것의 합(0 이 아니면 `GameFeatureScope.Leaked*` 오류도 남았다). */
-            [[nodiscard]] static bool tryGetLeakCount( const GameObjectManager* pObjects, float64& outValue )
-            {
-                (void)pObjects;
-                const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pFlow->getLeakCount() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Minigame.RestoreCount` 입니다 — 씬 전환 미니게임에서 나와 돌아올 자리를 복원한 수(나가기가 끝났는지 기다리는 값). */
-            [[nodiscard]] static bool tryGetRestoreCount( const GameObjectManager* pObjects, float64& outValue )
-            {
-                (void)pObjects;
-                const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pFlow->getRestoreCount() );
-                return true;
-            }
-
             /** @brief 미니게임에서 나와 바탕 판에 있으면(켜진 · 나가는 미니게임이 없다) 흐름을, 아니면 nullptr 입니다 — 나온 뒤 메모리 감시 값의 조건. */
             static const MinigameSubsystem* findLeftFlow()
             {
@@ -170,9 +148,7 @@ namespace sw
                                false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minigameLastResult, "Minigame.LastResult", "Result handed over by the last finished minigame (after its scene was restored); none before one finished",
                                &MinigameSubsystemWatchesInternal::tryGetLastResult, false, false, Simulation );
-    SW_AUTOMATION_WATCH( minigameLeakCount, "Minigame.LeakCount", "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)",
-                         &MinigameSubsystemWatchesInternal::tryGetLeakCount, Simulation );
-    SW_AUTOMATION_WATCH( minigameRestoreCount, "Minigame.RestoreCount", "Times the scene captured before a scene-switch minigame was restored on leaving", &MinigameSubsystemWatchesInternal::tryGetRestoreCount, Simulation );
+    // `Minigame.LeakCount` · `Minigame.RestoreCount` 는 `MinigameSubsystem` 의 `PROPERTY( Watch )` 다.
     SW_AUTOMATION_WATCH( minigameDepth, "Minigame.Depth", "Stacked minigames (the active one and the ones it covers)", &MinigameSubsystemWatchesInternal::tryGetDepth, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( minigameLeaveAssetCacheBytes, "Minigame.LeaveAssetCacheBytes",
                                   "Estimated bytes held by the asset caches now, read after leaving a minigame (no value inside one; repeat enter and leave to see whether it grows)", &MinigameSubsystemWatchesInternal::tryGetLeaveAssetCacheBytes, Simulation );

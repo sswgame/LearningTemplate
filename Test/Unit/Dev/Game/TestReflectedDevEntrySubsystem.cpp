@@ -1,4 +1,4 @@
-// ReflectedDevEntrySubsystemTest — `FUNCTION( Watch | DevCommand )` 메타데이터만으로 감시 값 · 개발 명령 줄이 서고, 감시 값은 대상 오브젝트의 컴포넌트를 이름으로 찾아 읽는다(nogpu).
+// ReflectedDevEntrySubsystemTest — `FUNCTION( Watch | DevCommand )` · `PROPERTY( Watch )` 메타데이터만으로 감시 값 · 개발 명령 줄이 서고, 감시 값은 대상 오브젝트의 컴포넌트를 이름으로 찾아 읽는다(nogpu).
 #include "pch.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -14,8 +14,8 @@
 using namespace sw;
 
 /**
- * @brief [ReflectedDevEntrySubsystemTest] 형식의 메서드에서 감시 값 · 명령 줄을 짓는다 — 이름 · 설명 · 컴포넌트 대상 · 사용법(기본값 있는 인자는 대괄호)
- * @details 변이: 메타데이터 칸(`_watch` · `_devCommand`)을 읽지 않으면 줄 수가, 사용법에서 `<object>` 나 대괄호를 빠뜨리면 사용법 기대가 진다.
+ * @brief [ReflectedDevEntrySubsystemTest] 형식의 메서드 · 필드에서 감시 값 · 명령 줄을 짓는다 — 이름 · 설명 · 컴포넌트 대상 · 사용법(기본값 있는 인자는 대괄호)
+ * @details 변이: 메타데이터 칸(함수 `_watch` · `_devCommand`, 필드 `_watch`)을 읽지 않으면 줄 수가, 사용법에서 `<object>` 나 대괄호를 빠뜨리면 사용법 기대가 진다.
  */
 SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
 {
@@ -23,15 +23,20 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
     SW_REQUIRE_NOT_NULL( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
     ReflectedDevEntrySubsystem::collectEntries( *pType, true, listEntry );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listEntry.size() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listEntry.size() );
     uint32 commandCount = 0;
+    uint32 watchCount   = 0;
     for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
     {
         SW_EXPECT_TRUE( pEntry->_bComponent == SW_TRUE );
         SW_EXPECT_FALSE( pEntry->_help.empty() );
         if ( pEntry->_bWatch == SW_TRUE )
         {
-            SW_EXPECT_EQUAL( string( "Test.ReflectedCount" ), pEntry->_name );
+            ++watchCount;
+            // 필드 감시 값은 필드에서, 계산하는 감시 값은 함수에서 지었다
+            const bool bField = pEntry->_name == "Test.ReflectedCount";
+            SW_EXPECT_TRUE( bField || pEntry->_name == "Test.ReflectedLabelLength" );
+            SW_EXPECT_EQUAL( bField, pEntry->_bProperty == SW_TRUE );
         }
         else if ( pEntry->_name == "test.reflected.add" )
         {
@@ -47,11 +52,12 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
         }
     }
     SW_EXPECT_EQUAL( 2u, commandCount );
+    SW_EXPECT_EQUAL( 2u, watchCount );
 }
 
 /**
- * @brief [ReflectedDevEntrySubsystemTest] 올린 감시 값은 단계의 대상 오브젝트에서 그 형식의 컴포넌트를 찾아 반사 함수로 읽고, 서브시스템을 내리면 빠진다
- * @details 개발 모듈이 이미 색인을 세운 실행이면 그 줄을 쓴다(같은 이름을 둘 올리지 않는다). 변이: 대상 컴포넌트를 형식으로 찾지 않으면 값이 없다.
+ * @brief [ReflectedDevEntrySubsystemTest] 올린 필드 감시 값은 단계의 대상 오브젝트에서 그 형식의 컴포넌트를 찾아 private 필드를 읽고, 서브시스템을 내리면 빠진다
+ * @details 개발 모듈이 이미 색인을 세운 실행이면 그 줄을 쓴다(같은 이름을 둘 올리지 않는다). 변이: 대상 컴포넌트를 형식으로 찾지 않거나 필드를 읽지 않으면 값이 없다.
  */
 SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
 {
