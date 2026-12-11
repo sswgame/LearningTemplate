@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from generate.dev_source_folders import CONFIG_RELATIVE  # noqa: E402
-from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left  # noqa: E402
+from verify.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, evaluate_result  # noqa: E402
 
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
@@ -75,6 +75,31 @@ class FindNamesLeftTest(unittest.TestCase):
 
     def test_no_names_is_nothing_left(self) -> None:
         self.assertEqual(find_names_left(self.DATA, [], True), [])
+
+
+class EvaluateResultTest(unittest.TestCase):
+    LOG = ("[12:00:01] [Error] GameInstance: required data 'items' could not be read\n"
+           "[12:00:01] [Error] GameInstance: required data 'items' could not be read\n"
+           "[12:00:02] [Warning] slow frame\n"
+           "[12:00:03] [Error] Replay: is not read: the end mark is cut\n")
+
+    def evaluate_log(self, text: str, list_expected_error: list[str]) -> SmokeResult:
+        with tempfile.TemporaryDirectory() as folder:
+            log_path = Path(folder) / "App.log"
+            log_path.write_text(text, encoding="utf-8")
+            return evaluate_result(SmokeResult("App", log_path, True, "exit code 0", list_expected_error))
+
+    def test_exit_zero_with_unexpected_error_lines_fails(self) -> None:
+        result = self.evaluate_log(self.LOG, ["the end mark is cut"])
+        self.assertFalse(result.passed)
+        self.assertIn("2 unexpected [Error] lines", result.reason)
+
+    def test_expected_errors_and_warnings_keep_the_pass(self) -> None:
+        self.assertTrue(self.evaluate_log("[12:00:02] [Warning] slow frame\n[12:00:03] [Error] Replay: is not read: the end mark is cut\n", ["the end mark is cut"]).passed)
+
+    def test_failed_run_stays_failed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertFalse(evaluate_result(SmokeResult("App", Path(folder) / "missing.log", False, "exit code 3")).passed)
 
 
 if __name__ == "__main__":

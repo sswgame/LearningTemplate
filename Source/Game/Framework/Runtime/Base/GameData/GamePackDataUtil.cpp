@@ -26,7 +26,21 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the data kind is not registered (SW_ASSET_TYPE)", kindLabel } );
         if ( PathText::trimTrailingSlashes( packRoot ).empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind needs a pack root, but the game has none", kindLabel } );
-        expected<string> path = ContentPackManifest::resolveKind( packRoot, kindLabel, owner );
+        const expected<ContentPackList> packs = ContentPackList::loadCached( packRoot );
+        if ( packs.has_value() == false )
+            return unexpected( packs.error() );
+        const expected<ContentPackKindMatch> match = packs->findKind( kindLabel, owner );
+        if ( match.has_value() == false )
+            return unexpected( match.error() );
+        // 쿠커는 공용 팩에서 게임 설정의 <RequiredData> 줄만 굽는다(PackReachableSet::addRequiredDataRoots). <Depends> 로 닿은 공용 팩의 종류를 여기서 풀면 에디터에서만 읽히고 배포본에는 그 파일이 없다.
+        const string& matchedRoot = *match->_pPackRoot;
+        if ( ContentPackList::isSharedPack( matchedRoot ) && StringUtil::equals( matchedRoot, PathText::trimTrailingSlashes( packRoot ), TextCase::IgnoreCase ) == false )
+        {
+            Error error{ ErrorKind::InvalidArgument, "the data kind lives in a shared pack reached through <Depends> - name it in the game settings as <RequiredData kind pack> so the cook bakes it (kind, pack)", kindLabel };
+            error.appendDetail( ", " ).appendDetail( matchedRoot );
+            return unexpected( error );
+        }
+        expected<string> path = packs->resolveKind( kindLabel, owner );
         if ( path.has_value() == false )
             return unexpected( path.error() );
         outPath = std::move( *path );

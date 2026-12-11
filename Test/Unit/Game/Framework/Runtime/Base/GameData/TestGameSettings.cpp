@@ -37,6 +37,19 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 }
 
 /**
+ * @brief [GameSettingsTest] 게임 팩의 <Depends> 로 닿은 공용 팩의 종류는 게임 팩 기준으로 풀리지 않는다 — 쿠커가 공용 팩에서는 <RequiredData> 줄만 굽기 때문이다
+ */
+SW_TEST_CASE( GameSettingsTest, SharedPackKindThroughDependsIsRefused )
+{
+    sw::string                 path;
+    const sw::expected<void> found = sw::GamePackDataUtil::tryMakeKindPath( "game/hub", "items", path ); // 허브는 <Depends pack="common"/>, items 는 common 매니페스트의 줄
+    SW_REQUIRE_FALSE( found.has_value() );
+    SW_EXPECT_TRUE( found.error().message().find( "<RequiredData kind pack>" ) != sw::string_view::npos );
+    SW_EXPECT_EQUAL( sw::string_view( "items, common" ), found.error().detail() );
+    SW_EXPECT_TRUE( path.empty() );
+}
+
+/**
  * @brief [GameSettingsTest] 같은 파일의 `<Engine>` 요소는 `PackEngineSettings` 의 것이라 `GameSettings` 는 건너뛰고 자기 칸만 읽는다
  */
 SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )

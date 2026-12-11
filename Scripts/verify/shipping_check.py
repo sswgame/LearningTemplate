@@ -45,7 +45,7 @@ import signal
 import socket
 import subprocess
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
@@ -472,23 +472,42 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
     return SmokeResult("RedirectTables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
 
 
-def report_log_lines(result: SmokeResult) -> int:
-    """로그의 [Error] · [Warning] 줄을 같은 줄끼리 세어 찍고, 기대하지 않은 [Error] 줄 수를 돌려준다."""
+def count_log_lines(log_path: Path) -> dict[str, int]:
+    """로그의 [Error] · [Warning] 줄(앞의 시각을 뗀 글)마다 나온 수. 로그가 없으면 빈 표다."""
+    counts: dict[str, int] = {}
+    if log_path.is_file() is False:
+        return counts
+    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if LOG_LINE_PATTERN.search(line):
+            body = line.split("] ", 1)[1] if line.startswith("[") and "] " in line else line
+            counts[body] = counts.get(body, 0) + 1
+    return counts
+
+
+def is_expected_line(result: SmokeResult, body: str) -> bool:
+    return any(expected in body for expected in result.list_expected_error)
+
+
+def count_unexpected_errors(result: SmokeResult) -> int:
+    """기대하지 않은 [Error] 줄 수. 종료 코드가 0 이어도 이 수가 있으면 그 실행은 진 것이다(게임 인스턴스가 지고도 App 은 창을 닫으면 0 으로 끝난다)."""
+    return sum(count for body, count in count_log_lines(result.log_path).items() if "[Error]" in body and is_expected_line(result, body) is False)
+
+
+def evaluate_result(result: SmokeResult) -> SmokeResult:
+    """종료 코드 판정에 로그의 기대하지 않은 [Error] 줄을 더한 결과. 결과 줄이 PASS 인데 묶음이 지는 일이 없게 한 곳에서 정한다."""
+    unexpected_error_count = count_unexpected_errors(result)
+    if unexpected_error_count == 0:
+        return result
+    return replace(result, passed=False, reason=f"{result.reason}, but the log has {unexpected_error_count} unexpected [Error] lines")
+
+
+def report_log_lines(result: SmokeResult) -> None:
+    """로그의 [Error] · [Warning] 줄을 같은 줄끼리 세어 찍는다."""
     if result.log_path.is_file() is False:
         print(f"  (no log at {result.log_path})")
-        return 0
-    counts: dict[str, int] = {}
-    for line in result.log_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if LOG_LINE_PATTERN.search(line):
-            body = line.split("] ", 1)[1] if line.startswith("[") and "] " in line else line  # 앞의 시각을 뗀다
-            counts[body] = counts.get(body, 0) + 1
-    unexpected_error_count = 0
-    for body, count in sorted(counts.items(), key=lambda item: -item[1]):
-        is_expected = any(expected in body for expected in result.list_expected_error)
-        if "[Error]" in body and is_expected is False:
-            unexpected_error_count += count
-        print(f"  {count:4} {body}{'  (expected)' if is_expected else ''}")
-    return unexpected_error_count
+        return
+    for body, count in sorted(count_log_lines(result.log_path).items(), key=lambda item: -item[1]):
+        print(f"  {count:4} {body}{'  (expected)' if is_expected_line(result, body) else ''}")
 
 
 def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
@@ -521,10 +540,10 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []
     for run, preset in list_run:
-        result = run(project_root)
+        result = evaluate_result(run(project_root))
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
-        unexpected_error_count = report_log_lines(result)
-        if result.passed is False or unexpected_error_count > 0:
+        report_log_lines(result)
+        if result.passed is False:
             all_passed = False
             list_failed_preset.append(preset)
     for preset in dict.fromkeys(list_failed_preset):
