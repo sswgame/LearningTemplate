@@ -30,6 +30,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -176,6 +177,11 @@ namespace sw
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
+         * @brief 채팅 키트의 탈퇴 훅 몫입니다. 저장된 기록을 지우고(`deleteAccount`) 아직 쓰지 않은 그 계정의 기록(보낸 말, 참여한 귓속말)을 다음 `update` 가 대기열에서 빼게 합니다.
+         * @details 대기열은 서비스 스레드 메모리라 정리가 끝난 뒤의 쓰기가 지운 계정의 말을 다시 남긴다. 저장소 스레드에서 부르므로 계정을 잠금으로 지킨 목록에만 넣는다.
+         */
+        [[nodiscard]] ServiceStoreResult deleteAccountWithQueue( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const;
+        /**
          * @brief 참여자 색인보다 먼저 쓴 귓속말 채널에 색인 줄을 넣습니다(판 있는 백필 `ServiceBackfillRecord`, 한 호출에 채널 한 쪽). 줄의 날짜는 채널의 마지막 기록 날짜다.
          * @param outbDone 이 판이 끝났으면 참이다. 저장소 스레드에서 부른다.
          */
@@ -257,11 +263,13 @@ namespace sw
         /** @brief @p recipientID 에게 @p senderID 의 말을 실시간으로 보내도 되면 true 입니다. 막았거나 관계를 아직 모르면 false 입니다. */
         [[nodiscard]] bool isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const;
         void               queueHistory( const ChatMessage& message );
-        void               completeMessage( uint16 method, uint64 requestTag, ChatMessage&& message );
-        void               completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, Duration retryAfter = Duration::zero() );
-        void               addLocalMember( AccountID accountID, Member& member, const string& channelID );
-        void               removeLocalMember( AccountID accountID, Member& member, const string& channelID );
-        bool               isWhisperParticipant( AccountID accountID, string_view channelID ) const;
+        /** @brief 탈퇴 훅(`deleteAccountWithQueue`)이 넘긴 계정의 기록을 아직 쓰지 않은 대기열에서 뺍니다. */
+        void dropDeletedAccountHistory();
+        void completeMessage( uint16 method, uint64 requestTag, ChatMessage&& message );
+        void completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, Duration retryAfter = Duration::zero() );
+        void addLocalMember( AccountID accountID, Member& member, const string& channelID );
+        void removeLocalMember( AccountID accountID, Member& member, const string& channelID );
+        bool isWhisperParticipant( AccountID accountID, string_view channelID ) const;
         /** @brief 기록을 읽고 신고할 수 있는 채널이면 true 입니다. 귓속말은 당사자, 나머지는 이 서버의 멤버입니다. */
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelKind kind ) const;
 
@@ -286,5 +294,7 @@ namespace sw
         unordered_set<string>                    _uniqueIndexedGroupKeys; ///< 이 서버가 커밋한 TTL 색인 줄(채널 · 날짜마다 한 번). 날짜가 바뀌면 비운다
         UnixMilliseconds                         _indexedDayEnd;          ///< `_uniqueIndexedGroupKeys` 가 담은 날짜의 끝
         uint8                                    _bHistoryWriting;
+        mutable mutex                            _deletedAccountMutex; ///< 아래 목록을 저장소 스레드(`deleteAccountWithQueue`)와 서비스 스레드(`update`)가 함께 만진다
+        mutable vector<AccountID>                _listDeletedAccount;  ///< 대기열에서 기록을 뺄 탈퇴 계정이다. `update` 가 비운다
     };
 } // namespace sw

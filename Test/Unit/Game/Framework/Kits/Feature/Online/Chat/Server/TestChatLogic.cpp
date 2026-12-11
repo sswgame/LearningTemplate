@@ -917,7 +917,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     SW_REQUIRE_EQUAL( 6, database.countRecords( participantTable ) ); // 채널 셋 × 참여자 둘을 기록과 같은 트랜잭션에 넣었다
 
     ChatTestUtil::finishParticipantBackfill( database );
-    const AfterDeleteAccountFunction<&ChatLogic::deleteAccount, ChatLogic::kAfterDeleteAccountVersion> hook{}; // 키트가 등록하는 훅과 같은 꼴
+    const AfterDeleteAccountMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAfterDeleteAccountVersion> hook{ &rig._service }; // 키트가 등록하는 훅과 같은 꼴
     SW_EXPECT_TRUE( hook.getVersion() > IAfterDeleteAccount::kFirstVersion );
     for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
     {
@@ -928,6 +928,34 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
         SW_EXPECT_TRUE( rig.history( kCarol, ChatChannelID::makeWhisper( kAlice, kCarol ) )._listHistory.empty() );
         SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
     }
+}
+
+/**
+ * @brief [ChatLogicTest] 탈퇴 훅 뒤의 다음 update 는 아직 쓰지 않은 그 계정의 기록(보낸 월드 글, 받은 귓속말)을 대기열에서 빼고 쓴다. 남의 글과 남의 귓속말은 그대로 쓴다
+ * @details 변이: update 가 탈퇴 계정 목록으로 대기열을 거르지 않으면 정리 뒤의 쓰기가 Alice 의 글 둘을 다시 남겨 기록이 4 개다.
+ */
+SW_TEST_CASE( ChatLogicTest, AccountDeletionDropsQueuedHistory )
+{
+    MemoryServiceDatabase database;
+    ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
+    SW_REQUIRE_TRUE( rig.join( kAlice ) == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.join( kBob ) == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( kAlice, "from alice" )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( kBob, "from bob" )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.whisper( kBob, kAlice, "to alice" )._result == ChatResult::Ok );
+    SW_REQUIRE_TRUE( rig.whisper( kCarol, kBob, "to bob" )._result == ChatResult::Ok );
+    SW_REQUIRE_EQUAL( 4, rig._service.getQueuedHistoryCount() );
+
+    ChatTestUtil::finishParticipantBackfill( database );
+    SW_REQUIRE_TRUE( rig._service.deleteAccountWithQueue( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+    rig.flush();
+    SW_EXPECT_EQUAL( 0, rig._service.getQueuedHistoryCount() );
+    SW_EXPECT_EQUAL( 2, database.countRecords( ChatLogic::getHistoryTable().getName() ) );
+    const ChatCompletion world = rig.history( kBob );
+    SW_REQUIRE_EQUAL( size_t( 1 ), world._listHistory.size() );
+    SW_EXPECT_EQUAL( kBob, world._listHistory[0]._senderID );
+    SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.history( kBob, ChatChannelID::makeWhisper( kBob, kCarol ) )._listHistory.size() );
 }
 
 /**

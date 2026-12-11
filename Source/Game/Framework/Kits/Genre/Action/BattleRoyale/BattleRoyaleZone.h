@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -115,7 +116,7 @@ namespace sw
         int32                 getPhaseIndex() const { return _phaseIndex; }
         BattleRoyaleZoneStage getStage() const { return _stage; }
         /** @brief 지금 단계(기다림 또는 줄어듦)가 끝날 때까지 남은 시간(초)입니다. */
-        float32 getStageRemaining() const { return _stageRemaining; }
+        float32 getStageRemaining() const { return _stageRemaining.getRemaining(); }
         float32 getMapSize() const { return _mapSize; }
 
     private:
@@ -139,7 +140,7 @@ namespace sw
         PROPERTY( RuntimeState, Replicated )
         BattleRoyaleZoneStage _stage{ BattleRoyaleZoneStage::Final };
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
-        float32 _stageRemaining{ 0.0f };
+        Countdown _stageRemaining{};
         PROPERTY( RuntimeState, Replicated, Min = -1000000000, Max = 1000000000 )
         float2 _center{};
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1000000000 )
