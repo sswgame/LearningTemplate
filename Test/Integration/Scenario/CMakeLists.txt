@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Test/Integration/Scenario/CMakeLists.txt
-# @brief 시나리오를 CTest 항목으로 — 게임(`SW_GAME_NAME`, Playground 하나)이 싣는 게임 팩들(`Content/game/<팩>/automation/`) 바로 아래
+# @brief 시나리오를 CTest 항목으로 — 게임(`SW_GAME_NAME`, Hub 하나)이 싣는 게임 팩들(`Content/game/<팩>/automation/`) 바로 아래
 #        `*.scenario.xml` 모두를 체인 하나(`Scenario.<게임>` — `App -scenario=a,b,c -scenario-keep-going -scenario-backends=all -unattended`, 라벨 hostgpu — 창과 GPU 가 있는 PC 에서)로 돌린다.
 #        엔진 시나리오(`Content/engine/automation/`)도 그 체인에 든다.
 #        목록이 없다 — 폴더를 훑는다. 게임마다 팩이라(허브 · 미니게임 · testbed) `Content/game/` 아래 모든 팩의 automation/ 을 고른다. 체인 이름은 게임 이름(소문자)이다.
@@ -125,11 +125,11 @@ if(TARGET EditorModule)
 	endforeach()
 endif()
 
-# 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Playground 하나다(`cmake/Modules/Config/GenerateConfigConstants.cmake`).
+# 게임 시나리오 — 게임 모듈 타깃(`SW_ACTIVE_GAME_TARGET`)이 있는 구성에서. 게임은 Hub 하나다(`cmake/Modules/Config/GenerateConfigConstants.cmake`).
 get_property(active_game_target GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET)
 set(sequential_scenario_prefixes shooter3d shooter3dreplay) # 백엔드를 차례로 돌릴 미니게임의 시나리오 이름 앞붙이(`<앞붙이>_*`) — 게임 체인에서 떼어 제 체인 `Scenario.<팩>.<앞붙이>` 로(아래). shooter3dreplay 는 키 복원 결정성을 고치는 동안 격리 표가 따로 빼는 리플레이 단계다
 if(active_game_target)
-	string(TOLOWER "${SW_GAME_NAME}" pack) # 체인 이름(`Scenario.playground`) — 격리 표 · 로그 이름이 이 이름을 쓴다
+	string(TOLOWER "${SW_GAME_NAME}" pack) # 체인 이름(`Scenario.hub`) — 격리 표 · 로그 이름이 이 이름을 쓴다
 	# 게임 팩마다 automation/ — 팩이 늘면 Content/game 폴더가 바뀌어 다시 구성한다(뿌리 훑기는 팩 폴더마다 sw_add_source_tree_root).
 	file(GLOB list_game_pack LIST_DIRECTORIES true "${scenario_root}/game/*")
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scenario_root}/game")

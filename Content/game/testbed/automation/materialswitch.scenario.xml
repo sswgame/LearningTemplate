@@ -7,7 +7,7 @@
   지금: 머티리얼이 들어올 때 런타임 스위치 조합을 낮은 우선순위로 미리 만들고(`MaterialCache::appendRuntimeSwitchWarmEntries`), 아직 `Building` 이면 직전 변형으로 그린다
   (`GPUShaderPermutation::_fallbackHash`). 그래서 바꾼 뒤 매 프레임 빠진 배치가 0 이다(`Assets.Pending` 은 렌더러가 빠뜨린 배치를 센다).
   판정: 바꾼 직후 여러 프레임 `Assets.Pending` 0, 그리고 외곽선을 끈 그림이 켠 그림과 다르다(골든 없이 두 장 비교).
-  실행: ctest -R Scenario.game.playground
+  실행: ctest -R Scenario.game.hub
 -->
 <Scenario name="game.testbed.materialswitch" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/toonshowcase.scene.xml"/>

@@ -1,12 +1,12 @@
 """
 온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.people`) — 전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
 
-  py -3 -m Scripts online-service-session run                                   # 기본: Playground, 메모리 저장소
+  py -3 -m Scripts online-service-session run                                   # 기본: Hub, 메모리 저장소
   py -3 -m Scripts online-service-session run --server-config <서버 설정 경로>   # 저장소 · 캐시 · 키트 · 제공자를 그 설정이 고른다(sqlite · postgres · resp 도 같은 길)
   py -3 -m Scripts online-service-session people                                 # 서버 하나 · 클라이언트 둘: 친구 신청 → 수락, 금화 거래 정산 → 모자란 거래는 잠글 때 거절
 
-설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`GF_Server_SQLStore` · `GF_Server_CacheStore`)는 Playground 매니페스트가 켠다(`_listModuleOverride`).
-`Config/Server/Online/Playground.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
+설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`GF_Server_SQLStore` · `GF_Server_CacheStore`)는 Hub 매니페스트가 켠다(`_listModuleOverride`).
+`Config/Server/Online/Hub.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
 서버는 매치 서버다(`gv_firstMinigame` 이 매치 맵을 첫 씬으로 띄운다). 매칭은 허브에서 매치형 미니게임(`shooter3d_match`)으로 들어가 선다 - 혼자 서는 모드(`arena_solo`)라 줄을 서면 바로 이 서버
 (`_publicAddress` 로 디렉터리에 등록한 게임 서버)로 배정되고, 접속 티켓으로 그 게임 포트(암호화 UDP)에 붙은 뒤 매치에 들어간다. 나오면 서버가 순위표 `arena_kills` 에 점수를 내고, 클라이언트가 내는 점수는 거절된다.
 판정: 값은 클라이언트 시나리오(`netpair/online_run` · `people_first` · `people_second`)가 감시 값으로 본다. 여기는 종료 코드, 서버가 점수를 내고 저장한 사건(로그 id), 허용 밖 Error · Warning 줄을 본다.
@@ -31,7 +31,7 @@ from sessions.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessS
 from common.http_server import free_port
 from sessions.ctest_items import CtestItem
 
-_DEFAULT_CONFIG = "Config/Server/Online/Playground.json"
+_DEFAULT_CONFIG = "Config/Server/Online/Hub.json"
 _FOLDER = "game/testbed/automation/netpair"
 _RUN_SCENARIO = f"{_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{_FOLDER}/people_first.scenario.xml", f"{_FOLDER}/people_second.scenario.xml")
@@ -84,7 +84,7 @@ def _run(argument: argparse.Namespace) -> int:
         client = group.start_scenario("client", list_exe[1], _RUN_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
         # 서버가 점수를 저장한 뒤라야 순위표에 있다 — 그 사건을 보고 순위표를 읽게 한다(값은 시나리오가 본다). 클라이언트가 먼저 끝났으면 기다리지 않는다.
         if server.wait_for_log("Leaderboard.ServerScoreStored", _SCENARIO_TIMEOUT_SECONDS, while_running=client):
-            client.send_if_running("playground.online.topkills")
+            client.send_if_running("hub.online.topkills")
         else:
             problems.append("the match server did not store the score of the player who left")
         client.wait(_SCENARIO_TIMEOUT_SECONDS)
@@ -109,10 +109,10 @@ def _run_people(argument: argparse.Namespace) -> int:
         first = group.start_scenario("client1", list_exe[1], _PEOPLE_SCENARIOS[0], variables, stdin=True)
         second = group.start_scenario("client2", list_exe[1], _PEOPLE_SCENARIOS[1], variables)
         # 금화 우편은 접속한 계정에게만 간다 — 로그인을 보고 서버 콘솔로 넣고, 저장된 뒤 받는 쪽이 목록을 다시 읽게 한다(값은 시나리오가 본다).
-        if first.wait_for_log("Playground.OnlineLoggedIn", _SCENARIO_TIMEOUT_SECONDS):
-            server.send_if_running("playground.online.sendmail 100 playground_dev")
-            if server.wait_for_log("Playground.OnlineSelfMailSent", _TIMEOUT_SECONDS):
-                first.send_if_running("playground.online.listmail")
+        if first.wait_for_log("Hub.OnlineLoggedIn", _SCENARIO_TIMEOUT_SECONDS):
+            server.send_if_running("hub.online.sendmail 100 hub_dev")
+            if server.wait_for_log("Hub.OnlineSelfMailSent", _TIMEOUT_SECONDS):
+                first.send_if_running("hub.online.listmail")
             else:
                 problems.append("the server did not store the gold mail")
         for client in (first, second):

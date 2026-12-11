@@ -8,7 +8,7 @@
   3) 구덩이를 넘어 체크포인트(x 15)를 지나 구덩이 2(x 25..27)에 떨어지면 제자리를 다 썼으므로 체크포인트에 선다.
   4) 세이브 → 한 번 더 죽어 상태를 바꾼 뒤 불러오기 → 체크포인트 · 제자리 횟수 · 부활 셈이 세이브 때로 돌아오고, 다시 떨어지면 그 체크포인트에 선다.
   씬: 바닥 윗면 y 1, 시작 (1.5, 1.6), 골 x 37. 감시 값: ActionPlatformer.Respawns · .LastRespawnPolicy(0 체크포인트, 1 제자리) · .LastRespawnShift · .InPlaceUses · .RespawnPhase · .Checkpoint.
-  실행: ctest -R Scenario.game.playground (체인의 한 단계)
+  실행: ctest -R Scenario.game.hub (체인의 한 단계)
 -->
 <Scenario name="game.testbed.kitdemo_respawn" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_respawn"/>

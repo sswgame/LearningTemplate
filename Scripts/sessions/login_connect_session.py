@@ -1,7 +1,7 @@
 """
 여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn`).
 
-  py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Playground): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
+  py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
   py -3 -m Scripts login-connect-session floor --preset Ninja-Release    # 두 사람이 움직이는 바닥 맵의 매치에서 서로 보고 쏜다(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session respawn --preset Ninja-Release  # 두 사람이 한 매치 서버에서 동시에 둔다: 서로 쏘아(서버 판정) 쓰러짐 → 같은 매치에서 다시 태어남(서버 둘 · 클라이언트 둘)
@@ -154,8 +154,8 @@ def _finish(list_server: list[ChildProcess], list_client: list[ChildProcess], pr
     return finish_session("login-connect-session", list_server, list_client, problems, ok_message)
 
 
-# Playground 허브 서버와 클라이언트(T10) — 시작 맵이 허브(maps/hub)다. 계정 · 서버 이름은 클라이언트 시나리오의 `net.ticketconnect` 줄과 같아야 한다.
-_MMO_SERVER_NAME = "playground_hub"
+# 허브 서버와 클라이언트(T10) — 시작 맵이 허브(maps/hub)다. 계정 · 서버 이름은 클라이언트 시나리오의 `net.ticketconnect` 줄과 같아야 한다.
+_MMO_SERVER_NAME = "hub_server"
 _MMO_ACCOUNT = ("hub_netpair", "hub_netpair_pw_1")
 _MMO_SCENARIOS = (_scenario("hub_first"), _scenario("hub_return"))
 # 두 클라이언트를 함께 띄워 폰 복제 · 예측을 보는 시나리오(시나리오, 계정) — 계정 비밀번호는 `<계정>_pw_1` 이다. 회선 흉내(보내는 쪽)는 두 클라이언트 모두에 건다.
@@ -218,7 +218,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
 
 # 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(아래 RESP 서버)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
-_MATCH_ACCOUNTS = (("playground_dev", "playground_dev_pw"), ("playground_dev2", "playground_dev2_pw"))
+_MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2
 _MATCH_MINIGAME = "shooter3d_match"
 _MATCH_SCENARIO = _scenario("match_roundtrip")

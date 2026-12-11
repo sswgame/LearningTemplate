@@ -7,7 +7,7 @@
   ③ 파도 있는 물(호수, 수면 Y 8): BuoyancyComponent 폰툰을 단 Floater 가 수면 둘레에 뜬다.
   ④ 물 상자(BuoyancyVolumeComponent, 윗면 Y 52, 흐름 +X 0.3 m/s): Bobber 가 잠겨 떠 있고 흐름을 따라 +X 로 밀린다.
   ⑤ 경첩(JointComponent, 월드에 연결): Sign 은 고리 1 m 아래에 매달린 채 떨어지지 않는다.
-  실행: App -scenario=game/testbed/automation/waterplay.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/waterplay.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.waterplay" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/waterplay.scene.xml"/>

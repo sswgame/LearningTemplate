@@ -4,7 +4,7 @@
   카메라 흔들림(CameraShakeChannel · CameraManagerComponent · CameraImpulse) — 무대 maps/camerashake. 화면 카메라의 X 로 판정한다(가만히 보는 View 는 x 0).
   ① 충격이 카메라를 옆으로 밀었다가 ② 길이(0.4 s)가 지나면 제자리로 정확히 돌아온다 ③ 감쇠 반지름 밖의 충격은 흔들지 않는다 ④ 사용자 설정(gv_cameraShakeScale 0)이면 흔들리지 않는다
   ⑤ 애니메이션 알림(Impact → CameraShake 처리기)도 같은 길로 흔든다.
-  실행: App -scenario=game/testbed/automation/camerashake.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/camerashake.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.camerashake" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/camerashake.scene.xml"/>

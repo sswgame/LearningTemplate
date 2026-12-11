@@ -429,52 +429,52 @@
 		</entry>
 		<entry key="HubCard.Blue" source="B">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Card" source="{color}{value}">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.DrawTwo" source="+2">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Green" source="G">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Red" source="R">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Reverse" source="V">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Skip" source="S">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Wild" source="W">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.WildDrawFour" source="W+4">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Yellow" source="Y">
 			<origins>
-				<item>Source/Game/Samples/Playground/Hub/HubCardHUDViewModel.cpp</item>
+				<item>Source/Game/Samples/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Hunting Rifle" source="Hunting Rifle" context="Item name">
@@ -991,29 +991,29 @@
 		</entry>
 		<entry key="Subtitle.Guide" source="Guide" context="Subtitle speaker (audio event SubtitleGuideLine)">
 			<origins>
-				<item>game/hub/audio/playground.audioevents.xml</item>
+				<item>game/hub/audio/hub.audioevents.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.GuideLine" source="Follow the lantern path to the old bridge." context="Subtitle line">
 			<origins>
-				<item>game/hub/audio/playground.audioevents.xml</item>
+				<item>game/hub/audio/hub.audioevents.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.LongLine"
 		       source="The ford is gone after the storm; take the long road past the mill and wait for the bell."
 		       context="Subtitle line long enough to wrap at the maximum width">
 			<origins>
-				<item>game/hub/audio/playground.audioevents.xml</item>
+				<item>game/hub/audio/hub.audioevents.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.Scout" source="Scout" context="Subtitle speaker (audio event SubtitleScoutLine)">
 			<origins>
-				<item>game/hub/audio/playground.audioevents.xml</item>
+				<item>game/hub/audio/hub.audioevents.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.ScoutLine" source="Movement on the ridge. Stay low." context="Subtitle line">
 			<origins>
-				<item>game/hub/audio/playground.audioevents.xml</item>
+				<item>game/hub/audio/hub.audioevents.xml</item>
 			</origins>
 		</entry>
 		<entry key="Take the offer (J)   Ask for more (K)"

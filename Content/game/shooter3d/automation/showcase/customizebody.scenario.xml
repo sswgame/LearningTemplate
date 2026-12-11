@@ -10,7 +10,7 @@
 -->
 <Scenario name="game.shooter3d.customizebody" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<!-- 투구가 두건을 감춘다(규칙 HelmetHidesHood) -->

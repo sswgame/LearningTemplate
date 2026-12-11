@@ -3,7 +3,7 @@
 <!--
   RHI 계약 — 공통 입구(IRHIDevice · IRHICommandContext)의 거절과 바인딩 규칙을 살아 있는 장치에서 확인한다(C++ RHIContractCheck). 백엔드마다 같은 답이어야 한다.
   거절은 같은 로그 ID 하나씩, 그림(5x1 대상 되읽기)은 어긋나면 RHIContractCheck.Failed 다. 두 번 돌려 자원을 놓고 다시 만드는 길도 본다.
-  실행: ctest -R Scenario.playground
+  실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.rhicontract" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/rendertest3d.scene.xml"/>

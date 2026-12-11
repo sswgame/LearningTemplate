@@ -311,8 +311,8 @@ class ShippingLinkCheckTest(unittest.TestCase):
                 self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/Dev/Tools/)"])
 
     def test_dev_folder_targets_are_dev_kind(self) -> None:
-        graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
-        self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Playground/Dev/)", "App -> B (Source/Engine/Scene/Dev/)"])
+        graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Hub/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
+        self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Engine/Scene/Dev/)"])
 
 
 class CMakeConstantsRoundTripTest(unittest.TestCase):

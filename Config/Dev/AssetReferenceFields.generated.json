@@ -1046,7 +1046,7 @@
       ]
     },
     {
-      "owner": "game:Playground",
+      "owner": "game:Hub",
       "listField": [
         "_autoPlanPath",
         "_autoPlayPrefab",

@@ -5,11 +5,11 @@
   고정 해(Sun) · 고정 프레임 시간 · 자동 짓기 끔.
   화면 띠 · 나무 줄 · 가운데 다섯 영역을 백엔드별 골든과 견준다(예전의 darkFraction 문턱 대신) — 그림자가 화면 어느 띠에서 통째로 사라지면 그 영역이 진다.
   아래 · 오른쪽 띠는 지도 밖 빈 곳(어두운 배경)이 커서 쓰지 않는다. 180 프레임은 옛 시나리오의 찍는 프레임 그대로다(공원이 돌아가는 시뮬레이션 시간).
-  실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/themepark_shadow.scenario.xml -unattended
+  실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/themepark_shadow.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.themepark_shadow" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/automation/themepark_stage/stage.scene.xml"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 무대의 ParkEntrance(원점)에 공원을 하위 레벨로 얹는다 -->
 	<DevCommand line="minigame.enter themepark ParkEntrance"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>

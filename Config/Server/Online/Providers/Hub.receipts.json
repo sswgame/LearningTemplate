@@ -1,0 +1,26 @@
+{
+    "providers": [
+        {
+            "kind": "steam",
+            "appId": "480",
+            "keySecretEnvironment": "SW_HUB_STEAM_KEY",
+            "buyerBinding": "linkedLogin",
+            "buyerLoginProvider": "steam"
+        },
+        {
+            "kind": "google",
+            "packageName": "com.example.hub",
+            "serviceAccountEnvironment": "SW_HUB_GOOGLE_SERVICE_ACCOUNT",
+            "buyerBinding": "accountToken"
+        },
+        {
+            "kind": "apple",
+            "issuerId": "00000000-0000-0000-0000-000000000000",
+            "keyId": "PLAYGRDKEY",
+            "bundleId": "com.example.hub",
+            "signingKeySecretEnvironment": "SW_HUB_APPLE_SIGNING_KEY",
+            "rootCertificateFile": "Config/Server/Online/AppleRootCA-G3.pem",
+            "buyerBinding": "accountToken"
+        }
+    ]
+}

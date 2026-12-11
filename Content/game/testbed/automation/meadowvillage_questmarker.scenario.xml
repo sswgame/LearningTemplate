@@ -5,11 +5,11 @@
   과수원이 서서 부탁이 끝나면 사라지는지 본다. meadowvillage_day.scenario 와 같은 흐름(날 단위로 시계를 감는다)에서 마커 가시성(UI.MarkerVisible)의 이력이 0 → 1 → 0 인지,
   부탁 상태의 이력이 NotStarted → Active → Completed 인지 단언한다. 마커는 UI 갱신이 놓으므로 프레임마다 읽어 이력으로 본다.
   시작의 10 프레임은 부탁 전에 마커가 뜨지 않는 것을 보는 자리라 고정 대기다.
-  실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/meadowvillage_questmarker.scenario.xml -unattended
+  실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/meadowvillage_questmarker.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.meadowvillage_questmarker" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Exists" target="OrchardSite" equals="1" timeoutFrames="30"/> <!-- 과수원 자리가 섰다 -->
 	<Expect watch="Quest.Status" target="meadow_request" is="NotStarted"/>
 	<Expect watch="UI.MarkerVisible" target="OrchardSite" equals="0"/>

@@ -4,7 +4,7 @@
   록온(LockOnSelector) — 무대 maps/guarddemo. 후보는 Guard 가 감각으로 기억하는 대상이다. 값으로 판정한다(골든 없음). 대상 이름 칸은 없으면 빈 이름이다.
   ① 앞 가운데 대상을 잡는다 ② 좌우로 넘기고, 그쪽에 더 없으면 그대로다 ③ 벽 뒤로 가려지면 유예(0.5 s) 동안 유지하다 풀린다 ④ 놓기 ⑤ 끊는 거리(10 m)를 넘으면 바로 풀린다
   ⑥ 잡는 거리(9 m) 밖은 보여도 잡지 않는다.
-  실행: App -scenario=game/testbed/automation/lockon.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/lockon.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.lockon" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/guarddemo.scene.xml"/>

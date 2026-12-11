@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="d1495cf4de26154a73324b6311e51dd0"?>
 <!--
-  공용 어빌리티 카탈로그(게임 기능 PlaygroundAbilities 가 게임 범위에 건다) — 지역 효과 시연(maps/zoneshowcase · surfaceinteraction)과 마을(maps/hub) 주민, 아레나 미니게임(minigames/abilityarena)의 이펙트 · 어빌리티 · 세트.
+  공용 어빌리티 카탈로그(게임 기능 HubAbilities 가 게임 범위에 건다) — 지역 효과 시연(maps/zoneshowcase · surfaceinteraction)과 마을(maps/hub) 주민, 아레나 미니게임(minigames/abilityarena)의 이펙트 · 어빌리티 · 세트.
   지역 프로필(zones/*.zone.xml)은 이펙트를 정본으로 쓴다: 가라앉음은 머문 시간만큼 쌓이는 스택(SinkDepth · MoveSpeedScale 를 스택 수만큼 바꾼다),
   감속은 MovementConstraint 가 읽는 속성(MoveSpeedScale), 상태는 태그(삼켜짐 · 끌려감 · 화상 · 중독). 저항 · 면역은 대상 쪽이다 —
   화염 면역은 이펙트의 BlockedTag(State.Fireproof), 저항은 지역의 식이 대상 속성(FireResist)을 읽는다.

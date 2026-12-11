@@ -26,12 +26,12 @@ class WebPackageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             with self.assertRaises(WebPackageError) as context:
-                make_web_package("Playground", root / "build", root / "packs", root / "out", PROJECT_ROOT, include_automation=False)
+                make_web_package("Hub", root / "build", root / "packs", root / "out", PROJECT_ROOT, include_automation=False)
             self.assertIn("App.js", str(context.exception))
             self.assertFalse((root / "out").exists())  # 멈춘 묶음은 폴더를 남기지 않는다
 
     def test_page_loads_canvas_then_loader_then_app(self) -> None:
-        page = INDEX_HTML.format(title="Playground", loader=PACK_LOADER_NAME, reporter="")
+        page = INDEX_HTML.format(title="Hub", loader=PACK_LOADER_NAME, reporter="")
         self.assertIn('<canvas id="canvas"', page)  # WebWindow::kCanvasSelector
         self.assertLess(page.index("var Module"), page.index(PACK_LOADER_NAME))
         self.assertLess(page.index(PACK_LOADER_NAME), page.index('"App.js"'))
@@ -53,7 +53,7 @@ class WebPackageTest(unittest.TestCase):
 
     def test_check_page_reports_between_module_and_app(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            write_check_page(Path(folder), "Playground", "abc123")
+            write_check_page(Path(folder), "Hub", "abc123")
             page = (Path(folder) / "check.html").read_text(encoding="utf-8")
         self.assertLess(page.index("var Module"), page.index("__swcheck/"))
         self.assertLess(page.index("__swcheck/"), page.index('"App.js"'))
@@ -76,7 +76,7 @@ class WebPackageTest(unittest.TestCase):
         scenario = "game/testbed/automation/web/dominput.scenario.xml"
         self.assertTrue((PROJECT_ROOT / "Content" / scenario).is_file())
         with tempfile.TemporaryDirectory() as folder:
-            write_scenario_page(Path(folder), "Playground", scenario)
+            write_scenario_page(Path(folder), "Hub", scenario)
             page = (Path(folder) / "check.html").read_text(encoding="utf-8")
         self.assertIn(f'"-scenario={scenario}"', page)
         self.assertLess(page.index("Module.arguments"), page.index('"App.js"'))

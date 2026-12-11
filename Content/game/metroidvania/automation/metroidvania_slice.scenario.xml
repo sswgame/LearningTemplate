@@ -5,7 +5,7 @@
   플레이어와 같은 입력(키 · 입력 맵 액션 Metroidvania.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.
   자리: 시작 · 쉬는 곳 2.5, 허물 9, 날개 18, 문턱 벽 24(높이 4 m — 한 번 점프 3.2 m 로 못 넘는다), 파수꾼 33. 달리기 7 m/s, 사거리 2.2 m. 허물은 두 번(50 씩), 파수꾼은 다섯 번(받는 피해 0.4 배).
   감시 값: Metroidvania.Phase(0 탐험, 1 죽음) · .Result(MatchResult) · .PlayerX · .Abilities · .Currency · .VisitedAreas.
-  실행: ctest -R Scenario.playground · App -scenario=game/metroidvania/automation/metroidvania_slice.scenario.xml -unattended
+  실행: ctest -R Scenario.hub · App -scenario=game/metroidvania/automation/metroidvania_slice.scenario.xml -unattended
 -->
 <Scenario name="game.metroidvania.metroidvania_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="metroidvania"/>

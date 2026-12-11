@@ -7,9 +7,9 @@
         "Source/Game/Framework/Client/":"GameFramework 의 보이는 몫(HUD · 마커 · 뷰 · 상점 · 인벤토리 화면)",
         "Source/Dev/Game/Client/": "GameFrameworkDev 의 화면 쪽 개발 도구(HUD · 흐름 · 상점 · 인벤토리 디버그 화면)",
         "Source/Game/Framework/Kits/": "키트의 `Client/` 는 따로 짓는 모듈(GF_Client_<X>, 매니페스트 `_listTarget` 이 Client)이고 그 안의 더 깊은 `Client/`(예: `Dev/Client/`)도 같다",
-        "Source/Game/Samples/Playground/Client/": "Playground 의 화면 시연(인벤토리 · 상점 데모 컴포넌트)",
-        "Source/Game/Samples/Playground/Online/Client/": "Playground 온라인 상점의 개발 전용 클라이언트 몫(Dev/OnlineShop)",
-        "Source/Game/Samples/Playground/Velmora/Client/": "Velmora 조우의 보이는 컴포넌트"
+        "Source/Game/Samples/Hub/Client/": "Hub 의 화면 시연(인벤토리 · 상점 데모 컴포넌트)",
+        "Source/Game/Samples/Hub/Online/Client/": "Hub 온라인 상점의 개발 전용 클라이언트 몫(Dev/OnlineShop)",
+        "Source/Game/Samples/Hub/Velmora/Client/": "Velmora 조우의 보이는 컴포넌트"
     },
     "_serverOnlyFolders": {
         "Source/Engine/Config/Server/": "서버 비밀(ServerSecret) — 클라이언트 배포본에 들면 안 된다",
@@ -30,8 +30,8 @@
         "Source/Game/Framework/Runtime/Online/Server/": "온라인 서버 조립(OnlineServerRuntime · 로컬 서버)",
         "Source/Game/Framework/Runtime/Online/Service/Server/": "서비스 호스트(OnlineServiceHost)",
         "Source/Game/Framework/Runtime/Online/Store/Server/": "서비스 저장소(커밋 실행기 · 메모리 드라이버)",
-        "Source/Game/Samples/Playground/Hub/Server/": "허브 월드의 서버 쪽 프로필 저장 · 서버 연결",
-        "Source/Game/Samples/Playground/Online/Server/": "Playground 온라인 우편의 개발 전용 서버 몫(Dev/OnlineSelfMail)",
+        "Source/Game/Samples/Hub/Server/": "허브 월드의 서버 쪽 프로필 저장 · 서버 연결",
+        "Source/Game/Samples/Hub/Online/Server/": "Hub 온라인 우편의 개발 전용 서버 몫(Dev/OnlineSelfMail)",
         "Source/Host/Server/": "전용 서버 실행 파일 — 제 CMakeLists 가 Server 대상에서만 선다"
     },
     "_serverExcludedEngineFolders": {

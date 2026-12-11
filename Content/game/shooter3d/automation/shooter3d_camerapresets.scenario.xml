@@ -5,11 +5,11 @@
   ① 순환(C = CycleCamera): firstperson(시야각 75°, 눈 자리) → thirdperson(70°, 암 약 3.9 m)이 기본 블렌드(EaseInOut 0.6 s)로 섞인다 — 중간 프레임의 시야각 · 대상 거리가 두 값 사이, 끝에서 thirdperson 값.
   ② 상황 Aim(오른쪽 버튼을 누르고 있는 동안, shooter.cameras.xml 의 <Context>): thirdperson → thirdperson_aim(55°) 블렌드, 놓으면 돌아간다. 섞는 도중에 다시 누르면 튀지 않고 그 자리에서 이어 섞인다.
   ③ 고른 시점은 사용자 설정 gameplay.cameraPreset(gv_cameraPreset)에 남고, 장면을 다시 열면(다시 기동과 같은 길 — 디렉터의 onBeginPlay) 그 시점에서 시작한다.
-  실행: App -scenario=game/shooter3d/automation/shooter3d_camerapresets.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/shooter3d/automation/shooter3d_camerapresets.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter3d.shooter3d_camerapresets" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 사용자 설정의 시야각은 프리셋 시야각을 비율로 넓힌다 — 기준 값(70)으로 두어 감시 값이 프리셋에 적힌 각 그대로다 -->
 	<Variable name="gv_cameraFieldOfView" value="70"/>
 	<DevCommand line="camera.preset firstperson"/>

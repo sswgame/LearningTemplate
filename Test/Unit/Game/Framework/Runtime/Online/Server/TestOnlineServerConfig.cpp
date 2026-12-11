@@ -146,8 +146,8 @@ SW_TEST_CASE( OnlineServerConfigTest, ResolveFileHandlesEmptyAndRelativePaths )
  */
 SW_TEST_CASE( OnlineServerConfigTest, ConfigPathReplacesJSONExtension )
 {
-    SW_EXPECT_EQUAL( sw::string( "Config/Server/Playground.online.json" ), sw::OnlineServerConfig::makeConfigPath( "Config/Server/Playground.json" ) );
-    SW_EXPECT_EQUAL( sw::string( "Config/Server/Playground.online.json" ), sw::OnlineServerConfig::makeConfigPath( "Config/Server/Playground" ) );
+    SW_EXPECT_EQUAL( sw::string( "Config/Server/Hub.online.json" ), sw::OnlineServerConfig::makeConfigPath( "Config/Server/Hub.json" ) );
+    SW_EXPECT_EQUAL( sw::string( "Config/Server/Hub.online.json" ), sw::OnlineServerConfig::makeConfigPath( "Config/Server/Hub" ) );
     SW_EXPECT_EQUAL( sw::string( "a.b.online.json" ), sw::OnlineServerConfig::makeConfigPath( "a.b.json" ) );
 }
 
@@ -263,15 +263,15 @@ namespace
 
 /**
  * @brief [OnlineServerConfigTest] `_base` 위에 덮으면 키트 설정이 키 단위로 합쳐진다 — 덮는 파일이 적은 키만 바뀌고 나머지 바탕 키 · 키트는 남는다
- * @details 저장소의 바깥 판(`Playground.external.online.json`)이 바탕 판의 차이만 적는다. 바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 쪽이 빈 값으로 끈다.
+ * @details 저장소의 바깥 판(`Hub.external.online.json`)이 바탕 판의 차이만 적는다. 바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 쪽이 빈 값으로 끈다.
  */
 SW_TEST_CASE( OnlineServerConfigTest, BaseLayerMergesKitSettingsByKey )
 {
     sw::OnlineServerConfig baseConfig;
     sw::OnlineServerConfig externalConfig;
     const sw::AbsolutePath root = sw::ProcessRoots::get()._project;
-    SW_REQUIRE_TRUE( sw::OnlineServerConfig::readFile( baseConfig, root.join( "Config/Server/Online/Playground.online.json" ) ) == sw::ReadResult::Read );
-    SW_REQUIRE_TRUE( sw::OnlineServerConfig::readFile( externalConfig, root.join( "Config/Server/Online/Playground.external.online.json" ) ) == sw::ReadResult::Read );
+    SW_REQUIRE_TRUE( sw::OnlineServerConfig::readFile( baseConfig, root.join( "Config/Server/Online/Hub.online.json" ) ) == sw::ReadResult::Read );
+    SW_REQUIRE_TRUE( sw::OnlineServerConfig::readFile( externalConfig, root.join( "Config/Server/Online/Hub.external.online.json" ) ) == sw::ReadResult::Read );
 
     SW_EXPECT_EQUAL( sw::string( "main" ), externalConfig._storeName );            // 덮은 맨 위 칸
     SW_EXPECT_EQUAL( baseConfig._maxConnections, externalConfig._maxConnections ); // 적지 않은 맨 위 칸은 바탕 값
@@ -282,8 +282,8 @@ SW_TEST_CASE( OnlineServerConfigTest, BaseLayerMergesKitSettingsByKey )
     sw::JSONDocument externalAccount;
     SW_REQUIRE_TRUE( parseKitSettings( baseConfig, "account", baseAccount ) );
     SW_REQUIRE_TRUE( parseKitSettings( externalConfig, "account", externalAccount ) );
-    SW_EXPECT_EQUAL( sw::string( "SW_PLAYGROUND_TICKET_KEY" ), externalAccount.getRoot().get( "_ticketKeySecretEnvironment" ).asString() ); // 더한 키
-    SW_EXPECT_EQUAL( size_t( 0 ), externalAccount.getRoot().get( "_listSeedTestAccount" ).size() );                                         // 배열은 통째로 바뀐다
+    SW_EXPECT_EQUAL( sw::string( "SW_HUB_TICKET_KEY" ), externalAccount.getRoot().get( "_ticketKeySecretEnvironment" ).asString() ); // 더한 키
+    SW_EXPECT_EQUAL( size_t( 0 ), externalAccount.getRoot().get( "_listSeedTestAccount" ).size() );                                  // 배열은 통째로 바뀐다
     SW_EXPECT_TRUE( baseAccount.getRoot().get( "_listSeedTestAccount" ).size() > 0 );
     SW_EXPECT_EQUAL( baseAccount.getRoot().get( "_login" ).describe(), externalAccount.getRoot().get( "_login" ).describe() ); // 적지 않은 키는 바탕 값
 }

@@ -243,12 +243,12 @@
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:4acc784c4115bb691da73754fcd0a89c" _animationSetPath="guid:5cdc50168836caff61298efe87d056fc" _initialState="Idle" _playRate="1" _blendSeconds="0.2" _bExtractRootMotion="false" _bPlayOnBegin="true" />
-					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="Playground.MoveUp" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
+					<PawnComponent _localID="11149290121538025405" _moveAction="Move" _lookAction="None" _upAction="Outdoors.MoveUp" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
 						<_listButton>
 							<item>Jump</item>
 							<item>Interact</item>
-							<item>Playground.Cheer</item>
-							<item>Playground.Greet</item>
+							<item>Outdoors.Cheer</item>
+							<item>Outdoors.Greet</item>
 						</_listButton>
 						<_listAnalog />
 						<_listInputLayer>
@@ -262,8 +262,8 @@
 					<InteractorComponent _localID="16055325405208558630" _space="Space3D" _eyeOffset="0,1.6,0" _facing2D="1,0,0" _interactButton="Interact" _bUseLineOfSight="false" _keepDistanceScale="1.25" />
 					<EmoteComponent _localID="17215208849472457045">
 						<_listEmote>
-							<EmoteDef _button="Playground.Cheer" _state="Cheer" _loopMode="Loop" />
-							<EmoteDef _button="Playground.Greet" _state="Interact" _loopMode="Once" />
+							<EmoteDef _button="Outdoors.Cheer" _state="Cheer" _loopMode="Loop" />
+							<EmoteDef _button="Outdoors.Greet" _state="Interact" _loopMode="Once" />
 						</_listEmote>
 					</EmoteComponent>
 					<TagComponent _localID="5249839963692551013">

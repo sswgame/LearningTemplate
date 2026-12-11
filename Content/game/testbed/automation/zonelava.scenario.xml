@@ -2,7 +2,7 @@
 <?asset guid="b3425841c29eac17433dc48df2c6c59f"?>
 <!--
   지역 효과 — 용암(maps/zoneshowcase 의 LavaPool · LavaField, 프로필 zones/lava.zone.xml). 웅덩이는 액체(WaterBodyComponent _surfaceKind="Lava")라 잠김 입력이고,
-  Playground 층의 표면 종류 표가 Lava 에 프로필을 붙였다(전용 컴포넌트 없음).
+  Hub 층의 표면 종류 표가 Lava 에 프로필을 붙였다(전용 컴포넌트 없음).
   ① 걷는 사람: 1 초마다 화상(식 20 × (1 − FireResist) = 20 + 불붙음), 진한 유체라 헤엄친다. ② 화염 정령(State.Fireproof): 경우 목록의 첫 경우(면역)라 체력이 그대로다.
   ③ 나무 상자(Flammable): 경우 목록의 둘째 경우 — 재(ZoneAsh)로 바뀐다(프리팹 교체). ④ 내비 비용: LavaField 볼륨의 프로필이 Humanoid 는 막고(−1) Spirit 은 1 로 둔다 —
   내비 마당에서 Humanoid 경로는 용암 띠를 돌아가고(13.3 m 이상) Spirit 경로는 가로지른다(12.6 m 이하).

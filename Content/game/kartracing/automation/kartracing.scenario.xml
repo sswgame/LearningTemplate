@@ -4,11 +4,11 @@
   카트 경기 미니게임(GF_KartRacing 디렉터 KartGameModeComponent · GF_Client_KartRacing 의 KartRaceViewComponent) — 카운트다운 → 페달(W, 공통 Move 축) → 사람 차가 달린다 → 발을 떼고 기다린다
   → AI 셋이 결승에 들어온다 → 시한 뒤 사람은 꼴찌로 순위가 정해진다 → 결과 lose 로 미니게임이 끝난다. 경기는 고정 걸음 · 고정 시드라 부하와 무관하다.
   감시 값: KartRacing.Phase(2 경기, 3 끝) · .PlayerSpeed · .PlayerFinishPlace · .FinishedCount.
-  실행: App -scenario=game/kartracing/automation/kartracing.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/kartracing/automation/kartracing.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.kartracing.kartracing" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kartracing"/>
-	<Launch variable="gv_playgroundAutoPlay" value="0"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.PlayerFinishPlace" equals="0"/>
 	<ExpectLog id="KartRacing.Go" count="1"/>

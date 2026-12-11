@@ -1,6 +1,6 @@
 /**
  * @file SocialTestPolicy.h
- * @brief 친구 키트 테스트가 쓰는 운영 값입니다(Tests 폴더 — 배포에 없다). 서버 설정 `Config/Server/Online/Playground.online.json` 의 값과 같게 둔다.
+ * @brief 친구 키트 테스트가 쓰는 운영 값입니다(Tests 폴더 — 배포에 없다). 서버 설정 `Config/Server/Online/Hub.online.json` 의 값과 같게 둔다.
  */
 #pragma once
 #include "Game/Framework/Kits/Feature/Online/Social/Server/GuildLogic.h"

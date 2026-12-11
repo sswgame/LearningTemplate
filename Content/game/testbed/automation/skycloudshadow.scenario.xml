@@ -5,7 +5,7 @@
   ① 켬(기본): 바닥에 구름 그늘 얼룩. 골든과 견준다(기록이 쌓인 뒤 — 사진의 기본 정착이 구름 기록도 본다).
   ② gv_cloudShadows 0: CloudShadow 패스가 빠지고 바닥이 고르게 밝다 — 바닥(아래 절반)이 ① 과 달라야 한다. 하늘(위)은 같은 구름이다.
   ③ 다시 켬: ① 과 같은 그림이다.
-  실행: ctest -R Scenario.game.playground (체인)
+  실행: ctest -R Scenario.game.hub (체인)
 -->
 <Scenario name="game.testbed.skycloudshadow" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/skycloudshadow.scene.xml"/>

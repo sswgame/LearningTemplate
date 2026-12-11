@@ -7,11 +7,11 @@
   ② 구멍 방식으로 자르면 같은 벽이 플레이어 둘레 화면 원(반지름 0.2)에서만 뚫린다(불투명도 0).
   ③ 앞으로 걸어 나오면 벽이 되돌아오고 구멍이 떨어진다.
   사진 두 장(흐림 · 구멍)은 골든과 견준다(골든은 통합 때 기록한다 — -scenario-record-missing-golden).
-  실행: App -scenario=game/testbed/automation/shooter3d_cameraocclusion.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_cameraocclusion.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_cameraocclusion" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Variable name="gv_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
 	<DevCommand line="cheat.shooter.god"/>

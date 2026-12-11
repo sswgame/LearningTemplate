@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="35a96724b302fdec07899de72055b030"?>
 <!--
-  사격장 미니게임(minigames/shooter3d)의 입력 차이 — Playground 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
+  사격장 미니게임(minigames/shooter3d)의 입력 차이 — Hub 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
   레이어 Shooter 는 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다 — 허브 · 다른 미니게임의 같은 키와 겹치지 않는다.
   CycleCamera 는 시점 카메라 디렉터의 _cycleAction 이다. 포토 모드 조작은 이 묶음이 아니라 엔진 맵(engine/input/photomode.input.xml)이다.
 -->

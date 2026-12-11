@@ -32,11 +32,11 @@ class PackagePlatformTest(unittest.TestCase):
     def test_preset_and_folder_of_each_platform(self) -> None:
         root = Path("out")
         self.assertEqual("Ninja-Shipping-Server", find_preset(make_request(DESKTOP_PLATFORM, "Server")))
-        self.assertEqual(root / "Playground-Server", make_staging_dir(make_request(DESKTOP_PLATFORM, "Server"), root))
+        self.assertEqual(root / "Hub-Server", make_staging_dir(make_request(DESKTOP_PLATFORM, "Server"), root))
         self.assertEqual("Web-Shipping", find_preset(make_request(WEB_PLATFORM)))
-        self.assertEqual(root / "Playground-Web", make_staging_dir(make_request(WEB_PLATFORM), root))
+        self.assertEqual(root / "Hub-Web", make_staging_dir(make_request(WEB_PLATFORM), root))
         self.assertEqual("Android-Shipping", find_preset(make_request(ANDROID_PLATFORM)))
-        self.assertEqual(root / "Playground-Android", make_staging_dir(make_request(ANDROID_PLATFORM), root))
+        self.assertEqual(root / "Hub-Android", make_staging_dir(make_request(ANDROID_PLATFORM), root))
 
     def test_unsupported_target_or_backend_stops(self) -> None:
         for platform in (WEB_PLATFORM, ANDROID_PLATFORM):
@@ -62,7 +62,7 @@ class PackagePlatformTest(unittest.TestCase):
             verify_package(make_request(WEB_PLATFORM), staging)
             with self.assertRaises(PackageError):
                 verify_package(make_request(ANDROID_PLATFORM), staging)
-            (staging / "playground.apk").write_bytes(b"apk")
+            (staging / "hub.apk").write_bytes(b"apk")
             verify_package(make_request(ANDROID_PLATFORM), staging)
 
 

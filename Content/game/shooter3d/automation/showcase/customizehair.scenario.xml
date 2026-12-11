@@ -13,7 +13,7 @@
 -->
 <Scenario name="game.shooter3d.customizehair" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/shooter3d/maps/customizationshowcase.scene.xml"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="exec Twin setPreset TownsfolkFemale 0"/>
 	<WaitUntil watch="Appearance.Preset" target="Twin" is="TownsfolkFemale" timeoutFrames="10"/>

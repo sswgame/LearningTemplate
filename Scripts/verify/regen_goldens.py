@@ -30,7 +30,7 @@ class RegenGoldensCommand(Command):
     help = "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument('chain', help='ctest 체인 이름에서 `Scenario.` 뒤(예: playground.shooter3d)')
+        parser.add_argument('chain', help='ctest 체인 이름에서 `Scenario.` 뒤(예: hub.shooter3d)')
         parser.add_argument('--backend', help='이 백엔드 하나에서만 돈다(나누기를 빼고 모든 단계를). 없으면 체인 명령 그대로')
         parser.add_argument('--preset', default=RELEASE_PRESET)
         parser.add_argument('--rounds', type=int, default=3, help='확인 · 다시 뜨기를 되풀이할 최대 횟수')

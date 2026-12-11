@@ -4,7 +4,7 @@
   AI 인지(AIPerception · AIStimulusSourceComponent) — 무대 maps/guarddemo. 값으로 판정한다(골든 없음). 대상 이름 칸은 없으면 빈 이름이다.
   ① 등 뒤 9 m 의 Runner 는 보이지 않고 같은 팀 Friend 는 앞에 있어도 기억에 들지 않는다 ② 앞 6 m 로 옮기면 보인다 ③ 벽 뒤(10 m, 시야각 안)로 옮기면 안 보이지만 기억에 남고,
   기억 시간(2 s)이 지나면 잊는다 ④ 벽 뒤에서 소리(반경 15 m)를 내면 들리지만 보이지는 않고, 거두면 들리지 않는다 ⑤ 사라진 대상은 보이지 않고 잊는다.
-  실행: App -scenario=game/testbed/automation/perception.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/perception.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.perception" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/guarddemo.scene.xml"/>

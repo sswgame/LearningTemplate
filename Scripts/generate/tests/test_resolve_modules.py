@@ -24,7 +24,7 @@ from common.paths import get_project_root  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 from generate.resolve_modules import BuildModuleContext, make_cmake_text, resolve_build_modules  # noqa: E402
 
-DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Playground")
+DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Hub")
 
 
 def make(name: str, kind: str, dependencies: tuple[str, ...] = (), targets: tuple[str, ...] = ("Client",), overrides: tuple[tuple[str, bool], ...] = (),
@@ -41,7 +41,7 @@ class StaticRHIActivationTest(unittest.TestCase):
     MANIFESTS = [project(), make("RHI_Vulkan", "RHI"), make("RHI_DX12", "RHI"), make("GF_Kit", "Kit")]
 
     def test_static_keeps_only_the_linked_backend(self) -> None:
-        context = BuildModuleContext("Windows", "Shipping", "Client", "Playground", "Vulkan", "RHI_Vulkan")
+        context = BuildModuleContext("Windows", "Shipping", "Client", "Hub", "Vulkan", "RHI_Vulkan")
         resolution = resolve_build_modules(self.MANIFESTS, context)
         self.assertIn("RHI_Vulkan", resolution.list_active)
         self.assertTrue(resolution.map_reason["RHI_DX12"].startswith("not the linked RHI backend"), resolution.map_reason)
@@ -72,13 +72,13 @@ class ClientKitModuleTest(unittest.TestCase):
         targets = self.targets
         list_manifest = [project(), make("GF_Shared", "Kit", targets=targets(self.KIT / "GF_TacticsSRPG.module.json")),
                          make("GF_Client_Shared", "Kit", targets=targets(self.KIT / "Client/GF_Client_TacticsSRPG.module.json"))]
-        server = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Server", "Playground"))
+        server = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Server", "Hub"))
         self.assertEqual((server.map_reason.get("GF_Shared"), server.map_reason.get("GF_Client_Shared")), (None, "not built for the Server target"))
         self.assertLessEqual({"GF_Shared", "GF_Client_Shared"}, set(resolve_build_modules(list_manifest, DEV_CLIENT).list_active))
 
 
 class UsedKitPairTest(unittest.TestCase):
-    PRUNE = BuildModuleContext("Windows", "Dev", "Game", "Playground", prune_unused_kits=True)
+    PRUNE = BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True)
 
     def test_shared_kit_dependency_keeps_its_pair_modules(self) -> None:
         list_manifest = [project("GF_Tactics"), make("GF_Tactics", "Kit"), make("GF_Client_Tactics", "Kit"), make("GF_Server_Tactics", "Kit", targets=("Server",))]
@@ -91,7 +91,7 @@ class UsedKitPairTest(unittest.TestCase):
                          make("GF_EditorPlugin_Idle", "EditorExtension", ("EditorModule", "GF_Idle"), configurations=("Dev",)),
                          make("GF_EditorPlugin_IdleMore", "EditorExtension", ("EditorModule", "GF_EditorPlugin_Idle"), configurations=("Dev",)),
                          make("GF_Server_Idle", "Kit", ("GF_Idle",), targets=("Server",))]
-        resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Client", "Playground", prune_unused_kits=True))
+        resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Client", "Hub", prune_unused_kits=True))
         self.assertEqual(resolution.list_unused, ["GF_Client_Idle", "GF_Idle", "GF_EditorPlugin_Idle", "GF_EditorPlugin_IdleMore"])
         self.assertTrue(resolution.map_reason["GF_EditorPlugin_IdleMore"].startswith("needs GF_EditorPlugin_Idle"), resolution.map_reason)
         self.assertEqual(resolution.map_reason["GF_Server_Idle"], "not built for the Client target")
@@ -114,7 +114,7 @@ class BrokenGraphTest(unittest.TestCase):
 class RepositoryManifestTest(unittest.TestCase):
     def test_repository_resolves_for_the_dev_game_build(self) -> None:
         list_manifest = read_module_manifests(get_project_root() / "Source")
-        resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Game", "Playground", prune_unused_kits=True))
+        resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True))
         self.assertIn("SWGame", resolution.list_load_order)
         self.assertLess(resolution.list_load_order.index("GameFramework"), resolution.list_load_order.index("SWGame"))
         self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_SWGame_ACTIVE "ON")', make_cmake_text(list_manifest, resolution))

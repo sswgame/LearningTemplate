@@ -7,12 +7,12 @@
   걸음: 시작 (0, -16) 에서 +Z 로 걷는다(_walkSpeed 5.5 m/s — 프레임마다 0.092 m). 27 프레임이면 첫 칸 가운데(z ≈ -13.5), 24 프레임 더 가면 둘째 칸 가운데(z ≈ -11.3)다.
   계단 길이가 2.2 m 라 입력 지연 몇 프레임은 칸 안이다. 멈춘 뒤 interp_speed 12 로 따라가므로 40 프레임 기다려 값을 본다.
   사진은 궤도 카메라로 발을 보이게 찍는다(골든은 통합 때 기록).
-  실행: App -scenario=game/testbed/automation/shooter3d_footplacement.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/testbed/automation/shooter3d_footplacement.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter3d_footplacement" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d_footplacement"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="camera.preset orbit"/>
 	<!-- 평지: 리그가 묶여 두 발 광선이 바닥(0)에 닿는다. -->
 	<WaitUntil watch="Rig.Output" target="PlayerBody" key="Feet.ground_hits" near="2" tolerance="0.01" timeoutFrames="300"/>

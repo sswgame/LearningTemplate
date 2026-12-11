@@ -7,13 +7,13 @@
   ③ 늦은 참가: 클라이언트 2 가 붙으면(netsim.addclient) 다음 서버 틱에 같은 부지 상태를 받는다.
   ④ 남의 부지: 클라이언트 2 의 디렉터가 부지를 차지하려 하면 서버가 NotOwner 로 거절하고 아무것도 바뀌지 않는다.
   값은 감시 값 Editor.NetSimValue(target = 월드, key = MeadowNetSimGame 의 값 이름)다.
-  실행: App -EnableEditor -scenario=game/testbed/automation/editor/meadowvillage_nethousing.scenario.xml -unattended (체인: Scenario.playground.editor)
+  실행: App -EnableEditor -scenario=game/testbed/automation/editor/meadowvillage_nethousing.scenario.xml -unattended (체인: Scenario.hub.editor)
 -->
 <Scenario name="game.testbed.meadowvillage_nethousing" needsModule="GF_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
-	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus multiplayer"/>
@@ -48,7 +48,7 @@
 	<Expect watch="Editor.NetSimValue" target="1" key="Owned" equals="1"/>
 	<Expect watch="Editor.NetSimValue" target="0" key="PlacementCount" equals="9"/>
 	<!-- 끝: 다음 시나리오에 스위치와 세션을 남기지 않는다 -->
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>

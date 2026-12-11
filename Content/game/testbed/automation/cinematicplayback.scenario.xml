@@ -7,7 +7,7 @@
   ② 2 배속: 40 틱에 약 40 프레임, 자막 구간(72..86)에 자막이 떴다가 구간 끝에서 사라진다(보이는 시간은 구간 ÷ 속도).
   ③ 0.5 배속: 40 틱에 약 10 프레임. CutA 가 화면일 때 건너뛰면(SkipSequence — 언리얼 GoToEndAndStop) 바로 끝 프레임이고, 게임 카메라로 0.5 초 섞여 돌아온다(Blend Out).
   ④ 재생 범위 25..35: 그 안만 돌고 35 에서 끝난다. ⑤ 왕복(PingPong, 범위 0..20, 2 배속): 끝에서 꺾여 거꾸로 가다 처음에서 다시 꺾인다.
-  실행: App -scenario=game/testbed/automation/cinematicplayback.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/cinematicplayback.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.cinematicplayback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/cinematic.scene.xml"/>

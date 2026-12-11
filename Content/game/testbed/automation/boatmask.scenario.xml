@@ -4,7 +4,7 @@
   선체 마스크(MaskVolumeComponent — 언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리). 수면 아래로 가라앉힌 배(노 젓는 배 프리팹)를 위에서 찍고,
   카메라를 같은 깊이의 마스크 없는 상자 위로 옮겨 다시 찍는다. 물 표면이 선체 마스크를 읽지 않으면 두 장의 선체 자리가 같아서 진다(같은 실행의 두 장).
   첫 장(boatmask_hull)은 골든으로 뜬다 — 선체 안에 물이 그려지지 않은 그림이다.
-  실행: App -scenario=game/testbed/automation/boatmask.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/boatmask.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.boatmask" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/boatmask.scene.xml"/>

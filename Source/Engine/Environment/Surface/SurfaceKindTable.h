@@ -7,7 +7,7 @@
  *          물리 마찰(`PhysicsMaterialDef::_friction`)과 게임 이동 계수(`_moveScale`)는 같은 값이라고 가정하지 않는다 — 얼음은 미끄럽지만 걷는 속도는 그대로다.
  *          지역 효과(빙판 · 용암 · 바다 · 가시덩굴)는 종류의 `_zoneProfile` 이 가리키는 지역 프로필(`*.zone.xml`, GameFramework `ZoneProfile`)이다 — 지형 레이어 · 아무 메시든
  *          콜라이더 재질이 곧 프로필을 부른다(전용 컴포넌트 없음, 언리얼 Physical Material · 유니티 PhysicMaterial 자리). 엔진은 경로만 들고 프로필을 읽지 않는다(층 방향).
- *          종류 이름이 목록의 열쇠라 게임이 덮어쓰기 층(`_listAssetLayer`)으로 종류 하나의 칸만 얹을 수 있다(Playground 가 `_zoneProfile` 을 단다).
+ *          종류 이름이 목록의 열쇠라 게임이 덮어쓰기 층(`_listAssetLayer`)으로 종류 하나의 칸만 얹을 수 있다(Hub 가 `_zoneProfile` 을 단다).
  *          모든 물리 재질은 표에 종류가 있어야 한다(테스트 `SurfaceKindTest.ShippedTableCoversPhysicsMaterials`) — 모르는 재질을 다른 종류로 대신하지 않는다.
  *
  *          반응 표(`_listReaction`)는 종류마다 하나다. 줄마다 사건(발걸음 · 탄 맞음 · 강체 충돌 · 끌림 · 구름)과 조건(젖은 땅 · 부른 쪽 태그)을 적고, 소리(오디오 이벤트) ·
@@ -33,7 +33,7 @@
  *          발자국은 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 눈 전용 오브젝트가 없고, 어느 종류든 반응에 `_footprint` 를 적으면 자국이 남는다.
  *          물에서 나온 발(`_feetWetness`)은 그 뒤 `_wetFeetSteps` 걸음 동안 마른 땅에 젖은 자국을 남기고(같은 층의 젖음 채널), 자국은 `_wetPrintDrySpeed` 로 마른다.
  *          변형 층의 격자 크기 · 창 너비 · 깊이 범위도 이 표가 정한다(지면 머티리얼이 읽는 텍스처 하나).
- *          소리는 오디오 이벤트 이름이라 이벤트 라이브러리를 가진 게임이 덮어쓰기 층으로 적는다 — 엔진 표는 비워 둔다(Playground: shooter3d/layers/surfacereactions).
+ *          소리는 오디오 이벤트 이름이라 이벤트 라이브러리를 가진 게임이 덮어쓰기 층으로 적는다 — 엔진 표는 비워 둔다(Hub: shooter3d/layers/surfacereactions).
  */
 #pragma once
 #include "Core/Base/Macros.h"

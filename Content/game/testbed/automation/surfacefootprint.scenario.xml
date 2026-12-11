@@ -6,7 +6,7 @@
   눈 패드의 서른두 자리를 돌며 자국을 쌓는다. ③ 겹쳐 찍어도 더 깊어지지 않는다(꺼짐은 깊은 쪽 하나 — 눈 패드 둘레의 가장 깊은 자국이 0.07 m 를 넘지 않는다).
   ④ 메워짐: 눈 도장은 0.003 m/s 라 23 초 남짓이면 눈 패드 둘레가 평평하다(모래 패드의 깔때기 Whirl 은 붙잡혀 있어 둘레를 눈 패드로 좁혀 본다). ⑤ 디딘 표면의 이동 계수: 눈 0.8(Surface.MoveScale).
   사진 surface_footprints.ppm 은 밝은 눈 지면(SnowGround)이 발자국 자리마다 꺼져 그늘진 줄을 눈으로 본다(골든 없음).
-  실행: App -scenario=game/testbed/automation/surfacefootprint.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/surfacefootprint.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.surfacefootprint" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/surfaceinteraction.scene.xml"/>

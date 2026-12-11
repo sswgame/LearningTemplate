@@ -7,11 +7,11 @@
   단위 MouseDeviceTest.RawSourceNeedsAReportBeforeIgnoringPositionDelta) — 이 시나리오는 보고가 오는 길을 본다.
   SendInput 은 전경 창에만 가고 OS 입력을 쓰므로 input="mixed" · requireForeground — 도는 동안 키보드 · 마우스를 만지지 말 것. 전경을 못 얻으면 13(건너뜀) — UIPI 에 막히면 SendInput 이 알리지 않아 WaitUntil 이 시한으로 진다,
   Windows 밖에서도 13. 데스크톱 전역 상태를 쓰므로 desktop/ 에 둔다(CTest 가 하나씩 혼자 돌린다).
-  실행: App -scenario=game/testbed/automation/desktop/rawmouselook.scenario.xml -unattended (ctest -R Scenario.playground.desktop.rawmouselook)
+  실행: App -scenario=game/testbed/automation/desktop/rawmouselook.scenario.xml -unattended (ctest -R Scenario.hub.desktop.rawmouselook)
 -->
 <Scenario name="game.testbed.rawmouselook" requireForeground="true" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="mixed">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 1인칭 카메라가 첫 틱에 잠금을 켠다 — 전경이면 바로 잡고 원시 입력을 등록한다 -->
 	<WaitUntil watch="Input.MouseLockActive" equals="1" timeoutFrames="30"/>
 	<ExpectCursorClip locked="true"/>

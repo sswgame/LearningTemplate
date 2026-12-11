@@ -5,11 +5,11 @@
   → 곡 중간에 정지 메뉴를 열면 음악과 구간 시계가 함께 서고(오디오 엔진은 계속 렌더한다), 닫으면 그 자리에서 이어진다 → 하나도 놓치지 않고 곡을 깬다 → 결과 win 으로 미니게임이 끝난다. 시나리오 재생은 오디오 장치를 열지 않아(`StartupSetup::_bScenarioPlayback`) 음악 시계가 고정 프레임 시간만큼 흐르고 곡이 배속으로 끝난다.
   시한은 벽시계 상한으로 둔다 — 음악 스트림 읽기는 워커 일이라 프레임 수로 묶지 않는다(시한은 기다림을 늘리지 않는다).
   감시 값: Audio.RenderedSeconds, Rhythm.State(MatchResult 이름: Ongoing 진행 · Win 깸 · Lose 실패) · .MusicTime · .Judged · .Missed · .MaxCombo.
-  실행: App -scenario=game/rhythm/automation/rhythm.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/rhythm/automation/rhythm.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rhythm.rhythm" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="rhythm"/>
-	<Launch variable="gv_playgroundAutoPlay" value="1"/>
+	<Launch variable="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Rhythm.MusicTime" atLeast="0.1" timeoutWallSeconds="60"/> <!-- 음악이 흐르기 시작했다 -->
 	<Expect watch="Rhythm.State" is="Ongoing"/>
 	<WaitUntil watch="Rhythm.Judged" atLeast="1" timeoutWallSeconds="60"/>

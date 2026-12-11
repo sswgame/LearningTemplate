@@ -9,7 +9,7 @@
   메시는 임포트 산출물(.mesh)이라 추적 사본이 없어 이 무대에 넣지 않았다 — 메시 캐시도 같은 결과 형식(ReloadResult)을 돌려준다.
   ⑤ 셰이더는 Debug 클라이언트만 재컴파일기를 세워 따로 둔다(shaderreload.scenario.xml).
   프로세스 밖 상태(빌드 트리 · 다시 지은 모듈 DLL · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다 — desktop/editor/ 는 CTest 가 편집기를 켜고 하나씩 혼자(RUN_SERIAL) 돌린다.
-  실행: App -EnableEditor -scenario=game/testbed/automation/desktop/editor/playreload.scenario.xml -unattended (ctest -R Scenario.playground.desktop.editor.playreload)
+  실행: App -EnableEditor -scenario=game/testbed/automation/desktop/editor/playreload.scenario.xml -unattended (ctest -R Scenario.hub.desktop.editor.playreload)
 -->
 <Scenario name="game.testbed.playreload" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
 	<Scratch from="game/testbed/automation/desktop/editor/playreload" as="scratch/playreload"/>

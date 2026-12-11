@@ -3,7 +3,7 @@
 <!--
   모드 지원 키트(GF_ModSupport) 음성 대조 — 모드 없이 시작하면 기본 리소스는 기본 글이고 모드 리소스는 없다. 체인에서는 modsupport 바로 뒤에 돈다:
   앞 단계가 올린 모드 팩이 세션과 함께 내려갔는지(남으면 'Lantern mod welcome' 을 읽어 진다) 확인한다.
-  실행: App -scenario=game/testbed/automation/modsupport_off.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+  실행: App -scenario=game/testbed/automation/modsupport_off.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.modsupport_off" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/testbed/maps/fogshowcase.scene.xml"/>

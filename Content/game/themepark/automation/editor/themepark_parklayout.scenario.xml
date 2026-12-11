@@ -4,7 +4,7 @@
   에디터 시나리오 — 공원 배치 창(themepark.layout, ThemePark 키트의 에디터 확장). 배치 파일은 팩의 data/rides.xml 이다.
   ① 공원 맵을 열고 창을 열면 배치의 놀이기구(평지 셋 + 코스터 셋)가 표에 뜬다. ② Reload 는 파일을 다시 읽는다(로그 한 줄, 놀이기구 수는 그대로).
   ③ 줄을 두 번 누르면(더블클릭) 씬 뷰 카메라가 그 놀이기구로 간다 — Spinning Cups(x 45) 다음 Sky Drop(x -28) 으로 옮기면 카메라 X 가 바뀐다.
-  에디터 단계를 쓰므로 게임 체인(Scenario.playground, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.playground.editor).
+  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.hub.editor).
   감시 값: Editor.ParkLayoutRideCount(읽힌 놀이기구 수) · Editor.SceneViewCameraX.
   실행: App -EnableEditor -scenario=game/themepark/automation/editor/themepark_parklayout.scenario.xml -unattended
 -->

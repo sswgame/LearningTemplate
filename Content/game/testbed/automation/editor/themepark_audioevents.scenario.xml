@@ -6,7 +6,7 @@
   ③ Edit 은 라이브러리 파일을 사본으로 읽는다. Duplicate 는 사본에 하나를 더하고 창이 저장 안 된 상태가 되며, Delete 가 그 복제를 지운다.
   Stop Editing 은 사본을 버린다 — 저장하지 않으므로 저장소의 라이브러리를 바꾸지 않는다.
   감시 값: Editor.AudioEventCount · Editor.AudioEventSelected · Editor.AudioEventsPlayed(벽시계) · Editor.AudioEventEditCount · Editor.PanelDirty(gv_editorWatchPanel=audioevents).
-  실행: App -EnableEditor -scenario=game/testbed/automation/editor/themepark_audioevents.scenario.xml -unattended (체인 Scenario.playground.editor)
+  실행: App -EnableEditor -scenario=game/testbed/automation/editor/themepark_audioevents.scenario.xml -unattended (체인 Scenario.hub.editor)
 -->
 <Scenario name="game.testbed.themepark_audioevents" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>

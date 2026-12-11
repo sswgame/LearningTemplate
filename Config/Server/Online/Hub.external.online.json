@@ -1,0 +1,23 @@
+{
+    "_base": "Hub.online.json",
+    "_storeName": "main",
+    "_cacheName": "main",
+    "_mapKit": {
+        "account": {
+            "_bLightPasswordHash": false,
+            "_listSeedTestAccount": [],
+            "_ticketKeySecretEnvironment": "SW_HUB_TICKET_KEY"
+        },
+        "economy": {
+            "_receiptProvidersFile": "Config/Server/Online/Providers/Hub.receipts.json",
+            "_receiptTrustFile": "Config/Server/Online/ca-bundle.pem"
+        },
+        "gameConnect": {
+            "_ticketKeySecretEnvironment": "SW_HUB_TICKET_KEY"
+        },
+        "liveops": {
+            "_pushProvidersFile": "Config/Server/Online/Providers/Hub.push.json",
+            "_pushTrustFile": "Config/Server/Online/ca-bundle.pem"
+        }
+    }
+}

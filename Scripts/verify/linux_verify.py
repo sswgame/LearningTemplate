@@ -68,8 +68,8 @@ FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(
 XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfontenc1 libunwind8 libxkbfile1 libxtst6 libgl1 libgl1-mesa-dri '
              'libtirpc3t64 libxshmfence1 libpixman-1-0 libxcvt0 libglvnd0 libgbm1 libepoxy0 libxau6 libxdmcp6').split()
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
-ALL_CHAINS = ('editor playground playground.shooter3d '
-              'playground.editor').split()
+ALL_CHAINS = ('editor hub hub.shooter3d '
+              'hub.editor').split()
 UNIT_PART, SERVER_PART = 'unit', 'server'  # all 의 CPU 일 두 갈래 이름(LINUX_FAILED_TESTS · --only 에 체인 이름과 함께 쓴다)
 LINUX_FAILED_TESTS = 'LINUX_FAILED_TESTS='  # all 이 빌드 뒤 지면 찍는 줄 — 통과하지 못한 일 · 체인 이름(공백으로 잇는다). preflight 의 linux 칸이 읽는다
 LINUX_ONLY_OPTION = '--only='  # all 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다, preflight --rerun-failed)
@@ -457,7 +457,7 @@ def run_chain_action(run, arguments):
     record = '--record' in arguments
     names = [a for a in arguments if a != '--record']
     if not names:
-        sys.exit('체인 이름을 적는다 (예: chain editor playground.shooter3d)')
+        sys.exit('체인 이름을 적는다 (예: chain editor hub.shooter3d)')
     return 1 if run_chains(run, names, record) else 0
 
 

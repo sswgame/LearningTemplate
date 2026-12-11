@@ -2,11 +2,11 @@
 <?asset guid="47c02a8ddd9a8f14bb38024ae01ef074"?>
 <!--
   허브 농장(미니게임 harvestvalley — 옛 게임 HarvestValley) 조종 시나리오 — 입력 층(가상 키) → 플레이어 조종자 → 농부 폰의 의도 → 디렉터의 규칙, 그리고 자동 플레이 스위치가 빙의를 옮기는 것.
-  실행: ctest -R Scenario.playground · App -scenario=game/testbed/automation/harvestvalley_control.scenario.xml -unattended
+  실행: ctest -R Scenario.hub · App -scenario=game/testbed/automation/harvestvalley_control.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.harvestvalley_control" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 농부는 시작 자리(X 6)에 서고 플레이어 조종자가 쥐었다. -->
 	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
 	<Expect watch="Farm.FarmerX" near="6" tolerance="0.01"/>
@@ -27,13 +27,13 @@
 	<Tap slot="Key.Digit2" hold="1"/>
 	<WaitUntil watch="Farm.FarmerTool" is="WateringCan" timeoutFrames="30"/>
 	<!-- 자동 플레이를 켜면 자동 농부 AI 가 농부를 쥐고 밭을 갈고 심는다. -->
-	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Farm.FarmerControllerKind" is="AI" timeoutFrames="60"/>
 	<!-- 작물이 생길 때까지만 기다린다. 심기는 갈린 칸에만 되므로 작물이 있으면 밭은 갈려 있다. -->
 	<WaitUntil watch="Farm.CropCount" atLeast="1" timeoutFrames="1800"/>
 	<Expect watch="Farm.TilledCount" atLeast="1"/>
 	<!-- 끄면 플레이어 조종자가 되찾는다. -->
-	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

@@ -6,13 +6,13 @@
 	<layers>
 		<layer name="Outdoors" enabled="0" blockLower="0"/>
 	</layers>
-	<action name="Playground.MoveUp" layer="Outdoors">
+	<action name="Outdoors.MoveUp" layer="Outdoors">
 		<axis1d negative="F" positive="R"/>
 	</action>
-	<action name="Playground.Cheer" layer="Outdoors" trigger="Pressed">
+	<action name="Outdoors.Cheer" layer="Outdoors" trigger="Pressed">
 		<bind source="Key" code="G"/>
 	</action>
-	<action name="Playground.Greet" layer="Outdoors" trigger="Pressed">
+	<action name="Outdoors.Greet" layer="Outdoors" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>
 </InputMap>

@@ -155,14 +155,14 @@ namespace sw
 
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
-    static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Playground/Dev/PlaygroundAutoplay.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubAutoplay.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game/GameSettingsLaunchOverride.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/JRPGDevTools.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Network/FileserveClient.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Developer/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Samples/Playground/DevilComponent.cpp" ) == false );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Animation/Dev/X.cpp" ) == false ); // 표 밖 Dev/ — CMake 도 configure 를 멈춘다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Editor/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Tests.cpp" ) == false );

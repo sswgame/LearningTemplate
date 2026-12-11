@@ -19,8 +19,8 @@ SW_MATERIAL_END
  * CustomFunction 노드와 팩 노드 HeightTint(materials/matgraph/playground.matnodes.xml)가 이 파일을 생성 셰이더에 붙여 넣는다. #include 는 쓰지 못한다.
  */
 
-#ifndef SW_PLAYGROUND_WAVEBANDS_HLSLI
-#define SW_PLAYGROUND_WAVEBANDS_HLSLI
+#ifndef SW_TESTBED_WAVEBANDS_HLSLI
+#define SW_TESTBED_WAVEBANDS_HLSLI
 
 /** UV 의 가로 방향으로 0 ~ 1 을 오가는 띠입니다. frequency 는 한 UV 에 드는 띠의 수입니다. */
 float computeWaveBands( float2 uv, float frequency )
@@ -34,7 +34,7 @@ float3 tintByHeight( float3 color, float height )
     return color * lerp( 0.6f, 1.2f, saturate( height ) );
 }
 
-#endif // SW_PLAYGROUND_WAVEBANDS_HLSLI
+#endif // SW_TESTBED_WAVEBANDS_HLSLI
 
 // Stripe (Custom)
 float3 sw_custom_3( PixelContext context, float Mask, float3 Warm, float3 Cold )

@@ -1,0 +1,18 @@
+{
+    "_base": "Hub.json",
+    "_mapStore": {
+        "main": {
+            "_driver": "postgres",
+            "_connection": "host=127.0.0.1 port=5432 dbname=hub user=hub",
+            "_secretEnvironment": "SW_HUB_DB_PASSWORD"
+        }
+    },
+    "_mapCache": {
+        "main": {
+            "_driver": "resp",
+            "_endpoint": "127.0.0.1:6379?prefix=hub:",
+            "_secretEnvironment": "SW_HUB_CACHE_PASSWORD",
+            "_linkDelayMs": 0
+        }
+    }
+}

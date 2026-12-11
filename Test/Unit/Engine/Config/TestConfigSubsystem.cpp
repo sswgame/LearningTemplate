@@ -262,13 +262,13 @@ namespace
     };
 
     const CrossFieldEngineConfigCase kArrCrossFieldEngineConfigCase[] = {
-        {"_audio", "_reopenMaxDelayMs", 500.0, "AudioSettings.ReopenMaxBelowFirst"},                         // 첫 간격 1000 ms
-        {"_render", "_taaMinHistoryWeight", 0.95, "RenderSettings.TAAMinHistoryAboveMax"},                  // 기록 비율 0.9
-        {"_render", "_autoExposureHighPercent", 5.0, "RenderSettings.AutoExposurePercentOrder"},            // 하한 10 %
-        {"_render", "_autoExposureHistogramLogMax", -12.0, "RenderSettings.AutoExposureHistogramOrder"},    // 아래 끝 -10
-        {"_input", "_uiStickReleaseMagnitude", 0.5, "InputSettings.StickReleaseNotBelowNavigate"},         // 누름 0.5
-        {"_input", "_triggerPressThreshold", 0.05, "InputSettings.TriggerPressNotAboveDeadzone"},          // 데드존 0.05
-        {"_input", "_navRepeatRateSeconds", 0.5, "InputSettings.NavRepeatRateAboveDelay"},                 // 지연 0.4 s
+        { "_audio",            "_reopenMaxDelayMs", 500.0,          "AudioSettings.ReopenMaxBelowFirst"}, // 첫 간격 1000 ms
+        {"_render",         "_taaMinHistoryWeight",  0.95,       "RenderSettings.TAAMinHistoryAboveMax"}, // 기록 비율 0.9
+        {"_render",     "_autoExposureHighPercent",   5.0,    "RenderSettings.AutoExposurePercentOrder"}, // 하한 10 %
+        {"_render", "_autoExposureHistogramLogMax", -12.0,  "RenderSettings.AutoExposureHistogramOrder"}, // 아래 끝 -10
+        { "_input",     "_uiStickReleaseMagnitude",   0.5, "InputSettings.StickReleaseNotBelowNavigate"}, // 누름 0.5
+        { "_input",       "_triggerPressThreshold",  0.05, "InputSettings.TriggerPressNotAboveDeadzone"}, // 데드존 0.05
+        { "_input",        "_navRepeatRateSeconds",   0.5,      "InputSettings.NavRepeatRateAboveDelay"}, // 지연 0.4 s
     };
 } // namespace
 
@@ -304,10 +304,10 @@ SW_TEST_CASE( ConfigManagerTest, PatchSignaturePolicyMustMatchTheKeys )
         const utf8* _pExpectedID; ///< nullptr 이면 읽혀야 한다
     };
     const PolicyCase arrCase[] = {
-        {        "None",      "",      "", "EngineConfig.PatchSignaturePolicyMissing"},
-        {"Unsigned", kKeyHex, kKeyHex,      "EngineConfig.PatchKeyWithoutSigned"},
-        {      "Signed", kKeyHex,      "",             "EngineConfig.PatchKeyInvalid"},
-        {      "Signed", kKeyHex, kKeyHex,                                   nullptr},
+        {    "None",      "",      "", "EngineConfig.PatchSignaturePolicyMissing"},
+        {"Unsigned", kKeyHex, kKeyHex,       "EngineConfig.PatchKeyWithoutSigned"},
+        {  "Signed", kKeyHex,      "",             "EngineConfig.PatchKeyInvalid"},
+        {  "Signed", kKeyHex, kKeyHex,                                    nullptr},
     };
     for ( const PolicyCase& policyCase : arrCase )
     {
@@ -846,7 +846,7 @@ SW_TEST_CASE( ConfigManagerTest, EngineSettingsReadBeforeLoadStops, ._tags = "sl
 /** @brief [ConfigManagerTest] 게임 이름은 경로 조각이 되므로 빈 이름 · 구분자 · `..` · 너무 긴 이름을 받지 않는다 */
 SW_TEST_CASE( ConfigManagerTest, GameNameRejectsPathCharacters )
 {
-    SW_EXPECT_TRUE( GameSelection::isValidName( "Playground" ) );
+    SW_EXPECT_TRUE( GameSelection::isValidName( "Hub" ) );
     SW_EXPECT_TRUE( GameSelection::isValidName( "my_game-2" ) );
     SW_EXPECT_FALSE( GameSelection::isValidName( "" ) );
     SW_EXPECT_FALSE( GameSelection::isValidName( "../Other" ) );

@@ -10,7 +10,7 @@ include 해 전역 속성을 얻을 뿐 규칙을 다시 들지 않는다. 언�
 
 configure 의 구성 값은 project() 뒤에 정해지므로 run-generators(project() 앞)와 따로 `sw_resolve_module_manifests` 가 부른다.
 
-  python -m Scripts resolve-modules --output <빌드>/generated/sw/config/ModuleResolution.cmake --platform Windows --configuration Dev --target-type Game --game-name Playground
+  python -m Scripts resolve-modules --output <빌드>/generated/sw/config/ModuleResolution.cmake --platform Windows --configuration Dev --target-type Game --game-name Hub
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="4bf0eeada78fa960bf149d76f64924c3"?>
 <!--
-  허브 농장 미니게임(minigames/harvestvalley)의 입력 차이 — Playground 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
+  허브 농장 미니게임(minigames/harvestvalley)의 입력 차이 — Hub 공통 묶음(data/gamesettings.xml 의 <inputMap> 줄) 위에 얹힌다. 게임 코드는 키를 묻지 않고 액션 이름만 묻는다.
   농사 액션(접두 Farm.)은 꺼져 있는 레이어 Farming 이고 미니게임의 inputContexts 가 켠다 — 허브 · 다른 미니게임과 같은 키(E · Space · J)를 써도 함께 발화하지 않는다.
 -->
 <InputMap>

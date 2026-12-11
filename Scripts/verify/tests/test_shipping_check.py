@@ -39,7 +39,7 @@ class CollectAbsentNamesTest(unittest.TestCase):
             root = Path(folder)
             (root / CONFIG_RELATIVE).parent.mkdir(parents=True)
             (root / CONFIG_RELATIVE).write_text(json.dumps(DEV_FOLDERS), encoding="utf-8")
-            for relative, text in {"Source/Dev/Tools/Keep.cpp": "", "Source/Game/Samples/Playground/Editor/Keep.cpp": "", **files}.items():
+            for relative, text in {"Source/Dev/Tools/Keep.cpp": "", "Source/Game/Samples/Hub/Editor/Keep.cpp": "", **files}.items():
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_text(text, encoding="utf-8")
             return collect_absent_names(root)
@@ -50,11 +50,11 @@ class CollectAbsentNamesTest(unittest.TestCase):
         self.assertEqual(names.dev_registrations, ["Net", "Player.Health", "RHI.Backend", "dev.clearScene", "dev.spawnCrate"])
 
     def test_names_runtime_sources_also_use_are_dropped(self) -> None:
-        names = self.collect({"Source/Game/Samples/Playground/Dev/DevThings.cpp": SOURCE,
+        names = self.collect({"Source/Game/Samples/Hub/Dev/DevThings.cpp": SOURCE,
                               "Source/Engine/Actions.cpp": 'SW_GAME_ACTION( Clear, "dev.clearScene", Params, &run );',
                               "Source/Engine/Screen.cpp": 'label = SW_LOCALIZED_MESSAGE( "Player", "Health" ).str();',
                               "Source/Core/Arguments.xxx": 'SW_REGISTER_ARGUMENT( NET, Dev, "", "Net" )',
-                              "Source/Game/Samples/Playground/Editor/Panel.cpp": 'draw( "RHI.Backend" );'})
+                              "Source/Game/Samples/Hub/Editor/Panel.cpp": 'draw( "RHI.Backend" );'})
         # 번역 키(`Player` · `Health` → `Player.Health`)도 런타임 글이다. 에디터 소스의 같은 글은 런타임이 아니라 이름을 지우지 않는다.
         self.assertEqual(names.dev_registrations, ["RHI.Backend", "dev.spawnCrate"])
 
