@@ -17,6 +17,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -51,7 +52,7 @@ namespace sw
      *          - 틱 뒤 플러시: 틱(워커) 안에서는 구조를 바꾸지 못하므로 `scheduleFlush` 가 `executeOrDeferPostTick` 한 번으로 `onFlush` 를 게임 스레드에서 부른다.
      *            이때 쌓인 소리(`getSoundQueue`)도 낸다.
      *            뷰 오브젝트가 정리돼 있으면 다음 틱이 스스로 플러시를 예약하고, `onFlush` 가 다시 스폰한다.
-     *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`GameObjectManager::recordDerivedSpawn`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
+     *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`Component::recordDerived`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
      *            복원은 상태를 읽은 그 자리에서 다시 세우고 스냅숏이 (디렉터, 차례)로 짝짓는다(바디가 있는 적도 리플레이 키에 든다). `despawnViews` 는 플레이 끝과 복원 · 다시 읽기에서 모두 지운다.
      *            세운 몸의 컴포넌트 상태(래그돌 · 폰 · 적 규칙)는 이 디렉터 오브젝트의 코덱 바이트에 (차례 열쇠, 몸 바이트)로 함께 실리고(`ComponentStateCodec::captureObject`),
      *            복원 뒤 같은 열쇠로 다시 세운 몸에 다음 시작 단계 앞에서 입혀진다(`GameObjectManager::restoreDerivedStates`). 그래서 세운 뒤의 꾸미기(자리 · 프리셋 · 바라보는 쪽)가 입힌 칸을 덮지 않는다.
@@ -223,26 +224,21 @@ namespace sw
         void scheduleFlush();
         /**
          * @brief 프리팹을 파생으로 스폰하고 이 디렉터가 세운 것으로 적어 정리할 목록에 넣습니다(`trackSpawned`). 게임 스레드에서 부르며, 프리팹을 읽지 못하면 nullptr 를 반환합니다.
-         * @details @p orderKey 는 이 오브젝트를 다시 세우게 하는 상태 칸의 안정 정체다(칸 id · 단조 스폰 번호, `GameObjectManager::recordDerivedSpawn`).
-         *          종류가 여럿이면 `DerivedSpawnRecord::makeOrderKey` 로 나누고, 한 번에 하나만 사는 것(자동 플레이 조종자)은 종류 번호만 준다.
+         * @details @p key 는 이 오브젝트를 다시 세우게 하는 상태 칸의 안정 정체다(칸 id · 단조 스폰 번호, `Component::recordDerived`).
+         *          종류가 여럿이면 `DerivedKey::make` 로 나누고, 한 번에 하나만 사는 것(자동 플레이 조종자)은 종류 번호만 준다.
          */
-        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, uint64 orderKey, const utf8* pName );
+        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName );
         /**
          * @brief 풀 정책 @p pool(데이터)대로 프리팹을 꺼냅니다. `_maxIdleCount` 가 0 이면 위 `spawnPrefab` 과 같고, 아니면 그 프리팹 경로의 풀(`PrefabPool`)에서 꺼낸다.
          * @details 풀에서 꺼낸 인스턴스는 스폰 상태로 되돌려 둔 것이다 — 자리 · 시작 호출은 꺼낸 쪽이 정한다. 돌려줄 때는 `releaseSpawned` 를 부른다.
          *          풀 계약을 어긴 프리팹(되돌리기를 모르는 컴포넌트)이면 오류를 남기고 nullptr 다. 풀은 `despawnViews` 가 모두 지운다(복원 · 플레이 끝).
-         *          꺼낼 때마다 이 디렉터가 세운 것으로 @p orderKey 와 함께 다시 적는다. 쉬는 인스턴스는 꺼져 있어 스냅숏의 차례에 들지 않는다.
+         *          꺼낼 때마다 이 디렉터가 세운 것으로 @p key 와 함께 다시 적는다. 쉬는 인스턴스는 꺼져 있어 스냅숏의 차례에 들지 않는다.
          */
-        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, uint64 orderKey, const utf8* pName, const PrefabPoolPolicy& pool );
+        GameObject* spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName, const PrefabPoolPolicy& pool );
         /** @brief `spawnPrefab( …, pool )` 로 꺼낸 오브젝트를 돌려주고 @p inoutHandle 을 비웁니다. 그 경로의 풀이 없으면(정책 0) 지웁니다. */
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
-        /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`GameObjectManager::recordDerivedSpawn`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
-        void trackSpawned( GameObject& object, uint64 orderKey );
-        /**
-         * @brief 읽은 상태에 열쇠 @p orderKey 로 세울 몸의 상태가 있으면 true 입니다(복원 뒤 다시 세우는 플러시 안에서만 뜻이 있다, `GameObjectManager::hasRestoredDerivedState`).
-         * @details 저장할 때 몸이 이미 없던 기록(쓰러져 걷힌 적)은 false 다. 디렉터는 그런 기록을 세우지 않는다 — 세우면 새 판의 값으로 선다.
-         */
-        [[nodiscard]] bool hasRestoredDerivedState( uint64 orderKey ) const;
+        /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`Component::recordDerived`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
+        void trackSpawned( GameObject& object, DerivedKey key );
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /** @brief 씬 칸이 가리키는 오브젝트입니다. 매니저나 오브젝트가 없으면 nullptr 입니다. */

@@ -75,7 +75,7 @@ namespace sw
         static PlayerControllerComponent* getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex );
         /**
          * @brief @p pawn 의 자동 빙의를 지금 합니다(한 번만 — 풀 반환이 되돌린다). 쥔 조종자가 이미 있으면 아무것도 하지 않습니다.
-         * @details AI 면 조종자를 세워 폰이 세운 파생으로 적는다(`GameObjectManager::recordDerivedSpawn`, 열쇠 `PawnComponent::kSpawnedControllerOrderKey`).
+         * @details AI 면 조종자를 세워 폰이 세운 파생으로 적는다(`Component::recordDerived`, 열쇠 `PawnComponent::kSpawnedControllerKey`).
          *          그래서 조종자 상태는 폰 오브젝트 상태에 실리고, 되살린 폰이 다시 세운 조종자에 다음 시작 단계에서 입혀진다. 게임 스레드의 틱 밖에서 부른다.
          */
         static void autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn );

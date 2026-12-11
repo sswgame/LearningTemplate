@@ -15,6 +15,7 @@
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -1259,7 +1260,7 @@ namespace sw
             return; // 이유는 spawnBodyObject 가 남겼다(프리팹을 적지 않은 플레이어는 몸이 없다)
         // 자기 몸만 이 플레이어가 세운 것으로 적는다. 원격 몸(`ShooterNetPawnComponent`)은 복제가 세우고 복원이 다시 세우지 않아 차례에 넣으면 자기 몸의 차례가 밀린다.
         // 시작이 건 플러시는 틱 밖이면 그 자리에서 돌아, 상태 복원이 시작을 부르는 동안 몸이 서고 리플레이 키가 (플레이어, 0)으로 짝짓는다. 몸은 한 번에 하나라 열쇠가 하나다.
-        pManager->recordDerivedSpawn( *pBody, *this, 0 );
+        recordDerived( *pBody, DerivedKey::make( 0, 0 ) );
         pAvatar->setPlayer( pOwner );
         CharacterAppearanceComponent* pAppearance = pBody->getComponent<CharacterAppearanceComponent>();
         if ( pAppearance != nullptr )

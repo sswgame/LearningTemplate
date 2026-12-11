@@ -10,6 +10,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -464,7 +465,7 @@ namespace sw
         pController->setSpawnedForPawn( bSpawnedForPawn );
         // 폰이 세운 파생으로 적는다. 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워 이어 하기마다 쥐지 않은 조종자가 남고, 파생으로 적으면 그 상태가 폰 오브젝트 상태에 실린다.
         if ( bSpawnedForPawn )
-            manager.recordDerivedSpawn( *pController->getOwner(), pawn, PawnComponent::kSpawnedControllerOrderKey );
+            pawn.recordDerived( *pController->getOwner(), PawnComponent::kSpawnedControllerKey );
         pController->possess( pawn );
     }
 } // namespace sw

@@ -747,7 +747,7 @@ namespace sw
             if ( pAIObject == nullptr )
             {
                 // 조종자와 그 행동 트리는 프리팹 데이터다(스켈레톤 적의 `enemy_ai.prefab.xml` 과 같은 길). 스폰한 것은 정리할 목록에 든다.
-                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), DerivedSpawnRecord::makeOrderKey( kAutoPlaySpawnKind, 0 ), "ShooterAutoPlay" );
+                pAIObject = spawnPrefab( manager, _autoPlayPrefab.path(), DerivedKey::make( kAutoPlaySpawnKind, 0 ), "ShooterAutoPlay" );
                 if ( pAIObject == nullptr || pAIObject->getComponent<ShooterAutoAimControllerComponent>() == nullptr )
                 {
                     SW_LOG_ERROR_ID( "ShooterGameMode.AutoPlayPrefabInvalid", "Auto play controller prefab '%#' did not spawn a ShooterAutoAimControllerComponent", _autoPlayPrefab.path() );
@@ -844,7 +844,7 @@ namespace sw
     {
         const ShooterEnemyKind& kind = findKind( kindIndex );
         // 이름은 종류의 외형 프리셋(QuadShell · SkeletonMinion) - 시나리오 · 로그가 종류로 찾는다
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, netObjectID ), kind._preset.c_str(), kind._pool );
+        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedKey::make( kEnemySpawnKind, netObjectID ), kind._preset.c_str(), kind._pool );
         ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
         CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( pEnemy == nullptr )
@@ -864,7 +864,7 @@ namespace sw
         const EnemyRecord& saved = restored._record;
         // 몸 상태가 없는 기록은 저장할 때 오브젝트가 이미 없던 적이다. 세우지 않고 아래에서 다음 갱신이 하던 대로 감독에 돌려준다.
         // 세우면 매니저가 꾸미기(외형 프리셋) 뒤에 같은 열쇠의 몸 상태를 입히고(`GameObjectManager::restoreDerivedStates`), 적 규칙은 그 바이트를 받는 때 붙는다.
-        const bool             bSaved = hasRestoredDerivedState( DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, saved._netObjectID ) );
+        const bool             bSaved = hasRestoredDerivedState( DerivedKey::make( kEnemySpawnKind, saved._netObjectID ) );
         ShooterEnemyComponent* pEnemy = bSaved ? spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID ) : nullptr;
         if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner()->getHandle() ) )
         {
@@ -922,7 +922,7 @@ namespace sw
             return;
         }
         const ShooterEnemyKind&       kind        = findKind( replica._kindIndex );
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, replica._netObjectID ), kind._preset.c_str(),
+        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedKey::make( kEnemySpawnKind, replica._netObjectID ), kind._preset.c_str(),
                                                                  kind._pool ); // 이름은 서버 쪽과 같은 종류의 프리셋
         ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
         CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;

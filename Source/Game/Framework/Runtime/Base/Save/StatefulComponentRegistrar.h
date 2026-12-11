@@ -17,7 +17,7 @@ namespace sw
      * @details 상태 코덱은 세이브 · 핫 리로드 · 스트리밍 셀 · 씬 전환이 함께 쓴다. 게임마다 한 줄씩 넣으면 빠뜨린 게임만 그 상태를 조용히 잃으므로 타입을 정의한 쪽이 한 번 등록한다.
      *          층이 위인 컴포넌트(Actor 의 카메라 디렉터)도 기반 층(Foundation)의 게임 인스턴스가 include 하지 않고 올라온다. 등록은 프레임워크 모듈의 정적 초기화에서 돈다.
      *          게임 모듈의 타입은 이것을 쓰지 않고 게임 인스턴스 생성자에서 `getStateSnapshot().registerStatefulComponent<T>()` 로 등록한다(모듈 리로드와 수명이 같다).
-     *          상태에서 다시 세우는 오브젝트(디렉터의 적 · 외형 부품)는 세울 때 파생으로 적혀(`GameObjectManager::recordDerivedSpawn`) 씬 섹션에 실리지 않으므로 상태를 실을 때 걷지 않는다.
+     *          상태에서 다시 세우는 오브젝트(디렉터의 적 · 외형 부품)는 세울 때 파생으로 적혀(`Component::recordDerived`) 씬 섹션에 실리지 않으므로 상태를 실을 때 걷지 않는다.
      */
     template <typename TComponent>
     class StatefulComponentRegistrar final

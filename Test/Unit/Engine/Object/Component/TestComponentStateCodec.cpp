@@ -2,6 +2,7 @@
 // 코드가 붙인 컴포넌트의 상태는 같은 차례로 다시 세운 오브젝트에서 짝을 찾는다.
 #include "pch.h"
 
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -114,7 +115,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
 {
     const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreSpawnValue };
     SW_REQUIRE_TRUE( ComponentStateCodec::add( &codec ) );
-    const uint64 orderKey = DerivedSpawnRecord::makeOrderKey( 1, 0 );
+    const DerivedKey orderKey = DerivedKey::make( 1, 0 );
 
     GameObjectManager saved;
     GameObject*       pSavedBody = saved.createGameObject( hashed_string( "Body" ) );
@@ -123,7 +124,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     SW_REQUIRE_NOT_NULL( pSavedValue );
     pSavedValue->_value = 11;
     DerivedBodyState body;
-    body._orderKey = orderKey;
+    body._key = orderKey;
     ComponentStateCodec::captureObject( *pSavedBody, body._bytes );
     SW_REQUIRE_FALSE( body._bytes.empty() );
 
@@ -140,7 +141,7 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
     SW_REQUIRE_NOT_NULL( pBody );
     const SpawnInitTestComponent* pValue = pBody->addComponent<SpawnInitTestComponent>();
     SW_REQUIRE_NOT_NULL( pValue );
-    manager.recordDerivedSpawn( *pBody, *pSpawner, orderKey );
+    pSpawner->recordDerived( *pBody, orderKey );
     int32 passCount = 0;
     while ( passCount < 4 && manager.dispatchPendingBeginPlay() ) // 상태 복원(`GameStateSnapshot`)처럼 false 가 될 때까지 부른다
     {

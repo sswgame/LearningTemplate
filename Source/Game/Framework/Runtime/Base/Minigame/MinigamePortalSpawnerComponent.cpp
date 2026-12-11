@@ -6,9 +6,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigamePreloadTriggerComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
@@ -57,8 +57,8 @@ namespace sw
     {
         // 트리거 바디라 (이 컴포넌트, 열쇠)로 정체를 받는다. 열쇠는 미니게임 정의의 자리 번호와 볼륨 종류다(정의 목록 차례는 등록 이력마다 다를 수 있다).
         const uint32          kind     = std::is_same_v<TTrigger, MinigamePreloadTriggerComponent> ? 1u : 0u;
-        const uint64          orderKey = DerivedSpawnRecord::makeOrderKey( kind, static_cast<uint32>( definition._portalSlot ) );
-        GameObject* const     pVolume  = game::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawnDerived( &manager, prefab.path(), *this, orderKey, pName );
+        const DerivedKey      orderKey = DerivedKey::make( kind, static_cast<uint32>( definition._portalSlot ) );
+        GameObject* const     pVolume  = spawnDerived( prefab.path(), orderKey, pName );
         TTrigger* const       pTrigger = pVolume != nullptr ? pVolume->getComponent<TTrigger>() : nullptr;
         SceneComponent* const pRoot    = pVolume != nullptr ? pVolume->getPrimarySceneComponent() : nullptr;
         if ( pTrigger == nullptr || pRoot == nullptr )

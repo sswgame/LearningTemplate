@@ -16,6 +16,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
@@ -47,7 +48,7 @@ namespace sw
 
     /**
      * @brief 폰이 싣는 조종 상태입니다(`PawnComponent::captureControlState` · `restoreControlState`). 의도와 쥔 조종자의 바라보는 쪽, 남은 조종 회전 요청 · 오프셋입니다.
-     * @details 자동 빙의가 세운 조종자는 폰이 세운 파생이라(`GameObjectManager::recordDerivedSpawn`) 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다(`ComponentStateCodec::captureObject`).
+     * @details 자동 빙의가 세운 조종자는 폰이 세운 파생이라(`Component::recordDerived`) 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다(`ComponentStateCodec::captureObject`).
      */
     struct SW_GAME_API PawnControlState
     {
@@ -92,8 +93,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PawnComponent );
 
-        /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`GameObjectManager::recordDerivedSpawn`). 폰 하나가 조종자 하나만 세운다. */
-        static constexpr uint64 kSpawnedControllerOrderKey = 0;
+        /** @brief 자동 빙의가 이 폰을 위해 세운 AI 조종자의 파생 차례 열쇠입니다(`Component::recordDerived`). 폰 하나가 조종자 하나만 세운다. */
+        static constexpr DerivedKey kSpawnedControllerKey = DerivedKey::make( 0, 0 );
 
         PawnComponent();
         ~PawnComponent() override = default;

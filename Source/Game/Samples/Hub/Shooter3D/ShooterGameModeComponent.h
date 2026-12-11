@@ -253,7 +253,7 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
-        // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedSpawnRecord::makeOrderKey`).
+        // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedKey::make`).
         static constexpr uint32 kAutoPlaySpawnKind = 0; ///< 자동 플레이 조종자(한 번에 하나)
         static constexpr uint32 kEnemySpawnKind    = 1; ///< 적(아래는 복제 엔티티 번호, 늘기만 한다)
 

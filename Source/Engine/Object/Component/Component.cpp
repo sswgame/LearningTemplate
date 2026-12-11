@@ -7,12 +7,15 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/TagID.h"
 
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -626,4 +629,28 @@ namespace sw
         return _pOwner == nullptr || _pOwner->isActiveInHierarchy();
     }
 
+    void Component::recordDerived( GameObject& derived, DerivedKey key ) const
+    {
+        GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr; // 틱 중 스폰(구조 변경 큐)도 적는다 — getMutableManager 의 틱 단언을 지나지 않는다
+        if ( pManager != nullptr )
+            pManager->recordDerivedSpawn( derived, *this, key );
+    }
+
+    GameObject* Component::spawnDerived( string_view prefabPath, DerivedKey key, const utf8* pInstanceName ) const
+    {
+        GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
+        AssetManager* const      pAssets  = pManager != nullptr ? pManager->findAssetManager() : nullptr;
+        if ( pAssets == nullptr || prefabPath.empty() )
+            return nullptr;
+        GameObject* const pObject = pAssets->getAssetCache<PrefabCache>().spawn( pManager, prefabPath, SpawnLifetime::Derived, pInstanceName );
+        if ( pObject != nullptr )
+            pManager->recordDerivedSpawn( *pObject, *this, key );
+        return pObject;
+    }
+
+    bool Component::hasRestoredDerivedState( DerivedKey key ) const
+    {
+        const GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->_pOwnerManager : nullptr;
+        return pManager != nullptr && pManager->hasRestoredDerivedState( *this, key );
+    }
 } // namespace sw

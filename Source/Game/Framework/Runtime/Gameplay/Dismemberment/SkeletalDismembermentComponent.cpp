@@ -375,12 +375,12 @@ namespace sw
         destroyPieces();
         for ( size_t pieceIndex = 0; pieceIndex < listRead.size(); ++pieceIndex )
         {
-            spawnPiece( listRead[pieceIndex], static_cast<uint64>( pieceIndex ), nullptr, float3{} );
+            spawnPiece( listRead[pieceIndex], DerivedKey::make( 0, static_cast<uint32>( pieceIndex ) ), nullptr, float3{} );
         }
         _listPiece = std::move( listRead );
     }
 
-    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, uint64 orderKey, shared_ptr<Mesh> mesh, const float3& impulse )
+    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, DerivedKey key, shared_ptr<Mesh> mesh, const float3& impulse )
     {
         GameObject* const                  pOwner   = getOwner();
         GameObjectManager* const           pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
@@ -394,7 +394,7 @@ namespace sw
         MeshComponent*      pDraw  = pPiece != nullptr ? pPiece->addComponent<MeshComponent>() : nullptr;
         // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 다시 세워 (이 컴포넌트, 조각 칸 번호)로 짝짓는다.
         if ( pPiece != nullptr )
-            pManager->recordDerivedSpawn( *pPiece, *this, orderKey );
+            recordDerived( *pPiece, key );
         if ( pBody == nullptr || pDraw == nullptr )
             return;
         PhysicsShapeDesc3D hull;
@@ -598,7 +598,7 @@ namespace sw
         piece._listHullPoint       = std::move( hull._listPoint );
         shared_ptr<Mesh> pieceMesh = Mesh::create( MeshCPUAccess::Keep );
         pieceMesh->setVertices( std::move( listPieceVertex ) );
-        spawnPiece( piece, static_cast<uint64>( _listPiece.size() ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
+        spawnPiece( piece, DerivedKey::make( 0, static_cast<uint32>( _listPiece.size() ) ), std::move( pieceMesh ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
         _listPiece.push_back( std::move( piece ) );
 
         applySeveredRegion( *foundRegion );

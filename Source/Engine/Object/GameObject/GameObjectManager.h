@@ -35,6 +35,7 @@ namespace sw
     class CameraRegistry;
     class Component;
     class ComponentRegistry;
+    class DerivedKey; ///< 정의는 `DerivedKey.h`(파생 장부 형식 셋)
     class FixedStepContext;
     class FixedStepTickList;
     class GameObject;
@@ -51,6 +52,8 @@ namespace sw
     class TagIndex;
     class TickRegistry;
     struct ComponentPoolEntry;
+    struct DerivedBodyState;
+    struct DerivedSpawnRecord;
     struct GPULight;
     struct ScenePreviewPolicy;
     struct SubsystemSimulationEntry;
@@ -68,24 +71,6 @@ namespace sw
         TargetMissing, ///< 대상이 없습니다(파괴됨, 삭제 대기). 타입을 확인할 수 없어 성공으로 치지 않습니다
     };
 
-    /** @brief 주인 컴포넌트가 세운 파생 오브젝트 하나의 기록입니다(`GameObjectManager::recordDerivedSpawn`). */
-    struct DerivedSpawnRecord
-    {
-        GameObjectHandle _object{};      ///< 파생 오브젝트
-        ComponentHandle  _spawner{};     ///< 세운 컴포넌트
-        uint64           _orderKey{ 0 }; ///< 같은 주인 컴포넌트 안의 차례 열쇠(작을수록 앞)
-
-        /** @brief 한 주인이 세우는 종류 @p kind(위 32 비트)와 그 종류 안의 안정 정체 @p stableID(아래 32 비트)를 열쇠 하나로 묶습니다. */
-        static constexpr uint64 makeOrderKey( uint32 kind, uint32 stableID ) { return ( static_cast<uint64>( kind ) << 32 ) | stableID; }
-    };
-
-    /** @brief 파생 몸 하나의 상태입니다. 주인 안의 차례 열쇠(`DerivedSpawnRecord::_orderKey`)와 몸의 코덱 바이트(`ComponentStateCodec::captureObject`)입니다. */
-    struct DerivedBodyState
-    {
-        uint64        _orderKey{ 0 };
-        vector<uint8> _bytes{};
-    };
-
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
     ///        `tick` 의 단계를 정합니다. 게임이 부르는 API 는 같은 이름으로 각 단위에 전달합니다.
     class SW_API GameObjectManager
@@ -94,6 +79,13 @@ namespace sw
         friend class StructuralChangeBuffer;    ///< `drain` 이 틱 뒤 시작 줄(`dispatchPendingBeginPlay`)을 돌린다
         friend class ISceneParallelFrameSystem; ///< 게임 스레드에서 도는 병렬 시스템도 같은 잡 컨텍스트(명령 버퍼 = 틱 뒤 큐)로 돈다
         friend class TickContext;               ///< 주 틱의 잡 컨텍스트도 같은 명령 버퍼(틱 뒤 큐)를 문다
+        friend class Component;                 ///< 파생 기록은 주인 자신만 적는다(`Component::recordDerived`)
+
+        /**
+         * @brief @p derived 를 @p spawner 가 @p key 로 세운 파생으로 적습니다(`DerivedSpawnLedger::record`). 이미 적힌 것이면 주인과 열쇠를 새로 적습니다(풀에서 다시 꺼냄).
+         * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordDerived` · `Component::spawnDerived` 다.
+         */
+        void recordDerivedSpawn( GameObject& derived, const Component& spawner, DerivedKey key );
 
     public:
         /**
@@ -647,15 +639,6 @@ namespace sw
         bool dispatchPendingBeginPlay();
 
         /**
-         * @brief @p derived 를 @p spawner 가 세운 파생 오브젝트로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 이미 적힌 것이면 주인과 차례를 새로 적습니다(풀에서 다시 꺼냄).
-         * @details 스냅숏은 파생을 싣지 않고 (주인, 주인 안 차례)를 실행과 무관한 정체로 적는다. 복원은 주인이 상태로 다시 세운 것과 이 정체로 짝짓는다(리플레이 키의 물리 상태가 그 바디를 찾는다).
-         *          언리얼이 스폰 액터에 Owner 와 NetGUID 를 스폰 경로에서 주는 자리라 세우는 공용 길(`PrefabCache::spawnDerived` · `GameModeComponent::spawnPrefab`)이 부른다.
-         *          @p orderKey 는 주인 상태에 실린 안정 정체(칸 id · 단조 스폰 번호처럼 지워도 다시 쓰지 않는 값)다. 세운 차례를 열쇠로 쓰면 상태 목록에서 지운 칸을
-         *          맨 끝 원소로 메우는(swap-and-pop) 주인의 복원 차례가 살아 있는 것의 세운 차례와 어긋나 짝이 바뀐다. 그래서 열쇠를 필수로 받는다.
-         *          한 주인 안에서 겹치면 짝 차례가 정해지지 않으니, 종류가 여럿이면 `DerivedSpawnRecord::makeOrderKey` 로 나눈다.
-         */
-        void recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey );
-        /**
          * @brief 적힌 파생 가운데 살아 있고(삭제 대기 아님) 켜진 것을 @p outListRecord 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다).
          * @details 꺼 둔 것은 풀에서 쉬는 인스턴스라 복원이 세우지 않는다. 주인 컴포넌트가 사라진 것도 뺀다.
          */
@@ -666,13 +649,13 @@ namespace sw
         [[nodiscard]] bool hasDerivedStateOf( const Component& spawner ) const;
         /**
          * @brief 상태 복원이 읽은 @p spawner 의 파생 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). `ComponentStateCodec::restoreObject` 가 주인의 상태보다 먼저 부른다.
-         * @details 주인이 같은 열쇠로 다시 세우면(`recordDerivedSpawn`) 그 몸에 짝짓고, 다음 시작 단계(`dispatchPendingBeginPlay`) 머리에서 입힌다.
+         * @details 주인이 같은 열쇠로 다시 세우면(`Component::recordDerived`) 그 몸에 짝짓고, 다음 시작 단계(`dispatchPendingBeginPlay`) 머리에서 입힌다.
          *          그 사이에 주인이 몸을 꾸며도(자리 · 프리셋 · 바라보는 쪽) 입힌 값이 이긴다. 감독마다 입히는 때를 손으로 맞추지 않게 한 자리다.
          *          짝짓지 못한 상태는 주인이 시작한 뒤 처음 오는 시작 단계에서 버린다(주인이 그 열쇠를 다시 세우지 않았다).
          */
         void restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState );
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p orderKey 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). */
-        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, uint64 orderKey ) const;
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). */
+        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, DerivedKey key ) const;
         /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
         void collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const;
 

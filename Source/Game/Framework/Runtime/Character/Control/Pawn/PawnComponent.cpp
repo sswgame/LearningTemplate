@@ -10,6 +10,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -83,7 +84,7 @@ namespace sw
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && pOwner->isActiveInHierarchy();
-        if ( bWants && pManager->hasRestoredDerivedState( *this, kSpawnedControllerOrderKey ) )
+        if ( bWants && pManager->hasRestoredDerivedState( *this, kSpawnedControllerKey ) )
             ControlSystem::autoPossessPawn( *pManager, *this );
     }
 

@@ -309,12 +309,6 @@ namespace sw
             serializeGameState( io );
     }
 
-    bool GameModeComponent::hasRestoredDerivedState( uint64 orderKey ) const
-    {
-        const GameObjectManager* const pManager = getObjectManager();
-        return pManager != nullptr && pManager->hasRestoredDerivedState( *this, orderKey );
-    }
-
     void GameModeComponent::despawnViews()
     {
         GameObjectManager* pManager = getObjectManager();
@@ -354,7 +348,7 @@ namespace sw
         _soundQueue.clear();
         GameModeComponentInternal::notifyKeepingState( *this, bRestored, [this, bRestored]()
         { onStateRestored( bRestored ); } );
-        // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`GameObjectManager::recordDerivedSpawn`).
+        // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`Component::recordDerived`).
         despawnViews();
         scheduleFlush();
     }
@@ -388,21 +382,21 @@ namespace sw
         compactSpawned( *pManager );
     }
 
-    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, uint64 orderKey, const utf8* pName )
+    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName )
     {
         AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr || prefabPath.empty() )
             return nullptr;
         GameObject* pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Derived, pName );
         if ( pObject != nullptr )
-            trackSpawned( *pObject, orderKey );
+            trackSpawned( *pObject, key );
         return pObject;
     }
 
-    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, uint64 orderKey, const utf8* pName, const PrefabPoolPolicy& pool )
+    GameObject* GameModeComponent::spawnPrefab( GameObjectManager& manager, string_view prefabPath, DerivedKey key, const utf8* pName, const PrefabPoolPolicy& pool )
     {
         if ( pool._maxIdleCount == 0 )
-            return spawnPrefab( manager, prefabPath, orderKey, pName );
+            return spawnPrefab( manager, prefabPath, key, pName );
         PrefabPool* pPool = nullptr;
         for ( PrefabPool& existing : _listPool )
         {
@@ -413,7 +407,7 @@ namespace sw
             pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
         GameObject* const pObject = pPool->acquire( manager, pName );
         if ( pObject != nullptr )
-            manager.recordDerivedSpawn( *pObject, *this, orderKey ); // 쉬던 인스턴스도 꺼낼 때마다 새 열쇠를 받는다(쉬는 동안은 꺼져 있어 차례에 들지 않는다)
+            recordDerived( *pObject, key ); // 쉬던 인스턴스도 꺼낼 때마다 새 열쇠를 받는다(쉬는 동안은 꺼져 있어 차례에 들지 않는다)
         return pObject;
     }
 
@@ -430,11 +424,9 @@ namespace sw
         destroySpawned( manager, inoutHandle ); // 풀 정책 0 — 매번 스폰한 것이다
     }
 
-    void GameModeComponent::trackSpawned( GameObject& object, uint64 orderKey )
+    void GameModeComponent::trackSpawned( GameObject& object, DerivedKey key )
     {
-        GameObjectManager* const pManager = object.getMutableManager();
-        if ( pManager != nullptr )
-            pManager->recordDerivedSpawn( object, *this, orderKey );
+        recordDerived( object, key );
         _listSpawned.push_back( object.getHandle() );
     }
 

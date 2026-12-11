@@ -29,6 +29,7 @@
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -887,15 +888,14 @@ namespace sw
         {
             GameObject* const pObject = part._bMerged == SW_FALSE ? manager.resolveGameObject( part._object ) : nullptr; // 합친 부품은 오브젝트가 없다
             if ( pObject != nullptr )
-                manager.recordDerivedSpawn( *pObject, *this, part._partIndex );
+                recordDerived( *pObject, DerivedKey::make( 0, static_cast<uint32>( part._partIndex ) ) );
         }
-        // 놓은 부품은 해석 부품 뒤에 놓은 차례로 둔다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
-        constexpr uint64 kReleasedOrderBase = uint64{ 1 } << 32;
+        // 놓은 부품은 해석 부품 뒤(종류 1)에 놓은 차례로 둔다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
         for ( size_t index = 0; index < _listReleasedPart.size(); ++index )
         {
             GameObject* const pObject = manager.resolveGameObject( _listReleasedPart[index]._object );
             if ( pObject != nullptr )
-                manager.recordDerivedSpawn( *pObject, *this, kReleasedOrderBase + index );
+                recordDerived( *pObject, DerivedKey::make( 1, static_cast<uint32>( index ) ) );
         }
     }
 
