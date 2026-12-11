@@ -1,4 +1,4 @@
-"""도구 사용 정책(PreToolUse · PostToolUse 훅) — 설치한 스킬 · CodeGraph 를 그 일 앞에서 반드시 쓰게 한다.
+"""도구 사용 정책(PreToolUse · PostToolUse · PostCompact · SubagentStart 훅) — 설치한 스킬 · CodeGraph 를 그 일 앞에서 반드시 쓰게 한다.
 
 CLAUDE.md 의 "보조 도구" 는 글로만 있어 세션마다 지켜지지 않았다(2026-11-08 사용자 지적). 에이전트의 행동은 형식으로 막을 수 없어
 정책으로 둔다: 규칙 표(`ToolPolicyRules.json` — 규칙은 데이터, 이 파일은 판정만)의 조건을 채우지 않은 호출은 거절하고 먼저 할 일을 알린다.
@@ -260,6 +260,20 @@ class ToolPolicy:
                 state["covered"] = dict(sorted(covered.items(), key=lambda item: item[1])[-MAX_COVERED:])
         self.save_state(state)
 
+    def clear_skill_markers(self) -> None:
+        """자동 요약 · 재개 뒤에는 스킬 본문이 문맥에 없을 수 있다. 표지를 지워 다음에 걸리는 호출에서 다시 부르게 한다."""
+        state = self.load_state()
+        kept = {marker: when for marker, when in state.items() if not marker.startswith("skill:")}
+        if len(kept) != len(state):
+            self.save_state(kept)
+
+    def on_agent_start(self) -> dict:
+        """하위 에이전트(새로 띄우거나 재개)는 첫 호출이 거절되기 전에 써야 할 스킬 · MCP 를 먼저 받는다."""
+        self.clear_skill_markers()
+        with open(os.path.join(HOOK_DIR, "HookRules.json"), encoding="utf-8") as stream:
+            lines = parse_json(stream.read())["_subagentStart"]["context"]
+        return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "\n".join(lines)}}
+
     def on_pre_tool_use(self) -> dict | None:
         state = self.load_state()
         now = time.time()
@@ -285,6 +299,10 @@ def main() -> int:
     event = payload.get("hook_event_name")
     if event == "PostToolUse":
         ToolPolicy(payload).on_post_tool_use()
+    elif event == "PostCompact":
+        ToolPolicy(payload).clear_skill_markers()
+    elif event == "SubagentStart":
+        sys.stdout.buffer.write(dump_json(ToolPolicy(payload).on_agent_start()).encode("utf-8"))
     elif event == "PreToolUse":
         decision = ToolPolicy(payload).on_pre_tool_use()
         if decision is not None:

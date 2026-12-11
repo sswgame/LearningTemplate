@@ -22,11 +22,14 @@
 - 생성물 · 기준선 손 편집
 - 작업 종류 표에 맞지 않거나 필수 문구가 빠진 작업자 호출
 
+하위 에이전트도 같은 훅을 받고, 시작 · 재개 때 써야 할 스킬 · MCP 를 먼저 듣는다(`HookRules.json` 의 `_subagentStart`). 자동 요약 · 재개 뒤에는 스킬 표지가 지워져 다시 불러야 한다.
+
 기계로 판정되는 규칙은 문서 대신 이 규칙 데이터에 더한다.
 
 | 언제 | 무엇 |
 | --- | --- |
-| 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다) |
+| 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다). 구현은 `full`, 설계 · 계획은 `ultra`(요청도 따진다) |
+| 병합 전 · push 전 · 영역 점검 | `ponytail-review` · `ponytail-debt` · `ponytail-audit` |
 | 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
 | 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `_agentPrompt.kinds`)에서 고른다 |
 | 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. 작업자 보고에 찾은 범위를 한 줄 적는다 |
