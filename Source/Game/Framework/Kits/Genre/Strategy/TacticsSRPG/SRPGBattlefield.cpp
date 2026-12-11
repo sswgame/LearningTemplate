@@ -435,7 +435,7 @@ namespace sw
             for ( size_t standIndex = 0; standIndex < standCount; ++standIndex )
             {
                 const int2& stand = bPostMove ? listStand[standIndex] : pUnit->_cell;
-                GridReachability::collectRangeCells( stand, weapon._minRange, weapon._maxRange, _topology._width, _topology._height, listRange );
+                GridReachability::collectRangeCells( stand, weapon._minRange, weapon._maxRange, _topology, listRange );
                 for ( const int2& cell : listRange )
                 {
                     if ( _cellMarks.visit( _topology.toIndex( cell ), constant::invalid_index::kInt32 ) )

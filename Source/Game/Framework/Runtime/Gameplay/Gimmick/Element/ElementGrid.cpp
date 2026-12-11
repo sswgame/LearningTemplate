@@ -71,7 +71,8 @@ namespace sw
 
     void ElementGrid::setMaterial( const int2& cell, int32 material )
     {
-        if ( isInside( cell ) == false )
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        if ( cellIndex.has_value() == false )
             return;
         // 표 밖 번호를 자르지 않는다 — 스텝이 재질 정의를 그 번호로 읽는다.
         if ( ElementGridInternal::isMaterial( *_pTable, material ) == false )
@@ -80,7 +81,7 @@ namespace sw
                              _pTable->getMaterials().size(), cell._x, cell._y );
             return;
         }
-        Cell& target     = getCell( cell );
+        Cell& target     = _listCell[*cellIndex];
         target           = Cell{};
         target._material = static_cast<uint8>( material );
     }
@@ -107,12 +108,16 @@ namespace sw
 
     int32 ElementGrid::getStatusValue( const int2& cell, int32 status ) const
     {
-        return hasStatus( cell, status ) ? _listCell[static_cast<size_t>( toIndex( cell ) )]._arrStatusValue[status] : 0;
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        if ( cellIndex.has_value() == false || hasStatus( cell, status ) == false )
+            return 0;
+        return _listCell[*cellIndex]._arrStatusValue[status];
     }
 
     bool ElementGrid::hasFlag( const int2& cell, int32 flag ) const
     {
-        return _pTable != nullptr && isInside( cell ) && _pTable->hasFlag( getMaterial( cell ), flag );
+        const optional<size_t> cellIndex = _topology.findOffset( cell );
+        return _pTable != nullptr && cellIndex.has_value() && _pTable->hasFlag( _listCell[*cellIndex]._material, flag );
     }
 
     int32 ElementGrid::countStatus( int32 status ) const
@@ -170,10 +175,11 @@ namespace sw
 
     int32 ElementGrid::applyStimulus( const int2& cell, int32 stimulus )
     {
-        const bool bValid = _pTable != nullptr && isInside( cell ) && 0 <= stimulus && stimulus < static_cast<int32>( _pTable->getStimuli().size() );
+        const optional<int32> cellIndex = _topology.findIndex( cell );
+        const bool            bValid    = _pTable != nullptr && cellIndex.has_value() && 0 <= stimulus && stimulus < static_cast<int32>( _pTable->getStimuli().size() );
         if ( bValid == false )
             return 0;
-        Cell& target = getCell( cell );
+        Cell& target = _listCell[static_cast<size_t>( *cellIndex )];
         for ( const ElementStimulusRule& rule : _pTable->getStimuli()[static_cast<size_t>( stimulus )]._listRule )
         {
             if ( matchesRule( target, rule ) == false )
@@ -189,19 +195,19 @@ namespace sw
             }
             // 너비 우선으로 이어진 셀(네 이웃, 이웃 순서 고정)에 상태를 붙인다. 이웃 순서가 고정이므로 알림 순서도 항상 같다.
             _floodSearch.begin( _topology.getCellCount() );
-            _floodSearch.visit( toIndex( cell ), constant::invalid_index::kInt32 );
+            _floodSearch.visit( *cellIndex, constant::invalid_index::kInt32 );
             while ( _floodSearch.hasNext() )
             {
                 const int32 index   = _floodSearch.popNext();
                 const int2  current = _topology.toCell( index );
-                addStatus( getCell( current ), rule._floodStatus );
+                addStatus( _listCell[static_cast<size_t>( index )], rule._floodStatus );
                 pushEvent( rule._event, current );
                 for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
                 {
-                    const int2 next = GridTopology::getNeighbor( current, neighbor );
-                    if ( isInside( next ) == false )
+                    const optional<int32> foundNext = _topology.findIndex( GridTopology::getNeighbor( current, neighbor ) );
+                    if ( foundNext.has_value() == false )
                         continue;
-                    const int32 nextIndex = toIndex( next );
+                    const int32 nextIndex = *foundNext;
                     if ( _floodSearch.isVisited( nextIndex ) || _pTable->hasFlag( _listCell[static_cast<size_t>( nextIndex )]._material, *rule._floodThrough ) == false )
                         continue;
                     _floodSearch.visit( nextIndex, index );
@@ -298,8 +304,9 @@ namespace sw
                         {
                             for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
                             {
-                                const int2 next = GridTopology::getNeighbor( position, neighbor );
-                                if ( isInside( next ) && rule._material == static_cast<int32>( getMaterial( next ) ) )
+                                const int2             next      = GridTopology::getNeighbor( position, neighbor );
+                                const optional<size_t> nextIndex = _topology.findOffset( next );
+                                if ( nextIndex.has_value() && rule._material == static_cast<int32>( _listCell[*nextIndex]._material ) )
                                     _listPending.push_back( PendingChange{ next, static_cast<int32>( ruleIndex ) } );
                             }
                             break;
@@ -321,10 +328,11 @@ namespace sw
         const vector<ElementStepRule>& listRule = _pTable->getStepRules();
         for ( const PendingChange& change : _listPending )
         {
-            if ( isInside( change._cell ) == false )
+            const optional<size_t> cellIndex = _topology.findOffset( change._cell );
+            if ( cellIndex.has_value() == false )
                 continue;
             const ElementStepRule& rule = listRule[static_cast<size_t>( change._rule )];
-            Cell&                  cell = getCell( change._cell );
+            Cell&                  cell = _listCell[*cellIndex];
             switch ( rule._kind )
             {
                 case ElementStepRuleKind::Expire:

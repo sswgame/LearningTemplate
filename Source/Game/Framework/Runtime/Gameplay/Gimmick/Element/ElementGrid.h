@@ -112,9 +112,7 @@ namespace sw
             int32 _rule{ 0 };
         };
 
-        int32 toIndex( const int2& cell ) const { return _topology.toIndex( cell ); }
-        Cell& getCell( const int2& cell ) { return _listCell[static_cast<size_t>( toIndex( cell ) )]; }
-        bool  matchesRule( const Cell& cell, const ElementStimulusRule& rule ) const;
+        bool matchesRule( const Cell& cell, const ElementStimulusRule& rule ) const;
         /** @brief 상태를 붙입니다. 비어 있으면 아무것도 하지 않습니다(규칙이 그 동작을 적지 않았다). */
         void addStatus( Cell& cell, optional<int32> status ) const;
         /** @brief 상태를 뗍니다. 비어 있으면 아무것도 하지 않습니다. */
