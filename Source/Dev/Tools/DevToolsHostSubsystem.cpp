@@ -20,6 +20,7 @@
 #include "Dev/Tools/Console/DevConsoleHost.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
+#include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/IDevToolsClientPart.h"
 #include "Dev/Tools/Maintenance/SavedCleanupSubsystem.h"
@@ -139,6 +140,7 @@ namespace sw
         , _sessionInput{}
         , _sessionInputPlayback{}
         , _sessionInputBeginFrame{ 0 }
+        , _pDevFeatures{ nullptr }
     {
     }
 
@@ -178,6 +180,26 @@ namespace sw
         return hooks;
     }
 
+    void DevToolsHostSubsystem::attachDevFeatures()
+    {
+        // 등록부는 DevTools 이미지의 모듈 서브시스템(프로세스 범위)이라 엔진이 묶인 뒤 범위를 올라가 찾는다(`INetSecurityProvider` 와 같은 길).
+        _pDevFeatures = engine::findSubsystem<DevFeatureRegistrySubsystem>();
+        if ( _pDevFeatures == nullptr )
+        {
+            SW_LOG_ERROR_ID( "DevToolsHostSubsystem.DevFeatureRegistryMissing", "The dev feature registry is not in the process scope - dev feature modules stay off" );
+            return;
+        }
+        _pDevFeatures->setEngineRunning( true );
+    }
+
+    void DevToolsHostSubsystem::detachDevFeatures()
+    {
+        if ( _pDevFeatures == nullptr )
+            return;
+        _pDevFeatures->setEngineRunning( false );
+        _pDevFeatures = nullptr;
+    }
+
     void DevToolsHostSubsystem::startConsole( HostKind hostKind )
     {
         stopConsole();
@@ -197,6 +219,8 @@ namespace sw
     {
         if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameBegin(); // 느린 프레임 판정의 시작 시각
+        if ( _pDevFeatures != nullptr )
+            _pDevFeatures->applyAtFrameBoundary(); // 개발 기능이 더하고 뺀 데코레이터는 프레임 경계에서만 사슬에 든다
         // 시작 명령(`-gv_devConsoleExec`)은 시작 씬이 열린 뒤 한 번 — 이 프레임의 입력 재생 앞이다.
         if ( _pConsole != nullptr )
             _pConsole->runPendingExec();

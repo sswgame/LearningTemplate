@@ -6,15 +6,38 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct DevFeatureRegistryInternal
+        {
+            /** @brief 감시 값 `DevFeature.*` 하나를 등록부의 조회 @p pGetter 로 읽습니다. 엔진 밖이면 값이 없다. */
+            template <auto pGetter>
+            [[nodiscard]] static bool readRegistry( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const DevFeatureRegistrySubsystem* const pRegistry = engine::findSubsystem<DevFeatureRegistrySubsystem>();
+                if ( pRegistry == nullptr )
+                    return false;
+                outValue = static_cast<float64>( ( pRegistry->*pGetter )() );
+                return true;
+            }
+        };
+    } // namespace
+
     DevFeatureRegistrySubsystem::DevFeatureRegistrySubsystem()
         : _mutex{}
         , _registration{ "DevFeatureRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
         , _listAttached{}
-        , _bShutDown{ SW_FALSE }
+        , _attachTotal{ 0 }
+        , _probeBase{}
+        , _probe{ _probeBase }
+        , _bEngineRunning{ SW_FALSE }
     {
     }
 
@@ -23,20 +46,13 @@ namespace sw
         shutdownSubsystem();
     }
 
-    void DevFeatureRegistrySubsystem::shutdownSubsystem()
+    void DevFeatureRegistrySubsystem::setEngineRunning( bool bRunning )
     {
-        vector<Attached> listAttached;
         {
             ScopedLock<mutex> lock{ _mutex };
-            listAttached = std::move( _listAttached );
-            _listAttached.clear();
-            _bShutDown = SW_TRUE;
+            _bEngineRunning = bRunning ? SW_TRUE : SW_FALSE;
         }
-        while ( listAttached.empty() == false ) // 붙인 역순으로 푼다
-        {
-            listAttached.back()._pLease->release();
-            listAttached.pop_back();
-        }
+        reconcile();
     }
 
     bool DevFeatureRegistrySubsystem::registerEntry( const DevFeatureRegistration* pRegistration )
@@ -75,10 +91,11 @@ namespace sw
         vector<const DevFeatureRegistration*> listToAttach;
         {
             ScopedLock<mutex> lock{ _mutex };
+            const bool        bRunning = _bEngineRunning == SW_TRUE;
             for ( size_t index = _listAttached.size(); index > 0; --index ) // 뒤에 붙은 것부터 — 풀기는 붙인 역순이다
             {
                 Attached& attached = _listAttached[index - 1];
-                if ( _registration.contains( attached._pRegistration ) )
+                if ( bRunning && _registration.contains( attached._pRegistration ) )
                     continue;
                 listReleased.push_back( std::move( attached._pLease ) );
                 VectorUtil::removeAt( _listAttached, index - 1 );
@@ -87,7 +104,7 @@ namespace sw
             {
                 const bool bTracked = VectorUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
                 { return attached._pRegistration == pRegistration; } );
-                if ( bTracked == false && _bShutDown == SW_FALSE )
+                if ( bTracked == false && bRunning )
                     listToAttach.push_back( pRegistration );
             }
         }
@@ -107,8 +124,15 @@ namespace sw
                 SW_LOG_ERROR_ID( "DevFeatureRegistry.AttachFailed", "Dev feature %# could not attach - it stays off until its module reloads", pRegistration->_pName );
             }
             ScopedLock<mutex> lock{ _mutex };
+            _attachTotal += bSucceeded ? 1 : 0;
             _listAttached.push_back( Attached{ pRegistration, std::move( pLease ), static_cast<uint8>( bSucceeded ? SW_TRUE : SW_FALSE ) } );
         }
+    }
+
+    uint64 DevFeatureRegistrySubsystem::getAttachTotal() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _attachTotal;
     }
 
     bool DevFeatureRegistrySubsystem::isAttached( string_view name ) const
@@ -145,4 +169,14 @@ namespace sw
      * 기능 DLL 이 내려가며 뗄 때 등록부가 없다.
      */
     SW_MODULE_SUBSYSTEM( Process, Process, DevFeatureRegistrySubsystem, DevFeatureRegistrySubsystem );
+
+    // 리로드 시나리오(`engine/automation/devfeaturereload.scenario.xml`)가 읽는다. 붙인 횟수는 리로드(벽시계 디바운스) 뒤에 오른다.
+    SW_AUTOMATION_WATCH( devFeatureAttached, "DevFeature.Attached", "Dev features attached now (a feature whose attach failed is not counted)",
+                         &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachedCount>, Simulation );
+    SW_AUTOMATION_WATCH( devFeatureHeldTokens, "DevFeature.HeldTokens", "Release tokens the attached dev features hold (0 once they all detached)",
+                         &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getHeldTokenCount>, Simulation );
+    SW_AUTOMATION_WALL_WATCH( devFeatureAttachTotal, "DevFeature.AttachTotal", "Successful dev feature attaches since the process started (a module reload adds one per feature)",
+                              &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachTotal>, nullptr, Simulation );
+    SW_AUTOMATION_WATCH( devFeatureProbeLayers, "DevFeature.ProbeLayers", "Decorators wrapped around the dev feature probe slot (rebuilt at the next frame start after a change)",
+                         &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getProbeLayerCount>, Simulation );
 } // namespace sw

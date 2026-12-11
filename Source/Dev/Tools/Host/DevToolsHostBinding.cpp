@@ -32,6 +32,7 @@ namespace sw
     void DevToolsHostBinding::attachFrameHooks( Engine& engine )
     {
         _frameSubscription = engine.getFrameHooks().add( _pDevTools->makeFrameHooks() );
+        _pDevTools->attachDevFeatures();
     }
 
     void DevToolsHostBinding::startConsole( HostKind hostKind )
@@ -46,6 +47,8 @@ namespace sw
 
     void DevToolsHostBinding::detach()
     {
+        if ( _pDevTools != nullptr ) // 호스트 범위를 세우기 전에 기동이 멈춘 길
+            _pDevTools->detachDevFeatures();
         _frameSubscription.reset();
     }
 } // namespace sw

@@ -408,6 +408,22 @@ SW_TEST_CASE( ModuleCatalogTest, DevFeatureFollowsItsDependency )
     SW_EXPECT_TRUE( Util::findReason( resolution, "DevFeature_Kit" ).find( "needs KitOff" ) != string::npos );
 }
 
+// 매니페스트에서 끈 개발 기능은 로드 목록에 들지 않는다 — DLL 이 오르지 않아 등록(`SW_DEV_FEATURE`)이 없고 붙은 것도 없다(풀기는 `DevFeatureRegistryTest` 가 본다).
+SW_TEST_CASE( ModuleCatalogTest, DisabledDevFeatureIsNotLoaded )
+{
+    ModuleCatalog  catalog;
+    ModuleManifest feature     = Util::makeManifest( "DevFeature_Off", ModuleKind::DevFeature );
+    feature._bEnabledByDefault = false;
+    Util::add( catalog, std::move( feature ) );
+    ModuleResolution resolution;
+    SW_REQUIRE_TRUE( catalog.resolve( Util::makeContext(), resolution ).has_value() );
+    SW_EXPECT_FALSE( resolution.isActive( "DevFeature_Off" ) );
+    for ( const string& name : resolution._listLoadOrder )
+    {
+        SW_EXPECT_FALSE( name == "DevFeature_Off" );
+    }
+}
+
 // 확장의 의존이 확장이면 목록 순서와 상관없이 함께 꺼져야 한다 — 뒤에 있는 확장이 꺼진 줄 모르면 해석 전체가 오류로 멈춘다.
 SW_TEST_CASE( ModuleCatalogTest, EditorExtensionChainFollowsWhateverTheOrder )
 {
