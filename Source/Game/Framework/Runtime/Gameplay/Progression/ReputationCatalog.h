@@ -26,6 +26,7 @@
 namespace sw
 {
     class Archive;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 단계 하나입니다. 값이 `_minValue` 이상이면 이 단계입니다. */
@@ -141,7 +142,7 @@ namespace sw
      * @class ReputationState
      * @brief 한 플레이어의 세력별 값입니다. 카탈로그에 없는 id 도 받으며, 이때 범위는 0..1000 이고 단계는 없습니다. 이름 없는 NPC 의 호감도에 씁니다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_GAME_API ReputationState
     {
     public:
@@ -172,6 +173,10 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 세력 id 가 비어 있으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
+        /** @brief 읽기 검사입니다. id 가 빈 세력을 거절한다(이름 칸은 범위로 적을 수 없다). 평판을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        void validateRead( ValidationContext& context ) const;
+        /** @brief 상태를 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)가 부릅니다. 읽기 전 알림을 버린다. */
+        void discardEvents() { _eventBuffer.clear(); }
 
     private:
         using Entry = ReputationEntry;

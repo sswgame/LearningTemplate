@@ -53,6 +53,9 @@ namespace sw
             return true;
         }
 
+        /** @brief 상태 코덱입니다(`Inventory::serializeSlot`). 슬롯 하나를 상태 칸(`PROPERTY( RuntimeState )`)으로 든 형식이 값 코덱으로 싣는다(`StateIO::findStateValue`). */
+        void serializeState( StateIO& io );
+
     private:
         CustomizationValueSet _customization{};
     };
@@ -166,4 +169,9 @@ namespace sw
         float32               _maxWeight;
         uint32                _revision;
     };
+
+    inline void InventorySlot::serializeState( StateIO& io )
+    {
+        Inventory::serializeSlot( io, *this );
+    }
 } // namespace sw

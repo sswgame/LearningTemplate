@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -18,6 +19,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
@@ -203,16 +205,28 @@ namespace sw
 
     void ReputationState::serializeState( StateIO& io )
     {
-        io.reflected( *this );
-        if ( io.isReading() == false )
-            return;
-        for ( const Entry& entry : _listEntry )
-        {
-            io.check( entry._factionID.empty() == false ); // 이름 칸은 범위로 적을 수 없다
-        }
-        _eventBuffer.clear();
+        io.reflected( *this ); // 빈 id 검사는 읽기 검사(`validateRead`), 알림 비우기는 읽은 뒤 처리기가 한다
     }
 
+    void ReputationState::validateRead( ValidationContext& context ) const
+    {
+        for ( const Entry& entry : _listEntry )
+        {
+            if ( entry._factionID.empty() )
+                context.addError( "reputation holds a faction without an id" );
+        }
+    }
+
+    namespace
+    {
+        struct ReputationStateInternal
+        {
+            static void finishRead( void* pValuePointer ) { static_cast<ReputationState*>( pValuePointer )->discardEvents(); }
+        };
+    } // namespace
+
+    // 평판을 칸으로 든 형식(`ReputationComponent`, 키트)의 상태 읽기도 같은 뒤처리를 받게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::ReputationState, ReputationState, &ReputationStateInternal::finishRead );
 } // namespace sw
 
 namespace sw

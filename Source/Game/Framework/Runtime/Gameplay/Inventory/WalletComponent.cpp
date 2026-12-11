@@ -7,6 +7,8 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -16,8 +18,7 @@ namespace sw
     } // namespace
 
     WalletComponent::WalletComponent()
-        : _wallet{}
-        , _restore{}
+        : _restore{}
     {
         (void)_restore.open( *this ); // 카탈로그가 없어 늘 열려 있다 — 들고 있던 바이트가 없으니 새 판이다
     }
@@ -26,7 +27,10 @@ namespace sw
 
     void WalletComponent::serializeState( StateIO& io )
     {
-        _restore.serialize( io, kStateFormat, _wallet, "the wallet" );
+        if ( _restore.writeHeldBytes( io ) )
+            return;
+        io.reflected( *this );
+        io.end();
     }
 
     optional<int64> WalletComponent::findSoleDefaultBalance() const

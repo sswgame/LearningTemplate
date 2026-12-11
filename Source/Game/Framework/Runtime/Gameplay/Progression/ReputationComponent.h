@@ -41,7 +41,8 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
 
-        static constexpr FormatDesc kStateFormat{ "REPC" };
+        /** @brief 평판을 코덱 상태 바이트로도 싣습니다(`io.reflected`). */
+        static constexpr bool kStateBytesRoot = true;
 
         ReputationComponent();
         ~ReputationComponent() override;
@@ -57,8 +58,8 @@ namespace sw
         /** @brief 열렸으면 이번 틱에 월드 상태의 날이 넘어간 수만큼 평판을 식힙니다. 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다. */
         void onTick( TickContext& context ) override;
 
-        /** @brief 평판 구간 하나를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 평판을 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. 읽기가 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */
+        SW_DECLARE_STATE_IO_OR_REVERT();
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
@@ -74,7 +75,8 @@ namespace sw
     private:
         SharedAssetRef<ReputationCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다
         shared_ptr<const ReputationCatalog> _pBoundCatalog; ///< 평판이 가리키는 판
-        SW_CODEC_STATE ReputationState      _reputation;
+        PROPERTY( RuntimeState )
+        ReputationState                     _reputation{};
         SW_CODEC_STATE DeferredStateRestore _restore;
         PROPERTY( Tooltip = "Open without a reputation catalog at begin play - only for scenes without a kit director (the hub); a director opens it with its own catalog" )
         uint8                  _bOpenAtBeginPlay : 1;

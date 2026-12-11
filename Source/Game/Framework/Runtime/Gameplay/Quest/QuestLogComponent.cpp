@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -31,7 +33,6 @@ namespace sw
     QuestLogComponent::QuestLogComponent()
         : _catalog{}
         , _pBoundCatalog{}
-        , _questLog{}
         , _restore{}
         , _ownerDiedSubscription{}
         , _interactionCompletedSubscription{}
@@ -143,6 +144,9 @@ namespace sw
 
     void QuestLogComponent::serializeState( StateIO& io )
     {
-        _restore.serialize( io, kStateFormat, _questLog, "the quest log" );
+        if ( _restore.writeHeldBytes( io ) )
+            return;
+        io.reflected( *this );
+        io.end();
     }
 } // namespace sw

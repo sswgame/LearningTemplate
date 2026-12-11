@@ -13,6 +13,8 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
+#include "Foundation/Reflection/TypeFqn.h"
+
 namespace sw
 {
     namespace
@@ -24,7 +26,6 @@ namespace sw
     ReputationComponent::ReputationComponent()
         : _catalog{}
         , _pBoundCatalog{}
-        , _reputation{}
         , _restore{}
         , _bOpenAtBeginPlay{ SW_FALSE }
         , _reserved{ 0 }
@@ -84,6 +85,9 @@ namespace sw
 
     void ReputationComponent::serializeState( StateIO& io )
     {
-        _restore.serialize( io, kStateFormat, _reputation, "the reputation" );
+        if ( _restore.writeHeldBytes( io ) )
+            return;
+        io.reflected( *this );
+        io.end();
     }
 } // namespace sw
