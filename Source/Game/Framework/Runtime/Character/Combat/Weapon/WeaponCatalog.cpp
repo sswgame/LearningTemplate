@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -19,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -49,6 +51,9 @@ namespace sw
                 const float32 phi      = random.nextRange( 0.0f, 2.0f * MathUtil::kPi );
                 return direction * cosTheta + axisA * ( sinTheta * MathUtil::cos( phi ) ) + axisB * ( sinTheta * MathUtil::sin( phi ) );
             }
+
+            /** @brief 상태를 읽은 뒤 처리기입니다(`SW_SERIALIZE_POST_READ`). 읽기 전에 쌓인 소리를 버린다. */
+            static void finishStateRead( void* pValuePointer ) { static_cast<WeaponState*>( pValuePointer )->discardQueuedSound(); }
         };
     } // namespace
 } // namespace sw
@@ -170,8 +175,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Weapon.EquipRefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", weapon._id.c_str(), projectile._id.c_str(), weapon._accepts.c_str() );
             return false;
         }
-        _def  = weapon;
-        _shot = ResolvedShot::resolve( projectile, weapon._listModifier, {} );
+        _def               = weapon;
+        _shot              = ResolvedShot::resolve( projectile, weapon._listModifier, {} );
+        _boundWeaponID     = _def._id;
+        _boundProjectileID = _shot._projectileID;
         return true;
     }
 
@@ -182,7 +189,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Weapon.LoadRefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", _def._id.c_str(), projectile._id.c_str(), _def._accepts.c_str() );
             return false;
         }
-        _shot = ResolvedShot::resolve( projectile, _def._listModifier, listAttachment );
+        _shot              = ResolvedShot::resolve( projectile, _def._listModifier, listAttachment );
+        _boundProjectileID = _shot._projectileID;
         return true;
     }
 
@@ -269,6 +277,11 @@ namespace sw
         queueEvent( _bFireSound == SW_TRUE, _def._fireSound );
         queueEvent( _bReloadSound == SW_TRUE, _def._reloadSound );
         queueEvent( _bEmptySound == SW_TRUE, _def._emptySound );
+        discardQueuedSound();
+    }
+
+    void WeaponState::discardQueuedSound()
+    {
         _bFireSound   = SW_FALSE;
         _bReloadSound = SW_FALSE;
         _bEmptySound  = SW_FALSE;
@@ -276,17 +289,21 @@ namespace sw
 
     void WeaponState::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 탄 수의 범위는 칸의 `PROPERTY( Min )` 이, 난수 · 남은 시간은 값 형식의 코덱(`StateIO::findStateValue`)이 지킨다
-        io.expect( _def._id );
-        // 장전한 탄은 쓰는 쪽이 `loadProjectile` 로 먼저 맞춘다 — 다른 탄의 상태는 받지 않는다(탄 값이 들어맞지 않는다).
-        io.expect( _shot._projectileID );
-        if ( io.isWriting() )
-            return;
-        // 되돌리기 전에 생긴 소리는 내지 않는다.
-        _bFireSound   = SW_FALSE;
-        _bReloadSound = SW_FALSE;
-        _bEmptySound  = SW_FALSE;
+        // 탄 수의 범위는 칸의 `PROPERTY( Min )` 이, 난수 · 남은 시간은 값 형식의 코덱(`StateIO::findStateValue`)이, 무기 · 탄 id 는 읽기 검사(`validateRead`)가 지킨다
+        io.reflected( *this );
     }
+
+    void WeaponState::validateRead( ValidationContext& context ) const
+    {
+        // 장전한 탄은 쓰는 쪽이 `loadProjectile` 로 먼저 맞춘다. 다른 무기 · 탄의 상태는 받지 않는다(탄 값이 들어맞지 않는다).
+        // 정의가 아직 없으면(빈 id) 읽은 id 만 남는다. 되살린 주인이 그 id 로 `replaceDefinition` 을 부른다.
+        const bool bOtherWeapon = _def._id.empty() == false && ( _boundWeaponID != _def._id || _boundProjectileID != _shot._projectileID );
+        if ( bOtherWeapon )
+            context.addError( "weapon state belongs to another weapon or projectile than the equipped one" );
+    }
+
+    // 무기를 칸으로 든 형식의 상태 읽기도 되돌리기 전에 생긴 소리를 버리게 형식에 단다.
+    SW_SERIALIZE_POST_READ( sw::WeaponState, WeaponState, &WeaponInternal::finishStateRead );
 
 } // namespace sw
 

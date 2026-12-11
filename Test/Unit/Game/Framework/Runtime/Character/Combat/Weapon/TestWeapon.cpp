@@ -152,7 +152,7 @@ SW_TEST_CASE( WeaponTest, SemiAutoAndPellets )
 }
 
 /**
- * @brief [WeaponTest] 상태를 쓰고 읽은 총은 다음 발의 퍼짐 방향까지 같다(난수 상태를 함께 담는다). 다른 무기 · 다른 탄의 상태는 읽지 않는다
+ * @brief [WeaponTest] 상태를 쓰고 읽은 총은 다음 발의 퍼짐 방향까지 같다(난수 상태를 함께 담는다). 다른 무기 · 다른 탄의 상태는 읽지 않고, 정의가 없는 총은 받는다
  */
 SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
 {
@@ -191,6 +191,14 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     SW_REQUIRE_TRUE( otherRound.equip( WeaponTestUtil::makeRifle(), slug, 0, WorldSeed::makeFixed( 1u ) ) );
     Archive slugReading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( otherRound.readState( slugReading ) ); // 다른 탄을 장전한 총은 그 상태를 받지 않는다
+
+    // 정의가 없는 총(오브젝트 스냅숏으로 되살린 주인)은 상태를 받고, 정의는 읽은 뒤에 묶는다
+    WeaponState unbound;
+    Archive     unboundReading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( unbound.readState( unboundReading ) );
+    SW_EXPECT_EQUAL( original.getMagazineAmmo(), unbound.getMagazineAmmo() );
+    SW_REQUIRE_TRUE( unbound.replaceDefinition( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound() ) );
+    SW_EXPECT_EQUAL( original.getMagazineAmmo(), unbound.getMagazineAmmo() );
 }
 
 /** @brief [WeaponTest] 발사 · 재장전 시작 · 빈 방아쇠의 소리는 무기 표의 것이 한 번씩 나고, 빈 방아쇠는 새로 당길 때만 나며, 적지 않은 소리는 나지 않는다 */

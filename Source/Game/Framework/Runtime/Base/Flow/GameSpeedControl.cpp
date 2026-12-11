@@ -4,11 +4,12 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     GameSpeedControl::GameSpeedControl()
         : _range{}
-        , _timeScale{ 1.0f }
         , _bPaused{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -60,5 +61,12 @@ namespace sw
             return false;
         _bPaused = bPaused ? SW_TRUE : SW_FALSE;
         return true;
+    }
+
+    void GameSpeedControl::validateRead( ValidationContext& context ) const
+    {
+        const bool bOutsideRange = _range.isValid() && ( _range._minTimeScale <= _timeScale && _timeScale <= _range._maxTimeScale ) == false;
+        if ( ( 0.0f < _timeScale ) == false || bOutsideRange ) // `setTimeScale` 과 같은 범위 — NaN 도 걸린다
+            context.addError( "game speed time scale is not positive or is outside its range" );
     }
 } // namespace sw

@@ -79,6 +79,20 @@ namespace sw
         friend constexpr bool operator!=( SlotHandle lhs, SlotHandle rhs ) noexcept { return ( lhs == rhs ) == false; }
         friend constexpr bool operator<( SlotHandle lhs, SlotHandle rhs ) noexcept { return lhs.packed() < rhs.packed(); }
 
+        /**
+         * @brief 상태 코덱입니다. packed uint64 하나를 놓는다. 시뮬레이션이 스스로 내주는 번호(RTS 유닛 `RTSUnitID`)를 상태 칸으로 싣는 데 쓴다.
+         * @details Core 는 StateIO 아래 층이라 형식 인자로 받는다(`StateIO::findStateValue` 가 `serializeState` 로 찾는다 — `IDAllocator` 와 같다). 값은 검사하지 않는다(무효 핸들도 상태다).
+         *          표가 런타임에 내주는 핸들(RHI · 물리 · 전송)은 실행마다 달라 상태에 싣지 않는다 — 그런 칸은 PROPERTY( RuntimeState ) 로 두지 않는다.
+         */
+        template <typename TStateIO>
+        void serializeState( TStateIO& io )
+        {
+            uint64 packedValue = packed();
+            io.value( packedValue );
+            if ( io.isReading() )
+                *this = fromPacked( packedValue );
+        }
+
         /// 스트림 타입을 템플릿으로 받아 <ostream> 없이 선언한다(쓰는 쪽이 스트림 헤더를 include 한다).
         template <typename Stream, typename = decltype( std::declval<Stream&>() << uint32{} )>
         friend Stream& operator<<( Stream& os, SlotHandle handle )
