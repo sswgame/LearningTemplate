@@ -9,7 +9,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleCompiler.h"
-#include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/ModuleReload/HotReload/ModuleDependencyOrder.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Config/GameSelection.h"
@@ -20,7 +20,7 @@ using namespace sw;
 
 namespace
 {
-    using DependsOnMap = ModuleHotReloadManager::DependsOnMap;
+    using DependsOnMap = ModuleDependencyOrder::DependsOnMap;
 
     /** @brief A <- B <- C(C 가 B 에, B 가 A 에 의존), D 는 A 에 의존, E 는 따로입니다. */
     DependsOnMap makeGraph()
@@ -40,26 +40,26 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, DependentClosure )
 {
     const DependsOnMap graph = makeGraph();
     vector<string>     listModule;
-    ModuleHotReloadManager::collectDependentClosure( graph, "A", listModule );
+    ModuleDependencyOrder::collectDependentClosure( graph, "A", listModule );
     SW_EXPECT_EQUAL( size_t( 4 ), listModule.size() ); // A · B · C · D
     SW_EXPECT_EQUAL( string( "A" ), listModule[0] );
 
     vector<string> listLeaf;
-    ModuleHotReloadManager::collectDependentClosure( graph, "C", listLeaf );
+    ModuleDependencyOrder::collectDependentClosure( graph, "C", listLeaf );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLeaf.size() );
 
-    ModuleHotReloadManager::collectDependentClosure( graph, "C", listLeaf ); // 다시 넣지 않는다
+    ModuleDependencyOrder::collectDependentClosure( graph, "C", listLeaf ); // 다시 넣지 않는다
     SW_EXPECT_EQUAL( size_t( 1 ), listLeaf.size() );
 
     vector<string> listNone;
-    ModuleHotReloadManager::collectDependentClosure( graph, "Nothing", listNone );
+    ModuleDependencyOrder::collectDependentClosure( graph, "Nothing", listNone );
     SW_EXPECT_TRUE( listNone.empty() );
 
     DependsOnMap ring; // 순환이 있어도 끝난다
     ring["X"] = { "Y" };
     ring["Y"] = { "X" };
     vector<string> listRing;
-    ModuleHotReloadManager::collectDependentClosure( ring, "X", listRing );
+    ModuleDependencyOrder::collectDependentClosure( ring, "X", listRing );
     SW_EXPECT_EQUAL( size_t( 2 ), listRing.size() );
 }
 
@@ -68,20 +68,20 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, SortsByDependency )
 {
     const DependsOnMap graph = makeGraph();
     vector<string>     listFirst;
-    SW_REQUIRE_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "D", "C", "B", "A", "Nothing" }, listFirst ) );
+    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "D", "C", "B", "A", "Nothing" }, listFirst ) );
     const vector<string> listExpected{ "A", "B", "C", "D" }; // B 를 꺼내면 C 와 D 가 함께 준비되고 이름이 앞인 C 가 먼저다
     SW_EXPECT_TRUE( listFirst == listExpected );
 
     vector<string> listSecond;
-    SW_REQUIRE_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "A", "B", "C", "D" }, listSecond ) );
+    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "A", "B", "C", "D" }, listSecond ) );
     SW_EXPECT_TRUE( listSecond == listExpected );
 
     vector<string> listPartial;
-    SW_REQUIRE_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "C", "A" }, listPartial ) ); // 고른 것 사이의 의존만 본다
+    SW_REQUIRE_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "C", "A" }, listPartial ) ); // 고른 것 사이의 의존만 본다
     SW_EXPECT_EQUAL( size_t( 2 ), listPartial.size() );
 
     vector<string> listEmpty{ "stale" };
-    SW_EXPECT_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "Nothing" }, listEmpty ) );
+    SW_EXPECT_TRUE( ModuleDependencyOrder::sortByDependency( graph, { "Nothing" }, listEmpty ) );
     SW_EXPECT_TRUE( listEmpty.empty() );
 }
 
@@ -94,7 +94,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
     graph["Y"] = { "X" };
     graph["Z"] = {};
     vector<string> listOrdered{ "stale" };
-    SW_EXPECT_FALSE( ModuleHotReloadManager::sortByDependency( graph, { "X", "Y", "Z" }, listOrdered ) );
+    SW_EXPECT_FALSE( ModuleDependencyOrder::sortByDependency( graph, { "X", "Y", "Z" }, listOrdered ) );
     SW_EXPECT_TRUE( listOrdered.empty() );
 }
 
