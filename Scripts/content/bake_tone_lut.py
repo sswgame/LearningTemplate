@@ -3,7 +3,7 @@
 `LUT` 곡선은 노출을 건 색을 `x / (x + 1)` 로 [0,1) 에 담고(Tony McMapface 와 같은 입력 꼴) LUT 가 출력 신호를 준다. 그래서 텍셀 (r, g, b) 은
 입력 e = 번호 / (N - 1) 을 장면 값 x = e / (1 - e) 로 풀어 곡선에 넣은 출력 신호다. 곡선 식은 display_encode.hlsli 의 DisplayEncode::applyACESFit · applyAgx 와 같다.
 배치는 post_grade.hlsli CameraGrade::computeLUTUV 와 같다(가로 = 파랑 조각 × N + 빨강, 세로 = 초록).
-남의 LUT 데이터(Tony McMapface 는 MIT · Apache-2.0)는 에셋 규칙(CC0 만 — Content/common/credits.md)에 맞지 않아 넣지 않는다. 이 도구로 구운 그림은 공개 식에서 나온 이 저장소의 데이터다.
+남의 LUT 데이터는 넣지 않는다. 이 도구로 구운 그림은 공개 식에서 나온 이 저장소의 데이터라 라이선스 고지가 붙지 않는다.
 
   py -3 -m Scripts bake-tone-lut --curve agx --out Content_Raw/game/testbed/textures/postprocess/lut_tone_agx.png
 """

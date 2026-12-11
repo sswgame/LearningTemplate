@@ -5,7 +5,7 @@ description: Optimizes application performance across frontend, backend, queries
 
 # 성능 최적화
 
-측정 먼저다. 측정 없는 성능 작업은 추측이고, 추측은 성과 없이 복잡도만 더한다. 측정하고, 병목을 확인하고, 고치고, 다시 재서 남기거나 되돌린다. 측정이 중요하다고 보이는 곳만 고친다.
+측정 먼저다. 측정 없는 성능 작업은 추측이고, 추측은 성과 없이 복잡도만 더한다. 측정하고, 병목을 확인하고, 고치고, 다시 재서 남기거나 되돌린다. 고칠 곳을 고르는 기준은 docs/agents/CppStyle.md "리팩토링 · 성능 판단" 이다.
 
 ## 언제
 

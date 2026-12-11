@@ -168,7 +168,7 @@ Checks: >
 #                                                       SDK 의 BOOL · GLboolean · WGPUBool 도 같다. 고침은 static_cast · `!= 0` 을 흩뿌린다.
 # -readability-static-accessed-through-instance   2934  (규약) `buf.data(), buf.capacity()` 가 fixed_string 을 쓰는 꼴이다(정적 capacity, 호출 518 곳).
 #                                                       고침이 형식 이름을 박아 넣어 버퍼 형식을 바꾸면 깨지고, std 형식과 같은 멤버 호출 꼴도 잃는다.
-# -misc-misplaced-const                            768  (규약) `const VkDevice device` · `const HWND hWnd` 는 핸들 자체를 const 로 둔 것이다(CppStyle "`const` wherever free").
+# -misc-misplaced-const                            768  (규약) `const VkDevice device` · `const HWND hWnd` 는 핸들 자체를 const 로 둔 것이다(CppStyle "Types, strings, functions").
 #                                                       가리키는 쪽 const 로 읽힐 수 있다는 경고라 고칠 것이 없다.
 # google-default-arguments 는 켜 둔다(554, 거의 RHI 명령 인터페이스). 가상 함수의 기본 인자는 정적 형식으로 묶여 재정의 쪽 값이 무시되는
 # 결함이고, 저장소 규칙과 부딪히지 않는다. 자동 고침이 없어 STL 구성을 깨는 수정도 내지 않는다. 정리는 결함 검사 줄에서 한다.
