@@ -198,6 +198,13 @@ class SelectUnitsTest(unittest.TestCase):
             moved = r"cl -IC:\B\guards\devfeature -IC:\B\guards\module\DevFeature_Tactics"
             self.assertEqual(retarget_target_guard(moved, "Source/Dev/Features/Tactics/New.cpp", "source/dev/features/tactics/old.cpp"), moved)   # 같은 모듈이면 그대로
             self.assertEqual(retarget_target_guard(command, "Source/Dev/Tools/New.cpp", "source/dev/tools/b.cpp"), command)   # 모듈 밖이면 그대로
+        game = (("Game/Samples/Hub", ("game", "module/SWGame_Hub")),)
+        borrowed = r"cl -IC:\B\guards\devallow\game -IC:\B\guards\module\SWGame_Old -IC:\B\guards\game"
+        with mock.patch("verify.syntax.read_tree_module_guards", return_value=game), mock.patch("verify.syntax.read_dev_allow_guards", return_value=frozenset({"game"})):
+            # 게임의 개발 전용 .cpp 는 `[devAllow]` 잇는 폴더를 앞에 둔 채 자기 모듈 가드로 바뀐다(CMake sw_allow_dev_headers).
+            self.assertEqual(retarget_target_guard(borrowed, "Source/Game/Samples/Hub/Dev/A.cpp", "source/game/samples/old/b.cpp"),
+                             r"cl -IC:\B\guards\devallow\game -IC:\B\guards\game -IC:\B\guards\module\SWGame_Hub")
+            self.assertNotIn("devallow", retarget_target_guard(borrowed, "Source/Game/Samples/Hub/A.cpp", "source/game/samples/old/b.cpp"))
 
     def test_server_pass_reflection_input_uses_only_its_own_folder(self) -> None:
         """서버 응답 파일에 없는 리플렉션 헤더(Renderer)는 서버 구성에서 위 폴더 대상(Engine 층 0)을 빌리지 않는다."""

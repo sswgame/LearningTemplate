@@ -159,6 +159,8 @@ function(sw_add_module_library TARGET_NAME)
 		sw_add_shared_pch_owner(sw_game_pch "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
 			LINK Engine ModuleAPI GameFramework sw_global_options
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS SW_KIT_IMPORTS ${ARG_DEFINITIONS})
+		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_IMPORTS` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
+		sw_link_engine_dev(sw_game_pch)
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -342,7 +344,7 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 	)
 endfunction()
 
-# sw_link_engine_dev — 키트 · 게임 모듈 TARGET_NAME 이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
+# sw_link_engine_dev — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
 #   배포 구성은 EngineDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않으므로 링크할 것이 없다.
 function(sw_link_engine_dev TARGET_NAME)
 	if(TARGET EngineDev AND TARGET ${TARGET_NAME})
@@ -364,8 +366,8 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	sw_get_module_folder_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
-	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/`(예: `Dev/Client/`)는 sw_add_module_library 가 대상 종류로 거른다
-	sw_allow_dev_headers(kit ${list_kit_source}) # 키트 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · 테스트 소스만 본다
+	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/` 는 sw_add_module_library 가 대상 종류로 거른다
+	# 키트는 개발 헤더 · EngineDev 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
 	sw_add_module_library(${KIT_NAME}
 		DEV_TYPE SHARED
 		EXPORTS GAME
@@ -387,7 +389,6 @@ function(sw_add_game_framework_kit KIT_NAME)
 		endif()
 		target_link_libraries(${KIT_NAME} PUBLIC ${kit_dependency})
 	endforeach()
-	sw_link_engine_dev(${KIT_NAME})
 	# 키트의 에디터 확장(언리얼 플러그인의 <X>Editor 모듈)은 키트 폴더의 Editor/ 다. 런타임 · 서버로 나뉜 키트는 `Runtime/` 이 이 함수를 부르고
 	# 확장은 그 옆(`<기능>/Editor/`)에 있다.
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")

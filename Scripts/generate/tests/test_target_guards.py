@@ -1,6 +1,6 @@
 """
 TargetGuards 생성기 회귀 검사 — 디버그 그리기 헤더는 GameFramework · 키트 · 게임 가드가 막고, 게임의 개발 전용 `Dev/` 소스에만 열린다(`[devAllow]`). 낡은 `[devAllow]` 줄은 멈춘다.
-`Dev/` 헤더는 런타임 타깃(Engine · GameFramework · 키트) 가드가 막고 그 타깃의 `Dev/` · `Tests/` 소스에만 열린다.
+개발 칸(`Source/Dev/`)과 게임 `Dev/` 헤더는 런타임 타깃(Engine · GameFramework · 키트) 가드가 막고 어느 소스에도 다시 열지 않는다.
 없는 폴더를 가리키는 `[guard]` 줄, 없는 헤더를 연 `[allow]` 줄, 헤더가 없는 `[guardFolder]` 이름도 configure 를 멈춘다(옮긴 파일의 줄이 남는 꼴).
 
 실행: python -X utf8 Scripts/generate/tests/test_target_guards.py (CTest `Scripts.TargetGuards`). 저장소의 실제 표를 읽고 파일은 쓰지 않는다.
@@ -22,6 +22,7 @@ from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CL
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 DEV_HEADER = "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
+DEV_FEATURE_HEADER = "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
 
 
 class GeneratorOutputDirTest(unittest.TestCase):
@@ -50,27 +51,24 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         map_guard = collect_guards(get_project_root() / "Source", map_rule, table["allow"], table["guardFolder"])
         for guard_name in ("gameframework", "kit", "game"):
             self.assertIn(DEBUG_DRAW_HEADER, map_guard[guard_name][0])
-        map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], table["guardFolder"], map_guard)
+        map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], map_guard)
         self.assertIn(DEBUG_DRAW_HEADER, map_allow_dev["game"])
-        self.assertNotIn(DEBUG_DRAW_HEADER, map_allow_dev["kit"])
+        self.assertNotIn("kit", map_allow_dev)
 
     def test_runtime_targets_deny_dev_headers(self) -> None:
-        # 배포에 들어가는 런타임 타깃은 `Dev/` 헤더를 막고, 그 타깃의 `Dev/` · `Tests/` 소스에만 다시 연다. 개발 타깃(DevTools · 에디터 · GameFrameworkDev)은 막지 않는다.
+        # 배포에 들어가는 런타임 타깃은 개발 칸 전체(EngineDev · DevTools · 개발 기능 DLL)와 게임 `Dev/` 를 막고 어느 소스에도 다시 열지 않는다 — 키트의 개발 몫은 개발 기능 DLL 이다.
         table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         map_rule = read_guard_rules(table)
         map_guard = collect_guards(get_project_root() / "Source", map_rule, table["allow"], table["guardFolder"])
-        map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], table["guardFolder"], map_guard)
+        map_allow_dev = collect_dev_allow_headers(map_rule, table["devAllow"], map_guard)
         for guard_name in ("engine", "gameframework", "kit"):
-            self.assertIn(DEV_HEADER, map_guard[guard_name][0])
-            self.assertIn(DEV_HEADER, map_allow_dev[guard_name])
-            self.assertNotIn("Engine/Scene/SceneSubsystem.h", map_allow_dev[guard_name])
-            # 최상위 `Dev/` 의 위 타깃(DevTools)은 이름이 `Dev` 로 시작해도 런타임의 `Dev/` 소스에 열지 않는다
-            self.assertIn("Dev/Tools/DevToolsAPI.h", map_guard[guard_name][0])
-            self.assertNotIn("Dev/Tools/DevToolsAPI.h", map_allow_dev[guard_name])
-        # 키트의 `Dev/` 는 EngineDev(개발 명령 · HUD 레지스트리)를 본다. GameFramework 런타임은 EngineDev 를 링크하지 않고(디버그 줄은 Dev/Game · 키트 Dev 가 쓴다), Engine 은 EngineDev 의 아래라 열지 않는다
-        self.assertIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["kit"])
-        self.assertNotIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["gameframework"])
-        self.assertNotIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["engine"])
+            for header in (DEV_HEADER, DEV_FEATURE_HEADER, "Dev/Engine/EngineDevAPI.h", "Dev/Tools/DevToolsAPI.h"):
+                self.assertIn(header, map_guard[guard_name][0])
+            self.assertNotIn(guard_name, map_allow_dev)
+        # 게임의 `Dev/` 는 EngineDev(개발 명령 · HUD 레지스트리)를 보고 DevTools 는 보지 않는다. 개발 기능 DLL 은 EngineDev 를 본다.
+        self.assertIn("Dev/Engine/EngineDevAPI.h", map_allow_dev["game"])
+        self.assertNotIn("Dev/Tools/DevToolsAPI.h", map_allow_dev["game"])
+        self.assertNotIn("Dev/Engine/EngineDevAPI.h", map_guard["devfeature"][0])
         for guard_name in ("devtools", "editor", "gameframeworkdev"):
             self.assertNotIn("Dev", table["guardFolder"].get(guard_name, []))
 
@@ -100,7 +98,7 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
 
     def test_stale_dev_open_prefix_stops(self) -> None:
         with self.assertRaises(GeneratorError):
-            collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Graphics/DebugDraw"]}, {}, {"game": ([], "")})
+            collect_dev_allow_headers({"game": ["Editor"]}, {"game": ["Engine/Graphics/DebugDraw"]}, {"game": ([], "")})
 
     def test_guard_content_names_its_header(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

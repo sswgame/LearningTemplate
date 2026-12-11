@@ -119,7 +119,6 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	file(GENERATE OUTPUT "${owner_source}" CONTENT "// ${OWNER_NAME}: shared PCH owner (no code)\n")
 	add_library(${OWNER_NAME} OBJECT "${owner_source}")
 	target_link_libraries(${OWNER_NAME} PRIVATE ${ARG_LINK})
-	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_IMPORTS` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
 	if(ARG_DEFINITIONS)
 		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS`)
 	endif()
@@ -424,13 +423,13 @@ function(sw_enable_undefined_template_error TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · 테스트(SW_TEST_SOURCE_REGEX) C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devAllow]` 접두어, `[guardFolder]` 의 `Dev/`)를 연다(TargetLayers.toml).
+# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · 테스트(SW_TEST_SOURCE_REGEX) C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devAllow]` 접두어)를 연다(TargetLayers.toml). 게임만 쓴다.
 # 소스의 include 자리는 타깃의 것보다 앞이라 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다.
 # 타깃을 만드는 디렉터리에서 부른다(층 부분도 같은 디렉터리라 함께 받는다).
 # ------------------------------------------------------------------------------
 function(sw_allow_dev_headers GUARD)
 	if(NOT GUARD IN_LIST SW_TARGET_LAYER_DEV_ALLOW_GUARDS)
-		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devAllow] or Dev in [guardFolder], Config/Rules/Layers/TargetLayers.toml)")
+		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devAllow], Config/Rules/Layers/TargetLayers.toml)")
 	endif()
 	set(list_dev_source ${ARGN})
 	list(FILTER list_dev_source INCLUDE REGEX "/Dev/.*\\.cpp$")

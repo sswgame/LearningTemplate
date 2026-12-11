@@ -42,7 +42,7 @@ class LayerGridTest(unittest.TestCase):
             "Editor/Panels/X.h": "Engine.Editor",
             "Dev/Game/Character/AI/Director/X.cpp": "Game.Dev",
             "Game/Framework/Runtime/Character/AI/Director/X.cpp": "Game.Runtime",
-            "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp": "Game.Dev",
+            "Dev/Features/ClassicJRPG/X.cpp": "Game.Dev",
             "Game/Framework/Kits/Feature/World/Housing/Editor/X.cpp": "Game.Editor",
             "Game/Framework/Plugin/Editor/X.cpp": "Game.Editor",
             "Game/Samples/Hub/Dev/X.cpp": "Game.Dev",
