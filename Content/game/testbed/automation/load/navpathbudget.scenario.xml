@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="c8c1811b4a2a48c2b027c3473367c4e8"?>
+<!--
+  부하 시나리오 — 군중 경로 줄의 반복 예산(NavAgentTypeDef::_pathSearchIterationsPerUpdate, 기본 4096)을 잰다. 장면은 load/navcrowd 와 같다(에이전트 1 천이 목적지를 바꿔 가며 걷는다).
+  볼 값: Task.Navigation.pathQueue 구간(군중 갱신 하나가 줄에 쓴 마이크로초 · 횟수)과 Task.Navigation.pathSearchesCarried 카운터(다음 갱신으로 넘어간 탐색 수).
+  카운터가 0 이 아닌 프레임이 이어지면 예산이 모자라고, 구간 시간이 군중 워커 몫을 넘으면 예산이 크다. 비교 기준은 Detour MAX_ITERS_PER_UPDATE 100 · 유니티
+  pathfindingIterationsPerFrame 기본 100(권장 50 ~ 500)이고, 이 엔진은 노드 풀(4096) 하나를 한 갱신에 준다. 상한은 통합이 잰 값으로 <Expect atMost> 를 건다.
+  측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인(Scenario.playground)이 줍지 않는다.
+  실행: ctest -L load (항목 Scenario.playground.load.navpathbudget) · App -scenario=game/testbed/automation/load/navpathbudget.scenario.xml -unattended
+-->
+<Scenario name="game.playground.load.navpathbudget" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/testbed/automation/load/navcrowd/navcrowd_load.scene.xml"/>
+	<Load durationSeconds="15"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Nav.AgentCount" atLeast="1000" timeoutFrames="120"/>
+	<DevCommand line="gpu.timings on"/> <!-- 프로파일 카운터 · 구간은 계측이 켜졌을 때만 쌓인다 -->
+	<WaitUntil watch="Profile.ScopeCalls" key="Task.Navigation.pathQueue" atLeast="1" timeoutFrames="60"/>
+	<!-- 목적지를 한 바퀴 다 바꿀 때까지 기다린다. 에이전트마다 새 경로를 한 번씩 찾았다. -->
+	<WaitUntil watch="PlaygroundNav.WanderArrivals" atLeast="1000" timeoutSeconds="12"/>
+	<Store watch="Profile.ScopeMicros" key="Task.Navigation.pathQueue" as="pathQueueMicros"/>
+	<Store watch="Profile.ScopeCalls" key="Task.Navigation.pathQueue" as="pathQueueCalls"/>
+	<Store watch="Profile.Count" key="Task.Navigation.pathSearchesCarried" as="pathSearchesCarried"/>
+	<DevCommand line="gpu.timings off"/>
+</Scenario>
