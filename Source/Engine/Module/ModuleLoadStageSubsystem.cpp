@@ -7,7 +7,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-#include "Engine/Reflection/ReflectionSubsystem.h"
+#include "Engine/Module/ReflectionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"

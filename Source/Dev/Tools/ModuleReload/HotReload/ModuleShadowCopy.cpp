@@ -13,7 +13,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.h"
 
-#include "Engine/Module/EngineABIDigest.h"
+#include "Engine/Base/Module/EngineABIDigest.h"
 
 namespace sw
 {

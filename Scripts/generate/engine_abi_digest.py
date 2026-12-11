@@ -62,7 +62,7 @@ def _make_header_text(digest: str) -> str:
     return make_generated_header(
         "engine_abi_digest", "Source/Core · Foundation · Engine · ModuleAPI · GameFramework 헤더",
         "// Core · Engine 헤더 내용의 지문입니다. Engine 과 모듈이 같은 값을 박고, 핫 리로드가 올리기 전에 대조합니다.\n"
-        "// 머리(swEngineABIDigest:)는 C++ 한 곳(Engine/Module/EngineABIDigestMarker.h)이 정한다 — 생성기는 지문만 낸다.\n"
+        "// 머리(swEngineABIDigest:)는 C++ 한 곳(Engine/Base/Module/EngineABIDigestMarker.h)이 정한다 — 생성기는 지문만 낸다.\n"
         "#define SW_ENGINE_ABI_DIGEST \"" + digest + "\"\n")
 
 

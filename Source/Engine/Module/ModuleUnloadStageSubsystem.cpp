@@ -7,8 +7,8 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
+#include "Engine/Module/ReflectionSubsystem.h"
 #include "Engine/Presentation/IEngineAudio.h"
-#include "Engine/Reflection/ReflectionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"

@@ -8,7 +8,7 @@
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Module/EngineABIDigest.h"
+#include "Engine/Base/Module/EngineABIDigest.h"
 
 namespace sw
 {
