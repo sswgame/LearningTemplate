@@ -1,8 +1,8 @@
 /**
  * @file RegistrationSlot.h
  * @brief 하나만 받는 정적 등록 칸 `RegistrationSlot<T>` 입니다. 다른 이미지(개발 도구 · 오디오 · 클라이언트)가 정적 등록자로 창구 하나를 걸고, 런타임은 칸만 읽는다.
- * @details 저장 · 겹침 · 핫 리로드 대체 · 그림자 · 전역 열거는 안의 `RegistrationList` 가 한다. 항목은 늘 칸 이름으로 올라, 둘째 등록은 목록이 겹친 이름으로 거절하고
- *          `RegistrationReloadScope` 안에서는 대신하며 옛 것을 그림자로 둔다. 칸이 더하는 것은 어느 스레드에서도 읽는 원자 사본(`get`)뿐이다. 목록은 잠금이 없어
+ * @details 저장 · 겹침 · 전역 열거는 안의 `RegistrationList` 가 한다. 항목은 늘 칸 이름으로 올라, 둘째 등록은 목록이 겹친 이름으로 거절한다(핫 리로드는 옛 이미지를
+ *          뗀 뒤 새 이미지를 붙인다). 칸이 더하는 것은 어느 스레드에서도 읽는 원자 사본(`get`)뿐이다. 목록은 잠금이 없어
  *          다른 스레드의 읽기가 경합이므로, 그 읽기를 형식으로 막으려고 칸을 따로 둔다. 걸기 · 떼기는 정적 초기화 · 모듈 언로드(게임 스레드)에서만 한다.
  *          언리얼은 이런 창구를 모듈 인터페이스(`IModularFeatures`)의 이름 표로 두지만, 하나만 받는 자리는 칸 하나로 충분하다.
  */
@@ -36,7 +36,7 @@ namespace sw
         RegistrationSlot( const RegistrationSlot& )            = delete;
         RegistrationSlot& operator=( const RegistrationSlot& ) = delete;
 
-        /** @brief 항목을 겁니다. 이미 다른 항목이 걸려 있으면 `DuplicateName`(리로드 중이면 대신하고 옛 것은 그림자로), 같은 항목이면 `AlreadyPresent` 입니다. */
+        /** @brief 항목을 겁니다. 이미 다른 항목이 걸려 있으면 `DuplicateName`, 같은 항목이면 `AlreadyPresent` 입니다. */
         [[nodiscard]] RegistrationResult set( T* pItem )
         {
             const RegistrationResult result = _list.add( pItem, getListName() );
@@ -52,7 +52,7 @@ namespace sw
             return result;
         }
 
-        /** @brief 그 항목이 걸려 있으면 뗍니다(그림자가 있으면 그것이 돌아온다). 그림자면 그림자만 버립니다. 뗐으면 true 입니다. 다른 항목은 건드리지 않습니다. */
+        /** @brief 그 항목이 걸려 있으면 뗍니다. 뗐으면 true 입니다. 다른 항목은 건드리지 않습니다. */
         [[nodiscard]] bool reset( T* pItem )
         {
             const bool bRemoved = _list.remove( pItem );
@@ -75,7 +75,7 @@ namespace sw
 #endif
             return pItem;
         }
-        /** @brief 걸기 · 떼기 · 리로드 대체마다 오르는 번호입니다(목록 세대의 원자 사본). 어느 스레드에서도 읽는다. */
+        /** @brief 걸기 · 떼기마다 오르는 번호입니다(목록 세대의 원자 사본). 어느 스레드에서도 읽는다. */
         uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
         /** @brief 칸 이름입니다. */
         const utf8* getListName() const { return _list.getListName(); }
@@ -89,7 +89,7 @@ namespace sw
         }
 
     private:
-        RegistrationList<T> _list;       ///< 걸린 항목 · 그림자 · 이름(게임 스레드에서만 만진다)
+        RegistrationList<T> _list;       ///< 걸린 항목 · 이름(게임 스레드에서만 만진다)
         std::atomic<T*>     _pItem;      ///< 걸린 항목의 원자 사본(`get`)
         std::atomic<uint32> _generation; ///< `getGeneration`
     };

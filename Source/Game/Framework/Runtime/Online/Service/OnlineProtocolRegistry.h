@@ -6,7 +6,7 @@
  *            `kRateLimited` 응답의 자세한 본문(varuint 기다릴 시간, `OnlineError`), 서버 버스 본문(자기 기술형 A, 주제 정의 `ServerBusTopic`. 배포 중 빌드가 섞이므로 B 가 아니다)입니다.
  *            버스에만 쓰는 타입은 이 목록에 넣지 않습니다. 넣으면 서버끼리만 쓰는 필드를 바꿀 때 클라이언트가 업데이트를 받습니다.
  *          - 키트는 Shared `.cpp` 의 이름 공간 범위 객체로 `OnlineProtocolEntry` 하나를 두고 메서드 표(`XxxMethod`, `OnlineMethodTable`)와 같은 목록을 넘깁니다.
- *            객체를 만들면 레지스트리에 등록되고, 모듈이 언로드되며 파괴되면 제거됩니다. 그래서 메시지를 쓰는 목록과 해시에 섞는 목록이 같은 선언 하나이고,
+ *            모듈을 올리면 레지스트리에 등록되고 내리면 제거됩니다. 그래서 메시지를 쓰는 목록과 해시에 섞는 목록이 같은 선언 하나이고,
  *            키트가 해시용 목록을 따로 적는 곳은 없습니다.
  *          - 키트 서비스(클라이언트 `OnlineClientService` · 서버 `IOnlineServerService`)는 `getProtocol` 로 이 항목을 돌려줘야 합니다.
  *            그래서 항목 없이는 서비스를 만들 수 없고, 서비스를 가진 키트는 빠짐없이 해시에 섞입니다.
@@ -203,8 +203,9 @@ namespace sw
 {
     /**
      * @class OnlineProtocolEntry
-     * @brief 키트 프로토콜 하나의 등록 항목입니다. 만들면 등록되고 파괴되면 제거됩니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
-     * @details 모듈이 로드될 때 등록되고 언로드될 때 제거돼야 빌드의 키트 목록과 같아집니다. 함수 안의 정적 객체로 두면 처음 부를 때에야 등록돼 클라이언트와 서버가 어긋납니다.
+     * @brief 키트 프로토콜 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
+     * @details 모듈을 올릴 때 등록되고 내릴 때 제거돼야 빌드의 키트 목록과 같아집니다. 함수 안의 정적 객체로 두면 처음 부를 때에야 등록돼 클라이언트와 서버가 어긋납니다.
+     *          키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      *          메시지 스키마 해시는 타입 등록이 끝난 뒤(`OnlineProtocolRegistry::computeSchemaHash`)에 계산합니다. 정적 초기화 순서는 타입 등록보다 앞설 수 있기 때문입니다.
      */
     class SW_GAME_API OnlineProtocolEntry final
@@ -231,7 +232,6 @@ namespace sw
                                    &OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>::computeMessageHash )
         {
         }
-        ~OnlineProtocolEntry();
 
         OnlineProtocolEntry( const OnlineProtocolEntry& )            = delete;
         OnlineProtocolEntry& operator=( const OnlineProtocolEntry& ) = delete;
@@ -267,12 +267,15 @@ namespace sw
 
         /** @brief @p enumFqn 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
         static vector<string> collectEnumNames( const hashed_string& enumFqn, int32 count );
+        /** @brief 항목을 올립니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
+        static bool registerOrStop( const OnlineProtocolEntry* pEntry );
 
     private:
-        const utf8*        _pName;
-        SchemaHashFunction _pComputeMethodHash;
-        SchemaHashFunction _pComputeMessageHash;
-        uint16             _methodRange;
+        const utf8*                                 _pName;
+        SchemaHashFunction                          _pComputeMethodHash;
+        SchemaHashFunction                          _pComputeMessageHash;
+        uint16                                      _methodRange;
+        StaticRegistrar<const OnlineProtocolEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 } // namespace sw
 

@@ -18,17 +18,17 @@ namespace sw
         , _pComputeMethodHash{ pComputeMethodHash }
         , _pComputeMessageHash{ pComputeMessageHash }
         , _methodRange{ methodRange }
+        , _registrar{ this, &OnlineProtocolEntry::registerOrStop, &NamedEntryRegistry<OnlineProtocolEntry>::unregisterEntry }
     {
-        if ( NamedEntryRegistry<OnlineProtocolEntry>::registerEntry( this ) )
-            return;
-        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭(해시가 키트 목록과 어긋난다)으로 모든 구성에서 멈춘다.
-        // 정적 초기화 중이라 로거가 아직 없을 수 있어 `reportFatalError` 는 표준 오류에 먼저 쓴다.
-        reportFatalError( "Online protocol entry could not be registered (missing name)" );
     }
 
-    OnlineProtocolEntry::~OnlineProtocolEntry()
+    bool OnlineProtocolEntry::registerOrStop( const OnlineProtocolEntry* pEntry )
     {
-        NamedEntryRegistry<OnlineProtocolEntry>::unregisterEntry( this );
+        if ( NamedEntryRegistry<OnlineProtocolEntry>::registerEntry( pEntry ) )
+            return true;
+        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭(해시가 키트 목록과 어긋난다)으로 모든 구성에서 멈춘다.
+        // 정적 초기화 중이면 로거가 아직 없을 수 있어 `reportFatalError` 는 표준 오류에 먼저 쓴다.
+        reportFatalError( "Online protocol entry could not be registered (missing name)" );
     }
 
     uint64 OnlineProtocolEntry::computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName )

@@ -1,7 +1,6 @@
-// RegistrationList — 중복 · nullptr 거절과 빼기의 순서, 저장소 유지 · 보관 저장소로 돌아가기, 이름 사본 · 이름 중복, (순서, 이름) 정렬, 리로드 대체 · 취소, 전역 열거.
+// RegistrationList — 중복 · nullptr 거절과 빼기의 순서, 저장소 유지 · 보관 저장소로 돌아가기, 이름 사본 · 이름 중복, (순서, 이름) 정렬, 전역 열거.
 #include "pch.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
@@ -281,67 +280,6 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::Added );
     SW_EXPECT_EQUAL( &lower, ignoreCase.findByName( "Foo" ) );
 }
-
-#if SW_WITH_DYNAMIC_MODULES // 리로드 대체는 모듈 이미지를 갈아 끼우는 구성에만 있다(정적 모듈 구성인 배포 · 웹 · Android 개발에는 `RegistrationReloadScope` 가 없다)
-/**
- * @brief [RegistrationListTest] 리로드 중인 이미지의 등록은 같은 이름을 대체하고, 옛 이미지가 내려가며 빼도 새 등록이 남는다
- * @details 새 이미지의 정적 등록자는 옛 이미지가 아직 도는 동안 돈다. 거절하면 옛 이미지가 내려간 뒤 그 이름(개발 명령 · 탐침 · 시나리오 단계)이 사라진다.
- *          리로드 표지 밖의 중복은 지금처럼 거절한다.
- */
-SW_TEST_CASE( RegistrationListTest, ReloadScopeReplacesTheNameAndTheOldImageRemovalKeepsTheNewOne )
-{
-    RegistrationProbe oldImage{ 1 };
-    RegistrationProbe newImage{ 2 };
-    RegistrationProbe stranger{ 3 };
-
-    RegistrationList<RegistrationProbe> list{ "TestList" };
-    SW_EXPECT_TRUE( list.add( &oldImage, "play" ) == RegistrationResult::Added );
-    SW_EXPECT_TRUE( list.add( &stranger, "play" ) == RegistrationResult::DuplicateName ); // 리로드가 아니면 거절한다
-    {
-        RegistrationReloadScope scope;
-        SW_EXPECT_TRUE( list.add( &newImage, "play" ) == RegistrationResult::Added );
-    }
-    SW_REQUIRE_EQUAL( 1u, list.getCount() );
-    SW_EXPECT_EQUAL( &newImage, list.findByName( "play" ) );
-
-    SW_EXPECT_TRUE( list.remove( &oldImage ) ); // 옛 이미지가 내려가며 뺀다
-    SW_EXPECT_FALSE( list.remove( &oldImage ) );
-    SW_REQUIRE_EQUAL( 1u, list.getCount() );
-    SW_EXPECT_EQUAL( &newImage, list.findByName( "play" ) );
-}
-
-/**
- * @brief [RegistrationListTest] 교체한 새 이미지가 취소되면(prepare 실패) 옛 등록이 이름을 되찾고, 연달은 리로드는 가장 나중 그림자부터 돌아온다
- */
-SW_TEST_CASE( RegistrationListTest, CancelledReplacementRestoresTheOldRegistration )
-{
-    RegistrationProbe oldImage{ 1 };
-    RegistrationProbe firstNew{ 2 };
-    RegistrationProbe secondNew{ 3 };
-
-    RegistrationList<RegistrationProbe> list( "TestList", RegistrationOrder::ByOrderThenName, true );
-    SW_EXPECT_TRUE( list.add( &oldImage, "probe", 5 ) == RegistrationResult::Added );
-    {
-        RegistrationReloadScope scope;
-        SW_EXPECT_TRUE( list.add( &firstNew, "probe", 5 ) == RegistrationResult::Added );
-    }
-    SW_EXPECT_TRUE( list.remove( &firstNew ) ); // 새 이미지를 버린다
-    SW_REQUIRE_EQUAL( 1u, list.getCount() );
-    SW_EXPECT_EQUAL( &oldImage, list.findByName( "probe" ) ); // 옛 등록이 돌아왔다
-
-    // 연달은 리로드: 새 것이 새 것을 대체하고, 옛 이미지들이 내려갈 때는 그림자만 버린다.
-    {
-        RegistrationReloadScope scope;
-        SW_EXPECT_TRUE( list.add( &firstNew, "probe", 5 ) == RegistrationResult::Added );
-        SW_EXPECT_TRUE( list.add( &secondNew, "probe", 5 ) == RegistrationResult::Added );
-    }
-    SW_EXPECT_EQUAL( &secondNew, list.findByName( "probe" ) );
-    SW_EXPECT_TRUE( list.remove( &oldImage ) );
-    SW_EXPECT_TRUE( list.remove( &firstNew ) );
-    SW_REQUIRE_EQUAL( 1u, list.getCount() );
-    SW_EXPECT_EQUAL( &secondNew, list.findByName( "probe" ) );
-}
-#endif // SW_WITH_DYNAMIC_MODULES
 
 /**
  * @brief [RegistrationListTest] 목록은 살아 있는 동안만 전역 열거(`RegistrationListBase::collect`)에 이름 · 항목 수와 함께 나오고, 사라지면 빠진다

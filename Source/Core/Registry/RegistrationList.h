@@ -1,6 +1,6 @@
 /**
  * @file RegistrationList.h
- * @brief 레지스트리의 공통 목록 `RegistrationList`(중복 거절 · 정렬 · 이름 찾기 · 훑기 · 이름 사본 · 리로드 대체)와 정적 등록자입니다.
+ * @brief 레지스트리의 공통 목록 `RegistrationList`(중복 거절 · 정렬 · 이름 찾기 · 훑기 · 이름 사본)와 정적 등록자입니다.
  *        값을 보관하는 표도 같은 목록에 항목 소유를 넘긴다(`addOwnedLogged`, 덮기와 그림자 복원은 `addOverride`).
  */
 #pragma once
@@ -21,35 +21,9 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/ModuleObjectRegistrar.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
-
-namespace sw
-{
-    /**
-     * @struct RegistrationReloadScope
-     * @brief 핫 리로드가 교체 이미지를 올리는 동안 켜 두는 플래그입니다(`ModuleHotReloadManager` 가 새 이미지를 올리는 동안 잡는다). 켜진 동안 `RegistrationList::add` 는
-     *        같은 이름의 등록을 거절하지 않고 대체합니다.
-     * @details 새 이미지의 정적 등록자는 옛 이미지가 아직 도는 동안 돈다. 옛 등록이 이름을 쥐고 있어 새 등록이 거절되면, 옛 이미지가 내려간 뒤 그 이름이 아무것도 가리키지 않는다
-     *          (리로드한 개발 명령 · 감시 값 · 시나리오 단계가 사라진다). 대체된 옛 등록은 목록이 그림자로 보관한다 — 옛 이미지가 내려가며 빼면 버리고, 새 이미지가 취소되면 복원한다.
-     *          플래그는 프로세스에 하나이고 게임 스레드에서만 쓴다(정적 초기화가 로드하는 스레드에서 돈다). 중첩할 수 있다.
-     */
-    struct SW_API RegistrationReloadScope
-    {
-#if SW_WITH_DYNAMIC_MODULES
-        RegistrationReloadScope();
-        ~RegistrationReloadScope();
-        RegistrationReloadScope( const RegistrationReloadScope& )            = delete;
-        RegistrationReloadScope& operator=( const RegistrationReloadScope& ) = delete;
-
-        /** @brief 교체 이미지를 올리는 중이면 true 입니다. */
-        static bool isActive();
-#else
-        /** @brief 배포 빌드는 모듈을 바꿔 올리지 않는다 — 늘 false 라 목록의 대체 · 그림자 분기가 컴파일에서 빠진다. */
-        static constexpr bool isActive() { return false; }
-#endif
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -418,7 +392,7 @@ namespace sw
          * @param name 찾기 · 중복 판정 · 정렬에 쓰는 이름입니다. 비어 있으면 이름으로 찾을 수 없고 이름 중복도 보지 않습니다.
          * @param order `ByOrderThenName` 목록에서 앞뒤를 정하는 값입니다(작을수록 앞).
          */
-        [[nodiscard]] RegistrationResult add( T* pItem, string_view name = {}, int32 order = 0 ) { return addShadowing( pItem, name, order, RegistrationReloadScope::isActive() ); }
+        [[nodiscard]] RegistrationResult add( T* pItem, string_view name = {}, int32 order = 0 ) { return addShadowing( pItem, name, order, false ); }
 
         /**
          * @brief 항목을 넘겨받아 `addLogged` 합니다. 올렸으면 목록이 소유하고, 빠질 때(`remove` · 구독 해제 · `clear` · 목록 소멸) 지운다. 거절된 항목은 여기서 지운다.
@@ -443,7 +417,7 @@ namespace sw
 
         /**
          * @brief 항목을 넘겨받아 올리고 그 등록을 소유하는 구독을 돌려줍니다. 같은 이름이 있으면 앞 항목을 그림자로 두고 바꿉니다(나중 것이 이긴다).
-         * @details 리로드 대체(`RegistrationReloadScope`)와 같은 길이다. 구독이 풀리면 항목을 뺀다(`remove`). 지금 항목이면 그 이름의 가장 나중 그림자가 돌아오고
+         * @details 구독이 풀리면 항목을 뺀다(`remove`). 지금 항목이면 그 이름의 가장 나중 그림자가 돌아오고
          *          (엔진 기본을 덮은 게임 값이 풀리면 기본으로), 그림자였으면 그 그림자만 버린다. 빈 이름 · 빈 항목은 공용 거절 로그를 남기고 빈 구독이다.
          * @param pWhat 로그에 나오는 등록 대상의 영문 이름입니다. 문자열 리터럴이어야 합니다.
          */
@@ -459,7 +433,7 @@ namespace sw
         }
 
     private:
-        /** @brief `add` 의 본문입니다. @p bReplace 면 같은 이름의 항목을 그림자로 두고 바꾼다(리로드 대체 · `addOverride`). */
+        /** @brief `add` 의 본문입니다. @p bReplace 면 같은 이름의 항목을 그림자로 두고 바꾼다(`addOverride`). */
         [[nodiscard]] RegistrationResult addShadowing( T* pItem, string_view name, int32 order, bool bReplace )
         {
             const ScopedMemoryTag memoryScope{ kMemoryTag };
@@ -767,7 +741,7 @@ namespace sw
         /** @brief 항목 전부(순서대로)입니다. 소유하지 않습니다. */
         const vector<T*>& getItems() const { return _listItem; }
         /**
-         * @brief 목록이 바뀔 때마다(올리기 · 리로드 대체 · 빼기 · 비우기) 오르는 번호입니다. 목록에서 만든 값을 들고 있는 쪽이 앞에 본 번호와 비교해 다시 만들 때를 안다.
+         * @brief 목록이 바뀔 때마다(올리기 · 덮기 · 빼기 · 비우기) 오르는 번호입니다. 목록에서 만든 값을 들고 있는 쪽이 앞에 본 번호와 비교해 다시 만들 때를 안다.
          * @details 바뀜을 전역 신호로 알리지 않는다 — 알림은 등록자의 정적 초기화 · 모듈 언로드 중에 불려 받는 쪽이 아직(또는 이미) 없을 수 있다. 번호는 받는 쪽이 자기 때에 본다
          *          (언리얼은 모듈 변경 델리게이트를 방송하지만, 여기서는 정적 등록 중의 방송을 받을 쪽이 없을 수 있어 읽는 쪽이 비교한다).
          */
@@ -782,7 +756,7 @@ namespace sw
     private:
         [[nodiscard]] optional<size_t> findIndex( const T* pItem ) const { return VectorUtil::findIndex( _listItem, pItem ); }
 
-        /** @brief 같은 이름의 올라 있는 항목을 @p pItem 으로 바꿉니다(제자리). 바뀐 옛 항목은 그림자로 보관합니다(`RegistrationReloadScope`). */
+        /** @brief 같은 이름의 올라 있는 항목을 @p pItem 으로 바꿉니다(제자리). 바뀐 옛 항목은 그림자로 보관합니다(`addOverride`). */
         void replaceByName( T* pItem, string_view name, int32 order )
         {
             for ( size_t index = 0; index < _listItem.size(); ++index )
@@ -1078,9 +1052,10 @@ namespace sw
      * @class StaticRegistrarSite
      * @brief 정적 등록자(`StaticRegistrar`)의 자리(파일 · 줄)와 살아 있는 등록자 사슬입니다 — 겹친 이름을 알릴 때 먼저 오른 등록과 지금 등록의 자리를 함께 찾는다.
      * @details 노드는 등록자 자신이라 할당이 없고, 사슬 머리 · 잠금은 상수 초기화다(다른 TU · DLL 의 정적 초기화 · 모듈 언로드 중에도 안전하다 — `RegistrationListBase` 와 같은 모양).
-     *          "올리는 중" 자리는 스레드마다다 — 정적 초기화는 이미지를 올리는 스레드에서 돈다.
+     *          "올리는 중" 자리는 스레드마다다 — 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
+     *          모듈 이미지를 올리는 동안(`ModuleImageLoadScope`) 만든 등록자는 모듈 객체 사슬에 달려 모듈 등록이 붙이고 뗀다(`ModuleObjectAttachStage::BeforeTypes`).
      */
-    class SW_API StaticRegistrarSite
+    class SW_API StaticRegistrarSite : public ModuleObjectRegistrar
     {
     public:
         StaticRegistrarSite( const StaticRegistrarSite& )            = delete;
@@ -1091,27 +1066,39 @@ namespace sw
         /** @brief 항목 @p pItem 을 올린 살아 있는 정적 등록자의 자리입니다(사본). 없으면 빈 값입니다. */
         [[nodiscard]] static optional<SourceLocation> findSiteOf( const void* pItem );
 
+        ModuleObjectAttachStage getAttachStage() const override { return ModuleObjectAttachStage::BeforeTypes; }
+
     protected:
-        /** @brief 살아 있는 정적 등록자 사슬에 오르고, 이 스레드의 "올리는 중" 자리가 됩니다 — 파생 생성자가 등록 함수를 부르는 동안이다. */
+        /** @brief 살아 있는 정적 등록자 사슬에 오릅니다. 모듈 이미지를 올리는 중이면 모듈 객체 사슬에도 단다. */
         StaticRegistrarSite( const void* pItem, SourceLocation site );
         ~StaticRegistrarSite();
-        /** @brief 올리기가 끝났다 — "올리는 중" 자리를 놓습니다(파생 생성자 끝에서 부른다). */
-        void endRegistration();
+        /** @brief 모듈 등록이 붙일 등록자인가입니다. 아니면 파생이 만들 때 붙는다. */
+        bool isDeferred() const { return _attachTiming == ModuleObjectAttachTiming::Deferred; }
+        /** @brief 이 스레드의 "올리는 중" 자리가 됩니다 — 파생이 등록 함수를 부르는 동안이다. */
+        void beginRegistration() const;
+        /** @brief 올리기가 끝났다 — "올리는 중" 자리를 놓습니다. */
+        void endRegistration() const;
+
+    private:
+        StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming );
 
     private:
         const void*                  _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
         SourceLocation               _site;
         mutable StaticRegistrarSite* _pPrevious; ///< 사슬 이웃 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
         mutable StaticRegistrarSite* _pNext;
+        ModuleObjectAttachTiming     _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
     };
 
     /**
      * @class StaticRegistrar
-     * @brief 정적 등록자의 공통 틀입니다. 만들 때 등록 함수로 올리고, 사라질 때(모듈 언로드 · 프로세스 끝) 올렸던 것만 내리기 함수로 내립니다.
+     * @brief 정적 등록자의 공통 틀입니다. 등록 함수로 올리고, 떼거나 사라질 때(모듈 등록 해제 · 모듈 언로드 · 프로세스 끝) 올렸던 것만 내리기 함수로 내립니다.
      * @details 기능마다 손으로 쓰던 "등록자 구조체 + 생성자에서 올리기 + 소멸자에서 거절되지 않았으면 내리기" 를 한 벌로 둔다 — 거절된 등록을 내리면 같은 이름의
      *          앞 등록을 지우므로 그 규칙을 한곳에서 지킨다. 기능은 `SW_DEFINE_STATIC_REGISTRAR` 한 줄로 등록자 형식을 만들고, 등록 매크로는 `SW_STATIC_REGISTRATION` 을 쓴다.
+     *          올리는 때: 모듈 이미지의 등록자는 모듈 등록이 타입보다 먼저 붙이고 타입을 걷은 뒤 뗀다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 그 밖(실행 파일 ·
+     *          링크로 함께 오른 이미지 · 실행 중 지역 등록자)은 만들 때 붙는다(`ModuleImageLoadScope`).
      *          함수는 템플릿 인자가 아니라 생성자 인자로 받는다 — 다른 DLL 이 내보낸 함수의 주소는 MSVC 에서 컴파일 때 상수가 아니다.
-     *          언리얼의 콘솔 변수 자동 등록 객체(생성자 등록 · 소멸자 해제)와 같은 자리다.
+     *          언리얼의 콘솔 변수 자동 등록 객체(생성자 등록 · 소멸자 해제)와 compiled-in 지연 등록(`FCompiledInDefer`)을 한 형식에 둔 자리다.
      * @tparam TItem 등록 함수가 받는 항목입니다(대개 `const XRegistration*`, 함수 포인터도 된다).
      */
     template <typename TItem>
@@ -1124,20 +1111,22 @@ namespace sw
         /** @param site 등록 매크로가 선 자리(`SW_STATIC_REGISTRATION` 이 `SourceLocation::current()` 를 넘긴다) — 겹친 이름을 두 자리와 함께 알린다 */
         StaticRegistrar( TItem item, RegisterFunction pRegister, UnregisterFunction pUnregister, SourceLocation site = {} )
             : StaticRegistrarSite{ toAddress( item ), site }
-            , _item{ pRegister( item ) ? item : TItem{} }
+            , _item{ item }
+            , _pRegister{ pRegister }
             , _pUnregister{ pUnregister }
+            , _bAttached{ SW_FALSE }
         {
-            endRegistration();
+            if ( isDeferred() == false )
+                attachNow();
         }
 
-        ~StaticRegistrar()
-        {
-            if ( _item != TItem{} )
-                _pUnregister( _item );
-        }
+        ~StaticRegistrar() { detachNow(); }
 
         StaticRegistrar( const StaticRegistrar& )            = delete;
         StaticRegistrar& operator=( const StaticRegistrar& ) = delete;
+
+        void attach( const ISubsystemLocator& /*scope*/ ) override { attachNow(); }
+        void detach( const ISubsystemLocator& /*scope*/ ) override { detachNow(); }
 
     private:
         /** @brief 항목의 주소입니다 — 객체 포인터만(함수 포인터 항목은 찾지 않는다). */
@@ -1149,8 +1138,26 @@ namespace sw
                 return nullptr;
         }
 
-        TItem              _item;        ///< 올린 항목. 거절됐으면 빈 값이라 내리지 않는다
+        void attachNow()
+        {
+            beginRegistration();
+            _bAttached = _pRegister( _item ) ? SW_TRUE : SW_FALSE;
+            endRegistration();
+        }
+
+        void detachNow()
+        {
+            if ( _bAttached == SW_FALSE )
+                return;
+            _bAttached = SW_FALSE;
+            _pUnregister( _item );
+        }
+
+    private:
+        TItem              _item;        ///< 올릴 항목
+        RegisterFunction   _pRegister;   ///< 올리기 함수(모듈 등록이 떼고 다시 붙일 때도 부른다)
         UnregisterFunction _pUnregister; ///< 내리기 함수
+        mutable uint8      _bAttached;   ///< 올라 있는가 — 거절됐거나 뗐으면 내리지 않는다. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
     };
 
     namespace internal

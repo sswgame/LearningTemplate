@@ -297,13 +297,11 @@ namespace sw
         assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeKind::Class, wireNameClash );
         const TypeInfo* const pRegistered = _mapFqnToClassType.find( canonicalKey )->second.get();
         hashed_string         shadowedFqn;
-        const bool            bReloading = RegistrationReloadScope::isActive();
         if ( shortName.empty() == false && shortName != canonicalKey )
         {
             // 짧은 이름이 이미 다른 살아 있는 타입을 가리키면 겹침이다. 씬, 프리팹, `addComponentByName` 은 짧은 이름으로 찾는다.
-            // 리로드 밖에서는 나중 것을 거절하고 먼저 것을 둔다(`RegistrationList::add` 와 같은 규칙). 교체 이미지를 올리는 동안(`RegistrationReloadScope`)은
-            // 나중 것이 이긴다. 네임스페이스를 옮긴 새 판이 옛 FQN 타입이 아직 살아 있을 때 오르므로, 먼저 것을 두면 열린 씬 · 프리팹이 새 타입을 찾지 못한다.
-            // 언리얼 핫 리로드도 새 `UClass` 가 이름을 이어받는다.
+            // 나중 것을 거절하고 먼저 것을 둔다(`RegistrationList::add` 와 같은 규칙). 핫 리로드는 옛 이미지의 타입을 내린 뒤(`unregisterTypesByModule` 이 죽은 판으로 두고
+            // 이름을 지운다) 새 이미지의 타입을 올리므로, 네임스페이스를 옮긴 새 판도 짧은 이름을 이어받는다(언리얼 핫 리로드의 새 `UClass` 처럼).
             const auto previousIt = _mapAliasToFqn.find( shortName );
             if ( previousIt != _mapAliasToFqn.end() && previousIt->second != canonicalKey )
             {
@@ -311,7 +309,7 @@ namespace sw
                 if ( previousTypeIt != _mapFqnToClassType.end() && previousTypeIt->second->isAlive() )
                     shadowedFqn = previousIt->second;
             }
-            if ( shadowedFqn.empty() || bReloading )
+            if ( shadowedFqn.empty() )
             {
                 _mapAliasToFqn.insert_or_assign( shortName, canonicalKey );
                 assignWireTypeNameLocked( shortName, canonicalName, WireTypeKind::Class, wireNameClash );
@@ -339,13 +337,7 @@ namespace sw
         lock.unlock();
         rebuildAffected( listAffected );
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
-        if ( shadowedFqn.empty() == false && bReloading )
-        {
-            SW_LOG_WARNING_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' now means %# and no longer %# - short names must be unique (scenes, prefabs and "
-                                                                    "addComponentByName look types up by them)",
-                               shortName.c_str(), canonicalKey.c_str(), shadowedFqn.c_str() );
-        }
-        else if ( shadowedFqn.empty() == false )
+        if ( shadowedFqn.empty() == false )
         {
             SW_LOG_ERROR_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' already means %# - %# is reachable only by its full name; short names must be unique "
                                                                   "(scenes, prefabs and addComponentByName look types up by them)",
@@ -416,14 +408,13 @@ namespace sw
         string wireNameClash;
         assignWireTypeNameLocked( pEnumInfo->_fullyQualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
         hashed_string shadowedFqn;
-        const bool    bReloading = RegistrationReloadScope::isActive();
         if ( pEnumInfo->_name.empty() == false && pEnumInfo->_name != pEnumInfo->_fullyQualifiedName )
         {
-            // 타입과 같은 규칙이다. 짧은 이름이 다른 enum 을 가리키고 있으면 리로드 밖에서는 먼저 것을 둔다(에셋의 enum 필드는 짧은 이름으로 찾기도 한다).
+            // 타입과 같은 규칙이다. 짧은 이름이 다른 enum 을 가리키고 있으면 먼저 것을 둔다(에셋의 enum 필드는 짧은 이름으로 찾기도 한다).
             const auto previousIt = _mapNameToEnum.find( pEnumInfo->_name );
             if ( previousIt != _mapNameToEnum.end() && previousIt->second != pEnumInfo )
                 shadowedFqn = previousIt->second->_fullyQualifiedName;
-            if ( shadowedFqn.empty() || bReloading )
+            if ( shadowedFqn.empty() )
             {
                 _mapNameToEnum.insert_or_assign( pEnumInfo->_name, pEnumInfo );
                 assignWireTypeNameLocked( pEnumInfo->_name, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
@@ -441,12 +432,7 @@ namespace sw
 
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
-        if ( shadowedFqn.empty() == false && bReloading )
-        {
-            SW_LOG_WARNING_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' now means %# and no longer %# - short names must be unique",
-                               pEnumInfo->_name.c_str(), pEnumInfo->_fullyQualifiedName.c_str(), shadowedFqn.c_str() );
-        }
-        else if ( shadowedFqn.empty() == false )
+        if ( shadowedFqn.empty() == false )
         {
             SW_LOG_ERROR_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' already means %# - %# is reachable only by its full name; short names must be unique",
                              pEnumInfo->_name.c_str(), shadowedFqn.c_str(), pEnumInfo->_fullyQualifiedName.c_str() );
