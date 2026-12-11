@@ -2,8 +2,10 @@
 
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -33,14 +35,19 @@ namespace sw
 
     bool FormatUpgradeStep::runStep( FormatStep pStep, vector<uint8>& inoutBody )
     {
+        // 본문은 저장소 레코드(비밀 칸)일 수 있어 새 본문을 비밀 아카이브에 쓴다. 단계는 드물게 돌아 지우는 비용은 작다.
         Archive oldBody( inoutBody.data(), inoutBody.size() );
-        Archive newBody;
+        Archive newBody = Archive::makeSecret();
         if ( pStep( oldBody, newBody ) == false || oldBody.isError() || newBody.isError() )
             return false;
         // 단계가 읽지 않은 꼬리(바깥 형식의 칸)는 그대로 옮긴다.
         const uint64 tailSize = oldBody.getRemainingBytes();
         if ( tailSize > 0 )
             newBody.writeBytes( inoutBody.data() + oldBody.getOffset(), tailSize );
+        // `writeData` 는 비운 뒤 덧붙여 옛 본문을 용량에 남기거나 늘리며 놓는다. 먼저 지우고 새 크기를 잡는다.
+        Memory::secureZero( inoutBody.data(), inoutBody.size() );
+        inoutBody.clear();
+        SecretBuffer::grow( inoutBody, static_cast<size_t>( newBody.getSize() ) );
         newBody.writeData( inoutBody );
         return true;
     }

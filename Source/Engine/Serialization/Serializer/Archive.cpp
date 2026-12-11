@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MatrixMath.h"
@@ -52,8 +53,16 @@ namespace sw
         , _offset{ 0 }
         , _bReadMode{ SW_FALSE }
         , _bError{ SW_FALSE }
+        , _bSecret{ SW_FALSE }
         , _reserved{ 0 }
     {
+    }
+
+    Archive Archive::makeSecret()
+    {
+        Archive archive;
+        archive._bSecret = SW_TRUE;
+        return archive;
     }
 
     Archive::Archive( const AbsolutePath& fileName, bool bReadMode )
@@ -64,6 +73,7 @@ namespace sw
         , _offset{ 0 }
         , _bReadMode{ bReadMode ? static_cast<uint8>( SW_TRUE ) : static_cast<uint8>( SW_FALSE ) }
         , _bError{ SW_FALSE }
+        , _bSecret{ SW_FALSE }
         , _reserved{ 0 }
     {
         if ( bReadMode )
@@ -86,11 +96,48 @@ namespace sw
         , _offset{ 0 }
         , _bReadMode{ SW_TRUE }
         , _bError{ SW_FALSE }
+        , _bSecret{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
 
-    Archive::~Archive() = default;
+    Archive::~Archive()
+    {
+        wipeIfSecret();
+    }
+
+    Archive& Archive::operator=( Archive&& other ) noexcept
+    {
+        if ( this == &other )
+            return *this;
+        wipeIfSecret();
+        const bool bWasSecret = _bSecret != 0;
+        _stringPool           = std::move( other._stringPool );
+        _bytes                = std::move( other._bytes );
+        _pBorrowed            = other._pBorrowed;
+        _dataSize             = other._dataSize;
+        _offset               = other._offset;
+        _bReadMode            = other._bReadMode;
+        _bError               = other._bError;
+        _bSecret              = ( bWasSecret || other._bSecret != 0 ) ? SW_TRUE : SW_FALSE; // 한 번 비밀이면 비밀로 남는다(`BitWriter` 대입과 같다)
+        other._bytes.clear();
+        other._pBorrowed = nullptr;
+        other._dataSize  = 0;
+        other._offset    = 0;
+        return *this;
+    }
+
+    void Archive::reserveBytes( size_t size )
+    {
+        if ( _bSecret != 0 )
+            SecretBuffer::grow( _bytes, size );
+    }
+
+    void Archive::wipeIfSecret()
+    {
+        if ( _bSecret != 0 && _bytes.empty() == false )
+            Memory::secureZero( _bytes.data(), _bytes.size() );
+    }
 
     Archive Archive::createReadView() const
     {
@@ -104,7 +151,9 @@ namespace sw
     {
         if ( _pBorrowed == nullptr )
             return;
+        wipeIfSecret();
         _bytes.clear();
+        reserveBytes( _dataSize );
         _bytes.insert( _bytes.end(), _pBorrowed, _pBorrowed + _dataSize );
         _pBorrowed = nullptr;
     }
@@ -136,6 +185,7 @@ namespace sw
     {
         if ( _stringPool.empty() == false )
             _stringPool.clear();
+        wipeIfSecret();
         _bytes.clear();
         _pBorrowed = nullptr;
         _dataSize  = 0;
@@ -158,6 +208,7 @@ namespace sw
 
         copyBorrowedBytes();
         const uint8* pBytes = static_cast<const uint8*>( pBuffer );
+        reserveBytes( _bytes.size() + byteSize );
         _bytes.insert( _bytes.end(), pBytes, pBytes + byteSize );
         _dataSize = _bytes.size();
     }
@@ -774,6 +825,7 @@ namespace sw
     void Archive::writeVarUint( uint64 value )
     {
         copyBorrowedBytes();
+        reserveBytes( _bytes.size() + VarIntUtil::kMaxVarUint64Bytes );
         VarIntUtil::encodeVarUint64( value, _bytes );
         _dataSize = _bytes.size();
         _offset   = _dataSize;
@@ -782,6 +834,7 @@ namespace sw
     void Archive::writeVarInt( int64 value )
     {
         copyBorrowedBytes();
+        reserveBytes( _bytes.size() + VarIntUtil::kMaxVarUint64Bytes );
         VarIntUtil::encodeVarInt64( value, _bytes );
         _dataSize = _bytes.size();
         _offset   = _dataSize;
