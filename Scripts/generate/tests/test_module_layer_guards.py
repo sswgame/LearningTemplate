@@ -36,15 +36,15 @@ class EngineLayerTableTest(unittest.TestCase):
         self.assertEqual([relative for relative in list_relative if not (root_dir / relative).is_file()], [], "테스트가 가리키는 파일이 없다 — 옮긴 이름으로 고친다")
         return self._assign(*list_relative)
 
-    def test_file_added_to_automation_root_is_configure_error(self) -> None:
+    def test_file_added_to_automation_root_stays_below_features(self) -> None:
+        """감시 값 등록이 뿌리에 쌓여 렌더 감시 값을 끌어 전용 서버 빌드가 깨졌다 — 뿌리 파일도 기능 단(6~) · 렌더러보다 아래 층이라 include 가 가드에 걸린다."""
         for relative in ("Automation/AutomationNewWatches.cpp", "Automation/AutomationNewUtil.h", "Automation/Client/AutomationNewWatches.cpp"):
-            with self.subTest(relative=relative), self.assertRaises(GeneratorError) as context:
-                self._assign("Automation/Scenario/AutomationScenario.cpp", relative)
-            self.assertIn(relative, str(context.exception))
+            with self.subTest(relative=relative):
+                self.assertLess(self._assign(relative)[relative], self._map_layer["Visual"])
 
-    def test_longest_key_wins(self) -> None:
+    def test_folder_key_covers_files_below(self) -> None:
         layers = self._assign_existing("Automation/Watch/AutomationWatchValue.h", "Automation/Scenario/AutomationReadiness.h", "Module/EngineABIDigest.h", "Module/EngineABIDigest.cpp")
-        self.assertEqual(layers, {"Automation/Watch/AutomationWatchValue.h": 5, "Automation/Scenario/AutomationReadiness.h": 6, "Module/EngineABIDigest.h": 1,
+        self.assertEqual(layers, {"Automation/Watch/AutomationWatchValue.h": 5, "Automation/Scenario/AutomationReadiness.h": 5, "Module/EngineABIDigest.h": 1,
                                  "Module/EngineABIDigest.cpp": 11})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
