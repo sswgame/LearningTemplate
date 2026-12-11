@@ -293,6 +293,26 @@ namespace sw
         return isStarted();
     }
 
+    bool AdventureGameModeComponent::isUniqueInScene() const
+    {
+        const GameObjectManager* const pManager = getObjectManager();
+        return pManager != nullptr && pManager->getComponentRegistry().findUnique<AdventureGameModeComponent>() == this;
+    }
+
+    optional<string> AdventureGameModeComponent::findUniqueCurrentRegion() const
+    {
+        if ( isUniqueInScene() == false )
+            return nullopt;
+        return string( _currentRegion.c_str() );
+    }
+
+    optional<string> AdventureGameModeComponent::findUniqueRespawnRegion() const
+    {
+        if ( isUniqueInScene() == false )
+            return nullopt;
+        return string( getRespawnRegion().c_str() );
+    }
+
     bool AdventureGameModeComponent::hasPendingSpawn() const
     {
         return _pendingArea.empty() == false || _pendingBoss.empty() == false || _pendingCheckpoint.empty() == false;

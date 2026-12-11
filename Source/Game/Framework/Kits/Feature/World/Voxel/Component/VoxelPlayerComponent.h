@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -90,6 +91,14 @@ namespace sw
         /** @brief 몸이 땅을 딛고 있으면 true 입니다(첫 놓기 뒤 떨어져 자리를 잡았다). */
         FUNCTION( Watch = "Voxel.OnGround", Tooltip = "1 while the player body stands on ground (it has landed after being placed)" )
         bool isBodyOnGround() const { return _body.isOnGround(); }
+        /** @brief 같은 오브젝트 폰의 조종 피치 · 요(라디안)입니다. 폰이 없으면 값이 없다. */
+        FUNCTION( Watch = "Voxel.ControlPitch", Tooltip = "Control pitch of the player pawn (radians, up is +)" )
+        optional<float32> findControlPitch() const;
+        FUNCTION( Watch = "Voxel.ControlYaw", Tooltip = "Control yaw of the player pawn (radians)" )
+        optional<float32> findControlYaw() const;
+        /** @brief 같은 오브젝트 폰을 쥔 조종자의 종류입니다. 폰이 없으면 값이 없다. */
+        FUNCTION( Watch = "Voxel.ControllerKind", Tooltip = "PawnControllerKind name of who possesses the player pawn (AI is the auto play controller)" )
+        optional<PawnControllerKind> findControllerKind() const;
 
     private:
         /** @brief 바꿀 블록 하나입니다. 틱이 끝난 뒤 디렉터가 월드에 반영합니다. */

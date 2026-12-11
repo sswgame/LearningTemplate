@@ -143,6 +143,11 @@ namespace sw
         /** @brief 플레이어를 쥔 쪽입니다. 자동 전투 AI 면 `AI`, 아니면 `Player` 입니다. */
         FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
         PawnControllerKind getPlayerControllerKind() const { return isPlayerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player; }
+        /** @brief 플레이어 몸의 월드 X · Z 입니다(`findUnitPosition`). 몸이 없으면 값이 없다. */
+        FUNCTION( Watch = "Arena.PlayerX", Tooltip = "World X of the arena player" )
+        optional<float32> findPlayerX() const;
+        FUNCTION( Watch = "Arena.PlayerZ", Tooltip = "World Z of the arena player" )
+        optional<float32> findPlayerZ() const;
 
         /**
          * @brief 유닛(어빌리티 시스템)이 따르는 디렉터를 반환합니다. 같은 오브젝트의 `ArenaUnitComponent` 가 가진 핸들로 씬에서 찾으며, 없으면 nullptr 입니다.

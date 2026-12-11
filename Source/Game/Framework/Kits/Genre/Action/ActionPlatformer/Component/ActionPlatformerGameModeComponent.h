@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -84,13 +85,13 @@ namespace sw
         FUNCTION( Watch = "ActionPlatformer.RespawnPhase", Tooltip = "RespawnPhase name of the respawn flow" )
         RespawnPhase getRespawnPhase() const { return _respawn.getPhase(); }
         int32        getRespawnCount() const { return _respawnCount; }
-        /** @brief 마지막 부활의 정책입니다. 아직 부활하지 않았으면 false 입니다. */
-        [[nodiscard]] bool findLastRespawnPolicy( RespawnPolicyKind& outPolicy ) const
+        /** @brief 마지막 부활의 정책입니다. 아직 부활하지 않았으면 값이 없다. */
+        FUNCTION( Watch = "ActionPlatformer.LastRespawnPolicy", Tooltip = "RespawnPolicyKind name of the last respawn (no value before the first one)" )
+        optional<RespawnPolicyKind> findLastRespawnPolicy() const
         {
             if ( _lastRespawnPolicy < 0 )
-                return false;
-            outPolicy = static_cast<RespawnPolicyKind>( _lastRespawnPolicy );
-            return true;
+                return nullopt;
+            return static_cast<RespawnPolicyKind>( _lastRespawnPolicy );
         }
         FUNCTION( Watch = "ActionPlatformer.InPlaceUses", Tooltip = "Respawns used by the in-place policy" )
         int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyKind::InPlace ); }

@@ -362,6 +362,22 @@ namespace sw
         return true;
     }
 
+    optional<float32> ArenaGameModeComponent::findPlayerX() const
+    {
+        float3 position{};
+        if ( findUnitPosition( _playerObject, position ) == false )
+            return nullopt;
+        return position._x;
+    }
+
+    optional<float32> ArenaGameModeComponent::findPlayerZ() const
+    {
+        float3 position{};
+        if ( findUnitPosition( _playerObject, position ) == false )
+            return nullopt;
+        return position._z;
+    }
+
     bool ArenaGameModeComponent::findNearestHostilePosition( GameObjectHandle from, float3& outPosition ) const
     {
         const ArenaUnitView* pNearest = findNearestHostileView( from, _hostileSearchRadius );

@@ -1,13 +1,10 @@
 /**
  * @file ActionPlatformerGameModeComponentWatches.cpp
- * @brief `ActionPlatformerGameModeComponent` 의 개발 명령 · 자동화 감시 값입니다. `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief `ActionPlatformerGameModeComponent` 의 개발 명령입니다. 감시 값은 컴포넌트의 `FUNCTION( Watch )` 다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
-
-#include "Dev/Engine/Automation/AutomationComponentWatch.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
@@ -47,16 +44,6 @@ namespace sw
                 return pGameMode;
             }
 
-            /** @brief 감시 값 `ActionPlatformer.LastRespawnPolicy` 입니다. 아직 부활하지 않았으면 값이 없습니다. */
-            [[nodiscard]] static bool tryGetLastRespawnPolicy( const ActionPlatformerGameModeComponent& gameMode, AutomationWatchValue& outValue )
-            {
-                RespawnPolicyKind policy = RespawnPolicyKind::LastCheckpoint;
-                if ( gameMode.findLastRespawnPolicy( policy ) == false )
-                    return false;
-                outValue.setEnum( policy );
-                return true;
-            }
-
             static DevCommandResult runKill( const SceneIterationKey& key, const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
@@ -74,7 +61,4 @@ namespace sw
     // 첫 낱말이 오브젝트 이름이 아닌 씬 명령이다. 반사 개발 명령은 첫 낱말로 오브젝트를 받아 시나리오의 명령 줄이 바뀌므로 여기 남는다.
     SW_DEV_SCENE_COMMAND( ActionPlatformerKill, "actionplatformer.kill", "actionplatformer.kill", "Kill the action platformer player where it stands (one life, then the stage's respawn rules)",
                           &ActionPlatformerGameModeComponentWatchesInternal::runKill );
-    // 첫 부활 전에는 값이 없어야 한다. 반사 감시 값은 "값 없음" 을 낼 길이 없어 여기 남는다.
-    SW_AUTOMATION_COMPONENT_WATCH( actionPlatformerLastRespawnPolicy, "ActionPlatformer.LastRespawnPolicy", "RespawnPolicyKind name of the last respawn (no value before the first one)",
-                                   ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponentWatchesInternal::tryGetLastRespawnPolicy, Simulation );
 } // namespace sw

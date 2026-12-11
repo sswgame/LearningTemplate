@@ -9,7 +9,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -107,6 +109,12 @@ namespace sw
         int32                getFallCount() const { return _fallCount; }
         const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
+        /** @brief 지금 지역 id 입니다. 디렉터는 씬에 하나라 씬에 둘이면 값이 없다(번호가 작은 쪽을 고르지 않는다, `findUnique`). */
+        FUNCTION( Watch = "Adventure.Region", Tooltip = "Region id the adventure player stands in" )
+        optional<string> findUniqueCurrentRegion() const;
+        /** @brief 쓰러진 뒤 일어설 지역 id 입니다. 씬에 디렉터가 둘이면 값이 없다(`findUniqueCurrentRegion` 과 같다). */
+        FUNCTION( Watch = "Adventure.Respawn", Tooltip = "Region id the adventure player rises in after a fall" )
+        optional<string> findUniqueRespawnRegion() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -128,6 +136,8 @@ namespace sw
         void handlePlayerDowned( const AdventureRegionCatalog& regions );
         /** @brief 불러온 판이 지금 표에 없는 지역을 가리키면 일어설 자리로 옮깁니다. */
         void reconcileWithRegions( const AdventureRegionCatalog& regions );
+        /** @brief 씬의 디렉터가 이것 하나뿐이면 true 입니다(둘이면 `findUnique` 가 오류를 남긴다). */
+        bool isUniqueInScene() const;
 
     private:
         PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (regions.xml) a new game starts in, at its respawn point" )
