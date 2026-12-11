@@ -8,7 +8,6 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -133,10 +132,8 @@ namespace sw
             for ( const string& topic : listTopic )
             {
                 // 토픽 이름은 키 규칙 밖의 글자(대문자)를 가질 수 있어 키에는 해시를 쓴다.
-                StringBuilder<constant::buffer::kMax128> claimKey;
-                claimKey.appendFormat( "%#/%#/%#", start._eventID, ServiceKeyUtil::makeHex64( static_cast<uint64>( start._windowEnd.count() ) ),
-                                       ServiceKeyUtil::makeHex64( Hash::compute( topic.data(), topic.size(), TextCase::Exact ) ) );
-                _pDispatcher->notifyTopicOnce( string( claimKey.view() ), topic, start._message, now );
+                const PushTopicClaimKey claimKey{ start._eventID, start._windowEnd, Hash::compute( topic.data(), topic.size(), TextCase::Exact ) };
+                _pDispatcher->notifyTopicOnce( claimKey, topic, start._message, now );
             }
         }
     }

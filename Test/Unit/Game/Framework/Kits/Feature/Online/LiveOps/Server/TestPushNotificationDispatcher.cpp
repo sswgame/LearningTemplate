@@ -289,9 +289,10 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
 {
     DispatcherFixture             rig;
     const PushNotificationMessage message;
-    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._now } );
-    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._now } );
-    rig._dispatcher.notifyTopicOnce( "BAD KEY", "news", message, UnixMilliseconds{ rig._now } );
+    const PushTopicClaimKey       claimKey{ string_view( "event.1" ), kNow, uint64( 7 ) };
+    rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "BAD KEY" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ rig._now } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( string( "news" ), rig._provider.getSent()[0]._topic );
@@ -307,27 +308,27 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
     SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
 }
 
-/** @brief [PushDispatcherTest] 토픽 표는 창 끝에서 보존 기간이 지나면 지우고, 창 끝을 읽을 수 없는 키는 남긴다(감사 O-9) */
+/** @brief [PushDispatcherTest] 토픽 표는 창 끝에서 보존 기간이 지나면 지우고, 창이 남은 표와 창 끝을 읽을 수 없는 키는 남긴다(감사 O-9) */
 SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
 {
-    DispatcherFixture                        rig;
-    const PushNotificationMessage            message;
-    StringBuilder<constant::buffer::kMax128> claimKeyBuilder;
-    claimKeyBuilder.appendFormat( "event.1/%#/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( kNow.count() ) ), ServiceKeyUtil::makeHex64( 7 ) );
-    const string claimKey( claimKeyBuilder.view() );
-    rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._now } );
-    rig._dispatcher.notifyTopicOnce( "event.2", "news", message, UnixMilliseconds{ rig._now } );
+    DispatcherFixture             rig;
+    const PushNotificationMessage message;
+    rig._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "event.1" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "event.2" ), kNow + Duration::fromSeconds( 10 ), uint64( 7 ) }, "news", message, UnixMilliseconds{ rig._now } );
     rig.poll();
+    ServiceTransaction unreadable; // 발송기는 모양 밖 키를 만들 수 없다 — 저장소에 바로 쓴다
+    unreadable.put( PushNotificationDispatcher::getTopicClaimTable(), "event.3", ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( rig._database.commit( unreadable ) == ServiceStoreResult::Ok );
     const hashed_string& claimTable = PushNotificationDispatcher::getTopicClaimTable().getName();
-    SW_REQUIRE_EQUAL( 2, rig._database.countRecords( claimTable ) );
+    SW_REQUIRE_EQUAL( 3, rig._database.countRecords( claimTable ) );
 
     ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 2, rig._database.countRecords( claimTable ) );
+    SW_EXPECT_EQUAL( 3, rig._database.countRecords( claimTable ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, rig._database.countRecords( claimTable ) );
+    SW_EXPECT_EQUAL( 2, rig._database.countRecords( claimTable ) );
 }
 
 /** @brief [PushNotificationDispatcherTest] 계정 삭제 → 라이브 운영 키트에 그 계정의 레코드 0: 기기 목록(푸시 토큰)이 지워지고 다른 계정의 기기는 남는다(감사 P0-7) */

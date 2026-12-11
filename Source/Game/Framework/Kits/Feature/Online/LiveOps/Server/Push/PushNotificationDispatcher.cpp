@@ -56,17 +56,12 @@ namespace sw
                 return ServiceStoreResult::Ok;
             }
 
-            /** @brief 토픽 알림 표 키 `<…>/<창 끝 16진>/<16진 꼬리>` 에서 창 끝을 읽습니다(보존 쓸기). 모양이 다르면 false 이고 지우지 않습니다. */
+            /** @brief 토픽 알림 표 키(`PushTopicClaimKey`)에서 창 끝을 읽습니다(보존 쓸기). 모양이 다르면 false 이고 지우지 않습니다. */
             [[nodiscard]] static bool readClaimWindowEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
-                const size_t  width       = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-                const string& key         = record._key;
-                uint64        windowEndMs = 0;
-                if ( key.size() < 2 * width + 3 || key[key.size() - width - 1] != '/' || key[key.size() - 2 * width - 2] != '/' ||
-                     ServiceKeyUtil::parseHex64( string_view( key ).substr( key.size() - 2 * width - 1, width ), windowEndMs ) == false )
-                    return false;
-                outTime = UnixMilliseconds{ static_cast<int64>( windowEndMs ) };
-                return true;
+                string_view eventID;
+                uint64      topicHash = 0;
+                return PushTopicClaimKey::tryParse( record._key, eventID, outTime, topicHash );
             }
 
             /** @brief 계정의 기기 레코드를 모두 읽습니다. 한도보다 하나 더 읽어서 넘친 것도 보이게 합니다. */
@@ -360,14 +355,14 @@ namespace sw
         return handedCount;
     }
 
-    void PushNotificationDispatcher::notifyTopicOnce( string_view claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
+    void PushNotificationDispatcher::notifyTopicOnce( const PushTopicClaimKey& claimKey, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
-        if ( _store.hasStore() == false || ServiceTransaction::isValidKey( claimKey ) == false )
+        if ( _store.hasStore() == false || ServiceTransaction::isValidKey( claimKey.view() ) == false ) // 이벤트 id 는 운영 데이터라 키 규칙 밖 글자가 들 수 있다
         {
             ++_stats._topicSkippedCount;
             return;
         }
-        _store.submit( [key = string( claimKey )]( IServiceStoreConnection& connection )
+        _store.submit( [key = claimKey.str()]( IServiceStoreConnection& connection )
         { return PushStoreRun::claimTopic( connection, key ); },
                        [this, topicName = string( topic ), message, now]( ServiceStoreResult result )
         { applyTopicClaim( topicName, message, result, now ); } );
