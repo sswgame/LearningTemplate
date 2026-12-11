@@ -114,7 +114,7 @@ namespace sw::editor
         /** @brief 공유 머티리얼을 가리키는 슬롯 파일 한 줄(`<MaterialDef formatVersion name parent/>`)입니다. */
         [[nodiscard]] static string makeSlotMaterialText( string_view fileStem, string_view sharedAssetID );
         /**
-         * @brief 공유 머티리얼(파생 뿌리의 `<x>/_store/materials/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
+         * @brief 공유 머티리얼(`Content/<x>/_store/materials/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
          * @details 원본 `.meta` 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼(GUID 참조)을 가리키고 공유 머티리얼은 쓰지 않는다(유니티 externalObjects).
          *          서술을 읽지 못하면 리맵을 버리지 않고 false 입니다.
          */

@@ -723,7 +723,7 @@ namespace sw
 
     bool DataInheritanceDiskSource::readText( string_view assetID, string& outText )
     {
-        // 부모가 이웃 뿌리(`imported/…` 산출물 · `raw/…` 원본)일 수 있다 — 콘텐츠 루트에 그냥 이으면 `Content/imported/…` 를 찾아 쿠킹이 부모를 못 읽었다
+        // 부모가 이웃 뿌리(`raw/…` 원본)일 수 있다 — 콘텐츠 루트에 그냥 이으면 `Content/raw/…` 를 찾는다
         const AbsolutePath diskPath = AssetPaths::joinContentPath( _contentRoot, assetID );
         return AssetIO::readTextFile( diskPath, outText ); // 없는 파일도 작업의 입력(해시 0)으로 남는다 — 부모가 생기면 다시 굽는다
     }
@@ -1014,7 +1014,7 @@ namespace sw
         for ( const string& extension : listExtension )
         {
             vector<AbsolutePath> listFile;
-            if ( AssetPaths::collectAuthoredAndDerivedFiles( contentRoot, extension, listFile ) == false ) // 파생 뿌리 산출물(모델 머티리얼)도 자식일 수 있다
+            if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
                 return false;
             for ( const AbsolutePath& filePath : listFile )
             {
@@ -1024,7 +1024,7 @@ namespace sw
                 const string basePath = findBasePath( text );
                 if ( basePath.empty() || PathText::normalizePath( basePath ).str() != normalizedBase )
                     continue;
-                string childID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, filePath.str() ) ); // 산출물은 `imported/…` id 다
+                string childID = AssetPaths::normalizeAssetID( AssetPaths::toContentAssetID( contentRoot, filePath.str() ) );
                 if ( childID.empty() == false )
                     outListChildID.push_back( std::move( childID ) );
             }

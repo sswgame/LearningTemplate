@@ -54,14 +54,14 @@ namespace sw::editor
             /** @brief 입력 줄의 머리입니다. 해시 줄은 16진 수로 시작해 겹치지 않고, 이 줄을 모르는 옛 읽기는 해시를 못 읽어 건너뛴다. */
             static constexpr string_view kInputLinePrefix = "@ ";
             /**
-             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 파생 뿌리에 있어 자리만으로는 원본 폴더를 되찾지 못한다
+             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 산출물 곁(`Content/`)에 있어 자리만으로는 원본 폴더를 되찾지 못한다
              *        (팩 포함 원본 `common/voice` 는 `raw/` 아래가 아니다) — 장부가 제 원본 폴더 id 를 든다. 입력 역참조가 이 줄로 원본 id 를 짓는다.
              */
             static constexpr string_view kSourceFolderLinePrefix = "< ";
 
             /**
-             * @brief 원본 폴더 @p rawFolder 의 장부 자리입니다 — 파생 뿌리의 같은 콘텐츠 폴더(`AssetIdentityRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
-             * @details 파생 뿌리를 지우면 장부도 함께 사라져 다음 임포트가 모두 다시 굽는다. 원본 폴더 id 를 풀지 못하면 빈 경로다.
+             * @brief 원본 폴더 @p rawFolder 의 장부 자리입니다 — `Content/` 의 같은 콘텐츠 폴더(`AssetIdentityRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
+             * @details 장부는 산출물과 함께 커밋되어 새 체크아웃이 다시 굽지 않는다. 원본 폴더 id 를 풀지 못하면 빈 경로다.
              */
             static AbsolutePath makeDigestPath( const AbsolutePath& contentRoot, string_view sourceFolderID, string_view digestFileName )
             {
@@ -277,7 +277,7 @@ namespace sw::editor
             {
                 AbsolutePath _path;
                 string       _sourceFolderID; ///< 원본 폴더 id(`raw/common/models` · 팩 포함 원본 `common/voice`) — 장부의 원본 폴더 줄
-                AbsolutePath _digestPath;     ///< 장부 자리(파생 뿌리, `makeDigestPath`). 풀지 못하면 빈 경로다
+                AbsolutePath _digestPath;     ///< 장부 자리(`Content/` 의 산출물 곁, `makeDigestPath`). 풀지 못하면 빈 경로다
 
                 map<string, DigestEntry>      _mapRecorded;
                 unordered_map<string, string> _mapImportedOwner; ///< 결과 경로(소문자) → 먼저 나온 원본
@@ -839,7 +839,7 @@ namespace sw::editor
                 vector<AssetImportedSource> listSource;
                 for ( const AbsolutePath& importedPath : listImported )
                 {
-                    // 산출물 id 는 파생 뿌리의 `imported/…` 다(공유 저장소 파일도 같은 뿌리지만 원본으로 풀리지 않아 표에 들지 않는다).
+                    // 산출물 id 는 원본과 같은 콘텐츠 경로다(공유 저장소 파일은 원본으로 풀리지 않아 표에 들지 않는다).
                     const string outputID = AssetPaths::toContentAssetID( contentRoot, importedPath.str() );
                     if ( outputID.empty() )
                         continue;
@@ -1062,17 +1062,14 @@ namespace sw::editor
 
             /**
              * @brief 파일이 하나도 남지 않은 원본 폴더를 장부로 찾아 @p inoutMapFolder 에 빈 파일 목록으로 더합니다(전체 대조만 부른다).
-             * @details 장부는 파생 뿌리에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
+             * @details 장부는 `Content/` 의 산출물 곁에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
              *          장부의 원본 폴더 줄(`kSourceFolderLinePrefix`)로 폴더를 되찾는다. 훑기가 이미 찾은 폴더는 파일이 남은 폴더라 더하지 않는다.
              */
             static void collectRecordedRawFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, map<string, vector<EditorContentFile>>& inoutMapFolder )
             {
-                const AbsolutePath derivedRoot = AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain );
-                if ( FileUtil::isFolder( derivedRoot ) == false )
-                    return;
                 const string_view    digestFileName = importer.getDigestFileName();
                 vector<AbsolutePath> listDigest;
-                (void)EditorContentScan::collectFiles( derivedRoot, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
+                (void)EditorContentScan::collectFiles( contentRoot, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
                 unordered_set<string> uniqueScanned;
                 for ( const auto& scanned : inoutMapFolder )
                 {
@@ -1338,7 +1335,7 @@ namespace sw::editor
         string       relativePath;
         if ( AssetImportDigestInternal::splitRawPath( contentID, rawFolderName, rawFolder, relativePath ) == false )
             return {};
-        return AssetIdentityRules::makeImportedID( PathText::replaceExtension( contentID, importedExtension ) );
+        return AssetPaths::normalizeAssetID( PathText::replaceExtension( contentID, importedExtension ) );
     }
 
     AbsolutePath AssetImportDigestUtil::makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, string_view rawFolderName, string_view importedExtension )
@@ -1359,7 +1356,7 @@ namespace sw::editor
 
     AbsolutePath AssetImportDigestUtil::SourceSite::makeOutputDomainFolder() const
     {
-        return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::kImportedDomain ) : AssetIdentityRules::makeImportedID( _domainFolder ) );
+        return _domainFolder.empty() ? _contentRoot : AssetPaths::joinContentPath( _contentRoot, _domainFolder );
     }
 
     AbsolutePath AssetImportDigestUtil::SourceSite::makeSourceDomainFolder() const
@@ -1427,11 +1424,10 @@ namespace sw::editor
     {
         _mapFileRecord.clear();
         _mapDependent.clear();
-        // 장부는 파생 뿌리(`Derived/Imported/…/import.stamp`)와 작업 도메인 사본의 파생 뿌리(`scratch/imported/…`)에 있다. 파생 뿌리가 없는 체크아웃에는 읽을 것이 없다.
+        // 장부는 산출물 곁(`Content/…/import.stamp`)과 작업 도메인 사본(`scratch/…`)에 있다.
         vector<EditorContentFile> listFile;
-        bool                      bComplete   = true;
-        const AbsolutePath        derivedRoot = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), AssetPaths::kImportedDomain );
-        for ( const AbsolutePath& root : { derivedRoot, AssetPaths::getScratchFolderPath() } )
+        bool                      bComplete = true;
+        for ( const AbsolutePath& root : { assetPaths.getRootFolderPath(), AssetPaths::getScratchFolderPath() } )
         {
             if ( FileUtil::isFolder( root ) )
                 bComplete = EditorContentScan::collectTreeFiles( root, AbsolutePath{}, listFile, stopToken ) && bComplete;

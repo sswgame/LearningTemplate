@@ -245,14 +245,9 @@ namespace sw
                     _bFailed = SW_TRUE;
                 }
 
-                /**
-                 * @brief @p assetID 가 이 구성에서 쓰는 항상 담기 묶음 하나에 맞으면 true 입니다.
-                 * @details 파생 뿌리 산출물(`imported/<도메인>/…`)은 원본이 속한 팩의 자리(`<도메인>/…`)로 맞춘다. 산출물은 그 팩을 따르므로 팩 루트 규칙이 그대로 닿는다.
-                 */
-                bool matchesAlwaysCook( const string& assetID ) const
+                /** @brief @p matched(에셋 id)가 이 구성에서 쓰는 항상 담기 묶음 하나에 맞으면 true 입니다. */
+                bool matchesAlwaysCook( const string& matched ) const
                 {
-                    const string  ownerID = AssetIdentityRules::findImportedContentID( assetID );
-                    const string& matched = ownerID.empty() ? assetID : ownerID;
                     for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
                         if ( rule._bAutomationOnly && _graph.getFiles()._bIncludeAutomation == false )

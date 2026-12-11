@@ -172,10 +172,12 @@ namespace sw::editor
                 {
                     if ( AssetRedirect::isTable( referrerID ) )
                         continue; // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
-                    if ( AssetIdentityRules::isUnderDerivedFolder( referrerID ) )
-                        continue;                                                                                           // 파생 뿌리의 글(임포터가 쓴 머티리얼 · 프리팹)은 임포터가 원본에서 다시 쓴다 — 손으로 고치면 다음 임포트가 덮는다(유니티 Library 와 같다)
-                    const optional<DiskPath> referrerFile = editor::getSubsystem<AssetPaths>().findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
-                    PreparedRewrite          rewrite{};
+                    const AssetPaths&        assetPaths   = editor::getSubsystem<AssetPaths>();
+                    const optional<DiskPath> referrerFile = assetPaths.findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
+                    // 임포트 산출물의 글(임포터가 쓴 머티리얼 · 프리팹)은 임포터가 원본에서 다시 쓴다 — 손으로 고치면 다음 임포트가 덮는다(언리얼 재임포트와 같다)
+                    if ( referrerFile.has_value() && AssetIdentityRules::getProjectRules().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
+                        continue;
+                    PreparedRewrite rewrite{};
                     if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> failureBuilder;
@@ -375,19 +377,6 @@ namespace sw::editor
                 return false;
             }
 
-            /** @brief 손으로 적는 글을 파생 뿌리(`AssetIdentityRules::isUnderDerivedFolder`)에 만들려 하면 이유를 알리고 true 입니다. */
-            [[nodiscard]] static bool refuseDerivedFolder( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
-            {
-                // 이름을 잡기(`makeUniquePath` — 빈 파일을 만든다) 전에 묻는다. 겹쳐서 번호가 붙어도 폴더와 접미사는 같다.
-                StringBuilder<constant::buffer::kMax256> fileName;
-                fileName.appendFormat( "%#%#", stem, suffix );
-                const string assetID = editor::getSubsystem<AssetPaths>().toAssetID( folderAbs.join( fileName.view() ) );
-                if ( assetID.empty() || AssetIdentityRules::isUnderDerivedFolder( assetID ) == false )
-                    return false;
-                SW_LOG_ERROR_ID( "EditorAssetFileCommands.DerivedFolder", "Not created - '%#' is in an import output folder that is deleted and rebuilt, use another folder (data, prefabs)", assetID );
-                return true;
-            }
-
             /** @brief @p absolutePath 가 읽기 전용(`AssetWriter::findReadOnlyAtOrUnder`)이면 계획의 실패 이유를 적고 true 입니다 — 옮기기 계획은 알림 대신 `_failure` 로 이유를 돌려준다. */
             [[nodiscard]] static bool failOnReadOnly( const DiskPath& absolutePath, EditorAssetMovePlan& inoutPlan )
             {
@@ -553,8 +542,6 @@ namespace sw::editor
                 return false;
             }
         }
-        if ( EditorAssetFileCommandsInternal::refuseDerivedFolder( folderAbs, assetTemplate._pStem, assetTemplate._pSuffix ) )
-            return false;
         outAssetAbs = makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._pSuffix );
         if ( assetTemplate._pNameAttribute != nullptr )
         {
@@ -584,8 +571,6 @@ namespace sw::editor
         string stem;
         string suffix;
         splitAssetName( PathText::getFileNamePart( sourceAbs.str() ), stem, suffix );
-        if ( EditorAssetFileCommandsInternal::refuseDerivedFolder( sourceAbs.getParent(), stem, suffix ) )
-            return false;
         outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 베낀 머리 GUID 는 새 것으로 바꾸고, 원본이면 곁의 .meta 를 베끼지 않고 새로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
         return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() );
@@ -636,13 +621,6 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> failureBuilder;
                 failureBuilder.appendFormat( "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathText::getFileNamePart( normalized._destinationAbs.str() ) );
-                outPlan._failure = string( failureBuilder.view() );
-                return false;
-            }
-            if ( AssetIdentityRules::isUnderDerivedFolder( newID ) && AssetIdentityRules::isUnderDerivedFolder( oldID ) == false )
-            {
-                StringBuilder<constant::buffer::kMax512> failureBuilder;
-                failureBuilder.appendFormat( "'%#' is in an import output folder that is deleted and rebuilt - nothing was moved", newID );
                 outPlan._failure = string( failureBuilder.view() );
                 return false;
             }

@@ -933,7 +933,7 @@ namespace sw::editor
                 const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
                 if ( contentRoot.has_value() == false )
                     return true; // 뿌리 밖 결과(테스트 임시 폴더)는 다른 원본의 자취가 없다
-                const string       contentID = AssetIdentityRules::findImportedContentID( AssetPaths::toContentAssetID( *contentRoot, importedMeshPath.removeExtension().str() ) );
+                const string       contentID = AssetPaths::toContentAssetID( *contentRoot, importedMeshPath.removeExtension().str() );
                 const AbsolutePath rawPath   = contentID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( *contentRoot, AssetIdentityRules::makeImportSourceID( contentID ) );
                 if ( rawPath.empty() || FileUtil::isFolder( rawPath ) == false )
                     return true;
@@ -987,7 +987,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 스켈레톤을 결과 도메인의 공용 폴더(파생 뿌리의 `<x>/_skeletons/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
+             * @brief 스켈레톤을 결과 도메인의 공용 폴더(`Content/<x>/_skeletons/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
              * @details 언리얼이 임포트 때 기존 USkeleton 을 고르는 일을 내용 대조로 저절로 한다. 공용 폴더는 옆 폴더 밖이라 다시 임포트해도 지워지지 않는다.
              *          원본이 사라져 아무도 가리키지 않는 파일은 남는다(스켈레톤 하나는 작다). 도메인 폴더는 원본 자리에서 정한다(`ImportedAssetStore::findDomainFolder`).
              */
@@ -1367,7 +1367,7 @@ namespace sw::editor
 
     void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary )
     {
-        // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋은 파생 뿌리에 있어 콘텐츠 루트를 훑으면 손 셋만 나온다(폴더 이름으로 거르지 않는다).
+        // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋도 훑지만 리타깃 줄이 없어 건너뛴다(폴더 이름으로 거르지 않는다).
         // 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
         // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 굽지 않는다(EditorContentScan 이 뺀다)

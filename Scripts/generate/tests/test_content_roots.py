@@ -18,8 +18,7 @@ from common.paths import get_project_root  # noqa: E402
 from generate.content_roots import CONFIG_RELATIVE, KINDS, ContentRoot, load_content_roots, make_header_text  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
-GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""},
-        {"_folder": "Derived/Imported", "_kind": "derived", "_domain": "imported"}]
+GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""}]
 
 
 class ContentRootsTest(unittest.TestCase):
@@ -37,12 +36,13 @@ class ContentRootsTest(unittest.TestCase):
 
     def test_rows_come_in_kind_order(self) -> None:
         roots = self._load(GOOD)
-        self.assertEqual(["Content", "Content_Raw", "Derived/Imported"], [content_root.folder for content_root in roots])
-        self.assertIn('    X( Derived, "Derived/Imported", "imported" )', make_header_text(roots))
+        self.assertEqual(["Content", "Content_Raw"], [content_root.folder for content_root in roots])
+        self.assertIn('    X( Source, "Content_Raw", "raw" )', make_header_text(roots))
 
     def test_bad_rows_are_errors(self) -> None:
-        for rows in (GOOD[:2], GOOD + [GOOD[0]], [{**GOOD[1], "_domain": "content"}, GOOD[0], GOOD[2]], [GOOD[0], GOOD[1], {**GOOD[2], "_domain": ""}],
-                     [GOOD[0], GOOD[1], {**GOOD[2], "_folder": "Derived\\Imported"}], [GOOD[0], GOOD[1], {**GOOD[2], "_domain": "Imported"}], {"Content": ""}):
+        for rows in (GOOD[:1], GOOD + [GOOD[0]], [{**GOOD[1], "_domain": "content"}, GOOD[0]], [{**GOOD[0], "_domain": ""}, GOOD[1]],
+                     [{**GOOD[0], "_folder": "Content/Raw"}, GOOD[1]], [{**GOOD[0], "_domain": "Raw"}, GOOD[1]],
+                     GOOD + [{"_folder": "Derived", "_kind": "derived", "_domain": "imported"}], {"Content": ""}):
             with self.assertRaises(GeneratorError, msg=str(rows)):
                 self._load(rows)
 

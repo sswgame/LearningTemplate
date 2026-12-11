@@ -117,7 +117,7 @@ namespace sw::editor
         // 아틀라스 임포트입니다(전부 static).
         /** @brief 정의 파일의 접미사입니다. */
         static constexpr string_view kExtension = ".outfitatlas.xml";
-        /** @brief 정의(임포트 원본, `raw/<x>/outfitatlases/…`)와 병합 메시(`imported/<x>/outfitatlases/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더). */
+        /** @brief 정의(임포트 원본, `raw/<x>/outfitatlases/…`)와 병합 메시(`<x>/outfitatlases/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더). */
         static constexpr string_view kImportFolder = "outfitatlases";
         /** @brief 굽기 판입니다. 결과 바이트가 바뀌는 수정이면 올린다 — 모든 정의의 스탬프가 어긋나 한 번 다시 굽는다(`BakeStageList.h`). */
         static constexpr uint32 kBakeVersion = 0;
@@ -127,7 +127,7 @@ namespace sw::editor
         /** @brief 에셋 경로의 정의 파일을 읽습니다. */
         [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef );
         /**
-         * @brief 콘텐츠 루트 @p contentRoot 기준 정의 경로의 병합 메시 경로입니다(`Content_Raw/<x>/outfitatlases/<y>.outfitatlas.xml` → `Derived/Imported/<x>/outfitatlases/<y>.mesh`).
+         * @brief 콘텐츠 루트 @p contentRoot 기준 정의 경로의 병합 메시 경로입니다(`Content_Raw/<x>/outfitatlases/<y>.outfitatlas.xml` → `Content/<x>/outfitatlases/<y>.mesh`).
          *        원본 폴더 아래가 아니거나 접미사가 다르면 빈 경로입니다.
          */
         [[nodiscard]] static AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& defFile );

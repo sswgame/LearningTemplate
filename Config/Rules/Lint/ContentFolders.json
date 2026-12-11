@@ -1,9 +1,8 @@
 {
-    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/<형식 폴더>/… 이고, _packDomains(game · dlc) 아래는 팩 하나가 도메인이다(Content/game/<게임>/<형식 폴더>/… — 게임마다 팩이라 소유자 층이 없다). _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 셋(폴더 · 종류 · id 도메인) — 파생인지는 폴더 이름이 아니라 id 도메인으로 가르고, C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generate/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다.",
+    "_comment": "Content 배치 규칙 표(Scripts/lint/rules/assets.py 의 placement, 규칙 docs/agents/FolderLayout.md 5 절). 자리는 Content/<도메인>/<형식 폴더>/… 이고, _packDomains(game · dlc) 아래는 팩 하나가 도메인이다(Content/game/<게임>/<형식 폴더>/… — 게임마다 팩이라 소유자 층이 없다). _formatFolders: 접미사 → 형식 폴더(긴 접미사가 먼저 맞는다). 이중 접미사(.x.xml · .x.json)가 표에 없으면 막는다. _folders: 접미사 줄이 없는 형식 폴더(원본 소리 · 글꼴 · 편집기 전용). _importFolders: 임포트 원본 · 산출물 폴더라 곁 파일 접미사를 보지 않는다. _exemptFolders: 안을 보지 않는 폴더. _exemptPaths: 안을 보지 않는 에셋 id 앞머리. 이전 중인 옛 자리는 AssetsBaseline.json 에 있다. _roots: 콘텐츠 뿌리 둘(폴더 · 종류 · id 도메인) — 임포트 산출물은 원본과 같은 상대 경로의 Content 에 두고 커밋한다(언리얼 .uasset 자리). C++ AssetPaths(생성 헤더 ContentRoots.gen.h, Scripts/generate/content_roots.py) · Scripts/assets/asset_guid.py 가 함께 읽는다.",
     "_roots": [
         { "_folder": "Content", "_kind": "authored", "_domain": "" },
-        { "_folder": "Content_Raw", "_kind": "source", "_domain": "raw" },
-        { "_folder": "Derived/Imported", "_kind": "derived", "_domain": "imported" }
+        { "_folder": "Content_Raw", "_kind": "source", "_domain": "raw" }
     ],
     "_packDomains": [ "game", "dlc" ],
     "_formatFolders": {
@@ -104,7 +103,6 @@
         "data": "접미사 없는 카탈로그(AssetPathRule::game(\"/data/<이름>.xml\"))와 자료 표(언리얼 DataTable · DataAsset 의 Data/)",
         "sounds": "효과음 원본",
         "music": "음악 원본",
-        "voice": "음성 원본",
         "fonts": "글꼴 원본",
         "pipeline": "렌더 파이프라인 에셋(<이름>pipeline.xml)",
         "navigation": "내비게이션 설정",
@@ -115,10 +113,12 @@
         "panels": "편집기 패널 배치"
     },
     "_importFolders": {
-        "models": "모델 임포트 산출물은 파생 뿌리(`imported/`)에 있다. 이 폴더에는 손으로 쓰는 스켈레톤 곁 파일(.bonelod.xml · .mirrortable.xml)만 커밋한다",
+        "models": "모델 임포트 산출물(.mesh · 옆 폴더)과 손으로 쓰는 스켈레톤 곁 파일(.bonelod.xml · .mirrortable.xml)",
         "textures": "텍스처 임포트 산출물",
         "outfitatlases": "의상 아틀라스 산출물",
-        "visemes": "입모양 산출물"
+        "voice": "음성 원본과 그 입모양 산출물(.visemes.xml)",
+        "_store": "여러 원본이 함께 쓰는 내용 주소 산출물(ImportedAssetStore) — 원본이 없어 경로로 가리킨다",
+        "_skeletons": "여러 모델이 함께 쓰는 스켈레톤 산출물(skeleton_<해시>.skeleton.xml)"
     },
     "_rawFolders": {
         "models": "모델 임포트 원본과 곁 파일(.bin · .clips.json) — Content_Raw/<도메인>/[<소유자>/]models/",

@@ -14,10 +14,10 @@
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -433,8 +433,8 @@ namespace sw
         const bool        bInVoice = audioPath.find( marker ) != string_view::npos || StringUtil::startsWith( audioPath, marker.substr( 1 ), TextCase::IgnoreCase );
         if ( bInVoice == false )
             return {};
-        // 트랙은 음성과 같은 콘텐츠 경로의 파생 뿌리다. 산출물 폴더 이름을 따로 두지 않는다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
-        return AssetIdentityRules::makeImportedID( PathText::replaceExtension( audioPath, kExtension ) );
+        // 트랙은 음성 곁 같은 이름이다. 산출물 폴더 이름을 따로 두지 않는다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
+        return AssetPaths::normalizeAssetID( PathText::replaceExtension( audioPath, kExtension ) );
     }
 
     float32 VisemeTrack::computeOpenness( float32 rms, const LipSyncSettings& settings )

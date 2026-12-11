@@ -225,11 +225,10 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     const auto         write      = []( const AbsolutePath& treeRoot, string_view path )
     { return FileUtil::writeFile( treeRoot.join( path ), path ).has_value(); };
     SW_REQUIRE_TRUE( write( sourceRoot, "models/hero.glb" ) && write( sourceRoot, "models/hero/sword.glb" ) && write( sourceRoot, "models/hero/readme.txt" ) );
-    const AbsolutePath derived = AssetPaths::joinContentPath( root, AssetPaths::kImportedDomain ); // 결과는 파생 뿌리에 있다
-    SW_REQUIRE_TRUE( write( derived, "models/hero.mesh" ) && write( derived, "models/hero/hero.animset.xml" ) && write( derived, "models/hero/parts/cape.mesh" ) );
-    SW_REQUIRE_TRUE( write( derived, "models/hero/sword.mesh" ) && write( derived, "models/hero/sword.fracture" ) && write( derived, "models/hero/sword/materials/steel.material" ) );
+    SW_REQUIRE_TRUE( write( root, "models/hero.mesh" ) && write( root, "models/hero/hero.animset.xml" ) && write( root, "models/hero/parts/cape.mesh" ) );
+    SW_REQUIRE_TRUE( write( root, "models/hero/sword.mesh" ) && write( root, "models/hero/sword.fracture" ) && write( root, "models/hero/sword/materials/steel.material" ) );
 
-    const AbsolutePath   heroMesh = derived.join( "models/hero.mesh" );
+    const AbsolutePath   heroMesh = root.join( "models/hero.mesh" );
     vector<AbsolutePath> listSide;
     SW_REQUIRE_TRUE( ModelImporter::collectSideFiles( heroMesh, listSide ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSide.size() );
@@ -245,11 +244,11 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     }
 
     SW_EXPECT_TRUE( ModelImporter::clearSideFiles( heroMesh ) );
-    SW_EXPECT_FALSE( FileUtil::exists( derived.join( "models/hero/hero.animset.xml" ) ) );
-    SW_EXPECT_FALSE( FileUtil::exists( derived.join( "models/hero/parts/cape.mesh" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( derived.join( "models/hero/sword.mesh" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( derived.join( "models/hero/sword.fracture" ) ) );
-    SW_EXPECT_TRUE( FileUtil::exists( derived.join( "models/hero/sword/materials/steel.material" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( root.join( "models/hero/hero.animset.xml" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( root.join( "models/hero/parts/cape.mesh" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword.mesh" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword.fracture" ) ) );
+    SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword/materials/steel.material" ) ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }

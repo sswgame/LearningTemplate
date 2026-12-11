@@ -314,8 +314,8 @@ namespace sw::editor
         (void)addRoot( constant::path::kCommonPack, findAssetFile( constant::path::kCommonPack ) );
         (void)addRoot( constant::path::kEditorPack, findAssetFile( constant::path::kEditorPack ) );
         // 뿌리 셋(`ContentRootKind`)을 이렇게 보인다. 원본 뿌리(`raw/…`, 디스크 `Content_Raw/`)는 루트 하나로 두고, 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
-        // 파생 뿌리(`imported/…`)는 루트로 두지 않는다. 산출물은 원본 폴더 목록에서 원본 아래 하위 에셋으로 보인다(`EditorFolderListing::attachImportedOutputs`) —
-        // 유니티가 Library 를 숨기고 모델 아래에 메시 · 머티리얼을 보이는 것, Godot 이 `.godot/imported` 를 숨기는 것과 같다. 원본 트리가 없는 체크아웃은 도메인이 붙지 않아 건너뛴다.
+        // 산출물은 `Content/` 의 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
+        // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 트리가 없는 체크아웃은 도메인이 붙지 않아 건너뛴다.
         (void)addRoot( AssetPaths::kImportSourceDomain, findAssetFile( AssetPaths::kImportSourceDomain ) );
 
         // 처음이거나 지금 폴더가 숨긴 게임 팩 안에 있으면 첫 루트로 이동한다. 루트가 아닌 다른 도메인(자동화 사본 `scratch/` - `content.open` 이 연다)은 그대로 둔다 -
@@ -476,7 +476,7 @@ namespace sw::editor
 
     AbsolutePath ContentBrowserViewModel::findOwnerSourceFile( string_view assetID )
     {
-        if ( AssetPaths::findRootKind( assetID ) != ContentRootKind::Derived )
+        if ( AssetPaths::findRootKind( assetID ) != ContentRootKind::Authored )
             return {};
         const string sourceID = AssetIdentityRules::getProjectRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );

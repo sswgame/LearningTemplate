@@ -81,7 +81,7 @@ namespace sw::editor
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;
 
         /**
-         * @brief 파일 감시를 시작하고 `Content/` · 작업 도메인 · 원본 도메인(`Content_Raw/`) · 파생 뿌리(`Derived/Imported/`, 둘은 소스 트리에만 있다) 워치를 등록합니다.
+         * @brief 파일 감시를 시작하고 `Content/` · 작업 도메인 · 원본 도메인(`Content_Raw/`, 소스 트리에만 있다) 워치를 등록합니다.
          * @return 감시자를 만들었으면 true 입니다. 콘텐츠 루트가 없으면(팩만 있는 실행) false 입니다.
          */
         [[nodiscard]] bool initialize();
@@ -278,7 +278,7 @@ namespace sw::editor
         Subscription                         _contentWatch;              ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
         Subscription                         _scratchAssetWatch;         ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
         Subscription                         _scratchContentWatch;       ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        vector<Subscription>                 _listSiblingRootWatch;      ///< 원본 · 파생 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트하고 산출물을 다시 쓰면 다시 읽는다
+        vector<Subscription>                 _listSiblingRootWatch;      ///< 원본 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트한다
         uint64                               _contentChangeSerial;
         vector<string>                       _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)
         unordered_set<string>                _uniqueSetChangedPath;     ///< `_listChangedPath` 의 중복 검사 집합(묶음 하나가 수천 개다)

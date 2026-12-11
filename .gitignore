@@ -11,11 +11,6 @@ out/
 generated/
 *.pack
 
-# 임포트 산출물 — 원본(`Content_Raw/`)에서 App 이 파생 뿌리(`Derived/Imported/`, id `imported/`)에 만든다(`--import-textures` · `--import-models` ·
-# `--import-heightfields`). 커밋하지 않는다. 사람이 적는 뿌리(`Content/`)에는 산출물 무시 줄을 두지 않는다 — 옛 자리에 남은 산출물이 보여야
-# `py -3 -m Scripts migrate-imported-leftovers` 로 거둔다(무시하면 쿠커가 그것을 사람이 적는 파일로 모아 정체성 없음으로 진다).
-/Derived/
-
 # 셰이더 쿠킹본(shaders/bin)은 쿠킹 스테이징(build/<프리셋>/Cooked)에만 생긴다 — 소스 트리에 보이면 낡은 잔재라 무시하지 않는다(씬 · 프리팹 쿠킹본과 같다).
 
 # ==============================================================================

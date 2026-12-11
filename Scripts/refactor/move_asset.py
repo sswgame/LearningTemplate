@@ -6,8 +6,9 @@
   py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로 — 끊어진 참조 검사(4)는 끝에 한 번
 
 경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
-콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로 따라 옮긴다. 하는 일:
+콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
   1. `git mv`: 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
+     원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
      코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
@@ -23,7 +24,7 @@
      그 시나리오의 골든(`golden/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
   4. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
 `--resume` 은 파일 옮기기를 건너뛰고 2–5 만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
-임포트 산출물은 커밋하지 않으므로 원본을 옮긴 뒤에는 `App --import-models` 등으로 다시 임포트한다.
+산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
 """
 
 from __future__ import annotations
@@ -37,8 +38,8 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file, run_git
 from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
-from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, IMPORTED_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, find_imported_content_id, make_import_source_id,
-                               make_imported_id, make_meta_text, make_source_disk_path, parse_meta)
+from assets.asset_guid import (IMPORT_SOURCE_DOMAIN, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
+                               make_source_disk_path, parse_meta)
 from assets.asset_reference_scan import (FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config,
                                          make_redirect_table_id, rewrite_config_patterns)
 
@@ -226,17 +227,21 @@ def to_asset_id(argument: str) -> str:
     normalized = find_asset_id(normalized) or normalized
     if ":" in normalized or any(part in ("", ".", "..") for part in normalized.split("/")) or normalized.lower() == IMPORT_SOURCE_DOMAIN:
         raise ValueError(f"'{argument}' 는 Content/ · Content_Raw/ 아래 에셋 id 가 아닙니다(빈 마디 · '.' · '..' · 드라이브)")
-    if normalized.lower() == IMPORTED_DOMAIN or find_imported_content_id(normalized):
-        raise ValueError(f"'{argument}' 는 임포트 산출물(파생 뿌리)이다 — 원본(raw/…)을 옮기면 산출물 자리가 따라간다")
     return normalized
 
 
 def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: bool) -> list[tuple[str, str]]:
-    """콘텐츠 쪽을 옮기는 쌍마다, 같은 상대 경로의 원본(`raw/<옛>`)이 있으면 그 쌍(`raw/<옛>` → `raw/<새>`)을 바로 뒤에 붙인다 — 원본이 산출물 자리를 따라간다."""
+    """콘텐츠 쪽을 옮기는 쌍마다 같은 상대 경로의 원본(`raw/<옛>` → `raw/<새>`)을, 원본 폴더를 옮기는 쌍마다 같은 상대 경로의 콘텐츠 폴더를 바로 뒤에 붙인다.
+    원본과 산출물 자리가 함께 간다. 원본 파일의 산출물은 `move_outputs` 가 산출물 표로 옮긴다(산출물 이름이 원본 이름과 다를 수 있다)."""
     list_result = []
     for old_id, new_id in list_pair:
         list_result.append((old_id, new_id))
-        if find_import_source_content_id(old_id) or find_import_source_content_id(new_id):
+        old_content, new_content = find_import_source_content_id(old_id), find_import_source_content_id(new_id)
+        if old_content and new_content:
+            if (root / make_source_disk_path(new_id if resume else old_id)).is_dir() and (root / make_source_disk_path(new_content if resume else old_content)).is_dir():
+                list_result.append((old_content, new_content))
+            continue
+        if old_content or new_content:
             continue
         old_source, new_source = make_import_source_id(old_id), make_import_source_id(new_id)
         if (root / make_source_disk_path(new_source if resume else old_source)).exists():
@@ -245,11 +250,11 @@ def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: b
 
 
 def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
-    """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리(파생 뿌리의 같은 콘텐츠 경로).
+    """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리(원본과 같은 콘텐츠 경로).
     C++ `AssetReferenceFields::makeRewriteRules` 와 같다 — 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다."""
     old_lower, new_lower = old_id.lower(), new_id.lower()
     list_rule = [(old_lower, new_lower, is_folder)]
-    is_authored = not any(find_import_source_content_id(path) or find_imported_content_id(path) for path in (old_lower, new_lower))
+    is_authored = not any(find_import_source_content_id(path) for path in (old_lower, new_lower))
     for imported in config.list_imported:
         if imported.packed_source:
             old_body, new_body = (old_lower, new_lower) if is_authored else ("", "")
@@ -263,7 +268,7 @@ def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -
             if not old_extension or not new_extension:
                 continue
             old_body, new_body = old_body[:-len(old_extension)], new_body[:-len(new_extension)]
-        rule = (make_imported_id(old_body), make_imported_id(new_body), True)   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
+        rule = (old_body, new_body, True)   # 산출물은 `<이름>.mesh` · `<이름>/…` — 접두로 바꾼다
         if rule not in list_rule:
             list_rule.append(rule)
     return list_rule
@@ -336,6 +341,16 @@ def move_sidecar(root: Path, old_path: str, new_path: str) -> None:
     result = run_git(["add", new_meta], cwd=root)
     if not result.succeeded:
         raise RuntimeError(f"git add {new_meta} 실패: {result.stderr.strip()}")
+
+
+def move_outputs(root: Path, old_id: str, new_id: str, config: FieldConfig) -> None:
+    """옮긴 원본 파일(@p new_id, .meta 는 이미 옮겼다)의 산출물 표 줄마다 옛 원본 자리의 산출물을 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다."""
+    new_meta = root / make_source_disk_path(new_id + META_EXTENSION)
+    meta = parse_meta(new_meta.read_text(encoding="utf-8")) if new_meta.is_file() else None
+    for name, _ in meta[3] if meta else ():
+        old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, name, config.list_imported)
+        if old_output and new_output and (root / make_source_disk_path(old_output)).is_file():
+            git_move(root, make_source_disk_path(old_output), make_source_disk_path(new_output))
 
 
 def report_leftovers(root: Path, list_pattern: list[str]) -> None:
@@ -416,6 +431,7 @@ def move_one(root: Path, config: FieldConfig, old_id: str, new_id: str, dry_run:
         git_move(root, old_path, new_path)
         if not is_folder:
             move_sidecar(root, old_path, new_path)   # 폴더는 안의 .meta 가 함께 간다
+            move_outputs(root, old_id, new_id, config)
     list_golden = list_golden_renames(list_index_files(root), rename) if rename is not None else []
     if scenario is not None:
         list_golden = list_scenario_golden_renames(list_index_files(root), scenario)

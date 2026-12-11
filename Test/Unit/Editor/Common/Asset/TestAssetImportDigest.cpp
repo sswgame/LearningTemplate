@@ -36,10 +36,10 @@ namespace
     /** @brief 콘텐츠 뿌리 @p contentRoot 의 원본 뿌리(`Content_Raw`) 아래 @p relativePath 자리입니다. 원본 id 는 `raw/<relativePath>` 다. */
     AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetIdentityRules::makeImportSourceRoot( contentRoot ).join( relativePath ); }
 
-    /** @brief 콘텐츠 뿌리 @p contentRoot 의 파생 뿌리(`Derived/Imported`) 아래 @p relativePath 자리입니다. 결과 id 는 `imported/<relativePath>` 다. */
-    AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetPaths::joinContentPath( contentRoot, AssetIdentityRules::makeImportedID( relativePath ) ); }
+    /** @brief 콘텐츠 뿌리 @p contentRoot 아래 @p relativePath 자리입니다. 결과 id 는 `<relativePath>` 다. */
+    AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetPaths::joinContentPath( contentRoot, relativePath ); }
 
-    /** @brief 원본 `Content_Raw/<x>/things/<y>.src` 를 파생 뿌리의 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
+    /** @brief 원본 `Content_Raw/<x>/things/<y>.src` 를 콘텐츠의 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
     class FakeThingImporter : public IRawAssetImporter
     {
     public:
@@ -164,7 +164,7 @@ namespace
         const DerivedDataCache& _cache;
     };
 
-    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `Content_Raw/<x>/textures/<y>.png` → `Derived/Imported/<x>/textures/<y>.dds` 에 쓰는 임포터입니다. 산출물 표 줄이 생긴다. */
+    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds` 에 쓰는 임포터입니다. 산출물 표 줄이 생긴다. */
     class TextureFolderImporter final : public FakeThingImporter
     {
     public:
@@ -546,7 +546,7 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
     const FakeThingImporter importer;
     SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
 
-    const AbsolutePath    digestPath = makeOutputPath( root, "pack/things/import.stamp" ); // 장부는 파생 뿌리에 있고 원본 폴더 id 줄을 든다
+    const AbsolutePath    digestPath = makeOutputPath( root, "pack/things/import.stamp" ); // 장부는 콘텐츠의 산출물 곁에 있고 원본 폴더 id 줄을 든다
     AssetImportInputIndex index;
     index.refreshRecord( digestPath );
     vector<string> listSource;

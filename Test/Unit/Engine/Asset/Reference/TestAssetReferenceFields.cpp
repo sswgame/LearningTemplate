@@ -93,7 +93,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ExtractsJSONAndCMake )
 }
 
 /**
- * @brief [AssetReferenceFieldsTest] 임포트 산출물(파생 뿌리 `imported/…`)은 그 파일이 있어야 있고, 원본이 있다는 것만으로는 통과하지 않는지 검증. 실행마다의 사본(`scratch/`)은 검사하지 않는다
+ * @brief [AssetReferenceFieldsTest] 임포트 산출물(원본과 같은 콘텐츠 경로)은 그 파일이 있어야 있고, 원본이 있다는 것만으로는 통과하지 않는지 검증. 실행마다의 사본(`scratch/`)은 검사하지 않는다
  * @details 음성 대조: 원본으로 풀던 판은 원본(`knight.glb`)이 있으면 그 옆 폴더의 없는 이름(`knight/typo.material`)도 통과시켰다(감시자 6차).
  */
 SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist )
@@ -102,19 +102,20 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ImportedOutputsResolveOnlyWhenTheyExist 
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     AssetIDSet assets;
     assets.addFile( "raw/common/models/kaykit/knight.glb" );
-    assets.addFile( "imported/common/models/kaykit/knight.mesh" );
-    assets.addFile( "imported/common/models/kaykit/knight/clips/idle.animclip" );
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight.mesh", assets ) );
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models/kaykit/knight/clips", assets ) ); // 옆 폴더
-    SW_EXPECT_TRUE( params.canResolve( "imported/common/models", assets ) );                      // 파생 뿌리의 폴더
+    assets.addFile( "common/models/kaykit/knight.mesh" );
+    assets.addFile( "common/models/kaykit/knight/clips/idle.animclip" );
+    SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight.mesh", assets ) );
+    SW_EXPECT_TRUE( params.canResolve( "common/models/kaykit/knight/clips", assets ) ); // 옆 폴더
+    SW_EXPECT_TRUE( params.canResolve( "common/models", assets ) );                               // 콘텐츠 폴더
     SW_EXPECT_TRUE( params.canResolve( "raw/common/models", assets ) );                           // 원본 폴더
-    SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight/typo.material", assets ) ); // 원본은 있지만 산출물이 없다
-    SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/knight/knight.skeleton.xml", assets ) );
-    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight.mesh", assets ) ); // 옛 배치의 산출물 자리
-    SW_EXPECT_FALSE( params.canResolve( "imported/common/models/kaykit/rogue.mesh", assets ) );
+    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight/typo.material", assets ) ); // 원본은 있지만 산출물이 없다
+    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/knight/knight.skeleton.xml", assets ) );
+    SW_EXPECT_FALSE( params.canResolve( "common/models/kaykit/rogue.mesh", assets ) );
     SW_EXPECT_FALSE( params.isChecked( "scratch/assetmanage/probe.material" ) );
-    SW_EXPECT_FALSE( params.isReferrer( "imported/common/models/kaykit/knight/materials/a.material" ) ); // 임포터가 쓴 산출물
-    SW_EXPECT_TRUE( params.isReferrer( "common/models/kaykit/knight/materials/a.material" ) );           // 옛 산출물 폴더 이름은 사람이 적는 자리다
+    // 산출물과 손 머티리얼은 id 로 갈리지 않는다 — 부르는 쪽이 이름 판정과 디스크 정체성(`isImportOutput`)을 함께 묻는다
+    SW_EXPECT_TRUE( params.isReferrer( "common/models/kaykit/knight/materials/a.material" ) );
+    SW_EXPECT_TRUE( params.isGeneratedReferrerName( "common/models/kaykit/knight/materials/a.material" ) );
+    SW_EXPECT_FALSE( params.isGeneratedReferrerName( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_TRUE( params.isReferrer( "game/x/maps/a.scene.xml" ) );
     SW_EXPECT_FALSE( params.isReferrer( "game/x/redirects.xml" ) ); // 리다이렉트 표는 옛 id 를 적는다 — 참조가 아니다
 }
@@ -127,14 +128,14 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesOnlyPathProperties )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
     string text = "<!-- game/x/a.material -->\n"
-                  "<M _materialPath=\"game/x/a.material\" _meshID=\"imported/game/x/models/rock.mesh\" note=\"game/x/a.material\"/>\n";
+                  "<M _materialPath=\"game/x/a.material\" _meshID=\"game/x/models/rock.mesh\" note=\"game/x/a.material\"/>\n";
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "game/x/a.material", "game/y/b.material", false ) ), 1u );
     SW_EXPECT_TRUE( text.find( "_materialPath=\"game/y/b.material\"" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "<!-- game/x/a.material -->" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "note=\"game/x/a.material\"" ) != string::npos );
 
     SW_EXPECT_EQUAL( params.rewrite( text, AssetReferenceSyntax::XML, params.makeRewriteRules( "raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb", false ) ), 1u );
-    SW_EXPECT_TRUE( text.find( "_meshID=\"imported/game/x/models/stone.mesh\"" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "_meshID=\"game/x/models/stone.mesh\"" ) != string::npos );
 }
 
 /**
@@ -196,8 +197,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     string newSource = "raw/";
     newSource += join( "/models/stone.glb" );
     const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
-    string                                  mesh     = "imported/"; // 산출물은 파생 뿌리의 같은 콘텐츠 경로다
-    mesh += join( "/models/stone" );
+    const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
     SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
 }
 

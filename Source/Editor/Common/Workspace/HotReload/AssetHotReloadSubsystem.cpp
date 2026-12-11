@@ -112,7 +112,7 @@ namespace sw::editor
 
             /**
              * @brief 디스크 경로 @p diskPath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다 — 감시 사건과 저장이 같은 규칙으로 쓴다. 트리 밖이면 빈 글입니다.
-             * @details 콘텐츠 루트 · 작업 도메인 · 원본 · 파생 뿌리를 한 규칙(`AssetPaths::toContentAssetID`, 짝은 `joinContentPath`)으로 푼다.
+             * @details 콘텐츠 루트 · 작업 도메인 · 원본 뿌리를 한 규칙(`AssetPaths::toContentAssetID`, 짝은 `joinContentPath`)으로 푼다.
              */
             static string makeTreePath( string_view diskPath ) { return AssetPaths::toContentAssetID( editor::getSubsystem<AssetPaths>().getRootFolderPath(), diskPath ); }
 
@@ -310,8 +310,8 @@ namespace sw::editor
             _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         }
-        // 원본 · 파생 뿌리도 콘텐츠 루트 밖(이웃 `Content_Raw/` · `Derived/Imported/`)이라 따로 건다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트하고, 산출물은 다시 읽고 색인을 고친다.
-        // 원본 트리가 없는 체크아웃은 걸 것이 없다. 파생 뿌리는 기동이 만든다(`AssetPaths::initialize`).
+        // 원본 뿌리도 콘텐츠 루트 밖(이웃 `Content_Raw/`)이라 따로 건다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트한다(산출물은 `Content/` 감시가 다시 읽는다).
+        // 원본 트리가 없는 체크아웃은 걸 것이 없다.
         vector<AbsolutePath> listSiblingRoot;
         AssetPaths::collectSiblingRoots( rootFolder, listSiblingRoot );
         for ( const AbsolutePath& siblingRoot : listSiblingRoot )

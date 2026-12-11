@@ -79,7 +79,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 
 - `Content/` · `Content_Raw/` 아래는 전부 소문자(`[a-z0-9_.-]+`)다. 예외는 `README.md` 하나.
 - **임포트 원본은 `Content_Raw/` 에 둔다.** 산출물 자리 `Content/<도메인>/<종류>/<경로>` 의 원본은 같은 상대 경로 `Content_Raw/<도메인>/<종류>/<경로>`(에셋 id `raw/…`)다. Godot 의 `res://` ↔ `.godot/imported` 처럼 경로를 저장하지 않고 규칙으로 계산한다(C++ `AssetIdentityRules`, 파이썬 `ImportedFolder.make_source_path`). 종류 폴더는 `ContentFolders.json` 의 `_rawFolders` 이고, `Content/` 아래 `<종류>_raw/` 폴더는 두지 않는다. 팩에 담는 음성 원본 `voice/` 만 Content 에 남는다. 옮기기는 `move-asset raw/<옛> raw/<새>` 이고, 콘텐츠 쪽 폴더를 옮기면 같은 자리의 원본도 따라간다.
-- **소스만 커밋한다.** 결과물 · `import.stamp` 는 생성물이라 git 에서 제외한다. 참조 없는 소스는 옮기지 말고 지운다.
+- **임포트 산출물은 원본과 같은 콘텐츠 경로(`Content/<도메인>/<종류>/<경로>`)에 두고 원본과 함께 커밋한다.** 따로 된 산출물 뿌리 · id 도메인은 두지 않는다(언리얼 `.uasset` 처럼 받은 클론이 다시 임포트하지 않는다). 바이너리 산출물(`.dds` · `.mesh` · `.animclip` · `.fracture` · `.heightfield` · `.layerweights`)은 Git LFS(`.gitattributes`)이고, 글 산출물과 `import.stamp` 는 그대로 커밋한다. 산출물은 자기 정체성(머리 · `.meta`)이 없고 GUID 는 원본 `.meta` 의 산출물 표 줄이다. 원본을 지우거나 옮겨 남은 산출물과 표 어긋남은 `py -3 -m Scripts import-outputs` 가 찾아 지울지 묻는다. 참조 없는 소스는 옮기지 말고 지운다.
   - 텍스처: 런타임은 DDS 만 읽고, 소스는 `Content_Raw/` 의 같은 상대 경로에 둔다. `App --import-textures` 가 쓰고 `App --check-textures` 가 어긋남을 잡는다. 임포트 규칙(`Config/Editor/TextureImportConfig.json`)은 겹치지 않게 한다.
   - 모델: glTF 는 `Content_Raw/<도메인>/models/` 에 두고 `App --import-models` 가 `models/<name>.mesh` 를 쓴다(`--check-models`). PBR glTF 머티리얼은 `engine/materials/pbrmaterial.material` 에서 `models/<name>/materials/<material>.material` 이 된다.
 - 손으로 쓴 데이터에서 `_shared` 임포트 결과(`<domain>/models/_shared/…`, `raw/<domain>/textures/_shared/…`)를 직접 참조하지 않는다. 머티리얼 슬롯이나 클립 세트를 참조한다.

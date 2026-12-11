@@ -2,7 +2,7 @@
  * @file AssetReferenceCheckEntry.cpp
  * @brief 에디터 모듈의 헤드리스 에셋 참조 검사 진입점(`EditorAPI::validateAssetReferences`)입니다. `App --check-asset-refs`(ctest `ToolCheckAssetRefs`)가 부릅니다.
  * @details 두 가지를 본다. 1) 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록(`Config/Dev/AssetReferenceFields.generated.json`)에 있는지 — 새 경로 칸이 목록을 비켜 가면
- *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋, 테스트 CMake, 설정 파일의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물도 파생 뿌리에 그 파일이 있어야 한다)와
+ *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋, 테스트 CMake, 설정 파일의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물도 `Content/` 에 그 파일이 있어야 한다)와
  *          설정 파일에 선언한 glob 패턴 칸(팩 쿠킹의 항상 담기 · 뺄 패턴)에 맞는 에셋이 있는지.
  *          커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 칸 목록 · 같은 규칙이다 — 그쪽은 스테이지만, 이쪽은 디스크의 트리(임포트 산출물 포함)를 본다.
  *          개발 도구라 에디터 모듈에 둔다(배포 엔진에는 검증 코드가 없다 — 언리얼 Data Validation 이 에디터 모듈인 것과 같다).
@@ -23,6 +23,7 @@
 
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Host/ModuleAPI/ABI/EditorAPI.h"
 
@@ -118,12 +119,13 @@ namespace sw::editor
                     return nullopt;
                 uint32 problemCount = validateReflectedProperties( params );
 
-                // 뿌리 셋(콘텐츠 · 원본 · 파생)의 파일이 있는 것이다. 산출물도 파일이 있어야 한다(ctest 는 임포트 단계 뒤에 돈다). 참조자는 그 가운데 글 에셋이다.
-                const AbsolutePath&  contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-                vector<AbsolutePath> listFile;
-                for ( const AbsolutePath& root : { contentRoot, AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain ), AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain ) } )
+                // 뿌리 둘(콘텐츠 · 원본)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
+                const AbsolutePath&       contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
+                const AssetIdentityRules& identityRules = AssetIdentityRules::getProjectRules();
+                vector<AbsolutePath>      listFile;
+                for ( const AbsolutePath& root : { contentRoot, AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportSourceDomain ) } )
                 {
-                    // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan). 원본 · 파생 뿌리가 없는 체크아웃은 그 몫이 비었다.
+                    // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 트리의 에셋이 아니다(EditorContentScan). 원본 뿌리가 없는 체크아웃은 그 몫이 비었다.
                     if ( ( root == contentRoot || FileUtil::isFolder( root ) ) && EditorContentScan::collectFiles( root, "", listFile, ScanDepth::Recursive ) == false )
                     {
                         SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", root.str() );
@@ -139,7 +141,8 @@ namespace sw::editor
                     if ( assetID.empty() )
                         continue;
                     assets.addFile( assetID );
-                    if ( params.isReferrer( assetID ) )
+                    const bool bGenerated = params.isGeneratedReferrerName( assetID ) && identityRules.isImportOutput( contentRoot, filePath, assetID );
+                    if ( params.isReferrer( assetID ) && bGenerated == false )
                         listReferrer.emplace_back( filePath, assetID );
                 }
 

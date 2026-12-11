@@ -1,6 +1,6 @@
 /**
  * @file ModelImporter.h
- * @brief glTF 2.0 모델 원본(`Content_Raw/<x>/models/` 의 `.glb`, `.gltf`, `.vrm`)을 엔진 에셋으로 임포트합니다. 결과는 파생 뿌리 `Derived/Imported/<x>/models/` 의 `.mesh`, 스켈레톤, 부착 메시, 애니메이션 클립입니다.
+ * @brief glTF 2.0 모델 원본(`Content_Raw/<x>/models/` 의 `.glb`, `.gltf`, `.vrm`)을 엔진 에셋으로 임포트합니다. 결과는 `Content/<x>/models/` 의 `.mesh`, 스켈레톤, 부착 메시, 애니메이션 클립입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -191,7 +191,7 @@ namespace sw::editor
      *
      *          스킨이 없는 모델은 기본 씬의 노드 계층에 월드 변환을 적용해 메시 하나로 합친다. 규칙의 `recenter` 는 합친 메시의 경계 상자를 기준으로 한다.
      *
-     *          결과는 파생 뿌리(`Derived/Imported/`, id `imported/…`)의 원본과 같은 콘텐츠 경로다. 아래 `<x>` 는 그 도메인 폴더다.
+     *          결과는 `Content/` 의 원본과 같은 콘텐츠 경로다. 아래 `<x>` 는 그 도메인 폴더다.
      *          스킨드 모델은 첫 스킨 하나만 쓴다. `<x>/models/<y>.mesh` 는 그 스킨을 쓰는 메시를 합친 바인드 포즈 메시이고, 정점마다 본 영향(JOINTS_0, WEIGHTS_0 각 4개)을 가진다.
      *          관절이 아닌 노드의 스킨 없는 메시는 루트 본에 가중치 1 로 묶어 합친다. 나머지 출력은 옆 폴더 `<x>/models/<y>/` 에 쓴다.
      *          - `<y>.skeleton.xml`: 공용 스켈레톤 `<x>/_skeletons/skeleton_<지문>.skeleton.xml` 을 가리키는 차이 없는 변형(`SkeletonVariant`)이다. 내용이 같은 모델은 공용 파일 한 벌을 나눈다.
@@ -248,11 +248,11 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode );
         /**
          * @brief 손으로 쓴 애니메이션 셋의 리타깃 줄(`<clip … retarget="…"/>`)이 가리키는 원본 클립을 프로필로 구워 `AnimationSet::makeRetargetedClipPath` 에 둡니다. 검사 모드는 빠진 것만 보고합니다.
-         * @details 구운 클립은 모델 가져오기 산출물(`models/`, 저장소에 두지 않는다)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 공유 클립이다.
+         * @details 구운 클립은 모델 가져오기 산출물(`models/`)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 공유 클립이다.
          */
         static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary );
 
-        /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 경로의 메시 경로를 만듭니다(`Content_Raw/<x>/models/<y>.glb` → `Derived/Imported/<x>/models/<y>.mesh`). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다. */
+        /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 경로의 메시 경로를 만듭니다(`Content_Raw/<x>/models/<y>.glb` → `Content/<x>/models/<y>.mesh`). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다. */
         static AbsolutePath makeImportedModelPath( const AbsolutePath& contentRoot, const AbsolutePath& rawModelPath );
         /** @brief 임포트된 메시 경로의 옆 폴더를 만듭니다(`<x>/models/<y>.mesh` → `<x>/models/<y>`). 스킨드 모델의 나머지 출력이 이 폴더에 들어갑니다. */
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );

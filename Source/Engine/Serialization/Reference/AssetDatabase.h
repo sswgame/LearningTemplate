@@ -4,9 +4,9 @@
  * @details 정체성은 무작위 GUID(`AssetGUID`)다 — 경로 id 는 옮기면 바뀌어 리다이렉트 표가 영구히 자란다. 우리 형식 글(XML)은 파일 머리(`AssetGUIDHeader`)에, 원본(png · ogg · glb …)은
  *          곁의 `<파일>.meta` 에 든다(유니티 `.meta`, Godot 4.4 의 `.uid` 곁 파일과 같은 자리). 도구가 만들고 짝을 지킨다 — 사람은 서술을 만지지 않는다
  *          (`py -3 -m Scripts asset-ids --fix` · 에디터 옮기기 · 복제 · 가져오기 · 내용 바꾸기).
- *          임포트 산출물(커밋하지 않는 캐시 — 파생 뿌리의 `imported/common/models/x.mesh`)의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다. 유니티 `.meta` 의 하위 에셋 표
- *          (`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
- *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 표에 없는 산출물은 정체성이 없다(이름으로 짐작하지 않는다).
+ *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/models/x.mesh`, 커밋한다)은 자기 머리 · 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
+ *          유니티 `.meta` 의 하위 에셋 표(`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
+ *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 자기 정체성(머리 · 곁 `.meta`)이 있는 파일은 산출물 자리에 있어도 사람이 적는 에셋이다.
  *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 원본 · 머리 없는 글)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).
  *          개발 실행은 이 색인을 런타임 색인(`AssetIndex`)의 층으로 건다(`AssetManager`), 배포 구성은 팩마다 든 `assetindex.xml` 을 건다.
  *          `.meta` · 리다이렉트 표를 XML 로 읽어서 직렬화 폴더에 둔다. 언리얼 AssetRegistry 도 CoreUObject 직렬화 위에 있다(콘텐츠 경로 층은 이것을 모른다).
@@ -37,14 +37,13 @@ namespace sw
         Skipped, ///< 정체성이 없는 파일(골든 · 출처 문서 · 도구 설정)
         Header,  ///< 우리 형식 글 — 파일 머리 `<?asset guid?>`
         Sidecar, ///< 원본의 서술 `<파일>.meta` 자신
-        Source,  ///< 원본 — 곁의 `.meta` 가 정체성을 든다
-        Derived, ///< 임포트 산출물(파생 뿌리 `imported/` 도메인) — 정체성은 원본 `.meta` 의 산출물 표 줄이다(자기 머리 · 곁 `.meta` 가 없다)
+        Source,  ///< 원본 — 곁의 `.meta` 가 정체성을 든다. 곁 `.meta` 가 없는 임포트 산출물도 이 자리다(정체성은 원본 `.meta` 의 표 줄)
     };
 
     /**
      * @brief 임포트 원본 종류 하나입니다 — 원본 폴더 이름 · 원본 확장자 · 그 원본에서 나오는 산출물 접미사.
-     * @details 산출물은 커밋하지 않고 원본에서 만들어 파생 뿌리에 둔다. 자리는 원본의 콘텐츠 상대 경로를 그대로 따른다
-     *          (`raw/common/models/x.glb` → `imported/common/models/x.mesh` · `imported/common/models/x/…`). 산출물인지는 id 도메인으로 가르고 이 폴더 이름은 보지 않는다.
+     * @details 산출물은 원본에서 만들어 원본의 콘텐츠 상대 경로를 그대로 따른 `Content/` 자리에 두고 커밋한다
+     *          (`raw/common/models/x.glb` → `common/models/x.mesh` · `common/models/x/…`). 이 폴더 이름은 보지 않는다.
      *          원본이 곧 런타임 에셋인 줄(음성)만 원본을 콘텐츠 트리에 두고 팩에 담는다(`_bPackedSource`). 언리얼은 원본 아트를 Content 밖에 두고, 유니티는 원본(.wav)이 곧 에셋이라 빌드에 든다.
      */
     REFLECT()
@@ -64,7 +63,7 @@ namespace sw
         bool _bPackedSource{ false }; ///< 원본이 원본 도메인(`raw/`)이 아니라 콘텐츠 트리의 `_folder` 에 있고 원본 확장자 파일을 팩에 담는다 NOLINT(sw-bool-flag): 위 칸과 같다(집합체)
 
         /**
-         * @brief 팩 포함 원본 폴더(`_bPackedSource`) 안의 파일 이름 @p fileName 을 팩에서 빼면 true 입니다. 원본 확장자 파일만 담고 나머지는 뺀다.
+         * @brief 팩 포함 원본 폴더(`_bPackedSource`) 안의 파일 이름 @p fileName 을 팩에서 빼면 true 입니다. 원본 확장자 파일과 그 산출물만 담고 나머지(장부 · 서술)는 뺀다.
          * @details 원본 도메인 줄은 콘텐츠 트리에 원본이 없어 뺄 것이 없다(false).
          */
         [[nodiscard]] bool isExcludedFromPack( string_view fileName ) const;
@@ -82,11 +81,12 @@ namespace sw
      * @brief 정체성 규칙 파일(`kConfigFile`)입니다. 파이썬 도구(`Scripts/lint/asset_guid.py`)가 같은 키를 읽는다. 경로는 `Content/` 뒤의 에셋 id 이고 패턴의 `*` 는 `/` 도 넘는다(`StringUtil::matchesWildcard`).
      * @details 키는 칸 이름 그대로다(`ConfigSubsystem::readConfigFile` 의 엄격 읽기 — 모르는 키 · 빠진 칸 · 빈 글은 오류). 칸마다의 뜻:
      *          - `_listSkipPattern`: 정체성이 없는 파일. 골든은 기록 도구가 통째로 다시 쓰는 증거, `*.md` 는 출처 문서, `.clang-format` 은 도구 설정, `*.po` 는 번역가와 주고받는
-     *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부(커밋하지 않는 캐시), `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
-     *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다. `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
+     *            바깥 형식(`App --export-po` 의 산출물), `*.stamp` 는 임포터 장부, `*.astc.dds` · `*.etc2.dds` 는 임포트한 DDS 곁의 형식 변형(`TextureFormatFamily`,
+     *            Godot `.etc2.ctex` 자리)이라 정체성은 그 DDS 하나다. 여러 원본이 함께 쓰는 산출물(`_store/` · `_skeletons/`)은 원본이 없어 경로로 가리킨다.
+     *            `scratch/`(테스트 · 시나리오 작업 폴더)는 빼지 않는다 — 사본 안의 가져오기가 GUID 를 받아야 한다(기동 색인은 작업 도메인을 건너뛴다).
      *          - `_listImportedFolder`: 임포트 원본 종류(원본 폴더 · 원본 확장자 · 산출물 접미사). `_listSourceExtension` 이 원본 확장자의 정본이다(임포터 · 에디터 종류 판정 · 파일 감시 ·
      *            가져오기 대화상자가 `isImportSource` 로 묻는다). 새 확장자는 그 임포터의 디코더가 읽을 수 있을 때만 더한다. 산출물의 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput`) 줄이다.
-     *          산출물인지는 폴더 이름이 아니라 id 도메인(`imported/`, `AssetPaths::findRootKind`)으로 가른다 — 산출물 자리에는 손으로 두는 파일이 없다.
+     *          산출물은 자기 정체성(머리 · 곁 `.meta`)이 없고 디스크의 원본이 그 자리를 내는 파일이다(`isImportOutput`). 폴더 이름은 보지 않는다.
      */
     REFLECT()
     struct SW_API AssetIdentityRules
@@ -141,22 +141,22 @@ namespace sw
 
         /** @brief 프로젝트 루트의 규칙 파일을 읽습니다. 없거나 칸이 빠지면 오류를 남기고 false 입니다(기본 규칙으로 대신하지 않는다). */
         [[nodiscard]] bool load( const AbsolutePath& projectRoot );
-        /** @brief 에셋 id @p assetID 의 정체성 자리입니다. 건너뛰는 패턴이 먼저이고, 파생 뿌리(`imported/`)는 접미사와 상관없이 `Derived` 입니다. 대소문자는 가리지 않습니다. */
+        /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴이 먼저입니다. 대소문자는 가리지 않습니다. */
         AssetIdentityKind classify( string_view assetID ) const;
         /**
-         * @brief @p assetID 가 파생 뿌리(`imported/` 도메인, 작업 도메인 사본의 `scratch/imported/`)면 true 입니다 — 표 조회(`AssetPaths::findRootKind`)이고 폴더 이름은 보지 않는다.
-         * @details 에디터 새로 만들기 · 복제 · 옮기기가 이 자리를 거절한다. 파생 뿌리는 커밋하지 않고 원본에서 통째로 다시 뽑아 손으로 둔 파일이 사라진다(유니티 Library 와 같다).
+         * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 자기 정체성을 들면 true 입니다 — 머리 자리는 머리가 있거나 깨졌을 때(읽지 못하면 든 것으로 본다, 없는 파일은 false), 원본 자리는 곁 `.meta` 가 있을 때.
+         * @details 건너뛰는 파일은 정체성이 없다(false). 임포터는 정체성을 든 파일을 제 산출물로 보지 않아 묻지 않고 덮지 않는다(언리얼 임포트의 덮어쓰기 확인).
          */
-        static bool isUnderDerivedFolder( string_view assetID );
+        [[nodiscard]] bool hasOwnIdentity( const DiskPath& absPath, string_view assetID ) const;
         /**
-         * @brief 에셋 @p assetID 를 가리키는 참조 글입니다 — 정체성 @p guid 가 있으면 GUID 참조(`guid:<32자>`), 없고 파생 뿌리 아래면 경로 글이다.
-         * @details 팩 색인(`AssetPackIndex`)이 같은 규칙으로 싣는다 — 원본 없는 산출물(내용 주소 공유 결과 `_shared/`)은 GUID 줄이 없고 산출물끼리 경로로 가리킨다.
+         * @brief 에셋 @p assetID 를 가리키는 참조 글입니다 — 정체성 @p guid 가 있으면 GUID 참조(`guid:<32자>`), 없고 정체성이 없는 파일(건너뛰는 패턴)이면 경로 글이다.
+         * @details 팩 색인(`AssetPackIndex`)이 같은 규칙으로 싣는다 — 원본 없는 산출물(내용 주소 공유 결과 `_store/` · 공유 스켈레톤 `_skeletons/`)은 GUID 줄이 없고 산출물끼리 경로로 가리킨다.
          *          에셋을 가리키는 색인(머티리얼 태그 색인)은 이 글을 열쇠로 써서 팩과 같은 키를 쓴다.
-         * @return 정체성이 없는데 산출물도 아니면 `NotFound` 입니다(경로로 대신하지 않는다 — `py -3 -m Scripts asset-ids --fix`).
+         * @return 정체성이 있어야 하는 파일에 없으면 `NotFound` 입니다(경로로 대신하지 않는다 — `py -3 -m Scripts asset-ids --fix`).
          */
         [[nodiscard]] expected<string> makeIdentityReference( string_view assetID, const optional<AssetGUID>& guid ) const;
         // ------------------------------------------------------------------------------
-        // 산출물 ↔ 원본 자리 — 원본(`raw/`)과 산출물(`imported/`)은 콘텐츠 상대 경로가 같아 계산은 도메인 앞머리를 붙이고 떼는 것이다.
+        // 산출물 ↔ 원본 자리 — 원본(`raw/`)과 산출물(`Content/` 의 맨 id)은 콘텐츠 상대 경로가 같아 계산은 도메인 앞머리를 붙이고 떼는 것이다.
         // 임포터 · 에디터 · 쿠커 · 참조 검사가 이 함수들만 쓴다(폴더 이름을 글로 찾지 않는다). 파이썬 거울은 `Scripts/assets/asset_guid.py`.
         // ------------------------------------------------------------------------------
         /**
@@ -169,14 +169,10 @@ namespace sw
          *        원본 도메인 아래가 아니면 빈 글입니다. 작업 도메인 쪽은 가운데 구간을 빼므로 새 글로 돌려준다.
          */
         [[nodiscard]] static string findImportSourceContentID( string_view sourceID );
-        /** @brief 콘텐츠 id @p contentID(`common/models/a.mesh`)의 산출물 id(`imported/common/models/a.mesh`, 작업 도메인 사본은 `scratch/imported/<x>`)입니다. 맞출 수 없는 id 면 빈 글입니다. */
-        [[nodiscard]] static string makeImportedID( string_view contentID );
-        /** @brief 산출물 id @p outputID(`imported/common/models/a.mesh` · `scratch/imported/<x>`)의 콘텐츠 쪽 같은 자리(`common/models/a.mesh` · `scratch/<x>`)입니다. 파생 뿌리 아래가 아니면 빈 글입니다. */
-        [[nodiscard]] static string findImportedContentID( string_view outputID );
         /**
-         * @brief 원본 폴더 @p sourceFolderID(`raw/common/models` · 팩 포함 원본 `common/voice`)의 임포트 장부 id(`imported/common/models/<digestFileName>`)입니다.
-         * @details 장부는 원본 트리가 아니라 파생 뿌리에 둔다(유니티 ArtifactDB 자리) — 파생 뿌리를 지우면 장부도 함께 사라져 다음 임포트가 모두 다시 굽는다.
-         *          원본 쪽 자리(원본 도메인 · 사람이 적는 뿌리)가 아니면 빈 글입니다. 디스크 자리는 `AssetPaths::joinContentPath` 다.
+         * @brief 원본 폴더 @p sourceFolderID(`raw/common/models` · 팩 포함 원본 `common/voice`)의 임포트 장부 id(`common/models/<digestFileName>`)입니다.
+         * @details 장부는 원본 트리가 아니라 산출물 곁에 두고 함께 커밋한다 — 받은 체크아웃이 원본 해시로 산출물이 최신인지 알아 다시 굽지 않는다(언리얼 .uasset 의 원본 해시 자리).
+         *          맞출 수 없는 id 면 빈 글입니다. 디스크 자리는 `AssetPaths::joinContentPath` 다.
          */
         [[nodiscard]] static string makeImportDigestID( string_view sourceFolderID, string_view digestFileName );
         /**
@@ -188,33 +184,38 @@ namespace sw
         [[nodiscard]] static AbsolutePath makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID );
 
         /**
-         * @brief 산출물 자리 @p outputID 의 원본 후보를 가까운 것부터 @p outListSource 끝에 더합니다(있는지는 보지 않는다). 파생 뿌리 밖이면 더하지 않는다.
-         * @details 원본은 산출물 자리에서 `imported/` 를 뗀 콘텐츠 경로의 어느 조상이다 — `imported/x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서로 본다
+         * @brief 산출물 자리 @p outputID 의 원본 후보를 가까운 것부터 @p outListSource 끝에 더합니다(있는지는 보지 않는다). 원본 도메인(`raw/`) 아래 id 면 더하지 않는다.
+         * @details 원본은 산출물 자리와 같은 콘텐츠 경로의 어느 조상이다 — `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서로 본다
          *          (옆 폴더 `a/clips` 도 `a.glb` 의 것). 그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 산출물이 아니다. 폴더는 접미사를 보지 않는다.
          *          끊어진 참조 검사(`AssetReferenceFields`)와 산출물 정체성이 이 규칙 하나를 쓴다(파이썬 `asset_guid.py` 의 `iterate_imported_sources`).
          */
         void collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const;
         /**
          * @brief 원본 @p sourceID 와 그 `.meta` 산출물 표의 이름 @p outputName 이 가리키는 산출물 자리입니다 — `collectImportedSources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사)이면 없음입니다.
-         * @details `raw/<…>/models/a/b.glb` + `/materials/x.material` → `imported/<…>/models/a/b/materials/x.material`. 자리가 바뀌어도 GUID(`AssetGUID::fromName( 원본, 이름 )`)는 같다.
+         * @details `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 자리가 바뀌어도 GUID(`AssetGUID::fromName( 원본, 이름 )`)는 같다.
          *          산출물이 디스크에 없어도 된다(파이썬 `asset_guid.py` 의 `make_output_id`).
          */
         [[nodiscard]] optional<string> makeOutputID( string_view sourceID, string_view outputName ) const;
         /** @brief `matchImportedOutputs` 가 어느 원본에서도 나오지 않은 산출물에 적는 번호입니다. */
         static constexpr size_t kNoImportedSource = static_cast<size_t>( -1 );
         /**
-         * @brief 원본 목록 @p listSourceID 와 파생 뿌리 파일 목록 @p listOutputID 를 짝짓습니다(원본 → 산출물). 산출물마다 그 원본의 번호를, 목록의 어느 원본에서도 나오지 않았으면
+         * @brief 원본 목록 @p listSourceID 와 산출물 후보 목록 @p listOutputID 를 짝짓습니다(원본 → 산출물). 산출물마다 그 원본의 번호를, 목록의 어느 원본에서도 나오지 않았으면
          *        `kNoImportedSource` 를 @p outListSourceIndex 에 씁니다(길이는 @p listOutputID 와 같다). 디스크를 보지 않는다.
          * @details 짝은 `collectImportedSources` 하나로 정한다(가까운 원본 후보가 먼저). 원본 id 는 대소문자를 가리지 않는다. 콘텐츠 브라우저의 하위 에셋과 참조 찾기가 쓴다.
          */
         void matchImportedOutputs( const vector<string>& listSourceID, const vector<string>& listOutputID, vector<size_t>& outListSourceIndex ) const;
         /**
-         * @brief 원본 @p sourceID 의 산출물 id 를 디스크의 파생 뿌리(@p contentRoot 의 이웃)에서 모아 @p outListOutputID 끝에 더합니다.
-         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래 파일만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
+         * @brief 원본 @p sourceID 의 산출물 id 를 디스크(@p contentRoot)에서 모아 @p outListOutputID 끝에 더합니다.
+         * @details 짝 폴더에서 `<줄기>.*` 파일과 `<줄기>/` 아래 파일 가운데 자기 정체성이 없는 것(`hasOwnIdentity`)만 읽고 `matchImportedOutputs` 로 거른다. 유니티가 모델 아래에 보이는 하위 에셋 목록 자리다. 원본 하나를 다루는 쪽(참조 찾기)이 쓴다.
          */
         void collectImportedOutputs( const AbsolutePath& contentRoot, string_view sourceID, vector<string>& outListOutputID ) const;
         /** @brief 산출물 @p outputID 의 원본 가운데 디스크(@p contentRoot 기준)에 있는 첫 원본 id 입니다(`collectImportedSources` 순서). 산출물이 아니거나 원본이 없으면 빈 글입니다. */
         [[nodiscard]] string findImportedSource( const AbsolutePath& contentRoot, string_view outputID ) const;
+        /**
+         * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 임포트 산출물이면 true 입니다 — 자기 정체성이 없고(`hasOwnIdentity`, 아직 없는 파일 포함) 디스크(@p contentRoot)에 있는 원본(파일이나 `.meta`)이 그 자리를 낸다.
+         * @details 산출물은 원본과 같은 `Content/` 에 있어 폴더로 가르지 않는다. 처음 임포트하는 원본은 `.meta` 가 아직 없고, 저장소 밖(`store:`) 원본은 `.meta` 만 있다(파이썬 `asset_guid.py` 도 같다).
+         */
+        [[nodiscard]] bool isImportOutput( const AbsolutePath& contentRoot, const DiskPath& absPath, string_view assetID ) const;
 
         // ------------------------------------------------------------------------------
         // 디스크의 에셋 파일 하나의 정체성 — 에디터 새로 만들기 · 복제 · 가져오기(새 GUID)와 내용 바꾸기(GUID 유지)가 함께 지난다. 자리는 `classify` 가 정한다.
@@ -235,7 +236,7 @@ namespace sw
         /**
          * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
          * @details 있던 파일의 머리(GUID)는 옮겨 쓰고, 머리 자리의 파일(`classify` 가 `Header`)인데 머리가 없으면(새 파일) 새 GUID 를 주고 `AssetIndex` 에 적는다.
-         *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이면 글 그대로, 파생 뿌리 자리(`Derived` — 정체성은 원본 `.meta` 의 표 줄)면 머리를 벗겨 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
+         *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이면 글 그대로, 임포트 산출물 자리(`isImportOutput` — 정체성은 원본 `.meta` 의 표 줄)면 머리 없이 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
          * @param pOutbWritten 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
          * @return 있던 파일을 읽지 못했거나 머리 꼴이 틀렸으면(정체성을 잃는다) · 쓰지 못하면 오류를 남기고 false 입니다.
          */
@@ -435,12 +436,13 @@ namespace sw
         /**
          * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
          * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
-         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 파생 뿌리(`Derived`)의 파일은 산출물이다(머리가 있어도 보지 않는다). 원본 표에 이름이 없으면
-         *          `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 원본 `.meta` 가 없으면(내용 주소 공유 결과 `_shared/`) 정체성이 없다. 판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Asset/AssetIdentityCases.json`).
+         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 자기 정체성이 없는 파일(머리 없는 글 · 곁 `.meta` 없는 원본)은 원본 `.meta` 가 그 자리를 내면
+         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 머리 · `.meta` 가 빠진 결함이다.
+         *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Asset/AssetIdentityCases.json`).
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**
-         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)와 그 이웃 원본 · 파생 뿌리(`AssetPaths::joinContentPath`, 있을 때만 — id 는 `raw/…` · `imported/…`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
+         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)와 그 이웃 원본 뿌리(`AssetPaths::joinContentPath`, 있을 때만 — id 는 `raw/…`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
         static AssetDatabase scan( const AbsolutePath& contentRoot, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue, AssetScanCache* pCache = nullptr );

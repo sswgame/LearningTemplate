@@ -192,8 +192,13 @@ namespace sw
 
         /** @brief @p name 이 경로 칸이면 true 입니다(대소문자를 가린다 — 리플렉션 이름 · 속성 이름 그대로). */
         bool isField( string_view name ) const;
-        /** @brief 참조를 훑는 글 에셋이면 true 입니다(에셋 id — 확장자, 검사하지 않는 도메인 밖, 임포터가 쓴 산출물 밖). */
+        /** @brief 참조를 훑는 글 에셋이면 true 입니다(에셋 id — 확장자, 검사하지 않는 도메인 밖). 임포터가 쓴 산출물은 `isGeneratedReferrerName` 과 디스크 판정으로 부르는 쪽이 뺀다. */
         bool isReferrer( string_view assetID ) const;
+        /**
+         * @brief @p assetID 의 이름이 참조를 임포터가 맞추는 산출물 종류(`AssetImportedFolder::_bGeneratedReferrers` 줄의 산출물 접미사)면 true 입니다.
+         * @details 산출물은 원본과 같은 `Content/` 에 있어 이름만으로는 산출물인지 모른다 — 디스크를 보는 쪽이 `AssetIdentityRules::isImportOutput` 과 함께 묻는다.
+         */
+        bool isGeneratedReferrerName( string_view assetID ) const;
         /**
          * @brief 글 에셋 확장자(`_listTextExtension`)면 true 입니다 — 참조를 담을 수 있는 파일입니다.
          * @details `isReferrer` 와 달리 임포트 산출물(머티리얼 · 애니메이션 셋)도 받는다. 팩 쿠킹은 그 안의 참조(머티리얼 → 텍스처, 셋 → 클립)를 따라가야 한다 — 검사는 임포터의 몫이어도 담기는 그렇지 않다.
@@ -218,7 +223,7 @@ namespace sw
         bool isWriteTarget( string_view field ) const;
         /**
          * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).
-         * @details 산출물(`imported/<도메인>/…`)은 원본이 속한 팩 자리로 맞춘다(쿠커 `PackReachableSet` 의 항상 담기와 같다). 파이썬 `find_unmatched_patterns` 와 같은 규칙이다.
+         * @details 파이썬 `find_unmatched_patterns` 와 같은 규칙이다.
          * @return 글이 JSON 이 아니면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] optional<vector<AssetPatternMiss>> findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const;
@@ -241,8 +246,8 @@ namespace sw
         static AssetReferenceSyntax getSyntaxOf( string_view path );
 
         /**
-         * @brief @p assetID 가 @p assets 에 있으면(파일 · 폴더) true 입니다. 임포트 산출물(`imported/…`)도 그 파일이 있어야 한다.
-         * @details 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`imported/x/models/a/typo.material`)이 통과했다. 산출물은 파생 뿌리를 훑어 넣는다(`App --check-asset-refs` 는 임포트 뒤에 돈다).
+         * @brief @p assetID 가 @p assets 에 있으면(파일 · 폴더) true 입니다. 임포트 산출물도 그 파일이 있어야 한다.
+         * @details 원본이 있다고 산출물을 있는 것으로 치면 원본에서 나오지 않는 이름(`x/models/a/typo.material`)이 통과했다. 산출물은 커밋한 `Content/` 파일이다.
          */
         bool canResolve( string_view assetID, const AssetIDSet& assets ) const;
 
