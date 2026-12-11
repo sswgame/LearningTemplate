@@ -61,6 +61,7 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
 /**
  * @brief 좁은 정수 형식으로 읽을 때 범위 밖 값은 거절한다
  * @details 잘라 넣으면 300 이 uint8 에서 44 가 되고 읽는 쪽은 성공으로 본다. 음수는 부호 없는 형식에 들지 않는다.
+ *          음수는 범위 표가 -1 을 받는 `-scenario-backend-split-offset` 으로 본다(`-H` 는 1 부터라 `parse` 가 먼저 거절한다).
  */
 SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
 {
@@ -69,9 +70,10 @@ SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
     utf8* argv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
         const_cast<utf8*>( "W=300" ),
-        const_cast<utf8*>( "H=-1" ),
+        const_cast<utf8*>( "-scenario-backend-split-offset=-1" ),
     };
     commandManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     uint8 narrowWidth{ 7 };
     SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, narrowWidth ) );
@@ -80,11 +82,11 @@ SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
     SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
     SW_EXPECT_EQUAL( uint16{ 300 }, width );
 
-    uint32 unsignedHeight{ 7 };
-    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, unsignedHeight ) );
-    int16 height{ 0 };
-    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
-    SW_EXPECT_EQUAL( int16{ -1 }, height );
+    uint32 unsignedOffset{ 7 };
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, unsignedOffset ) );
+    int16 offset{ 0 };
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, offset ) );
+    SW_EXPECT_EQUAL( int16{ -1 }, offset );
 }
 
 /** @brief 범위 표(`SW_ARGUMENT_RANGE`) 밖의 값은 `parse` 가 거절하고 양 끝 값은 받는다. `-workers` 는 1 ~ 64 다. */

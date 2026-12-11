@@ -425,18 +425,29 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     def._max = 1.0f;
     model.initialize( &def );
 
-    // 모델은 리플렉션 본문뿐이다 — 끝의 두 칸이 스트레스, 평온 시간이다(신호 목록이 앞에 있어 끝에서 센다).
+    // 모델은 리플렉션 본문(신호 목록 · 스트레스) 뒤에 평온 시간을 잇는다(optional: 있음 깃발 한 바이트, 있으면 값). 싸운 적 없는 모델이라 끝은 스트레스와 빈 깃발이다.
     const vector<uint8> listModel  = StateIOTestUtil::computeStateBytes( model );
-    const size_t        stressAt   = listModel.size() - sizeof( float32 ) * 2;
+    const size_t        stressAt   = listModel.size() - sizeof( float32 ) - sizeof( uint8 );
     vector<uint8>       listStress = listModel; // 스트레스 2 — 상한 1 을 넘는다
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listStress, stressAt, 2.0f ) );
     Archive reading( listStress.data(), listStress.size() );
     SW_EXPECT_FALSE( model.readState( reading ) );
 
-    vector<uint8> listCalm = listModel; // 평온 시간이 음수다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCalm, stressAt + sizeof( float32 ), -1.0f ) );
-    Archive readingCalm( listCalm.data(), listCalm.size() );
+    const auto makeCalm = [&listModel]( float32 calmSeconds )
+    {
+        vector<uint8> listCalm = listModel; // 깃발을 세우고 값을 잇는다
+        listCalm.back()        = SW_TRUE;
+        listCalm.resize( listModel.size() + sizeof( float32 ) );
+        SW_EXPECT_TRUE( StateIOTestUtil::overwrite( listCalm, listModel.size(), calmSeconds ) );
+        return listCalm;
+    };
+    const vector<uint8> listCalm = makeCalm( -1.0f ); // 평온 시간이 음수다
+    Archive             readingCalm( listCalm.data(), listCalm.size() );
     SW_EXPECT_FALSE( model.readState( readingCalm ) );
+    const vector<uint8> listCalmValid = makeCalm( 1.0f ); // 같은 자리의 양수는 읽힌다. 위 거절이 값 때문임을 보인다
+    Archive             readingCalmValid( listCalmValid.data(), listCalmValid.size() );
+    SW_EXPECT_TRUE( model.readState( readingCalmValid ) );
+    SW_EXPECT_TRUE( model.getCalmSeconds().has_value() );
 
     Archive untouched( listModel.data(), listModel.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
     SW_EXPECT_TRUE( model.readState( untouched ) );
