@@ -34,17 +34,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 기본 정책입니다. 화폐 · 아이템 · 인스턴스 아이템을 허용하고(게임 고유 자산은 막는다) 한쪽에 8항목까지 둡니다. */
-    class SW_KIT_SERVER_API DefaultTradePolicy final : public ITradePolicy
-    {
-    public:
-        bool  isTradable( const LedgerAssetID& assetID ) const override;
-        int32 getMaxLegsPerSide() const override { return TradeConstant::kMaxLegsPerSide; }
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 거래 명령 종류입니다. */
     enum class TradeCommandKind : uint8
     {

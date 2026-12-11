@@ -1,6 +1,6 @@
 /**
  * @file FakePlatformLoginProvider.h
- * @brief 테스트와 개발 서버용 가짜 외부 로그인 제공자입니다. 티켓 문자열 `subject:<id>[:<표시 이름>]` 은 그 주체로 통과시키고, `reject` 는 거절하며, `down` 은 제공자를 쓸 수 없는 것으로 처리합니다.
+ * @brief 로그인 테스트가 쓰는 가짜 외부 로그인 제공자입니다(Tests 폴더라 배포 서버 DLL 에 없다). 티켓 문자열 `subject:<id>[:<표시 이름>]` 은 그 주체로 통과시키고, `reject` 는 거절하며, `down` 은 제공자를 쓸 수 없는 것으로 처리합니다.
  * @details 확인은 다음 `tick` 에 끝난다. 실제 제공자처럼 맡기고 회수하는 흐름을 거치게 하려는 것이다.
  *          연동 비밀 철회를 흉내 내려면 `enableRevocation` 을 켠다 — 확인이 성공할 때마다 `setLinkSecret` 의 글을 연동 비밀로 주고, 철회는 다음 `tick` 에 끝나며 철회한 비밀을 기록한다.
  */
@@ -12,16 +12,11 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Game/Framework/GameFrameworkExports.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 
-namespace sw
+namespace sw::test
 {
-    /**
-     * @class FakePlatformLoginProvider
-     * @brief 가짜 제공자입니다.
-     */
-    class SW_KIT_SERVER_API FakePlatformLoginProvider final : public IPlatformLoginProvider
+    class FakePlatformLoginProvider final : public IPlatformLoginProvider
     {
     public:
         explicit FakePlatformLoginProvider( string_view name );
@@ -72,4 +67,4 @@ namespace sw
         uint8                                  _bRevocationUnavailable;
         uint8                                  _bRequireServerNonce;
     };
-} // namespace sw
+} // namespace sw::test
