@@ -1,6 +1,6 @@
 ---
 name: code-review-and-quality
-description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch. Use when asked to review a diff or a pull request, even when the diff is pasted inline.
+description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch. Use when asked to review a diff or a pull request, even when the diff is pasted inline. 폴더 · 저장소 점검(audit)도 이 스킬로 한다.
 ---
 
 # 코드 리뷰
@@ -15,7 +15,7 @@ description: Conducts multi-axis code review. Use before merging any change. Use
 ## 다섯 축
 
 1. **정확성**: 명세 · 작업 요구와 맞는가, 가장자리 값(빈 값 · 경계)과 오류 경로를 다루는가, 테스트가 맞는 것을 재는가, 경쟁 · 상태 불일치가 없는가.
-2. **가독성 · 단순함**: 이름이 저장소 규칙(docs/agents/NamingCpp.md)과 맞는가, 더 짧게 되는가, 추상화가 값을 하는가(세 번째 쓰임 전에는 일반화하지 않는다). 안 쓰는 변수 · 호환 껍데기 · `// removed` 주석 같은 잔재가 없는가. 무관한 흐름에 조건문을 덧붙이거나 같은 모양의 조건이 반복되면 빠진 모델 · 정책이 있다는 신호다.
+2. **가독성 · 단순함**: 이름이 저장소 규칙(docs/agents/NamingCpp.md)과 맞는가, 더 짧게 되는가, 추상화가 값을 하는가(아무도 청하지 않은 옵션 · 유연성은 지우고, 같은 일의 사본 둘은 합친다. "지금은 둘뿐" 은 남길 근거가 아니다). 안 쓰는 변수 · 호환 껍데기 · `// removed` 주석 같은 잔재가 없는가. 무관한 흐름에 조건문을 덧붙이거나 같은 모양의 조건이 반복되면 빠진 모델 · 정책이 있다는 신호다.
 3. **구조**: 기존 패턴을 따르는가(새 패턴이면 근거가 있는가), 층 의존이 `Config/Rules/Layers/*.toml` 방향인가, 같은 규칙 · 모델이 한 층에 둘이 되지 않았는가, 기능 전용 논리가 공용 모듈로 새지 않았는가. 리팩토링은 읽는 사람이 쥘 개념 수를 줄이는지 본다(위치만 옮기면 개선이 아니다). 형식으로 막을 수 있는 결함을 주석 · 문서 규칙에 맡기지 않았는가(CLAUDE.md 원칙 1).
 4. **보안**: 입력 검증, 비밀 값이 코드 · 로그에 없는가, 인증 · 권한 확인, 바깥 데이터(네트워크 · 파일 · 설정)를 경계에서 검증하는가. 자세한 것은 `security-and-hardening`.
 5. **성능 · 결정성**: 핫 패스의 할당 · 잠금, 무제한 루프, 매 프레임 비용. 시뮬레이션이 리플레이 · 골든 결정성을 깨지 않는가. 측정은 `performance-optimization`. 배포에 안 쓰는 코드가 배포에 컴파일되지 않는가(`SW_DEV_ONLY_FUNCTION`).
@@ -45,6 +45,12 @@ description: Conducts multi-axis code review. Use before merging any change. Use
 3. **구현**: 파일마다 다섯 축으로 본다.
 4. **분류**: 보고하기 전에 호출하는 곳 · 가드 · 테스트와 대조해 그 경로가 이미 막는 것은 버린다. 이미 main 에 있던 결함과 이 변경이 만든 회귀를 따로 적는다. 결함 0 개도 정당한 결과다. 억지로 만들지 않는다.
 5. **검증 이야기**: 어떤 테스트를 돌렸나, 빌드가 통과했나, 결과를 어떻게 확인했나.
+
+- 한계를 적은 `shortcut:` 주석은 결정으로 본다. 한계를 이미 넘었으면 지적한다.
+
+## 영역 점검(audit)
+
+diff 없이 폴더 · 저장소를 볼 때다. 진입점 · 빌드 설정 · 테스트 · 데이터 흐름의 지도를 먼저 잡고(CodeGraph), 틀렸을 때 비싼 곳부터 본다. "안 쓴다" 고 말하기 전에 테스트 · 설정 · 문자열 참조까지 찾는다. 중요한 순서 최대 20 건과 읽지 않은 곳을 적고, 고칠 것은 바로 작업자에게 맡긴다.
 
 ## 심각도
 
@@ -95,7 +101,7 @@ description: Conducts multi-axis code review. Use before merging any change. Use
 ## 끝났는지
 
 - [ ] Critical 이 모두 풀렸다
-- [ ] 필수(머리말 없음) 수정이 풀렸거나 이유와 함께 미뤄졌다
+- [ ] 필수(머리말 없음) 수정이 풀렸다(미루지 않는다. 지금 못 하면 작업자에게 바로 맡긴다)
 - [ ] 테스트 · 빌드가 통과했다(또는 통합에서 돌린다고 적었다)
 - [ ] 무엇을 바꿨고 어떻게 확인했는지 적었다
 
