@@ -4,6 +4,12 @@
 
 ## 00. 진행 중인 물결(2026-12-06)
 
+- w-integ(w-namespace · w-notes 병합 끝)를 메인 폴더에서 처음 검증한다: CMake 다시 구성, 옛 DevFeature DLL 지우기, `MatchState` · `CoasterTrain` 상태 바이트 단위 테스트를 먼저 돌린다. w-notes 의 이어 돌기 설계(`verify_record`)는 실제 preflight 로 한 번도 돌리지 않았다.
+- w-fwddecl(13 커밋)을 w-integ 에 병합한다. 충돌 파일 37개(`Source` 헤더의 include ↔ 전방 선언)는 w-integ 쪽을 취하고 린트 `cpp-style` 규칙 28 이 내는 목록으로 전방 선언을 다시 적용한다. 병합하면 워크트리를 바로 지운다.
+- 값 멤버 표시를 `PROPERTY( ... )` 하나로 모은다: `SW_TRANSIENT` → `PROPERTY( Transient )`, `SW_CODEC_STATE` 제거. 새 표지 매크로를 더하지 않는다는 규칙을 `docs/agents` 에 적는다.
+- 손으로 쓴 `AbsolutePath`(100) · `AssetID`(84) · `Duration`(26) 전방 선언을 공용 전방 선언 헤더 하나로 모은다.
+- cmake 정리: `WindowsToolPaths.cmake`(lib.exe · mt.exe 탐색)와 `FindLlvmBin.cmake` · `DetectToolchain.cmake` 의 도구 탐색을 `Scripts/environment_setup` 의 `toolchain_config.json` 으로 모으고, `ExcludedSources.cmake` 의 `sw_read_source_folder_table`(표 대 폴더 검사)을 린트 규칙으로 옮긴다. 메인 폴더 configure 로만 검증된다.
+- `deploy/dashboards/server-overview.json` 을 지운다(참조 없음). `AssetLibrary/`(3.1GB, 추적 안 함)는 지울지 repo 밖으로 옮길지 사용자 결정이 필요하다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
   - 자동 저장: `migrate-saved-leftovers` 는 모든 개발 기계에서 한 번 돌린 뒤 지운다.
