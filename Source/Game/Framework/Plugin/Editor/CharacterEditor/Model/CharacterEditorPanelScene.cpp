@@ -385,11 +385,7 @@ namespace sw::editor
             // 인스펙터와 같은 길(PROPERTY 쓰기, onPropertyChanged)로 쓴다. 컴포넌트에 편집기 전용 setter 를 두지 않는다.
             CharacterBodyDynamicsComponent* pDynamics = pBody->addComponent<CharacterBodyDynamicsComponent>();
             if ( pDynamics != nullptr )
-            {
-                const PropertyInfo* const pWipeEvent = CharacterBodyDynamicsComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_wipeEvent" ) );
-                SW_ASSERT( pWipeEvent != nullptr );
-                pWipeEvent->setValue<hashed_string>( pDynamics, _document.getPreviewWipeEvent() );
-            }
+                CharacterBodyDynamicsComponent::StaticType()->requireProperty( hashed_string( "_wipeEvent" ) ).setValue<hashed_string>( pDynamics, _document.getPreviewWipeEvent() );
             _previewBody         = pBody->getHandle();
             _bPreviewBodyDressed = SW_FALSE;
         }

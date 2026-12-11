@@ -20,7 +20,9 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/FunctionInfo.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -34,11 +36,12 @@ namespace sw
         {
             using Entry = ReflectedDevEntrySubsystem::Entry;
 
-            /** @brief 부를 대상 하나입니다 — 인스턴스(정적 메서드면 없다)와 그 메서드. 못 찾았으면 `_problem` 이 까닭이다. */
+            /** @brief 부르거나 읽을 대상 하나입니다. 인스턴스(정적 메서드면 없다)와 그 메서드나 필드다. 못 찾았으면 `_problem` 이 까닭이다. */
             struct Target
             {
                 void*               _pInstance{ nullptr };
                 const FunctionInfo* _pFunction{ nullptr };
+                const PropertyInfo* _pProperty{ nullptr };
                 string              _problem{};
             };
 
@@ -70,7 +73,7 @@ namespace sw
                 return nullptr;
             }
 
-            /** @brief @p entry 의 형식 · 메서드를 이름으로 찾고, 컴포넌트면 @p pObject 에서 그 형식의 컴포넌트를, 서브시스템이면 같은 이름의 서브시스템을 고릅니다. */
+            /** @brief @p entry 의 형식과 메서드 · 필드를 이름으로 찾고, 컴포넌트면 @p pObject 에서 그 형식의 컴포넌트를, 서브시스템이면 같은 이름의 서브시스템을 고릅니다. */
             static Target findTarget( const Entry& entry, const GameObject* pObject )
             {
                 Target          target;
@@ -80,14 +83,26 @@ namespace sw
                     target._problem = makeProblem( "type %# is not loaded", entry._typeName.c_str() );
                     return target;
                 }
-                target._pFunction = pType->findMethodInHierarchy( entry._methodName );
-                if ( target._pFunction == nullptr )
+                if ( entry._bProperty )
                 {
-                    target._problem = makeProblem( "%# has no method %#", entry._typeName.c_str(), entry._methodName.c_str() );
-                    return target;
+                    target._pProperty = pType->findPropertyInHierarchy( entry._memberName );
+                    if ( target._pProperty == nullptr )
+                    {
+                        target._problem = makeProblem( "%# has no property %#", entry._typeName.c_str(), entry._memberName.c_str() );
+                        return target;
+                    }
                 }
-                if ( target._pFunction->_metadata->_bStatic != SW_FALSE )
-                    return target; // 정적 메서드는 인스턴스가 없다
+                else
+                {
+                    target._pFunction = pType->findMethodInHierarchy( entry._memberName );
+                    if ( target._pFunction == nullptr )
+                    {
+                        target._problem = makeProblem( "%# has no method %#", entry._typeName.c_str(), entry._memberName.c_str() );
+                        return target;
+                    }
+                    if ( target._pFunction->_metadata->_bStatic != SW_FALSE )
+                        return target; // 정적 메서드는 인스턴스가 없다
+                }
                 if ( entry._bComponent )
                 {
                     if ( pObject == nullptr )
@@ -150,7 +165,7 @@ namespace sw
                 return DevCommandReply::ok( string( reply.view() ) );
             }
 
-            /** @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. */
+            /** @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(생성 코드가 본다). */
             static bool readWatch( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const Entry& entry = *static_cast<const Entry*>( registration._pContext );
@@ -161,6 +176,18 @@ namespace sw
                 {
                     outValue.setText( target._problem );
                     return false;
+                }
+                if ( target._pProperty != nullptr )
+                {
+                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueFacts( TypeRegistry::getBound() )._builtinIndex;
+                    float64                   number       = 0.0;
+                    if ( target._pProperty->readObjectNumber( builtinIndex, target._pInstance, number ) == false )
+                    {
+                        outValue.setText( makeProblem( "property %# is not a number", entry._memberName.c_str() ) );
+                        return false;
+                    }
+                    outValue.setNumber( number );
+                    return true;
                 }
                 ReflectedValue returned;
                 if ( ReflectionInvoke::callWithText( *target._pFunction, target._pInstance, {}, &returned ) != ReflectCallResult::Ok || returned.isEmpty() )
@@ -199,11 +226,12 @@ namespace sw
         , _usage{}
         , _help{}
         , _typeName{}
-        , _methodName{}
+        , _memberName{}
         , _command{}
         , _watch{}
         , _bComponent{ SW_FALSE }
         , _bWatch{ SW_FALSE }
+        , _bProperty{ SW_FALSE }
         , _bRegistered{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -223,12 +251,28 @@ namespace sw
                 entry->_name            = *arrName[index];
                 entry->_help            = editor._tooltip;
                 entry->_typeName        = type._name;
-                entry->_methodName      = function._hashName;
+                entry->_memberName      = function._hashName;
                 entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
                 entry->_bWatch          = index == 1 ? SW_TRUE : SW_FALSE;
                 entry->_usage           = ReflectedDevEntryInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
+        } );
+        type.forEachProperty( [&type, bComponent, &outListEntry]( const PropertyInfo& property )
+        {
+            const PropertyEditorMetadata& editor = property._metadata->getEditor();
+            if ( editor._watch.empty() )
+                return;
+            unique_ptr<Entry> entry = make_unique<Entry>();
+            entry->_name            = editor._watch;
+            entry->_help            = editor._tooltip;
+            entry->_typeName        = type._name;
+            entry->_memberName      = property._name;
+            entry->_bComponent      = bComponent ? SW_TRUE : SW_FALSE;
+            entry->_bWatch          = SW_TRUE;
+            entry->_bProperty       = SW_TRUE;
+            entry->_usage           = entry->_name;
+            outListEntry.push_back( std::move( entry ) );
         } );
     }
 

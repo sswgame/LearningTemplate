@@ -101,8 +101,6 @@ namespace sw
         , _replicationHandler{}
         , _listObserved{}
         , _replicationRole{ NetPeerRole::Server }
-        , _leakCount{ 0 }
-        , _restoreCount{ 0 }
         , _lastLoad{ 0 }
         , _awaitedLoad{ 0 }
         , _bRequestingScene{ SW_FALSE }

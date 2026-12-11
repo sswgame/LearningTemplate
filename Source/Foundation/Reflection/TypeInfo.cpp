@@ -749,4 +749,12 @@ namespace sw
         const auto it = snapshot._mapNameToProperty.find( propNameOrAlias );
         return it != snapshot._mapNameToProperty.end() ? it->second : nullptr;
     }
+
+    const PropertyInfo& TypeInfo::requireProperty( const hashed_string& propertyNameOrAlias ) const
+    {
+        const PropertyInfo* const pProperty = findPropertyInHierarchy( propertyNameOrAlias );
+        if ( pProperty == nullptr )
+            reportFatalError( "TypeInfo %# has no property %# - code names it, so the name or the PROPERTY() is wrong", _name.c_str(), propertyNameOrAlias.c_str() );
+        return *pProperty;
+    }
 } // namespace sw

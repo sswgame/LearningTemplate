@@ -97,6 +97,11 @@ namespace sw
                         outMetadata._fileFilter = row._pText;
                         break;
                     }
+                    case EditorMetadataField::Watch:
+                    {
+                        outMetadata._watch = row._pText;
+                        break;
+                    }
                     case EditorMetadataField::HideInInspector:
                     {
                         outMetadata._bHideInInspector = SW_TRUE;
@@ -230,6 +235,7 @@ namespace sw
         , _mapCustomMeta{}
         , _editCondition{}
         , _fileFilter{}
+        , _watch{}
         , _uiMinRange{ 0.0f }
         , _uiMaxRange{ 1.0f }
         , _bHasUIMinRange{ SW_FALSE }

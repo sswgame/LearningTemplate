@@ -250,6 +250,7 @@ namespace sw
         string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
+        string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
         string                       _units;         ///< `Units = m` — 단위 표(`ReflectionUnits.h`)에 있어야 한다. 커스텀 메타 `Units` 로 실린다
         vector<pair<string, string>> _listCustomMeta;
         string                       _containerType;
@@ -343,6 +344,7 @@ namespace sw
             , _nameSource{}
             , _editCondition{}
             , _fileFilter{}
+            , _watch{}
             , _units{}
             , _listCustomMeta{}
             , _containerType{}

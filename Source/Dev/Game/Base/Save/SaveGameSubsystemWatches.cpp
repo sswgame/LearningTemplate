@@ -1,7 +1,7 @@
 /**
  * @file SaveGameSubsystemWatches.cpp
  * @brief 세이브 막기 문(`SaveLock`)의 자동화 감시 값입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
- * @details 세이브 슬롯 수(`Save.Written` · `Save.Loaded`)는 `SaveGameSubsystem` 의 `FUNCTION( Watch )` 다(`ReflectedDevEntrySubsystem`). 막기는 벽시계 감시 값이라 여기 남는다 —
+ * @details 세이브 슬롯 수(`Save.Written` · `Save.Loaded`)는 `SaveGameSubsystem` 의 `PROPERTY( Watch )` 다(`ReflectedDevEntrySubsystem`). 막기는 벽시계 감시 값이라 여기 남는다 —
  *          반사 감시 값은 시뮬레이션 감시 값이다.
  */
 #include "pch.h"

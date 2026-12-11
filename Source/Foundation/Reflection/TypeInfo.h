@@ -593,6 +593,11 @@ namespace sw
          * @details `getPropertiesWithBase()` 가 만들어 둔 맵을 한 번 조회한다. 파생 타입이 기반과 같은 이름을 다시 적으면 파생 타입이 이긴다(병합 규칙과 같다).
          */
         const PropertyInfo* findPropertyInHierarchy( const hashed_string& propertyNameOrAlias ) const;
+        /**
+         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findPropertyInHierarchy`). 없으면 치명 오류로 멈춘다.
+         * @details 도구가 런타임 형식의 private PROPERTY 를 getter 없이 읽고 쓸 때 쓴다(베이커 · 에디터, 언리얼 `FindFProperty` + check). 이름이 틀리면 데이터 문제가 아니라 코드 결함이라 폴백하지 않는다.
+         */
+        const PropertyInfo& requireProperty( const hashed_string& propertyNameOrAlias ) const;
 
         /**
          * @brief 프로퍼티를 순회합니다. bIncludeBase 가 true 이면 상속 체인을 포함합니다.

@@ -1,9 +1,9 @@
 /**
  * @file ReflectedDevEntrySubsystem.h
- * @brief 반사 함수의 `FUNCTION( DevCommand = "…" )` · `FUNCTION( Watch = "…" )` 를 개발 명령 · 자동화 감시 값으로 올리는 색인입니다(언리얼 `UFUNCTION(Exec)` 자리).
- * @details 런타임 형식은 메타데이터 한 줄만 적고 Dev 는 그 형식의 헤더를 include 하지 않는다 — 형식 이름 · 메서드 이름으로 부른다. 모듈이 오르면 그 모듈의 형식을 훑어 줄을 짓고
- *          (`TypeRegistry::subscribeModuleTypesRegistered`), 내리기 전에 뺀다(`subscribeModuleUnloading`). 줄은 `FunctionInfo` 를 쥐지 않고 부를 때마다 이름으로 찾는다 —
- *          내려간 모듈의 줄이 남아도 "형식이 없다" 로 진다.
+ * @brief 반사 함수의 `FUNCTION( DevCommand = "…" )` · `FUNCTION( Watch = "…" )` 와 반사 필드의 `PROPERTY( Watch = "…" )` 를 개발 명령 · 자동화 감시 값으로 올리는 색인입니다(언리얼 `UFUNCTION(Exec)` 자리).
+ * @details 런타임 형식은 메타데이터 한 줄만 적고 Dev 는 그 형식의 헤더를 include 하지 않는다. 형식 이름과 메서드 · 필드 이름으로 찾는다. 필드 감시 값은 getter 없이 private 필드를 읽는다.
+ *          모듈이 오르면 그 모듈의 형식을 훑어 줄을 짓고(`TypeRegistry::subscribeModuleTypesRegistered`), 내리기 전에 뺀다(`subscribeModuleUnloading`).
+ *          줄은 `FunctionInfo` · `PropertyInfo` 를 쥐지 않고 부를 때마다 이름으로 찾는다. 내려간 모듈의 줄이 남아도 "형식이 없다" 로 진다.
  *          대상: 컴포넌트는 이름 붙은 오브젝트의 그 형식 컴포넌트(명령은 첫 낱말, 감시 값은 단계의 `target`), 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName` — 생성 코드가
  *          컴파일에서 본다). 인스턴스 주소는 기반을 `void*` 로 넘긴다 — 기반이 객체 맨 앞이라는 것은 `SubsystemCollection::add` · `GameObject::addComponent` 가 지킨다.
  */
@@ -35,20 +35,21 @@ namespace sw
     public:
         static constexpr const utf8* kSubsystemName = "ReflectedDevEntrySubsystem";
 
-        /** @brief 반사 함수 하나에서 지은 개발 명령 또는 감시 값 한 줄입니다. 등록 줄의 글은 이 객체가 든다(주소가 바뀌지 않게 힙에 둔다). */
+        /** @brief 반사 함수나 필드 하나에서 지은 개발 명령 또는 감시 값 한 줄입니다. 등록 줄의 글은 이 객체가 든다(주소가 바뀌지 않게 힙에 둔다). */
         struct Entry
         {
             string                      _name;       ///< 명령 · 감시 값 이름
             string                      _usage;      ///< 명령 사용법 한 줄(`game.save [slot]`)
-            string                      _help;       ///< 함수의 `Tooltip`
+            string                      _help;       ///< 함수 · 필드의 `Tooltip`
             hashed_string               _typeName;   ///< 선언한 형식 이름(찾는 열쇠)
-            hashed_string               _methodName; ///< 메서드 찾는 이름
+            hashed_string               _memberName; ///< 메서드나 필드를 찾는 이름
             DevCommandRegistration      _command{};
             AutomationWatchRegistration _watch{};
             uint8                       _bComponent  : 1; ///< 컴포넌트 형식이다(대상은 이름 붙은 오브젝트)
             uint8                       _bWatch      : 1; ///< 감시 값 줄이다(아니면 명령 줄)
+            uint8                       _bProperty   : 1; ///< 필드 감시 값이다(`PROPERTY( Watch )`, 아니면 메서드)
             uint8                       _bRegistered : 1; ///< 레지스트리에 올랐다(이름이 겹치면 오르지 않는다)
-            [[maybe_unused]] uint8      _reserved    : 5;
+            [[maybe_unused]] uint8      _reserved    : 4;
 
             Entry() noexcept;
         };
@@ -58,8 +59,8 @@ namespace sw
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /**
-         * @brief 형식 @p type 이 선언한 메서드에서 줄을 짓습니다(기반의 메서드는 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.
-         * @details 레지스트리에 올리지 않는다 — 테스트가 짓는 규칙만 본다. 설명(`Tooltip`)이 없는 메서드는 생성 코드가 이미 컴파일에서 막는다.
+         * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.
+         * @details 레지스트리에 올리지 않는다. 테스트가 짓는 규칙만 본다. 설명(`Tooltip`)이 없거나 수가 아닌 감시 값은 생성 코드가 이미 컴파일에서 막는다.
          */
         static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outListEntry );
 

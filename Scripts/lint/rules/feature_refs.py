@@ -6,8 +6,8 @@ Scripts/lint/rules/feature_refs.py
 사용처를 완료 조건에 두지 않은 것이다.
 
 - 컴포넌트: `REFLECT` 가 붙은 `*Component`(테스트 제외). 참조 = `Content` 글 파일의 그 이름, 코드(테스트 제외)의 `addComponent<이름>`, 그 이름을 기반으로 삼은 클래스.
-- 감시 값: `SW_AUTOMATION_*WATCH`. 참조 = 시나리오의 `watch="이름"`, 등록 줄 밖 코드 · 스크립트의 `"이름"` 글자.
-- 개발 명령: `SW_DEV_COMMAND`. 참조 = 시나리오 `line="…"` 의 낱말, 등록 줄 밖 코드 · 스크립트 글자의 첫 낱말.
+- 감시 값: `SW_AUTOMATION_*WATCH` 와 반사 메타데이터 `PROPERTY | FUNCTION( Watch = "이름" )`. 참조 = 시나리오의 `watch="이름"`, 등록 줄 밖 코드 · 스크립트의 `"이름"` 글자.
+- 개발 명령: `SW_DEV_COMMAND` 와 `FUNCTION( DevCommand = "이름" )`. 참조 = 시나리오 `line="…"` 의 낱말, 등록 줄 밖 코드 · 스크립트 글자의 첫 낱말.
 - 등록 없는 명령 함수: 명령 모양(`static DevCommandResult f( const vector<string>& )`)의 함수가 그 파일에서 정의 말고 한 번도 불리지 않으면 위반이다 —
   `*DevCommands.cpp` 를 기능 파일로 합칠 때(165e16647c) `SW_DEV_COMMAND` 줄만 빠져 치트 명령 아홉이 함수만 남았는데, 익명 구조체의 static 멤버는 컴파일러가 경고하지 않는다.
 - 낡은 기대 로그 id(방향이 거꾸로, 참조가 정의를 요구한다): `SW_EXPECT_LOG( "X" )` · 시나리오 `<ExpectLog id="X">` · `<AllowLog id="X">` 의 X 가 정의에 없으면 위반이다 —
@@ -48,7 +48,9 @@ BASE_PATTERN = re.compile(r'^\s*(?:class|struct)\s+(?:SW_\w+\s+)?\w+\b[^;{(]*?:\
 ADD_COMPONENT_PATTERN = re.compile(r'addComponent<\s*(?:\w+::)*(\w+Component)\s*>')
 WATCH_PATTERN = re.compile(r'\bSW_AUTOMATION_\w*WATCH\(\s*\w+\s*,\s*"([\w.]+)"[^;]*?\)\s*;?', re.S)
 COMMAND_PATTERN = re.compile(r'SW_DEV_(?:SECRET_)?COMMAND\(\s*\w+\s*,\s*"([\w.]+)".*?\)\s*;', re.S)
-COMMAND_RUNNER_PATTERN = re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
+REFLECTED_ENTRY_PATTERN = re.compile(r'\b(?:PROPERTY|FUNCTION)\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\)')   # 반사 메타데이터 한 덩이(글 안의 괄호는 건너뛴다)
+REFLECTED_KEY_PATTERN = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')   # 설명의 자리 글(`"..."`)은 이름이 아니다
+COMMAND_RUNNER_PATTERN =re.compile(r'static\s+DevCommandResult\s+(\w+)\(\s*const\s+vector<string>&\s*\w+\s*\)')
 WATCH_USE_PATTERN = re.compile(r'\bwatch="([^"]+)"')
 COMMAND_LINE_PATTERN = re.compile(r'\bline="([^"]+)"')
 WORD_PATTERN = re.compile(r'[A-Za-z_]\w*')
@@ -87,9 +89,14 @@ def classify_path(relative: str) -> str | None:
 
 
 def strip_registrations(text: str) -> str:
-    for pattern in (WATCH_PATTERN, COMMAND_PATTERN):
+    for pattern in (WATCH_PATTERN, COMMAND_PATTERN, REFLECTED_ENTRY_PATTERN):
         text = pattern.sub("", text)
     return text
+
+
+def find_reflected_entries(text: str, key: str) -> list[str]:
+    """반사 메타데이터 `PROPERTY | FUNCTION( <key> = "이름" )` 의 이름들 — `ReflectedDevEntrySubsystem` 이 올리는 감시 값 · 개발 명령."""
+    return [name for match in REFLECTED_ENTRY_PATTERN.finditer(text) for found, name in REFLECTED_KEY_PATTERN.findall(match.group(0)) if found == key]
 
 
 def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
@@ -100,8 +107,8 @@ def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
             facts["component"] = [match.group(1) for match in CLASS_PATTERN.finditer(text)
                                   if any("REFLECT(" in line for line in text[:match.start()].splitlines()[-REFLECT_LOOK_BACK_LINES:])]
         if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationComponentWatch.h")):   # 매크로 정의 자체
-            facts["watch"] = [match.group(1) for match in WATCH_PATTERN.finditer(text)]
-            facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)]
+            facts["watch"] = [match.group(1) for match in WATCH_PATTERN.finditer(text)] + find_reflected_entries(text, "Watch")
+            facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)] + find_reflected_entries(text, "DevCommand")
         facts["componentReference"] = ADD_COMPONENT_PATTERN.findall(text) + BASE_PATTERN.findall(text)
         facts["lostRunner"] = [match.group(1) for match in COMMAND_RUNNER_PATTERN.finditer(text) if len(re.findall(rf"\b{match.group(1)}\b", text)) < 2]
         facts["logID"] = sorted({match.group(2) for match in CPP_TOKEN_PATTERN.finditer(EXPECT_LOG_PATTERN.sub("", text))
@@ -238,19 +245,27 @@ class FeatureRefsRule(LintRule):
         sources.dict_header["Source/A/Cmd.cpp"] = ('struct I { static DevCommandResult runLost( const vector<string>& listArgument ) { return string{}; }\n'
                                                   ' static DevCommandResult runKept( const vector<string>& listArgument ) { return string{}; } };\n'
                                                   'SW_DEV_COMMAND( k, "cmd.kept", "cmd.kept", "tip", &I::runKept );\n')
+        # 반사 메타데이터도 정의다. 툴팁 글 안의 괄호에 덩이가 끊기지 않고, 덩이 안의 이름 글자는 참조로 세지 않는다.
+        sources.dict_header["Source/A/Reflected.h"] = ('PROPERTY( Transient, Tooltip = "count (of things)", Watch = "A.Field" )\nuint32 _count;\n'
+                                                      'FUNCTION( DevCommand = "cmd.reflected", Tooltip = "t" )\nvoid run();\n'
+                                                      'FUNCTION( Watch = "A.Lonely", Tooltip = "t" )\nuint32 get() const;\n')
         sources.dict_content["Content/x.scene.xml"] = "<UsedComponent/>\n"
-        sources.dict_content["Content/x.scenario.xml"] = '<Expect watch="A.Read" equals="1"/>\n<DevCommand line="netplay.command clients cmd.used 3"/>\n<DevCommand line="cmd.kept"/>\n'
+        sources.dict_content["Content/x.scenario.xml"] = ('<Expect watch="A.Read" equals="1"/>\n<Expect watch="A.Field" equals="1"/>\n'
+                                                          '<DevCommand line="netplay.command clients cmd.used 3"/>\n<DevCommand line="cmd.kept"/>\n')
 
         empty = make_table()
         list_problem = find_problems(sources, empty)
-        assert len(list_problem) == 4, list_problem
+        assert len(list_problem) == 6, list_problem
         assert any("runLost" in line for line in list_problem)
         assert any("LonelyComponent" in line for line in list_problem)
         assert any("A.Unread" in line for line in list_problem)
         assert any("cmd.alone" in line for line in list_problem)
+        assert any("A.Lonely" in line for line in list_problem)
+        assert any("cmd.reflected" in line for line in list_problem)
 
         # 예외: 까닭과 함께면 받고, 낡은 줄은 위반이다.
-        assert [line for line in find_problems(sources, make_table(_folders={"Source/A": "x"}, _watches={"A.Unread": "x"}, _devCommands={"cmd.alone": "x"})) if "runLost" not in line] == []
+        assert [line for line in find_problems(sources, make_table(_folders={"Source/A": "x"}, _watches={"A.Unread": "x", "A.Lonely": "x"},
+                                                                    _devCommands={"cmd.alone": "x", "cmd.reflected": "x"})) if "runLost" not in line] == []
         list_stale = find_problems(sources, make_table(_components={"LonelyComponent": "", "UsedComponent": "x", "GoneComponent": "x"}, _watches={"A.Unread": "x"}, _devCommands={"cmd.alone": "x"}))
         assert sum("까닭이 비었다" in line for line in list_stale) == 1, list_stale
         assert sorted(line.split("'")[1] for line in list_stale if "낡은 예외" in line) == ["GoneComponent", "UsedComponent"], list_stale   # 이제 참조가 있다 · 정의가 없다
