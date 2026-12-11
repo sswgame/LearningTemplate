@@ -45,7 +45,7 @@ namespace
     constexpr const utf8* kPartyShieldXML = R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="shield"/></PartyItems>)";
 
     // `writePlayer` 의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다.
-    constexpr size_t kPartyFirstPlayer     = StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( uint32 ); ///< 리플렉션 머리 · 판 걸음 수 · 사람 수 뒤
+    constexpr size_t kPartyFirstPlayer     = StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( float32 ) + sizeof( uint32 ); ///< 리플렉션 머리 · 판 걸음 수 · 고정 걸음 타이머의 쌓인 시간 · 사람 수 뒤
     constexpr size_t kPartyFieldPosition   = 0;
     constexpr size_t kPartyFieldInputFlag  = 44;
     constexpr size_t kPartyFieldLandStep   = 47;

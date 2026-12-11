@@ -289,15 +289,16 @@ namespace sw
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
     private:
-        SW_CODEC_STATE vector<TrampolinePlayer> _listPlayer;
+        SW_CODEC_STATE vector<TrampolinePlayer> _listPlayer; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
         SW_TRANSIENT NotificationBuffer<TrampolineEvent> _eventBuffer;
         SW_TRANSIENT TrampolineRules                     _settings;
         SW_TRANSIENT TimingJudge                         _judge;
-        SW_CODEC_STATE PartyItemSpawner                  _itemSpawner;
+        SW_CODEC_STATE PartyItemSpawner                  _itemSpawner;  ///< 런타임 `SpawnDirector` 를 품은 카탈로그 코덱이다
         const ItemCatalog*                               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
-        SW_CODEC_STATE MatchState                        _match;
-        SW_CODEC_STATE FixedStepTimer                    _timer;
+        SW_CODEC_STATE MatchState                        _match;        ///< 런타임 형식이고, 읽은 뒤 인원 · 몸 상태와 맞춰 본다
         PROPERTY( RuntimeState )
         TrampolineStep _stepCount{}; ///< 판이 돈 고정 걸음 수
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
     };
 } // namespace sw
