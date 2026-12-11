@@ -25,6 +25,7 @@ namespace sw
     class Archive;
     class GameRandom;
     class ScavengerCatalog;
+    class ValidationContext;
 
     /** @brief 주울 수 있는 것 하나(고철 또는 동료 시신)입니다. */
     REFLECT()
@@ -65,7 +66,7 @@ namespace sw
      *          화재 출구가 바깥으로 난다. 고철은 위성의 목록에서 `spawnWeight` 로 고르고, 가치는 정의 범위 x 위성 배율 x 날씨 배율이다.
      *          같은 시드와 같은 위성이면 같은 지도와 같은 고철이 나온다.
      */
-    REFLECT()
+    REFLECT( ReadValidate = validateRead )
     class SW_KIT_API ScavengerFacility
     {
     public:
@@ -105,9 +106,14 @@ namespace sw
         /**
          * @brief 지도를 만든 위성 id 와 시드, 바닥 고철, 빌린 플래그에 둔 잠금 해제 목록, 다음 고유 번호, 방 수, 잠긴 문 수를 씁니다(모두 리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`).
          *        그래프는 위성과 시드로 다시 만들 수 있으므로 저장하지 않고, 빌린 플래그 자체도 저장하지 않습니다(주인이 저장합니다).
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 그래프는 빌린 카탈로그의 위성으로 다시 만듭니다. 데이터가 깨졌거나, 만든 지도가 있는데 카탈로그가 없거나 없는 위성이면 false 를 반환하고 상태는 그대로입니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 그래프는 빌린 카탈로그의 위성으로 다시 만듭니다(`rebuildLayoutAfterRead`). 데이터가 깨졌거나, 만든 지도가 있는데 카탈로그가 없거나
+         *        없는 위성이면 false 를 반환하고 상태는 그대로입니다(`validateRead`). 원정의 상태 칸으로 실릴 때도 같은 검사와 다시 만들기가 돈다.
          */
-        SW_DECLARE_STATE_IO();
+        SW_DECLARE_REFLECTED_STATE_IO()
+        /** @brief 칸 사이 검사입니다. 만든 지도면 시드가 0 이 아니고 그 위성으로 그래프가 다시 만들어졌어야 하며, 바닥 고철 번호는 1 이상 다음 번호 미만입니다. */
+        void validateRead( ValidationContext& context ) const;
+        /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 읽은 위성 · 시드로 그래프와 잠긴 문을 다시 만듭니다(고철 배치는 버리고 읽은 바닥을 쓴다). 실패는 `validateRead` 가 거절한다. */
+        static void rebuildLayoutAfterRead( void* pFacility );
 
     private:
         /** @brief 만든 지도의 잠긴 문 하나입니다. 그래프와 같이 위성 · 시드로 다시 만들므로 저장하지 않는다. */
@@ -117,7 +123,7 @@ namespace sw
             FlagName      _unlockFlag{};
         };
 
-        SW_CODEC_STATE AreaGraph _graph;
+        SW_TRANSIENT AreaGraph _graph; ///< 싣지 않고 읽은 뒤 위성 · 시드로 다시 만든다(`rebuildLayoutAfterRead`)
         SW_TRANSIENT vector<LockedDoor> _listLockedDoor{};
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listGroundScrap{};

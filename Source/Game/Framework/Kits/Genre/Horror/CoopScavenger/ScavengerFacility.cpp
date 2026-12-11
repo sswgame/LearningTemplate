@@ -9,12 +9,14 @@
 
 #include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLWriter.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
@@ -271,31 +273,40 @@ namespace sw
         return total;
     }
 
-    void ScavengerFacility::serializeState( StateIO& io )
+    void ScavengerFacility::validateRead( ValidationContext& context ) const
     {
-        io.reflected( *this );
-        // 시드 0 은 난수의 고정점이라 만든 지도에는 없다(칸 사이 검사).
-        if ( io.check( _layoutMoonID.empty() || _layoutSeed != 0u ) == false || io.isWriting() )
-            return;
         for ( const ScavengerScrap& scrap : _listGroundScrap )
         {
             // 번호는 `placeScrap` 이 나눠 준다. 다음 번호 이상이면 새로 놓는 고철과 겹쳐 찾기가 엉뚱한 것을 집는다.
-            io.check( scrap._uid != 0u && scrap._uid < _nextUid );
+            if ( scrap._uid == 0u || scrap._uid >= _nextUid )
+                context.addError( "ScavengerFacility.ScrapUidOutOfRange", "ground scrap uid %# is not in 1..%#", scrap._uid, _nextUid - 1u );
         }
-        // 그래프는 같은 위성과 같은 시드로 다시 만든다(고철 배치는 버리고 읽은 바닥을 쓴다).
-        _graph.clear();
-        if ( io.isOk() && _layoutMoonID.empty() == false )
-        {
-            const ScavengerMoonDef* pMoon = _pCatalog != nullptr ? _pCatalog->findMoon( _layoutMoonID ) : nullptr;
-            if ( io.check( pMoon != nullptr ) == false )
-                return;
-            ScavengerFacility built;
-            if ( io.check( built.createLayout( *_pCatalog, *pMoon, _layoutSeed, 1.0f ) ) )
-            {
-                _graph          = std::move( built._graph );
-                _listLockedDoor = std::move( built._listLockedDoor );
-            }
-        }
+        if ( _layoutMoonID.empty() )
+            return;
+        // 시드 0 은 난수의 고정점이라 만든 지도에는 없다. 그래프가 비었으면 카탈로그가 없거나 그 위성이 없거나 다시 만들기가 실패했다(`rebuildLayoutAfterRead`).
+        if ( _layoutSeed == 0u )
+            context.addError( "ScavengerFacility.LayoutSeedZero", "the layout of moon '%#' has seed 0", _layoutMoonID );
+        else if ( _graph.getAreas().empty() )
+            context.addError( "ScavengerFacility.LayoutNotRebuilt", "the layout of moon '%#' cannot be rebuilt from the borrowed catalog", _layoutMoonID );
     }
+
+    void ScavengerFacility::rebuildLayoutAfterRead( void* pFacility )
+    {
+        ScavengerFacility& facility = *static_cast<ScavengerFacility*>( pFacility );
+        facility._graph.clear();
+        facility._listLockedDoor.clear();
+        if ( facility._layoutMoonID.empty() || facility._layoutSeed == 0u || facility._pCatalog == nullptr )
+            return;
+        const ScavengerMoonDef* pMoon = facility._pCatalog->findMoon( facility._layoutMoonID );
+        if ( pMoon == nullptr )
+            return;
+        ScavengerFacility built;
+        if ( built.createLayout( *facility._pCatalog, *pMoon, facility._layoutSeed, 1.0f ) == false )
+            return;
+        facility._graph          = std::move( built._graph );
+        facility._listLockedDoor = std::move( built._listLockedDoor );
+    }
+
+    SW_SERIALIZE_POST_READ( sw::ScavengerFacility, ScavengerFacility, &ScavengerFacility::rebuildLayoutAfterRead );
 
 } // namespace sw
