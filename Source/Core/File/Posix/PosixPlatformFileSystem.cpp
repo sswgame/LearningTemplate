@@ -186,13 +186,6 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::createFolder( string_view path )
-    {
-        if ( path.empty() )
-            return false;
-        return mkdir( PosixFileSystemInternal::toNative( path ).c_str(), PosixFileSystemInternal::kFolderMode ) == 0; // umask 가 깎는다
-    }
-
     bool PlatformFileSystem::openHeldFolder( string_view path, HeldFolder& outFolder )
     {
         if ( path.empty() )

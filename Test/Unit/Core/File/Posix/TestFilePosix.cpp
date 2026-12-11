@@ -137,3 +137,40 @@ SW_TEST_CASE( FileTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( inside.join( "new.txt" ) ) );
     SW_EXPECT_FALSE( sw::FileUtil::exists( outside.join( "new.txt" ) ) );
 }
+
+/**
+ * @brief [FileTest] 판정 뒤 쥔 폴더를 옮기고 그 이름에 밖을 가리키는 링크를 놓아도 자식 만들기 · 복사 · 폴더 만들기는 옮겨 간 쥔 폴더 안에서 일어난다.
+ * @details 쥔 폴더 핸들은 지우기 공유를 열어 두어 이름 바꾸기를 막지 않는다. 자식 연산이 쥔 폴더 핸들 기준으로 열어야 막힌다.
+ *          변이: 자식 연산이 `parent._realPath` 에 이름을 붙인 경로로 다시 열면 바꿔 놓은 링크를 따라 `outside` 아래에 만들어(또는 만든 뒤 자리 검사로 실패해) 진다.
+ */
+SW_TEST_CASE( FileTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
+{
+    const sw::AbsolutePath root    = sw::test::makeScratchPath( "heldmove" );
+    const sw::AbsolutePath inside  = root.join( "inside" );
+    const sw::AbsolutePath moved   = root.join( "moved" );
+    const sw::AbsolutePath outside = root.join( "outside" );
+    const sw::AbsolutePath source  = root.join( "source.txt" );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( inside ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outside ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( source, "copied" ).has_value() );
+
+    const sw::expected<sw::FileWriteTarget> target = sw::FileWriteTarget::open( inside.join( "new.txt" ) );
+    SW_REQUIRE_TRUE( target.has_value() );
+
+    // 판정이 끝난 뒤 쥔 폴더를 옮기고 옛 이름이 밖을 가리키게 한다
+    SW_REQUIRE_TRUE( sw::FileUtil::renamePath( inside, moved ).has_value() );
+    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( inside, outside ) );
+
+    FILE* const pFile = sw::PlatformFileSystem::createChildFile( target->getFolder(), target->getName(), sw::PlatformFileSystem::kDefaultFileMode );
+    SW_REQUIRE_TRUE( pFile != nullptr );
+    (void)std::fclose( pFile );
+    SW_EXPECT_TRUE( sw::PlatformFileSystem::copyFileToChild( source.str(), target->getFolder(), "copy.txt" ) );
+    SW_EXPECT_TRUE( sw::PlatformFileSystem::createChildFolder( target->getFolder(), "sub" ) );
+
+    SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( moved.join( "new.txt" ) ) );
+    SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( moved.join( "copy.txt" ) ) );
+    SW_EXPECT_TRUE( sw::FileUtil::isFolder( moved.join( "sub" ) ) );
+    SW_EXPECT_FALSE( sw::FileUtil::exists( outside.join( "new.txt" ) ) );
+    SW_EXPECT_FALSE( sw::FileUtil::exists( outside.join( "copy.txt" ) ) );
+    SW_EXPECT_FALSE( sw::FileUtil::exists( outside.join( "sub" ) ) );
+}

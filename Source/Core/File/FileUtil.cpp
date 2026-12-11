@@ -461,20 +461,6 @@ namespace sw
                 return StringUtil::equals( left, right, PlatformFileSystem::kPathsAreCaseInsensitive ? TextCase::IgnoreCase : TextCase::Exact );
             }
 
-            /** @brief 폴더 하나와 그 아래를 만듭니다. 이 호출이 하나라도 만들었으면 true 입니다(이미 있거나 다른 스레드가 먼저 만들었으면 false). */
-            static bool createFolderTree( const AbsolutePath& path )
-            {
-                if ( PlatformFileSystem::createFolder( path.str() ) )
-                    return true;
-                if ( FileUtil::isFolder( path ) )
-                    return false;
-                const AbsolutePath parent = path.getParent();
-                if ( parent.empty() || parent == path )
-                    return false;
-                const bool bParentCreated = createFolderTree( parent );
-                return PlatformFileSystem::createFolder( path.str() ) || bParentCreated;
-            }
-
             static bool collectChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
             {
                 CollectContext& context = *static_cast<CollectContext*>( pContext );
@@ -916,18 +902,19 @@ namespace sw
         if ( folderPath.empty() || isFolder( folderPath ) )
             return {};
 
-        const AbsolutePath folder = folderPath.join( {} );
-        // 새 폴더도 새 자리라 이름 규칙(콘텐츠 트리는 소문자)을 지난다. 자동화 쓰기 게이트는 보지 않는다. 이미 있는 폴더에 흔히 부르는 입구다(`FileWritePolicy::registerWriteFilter`).
-        const expected<void> allowed = FileWritePolicy::validateCreateAllowed( folder );
-        if ( allowed.has_value() == false )
-            return allowed;
-        if ( FileUtilInternal::createFolderTree( folder ) )
+        // 새 폴더도 쓰기 입구와 같은 길이다. 쓰기 정책(게이트 · 새 이름 규칙)을 지난 대상의 쥔 폴더 기준으로 없는 마디를 만들어, 판정 뒤 조상을 바꿔치기해도 밖에 만들지 않는다.
+        const expected<FileWriteTarget> target = FileUtilInternal::openWriteTarget( folderPath, "ensureFolderExists" );
+        if ( target.has_value() == false )
+            return unexpected( target.error() );
+        if ( PlatformFileSystem::createChildFolder( target->getFolder(), target->getName() ) )
             FileUtilInternal::bumpCreationEpoch(); // 폴더를 만들었다(없는 폴더를 기억한 캐시가 버린다)
-        // 성공은 "폴더가 있는가" 로만 가른다. 병렬 쿠킹 · 임포트가 같은 폴더를 동시에 만들 때 다른 스레드가 먼저 만든 경쟁은 실패가 아니다.
+        // 성공은 "쥔 폴더 안 그 이름이 폴더인가" 로만 가른다. 병렬 쿠킹 · 임포트가 같은 폴더를 동시에 만들 때 다른 스레드가 먼저 만든 경쟁은 실패가 아니다.
         // 같은 이름의 파일이 막고 있으면 여전히 실패다.
-        if ( isFolder( folder ) == false )
+        const string                   reason = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
+        PlatformFileSystem::FileStatus status{};
+        if ( PlatformFileSystem::queryChildStatus( target->getFolder(), target->getName(), status ) == false || status._kind != PlatformFileSystem::FileKind::Folder )
         {
-            SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", folderPath.str(), PlatformFileSystem::describeLastError().c_str() );
+            SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", folderPath.str(), reason.c_str() );
             return FileUtilInternal::failIO( "ensureFolderExists", folderPath.str() );
         }
         return {};

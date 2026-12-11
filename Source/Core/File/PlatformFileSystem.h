@@ -57,8 +57,6 @@ namespace sw
 
         /** @brief @p path 가 가리키는 것을 묻습니다(링크는 따라간다). 없거나 못 읽으면 false 입니다. */
         [[nodiscard]] static bool queryStatus( string_view path, FileStatus& outStatus );
-        /** @brief 폴더 하나를 만듭니다(한 단계). 이 호출이 만들었을 때만 true 입니다 - 이미 있으면 false 입니다. */
-        [[nodiscard]] static bool createFolder( string_view path );
 
         // 아래 `*Child*` 연산은 연 폴더(`HeldFolder`) 안의 이름 하나만 받는다. POSIX 는 서술자 기준(`openat` · `renameat` · `unlinkat`, 링크는 `O_NOFOLLOW`)이고,
         // Windows 는 실제 자리 아래 이름을 링크 자체로 연 뒤 그 핸들의 자리(`GetFinalPathNameByHandleW`)가 그 폴더인지 보고 그 핸들로 바꾼다(Win32 에 `openat` 이 없다).
