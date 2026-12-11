@@ -96,7 +96,7 @@
 - 저장소 레코드 본문(`ServiceRecordUtil::encode` 의 `outBytes`, `ServiceRecord._bytes`)이 지우지 않는 평문 vector 라 비밀번호 해시 · 토큰 요약이 남는다. 개발 명령 `net.ticketconnect` 인자 벡터도 평문이다.
 - 모드 팩이 선언한 크기와 실제로 풀린 크기가 같은지 `PackReader` 에서 본다.
 - 되돌리기 글 적용 `applyDocumentText` 가 `void` 라 실패를 되돌리기 층이 모른다(패널 50 여 곳, 계획 E1 과 함께). 속성 격자 새 원소 칸 `_mapContainerAddText` 가 256 고정 버퍼다.
-- 탈퇴 정리 훅을 내놓는 온라인 키트 11 곳(Account · Social · Matchmaking · Chat · Mailbox 등)의 캐시 잔재와 TTL 없는 캐시 키를 점검한다. 상품이 정의에 없는 아이템(item.)을 발행하는지 아이템 카탈로그와 견주는 검사가 없다(경제 키트가 아이템 카탈로그를 받지 않는다). 길드 초대(`GuildLogic::runInvite`)가 대상 계정이 있는지 보지 않는다(소셜 키트의 이름 색인을 길드 쪽에 잇는다).
+- 채팅 기록 대기열(`ChatLogic::_listHistoryQueue`)이 탈퇴 정리 뒤에 지운 계정의 말을 저장할 수 있다(기록 TTL 이 지운다). 탈퇴 계정을 대기열에서 빼는 길을 친구 · 푸시 키트의 대기 목록 꼴로 붙인다.
 - Overworld 워프 · 조우 요청을 받을 쪽이 없어 요청 표지가 세이브에 실린다(맵 전환을 여는 경로가 생길 때 잇는다). 아직 올라오지 않은 복셀 청크도 빈 칸이라 그 위의 몸이 떨어진다.
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
 - 테스트가 없는 보안 고침: 파괴 복제 스냅숏 간격 · Shipping 해시 생략(실제 파괴 사건 · 배포 구성), 씬 오브젝트 쓰기 실패가 세이브를 실패로 돌리는지(`SceneObjectWrite::ObjectFailed`), 그래프 패널 · 프리팹 `exitFrame` 의 못 읽음 · 루트 없음. 비밀을 품은 구조체가 통째로 orphan 이 되는 경로는 남았다(JSONFields 재귀 검사가 앞에서 막는다).
@@ -109,11 +109,10 @@
 - 물리 · 내비: Jolt 다시 짓기 안의 실패(`CreateBodyWithID` · `CreateConstraint`)를 되돌리지 못한다. `NavMeshGeometry::add*` 가 void, `NavConvexVolume` 점 유한성, `INavMesh::initialize` 의 areaTable 미사용(NV26).
 - 오브젝트 · 씬: 공간 색인 층 열쇠가 서술자 주소라 모듈 재적재 뒤 옛 층을 쓴다(정의 10 곳). 레이어로 껐다 켠 상태 보관 오브젝트가 보관 표에서 빠진다. `SceneSettings::validate` 가 레이어 이름의 쉼표만 막는다.
 - 창 · UI: 시한 넘긴 스플래시 스레드가 `XOpenDisplay` · `wl_display_connect` 안에서 멎으면 join 이 기다린다. X11 `discardQueuedPropertyEvents` 가 다른 속성 알림도 버린다. UI 인스턴스 트리 재귀(`UIPaintContext` · `UINavigationSolver` · `collectRecursive`)에 깊이 상한이 없다.
-- 키트 시계 남은 곳: 트램펄린 아레나 `-1000` 마법값 둘, KartRace `_firstFinishTime` 음수 표지, `_time += dt` 꼴 Kits 13 · Game/Runtime 12 곳(고정 걸음이면 `StepCount`), `MetroidvaniaDuelist::kNeverPressed` · `AIDirectorIntensityModel::kNeverFought` · 입력 `kNeverPressedSentinel` 은 `optional<float32>`, `BattleRoyaleZone` 손 진행률은 `Countdown::getProgress`.
+- `BattleRoyaleZone::_stageRemaining` 을 Countdown 칸으로 옮기려면 복제 배치 생성기(`MemberCollector::classifyLayoutType`)에 Countdown 인코딩을 더하고, 단계 사이에 남는 시간을 넘기는 걸음 나누기를 Countdown 늦음 규칙에 맞춘다(빌드로만 확인된다).
 - fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - 서버 기동 · 명령줄: `-workers` 범위를 명령줄 인자 표(Min · Max 칸)가 보게 한다. `AudioSubsystem::initialize` 의 다시 열기 간격 검사가 `AudioSettings::validate` 와 따로 있다. `PackPatchTrust::resolve` 의 NotConfigured 갈래는 부르는 곳이 없다.
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다. 원인을 찾는다(테스트는 노드 수 단언으로 되돌려 두었다).
-- 저장 키를 `ServiceKeyUtil::makeHex64` 로 손 조립해 표에 쓰는 곳 33 곳(LoginStoreLogic 12 · GuildLogic 13 · TradeStoreLogic 6 · MailboxStoreLogic 1 · ServiceSanction 1)을 `ServiceKey` 모양으로 옮긴다.
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 - 팩 청크 목록에 서명이 없고 내용 해시가 FNV-1a 다(w-d4-02). 암호 해시와 서명으로.
 - `Scene::getOrAssignFileID` 가 const 인데 씬을 바꾼다. `captureSnapshot` 을 expected 로(w-d4-13).
