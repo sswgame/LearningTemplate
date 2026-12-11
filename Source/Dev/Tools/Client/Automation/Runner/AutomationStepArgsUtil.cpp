@@ -9,8 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationRunnerParams.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {

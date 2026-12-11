@@ -10,15 +10,15 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"

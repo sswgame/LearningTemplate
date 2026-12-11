@@ -12,6 +12,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
@@ -25,7 +26,6 @@
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 

@@ -70,9 +70,9 @@ namespace sw
         , _pipeline{}
         , _lastPendingPSOBatchCount{ 0 }
         , _bOffscreenRenderer{ SW_FALSE }
-        , _capture{ _pDevice, _state.getMainView()._transientPool, _pipelineResource }
+        , _pCapture{ IFrameCapture::create( _pDevice, _state.getMainView()._transientPool, _pipelineResource ) }
         , _displayEncode{ _pDevice, _psoManager }
-        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _capture, _displayEncode }
+        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode }
         , _host{}
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
@@ -1240,11 +1240,12 @@ namespace sw
         const uint32 viewportHeight = MathUtil::roundToInt<uint32>( static_cast<float32>( height ) * settings._screenRect._w );
         _upscale.prepareUpscale( _state.getMainView(), viewportWidth, viewportHeight );
         _postProcessMaterials.prepareView( phase, _state.getMainView() );
-        // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
-        const RHIFormat captureExchangeFormat = _pDevice == nullptr                   ? RHIFormat::Unknown
-                                              : _state._outputRenderTarget != nullptr ? _pDevice->getTextureFormat( _state._outputRenderTarget )
-                                                                                      : _pDevice->getUITargetFormat();
-        _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
+        if ( _pCapture != nullptr )
+        {
+            // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
+            const RHIFormat captureExchangeFormat = _state._outputRenderTarget != nullptr ? _pDevice->getTextureFormat( _state._outputRenderTarget ) : _pDevice->getUITargetFormat();
+            _pCapture->ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
+        }
         prepareDisplayEncode();
     }
 
@@ -1284,7 +1285,8 @@ namespace sw
             _viewResources.releaseViewTransients( *pView );
         }
         // 캡처도 트랜지언트와 크기가 같아야 한다. 같이 버리고 다음 ensureTransientResources 가 새 크기로 만든다.
-        _capture.releasePresent();
+        if ( _pCapture != nullptr )
+            _pCapture->releasePresent();
         _displayEncode.release();
     }
 

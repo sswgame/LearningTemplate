@@ -9,9 +9,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 

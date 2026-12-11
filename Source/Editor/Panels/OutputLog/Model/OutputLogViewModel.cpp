@@ -6,14 +6,13 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {

@@ -15,6 +15,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -39,17 +40,17 @@ SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
     // 표시가 형식 정보까지 실리고 파생이 물려받아야 아래 걷기가 디렉터를 고른다
     SW_EXPECT_TRUE( pGameMode->_metadata->_bStateBytesRoot == SW_TRUE );
     SW_EXPECT_TRUE( pDerived->_metadata->_bStateBytesRoot == SW_TRUE );
-    vector<string> listUnsupported;
+    ValidationContext context;
     registry.forEachType( [&]( const TypeInfo& type )
     {
         if ( type._metadata->_bStateBytesRoot == SW_TRUE )
-            StateIO::collectUnsupportedStateProperties( type, listUnsupported );
+            StateIO::validateStateLayout( type, context );
     } );
-    for ( const string& field : listUnsupported )
+    for ( const ValidationIssue& issue : context.getIssues() )
     {
-        SW_EXPECT_TRUE_MSG( false, field.c_str() );
+        SW_EXPECT_TRUE_MSG( false, issue._message.c_str() );
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, context.getIssues().size() );
 }
 
 /** @brief [GameModeTest] 두 번 열면 앞 판의 값이 남지 않는다 — 더하기만 하는 칸도, 조건이 맞을 때만 적는 칸(수 · 비트필드 · 목록)도 */

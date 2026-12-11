@@ -13,11 +13,11 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"

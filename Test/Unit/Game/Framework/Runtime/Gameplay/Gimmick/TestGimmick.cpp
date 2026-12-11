@@ -2,7 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -20,7 +19,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
 
 using namespace sw;
 
@@ -208,12 +206,6 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
     }
     rig._circuit.collectRecentTransitions( listTransition );
     SW_EXPECT_EQUAL( size_t( Gimmick::kTransitionCapacity ), listTransition.size() );
-
-    DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
-    rig._circuit.writeDebugLines( writer, 64 );
-    SW_REQUIRE_TRUE( writer.getLineCount() > 3 );
-    SW_EXPECT_EQUAL( string( "step" ), writer.getLineAt( 0 )._label );
-    SW_EXPECT_EQUAL( string( "s (Trigger)" ), writer.getLineAt( 1 )._label );
 }
 
 // 정의 순서가 평가 순서가 아니다.
@@ -833,8 +825,8 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 /** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
-    const FlagName             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
-    GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
+    const FlagName                             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
+    GimmickSequenceRig                         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
     const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );

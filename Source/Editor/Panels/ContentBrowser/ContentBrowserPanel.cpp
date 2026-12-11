@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -33,7 +34,6 @@
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"

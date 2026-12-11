@@ -1,5 +1,5 @@
 // SceneStreamingHLODTest — 씬 스트리밍 (라): 셀 조각의 HLOD 대리는 조각이 올라 있지 않을 때만 켜지고, 자리의 스트리밍 우선순위는 셀 읽기 차례와 같은 값이며,
-// 로드 큐는 개발 도구가 본다(`DevSceneStreamingAccessTest`).
+// 로드 큐는 `SceneStreamingLoadQueueTest` 가 본다.
 #include "pch.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"

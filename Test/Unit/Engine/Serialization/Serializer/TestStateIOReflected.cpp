@@ -12,6 +12,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
@@ -408,7 +409,7 @@ static_assert( sw::StateIO::findStateValue<int32>() == nullptr );
  * @details 코덱 없는 값 형식(Core 템플릿 같은)을 상태 칸에 두면 저장하는 순간 프로세스가 멈춘다. 어느 칸이 실려야 하는지는 런타임 레지스트리
  *          (내장 표 · 열거 · 반사 구조체)가 정해 생성 코드의 static_assert 로 옮길 수 없어서, 여기서 모든 형식을 걸어 걸린 칸을 모두 찍고 진다.
  *          상태 바이트로 오는 형식은 컴포넌트가 아닌 형식과 `Component::kStateBytesRoot` 를 켠 컴포넌트다(그 밖의 컴포넌트는 컴파일이 막는다).
- *          나머지 컴포넌트를 건너뛰는 까닭은 `StateIO::collectUnsupportedStateProperties` 설명에 있다.
+ *          나머지 컴포넌트를 건너뛰는 까닭은 `StateIO::validateStateLayout` 설명에 있다.
  */
 SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
 {
@@ -417,16 +418,24 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     SW_REQUIRE_NOT_NULL( pComponent );
     SW_EXPECT_TRUE( pComponent->_metadata->_bStateBytesRoot == SW_FALSE );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다
     const sw::hashed_string refusedFixture = sw::typeFqn<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
-    sw::vector<sw::string>  listUnsupported;
+    sw::ValidationContext   context;
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
         const bool bStateBytes = type.isDerivedFrom( pComponent ) == false || type._metadata->_bStateBytesRoot == SW_TRUE;
         if ( bStateBytes && type._fullyQualifiedName != refusedFixture )
-            sw::StateIO::collectUnsupportedStateProperties( type, listUnsupported );
+            sw::StateIO::validateStateLayout( type, context );
     } );
-    for ( const sw::string& field : listUnsupported )
+    for ( const sw::ValidationIssue& issue : context.getIssues() )
     {
-        SW_EXPECT_TRUE_MSG( false, field.c_str() );
+        SW_EXPECT_TRUE_MSG( false, issue._message.c_str() );
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, context.getIssues().size() );
+
+    // 걷기가 실을 수 없는 칸을 멈추지 않고 적는지는 멈추는 픽스처로 본다(핸들 칸 하나).
+    const sw::TypeInfo* pRefused = registry.findType( refusedFixture );
+    SW_REQUIRE_NOT_NULL( pRefused );
+    sw::ValidationContext refused;
+    sw::StateIO::validateStateLayout( *pRefused, refused );
+    SW_EXPECT_EQUAL( 1u, refused.countWithLogID( "StateIO.UnsupportedStateField" ) );
+    SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( refused.joinMessages(), "StateIOReflectedTestHandle::_target" ), refused.joinMessages().c_str() );
 }

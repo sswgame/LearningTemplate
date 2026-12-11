@@ -8,17 +8,16 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
@@ -318,15 +317,15 @@ namespace sw
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return DevCommandFailure::make( "no active scene" );
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-                vector<DevSceneStreamingAccess::LoadQueueEntry> listCell;
-                DevSceneStreamingAccess::collectLoadQueue( streaming, listCell );
+                vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
+                streaming.collectLoadQueue( listCell );
                 StringBuilder<constant::buffer::kMax256> lineBuilder;
                 lineBuilder.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(),
-                                          streaming.getLoadedCellCount(), DevSceneStreamingAccess::getShownHLODCount( streaming ), DevSceneStreamingAccess::getHLODCount( streaming ) );
+                                          streaming.getLoadedCellCount(), streaming.getShownHLODCount(), streaming.getHLODCount() );
                 reply = string( lineBuilder.view() );
                 for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
                 {
-                    const DevSceneStreamingAccess::LoadQueueEntry& entry = listCell[index];
+                    const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];
                     string                                         layers;
                     for ( const string& layer : entry._listDataLayer )
                     {

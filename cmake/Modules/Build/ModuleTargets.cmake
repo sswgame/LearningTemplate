@@ -78,7 +78,7 @@ endfunction()
 # 매니페스트 두 곳에 적으면 어긋나도 아무도 모른다(언리얼 `.uplugin` 의 모듈 `Type` 이 한 곳인 것과 같다).
 #
 #   DEV_TYPE    SHARED | MODULE                              동적 모듈 구성의 라이브러리 종류. 정적 모듈 구성(SW_STATIC_MODULES — 배포 · 웹 · Android 개발)은 늘 STATIC 이다
-#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR        내보내기 매크로(`sw_configure_dll_exports`)
+#   EXPORTS     GAME | MODULE | MODULE_SHARED | EDITOR | DEV_GAME   내보내기 매크로(`sw_configure_dll_exports`)
 #   LOG_TAG     로그 태그(SW_LOG_TAG)
 #   FOLDER      IDE 폴더
 #   SOURCES     소스
@@ -163,6 +163,8 @@ function(sw_add_module_library TARGET_NAME)
 		sw_add_shared_pch_owner(sw_game_pch "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
 			LINK Engine ModuleAPI GameFramework sw_global_options
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
+		# 게임은 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
+		sw_link_engine_dev(sw_game_pch)
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -346,7 +348,7 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 	)
 endfunction()
 
-# sw_link_engine_dev — 키트 · 게임 모듈 TARGET_NAME 이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
+# sw_link_engine_dev — 게임 모듈 TARGET_NAME(과 그 공유 PCH 소유자)이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · 테스트 소스만 본다(TargetLayers `[devAllow]`).
 #   배포 구성은 EngineDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않으므로 링크할 것이 없다.
 function(sw_link_engine_dev TARGET_NAME)
 	if(TARGET EngineDev AND TARGET ${TARGET_NAME})
@@ -368,8 +370,8 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# (섞으면 전용 서버 구성이 `Client/` 소스를 짓게 되어 `sw_require_built_sources` 가 멈춘다). 이 키트 폴더 바로 아래만 본다 — `…/Chat/Client/` 처럼
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	sw_get_module_folder_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
-	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/`(예: `Dev/Client/`)는 sw_add_module_library 가 대상 종류로 거른다
-	sw_allow_dev_headers(kit ${list_kit_source}) # 키트 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · 테스트 소스만 본다
+	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/` 는 sw_add_module_library 가 대상 종류로 거른다
+	# 키트는 개발 헤더 · EngineDev 를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`sw_add_dev_feature`, `Source/Dev/Features/<키트>/`)이다.
 	sw_add_module_library(${KIT_NAME}
 		DEV_TYPE SHARED
 		EXPORTS GAME
@@ -391,7 +393,6 @@ function(sw_add_game_framework_kit KIT_NAME)
 		endif()
 		target_link_libraries(${KIT_NAME} PUBLIC ${kit_dependency})
 	endforeach()
-	sw_link_engine_dev(${KIT_NAME})
 	# 키트의 에디터 확장(언리얼 플러그인의 <X>Editor 모듈)은 키트 폴더의 Editor/ 다. 런타임 · 서버로 나뉜 키트는 `Runtime/` 이 이 함수를 부르고
 	# 확장은 그 옆(`<기능>/Editor/`)에 있다.
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")
@@ -442,6 +443,43 @@ function(sw_add_game_module MODULE_NAME)
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")
 		add_subdirectory(Editor)
 	endif()
+endfunction()
+
+# ------------------------------------------------------------------------------
+# sw_add_dev_feature — 개발 기능 DLL 하나(`Source/Dev/Features/<이름>/`, 매니페스트 종류 DevFeature). 폴더의 CMakeLists 한 줄이다(키트와 같다).
+#   개발 기반 EngineDev(감시 값 · 개발 명령 · HUD 절 등록부)와 매니페스트 의존 가운데 키트 · GameFramework 를 링크한다(목록은 매니페스트가 원본, 에디터 확장과 같다).
+#   키트의 개발 몫(감시 값 · 개발 명령)을 키트 DLL 밖에 두어 개발 구성의 키트 DLL 이 배포본과 같은 소스로 지어지고, 개발 몫만 따로 핫 리로드한다.
+#   언리얼은 같은 자리를 런타임 모듈 안 `WITH_GAMEPLAY_DEBUGGER` 로 두지만, 여기는 모듈 단위 리로드가 있어 DLL 로 가른다.
+#   바로 아래 `Client/` · `Server/` 는 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 빼고, Source/Dev 가 매니페스트로 따로 올린다.
+#   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(DevTools · SW_TOOL_INTERNAL)이다.
+# ------------------------------------------------------------------------------
+function(sw_add_dev_feature MODULE_NAME)
+	cmake_parse_arguments(ARG "" "" "LINK_PRIVATE;DEFINITIONS" ${ARGN})
+	sw_skip_inactive_module(${MODULE_NAME} skip)
+	if(skip)
+		return()
+	endif()
+	sw_glob_source_tree(list_dev_feature_source RECURSE "*.cpp" "*.h")
+	sw_get_module_folder_regex(dev_feature_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
+	list(FILTER list_dev_feature_source EXCLUDE REGEX "${dev_feature_directory_regex}/(Client|Server)/")
+	set(list_linked_module "")
+	get_property(list_dependency GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_DEPENDENCIES)
+	foreach(dependency IN LISTS list_dependency)
+		get_property(dependency_kind GLOBAL PROPERTY SW_MODULE_${dependency}_KIND)
+		if(dependency_kind STREQUAL "Kit" OR dependency_kind STREQUAL "GameFramework")
+			list(APPEND list_linked_module ${dependency})
+		endif()
+	endforeach()
+	sw_add_module_library(${MODULE_NAME}
+		DEV_TYPE MODULE
+		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`SW_DEV_FEATURE` · `SW_DEV_COMMAND` · 감시 값)만 한다
+		LOG_TAG "DevFeature"
+		FOLDER "Source/Dev/Features"
+		SOURCES ${list_dev_feature_source}
+		LINK_PRIVATE EngineDev Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
+		DEFINITIONS ${ARG_DEFINITIONS}
+		REFLECTION_EXCLUDE "${dev_feature_directory_regex}/(Client|Server)/"
+	)
 endfunction()
 
 # ------------------------------------------------------------------------------

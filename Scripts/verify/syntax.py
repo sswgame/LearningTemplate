@@ -87,8 +87,10 @@ from common.verify_config import MemoryAdmission
 from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
 from generate.generator_output import GeneratorError, find_generators
 from generate.module_layer_guards import collect_all_module_layer_guards
-from generate.target_guards import GUARD_FOLDER_NAME, write_guard_set, write_target_guard_folders
+from generate.target_guards import CLIENT_GUARD_NAME, DEV_ALLOW_FOLDER_NAME, GUARD_FOLDER_NAME, MODULE_KINDS, RULE_FILE as TARGET_RULE_FILE, SERVER_GUARD_NAME, get_guard_name, write_guard_set, write_target_guard_folders
+from common.config_file import require_config, require_value
 from common.cpp_text import is_reflection_input
+from common.module_manifest import read_module_manifests
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
 DEFAULT_PRESET = RELEASE_PRESET
@@ -122,6 +124,10 @@ LAYER_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]generated[/\\]sw[/\\]\w*G
 #: 층 표 모듈의 층 가드 자리(`…/generated/sw/EngineLayerGuards/layer3`). DB 명령의 층은 본 트리를 지을 때의 표라
 #: 옮긴 파일 · 키를 바꾼 파일은 이 트리의 표와 다르다. TU 를 고를 때 파일마다 이 트리의 표로 다시 고른다(`retarget_layer_guard`).
 MODULE_LAYER_GUARD_PATTERN = re.compile(r"(?<=[/\\]generated[/\\]sw[/\\])(Core|Engine|GameFramework|Editor)LayerGuards([/\\])layer\d+")
+#: 타깃 가드 include 한 개(`-I<빌드>/guards/kit` · `…/guards/module/Game_X`). 첫째 묶음은 `guards` 까지의 앞머리, 둘째는 가드 이름이다.
+TARGET_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I(\S*?[/\\]" + GUARD_FOLDER_NAME + r"[/\\])(\S+)")
+#: 개발 전용 .cpp(CMake `sw_allow_dev_headers` 의 `/Dev/.*\.cpp$` 와 같다).
+DEV_SOURCE_PATTERN = re.compile(r"/Dev/.*\.cpp$")
 #: 빠진 선언 오류에서 그 이름(`unknown type name 'Foo'` 의 Foo).
 MISSING_NAME_PATTERN = re.compile(r"error: (?:unknown type name|use of undeclared identifier|no (?:template|type|member) named|"
                                   r"variable has incomplete type|member access into incomplete type|incomplete type) '(?:const )?([^']+)'")
@@ -403,12 +409,56 @@ def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path, sa
         # 자기 폴더의 TU 가 아래 폴더(Model 같은 층 가드가 다른 폴더)보다 앞선다.
         list_key = [key for key in list_key if "/" not in key[len(prefix):]] or list_key
         if list_key:
-            unit = units[next((key for key in list_key if make_branch(key) == wanted), list_key[0])]
-            return SyntaxUnit(tree_root / relative, unit.directory, unit.arguments)
+            key = next((key for key in list_key if make_branch(key) == wanted), list_key[0])
+            unit = units[key]
+            return SyntaxUnit(tree_root / relative, unit.directory, retarget_target_guard(unit.arguments, relative, key))
         if same_folder:
             return None
         folder = folder.parent
     return None
+
+
+@functools.cache
+def read_tree_module_guards() -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """이 트리 매니페스트가 모듈별 가드를 거는 모듈의 (`Source/` 아래 폴더, 타깃 가드 이름들), 긴 폴더부터. 가드 이름은 configure 의 `sw_apply_module_layer_guard` 와 같다(종류 가드 + `module/<이름>`)."""
+    list_module = [module for module in read_module_manifests(get_project_root() / "Source") if module.kind in MODULE_KINDS]
+    return tuple(sorted(((module.folder, (module.kind.lower(), f"module/{get_guard_name(module)}")) for module in list_module), key=lambda entry: len(entry[0]), reverse=True))
+
+
+def find_module_guards(relative: str) -> tuple[str, tuple[str, ...]] | None:
+    """`Source/…` · 짝 `Test/Unit/…` 파일 @p relative 를 가진 모듈의 (폴더, 타깃 가드 이름들). 모듈별 가드를 받는 모듈 밖이면 None 이다. DB 키가 소문자라 대소문자를 가리지 않는다."""
+    lowered = relative.lower()
+    inner = next((lowered[len(prefix):] for prefix in ("source/", "test/unit/") if lowered.startswith(prefix)), None)
+    if inner is None:
+        return None
+    return next((entry for entry in read_tree_module_guards() if inner.startswith(entry[0].lower() + "/")), None)
+
+
+@functools.cache
+def read_dev_allow_guards() -> frozenset[str]:
+    """이 트리 `[devAllow]` 의 가드 이름 — 그 가드 타깃의 개발 전용 .cpp 가 `devallow/<가드>` 를 앞에 받는다."""
+    return frozenset(require_value(require_config(TARGET_RULE_FILE), "devAllow", dict, TARGET_RULE_FILE))
+
+
+def retarget_target_guard(arguments: str, relative: str, borrowed: str) -> str:
+    """빌린 명령(@p borrowed 의 것)의 타깃 가드를 @p relative 를 가진 모듈의 가드로 바꾼다. 둘이 같은 모듈이거나 @p relative 가 모듈 밖이면 그대로다.
+    configure 전의 새 모듈(개발 기능 DLL 등) 파일이 이웃 타깃(DevTools)의 명령을 빌려 그 가드로 보이면 의존 키트 헤더가 거짓 위반이 된다. 구성 가드(서버 · 클라이언트)는 남긴다.
+    개발 전용 .cpp · 테스트는 그 모듈 종류가 `[devAllow]` 에 있으면 `devallow/<종류>` 를 앞에 둔다(CMake `sw_allow_dev_headers` 와 같은 판정)."""
+    owner = find_module_guards(relative)
+    if owner is None or owner == find_module_guards(borrowed):
+        return arguments
+    list_match = [match for match in TARGET_GUARD_INCLUDE_PATTERN.finditer(arguments) if match.group(2) not in (SERVER_GUARD_NAME, CLIENT_GUARD_NAME)]
+    if not list_match:
+        return arguments
+    prefix = list_match[0].group(1)
+    separator = prefix[-1]
+    kind_guard = owner[1][0]
+    is_dev_source = DEV_SOURCE_PATTERN.search(relative) is not None or is_test_path(relative)
+    list_name = ([f"{DEV_ALLOW_FOLDER_NAME}/{kind_guard}"] if is_dev_source and kind_guard in read_dev_allow_guards() else []) + list(owner[1])
+    flags = "".join(f" -I{prefix}{name.replace('/', separator)}" for name in list_name)
+    kept = TARGET_GUARD_INCLUDE_PATTERN.sub(lambda match: match.group(0) if match.group(2) in (SERVER_GUARD_NAME, CLIENT_GUARD_NAME) else "", arguments)
+    position = list_match[0].start()
+    return kept[:position] + flags + kept[position:]
 
 
 @functools.cache

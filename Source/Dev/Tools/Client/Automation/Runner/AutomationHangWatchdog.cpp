@@ -17,11 +17,10 @@
 
 #include "Dev/Engine/Automation/AutomationResult.h"
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportWriter.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 

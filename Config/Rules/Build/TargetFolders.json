@@ -6,6 +6,7 @@
         "Source/Dev/Engine/Client/": "EngineDev 의 클라이언트 전용 몫(오디오 버스 이름 출처 — Engine Audio 는 전용 서버가 짓지 않는다)",
         "Source/Game/Framework/Client/":"GameFramework 의 보이는 몫(HUD · 마커 · 뷰 · 상점 · 인벤토리 화면)",
         "Source/Dev/Game/Client/": "GameFrameworkDev 의 화면 쪽 개발 도구(HUD · 흐름 · 상점 · 인벤토리 디버그 화면)",
+        "Source/Dev/Features/": "개발 기능 DLL 의 `Client/` 는 따로 짓는 개발 기능 DLL(DevFeature_Client_<X>, 매니페스트 `_listTarget` 이 Client — 키트 Game_Client_<X> 의 개발 몫)이다",
         "Source/Game/Framework/Kits/": "키트의 `Client/` 는 따로 짓는 모듈(Game_Client_<X>, 매니페스트 `_listTarget` 이 Client)이고 그 안의 더 깊은 `Client/`(예: `Dev/Client/`)도 같다",
         "Source/Game/Samples/Hub/Client/": "Hub 의 화면 시연(인벤토리 · 상점 데모 컴포넌트)",
         "Source/Game/Samples/Hub/Online/Client/": "Hub 온라인 상점의 개발 전용 클라이언트 몫(Dev/OnlineShop)",

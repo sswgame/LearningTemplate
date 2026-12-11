@@ -10,9 +10,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"

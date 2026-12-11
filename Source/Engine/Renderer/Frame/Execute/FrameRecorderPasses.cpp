@@ -29,7 +29,7 @@
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
@@ -47,7 +47,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Capture/FrameCapture.h"
+#include "Engine/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
@@ -1421,7 +1421,7 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.PresentSourceColorNo", "Present source color has no transient (its allocation failed) - the output is not drawn" );
         }
         if ( target._bCaptureFromOutput == SW_TRUE && isLastSwapchainWriter( passDesc ) )
-            _capture.copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
+            _pCapture->copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
         drawDevOverlay( context, passDesc, target ); // Canvas 패스가 없는 파이프라인은 Present 가 마지막 쓰기다
     }
 
@@ -1454,7 +1454,7 @@ namespace sw
         if ( target._bCaptureToBack == SW_TRUE && bLastWriter && shouldDrawCaptureOnScreen( target ) == false )
             context._pCmd->blitTexture( target._texture, getScreenTarget() );
         if ( target._bCaptureFromOutput == SW_TRUE && bLastWriter )
-            _capture.copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
+            _pCapture->copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
         drawDevOverlay( context, input._passDesc, target );
     }
 

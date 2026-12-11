@@ -27,10 +27,12 @@ ENUM_NAMES = {"KINDS": "ModuleKind", "PLATFORMS": "ModulePlatform", "CONFIGURATI
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\(.*\))?[ \t]*[,=]")
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
+# 의존이 꺼지면 오류 대신 함께 꺼지는 종류(그 모듈만 없다) — 런타임 `ModuleCatalog` 의 isFollowerKind 와 같다. 쓰지 않는 키트를 살리는 쪽도 아니다.
+FOLLOWER_KINDS = ("EditorExtension", "DevFeature")
 # 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 # 키트 · 게임 폴더 이름 규칙 — 모듈 폴더 이름이 모듈 이름과 대상을 정한다(언리얼 플러그인 모듈 Type: Runtime · ClientOnly · ServerOnly · Editor).
-# 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 이 표의 하위 폴더뿐이다. `Dev/` 는 모듈이 아니라 같은 모듈의 개발 전용 소스다(`Config/Rules/Build/DevFolders.json`).
+# 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 이 표의 하위 폴더뿐이다. 키트의 개발 몫은 `Source/Dev/Features/` 의 개발 기능 DLL(`DevFeature_<X>`)이다.
 # 이름을 폴더에서 정하므로 철자가 다른 폴더(`Shared/` · `ClientSide/`)나 폴더와 다른 이름은 configure(`resolve-modules`)가 멈춘다.
 KIT_ROOT = "Game/Framework/Kits"
 EDITOR_PLUGIN_ROOT = "Game/Framework/Plugin/Editor"
@@ -154,7 +156,9 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
             raise ConfigError(path, "_listDependency 의 줄마다 _name 이 있어야 한다")
         list_dependency.append(entry["_name"])
         list_min_version.append(entry.get("_minVersion", "0.0.0"))
-    # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈) — 런타임 `ModuleCatalog::parseManifest` 와 같은 검사.
+    # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다 — 런타임 `ModuleCatalog::parseManifest` 와 같은 검사.
+    if kind == "DevFeature" and list_configuration != ("Dev",):
+        raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')
     if kind == "EditorExtension":
         if list_configuration != ("Dev",):
             raise ConfigError(path, 'EditorExtension 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')

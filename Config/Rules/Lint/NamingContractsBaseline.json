@@ -151,7 +151,6 @@
     "Source/Engine/Character/Socket/SocketSetComponent.h": {"try-out": 3},
     "Source/Engine/Cloth/ClothComponent.h": {"try-out": 4},
     "Source/Engine/Config/PlatformConfigOverride.h": {"try-out": 1},
-    "Source/Engine/Console/DebugHUDRegistrySubsystem.cpp": {"try-out": 1},
     "Source/Engine/Content/AssetPaths.cpp": {"try-out": 2},
     "Source/Engine/Content/AssetScanCache.h": {"mutable-query": 1},
     "Source/Engine/Content/ContentHash.h": {"mutable-query": 1},

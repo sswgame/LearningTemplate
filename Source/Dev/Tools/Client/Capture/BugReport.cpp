@@ -17,13 +17,13 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"

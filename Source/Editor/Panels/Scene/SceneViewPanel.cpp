@@ -7,6 +7,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -18,7 +20,6 @@
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
 #include "Editor/Viewport/EditorViewportClient.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>

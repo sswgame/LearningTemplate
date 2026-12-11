@@ -32,7 +32,7 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
@@ -48,7 +48,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Capture/FrameCapture.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
@@ -115,7 +114,7 @@ namespace sw
     FrameRecorder::~FrameRecorder() = default;
 
     FrameRecorder::FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
-                                  FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, FrameCapture& capture,
+                                  FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, IFrameCapture* pCapture,
                                   FrameDisplayEncode& displayEncode )
         : _pDevice{ pDevice }
         , _pipelineResource{ pipeline }
@@ -125,7 +124,7 @@ namespace sw
         , _upscale{ upscale }
         , _fog{ fog }
         , _extensionHost{ extensionHost }
-        , _capture{ capture }
+        , _pCapture{ pCapture }
         , _displayEncode{ displayEncode }
         , _framePassRecorder{ pDevice, state, psoManager }
         , _frameGraphContext{}

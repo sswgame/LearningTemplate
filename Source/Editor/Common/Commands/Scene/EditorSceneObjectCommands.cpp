@@ -12,6 +12,8 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
@@ -26,7 +28,6 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"

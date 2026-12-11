@@ -6,7 +6,8 @@
  */
 #include "pch.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Engine/UI/UISubsystem.h"
 
 #include "Game/Framework/Client/Shop/ShopScreen.h"

@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -14,7 +15,6 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>

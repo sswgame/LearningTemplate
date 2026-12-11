@@ -10,11 +10,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw::editor
 {

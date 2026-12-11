@@ -206,6 +206,14 @@ SW_TEST_CASE( ModuleCatalogTest, EditorExtensionsMustBeDevAndNeedTheEditor )
     Util::expectParseError( R"({ "_name": "E", "_version": "1.0.0", "_kind": "EditorExtension", "_listConfiguration": ["Dev"], "_listTarget": ["Client"] })", "must list" );
 }
 
+// 개발 기능도 Dev 전용이다 — 배포 구성에 들면 개발 기반(DevTools)이 없는 실행이 그 등록부를 찾다 진다.
+SW_TEST_CASE( ModuleCatalogTest, DevFeaturesMustBeDev )
+{
+    Util::expectParseError( R"({ "_name": "D", "_version": "1.0.0", "_kind": "DevFeature", "_listConfiguration": ["Dev", "Shipping"], "_listTarget": ["Client"] })", "Dev only" );
+    ModuleManifest manifest;
+    SW_EXPECT_TRUE( ModuleCatalog::parseManifest( R"({ "_name": "D", "_version": "1.0.0", "_kind": "DevFeature", "_listConfiguration": ["Dev"], "_listTarget": ["Client"] })", {}, manifest ).has_value() );
+}
+
 SW_TEST_CASE( ModuleCatalogTest, DuplicateNamesAreRefused )
 {
     ModuleCatalog catalog;
@@ -384,6 +392,36 @@ SW_TEST_CASE( ModuleCatalogTest, EditorExtensionFollowsItsDependency )
     SW_REQUIRE_TRUE( catalog.resolve( Util::makeContext(), resolution ).has_value() );
     SW_EXPECT_FALSE( resolution.isActive( "Ext" ) );
     SW_EXPECT_TRUE( Util::findReason( resolution, "Ext" ).find( "needs KitOff" ) != string::npos );
+}
+
+// 개발 기능도 확장처럼 의존이 꺼지면 오류 없이 따라 꺼진다(빌드 쪽 FOLLOWER_KINDS 와 같다).
+SW_TEST_CASE( ModuleCatalogTest, DevFeatureFollowsItsDependency )
+{
+    ModuleCatalog  catalog;
+    ModuleManifest kit     = Util::makeManifest( "KitOff" );
+    kit._bEnabledByDefault = false;
+    Util::add( catalog, std::move( kit ) );
+    Util::add( catalog, Util::makeManifest( "DevFeature_Kit", ModuleKind::DevFeature, { "KitOff" } ) );
+    ModuleResolution resolution;
+    SW_REQUIRE_TRUE( catalog.resolve( Util::makeContext(), resolution ).has_value() );
+    SW_EXPECT_FALSE( resolution.isActive( "DevFeature_Kit" ) );
+    SW_EXPECT_TRUE( Util::findReason( resolution, "DevFeature_Kit" ).find( "needs KitOff" ) != string::npos );
+}
+
+// 매니페스트에서 끈 개발 기능은 로드 목록에 들지 않는다 — DLL 이 오르지 않아 등록(`SW_DEV_FEATURE`)이 없고 붙은 것도 없다(풀기는 `DevFeatureRegistryTest` 가 본다).
+SW_TEST_CASE( ModuleCatalogTest, DisabledDevFeatureIsNotLoaded )
+{
+    ModuleCatalog  catalog;
+    ModuleManifest feature     = Util::makeManifest( "DevFeature_Off", ModuleKind::DevFeature );
+    feature._bEnabledByDefault = false;
+    Util::add( catalog, std::move( feature ) );
+    ModuleResolution resolution;
+    SW_REQUIRE_TRUE( catalog.resolve( Util::makeContext(), resolution ).has_value() );
+    SW_EXPECT_FALSE( resolution.isActive( "DevFeature_Off" ) );
+    for ( const string& name : resolution._listLoadOrder )
+    {
+        SW_EXPECT_FALSE( name == "DevFeature_Off" );
+    }
 }
 
 // 확장의 의존이 확장이면 목록 순서와 상관없이 함께 꺼져야 한다 — 뒤에 있는 확장이 꺼진 줄 모르면 해석 전체가 오류로 멈춘다.

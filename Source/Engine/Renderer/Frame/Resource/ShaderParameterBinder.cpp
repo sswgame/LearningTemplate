@@ -7,7 +7,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
@@ -144,11 +144,8 @@ namespace sw
          */
         struct ShaderParameterBinderInternal
         {
-            /** @brief 이번 바인딩에서 bindless 인덱스를 검사하는지입니다. 배포 구성은 늘 false 다. */
-            static bool isIndexCheckOn( const BindlessIndexCheckSite* pIndexCheck )
-            {
-                return pIndexCheck != nullptr && BindlessIndexValidator::isEnabled();
-            }
+            /** @brief 이번 바인딩에서 bindless 인덱스를 검사하는지입니다. 검사 데코레이터가 붙지 않았으면(배포 · 개발 기능 꺼짐) false 다. */
+            static bool isIndexCheckOn( const BindlessIndexCheckSite* pIndexCheck ) { return pIndexCheck != nullptr && pIndexCheck->isEnabled(); }
 
             /** @brief 넘기는 bindless 인덱스가 살아 있는 슬롯인지 봅니다. 죽은 번호는 DX12 · Vulkan 에서 디바이스 손실로 끝나므로 검사가 로그로 남긴다. */
             template <typename Index>
@@ -323,7 +320,7 @@ namespace sw
                     {
                         validateIndex( pIndexCheck, bCheckIndex, buffer._index, bind._lookupKey );
                         if ( bCheckIndex )
-                            (void)BindlessIndexValidator::validateStride( pIndexCheck->_pDevice, pIndexCheck->_passName, bind._lookupKey, bind._elementStride, buffer._index ); // 어긋남은 검사가 로그로 남긴다
+                            (void)pIndexCheck->validateStride( bind._lookupKey, bind._elementStride, buffer._index ); // 어긋남은 검사가 로그로 남긴다
                         cmd.bindStructuredBuffer( buffer._index, bind._registerIndex );
                     }
                 }

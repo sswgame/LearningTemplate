@@ -1,0 +1,22 @@
+{
+    "_name": "DevFeature_TacticsSRPG",
+    "_version": "1.0.0",
+    "_kind": "DevFeature",
+    "_description": "택틱스 SRPG 키트의 개발 몫 — 디렉터 자동화 감시 값. 키트 DLL 밖의 개발 기능 DLL 이라 키트와 따로 리로드하고 배포는 짓지 않는다",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        },
+        {
+            "_name": "Game_TacticsSRPG"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev"
+    ],
+    "_listTarget": [
+        "Client",
+        "Server"
+    ],
+    "_bEnabledByDefault": true
+}

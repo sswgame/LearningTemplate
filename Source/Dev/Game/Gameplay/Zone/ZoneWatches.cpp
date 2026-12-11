@@ -12,16 +12,16 @@
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/RemoveStacksOnJumpComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneContactComponent.h"

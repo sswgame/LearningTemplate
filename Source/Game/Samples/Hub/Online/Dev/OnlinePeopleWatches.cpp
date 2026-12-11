@@ -9,8 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"

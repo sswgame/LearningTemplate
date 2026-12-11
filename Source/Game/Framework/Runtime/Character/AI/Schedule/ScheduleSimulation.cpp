@@ -473,6 +473,28 @@ namespace sw
         return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listSegment : s_empty;
     }
 
+    int32 ScheduleSimulation::getPlanDay( int32 npcIndex ) const
+    {
+        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._planDay : kNoPlanDay;
+    }
+
+    int32 ScheduleSimulation::getPlanOriginMinute( int32 npcIndex ) const
+    {
+        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._originMinute : 0;
+    }
+
+    const NPCScheduleDef& ScheduleSimulation::getNPCDef( int32 npcIndex ) const
+    {
+        SW_ASSERT( _pCatalog != nullptr && isValidNPC( npcIndex ) );
+        return _pCatalog->getNPCs()[static_cast<size_t>( _listNPC[static_cast<size_t>( npcIndex )]._defIndex )];
+    }
+
+    const vector<ScheduleSimulation::Interruption>& ScheduleSimulation::getInterruptions( int32 npcIndex ) const
+    {
+        static const vector<Interruption> s_empty;
+        return isValidNPC( npcIndex ) ? _listNPC[static_cast<size_t>( npcIndex )]._listInterruption : s_empty;
+    }
+
     bool ScheduleSimulation::isAppointmentMet( const hashed_string& appointmentID ) const
     {
         if ( _pCatalog == nullptr )

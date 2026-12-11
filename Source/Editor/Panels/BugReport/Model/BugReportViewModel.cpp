@@ -7,13 +7,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Capture/BugReport.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

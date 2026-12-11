@@ -13,7 +13,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Scene/SceneSubsystem.h"

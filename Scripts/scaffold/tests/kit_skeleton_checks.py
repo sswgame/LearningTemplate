@@ -23,6 +23,17 @@ NOISE = re.compile(rf'{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}|^\s*#\s*includ
 USED_NAME = re.compile(r"(?<![\w$])([A-Z]\w+)|(?<![\w$])([a-z]\w*)\s*\(")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "catch", "static_assert", "decltype", "alignof"})
+DLL_API_RULES = "cmake/Modules/Build/TargetCompileRules.cmake"
+DLL_API_MACRO_LIST = re.compile(r"set\(list_macro ([^)]*)\)")
+
+
+def read_dll_api_macros() -> frozenset[str]:
+    """내보내기 매크로(`SW_KIT_API` · `…_EXTERN_TEMPLATE`) 이름. 값은 CMake 가 컴파일 정의로 주어 어느 헤더에도 정의가 없다(`sw_get_dll_api_macros`)."""
+    text = (get_project_root() / DLL_API_RULES).read_text(encoding="utf-8")
+    names = frozenset(name for group in DLL_API_MACRO_LIST.findall(text) for name in IDENTIFIER.findall(group))
+    if not names:
+        raise RuntimeError(f"{DLL_API_RULES}: sw_get_dll_api_macros 의 매크로 목록을 읽지 못했다")
+    return names
 
 
 def find_included_file(include: str, include_path: str, map_file: dict[str, str]) -> str | None:
@@ -42,10 +53,11 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
     `set_own` 은 키트 이름이 들지 않은 뼈대 자신의 이름이다.
     """
     list_problem: list[str] = []
+    set_dll_api_macro = read_dll_api_macros()
     for relative, text in map_file.items():
         if not relative.endswith(CPP_PAIR_SUFFIXES):
             continue
-        set_known: set[str] = set()
+        set_known: set[str] = set(set_dll_api_macro)
         set_seen: set[str] = set()
         list_pending = QUOTED_INCLUDE.findall(text)
         for include in list_pending:

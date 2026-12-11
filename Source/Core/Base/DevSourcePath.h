@@ -1,7 +1,7 @@
 /**
  * @file DevSourcePath.h
  * @brief 소스 파일 경로가 개발 전용 소스(배포 구성이 짓지 않는 자리)인지 컴파일 시간에 가립니다(`isDevelopmentSourcePath`).
- * @details 자리 표는 `Config/Rules/Layers/DevFolders.json` 하나다(생성 헤더 `sw/config/DevSourceFolders.gen.h`). 배포에서 `Dev/` 를 빼는 CMake 도 같은 표를 읽는다.
+ * @details 자리 표는 `Config/Rules/Build/DevFolders.json` 하나다(생성 헤더 `sw/config/DevSourceFolders.gen.h`). 배포에서 `Dev/` 를 빼는 CMake 도 같은 표를 읽는다.
  *          개발 등록 매크로(개발 명령 · 감시 값 · 시나리오 단계 · 디버그 HUD)와 테스트 전역 변수가 `__FILE__` 으로 부른다 — 개발 구성에서도 그 밖 파일에 두면 컴파일되지 않는다.
  *          같은 DLL 안의 폴더라 include 게이트로는 가르지 못하고, 유니티 빌드는 파일마다 정의를 달리할 수 없어 경로를 상수로 본다.
  */
@@ -157,7 +157,8 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
     static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubAutoplay.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game/GameSettingsLaunchOverride.cpp" ) );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/JRPGDevTools.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Features/ClassicJRPG/JRPGDevTools.cpp" ) );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp" ) == false ); // 키트의 개발 몫은 개발 기능 DLL(`Dev/Features/<키트>/`)
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Network/FileserveClient.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Developer/X.cpp" ) == false );
@@ -183,4 +184,4 @@ namespace sw
  * @brief 개발 등록 매크로(`pMacroName`)를 쓴 파일이 개발 전용 소스인지 컴파일에서 봅니다. 등록 매크로의 개발 구성 정의가 맨 앞에 둔다.
  * @details 배포 구성은 그 매크로 자체가 오류다(배포는 개발 전용 소스를 짓지 않는다). 개발 구성도 이 검사로 같은 자리를 지킨다 — 개발 빌드에서 바로 드러난다.
  */
-#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::isDevelopmentSourcePath( __FILE__ ), pMacroName " belongs in a development-only source (a folder of Config/Rules/Layers/DevFolders.json or Test/)" )
+#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::isDevelopmentSourcePath( __FILE__ ), pMacroName " belongs in a development-only source (a folder of Config/Rules/Build/DevFolders.json or Test/)" )

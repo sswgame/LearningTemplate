@@ -62,7 +62,7 @@ namespace sw
         Reward            ///< `_id` 는 보상, `_source` 는 풀, `_count` 와 `_scale` 은 데이터의 값
     };
 
-    /** @brief 감독이 낸 이벤트 하나입니다. 개발 구성의 추적(`dumpTrace`)도 이것을 쌓습니다. */
+    /** @brief 감독이 낸 이벤트 하나입니다. 개발 구성의 추적(`getTrace`)도 이것을 쌓습니다. */
     struct AIDirectorEvent
     {
         hashed_string       _id{};
@@ -185,12 +185,17 @@ namespace sw
         AIDirectorIntensityModel&        getBuiltinIntensityModel() { return _builtinModel; }
         const IAIDirectorIntensityModel& getIntensityModel() const;
         const AIDirectorProfile*         getProfile() const { return _pProfile; }
+        const SpawnTable*                getSpawnTable() const { return _pSpawnTable; }
         const SpawnDirector&             getSpawnDirector() const { return _spawnDirector; }
-        hashed_string                    getPhase() const;
-        int32                            getPhaseIndex() const { return _phaseIndex; }
-        float32                          getPhaseTime() const { return _phaseTime; }
-        float32                          getTime() const { return _time; }
-        float32                          getIntensity() const { return _intensity; }
+        /** @brief 풀마다의 상태입니다. 칸은 프로필의 풀 순서(`AIDirectorProfile::getPools`)와 같습니다. */
+        const vector<AIDirectorPoolState>& getPoolStates() const { return _listPoolState; }
+        /** @brief 최근 사건(오래된 것부터, 최대 `kMaxTraceEvent`)입니다. 배포는 쌓지 않아 비어 있습니다(`kTraceEnabled`). */
+        const deque<AIDirectorEvent>& getTrace() const { return _listTrace; }
+        hashed_string                 getPhase() const;
+        int32                         getPhaseIndex() const { return _phaseIndex; }
+        float32                       getPhaseTime() const { return _phaseTime; }
+        float32                       getTime() const { return _time; }
+        float32                       getIntensity() const { return _intensity; }
         /** @brief 페이싱이 시작 단계로 돌아온 횟수입니다. 판의 "몇 번째 파도"에 해당합니다. */
         int32                         getCycle() const { return _cycle; }
         float32                       getPoolBudget( int32 poolIndex ) const;
@@ -198,13 +203,10 @@ namespace sw
 
         /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlock` 비트)입니다. 0 이면 고를 수 있다는 뜻입니다. */
         uint32 computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
-        /**
-         * @brief "왜 지금 이 단계와 이 항목인가"에 답하는 문자열입니다. 단계, 긴장도, 나가는 전환마다 막은 절, 풀마다 항목의 `+`/`-` 와 까닭을 담습니다.
-         * @details 개발 전용이다. 본문은 `Dev/AIDirectorDebug.cpp` 에 있어 배포 구성에는 정의가 없다(배포 코드가 부르면 링크에서 멈춘다).
-         */
-        void explain( string& outText ) const;
-        /** @brief 최근 이벤트(최대 `kMaxTraceEvent`)를 시간 순으로 한 줄씩 씁니다. 개발 전용이다(`explain` 과 같다). */
-        void dumpTrace( string& outText ) const;
+        /** @brief 풀이 지금 단계에서 도는가(페이싱 목록이 비었거나 지금 단계를 담는다). */
+        bool isPoolActive( const AIDirectorPoolDef& pool ) const;
+        /** @brief 풀의 쿨다운이 지났는가(아직 고른 적 없으면 지났다). */
+        bool isPoolCooledDown( const AIDirectorPoolDef& pool, const AIDirectorPoolState& state ) const;
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;
         /**
@@ -229,8 +231,6 @@ namespace sw
         using PoolState      = AIDirectorPoolState;
 
         IAIDirectorIntensityModel& getModel();
-        bool                       isPoolActive( const AIDirectorPoolDef& pool ) const;
-        bool                       isPoolCooledDown( const AIDirectorPoolDef& pool, const PoolState& state ) const;
         optional<int32>            findSatisfiedExit() const;
         void                       enterPhase( int32 phaseIndex, int32 exitIndex );
         void                       updateSpawns( float32 deltaTime );

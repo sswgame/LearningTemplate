@@ -16,6 +16,7 @@
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
@@ -25,7 +26,6 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Input/IInputDevice.h"

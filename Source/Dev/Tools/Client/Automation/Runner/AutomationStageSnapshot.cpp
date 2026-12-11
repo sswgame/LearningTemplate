@@ -6,9 +6,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Scene/Scene.h"

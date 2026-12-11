@@ -22,6 +22,7 @@ kinds = ["Runtime", "Dev", "Editor"]
 "Game/Framework" = ["Game", "Runtime"]
 "Game/Samples" = ["Game", "Runtime"]
 "Dev/Game" = ["Game", "Dev"]
+"Dev/Features" = ["Game", "Dev"]   # 개발 기능 DLL 모두 한 칸이다. 볼 수 있는 모듈은 매니페스트 의존이 모듈 가드(`module/<이름>`)로 더 좁힌다
 "Game/Framework/Plugin" = ["Game", "Editor"]
 
 "Host" = ["Host", "Runtime"]

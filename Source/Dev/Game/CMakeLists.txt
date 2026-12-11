@@ -18,7 +18,7 @@ sw_glob_source_tree(list_game_framework_dev_source RECURSE "*.cpp" "*.h")
 # GameFramework 와 같은 폴더 나눔이다 — 클라이언트 몫(Client/)은 전용 서버가, 서버 몫(Server/)은 클라이언트가 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
 sw_add_module_library(GameFrameworkDev
 	DEV_TYPE SHARED
-	EXPORTS MODULE_SHARED # 내보내는 형식이 없다 — 정적 등록만 한다
+	EXPORTS DEV_GAME # 정적 등록이 대부분이고, GameFramework 에디터 확장이 부르는 설명 글(`ScheduleDebugText`)만 `SW_DEV_GAME_API` 로 내보낸다
 	LOG_TAG "GameFrameworkDev"
 	FOLDER "Source/Dev/Game"
 	SOURCES ${list_game_framework_dev_source}

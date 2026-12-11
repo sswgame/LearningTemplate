@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 
@@ -71,9 +71,9 @@ namespace sw
 
         if ( bNeedsSRV )
             _srv = pDevice->registerBindlessBufferSRV( _buffer );
-        // 구조 버퍼를 만드는 길은 여기 하나다 — 원소 크기를 여기서 적으면 어떤 이름으로 걸어도 셰이더 선언과 견준다(`BindlessIndexValidator::validateStride`).
+        // 구조 버퍼를 만드는 길은 여기 하나다 — 원소 크기를 여기서 적으면 어떤 이름으로 걸어도 셰이더 선언과 견준다(`IBindlessIndexValidator::validateStride`).
         if ( _srv != kInvalidDescriptorIndex )
-            pDevice->getBindlessIndexReportLog().recordBufferStride( _srv, elementSize );
+            pDevice->getBufferStrideTable().record( _srv, elementSize );
         if ( bNeedsUAV )
             _uav = pDevice->registerBindlessBufferUAV( _buffer );
         // 값이 있으면 요청한 뷰가 모두 있다(`RHITextureSlot` 과 같은 규칙). 뷰 없는 버퍼를 돌려주면 셰이더가 무효 번호를 읽는다.
@@ -186,7 +186,7 @@ namespace sw
         // 뷰를 먼저 놓는다. 버퍼를 먼저 지우면 레지스트리에 죽은 핸들을 가리키는 항목이 남는다.
         if ( _srv != kInvalidDescriptorIndex )
         {
-            pDevice->getBindlessIndexReportLog().removeBufferStride( _srv );
+            pDevice->getBufferStrideTable().remove( _srv );
             pDevice->unregisterBindlessResource( _srv );
         }
         if ( _uav != kInvalidDescriptorIndex )

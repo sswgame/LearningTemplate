@@ -19,6 +19,7 @@
 #include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationScratch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -38,7 +39,6 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Console/DebugOverlaySubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/CameraComponent.h"

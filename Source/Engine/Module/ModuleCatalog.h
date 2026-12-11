@@ -36,6 +36,7 @@ namespace sw
         Editor          ENUMERATOR( DisplayName = "Editor" ),            ///< 에디터 모듈(Dev 전용)
         RHI             ENUMERATOR( DisplayName = "RHI backends" ),      ///< RHI 백엔드(`RHI_*`, Dev 에서만 모듈)
         EditorExtension ENUMERATOR( DisplayName = "Editor extensions" ), ///< 에디터 확장(`Game_EditorPlugin_<이름>`, `SWGameEditor`)이다. Dev 전용이며 `-EnableEditor` 일 때만 로드한다
+        DevFeature      ENUMERATOR( DisplayName = "Dev features" ),      ///< 개발 기능 DLL(`DevFeature_<이름>`, `SW_DEV_FEATURE`)이다. Dev 전용이고 핫 리로드하며 의존이 꺼지면 함께 꺼진다(언리얼 Developer 모듈)
     };
 
     /** @brief 모듈이 도는 플랫폼 비트입니다(매니페스트 `_listExcludedPlatform` 의 낱말이 열거자 이름이다). */

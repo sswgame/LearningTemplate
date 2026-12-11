@@ -9,8 +9,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

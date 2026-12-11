@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -22,7 +23,6 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"

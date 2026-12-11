@@ -17,6 +17,7 @@
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 // `StateIO::reflected` — 리플렉션 상태 칸을 선언에서 싣는다. 바이트 약속은 `StateIO` 의 칸 함수 그대로라 손 본문과 섞여도 같은 아카이브다.
@@ -166,22 +167,20 @@ namespace sw
                 return prop._metadata->_bTransient == SW_FALSE;
             }
 
-            /** @brief 실을 수 없는 칸 하나입니다. @p pOutUnsupported 가 있으면 `형식::칸 (칸 형식)` 으로 모으고(전수 검사), 없으면 멈춥니다(실제 저장 · 읽기). */
-            static void reportUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop, vector<string>* pOutUnsupported )
+            /** @brief 실을 수 없는 칸 하나입니다. @p pContext 가 있으면 오류로 적고(검증기 `validateStateLayout`), 없으면 멈춥니다(실제 저장 · 읽기). */
+            static void reportUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop, ValidationContext* pContext )
             {
-                if ( pOutUnsupported == nullptr )
+                if ( pContext == nullptr )
                     stopForUnsupportedField( owner, prop );
-                string entry( owner._fullyQualifiedName.c_str() );
-                entry.append( "::" ).append( prop._name.c_str() ).append( " (" ).append( prop._typeName.c_str() ).append( ")" );
-                pOutUnsupported->push_back( std::move( entry ) );
+                pContext->addError( "StateIO.UnsupportedStateField", "%#::%# (%#)", owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
 
             /**
              * @brief 배치 해시의 정규 글을 씁니다. 칸마다 `이름:형식;`, 시퀀스는 `[원소]`, 구조체는 `{안쪽}` 입니다. 열거는 늘 int64 로 실려 기반 폭이 배치에 들지 않는다.
-             * @details 칸 판정은 여기 하나다. 전수 검사(`collectUnsupportedStateProperties`)도 이 걷기를 @p pOutUnsupported 와 함께 부르므로 판정이 두 벌로 갈라지지 않는다.
+             * @details 칸 판정은 여기 하나다. 검증기(`validateStateLayout`)도 이 걷기를 @p pContext 와 함께 부르므로 판정이 두 벌로 갈라지지 않는다.
              */
             static void appendCanonical( const TypeRegistry& registry, const TypeInfo& type, const bool bStateRoleOnly, const uint32 depth, string& inoutCanonical,
-                                         vector<string>* pOutUnsupported )
+                                         ValidationContext* pContext )
             {
                 if ( depth > constant::reflection::kMaxParentChainDepth )
                     reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kMaxParentChainDepth );
@@ -194,7 +193,7 @@ namespace sw
                     const ISequenceContainerWrapper* pSequence = prop._bIsContainer == SW_TRUE ? prop.findStateSequence() : nullptr;
                     if ( prop._bIsContainer == SW_TRUE && pSequence == nullptr )
                     {
-                        reportUnsupportedField( type, prop, pOutUnsupported );
+                        reportUnsupportedField( type, prop, pContext );
                         continue;
                     }
                     const hashed_string& leafType = pSequence != nullptr ? prop._elementTypeName : prop._typeName;
@@ -203,7 +202,7 @@ namespace sw
                     if ( prop._bIsBitField == SW_TRUE )
                         inoutCanonical += "bit";
                     else
-                        appendLeafCanonical( registry, type, prop, resolveLeafFacts( registry, prop, pSequence != nullptr ), leafType, depth, inoutCanonical, pOutUnsupported );
+                        appendLeafCanonical( registry, type, prop, resolveLeafFacts( registry, prop, pSequence != nullptr ), leafType, depth, inoutCanonical, pContext );
                     if ( pSequence != nullptr )
                         inoutCanonical += ']';
                     inoutCanonical += ';';
@@ -211,19 +210,19 @@ namespace sw
             }
 
             static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueFacts& facts, const hashed_string& leafType,
-                                             const uint32 depth, string& inoutCanonical, vector<string>* pOutUnsupported )
+                                             const uint32 depth, string& inoutCanonical, ValidationContext* pContext )
             {
                 const LeafKind kind = classifyField( prop, facts );
                 if ( kind == LeafKind::Unsupported )
                 {
-                    reportUnsupportedField( owner, prop, pOutUnsupported );
+                    reportUnsupportedField( owner, prop, pContext );
                     return;
                 }
                 inoutCanonical += leafType.c_str();
                 if ( kind == LeafKind::Struct )
                 {
                     inoutCanonical += '{';
-                    appendCanonical( registry, *facts._pType, false, depth + 1, inoutCanonical, pOutUnsupported );
+                    appendCanonical( registry, *facts._pType, false, depth + 1, inoutCanonical, pContext );
                     inoutCanonical += '}';
                 }
             }
@@ -266,13 +265,11 @@ namespace sw
         return LayoutSerializer::computeSchemaHash( StateIOReflectedInternal::kLayoutRuleVersion, canonical, {} );
     }
 
-#if !defined( SW_SHIPPING )
-    void StateIO::collectUnsupportedStateProperties( const TypeInfo& type, vector<string>& outListField )
+    void StateIO::validateStateLayout( const TypeInfo& type, ValidationContext& context )
     {
         string canonical;
-        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical, &outListField );
+        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical, &context );
     }
-#endif
 
     uint64 StateIO::findReflectedLayoutHash( const TypeInfo& type )
     {

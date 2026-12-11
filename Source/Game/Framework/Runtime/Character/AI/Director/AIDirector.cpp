@@ -427,7 +427,7 @@ namespace sw
         {
             if ( _listTrace.size() >= kMaxTraceEvent )
                 _listTrace.pop_front();    // 가득 차면 가장 오래된 것을 버린다
-            _listTrace.push_back( event ); // 최근 사건은 `dumpTrace` 가 보여 준다
+            _listTrace.push_back( event ); // 최근 사건은 개발 모듈의 `AIDirectorDebugText::describeTrace` 가 보여 준다
         }
     }
 

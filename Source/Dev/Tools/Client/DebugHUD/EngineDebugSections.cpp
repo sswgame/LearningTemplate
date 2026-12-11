@@ -13,14 +13,14 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Console/DebugOverlaySubsystem.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"

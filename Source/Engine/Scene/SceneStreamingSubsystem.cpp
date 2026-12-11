@@ -625,6 +625,43 @@ namespace sw
         return computeBoundsPriority( _grid.computeCellBounds( _grid.computeCell( toAbsolute( position ) ) ) );
     }
 
+    void SceneStreamingSubsystem::collectLoadQueue( vector<LoadQueueEntry>& outListEntry ) const
+    {
+        outListEntry.clear();
+        if ( _pScene == nullptr )
+            return;
+        for ( const LoadOrderKey& key : _listScratchLoadKey )
+        {
+            if ( key._slotIndex >= _listCell.size() )
+                continue; // 그 뒤 월드를 바꿨다(복원이 조각을 다시 만들었다)
+            const CellSlot& slot     = getSlot( key._slotIndex );
+            const bool      bPending = slot._state != CellState::Loaded && slot._state != CellState::Failed && isEverySlotLayerActive( slot );
+            if ( bPending )
+                outListEntry.push_back( LoadQueueEntry{ slot._cell, slot._listDataLayer, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
+        }
+    }
+
+    uint32 SceneStreamingSubsystem::getHLODCount() const
+    {
+        uint32 count = 0;
+        for ( const unique_ptr<CellSlot>& pSlot : _listCell )
+        {
+            count += pSlot->_hlodFileID != 0 ? 1u : 0u;
+        }
+        return count;
+    }
+
+    uint32 SceneStreamingSubsystem::getShownHLODCount() const
+    {
+        uint32 count = 0;
+        for ( const unique_ptr<CellSlot>& pSlot : _listCell )
+        {
+            const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
+            count += pProxy != nullptr && pProxy->isActive() ? 1u : 0u;
+        }
+        return count;
+    }
+
     void SceneStreamingSubsystem::collectBoundsChangedSince( const uint64 serial, vector<StreamingCellBounds>& outListBounds ) const
     {
         outListBounds.clear();

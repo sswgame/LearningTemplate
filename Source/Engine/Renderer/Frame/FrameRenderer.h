@@ -17,7 +17,7 @@
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Renderer/Canvas/CanvasRenderer.h"
-#include "Engine/Renderer/Capture/FrameCapture.h"
+#include "Engine/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 #include "Engine/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Renderer/Frame/FrameFeaturePhase.h"
@@ -151,7 +151,7 @@ namespace sw
      *
      *          얇은 지휘자. 렌더러는 프레임 순서(스냅샷 받기 · 라이트 · 그림자 · 하늘 · 뷰 준비 · 업로드 · PSO 준비 · 제출)를 정하고 프레임 데이터(`FrameRenderState`)를 소유한다.
      *          혼자 서는 일은 소유한 협력 객체가 한다 — 기록과 제출(`FrameRecorder`), PSO 만들기 · 찾기(`FramePSOManager`), 후처리 효과 셋(`FrameAutoExposure` · `FrameUpscale` · `FrameFog`),
-     *          모듈 확장 받아들이기(`FrameExtensionHost`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`FrameCapture`).
+     *          모듈 확장 받아들이기(`FrameExtensionHost`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
      *          협력 객체는 지금 그리는 뷰를 인자로 받고 렌더러의 `_pDevice` 변수를 참조한다. 언리얼 `FSceneRenderer` 의 셋업(InitViews)과 패스 기록(RDG 패스 실행)을 나눈 것과 같다.
      */
     class SW_API FrameRenderer
@@ -255,11 +255,10 @@ namespace sw
         /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `RenderThread::applyRecompiledShaders`). 그 셰이더를 쓰는 PSO 만 놓고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /**
-         * @brief 이 렌더러의 캡처 · 되읽기입니다. Present 결과 캡처(`-gv_screenshot`, 테스트의 최종 화면 비교), 트랜지언트 첨부와 임의 텍스처를 CPU 로 읽거나 파일로 씁니다.
+         * @brief 이 렌더러의 캡처 · 되읽기입니다(Present 결과 캡처, 트랜지언트 첨부와 임의 텍스처 읽기). 개발 도구가 없는 구성(배포 · 전용 서버)은 nullptr 입니다.
          * @details 읽기는 GPU 를 기다리므로 프레임 경로에서 부르지 않는다.
          */
-        FrameCapture&       getCapture() { return _capture; }
-        const FrameCapture& getCapture() const { return _capture; }
+        [[nodiscard]] IFrameCapture* findCapture() const { return _pCapture.get(); }
         /**
          * @brief 화면에 쓰는 대상입니다. `kRHIBackBufferTexture` 이면 스왑체인(백버퍼) 그대로이고, HDR 출력이면 SDR UI RT(`FrameDisplayEncode`)입니다.
          * @details 렌더 스레드의 UI 패스도 여기에 쓰고, HDR 이면 끝에 `recordScreenOutput` 이 스왑체인 이미지로 옮긴다. 미리 돌린 화면(Android)도 백버퍼이고, 화면 쓰기가 돌려 쓴다.
@@ -611,13 +610,13 @@ namespace sw
         /// @brief 컬링이 없는 백엔드에서 추가 뷰의 꼬리 슬롯을 만드는 임시 배열입니다(`applyViewTransparentOrder`, 뷰마다 다시 쓴다).
         vector<uint32> _listScratchTailSlot;
 
-        /// @brief 캡처 · 되읽기입니다. Present 결과 텍스처(`-gv_screenshot`, 크기는 주 출력)를 소유하고 `_pDevice` · 주 시점 풀 · 파이프라인을 빌려 씁니다(그래서 그 셋보다 뒤에 선언한다).
-        FrameCapture _capture;
+        /// @brief 캡처 · 되읽기입니다(개발 도구가 없는 구성은 nullptr). `_pDevice` · 주 시점 풀 · 파이프라인을 빌려 쓰므로 그 셋보다 뒤에 선언한다.
+        unique_ptr<IFrameCapture> _pCapture;
         /// @brief HDR 화면 출력입니다. HDR 이면 장면 출력 RT · SDR UI RT 를 갖고 끝에 합성 · 인코딩한다 — `_pDevice` · `_psoManager` 를 참조하므로 그 뒤에 선언한다.
         FrameDisplayEncode _displayEncode;
         /**
          * @brief 패스 실행 — 프레임 그래프, 그래프 콜백과 패스별 기록, 드로우, 뷰별 커맨드 리스트 제출입니다. 셋업이 끝난 뒤 `submitGraph` 로 넘긴다.
-         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_capture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
+         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
         FrameRecorder     _passExecutor;

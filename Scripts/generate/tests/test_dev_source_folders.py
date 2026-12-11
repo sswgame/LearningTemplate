@@ -35,7 +35,8 @@ class DevSourceFoldersTest(unittest.TestCase):
     def test_repository_table_loads(self) -> None:
         tables = load_tables(get_project_root())
         self.assertIn("Dev/Tools/", tables["_devModuleRoots"])
-        self.assertIn("Game/Framework/Kits/", tables["_devFolderAllowed"])
+        self.assertIn("Game/Samples/", tables["_devFolderAllowed"])
+        self.assertNotIn("Game/Framework/Kits/", tables["_devFolderAllowed"])  # 키트의 개발 몫은 Source/Dev/Features 의 개발 기능 DLL 이다
 
     def test_prefixes_lose_the_source_folder(self) -> None:
         tables = self._load(GOOD)

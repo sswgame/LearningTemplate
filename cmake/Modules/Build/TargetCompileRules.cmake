@@ -14,6 +14,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 #   ENGINE(`SW_API`) · MODULE · MODULE_SHARED(진입점 `SW_MODULE_API`)는 표지(`SW_EXPORTS` · `SW_IMPORTS` · `SW_MODULE_EXPORTS`)를 주고 Macros.h 가 고른다.
 #   Core 헤더는 Engine 을 링크하지 않는 도구도 읽기 때문이다.
 #   매크로는 DLL 마다 하나다. EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
+#   DEV_GAME(GameFrameworkDev.dll)은 호스트가 올리는 공유 모듈이라 SHARED 면 C-ABI 진입점(`SW_MODULE_EXPORTS`)도 함께 내보낸다(EDITOR 와 같은 자리).
 # ------------------------------------------------------------------------------
 # sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
 #   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · Game_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile`).
@@ -27,6 +28,8 @@ function(sw_get_dll_api_macros OUT_VAR KIND)
 		set(list_macro SW_DEV_TOOLS_API)
 	elseif(KIND STREQUAL "DEV_ENGINE")
 		set(list_macro SW_DEV_ENGINE_API)
+	elseif(KIND STREQUAL "DEV_GAME")
+		set(list_macro SW_DEV_GAME_API)
 	elseif(KIND STREQUAL "MODULEMANAGER")
 		set(list_macro SW_MODULEMANAGER_API)
 	elseif(KIND STREQUAL "EDITOR")
@@ -34,7 +37,7 @@ function(sw_get_dll_api_macros OUT_VAR KIND)
 	elseif(KIND MATCHES "^(ENGINE|MODULE|MODULE_SHARED)$")
 		set(list_macro "")
 	else()
-		message(FATAL_ERROR "sw_get_dll_api_macros: KIND 는 ENGINE | GAME | KIT | DEV_TOOLS | DEV_ENGINE | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+		message(FATAL_ERROR "sw_get_dll_api_macros: KIND 는 ENGINE | GAME | KIT | DEV_TOOLS | DEV_ENGINE | DEV_GAME | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
 	endif()
 	set(${OUT_VAR} ${list_macro} PARENT_SCOPE)
 endfunction()
@@ -57,8 +60,8 @@ function(sw_get_dll_api_definitions OUT_VAR MODE)
 endfunction()
 
 function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
-	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
-		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|DEV_GAME|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
+		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | DEV_GAME | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
 	endif()
 	if(NOT LIB_TYPE MATCHES "^(SHARED|MODULE|STATIC|OBJECT)$")
 		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): LIB_TYPE 은 SHARED | MODULE | STATIC | OBJECT 이다 (받은 값: ${LIB_TYPE})")
@@ -70,8 +73,8 @@ function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
 		endif()
 		return()
 	endif()
-	# 동적으로 올리는 모듈(RHI · 게임 · 에디터 · 에디터 확장)의 C-ABI 진입점. EditorModule 은 확장 모듈이 링크하는 에디터 API(SW_EDITOR_API)도 함께 내보낸다.
-	if(KIND MATCHES "^(MODULE|MODULE_SHARED|EDITOR)$" AND NOT LIB_TYPE STREQUAL "STATIC")
+	# 동적으로 올리는 모듈(RHI · 게임 · 에디터 · 에디터 확장 · GameFrameworkDev)의 C-ABI 진입점. EditorModule 은 확장 모듈이 링크하는 에디터 API(SW_EDITOR_API)도 함께 내보낸다.
+	if((KIND MATCHES "^(MODULE|MODULE_SHARED|EDITOR)$" AND NOT LIB_TYPE STREQUAL "STATIC") OR (KIND STREQUAL "DEV_GAME" AND LIB_TYPE STREQUAL "SHARED"))
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS)
 	endif()
 
@@ -163,7 +166,6 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	file(GENERATE OUTPUT "${owner_source}" CONTENT "// ${OWNER_NAME}: shared PCH owner (no code)\n")
 	add_library(${OWNER_NAME} OBJECT "${owner_source}")
 	target_link_libraries(${OWNER_NAME} PRIVATE ${ARG_LINK})
-	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_DEV_ENGINE_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
 	if(ARG_DEFINITIONS)
 		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS` · 키트 매크로)
 	endif()
@@ -461,13 +463,13 @@ function(sw_enable_undefined_template_error TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · 테스트(SW_TEST_SOURCE_REGEX) C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devAllow]` 접두어, `[guardFolder]` 의 `Dev/`)를 연다(TargetLayers.toml).
+# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · 테스트(SW_TEST_SOURCE_REGEX) C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devAllow]` 접두어)를 연다(TargetLayers.toml). 게임만 쓴다.
 # 소스의 include 자리는 타깃의 것보다 앞이라 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다.
 # 타깃을 만드는 디렉터리에서 부른다(층 부분도 같은 디렉터리라 함께 받는다).
 # ------------------------------------------------------------------------------
 function(sw_allow_dev_headers GUARD)
 	if(NOT GUARD IN_LIST SW_TARGET_LAYER_DEV_ALLOW_GUARDS)
-		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devAllow] or Dev in [guardFolder], Config/Rules/Layers/TargetLayers.toml)")
+		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devAllow], Config/Rules/Layers/TargetLayers.toml)")
 	endif()
 	set(list_dev_source ${ARGN})
 	list(FILTER list_dev_source INCLUDE REGEX "/Dev/.*\\.cpp$")
@@ -496,7 +498,7 @@ function(sw_apply_module_layer_guard TARGET_NAME KIND MODULE_NAME CONTENT_OWNER)
 		endif()
 	elseif(KIND STREQUAL "editor")
 		sw_apply_target_layer_guard(${TARGET_NAME} editor)
-	elseif(KIND STREQUAL "kit" OR KIND STREQUAL "editorextension")
+	elseif(KIND STREQUAL "kit" OR KIND STREQUAL "editorextension" OR KIND STREQUAL "devfeature")
 		sw_apply_target_layer_guard(${TARGET_NAME} ${KIND} module/${MODULE_NAME})
 	elseif(KIND STREQUAL "game")
 		# 게임 모듈은 이름이 모두 SWGame 이라 콘텐츠 주인(`game:<폴더>`)으로 가른다.

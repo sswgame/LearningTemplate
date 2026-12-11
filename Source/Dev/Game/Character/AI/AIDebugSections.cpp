@@ -10,11 +10,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Console/DebugHUDSectionFormat.h"
-
-#include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/NPCScheduleComponent.h"
@@ -29,7 +29,7 @@ namespace sw
     {
         struct AIDebugSectionsInternal
         {
-            /** @brief 일정 절 — 대상 오브젝트의 NPC(`NPCScheduleComponent` 의 id), 없으면 첫 일정의 첫 NPC 의 `explainNPC` 를 줄마다 적는다. 적은 줄 수를 돌려준다. */
+            /** @brief 일정 절 — 대상 오브젝트의 NPC(`NPCScheduleComponent` 의 id), 없으면 첫 일정의 첫 NPC 의 설명 글(`ScheduleDebugText::describeNPC`)을 줄마다 적는다. 적은 줄 수를 돌려준다. */
             static uint32 writeSchedule( DebugHUDSectionWriter& writer, uint32 maxLines )
             {
                 vector<const ScheduleSimulation*> listSystem;
@@ -62,7 +62,7 @@ namespace sw
                 }
                 writer.addLine( "schedule npc", string( pFound->getNPCID( npcIndex ).c_str() ) );
                 string explanation;
-                pFound->explainNPC( npcIndex, explanation );
+                ScheduleDebugText::describeNPC( *pFound, npcIndex, explanation );
                 uint32 lineCount = 1;
                 StringUtil::forEachLine( explanation, [&]( string_view line )
                 {

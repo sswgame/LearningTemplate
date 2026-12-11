@@ -376,6 +376,8 @@ namespace sw
 
         if ( _pRHI != nullptr && _pRHI->hasDevice() )
         {
+            // 개발 기능이 더하고 뺀 bindless 검사 겹을 패킷을 짓기 전에 사슬에 들인다(바뀐 것이 있을 때만 렌더 스레드를 비운다). 칸의 주인인 RHI 가 프레임 경계에서 한다.
+            _pRHI->applyBindlessIndexValidatorChanges();
             // 경로로 잡힌 머티리얼(메시의 저장된 참조)의 초기화는 게임 스레드가 한다(프레임당 상한, 패킷 빌더는 `Ready` 가 아닌 배치를 건너뛴다). 머티리얼은 게임 스레드
             // 객체이고 GPU 자원(상수 버퍼)은 렌더 스레드의 프록시가 만든다(언리얼 `UMaterial` / `FMaterialRenderProxy`) — 그래서 렌더 스레드를 기다리지 않는다.
             // 줄이 비어도 부른다 — 초기화를 마친 고정 머티리얼을 PSO 미리 만들기 값으로 옮기는 일도 여기서 한다.

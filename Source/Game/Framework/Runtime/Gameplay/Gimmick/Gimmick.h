@@ -25,7 +25,6 @@
 
 namespace sw
 {
-    class DebugHUDSectionWriter;
     class GameFlags;
     class StateIO;
     class ValidationContext;
@@ -190,11 +189,6 @@ namespace sw
         /** @brief 트리거 노드의 지금 수준 값입니다. */
         float32 getTriggerValue( int32 node ) const { return _listNode[static_cast<size_t>( node )]._triggerValue; }
 
-        /**
-         * @brief 런타임 기믹 디버거(HUD 섹션 `circuit`)의 줄을 씁니다 — 읽기만 한다. 노드마다 켜진 출력 · 입력 포트 이름과 트리거 · 액추에이터 값, 그 아래 최근 출력 전이(스텝 · 노드 · 전 → 후).
-         * @details 편집 패널(`GimmickGraphPanel`)은 저작 도구로 두고 실행 상태는 여기서 본다. 일시정지 · 한 스텝은 기존 플레이 제어를 쓴다(별도 실행 상태를 만들지 않는다).
-         */
-        void writeDebugLines( DebugHUDSectionWriter& writer, uint32 maxLines ) const;
         /** @brief 최근 출력 전이 기록의 용량입니다. */
         static constexpr uint32 kTransitionCapacity = 16;
 

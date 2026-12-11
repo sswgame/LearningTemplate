@@ -10,6 +10,7 @@
  *          - 엔진 주인: 씬 저장 · 로드 · 틱 등록 · 렌더 묶기 · 내비 기하 · 스트리밍 셀 경계 — 아래 친구 목록, 줄마다 까닭.
  *          - 위 층 주인과 테스트는 `KeyIssuer<SceneIterationKey>` 를 물려받은 접근 형식이 연다. 이 헤더는 그 형식 이름을 모른다.
  *            GameFramework(`GameFrameworkSceneIterationAccess`: 저장 스냅숏 · 넷 세션 시작)는 private `getKey` 와 친구로 가린다.
+ *            개발 명령 레지스트리 · HUD 글쓴이(개발 층)도 이 길로 연다. 개발 층 형식을 친구로 두면 엔진 헤더가 개발 층 이름을 알게 된다.
  *            개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공용 공급자이고(쿡 포함), 에디터는 이것을 include 해 쓴다.
  *            게임 · 키트 · 런타임 타깃은 개발 도구 층을 include 할 수 없다(`Config/Rules/Layers/TargetLayers.toml`).
  *            테스트는 `Unit/Engine/Object/GameObject/SceneIterationTestAccess.h`(배포 구성에서 include 하면 `#error`).
@@ -20,17 +21,15 @@
 
 namespace sw
 {
-    class GameObjectManager;           // 매니저 안의 순회(모듈 내림 알림 · forEachComponent)
-    class DevCommandRegistrySubsystem; // 씬을 도는 개발 명령을 부를 때 넘긴다
-    class Scene;                       // 씬 저장 · 인스턴스 · 내림
-    class StateHashHistorySubsystem;   // 상태 해시 기록(틱마다 활성 씬 해시 — 결정성 검증, 켰을 때만)
-    class TickRegistry;                // 틱 등록 다시 짓기(구조가 바뀐 프레임에 한 번)
-    class SceneRHISubsystem;           // 씬 렌더 기본값 묶기(씬을 받을 때 한 번)
-    class SceneNavigationSubsystem;    // 내비 메시 기하 모으기(굽기)
-    class SceneStreamingSubsystem;     // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
-    class NavTileRebaker;              // 내비 타일 다시 굽기(더러운 영역)
-    struct SceneObjectReference;       // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
-    class DebugHUDSectionWriter;       // 디버그 HUD 섹션 본문에 넘긴다(글쓴이는 열쇠를 받아야 만들어진다)
+    class GameObjectManager;         // 매니저 안의 순회(모듈 내림 알림 · forEachComponent)
+    class Scene;                     // 씬 저장 · 인스턴스 · 내림
+    class StateHashHistorySubsystem; // 상태 해시 기록(틱마다 활성 씬 해시 — 결정성 검증, 켰을 때만)
+    class TickRegistry;              // 틱 등록 다시 짓기(구조가 바뀐 프레임에 한 번)
+    class SceneRHISubsystem;         // 씬 렌더 기본값 묶기(씬을 받을 때 한 번)
+    class SceneNavigationSubsystem;  // 내비 메시 기하 모으기(굽기)
+    class SceneStreamingSubsystem;   // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
+    class NavTileRebaker;            // 내비 타일 다시 굽기(더러운 영역)
+    struct SceneObjectReference;     // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
 
     /**
      * @class SceneIterationKey
@@ -41,7 +40,6 @@ namespace sw
     class SceneIterationKey : public PassKey
     {
         friend class GameObjectManager;
-        friend class DevCommandRegistrySubsystem;
         friend class Scene;
         friend class StateHashHistorySubsystem;
         friend class TickRegistry;
@@ -50,7 +48,6 @@ namespace sw
         friend class SceneStreamingSubsystem;
         friend class NavTileRebaker;
         friend struct SceneObjectReference;
-        friend class DebugHUDSectionWriter;
         friend class KeyIssuer<SceneIterationKey>; // 위 층 · 테스트의 접근 형식
         SceneIterationKey() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };

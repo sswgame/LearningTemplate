@@ -12,11 +12,11 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Config/GameAutoplay.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {

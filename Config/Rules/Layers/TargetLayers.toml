@@ -15,6 +15,9 @@ enginedev = ["Dev/Tools", "Dev/Game", "Editor", "Host", "Game", "Programs"]
 # DevTools 는 모듈 관리(ModuleManager · 계약 ModuleAPI) 위에 선다 — 핫 리로드 · 호스트 개발 계층이 그 창구를 구현한다(언리얼 HotReload 가 Core 의 ModuleManager 위 Developer 모듈인 자리).
 # 거꾸로 ModuleManager 는 DevTools 를 보지 않는다 — 동적 구성의 적재기 · 에디터 호스트 모듈이 `GameHostLoop` 의 창구(`IGameModuleLoader`, Engine 의 `IHostModule`)를 구현한다.
 devtools = ["Dev/Game", "Editor", "Host/App", "Host/Server", "Game", "Programs"]
+# 개발 기능 DLL(`Dev/Features/<이름>`, 매니페스트 종류 DevFeature)은 런타임(Engine · GameFramework)과 개발 기반(EngineDev · DevTools · GameFrameworkDev)을 보고 관찰자 · 데코레이터로 붙는다.
+# 에디터 · 호스트(모듈 계약 ModuleAPI 는 GameFramework 헤더가 끌어와 연다, 키트와 같다) · 게임 프로젝트는 보지 않는다. 키트는 모듈별 가드가 매니페스트 의존으로 연다(언리얼 Developer 모듈이 Runtime 모듈만 의존하는 자리).
+devfeature = ["Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Samples", "Game/Framework/Plugin"]
 editor = ["Dev/Game", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 modulemanager = ["Dev", "Editor", "Host/App", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 app = ["Dev/Game", "Editor", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
@@ -29,7 +32,8 @@ server = ["Dev/Game", "Host/App", "Editor", "Game/Framework", "Game/Samples", "P
 gameframework = ["Dev", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 개발 전용 공유 모듈 GameFrameworkDev(`Dev/Game`, 종류 gameframework)는 자기 폴더를 본다 — 나머지는 gameframework 와 같다(`sw_apply_module_layer_guard` 가 모듈 이름의 가드를 고른다).
 gameframeworkdev = ["Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Kits", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
-kit = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
+# 키트는 개발 칸(`Dev`) 전체를 보지 않는다 — 키트의 개발 몫은 키트에 의존하는 개발 기능 DLL(`Dev/Features/<키트>`)이다.
+kit = ["Dev", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 game = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 에디터 확장(키트의 `Editor/` · `Game/Framework/Plugin/Editor`)도 게임 코드 곁이라 GPU 칸을 보지 않는다 — 에디터 본체(`editor`)는 RHI 를 보지만 확장은 에디터 창구
 # (`EditorPreviewViewport::requestImageFile` · `EditorViewSurface::registerImage`)로만 닿는다(언리얼 에디터 플러그인이 RHI 모듈 대신 에디터 모듈을 의존하는 자리).
@@ -49,23 +53,17 @@ reflectionparser = ["Foundation", "Engine", "Dev", "Editor", "Host", "Game/Frame
 # 가르지 못하지만, 서버 구성은 `Client/` 의 소스를, 클라이언트 구성은 `Server/` 의 소스를 짓지 않으므로(`Config/Rules/Build/TargetFolders.json` — 표 밖 같은 이름 폴더는 configure 가 멈춘다)
 # 그 구성의 모든 타깃에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`Game_Client_<X>` · `Game_Server_<X>`)이라 모듈별 가드도 막는다.
 # 그 이름의 폴더가 하나도 없으면 configure 가 멈춘다. 공유 형식이 그 폴더에 있으면 폴더 이름이 거짓말이다 — 옮긴다(`Engine/Config/ServerConfig.h`).
-# 개발 전용 `Dev/`(`Config/Rules/Build/DevFolders.json`, 배포가 짓지 않는다)는 배포에 들어가는 런타임 타깃(Engine · GameFramework 런타임 · 키트)이 막는다. 같은 DLL 안이라 위반이 배포 링크에서야 드러났다.
-# 그 타깃의 `Dev/` · 테스트(`Test/`) 소스에는 `sw_allow_dev_headers` 가 `Dev/` 헤더를 다시 연다. DevTools · 에디터 · GameFrameworkDev 는 막지 않는다(언리얼 Developer 모듈이 Runtime 을 보는 방향).
-# 게임은 막지 않는다 — 게임 `Dev/` 헤더의 REFLECT 형식을 리플렉션 묶음(`ReflectionBundle.*.cpp`, `Dev/` 밖 생성 소스)이 include 한다.
+# 런타임 타깃(Engine · GameFramework · 키트)의 트리에는 개발 전용 `Dev/` 가 없다 — 개발 몫은 `Source/Dev/` 의 개발 모듈 · 개발 기능 DLL 이고, 런타임 타깃은 `[guard]` 의 `Dev` 접두어로 그 칸 전체를 막는다.
+# 런타임 트리 안 `Dev/` 는 게임만 둔다(`Config/Rules/Build/DevFolders.json`). 게임은 막지 않는다 — 게임 `Dev/` 헤더의 REFLECT 형식을 리플렉션 묶음(`ReflectionBundle.*.cpp`, `Dev/` 밖 생성 소스)이 include 한다.
 [guardFolder]
 serverbuild = ["Client"]
 clientbuild = ["Server"]
-engine = ["Dev"]
-gameframework = ["Dev"]
-kit = ["Dev"]
 
 # [devAllow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Rules/Build/DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · 테스트 소스의 include 자리 맨 앞에
-# 진짜 헤더를 잇는 폴더(`<빌드>/guards/devallow/<가드>`)를 둔다(`sw_allow_dev_headers`). `Dev/` 를 둘 수 있는 게임만 적는다 — 가드가 막지 않는 접두어를 적으면 configure 가 멈춘다.
-# `[guardFolder]` 에 `Dev` 가 있는 가드는 여기 적지 않아도 그 가드가 막은 `Dev/` 헤더가 잇는 폴더에 들어간다.
-# 키트 · 게임의 `Dev/` 는 EngineDev(단계 · 차단 조건 등록, 시나리오 형식 · 단계 문맥, 자동 플레이 등록)를 본다. 배포 소스는 계속 막는다.
+# 진짜 헤더를 잇는 폴더(`<빌드>/guards/devallow/<가드>`)를 둔다(`sw_allow_dev_headers`). 가드가 막는 접두어를 글자 그대로 적는다 — 가드에 없는 접두어(더 짧은 `Dev` 의 하위 포함)를 적으면 configure 가 멈춘다.
+# 게임의 `Dev/` 는 EngineDev(개발 명령 · 디버그 HUD 레지스트리, 단계 · 차단 조건 등록, 시나리오 형식 · 단계 문맥, 자동 플레이 등록)를 본다. 배포 소스는 계속 막는다.
 # 링크는 개발 구성에서만 붙는다(`sw_link_engine_dev`). 언리얼 게임 모듈이 Developer 모듈을 개발 빌드에서만 의존하는 자리다.
 [devAllow]
-kit = ["Dev/Engine"]
 game = ["Engine/Graphics/DebugDraw", "Dev/Engine"]
 
 # [allow] 가드 이름 → 그 가드가 막는 접두어 안에서도 여는 헤더(`Source/` 기준 경로). 연 헤더가 include 하는 헤더도 모두 열려 있어야 한다 — 아니면 configure 가 멈춘다.

@@ -5,10 +5,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/DecoratorSlot.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 
 namespace sw
@@ -131,9 +133,22 @@ namespace sw
         /** @brief 마지막 `initialize` 의 결과입니다. App 이 "이 기계에서 그 백엔드를 못 돌린다" 를 종료 코드로 알릴 때 읽습니다(`Engine::getRHIInitResult`). */
         RHIInitResult getInitResult() const { return _initResult; }
 
+        // ------------------------------------------------------------------------------
+        // 4) 개발 기능이 감싸는 칸
+        // ------------------------------------------------------------------------------
+        /**
+         * @brief 바인드 시점 bindless 검사 칸입니다. 개발 기능이 검사 데코레이터를 더하고, 백엔드를 바꿔도 칸이 남아 다시 붙지 않아도 된다. 게임 스레드에서만 더하고 뺀다.
+         * @details 데코레이터를 빼면 칸이 바로 사슬을 허문다. 병렬 기록이 사슬을 읽으므로 빼는 쪽이 먼저 렌더 스레드를 비운다(`IRHIDevice::flushRenderThread`).
+         */
+        DecoratorSlot<IBindlessIndexValidator>& getBindlessIndexValidatorSlot() { return _bindlessIndexValidator; }
+        /** @brief 검사 칸에 더하고 뺀 것을 사슬에 들입니다. 바뀐 것이 있으면 렌더 스레드를 비운 뒤 다시 짓는다(기록 워커가 사슬을 읽는다). 렌더러가 게임 스레드에서 패킷을 짓기 전에 부른다(`EngineRenderer::submitFrame`). */
+        void applyBindlessIndexValidatorChanges();
+
     private:
-        unique_ptr<IRHIDevice> _device;
-        IRenderSurface*        _pSurface;
+        BindlessIndexValidatorBase             _bindlessIndexValidatorBase;
+        DecoratorSlot<IBindlessIndexValidator> _bindlessIndexValidator; ///< `_bindlessIndexValidatorBase` 를 감싼다. 디바이스보다 오래 산다(`_device` 보다 먼저 선언)
+        unique_ptr<IRHIDevice>                 _device;
+        IRenderSurface*                        _pSurface;
 
         RHIBackend             _pendingRHIBackend;
         RHIBackend             _committedRHIBackend;

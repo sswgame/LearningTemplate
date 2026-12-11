@@ -11,10 +11,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsAPI.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Profiling/FrameProfilerEnableRequest.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"

@@ -18,8 +18,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {

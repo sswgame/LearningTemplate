@@ -4,6 +4,8 @@
 
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
+
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
@@ -73,11 +75,11 @@ namespace sw::editor
         const int32 npcIndex = *outState._selectedNPC;
         ScheduleTimelineRows::populate( system.getPlan( npcIndex ), _previewMinute, outState._listRow );
         _published._timelineRowCount = static_cast<uint32>( outState._listRow.size() );
-        // explainNPC · dumpTimeline 은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없다.
+        // 설명 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없다.
         if ( _bExplanationShown )
-            system.explainNPC( npcIndex, outState._explanation );
+            ScheduleDebugText::describeNPC( system, npcIndex, outState._explanation );
         if ( _bRawTimelineShown )
-            system.dumpTimeline( npcIndex, outState._rawTimeline );
+            ScheduleDebugText::describeTimeline( system, npcIndex, outState._rawTimeline );
     }
 
     void ScheduleDebugViewModel::setPreviewMinute( int32 minute )

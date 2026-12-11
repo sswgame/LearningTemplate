@@ -46,6 +46,7 @@
 | `SW_MODULEMANAGER_API` | `ModuleManager.dll`(배포는 정적) | CMake `sw_configure_dll_exports` MODULEMANAGER |
 | `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_TOOLS |
 | `SW_DEV_ENGINE_API` | `EngineDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_ENGINE |
+| `SW_DEV_GAME_API` | `GameFrameworkDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_GAME |
 
 - 라이브러리 매크로의 값은 CMake 만 준다(언리얼 UBT `<MODULE>_API`). 헤더는 정의가 있는지만 보고 없으면 `#error` 로 멈춘다. 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다. 그 라이브러리를 링크하거나 그 DLL 의 OBJECT 부분(`sw_configure_dll_exports( … OBJECT … )`)으로 짓는다.
 - 배포 호스트가 개발 DLL 함수를 부르는 자리(`makeHostDevLayer`)는 `if constexpr ( build::kShipping == false )` 갈래에서만 부른다. 그 DLL 을 링크하지 않는 타깃은 내보내기 속성 없는 선언을 보고(`#if defined( SW_DEV_TOOLS_API )` … `#else`), 버려지는 갈래의 사용이라 정의가 없어도 링크된다.

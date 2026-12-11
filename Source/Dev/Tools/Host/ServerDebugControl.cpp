@@ -6,9 +6,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DevConsole.h"
 
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Observability/DebugChannel.h"
 
 #include "Host/ModuleManager/Host/IServerDebugControl.h"

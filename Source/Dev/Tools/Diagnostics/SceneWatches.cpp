@@ -20,7 +20,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
@@ -102,12 +101,14 @@ namespace sw
             return tryGetSceneWorldOrigin( true, outValue );
         }
 
-        /** @brief 감시 값 `Scene.PendingCellCount` 입니다. 원점 반경 안이라 올리려는데 아직 오르지 않은 셀 조각 수(로드 큐 — `DevSceneStreamingAccess::getPendingCellCount`)입니다. */
+        /** @brief 감시 값 `Scene.PendingCellCount` 입니다. 원점 반경 안이라 올리려는데 아직 오르지 않은 셀 조각 수(로드 큐 `SceneStreamingSubsystem::collectLoadQueue` 의 줄 수)입니다. */
         [[nodiscard]] bool tryGetScenePendingCellCount( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
-            outValue = static_cast<float64>( DevSceneStreamingAccess::getPendingCellCount( pManager->getSubsystem<SceneStreamingSubsystem>() ) );
+            vector<SceneStreamingSubsystem::LoadQueueEntry> listEntry;
+            pManager->getSubsystem<SceneStreamingSubsystem>().collectLoadQueue( listEntry );
+            outValue = static_cast<float64>( listEntry.size() );
             return true;
         }
 
@@ -116,7 +117,7 @@ namespace sw
         {
             if ( pManager == nullptr )
                 return false;
-            outValue = static_cast<float64>( DevSceneStreamingAccess::getHLODCount( pManager->getSubsystem<SceneStreamingSubsystem>() ) );
+            outValue = static_cast<float64>( pManager->getSubsystem<SceneStreamingSubsystem>().getHLODCount() );
             return true;
         }
 
@@ -125,7 +126,7 @@ namespace sw
         {
             if ( pManager == nullptr )
                 return false;
-            outValue = static_cast<float64>( DevSceneStreamingAccess::getShownHLODCount( pManager->getSubsystem<SceneStreamingSubsystem>() ) );
+            outValue = static_cast<float64>( pManager->getSubsystem<SceneStreamingSubsystem>().getShownHLODCount() );
             return true;
         }
 

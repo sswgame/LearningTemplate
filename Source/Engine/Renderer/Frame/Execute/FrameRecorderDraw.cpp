@@ -30,7 +30,7 @@
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
+#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
@@ -44,7 +44,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Capture/FrameCapture.h"
+#include "Engine/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
@@ -450,13 +450,14 @@ namespace sw
             ownOutput = activeView._pOutputTexture->getHandle();
         else if ( isRenderingExtraView() && activeView._outputKind == RenderViewOutputKind::ViewportTarget )
             ownOutput = activeView._viewportTarget;
-        const bool bOwnOutput = ownOutput != nullptr;
-        const bool bCapture   = bOwnOutput == false && ( _state._outputRenderTarget == nullptr ) && _capture.isPresentActive();
+        const bool bOwnOutput     = ownOutput != nullptr;
+        const bool bCaptureActive = _pCapture != nullptr && _pCapture->isPresentActive(); // 개발 도구가 없는 구성은 캡처가 없다
+        const bool bCapture       = bOwnOutput == false && ( _state._outputRenderTarget == nullptr ) && bCaptureActive;
         // 캡처를 백버퍼로 옮기는 것은 출력이 곧 백버퍼일 때만이다. 크기를 덮어쓴 출력(초상화 베이크)은 화면에 나가지 않는다(크기가 다르면 복사도 안 된다).
         const bool bCaptureToBack = bCapture && RHILogicalExtent{ _state._outputWidth, _state._outputHeight } == _pDevice->getBackBufferExtent();
         // 출력이 RT(에디터 게임 뷰)면 그 RT 에 그대로 그리고 끝에 캡처로 복사한다. 화면 사각형 뷰도 같은 RT 에 겹쳐 그리므로 뷰마다 복사하면
         // 마지막 복사가 화면과 같다.
-        const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && _capture.isPresentActive();
+        const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && bCaptureActive;
 
         PresentTarget target{};
         // 주 출력이 화면이면 화면 대상(`kRHIBackBufferTexture`, 스왑체인)이다. 미리 돌린 화면이면 그리는 쪽이 대상 회전(`_transform`)으로 돌려 쓴다.
@@ -464,7 +465,7 @@ namespace sw
         const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
         const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
                                                                                                                                          : getScreenTarget();
-        target._texture                    = bOwnOutput ? ownOutput : bCapture ? _capture.getPresentTexture()
+        target._texture                    = bOwnOutput ? ownOutput : bCapture ? _pCapture->getPresentTexture()
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
         target._height                     = bOwnOutput ? activeView._outputHeight : _state._outputHeight;

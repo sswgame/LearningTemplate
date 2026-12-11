@@ -21,7 +21,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests  # noqa: E402
+from common.module_manifest import FOLLOWER_KINDS, ModuleManifest, collect_dependency_closure, read_module_manifests  # noqa: E402
 from generate.generator_output import GeneratorError, record_read_files, require_build_output_dir, to_cmake_value, write_generated_file, write_input_list  # noqa: E402
 
 TAG = "ModuleResolution"
@@ -108,22 +108,22 @@ def decide_activation(list_manifest: list[ModuleManifest], context: BuildModuleC
 
 def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
     """켜진 키트 가운데 쓰는 모듈(키트가 아닌 켜진 모듈 · 프로젝트가 켠 키트)에서 의존과 키트 짝(공유 키트를 쓰면 `Game_Server_<X>` · `Game_Client_<X>` 도)으로 닿지 않는 것(이름 순).
-    에디터 확장은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 확장이 따라 꺼진다(`deactivate_extensions`)."""
+    에디터 확장 · 개발 기능(FOLLOWER_KINDS)은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 따라 꺼진다(`deactivate_extensions`)."""
     map_override = dict(map_by_name[PROJECT_MODULE].list_override) if PROJECT_MODULE in map_by_name else {}
     list_seed = [name for name in list_active
-                 if map_by_name[name].kind not in ("Kit", "EditorExtension") or (map_by_name[name].kind == "Kit" and map_override.get(name, False))]
+                 if map_by_name[name].kind not in ("Kit", *FOLLOWER_KINDS) or (map_by_name[name].kind == "Kit" and map_override.get(name, False))]
     set_reached = collect_dependency_closure(list_seed, map_by_name, include_kit_pairs=True)
     return sorted(name for name in list_active if map_by_name[name].kind == "Kit" and name not in set_reached)
 
 
 def deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
-    """의존(EditorModule · 키트)이 꺼진 에디터 확장을 끈다(오류가 아니다, 런타임 `ModuleCatalog::resolve` 와 같다). 의존이 쓰지 않아 뺀 키트면 확장도 뺀 목록에 든다.
-    확장이 확장에 의존할 수 있어 바뀌는 것이 없을 때까지 돈다."""
+    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다, 런타임 `ModuleCatalog::resolve` 와 같다). 의존이 쓰지 않아 뺀 키트면
+    확장도 뺀 목록에 든다. 확장이 확장에 의존할 수 있어 바뀌는 것이 없을 때까지 돈다."""
     changed = True
     while changed:
         changed = False
         for name in list(resolution.list_active):
-            if map_by_name[name].kind != "EditorExtension":
+            if map_by_name[name].kind not in FOLLOWER_KINDS:
                 continue
             for dependency in map_by_name[name].list_dependency:
                 if dependency not in map_by_name:

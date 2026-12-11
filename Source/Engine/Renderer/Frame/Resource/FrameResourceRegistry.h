@@ -58,7 +58,7 @@ namespace sw
         /** @brief 텍스처를 이름으로 등록합니다. */
         void registerTexture( hashed_string name, RHITextureHandle handle, RHITextureSRVIndex srv );
         /**
-         * @brief 엔진 구조 버퍼 @p buffer 자리에 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`BindlessIndexValidator::validateStride`).
+         * @brief 엔진 구조 버퍼 @p buffer 자리에 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`IBindlessIndexValidator::validateStride`).
          * @details 등록하는 쪽은 엔진 구조 버퍼뿐이라 이름 표 대신 열거자 배열이다(레이아웃이 선언 이름을 열거자로 미리 바꿔 둔다).
          */
         void registerBuffer( EngineStructuredBuffer buffer, RHIBufferHandle handle, RHIBufferSRVIndex index );

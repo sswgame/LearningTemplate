@@ -91,9 +91,11 @@ class UsedKitPairTest(unittest.TestCase):
         list_manifest = [project("Game_Solo"), make("Game_Solo", "Kit"), make("Game_Idle", "Kit"), make("Game_Client_Idle", "Kit"), make("EditorModule", "Editor", configurations=("Dev",)),
                          make("Game_EditorPlugin_Idle", "EditorExtension", ("EditorModule", "Game_Idle"), configurations=("Dev",)),
                          make("Game_EditorPlugin_IdleMore", "EditorExtension", ("EditorModule", "Game_EditorPlugin_Idle"), configurations=("Dev",)),
-                         make("Game_Server_Idle", "Kit", ("Game_Idle",), targets=("Server",))]
+                         make("Game_Server_Idle", "Kit", ("Game_Idle",), targets=("Server",)),
+                         make("DevFeature_Idle", "DevFeature", ("Game_Idle",), configurations=("Dev",))]
         resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Client", "Hub", prune_unused_kits=True))
-        self.assertEqual(resolution.list_unused, ["Game_Client_Idle", "Game_Idle", "Game_EditorPlugin_Idle", "Game_EditorPlugin_IdleMore"])
+        # 개발 기능도 확장처럼 쓰는 쪽이 아니다 — 키트를 살리지 않고 따라 빠진다.
+        self.assertEqual(resolution.list_unused, ["Game_Client_Idle", "Game_Idle", "Game_EditorPlugin_Idle", "Game_EditorPlugin_IdleMore", "DevFeature_Idle"])
         self.assertTrue(resolution.map_reason["Game_EditorPlugin_IdleMore"].startswith("needs Game_EditorPlugin_Idle"), resolution.map_reason)
         self.assertEqual(resolution.map_reason["Game_Server_Idle"], "not built for the Client target")
         self.assertEqual(resolution.list_catalog, ["SWGame", "Game_Solo", "EditorModule"])
