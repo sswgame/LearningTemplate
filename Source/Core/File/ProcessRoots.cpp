@@ -38,7 +38,7 @@ namespace sw
                 string appFolder;
                 if ( Process::tryReadEnvironmentNonEmpty( kAndroidAppFolderVariable, appFolder ) == false )
                     reportFatalError( "ProcessRoots: %# is not set - AndroidMain must pass the app folder before anything asks for the roots", kAndroidAppFolderVariable );
-                return FileUtil::toDiskPath( appFolder );
+                return requireAbsolute( appFolder, "Android app" ); // `toDiskPath` 는 상대 경로에 로그를 남긴다 — 로그가 이 표를 다시 부른다
             }
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
             /**
