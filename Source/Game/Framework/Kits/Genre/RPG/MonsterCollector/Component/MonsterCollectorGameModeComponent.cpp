@@ -29,7 +29,6 @@ namespace sw
         , _storage{}
         , _battle{}
         , _encounterCounter{}
-        , _random{}
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
     {
@@ -320,7 +319,7 @@ namespace sw
         io.header( MonsterCollectorGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        // 자리 · 볼 · 잡은 수 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
+        // 자리 · 볼 · 잡은 수 · 단계 · 난수는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
         const bool bStorage = io.valueInitialized( _storage, [this]( MonsterStorage& storage )
         {
@@ -350,7 +349,6 @@ namespace sw
         }
         int32 stepsSinceEncounter = _encounterCounter.getStepsSinceEncounter();
         int32 totalSteps          = _encounterCounter.getTotalSteps();
-        io.value( _random );
         io.value( stepsSinceEncounter );
         io.value( totalSteps );
         io.end();

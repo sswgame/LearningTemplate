@@ -194,8 +194,7 @@ namespace sw
         BoundAssetRef<ElementChart>            _pChart;
         SW_CODEC_STATE MonsterStorage          _storage;
         SW_CODEC_STATE MonsterBattle           _battle;
-        SW_CODEC_STATE StepEncounterCounter    _encounterCounter;
-        SW_CODEC_STATE GameRandom              _random;
+        SW_CODEC_STATE StepEncounterCounter    _encounterCounter; ///< 값만 내고 받는 형식이라 손 본문이 걸음 둘을 싣고 `restore` 로 검사한다
         SW_TRANSIENT vector<MonsterBattleEvent> _listBattleEvent;
         PROPERTY( RuntimeState )
         float2              _playerPosition{ 0.0f, 0.0f };
@@ -210,5 +209,7 @@ namespace sw
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
         MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
+        PROPERTY( RuntimeState )
+        GameRandom _random{};
     };
 } // namespace sw
