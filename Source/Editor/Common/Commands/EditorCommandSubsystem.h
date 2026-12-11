@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/String/fixed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
@@ -269,8 +269,8 @@ namespace sw::editor
          */
         void applyMenuLabels( const EditorCommandInfoSet& texts );
 
-        /** @brief 아이콘과 라벨을 합친 메뉴 표시 문자열을 만듭니다. */
-        static void formatMenuLabel( const EditorCommandDesc& desc, fixed_string<constant::buffer::kMax128>& outLabel );
+        /** @brief 아이콘과 라벨을 합친 메뉴 표시 문자열을 만듭니다. 글 단추에서는 ImGui id 이기도 해 자르지 않는다. */
+        static void formatMenuLabel( const EditorCommandDesc& desc, StringBuilder<constant::buffer::kMax128>& outLabel );
 
         // ------------------------------------------------------------------------------
         // 등록 줄 도우미 — 인자 없는 전역 동작 · 켜짐 함수를 대상을 받는 형식으로 맞춘다(`SW_EDITOR_COMMAND` 가 부른다)

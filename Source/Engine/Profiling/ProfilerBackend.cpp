@@ -94,7 +94,7 @@ namespace sw
                 fixed_string<constant::buffer::kMax64> zoneName;
                 if ( kind != TaskProfileZoneKind::Execute )
                     zoneName.append( "Wait " );
-                zoneName.append( pName );
+                zoneName.appendTruncated( pName );                                                                                                 // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
                 const utf8* const arrFunction[] = { "TaskSubsystem::executeTask", "TaskSubsystem::waitStage", "TaskSubsystem::runParallelRange" }; // 열거자 순서
                 static_assert( sizeof( arrFunction ) / sizeof( arrFunction[0] ) == static_cast<size_t>( TaskProfileZoneKind::Count ), "종류마다 함수 이름 하나" );
                 entry._key   = key;

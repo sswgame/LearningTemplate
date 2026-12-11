@@ -1,5 +1,5 @@
 // 문자열 — StringUtil(대소문자 · 비교 · 분할 · 트림 · UTF-8 검증 · 변환 · CRC32 · 정수 · 실수 · 불리언 · 키=값 파서 · 줄과 열), hashed_string(FName 규칙 · intern 테이블),
-// fixed_string(잘림 · 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 잘림 경고 재진입 · 인자 형식이 고르는 서식 넘침 정책), StringBuilder(성장 · 이동 · 자기 참조), formatInto · formatTruncated(서식 · 자리표 · 큰 실수 · 용량 0 · 쓴 길이와 잘림).
+// fixed_string(버퍼 안 쓰기 · 잘라 담기의 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 인자 형식이 고르는 서식 넘침 정책), StringBuilder(성장 · 이동 · 자기 참조), formatInto · formatTruncated(서식 · 자리표 · 큰 실수 · 용량 0 · 쓴 길이와 잘림).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -276,15 +276,11 @@ SW_TEST_CASE( StringTest, FixedStringFullCoverage )
 }
 
 /**
- * @brief [StringTest] 용량을 넘는 입력은 잘리고 버퍼 밖은 건드리지 않는다
- * @details 단정으로 알리기만 하고 원래 길이 그대로 복사하면 `_arrData` 뒤(여기서는 `_canary`)를
- *          덮어쓴다. 단정은 실행을 멈추지 않고 Shipping 에서는 사라지므로 그대로 스택 오버플로가 된다.
- *          이 테스트는 잘리는지(size)와 이웃을 안 건드리는지(canary)를 함께 본다.
+ * @brief [StringTest] 넘치는 글은 잘라 담는 이름(`assignTruncated` · `appendTruncated`)이나 실패하는 이름(`try_*`)으로만 들어가고, 기본 대입 · 이어 붙이기는 꼭 찬 데까지 담는다
+ * @details 기본 대입 · 이어 붙이기가 넘치면 멈추므로(`requireCapacity`) 넘침은 이 테스트가 부르지 않는다. 버퍼 밖 쓰기는 `_arrData` 뒤(`_canary`)로 잡는다.
  */
-SW_TEST_CASE( StringTest, FixedStringTruncatesInsteadOfOverflowing )
+SW_TEST_CASE( StringTest, FixedStringStaysInsideBuffer )
 {
-    SW_EXPECT_LOG( "FixedString.Truncated" );
-
     /** @brief 문자열 바로 뒤에 감시값을 두어 버퍼 밖 쓰기를 잡는다. */
     struct Guarded
     {
@@ -295,59 +291,56 @@ SW_TEST_CASE( StringTest, FixedStringTruncatesInsteadOfOverflowing )
     static constexpr uint64 kCanary = 0xA5A5A5A5A5A5A5A5ull;
     const sw::string        longText( 64, 'x' );
 
-    // 1) C 문자열 대입
+    // 1) 잘라 담는 대입 — 용량 안에서 끝에 잘림 표지가 붙는다
     {
         Guarded guarded{};
         guarded._canary = kCanary;
-        guarded._text   = longText.c_str();
+        guarded._text.assignTruncated( longText.c_str() );
 
-        SW_EXPECT_EQUAL( 8u, guarded._text.size() );
-        SW_EXPECT_EQUAL( sw::string( "xxxxxxxx" ), sw::string( guarded._text.c_str() ) );
+        SW_EXPECT_TRUE( guarded._text.size() <= 8u );
+        SW_EXPECT_TRUE( StringUtil::endsWith( guarded._text.view(), FormatString::kEllipsis ) );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
     }
 
-    // 2) std::basic_string 대입
-    {
-        Guarded guarded{};
-        guarded._canary = kCanary;
-        guarded._text   = longText;
-
-        SW_EXPECT_EQUAL( 8u, guarded._text.size() );
-        SW_EXPECT_EQUAL( kCanary, guarded._canary );
-    }
-
-    // 3) 뒤에 붙이기 — 남은 자리만큼만 들어간다
+    // 2) 잘라 붙이기 — 앞 글은 지키고 남은 자리에 표지까지 넣는다
     {
         Guarded guarded{};
         guarded._canary = kCanary;
         guarded._text   = "abc";
-        guarded._text.append( "0123456789" );
+        guarded._text.appendTruncated( "0123456789" );
 
-        SW_EXPECT_EQUAL( 8u, guarded._text.size() );
-        SW_EXPECT_EQUAL( sw::string( "abc01234" ), sw::string( guarded._text.c_str() ) );
+        SW_EXPECT_TRUE( guarded._text.size() <= 8u );
+        SW_EXPECT_TRUE( StringUtil::startsWith( guarded._text.view(), "abc" ) );
+        SW_EXPECT_TRUE( StringUtil::endsWith( guarded._text.view(), FormatString::kEllipsis ) );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
     }
 
-    // 4) 꽉 찬 뒤의 push_back 은 버려진다 (_arrData[N + 1] 을 쓰면 안 된다)
+    // 3) 실패하는 대입 · 붙이기 — 넘치면 글을 바꾸지 않는다
     {
         Guarded guarded{};
         guarded._canary = kCanary;
-        guarded._text   = "01234567";
+        guarded._text   = "abc";
+        SW_EXPECT_FALSE( guarded._text.try_assign( longText.c_str() ) );
+        SW_EXPECT_FALSE( guarded._text.try_append( "0123456789" ) );
+
+        SW_EXPECT_EQUAL( sw::string( "abc" ), sw::string( guarded._text.c_str() ) );
+        SW_EXPECT_EQUAL( kCanary, guarded._canary );
+    }
+
+    // 4) 기본 붙이기 · push_back · 삽입은 꼭 찬 데까지 담는다
+    {
+        Guarded guarded{};
+        guarded._canary = kCanary;
+        guarded._text   = "abc";
+        guarded._text.append( "0123" );
         guarded._text.push_back( '!' );
 
         SW_EXPECT_EQUAL( 8u, guarded._text.size() );
-        SW_EXPECT_EQUAL( sw::string( "01234567" ), sw::string( guarded._text.c_str() ) );
+        SW_EXPECT_EQUAL( sw::string( "abc0123!" ), sw::string( guarded._text.c_str() ) );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
-    }
 
-    // 5) 가운데 삽입 — 꼬리는 지키고 삽입분만 자른다
-    {
-        Guarded guarded{};
-        guarded._canary = kCanary;
-        guarded._text   = "abcd";
-        guarded._text.insert( 2, "0123456789" );
-
-        SW_EXPECT_EQUAL( 8u, guarded._text.size() );
+        guarded._text = "abcd";
+        guarded._text.insert( 2, "0123" );
         SW_EXPECT_EQUAL( sw::string( "ab0123cd" ), sw::string( guarded._text.c_str() ) );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
     }
@@ -367,17 +360,20 @@ SW_TEST_CASE( StringTest, FixedStringTruncatesInsteadOfOverflowing )
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
     }
 
-    // 7) 문자 채우기 생성자 · 더 큰 용량에서 좁혀 담기
+    // 7) 문자 채우기 생성자 · 더 큰 용량에서 좁혀 담기 — 맞으면 그대로, 넘치면 잘라 담는 이름으로
     {
-        const sw::fixed_string<8>  filled( 64u, 'y' );
+        const sw::fixed_string<8>  filled( 8u, 'y' );
         const sw::fixed_string<64> big( longText.c_str() );
-        const sw::fixed_string<8>  narrowed( big );
+        const sw::fixed_string<64> shortText( "xyz" );
+        const sw::fixed_string<8>  narrowed( shortText );
+        sw::fixed_string<8>        clipped;
+        clipped.assignTruncated( big.view() );
 
-        SW_EXPECT_EQUAL( 8u, filled.size() );
         SW_EXPECT_EQUAL( sw::string( "yyyyyyyy" ), sw::string( filled.c_str() ) );
         SW_EXPECT_EQUAL( 64u, big.size() );
-        SW_EXPECT_EQUAL( 8u, narrowed.size() );
-        SW_EXPECT_EQUAL( sw::string( "xxxxxxxx" ), sw::string( narrowed.c_str() ) );
+        SW_EXPECT_EQUAL( sw::string( "xyz" ), sw::string( narrowed.c_str() ) );
+        SW_EXPECT_TRUE( clipped.size() <= 8u );
+        SW_EXPECT_TRUE( StringUtil::endsWith( clipped.view(), FormatString::kEllipsis ) );
     }
 }
 
@@ -1679,28 +1675,16 @@ namespace
         Positive = 3
     };
 
-    /** @brief 경고를 받으면 그 글을 작은 fixed_string 에 넘치게 담는 백엔드 — 잘림 경고가 다시 이 백엔드로 들어오는지 센다. */
-    class OverflowingLogBackend final : public sw::ILogBackend
+    /** @brief 받은 로그 줄 수만 세는 백엔드입니다 — 넘침을 실패로 돌려주는 연산이 경고를 남기지 않는지 본다. */
+    class CountingLogBackend final : public sw::ILogBackend
     {
     public:
-        static constexpr uint32 kMaxWriteCount = 8;
-
         uint32     _writeCount{ 0 };
-        uint32     _lastTinySize{ 0 };
         sw::string _folderPath;
         void       initialize() override {}
         void       shutdown() override {}
 
-        void writeEvent( const sw::LogEvent& event ) override
-        {
-            ++_writeCount;
-            // 가드가 없으면 아래 대입이 경고 → 이 함수 → 대입 … 으로 끝없이 돈다. 테스트가 스택을 넘기지 않도록 여기서 끊는다.
-            if ( _writeCount > kMaxWriteCount )
-                return;
-            sw::fixed_string<4> tiny;
-            tiny          = ( event._pMessage != nullptr ) ? event._pMessage : "";
-            _lastTinySize = tiny.size();
-        }
+        void writeEvent( const sw::LogEvent& /*event*/ ) override { ++_writeCount; }
 
         sw::Subscription registerLogWrittenListener( const sw::LogWrittenDelegate& listener ) override
         {
@@ -1828,32 +1812,31 @@ SW_TEST_CASE( StringTest, LineAndColumnCountCharactersNotBytes )
 }
 
 /**
- * @brief [StringTest] fixed_string 이 넘치는 글을 자를 때 글자 한가운데가 아니라 그 글자의 앞에서 자른다(UTF-8 · UTF-16)
- * @details 바이트 수로만 자르면 긴 한글 이름의 끝 글자가 반 토막(잘못된 UTF-8)으로 남아 에디터가 `?` 로 그린다.
+ * @brief [StringTest] 잘라 담는 대입 · 붙이기(`assignTruncated` · `appendTruncated`)는 글자 한가운데가 아니라 그 글자의 앞에서 자른다
+ * @details 바이트 수로만 자르면 긴 한글 이름의 끝 글자가 반 토막(잘못된 UTF-8)으로 남아 에디터가 `?` 로 그린다. 용량마다 잘리는 바이트가 달라 셋을 본다.
  */
 SW_TEST_CASE( StringTest, FixedStringTruncatesOnCharacterBoundary )
 {
-    SW_EXPECT_LOG( "FixedString.Truncated" );
+    const sw::string_view longKorean( "ab\xED\x95\x9C\xEA\xB8\x80\xED\x95\x9C\xEA\xB8\x80" ); // "ab한글한글" = 14 바이트
 
-    const sw::fixed_string<4> constructed( "ab\xED\x95\x9C" ); // "ab한" = 5 바이트
-    SW_EXPECT_EQUAL( sw::string_view( "ab" ), sw::string_view( constructed.c_str() ) );
+    sw::fixed_string<8>  assigned8;
+    sw::fixed_string<9>  assigned9;
+    sw::fixed_string<10> assigned10;
+    sw::fixed_string<9>  appended( "x" );
+    assigned8.assignTruncated( longKorean );
+    assigned9.assignTruncated( longKorean );
+    assigned10.assignTruncated( longKorean );
+    appended.appendTruncated( longKorean );
 
-    sw::fixed_string<5> appended( "abc" );
-    appended.append( "\xED\x95\x9C" ); // 남은 2 바이트에 3 바이트 글자 — 아무것도 붙이지 않는다
-    SW_EXPECT_EQUAL( sw::string_view( "abc" ), sw::string_view( appended.c_str() ) );
-
-    sw::fixed_string<4> assigned;
-    assigned = sw::string_view( "\xED\x95\x9C\xEA\xB8\x80" ); // "한글" 6 바이트 → "한"
-    SW_EXPECT_EQUAL( sw::string_view( "\xED\x95\x9C" ), sw::string_view( assigned.c_str() ) );
-    SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( assigned.c_str() ) );
-
-    // `utf16` 은 wchar_t 다 — Windows 에서만 2 바이트(UTF-16)이고 서로게이트 쌍이 있다. 4 바이트(UTF-32)면 쌍이 없다.
-    if constexpr ( sizeof( utf16 ) == 2 )
+    const sw::string_view arrText[]     = { assigned8.view(), assigned9.view(), assigned10.view(), appended.view() };
+    const size_t          arrCapacity[] = { 8, 9, 10, 9 };
+    for ( size_t index = 0; index < 4; ++index )
     {
-        const utf16                arrWide[] = { L'a', static_cast<utf16>( 0xD83D ), static_cast<utf16>( 0xDE00 ), 0 }; // "a😀"
-        const sw::fixed_wstring<2> wide( arrWide );
-        SW_EXPECT_EQUAL( 1u, wide.size() );
+        SW_EXPECT_TRUE( arrText[index].size() <= arrCapacity[index] );
+        SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( sw::string( arrText[index] ).c_str() ) );
+        SW_EXPECT_TRUE( sw::StringUtil::endsWith( arrText[index], FormatString::kEllipsis ) );
     }
+    SW_EXPECT_TRUE( sw::StringUtil::startsWith( appended.view(), "x" ) );
 
     // 들어맞는 글은 그대로다.
     const sw::fixed_string<6> exact( "ab\xED\x95\x9C" );
@@ -1993,37 +1976,11 @@ SW_TEST_CASE( StringTest, FixedStringConcurrentSizeReadsWriteNothing )
 }
 
 /**
- * @brief [StringTest] 로그 백엔드 안에서 fixed_string 이 넘쳐도 잘림 경고가 자기를 다시 부르지 않는다
- * @details 잘림 경고는 로거를 부른다. 백엔드가 받은 글을 작은 fixed_string 에 담다 또 넘치면 경고가 경고를 부르는 재귀가 된다 — 스레드 로컬
- *          가드(`FixedStringWarningGuard`)가 서 있는 동안의 잘림은 경고 없이 자르기만 한다.
- */
-SW_TEST_CASE( StringTest, FixedStringTruncationWarningDoesNotReenter )
-{
-    OverflowingLogBackend sink;
-    {
-        const ScopedGlobalLogBackendInternal swappedBackend{ sink };
-        const sw::fixed_string<4>            overflowed( "longer than four" );
-        SW_EXPECT_EQUAL( 4u, overflowed.size() );
-    }
-
-    SW_EXPECT_EQUAL( 1u, sink._writeCount );
-    SW_EXPECT_EQUAL( 4u, sink._lastTinySize );
-
-    // 가드는 경고가 끝나면 내려간다 — 다음 잘림은 다시 경고한다.
-    {
-        const ScopedGlobalLogBackendInternal swappedBackend{ sink };
-        sw::fixed_string<4>                  again;
-        again.append( "overflow again" );
-    }
-    SW_EXPECT_EQUAL( 2u, sink._writeCount );
-}
-
-/**
  * @brief [StringTest] try_assign · try_append 는 넘치면 바꾸지 않고 false 를 돌려주며 경고하지 않는다
  */
 SW_TEST_CASE( StringTest, FixedStringTryAssignAndAppend )
 {
-    OverflowingLogBackend sink;
+    CountingLogBackend sink;
     {
         const ScopedGlobalLogBackendInternal swappedBackend{ sink };
 

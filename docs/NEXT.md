@@ -7,9 +7,9 @@
 - 임포트 산출물을 `Content/` 로 합친다(사용자 결정 2026-12-11): 임포터가 원본 곁 도메인 폴더에 쓰고 `imported/` id 를 없앤다. `Scripts` 명령이 원본과 산출물 표(.meta)의 어긋남을 찾아 보이고 지울지 묻는다(묻지 않고 지우지 않는다). 임포터가 제 산출물이 아닌 파일을 덮어쓰게 되면 덮어쓸지 묻고, `-unattended` 만 실패로 알린다. 바이너리 산출물(.dds · .mesh · .animclip · .fracture · .heightfield)은 LFS 로 커밋한다. 커밋 전에 메인 폴더에서 `Derived/` 를 비우고 다시 임포트해 낡은 파일을 올리지 않는다.
 - 단일화 · 결함 남은 몫(병합 담당이 묶음마다 줄인다):
   - D4-14 남은 몫: 마지막 열거자 + 1 로 센 개수 셋(`UIBindingValue` 의 `ReflectBuiltinClass` · `UserSettingsSchema` · `OptionsMenuScreen` 의 `UserSettingKind` 표, exhaustive switch 12 곳에 `case Count` 를 함께 더한다), 본문이 정수 색인을 쓰는 `Count` 경계 순회 30(비트 마스크 · 배열 첨자 · 0 이 아닌 시작), 개수로 쓰는 `static_cast<…>( X::Count )` 약 120 → `kEnumCount<E>`(CommonStructures 줄).
-  - 경로 입력칸: 경로가 아닌 이름 칸 약 12 곳이 아직 고정 버퍼 입력칸이고, `drawAssetPathField` 에 Enter 확정 인자가 없다.
+  - 경로 입력칸: 경로가 아닌 이름 칸(스프라이트 클립 애니메이션 이름 · 소켓 이름 바꾸기 · 멀티플레이 프리셋 이름 · 동기화 주소 · 토큰 등)이 아직 고정 버퍼 입력칸이라 `inputText( id, string& )` 로 옮기고, `drawAssetPathField` 에 Enter 확정 인자가 없다.
   - 개발 명령 인자 범위를 손으로 비교하는 곳 9: `> 0` 실수(AnimationRewindRecorder 254 · ReplayDevCommands 177), int64(PlayerStateDevCommands 73), 끝을 빼는 범위(TerrainBrushViewModel 층), 명령이 아닌 인자 읽기(AutomationScenario 66 · 705, 감시 값 키 CharacterEquipmentComponentWatches · SequencerWatches, ServerDebugControl 252) → DevCommandReply 범위 입구에 끝 제외 실수 · int64 판을 더해 옮긴다.
-  - 키 · 이름을 만드는 API 가 StringBuilder · string 만 받게 한다(2 절 fixed_string 줄과 함께). 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
+  - 한 프로세스에 엔진이 여럿이면 오브젝트 이름 몫의 합이 풀 상한을 넘을 수 있다(풀은 프로세스 하나). 되돌리기 스냅샷마다 XML 을 한 번 직렬화하는 비용을 잰다. `AppearanceSelection` 을 반사 형식으로 옮겨 칸 셈 대신 직렬화 크기로 센다.
   - 덜 급함: `FrameResourceRegistry::registerBuffer` → EnumArray, `RHIRetryTracker` 두 일 · 아무도 읽지 않는 record(Rejected).
   - 기믹 그래프 영어 리터럴 둘(GimmickGraphPanel.cpp:274 "Unknown node kind" · :89 "Could not read the circuit properties")을 그래프 규칙과 같은 `SW_LOCKEY( "EdCommon", … )` 꼴로(editor.strings.xml · ko 번역 · po · tm 함께).
   - 자동 저장: 배포본 Saved 를 게임마다 가르지 않는다(ProcessRoots 가 설정보다 먼저 서서 게임 이름을 모른다 — 기동 인자나 실행 파일 곁 표로 일찍 받는다). `SW_USER_DATA_ROOT` 가 상대 경로면 ProcessRoots 를 세우는 도중 로그가 ProcessRoots::get 을 다시 부른다(환경 값을 로그 없이 검사하는 입구). `migrate-saved-leftovers` 는 모든 개발 기계에서 한 번 돌린 뒤 지운다.
@@ -74,7 +74,6 @@
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
 - 자동화: `module.reload` 실패 연쇄의 음성 테스트, `CaptureWindow` 가 가려진 창에서 지는지 자동 확인.
-- fixed_string 기본 대입 · 이어 붙이기가 잘라서 경고한다(266 파일 718 곳). 대입 자리를 `try_assign` · `assignTruncated` · `assignFormat` 으로 나눈 뒤 멈춤으로 바꾼다.
 - Task 메모리 태그 범위에서 만든 `TaskNodePool` 을 다른 스레드가 풀 때 `SW_CHECK_INDEX`(4/4)로 죽는다(테스트 목록 인덱스 · `ConcurrentQueue` · `InlineSuccessorList` · `MemoryProfiler` 태그 칸은 코드로 뺐다). Core 에서 "index N (size N)" 을 내는 해제 길 후보는 `DenseHashTable::eraseAt`(끝 · 낡은 반복자로 지우기)와 `vector::erase(position)` 다. 6f1ca6b516 의 태그 단언을 const `listShared` 로 되살린 실행에서 스택을 받아 고친다.
 - 머티리얼 그래프 생성물(`shaders/matgraph` · `*.gen.material`)을 머리 없이 다시 쓰는 길이 없다. `App --cook-shaders -unattended` 는 `-cooked-dir` 없이 `ShaderCooker.ShaderCookNeedsCooked` 로 지고, 다시 쓰기(`MaterialGraphGeneratedPaths::refreshAll`)는 에디터 에셋 동작만 부른다. 명령 하나를 두고 `Scripts/verify/syntax.py` 916 줄 · `docs/agents/Rendering.md` 84 줄의 안내를 그 명령으로 고친다.
 

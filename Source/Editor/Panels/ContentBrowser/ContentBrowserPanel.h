@@ -224,7 +224,7 @@ namespace sw::editor
         vector<const AssetEntry*>               _listVisibleEntry;
         EditorThumbnailCache                    _thumbnailCache;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
-        fixed_string<constant::buffer::kMax256> _renameBuffer;
+        string                                  _renameBuffer; ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)
         float32                                 _tileSize;
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */

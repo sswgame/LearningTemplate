@@ -254,7 +254,7 @@ namespace sw::editor
                 const bool                              bEditing = _importEditKey == row._key;
                 fixed_string<constant::buffer::kMax256> shown;
                 if ( bEditing == false )
-                    shown = row._valueText.c_str();
+                    shown.assignTruncated( row._valueText );
                 fixed_string<constant::buffer::kMax256>& buffer = bEditing ? _importEditBuffer : shown;
                 EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##value" ), buffer.data(), buffer.capacity() );
@@ -266,7 +266,7 @@ namespace sw::editor
                 if ( ImGui::IsItemActive() )
                 {
                     if ( bEditing == false )
-                        _importEditBuffer = buffer.c_str();
+                        _importEditBuffer = buffer;
                     _importEditKey = row._key;
                 }
                 else if ( bEditing )
@@ -588,7 +588,7 @@ namespace sw::editor
             _nameEditObjectID = _state._objectID;
         }
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
-        const bool bEnter         = EditorWidgets::inputText( SW_WIDGET_ID( "##Name" ), _nameEditBuffer.data(), _nameEditBuffer.capacity(), ImGuiInputTextFlags_EnterReturnsTrue );
+        const bool bEnter         = EditorWidgets::inputText( SW_WIDGET_ID( "##Name" ), _nameEditBuffer, ImGuiInputTextFlags_EnterReturnsTrue );
         const bool bLeftAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
         if ( bEnter || bLeftAfterEdit )
             _viewModel.renameObject( _nameEditObjectID, _nameEditBuffer.c_str() ); // 빈 이름 · 같은 이름은 ViewModel 이 거른다

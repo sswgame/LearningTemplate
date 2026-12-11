@@ -24,13 +24,13 @@ namespace sw
         if constexpr ( build::kShipping == false )
         {
             GrowthEvent& entry = _arrEntry[_head];
-            entry._subject     = subject.substr( 0, entry._subject.capacity() - 1 );
-            entry._what        = what.substr( 0, entry._what.capacity() - 1 );
-            entry._source      = source.substr( 0, entry._source.capacity() - 1 );
-            entry._value       = value;
-            entry._kind        = kind;
-            _head              = ( _head + 1 ) % kCapacity;
-            _count             = _count < kCapacity ? _count + 1 : kCapacity;
+            entry._subject.assignTruncated( subject ); // 디버그 HUD 표시 글이라 글자 경계에서 자르고 표지를 붙인다
+            entry._what.assignTruncated( what );
+            entry._source.assignTruncated( source );
+            entry._value = value;
+            entry._kind  = kind;
+            _head        = ( _head + 1 ) % kCapacity;
+            _count       = _count < kCapacity ? _count + 1 : kCapacity;
             ++_recordedCount;
         }
         else

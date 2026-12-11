@@ -932,7 +932,7 @@ namespace sw
     {
         // 디버그 라벨 함수가 없어도(검증 레이어 없는 실행) 패스 이름은 남긴다 — 디바이스 손실 로그가 이것을 읽는다.
         if ( pName != nullptr )
-            _lastEventMarker = pName;
+            _lastEventMarker.assignTruncated( pName );
         VkCommandBuffer cmd               = commandBuffer();
         const bool      bCannotBeginLabel = pName == nullptr || isRecordable( "beginEventMarker" ) == false || _pDevice->_instance == VK_NULL_HANDLE;
         if ( bCannotBeginLabel )

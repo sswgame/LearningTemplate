@@ -657,7 +657,8 @@ namespace sw::editor
             overlay.assignFormatTruncated( "%# %# ms", pSeriesName,
                                            Fmt( static_cast<float64>( _listScratchSeries.back() ), Format().precision( 2 ) ) );
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
-            fixed_string<constant::buffer::kMax64> plotID{ "##" };
+            StringBuilder<constant::buffer::kMax64> plotID; // 이름이 곧 ImGui id 라 자르지 않는다
+            plotID.append( "##" );
             plotID.append( pSeriesName );
             EditorWidth::fill().applyToNextItem();
             EditorWidgets::plotLines( plotID.c_str(), _listScratchSeries.data(), static_cast<int32>( _listScratchSeries.size() ), 0, overlay.c_str(), 0.0f,

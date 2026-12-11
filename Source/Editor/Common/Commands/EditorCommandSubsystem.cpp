@@ -368,7 +368,7 @@ namespace sw::editor
         return outReport.empty();
     }
 
-    void EditorCommandSubsystem::formatMenuLabel( const EditorCommandDesc& desc, fixed_string<constant::buffer::kMax128>& outLabel )
+    void EditorCommandSubsystem::formatMenuLabel( const EditorCommandDesc& desc, StringBuilder<constant::buffer::kMax128>& outLabel )
     {
         outLabel.clear();
         if ( desc._iconName.empty() == false )

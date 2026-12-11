@@ -60,13 +60,12 @@ namespace sw::editor
         void drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state );
 
     private:
-        EditorNetPlayParams                     _playParams;      ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
-        vector<MultiplayerLogRow>               _listLogRow;      ///< 거른 로그 줄(보일 때만 모은다)
-        fixed_string<constant::buffer::kMax64>  _presetName;      ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
-        fixed_string<constant::buffer::kMax256> _clientArguments; ///< 클라이언트마다 붙일 인자(편집 필드)
-        int32                                   _stepTickCount;   ///< "Step" 이 서버를 돌릴 틱 수
-        int32                                   _logSource;       ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
-        bool                                    _bFollowLog;      ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        EditorNetPlayParams                    _playParams;    ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
+        vector<MultiplayerLogRow>              _listLogRow;    ///< 거른 로그 줄(보일 때만 모은다)
+        fixed_string<constant::buffer::kMax64> _presetName;    ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
+        int32                                  _stepTickCount; ///< "Step" 이 서버를 돌릴 틱 수
+        int32                                  _logSource;     ///< 로그 거르기 — -1 이면 모두, 아니면 프로세스 번호
+        bool                                   _bFollowLog;    ///< 새 줄이 오면 끝으로 스크롤 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
     };
 } // namespace sw::editor
 
@@ -76,7 +75,6 @@ namespace sw::editor
         : _playParams{}
         , _listLogRow{}
         , _presetName{}
-        , _clientArguments{}
         , _stepTickCount{ 1 }
         , _logSource{ constant::invalid_index::kInt32 }
         , _bFollowLog{ true }
@@ -190,15 +188,10 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "RecordTraces" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ) ) );
             bChanged |= drawWindowLayout();
-            // 프리셋을 고르면 구성이 통째로 바뀐다 — 편집 칸은 늘 구성을 따른다(입력은 아래에서 곧바로 구성에 쓰므로 같은 글이다).
-            if ( ( _clientArguments == playParams._clientArguments.c_str() ) == false )
-                _clientArguments = playParams._clientArguments.c_str();
+            // 칸은 구성 사본의 글을 곧바로 고친다 — 프리셋을 고르면 구성과 함께 바뀌고, 인자 글은 길이 상한이 없다.
             EditorWidth::fill().applyToNextItem();
-            if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ClientArguments" ), SW_LOCKEY( "EditorMultiplayer", "ClientArgumentsHint" ), _clientArguments.data(), _clientArguments.capacity() ) )
-            {
-                playParams._clientArguments = _clientArguments.c_str();
-                bChanged                    = true;
-            }
+            if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ClientArguments" ), SW_LOCKEY( "EditorMultiplayer", "ClientArgumentsHint" ), playParams._clientArguments ) )
+                bChanged = true;
         }
         if ( bChanged )
             viewModel.setPlayParams( playParams );

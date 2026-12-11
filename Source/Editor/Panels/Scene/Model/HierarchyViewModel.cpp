@@ -76,8 +76,8 @@ namespace sw::editor
                     return;
 
                 if ( inoutBadge.empty() == false )
-                    inoutBadge.append( " " );
-                inoutBadge.append( token );
+                    inoutBadge.appendTruncated( " " );
+                inoutBadge.appendTruncated( token.view() );
             }
 
             /**
@@ -295,7 +295,7 @@ namespace sw::editor
         outEntry._kind                    = treeRow._kind;
         outEntry._bExpanded               = treeRow._bExpanded;
         outEntry._bLeaf                   = treeRow._bLeaf;
-        outEntry._name                    = object.getName().view();
+        outEntry._name.assignTruncated( object.getName().view() );
 
         if ( treeRow._kind == HierarchyRowKind::Object )
         {

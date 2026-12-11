@@ -31,7 +31,7 @@ namespace sw
             return 0;
         }
         _arrHash[_count] = hash;
-        _arrName[_count] = name;
+        _arrName[_count].assignTruncated( name ); // 찾기는 해시가 하고 이름은 보고 글에만 쓴다
         ++_count;
         return _count;
     }

@@ -2496,7 +2496,7 @@ namespace sw
         if ( pMarker == nullptr || pMarker[0] == '\0' )
             return;
         ScopedLock<mutex> lock{ _submittedMarkerMutex };
-        _lastSubmittedEventMarker = pMarker;
+        _lastSubmittedEventMarker.assignTruncated( pMarker ); // 디바이스 손실 로그에만 쓰는 글
     }
 
     void VulkanRHIDevice::reportDeviceFaultInternal()

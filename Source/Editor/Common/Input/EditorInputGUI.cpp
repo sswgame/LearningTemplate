@@ -10,8 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/PathText.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -143,7 +143,7 @@ namespace sw::editor
                 // 시나리오가 누를 표식은 `menu.<명령 id>` 다 — 어느 창의 메뉴든 같은 명령은 같은 표식이다.
                 if ( desc._submenu.isBound() )
                 {
-                    fixed_string<constant::buffer::kMax128> menuLabel;
+                    StringBuilder<constant::buffer::kMax128> menuLabel;
                     EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
                     // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
                     const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );

@@ -361,7 +361,7 @@ namespace sw::editor
         }
         if ( pApplySearch != nullptr )
         {
-            _searchBuffer.assign( pApplySearch->_searchText.c_str() );
+            _searchBuffer.assignTruncated( pApplySearch->_searchText.c_str() );
             ContentBrowserTypeFilter&               typeFilter = _model.getTypeFilter();
             const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
             for ( uint32 filterIndex = 0; filterIndex < static_cast<uint32>( listFilter.size() ); ++filterIndex )
@@ -621,7 +621,7 @@ namespace sw::editor
         string stem;
         if ( _model.beginRename( absolutePath, stem ) == false )
             return;
-        _renameBuffer.assign( stem.c_str() );
+        _renameBuffer      = std::move( stem );
         _bFocusRenameInput = SW_TRUE;
     }
 
@@ -720,8 +720,7 @@ namespace sw::editor
             ImGui::SetKeyboardFocusHere();
             _bFocusRenameInput = SW_FALSE;
         }
-        const bool bEntered = EditorWidgets::inputText( SW_WIDGET_ID( "##cb_rename" ), _renameBuffer.data(), _renameBuffer.capacity(),
-                                                        ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll );
+        const bool bEntered = EditorWidgets::inputText( SW_WIDGET_ID( "##cb_rename" ), _renameBuffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll );
         EditorAutomationMarks::record( "contentBrowser.rename" );
         const bool bEscaped = EditorInputGUI::wasCancelPressed();
         if ( bEscaped )
