@@ -17,6 +17,7 @@
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <algorithm>
+#include <cstring>
 #include <limits>
 
 // 횡스크롤 정복 키트의 규칙: 건설 · 일꾼 · 생산 · 수입 · 훈련, 전투(사기 · 성벽 보호), 지휘관, 부대 명령, 점령 · 성문 · 사다리 · 충차, 웨이브, 승패, 카탈로그 오류, 상태 바이트의 범위 검사.
@@ -190,7 +191,6 @@ namespace
             written << _moveAxis;
             written << _facing;
             written << _commanderAlive;
-            written << _accumulator; // 걸음 타이머 칸(`StateIO::writeStepTimer` 와 같은 float 하나) — 거절할 값(음수)도 쓰려고 타이머를 거치지 않는다
             // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::ConquestSimulation    reflected;
             const sw::TypeInfo* const pType                                                   = sw::ConquestSimulation::StaticType();
@@ -199,8 +199,14 @@ namespace
             pType->findProperty( "_waveTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining   = _waveTimer;
             *pType->findProperty( "_nextUnitID" )->getValuePointer<uint32>( &reflected )      = _nextUnitID;
             *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected ) = _result;
-            sw::StateIO io( written );
+            sw::Archive block;
+            sw::StateIO io( block );
             io.reflected( reflected );
+            // 첫 칸은 걸음 타이머(`StateIO::writeStepTimer` 와 같은 float 하나)다. 거절할 값(음수)도 쓰려고 타이머를 거치지 않고 머리(판 uint32 + 배치 해시 uint64) 뒤 자리를 덮는다
+            sw::vector<uint8> bytes;
+            block.writeData( bytes );
+            std::memcpy( bytes.data() + sizeof( uint32 ) + sizeof( uint64 ), &_accumulator, sizeof( _accumulator ) );
+            written.writeBytes( bytes.data(), bytes.size() );
         }
     };
 

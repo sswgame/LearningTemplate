@@ -269,8 +269,9 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<ConquestEvent> _eventBuffer;
         SW_CODEC_STATE StatBlock                       _resource;
         SW_CODEC_STATE ConquestCommander               _commander;
-        SW_CODEC_STATE FixedStepTimer                  _timer;
         const ConquestCatalog*                         _pCatalog;
+        PROPERTY( RuntimeState )
+        FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
