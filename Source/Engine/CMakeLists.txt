@@ -285,6 +285,7 @@ if(WIN32)
 		d3dcompiler.lib
 		dbghelp.lib
 		synchronization.lib
+		ntdll.lib # Core 파일 쓰기의 NtCreateFile · NtSetInformationFile. Engine 이 Core 층 오브젝트를 들이므로 Core 링크 목록과 같이 둔다
 		mfuuid.lib
 		ole32.lib
 		oleaut32.lib

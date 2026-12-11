@@ -905,8 +905,10 @@
       "owner": "Game_Server_Economy",
       "listField": [
         "_currencyCatalog",
+        "_itemCatalog",
         "_offerCatalog",
         "currencyCatalog",
+        "itemCatalog",
         "offerCatalog"
       ]
     },
