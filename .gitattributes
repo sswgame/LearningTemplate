@@ -47,6 +47,8 @@ Content_Raw/**/polyhaven/**/*.bin filter=lfs diff=lfs merge=lfs -text
 Content_Raw/**/quaternius/**/*.png filter=lfs diff=lfs merge=lfs -text
 Content_Raw/**/quaternius/**/*.bin filter=lfs diff=lfs merge=lfs -text
 Content_Raw/**/quaternius/**/*.glb filter=lfs diff=lfs merge=lfs -text
+# Tony McMapface 톤 LUT(MIT — Content/common/credits.md)도 받은 에셋이라 FolderLayout "5 콘텐츠" 대로 LFS 에 둔다.
+Content_Raw/**/tonymcmapface/**/*.png filter=lfs diff=lfs merge=lfs -text
 
 # 이미지 · 소리 · 텍스처 원본은 바이너리다 — text=auto 의 추정에 맡기지 않는다(2026-11-09 작업자 머지가 PNG 두 장을 줄끝 변환해 IDAT 가 잘렸다)
 *.png binary

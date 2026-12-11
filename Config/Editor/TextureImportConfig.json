@@ -54,9 +54,16 @@
     {
       "name": "Color_Grading_Luts",
       "inherits": "Base_Uncompressed",
-      "filter": { "includePatterns": ["**/textures/postprocess/lut_*"] },
+      "filter": { "includePatterns": ["**/textures/postprocess/lut_*"], "excludePatterns": ["lut_tone_*"] },
       "generateMips": false,
       "sRGB": false
+    },
+    {
+      "name": "Tone_Curve_Luts",
+      "inherits": "Base_Uncompressed",
+      "filter": { "includePatterns": ["lut_tone_*.png"] },
+      "generateMips": false,
+      "sRGB": true
     },
     {
       "name": "Normal_Maps",

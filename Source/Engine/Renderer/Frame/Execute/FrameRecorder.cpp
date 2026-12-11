@@ -537,16 +537,25 @@ namespace sw
         // 컬러 그레이딩(post_grade.hlsli) — 화이트 밸런스 · 범위 보정 · LUT. LUT 는 세기가 있는 후처리 뷰만 묻는다(안 쓰는 경로를 읽지 않는다). 띠 모양이 아니면 데이터 오류라 걸지 않는다.
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
         const bool bWantsLUT = view._settings.usesPostProcess() && post._colorGradingLUTIntensity > 0.0f;
-        // LUT 곡선은 LUT 가 곡선이다. 없으면 화면이 담기만 한 x / (x + 1) 로 나가므로 데이터 오류로 알린다(읽는 중인 LUT 는 경로가 있으니 알리지 않는다).
-        if ( post._toneCurve == ToneCurve::LUT && view._settings.usesPostProcess() && ( post._colorGradingLUT.isSet() == false || post._colorGradingLUTIntensity <= 0.0f ) )
+        // LUT 곡선은 LUT 가 곡선이다. 없으면 화면이 Reinhard 로 나가므로 데이터 오류로 알린다(읽는 중인 LUT 는 경로가 있으니 알리지 않는다).
+        const bool bToneLUT = post._toneCurve == ToneCurve::LUT;
+        if ( bToneLUT && view._settings.usesPostProcess() && ( post._colorGradingLUT.isSet() == false || post._colorGradingLUTIntensity <= 0.0f ) )
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ToneCurveLUTMissing", "Tone curve LUT needs a colour grading LUT with intensity above 0 - bake one with 'py -3 -m Scripts bake-tone-lut'" );
-        const auto findLUT = [this]( const DataPath& path ) -> const Texture2D*
+        // 톤 LUT(선형 출력, sRGB 텍스처로 풀어 선형 보간)와 그레이딩 LUT(신호 → 신호, 선형 텍스처)는 같은 띠라도 읽는 공간이 달라 곡선과 텍스처의 sRGB 여부가 맞아야 건다.
+        const auto findLUT = [this, bToneLUT]( const DataPath& path ) -> const Texture2D*
         {
             const Texture2D* pFound = path.isSet() ? _state._pathTextures.requestReady( path, "colour grading LUT" ) : nullptr;
             if ( pFound != nullptr && PostGradeConstants::isLUTStrip( pFound->getWidth(), pFound->getHeight() ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorGradingLUTShape", "Colour grading LUT '%#' is %#x%# - it must be an N*N wide, N tall strip (e.g. 256x16); the LUT is left out",
                                       path.c_str(), pFound->getWidth(), pFound->getHeight() );
+                return nullptr;
+            }
+            if ( pFound != nullptr && RHIFormatInfo::isSRGB( pFound->getFormat() ) != bToneLUT )
+            {
+                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorGradingLUTSpace",
+                                      "LUT '%#' is %# but the tone curve is %# - tone curve LUTs are sRGB textures named lut_tone_*, grading LUTs are linear lut_*; the LUT is left out", path.c_str(),
+                                      RHIFormatInfo::isSRGB( pFound->getFormat() ) ? "an sRGB texture" : "a linear texture", bToneLUT ? "LUT" : "not LUT" );
                 return nullptr;
             }
             return pFound;

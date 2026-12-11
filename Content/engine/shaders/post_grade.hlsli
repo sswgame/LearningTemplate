@@ -102,6 +102,7 @@ static float2 CameraGrade::computeLUTUV( float3 color, float size, float slice )
  * @brief 톤맵한 [0,1] 색을 컬러 그레이딩 LUT(g_ColorGradingLUTIndex)로 바꿔 세기만큼 섞습니다. 파랑은 이웃 두 조각을 읽어 섞는다(조각 사이는 필터가 섞지 않는다).
  * @details LUT 가 없거나(읽는 중 · 경로 없음) 세기 0 이면 g_GradeLUT.x 가 0 이라 읽지 않는다. 겹친 볼륨이면 둘째 LUT(g_ColorGradingLUTBlendIndex, 한 변 g_GradeLUT.w)를
  *          무게 g_GradeLUT.z 로 섞는다 — 언리얼 CombineLUTs 가 무게 붙은 LUT 를 한 장으로 굽는 것과 같은 색이다(LUT 읽기가 선형이다).
+ *          LUT 곡선이면 LUT 가 sRGB 텍스처라 결과가 선형 출력이고, 부른 쪽이 DisplayEncode::finishToneCurve 로 부호화한다(엔진이 곡선과 LUT 텍스처의 sRGB 여부를 맞춰 묶는다).
  */
 static float3 CameraGrade::applyLUT( float3 color )
 {
