@@ -281,6 +281,48 @@ namespace sw
             }
             return false;
         }
+
+        /**
+         * @brief 타깃 @p texture 를 컬러(@p bDepth 면 깊이)로 걸 수 없는 까닭입니다. 걸 수 있으면 nullptr 입니다.
+         * @details 서술이 없는 핸들(백버퍼 · 놓은 핸들)은 여기서 판정하지 않고 백엔드 답(NoBackBuffer · Failed)에 맡긴다.
+         */
+        const utf8* findTargetProblem( const IRHIDevice& device, RHITextureHandle texture, bool bDepth )
+        {
+            RHITextureInfo info{};
+            if ( device.describeTexture( texture, info ) == false )
+                return nullptr;
+            if ( bDepth && info._bDepthStencil == SW_FALSE )
+                return "was not created as a depth-stencil target";
+            if ( bDepth == false && info._bRenderTarget == SW_FALSE )
+                return "was not created as a color render target";
+            return nullptr;
+        }
+
+        /**
+         * @brief 패스가 거는 타깃 중 그 자리에 쓸 수 없는 첫 타깃을 @p outTexture 에 적고 까닭을 돌려줍니다. 모두 쓸 수 있으면 nullptr 입니다.
+         * @details DX11 은 RTV · DSV 를 찾지 못하면, DX12 는 오프스크린 뷰가 없으면 패스를 열지 않았고, GL 은 용도와 상관없이 합성 FBO 에 붙여 열었다. 같은 입력이 백엔드마다
+         *          다르게 끝나지 않게 공용 서술(`RHITextureInfo`)로 여기서 거절한다. Vulkan 검증 레이어도 첨부 이미지 뷰에 COLOR_ATTACHMENT · DEPTH_STENCIL_ATTACHMENT 용도를 요구한다.
+         *          백버퍼는 컬러 0 번에만 건다(DX11 은 그 밖의 칸을 실패로, DX12 는 그 칸부터 걸지 않고 열었다). 면 · 밉은 만들기 함수가 늘 0 으로 두어 보지 않는다.
+         */
+        const utf8* findUnusableTarget( const IRHIDevice& device, const RHIRenderPassInfo& beginInfo, RHITextureHandle& outTexture )
+        {
+            if ( beginInfo._bBindColor != SW_FALSE )
+            {
+                const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
+                for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
+                {
+                    outTexture                = beginInfo._arrColorTarget[colorIndex];
+                    const utf8* const pReason = ( outTexture == kRHIBackBufferTexture && colorIndex > 0 ) ? "is the back buffer, which binds only as color target 0"
+                                                                                                          : findTargetProblem( device, outTexture, false );
+                    if ( pReason != nullptr )
+                        return pReason;
+                }
+            }
+            if ( beginInfo._depthTarget == nullptr )
+                return nullptr;
+            outTexture = beginInfo._depthTarget;
+            return findTargetProblem( device, beginInfo._depthTarget, true );
+        }
     } // namespace
 
     bool IRHICommandContext::canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next )
@@ -366,6 +408,15 @@ namespace sw
         if ( hasMissingTarget( beginInfo ) )
         {
             getContextDevice().getDrawDiagnostics().reportNullTexture( "beginRenderPass" );
+            _bRenderPassOpen         = SW_FALSE;
+            _bRenderPassNoBackBuffer = SW_FALSE;
+            return;
+        }
+        RHITextureHandle  unusableTarget{ 0 };
+        const utf8* const pUnusableReason = findUnusableTarget( getContextDevice(), beginInfo, unusableTarget );
+        if ( pUnusableReason != nullptr )
+        {
+            getContextDevice().getDrawDiagnostics().reportUnusableRenderTarget( unusableTarget, pUnusableReason );
             _bRenderPassOpen         = SW_FALSE;
             _bRenderPassNoBackBuffer = SW_FALSE;
             return;

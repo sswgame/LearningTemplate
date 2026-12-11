@@ -243,6 +243,7 @@ namespace sw::test
         uint32              _nextBufferView{ 1 };                              /**< 다음에 낼 버퍼 뷰 번호 */
         RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };         /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
         RHITextureInfo      _textureInfo{ makeTextureInfo() };                 /**< 산 텍스처가 답할 등록 조건 */
+        vector<RHITextureHandle> _listDepthTexture;                            /**< 깊이 · 스텐실로 답할 텍스처(컬러 렌더 타깃 용도는 끈다) — 깊이 타깃 패스 테스트가 넣는다 */
         uint64              _allocationBytes{ kRHIMemoryUnknownBytes };        /**< 만든 자원마다 답할 할당 바이트 */
         uint64              _textureTransferSerial{ 0 };                       /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
         uint32*             _pReleasedCount{ nullptr };                        /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
@@ -551,6 +552,12 @@ namespace sw::test
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
+            if ( std::find( _listDepthTexture.begin(), _listDepthTexture.end(), texture ) != _listDepthTexture.end() )
+            {
+                outInfo._format        = constant::render::kDepthStencilFormat;
+                outInfo._bRenderTarget = SW_FALSE;
+                outInfo._bDepthStencil = SW_TRUE;
+            }
             return texture != nullptr;
         }
         bool unregisterBindlessTextureNative( RHITextureSRVIndex ) override

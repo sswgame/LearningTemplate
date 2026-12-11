@@ -229,6 +229,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     constexpr RHITextureHandle kTarget{ 0x100000003ull };
     constexpr RHITextureHandle kDepth{ 0x100000004ull };
     constexpr RHITextureHandle kUntouched{ 0x100000005ull };
+    device._listDepthTexture = { kDepth }; // 깊이 용도가 없으면 패스가 열리지 않는다
     SW_EXPECT_LOG( "RHI.TextureUploadRejected" ); // 빈 업로드다 — 순서 기록은 바이트 검사보다 먼저다
     (void)device.submitTextureUpload( kUploaded, RHITextureUploadDesc{} );
 

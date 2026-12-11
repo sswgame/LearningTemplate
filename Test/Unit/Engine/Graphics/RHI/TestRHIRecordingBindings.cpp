@@ -329,8 +329,8 @@ SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset 
 
 /**
  * @brief [RHIRecordingBindingsTest] 백엔드가 타깃을 못 걸어 Failed · NoBackBuffer 로 답한 패스의 드로우는 백엔드에 닿지 않는다(D9: DX11 이 늘 Begun 이던 결함)
- * @details Failed 는 알리고 버리고, NoBackBuffer(최소화 · 백버퍼 RTV 없음)는 조용히 버린다. DX11 이 RTV · DSV 를 못 풀면 그 둘을 돌려주는 대응은 장치가 있어야 보여
- *          렌더 시나리오가 본다. 변이: 기반이 Begun 이 아닌 결과를 열린 패스로 다루면 드로우 수가 오른다.
+ * @details Failed 는 알리고 버리고, NoBackBuffer(최소화 · 백버퍼 RTV 없음)는 조용히 버린다. 용도가 틀린 타깃은 백엔드에 닿기 전에 공용 입구가 거절한다
+ *          (PassOnUnusableTargetIsNotOpened). 변이: 기반이 Begun 이 아닌 결과를 열린 패스로 다루면 드로우 수가 오른다.
  */
 SW_TEST_CASE( RHIRecordingBindingsTest, UnboundTargetPassDropsDraws )
 {
@@ -362,7 +362,8 @@ SW_TEST_CASE( RHIRecordingBindingsTest, UnboundTargetPassDropsDraws )
  */
 SW_TEST_CASE( RHIRecordingBindingsTest, PassWithoutAnyTargetIsNotOpened )
 {
-    test::FakeRHIDevice         device;
+    test::FakeRHIDevice device;
+    device._listDepthTexture = { RHITextureHandle{ 7 } };
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
     SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
@@ -373,6 +374,45 @@ SW_TEST_CASE( RHIRecordingBindingsTest, PassWithoutAnyTargetIsNotOpened )
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
 
     context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Clear ) );
+    SW_EXPECT_EQUAL( 1u, context._beginNativeCount );
+}
+
+/**
+ * @brief [RHIRecordingBindingsTest] 그 자리에 쓸 수 없는 타깃(렌더 타깃 용도가 없는 컬러 · 깊이 용도가 없는 깊이 · 1 번 칸의 백버퍼)의 패스는 백엔드에 닿지 않고 알린다. 그 패스의 드로우도 버린다
+ * @details DX11 은 RTV · DSV 를 찾지 못해 Failed, DX12 는 오프스크린 뷰가 없어 Failed, GL 은 용도와 상관없이 열었다. 공용 입구가 장치 서술(`describeTexture`)로 거절하므로
+ *          실장치 없이 다섯 백엔드의 답을 여기서 본다. 변이: 컬러 용도 검사를 빼면 첫 패스가, 깊이 용도 검사를 빼면 둘째가, 백버퍼 칸 검사를 빼면 셋째가 열려 네이티브 시작 수가 오른다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, PassOnUnusableTargetIsNotOpened )
+{
+    constexpr RHITextureHandle kColor{ 5 };
+    constexpr RHITextureHandle kDepth{ 9 };
+    test::FakeRHIDevice        device;
+    device._listDepthTexture = { kDepth };
+    test::FakeRHICommandContext context{ device };
+    SW_EXPECT_LOG( "RHI.RenderPassTargetUnusable" );
+    SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::color( kDepth, RHIRenderPassLoadOp::Clear ) ); // 깊이 텍스처를 컬러로
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    context.draw( 3, 0 );
+    context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( kColor, RHIRenderPassLoadOp::Clear ) ); // 컬러 텍스처를 깊이로
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    const RHIRenderPassColorTarget arrColor[] = {
+        RHIRenderPassColorTarget{ kColor },
+        RHIRenderPassColorTarget{ kRHIBackBufferTexture },
+    };
+    context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ) );
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+
+    device._textureInfo._bRenderTarget = SW_FALSE; // 샘플만 하는 텍스처(임포트한 텍스처의 모양)
+    context.beginRenderPass( RHIRenderPassBeginInfo::color( kColor, RHIRenderPassLoadOp::Clear ) );
+    SW_EXPECT_EQUAL( 0u, context._beginNativeCount );
+
+    device._textureInfo._bRenderTarget = SW_TRUE;
+    context.beginRenderPass( RHIRenderPassBeginInfo::color( kColor, RHIRenderPassLoadOp::Clear ).setDepth( kDepth, RHIRenderPassLoadOp::Clear ) );
+    SW_EXPECT_TRUE( context.isRenderPassOpen() );
     SW_EXPECT_EQUAL( 1u, context._beginNativeCount );
 }
 

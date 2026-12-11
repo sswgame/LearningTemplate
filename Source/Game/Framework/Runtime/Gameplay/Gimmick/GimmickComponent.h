@@ -46,6 +46,7 @@
 namespace sw
 {
     class GameObjectManager;
+    class SceneComponent;
 } // namespace sw
 
 namespace sw
@@ -65,6 +66,18 @@ namespace sw
         float32 _intensity{ 1.0f };
         PROPERTY( RuntimeState )
         bool _bCaptured{ false };
+    };
+
+    /** @brief Spawner 노드가 스폰한 오브젝트 하나입니다. 노드는 번호 대신 id 해시로 가리킨다. 회로를 고쳐 노드 순서가 바뀌어도 제 노드의 수로 남는다(`Gimmick::loadState` 의 짝짓기와 같은 까닭). */
+    REFLECT()
+    struct SW_GAME_API GimmickSpawnedObject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        uint32 _node{ 0 }; ///< Spawner 노드 id 의 해시(`hashed_string::getHash`)
+        PROPERTY( RuntimeState )
+        GameObjectHandle _object{};
     };
 } // namespace sw
 
@@ -196,6 +209,16 @@ namespace sw
          */
         void    refreshPlateWeights( const GameObjectManager& manager );
         float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep );
+        /**
+         * @brief Spawner 노드 @p node 의 살아 있는 스폰 수입니다. 사라진(파괴 · 삭제 대기 · 풀 반납) 오브젝트는 `_listSpawned` 에서 지운다.
+         * @details 스폰을 걸었지만 아직 돌지 않은 몫(`_listSpawnInFlight`)과 이번 틱 앞 스텝이 켠 펄스(`_listPendingPulse`)도 센다. 하나라도 빼면 같은 틱이나 다음 틱에 상한을 넘겨 스폰한다.
+         */
+        int32 updateLiveSpawnCount( const GameObjectManager& manager, int32 node );
+        /**
+         * @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룬다.
+         * @details 거는 순간 `_listSpawnInFlight` 에 올리고, 스폰이 돌면 내리면서 만든 오브젝트를 `_listSpawned` 에 더한다.
+         */
+        void applySpawner( GameObjectManager& manager, int32 node, const SceneComponent* pScene );
         /** @brief 지금 스텝에 켜진 펄스 작동기를 `_listPendingPulse` 에 붙입니다. */
         void recordPulse();
         /** @brief 지금 상태로 작동기를 바로 적용합니다(틱 밖 — 시작 · 복원 · `stepOnce`). */
@@ -248,6 +271,9 @@ namespace sw
         /** @brief 잡은 체크포인트입니다. 비어 있으면 잡은 것이 없다. 키 · 세이브 뒤의 `restoreCheckpoint` 가 기록과 같은 자리로 돌아가도록 상태에 싣는다. */
         PROPERTY( RuntimeState, HideInInspector )
         GimmickState _checkpoint{};
+        /** @brief Spawner 노드가 스폰해 아직 살아 있을 수 있는 오브젝트입니다. 상한 maxCount 는 이 수로 본다. 세이브 · 체크포인트 · `resetCircuit` 뒤에도 오브젝트는 남으므로 상태 칸에 싣는다. */
+        PROPERTY( RuntimeState, HideInInspector )
+        vector<GimmickSpawnedObject> _listSpawned{};
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
@@ -260,6 +286,7 @@ namespace sw
         SW_TRANSIENT vector<int32> _listPulsePort;                ///< 노드마다 펄스 작동기의 출력 포트 번호(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 무효 값(음수)
         SW_TRANSIENT vector<int32> _listPendingPulse;             ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
         SW_TRANSIENT vector<TriggerRead> _listTriggerRead;        ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
+        SW_TRANSIENT vector<uint32> _listSpawnInFlight;           ///< 스폰을 걸었지만 아직 돌지 않은 Spawner 노드 id 해시(스폰이 다음 비우기로 밀린 몫)
         SW_TRANSIENT vector<float32> _listPlateWeight;            ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
         SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
         SW_TRANSIENT ValidationContext          _issues;
