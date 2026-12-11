@@ -126,7 +126,7 @@ namespace
         /** @brief 묶음 하나씩(충전 · 효과)을 쓴 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다. */
         bool readFixture( int32 charges, float32 lockedToxicity, const sw::hashed_string& oilID, int32 oilHits )
         {
-            // 판 수 칸(충전, 도는 효과, 오일, 묶이지 않은 독성, 오일 적중)은 연금술 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
+            // 상태는 전부 리플렉션 칸(빈 제작기, 충전, 도는 효과, 오일, 묶이지 않은 독성, 오일 적중)이라 연금술 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
             sw::MonsterHuntAlchemy::ChargeEntry entry;
             entry._itemID  = "swallow";
             entry._charges = charges;
@@ -143,8 +143,6 @@ namespace
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
-            // 제작기는 레시피에 묶인 Runtime 형식이라 손 본문으로 남는다
-            _alchemy.getCrafter().writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _alchemy.readState( reading );
         }

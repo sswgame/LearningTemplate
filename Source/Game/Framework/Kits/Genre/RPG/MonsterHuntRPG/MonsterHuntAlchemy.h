@@ -127,7 +127,8 @@ namespace sw
         void                              spendCharge( const hashed_string& itemID );
 
     private:
-        SW_CODEC_STATE Crafter _crafter; ///< 레시피 카탈로그에 묶인 Runtime 형식이라 제 손 본문으로 싣는다
+        PROPERTY( RuntimeState )
+        Crafter _crafter{}; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 바깥이 읽기 전에 `initialize` 로 레시피 카탈로그를 묶어 둔다
         PROPERTY( RuntimeState )
         vector<ChargeEntry> _listCharge{};
         PROPERTY( RuntimeState )

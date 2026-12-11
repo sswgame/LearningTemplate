@@ -28,7 +28,6 @@ namespace sw
         , _pChart{}
         , _storage{}
         , _battle{}
-        , _encounterCounter{}
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
     {
@@ -347,10 +346,6 @@ namespace sw
             (void)startBattle( battle ); // 늘 열린다
             _battle = std::move( battle );
         }
-        int32 stepsSinceEncounter = _encounterCounter.getStepsSinceEncounter();
-        int32 totalSteps          = _encounterCounter.getTotalSteps();
-        io.value( stepsSinceEncounter );
-        io.value( totalSteps );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
@@ -358,6 +353,6 @@ namespace sw
                                  _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField = _fieldMin._x <= _playerPosition._x && _playerPosition._x <= _fieldMax._x && _fieldMin._y <= _playerPosition._y && _playerPosition._y <= _fieldMax._y;
-        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField && _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
+        io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField );
     }
 } // namespace sw

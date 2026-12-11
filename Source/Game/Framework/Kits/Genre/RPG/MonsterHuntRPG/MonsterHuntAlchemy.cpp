@@ -17,8 +17,7 @@
 namespace sw
 {
     MonsterHuntAlchemy::MonsterHuntAlchemy()
-        : _crafter{}
-        , _pCatalog{ nullptr }
+        : _pCatalog{ nullptr }
         , _pRecipeCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
     {
@@ -255,8 +254,7 @@ namespace sw
             return;
         const auto isKnownItem = [&]( const hashed_string& itemID )
         { return io.isWriting() || findDef( itemID ) != nullptr; };
-        io.reflected( *this ); // 충전 · 도는 효과 · 오일 · 독성. 묶인 독성의 음수는 칸의 Min, NaN 은 실수 읽기가 거절한다
-        io.value( _crafter );  // 리플렉션 밖 값 — 제작기는 제 본문으로 싣는다
+        io.reflected( *this ); // 제작기 · 충전 · 도는 효과 · 오일 · 독성. 묶인 독성의 음수는 칸의 Min, NaN 은 실수 읽기가 거절한다
         // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
         for ( const MonsterHuntActiveEffect& effect : _listEffect )
         {
