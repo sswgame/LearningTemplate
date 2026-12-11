@@ -395,16 +395,19 @@ namespace sw
 #if defined( SW_DO_CHECKS )
             assertParallelTickRead();
 #endif
-            static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
-            const TypeInfo* pInterface = findStaticType<I>();
-            for ( Component* pComp : _listComponent )
-            {
-                if ( pComp == nullptr || pComp->isPendingDestroy() )
-                    continue;
-                if ( void* pPort = pComp->findInterfacePort( pInterface ) )
-                    return static_cast<I*>( pPort );
-            }
-            return nullptr;
+            return findInterfacePortOf<I>();
+        }
+
+        /**
+         * @brief 틱 중에 바뀌지 않는다고 계약이 약속한 인터페이스(`I::kTickReadSafe`)의 첫 포트입니다 — `getTickSafeComponent` 의 인터페이스 판이다.
+         * @details 계약이 안전함을 컴파일 시간에 보므로 병렬 틱 검사를 하지 않는다. 결과는 const 다.
+         * @return 없으면 nullptr 입니다. 삭제 예정인 컴포넌트는 건너뜁니다.
+         */
+        template <typename I>
+        const I* findTickSafeInterface() const
+        {
+            static_assert( I::kTickReadSafe, "I is written during ticks - read it in a post-tick task, or promise a tick-safe contract (I::kTickReadSafe)" );
+            return findInterfacePortOf<I>();
         }
 
         /**
@@ -429,6 +432,22 @@ namespace sw
         }
 
     private:
+        /** @brief `findInterface` · `findTickSafeInterface` 의 공통 찾기입니다(병렬 틱 검사 없음). */
+        template <typename I>
+        I* findInterfacePortOf() const
+        {
+            static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
+            const TypeInfo* pInterface = findStaticType<I>();
+            for ( Component* pComp : _listComponent )
+            {
+                if ( pComp == nullptr || pComp->isPendingDestroy() )
+                    continue;
+                if ( void* pPort = pComp->findInterfacePort( pInterface ) )
+                    return static_cast<I*>( pPort );
+            }
+            return nullptr;
+        }
+
         /** @brief `getComponent` · `getTickSafeComponent` 의 공통 찾기입니다(병렬 틱 검사 없음). */
         template <typename T>
         T* findComponentOfType() const

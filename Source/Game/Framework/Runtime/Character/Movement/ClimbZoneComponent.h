@@ -1,7 +1,7 @@
 /**
  * @file ClimbZoneComponent.h
  * @brief 사다리 · 밧줄 · 등반 벽 구역입니다.
- * @details 선언은 이동기(캐릭터 층)가 읽는 자리라 캐릭터 층이고(`GameFrameworkLayers.toml`), 구현(.cpp)은 기믹 트리거를 보는 Gameplay 층이다 — `MovementConstraint` 와 같은 나눔.
+ * @details 이동기가 묻는 자리라 캐릭터 층이다. 겹친 것은 같은 오브젝트의 겹침 원천(`IOverlapOccupantSource`, 보통 기믹 트리거)에서 읽어 기믹을 모른다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

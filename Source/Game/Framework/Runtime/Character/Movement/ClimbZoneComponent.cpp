@@ -1,23 +1,23 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Traversal/ClimbZoneComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
+#include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
 
 namespace sw
 {
     bool ClimbZoneComponent::contains( GameObjectHandle object ) const
     {
-        const GameObject*              pOwner   = getOwner();
-        const GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getTickSafeComponent<GimmickTriggerComponent>() : nullptr;
-        if ( pTrigger == nullptr )
+        const GameObject*             pOwner  = getOwner();
+        const IOverlapOccupantSource* pSource = pOwner != nullptr ? pOwner->findTickSafeInterface<IOverlapOccupantSource>() : nullptr;
+        if ( pSource == nullptr )
             return false;
-        for ( const GameObjectHandle& occupant : pTrigger->getOccupants() )
+        for ( const GameObjectHandle& occupant : pSource->getOccupants() )
         {
             if ( occupant == object )
                 return true;

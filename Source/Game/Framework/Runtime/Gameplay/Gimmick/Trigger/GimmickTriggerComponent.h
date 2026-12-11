@@ -15,6 +15,7 @@
 #include "Engine/Object/Component/TagContainer.h"
 
 #include "Game/Framework/GameFrameworkExports.h"
+#include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -71,6 +72,7 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( GimmickTriggerComponent );
+        REFLECT_INTERFACE( IOverlapOccupantSource, _occupantSourcePort );
 
         /**
          * @brief 병렬 틱 중 남(회로)이 읽어도 됩니다 — 겹침 목록은 게임 스레드의 겹침 사건만 바꾸고, 충격 · 신호는 원자 값입니다.
@@ -119,9 +121,16 @@ namespace sw
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
         void handleOverlapEnd( const OverlapInfo& overlap );
 
+        /** @brief 겹친 것 목록(`getOccupants`)을 오르기 구역처럼 기믹을 모르는 쪽에 내는 포트입니다(`REFLECT_INTERFACE`). */
+        struct OccupantSourcePort final : IOverlapOccupantSource
+        {
+            const vector<GameObjectHandle>& getOccupants() const override;
+        };
+
     private:
-        Subscription _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
-        Subscription _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
+        OccupantSourcePort _occupantSourcePort;
+        Subscription       _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
+        Subscription       _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
         TagContainer _requiredTags{};
         PROPERTY( Category = "Trigger", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )
