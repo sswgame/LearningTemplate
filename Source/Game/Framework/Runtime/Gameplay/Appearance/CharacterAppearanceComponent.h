@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -178,7 +179,7 @@ namespace sw
          * @brief 한 번 이상 조립했고 예약한 조립도, 읽거나 짓거나 걸기를 기다리는 메시 조립도 없으면 true 입니다. 바꾼 외형이 다 걸렸다(시나리오의 조건 대기 · 감시 값).
          * @details 조립 횟수를 함께 본다. 스폰 직후(첫 조립 전)에도 예약 표시는 모두 꺼져 있어, 그것만 보면 기다림이 조립 전에 풀린다.
          */
-        [[nodiscard]] bool isAssemblyIdle() const
+        [[nodiscard]] FUNCTION( Watch = "Appearance.Idle", Tooltip = "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight" ) bool isAssemblyIdle() const
         {
             return _assembleCount > 0 && _bAssembleScheduled == SW_FALSE && _bMeshAssemblyPending == SW_FALSE && _bMeshApplyQueued == SW_FALSE;
         }
@@ -242,6 +243,12 @@ namespace sw
         const CharacterSurfaceState& getSurfaceState() const { return _surface; }
         /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
         bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
+        /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */
+        FUNCTION( Watch = "Appearance.SurfaceChannel", Tooltip = "Largest value of the body surface channel named key (Wet, Dirt, Blood...) over all regions" )
+        optional<float32> findSurfaceChannelMax( string_view channel ) const;
+        /** @brief 해석한 외형에서 주인 @p owner(칸 · 꾸미기 매개변수, 예: `Hair` · `Head`)의 부품 수입니다. 규칙의 숨김(투구가 머리카락을 감춤)이 뺀 부품은 세지 않는다. */
+        FUNCTION( Watch = "Appearance.PartCount", Tooltip = "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted" )
+        uint32 countResolvedParts( string_view owner ) const;
         /** @brief 몸 표면 채널 @p channel 을 모든 영역에서 @p value 로 정합니다(0..최댓값으로 자른다). 표면 상태가 꺼졌거나 모르는 채널이면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "surface.set", Tooltip = "Set a body surface channel (Wet, Dirt, Blood...) of an object's appearance in every region" ) bool setSurfaceChannel( const hashed_string& channel, float32 value );
         /** @brief 조립한 횟수입니다. 진단과 테스트에 씁니다. */

@@ -1,11 +1,11 @@
 /**
  * @file AppearanceWatches.cpp
- * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · `Appearance.SlotItem` · `Appearance.SurfaceChannel` · 꾸미기 시나리오의 `Idle` · `PartCount` · `Value` ·
- *        `SocketOffset` · `SlotPartOffset` · `PartRigOutput` · `PartMaterial` · `HiddenBy` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
- * @details 반사 감시 값(`FUNCTION( Watch )`)으로 못 옮긴 것만 남았다. 키를 받는 감시 값은 반사 감시 값이 키를 넘기지 않고, `MergedCharacters` 는 씬 전체를 돌며,
- *          `BakedMeshHits` · `BakedMeshEntries` 는 .cpp 안 캐시 표의 개발 전용 수(배포는 0)라 형식 이름으로 찾을 인스턴스가 없다.
- *          `Idle` 은 bool 이라 남았다. 반사 감시 값은 bool 반환을 수가 아니라 글(`true`)로 내어(`ReflectBuiltinInfo::readNumber` 가 bool 을 읽지 않는다) `equals="1"` 이 맞지 않는다.
- *          대상 하나의 값만 읽던 `Preset` · `MergedSections` · `AssembleCount` 는 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
+ * @brief 외형의 자동화 감시 값(`Appearance.MergedCharacters` · `Appearance.SlotItem` · 꾸미기 시나리오의 `Value` · `SocketOffset` · `SlotPartOffset` · `PartRigOutput` ·
+ *        `PartMaterial` · `HiddenBy` · `BakedMeshHits` · `BakedMeshEntries`)입니다.
+ * @details 반사 감시 값(`FUNCTION( Watch )`)으로 옮기지 않은 것만 남았다. `MergedCharacters` 는 씬 전체를 돌고, `BakedMeshHits` · `BakedMeshEntries` 는 .cpp 안 캐시 표의
+ *          개발 전용 수(배포는 0)라 형식 이름으로 찾을 인스턴스가 없다. key 를 받는 나머지는 겹친 key(`<칸>.<x|y|z>` · `<부품>.<노드>.<출력>`)를 풀거나
+ *          캐릭터 기준 거리 · 스키마 정규화처럼 감시 값만 쓰는 계산을 하고, `SlotItem` 은 빈 칸을 글 `(empty)` 로 낸다. 런타임에 개발 전용 계산을 들이지 않으려고 여기 둔다.
+ *          `Preset` · `MergedSections` · `AssembleCount` · `Idle` · `PartCount` · `SurfaceChannel` 은 `CharacterAppearanceComponent` 의 FUNCTION( Watch ) 다.
  */
 #include "pch.h"
 
@@ -36,16 +36,6 @@ namespace sw
                 return query.findTargetComponent<CharacterAppearanceComponent>( "CharacterAppearanceComponent", outValue );
             }
 
-            /** @brief 조립했고 예약한 조립도, 기다리는 메시 조립도 없으면 1 입니다(`isAssemblyIdle`). 소켓 프리팹 로드는 `Assets.Pending` 이 본다. */
-            [[nodiscard]] static bool tryGetIdle( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                outValue.setNumber( pAppearance->isAssemblyIdle() ? 1.0 : 0.0 );
-                return true;
-            }
-
             /** @brief 씬에서 부품을 몸 메시 하나로 합친 외형 수입니다. 합친 캐릭터를 재는 부하 시나리오가 합치기 경로를 탔는지 본다. */
             [[nodiscard]] static bool tryGetMergedCharacters( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
@@ -70,44 +60,6 @@ namespace sw
                 // 부품이 아니라 해석의 슬롯 목록을 본다 — 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 낀 것이다.
                 const hashed_string itemID = pAppearance->getResolvedAppearance().findSlotItem( hashed_string( query._key ) );
                 outValue.setText( itemID.empty() ? "(empty)" : itemID.c_str() );
-                return true;
-            }
-
-            /** @brief 몸 표면 채널(@p query 의 key — `Wet` · `Dirt` …)의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없습니다. */
-            [[nodiscard]] static bool tryGetSurfaceChannel( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                const hashed_string          channel( query._key );
-                const CharacterSurfaceState& state  = pAppearance->getSurfaceState();
-                bool                         bKnown = false;
-                for ( const SurfaceChannelDef& def : state.getChannels() )
-                {
-                    bKnown = bKnown || def._name == channel;
-                }
-                if ( bKnown == false )
-                {
-                    outValue.setText( pAppearance->hasSurfaceState() ? "no such surface channel" : "the surface state is off (no _surfaceChannelsPath)" );
-                    return false;
-                }
-                outValue.setNumber( static_cast<float64>( state.computeMaxValue( channel ) ) );
-                return true;
-            }
-
-            /** @brief 해석한 외형에서 주인(@p query 의 key — 칸 · 꾸미기 매개변수, 예: `Hair` · `Head`)의 부품 수입니다. 규칙의 숨김(투구가 머리카락을 감춤)이 뺀 부품은 세지 않는다. */
-            [[nodiscard]] static bool tryGetPartCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const CharacterAppearanceComponent* pAppearance = findWatchTarget( query, outValue );
-                if ( pAppearance == nullptr )
-                    return false;
-                const hashed_string owner( query._key );
-                uint32              count = 0;
-                for ( const ResolvedPart& part : pAppearance->getResolvedAppearance()._listPart )
-                {
-                    count += part._owner == owner ? 1u : 0u;
-                }
-                outValue.setNumber( static_cast<float64>( count ) );
                 return true;
             }
 
@@ -354,10 +306,6 @@ namespace sw
                                &AppearanceWatchesInternal::tryGetMergedCharacters, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSlotItem, "Appearance.SlotItem", "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)",
                                &AppearanceWatchesInternal::tryGetSlotItem, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearanceIdle, "Appearance.Idle", "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight",
-                               &AppearanceWatchesInternal::tryGetIdle, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearancePartCount, "Appearance.PartCount", "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted",
-                               &AppearanceWatchesInternal::tryGetPartCount, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceHiddenBy, "Appearance.HiddenBy", "Rule that hid the part named by key '<owner>.<part>' ('(visible)' when shown, '(absent)' when not worn)",
                                &AppearanceWatchesInternal::tryGetHiddenBy, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceValue, "Appearance.Value", "Normalized customization value named key (a colour takes '<name>.<r|g|b|a>'); options read as text",
@@ -373,6 +321,4 @@ namespace sw
     SW_AUTOMATION_WATCH( appearanceBakedMeshHits, "Appearance.BakedMeshHits", "Baked or merged appearance mesh lookups the cache served (cumulative)",
                          &AppearanceWatchesInternal::tryGetBakedMeshHits, Simulation );
     SW_AUTOMATION_WATCH( appearanceBakedMeshEntries, "Appearance.BakedMeshEntries", "Outfits the baked appearance mesh cache holds now", &AppearanceWatchesInternal::tryGetBakedMeshEntries, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( appearanceSurfaceChannel, "Appearance.SurfaceChannel", "Largest value of the body surface channel named key (Wet, Dirt, Blood...) over all regions",
-                               &AppearanceWatchesInternal::tryGetSurfaceChannel, true, true, Simulation );
 } // namespace sw

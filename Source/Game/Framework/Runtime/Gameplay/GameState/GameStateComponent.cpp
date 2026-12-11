@@ -8,6 +8,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Behavior/FlagRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -223,6 +224,53 @@ namespace sw
     {
         const GameStateComponent* pState = findOpen( &manager );
         return pState != nullptr ? pState->getWeather().computeValue( valueName ) : 0.0f;
+    }
+
+    const GameStateComponent* GameStateComponent::findOpenInOwnScene() const
+    {
+        const GameObject* const pOwner = getOwner();
+        return pOwner != nullptr ? findOpen( pOwner->getManager() ) : nullptr;
+    }
+
+    optional<float32> GameStateComponent::findOpenHour() const
+    {
+        const GameStateComponent* const pState = findOpenInOwnScene();
+        if ( pState == nullptr )
+            return nullopt;
+        return pState->getClock().getHour();
+    }
+
+    optional<int32> GameStateComponent::findOpenDay() const
+    {
+        const GameStateComponent* const pState = findOpenInOwnScene();
+        if ( pState == nullptr )
+            return nullopt;
+        return pState->getClock().getDay();
+    }
+
+    optional<int32> GameStateComponent::findOpenFlag( string_view flag ) const
+    {
+        const GameStateComponent* const pState = findOpenInOwnScene();
+        const optional<FlagName>        name   = FlagRegistry::find( flag ); // 선언되지 않은 플래그(<pack>/data/flags.xml 에 없음)는 읽지 못한다
+        if ( pState == nullptr || name.has_value() == false )
+            return nullopt;
+        return pState->getFlags().getFlag( *name );
+    }
+
+    optional<bool> GameStateComponent::findOpenSoundPlaying( string_view event ) const
+    {
+        const GameStateComponent* const pState = findOpenInOwnScene();
+        if ( pState == nullptr )
+            return nullopt;
+        return pState->getWeatherScene().isSoundPlaying( hashed_string( event ) );
+    }
+
+    optional<float32> GameStateComponent::findOpenSkyOpenness() const
+    {
+        const GameStateComponent* const pState = findOpenInOwnScene();
+        if ( pState == nullptr )
+            return nullopt;
+        return pState->getWeatherScene().getSkyOpenness();
     }
 
     GameFlags* GameStateComponent::GameFlagsOwnerPort::findOpenFlags()

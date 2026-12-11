@@ -194,6 +194,14 @@ namespace sw
         return _bHasOverride == SW_TRUE ? _pOverrideDef.get() : _pDef;
     }
 
+    optional<float32> InteractableComponent::findHeldMaxDistance() const
+    {
+        const InteractionDef* const pDef = getDefinition();
+        if ( pDef == nullptr )
+            return nullopt;
+        return pDef->_maxDistance;
+    }
+
     void InteractableComponent::setInteractionID( const hashed_string& id )
     {
         _interactionID = CatalogKey<InteractionDef>( id );
