@@ -41,13 +41,24 @@ namespace
     struct CanWriteFile<TPath, std::void_t<decltype( FileUtil::writeFile( std::declval<TPath>(), string_view{} ) )>> : std::true_type
     {
     };
+
+    /** @brief `FileUtil::removeFile( TPath )` 가 컴파일되면 참입니다(경로 판과 `FileWriteTarget` 판 두 오버로드라 호출 식으로 본다). */
+    template <typename TPath, typename = void>
+    struct CanRemoveFile : std::false_type
+    {
+    };
+    template <typename TPath>
+    struct CanRemoveFile<TPath, std::void_t<decltype( FileUtil::removeFile( std::declval<TPath>() ) )>> : std::true_type
+    {
+    };
 } // namespace
 
 // 에셋 id 를 푼 경로는 쓰는 함수에 들어가지 않는다 — 문을 지나지 않은 쓰기가 컴파일되지 않는다.
 static_assert( std::is_convertible_v<DiskPath, AbsolutePath> == false, "a content path must not turn into a writable path" );
 static_assert( CanWriteFile<const AbsolutePath&>::value, "the check below must see the real write entry" );
 static_assert( CanWriteFile<const DiskPath&>::value == false, "FileUtil must not write a content path" );
-static_assert( std::is_invocable_v<decltype( &FileUtil::removeFile ), const DiskPath&> == false, "FileUtil must not remove a content path" );
+static_assert( CanRemoveFile<const AbsolutePath&>::value, "the check below must see the real remove entry" );
+static_assert( CanRemoveFile<const DiskPath&>::value == false, "FileUtil must not remove a content path" );
 
 /** @brief [AssetWriterTest] 읽기 전용 파일은 쓰기 앞에서 거절하고(알림 · 경고) 파일 내용 · 속성은 그대로다. 쓰기를 다시 허락하면 쓴다 */
 SW_TEST_CASE( AssetWriterTest, ReadOnlyFileIsRefusedAndKept )
