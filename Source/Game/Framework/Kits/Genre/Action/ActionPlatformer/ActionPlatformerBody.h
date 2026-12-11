@@ -154,7 +154,7 @@ namespace sw
         void returnToMotor( const float2& velocity );
 
     private:
-        SW_CODEC_STATE PlatformerMotor2D _motor;
+        SW_CODEC_STATE PlatformerMotor2D _motor; ///< 손 본문이 싣는다 — 읽은 모드로 설정(활공이면 활공 설정)을 먼저 적용한 뒤 읽어야 한다
         SW_TRANSIENT PlatformerSettings  _motorSettings;
         SW_TRANSIENT ActionBodyDef       _settings;
         PROPERTY( RuntimeState )
@@ -164,9 +164,10 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _anchor{};
         PROPERTY( RuntimeState, Min = 0 )
-        float32                  _ropeLength{ 0.0f };
-        SW_CODEC_STATE Countdown _drillSearchTimer;
-        SW_TRANSIENT uint32      _events;
+        float32 _ropeLength{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown           _drillSearchTimer{};
+        SW_TRANSIENT uint32 _events;
         PROPERTY( RuntimeState )
         ActionMoveMode _mode{ ActionMoveMode::Normal };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

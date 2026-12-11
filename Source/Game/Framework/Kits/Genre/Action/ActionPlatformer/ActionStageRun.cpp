@@ -19,8 +19,6 @@ namespace sw
     ActionStageRun::ActionStageRun()
         : _pCatalog{ nullptr }
         , _pStage{ nullptr }
-        , _listSecretCommitted{}
-        , _listSecretPending{}
     {
         _checkpoints.setForwardOnly( true ); // 지난 체크포인트로 되돌아가지 않는다(건너뛴 것은 인정한다)
     }
@@ -171,7 +169,7 @@ namespace sw
 
     void ActionStageRun::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 경과 · 목숨 · 체크포인트 기록 · 맞은 수 · 죽은 수 · 상태 · 결과 — 바닥은 칸의 `PROPERTY( Min )`
+        io.reflected( *this ); // 비밀 두 목록 · 경과 · 목숨 · 체크포인트 기록 · 맞은 수 · 죽은 수 · 상태 · 결과 — 바닥은 칸의 `PROPERTY( Min )`
         // 결과는 끝난 판에만 있고, 끝난 판은 깸(Win) 아니면 게임 오버(Lose)다. 어긋난 짝은 HUD · 미니게임 결과가 엇갈린 판을 보인다.
         const bool bFinished    = _state == ActionStageState::Finished;
         const bool bResultValid = bFinished ? ( _result == MatchResult::Win || _result == MatchResult::Lose ) : _result == MatchResult::Ongoing;
@@ -189,13 +187,20 @@ namespace sw
         }
         if ( io.check( bCheckpointsValid && ( _state == ActionStageState::NotStarted || _pStage != nullptr ) ) == false )
             return;
-        // 확정한 비밀, 지닌 비밀 순서로 읽는다. 비밀은 이 스테이지의 것이고 두 목록을 통틀어 한 번만 있어야 한다(겹치면 수집 점수가 1 을 넘는다).
-        if ( io.isReading() )
-            _listSecretPending.clear();
-        const auto isNewSecret = [this]( const hashed_string& secretID )
-        { return _pStage != nullptr && VectorUtil::contains( _pStage->_listSecret, secretID ) && isSecretFound( secretID ) == false; };
-        io.nameList( _listSecretCommitted, isNewSecret );
-        io.nameList( _listSecretPending, isNewSecret );
+        if ( io.isWriting() )
+            return;
+        // 비밀은 이 스테이지의 것이고 두 목록을 통틀어 한 번만 있어야 한다(겹치면 수집 점수가 1 을 넘는다).
+        vector<hashed_string> listSeen;
+        for ( const vector<hashed_string>* pListSecret : { &_listSecretCommitted, &_listSecretPending } )
+        {
+            for ( const hashed_string& secretID : *pListSecret )
+            {
+                const bool bNewSecret = _pStage != nullptr && VectorUtil::contains( _pStage->_listSecret, secretID ) && VectorUtil::contains( listSeen, secretID ) == false;
+                if ( io.check( bNewSecret ) == false )
+                    return;
+                listSeen.push_back( secretID );
+            }
+        }
     }
 
 } // namespace sw

@@ -148,8 +148,10 @@ namespace sw
     private:
         const ActionPlatformerCatalog* _pCatalog;
         const ActionStageDef*          _pStage;
-        SW_CODEC_STATE vector<hashed_string> _listSecretCommitted; ///< 체크포인트나 클리어로 확정된 것
-        SW_CODEC_STATE vector<hashed_string> _listSecretPending;   ///< 주웠지만 아직 확정되지 않은 것
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listSecretCommitted{}; ///< 체크포인트나 클리어로 확정된 것. 이 스테이지의 것인지 · 겹치지 않는지는 손 본문이 스테이지를 찾은 뒤 본다
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listSecretPending{}; ///< 주웠지만 아직 확정되지 않은 것
         PROPERTY( RuntimeState, Min = 0 )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

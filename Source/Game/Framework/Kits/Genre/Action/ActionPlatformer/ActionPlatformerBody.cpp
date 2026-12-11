@@ -138,7 +138,6 @@ namespace sw
         : _motor{}
         , _motorSettings{}
         , _settings{}
-        , _drillSearchTimer{}
         , _events{ 0 }
     {
     }
@@ -397,7 +396,7 @@ namespace sw
 
     void ActionPlatformerBody::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 모드 · 위치 · 속도 · 닻 · 줄 길이 · 흙 속 — 줄 길이 바닥은 칸의 `PROPERTY( Min )`
+        io.reflected( *this ); // 모드 · 위치 · 속도 · 닻 · 줄 길이 · 드릴 시간 · 흙 속 — 줄 길이 바닥은 칸의 `PROPERTY( Min )`
         if ( io.isOk() == false )
             return;
         // 기반 몸의 설정은 모드가 정하므로(활공이면 활공 설정) 설정을 먼저 적용한 뒤 몸의 값을 읽는다.
@@ -406,8 +405,7 @@ namespace sw
             _motor.setSettings( makeMotorSettings( _mode == ActionMoveMode::Glide ) );
             _events = 0;
         }
-        io.value( _motor );            // 리플렉션 밖 값 — 기반 몸은 자기 `serializeState` 가 있다
-        io.value( _drillSearchTimer ); // `Countdown` 은 늦음까지 싣는 손 코덱이 있다
+        io.value( _motor ); // 리플렉션 밖 값 — 기반 몸은 자기 `serializeState` 가 있다
     }
 
 } // namespace sw
