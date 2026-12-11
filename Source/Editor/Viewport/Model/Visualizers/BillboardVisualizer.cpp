@@ -12,7 +12,6 @@
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -21,6 +20,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 namespace sw::editor

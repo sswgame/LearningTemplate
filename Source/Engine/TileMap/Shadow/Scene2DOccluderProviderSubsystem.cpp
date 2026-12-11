@@ -1,5 +1,5 @@
 /**
- * @file Engine/Visual/2D/Shadow/Scene2DOccluderProviderSubsystem.cpp
+ * @file Scene2DOccluderProviderSubsystem.cpp
  * @brief 2D 그림자 가림막의 렌더 기여입니다(씬 서브시스템) — 가림막 세그먼트를 씬 라이트 목록 맨 뒤에 붙입니다. 렌더러는 `ShadowCaster2DComponent` 를 모릅니다.
  */
 #include "pch.h"
@@ -10,7 +10,7 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/Visual/2D/Shadow/ShadowCaster2DComponent.h"
+#include "Engine/TileMap/Shadow/ShadowCaster2DComponent.h"
 
 namespace sw
 {

@@ -394,7 +394,7 @@
     "Source/Engine/Observability/MetricRegistry.cpp": {"float": 11},
     "Source/Engine/Physics/Asset/PhysicsRagdoll.cpp": {"minus-one": 2},
     "Source/Engine/Physics/Box2D/Box2DPhysicsScene.cpp": {"float": 2},
-    "Source/Engine/Physics/Cloth/ClothComponent.cpp": {"integer": 1},
+    "Source/Engine/Cloth/ClothComponent.cpp": {"integer": 1},
     "Source/Engine/Physics/Collision/PhysicsCastHit.h": {"integer": 1},
     "Source/Engine/Physics/Collision/SweepHit.cpp": {"float": 2},
     "Source/Engine/Physics/IPhysicsDebugRenderer.cpp": {"float": 9},

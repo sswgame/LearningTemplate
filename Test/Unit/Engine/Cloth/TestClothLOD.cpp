@@ -2,9 +2,9 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Cloth/ClothComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Cloth/ClothComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

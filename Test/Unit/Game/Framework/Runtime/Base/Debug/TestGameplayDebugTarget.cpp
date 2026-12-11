@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 
 #include "Game/Framework/Runtime/Base/Debug/GameplayDebugTarget.h"
 

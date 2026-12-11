@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Environment/Reaction/RigidBodyReactionComponent.h"
+#include "Engine/SurfaceReaction/RigidBodyReactionComponent.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"

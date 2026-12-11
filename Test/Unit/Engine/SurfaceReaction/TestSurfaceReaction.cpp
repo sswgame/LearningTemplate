@@ -3,11 +3,11 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/SurfaceReaction/SurfaceReactionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

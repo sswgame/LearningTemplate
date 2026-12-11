@@ -4,10 +4,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Environment/Wind/WindComponent.h"
+#include "Engine/Cloth/ClothComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Cloth/ClothComponent.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

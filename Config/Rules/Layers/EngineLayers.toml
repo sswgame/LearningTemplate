@@ -46,9 +46,9 @@ Automation = 5                       # 감시 값 형식(대상 객체를 찾아
 #        언리얼 PhysicsCore · Engine(메시 · 스켈레탈) → AnimGraphRuntime · ClothingSystem → 게임플레이 플러그인과 같은 방향이다.
 # 6 — 바닥 기능: 서로의 위 단을 모르는 기능
 Visual = 6                           # 렌더용 씬 컴포넌트: 메시 · 빛 · 프로브 컴포넌트와 LOD · 스트리밍 시스템 — 월드 코어(5)는 이것을 모른다(언리얼 UPrimitiveComponent 는 Engine, 그리는 쪽은 Renderer 로 갈린다). 렌더러(10)가 이것을 읽는다. 2D(스프라이트 · 2D 라이트 · 패럴랙스, 언리얼 Paper2D)는 Visual/2D
-Physics = 6
+Physics = 6                          # 씬의 바람(Physics/Wind)도 여기다 — 천(7) · 식생 · 돛(8)이 읽는 힘의 장이다(언리얼 WindDirectionalSource 가 Engine, Chaos 필드가 물리 쪽에 있는 자리)
 Audio = 6
-TileMap = 6
+TileMap = 6                          # 2D 그림자 가림막(TileMap/Shadow)도 여기다 — 타일맵 외곽선을 읽는다(Godot TileMap 이 가림막을 내는 자리, 유니티 ShadowCaster2D 도 Tilemap 위다)
 Network = 6
 UserSettings = 6
 Server = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
@@ -56,9 +56,7 @@ Replay = 6                           # 리플레이 형식 · 덩이 · 검증(�
 AnimationCore = 6                    # 재생 핵심(시간 커서 · 알림 트랙): 스프라이트 클립(Visual/2D/Sprite)과 스켈레탈(7)이 함께 쓴다(언리얼 AnimationCore 모듈이 AnimGraphRuntime 아래에 있는 자리)
 # 7 — 애니메이션 단: 스켈레탈 메시 · 애니메이터와 그것을 따르는 것
 Animation = 7
-"Environment/Wind" = 6               # 씬의 바람(방향 · 풍속)은 천(7) · 식생 · 돛(8)이 함께 읽는다 — 월드 코어만 본다(언리얼 WindDirectionalSource 가 Engine 에 있는 자리)
-"Physics/Cloth" = 7                  # 천은 조상 스켈레탈 메시의 뼈 · 애니메이션 LOD 를 따른다(언리얼 ClothingSystemRuntime 이 Engine 위)
-"Visual/2D/Shadow" = 7               # 2D 그림자 가림막은 타일맵 외곽선을 읽는다(유니티 ShadowCaster2D 는 Tilemap 위 URP 2D)
+Cloth = 7                            # 천은 조상 스켈레탈 메시의 뼈 · 애니메이션 LOD 를 따른다(언리얼 ClothingSystemRuntime 이 Engine 위)
 # 8 — 합성 기능: 애니메이션 · 물리 · 비주얼을 묶는 기능
 Character = 8
 Navigation = 8
@@ -71,7 +69,7 @@ UI = 8
 Telemetry = 8                        # 크래시 · 원격 측정은 엔진 전체(사용자 설정 · 하드웨어 · 팩 설정)를 보고한다 — 엔진 루프(11)만 include 한다
 # 9 — 알림 디스패치: 알림 표의 처리기가 소켓 · 맞힘(Character) · 표면(Environment)을 읽는다. 받는 쪽 창구(IAnimationNotifyListener)는 Animation(7)에 있다
 AnimationNotify = 9
-"Environment/Reaction" = 9           # 표면 반응 내기(강체 접촉 → 반응 표 → 소리 · VFX · 데칼): 물리 사건 · 표면 표(8) · VFX 풀(8) · 데칼(6)을 함께 본다. 표면 층(8)은 VFX 를 include 하지 않는다
+SurfaceReaction = 9                  # 표면 반응 내기(강체 접촉 → 반응 표 → 소리 · VFX · 데칼): 물리 사건 · 표면 표(8) · VFX 풀(8) · 데칼(6)을 함께 본다. 표면 층(8)은 VFX 를 include 하지 않는다
 # 10 — 렌더러(렌더 스레드 · GPU 파이프라인, 전용 서버는 짓지 않는다)
 Renderer = 10
 # 11 — 맨 위: 엔진 루프 조립 · 모듈 핫 리로드(씬 · 에셋 · 입력을 다시 묶는다) · 자동화 실행기의 창구
@@ -84,6 +82,7 @@ Launch = 11                         # 엔진 루프(`Engine`)와 기동의 헤�
 # 물리는 시뮬레이션이다. 시간은 고정 스텝 길이로 받는다 — OS 시계를 읽으면 리플레이 · 롤백이 실행마다 갈린다(Jolt · Box2D 도 스텝 길이만 받는다).
 # 렌더러 · 오디오 · IO 와 같은 Engine 타깃 · 같은 층이라 타깃 가드(TargetLayers.toml)로는 가를 수 없다.
 "Physics" = ["Core/Time/MonotonicClock.h", "Core/Time/WallClock.h"]
+"Cloth" = ["Core/Time/MonotonicClock.h", "Core/Time/WallClock.h"]  # 천도 고정 스텝 시뮬레이션이다(Physics 에서 나온 폴더)
 
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]

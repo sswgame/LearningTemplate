@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Environment/Wind/WindComponent.h"
+#include "Engine/Physics/Wind/WindComponent.h"
 
 #include "Core/Math/MathUtil.h"
 

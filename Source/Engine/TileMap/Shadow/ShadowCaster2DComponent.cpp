@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Visual/2D/Shadow/ShadowCaster2DComponent.h"
+#include "Engine/TileMap/Shadow/ShadowCaster2DComponent.h"
 
 #include "Core/Math/MathUtil.h"
 

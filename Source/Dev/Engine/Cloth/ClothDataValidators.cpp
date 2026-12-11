@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Engine/Physics/Cloth/ClothComponent.h"
+#include "Engine/Cloth/ClothComponent.h"
 
 #include "Foundation/Reflection/DataValidator.h"
 #include "Foundation/Reflection/HasStaticType.h"
