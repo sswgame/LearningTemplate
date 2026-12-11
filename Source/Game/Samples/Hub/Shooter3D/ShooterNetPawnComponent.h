@@ -230,6 +230,15 @@ namespace sw
         int32 getRemoteFloorNumber() const;
         /** @brief 그 남의 몸을 그린 자리입니다(바닥 기준). */
         float3 getRemoteFloorLocalPosition() const;
+        // 바닥 기준 자리의 감시 값입니다. 두 클라이언트 시나리오가 `<Record>` 로 남기고 `Scripts login-connect-session match` 가 견준다. 바닥 위가 아니면 값이 없다.
+        FUNCTION( Watch = "Shooter.FloorX", Tooltip = "Own body's X on the moving floor it stands on (floor space; no value off the floor)" )
+        optional<float32> findFloorX() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._x ) : nullopt; }
+        FUNCTION( Watch = "Shooter.FloorZ", Tooltip = "Own body's Z on the moving floor it stands on (floor space; no value off the floor)" )
+        optional<float32> findFloorZ() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._z ) : nullopt; }
+        FUNCTION( Watch = "Shooter.RemoteFloorX", Tooltip = "Another player's shown X on the moving floor (floor space; no value off the floor)" )
+        optional<float32> findRemoteFloorX() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._x ) : nullopt; }
+        FUNCTION( Watch = "Shooter.RemoteFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
+        optional<float32> findRemoteFloorZ() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._z ) : nullopt; }
         /** @brief @p from 에서 가장 가까운 남의 몸의 발입니다(클라이언트). 보이는 남이 없으면 비어 있습니다. */
         optional<AbsolutePosition> findNearestRemotePawn( const AbsolutePosition& from ) const;
         /** @brief 입력 틱 @p commandTick 의 예측 스윕이 맞힌 적을 다음 입력에 실어 서버로 주장합니다(클라이언트, 틱 뒤). */

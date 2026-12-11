@@ -82,8 +82,8 @@ namespace sw
 /**
  * @brief 씬의 첫 @p TComponent 에서 값을 읽는 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pRead 는 `bool ( const TComponent&, float64& )` 이고, 열거를 내면 `bool ( const TComponent&, AutomationWatchValue& )` 로 `setEnum` 을 부릅니다.
  * @code
- *     static bool readStrideScale( const ShooterAvatarComponent& avatar, float64& outValue ) { if ( avatar.getStrideAppliedCount() == 0 ) return false; outValue = avatar.getLastStrideScale(); return true; }
- *     SW_AUTOMATION_COMPONENT_WATCH( shooterStrideScale, "Shooter.StrideScale", "Stride scale; absent until the rig is bound", ShooterAvatarComponent, &readStrideScale, Simulation );
+ *     static bool readNearestEnemyDistance( const ShooterPlayerComponent& player, float64& outValue ); // 적이 없으면 false(값 없음)
+ *     SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance to the nearest enemy chest; no value without enemies", ShooterPlayerComponent, &readNearestEnemyDistance, Simulation );
  * @endcode
  */
 #define SW_AUTOMATION_COMPONENT_WATCH( id, pName, pTooltip, TComponent, pRead, source ) SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, (&::sw::AutomationComponentWatch::read<TComponent, pRead>), source )
@@ -91,7 +91,7 @@ namespace sw
 /**
  * @brief 씬의 첫 @p TComponent 의 const 게터 하나를 그대로 읽는 감시 값을 등록합니다. 열거 게터는 열거자 이름을 냅니다(시나리오는 `is="Name"`). 값을 가공하거나 "값 없음" 을 고르면 `SW_AUTOMATION_COMPONENT_WATCH` 를 씁니다.
  * @code
- *     SW_AUTOMATION_GETTER_WATCH( arenaKillCount, "Arena.KillCount", "Enemies felled this game", ArenaGameModeComponent, &ArenaGameModeComponent::getKillCount, Simulation );
+ *     SW_AUTOMATION_GETTER_WATCH( cityBuildCount, "City.BuildCount", "Roads and buildings placed this game", CityBuilderGameModeComponent, &CityBuilderGameModeComponent::getBuildCount, Simulation );
  * @endcode
  */
 #define SW_AUTOMATION_GETTER_WATCH( id, pName, pTooltip, TComponent, pGetter, source ) SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, (&::sw::AutomationComponentWatch::readGetter<TComponent, pGetter>), source )

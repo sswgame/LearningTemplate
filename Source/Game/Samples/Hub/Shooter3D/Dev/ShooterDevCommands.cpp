@@ -64,18 +64,6 @@ namespace sw
     {
         struct ShooterDevCommandsInternal
         {
-            /** @brief 첫 슈터 플레이어의 폰을 가진 조종자를 반환합니다. 0 은 플레이어, 1 은 AI(자동 플레이), -1 은 없음입니다(그 밖의 조종자도 -1). */
-            [[nodiscard]] static bool readControllerKind( const ShooterPlayerComponent& player, AutomationWatchValue& outValue )
-            {
-                const GameObject*        pOwner   = player.getOwner();
-                const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-                const PawnComponent*     pPawn    = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-                if ( pPawn == nullptr || pManager == nullptr )
-                    return false;
-                outValue.setEnum( ControlSystem::findControllerKind( *pManager, *pPawn ) );
-                return true;
-            }
-
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<ShooterPlayerComponent*>> collectPlayers()
             {
@@ -325,9 +313,8 @@ namespace sw
         };
     } // namespace
 
-    // 플레이어 · 몸 · 게임 모드 하나의 값을 읽는 감시 값(`Shooter.WeaponIndex` · `Shooter.ShotCount` · `Shooter.BodySpeed` 등)은 그 컴포넌트의 FUNCTION · PROPERTY( Watch ) 다.
-    // 여기 남은 감시 값은 값 없음(적 · 바닥 · 리그 · 폰이 없음)을 내거나 씬 전체를 돌고, 치트는 씬의 슈터 플레이어를 모두 돈다.
-    // 등록 줄은 기능 파일로 옮길 때(165e16647c) 빠졌다 — 함수만 남아 명령이 없었다.
+    // 플레이어 · 몸 · 게임 모드 하나의 값을 읽는 감시 값(`Shooter.WeaponIndex` · `Shooter.FloorX` · `Shooter.StrideScale` 등)은 그 컴포넌트의 FUNCTION · PROPERTY( Watch ) 다.
+    // 여기 남은 감시 값은 씬 전체를 돌거나(`EffectsShowing`) 감시 값만 쓰는 계산(적 가슴 거리 · 손 IK 오차)이다. 치트는 씬의 슈터 플레이어를 모두 돌고 인자를 손으로 읽는다.
     SW_DEV_COMMAND( CheatAmmo, "cheat.ammo", "cheat.ammo", "Add two magazines of reserve ammo to every weapon of every shooter player", &ShooterDevCommandsInternal::runAmmo );
     SW_DEV_COMMAND( CheatShooterHeal, "cheat.shooter.heal", "cheat.shooter.heal", "Fill the health of every living shooter player", &ShooterDevCommandsInternal::runHeal );
     SW_DEV_COMMAND( CheatShooterGod, "cheat.shooter.god", "cheat.shooter.god", "Toggle damage immunity of every shooter player", &ShooterDevCommandsInternal::runGod );
@@ -337,7 +324,6 @@ namespace sw
                     "Turn every shooter player toward a named object (plus height m), or toward the chest of the nearest enemy", &ShooterDevCommandsInternal::runAim );
     SW_DEV_COMMAND( ShooterProjectile, "cheat.shooter.projectile", "cheat.shooter.projectile [projectile id]",
                     "Load a projectile into the current weapon of every shooter player (no id: the weapon's own projectile)", &ShooterDevCommandsInternal::runProjectile );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "PawnControllerKind name of who possesses the first shooter player", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind, Simulation );
     SW_AUTOMATION_SCENE_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
                                &ShooterEffectWatchInternal::readEffectsShowing, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",
@@ -348,53 +334,8 @@ namespace sw
 {
     namespace
     {
-        // 바닥 기준의 자리 — 두 클라이언트 시나리오가 `<Record>` 로 보고에 남기고 `Scripts login-connect-session match` 가 견준다. 바닥 위가 아니면 값이 없다.
-        struct ShooterNetPawnWatches
-        {
-            [[nodiscard]] static bool readFloorX( const ShooterNetPawnComponent& component, float64& outValue )
-            {
-                outValue = static_cast<float64>( component.getFloorLocalPosition()._x );
-                return component.getFloorNumber() != 0;
-            }
-            [[nodiscard]] static bool readFloorZ( const ShooterNetPawnComponent& component, float64& outValue )
-            {
-                outValue = static_cast<float64>( component.getFloorLocalPosition()._z );
-                return component.getFloorNumber() != 0;
-            }
-            [[nodiscard]] static bool readRemoteFloorX( const ShooterNetPawnComponent& component, float64& outValue )
-            {
-                outValue = static_cast<float64>( component.getRemoteFloorLocalPosition()._x );
-                return component.getRemoteFloorNumber() != 0;
-            }
-            [[nodiscard]] static bool readRemoteFloorZ( const ShooterNetPawnComponent& component, float64& outValue )
-            {
-                outValue = static_cast<float64>( component.getRemoteFloorLocalPosition()._z );
-                return component.getRemoteFloorNumber() != 0;
-            }
-        };
-    } // namespace
-
-    SW_AUTOMATION_COMPONENT_WATCH( shooterFloorX, "Shooter.FloorX", "Own body's X on the moving floor it stands on (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readFloorX, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterFloorZ, "Shooter.FloorZ", "Own body's Z on the moving floor it stands on (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readFloorZ, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterRemoteFloorX, "Shooter.RemoteFloorX", "Another player's shown X on the moving floor (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readRemoteFloorX, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterRemoteFloorZ, "Shooter.RemoteFloorZ", "Another player's shown Z on the moving floor (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readRemoteFloorZ, Simulation );
-} // namespace sw
-
-namespace sw
-{
-    namespace
-    {
         struct ShooterAvatarWatchInternal
         {
-            /** @brief 첫 몸이 보폭 워핑 노드에 마지막으로 넣은 배율입니다. 리그가 아직 묶이지 않았으면 프로브가 없는 것으로 보고합니다. */
-            [[nodiscard]] static bool readStrideScale( const ShooterAvatarComponent& avatar, float64& outValue )
-            {
-                if ( avatar.getStrideAppliedCount() == 0 )
-                    return false;
-                outValue = static_cast<float64>( avatar.getLastStrideScale() );
-                return true;
-            }
-
             /**
              * @brief 첫 몸의 리그에서 지금 켜진(가중치 > 0) 2 본 IK 노드의 `reach_error` 중 가장 큰 값입니다(미터). 손이 총의 Grip · SupportHand 에 닿지 않으면 0 보다 크다.
              * @details 1인칭 · 3인칭 · 두 손 견착이 켜는 손 IK 를 노드 이름 없이 한 번에 본다 — 슬롯이 바뀌면 켜진 노드가 바뀐다. 리그가 묶이지 않았으면 프로브가 없는 것으로 보고한다.
@@ -419,7 +360,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( shooterStrideScale, "Shooter.StrideScale", "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound", ShooterAvatarComponent, &ShooterAvatarWatchInternal::readStrideScale, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( shooterHandReachError, "Shooter.HandReachError",
                                    "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
                                    ShooterAvatarComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );

@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -28,6 +29,7 @@
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
 
@@ -174,6 +176,9 @@ namespace sw
         int32              getWeaponIndex() const { return _weaponIndex; }
         /** @brief 무기의 외형 아이템(외형의 MainHand 슬롯)입니다. 무기 표의 `item` 이며, 범위 밖 슬롯이면 빈 이름입니다. */
         hashed_string getWeaponItem( int32 weaponIndex ) const;
+        /** @brief 이 몸의 폰을 가진 조종자 종류입니다. 폰이 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Shooter.PlayerControllerKind", Tooltip = "PawnControllerKind name of who possesses the first shooter player" )
+        optional<PawnControllerKind> findControllerKind() const;
         /** @brief 지금 보는 요(라디안, +Z 에서 +X 쪽)입니다. */
         float32 getLookYaw() const { return _lookYaw; }
         /** @brief 지난 틱의 수평 속도(월드, m/s)입니다. */
@@ -404,11 +409,11 @@ namespace sw
         float32 _lookYaw{ 0.0f }; ///< 몸이 다음 틱까지 읽는 요
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 저장하지 않는다(다음 탄도선이 다시 쓴다). 쏜 적이 없으면 0 이다.
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerWidth", Tooltip = "Width of the last tracer the first shooter player drew (the projectile's trail)" )
-        float32 _lastTracerWidth;
+        float32 _lastTracerWidth{ 0.0f };
         // 1인칭이면 시점 총의 총구라 총 앞이다.
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.TracerStartAhead", Units = m,
                   Tooltip = "How far ahead of the eye along the aim the last tracer started (m; in first person the muzzle of the view gun, in front of the gun)" )
-        float32              _lastTracerStartAhead;
+        float32              _lastTracerStartAhead{ 0.0f };
         SW_TRANSIENT float32 _serverHealth;                         ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         SW_TRANSIENT unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
         PROPERTY( RuntimeState )
@@ -427,7 +432,7 @@ namespace sw
         int32 _downCount{ 0 }; ///< 매치에서 쓰러진 횟수(서버)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. `_bServerHealth` 일 때만 뜻이 있다(접속한 매치의 결과, 접속하지 않았으면 0).
         PROPERTY( Transient, ReadOnly, Watch = "Shooter.ServerKillCount", Tooltip = "Kills the match server last reported to the first shooter player (0 without a server)" )
-        uint32             _serverKillCount;
+        uint32             _serverKillCount{ 0 };
         SW_TRANSIENT uint8 _bWeaponModelDirty   : 1; ///< 틱이 끝난 뒤 몸의 무기(MainHand 칸)를 바꾼다.
         SW_TRANSIENT uint8 _bViewWeaponSynced   : 1; ///< 1인칭 총이 몸의 MainHand 부품을 따랐다. 아니면 틱이 끝날 때마다 다시 본다(몸 조립은 틱 뒤에 미뤄진다)
         SW_TRANSIENT uint8 _bFlushScheduled     : 1;
