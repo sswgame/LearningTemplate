@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw::editor
@@ -40,6 +41,33 @@ namespace sw::editor
                 if ( isTaken( string_view{ candidate } ) == false )
                     return candidate;
             }
+        }
+
+        /**
+         * @brief 이름이 `hashed_string` 인 목록의 `makeUnique` 입니다. @p isTakenName 은 `bool( const hashed_string& )` 이고 이름 풀에 이미 있는 후보만 받는다.
+         * @details 후보마다 `hashed_string` 을 만들면 버린 후보까지 풀에 영원히 남는다(풀은 지우지 않는다). 풀에 없는 글은 어떤 이름도 아니라 묻지 않는다.
+         */
+        template <typename TIsTakenName>
+        [[nodiscard]] static hashed_string makeUniqueInterned( string_view base, string_view separator, const TIsTakenName& isTakenName )
+        {
+            return hashed_string( string_view{ makeUnique( base, separator, makeInternedTest( isTakenName ) ) } );
+        }
+        /** @brief 이름이 `hashed_string` 인 목록의 `makeNumbered` 입니다. @p isTakenName 은 `makeUniqueInterned` 와 같다. */
+        template <typename TIsTakenName>
+        [[nodiscard]] static hashed_string makeNumberedInterned( string_view base, string_view separator, uint64 firstNumber, const TIsTakenName& isTakenName )
+        {
+            return hashed_string( string_view{ makeNumbered( base, separator, firstNumber, makeInternedTest( isTakenName ) ) } );
+        }
+
+    private:
+        template <typename TIsTakenName>
+        static auto makeInternedTest( const TIsTakenName& isTakenName )
+        {
+            return [&isTakenName]( string_view candidate )
+            {
+                const hashed_string interned = hashed_string::findInterned( candidate );
+                return interned.empty() == false && isTakenName( interned );
+            };
         }
     };
 } // namespace sw::editor

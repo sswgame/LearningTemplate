@@ -361,13 +361,11 @@ namespace sw
         /** @brief intern 테이블을 비웁니다. 그 뒤 hashed_string 을 쓰면 UB 입니다. */
         static void shutdown() noexcept;
 
-        /** @brief 선언 표(`DeclaredName`)의 종류입니다. 종류마다 표가 따로 있다. */
-        enum class DeclaredNameDomain : uint8
-        {
-            Tag,  ///< `TagRegistry`
-            Flag, ///< `FlagRegistry`(Engine)
-            Count
-        };
+        /**
+         * @brief 이름 풀이 드는 선언 표(`DeclaredNameRegistry`)의 자리 수입니다. 종류마다 표가 따로 있다.
+         * @details 종류(태그 · 위 층의 플래그 …)는 Core 가 이름으로 알지 않는다. 표를 쓰는 쪽이 종류 이름의 해시로 빈 자리를 잡는다(`findDeclaredNameTable`).
+         */
+        static constexpr size_t kMaxDeclaredNameTableCount = 4;
         /** @brief 선언 표의 한 줄입니다. */
         struct DeclaredNameEntry
         {
@@ -381,11 +379,12 @@ namespace sw
             unordered_map<uint64, DeclaredNameEntry> _mapEntry SW_GUARDED_BY( _mutex );
         };
         /**
-         * @brief @p domain 의 선언 표입니다. 풀이 서지 않았으면 nullptr 입니다.
+         * @brief 종류 키 @p domainKey(종류 이름의 `hashed_string::computeHash`, 0 이 아니다)의 선언 표입니다. 처음 묻는 키는 빈 자리를 잡는다. 풀이 서지 않았으면 nullptr 입니다.
          * @details 표는 풀이 든다. 줄의 글자가 풀에 있어 수명이 같고, 기동 뒤 자란 표는 풀과 함께 이름 풀 서브시스템의 소멸에서 돌아간다(Godot `StringName` 풀 자리).
          *          조건식 컴파일 · 카탈로그 읽기 워커가 문맥 없이 찾으므로 서비스 범위의 서브시스템에 두지 않는다.
+         *          자리가 모자라면 멈춘다. 코드가 표 종류를 더한 것이라 `kMaxDeclaredNameTableCount` 를 올린다.
          */
-        [[nodiscard]] static DeclaredNameTable* findDeclaredNameTable( DeclaredNameDomain domain ) noexcept;
+        [[nodiscard]] static DeclaredNameTable* findDeclaredNameTable( uint32 domainKey ) noexcept;
 
         /**
          * @struct ScopedPoolMemoryTag
@@ -521,7 +520,8 @@ namespace sw
 
         Shard _arrShard[kNumShards]; /**< 32개 샤드 해시맵 배열 */
 
-        HashedStringPool::DeclaredNameTable _arrDeclaredNameTable[static_cast<size_t>( HashedStringPool::DeclaredNameDomain::Count )]; ///< `HashedStringPool::findDeclaredNameTable`
+        HashedStringPool::DeclaredNameTable _arrDeclaredNameTable[HashedStringPool::kMaxDeclaredNameTableCount];       ///< `HashedStringPool::findDeclaredNameTable`
+        atomic<uint32>                      _arrDeclaredNameDomainKey[HashedStringPool::kMaxDeclaredNameTableCount]{}; ///< 자리마다 잡은 종류 키(0 은 빈 자리). 풀을 비워도 남아 다시 세운 풀에서 같은 자리다
 
         /** @brief intern 테이블 생성자입니다(0번 청크와 미리 정의된 이름을 미리 적재합니다). */
         AllocationInfo()

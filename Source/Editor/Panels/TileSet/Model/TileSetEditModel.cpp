@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -190,16 +191,9 @@ namespace sw::editor
 
     void TileSetEditModel::addBrush( bool bRuleTile )
     {
-        const utf8* const pStem = bRuleTile ? "rule" : "tile";
-        string            name  = pStem;
-        for ( uint32 suffix = 2; _content.findBrush( hashed_string( string_view( name ) ) ).has_value(); ++suffix )
-        {
-            StringBuilder<constant::buffer::kMax256> nameBuilder;
-            nameBuilder.appendFormat( "%#%#", pStem, suffix );
-            name = string( nameBuilder.view() );
-        }
         TileBrush brush{};
-        brush._name          = hashed_string( string_view( name ) );
+        brush._name          = EditorNaming::makeUniqueInterned( bRuleTile ? "rule" : "tile", "", [this]( const hashed_string& candidate )
+        { return _content.findBrush( candidate ).has_value(); } );
         brush._defaultVisual = TileSetEditModelInternal::makeCellVisual( 0 );
         brush._navCost       = 1; // 읽기의 기본값 — 적지 않은 칸과 같은 값이다
         if ( bRuleTile )

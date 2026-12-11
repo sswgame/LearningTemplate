@@ -143,11 +143,10 @@ namespace sw::editor
             // 이름을 고정 버퍼에서 자르면 긴 이름은 번호가 "..." 에 가려 후보가 늘 같아져 찾기가 끝나지 않는다. 힙 글로 붙인다.
             string baseName{ _eventName.view() };
             baseName += "_Copy";
-            const string        uniqueName = EditorNaming::makeUnique( baseName, "", [this]( string_view candidate )
-                   { return _library.findEvent( hashed_string( candidate ) ) != nullptr; } );
-            const hashed_string newName( string_view{ uniqueName } );
-            AudioEventDef       copy = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다
-            copy._name               = newName;
+            const hashed_string newName = EditorNaming::makeUniqueInterned( baseName, "", [this]( const hashed_string& candidate )
+            { return _library.findEvent( candidate ) != nullptr; } );
+            AudioEventDef       copy    = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다
+            copy._name                  = newName;
             _library._listEvent.push_back( std::move( copy ) );
             _eventName = newName;
         }

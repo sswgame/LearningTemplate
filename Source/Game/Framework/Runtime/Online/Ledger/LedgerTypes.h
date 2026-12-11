@@ -52,7 +52,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 원장 보유자 하나입니다. 키는 `acct.<16 진 16>`, `esc.<도메인>.<토큰>`, `sys.mint`, `sys.sink` 중 하나이고, `makeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. 원장 키의 앞 칸이라 '/' 가 없다. */
+    /** @brief 원장 보유자 하나입니다. 키는 `acct.<16 진 16>`, `esc.<도메인>.<토큰>`, `sys.mint`, `sys.sink` 중 하나이고, `tryMakeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. 원장 키의 앞 칸이라 '/' 가 없다. */
     REFLECT()
     struct SW_GAME_API LedgerHolder
     {
@@ -73,9 +73,15 @@ namespace sw
 
         bool isSystem() const { return _kind == LedgerHolderKind::Mint || _kind == LedgerHolderKind::Sink; }
         /** @brief 계정 id 가 0 이거나, 도메인이나 토큰이 규칙 밖이거나, 모르는 종류면 false 입니다. */
-        bool   isValid() const;
-        string makeKey() const;
-        /** @brief `makeKey` 의 역입니다. 접두가 표에 없거나 칸이 규칙 밖이면(`isValid` 가 false) 비어 있습니다. */
+        bool isValid() const;
+        /**
+         * @brief 보유자 키입니다. 모르는 종류이거나 맡김 도메인이 규칙 밖이면 없음입니다.
+         * @details 빈 글로 실패를 알리면 그 글이 원장 키(`<보유자 키>/<자산>`)의 앞 칸으로 들어가 `/gold` 같은 키가 모양 검사를 지난다. 그래서 없음으로 돌려준다.
+         */
+        [[nodiscard]] optional<string> tryMakeKey() const;
+        /** @brief 계정 @p accountID 의 보유자 키입니다(늘 만들어진다). */
+        [[nodiscard]] static string makeAccountKey( uint64 accountID );
+        /** @brief `tryMakeKey` 의 역입니다. 접두가 표에 없거나 칸이 규칙 밖이면(`isValid` 가 false) 비어 있습니다. */
         [[nodiscard]] static optional<LedgerHolder> tryParseKey( string_view key );
         /** @brief 에스크로 도메인 규칙(`[0-9a-z_]`, 1..16)에 맞으면 true 입니다. */
         [[nodiscard]] static bool isValidEscrowDomain( string_view domain );

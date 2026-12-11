@@ -115,12 +115,17 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax64> base;
                 base.appendFormat( "New%#", getEnumName( kind ) );
-                const string name = EditorNaming::makeUnique( base.view(), "", [&graph]( string_view candidate )
-                { return graph.findParameter( hashed_string( candidate ) ) != nullptr; } );
-                return hashed_string( name.c_str() );
+                return EditorNaming::makeUniqueInterned( base.view(), "", [&graph]( const hashed_string& candidate )
+                { return graph.findParameter( candidate ) != nullptr; } );
             }
         };
     } // namespace
+
+    hashed_string AnimationGraphEditModel::makeNewSectionName( const vector<AnimationMontageSection>& listSection )
+    {
+        return EditorNaming::makeNumberedInterned( "Section", "", listSection.size() + 1u, [&listSection]( const hashed_string& candidate )
+        { return VectorUtil::findBy<&AnimationMontageSection::_name>( listSection, candidate ) != nullptr; } );
+    }
 
     void AnimationGraphEditModel::addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationParameterKind kind )
     {

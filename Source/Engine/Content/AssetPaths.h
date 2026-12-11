@@ -41,6 +41,7 @@ namespace sw
         Authored, ///< 사람이 적는 에셋(`Content/`, 도메인 없는 맨 id)
         Source,   ///< 임포트 원본(`Content_Raw/`, `raw/` 도메인)
         Derived,  ///< 임포트 산출물(`Derived/Imported/`, `imported/` 도메인). 커밋하지 않고 원본에서 다시 만든다
+        Count
     };
 
     /**

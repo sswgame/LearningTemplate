@@ -121,6 +121,7 @@ namespace sw
                     }
                     bAllRemoved = FileUtil::removeFolder( *target ).has_value() && bAllRemoved;
                 }
+                // 기록을 못 지우면 removeFile 이 알린다. 남은 기록의 더미는 이미 없어 다음 회수가 없는 폴더를 지운 것으로 보고 기록을 지운다.
                 if ( bAllRemoved )
                     (void)FileUtil::removeFile( record );
             }

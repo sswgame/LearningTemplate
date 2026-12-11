@@ -1,6 +1,6 @@
 /**
  * @file DeclaredNameRegistry.h
- * @brief 선언 표(태그 · 게임 플래그) 한 벌의 몸통입니다. 줄은 이름 풀이 들고(`HashedStringPool::findDeclaredNameTable`), 표마다 다른 것은 이름 형식과 종류(`DeclaredNameDomain`)뿐이다.
+ * @brief 선언 표(태그 · 게임 플래그) 한 벌의 몸통입니다. 줄은 이름 풀이 들고(`HashedStringPool::findDeclaredNameTable`), 표마다 다른 것은 이름 형식과 종류 키(종류 이름의 해시)뿐이다.
  * @details 공개 입구는 `TagRegistry` · `FlagRegistry` 다. 그 둘의 .cpp 만 이 머리를 include 한다(템플릿 몸통을 공개 머리에 끌지 않는다).
  *          이름은 대소문자를 무시한다(이름 풀의 같음과 같은 규칙). 언리얼 `UGameplayTagsManager` 의 선언 표 자리이고, 표 종류마다 사본을 두지 않는다.
  */
@@ -30,10 +30,11 @@ namespace sw
 
     /**
      * @class DeclaredNameRegistry
-     * @brief 종류 @p kDomain 의 선언 표입니다(전부 static, 어느 스레드에서 불러도 된다). 줄마다 부모 링크를 들고, 계층 없는 표는 늘 뿌리(부모 0)다.
+     * @brief 종류 키 @p kDomainKey 의 선언 표입니다(전부 static, 어느 스레드에서 불러도 된다). 줄마다 부모 링크를 들고, 계층 없는 표는 늘 뿌리(부모 0)다.
      * @tparam TName 표가 짓는 이름 형식입니다.
+     * @tparam kDomainKey 종류 이름의 `hashed_string::computeHash`(`hashed_string::computeHash( "Tag" )`)입니다. Core 가 위 층의 종류를 이름으로 알지 않게 쓰는 쪽이 정한다.
      */
-    template <typename TName, HashedStringPool::DeclaredNameDomain kDomain>
+    template <typename TName, uint32 kDomainKey>
     class DeclaredNameRegistry
     {
     public:
@@ -164,7 +165,7 @@ namespace sw
 
     private:
         /** @brief 이 종류의 표입니다. 이름 풀이 들고, 풀이 서지 않았으면 nullptr 이다. */
-        static Table* findTable() { return HashedStringPool::findDeclaredNameTable( kDomain ); }
+        static Table* findTable() { return HashedStringPool::findDeclaredNameTable( kDomainKey ); }
 
         /** @brief 이름의 id 입니다. 대소문자를 무시한다 — 이름 풀의 같음(`hashed_string`)과 같은 규칙이라 `Player` · `player` 는 한 이름이다. */
         static uint64 hashName( string_view name ) { return Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ); }

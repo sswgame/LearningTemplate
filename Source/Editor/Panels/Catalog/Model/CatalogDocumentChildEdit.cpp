@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
@@ -364,24 +364,17 @@ namespace sw::editor
         const string             nameText{ name };
         if ( keyAttribute.empty() == false )
         {
-            const string  keyName{ keyAttribute };
-            const XMLNode flatOwner = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( row ), ownerPath );
-            const auto    isTaken   = [&]( const string& candidate )
-            {
+            const string          keyName{ keyAttribute };
+            const XMLNode         flatOwner  = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( row ), ownerPath );
+            const string          key        = EditorNaming::makeUnique( "new", "_", [&]( string_view candidate )
+                            {
                 for ( XMLNode child = flatOwner.isValid() ? flatOwner.findChild( nameText.c_str() ) : XMLNode{}; child.isValid(); child = child.findNextSibling( nameText.c_str() ) )
                 {
-                    if ( child.getAttributeText( keyName.c_str() ) == string_view( candidate ) )
+                    if ( child.getAttributeText( keyName.c_str() ) == candidate )
                         return true;
                 }
                 return false;
-            };
-            string key = "new";
-            for ( uint64 suffix = 2; isTaken( key ); ++suffix )
-            {
-                StringBuilder<constant::buffer::kMax32> keyBuilder;
-                keyBuilder.appendFormat( "new_%#", suffix );
-                key = string( keyBuilder.view() );
-            }
+            } );
             const optional<int32> ownerIndex = draft.ensure( ownerPath );
             if ( ownerIndex.has_value() == false || draft.appendChild( *ownerIndex, name, {
                                                                                               CatalogXMLNewAttribute{ keyName, key }

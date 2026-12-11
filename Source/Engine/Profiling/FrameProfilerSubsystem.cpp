@@ -219,6 +219,12 @@ namespace sw
         _arrScope[slot]._frameCalls.fetch_add( count, std::memory_order_relaxed );
     }
 
+    FrameProfilerToolEnableRequest::FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler )
+        : _profiler{ profiler }
+    {
+        registerOwner( profiler );
+    }
+
     void FrameProfilerEnableRequest::set( FrameProfilerSubsystem& profiler, bool bHeld )
     {
         if ( isHeld() == bHeld )

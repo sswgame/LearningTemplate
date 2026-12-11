@@ -31,7 +31,7 @@ namespace sw
 
     /**
      * @class SequenceReplicationClient
-     * @brief 클라이언트 쪽입니다. 시작을 받아 그 프레임부터 원격 재생(`SequencePlayerComponent::setRemoteDriven`)으로 틀고, 끝을 받으면 끝으로 건너뛰며,
+     * @brief 클라이언트 쪽입니다. 시작을 받아 그 프레임부터 원격 재생(`SequencePlayerComponent::playRemote`)으로 틀고, 끝을 받으면 끝으로 건너뛰며,
      *        로컬 건너뛰기 입력은 `Activator` 재생일 때 서버에 요청합니다.
      * @details 로컬 입력은 재생 상태를 직접 바꾸지 않는다. 서버가 검증해 끝을 보내야 끝난다(언리얼 컷씬 스킵의 서버 RPC 와 같은 자리). 메시지는 게임 프레임 앞(`GameNetSessionSubsystem::update`, 게임 스레드 · 틱 밖)에서 받는다. `update` 는 세션 컴포넌트의 틱 뒤 작업이 부른다.
      */

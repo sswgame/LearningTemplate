@@ -126,11 +126,12 @@ SW_TEST_CASE( LedgerTypesTest, JournalKeyNeedsAScopeAndATail )
 SW_TEST_CASE( LedgerTypesTest, HolderKeysFollowTheirFormat )
 {
     // 틀리면: 16 진 폭 · 대소문자 · 접두가 바뀌면 키 문장 단언이 진다(저장된 잔액 레코드를 못 찾는다). 보유자 키에 '/' 가 다시 들면 원장 키(`<보유자>/<자산>`)를 만들지 못한다.
-    SW_EXPECT_EQUAL( sw::string( "acct.00000000000000ab" ), LedgerHolder::makeAccount( 0xAB ).makeKey() );
-    SW_EXPECT_EQUAL( sw::string( "esc.mail.tok1" ), LedgerHolder::makeEscrow( "mail", "tok1" ).makeKey() );
-    SW_EXPECT_EQUAL( sw::string( "sys.mint" ), LedgerHolder::makeMint().makeKey() );
-    SW_EXPECT_EQUAL( sw::string( "sys.sink" ), LedgerHolder::makeSink().makeKey() );
-    SW_EXPECT_TRUE( LedgerHolder::makeEscrow( "mail.x", "tok1" ).makeKey().empty() ); // 도메인이 구분 글자를 담으면 키를 만들지 않는다
+    SW_EXPECT_EQUAL( sw::string( "acct.00000000000000ab" ), LedgerHolder::makeAccountKey( 0xAB ) );
+    SW_EXPECT_EQUAL( sw::string( "acct.00000000000000ab" ), LedgerHolder::makeAccount( 0xAB ).tryMakeKey().value_or( "" ) );
+    SW_EXPECT_EQUAL( sw::string( "esc.mail.tok1" ), LedgerHolder::makeEscrow( "mail", "tok1" ).tryMakeKey().value_or( "" ) );
+    SW_EXPECT_EQUAL( sw::string( "sys.mint" ), LedgerHolder::makeMint().tryMakeKey().value_or( "" ) );
+    SW_EXPECT_EQUAL( sw::string( "sys.sink" ), LedgerHolder::makeSink().tryMakeKey().value_or( "" ) );
+    SW_EXPECT_FALSE( LedgerHolder::makeEscrow( "mail.x", "tok1" ).tryMakeKey().has_value() ); // 도메인이 구분 글자를 담으면 키를 만들지 않는다
 }
 
 /** @brief [LedgerTypesTest] 저장된 보유자 키 글은 `tryParseKey` 로 같은 보유자가 되고 다시 만든 키가 같다. 모르는 접두 · 규칙 밖 칸은 비어 있다 */
@@ -141,7 +142,7 @@ SW_TEST_CASE( LedgerTypesTest, HolderKeyParsesBackToTheSameHolder )
     {
         const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( pStoredKey );
         SW_REQUIRE_TRUE_MSG( holder.has_value(), pStoredKey );
-        SW_EXPECT_EQUAL( sw::string( pStoredKey ), holder->makeKey() );
+        SW_EXPECT_EQUAL( sw::string( pStoredKey ), holder->tryMakeKey().value_or( "" ) );
     }
     const optional<LedgerHolder> account = LedgerHolder::tryParseKey( "acct.00000000000000ab" );
     SW_REQUIRE_TRUE( account.has_value() );

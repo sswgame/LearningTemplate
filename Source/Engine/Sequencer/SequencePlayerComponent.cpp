@@ -234,6 +234,15 @@ namespace sw
         startPlayback( frame, direction );
     }
 
+    bool SequencePlayerComponent::playRemote( int32 frame )
+    {
+        startPlayback( frame, PlayDirection::Forward );
+        if ( _player.isPlaying() == false )
+            return false;
+        _bRemoteDriven = SW_TRUE;
+        return true;
+    }
+
     void SequencePlayerComponent::startPlayback( optional<int32> startFrame, PlayDirection direction )
     {
         // 다시 틀기는 지금 재생을 끝내고 시작한다 — 되돌릴 값은 이번 재생의 시작 상태여야 한다.

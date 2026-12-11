@@ -96,13 +96,12 @@ namespace sw
         // 같은 디렉터의 옛 재생은 서버가 끝을 먼저 보냈다 — 번호가 같으면 늦은 참가의 다시 보냄이라 바꾼다.
         VectorUtil::removeIf( _listPlay, [&body]( const Play& play )
         { return play._playID == body._playID; } );
-        pPlayer->playFromFrame( static_cast<int32>( body._frame ) );
-        if ( pPlayer->isPlaying() == false )
+        // 원격 재생이라 로컬 건너뛰기 · 빨리감기가 서버 재생과 갈리지 않게 요청으로만 받는다
+        if ( pPlayer->playRemote( static_cast<int32>( body._frame ) ) == false )
         {
             ++_stats._startRejectedCount; // 데이터 결함 — 플레이어가 오류를 남겼다
             return NetHandleResult::Handled;
         }
-        pPlayer->setRemoteDriven( true ); // 로컬 건너뛰기 · 빨리감기가 서버 재생과 갈리지 않게 요청으로만 받는다
         _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
         ++_stats._startAppliedCount;
         pPlayer->advance( _pManager->getSubsystem<SceneNetLinkSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다

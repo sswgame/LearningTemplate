@@ -10,7 +10,7 @@ namespace sw
 {
     namespace
     {
-        using FlagNameTable = DeclaredNameRegistry<FlagName, HashedStringPool::DeclaredNameDomain::Flag>;
+        using FlagNameTable = DeclaredNameRegistry<FlagName, hashed_string::computeHash( "Flag" )>;
     } // namespace
 } // namespace sw
 

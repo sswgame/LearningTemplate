@@ -207,7 +207,7 @@ namespace sw::editor
             if ( *route != EditorSceneEditRoute::Record )
             {
                 SW_LOG_ERROR_ID( "PropertyGrid.EditNotRecorded", "'%#' changed %# value(s) but no undo step was recorded (%#)", span._label, listChanged.size(),
-                                 *route == EditorSceneEditRoute::PlayCopy ? "the play session started during the edit" : "scene edits were blocked during the edit" );
+                                 EditorPlaySessionSubsystem::describeUnrecordedRoute( *route ) );
                 continue;
             }
             for ( const string& path : listPath )

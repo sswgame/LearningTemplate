@@ -775,9 +775,10 @@ namespace sw::editor
                     continue;
                 }
                 // 지금 주인이 잠금을 쥔 이 끝난 세션일 때만 넘겨받는다. 기록을 고치지 못해 남은 옛 줄은 이미 다른 세션(살아 있을 수 있다)이 넘겨받은 폴더를 가리킨다.
-                // 그 세션의 기록이 먼저 적혔으니 이 기록에서는 뺀다. 주인 기록이 없는 폴더는 열다 끊긴 세션의 빈 폴더다.
+                // 그 세션의 기록이 먼저 적혔으니 이 기록에서는 뺀다.
+                // 주인 기록이 없는 폴더도 이 끝난 세션의 것이다(열다 끊긴 자기 폴더 · 지우다 끊긴 폴더). 넘겨받는 쪽은 주인을 끊김 없이 바꿔 쓰므로, 남의 폴더에 주인 기록이 없는 것은 그 주인이 지우는 중일 때뿐이다.
                 string ownerID;
-                if ( readOwner( *folder, ownerID ) == false || PathText::isSameDiskPath( sessionsRoot.join( ownerID ).str(), endedSessionFolder.str() ) == false )
+                if ( readOwner( *folder, ownerID ) && PathText::isSameDiskPath( sessionsRoot.join( ownerID ).str(), endedSessionFolder.str() ) == false )
                     continue;
                 // 이 세션의 기록에 먼저 적고 주인을 고친다 — 그 사이에 이 프로세스가 끝나도 다음 회수가 이 세션의 기록으로 넘겨받는다
                 VectorUtil::addUnique( listOwnedFolder, *folder );
@@ -806,14 +807,19 @@ namespace sw::editor
         }
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 지울 것도 없다
+        bool bAllRemoved = true;
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             string ownerID;
             // 넘겨받은 폴더는 주인 기록을 이 세션 id 로 고쳐 썼다
             if ( readOwner( sessionFolder, ownerID ) && ownerID == _sessionID )
-                (void)FileUtil::removeFolder( sessionFolder );
+                bAllRemoved = FileUtil::removeFolder( sessionFolder ).has_value() && bAllRemoved;
         }
-        (void)FileUtil::removeFile( sessionsRoot.join( _sessionID ).join( kRecordFileName ) ); // 넘겨줄 것이 없다 — 남은 파일 세션 폴더는 다음 회수가 지운다
+        // 못 지운 폴더가 있으면 기록을 둔다. 기록 없이 남은 폴더는 주인이 끝난 세션이라 아무도 거두지 않는다. 다음 기동이 이 기록으로 넘겨받는다.
+        if ( bAllRemoved == false )
+            return;
+        // 못 지우면 removeFile 이 알린다. 남은 기록의 폴더는 이미 없어 다음 회수가 건너뛰고 기록을 지운다.
+        (void)FileUtil::removeFile( sessionsRoot.join( _sessionID ).join( kRecordFileName ) );
     }
 
     string EditorAutosaveCommands::makeSlotName( string_view sourceID )

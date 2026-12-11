@@ -159,33 +159,40 @@ namespace sw
         return false;
     }
 
-    string LedgerHolder::makeKey() const
+    optional<string> LedgerHolder::tryMakeKey() const
     {
-        if ( _kind == LedgerHolderKind::Count )
-            return string{};
-        string key{ LedgerTypesInternal::kArrHolderKeyPrefix[_kind] };
         switch ( _kind )
         {
             case LedgerHolderKind::Account:
             {
-                ServiceKeyUtil::appendHex64( key, _accountID );
-                break;
+                return makeAccountKey( _accountID );
             }
             case LedgerHolderKind::Escrow:
             {
                 const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( _escrowDomain, _escrowToken );
                 if ( body.has_value() == false )
-                    return string{}; // 도메인이 규칙 밖(`isValid` 가 false)이다. 빈 키는 저장소가 거절한다
+                    return nullopt; // 도메인이 규칙 밖(`isValid` 가 false)이다
+                string key{ LedgerTypesInternal::kArrHolderKeyPrefix[_kind] };
                 key.append( body->view() );
-                break;
+                return key;
             }
             case LedgerHolderKind::Mint:
             case LedgerHolderKind::Sink:
+            {
+                return string{ LedgerTypesInternal::kArrHolderKeyPrefix[_kind] };
+            }
             case LedgerHolderKind::Count:
             {
                 break;
             }
         }
+        return nullopt;
+    }
+
+    string LedgerHolder::makeAccountKey( const uint64 accountID )
+    {
+        string key{ LedgerTypesInternal::kArrHolderKeyPrefix[LedgerHolderKind::Account] };
+        ServiceKeyUtil::appendHex64( key, accountID );
         return key;
     }
 

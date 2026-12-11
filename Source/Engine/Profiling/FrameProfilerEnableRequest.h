@@ -35,16 +35,12 @@ namespace sw
      * @brief 상태가 없는 도구(콘솔 명령)가 쥐는 켜기 요청입니다. 도구 상태 칸이라 자동화 단계 사이의 되돌리기(`Subsystem::resetToolState`)가 놓는다.
      * @details 앞 단계 명령이 켠 계측이 뒤 단계에 남으면 체인에서만 지는 결함이 된다. 옛 켜기 칸(`ToolState<bool>`)이 되돌리던 몫을 요청으로 옮기면서 되돌리기도 함께 걸었다.
      *          창 · 세션처럼 제 수명이 있는 쪽은 `FrameProfilerEnableRequest` 를 쥐고 그만둘 때 놓는다.
-     *          주인(@p owner)과 프로파일러는 같은 객체다. 이 머리에서는 프로파일러 형식이 덜 정의돼 바탕 형식으로 바꿀 수 없어 둘을 따로 받는다.
      */
     class FrameProfilerToolEnableRequest final : public ToolStateSlot
     {
     public:
-        FrameProfilerToolEnableRequest( Subsystem& owner, FrameProfilerSubsystem& profiler )
-            : _profiler{ profiler }
-        {
-            registerOwner( owner );
-        }
+        /** @brief @p profiler 의 도구 상태 목록에 겁니다. 이 머리에서는 프로파일러 형식이 덜 정의돼 바탕 형식(`Subsystem`)으로 바꾸는 몸통은 .cpp 에 둔다. */
+        SW_API explicit FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler );
         ~FrameProfilerToolEnableRequest() override = default;
 
         /** @brief @p bHeld 이면 요청을 걸고, 아니면 놓습니다. */

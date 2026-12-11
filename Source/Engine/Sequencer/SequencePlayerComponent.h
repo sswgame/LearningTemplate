@@ -97,17 +97,17 @@ namespace sw
         FUNCTION( Category = "Playback", DisplayName = "Skip To End", CallInEditor )
         bool skipToEnd();
         /**
-         * @brief 로컬 건너뛰기 입력(`Cutscene.Skip`)과 같은 길입니다. 로컬 재생이면 `skipToEnd` 이고, 원격 재생(`setRemoteDriven`)이면 요청만 남긴다(`consumeSkipRequest`).
+         * @brief 로컬 건너뛰기 입력(`Cutscene.Skip`)과 같은 길입니다. 로컬 재생이면 `skipToEnd` 이고, 원격 재생(`playRemote`)이면 요청만 남긴다(`consumeSkipRequest`).
          * @details 재생 중이 아니면 false 입니다. 원격 재생은 서버가 끝을 보내야 끝난다. 한쪽만 끝 상태를 적용하면 서버 · 다른 클라이언트와 상태가 갈린다.
          */
         bool requestSkip();
         /**
-         * @brief 이 재생을 서버가 쥐는지 정합니다(복제 클라이언트가 서버의 시작을 받아 튼 재생). 켜면 로컬 입력은 재생을 바꾸지 않는다.
-         * @details 건너뛰기는 요청으로만 남고(`consumeSkipRequest` 로 꺼내 서버에 보낸다) 빨리감기는 받지 않는다(서버 재생 속도와 갈린다).
-         *          재생이 끝나면(끝 프레임 · 건너뛰기 · 멈춤 · 다시 틀기) 표지가 풀린다. 원격 재생은 틀고 난 뒤에 켠다.
+         * @brief 서버가 쥐는 재생으로 @p frame 부터 틉니다(복제 클라이언트가 서버의 시작을 받은 자리). 틀지 못했으면(바인딩 · 설정 결함) false 입니다.
+         * @details 로컬 입력은 재생을 바꾸지 않는다. 건너뛰기는 요청으로만 남고(`consumeSkipRequest` 로 꺼내 서버에 보낸다) 빨리감기는 받지 않는다(서버 재생 속도와 갈린다).
+         *          재생이 끝나면(끝 프레임 · 건너뛰기 · 멈춤 · 다시 틀기) 표지가 풀린다. 틀기가 앞 재생의 표지를 풀므로 표지는 튼 뒤에 세운다.
          */
-        void setRemoteDriven( bool bRemote ) { _bRemoteDriven = bRemote ? SW_TRUE : SW_FALSE; }
-        bool isRemoteDriven() const { return _bRemoteDriven == SW_TRUE; }
+        [[nodiscard]] bool playRemote( int32 frame );
+        bool               isRemoteDriven() const { return _bRemoteDriven == SW_TRUE; }
         /** @brief 원격 재생에서 쌓인 건너뛰기 요청을 꺼냅니다(꺼내면 지운다). 재생이 끝나면 요청도 지운다. */
         [[nodiscard]] bool consumeSkipRequest();
         /** @brief 재생 속도의 크기를 바꿉니다(재생 중에도). 방향은 `play` 가 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
@@ -259,7 +259,7 @@ namespace sw
         uint8                       _bAllowFastForward : 1;
         SW_TRANSIENT uint8          _bFastForwardHeld  : 1; ///< 빨리감기 배율이 걸렸다. 저장하지 않는다
         SW_TRANSIENT uint8          _bTimelineOnly     : 1; ///< 시간만 잰다(`copyTimelineFrom`). 저장하지 않는다
-        SW_TRANSIENT uint8          _bRemoteDriven     : 1; ///< 서버가 쥔 재생이다(`setRemoteDriven`). 저장하지 않는다
+        SW_TRANSIENT uint8          _bRemoteDriven     : 1; ///< 서버가 쥔 재생이다(`playRemote`). 저장하지 않는다
         SW_TRANSIENT uint8          _bSkipRequested    : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
         Subscription                _hudHide;               ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
         Subscription                _cutsceneLayer;         ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
