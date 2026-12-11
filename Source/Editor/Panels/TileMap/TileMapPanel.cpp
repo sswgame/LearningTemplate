@@ -106,12 +106,12 @@ namespace sw::editor
         void drawTilePalette();
 
     private:
-        TileMapViewModel                       _document;            ///< 편집 중인 맵과 칠하기 상태 · 명령
-        EditorThumbnailCache                   _atlasThumbnail;      ///< 타일셋 아틀라스 이미지
-        TileMapCanvasView                      _canvasView;          ///< 캔버스의 확대 · 이동
-        string                                 _hoverText;           ///< 커서 아래 칸의 값(캔버스 머리에 보인다)
-        fixed_string<constant::buffer::kMax64> _newDataLayerName;    ///< 새 데이터 레이어 이름 입력란
-        int32                                  _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
+        TileMapViewModel     _document;            ///< 편집 중인 맵과 칠하기 상태 · 명령
+        EditorThumbnailCache _atlasThumbnail;      ///< 타일셋 아틀라스 이미지
+        TileMapCanvasView    _canvasView;          ///< 캔버스의 확대 · 이동
+        string               _hoverText;           ///< 커서 아래 칸의 값(캔버스 머리에 보인다)
+        string               _newDataLayerName;    ///< 새 데이터 레이어 이름 입력란
+        int32                _newDataLayerDefault; ///< 새 데이터 레이어의 기본값 입력란
     };
 
     namespace
@@ -410,7 +410,7 @@ namespace sw::editor
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DataLayers" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##dataLayerName" ), _newDataLayerName.data(), _newDataLayerName.capacity() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##dataLayerName" ), _newDataLayerName );
         EditorAutomationMarks::record( "tileMap.dataLayer.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerNameTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Default" ) );

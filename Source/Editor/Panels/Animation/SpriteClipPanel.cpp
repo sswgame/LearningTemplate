@@ -554,9 +554,9 @@ namespace sw::editor
         SpriteClipAnimation* pAnimation = _model.editSelectedAnimation();
         if ( pAnimation == nullptr )
             return;
-        fixed_string<constant::buffer::kMax64>& animationName = _model.editAnimationName();
+        string& animationName = _model.editAnimationName();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Name" ) );
-        EditorWidgets::inputText( SW_WIDGET_ID( "##name" ), animationName.data(), animationName.capacity() );
+        EditorWidgets::inputText( SW_WIDGET_ID( "##name" ), animationName );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             (void)_model.commitAnimationName(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationNameTip" ) );
