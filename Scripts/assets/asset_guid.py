@@ -10,7 +10,8 @@ Scripts/assets/asset_guid.py
 - 우리 형식 글(`_listHeaderSuffix` — XML)은 맨 앞 처리 지시 `<?asset guid="…"?>`(XML 선언 바로 뒤)에, 원본(png · ogg · glb …)은 곁의 `<파일>.meta`
   (`<AssetMeta _guid="…" _source="<파일 이름>" />`, 원본이 저장소 밖에 있으면 `_source="store:<SHA-256>/<파일 이름>"`, 그 에셋만의 임포트 예외는 자식 `<_listImportOverride>` 의 `<AssetImportOverride _key _value/>`,
   임포트 산출물 표는 자식 `<_listOutput>` 의 `<AssetImportOutput _name _guid/>`)에 정체성을 든다. GUID 는 소문자 16진 32 자 하나의 철자다.
-  임포트 산출물(커밋하지 않는다)의 GUID 는 원본 `.meta` 의 산출물 표 줄이다(유니티 `.meta` 의 하위 에셋 표 자리) — 임포터가 결과에 맞춰 쓰고, 표에 없는 산출물은 정체성이 없다.
+  임포트 산출물(원본과 같은 콘텐츠 경로에 두고 LFS 로 커밋한다)의 GUID 는 원본 `.meta` 의 산출물 표 줄이다(유니티 `.meta` 의 하위 에셋 표 자리) — 임포터가 결과에 맞춰 쓴다.
+  표와 산출물의 어긋남은 `import-outputs` 가 찾는다.
 - `--fix` 는 조용히 새 GUID 를 만들지 않는다: 머리를 잃은 글은 HEAD 의 같은 경로에 있던 GUID 를 되살리고, 짝 잃은 `.meta` 는 원본을 내용(HEAD 의 블롭 해시)
   · 이름으로 찾아 다시 붙인다. 붙일 곳이 하나로 정해지지 않으면 오류다. 새 GUID 는 정체성이 처음 생기는 파일(새 글 · 새 원본)과 복사본에만 준다.
 - 커밋 훅(린트 규칙 `assets` 의 identity 갈래, `lint/rules/assets.py`): 바뀐 파일과 그 짝의 머리 없음 · 짝 없음, 새 GUID 와 인덱스의 겹침(정체성 색인 `index_cache`), 그리고 HEAD 에 있던
@@ -39,9 +40,7 @@ RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_ROOTS = load_content_roots(get_project_root())
 CONTENT_FOLDER = CONTENT_ROOTS[0].folder         # 사람이 적는 뿌리(맨 id)
 CONTENT_RAW_FOLDER = CONTENT_ROOTS[1].folder     # 임포트 원본 뿌리
-DERIVED_FOLDER = CONTENT_ROOTS[2].folder         # 임포트 산출물 뿌리(커밋하지 않는다)
 IMPORT_SOURCE_DOMAIN = CONTENT_ROOTS[1].domain   # C++ `AssetPaths::kImportSourceDomain`
-IMPORTED_DOMAIN = CONTENT_ROOTS[2].domain        # C++ `AssetPaths::kImportedDomain`
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
 DECLARATION = "<?xml"
@@ -51,7 +50,7 @@ GUID_KEY = 'guid="'
 GUID_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
 
-SKIP, HEADER, SIDECAR, SOURCE, DERIVED = "skip", "header", "sidecar", "source", "derived"
+SKIP, HEADER, SIDECAR, SOURCE = "skip", "header", "sidecar", "source"
 FOUND, MISSING, INVALID = "found", "missing", "invalid"
 
 
@@ -59,7 +58,7 @@ FOUND, MISSING, INVALID = "found", "missing", "invalid"
 class ImportedFolder:
     """임포트 원본 종류 하나 — 원본 폴더 이름 · 원본 확장자 · 산출물 접미사(C++ `AssetImportedFolder`).
 
-    산출물은 커밋하지 않고 원본에서 만들어 파생 뿌리(`imported/`)의 같은 콘텐츠 경로에 둔다 — 산출물인지는 id 도메인으로 가르고 폴더 이름은 보지 않는다.
+    산출물은 원본과 같은 콘텐츠 경로(`Content/`)에 두고 커밋한다. 자기 정체성(머리 · .meta)이 없고 그 자리의 원본 서술이 있는 파일이 산출물이다.
     원본은 원본 도메인(`raw/`)에 있고, `packed_source` 줄(음성)만 원본을 콘텐츠 트리에 두고 팩에 담는다."""
 
     folder: str   # 원본이 놓이는 폴더 이름 — 임포터가 자기 원본 확장자를 묻는 열쇠
@@ -157,18 +156,8 @@ def find_import_source_content_id(source_id: str) -> str:
     return _find_under_domain(source_id, IMPORT_SOURCE_DOMAIN)
 
 
-def make_imported_id(content_id: str) -> str:
-    """콘텐츠 id(`common/models/a.mesh`)의 산출물 id(`imported/common/models/a.mesh`) — C++ `AssetIdentityRules::makeImportedID`."""
-    return f"{IMPORTED_DOMAIN}/{content_id.lower()}"
-
-
-def find_imported_content_id(output_id: str) -> str:
-    """산출물 id(`imported/common/models/a.mesh`)의 콘텐츠 쪽 같은 자리. 파생 뿌리 아래가 아니면 빈 글 — C++ `AssetIdentityRules::findImportedContentID`."""
-    return _find_under_domain(output_id, IMPORTED_DOMAIN)
-
-
 def make_source_disk_path(asset_id: str) -> str:
-    """에셋 id 의 저장소 기준 경로 — 뿌리 표의 도메인(`raw/…` · `imported/…`)은 그 뿌리 폴더, 나머지는 `Content/…`(C++ `AssetPaths::joinContentPath`)."""
+    """에셋 id 의 저장소 기준 경로 — 뿌리 표의 도메인(`raw/…`)은 그 뿌리 폴더, 나머지는 `Content/…`(C++ `AssetPaths::joinContentPath`)."""
     for content_root in CONTENT_ROOTS[1:]:
         rest = _find_under_domain(asset_id, content_root.domain)
         if rest:
@@ -189,10 +178,10 @@ def find_asset_id(relative_path: str) -> str | None:
 def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder, ...]) -> Iterator[tuple[str, str]]:
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 
-    산출물 자리는 파생 뿌리(`imported/`) 아래이고 원본은 그 콘텐츠 경로의 어느 조상이다: `imported/x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서다.
+    산출물 자리는 사람이 적는 뿌리의 맨 id 이고 원본은 그 콘텐츠 경로의 어느 조상이다: `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서다.
     그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다. 폴더 이름은 보지 않고, 폴더는 접미사를 보지 않는다."""
-    content_id = find_imported_content_id(output_id.lower())
-    if not content_id:
+    content_id = output_id.lower()
+    if not content_id or find_import_source_content_id(content_id) or content_id == IMPORT_SOURCE_DOMAIN:
         return
     file_name = content_id.rsplit("/", 1)[-1]
     for imported in list_imported:
@@ -248,30 +237,28 @@ def make_output_guid(source_guid: str, output_name: str) -> str:
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:
     """원본 에셋 id 와 산출물 표의 이름이 가리키는 산출물 자리(소문자) — `iterate_imported_sources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사 · 자리)이면 None.
 
-    `raw/<…>/models/a/b.glb` + `/materials/x.material` → `imported/<…>/models/a/b/materials/x.material`. 자리가 바뀌어도 GUID(`make_output_guid`)는 같다. 산출물이 디스크에 없어도 된다."""
+    `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 자리가 바뀌어도 GUID(`make_output_guid`)는 같다. 산출물이 디스크에 없어도 된다."""
     lowered = source_id.lower()
     content_id = find_import_source_content_id(lowered)
     in_source_root = bool(content_id)
     for imported in list_imported:
         body = lowered if imported.packed_source else content_id
-        if imported.packed_source == in_source_root or not body or _find_under_domain(body, IMPORTED_DOMAIN):
+        if imported.packed_source == in_source_root or not body:
             continue
         extension = next((extension for extension in imported.list_source_extension if body.endswith(extension)), None)
         if extension is None or len(body) <= len(extension):
             continue
-        output_id = make_imported_id(body[:-len(extension)] + output_name.lower())
+        output_id = body[:-len(extension)] + output_name.lower()
         if (lowered, output_name.lower()) in iterate_imported_sources(output_id, (imported,)):
             return output_id
     return None
 
 
 def classify(asset_id: str, rules: Rules) -> str:
-    """정체성 자리 — 건너뛰는 패턴이 먼저이고, 파생 뿌리(`imported/`)는 접미사와 상관없이 산출물이다(C++ `AssetIdentityRules::classify`)."""
+    """정체성 자리 — 건너뛰는 패턴이 먼저다(C++ `AssetIdentityRules::classify`). 산출물인지는 자리가 아니라 정체성 유무와 원본 서술로 가른다(`evaluate_identities`)."""
     lower = asset_id.lower()
     if any(fnmatch.fnmatchcase(lower, pattern) for pattern in rules.list_skip_pattern):
         return SKIP
-    if find_imported_content_id(lower):
-        return DERIVED
     if lower.endswith(META_EXTENSION):
         return SIDECAR
     if lower.endswith(rules.list_header_suffix):
@@ -483,7 +470,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
     set_source = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SOURCE}
     set_sidecar = {asset_id.lower() for asset_id in map_text if classify(asset_id, rules) == SIDECAR}
     map_source_meta: dict[str, tuple[str, Outputs]] = {}   # 원본 에셋 id(소문자) → (원본 GUID, 산출물 표)
-    list_output: list[str] = []                # 파생 뿌리의 파일 — 원본이 모두 오른 뒤에 표와 견준다
+    list_candidate: list[Issue] = []           # 자기 정체성이 없는 파일 — 원본이 모두 오른 뒤에 산출물인지 보고, 아니면 이 결함이다
 
     def register(guid: str, asset_id: str) -> None:
         if guid in map_guid:
@@ -496,9 +483,7 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
         text = map_text[asset_id]
         if kind == SKIP:
             continue
-        if kind == DERIVED:
-            list_output.append(asset_id)   # 정체성은 원본 .meta 의 표 줄이다(머리가 남아 있어도 보지 않는다)
-        elif kind in (HEADER, SIDECAR) and text is None:
+        if kind in (HEADER, SIDECAR) and text is None:
             list_issue.append(Issue("unreadable", asset_id))
         elif kind == HEADER:
             if asset_id.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME and make_redirect_table_id(asset_id, rules.list_pack_domain) == asset_id and not is_valid_redirect_table(text):
@@ -506,8 +491,10 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
             state, guid = read_header(text)
             if state == FOUND:
                 register(guid, asset_id)
+            elif state == MISSING:
+                list_candidate.append(Issue("missing-header", asset_id))
             else:
-                list_issue.append(Issue("missing-header" if state == MISSING else "invalid-header", asset_id))
+                list_issue.append(Issue("invalid-header", asset_id))
         elif kind == SIDECAR:
             source_id = asset_id[:-len(META_EXTENSION)]
             beside = source_id.lower() in set_source
@@ -525,18 +512,18 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
             for (_, output_guid), output_id in zip(meta[3], list_output_id):   # 산출물 표의 줄 — 산출물이 디스크에 없어도 정체성이다(C++ 색인도 같다)
                 register(output_guid, output_id)
         elif (asset_id + META_EXTENSION).lower() not in set_sidecar:
-            list_issue.append(Issue("missing-meta", asset_id))
-    for output_id in list_output:
+            list_candidate.append(Issue("missing-meta", asset_id))
+    for candidate in list_candidate:
         # 가까운 원본부터. .meta 가 있는 첫 원본의 표에 이름이 없으면 임포트가 그 줄에 적을 GUID(원본 GUID + 이름)다 — C++ `AssetMeta::findOutputGUID`.
-        # 원본 .meta 가 없으면(공유 결과) 정체성이 없을 뿐이다.
-        for source_id, output_name in iterate_imported_sources(output_id, rules.list_imported):
-            source_meta = map_source_meta.get(source_id)
-            if source_meta is None:
-                continue
-            source_guid, outputs = source_meta
-            if output_name not in {name.lower() for name, _ in outputs}:
-                register(make_output_guid(source_guid, output_name), output_id)
-            break
+        # 서술이 있는 원본이 없으면 머리 · .meta 가 빠진 손 에셋이거나 원본을 잃은 산출물이다.
+        source = next(((source_meta, output_name) for source_id, output_name in iterate_imported_sources(candidate.asset_id, rules.list_imported)
+                       if (source_meta := map_source_meta.get(source_id)) is not None), None)
+        if source is None:
+            list_issue.append(candidate)
+            continue
+        (source_guid, outputs), output_name = source
+        if output_name not in {name.lower() for name, _ in outputs}:
+            register(make_output_guid(source_guid, output_name), candidate.asset_id)
     return list_issue, map_guid
 
 
@@ -571,7 +558,7 @@ def _decode(data: bytes | None) -> str | None:
 
 
 def list_worktree_ids(project_root: Path) -> list[str]:
-    """작업 트리에 있는 Content · Content_Raw 파일(추적 + 무시하지 않는 새 파일)의 에셋 id — 무시하는 임포트 산출물은 보지 않는다."""
+    """작업 트리에 있는 Content · Content_Raw 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
     output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER, CONTENT_RAW_FOLDER], cwd=project_root, hook_repository=True)
     list_id = {asset_id for path in output.decode("utf-8").split("\0") if (asset_id := find_asset_id(path)) is not None}
     return sorted(asset_id for asset_id in list_id if (project_root / make_source_disk_path(asset_id)).is_file())
@@ -625,7 +612,7 @@ def open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool 
 
 
 def read_output_ids(source_id: str, text: str | None, rules: Rules) -> list[str]:
-    """원본 `.meta` 글 @p text 의 산출물 표가 가리키는 산출물 id(`imported/…`)입니다. 읽지 못하거나 자리를 풀지 못하는 줄은 뺀다(그 결함은 `evaluate_identities` 가 낸다)."""
+    """원본 `.meta` 글 @p text 의 산출물 표가 가리키는 산출물 id(원본과 같은 콘텐츠 경로)입니다. 읽지 못하거나 자리를 풀지 못하는 줄은 뺀다(그 결함은 `evaluate_identities` 가 낸다)."""
     meta = parse_meta(text) if text else None
     if meta is None:
         return []
@@ -635,7 +622,7 @@ def read_output_ids(source_id: str, text: str | None, rules: Rules) -> list[str]
 def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
     """
     인덱스의 원본 `.meta` 마다 산출물 표가 가리키는 산출물 id 의 색인(`index_cache`). 요약의 열쇠가 표에 오른 산출물 id 다.
-    산출물은 커밋하지 않으므로 커밋 전 참조 검사는 이 표를 "있는 산출물" 로 친다. 원본이 있다는 것만으로 산출물을 치면 원본에서 나오지 않는 이름도 통과했다(감시자 6차).
+    커밋 전 참조 검사는 이 표를 "있는 산출물" 로 친다(산출물을 원본보다 늦게 커밋해도 참조가 풀린다). 원본이 있다는 것만으로 산출물을 치면 원본에서 나오지 않는 이름도 통과했다.
     """
     map_key = get_index_keys(project_root)
     list_meta = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
@@ -689,6 +676,10 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
         for candidate in (asset_id, _pair_of(asset_id, rules)):
             if candidate and make_source_disk_path(candidate) in set_index:
                 set_local.add(candidate)
+        # 산출물의 정체성은 가장 가까운 원본 .meta 의 산출물 표다. 그 원본 짝을 함께 읽지 않으면 산출물이 머리 · .meta 없음으로 걸린다.
+        source_id = next((source_id for source_id, _ in iterate_imported_sources(asset_id, rules.list_imported) if make_source_disk_path(source_id + META_EXTENSION) in set_index), None)
+        if source_id is not None:
+            set_local.update(candidate for candidate in (source_id, source_id + META_EXTENSION) if make_source_disk_path(candidate) in set_index)
     list_carrier = sorted(asset_id for asset_id in set_local if classify(asset_id, rules) in (HEADER, SIDECAR))
     # 범위의 파일은 다른 규칙과 함께 쓰는 작업 트리 읽기로 연다. 커밋 훅은 스테이지 안 된 변경이 있으면 멈추므로(`list_staged_with_unstaged_changes`) 인덱스와 같다.
     # 범위 밖의 짝만 인덱스 블롭으로 읽는다.

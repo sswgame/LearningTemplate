@@ -5,7 +5,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/map.h"
 #include "Core/Container/unordered_map.h"
@@ -54,14 +53,14 @@ namespace sw::editor
             /** @brief 입력 줄의 머리입니다. 해시 줄은 16진 수로 시작해 겹치지 않고, 이 줄을 모르는 옛 읽기는 해시를 못 읽어 건너뛴다. */
             static constexpr string_view kInputLinePrefix = "@ ";
             /**
-             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 파생 뿌리에 있어 자리만으로는 원본 폴더를 되찾지 못한다
+             * @brief 원본 폴더 줄의 머리입니다(머리 줄 바로 아래 한 줄, `< raw/common/models`). 장부는 산출물 곁(`Content/`)에 있어 자리만으로는 원본 폴더를 되찾지 못한다
              *        (팩 포함 원본 `common/voice` 는 `raw/` 아래가 아니다) — 장부가 제 원본 폴더 id 를 든다. 입력 역참조가 이 줄로 원본 id 를 짓는다.
              */
             static constexpr string_view kSourceFolderLinePrefix = "< ";
 
             /**
-             * @brief 원본 폴더 @p rawFolder 의 장부 자리입니다 — 파생 뿌리의 같은 콘텐츠 폴더(`AssetIdentityRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
-             * @details 파생 뿌리를 지우면 장부도 함께 사라져 다음 임포트가 모두 다시 굽는다. 원본 폴더 id 를 풀지 못하면 빈 경로다.
+             * @brief 원본 폴더 @p rawFolder 의 장부 자리입니다 — `Content/` 의 같은 콘텐츠 폴더(`AssetIdentityRules::makeImportDigestID`, 유니티 ArtifactDB 자리).
+             * @details 장부는 산출물과 함께 커밋되어 새 체크아웃이 다시 굽지 않는다. 원본 폴더 id 를 풀지 못하면 빈 경로다.
              */
             static AbsolutePath makeDigestPath( const AbsolutePath& contentRoot, string_view sourceFolderID, string_view digestFileName )
             {
@@ -277,7 +276,7 @@ namespace sw::editor
             {
                 AbsolutePath _path;
                 string       _sourceFolderID; ///< 원본 폴더 id(`raw/common/models` · 팩 포함 원본 `common/voice`) — 장부의 원본 폴더 줄
-                AbsolutePath _digestPath;     ///< 장부 자리(파생 뿌리, `makeDigestPath`). 풀지 못하면 빈 경로다
+                AbsolutePath _digestPath;     ///< 장부 자리(`Content/` 의 산출물 곁, `makeDigestPath`). 풀지 못하면 빈 경로다
 
                 map<string, DigestEntry>      _mapRecorded;
                 unordered_map<string, string> _mapImportedOwner; ///< 결과 경로(소문자) → 먼저 나온 원본
@@ -290,12 +289,13 @@ namespace sw::editor
             /** @brief 원본 파일 하나의 결과입니다. 파일마다 자기 칸에만 쓰고, 요약과 스탬프 표에 합치는 일은 파일 순서대로 직렬로 합니다. */
             struct FileResult
             {
-                string      _problem;            ///< 비어 있지 않으면 `AssetImportSummary::_listProblem` 에 더할 한 줄
-                DigestEntry _current;            ///< `_bRecorded` 일 때 스탬프에 쓸 줄
-                bool        _bRecorded{ false }; ///< 맞거나 방금 임포트해 스탬프 표에 넣는다
-                bool        _bImported{ false }; ///< 이번에 임포트했다
-                bool        _bDeferred{ false }; ///< 다른 원본의 결과를 읽는다(`hasOrderDependency`) — 나머지가 모두 끝난 둘째 단계에서 임포트한다
-                bool        _bSkipped{ false };  ///< 취소로 보지 않았다 — 스탬프 줄을 그대로 둔다
+                string               _problem;             ///< 비어 있지 않으면 `AssetImportSummary::_listProblem` 에 더할 한 줄
+                DigestEntry          _current;             ///< `_bRecorded` 일 때 스탬프에 쓸 줄
+                bool                 _bRecorded{ false };  ///< 맞거나 방금 임포트해 스탬프 표에 넣는다
+                bool                 _bImported{ false };  ///< 이번에 임포트했다
+                bool                 _bDeferred{ false };  ///< 다른 원본의 결과를 읽는다(`hasOrderDependency`) — 나머지가 모두 끝난 둘째 단계에서 임포트한다
+                bool                 _bSkipped{ false };   ///< 취소로 보지 않았다 — 스탬프 줄을 그대로 둔다
+                vector<AbsolutePath> _listOverwriteTarget; ///< 덮게 될 제 산출물이 아닌 파일(`collectForeignFiles`) — 있으면 임포트하지 않았다
             };
 
             /** @brief DDC 키 서술입니다(`DerivedDataCache` 가 항목 머리에 적어 키 충돌을 미스로 만든다). 원본 해시가 원본 바이트 · 규칙 · 임포터 판 · 대상 형식을 이미 섞는다. */
@@ -344,6 +344,24 @@ namespace sw::editor
 
             /** @brief 콘텐츠 루트 @p contentRoot 기준 @p path 가 공유 저장소 파일(`ImportedAssetStore::isStoreID`)인지 봅니다. 다른 원본도 쓰는 파일이라 지우지 않고 `writeIfAbsent` 로만 쓴다. */
             static bool isSharedStorePath( const AbsolutePath& contentRoot, string_view path ) { return ImportedAssetStore::isStoreID( AssetPaths::toContentAssetID( contentRoot, path ) ); }
+
+            /** @brief @p path 가 제 산출물이 아닌 파일(머리 · 곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)이면 true 입니다. 산출물은 원본과 같은 폴더에 있어 손 에셋과 섞인다. */
+            static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )
+            {
+                return AssetIdentityRules::getProjectRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) );
+            }
+
+            /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. 공유 저장소 파일은 덮지 않고(`writeIfAbsent`) 지우지도 않아 뺀다. */
+            static void collectForeignFiles( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const AbsolutePath& importedPath, vector<AbsolutePath>& outListForeign )
+            {
+                vector<AbsolutePath> listResult;
+                importer.collectImportedFiles( importedPath, listResult );
+                for ( AbsolutePath& result : listResult )
+                {
+                    if ( isSharedStorePath( contentRoot, result.str() ) == false && isForeignFile( contentRoot, result ) )
+                        outListForeign.push_back( std::move( result ) );
+                }
+            }
 
             /**
              * @brief 원본 하나의 결과 파일을 (이름, 바이트) 덩어리로 묶습니다. 이름 순서이고 한 파일은 `<이름>\n<바이트 수 hex16>\n<바이트>` 입니다.
@@ -548,6 +566,17 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: %#", file._assetPath, reason );
+                        outResult._problem = string( problemBuilder.view() );
+                        return;
+                    }
+
+                    // 손 에셋을 묻지 않고 덮지 않는다(언리얼 임포트의 덮어쓰기 확인). 덮으라는 답을 받은 쪽이 그 파일을 지우고 다시 임포트한다 — 스탬프 줄이 없어 다시 돈다.
+                    collectForeignFiles( file._contentRoot, *_pImporter, file._importedPath, outResult._listOverwriteTarget );
+                    if ( outResult._listOverwriteTarget.empty() == false )
+                    {
+                        StringBuilder<constant::buffer::kMax512> problemBuilder;
+                        problemBuilder.appendFormat( "%#: 제 산출물이 아닌 파일 %# 개를 덮게 되어 임포트하지 않았습니다(%# 등) - 명령줄은 py -3 -m Scripts import-assets 가, 에디터는 확인 창이 덮을지 묻습니다", file._assetPath,
+                                                     outResult._listOverwriteTarget.size(), AssetPaths::toContentAssetID( file._contentRoot, outResult._listOverwriteTarget.front().str() ) );
                         outResult._problem = string( problemBuilder.view() );
                         return;
                     }
@@ -839,7 +868,7 @@ namespace sw::editor
                 vector<AssetImportedSource> listSource;
                 for ( const AbsolutePath& importedPath : listImported )
                 {
-                    // 산출물 id 는 파생 뿌리의 `imported/…` 다(공유 저장소 파일도 같은 뿌리지만 원본으로 풀리지 않아 표에 들지 않는다).
+                    // 산출물 id 는 원본과 같은 콘텐츠 경로다(공유 저장소 파일은 원본으로 풀리지 않아 표에 들지 않는다).
                     const string outputID = AssetPaths::toContentAssetID( contentRoot, importedPath.str() );
                     if ( outputID.empty() )
                         continue;
@@ -864,8 +893,7 @@ namespace sw::editor
                     return;
                 if ( mode == WriteMode::CheckOnly )
                 {
-                    // 자동 실행(`-unattended`)의 Apply 는 표를 쓰지 않는다(`AssetImportSummary::_listPendingMeta`) — 사람이 돌린 임포트만 쓰고 커밋한다.
-                    problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - -unattended 없이 App --import-* 를 돌려 표를 쓰고 커밋합니다", file._assetPath,
+                    problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - App --import-* 를 돌려 표를 쓰고 커밋합니다", file._assetPath,
                                                  meta._listOutput.size(), listOutput.size() );
                     inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                     return;
@@ -900,6 +928,8 @@ namespace sw::editor
                     uniqueChecked.insert( listFile[fileIndex]._relativePath );
                     if ( fileResult._problem.empty() == false )
                         inoutSummary._listProblem.push_back( fileResult._problem );
+                    if ( fileResult._listOverwriteTarget.empty() == false )
+                        inoutSummary._listOverwriteRefused.push_back( AssetOverwriteRefusal{ listFile[fileIndex]._assetPath, fileResult._listOverwriteTarget } );
                     if ( fileResult._bRecorded )
                     {
                         mapCurrent[listFile[fileIndex]._relativePath] = fileResult._current;
@@ -921,7 +951,7 @@ namespace sw::editor
                         mapCurrent.emplace( relativePath, entry );
                 }
 
-                // 원본이 사라진 줄 — 그 결과(임포터가 답한 파일)도 지운다. 결과는 생성물이라 깨끗한 클론에는 없다. 남겨 두면 지운 원본을 아직 가리키는 코드 · 데이터가
+                // 원본이 사라진 줄 — 그 결과(임포터가 답한 파일)도 지운다. 남겨 두면 지운 원본을 아직 가리키는 코드 · 데이터가
                 // 이 PC 에서만 그려져 숨는다(2026-11-02 — 지운 원본의 `nilecity/models/tree_large.mesh` 를 C++ 표가 계속 읽었다). 옆 폴더 아래에 남은 원본의 자리가 있으면
                 // (`x.glb` 를 지웠는데 `x/y.glb` 는 있다) 옆 폴더는 두고 결과 파일만 지운다.
                 // 남은 원본의 자리마다 조상 자리를 한 번 색인한다 — 지울 결과마다 남은 원본 전체를 훑으면 지운 수 × 남은 수다. 지울 것이 있을 때만 만든다.
@@ -994,7 +1024,8 @@ namespace sw::editor
                 {
                     // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
-                    if ( isSharedStorePath( contentRoot, result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
+                    // 제 산출물이 아닌 파일(옆 폴더에 둔 손 에셋)은 원본이 사라져도 지우지 않는다 — 임포트가 묻지 않고 덮지 않는 것과 같은 규칙이다.
+                    if ( isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", result.str() );
@@ -1062,17 +1093,14 @@ namespace sw::editor
 
             /**
              * @brief 파일이 하나도 남지 않은 원본 폴더를 장부로 찾아 @p inoutMapFolder 에 빈 파일 목록으로 더합니다(전체 대조만 부른다).
-             * @details 장부는 파생 뿌리에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
+             * @details 장부는 `Content/` 의 산출물 곁에 있어 원본 트리 훑기(`collectRawFolders`)가 마지막 원본을 지운 폴더를 보지 못한다. 그러면 그 폴더의 결과와 장부 줄이 남는다.
              *          장부의 원본 폴더 줄(`kSourceFolderLinePrefix`)로 폴더를 되찾는다. 훑기가 이미 찾은 폴더는 파일이 남은 폴더라 더하지 않는다.
              */
             static void collectRecordedRawFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, map<string, vector<EditorContentFile>>& inoutMapFolder )
             {
-                const AbsolutePath derivedRoot = AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain );
-                if ( FileUtil::isFolder( derivedRoot ) == false )
-                    return;
                 const string_view    digestFileName = importer.getDigestFileName();
                 vector<AbsolutePath> listDigest;
-                (void)EditorContentScan::collectFiles( derivedRoot, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
+                (void)EditorContentScan::collectFiles( contentRoot, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
                 unordered_set<string> uniqueScanned;
                 for ( const auto& scanned : inoutMapFolder )
                 {
@@ -1232,17 +1260,28 @@ namespace sw::editor
         _importedCount += other._importedCount;
         _listProblem.insert( _listProblem.end(), std::make_move_iterator( other._listProblem.begin() ), std::make_move_iterator( other._listProblem.end() ) );
         _listPendingMeta.insert( _listPendingMeta.end(), std::make_move_iterator( other._listPendingMeta.begin() ), std::make_move_iterator( other._listPendingMeta.end() ) );
+        _listOverwriteRefused.insert( _listOverwriteRefused.end(), std::make_move_iterator( other._listOverwriteRefused.begin() ), std::make_move_iterator( other._listOverwriteRefused.end() ) );
     }
 
-    void AssetImportSummary::writePendingMeta( const CommandLine& commandLine )
+    bool AssetImportDigestUtil::removeOverwriteTargets( const vector<AbsolutePath>& listTarget )
     {
-        // 원본 `.meta` 는 커밋하는 파일이라 자동 실행(테스트 · 고정 단계 `Import.assets` · 시나리오)은 쓰지 않는다. 모자란 표는 `--check-*`(ToolCheck.imports)가 알린다.
-        if ( commandLine.isAutomatedRun() && _listPendingMeta.empty() == false )
+        bool bRemoved = true;
+        for ( const AbsolutePath& target : listTarget )
         {
-            SW_LOG_INFO_ID( "AssetImportDigest.MetaTableNotWritten", "%# source .meta output table(s) left unwritten (automated run) - run App --import-* without -unattended and commit them",
-                            static_cast<uint32>( _listPendingMeta.size() ) );
-            _listPendingMeta.clear();
+            const AbsolutePath metaPath     = AssetMeta::makePath( target );
+            const bool         bMetaRemoved = FileUtil::isRegularFile( metaPath ) == false || FileUtil::removeFile( metaPath ).has_value();
+            if ( bMetaRemoved && ( FileUtil::isRegularFile( target ) == false || FileUtil::removeFile( target ).has_value() ) )
+                continue;
+            SW_LOG_ERROR_ID( "AssetImportDigest.OverwriteTargetNotRemoved", "Could not remove '%#' to import over it", target.str() );
+            bRemoved = false;
         }
+        return bRemoved;
+    }
+
+    void AssetImportSummary::writePendingMeta()
+    {
+        // 자동 실행(`-unattended` · 고정 단계 `Import.assets`)도 쓴다. 산출물과 `import.stamp` 가 Content 에 커밋되므로 표만 빠지면 커밋에 GUID 줄 없는 산출물이 남는다.
+        // 유니티 배치 모드 · 언리얼 커맨드릿 · Godot `--import` 도 임포트 메타를 쓴다. 트리가 맞으면 같은 표라 쓰지 않는다.
         for ( const AssetMetaPendingWrite& pending : _listPendingMeta )
         {
             const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( pending._metaPath, pending._readText, pending._text );
@@ -1299,7 +1338,7 @@ namespace sw::editor
                 }
             }
             AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
-            summary.writePendingMeta( batch._commandLine );
+            summary.writePendingMeta();
             for ( const string& problem : summary._listProblem )
             {
                 SW_LOG_ERROR_ID( "AssetImportDigest.ChangedSourceNotImported", "Import failed: %#", problem.c_str() );
@@ -1309,12 +1348,21 @@ namespace sw::editor
             {
                 uniqueSkipped.insert( Internal::makeScopeKey( skippedPath ) );
             }
+            unordered_map<string, const AssetOverwriteRefusal*> mapRefused;
+            for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
+            {
+                mapRefused.emplace( Internal::makeScopeKey( refusal._assetPath ), &refusal );
+            }
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
                 AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
                 for ( const string& sourcePath : entry._listSourcePath )
                 {
-                    if ( ContainerUtil::contains( uniqueSkipped, Internal::makeScopeKey( sourcePath ) ) == false )
+                    const string key       = Internal::makeScopeKey( sourcePath );
+                    const auto   itRefused = mapRefused.find( key );
+                    if ( itRefused != mapRefused.end() ) // 에디터가 덮을지 묻는다
+                        item._listOverwriteTarget.insert( item._listOverwriteTarget.end(), itRefused->second->_listTarget.begin(), itRefused->second->_listTarget.end() );
+                    if ( ContainerUtil::contains( uniqueSkipped, key ) == false )
                         continue;
                     item._bRan     = false;
                     item._bHandled = false;
@@ -1338,7 +1386,7 @@ namespace sw::editor
         string       relativePath;
         if ( AssetImportDigestInternal::splitRawPath( contentID, rawFolderName, rawFolder, relativePath ) == false )
             return {};
-        return AssetIdentityRules::makeImportedID( PathText::replaceExtension( contentID, importedExtension ) );
+        return AssetPaths::normalizeAssetID( PathText::replaceExtension( contentID, importedExtension ) );
     }
 
     AbsolutePath AssetImportDigestUtil::makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, string_view rawFolderName, string_view importedExtension )
@@ -1359,7 +1407,7 @@ namespace sw::editor
 
     AbsolutePath AssetImportDigestUtil::SourceSite::makeOutputDomainFolder() const
     {
-        return AssetPaths::joinContentPath( _contentRoot, _domainFolder.empty() ? string( AssetPaths::kImportedDomain ) : AssetIdentityRules::makeImportedID( _domainFolder ) );
+        return _domainFolder.empty() ? _contentRoot : AssetPaths::joinContentPath( _contentRoot, _domainFolder );
     }
 
     AbsolutePath AssetImportDigestUtil::SourceSite::makeSourceDomainFolder() const
@@ -1427,11 +1475,10 @@ namespace sw::editor
     {
         _mapFileRecord.clear();
         _mapDependent.clear();
-        // 장부는 파생 뿌리(`Derived/Imported/…/import.stamp`)와 작업 도메인 사본의 파생 뿌리(`scratch/imported/…`)에 있다. 파생 뿌리가 없는 체크아웃에는 읽을 것이 없다.
+        // 장부는 산출물 곁(`Content/…/import.stamp`)과 작업 도메인 사본(`scratch/…`)에 있다.
         vector<EditorContentFile> listFile;
-        bool                      bComplete   = true;
-        const AbsolutePath        derivedRoot = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), AssetPaths::kImportedDomain );
-        for ( const AbsolutePath& root : { derivedRoot, AssetPaths::getScratchFolderPath() } )
+        bool                      bComplete = true;
+        for ( const AbsolutePath& root : { assetPaths.getRootFolderPath(), AssetPaths::getScratchFolderPath() } )
         {
             if ( FileUtil::isFolder( root ) )
                 bComplete = EditorContentScan::collectTreeFiles( root, AbsolutePath{}, listFile, stopToken ) && bComplete;

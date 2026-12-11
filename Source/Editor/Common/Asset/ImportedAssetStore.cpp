@@ -86,16 +86,16 @@ namespace sw::editor
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath )
     {
-        // 원본(`Content_Raw/<x>/models/<y>`)과 같은 콘텐츠 경로의 파생 뿌리 도메인 폴더(`Derived/Imported/<x>`)다. 저장소는 결과 쪽에 있다.
+        // 원본(`Content_Raw/<x>/models/<y>`)과 같은 콘텐츠 경로의 도메인 폴더(`Content/<x>`)다. 저장소는 결과 쪽에 있다.
         const optional<AssetImportDigestUtil::SourceSite> site = AssetImportDigestUtil::findSourceSite( contentRoot, sourcePath, ModelImporter::kImportFolder );
         return site.has_value() ? site->makeOutputDomainFolder() : AbsolutePath{};
     }
 
     bool ImportedAssetStore::isStoreID( string_view assetID )
     {
-        const string contentID = AssetIdentityRules::findImportedContentID( PathText::normalizePath( assetID ).str() );
-        if ( contentID.empty() )
-            return false;
+        const string contentID = PathText::normalizePath( assetID ).str();
+        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) != ContentRootKind::Authored )
+            return false; // 원본 트리(`raw/`)에는 저장소가 없다
         StringBuilder<constant::buffer::kMax32> componentBuilder;
         componentBuilder.appendFormat( "/%#/", kStoreFolderName );
         return contentID.find( componentBuilder.view() ) != string::npos;
@@ -197,14 +197,13 @@ namespace sw::editor
 
     bool ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder )
     {
-        // 팩은 파생 뿌리에서 나열한다 — 콘텐츠에서 팩을 통째로 지워도 남은 저장소를 거둔다.
-        const AbsolutePath derivedRoot = AssetPaths::joinContentPath( contentRoot, AssetPaths::kImportedDomain );
-        vector<string>     listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-        const size_t       sharedCount = listDomain.size();
-        bool               bListed     = AssetPaths::collectGamePackDomains( derivedRoot, listDomain );
+        // 팩은 콘텐츠 뿌리에서 나열한다 — 모델 원본이 모두 사라진 팩의 저장소도 거둔다.
+        vector<string> listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        const size_t   sharedCount = listDomain.size();
+        bool           bListed     = AssetPaths::collectGamePackDomains( contentRoot, listDomain );
         for ( size_t index = 0; index < listDomain.size(); ++index )
         {
-            const AbsolutePath   folder = derivedRoot.join( listDomain[index] );
+            const AbsolutePath   folder = contentRoot.join( listDomain[index] );
             vector<AbsolutePath> listFolder{ folder };
             // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
             if ( index >= sharedCount && FileUtil::isFolder( folder ) && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
@@ -226,7 +225,7 @@ namespace sw::editor
             const AbsolutePath store = domainFolder.join( kStoreFolderName );
             if ( FileUtil::isFolder( store ) == false )
                 continue;
-            // 같은 도메인의 임포트 결과(파생 뿌리의 `<x>/**`)가 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
+            // 같은 도메인의 글(`Content/<x>/**` — 임포트 결과와 손 데이터)이 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
             const bool           bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive ) && EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive );

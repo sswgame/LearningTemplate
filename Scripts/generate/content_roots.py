@@ -19,7 +19,7 @@ def make_header_text(roots: tuple[ContentRoot, ...]) -> str:
     rows = " \\\n".join(f'    X( {content_root.kind.capitalize()}, "{content_root.folder}", "{content_root.domain}" )' for content_root in roots)
     return make_generated_header("content_roots", f"{CONFIG_RELATIVE} 의 _roots", f"""
 /**
- * @brief 콘텐츠 뿌리 셋입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootKind` 열거자(줄 순서가 열거 값), Folder = 프로젝트 기준 폴더,
+ * @brief 콘텐츠 뿌리 둘입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootKind` 열거자(줄 순서가 열거 값), Folder = 프로젝트 기준 폴더,
  *        Domain = 그 뿌리의 id 도메인(사람이 적는 뿌리는 빈 글 — 맨 id).
  */
 #define SW_CONTENT_ROOT_TABLE( X ) \\

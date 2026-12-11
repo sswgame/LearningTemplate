@@ -1,4 +1,4 @@
-// EditorFolderListingTest — 콘텐츠 브라우저 목록: 파생 뿌리의 임포트 산출물은 같은 목록의 원본 아래 하위 에셋으로 묶인다(nogpu, 디스크 없음).
+// EditorFolderListingTest — 콘텐츠 브라우저 목록: 원본 폴더 목록에 붙인 콘텐츠의 임포트 산출물은 같은 목록의 원본 아래 하위 에셋으로 묶인다(nogpu, 디스크 없음).
 #include "pch.h"
 
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
@@ -57,20 +57,20 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
         Util::makeEntry( "raw/x/models/sub", true ),
         Util::makeEntry( "raw/x/models/crate.glb" ),
         Util::makeEntry( "raw/x/models/notes.txt" ),
-        Util::makeEntry( "imported/x/models/crate.mesh" ),
-        Util::makeEntry( "imported/x/models/crate/materials/wood.material" ),
-        Util::makeEntry( "imported/x/models/barrel.mesh" ), // 원본(barrel.glb)이 이 목록에 없다
+        Util::makeEntry( "x/models/crate.mesh" ),
+        Util::makeEntry( "x/models/crate/materials/wood.material" ),
+        Util::makeEntry( "x/models/barrel.mesh" ), // 원본(barrel.glb)이 이 목록에 없다
     };
     EditorFolderListing::attachImportedOutputs( Util::makeRules(), listEntry );
 
     SW_REQUIRE_EQUAL( size_t{ 5 }, listEntry.size() );
-    SW_EXPECT_TRUE( Util::find( listEntry, "imported/x/models/barrel.mesh" ) == nullptr );
+    SW_EXPECT_TRUE( Util::find( listEntry, "x/models/barrel.mesh" ) == nullptr );
     const EditorFolderListingEntry* pSource = Util::find( listEntry, "raw/x/models/crate.glb" );
     SW_REQUIRE_TRUE( pSource != nullptr );
     SW_EXPECT_EQUAL( 2u, pSource->_subAssetCount );
     SW_EXPECT_TRUE( pSource->_ownerSourceID.empty() );
-    const EditorFolderListingEntry* pMesh     = Util::find( listEntry, "imported/x/models/crate.mesh" );
-    const EditorFolderListingEntry* pMaterial = Util::find( listEntry, "imported/x/models/crate/materials/wood.material" );
+    const EditorFolderListingEntry* pMesh     = Util::find( listEntry, "x/models/crate.mesh" );
+    const EditorFolderListingEntry* pMaterial = Util::find( listEntry, "x/models/crate/materials/wood.material" );
     SW_REQUIRE_TRUE( pMesh != nullptr && pMaterial != nullptr );
     SW_EXPECT_EQUAL( string{ "raw/x/models/crate.glb" }, pMesh->_ownerSourceID );
     SW_EXPECT_EQUAL( string{ "raw/x/models/crate.glb" }, pMaterial->_ownerSourceID );
@@ -79,19 +79,19 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
 }
 
 /**
- * @brief [EditorFolderListingTest] 원본 종류가 내지 않는 접미사의 파생 파일(텍스처 원본 곁의 `.mesh`)은 그 원본에 묶이지 않고 빠진다
+ * @brief [EditorFolderListingTest] 원본 종류가 내지 않는 접미사의 콘텐츠 파일(텍스처 원본 곁의 `.mesh`)은 그 원본에 묶이지 않고 빠진다
  */
 SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherKindsDoNotAttach )
 {
     using Util                             = EditorFolderListingTestUtil;
     vector<EditorFolderListingEntry> listEntry = {
         Util::makeEntry( "raw/x/textures/brick.png" ),
-        Util::makeEntry( "imported/x/textures/brick.dds" ),
-        Util::makeEntry( "imported/x/textures/brick.mesh" ), // textures 줄에서 나오지 않는 접미사다
+        Util::makeEntry( "x/textures/brick.dds" ),
+        Util::makeEntry( "x/textures/brick.mesh" ), // textures 줄에서 나오지 않는 접미사다
     };
     EditorFolderListing::attachImportedOutputs( Util::makeRules(), listEntry );
 
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
     SW_EXPECT_EQUAL( 1u, Util::find( listEntry, "raw/x/textures/brick.png" )->_subAssetCount );
-    SW_EXPECT_EQUAL( string{ "raw/x/textures/brick.png" }, Util::find( listEntry, "imported/x/textures/brick.dds" )->_ownerSourceID );
+    SW_EXPECT_EQUAL( string{ "raw/x/textures/brick.png" }, Util::find( listEntry, "x/textures/brick.dds" )->_ownerSourceID );
 }

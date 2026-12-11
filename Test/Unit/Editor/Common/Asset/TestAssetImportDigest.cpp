@@ -1,7 +1,6 @@
 // AssetImportDigestUtil — 원본이 사라진 스탬프 줄의 결과(파일 · 옆 폴더)를 지우는지, 어긋난 원본을 DDC 에서 받는지. 가짜 임포터가 원본 하나를 결과 파일과 옆 폴더 하나로 쓴다.
 #include "pch.h"
 
-#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -18,6 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"
+#include "Unit/Engine/Content/ScopedAssetIndex.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -36,10 +36,10 @@ namespace
     /** @brief 콘텐츠 뿌리 @p contentRoot 의 원본 뿌리(`Content_Raw`) 아래 @p relativePath 자리입니다. 원본 id 는 `raw/<relativePath>` 다. */
     AbsolutePath makeSourcePath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetIdentityRules::makeImportSourceRoot( contentRoot ).join( relativePath ); }
 
-    /** @brief 콘텐츠 뿌리 @p contentRoot 의 파생 뿌리(`Derived/Imported`) 아래 @p relativePath 자리입니다. 결과 id 는 `imported/<relativePath>` 다. */
-    AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetPaths::joinContentPath( contentRoot, AssetIdentityRules::makeImportedID( relativePath ) ); }
+    /** @brief 콘텐츠 뿌리 @p contentRoot 아래 @p relativePath 자리입니다. 결과 id 는 `<relativePath>` 다. */
+    AbsolutePath makeOutputPath( const AbsolutePath& contentRoot, string_view relativePath ) { return AssetPaths::joinContentPath( contentRoot, relativePath ); }
 
-    /** @brief 원본 `Content_Raw/<x>/things/<y>.src` 를 파생 뿌리의 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
+    /** @brief 원본 `Content_Raw/<x>/things/<y>.src` 를 콘텐츠의 `<x>/things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다(정체성 규칙에 없는 폴더라 원본 도메인이다). */
     class FakeThingImporter : public IRawAssetImporter
     {
     public:
@@ -164,7 +164,7 @@ namespace
         const DerivedDataCache& _cache;
     };
 
-    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `Content_Raw/<x>/textures/<y>.png` → `Derived/Imported/<x>/textures/<y>.dds` 에 쓰는 임포터입니다. 산출물 표 줄이 생긴다. */
+    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds` 에 쓰는 임포터입니다. 산출물 표 줄이 생긴다. */
     class TextureFolderImporter final : public FakeThingImporter
     {
     public:
@@ -184,7 +184,7 @@ namespace
 
 /**
  * @brief [AssetImportDigestTest] 원본을 지우고 다시 임포트하면 그 결과 파일과 옆 폴더가 지워지고 남은 원본의 결과는 그대로인지 검증
- * @details 결과는 생성물이라 깨끗한 클론에는 없다 — 남겨 두면 지운 원본을 아직 가리키는 코드가 이 PC 에서만 그려져 숨는다.
+ * @details 남겨 두면 지운 원본을 아직 가리키는 코드가 남은 결과를 읽어 숨는다.
  */
 SW_TEST_CASE( AssetImportDigestTest, RemovingASourceRemovesItsResult )
 {
@@ -228,6 +228,48 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNot
     SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone.out" ) ) );
     SW_EXPECT_FALSE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/side.txt" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/gone/hand.txt" ) ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
+}
+
+/**
+ * @brief [AssetImportDigestTest] 결과 자리에 정체성(곁 `.meta`)을 든 손 파일이 있으면 덮지 않고 거절하며, 허락받아 지운 뒤에는 임포트하는지 검증
+ * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 원본이 사라진 결과를 거둘 때도 정체성을 든 파일은 지우지 않는다.
+ */
+SW_TEST_CASE( AssetImportDigestTest, ImportAsksBeforeOverwritingFilesWithOwnIdentity )
+{
+    const DerivedDataCache  cache    = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDCOverwrite" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath      root     = makeCheckout( "ImportOverwriteRefused" );
+    const AbsolutePath      handPath = makeOutputPath( root, "pack/things/a.out" );
+    const FakeThingImporter importer;
+    SW_REQUIRE_TRUE( writeText( handPath, "hand" ) );
+    SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( handPath ), "<meta/>" ) ); // 곁 `.meta` 가 있으면 정체성을 든 손 에셋이다 — 내용은 보지 않는다
+
+    const AssetImportSummary refused = AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache );
+    SW_EXPECT_FALSE( refused.isClean() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, refused._listOverwriteRefused.size() );
+    SW_EXPECT_EQUAL( string( "raw/pack/things/a.src" ), refused._listOverwriteRefused[0]._assetPath );
+    SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
+    SW_EXPECT_EQUAL( string( "hand" ), text );
+
+    // 덮으라는 답 — 손 파일과 곁 `.meta` 를 지우면 다음 임포트가 그 자리에 산출물을 쓴다(스탬프 줄이 없어 다시 돈다)
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::removeOverwriteTargets( refused._listOverwriteRefused[0]._listTarget ) );
+    SW_EXPECT_FALSE( FileUtil::exists( AssetMeta::makePath( handPath ) ) );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
+    SW_EXPECT_EQUAL( string( "out:default" ), text );
+
+    // 원본이 사라져도 옆 폴더에 둔 정체성을 든 파일은 남는다
+    const AbsolutePath sidePath = makeOutputPath( root, "pack/things/a/side.txt" );
+    SW_REQUIRE_TRUE( writeText( AssetMeta::makePath( sidePath ), "<meta/>" ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( makeSourcePath( root, "pack/things/a.src" ) ).has_value() );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
+    SW_EXPECT_FALSE( FileUtil::exists( handPath ) );
+    SW_EXPECT_TRUE( FileUtil::exists( sidePath ) );
 
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
@@ -546,7 +588,7 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
     const FakeThingImporter importer;
     SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache ).isClean() );
 
-    const AbsolutePath    digestPath = makeOutputPath( root, "pack/things/import.stamp" ); // 장부는 파생 뿌리에 있고 원본 폴더 id 줄을 든다
+    const AbsolutePath    digestPath = makeOutputPath( root, "pack/things/import.stamp" ); // 장부는 콘텐츠의 산출물 곁에 있고 원본 폴더 id 줄을 든다
     AssetImportInputIndex index;
     index.refreshRecord( digestPath );
     vector<string> listSource;
@@ -579,8 +621,8 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
  */
 SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
 {
-    const AssetIndex previous = AssetIndex::install( AssetIndex{} );
-    const AssetGUID  bodyGUID = AssetGUID::create();
+    const test::ScopedAssetIndex scopedIndex( AssetIndex{} );
+    const AssetGUID              bodyGUID = AssetGUID::create();
     AssetIndex::record( bodyGUID, "pack/bodies/body.mesh" );
     const string bodyReference = AssetIndex::makeReferenceText( bodyGUID );
 
@@ -610,7 +652,6 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
     index.findDependents( "pack/moved/body.mesh", listSource ); // 옮긴 자리에서도 같은 GUID 다
     SW_EXPECT_TRUE( ( listSource == vector<string>{ "raw/pack/things/a.src" } ) );
 
-    (void)AssetIndex::install( previous );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
 }
 
@@ -640,23 +681,11 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
 }
 
 /**
- * @brief [AssetImportDigestTest] 임포트(Apply · 범위 임포트)는 원본 `.meta` 를 그대로 두고 산출물 표를 대기 줄로 돌려준다. 자동 실행은 대기 줄을 버리고, 사람이 돌린 실행은 표를 채운다
- * @details 쓸지는 `writePendingMeta` 의 명령줄 판정 하나가 정한다. 자동 실행(`-unattended`)이 남긴 모자란 표는 대조(CheckOnly)가 알린다.
+ * @brief [AssetImportDigestTest] 임포트(Apply · 범위 임포트)는 원본 `.meta` 를 그대로 두고 산출물 표를 대기 줄로 돌려주고, `writePendingMeta` 가 표를 채운다
+ * @details 쓰기 전에는 대조(CheckOnly)가 모자란 표를 알린다. 자동 실행도 같은 길로 쓴다(산출물과 표를 함께 커밋한다).
  */
 SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
 {
-    CommandLine human;
-    human.initialize();
-    CommandLine automated;
-    automated.initialize();
-    utf8* argv[] = {
-        const_cast<utf8*>( "TestApp.exe" ),
-        const_cast<utf8*>( "-unattended" ),
-    };
-    automated.parse( 2, argv, test::makeScratchPath( "ImportOutputTableBase" ) );
-    SW_REQUIRE_TRUE( automated.isAutomatedRun() );
-    SW_REQUIRE_FALSE( human.isAutomatedRun() );
-
     const DerivedDataCache cache      = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
     } );
@@ -672,8 +701,6 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     AssetImportSummary summary = AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache );
     SW_REQUIRE_TRUE( summary.isClean() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listPendingMeta.size() );
-    summary.writePendingMeta( automated );
-    SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
     string metaText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
     SW_EXPECT_TRUE( metaText == metaBefore );
@@ -683,12 +710,10 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     const vector<string> listScope{ "raw/pack/textures/a.png" };
     summary = AssetImportDigestUtil::importSources( root, importer, listScope, nullptr, cache );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listPendingMeta.size() );
-    summary.writePendingMeta( automated );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
     SW_EXPECT_TRUE( metaText == metaBefore );
 
-    summary = AssetImportDigestUtil::importSources( root, importer, listScope, nullptr, cache );
-    summary.writePendingMeta( human );
+    summary.writePendingMeta();
     SW_EXPECT_TRUE( summary.isClean() );
     SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );

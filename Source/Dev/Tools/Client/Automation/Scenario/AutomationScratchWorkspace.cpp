@@ -126,7 +126,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
                 }
 
-                // 추적하는 원본은 사람이 적는 뿌리와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다. 파생 뿌리(`Derived/Imported/`)는 커밋하지 않는 산출물이라 임포트가 쓴다.
+                // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다.
                 const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::kImportSourceDomain );
                 if ( reachesFolder( rootPath, RootInclusion::ExcludeRoot ) == false && reachesFolder( sourceRoot, RootInclusion::ExcludeRoot ) == false )
                     return {};

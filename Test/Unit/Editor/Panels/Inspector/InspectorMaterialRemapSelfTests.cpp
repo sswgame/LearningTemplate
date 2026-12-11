@@ -26,7 +26,7 @@ namespace sw::editor
     {
         struct InspectorMaterialRemapSelfTestsInternal
         {
-            /** @brief 작업 도메인 이름입니다(원본 `scratch/raw/<이름>`, 산출물 `scratch/imported/<이름>`, 꺼낸 머티리얼 `scratch/<이름>`). */
+            /** @brief 작업 도메인 이름입니다(원본 `scratch/raw/<이름>`, 산출물 · 꺼낸 머티리얼 `scratch/<이름>`). */
             static constexpr const utf8* kDomain = "selftestextract";
             /** @brief 원본 에셋 id 입니다. */
             static constexpr const utf8* kSourceID = "scratch/raw/selftestextract/models/pair.gltf";
@@ -132,7 +132,6 @@ namespace sw::editor
                 {
                     const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
                     (void)FileUtil::removeFolder( scratch.join( "raw" ).join( kDomain ) ); // 지우지 못한 작업 도메인은 다음 실행의 정리가 지운다
-                    (void)FileUtil::removeFolder( scratch.join( "imported" ).join( kDomain ) );
                     (void)FileUtil::removeFolder( scratch.join( kDomain ) );
                     return test::TestStep::Done;
                 }

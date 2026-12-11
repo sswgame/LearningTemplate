@@ -9,7 +9,7 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
   ctest `ToolCheckAssetRefs`)와 에디터 이름 바꾸기 · 옮기기(`AssetReferenceFields`), `py -3 -m Scripts move-asset` 이 읽는다.
   글 모양을 짐작하는 정규식으로 찾지 않는다 — 칸 이름이 목록에 있는 속성 · 요소 글 · JSON 키의 값만, 그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다.
 - 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
-  임포트 산출물(파생 뿌리 `imported/…`)은 커밋하지 않으므로 원본 `.meta` 의 산출물 표에 오른 이름만 있다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
+  임포트 산출물은 원본과 같은 콘텐츠 경로에 커밋한다. 원본 `.meta` 산출물 표에 오른 이름도 있는 것으로 친다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
 - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
   참조 파일마다 뽑은 경로는 블롭 id 키 색인(`index_cache`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
 """
@@ -25,7 +25,7 @@ from typing import Callable, Iterable, Iterator
 
 from common.config_file import require_config, require_value
 from common.git import list_tracked_files, run_git_bytes
-from assets.asset_guid import CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, find_asset_id, find_imported_content_id, load_rules, make_redirect_table_id, open_index_outputs
+from assets.asset_guid import CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다
@@ -299,7 +299,7 @@ def is_checked_path(asset_id: str, config: FieldConfig) -> bool:
 
 
 def is_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """참조를 훑는 파일인지 — Content 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 쓴 산출물은 파생 뿌리(`Derived/Imported/`)라 Content 밖이다."""
+    """참조를 훑는 파일인지 — Content 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
     normalized = relative_path.replace("\\", "/")
     if normalized in config.list_cmake_file or is_config_referrer(normalized, config):
         return True
@@ -310,6 +310,14 @@ def is_referrer(relative_path: str, config: FieldConfig) -> bool:
         return False   # 리다이렉트 표는 저장된 기록의 옛 경로를 적는 글이다 — 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다, C++ `AssetReferenceFields::isReferrer` 와 같다)
     asset_id = lowered[len(CONTENT_FOLDER) + 1:]
     return not any(asset_id.startswith(domain + "/") for domain in config.list_unchecked_domain)
+
+
+def list_referrers(list_index: Iterable[str], config: FieldConfig, set_output_id: Iterable[str], rules: Rules) -> list[str]:
+    """인덱스에서 참조를 훑는 파일. 산출물 표에 오른 산출물 가운데 임포터가 참조를 맞추는 종류(`_bGeneratedReferrers` 줄의 접미사)는 뺀다
+    (C++ `AssetReferenceFields::isGeneratedReferrerName` + `AssetIdentityRules::isImportOutput` — 산출물은 손 에셋과 같은 `Content/` 에 있어 자리로는 가르지 못한다)."""
+    suffixes = tuple(suffix for imported in rules.list_imported if imported.generated_referrers for suffix in imported.list_output_suffix)
+    set_generated = {output_id for output_id in set_output_id if output_id.endswith(suffixes)}
+    return [path for path in list_index if is_referrer(path, config) and (find_asset_id(path) or "").lower() not in set_generated]
 
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:
@@ -406,8 +414,7 @@ def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConf
     `extract_config_patterns` 의 줄 가운데 맞는 에셋이 없는 패턴을 `(키 길, 패턴 소문자)` 로 냅니다.
     안이어야 하는 패턴(`_withinKey` — 뺄 패턴의 담기 패턴)이 있으면 그것에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다.
     """
-    # 파생 뿌리 산출물(`imported/<도메인>/…`)은 원본이 속한 팩 자리(`<도메인>/…`)로 맞춘다(쿠커 `PackReachableSet` 의 `matchesAlwaysCook` 과 같다).
-    set_owner_id = {find_imported_content_id(asset_id) or asset_id for asset_id in assets.set_file}
+    set_owner_id = assets.set_file
     set_domain_relative: set[str] | None = None
     out: list[tuple[str, str]] = []
     for key_path, pattern, list_within, is_domain_relative in list_row:
@@ -474,7 +481,7 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
         value = text[start:end]
         lowered = value.replace("\\", "/").lower()
         # 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
-        # 원본 · 파생 뿌리의 id(`raw/…` · `imported/…`)도 경로다 — 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+        # 원본 뿌리의 id(`raw/…`)도 경로다 — 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
         is_domain_path = any(lowered.startswith(domain + "/") for domain in config.list_domain) or any(lowered.startswith(root.domain + "/") for root in CONTENT_ROOTS if root.domain)
         is_path_shape = not any(character.isspace() for character in value) and (is_domain_path or "*" in value)
         if is_path_shape and key_path.rsplit(".", 1)[-1] not in config.set_field and key_path not in set_declared:
@@ -580,8 +587,10 @@ def find_working_tree_reference_problems(project_root: Path) -> list[str]:
     """작업 트리 전체 검사(손으로 돌릴 때) — 인덱스의 파일 목록, 작업 트리의 내용."""
     config = load_config(project_root)
     list_index = [path for path in list_index_files(project_root) if (project_root / path).is_file()]
-    assets = make_asset_set(list_index, open_index_outputs(project_root, load_rules(project_root)).summary)
-    list_referrer = [path for path in list_index if is_referrer(path, config)]
+    rules = load_rules(project_root)
+    set_output_id = open_index_outputs(project_root, rules).summary
+    assets = make_asset_set(list_index, set_output_id)
+    list_referrer = list_referrers(list_index, config, set_output_id, rules)
     map_text = {path: (project_root / path).read_text(encoding="utf-8", errors="replace") for path in list_referrer}
     map_row = {path: extract_config_patterns(path, (project_root / path).read_text(encoding="utf-8"), config) for path in list_pattern_files(list_index, config)}
     map_undeclared = {path: find_undeclared_path_values(path, map_text[path], config) for path in list_referrer if is_config_referrer(path, config)}

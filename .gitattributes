@@ -65,6 +65,14 @@ Content_Raw/**/tonymcmapface/**/*.png filter=lfs diff=lfs merge=lfs -text
 *.glb binary
 *.fbx binary
 *.vrm binary
+# 콘텐츠의 바이너리 임포트 산출물은 원본 곁(Content/)에 커밋하되 Git LFS 에 둔다 — 다시 임포트할 때마다 바뀌는 큰 바이트가 이력에 쌓이지 않는다. 위의 binary 줄보다 뒤라 이긴다.
+# 글 산출물(.material · .prefab.xml · .skeleton.xml · import.stamp)은 그대로 둔다.
+Content/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Content/**/*.mesh filter=lfs diff=lfs merge=lfs -text
+Content/**/*.animclip filter=lfs diff=lfs merge=lfs -text
+Content/**/*.fracture filter=lfs diff=lfs merge=lfs -text
+Content/**/*.heightfield filter=lfs diff=lfs merge=lfs -text
+Content/**/*.layerweights filter=lfs diff=lfs merge=lfs -text
 # 퍼저 씨앗은 바이트 그대로다(줄 끝을 바꾸면 다른 입력이 된다)
 Test/Integration/Fuzz/Seeds/** binary
 

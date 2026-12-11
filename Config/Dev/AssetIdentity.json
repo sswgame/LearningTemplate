@@ -10,7 +10,9 @@
     "*.po",
     "*.stamp",
     "*.astc.dds",
-    "*.etc2.dds"
+    "*.etc2.dds",
+    "*/_store/*",
+    "*/_skeletons/*"
   ],
   "_listPackDomain": [
     "game",

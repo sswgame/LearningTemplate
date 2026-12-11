@@ -1,21 +1,26 @@
 """
 move-asset 회귀 검사 — 팩 이름 바꾸기(`game/<옛>` → `game/<새>`)에서 골든 파일 이름 · 시나리오 이름 · 문자열 경로 접두를 함께 바꾼다.
-팩 흡수(`game/<옛>` → `game/<새>/<하위>`)는 경로 접두만 바꾼다.
+팩 흡수(`game/<옛>` → `game/<새>/<하위>`)는 경로 접두만 바꾼다. 원본과 산출물 자리는 함께 옮긴다.
 
-실행: python -X utf8 Scripts/refactor/tests/test_move_asset.py (CTest `Scripts.MoveAsset`). 저장소를 읽지 않는다.
+실행: python -X utf8 Scripts/refactor/tests/test_move_asset.py (CTest `Scripts.MoveAsset`). 저장소를 읽지 않는다(산출물 옮기기는 임시 폴더의 git 저장소에서 본다).
 """
 
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from assets.asset_guid import make_meta_text  # noqa: E402
+from assets.asset_reference_scan import load_config  # noqa: E402
+from common.git import run_git  # noqa: E402
+from common.paths import get_project_root  # noqa: E402
 from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
-                            is_rewrite_only_code_file, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, rewrite_absorbed_strings,
-                            rewrite_code_literals, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
+                            is_rewrite_only_code_file, list_companion_pairs, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
+                            rewrite_absorbed_strings, rewrite_code_literals, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
 
 RENAME = PackRename("oldpack", "newpack")
 
@@ -171,6 +176,36 @@ class MoveAssetIdTest(unittest.TestCase):
         for argument in ("", "/", "../Source/a.cpp", "game/../../Source", "game//a", "game/./a", "C:/Windows", "game/x/..", "raw","Content_Raw/../Source"):
             with self.assertRaises(ValueError, msg=argument):
                 to_asset_id(argument)
+
+
+class MoveAssetOutputTest(unittest.TestCase):
+    def test_sources_and_output_folders_follow_each_other(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path in ("Content/game/x/models/kit/a.mesh", "Content_Raw/game/x/models/kit/a.glb", "Content/game/x/textures/b.dds"):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_bytes(b"")
+            self.assertEqual(list_companion_pairs(root, [("game/x/models/kit", "game/y/models/kit")], False),
+                             [("game/x/models/kit", "game/y/models/kit"), ("raw/game/x/models/kit", "raw/game/y/models/kit")])
+            self.assertEqual(list_companion_pairs(root, [("raw/game/x/models/kit", "raw/game/y/models/kit")], False),
+                             [("raw/game/x/models/kit", "raw/game/y/models/kit"), ("game/x/models/kit", "game/y/models/kit")])
+            self.assertEqual(list_companion_pairs(root, [("game/x/textures/b.dds", "game/x/textures/c.dds")], False), [("game/x/textures/b.dds", "game/x/textures/c.dds")])
+            both = [("game/x/models/kit", "game/y/models/kit"), ("raw/game/x/models/kit", "raw/game/y/models/kit")]
+            self.assertEqual(list_companion_pairs(root, both, False), both)   # 두 뿌리를 함께 적어도 한 번씩만 옮긴다
+
+    def test_a_moved_source_takes_its_table_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            meta = make_meta_text("raw/game/x/models/stone.glb", "0123456789abcdef0123456789abcdef", outputs=(("/stone.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
+            for path, data in (("Content_Raw/game/x/models/stone.glb.meta", meta), ("Content/game/x/models/rock/stone.mesh", ""), ("Content/game/x/models/rock/hand.prefab.xml", "")):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(data, encoding="utf-8")
+            self.assertTrue(run_git(["init", "-q"], cwd=root).succeeded)
+            self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
+            move_outputs(root, "raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb", load_config(get_project_root()))
+            self.assertTrue((root / "Content/game/x/models/stone/stone.mesh").is_file())
+            self.assertFalse((root / "Content/game/x/models/rock/stone.mesh").exists())
+            self.assertTrue((root / "Content/game/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
 
 
 if __name__ == "__main__":

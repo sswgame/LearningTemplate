@@ -61,8 +61,8 @@ namespace sw::editor
          */
         [[nodiscard]] static bool collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
         /**
-         * @brief `collectTreeFiles` 에 콘텐츠 뿌리 셋의 원본 · 파생 뿌리(`AssetPaths::collectSiblingRoots` — `Content_Raw/` · `Derived/Imported/`, 없으면 뺀다)를 더한 파일입니다.
-         * @details 에디터 에셋 색인(참조 역색인 · 빠른 열기 · 에셋 선택기)이 부른다. 산출물이 파생 뿌리로 옮겨 가도 목록에서 빠지지 않는다. id 는 `AssetPaths::toContentAssetID` 로 푼다.
+         * @brief `collectTreeFiles` 에 콘텐츠 뿌리 셋의 원본 뿌리(`AssetPaths::collectSiblingRoots` — `Content_Raw/`, 없으면 뺀다)를 더한 파일입니다.
+         * @details 에디터 에셋 색인(참조 역색인 · 빠른 열기 · 에셋 선택기)이 부른다. id 는 `AssetPaths::toContentAssetID` 로 푼다.
          */
         [[nodiscard]] static bool collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
     };

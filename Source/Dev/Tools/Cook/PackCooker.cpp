@@ -182,20 +182,19 @@ namespace sw
                 vector<string>            _listExisting; ///< 있는 모든 원본(제외 규칙이 뺀 것 포함) — 스테이징 산출물의 원본 표를 만든다
             };
 
-            /** @brief 도메인 팩에 담길 수 있는 원본 파일 하나입니다. 사람이 적는 뿌리의 파일이거나, 원본이 이 도메인에 있는 파생 뿌리 산출물(`imported/<도메인>/…`)이다. */
+            /** @brief 도메인 팩에 담길 수 있는 원본 파일 하나입니다(사람이 적는 에셋과 그 자리의 임포트 산출물). */
             struct PackSourceFile
             {
                 string       _assetID;    ///< 정규화한 에셋 id
                 string       _pathInPack; ///< 팩 항목 경로(`AssetPaths::makePathInPack`)
-                string       _domainPath; ///< 제외 규칙이 보는 도메인 안 자리. 산출물은 `imported/<도메인>/` 을 뗀 것이라 옛 배치와 같은 규칙이 맞는다
+                string       _domainPath; ///< 제외 규칙이 보는 도메인 안 자리(팩 항목 경로와 같다)
                 AbsolutePath _absPath;
             };
 
             /**
              * @brief 도메인 @p domain 의 원본 파일을 @p outList 에 모읍니다. 고르기(`loadReachInputs`)와 팩 목록(`collectDomainItems`)이 같은 목록을 본다.
-             * @details 목록은 `CookJob::collectFiles` 로 읽어 작업 안이면 그 입력이 된다. 파생 뿌리에 그 도메인 폴더가 없으면(아직 임포트하지 않음) 사람이 적는 뿌리만 본다.
-             *          사람이 적는 뿌리의 `<도메인>/imported/…` 는 팩 안 경로가 산출물 id 와 겹쳐(`AssetPaths::makePackedAssetID`) 담지 않고 오류로 멈춘다.
-             * @return 목록을 끝까지 못 읽었거나 겹치는 자리가 있으면 이유를 남기고 false 입니다.
+             * @details 목록은 `CookJob::collectFiles` 로 읽어 작업 안이면 그 입력이 된다.
+             * @return 목록을 끝까지 못 읽었으면 이유를 남기고 false 입니다.
              */
             [[nodiscard]] static bool collectDomainSources( const AbsolutePath& contentRoot, const string& domain, vector<PackSourceFile>& outList )
             {
@@ -208,30 +207,8 @@ namespace sw
                     string relativePath;
                     if ( makeListedRelativePath( domainDir.str(), absPath.str(), relativePath ) == false )
                         return false;
-                    if ( AssetPaths::findRootKind( relativePath ) == ContentRootKind::Derived )
-                    {
-                        SW_LOG_ERROR_ID( "PackCooker.AuthoredFileInDerivedPackPath", "Pack cook: '%#' would sit at a derived output id inside the pack of %# - move it out of '%#/'; no pack is written",
-                                         absPath.str(), domain, AssetPaths::kImportedDomain );
-                        return false;
-                    }
                     string assetID = AssetPaths::makeAssetID( domain, relativePath );
                     outList.push_back( PackSourceFile{ std::move( assetID ), relativePath, relativePath, absPath } );
-                }
-                const string       importedDomain = AssetPaths::makeAssetID( AssetPaths::kImportedDomain, domain );
-                const AbsolutePath importedDir    = AssetPaths::joinContentPath( contentRoot, importedDomain );
-                if ( FileUtil::isFolder( importedDir ) == false )
-                    return true;
-                listFile.clear();
-                if ( CookJob::collectFiles( importedDir, "", listFile ) == false )
-                    return false;
-                for ( const AbsolutePath& absPath : listFile )
-                {
-                    string relativePath;
-                    if ( makeListedRelativePath( importedDir.str(), absPath.str(), relativePath ) == false )
-                        return false;
-                    string assetID    = AssetPaths::makeAssetID( importedDomain, relativePath );
-                    string pathInPack = AssetPaths::makePathInPack( domain, assetID );
-                    outList.push_back( PackSourceFile{ std::move( assetID ), std::move( pathInPack ), std::move( relativePath ), absPath } );
                 }
                 return true;
             }
@@ -873,6 +850,10 @@ namespace sw
                 for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
                 {
                     canonical.append( "\nimported=" ).append( imported._folder ).append( imported._bPackedSource ? ";packed" : ";raw" );
+                    for ( const string& suffix : imported._listOutputSuffix )
+                    {
+                        canonical.append( ";" ).append( suffix ); // 팩 포함 폴더는 산출물 접미사도 담는다(`AssetImportedFolder::isExcludedFromPack`)
+                    }
                 }
                 for ( const string& extension : params._listStoredExtension )
                 {
@@ -1030,8 +1011,8 @@ namespace sw
 
             /**
              * @brief 팩에 담은 소스 파일 하나의 정체성(GUID)을 팩 색인(@p inoutIndex)에 한 줄 더합니다 — 배포본에는 `.meta` 가 없어(PackConfig 가 뺀다) 정체성은 이 색인이 나른다.
-             * @details 원본이 없는 산출물(내용 주소 공유 결과 `_shared/`)은 줄이 없다 — 산출물끼리 경로로 가리킨다.
-             *          그 밖에 정체성이 없는 파일은 쿠킹 실패다 — 경로로 대신하지 않는다(`py -3 -m Scripts asset-ids --fix`).
+             * @details 원본이 없는 산출물(내용 주소 공유 결과 `_store/` · 공유 스켈레톤 `_skeletons/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
+             *          그 밖에 정체성이 없는 파일(원본을 잃은 산출물 포함)은 쿠킹 실패다 — 경로로 대신하지 않는다(`py -3 -m Scripts asset-ids --fix`).
              */
             [[nodiscard]] static bool addPackedIdentity( const AssetIdentityRules& rules, const string& domain, const PackItem& item, AssetPackIndex& inoutIndex )
             {
@@ -1040,8 +1021,6 @@ namespace sw
                 if ( kind == AssetIdentityKind::Skipped || kind == AssetIdentityKind::Sidecar )
                     return true;
                 const optional<AssetGUID> guid = readPackedIdentity( rules, assetID, item._absPath );
-                if ( guid.has_value() == false && kind == AssetIdentityKind::Derived )
-                    return true;
                 if ( guid.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
@@ -1659,12 +1638,10 @@ namespace sw
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
-        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 확장자 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
-        // 사람이 적는 뿌리의 항목에만 건다. 파생 뿌리 산출물(`imported/…/voice/<줄>.visemes.xml`)은 원본 폴더 이름을 이어받지만 런타임이 읽는 결과라 담는다.
-        const bool bAuthoredItem = AssetPaths::findRootKind( normalized ) == ContentRootKind::Authored;
+        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다 — 폴더 이름은 정체성 규칙이 정본이다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            if ( bAuthoredItem && imported._bPackedSource && PackCookerInternal::containsFolder( listFolder, imported._folder ) && imported.isExcludedFromPack( fileName ) )
+            if ( imported._bPackedSource && PackCookerInternal::containsFolder( listFolder, imported._folder ) && imported.isExcludedFromPack( fileName ) )
                 return false;
         }
         for ( const string& directory : config._listGlobalExcludeFolder )

@@ -113,14 +113,9 @@ namespace sw
                 return mounted._domainName.empty() ? string_view{} : AssetPaths::findUnderDomain( relativePath, mounted._domainName );
             }
 
-            /**
-             * @brief @p relativePath 를 전체 키 그대로 찾아야 하면 true 입니다 — 마운트된 도메인 팩 아래의 키이거나, 파생 뿌리 산출물(`imported/<도메인>/…`)이다.
-             * @details 산출물은 원본이 속한 도메인 팩에 전체 id 로 담긴다(`AssetPaths::makePathInPack`). 그래서 전체 키 해시가 그 팩의 항목에 바로 맞는다.
-             */
+            /** @brief @p relativePath 를 전체 키 그대로 찾아야 하면 true 입니다 — 마운트된 도메인 팩 아래의 키다. */
             [[nodiscard]] static bool isFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath )
             {
-                if ( AssetPaths::findRootKind( relativePath ) == ContentRootKind::Derived )
-                    return true;
                 return std::any_of( listMountedPack.begin(), listMountedPack.end(), [relativePath]( const MountedPack& mounted )
                 { return findPathInDomainPack( mounted, relativePath ).empty() == false; } );
             }
@@ -223,7 +218,7 @@ namespace sw
 
             /**
              * @brief 경로를 가진 팩을 찾아 `visit( mounted, pathHash, pathInPack )` 을 부릅니다. 방문자가 true 를 반환하면 멈춥니다. 잠금은 부르는 쪽이 쥡니다.
-             * @details 도메인이 붙은 키(`engine/…` · `game/hub/…`)와 파생 뿌리 산출물 키(`imported/…`)는 그대로 찾는다(`visitPacksWithFullKey`). 도메인 없는 키(`textures/x.dds`)는 도메인 팩의 우선순위 순서로
+             * @details 도메인이 붙은 키(`engine/…` · `game/hub/…`)는 그대로 찾는다(`visitPacksWithFullKey`). 도메인 없는 키(`textures/x.dds`)는 도메인 팩의 우선순위 순서로
              *          `<도메인>/<키>` 전체 키를 만들어 같은 규칙으로 찾는다 - 그래야 패치 팩(전체 경로로 담는다)의 교체와 지움 목록이 도메인 없는 읽기에도 보인다.
              *          예전에는 도메인 없는 키가 도메인 팩의 도메인을 뗀 항목에 바로 맞아, 패치가 바꾸거나 지운 파일을 옛 것으로 읽었다.
              *          방문자가 받는 `pathInPack` 은 이 호출 안에서만 유효하다(만든 키를 가리킬 수 있다).
@@ -518,7 +513,7 @@ namespace sw
             }
         }
 
-        // 도메인 팩은 도메인을 뗀 경로로 담겨 있다(`visitPacksWithFile` 의 둘째 단계와 같은 규칙). 파생 뿌리 산출물은 전체 id 로 담겨 위에서 이미 나왔다.
+        // 도메인 팩은 도메인을 뗀 경로로 담겨 있다(`visitPacksWithFile` 의 둘째 단계와 같은 규칙).
         vector<string> listPathInPack;
         for ( size_t packIndex = 0; packIndex < _listMountedPack.size(); ++packIndex )
         {

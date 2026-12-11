@@ -23,8 +23,8 @@ from assets.asset_guid import (
 )
 from common.project_constants import DIR_CONFIG
 from assets.asset_reference_scan import (CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
-                                         extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, is_referrer,
-                                         list_pattern_files, load_config, make_asset_set, read_index_blobs, resolves)
+                                         extract_config_patterns, extract_references, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
+                                         list_referrers, load_config, make_asset_set, read_index_blobs, resolves)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
@@ -97,23 +97,22 @@ class IdentityPart(RulePart):
             assert models.make_source_path(*(models.split_source_path(source_id) or ("", "x"))) == source_id, source_id
             assert find_asset_id(make_source_disk_path(source_id)) == source_id, source_id
         assert find_asset_id("Content/common/a.xml") == "common/a.xml" and find_asset_id("Source/a.cpp") is None
-        assert find_asset_id(make_source_disk_path("imported/common/a.mesh")) == "imported/common/a.mesh"   # 파생 뿌리(`_roots`)도 같은 짝이다
-        # 산출물은 파생 뿌리(`imported/`)의 같은 콘텐츠 경로다 — 폴더 이름은 보지 않는다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
-        assert next(iterate_imported_sources("imported/common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
-        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported), None) is None   # 옛 배치의 산출물 자리
-        assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "imported/common/models/a/b/c.mesh"
-        assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "imported/common/models/a.mesh"
+        # 산출물은 원본과 같은 콘텐츠 경로다 — 폴더 이름은 보지 않는다(C++ `AssetDatabaseTest.ImportSourceSitsAtTheSameRelativePathInTheSourceDomain`)
+        assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == (models.make_source_path("common", "a/b/c.glb"), ".mesh")
+        assert next(iterate_imported_sources(models.make_source_path("common", "a/b/c.mesh"), rules.list_imported), None) is None   # 원본 트리는 산출물 자리가 아니다
+        assert make_output_id(glb, "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
+        assert make_output_id(models.make_source_path("common", "A.glb"), ".mesh", rules.list_imported) == "common/models/a.mesh"
         assert make_output_id(glb, ".facial.xml", rules.list_imported) is None   # glb 는 표정 표를 내지 않는다
-        assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "imported/common/models/a/a.facial.xml"
+        assert make_output_id(models.make_source_path("common", "a.vrm"), "/a.facial.xml", rules.list_imported) == "common/models/a/a.facial.xml"
         assert make_output_id("common/sounds/a.ogg", ".mesh", rules.list_imported) is None
         third = create_guid()
         model_meta = make_meta_text(glb, sample, outputs=((".mesh", other), ("/materials/mi_eyes.material", third)))
         list_issue, map_guid = collect_issues({glb: "", glb + ".meta": model_meta}, rules)
-        assert not list_issue and map_guid == {sample: glb, other: "imported/common/models/a.mesh", third: "imported/common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
+        assert not list_issue and map_guid == {sample: glb, other: "common/models/a.mesh", third: "common/models/a/materials/mi_eyes.material"}, (list_issue, map_guid)
         # 참조 검사의 산출물은 표에 오른 이름만 있다 — 원본이 있어도 표에 없는 이름은 없다(감시자 6차, C++ `AssetReferenceFieldsTest.ImportedOutputsResolveOnlyWhenTheyExist`)
         listed = make_asset_set(["Content_Raw/common/models/a.glb"], read_output_ids(glb, model_meta, rules))
-        assert resolves("imported/common/models/a/materials/mi_eyes.material", listed, None) and resolves("imported/common/models/a", listed, None)
-        assert not resolves("imported/common/models/a/materials/typo.material", listed, None) and not resolves("imported/common/models/a/a.skeleton.xml", listed, None)
+        assert resolves("common/models/a/materials/mi_eyes.material", listed, None) and resolves("common/models/a", listed, None)
+        assert not resolves("common/models/a/materials/typo.material", listed, None) and not resolves("common/models/a/a.skeleton.xml", listed, None)
         list_issue, _ = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample, outputs=((".mesh", sample),))}, rules)
         assert [issue.kind for issue in list_issue] == ["duplicate"], list_issue   # 표의 줄도 정체성이다 — 원본 GUID 와 겹치면 결함
         list_issue, _ = collect_issues({"a/w.ogg": "", "a/w.ogg.meta": make_meta_text("a/w.ogg", sample, outputs=((".mesh", other),))}, rules)
@@ -123,9 +122,11 @@ class IdentityPart(RulePart):
         assert add_identity_redirect(table, sample, "0" * 31 + "1").count("IdentityRedirect") == 1   # 같은 옛 GUID 의 줄은 바꾼다
         list_issue, _ = collect_issues({"a/x.prefab.xml": write_header("<P/>", sample), "a/y.prefab.xml": write_header("<P/>", sample), "a/z.ogg": "",
                                       "a/w.ogg.meta": make_meta_text("a/w.ogg", other), "a/golden/q.ppm": ""}, rules)
-        # 파생 뿌리의 파일은 산출물이다(남은 머리는 보지 않고, 원본이 없으면 정체성이 없을 뿐이다). 옛 산출물 폴더 이름의 손 글은 사람이 적는 에셋이다
-        derived, _ = collect_issues({"imported/game/x/models/head.facial.xml": write_header("<F/>", create_guid()), "game/x/models/head/head.mirrortable.xml": write_header("<M/>", other)}, rules)
-        assert not derived, derived
+        # 정체성 없는 콘텐츠 파일은 원본 서술이 있으면 산출물이고(표에 없으면 원본 GUID + 이름), 없으면 머리가 빠진 결함이다. 머리가 있으면 손 에셋이다
+        outputs, map_output = collect_issues({glb: "", glb + ".meta": make_meta_text(glb, sample), "common/models/a/a.prefab.xml": "<P/>", "common/models/b/b.prefab.xml": "<P/>",
+                                              "common/models/a/a.mirrortable.xml": write_header("<M/>", other)}, rules)
+        assert [(issue.kind, issue.asset_id) for issue in outputs] == [("missing-header", "common/models/b/b.prefab.xml")], outputs
+        assert map_output == {sample: glb, make_output_guid(sample, "/a.prefab.xml"): "common/models/a/a.prefab.xml", other: "common/models/a/a.mirrortable.xml"}, map_output
         assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("orphan-meta", "a/w.ogg.meta"), ("duplicate", "a/y.prefab.xml"), ("missing-meta", "a/z.ogg")], list_issue
         list_issue, map_guid = collect_issues({"a/horse.glb.meta": stored}, rules)   # 원본이 저장소 밖에 있다 — 짝 잃은 서술이 아니다
         assert not list_issue and map_guid == {sample: "a/horse.glb"}, list_issue
@@ -191,8 +192,10 @@ class ReferencePart(RulePart):
             return []
         map_key = get_index_keys(self.root)
         list_index = list(map_key)
-        assets = make_asset_set(list_index, open_index_outputs(self.root, load_rules(self.root)).summary)   # 산출물은 원본 `.meta` 표에 오른 이름만 있다
-        list_referrer = [path for path in list_index if is_referrer(path, config)]
+        rules = load_rules(self.root)
+        set_output_id = open_index_outputs(self.root, rules).summary
+        assets = make_asset_set(list_index, set_output_id)   # 커밋한 파일에 원본 `.meta` 표에 오른 산출물 이름을 더한다
+        list_referrer = list_referrers(list_index, config, set_output_id, rules)
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(self.root / GENERATED_PATH), str(self.root / RULES_PATH)], list_referrer,
                              lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]

@@ -51,7 +51,6 @@ namespace
             {
                 const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
                 (void)FileUtil::removeFolder( scratch.join( "raw" ).join( _domain ) );
-                (void)FileUtil::removeFolder( scratch.join( "imported" ).join( _domain ) );
                 (void)FileUtil::removeFolder( scratch.join( _domain ) );
             }
 

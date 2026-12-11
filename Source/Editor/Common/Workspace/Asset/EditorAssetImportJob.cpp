@@ -40,7 +40,7 @@ namespace sw::editor
         return listBatch;
     }
 
-    bool EditorAssetImportJob::request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager, const CommandLine& commandLine )
+    bool EditorAssetImportJob::request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
     {
         if ( isPending() )
             return false;
@@ -49,7 +49,6 @@ namespace sw::editor
         input._listItem     = std::move( listItem );
         input._pAssetPaths  = &assetPaths;
         input._pTaskManager = pTaskManager;
-        input._pCommandLine = &commandLine;
         input._pInputIndex  = _pInputIndex;
         _cancel             = StopSource{};
 
@@ -100,7 +99,7 @@ namespace sw::editor
 
         for ( const vector<uint32>& listBatchItem : planBatches( input._listItem ) )
         {
-            AssetSourceBatch batch{ *input._pAssetPaths, *input._pCommandLine, input._pTaskManager };
+            AssetSourceBatch batch{ *input._pAssetPaths, input._pTaskManager };
             batch._control._cancel   = cancel;
             batch._control._shutdown = stopToken;
             for ( const uint32 itemIndex : listBatchItem )
@@ -115,8 +114,9 @@ namespace sw::editor
             }
             for ( size_t index = 0; index < listBatchItem.size(); ++index )
             {
-                result._listItem[listBatchItem[index]]._bRan     = batch._listItem[index]._bRan; // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
-                result._listItem[listBatchItem[index]]._bHandled = batch._listItem[index]._bHandled;
+                result._listItem[listBatchItem[index]]._bRan                = batch._listItem[index]._bRan; // 건너뛴 원본은 호출한 쪽이 다시 요청한다(`_bRan == false`)
+                result._listItem[listBatchItem[index]]._bHandled            = batch._listItem[index]._bHandled;
+                result._listItem[listBatchItem[index]]._listOverwriteTarget = std::move( batch._listItem[index]._listOverwriteTarget );
             }
         }
         for ( const EditorAssetImportItemResult& itemResult : result._listItem )

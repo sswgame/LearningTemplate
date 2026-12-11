@@ -1,9 +1,9 @@
 """
 Scripts/common/content_roots.py
 
-Config/Rules/Lint/ContentFolders.json 의 `_roots`(콘텐츠 뿌리 셋: 폴더 · 종류 · id 도메인)를 읽는다.
+Config/Rules/Lint/ContentFolders.json 의 `_roots`(콘텐츠 뿌리 둘: 폴더 · 종류 · id 도메인)를 읽는다.
 C++ 생성 헤더(`generate/content_roots.py`)와 `assets/asset_guid.py` 가 이 표 하나를 읽어 뿌리 폴더 · 도메인 이름을 두 곳에 적지 않는다.
-파생인지는 폴더 이름이 아니라 id 도메인으로 가른다(유니티 Library · Godot `.godot/imported` 처럼 생성물은 사람 트리 밖 파생 뿌리에 둔다).
+임포트 산출물은 따로 뿌리를 두지 않고 원본과 같은 상대 경로의 `Content` 에 둔다(언리얼 .uasset 처럼 커밋한다).
 """
 
 from __future__ import annotations
@@ -15,17 +15,17 @@ from pathlib import Path
 from .config_file import ConfigError, require_table
 
 CONFIG_RELATIVE = "Config/Rules/Lint/ContentFolders.json"
-AUTHORED, SOURCE, DERIVED = "authored", "source", "derived"
-KINDS = (AUTHORED, SOURCE, DERIVED)   # 줄 순서 = C++ `ContentRootKind` 열거 값
-_FOLDER_SHAPE = re.compile(r"[A-Za-z_]+(/[A-Za-z_]+)*")
+AUTHORED, SOURCE = "authored", "source"
+KINDS = (AUTHORED, SOURCE)   # 줄 순서 = C++ `ContentRootKind` 열거 값
+_FOLDER_SHAPE = re.compile(r"[A-Za-z_]+")
 _DOMAIN_SHAPE = re.compile(r"[a-z]+")
 
 
 @dataclass(frozen=True)
 class ContentRoot:
-    folder: str   # 프로젝트 기준 폴더(`Content` · `Content_Raw` · `Derived/Imported`)
+    folder: str   # 프로젝트 기준 폴더(`Content` · `Content_Raw`)
     kind: str     # KINDS 가운데 하나
-    domain: str   # id 도메인(`raw` · `imported`). 사람이 적는 뿌리만 빈 글이다(맨 id)
+    domain: str   # id 도메인(`raw`). 사람이 적는 뿌리만 빈 글이다(맨 id)
 
 
 def load_content_roots(root: Path) -> tuple[ContentRoot, ...]:
@@ -42,7 +42,7 @@ def load_content_roots(root: Path) -> tuple[ContentRoot, ...]:
         if content_root.kind not in KINDS or content_root.kind in by_kind:
             raise ConfigError(path, f"_roots 의 _kind '{content_root.kind}' 는 {'/'.join(KINDS)} 가운데 하나이고 한 번씩이다")
         if _FOLDER_SHAPE.fullmatch(content_root.folder) is None:
-            raise ConfigError(path, f"_roots 의 _folder '{content_root.folder}' 는 '/' 로 이은 영문 폴더 이름이다")
+            raise ConfigError(path, f"_roots 의 _folder '{content_root.folder}' 는 영문 폴더 이름 한 마디다")
         if (content_root.kind == AUTHORED) != (content_root.domain == "") or (content_root.domain and _DOMAIN_SHAPE.fullmatch(content_root.domain) is None):
             raise ConfigError(path, f"_roots 의 _domain '{content_root.domain}' — authored 만 비고 나머지는 소문자 한 마디다")
         by_kind[content_root.kind] = content_root

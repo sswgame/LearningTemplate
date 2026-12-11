@@ -402,11 +402,15 @@ namespace sw
         // 리다이렉트 표(`redirects.xml`)는 옛 id 를 적는 글이다 — 있는지 검사하거나 옮기기가 고칠 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다).
         if ( isTextAsset( lowered ) == false || AssetPaths::startsWithDomain( lowered, _listUncheckedDomain ) || AssetRedirect::isTable( lowered ) )
             return false;
-        // 파생 뿌리의 글(임포터가 쓴 머티리얼 · 프리팹)은 그 원본 종류가 `_bGeneratedReferrers` 면 훑지 않는다 — 참조를 맞추는 것은 임포터의 몫이다.
-        if ( AssetIdentityRules::isUnderDerivedFolder( lowered ) == false )
-            return true;
+        return true;
+    }
+
+    bool AssetReferenceFields::isGeneratedReferrerName( string_view assetID ) const
+    {
+        // 임포터가 쓴 글(머티리얼 · 프리팹)은 그 원본 종류가 `_bGeneratedReferrers` 면 훑지 않는다 — 참조를 맞추는 것은 임포터의 몫이다.
+        const string      lowered  = PathText::normalizePath( assetID ).str();
         const string_view fileName = PathText::getFileNamePart( lowered );
-        return std::none_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [fileName]( const AssetImportedFolder& folder )
+        return std::any_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [fileName]( const AssetImportedFolder& folder )
         {
             return folder._bGeneratedReferrers && std::any_of( folder._listOutputSuffix.begin(), folder._listOutputSuffix.end(), [fileName]( const string& suffix )
             { return StringUtil::endsWith( fileName, suffix ); } );
@@ -451,15 +455,8 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigPatternUnreadable", "Config %# declares asset patterns in %# but is not valid JSON", projectRelativePath, kConfigFile );
             return nullopt;
         }
-        // 산출물(`imported/<도메인>/…`)은 원본이 속한 팩 자리(`<도메인>/…`)로 맞춘다 — 쿠커 `PackReachableSet` 의 항상 담기와 같은 판정이다.
-        vector<string> listOwnerID;
-        listOwnerID.reserve( assets.getFiles().size() );
-        for ( const string& assetID : assets.getFiles() )
-        {
-            string contentID = AssetIdentityRules::findImportedContentID( assetID );
-            listOwnerID.push_back( contentID.empty() ? assetID : std::move( contentID ) );
-        }
-        vector<string> listDomainRelative; // 도메인 기준 패턴(팩 청크)이 맞출 글 — 처음 쓸 때 짓는다
+        const vector<string> listOwnerID( assets.getFiles().begin(), assets.getFiles().end() );
+        vector<string>       listDomainRelative; // 도메인 기준 패턴(팩 청크)이 맞출 글 — 처음 쓸 때 짓는다
         for ( const AssetReferenceConfigPattern* pEntry : listEntry )
         {
             const bool bDomainRelative = pEntry->_kind == AssetConfigPatternKind::DomainRelative;
@@ -533,7 +530,7 @@ namespace sw
             if ( std::any_of( value.begin(), value.end(), []( utf8 character )
             { return CharUtil::isSpace( character ); } ) )
                 return;
-            // 원본 · 파생 뿌리의 id(`raw/…` · `imported/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
+            // 원본 뿌리의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
             const string      normalized = PathText::normalizePath( value ).str();
             const bool        bRootPath  = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) != ContentRootKind::Authored;
@@ -866,7 +863,7 @@ namespace sw
         vector<AssetReferenceRewriteRule> listRule{
             AssetReferenceRewriteRule{ oldPath, newPath, bFolder }
         };
-        // 원본을 옮기면 그 산출물 자리도 옮긴다. 산출물은 원본과 같은 콘텐츠 경로의 파생 뿌리(`imported/…`)에 있다 — 원본 도메인 줄은 `raw/` 를 뗀 자리,
+        // 원본을 옮기면 그 산출물 자리도 옮긴다. 산출물은 원본과 같은 콘텐츠 경로(`Content/`)에 있다 — 원본 도메인 줄은 `raw/` 를 뗀 자리,
         // 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다.
         const string          oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
         const string          newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
@@ -895,7 +892,7 @@ namespace sw
                 newBody.remove_suffix( newExtension );
             }
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
-            AssetReferenceRewriteRule rule{ AssetIdentityRules::makeImportedID( oldBody ), AssetIdentityRules::makeImportedID( newBody ), true };
+            AssetReferenceRewriteRule rule{ AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ), true };
             if ( rule._oldPath.empty() == false && rule._newPath.empty() == false && VectorUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
             { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false )
                 listRule.push_back( std::move( rule ) );

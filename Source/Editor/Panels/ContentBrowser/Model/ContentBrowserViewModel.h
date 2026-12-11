@@ -355,7 +355,7 @@ namespace sw::editor
         /** @brief 역색인이 따라왔으면 미뤄 둔 옮기기를 실행합니다(`update`). */
         void applyPendingMove();
         /**
-         * @brief 임포트 산출물 @p assetID(파생 뿌리)의 원본 파일 자리입니다. 산출물이 아니거나 원본이 디스크에 없으면 빈 경로입니다.
+         * @brief 임포트 산출물 @p assetID(`Content/`)의 원본 파일 자리입니다. 산출물이 아니거나 원본이 디스크에 없으면 빈 경로입니다.
          * @details 산출물은 원본 아래 하위 에셋으로 보이므로 "에셋 찾아가기" 는 원본 폴더를 열고 원본을 펼친다(유니티 Ping 이 모델을 펼치는 것과 같다).
          */
         static AbsolutePath findOwnerSourceFile( string_view assetID );

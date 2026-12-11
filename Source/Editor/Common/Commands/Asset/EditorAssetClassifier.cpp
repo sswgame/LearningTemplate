@@ -77,7 +77,7 @@ namespace sw::editor
         outList.clear();
         if ( assetPaths.getRootFolderPath().empty() )
             return;
-        // 색인의 표기(대소문자 그대로)가 곧 에셋 id 다 — 디스크 자리로 다시 잇지 않는다(원본 · 파생 뿌리 id 는 콘텐츠 루트 아래가 아니다).
+        // 색인의 표기(대소문자 그대로)가 곧 에셋 id 다 — 디스크 자리로 다시 잇지 않는다(원본 뿌리 id 는 콘텐츠 루트 아래가 아니다).
         vector<string> listDisplayPath;
         index.collectDisplayPaths( listDisplayPath );
         outList.reserve( listDisplayPath.size() );

@@ -35,7 +35,6 @@ import subprocess
 import sys
 import time
 
-from assets.asset_guid import DERIVED_FOLDER  # noqa: E402
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
@@ -359,12 +358,7 @@ def build_clone(run):
         record_failure(run, 'Linux-Release build', 'Build', next((l for l in log if 'error:' in l or 'FAILED:' in l), f'ninja exit={built}'), f'{RELEASE}.build.log', rerun)
         return built
     pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n', encoding='utf-8')
-    # Windows 에서 이미 임포트한 파생 뿌리(결과와 장부 `import.stamp`)를 통째로 옮긴다 - 장부가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
-    copy = f"mkdir -p {CLONE}/{DERIVED_FOLDER} && rsync -a {WSL_REPO}/{DERIVED_FOLDER}/ {CLONE}/{DERIVED_FOLDER}/"
-    if run_in_shell(copy).returncode != 0:
-        print('임포트 결과 복사 실패')
-        record_failure(run, 'Linux import copy', 'Build', '임포트 결과 복사 실패(rsync)', '', rerun)
-        return 1
+    # 임포트 산출물과 장부(`import.stamp`)는 Content 에 커밋돼 클론(Git LFS)에 있다 - 장부가 바이트 해시라 다시 임포트하지 않고 대조만 한다(Linux 임포트는 느리다).
     return run_in_shell(f"cd {RELEASE} && ctest -R '^Import\\.' 2>&1 | tail -n 1").returncode
 
 

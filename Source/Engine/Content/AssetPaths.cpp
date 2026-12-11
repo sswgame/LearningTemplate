@@ -559,7 +559,6 @@ namespace sw
         };
         static_assert( AssetPathsRootInternal::isOrderedByKind(), "SW_CONTENT_ROOT_TABLE needs one row per ContentRootKind in enum order (ContentFolders.json _roots)" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._domain == string_view{ AssetPaths::kImportSourceDomain }, "kImportSourceDomain must match the source root of ContentFolders.json _roots" );
-        static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Derived )._domain == string_view{ AssetPaths::kImportedDomain }, "kImportedDomain must match the derived root of ContentFolders.json _roots" );
         // Core 는 엔진 표를 읽기 전에 이 폴더로 소스 트리를 찾는다(`ProcessRoots::findSourceTreeRoot`).
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Authored )._folder == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match the authored root of ContentFolders.json _roots" );
         static_assert( AssetPathsRootInternal::getRow( ContentRootKind::Source )._folder == string_view{ constant::path::kContentRawFolder }, "kContentRawFolder must match the source root of ContentFolders.json _roots" );
@@ -674,16 +673,12 @@ namespace sw
             return scratchFolder.getParent();
         const auto isSameFolder = []( const AbsolutePath& left, const AbsolutePath& right )
         { return PathText::isPathUnderRoot( left.str(), right.str(), RootInclusion::IncludeRoot ) && PathText::isPathUnderRoot( right.str(), left.str(), RootInclusion::IncludeRoot ); };
-        // 가장 가까운 조상부터 본다. 뿌리 폴더가 두 마디(`Derived/Imported`)인 줄은 그만큼 올라간 자리를 프로젝트로 본다.
+        // 가장 가까운 조상부터 본다. 뿌리 폴더는 프로젝트 바로 아래 한 마디다.
         for ( AbsolutePath folder = FileUtil::toDiskPath( diskPath.str() ).getParent(); folder.empty() == false; )
         {
+            const AbsolutePath project = folder.getParent();
             for ( const Internal::Row& row : Internal::kArrRow )
             {
-                AbsolutePath project = folder;
-                for ( size_t depth = 1 + static_cast<size_t>( std::count( row._folder.begin(), row._folder.end(), '/' ) ); depth > 0 && project.empty() == false; --depth )
-                {
-                    project = project.getParent();
-                }
                 if ( project.empty() == false && isSameFolder( Internal::makeRootFolder( project, row._kind ), folder ) )
                     return Internal::makeRootFolder( project, ContentRootKind::Authored );
             }
@@ -719,7 +714,7 @@ namespace sw
     {
         if ( isScratchAssetID( assetID ) )
             return getScratchFolderPath().join( findUnderDomain( assetID, kScratchDomain ) );
-        // 원본 · 파생 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것들만 여기서 푼다.
+        // 원본 뿌리는 콘텐츠 뿌리의 이웃 폴더다. 뿌리만 받은 쪽(색인 워커 · 핫 리로드)도 서비스 없이 잇게 붙인 도메인 가운데 이것만 여기서 푼다.
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
             if ( row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) ) )
@@ -766,26 +761,24 @@ namespace sw
 
     string AssetPaths::makePathInPack( string_view domain, string_view assetID )
     {
-        if ( findUnderDomain( findUnderDomain( assetID, kImportedDomain ), domain ).empty() == false )
-            return string( assetID );
         return string( findUnderDomain( assetID, domain ) );
     }
 
     string AssetPaths::makePackedAssetID( string_view domain, string_view pathInPack )
     {
-        return findRootKind( pathInPack ) == ContentRootKind::Derived ? normalizeAssetID( pathInPack ) : makeAssetID( domain, pathInPack );
+        return makeAssetID( domain, pathInPack );
     }
 
     expected<void> AssetPaths::validateLowercaseAssetName( string_view diskPath )
     {
         // 에셋 id 는 소문자이고 디스크 이름이 곧 id 다 — 대문자 이름은 리눅스에서 id 로 다시 찾지 못하고 Windows 에서는 소문자 파일과 겹친다.
-        // 원본 · 파생 뿌리도 같다 — 그 id(`raw/…` · `imported/…`)도 디스크 이름에서 나온다.
+        // 원본 뿌리도 같다 — 그 id(`raw/…`)도 디스크 이름에서 나온다.
         string              relative;
         const ProcessRoots& roots  = ProcessRoots::get();
         const bool          bUnder = std::any_of( std::begin( AssetPathsRootInternal::kArrRow ), std::end( AssetPathsRootInternal::kArrRow ), [&]( const AssetPathsRootInternal::Row& row )
                  { return PathText::tryMakePathUnderRoot( roots._project.join( row._folder ).str(), diskPath, relative ); } );
         if ( bUnder == false )
-            return {}; // 콘텐츠 뿌리 셋 밖(Saved · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
+            return {}; // 콘텐츠 뿌리 밖(Saved · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
         const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )
         { return 'A' <= ch && ch <= 'Z'; } );
         if ( bUppercase )
@@ -797,7 +790,7 @@ namespace sw
     {
         string relative;
         if ( PathText::isPathUnderRoot( AssetPathsRootInternal::makeRootFolder( ProcessRoots::get()._project, ContentRootKind::Source ).str(), diskPath, RootInclusion::IncludeRoot ) )
-            return true; // 원본 트리는 통째로 추적한다(작업 도메인 자리가 없다). 파생 뿌리는 추적하지 않아 아래 콘텐츠 판정에서 false 다
+            return true; // 원본 트리는 통째로 추적한다(작업 도메인 자리가 없다)
         if ( PathText::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), diskPath, relative ) == false )
             return false; // 콘텐츠 트리 밖(Saved · 빌드 · 임시 폴더)의 읽기 전용은 잠금이 아니다
         return isScratchAssetID( relative ) == false;
@@ -846,22 +839,13 @@ namespace sw
         } );
         clearPathCache();
 
-        // 원본 · 파생 뿌리는 소스 트리에만 있다. 원본 트리가 없으면(원본을 빼고 받은 체크아웃) 붙이지 않고, 원본이 필요한 임포터가 `raw` id 를 풀지 못해 그 자리에서 멈춘다.
-        // 파생 뿌리는 임포터가 처음 쓰는 자리라 없으면 만든다(유니티가 기동 때 Library 를 만드는 것과 같다). 붙이지 못한 이유는 `mountDiskDomain` 이 남긴다.
+        // 원본 뿌리는 소스 트리에만 있다. 원본 트리가 없으면(원본을 빼고 받은 체크아웃) 붙이지 않고, 원본이 필요한 임포터가 `raw` id 를 풀지 못해 그 자리에서 멈춘다.
+        // 붙이지 못한 이유는 `mountDiskDomain` 이 남긴다.
         const ProcessRoots& roots = ProcessRoots::get();
         if ( roots._bSourceTree )
         {
             const AbsolutePath sourceRoot = AssetPathsRootInternal::makeRootFolder( roots._project, ContentRootKind::Source );
             if ( FileUtil::isFolder( sourceRoot ) && mountDiskDomain( kImportSourceDomain, sourceRoot ) == false )
-                return false;
-            const AbsolutePath   derivedRoot = AssetPathsRootInternal::makeRootFolder( roots._project, ContentRootKind::Derived );
-            const expected<void> made        = FileUtil::ensureFolderExists( derivedRoot );
-            if ( made.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "AssetPaths.DerivedRootFailed", "Could not create the derived content root '%#' - %# '%#'", derivedRoot.str(), made.error().message(), made.error().detail() );
-                return false;
-            }
-            if ( mountDiskDomain( kImportedDomain, derivedRoot ) == false )
                 return false;
         }
 
@@ -1119,8 +1103,7 @@ namespace sw
 
     bool AssetPaths::isMountedDiskDomainID( string_view assetID ) const
     {
-        // 원본 · 파생 뿌리(`raw` · `imported`)도 붙여 두지만 콘텐츠라 낱개 파일 정책을 따르고 팩 · 에셋 색인에 든다. 디스크만 보는 도메인으로 치면
-        // 소스 트리에서 띄운 배포본이 팩의 펼친 한 벌 대신 `Derived/Imported` 의 `_base` 가 남은 산출물을 읽었다(DataInheritance.NotFlattened).
+        // 원본 뿌리(`raw`)도 붙여 두지만 콘텐츠라 낱개 파일 정책을 따르고 에셋 색인에 든다. 디스크만 보는 도메인으로 치면 배포본 판정이 이 뿌리를 팩 밖 자리로 읽는다.
         for ( const AssetPathsRootInternal::Row& row : AssetPathsRootInternal::kArrRow )
         {
             if ( row._domain.empty() == false && ( StringUtil::equals( assetID, row._domain, TextCase::IgnoreCase ) || isUnderDomain( assetID, row._domain ) ) )
@@ -1285,18 +1268,6 @@ namespace sw
             return PathText::tryMakePathUnderRoot( contentRoot.str(), path.str(), relative ) && isScratchAssetID( relative );
         };
         outListFile.erase( std::remove_if( outListFile.begin(), outListFile.end(), isScratch ), outListFile.end() );
-        return true;
-    }
-
-    bool AssetPaths::collectAuthoredAndDerivedFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile )
-    {
-        vector<AbsolutePath> listFile;
-        if ( collectContentFiles( contentRoot, extension, listFile ) == false )
-            return false;
-        const AbsolutePath derivedRoot = AssetPathsRootInternal::makeRootFolder( contentRoot.getParent(), ContentRootKind::Derived );
-        if ( FileUtil::isFolder( derivedRoot ) && FileUtil::collectFiles( derivedRoot, extension, listFile, ScanDepth::Recursive ) == false )
-            return false;
-        outListFile.insert( outListFile.end(), listFile.begin(), listFile.end() );
         return true;
     }
 } // namespace sw

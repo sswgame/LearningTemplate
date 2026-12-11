@@ -6,7 +6,6 @@ Lyra 의 GameFeature 플러그인이 제 Content 뿌리를 갖는 것과 같은 
 
   py -3 -m Scripts migrate-content-layout --plan                    # 배정 · 충돌 · 같음 검사 예측만 찍는다
   py -3 -m Scripts migrate-content-layout --apply                   # 옮기고 경로를 고친 뒤 같음 검사를 다시 한다(어긋나면 1)
-  py -3 -m Scripts migrate-content-layout --clean-legacy-derived    # 옛 산출물(Derived/Imported/game/playground · 옛 자리 산출물 · 스탬프)을 지운다
 
 차례:
   P0 지문 — GUID 를 가진 파일마다 내용 해시(원본은 .meta 와 함께). 옮긴 뒤의 해시는 같은 경로 고치기를 옛 글에 적용한 값이어야 한다.
@@ -31,7 +30,6 @@ import argparse
 import hashlib
 import os
 import re
-import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -660,23 +658,6 @@ def rewrite_repository(root: Path, maps: PathMaps, skip: set[str]) -> tuple[int,
     return file_count, path_count, estimated, outside_moves
 
 
-def clean_legacy_derived(root: Path, name: str, plan_only: bool) -> int:
-    from verify.migrate_imported_leftovers import find_leftovers
-    targets = [root / "Derived" / "Imported" / OLD_PACK]
-    listed = [root / p for p in find_leftovers(root)]
-    failed = 0
-    for target in [t for t in targets if t.exists()] + listed:
-        print(f"[{name}] {'지울 것' if plan_only else '지운다'}: {target.relative_to(root).as_posix()}")
-        if plan_only:
-            continue
-        try:
-            shutil.rmtree(target) if target.is_dir() else target.unlink(missing_ok=True)
-        except OSError as error:
-            failed += 1
-            print(f"[{name}] 못 지웠다: {target} — {error}")
-    return ExitCode.FAILURE if failed else ExitCode.PASSED
-
-
 class MigrateContentLayoutCommand(Command):
     name = "migrate-content-layout"
     help = "Content 배치 L7: playground 팩을 게임마다 팩(Content/game/<게임>/) · common 으로 나눈다(--plan 은 찍기만, --apply 는 옮기고 같음 검사)"
@@ -685,13 +666,9 @@ class MigrateContentLayoutCommand(Command):
         group = parser.add_mutually_exclusive_group(required=True)
         group.add_argument("--plan", action="store_true", help="배정 · 충돌 · 같음 검사 예측만 찍는다")
         group.add_argument("--apply", action="store_true", help="옮기고 경로를 고친 뒤 같음 검사를 다시 한다")
-        group.add_argument("--clean-legacy-derived", action="store_true", help="옛 산출물 · 장부(Derived/Imported/game/playground, 옛 자리 산출물 · 스탬프)를 지운다")
-        parser.add_argument("--dry-run", action="store_true", help="--clean-legacy-derived 에서 지울 것만 찍는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root
-        if args.clean_legacy_derived:
-            return clean_legacy_derived(root, self.name, args.dry_run)
         names_before = collect_scenario_names(root)
         plan = make_plan(root)
         print_plan(plan, self.name)
@@ -728,5 +705,5 @@ class MigrateContentLayoutCommand(Command):
             print(f"[{self.name}] 같음 검사 실패: {problem}")
         print(f"[{self.name}] 같음 검사: GUID {len(plan.expected_after)} 개 {'같음' if not problems else f'어긋남 {len(problems)} 건'}, 시나리오 이름 {len(names_after)} 개")
         raw_moved = sum(1 for item in plan.items.values() if item.root == CONTENT_RAW)
-        print(f"[{self.name}] P5 다시 임포트: 원본 {raw_moved} 개를 옮겼다 — `--clean-legacy-derived` 뒤 App --import-models · --import-textures · --import-heightfields 로 산출물을 다시 짓는다")
+        print(f"[{self.name}] P5 다시 임포트: 원본 {raw_moved} 개를 옮겼다 — App --import-models · --import-textures · --import-heightfields 로 산출물을 다시 짓는다")
         return ExitCode.FAILURE if problems else ExitCode.PASSED

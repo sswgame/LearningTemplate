@@ -116,10 +116,10 @@
     ],
     "_listPatternCase": [
         {
-            "_comment": "음성 대조 - 공유 저장소를 models/_shared 에서 _store 로 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물(imported/)로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
+            "_comment": "음성 대조 - 공유 저장소를 models/_shared 에서 _store 로 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
             "_path": "Config/Game/x.json",
             "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/_store/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_listAsset": [ "imported/game/x/unit/models/a.mesh", "imported/game/x/unit/models/b/c.mesh", "imported/game/x/unit/_store/materials/m.material", "raw/game/x/unit/models/a.glb" ],
+            "_listAsset": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/_store/materials/m.material", "raw/game/x/unit/models/a.glb" ],
             "_listMiss": [
                 { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/models/_shared/**" },
                 { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/_store/**" }
@@ -173,17 +173,13 @@
             ]
         },
         {
-            "_comment": "결함: 원본 뿌리 id(raw/…)는 참조 도메인 목록에 없어 경로로 보지 않았다 — 모델 임포트 규칙처럼 원본 경로를 든 새 칸이 선언을 비켜 갔다. 원본 · 파생 뿌리 id 도 경로 모양이다. 도메인 이름만 든 값(raw)은 형식 이름일 수 있어 경로로 보지 않는다.",
+            "_comment": "결함: 원본 뿌리 id(raw/…)는 참조 도메인 목록에 없어 경로로 보지 않았다 — 모델 임포트 규칙처럼 원본 경로를 든 새 칸이 선언을 비켜 갔다. 원본 뿌리 id 도 경로 모양이다. 도메인 이름만 든 값(raw)은 형식 이름일 수 있어 경로로 보지 않는다.",
             "_path": "Config/Engine/x.json",
-            "_text": "{\n    \"_sourceModel\": \"raw/game/x/models/a.glb\",\n    \"_importedMesh\": \"imported/game/x/models/a.mesh\",\n    \"_rawName\": \"rawhide\",\n    \"_format\": \"raw\"\n}\n",
+            "_text": "{\n    \"_sourceModel\": \"raw/game/x/models/a.glb\",\n    \"_rawName\": \"rawhide\",\n    \"_format\": \"raw\"\n}\n",
             "_listValue": [
                 {
                     "_keyPath": "_sourceModel",
                     "_value": "raw/game/x/models/a.glb"
-                },
-                {
-                    "_keyPath": "_importedMesh",
-                    "_value": "imported/game/x/models/a.mesh"
                 }
             ]
         }

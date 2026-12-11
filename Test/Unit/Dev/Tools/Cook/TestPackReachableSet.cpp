@@ -170,11 +170,11 @@ namespace
             Util::addText( ioFiles, ioSource, "common/data/appearance/presets.xml",
                            R"(<CharacterAppearanceCatalog><CharacterAppearance id="Farmer" body="body_farmer"/><CharacterAppearance id="Knight" body="body_knight"/></CharacterAppearanceCatalog>)" );
             Util::addText( ioFiles, ioSource, "common/data/appearance/itemvisuals.xml", R"(<ItemVisualCatalog>
-  <ItemVisual id="body_base"><Part mesh="imported/common/models/base.mesh"/></ItemVisual>
-  <ItemVisual id="body_farmer" _base="body_base"><Part mesh="imported/common/models/farmer.mesh"/></ItemVisual>
-  <ItemVisual id="body_knight"><Part mesh="imported/common/models/knight.mesh"/></ItemVisual>
+  <ItemVisual id="body_base"><Part mesh="common/models/base.mesh"/></ItemVisual>
+  <ItemVisual id="body_farmer" _base="body_base"><Part mesh="common/models/farmer.mesh"/></ItemVisual>
+  <ItemVisual id="body_knight"><Part mesh="common/models/knight.mesh"/></ItemVisual>
 </ItemVisualCatalog>)" );
-            for ( const utf8* pMesh : { "imported/common/models/base.mesh", "imported/common/models/farmer.mesh", "imported/common/models/knight.mesh" } )
+            for ( const utf8* pMesh : { "common/models/base.mesh", "common/models/farmer.mesh", "common/models/knight.mesh" } )
             {
                 Util::addBinary( ioFiles, pMesh );
             }
@@ -191,28 +191,28 @@ SW_TEST_CASE( PackReachabilityTest, FollowsReferencesFromTheRoots )
     PackReachFiles     files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
-    Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="imported/common/models/a.mesh" material="common/materials/a.material"/></Scene>)" );
+    Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/a.mesh" material="common/materials/a.material"/></Scene>)" );
     Util::addText( files, source, "common/materials/a.material",
-                   R"(<MaterialDef _base="engine/materials/base.material"><_properties><item assetPath="imported/common/textures/a.dds" name="_albedoMap"/></_properties></MaterialDef>)" );
-    Util::addText( files, source, "engine/materials/base.material", R"(<MaterialDef><_properties><item assetPath="imported/engine/textures/white.dds" name="_albedoMap"/></_properties></MaterialDef>)" );
-    Util::addBinary( files, "imported/common/models/a.mesh" );
-    Util::addBinary( files, "imported/common/models/a.fracture" );
-    Util::addBinary( files, "imported/common/textures/a.dds" );
-    Util::addBinary( files, "imported/engine/textures/white.dds" );
-    Util::addBinary( files, "imported/common/textures/unused.dds" );
-    Util::addBinary( files, "imported/common/models/unused.mesh" );
+                   R"(<MaterialDef _base="engine/materials/base.material"><_properties><item assetPath="common/textures/a.dds" name="_albedoMap"/></_properties></MaterialDef>)" );
+    Util::addText( files, source, "engine/materials/base.material", R"(<MaterialDef><_properties><item assetPath="engine/textures/white.dds" name="_albedoMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "common/models/a.mesh" );
+    Util::addBinary( files, "common/models/a.fracture" );
+    Util::addBinary( files, "common/textures/a.dds" );
+    Util::addBinary( files, "engine/textures/white.dds" );
+    Util::addBinary( files, "common/textures/unused.dds" );
+    Util::addBinary( files, "common/models/unused.mesh" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    for ( const utf8* pIncluded : { "game/x/data/gamesettings.xml", "game/x/maps/a.scene.xml", "imported/common/models/a.mesh", "common/materials/a.material", "engine/materials/base.material",
-                                    "imported/common/textures/a.dds", "imported/engine/textures/white.dds" } )
+    for ( const utf8* pIncluded : { "game/x/data/gamesettings.xml", "game/x/maps/a.scene.xml", "common/models/a.mesh", "common/materials/a.material", "engine/materials/base.material",
+                                    "common/textures/a.dds", "engine/textures/white.dds" } )
     {
         SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( pIncluded ) ) );
     }
     SW_EXPECT_TRUE( AssetCompanionRule::hasRule( "MeshFracture" ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/a.fracture" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/textures/unused.dds" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/unused.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/a.fracture" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/textures/unused.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/unused.mesh" ) ) );
     SW_EXPECT_EQUAL( 2u, result._rootCount ); // 맵 하나 + 게임 매니페스트의 줄 하나(게임 설정)
 }
 
@@ -240,10 +240,10 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     SW_EXPECT_TRUE( ContainerUtil::contains( sceneA._setIncluded, string( "game/x/maps/a.scene.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( sceneA._setIncluded, string( "game/x/maps/b.scene.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( sceneB._setIncluded, string( "game/x/maps/a.scene.xml" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( sceneA._setIncluded, string( "imported/common/models/farmer.mesh" ) ) && ContainerUtil::contains( sceneA._setIncluded, string( "imported/common/models/base.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( sceneA._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( sceneB._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( sceneB._setIncluded, string( "imported/common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( sceneA._setIncluded, string( "common/models/farmer.mesh" ) ) && ContainerUtil::contains( sceneA._setIncluded, string( "common/models/base.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sceneA._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( sceneB._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( sceneB._setIncluded, string( "common/models/farmer.mesh" ) ) );
     for ( const string& assetID : sceneA._setIncluded )
     {
         SW_EXPECT_TRUE( ContainerUtil::contains( sceneAAgain._setIncluded, assetID ) && ContainerUtil::contains( all._setIncluded, assetID ) );
@@ -286,20 +286,20 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     Util::addText( files, source, "game/x/maps/a.scene.xml",
                    R"(<Scene><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
     Util::addText( files, source, "common/data/items.xml", R"(<ItemCatalog>
-  <Item id="bread"><Part mesh="imported/common/models/bread.mesh"/></Item>
-  <Item id="cheese"><Part mesh="imported/common/models/cheese.mesh"/></Item>
-  <Item id="rifle"><Part mesh="imported/common/models/rifle.mesh"/></Item>
+  <Item id="bread"><Part mesh="common/models/bread.mesh"/></Item>
+  <Item id="cheese"><Part mesh="common/models/cheese.mesh"/></Item>
+  <Item id="rifle"><Part mesh="common/models/rifle.mesh"/></Item>
 </ItemCatalog>)" );
-    for ( const utf8* pMesh : { "imported/common/models/bread.mesh", "imported/common/models/cheese.mesh", "imported/common/models/rifle.mesh" } )
+    for ( const utf8* pMesh : { "common/models/bread.mesh", "common/models/cheese.mesh", "common/models/rifle.mesh" } )
     {
         Util::addBinary( files, pMesh );
     }
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result, catalogKeys ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/bread.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/cheese.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/rifle.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/bread.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/cheese.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/rifle.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 닿는 참조가 어디에도 없는 파일을 가리키면 조용히 빼지 않고 쿠킹 오류다 */
@@ -310,7 +310,7 @@ SW_TEST_CASE( PackReachabilityTest, MissingReferenceStopsTheCook )
     PackReachFiles     files;
     Util::MemorySource source;
     Util::addGame( files, source, "" );
-    Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="imported/common/models/gone.mesh"/></Scene>)" );
+    Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/gone.mesh"/></Scene>)" );
 
     SW_EXPECT_LOG( "PackReachability.MissingReference" );
     PackReachableSet result;
@@ -392,16 +392,16 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     Util::MemorySource source;
     Util::addGame( files, source, R"(<RequiredData kind="appearance" pack="common"/>)" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "common/data/appearance/itemvisuals.xml", R"(<Visuals><Part mesh="imported/common/models/knight.mesh"/></Visuals>)" );
+    Util::addText( files, source, "common/data/appearance/itemvisuals.xml", R"(<Visuals><Part mesh="common/models/knight.mesh"/></Visuals>)" );
     Util::addText( files, source, "common/data/appearance/slots.xml", "<Slots/>" );
     Util::addText( files, source, "common/data/items.xml", "<Items/>" );
-    Util::addBinary( files, "imported/common/models/knight.mesh" );
+    Util::addBinary( files, "common/models/knight.mesh" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/slots.xml" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/data/items.xml" ) ) );
 }
 
@@ -656,9 +656,9 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFollowsNamedEntriesOnly )
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/farmer.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/base.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/base.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 폴더 참조로 닿은 카탈로그(표 전체를 보여 주는 화면)는 모든 항목의 에셋을 담는다 */
@@ -672,8 +672,8 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogReachedByFolderIsWhole )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] `파일#id` 참조는 그 항목만 부른다 */
@@ -687,8 +687,8 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFileHashIDNamesOneEntry )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/common/models/farmer.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/knight.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/farmer.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 스테이징 산출물은 원본이 쓰일 때만 담는다 — 같은 줄기의 원본, 셰이더는 가장 긴 줄기. 원본을 가릴 수 없는 것(스탬프 · 원본 없는 산출물)은 담는다 */
@@ -833,7 +833,7 @@ SW_TEST_CASE( PackReachabilityTest, OverriddenEngineRuleStillAppliesToOtherPacks
 
 /**
  * @brief [PackReachabilityTest] 한 게임의 항상 담기 규칙은 다른 게임 팩의 같은 자리 파일을 담지 않는다(모든 게임을 한 번에 구워도 새지 않는다)
- * @details 파생 뿌리 산출물(`imported/game/x/…`)은 원본이 속한 팩의 자리로 맞춰 그 팩 루트 규칙이 닿는다.
+ * @details 임포트 산출물(`game/x/models/…`)도 손 에셋과 같은 자리라 그 팩의 루트 규칙이 닿는다.
  */
 SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 {
@@ -845,8 +845,8 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addOtherGame( files, source );
     Util::addText( files, source, "game/y/maps/b.scene.xml", "<Scene/>" );
-    Util::addBinary( files, "imported/game/x/models/unit.mesh" );
-    Util::addBinary( files, "imported/game/y/models/unit.mesh" );
+    Util::addBinary( files, "game/x/models/unit.mesh" );
+    Util::addBinary( files, "game/y/models/unit.mesh" );
 
     PackCookRules       rules = Util::makeRules();
     GameCookRules       gameX;
@@ -857,8 +857,8 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/models/unit.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/game/y/models/unit.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/models/unit.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/y/models/unit.mesh" ) ) );
 }
 
 /**
@@ -874,14 +874,14 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addBinary( files, "imported/game/x/unit/models/unit.mesh" );
-    Util::addBinary( files, "imported/game/x/unit/models/wip/draft.mesh" );
-    Util::addText( files, source, "imported/game/x/unit/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="imported/game/x/unit/_store/materials/aaaa.material"/>)" );
-    Util::addText( files, source, "imported/game/x/unit/_store/materials/aaaa.material",
-                   R"(<MaterialDef><_properties><item assetPath="imported/game/x/unit/_store/textures/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
-    Util::addBinary( files, "imported/game/x/unit/_store/textures/rule/1111.dds" );
-    Util::addText( files, source, "imported/game/x/unit/_store/materials/bbbb.material",
-                   R"(<MaterialDef><_properties><item assetPath="imported/game/x/unit/_store/textures/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "game/x/unit/models/unit.mesh" );
+    Util::addBinary( files, "game/x/unit/models/wip/draft.mesh" );
+    Util::addText( files, source, "game/x/unit/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="game/x/unit/_store/materials/aaaa.material"/>)" );
+    Util::addText( files, source, "game/x/unit/_store/materials/aaaa.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/_store/textures/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "game/x/unit/_store/textures/rule/1111.dds" );
+    Util::addText( files, source, "game/x/unit/_store/materials/bbbb.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/_store/textures/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
 
     PackCookRules       rules = Util::makeRules();
     GameCookRules       gameX;
@@ -893,11 +893,11 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/models/unit.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/models/wip/draft.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/_store/materials/aaaa.material" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/_store/textures/rule/1111.dds" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "imported/game/x/unit/_store/materials/bbbb.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/unit/models/unit.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/unit/models/wip/draft.mesh" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/unit/_store/materials/aaaa.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/unit/_store/textures/rule/1111.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/unit/_store/materials/bbbb.material" ) ) );
 }
 
 /**

@@ -25,6 +25,7 @@
     "*.blend",
     "*.blend1",
     "*.meta",
+    "*.stamp",
     "*.sources.json",
     "*.matgraph.xml",
     "*.matnodes.xml",

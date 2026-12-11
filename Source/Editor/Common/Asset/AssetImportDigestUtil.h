@@ -1,6 +1,6 @@
 /**
  * @file AssetImportDigestUtil.h
- * @brief 원본 폴더(`Content_Raw/<x>/<종류>/`)와 임포트 결과(파생 뿌리 `Derived/Imported/<x>/<종류>/`, id `imported/…`)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
+ * @brief 원본 폴더(`Content_Raw/<x>/<종류>/`)와 임포트 결과(`Content/<x>/<종류>/`, 원본과 같은 콘텐츠 id)를 내용 해시 스탬프(`import.stamp`)로 대조하고, 어긋난 것을 임포트하는 공통 절차입니다.
  * @details 텍스처(`textures/` 원본 → DDS)와 모델(`models/` 원본 → `.mesh`)이 같은 절차를 쓴다. 종류마다 다른 것은 `IRawAssetImporter` 가 답한다.
  *          원본 확장자, 결과 경로, 원본 해시, 임포트 자체가 그 예다. 폴더 스캔, 스탬프 읽기와 쓰기, 어긋남 판정은 여기에 한 벌만 있다.
  */
@@ -21,20 +21,26 @@
 namespace sw
 {
     class AssetPaths;
-    class CommandLine;
     class DerivedDataCache;
     class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
 {
-    /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 쓸지는 부른 쪽이 정한다(`AssetImportSummary::writePendingMeta`). */
+    /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 부른 쪽이 `AssetImportSummary::writePendingMeta` 로 쓴다. */
     struct AssetMetaPendingWrite
     {
         AbsolutePath _metaPath;
         string       _assetPath; ///< 원본 에셋 경로(문제 줄에 쓴다)
         string       _readText;  ///< 고친 글을 만든 바탕 — 그 사이 바뀌었으면 쓰지 않는다(`AssetImportDigestUtil::replaceMetaText`)
         string       _text;
+    };
+
+    /** @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused`). */
+    struct AssetOverwriteRefusal
+    {
+        string               _assetPath;  ///< 원본 에셋 id
+        vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
     };
 
     /**
@@ -55,6 +61,12 @@ namespace sw::editor
          *          쓰지 않아도 읽는 쪽은 같은 GUID 를 얻는다(`AssetMeta::findOutputGUID`). 표가 모자라면 `--check-*` 가 알린다.
          */
         vector<AssetMetaPendingWrite> _listPendingMeta;
+        /**
+         * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본입니다. 같은 일이 `_listProblem` 에도 한 줄로 있다.
+         * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 에디터는 확인 창이 묻고 덮으라는 답이면 `AssetImportDigestUtil::removeOverwriteTargets` 뒤 다시 임포트한다.
+         *          `App --import-*` 는 묻지 않고 그 파일을 로그 줄로 남겨 실패한다 — 명령줄에서 묻는 일은 `py -3 -m Scripts import-assets` 가 한다.
+         */
+        vector<AssetOverwriteRefusal> _listOverwriteRefused;
         uint32                        _sourceCount;
         uint32                        _importedCount;
 
@@ -63,6 +75,7 @@ namespace sw::editor
             , _listSkippedPath{}
             , _listSourcePath{}
             , _listPendingMeta{}
+            , _listOverwriteRefused{}
             , _sourceCount{ 0 }
             , _importedCount{ 0 }
         {
@@ -72,11 +85,8 @@ namespace sw::editor
 
         /** @brief 다른 종류의 요약 @p other 의 수 · 문제 · 대기 `.meta` 를 이 요약에 더합니다. 원본 목록(`_listSourcePath`)은 종류마다 따로라 더하지 않는다. */
         void append( AssetImportSummary&& other );
-        /**
-         * @brief 대기 중인 `.meta` 를 사람이 돌린 실행(@p commandLine 이 `isAutomatedRun` 이 아님)이면 쓰고, 자동 실행이면 버린 수만 정보 로그로 남깁니다. 어느 쪽이든 비운다.
-         * @details 쓸지 말지를 정하는 곳은 여기 하나다. 쓰지 못한 것은 `_listProblem` 에 더한다.
-         */
-        void writePendingMeta( const CommandLine& commandLine );
+        /** @brief 대기 중인 `.meta` 를 쓰고 비웁니다(자동 실행도 쓴다). 쓰지 못한 것은 `_listProblem` 에 더한다. */
+        void writePendingMeta();
 
         /** @brief 시작하지 못한 임포트의 요약입니다(문제 한 줄 — 예: DDC 설정을 읽지 못했다). */
         static AssetImportSummary makeFailed( string problem )
@@ -114,9 +124,10 @@ namespace sw::editor
     /** @brief 바뀐 원본 하나와 그 결과입니다(`AssetSourceBatch`). */
     struct AssetSourceBatchItem
     {
-        string _relativePath;      ///< 콘텐츠 루트 기준 원본 경로
-        bool   _bRan{ false };     ///< 임포터가 보았다(취소로 건너뛰었으면 false — 부른 쪽이 다시 요청한다)
-        bool   _bHandled{ false }; ///< 임포터가 원본으로 처리했다 — 임포트했거나 임포트하지 않는다고 알렸다(false 면 부른 쪽이 캐시를 다시 읽어야 한다)
+        string               _relativePath;        ///< 콘텐츠 루트 기준 원본 경로
+        bool                 _bRan{ false };       ///< 임포터가 보았다(취소로 건너뛰었으면 false — 부른 쪽이 다시 요청한다)
+        bool                 _bHandled{ false };   ///< 임포터가 원본으로 처리했다 — 임포트했거나 임포트하지 않는다고 알렸다(false 면 부른 쪽이 캐시를 다시 읽어야 한다)
+        vector<AbsolutePath> _listOverwriteTarget; ///< 덮게 될 제 산출물이 아닌 파일(`AssetImportSummary::_listOverwriteRefused`) — 있으면 임포트하지 않았다
     };
 
     /**
@@ -129,16 +140,14 @@ namespace sw::editor
     {
         vector<AssetSourceBatchItem> _listItem;
         const AssetPaths&            _assetPaths;   ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
-        const CommandLine&           _commandLine;  ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명, `AssetImportSummary::writePendingMeta`) — 요청한 스레드가 넣는다
         TaskSubsystem*               _pTaskManager; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         AssetImportControl           _control;
         vector<AbsolutePath>         _listDigestPath; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportDigestUtil::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
 
-        // 경로 상태와 명령줄은 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
-        AssetSourceBatch( const AssetPaths& assetPaths, const CommandLine& commandLine, TaskSubsystem* pTaskManager )
+        // 경로 상태는 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
+        AssetSourceBatch( const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
             : _listItem{}
             , _assetPaths{ assetPaths }
-            , _commandLine{ commandLine }
             , _pTaskManager{ pTaskManager }
             , _control{}
             , _listDigestPath{}
@@ -191,7 +200,7 @@ namespace sw::editor
         IRawAssetImporter( const IRawAssetImporter& )            = delete;
         IRawAssetImporter& operator=( const IRawAssetImporter& ) = delete;
 
-        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::_folder`). 결과는 파생 뿌리(`imported/`)의 같은 콘텐츠 경로다. */
+        /** @brief 원본을 두는 폴더 이름입니다("textures", 정체성 규칙 `AssetIdentity.json` 의 `AssetImportedFolder::_folder`). 결과는 `Content/` 의 같은 콘텐츠 경로다. */
         virtual string_view getSourceFolderName() const = 0;
         /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
         virtual string_view getDigestHeader() const = 0;
@@ -201,7 +210,7 @@ namespace sw::editor
         virtual string_view getImportedLabel() const = 0;
         /** @brief 임포트하는 원본 확장자인지 확인합니다. `import.stamp` 같은 파일은 원본이 아닙니다. */
         virtual bool isSourceFile( string_view path ) const = 0;
-        /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 @p sourcePath 의 결과 경로(파생 뿌리 `imported/…`)를 반환합니다. 원본 폴더 구간이 없으면 빈 경로입니다. */
+        /** @brief 콘텐츠 루트 @p contentRoot 기준 원본 @p sourcePath 의 결과 경로(`Content/` 의 같은 콘텐츠 경로)를 반환합니다. 원본 폴더 구간이 없으면 빈 경로입니다. */
         virtual AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const = 0;
         /**
          * @brief 원본 바이트, 적용한 규칙, 임포터 버전을 섞은 해시입니다. 읽지 못하면 0 이고, 일괄 임포트는 그 원본을 임포트하지 않고 문제로 알린다.
@@ -259,12 +268,12 @@ namespace sw::editor
     struct AssetImportDigestUtil
     {
         /**
-         * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 장부 `import.stamp`(파생 뿌리의 같은 콘텐츠 폴더, 유니티 ArtifactDB 자리)와 대조합니다.
+         * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 장부 `import.stamp`(`Content/` 의 같은 콘텐츠 폴더, 유니티 ArtifactDB 자리)와 대조합니다.
          *        @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
          * @details 스탬프는 머리 줄 · 원본 폴더 줄(`< <원본 폴더 id>`) 뒤에 원본마다 `<원본 해시> <결과 해시> <원본 폴더 기준 상대 경로>` 한 줄이고, 그 아래 `@ <입력 경로>` 줄이 원본 해시에 섞은 입력 파일이다(`computeSourceHash`). 원본 해시에는 규칙과 임포터 버전이 섞이므로 규칙만
          *          바꿔도 어긋남이고, 결과 해시 덕분에 결과를 손댄 경우도 잡힌다. 판정은 파일 시간이 아니라 내용으로 한다. 원본과 결과를 둘 다 커밋하므로
          *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
-         *          결과는 생성물이라 깨끗한 클론에 없으므로, 남기면 지운 원본을 아직 가리키는 것이 이 PC 에서만 숨는다. 스탬프는 내용이 바뀔 때만 쓴다.
+         *          남기면 지운 원본의 결과가 커밋에 남아, 지운 원본을 아직 가리키는 칸이 참조 검사에 걸리지 않는다. 스탬프는 내용이 바뀔 때만 쓴다.
          *          원본 `.meta` 의 산출물 표는 쓰지 않고 `AssetImportSummary::_listPendingMeta` 에 모은다(부른 쪽이 `writePendingMeta` 를 부른다).
          *
          *          원본 파일은 병렬로 임포트하고 합치기는 직렬로 한다. 모든 원본 폴더의 파일을 한 목록으로 모아 사슬(같은 결과 자리에 쓰는 파일의 묶음)을 만든 뒤 사슬 단위로 작업 시스템(@p pTaskManager)과
@@ -306,22 +315,22 @@ namespace sw::editor
          */
         [[nodiscard]] static bool isUnderSourceFolder( string_view path, string_view rawFolderName );
         /**
-         * @brief 원본 id 를 결과 id 로 바꿉니다(`raw/<x>/<rawFolder>/<y>.<ext>` → `imported/<x>/<rawFolder>/<y><importedExtension>`, 팩 포함 줄은 `<x>/voice/a.wav` → `imported/<x>/voice/a<ext>`).
-         * @details 결과는 원본과 같은 콘텐츠 경로의 파생 뿌리다(`AssetIdentityRules::makeImportedID`). 원본 폴더 이름은 경로 구간 경계에서만 찾고(`my_textures_backup` 은 아니다),
+         * @brief 원본 id 를 결과 id 로 바꿉니다(`raw/<x>/<rawFolder>/<y>.<ext>` → `<x>/<rawFolder>/<y><importedExtension>`, 팩 포함 줄은 `<x>/voice/a.wav` → `<x>/voice/a<ext>`).
+         * @details 결과는 원본과 같은 콘텐츠 경로다. 원본 폴더 이름은 경로 구간 경계에서만 찾고(`my_textures_backup` 은 아니다),
          *          원본 도메인이 맞지 않거나 폴더가 없으면 빈 문자열을 반환한다.
          */
         static string makeImportedPath( string_view sourceID, string_view rawFolderName, string_view importedExtension );
-        /** @brief `makeImportedPath` 의 디스크 경로 판입니다(`Content_Raw/<x>/textures/a.png` → `Derived/Imported/<x>/textures/a.dds`). 원본이 @p rawFolderName 아래가 아니면 빈 경로다. */
+        /** @brief `makeImportedPath` 의 디스크 경로 판입니다(`Content_Raw/<x>/textures/a.png` → `Content/<x>/textures/a.dds`). 원본이 @p rawFolderName 아래가 아니면 빈 경로다. */
         static AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, string_view rawFolderName, string_view importedExtension );
 
-        /** @brief 원본 하나의 자리입니다(`findSourceSite`). 결과는 파생 뿌리의 `<_domainFolder>/<폴더>/<_relativePath>` 근처에 놓인다. */
+        /** @brief 원본 하나의 자리입니다(`findSourceSite`). 결과는 `Content/` 의 `<_domainFolder>/<폴더>/<_relativePath>` 근처에 놓인다. */
         struct SourceSite
         {
             AbsolutePath _contentRoot;  ///< 에셋 id 의 뿌리(`AssetPaths::joinContentPath` 에 넘긴다)
             string       _domainFolder; ///< 원본 폴더 앞의 콘텐츠 id(`common` · `game/x` · 작업 도메인 사본은 `scratch/x`)
             string       _relativePath; ///< 원본 폴더 아래 상대 경로
 
-            /** @brief 결과 쪽 도메인 폴더(파생 뿌리의 `<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/imported/<x>`)입니다. 공유 저장소가 여기 있다. */
+            /** @brief 결과 쪽 도메인 폴더(`Content/<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/<x>`)입니다. 공유 저장소가 여기 있다. */
             [[nodiscard]] AbsolutePath makeOutputDomainFolder() const;
             /** @brief 원본 쪽 도메인 폴더(`Content_Raw/<x>`, 작업 도메인 사본은 `<실행 뿌리>/scratch/raw/<x>`)입니다. 모델이 꺼낸 이미지 원본이 여기 있다. */
             [[nodiscard]] AbsolutePath makeSourceDomainFolder() const;
@@ -341,9 +350,15 @@ namespace sw::editor
          *          shortcut: 다시 읽기와 바꿔 끼우기 사이(수 µs)는 막지 않는다. 두 프로세스가 같은 서술을 자주 쓰게 되면 파일 잠금으로 바꾼다.
          */
         [[nodiscard]] static AssetWriteResult replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text );
+        /**
+         * @brief 덮어쓰기를 허락받은 파일 @p listTarget(`AssetOverwriteRefusal::_listTarget`)과 그 곁 `.meta` 를 지웁니다. 다시 임포트하면 그 자리는 산출물이 된다.
+         * @details 곁 `.meta` 를 남기면 새 산출물이 자기 정체성을 든 손 에셋으로 보여 다시 거절된다. 못 지운 파일은 오류 로그로 남긴다.
+         * @return 모두 지웠으면 true 입니다.
+         */
+        [[nodiscard]] static bool removeOverwriteTargets( const vector<AbsolutePath>& listTarget );
 
         /**
-         * @brief 임포트 기록 파일(파생 뿌리의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
+         * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
          *        입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
          * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없거나 원본 폴더 줄이 없으면 더할 것이 없다.
          */
@@ -365,7 +380,7 @@ namespace sw::editor
     public:
         AssetImportInputIndex();
 
-        /** @brief 파생 뿌리(@p assetPaths 의 루트 이웃)와 작업 도메인의 기록 파일을 모두 읽어 표를 새로 짓습니다. 훑기를 끝까지 못 했으면(@p stopToken 포함) false 이고 표는 지은 데까지입니다. */
+        /** @brief 콘텐츠 루트(@p assetPaths)와 작업 도메인의 기록 파일을 모두 읽어 표를 새로 짓습니다. 훑기를 끝까지 못 했으면(@p stopToken 포함) false 이고 표는 지은 데까지입니다. */
         [[nodiscard]] bool build( const AssetPaths& assetPaths, const StopToken& stopToken );
         /** @brief 기록 파일 @p digestPath 하나를 다시 읽어 그 파일의 짝을 바꿉니다. 원본 폴더는 장부가 든 줄로 안다. 없어진 파일이면 그 짝을 지웁니다. */
         void refreshRecord( const AbsolutePath& digestPath );
